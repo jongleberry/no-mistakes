@@ -197,3 +197,66 @@ fn swift_targets_keep_filter_values_and_deduplicate_identical_commands() {
     );
     assert_eq!(checks[1].files, ["Tests/A.swift", "Tests/C.swift"]);
 }
+
+#[test]
+fn playwright_filters_precede_each_project_even_when_batched() {
+    let mut targets = Vec::new();
+    for project in ["chrome", "webkit"] {
+        for (file, filter) in [("a.spec.ts", r"a\.spec\.ts"), ("b.spec.ts", r"b\.spec\.ts")] {
+            let mut target = OwnedTarget::new(
+                file,
+                "playwright",
+                &["playwright", "test"],
+                &[filter, "--project", project],
+            );
+            target.project = Some(project.into());
+            targets.push(target);
+        }
+    }
+    let mut checks = Vec::new();
+    append_test_checks(&mut checks, targets.iter().map(OwnedTarget::as_selected));
+    assert_eq!(checks.len(), 2);
+    for (check, project) in checks.iter().zip(["chrome", "webkit"]) {
+        assert_eq!(
+            check.command,
+            [
+                "playwright",
+                "test",
+                r"a\.spec\.ts",
+                r"b\.spec\.ts",
+                "--project",
+                project
+            ]
+        );
+        assert_eq!(check.files, ["a.spec.ts", "b.spec.ts"]);
+    }
+}
+
+#[test]
+fn playwright_moves_trailing_filters_before_all_project_flags() {
+    let targets = ["one", "two"].map(|file| {
+        OwnedTarget::new(
+            file,
+            "playwright",
+            &["playwright", "test"],
+            &["--project", "chrome", "--project", "webkit", file],
+        )
+    });
+    let mut checks = Vec::new();
+    append_test_checks_with_budget(&mut checks, targets.iter().map(OwnedTarget::as_selected), 1);
+    assert_eq!(checks.len(), 2);
+    for (check, file) in checks.iter().zip(["one", "two"]) {
+        assert_eq!(
+            check.command,
+            [
+                "playwright",
+                "test",
+                file,
+                "--project",
+                "chrome",
+                "--project",
+                "webkit"
+            ]
+        );
+    }
+}

@@ -40,7 +40,8 @@ fn hooks() -> &'static Hooks {
         .expect("rule analysis hooks registered by the facade")
 }
 
-pub(crate) fn prepare_requested_rule_config(
+#[doc(hidden)]
+pub fn prepare_requested_rule_config(
     root: &Path,
     rule_id: &str,
     config: &NoMistakesConfig,

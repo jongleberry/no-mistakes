@@ -1,5 +1,4 @@
 use super::*;
-use no_mistakes_core::codebase::check_facts::SqlFactContext;
 
 #[test]
 fn schema_only_preparation_keeps_embedded_typescript_out_of_scope() {

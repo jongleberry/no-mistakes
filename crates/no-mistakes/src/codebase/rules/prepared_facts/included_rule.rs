@@ -2,7 +2,7 @@ use super::{Path, PathBuf, Result, RuleDef, RuleFinding, SourceStore};
 use crate::codebase::check_facts::SqlFactContext;
 use rayon::prelude::*;
 
-pub(crate) fn run_included_postgres_rule<C>(
+pub fn run_included_postgres_rule<C>(
     context: super::super::PreparedRuleContext<'_>,
     rule_id: &str,
     compile: impl Fn(&RuleDef) -> Result<C> + Sync,

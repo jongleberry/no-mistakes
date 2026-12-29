@@ -4,17 +4,21 @@ use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::postgres::{EmbeddedSqlFileFacts, SqlStatementFileFacts};
 use std::{collections::BTreeMap, path::Path};
 mod calls;
-pub(crate) mod direct;
+#[doc(hidden)]
+pub mod direct;
 mod project;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;
 
-pub(crate) struct Projection {
+#[doc(hidden)]
+pub struct Projection {
     pub embedded: EmbeddedSqlFileFacts,
     pub statements: Vec<SqlStatementFileFacts>,
 }
-pub(crate) type Projections = BTreeMap<ApplicationKey, Result<Projection, String>>;
-pub(crate) fn supports(rule: &str) -> bool {
+#[doc(hidden)]
+pub type Projections = BTreeMap<ApplicationKey, Result<Projection, String>>;
+#[doc(hidden)]
+pub fn supports(rule: &str) -> bool {
     matches!(
         rule,
         "postgres-explicit-columns"
@@ -23,7 +27,8 @@ pub(crate) fn supports(rule: &str) -> bool {
     )
 }
 
-pub(crate) fn projection<'a>(
+#[doc(hidden)]
+pub fn projection<'a>(
     facts: &'a CheckFactMap,
     path: &Path,
     profile: &EmbeddedSqlOptions,

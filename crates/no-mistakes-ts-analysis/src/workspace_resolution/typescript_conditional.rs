@@ -50,18 +50,18 @@ fn map_typescript_targets(
 
 fn typescript_condition_matches(
     key: &str,
-    request: &TypeScriptLoad<'_>,
-    compiler: &mut CompilerConditions<'_>,
+    load: WorkspaceLoadKind,
+    mode: TypeScriptResolutionMode,
+    conditions: &[String],
 ) -> bool {
-    let operation = match request.kind {
+    let operation = match load {
         WorkspaceLoadKind::Require => "require",
         WorkspaceLoadKind::Import | WorkspaceLoadKind::Type => "import",
     };
     matches!(key, "types" | "default")
         || key == operation
-        || (key == "node" && request.mode.node_condition())
-        || request.conditions.iter().any(|condition| condition == key)
-        || compiler.matches(key)
+        || (key == "node" && mode.node_condition())
+        || conditions.iter().any(|condition| condition == key)
 }
 
 fn typescript_conditional_candidates(
@@ -85,7 +85,9 @@ fn typescript_conditional_candidates(
         }
         serde_json::Value::Object(map) => {
             for (key, item) in map {
-                if typescript_condition_matches(key, request, compiler) {
+                if typescript_condition_matches(key, request.kind, request.mode, request.conditions)
+                    || compiler.matches(key)
+                {
                     let found = typescript_conditional_candidates(item, internal, request, compiler);
                     result.candidates.extend(found.candidates);
                     if found.blocked {

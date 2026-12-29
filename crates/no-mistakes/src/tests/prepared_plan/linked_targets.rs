@@ -1,7 +1,10 @@
 use super::{PreparedDependencies, PreparedTestPlanInputs, PreparedTestPlanRequest};
 use crate::tests::TestPlan;
+use no_mistakes::codebase::dependencies::graph::{DepGraph, EdgeKind, NodeId};
 use no_mistakes::codebase::ts_source::{is_under_configured_skip_directories, relative_slash_path};
+use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap};
+use std::path::{Path, PathBuf};
 
 impl PreparedTestPlanInputs {
     /// Project only changed paths through visible links. Directory links have
@@ -71,6 +74,40 @@ impl PreparedTestPlanInputs {
 }
 
 impl PreparedTestPlanRequest {
+    /// Python runtime reads already point to both the link and the content
+    /// they read. A resolve().with_name(...) reader depends on the link but
+    /// reads a sibling, so only an explicit link change should trace it.
+    pub(in crate::tests) fn selection_roots<'a>(
+        &self,
+        graph: &DepGraph,
+        changed: &'a [PathBuf],
+    ) -> Cow<'a, [PathBuf]> {
+        if self.linked_targets.is_empty() {
+            return Cow::Borrowed(changed);
+        }
+        let roots = changed
+            .iter()
+            .filter(|path| !self.only_python_reads(graph, path))
+            .cloned()
+            .collect();
+        Cow::Owned(roots)
+    }
+
+    fn only_python_reads(&self, graph: &DepGraph, path: &Path) -> bool {
+        let name = relative_slash_path(&self.root, path);
+        if !self.linked_targets.contains_key(&name)
+            || self.collected.manual_aliases.contains_key(&name)
+        {
+            return false;
+        }
+        graph.dependents_of_node(&NodeId::file(path)).is_some_and(|edges| {
+            edges.iter().all(|(reader, kind)| {
+                *kind == EdgeKind::Resource
+                    && matches!(reader, NodeId::File(file) if file.extension().is_some_and(|ext| ext == "py"))
+            })
+        })
+    }
+
     /// Keep the lexical import walk as evidence but credit the input that
     /// triggered it, including when no test imports the target directly.
     pub(in crate::tests) fn attribute_links(&self, plan: &mut TestPlan) {

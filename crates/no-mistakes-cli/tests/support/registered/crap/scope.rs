@@ -1,6 +1,12 @@
-use super::*;
+use crate::codebase::rules::changed_lines::{ChangedLines, ChangedLinesSpec};
+use crate::codebase::rules::crap::check_with_files;
+use crate::registration::quality::metrics::crap::scope::Selection;
 use crate::test_support::{git_commit_all, git_init, materialize_saved_fixture};
+use anyhow::Result;
 use git2::Repository;
+use no_mistakes_rules_quality::crap::CrapScope;
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
 
 fn changed_lines(
     root: &Path,
@@ -155,8 +161,7 @@ fn standalone_crap_check_reports_the_fixture_function() {
         .canonicalize()
         .unwrap();
     let config = crate::config::v2::load_v2_config(&root, None).unwrap();
-    let findings =
-        super::super::check_with_files(&root, &config, &[root.join("src/delivery.ts")]).unwrap();
+    let findings = check_with_files(&root, &config, &[root.join("src/delivery.ts")]).unwrap();
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].target.as_deref(), Some("deliveryFee"));
     assert_eq!(findings[0].line, 1);
@@ -209,7 +214,7 @@ fn opaque_macro_diagnostic_follows_its_enclosing_function_in_diff_scope() {
         ("opaque-changed-owner.rs", 1),
     ] {
         std::fs::copy(scenarios.join(scenario), &files[0]).unwrap();
-        let findings = super::super::check_with_files(root, &config, &files).unwrap();
+        let findings = check_with_files(root, &config, &files).unwrap();
         assert_eq!(
             findings
                 .iter()
@@ -237,7 +242,7 @@ fn diff_scope_keeps_a_parse_diagnostic_for_changed_typescript() {
     .unwrap();
     let config =
         crate::config::v2::load_v2_config(root, Some(&root.join("opaque-diff.yml"))).unwrap();
-    let findings = super::super::check_with_files(root, &config, &[path]).unwrap();
+    let findings = check_with_files(root, &config, &[path]).unwrap();
     assert_eq!(findings.len(), 1, "{findings:#?}");
     assert_eq!(findings[0].file, "src/before.ts");
     assert_eq!(findings[0].target.as_deref(), Some("unanalyzable"));

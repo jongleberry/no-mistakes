@@ -1,10 +1,11 @@
-use super::{
-    check_with_files, collect_report, diagnostics_prepared, required_files, ComplexityDemand,
-    RULE_ID,
-};
 use crate::codebase::check_facts::{
     collect_check_facts_with_graph_files_playwright_and_sources, CheckFactPlan,
 };
+use crate::codebase::rules::complexity::{
+    analyze_complexity, check_with_files, collect_report, diagnostics_prepared, required_files,
+    ComplexityApiOptions, ComplexityDemand, RULE_ID,
+};
+use crate::codebase::rules::source_store_for_files;
 use crate::config::v2::NoMistakesConfig;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -22,7 +23,7 @@ fn complexity_shares_single_oxc_parse_with_other_ts_rules() {
     let root = metrics_fixture_dir();
     let ts_file = root.join("ts_decision_points.ts");
     let files = vec![ts_file.clone()];
-    let sources = super::super::source_store_for_files(&files);
+    let sources = source_store_for_files(&files);
 
     let mut plan = CheckFactPlan {
         imports: true,
@@ -127,7 +128,7 @@ rules:
 fn diagnostics_prepared_reports_rust_parse_failure_as_unanalyzable() {
     let root = metrics_fixture_dir();
     let files = vec![root.join("rust_malformed.rs")];
-    let sources = super::super::source_store_for_files(&files);
+    let sources = source_store_for_files(&files);
     let config: NoMistakesConfig = serde_yaml::from_str(
         r#"
 rules:
@@ -149,7 +150,7 @@ rules:
 fn complexity_covers_error_branches_and_programmatic_api_filters() {
     let root = metrics_fixture_dir();
     let ts_file = root.join("ts_decision_points.ts");
-    let sources = super::super::source_store_for_files(std::slice::from_ref(&ts_file));
+    let sources = source_store_for_files(std::slice::from_ref(&ts_file));
     let config: NoMistakesConfig = serde_yaml::from_str(
         r#"
 rules:
@@ -191,7 +192,7 @@ rules:
     .is_err());
 
     let missing_rust = root.join("does_not_exist_complexity.rs");
-    let rust_sources = super::super::source_store_for_files(std::slice::from_ref(&missing_rust));
+    let rust_sources = source_store_for_files(std::slice::from_ref(&missing_rust));
     let rust_diag = diagnostics_prepared(
         &root,
         &config,
@@ -225,7 +226,7 @@ rules:
     )
     .is_err());
 
-    let api_discovered = super::analyze_complexity(&super::ComplexityApiOptions {
+    let api_discovered = analyze_complexity(&ComplexityApiOptions {
         root: Some(root.clone()),
         files: Vec::new(),
         include: vec!["ts_decision_points.ts".to_string()],
@@ -235,7 +236,7 @@ rules:
     .unwrap();
     assert_eq!(api_discovered.files_analyzed, 1);
 
-    let api_abs = super::analyze_complexity(&super::ComplexityApiOptions {
+    let api_abs = analyze_complexity(&ComplexityApiOptions {
         root: Some(root.clone()),
         files: vec![ts_file.clone(), root.join("types.d.ts")],
         include: Vec::new(),
@@ -245,20 +246,20 @@ rules:
     .unwrap();
     assert_eq!(api_abs.files_analyzed, 1);
 
-    assert!(super::analyze_complexity(&super::ComplexityApiOptions {
+    assert!(analyze_complexity(&ComplexityApiOptions {
         root: Some(root.join("nonexistent-dir")),
         ..Default::default()
     })
     .is_err());
 
-    assert!(super::analyze_complexity(&super::ComplexityApiOptions {
+    assert!(analyze_complexity(&ComplexityApiOptions {
         root: Some(root.clone()),
         include: vec!["[bad".to_string()],
         ..Default::default()
     })
     .is_err());
 
-    assert!(super::analyze_complexity(&super::ComplexityApiOptions {
+    assert!(analyze_complexity(&ComplexityApiOptions {
         root: Some(root.clone()),
         exclude: vec!["[bad".to_string()],
         ..Default::default()
@@ -305,4 +306,29 @@ rules:
             declarations: false,
         })
     );
+}
+
+/// Suppression reads the comments that the shared fact pass collected. It must not
+/// parse the file again when the audit, which normally hands them over, is off.
+#[test]
+fn a_same_line_comment_needs_no_second_parse_without_the_audit() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/disable-directive-comments/fixture/audit-off")
+        .canonicalize()
+        .unwrap();
+    let observer = no_mistakes::diagnostics::InvocationObserver::new(true);
+    let result = {
+        let _guard = no_mistakes::diagnostics::InvocationGuard::install(Arc::clone(&observer));
+        crate::check_runner::run_all_with_evidence(root, None, None, false, false).unwrap()
+    };
+    let lines: Vec<_> = result
+        .rules
+        .iter()
+        .map(|finding| (finding.file.as_str(), finding.line))
+        .collect();
+    assert_eq!(lines, [("src/pick.tsx", 5)]);
+    let work = observer.snapshot().work;
+    for metric in ["parse.files", "parse.files_after_extract"] {
+        assert_eq!(work.get(metric), Some(&1), "{metric}: {work:#?}");
+    }
 }

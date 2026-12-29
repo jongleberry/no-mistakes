@@ -1,4 +1,4 @@
-use super::{unanalyzable_source, FileComplexityInput, Path, RULE_ID};
+use super::{unanalyzable_source, CollectedFileComplexity, Path, RULE_ID};
 use no_mistakes_metrics::FunctionComplexity;
 
 /// The input for one C# or Swift file.
@@ -7,7 +7,7 @@ pub(super) fn native_input(
     path: &Path,
     file: String,
     result: Result<Vec<FunctionComplexity>, String>,
-) -> FileComplexityInput {
+) -> CollectedFileComplexity {
     let (functions, unanalyzable) = match result {
         Ok(functions) => (functions, Vec::new()),
         Err(error) => {
@@ -15,7 +15,7 @@ pub(super) fn native_input(
             (Vec::new(), vec![finding])
         }
     };
-    FileComplexityInput {
+    CollectedFileComplexity {
         file,
         functions,
         unanalyzable,

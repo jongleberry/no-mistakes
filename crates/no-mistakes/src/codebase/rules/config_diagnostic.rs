@@ -14,7 +14,6 @@ use std::sync::Arc;
 mod baseline;
 mod entries;
 mod rule_line;
-pub(crate) use baseline::baseline_rows;
 pub use entries::config_entries;
 pub(crate) use entries::{config_file, loaded_config_file};
 

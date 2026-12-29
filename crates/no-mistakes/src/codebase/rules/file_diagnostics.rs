@@ -154,7 +154,8 @@ pub fn diagnostics_with_files_and_sources(
     Ok(sorted(diagnostics))
 }
 
-pub(crate) fn collect_prepared_applications<App: Send>(
+#[doc(hidden)]
+pub fn collect_prepared_applications<App: Send>(
     rule_id: &str,
     root: &Path,
     apps: Vec<App>,

@@ -1,5 +1,15 @@
-use super::*;
+use crate::codebase::analysis_session::AnalysisSession;
+use crate::codebase::rules::complexity::required_files;
+use crate::codebase::rules::crap::{check_with_files, diagnostics_prepared, RULE_ID};
+use crate::codebase::rules::source_store_for_files;
+use crate::codebase::ts_resolver::normalize_path;
+use crate::config::v2::NoMistakesConfig;
+use crate::registration::quality::metrics::crap::{add_demands, run_application};
 use crate::test_support::{git_commit_all, git_init, materialize_saved_fixture};
+use std::collections::BTreeMap;
+use std::path::Path;
+
+mod scope;
 
 #[test]
 fn standalone_crap_keeps_valid_records_and_routes_source_diagnostics() {
@@ -105,7 +115,7 @@ fn rejects_bad_crap_options_and_globs_before_and_during_evaluation() {
     let configs: Vec<NoMistakesConfig> = serde_yaml::from_str(&source).unwrap();
     assert_eq!(configs.len(), 3);
     let files = [repo.join("test-cases/rules/crap/fixture/coverage-paths/src/before.ts")];
-    let sources = super::super::source_store_for_files(&files);
+    let sources = source_store_for_files(&files);
     for (config, expected) in configs.iter().zip(["max", "max", "glob"]) {
         let error = add_demands(&repo, config, &files, None, &mut BTreeMap::new()).unwrap_err();
         assert!(format!("{error:#}").contains(expected), "{error:#}");
@@ -133,8 +143,7 @@ fn file_scope_limits_complexity_demands_to_selected_files() {
     let config =
         crate::config::v2::load_v2_config(&root, Some(&root.join("file-scope.yml"))).unwrap();
 
-    let demanded =
-        super::super::complexity::required_files(&root, &config, &files, None).unwrap();
+    let demanded = required_files(&root, &config, &files, None).unwrap();
     assert_eq!(
         demanded.keys().cloned().collect::<Vec<_>>(),
         vec![selected.clone()]
@@ -156,7 +165,7 @@ fn diff_scope_limits_demands_reuses_session_diff_and_defers_bad_base() {
     use crate::codebase::check_facts::{
         collect_check_facts_with_graph_files_playwright_and_sources, CheckFactPlan,
     };
-    use crate::diagnostics::{InvocationGuard, InvocationObserver};
+    use no_mistakes_core::diagnostics::{InvocationGuard, InvocationObserver};
     use std::sync::Arc;
 
     let repository = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
@@ -179,12 +188,10 @@ fn diff_scope_limits_demands_reuses_session_diff_and_defers_bad_base() {
         crate::config::v2::load_v2_config(&root, Some(&root.join("diff-scope.yml"))).unwrap();
     let observer = InvocationObserver::new(true);
     let session = AnalysisSession::new(Some(Arc::clone(&observer)));
-    let sources = super::super::source_store_for_files(&files);
+    let sources = source_store_for_files(&files);
     let output = {
         let _guard = InvocationGuard::install(Arc::clone(&observer));
-        let complexity_paths =
-            super::super::complexity::required_files(&root, &diff_config, &files, Some(&session))
-                .unwrap();
+        let complexity_paths = required_files(&root, &diff_config, &files, Some(&session)).unwrap();
         assert_eq!(
             complexity_paths.keys().cloned().collect::<Vec<_>>(),
             vec![selected.clone()]
@@ -224,9 +231,7 @@ fn diff_scope_limits_demands_reuses_session_diff_and_defers_bad_base() {
         crate::config::v2::load_v2_config(&root, Some(&root.join("missing-base.yml"))).unwrap();
     let partial = AnalysisSession::new(None);
     partial.enable_partial_checks();
-    let demanded =
-        super::super::complexity::required_files(&root, &missing_base, &files, Some(&partial))
-            .unwrap();
+    let demanded = required_files(&root, &missing_base, &files, Some(&partial)).unwrap();
     assert!(demanded.is_empty());
     let output = diagnostics_prepared(
         &root,
@@ -244,16 +249,14 @@ fn diff_scope_limits_demands_reuses_session_diff_and_defers_bad_base() {
     assert_eq!(failures[0].consumer, RULE_ID);
     assert!(failures[0].message.contains("resolve CRAP diff base"));
 
-    // Rust-only inputs skip TS complexity demand preparation without spawning Git.
-    let rust_only_root = normalize_path(
-        &repository.join("test-cases/rules/crap/fixture/coverage-paths"),
-    );
+    let rust_only_root =
+        normalize_path(&repository.join("test-cases/rules/crap/fixture/coverage-paths"));
     let rust_config = crate::config::v2::load_v2_config(
         &rust_only_root,
         Some(&rust_only_root.join("opaque-diff.yml")),
     )
     .unwrap();
-    let rust_demands = super::super::complexity::required_files(
+    let rust_demands = required_files(
         &rust_only_root,
         &rust_config,
         &[rust_only_root.join("src/opaque.rs")],

@@ -142,11 +142,6 @@
       "max": 24
     },
     {
-      "file": "crates/no-mistakes/src/codebase/rules/complexity/options.rs",
-      "symbol": "crates/no-mistakes/src/codebase/rules/csp_allowed_origins/options.rs#291159f92980b136:7f69be7f10700975",
-      "max": 24
-    },
-    {
       "file": "crates/no-mistakes/src/codebase/rules/finite_set_consistency.rs",
       "symbol": "crates/no-mistakes/src/codebase/rules/nextjs_redirect_destinations.rs#306f6b9ee095f58e:a44e10b1d0e174a6",
       "max": 26

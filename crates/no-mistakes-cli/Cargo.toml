@@ -44,6 +44,7 @@ syn = { version = "3", default-features = false, features = ["parsing", "printin
 tree-sitter = "=0.27.3"
 no-mistakes-dynamodb-engine.workspace = true
 no-mistakes-lockfile.workspace = true
+no-mistakes-metrics.workspace = true
 no-mistakes-rules-queues.workspace = true
 no-mistakes-core.workspace = true
 no-mistakes-rule-kernel = { workspace = true, features = ["clap"] }

@@ -1,4 +1,4 @@
-use super::{unanalyzable_source, FileComplexityInput, Path, RULE_ID};
+use super::{unanalyzable_source, CollectedFileComplexity, Path, RULE_ID};
 use no_mistakes_metrics::RustComplexityReport;
 use no_mistakes_rule_kernel::source_access::input_failure;
 
@@ -7,7 +7,7 @@ pub(super) fn rust_input(
     path: &Path,
     file: String,
     result: Result<RustComplexityReport, String>,
-) -> FileComplexityInput {
+) -> CollectedFileComplexity {
     match result {
         Ok(report) => {
             let unanalyzable = report
@@ -25,13 +25,13 @@ pub(super) fn rust_input(
                     finding
                 })
                 .collect();
-            FileComplexityInput {
+            CollectedFileComplexity {
                 file,
                 functions: report.functions,
                 unanalyzable,
             }
         }
-        Err(error) => FileComplexityInput {
+        Err(error) => CollectedFileComplexity {
             file,
             functions: Vec::new(),
             unanalyzable: vec![unanalyzable_source(

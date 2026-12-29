@@ -11,20 +11,17 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
             .validate_banned_renamed_files)(rule)
     }),
     (rules::duplication::RULE_ID, |rule, _| {
-        no_mistakes_rules_quality::duplication::CompiledDuplicationOptions::compile(
-            rule.strict_rule_options()?,
-        )
-        .map(drop)
+        (rules::rule_set::quality().metrics.validate_duplication)(rule)
     }),
     (rules::COVERAGE_PATCH, |rule, _| {
         rule.strict_rule_options::<no_mistakes_testing_engine::coverage_patch::CoveragePatchRuleOptions>()?
             .validate().map(drop)
     }),
     (rules::crap::RULE_ID, |rule, _| {
-        rules::crap::validate_options(rule.strict_rule_options()?).map(drop)
+        (rules::rule_set::quality().metrics.validate_crap)(rule)
     }),
     (rules::complexity::RULE_ID, |rule, _| {
-        rules::complexity::validate_options(rule.strict_rule_options()?).map(drop)
+        (rules::rule_set::quality().metrics.validate_complexity)(rule)
     }),
     (rules::config_path_references::RULE_ID, |rule, _| {
         (rules::rule_set::quality()

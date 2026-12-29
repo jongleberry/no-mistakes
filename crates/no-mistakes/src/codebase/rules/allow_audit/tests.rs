@@ -151,7 +151,8 @@ fn deleted_rows_need_a_complete_inventory_and_ignore_the_allow_policy() {
         &Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../test-cases/check/deleted-exception-files/fixture"),
     );
-    let config = crate::config::v2::load_v2_config(&root, Some(&root.join("ignore.yml"))).unwrap();
+    let config: NoMistakesConfig =
+        serde_yaml::from_str(&std::fs::read_to_string(root.join("ignore.yml")).unwrap()).unwrap();
     let rule = &config.rules[0];
     let files = [root.join("src/price.ts")];
     let session = crate::codebase::analysis_session::AnalysisSession::new(None);

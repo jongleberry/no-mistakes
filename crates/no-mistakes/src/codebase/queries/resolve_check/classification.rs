@@ -72,12 +72,12 @@ pub(super) fn classify(
     // carries the implementation. The fallback cannot leak a mode-inconsistent
     // answer: it fires only when TypeScript resolution did select the package.
     let typescript_owned = erased || matches!(imp.kind, ImportKind::Static | ImportKind::Type);
-    let resolved = classification.resolver_path();
+    let selected = classification.resolver_path();
     let runtime = classification.workspace_path().filter(answers);
     let target_path = if !classification.typescript_workspace_checked() {
-        resolved.filter(answers).or(runtime)
+        selected.filter(answers).or(runtime)
     } else if typescript_owned {
-        resolved.and_then(|path| Some(path).filter(answers).or(runtime))
+        selected.and_then(|path| Some(path).filter(answers).or(runtime))
     } else {
         runtime
     };

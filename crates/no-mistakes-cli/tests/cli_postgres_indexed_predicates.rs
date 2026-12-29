@@ -19,6 +19,12 @@ fn postgres_indexed_predicates_snapshot() {
         )
     });
     assert_saved_fixture("postgres_indexed_predicates", &cases);
+    let printed = [(
+        "printed",
+        rules_path(rule, "fixture", "printed"),
+        rules_path(rule, "configs", "printed.yml"),
+    )];
+    assert_saved_fixture("postgres_indexed_predicates_printed", &printed);
     let regressions = ["review", "round2"].map(|name| {
         (
             name,

@@ -319,6 +319,22 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "postgres-indexed-predicates",
           "sourceLine": "SELECT * FROM alternate WHERE label = 'a';",
           "target": "alternate"
+        },
+        {
+          "file": "check.sql",
+          "line": 53,
+          "message": "Cannot determine index coverage (dynamic predicate, unsupported expression or join-dependent lookup). Use static predicates and provide the complete table and index definitions.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "WITH other AS (SELECT * FROM uploads), a AS (SELECT * FROM other WHERE id = 1) SELECT * FROM a;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "check.sql",
+          "line": 54,
+          "message": "Cannot determine index coverage (dynamic predicate, unsupported expression or join-dependent lookup). Use static predicates and provide the complete table and index definitions.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "WITH RECURSIVE a AS (SELECT * FROM later WHERE id = 1), later AS (SELECT * FROM uploads) SELECT * FROM a;",
+          "target": "unanalyzable"
         }
       ],
       "skills": [

@@ -48,3 +48,7 @@ CREATE TABLE alternate (id bigint PRIMARY KEY, label text COLLATE "POSIX");
 CREATE INDEX mismatch ON alternate (label COLLATE "C");
 SELECT * FROM alternate WHERE label = 'a';
 SELECT * FROM alternate WHERE label = 'a' AND id = 1;
+WITH a AS (SELECT * FROM other WHERE id = 1), other AS (SELECT * FROM uploads) SELECT * FROM a;
+WITH other AS (SELECT * FROM other WHERE id = 1 UNION ALL SELECT * FROM uploads) SELECT * FROM other;
+WITH other AS (SELECT * FROM uploads), a AS (SELECT * FROM other WHERE id = 1) SELECT * FROM a;
+WITH RECURSIVE a AS (SELECT * FROM later WHERE id = 1), later AS (SELECT * FROM uploads) SELECT * FROM a;

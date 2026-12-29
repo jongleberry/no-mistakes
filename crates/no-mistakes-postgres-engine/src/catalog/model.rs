@@ -74,12 +74,13 @@ pub struct CatalogIndexInfo {
     pub access_method: String,
     pub keys: Vec<CatalogIndexKey>,
     pub predicate: Option<String>,
-    pub predicate_terms: Option<Vec<String>>,
+    pub predicate_terms: Option<Vec<sqlparser::ast::Expr>>,
     pub definition: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CatalogIndexKey {
+    pub expression_ast: Option<Box<sqlparser::ast::Expr>>,
     pub lookup_ordering: bool,
     pub lookup_collation: Option<bool>,
     pub ordering_supported: bool,

@@ -1,8 +1,6 @@
 pub(super) use super::column::SnapshotColumn;
-
-use std::collections::{BTreeMap, BTreeSet};
-
 use serde::Deserialize;
+use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -141,6 +139,8 @@ pub(super) struct SnapshotIndex {
 #[derive(Debug, Clone, Default, Deserialize, serde::Serialize, PartialEq)]
 #[serde(default, rename_all = "camelCase")]
 pub(super) struct SnapshotIndexKey {
+    #[serde(skip)]
+    pub(super) expression_ast: Option<Box<sqlparser::ast::Expr>>,
     pub(super) ordering_supported: Option<bool>,
     pub(super) column: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

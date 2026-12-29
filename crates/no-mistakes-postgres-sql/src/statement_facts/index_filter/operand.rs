@@ -12,10 +12,33 @@ pub enum Kind {
     JsonKey,
 }
 
+fn stable_time(f: &sqlparser::ast::Function) -> bool {
+    use sqlparser::ast::{FunctionArg, FunctionArgExpr, FunctionArguments, Value};
+    let Some(name) = crate::idents::catalog_object_name(&f.name) else {
+        return false;
+    };
+    if name == "current_timestamp" {
+        return matches!(&f.args, FunctionArguments::None)
+            || matches!(&f.args, FunctionArguments::List(list) if matches!(list.args.as_slice(),
+            [FunctionArg::Unnamed(FunctionArgExpr::Expr(Expr::Value(v)))] if matches!(v.value, Value::Number(..))));
+    }
+    matches!(
+        name.strip_prefix("pg_catalog.").unwrap_or(&name),
+        "now" | "transaction_timestamp" | "statement_timestamp"
+    ) && matches!(&f.args, FunctionArguments::List(list) if list.args.is_empty())
+}
+
 fn bound(expr: &Expr, positions: PlaceholderPositions<'_>) -> bool {
     match unwrap_expr(expr) {
         Expr::Value(_) | Expr::TypedString(_) => true,
         Expr::Cast { expr, .. } => bound(expr, positions),
+        Expr::Function(f) => stable_time(f),
+        Expr::Interval(interval) => bound(&interval.value, positions),
+        Expr::BinaryOp {
+            left,
+            op: Op::Plus | Op::Minus,
+            right,
+        } => bound(left, positions) && bound(right, positions),
         Expr::Array(array) => array.elem.iter().all(|v| bound(v, positions)),
         Expr::Identifier(id) => is_placeholder_ident_at(id, positions),
         _ => false,

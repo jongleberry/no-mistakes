@@ -2,10 +2,10 @@ mod arbiter;
 mod columns;
 mod objects;
 
-fn predicate_terms(expr: &sqlparser::ast::Expr) -> Vec<String> {
+fn predicate_terms(expr: &sqlparser::ast::Expr) -> Vec<sqlparser::ast::Expr> {
     let mut terms = Vec::new();
     no_mistakes_postgres_sql::bound_expr::conjuncts_of(expr, &mut terms);
-    terms.into_iter().map(|term| term.to_string()).collect()
+    terms
 }
 
 use super::function::function_from_definition;

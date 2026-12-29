@@ -1,5 +1,6 @@
 //! Judge mandatory predicates using the shared final catalog.
 mod coverage;
+mod equivalence;
 use coverage::coverage;
 mod options;
 use no_mistakes_postgres_engine::{CatalogTable, SchemaCatalog};
@@ -90,7 +91,7 @@ pub fn evaluate(
     let keys = filter
         .probes
         .iter()
-        .map(|p| p.key.as_str())
+        .map(|p| p.key.to_string())
         .collect::<Vec<_>>()
         .join(", ");
     let message = format!("No usable index on {name} leads with a required predicate ({keys}). Add a matching index or filter on an indexed key to avoid a full scan.");

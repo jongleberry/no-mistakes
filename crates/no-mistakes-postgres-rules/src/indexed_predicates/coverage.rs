@@ -39,21 +39,30 @@ pub(super) fn coverage(table: &CatalogTable, filter: &IndexFilter, probe: &Probe
             continue;
         };
         let matches = match &probe.column {
-            Some(column) => key.column.as_ref() == Some(column),
-            None => equivalent(&key.expression, &probe.key),
+            Some(column) => Some(key.column.as_ref() == Some(column)),
+            None if key.column.is_some() => Some(false),
+            None => key.expression_ast.as_deref().and_then(|expr| {
+                super::equivalence::matches_any(table, expr, std::slice::from_ref(&probe.key))
+            }),
         };
-        if !matches {
-            continue;
-        }
-        if index.predicate.is_some() {
-            let Some(terms) = &index.predicate_terms else {
+        match matches {
+            Some(true) => {}
+            Some(false) => continue,
+            None => {
                 result = None;
                 continue;
-            };
-            if !terms
-                .iter()
-                .all(|term| filter.conditions.iter().any(|c| equivalent(term, c)))
-            {
+            }
+        }
+        if index.predicate.is_some() {
+            let predicate = index.predicate_terms.as_ref().and_then(|terms| {
+                terms.iter().try_fold(true, |all, term| {
+                    Some(all && super::equivalence::matches_any(table, term, &filter.conditions)?)
+                })
+            });
+            if predicate != Some(true) {
+                if predicate.is_none() {
+                    result = None;
+                }
                 continue;
             }
         }
@@ -108,13 +117,8 @@ fn supports(
     }
 }
 
-fn equivalent(a: &str, b: &str) -> bool {
-    use no_mistakes_postgres_sql::expression_index::tokens;
-    a == b || tokens(a).is_some_and(|left| tokens(b).as_ref() == Some(&left))
-}
-
-// A known built-in minmax class supports ordinary comparisons. Other
-// classes need operator-family evidence that the catalog does not carry.
+// For these types accept an omitted class or an unqualified or pg_catalog
+// class with either minmax suffix. The suffix does not prove a built-in family.
 fn brin_supports(ty: &str, class: Option<&str>, kind: Kind) -> bool {
     matches!(kind, Kind::Equality | Kind::Range)
         && matches!(

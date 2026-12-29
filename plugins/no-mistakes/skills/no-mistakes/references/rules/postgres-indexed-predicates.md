@@ -97,6 +97,28 @@ or CTE. An outer filter alone cannot prove coverage of the base table.
 For an unanalyzable result, make the predicate static, separate a joined
 lookup or supply complete schema evidence.
 
+## Catalog expressions and limits
+
+Use the original SQL in queries. For example, a saved catalog can print
+`lower(email::text)` for `lower(email)` on a varchar column, or print
+`phase IN ('paid', 'pending')` as `phase = ANY (ARRAY[...])`. The rule
+compares parsed expressions using column types. A parameter in place of
+a required literal leaves the partial index uncertain.
+
+Time bounds can use `now()`, `CURRENT_TIMESTAMP`, `transaction_timestamp()`
+or `statement_timestamp()` with a constant interval. A volatile clock or
+an interval read from the row leaves the bound uncertain.
+
+Two cases still need manual verification with `EXPLAIN`.
+
+- The rule does not resolve cross-type operators for equality, ranges,
+  `IN`, `ANY` or `BETWEEN`. For a bigint key, `id = $1::numeric` or
+  `id = 1.5` can appear covered even when PostgreSQL converts the column
+  to numeric. Bind values using the key's type.
+- The check uses the named relation's indexes. A scan of an inheritance
+  parent without `ONLY` also visits children. Check each child's indexes
+  separately because a parent's index does not cover its children.
+
 ## Suppression
 
 Use `no-mistakes-disable-next-line postgres-indexed-predicates` before a

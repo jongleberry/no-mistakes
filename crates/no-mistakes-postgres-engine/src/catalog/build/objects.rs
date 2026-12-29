@@ -109,6 +109,13 @@ fn index_info(
                 opclass: key.opclass.clone(),
                 column: key.column.clone(),
                 expression: key.expression.clone(),
+                expression_ast: key.expression_ast.clone().or_else(|| {
+                    if key.column.is_some() {
+                        return None;
+                    }
+                    no_mistakes_postgres_sql::parse_postgres_expression(&key.expression)
+                        .map(Box::new)
+                }),
             })
             .collect(),
         predicate: index.predicate.clone(),

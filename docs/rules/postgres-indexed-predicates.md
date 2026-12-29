@@ -13,6 +13,12 @@ leading key. Equality, IN, bound `= ANY`, ranges, null tests and boolean
 columns can qualify. A partial index needs every part of its AND predicate
 in the query. An expression index needs the matching expression.
 
+A saved catalog can spell a string predicate with casts or turn an IN
+list into an array comparison. Matching uses the parsed expressions and
+column types, so these changes in spelling preserve coverage. A range
+such as `expires_at < now() - interval '1 day'` has a stable bound.
+A volatile clock leaves the lookup uncertain.
+
 A B-tree can support `deleted_at IS NULL` even if another column in the
 filter lacks an index. Equality on a B-tree or hash index needs a compatible
 collation. Ranges need ordinary ordering. Primary and unique keys count

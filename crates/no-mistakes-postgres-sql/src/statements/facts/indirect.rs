@@ -3,15 +3,15 @@
 use super::SqlSelectFact;
 use crate::erased_visit::{Flow, VisitErased};
 use crate::idents::{ident_key, object_name_key};
-use sqlparser::ast::Table;
 use sqlparser::ast::{
     Query, Select, SetExpr, Statement, TableFactor, TableWithJoins, UpdateTableFromKind, Visitor,
 };
+use sqlparser::ast::{Spanned, Table};
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::ControlFlow;
 
 type Position = (usize, usize);
-type Scope = BTreeMap<String, Vec<Position>>;
+type Scope = BTreeMap<String, (sqlparser::tokenizer::Location, Vec<Position>)>;
 
 #[derive(Default)]
 struct Inputs {
@@ -77,8 +77,14 @@ impl Inputs {
             TableFactor::Table {
                 name, args: None, ..
             } if name.0.len() == 1 => {
+                let at = name.span().start;
                 let name = object_name_key(name);
-                if let Some(rows) = self.scopes.iter().rev().find_map(|scope| scope.get(&name)) {
+                if let Some((_, rows)) = self
+                    .scopes
+                    .iter()
+                    .rev()
+                    .find_map(|scope| scope.get(&name).filter(|(visible, _)| *visible <= at))
+                {
                     out.extend(rows);
                 }
             }
@@ -111,10 +117,15 @@ impl Visitor for Inputs {
         let mut scope = Scope::new();
         if let Some(with) = &query.with {
             for cte in &with.cte_tables {
-                outputs(
-                    &cte.query.body,
-                    scope.entry(ident_key(&cte.alias.name)).or_default(),
-                );
+                // Non-recursive names enter scope after their definition.
+                let visible = if with.recursive {
+                    sqlparser::tokenizer::Location::new(0, 0)
+                } else {
+                    cte.closing_paren_token.0.span.end
+                };
+                let mut rows = Vec::new();
+                outputs(&cte.query.body, &mut rows);
+                scope.insert(ident_key(&cte.alias.name), (visible, rows));
             }
         }
         self.scopes.push(scope);

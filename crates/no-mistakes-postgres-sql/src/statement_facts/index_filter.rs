@@ -8,7 +8,7 @@ pub use operand::Kind;
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct IndexFilter {
     pub probes: Vec<Probe>,
-    pub conditions: Vec<String>,
+    pub conditions: Vec<Expr>,
     pub columns: Vec<String>,
     pub indirect: bool,
     pub outer_filter: bool,
@@ -17,7 +17,7 @@ pub struct IndexFilter {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Probe {
-    pub key: String,
+    pub key: Box<Expr>,
     pub column: Option<String>,
     pub kind: Kind,
 }
@@ -70,18 +70,24 @@ impl IndexFilter {
             self.visit(right, positions, qualifier);
             return;
         }
+        let previous = self.columns.len();
         let Some(condition) = self.unqualified(expr, positions, qualifier) else {
             self.uncertain = true;
             return;
         };
-        self.conditions.push(condition.to_string());
-        let expr = &condition;
+        self.conditions.push(condition);
+        let expr = &self.conditions[self.conditions.len() - 1];
         let Some((operand, kind)) = operand::classify(expr, positions) else {
             if !operand::constant(expr) {
                 self.uncertain = true;
             }
             return;
         };
+        // A volatile call compared to a stable bound is not a lookup key.
+        if self.columns.len() == previous {
+            self.uncertain = true;
+            return;
+        }
         let operand = unwrap_expr(operand);
         let column = match operand {
             Expr::Identifier(id) => Some(ident_key(id)),
@@ -91,7 +97,7 @@ impl IndexFilter {
                 return;
             }
         };
-        let key = operand.to_string();
+        let key = Box::new(operand.clone());
         self.probes.push(Probe { key, column, kind });
     }
 

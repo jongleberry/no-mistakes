@@ -49,7 +49,16 @@ pub(in crate::catalog) fn convert_index(index: &SchemaIndex) -> SnapshotIndex {
         keys: index
             .keys
             .iter()
-            .map(|key| SnapshotIndexKey {
+            .enumerate()
+            .map(|(pos, key)| SnapshotIndexKey {
+                expression_ast: index
+                    .ast
+                    .as_ref()
+                    .and_then(|ast| ast.columns.get(pos))
+                    .map(|col| &col.column.expr)
+                    .filter(|expr| key.column.is_none() && expr.to_string() == key.expression)
+                    .cloned()
+                    .map(Box::new),
                 ordering_supported: Some(key.ordering_supported),
                 column: key.column.clone(),
                 opclass: key.opclass.clone(),

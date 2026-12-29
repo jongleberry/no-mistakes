@@ -1,13 +1,14 @@
 const { assert, test, readFileSync, join, packageRoot } = require("./context");
 const { repositoryRoot, assertFixturesCompile } = require("./context");
-
+require("./declarations-mock-rules");
+const packageFile = (name) => readFileSync(join(packageRoot, name), "utf8");
 test("related remains declared as a deprecated alias for dependents", () => {
-  const declarations = readFileSync(join(packageRoot, "index.d.ts"), "utf8");
+  const declarations = packageFile("index.d.ts");
   assert.match(
     declarations,
     /\/\*\* @deprecated [^\n]*dependents\(\)[^\n]*\*\/\nexport function related\(/,
   );
-  const esm = readFileSync(join(packageRoot, "index.mjs"), "utf8");
+  const esm = packageFile("index.mjs");
   assert.match(
     esm,
     /\/\*\* @deprecated [^\n]*dependents\(\)[^\n]*\*\/\nexport const related = cjs\.related;/,
@@ -15,7 +16,7 @@ test("related remains declared as a deprecated alias for dependents", () => {
 });
 
 test("analyzeProject declarations mirror report-specific runtime requirements", () => {
-  const traversalDeclarations = readFileSync(join(packageRoot, "traversal-types.d.ts"), "utf8");
+  const traversalDeclarations = packageFile("traversal-types.d.ts");
   const analyzeProjectDeclarations = readFileSync(
     join(packageRoot, "analyze-project-types.d.ts"),
     "utf8",
@@ -25,7 +26,7 @@ test("analyzeProject declarations mirror report-specific runtime requirements", 
     /export type SymbolsOptions = SymbolsListOptions \| SymbolsSignatureImpactOptions;/,
   );
   assert.match(
-    readFileSync(join(packageRoot, "index.d.ts"), "utf8"),
+    packageFile("index.d.ts"),
     /options: WithInvocationOptions<SymbolsOptions>,\n\): Promise<WithInvocationResult<SymbolsResult \| SignatureImpactResult>>;/,
   );
   assert.match(traversalDeclarations, /mode: "signature-impact";\n  symbol: string;/);
@@ -33,14 +34,14 @@ test("analyzeProject declarations mirror report-specific runtime requirements", 
     traversalDeclarations,
     /export interface CheckOptions extends ProjectScopeOptions \{[\s\S]*?effort\?: Effort;[\s\S]*?includeSuppressed\?: boolean;/,
   );
-  const projectDeclarations = readFileSync(join(packageRoot, "project-option-types.d.ts"), "utf8");
+  const projectDeclarations = packageFile("project-option-types.d.ts");
   assert.doesNotMatch(projectDeclarations, /effort|includeSuppressed/);
   assert.match(
-    readFileSync(join(packageRoot, "check-report-types.d.ts"), "utf8"),
+    packageFile("check-report-types.d.ts"),
     /export interface AnalysisFallback \{[\s\S]*?rule: string;[\s\S]*?partner: string;[\s\S]*?requested: Effort;[\s\S]*?effective: Effort;/,
   );
   assert.match(
-    readFileSync(join(packageRoot, "index.d.ts"), "utf8"),
+    packageFile("index.d.ts"),
     /check\(\s*options\?: WithInvocationOptions<CheckOptions>,?\s*\): Promise<WithInvocationResult<CheckReport>>;/,
   );
   assert.match(
@@ -72,7 +73,7 @@ test("analyzeProject declarations mirror report-specific runtime requirements", 
     /Omit<\s*TraverseOptions,\s*"root" \| "tsconfig"/,
   );
   assert.match(
-    readFileSync(join(packageRoot, "index.d.ts"), "utf8"),
+    packageFile("index.d.ts"),
     /options\?: WithInvocationOptions<ImportUsagesOptions>,\n\): Promise<WithInvocationResult<ImportUsagesResult>>;/,
   );
   assert.match(
@@ -133,37 +134,19 @@ test("analyzeProject declarations mirror report-specific runtime requirements", 
     /type: "validateMermaidMarkdown"; id\?: string } & MermaidValidationOptions/,
   );
   assert.match(
-    readFileSync(join(packageRoot, "check-report-types.d.ts"), "utf8"),
+    packageFile("check-report-types.d.ts"),
     /export type SuppressedFindingDomain[\s\S]*\| "incomplete";/,
   );
+  assert.match(packageFile("check-report-types.d.ts"), /domain: SuppressedFindingDomain;/);
+  assert.match(packageFile("check-report-types.d.ts"), /unprovenMemberQuerySql\?: number;/);
   assert.match(
-    readFileSync(join(packageRoot, "check-report-types.d.ts"), "utf8"),
-    /domain: SuppressedFindingDomain;/,
-  );
-  assert.match(
-    readFileSync(join(packageRoot, "check-report-types.d.ts"), "utf8"),
-    /unprovenMemberQuerySql\?: number;/,
-  );
-  assert.match(
-    readFileSync(join(packageRoot, "check-report-types.d.ts"), "utf8"),
+    packageFile("check-report-types.d.ts"),
     /analysisFallbacks\?: AnalysisFallback\[\];/,
   );
-  assert.match(
-    readFileSync(join(packageRoot, "report-types.d.ts"), "utf8"),
-    /export \* from "\.\/check-report-types";/,
-  );
-  assert.match(
-    readFileSync(join(packageRoot, "types.d.ts"), "utf8"),
-    /export \* from "\.\/report-types";/,
-  );
-  assert.match(
-    readFileSync(join(packageRoot, "types.d.ts"), "utf8"),
-    /export \* from "\.\/analyze-project-types";/,
-  );
-  assert.match(
-    readFileSync(join(packageRoot, "index.d.ts"), "utf8"),
-    /export \* from "\.\/types";/,
-  );
+  assert.match(packageFile("report-types.d.ts"), /export \* from "\.\/check-report-types";/);
+  assert.match(packageFile("types.d.ts"), /export \* from "\.\/report-types";/);
+  assert.match(packageFile("types.d.ts"), /export \* from "\.\/analyze-project-types";/);
+  assert.match(packageFile("index.d.ts"), /export \* from "\.\/types";/);
 });
 
 test("analyzeProject narrows effects and RSC callers to their standalone report types", () => {
@@ -179,7 +162,7 @@ test("analyzeProject narrows effects and RSC callers to their standalone report 
 });
 
 test("query annotation configuration exposes the unknown SQL policy", () => {
-  const types = readFileSync(join(packageRoot, "postgres-query-annotation-types.d.ts"), "utf8");
+  const types = packageFile("postgres-query-annotation-types.d.ts");
   assert.match(types, /export type PostgresUnanalyzableSql = Exclude<Unanalyzable, "error">;/);
   assert.match(types, /import type \{ Effort, Unanalyzable \} from "\.\/traversal-types";/);
   assert.match(types, /export interface PostgresRequireQueryAnnotationOptions/);
@@ -190,16 +173,13 @@ test("query annotation configuration exposes the unknown SQL policy", () => {
   );
   assert.match(types, /unanalyzable\?: Unanalyzable;/);
   assert.match(types, /unanalyzableSql\?: PostgresUnanalyzableSql/);
-  const traversal = readFileSync(join(packageRoot, "traversal-types.d.ts"), "utf8");
+  const traversal = packageFile("traversal-types.d.ts");
   assert.match(traversal, /export type Effort = "low" \| "max";/);
   assert.match(traversal, /Unanalyzable = "report" \| "advise" \| "ignore" \| "error";/);
-  assert.match(
-    readFileSync(join(packageRoot, "types.d.ts"), "utf8"),
-    /export \* from "\.\/postgres-query-annotation-types";/,
-  );
+  assert.match(packageFile("types.d.ts"), /export \* from "\.\/postgres-query-annotation-types";/);
 });
 
 test("test-no-retries exposes the cap used for Bun defaults", () => {
-  const declaration = readFileSync(join(packageRoot, "test-reliability-types.d.ts"), "utf8");
+  const declaration = packageFile("test-reliability-types.d.ts");
   assert.match(declaration, /export interface TestNoRetriesOptions \{[^}]*maxRetries\?: number;/);
 });

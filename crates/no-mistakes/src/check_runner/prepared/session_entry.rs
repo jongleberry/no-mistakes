@@ -21,7 +21,8 @@ pub(crate) fn prepare_with_session(
     let mut config = config.as_ref().clone();
     config.effort_override = effort;
     config.allow_shrink_base = flags.allow_shrink_base.map(str::to_string);
-    config.allow_shrink_explicit_config = config_path.is_some_and(|path| !path.as_os_str().is_empty());
+    config.allow_shrink_explicit_config =
+        config_path.is_some_and(|path| !path.as_os_str().is_empty());
     config.allow_shrink_check = config.rules.iter().any(|rule| {
         rule.enabled
             && rule.rule == no_mistakes::codebase::rules::github_actions_job_timeouts::RULE_ID
@@ -35,7 +36,24 @@ pub(crate) fn prepare_with_session(
         .rule_applications(no_mistakes::codebase::rules::POSTGRES_LOCK_INVENTORY)
         .len()
         == 1;
-    selection.apply_to_config(root, &mut config, &visible_paths.paths_for(root));
+    let paths = visible_paths.paths_for(root);
+    let queues = selection.is_partial() && crate::check_tasks::queues_configured(&config);
+    let integration = selection.is_partial() && super::enabled::integration_configured(&config);
+    selection.apply_to_config(root, &mut config, &paths);
+    if selection.is_partial() {
+        use no_mistakes::codebase::rules::rule_selectors::{SkippedRule, SkippedRuleReason};
+        for (rule, enabled) in [("queues-check", queues), ("integration", integration)] {
+            if enabled {
+                config.skipped_rules.push(SkippedRule {
+                    rule: rule.into(),
+                    reason: SkippedRuleReason::RequiresFullCheck,
+                    selector: "requires a full check".into(),
+                    application_index: None,
+                });
+            }
+        }
+        config.skipped_rules.sort();
+    }
     no_mistakes::codebase::rules::validate_rule_options_for_session(
         session,
         root,

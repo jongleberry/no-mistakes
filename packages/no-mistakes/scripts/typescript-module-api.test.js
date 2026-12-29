@@ -285,6 +285,10 @@ test(
       [local.callee.bindingId],
     );
     assert.equal(local.arguments[0].kind, "spread");
+    assert.deepEqual(
+      calls.map((call) => call.mayBeSkipped),
+      [false, false, false, false, false, false],
+    );
     assert.equal(consume.arguments[2].kind, "object");
     assert.deepEqual(consume.arguments[2].span, objects[0].span);
     const [after, before, yes, string, missing, unknown, computed, repeated] = objects;
@@ -305,6 +309,27 @@ test(
     assert.deepEqual(enabled(unknown), { kind: "unknown" });
     assert.deepEqual(enabled(computed), { kind: "unknown" });
     assert.deepEqual(enabled(repeated), enabled(after));
+
+    const optionalReport = await analyzeTypeScriptModules({
+      root,
+      files: ["source-optional-calls.ts"],
+      sourceFacts: true,
+    });
+    assert.equal(optionalReport.modules[0].complete, true);
+    assert.deepEqual(
+      optionalReport.modules[0].sourceFacts.calls.map((call) => [call.optional, call.mayBeSkipped]),
+      [
+        [true, true],
+        [false, true],
+        [false, true],
+        [true, true],
+        [false, true],
+        [false, false],
+        [false, false],
+        [false, true],
+        [false, true],
+      ],
+    );
 
     const unsaved = { fileName: "unsaved.ts", text: sources[0].text };
     const invalid = {

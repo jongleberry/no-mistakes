@@ -1,4 +1,4 @@
-use super::{Input, RULE_ID};
+use super::{prepare::Input, RULE_ID};
 use crate::codebase::ts_source::{DisableDirective, SourceStore};
 use no_mistakes_metrics::duplication::CloneSpan;
 use no_mistakes_rule_kernel::finding::RuleFinding;
@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 #[derive(Default)]
-pub(super) struct DirectiveRanges {
+pub struct DirectiveRanges {
     ranges: Vec<(u32, u32)>,
     directives: Vec<SuppressionDirective>,
 }
@@ -53,7 +53,7 @@ impl DirectiveRanges {
         result
     }
 
-    pub(super) fn ranges(&self) -> &[(u32, u32)] {
+    pub fn ranges(&self) -> &[(u32, u32)] {
         &self.ranges
     }
 
@@ -71,7 +71,7 @@ impl DirectiveRanges {
     }
 }
 
-pub(super) fn collect(
+pub fn collect(
     inputs: &[Input<'_>],
     unfiltered: Vec<(RuleFinding, Vec<CloneSpan>)>,
 ) -> Vec<SuppressedFinding> {

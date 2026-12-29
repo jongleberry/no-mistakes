@@ -5,7 +5,7 @@ use crate::codebase::rules::path_filter::RulePathFilter;
 use crate::codebase::rules::RuleFinding;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::{bail, Result};
-use no_mistakes_rules_quality::entrypoint_effect_barrier::Options;
+use super::options::Options;
 use std::path::{Path, PathBuf};
 
 pub(crate) struct Selection {

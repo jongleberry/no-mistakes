@@ -9,18 +9,21 @@ use anyhow::Result;
 use std::collections::BTreeSet;
 use std::path::Path;
 use super::call_site_allow as allow;
+mod accounting;
 mod callback_params;
 mod candidate_policy;
 mod candidates;
-pub(in crate::codebase::rules) mod config;
-mod languages;
+#[doc(hidden)]
+pub mod config;
+#[doc(hidden)]
+pub mod languages;
 pub(in crate::codebase::rules) mod traces;
 pub(crate) use config::graph_plan;
 use config::{exempt, Options, Sinks};
 use traces::{
     build_finding, prefer_nontransaction, select_transitive_reach, source_node, Reach, SiteFinding,
 };
-pub use no_mistakes_rules_quality::query_reached_per_item::RULE_ID;
+pub const RULE_ID: &str = "query-reached-per-item";
 const SINK_SITES_METRIC: &str = "query_reached_per_item.sink_sites";
 pub(crate) fn check_with_graph_and_session(
     root: &Path,

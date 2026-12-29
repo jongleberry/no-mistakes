@@ -21,3 +21,14 @@ fn classify_killpg_result_treats_already_gone_as_success() {
 fn classify_killpg_result_treats_success_as_success() {
     assert!(classify_killpg_result(Ok(())).is_ok());
 }
+
+#[test]
+fn late_cleanup_cannot_claim_a_reused_group_number() {
+    let registry = std::sync::Arc::new(signals::SignalRegistry::new());
+    let old = registry.register(42);
+    let current = registry.register(42);
+    assert_eq!(old.finish(|| panic!("stale signal")), None::<()>);
+    drop(old);
+    assert_eq!(current.finish(|| 42), Some(42));
+    assert_eq!(current.finish(|| 42), None);
+}

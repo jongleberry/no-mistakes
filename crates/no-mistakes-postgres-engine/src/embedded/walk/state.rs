@@ -43,6 +43,7 @@ pub(crate) struct BindingState {
 }
 
 pub(crate) struct ScopeVisitor<'a> {
+    pub(super) outputs: Option<Box<super::outputs::State>>,
     pub(super) composed_builders: Vec<super::composed_builders::ComposedBuilder>,
     /// Branch and loop depth of each declaration, by its scope and name.
     pub(super) builder_depths: FxHashMap<(usize, String), (usize, usize)>,
@@ -133,6 +134,8 @@ pub(crate) struct ScopeVisitor<'a> {
     pub(crate) variant_paths: Vec<Vec<(u64, u32)>>,
     pub(super) append_decision_offs: RefCell<FxHashMap<u64, (u32, u32)>>,
     pub(super) variant_guard_owner: Option<usize>,
+    /// RHS of the single optional write whose two outcomes are exhaustive.
+    pub(super) optional_write: Option<oxc_span::Span>,
     pub(crate) control_depth: usize,
     pub(super) caught_effect_depth: usize,
     pub(super) caught_try: Option<(u32, usize)>,

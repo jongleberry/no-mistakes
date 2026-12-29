@@ -26,11 +26,17 @@ A `beforeAll` or `beforeEach` hook covers only tests in its suite and nested
 suites. A mock inside one test does not cover a sibling test.
 
 Two tests can each register a replacement before calling the same loader.
-The rule groups loader calls by source module. If one module exports
-`loadA` and `loadB`, a test that mocks and calls only A and a second test
-that mocks and calls only B can still produce both findings. An unused
-third loader in that module can also be reported. Separate modules keep
-these checks independent.
+When a module exports independent loaders, each import needs coverage
+only at calls that can reach it. Mocking A before calling `loadA` and B
+before calling `loadB` covers both. A computed lookup can still reach
+either loader. A mocked dynamic import skips the original initializer
+unless another path reaches it.
+
+A static setup import in a test or preload registers its top-level mocks
+before the importer runs. Earlier dependencies can still load real code.
+An unreadable preload target makes coverage uncertain. Named tests and
+hooks use their registration scope. A direct call outside that scope
+still needs its own coverage.
 
 The rule skips an unused loader only when it can account for every
 reference. For example, `void load` discards a binding, while storing
@@ -44,6 +50,10 @@ initializes can start the import before the test module runs. A registration
 in that test module is then too late. When asynchronous evaluation makes
 that order uncertain, the rule uses the configured `unanalyzable` behavior;
 it cannot reconstruct arbitrary call order across modules.
+
+A named Bun project selects its own test files, including tests that use globals.
+A Vitest project with the same name can cover different files. For example,
+a Bun-only check skips a file that belongs only to Vitest.
 
 ## Why and when
 

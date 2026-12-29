@@ -97,7 +97,11 @@ backend or queue source could connect a changed file to an unselected test.
 A literal `Bun.file("data.txt")` read selects the consuming test when the file
 changes. A page imported as a Bun route also depends on local module scripts
 referenced by its HTML. Importing the same document as text only depends on
-the HTML itself.
+the HTML itself. Named imports of `file` and `serve` from `bun` work the same
+way as the global APIs. Local script paths can carry a query or fragment.
+Plans warn when a bundled page is unavailable because any of its scripts
+could have changed. Dynamic file paths follow the same warning rules as
+Node filesystem reads.
 
 Configured Bun and Node projects use the same dependency graph. A shared
 helper can select both runners, while a Bun preload affects the tests owned

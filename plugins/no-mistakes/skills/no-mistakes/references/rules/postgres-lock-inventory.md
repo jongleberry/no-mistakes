@@ -287,10 +287,14 @@ A helper in the query's own file can also build the query from fragments it is
 given. When its fixed template cannot bind those arguments, the call is read
 through the helper instead. A conditional object argument resolves when every
 arm can be read; one unreadable arm and every spread argument stay unresolved.
-For a helper imported from another module, unequal arms that would multiply
-the helper call stay unresolved, while equal arms read normally; spread
-arguments stay unresolved. Choose the object before the call, or write the
-query in the helper's module.
+For a helper imported from another module, a conditional object or object
+variable whose alternatives are both fully readable fragment-carrying objects
+is read as one correlated either/or choice. The proof survives copying the
+object or destructuring a property when every alternative is a closed object
+with only that property.
+Alternatives that cannot be read that way merge as before and stay
+unresolved when their SQL cannot be proven; spread arguments stay unresolved.
+Write both alternatives readably, or write the query in the helper's module.
 
 For a gap on `helper(options.lock)`, check local writers that receive the
 object directly. Follow the assigned parameter back to the call and check
@@ -319,6 +323,11 @@ directly to make its SQL readable. A destructuring assignment default can
 also give an exported mutable binding a fragment. Using that export stays
 unresolved.
 
+Inside a helper's own template, a complete exported `const` fragment is read
+as SQL whether it is imported by name or through a namespace member. A mutable
+export, an incomplete fragment, or a value the export cannot prove stays
+unresolved rather than binding as data.
+
 A helper imported from another module can build the query from fragments it is
 given, positionally, in an array or in an object:
 
@@ -336,14 +345,17 @@ await query(
 
 The call resolves when every fragment is a literal template. A `const` built from
 them in the same function also works in an array or object, or when the call is
-made inside a helper. It stays "executor SQL could not be resolved" when:
+made inside a helper. A variable or object property that holds one of two fully
+readable fragments also resolves, including a conditional object copied before
+the call or destructured when every alternative is a closed object with only
+the fragment property. It stays "executor SQL could not be resolved" when:
 
 - a `const` fragment is passed on its own at the executor's own call: write the
   template there, or pass it in an object;
-- a fragment is a parameter, a call result, or a `const` that is changed under a
-  condition, used in a loop, mentioned in a nested function (which may append to
-  it), or declared in an outer function or the module: write the template at the
-  call;
+- a fragment is a parameter or call result, its holder's conditional or
+  reassigned alternatives cannot all be read, or it is used in a loop,
+  mentioned in a nested function (which may append to it), or declared in an
+  outer function or the module: write the template at the call;
 - the object at the executor's own call has a spread, or the variable holding it is reassigned, mutated or escaped: list the properties;
 - the helper takes a rest element, a nested or array pattern, or a computed key:
   destructure one level, or take plain parameters;
@@ -367,8 +379,9 @@ made inside a helper. It stays "executor SQL could not be resolved" when:
   choose between the two before the query;
 - such a tag interpolates a name from outside the helper, as in
   `{ filter: ACTIVE, ...options }` or `[ACTIVE]`, which may be a fragment: write the
-  fragment inside the helper. An imported name in a hole binds as a value unless the
-  export is, holds or may be a fragment - a trusted tagged template, a call on the
+  fragment inside the helper. An imported name in an executor hole binds as a
+  value unless the export is, holds or may be a fragment - a trusted tagged
+  template, a call on the
   tag, an object or array holding one, a value typed as `SQLStatement`, an export
   default of one, or an alias or call of an imported name, which the scan cannot
   follow, or a mutable export assigned one even through destructuring - so a

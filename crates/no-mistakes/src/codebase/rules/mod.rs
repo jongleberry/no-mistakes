@@ -4,8 +4,10 @@ mod byte_prefilter;
 #[doc(hidden)]
 pub mod call_policy;
 pub(in crate::codebase) mod catalog_rule;
-pub(crate) mod config_diagnostic;
-pub(crate) mod configured_root;
+#[doc(hidden)]
+pub mod config_diagnostic;
+#[doc(hidden)]
+pub mod configured_root;
 #[doc(hidden)]
 pub mod disable_directive_audit;
 pub(in crate::codebase) mod empty_replay;
@@ -21,13 +23,16 @@ pub mod graph_source_prerequisites;
 #[doc(hidden)]
 pub mod host;
 mod ids;
-mod lexical_mask;
+#[doc(hidden)]
+pub mod lexical_mask;
 #[doc(hidden)]
 pub mod runtime_aliases;
 pub(crate) use lexical_mask::{csharp_code_mask, swift_code_mask, swift_declaration_mask};
 pub mod entry_messages;
-mod manifest_analysis;
-mod masked_source;
+#[doc(hidden)]
+pub mod manifest_analysis;
+#[doc(hidden)]
+pub mod masked_source;
 mod native_sql_advice;
 pub mod path_filter;
 mod playwright_project_catalog;
@@ -50,8 +55,10 @@ mod runner_project_catalog;
 #[doc(hidden)]
 pub mod selected_files;
 mod simple_schema_rule;
-mod sort_findings;
-mod source_access;
+#[doc(hidden)]
+pub mod sort_findings;
+#[doc(hidden)]
+pub mod source_access;
 mod sql_glob_rules;
 mod standalone_migration;
 #[doc(hidden)]

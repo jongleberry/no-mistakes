@@ -10,9 +10,10 @@ pub(crate) fn complete_source_store_for_files(files: &[PathBuf]) -> Arc<SourceSt
     Arc::new(SourceStore::new(Arc::new(FileInventory::from_paths(files))).with_complete_inventory())
 }
 
-pub(crate) use no_mistakes_rule_kernel::source_access::{
-    checked_source, invalid_utf8, read_failure, read_language_source, unanalyzable_source,
+pub use no_mistakes_rule_kernel::source_access::{
+    checked_source, read_failure, read_language_source,
 };
+pub(crate) use no_mistakes_rule_kernel::source_access::{invalid_utf8, unanalyzable_source};
 
 pub(crate) fn read_selected_source(
     root: &std::path::Path,
@@ -29,7 +30,8 @@ pub(crate) fn read_selected_source(
     })
 }
 
-pub(crate) fn collect_parallel_diagnostics(
+#[doc(hidden)]
+pub fn collect_parallel_diagnostics(
     config: &crate::config::v2::NoMistakesConfig,
     rule_id: &str,
     run: impl Fn(

@@ -88,6 +88,7 @@ fn cli_effort_override_preserves_policy_exit_status_on_saved_sql() {
                 config: Some(format!("sql-{policy}.yml").into()),
                 tsconfig: None,
                 effort: Some(effort),
+                files: Vec::new(),
                 only: Vec::new(),
                 skip: Vec::new(),
                 format: CheckFormat::Json,

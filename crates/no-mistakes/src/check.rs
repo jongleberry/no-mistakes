@@ -8,7 +8,7 @@ mod format;
 mod output;
 mod run;
 pub(crate) use format::CheckFormat;
-use run::run_selected_checks;
+use run::{has_failures, run_selected_checks};
 
 #[derive(Args, Debug)]
 pub struct CheckArgs {
@@ -24,6 +24,14 @@ pub struct CheckArgs {
     /// Override repository and per-rule analysis effort.
     #[arg(long, value_enum)]
     pub effort: Option<no_mistakes::config::v2::Effort>,
+    /// Partial check of named files with one-file rules only. Repeatable.
+    #[arg(
+        long,
+        alias = "file",
+        value_name = "PATH",
+        conflicts_with = "write_baseline"
+    )]
+    pub files: Vec<String>,
     /// Run only configured rules matching a selector (rule ID, `group:<name>`, or `requires:schemaCatalogPath`). Repeatable.
     #[arg(long = "only", value_name = "SELECTOR")]
     pub only: Vec<String>,
@@ -73,11 +81,6 @@ pub struct CheckArgs {
     /// Legacy programmatic timing switch. CLI timing flags are root-global.
     #[arg(skip)]
     timings: bool,
-    /// Print fine-grained timing for internal hot paths to stderr (which
-    /// `rules` sub-check dominates, which dependency-graph edge kind is
-    /// expensive, which Playwright analysis step is slow). Implies
-    /// `--timings`-level detail is not enough on its own to diagnose a
-    /// regression; use this instead of a special instrumented build.
     #[arg(skip)]
     verbose_timings: bool,
 }
@@ -177,20 +180,6 @@ fn timing_metadata(
         ),
         _ => return None,
     })
-}
-
-fn has_failures(results: &check_runner::CheckResults) -> bool {
-    results.has_blocking_incomplete()
-        || !results.react.is_empty()
-        || !results.queues.is_empty()
-        || !results.rules.is_empty()
-        || !results.integration.is_empty()
-        || !results.codebase.is_empty()
-        || results.warnings.len() > results.analysis_warning_count
-        || results
-            .baseline_ratchet
-            .as_ref()
-            .is_some_and(|report| report.has_failures())
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

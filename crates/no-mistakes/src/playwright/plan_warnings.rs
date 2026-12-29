@@ -108,7 +108,7 @@ pub fn push_edge_warning(
     }
 }
 
-/// Surface only resource diagnostics that belong to a changed file or an
+/// Except for unreadable pages, surface only calls in a changed file or an
 /// already-selected graph path. Unresolved calls deliberately have no graph edge,
 /// so they are warnings rather than a fallback signal.
 pub fn push_resource_diagnostics(
@@ -119,33 +119,40 @@ pub fn push_resource_diagnostics(
     seen: &mut HashSet<WarningKey>,
 ) {
     let normalized = no_mistakes::codebase::ts_resolver::normalize_path(file);
-    let relative = no_mistakes::codebase::ts_source::relative_slash_path(root, &normalized);
-    for diagnostic in graph
-        .resource_diagnostics()
-        .iter()
-        .filter(|diagnostic| diagnostic.consumer == normalized)
-    {
+    use no_mistakes::codebase::ts_resources::ResourceDiagnosticKind;
+    for diagnostic in graph.resource_diagnostics().iter().filter(|diagnostic| {
+        diagnostic.consumer == normalized
+            || diagnostic.kind == ResourceDiagnosticKind::UnreadableHtmlBundle
+    }) {
+        let relative =
+            no_mistakes::codebase::ts_source::relative_slash_path(root, &diagnostic.consumer);
         let line = u32::try_from(diagnostic.line).unwrap_or(u32::MAX);
         let (kind, what, problem, fix) = match diagnostic.kind {
-            no_mistakes::codebase::ts_resources::ResourceDiagnosticKind::DynamicPath => (
+            ResourceDiagnosticKind::DynamicPath => (
                 "dynamic-resource-path",
                 "Dynamic filesystem resource path",
                 "resolved statically",
                 "use a literal path",
             ),
-            no_mistakes::codebase::ts_resources::ResourceDiagnosticKind::DynamicPattern => (
+            ResourceDiagnosticKind::DynamicPattern => (
                 "dynamic-resource-pattern",
                 "Dynamic filesystem resource pattern",
                 "resolved statically",
                 "use a literal glob pattern",
             ),
-            no_mistakes::codebase::ts_resources::ResourceDiagnosticKind::DynamicCwd => (
+            ResourceDiagnosticKind::DynamicCwd => (
                 "dynamic-resource-cwd",
                 "Dynamic filesystem resource cwd",
                 "resolved statically",
                 "use a literal cwd",
             ),
-            no_mistakes::codebase::ts_resources::ResourceDiagnosticKind::UnsupportedPattern => (
+            ResourceDiagnosticKind::UnreadableHtmlBundle => (
+                "unreadable-html-bundle",
+                "Bundled HTML page referenced",
+                "read, so its module scripts are unknown",
+                "make the page readable",
+            ),
+            ResourceDiagnosticKind::UnsupportedPattern => (
                 "unsupported-resource-pattern",
                 "Filesystem glob pattern",
                 "parsed, so the files it reads are unknown",

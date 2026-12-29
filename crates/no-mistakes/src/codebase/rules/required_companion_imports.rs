@@ -1,19 +1,18 @@
 mod helpers;
 
 mod prepared;
-mod projection;
 #[doc(hidden)]
 pub use prepared::{configure_fact_plan, PreparedCompanionImportPlan};
 
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::dependencies::graph::TsFactLookup;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-pub use no_mistakes_rules_quality::required_companion_imports::RULE_ID;
+pub const RULE_ID: &str = "required-companion-imports";
 
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
@@ -29,7 +28,8 @@ pub(crate) struct Options {
     pub(crate) strip_source_prefix: String,
 }
 
-pub(crate) fn check_with_files(
+#[doc(hidden)]
+pub fn check_with_files(
     root: &Path,
     config: &NoMistakesConfig,
     all_files: &[PathBuf],
@@ -38,7 +38,8 @@ pub(crate) fn check_with_files(
     check_with_files_and_sources(root, config, all_files, &sources)
 }
 
-pub(crate) fn check_with_files_and_sources(
+#[doc(hidden)]
+pub fn check_with_files_and_sources(
     root: &Path,
     config: &NoMistakesConfig,
     all_files: &[PathBuf],
@@ -54,7 +55,8 @@ pub(crate) fn check_with_files_and_sources(
     check_with_files_sources_and_facts(root, config, all_files, sources, Some(&facts))
 }
 
-pub(crate) fn check_with_files_sources_and_facts(
+#[doc(hidden)]
+pub fn check_with_files_sources_and_facts(
     root: &Path,
     config: &NoMistakesConfig,
     all_files: &[PathBuf],
@@ -74,7 +76,9 @@ pub(crate) fn check_with_files_sources_and_facts(
         .ok_or_else(|| {
             anyhow::anyhow!("required-companion-imports requires its prepared companion selection")
         })?;
-    projection::findings(prepared, facts, sources)
+    (super::rule_set::quality()
+        .ts_graph
+        .required_companion_imports_findings)(prepared, facts, sources)
 }
 
 #[cfg(test)]

@@ -5,6 +5,13 @@ use crate::human_findings::without_location_prefix;
 use no_mistakes::codebase::rules::RuleFinding;
 use std::fmt::{self, Write};
 
+pub(super) fn print_heading(partial: bool) {
+    diagnostic_line!("# no-mistakes check");
+    if partial {
+        diagnostic_line!("Partial check of named files only.");
+    }
+}
+
 pub(super) struct MarkdownText<'a>(pub(super) &'a str);
 pub(super) struct MarkdownCode<'a>(pub(super) &'a str);
 

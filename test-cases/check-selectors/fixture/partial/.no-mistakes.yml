@@ -1,0 +1,16 @@
+reportUnusedDisableDirectives: report
+rules:
+  - rule: test-fixture-size-cap
+    scope: repository
+    options:
+      threshold: 1000
+      scopes:
+        tests: ["*.test.ts", "**/*.test.ts"]
+  - rule: unique-exports
+    scope: repository
+  - rule: postgres-object-naming
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      plural:
+        enabled: true

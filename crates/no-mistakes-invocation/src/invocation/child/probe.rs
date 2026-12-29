@@ -40,11 +40,16 @@ fn wait_for_group(command: &mut Command, label: &str) -> io::Result<ExitStatus> 
         pid,
         label,
         wait::wait_until_deadline,
-        |child| tree.terminate(child).err(),
+        |child| {
+            let error = tree.terminate(child).err();
+            drop(tree);
+            error
+        },
         |child| {
             let _ = wait::wait_for(child, CLEANUP_TIMEOUT);
         },
-    )
+    )?;
+    child.wait()
 }
 
 fn wait_tracked_group<C, T>(

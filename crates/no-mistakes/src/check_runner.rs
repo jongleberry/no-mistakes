@@ -75,9 +75,6 @@ mod unbounded_effort_tests;
 #[path = "check_runner/payload_compatibility_effort/tests.rs"]
 mod payload_compatibility_effort;
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-#[path = "check_runner/finite_set_effort/tests.rs"]
-mod finite_set_effort;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "check_runner/transformed_uuid_predicates/tests.rs"]
 mod transformed_uuid_predicates;

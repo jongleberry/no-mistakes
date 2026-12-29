@@ -34,6 +34,7 @@ pub struct EmbeddedSqlFileFacts {
     pub inventory_helper_calls: Vec<super::walk::inventory_helpers::InventoryHelperCall>,
     #[doc(hidden)]
     pub transaction_callbacks: super::scoped_bindings::TransactionCallbacks,
+    pub sql_outputs: Option<Box<super::walk::outputs::Facts>>,
     pub path: PathBuf,
     pub executor_bindings: Vec<String>,
     pub calls: Vec<EmbeddedSqlCall>,

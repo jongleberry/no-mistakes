@@ -146,7 +146,7 @@ impl LangFactMap {
     }
 }
 
-pub(crate) fn configured_roots(root: &Path, entries: &[String]) -> Vec<PathBuf> {
+pub fn configured_roots(root: &Path, entries: &[String]) -> Vec<PathBuf> {
     entries
         .iter()
         .map(|entry| {

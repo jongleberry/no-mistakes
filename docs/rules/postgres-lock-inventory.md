@@ -61,6 +61,11 @@ If the query has no direct inventory entry (for example, an untyped parameter
 or an excluded helper file), each resolved call can contribute a lock.
 Helper queries use the ordinary executor SQL reader, including for tagged
 templates, local statement variables, imported constants and appended SQL.
+A complete exported constant fragment read inside the helper's own template,
+including through a namespace member, contributes its SQL. A variable or object
+whose alternatives are all provably fragments keeps that choice bounded: a lock
+in any alternative counts. When one alternative is not a readable fragment, the
+cautious merge applies, so unresolved SQL leaves a gap.
 When a helper imports a property from a configuration object, a fragment in
 a sibling property does not make a plain value unresolved. A selected fragment,
 an object containing one, or a choice that may return one still needs analysis.

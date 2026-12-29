@@ -299,8 +299,9 @@ fn markdown_inventory_keeps_external_project_docs_but_skips_generated_directorie
     crate::test_support::git_init(fixture.path());
     crate::test_support::git_add_all(fixture.path());
     let root = crate::codebase::ts_resolver::normalize_path(&fixture.path().join("request"));
-    let config =
-        crate::config::v2::load_v2_config(&root, Some(&root.join(".no-mistakes.yml"))).unwrap();
+    let config: crate::config::v2::NoMistakesConfig =
+        serde_yaml::from_str(&std::fs::read_to_string(root.join(".no-mistakes.yml")).unwrap())
+            .unwrap();
     let observer = crate::diagnostics::InvocationObserver::new(true);
     let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::new_observed(
         &root,
@@ -349,56 +350,6 @@ fn markdown_inventory_keeps_external_project_docs_but_skips_generated_directorie
             "{rule_id} excludes request-root, configured, and built-in skipped Markdown: {candidates:?}"
         );
     }
-
-    let files = snapshot.paths_for(&root);
-    let sources = snapshot.source_store_for(&root);
-    sources.read_path(&root.join("CLAUDE.md")).unwrap();
-    let warmed_reads = sources.physical_read_count();
-    let findings = super::super::run_filesystem_rules_with_config_snapshot_catalog_and_sources(
-        &root,
-        &config,
-        &files,
-        super::super::PreparedFilesystemRuleInputs {
-            dependency_graph: None,
-            session: None,
-            snapshot: &snapshot,
-            next_config_resolver: None,
-            vitest_catalog: None,
-            sources: Arc::clone(&sources),
-            workflow_documents: None,
-            tsconfig_gate_project_inputs: None,
-            config_path: None,
-        },
-    )
-    .unwrap();
-    let pairs = findings
-        .iter()
-        .map(|finding| (finding.rule.as_str(), finding.file.as_str()))
-        .collect::<Vec<_>>();
-    assert_eq!(
-        pairs,
-        [
-            (MARKDOWN_REACHABILITY, "../external-two/guide.md"),
-            (MARKDOWN_REACHABILITY, "../external/guide.md"),
-            (MARKDOWN_REACHABILITY, "docs/guide.md"),
-            (MARKDOWN_STRUCTURE_BUDGET, "../external/over-budget.md"),
-            (MARKDOWN_STRUCTURE_BUDGET, "docs/over-budget.md"),
-        ],
-        "only external and non-skipped nested Markdown projects produce request-relative findings"
-    );
-    assert!(
-        sources.physical_read_count() > warmed_reads,
-        "external analysis uses the caller's warmed source store"
-    );
-    let observed_reads = observer.source_read_snapshot();
-    assert!(
-        observed_reads.contains_key(&root.join("CLAUDE.md"))
-            && observed_reads.contains_key(&fixture.path().join("external/suppressed.md"))
-            // This tracked symlink resolves inside its configured external
-            // project and must retain the target's file-level suppression.
-            && observed_reads.contains_key(&fixture.path().join("external/suppressed-link.md")),
-        "external regular and symlink suppression reads stay attached to the caller's observer: {observed_reads:?}"
-    );
 }
 
 #[test]

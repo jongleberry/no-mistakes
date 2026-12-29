@@ -1,12 +1,13 @@
 //! One assignment merged into a variable's holder record.
 
+use super::choice_merge::merge_sql_choice;
 use super::holder_arms::merge_arms;
-use super::holders::const_holder;
 use crate::embedded::helpers::SiteArg;
 use crate::embedded::walk::const_literals::Holder;
 use crate::embedded::walk::ScopeVisitor;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::Expression;
+use oxc_span::GetSpan;
 
 /// One assignment merged into the variable's record. Inside a branch the
 /// variable may hold either value, so the records merge; straight-line code
@@ -42,62 +43,7 @@ pub(in crate::embedded::walk) fn merge_assigned(
                 .push_holder_alias(&visitor.scopes, name, source.name.as_str());
         }
     }
-    // Outer `None` cannot be judged at all; inner `None` is a value the
-    // classifier read fully and found plain.
-    let classified = || -> Option<Option<SiteArg>> {
-        if arithmetic {
-            return Some(None);
-        }
-        match unwrap_ts_wrappers(right) {
-            Expression::Identifier(ident) => {
-                if visitor.imported_names.contains(ident.name.as_str())
-                    && !visitor.shadowed_locally(ident.name.as_str())
-                {
-                    return Some(Some(SiteArg::Imported(ident.name.to_string())));
-                }
-                match visitor
-                    .literal_objects
-                    .holder(&visitor.scopes, ident.name.as_str())
-                {
-                    // An assignment copy inside a nested function reads its
-                    // source across the boundary exactly as a declaration copy
-                    // does: the guard belongs here, since the later use of the
-                    // assigned local cannot know.
-                    Some(Some(arg)) => Some(Some(
-                        super::capture_guard::captured_read(
-                            visitor,
-                            ident.name.as_str(),
-                            ident.span.start,
-                            Some(arg),
-                        )
-                        .unwrap_or(SiteArg::Hidden),
-                    )),
-                    // An unreadable record is not a plain value: it cannot
-                    // be judged at all.
-                    Some(None) => None,
-                    None => Some(None),
-                }
-            }
-            // The right side runs before this classification reads it, so a
-            // replacement whose own evaluation writes is unreliable in both
-            // directions, exactly as a declaration initializer is.
-            Expression::ObjectExpression(_)
-            | Expression::ArrayExpression(_)
-            | Expression::ConditionalExpression(_)
-                if super::pattern_writes::contains_mutation(right, visitor) =>
-            {
-                None
-            }
-            Expression::ObjectExpression(_)
-            | Expression::ArrayExpression(_)
-            | Expression::ConditionalExpression(_) => match const_holder(visitor, right) {
-                Some(Holder::Arg(arg)) => Some(Some(arg)),
-                Some(Holder::Unreadable) => None,
-                None => Some(None),
-            },
-            _ => None,
-        }
-    };
+    let classified = super::assigned_value::classified(visitor, right, arithmetic);
     let writey = matches!(
         unwrap_ts_wrappers(right),
         Expression::ObjectExpression(_)
@@ -126,18 +72,27 @@ pub(in crate::embedded::walk) fn merge_assigned(
         && visitor.loop_depth == 0
         && visitor.caught_effect_depth == 0
         && !visitor.append_crosses_function(name);
+    let control_choice = matches!(operator, oxc_ast::ast::AssignmentOperator::Assign)
+        && visitor.control_depth == 1
+        && visitor.loop_depth == 0
+        && visitor.caught_effect_depth == 0
+        && !visitor.append_crosses_function(name)
+        && visitor.optional_write == Some(right.span());
+    let merge = |current, new| {
+        if control_choice {
+            merge_sql_choice(current, new)
+        } else {
+            merge_arms(current, new)
+        }
+    };
     let hidden = |visitor: &mut ScopeVisitor<'_>| {
         visitor
             .literal_objects
             .note_holder(scope_index, name, Holder::Arg(SiteArg::Hidden));
     };
-    match (existing, classified()) {
+    match (existing, classified) {
         (Some(current), Some(Some(new))) => {
-            let merged = if overwrite {
-                new
-            } else {
-                merge_arms(current, new)
-            };
+            let merged = if overwrite { new } else { merge(current, new) };
             visitor
                 .literal_objects
                 .note_holder(scope_index, name, Holder::Arg(merged));
@@ -152,7 +107,7 @@ pub(in crate::embedded::walk) fn merge_assigned(
             visitor.literal_objects.note_holder(
                 scope_index,
                 name,
-                Holder::Arg(merge_arms(current, SiteArg::Hidden)),
+                Holder::Arg(merge(current, SiteArg::Hidden)),
             );
         }
         (Some(_), None) => hidden(visitor),
@@ -162,7 +117,7 @@ pub(in crate::embedded::walk) fn merge_assigned(
             visitor.literal_objects.note_holder(
                 scope_index,
                 name,
-                Holder::Arg(merge_arms(current, SiteArg::Hidden)),
+                Holder::Arg(merge(current, SiteArg::Hidden)),
             );
         }
         // A replacement the write scan cannot judge leaves the value
@@ -180,7 +135,7 @@ pub(in crate::embedded::walk) fn merge_assigned(
             let installed = if overwrite {
                 new
             } else {
-                merge_arms(new, SiteArg::Hidden)
+                merge(new, SiteArg::Hidden)
             };
             visitor
                 .literal_objects

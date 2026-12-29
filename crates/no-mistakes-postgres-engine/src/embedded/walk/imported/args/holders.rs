@@ -1,10 +1,6 @@
-//! `const` objects and arrays in variables, classified once at the declaration.
-//!
-//! A variable holding a SQL fragment, itself or in an object or array, must
-//! not reach a helper as a plain value: the helper's tag may write it into the
-//! text. The classification is the one an inline argument gets, with a spread
-//! read as a [`SiteArg::OpenObject`], so the helper's text decides.
-use super::holder_arms::{arm_value, merge_arms};
+//! Preserve fragment-bearing holders for the helper that consumes them.
+use super::choice_merge::merge_sql_choice;
+use super::holder_arms::arm_value;
 use super::shaped::shaped_value;
 
 mod containers;
@@ -56,8 +52,8 @@ pub(in crate::embedded::walk) fn const_holder(
                 .then(|| Holder::Arg(SiteArg::Imported(ident.name.to_string()))),
             }
         }
-        // Each arm may be the object: what they agree on is certain, anything
-        // else is hidden rather than bound as a plain scalar.
+        // Each arm may be the object: provable alternatives stay correlated;
+        // what cannot be correlated is hidden rather than bound as a scalar.
         Expression::ConditionalExpression(conditional) => {
             if !shaped(&conditional.consequent) && !shaped(&conditional.alternate) {
                 return None;
@@ -70,9 +66,11 @@ pub(in crate::embedded::walk) fn const_holder(
                 arm_value(visitor, &conditional.consequent),
                 arm_value(visitor, &conditional.alternate),
             ) {
-                (Some(then), Some(otherwise)) => Some(Holder::Arg(merge_arms(then, otherwise))),
-                (Some(then), None) => Some(Holder::Arg(merge_arms(then, hidden()))),
-                (None, Some(otherwise)) => Some(Holder::Arg(merge_arms(hidden(), otherwise))),
+                (Some(then), Some(otherwise)) => {
+                    Some(Holder::Arg(merge_sql_choice(then, otherwise)))
+                }
+                (Some(then), None) => Some(Holder::Arg(merge_sql_choice(then, hidden()))),
+                (None, Some(otherwise)) => Some(Holder::Arg(merge_sql_choice(hidden(), otherwise))),
                 // The shape check above guarantees one arm looked like a
                 // fragment; when neither yields a value that shape could not
                 // be read, which is hidden too.

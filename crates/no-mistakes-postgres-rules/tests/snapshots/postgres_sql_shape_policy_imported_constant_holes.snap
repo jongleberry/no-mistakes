@@ -109,34 +109,18 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 10,
-          "message": "src/uses.mts:10: executed SQL is not statically recoverable for shape policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-sql-shape-policy",
-          "sourceLine": "await query(activeMembers()); // GAP",
-          "target": "not-in-subquery"
-        },
-        {
-          "file": "src/uses.mts",
-          "line": 11,
-          "message": "src/uses.mts:11: executed SQL is not statically recoverable for shape policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "line": 12,
+          "message": "src/uses.mts:12: executed SQL is not statically recoverable for shape policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "await query(sql`SELECT id FROM members WHERE ${ACTIVE_LOCKED}`); // GAP",
           "target": "not-in-subquery"
         },
         {
           "file": "src/uses.mts",
-          "line": 123,
-          "message": "src/uses.mts:123: builder SQL could not be parsed for shape policy; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "line": 124,
+          "message": "src/uses.mts:124: builder SQL could not be parsed for shape policy; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "statement.append(sql` FOR UPDATE`); // LOCK",
-          "target": "not-in-subquery"
-        },
-        {
-          "file": "src/uses.mts",
-          "line": 164,
-          "message": "src/uses.mts:164: executed SQL is not statically recoverable for shape policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-sql-shape-policy",
-          "sourceLine": "await query(holeOpaqueMethod()); // GAP",
           "target": "not-in-subquery"
         },
         {
@@ -144,7 +128,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "line": 165,
           "message": "src/uses.mts:165: executed SQL is not statically recoverable for shape policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-shape-policy",
-          "sourceLine": "await query(holeImportedCall()); // GAP",
+          "sourceLine": "await query(holeOpaqueMethod()); // GAP",
           "target": "not-in-subquery"
         },
         {
@@ -152,15 +136,15 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "line": 166,
           "message": "src/uses.mts:166: executed SQL is not statically recoverable for shape policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-shape-policy",
-          "sourceLine": "await query(holeUnprovenCalc(2)); // GAP",
+          "sourceLine": "await query(holeImportedCall()); // GAP",
           "target": "not-in-subquery"
         },
         {
           "file": "src/uses.mts",
-          "line": 173,
-          "message": "src/uses.mts:173: executed SQL is not statically recoverable for shape policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "line": 167,
+          "message": "src/uses.mts:167: executed SQL is not statically recoverable for shape policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-shape-policy",
-          "sourceLine": "await query(byOverwrittenSpread()); // GAP",
+          "sourceLine": "await query(holeUnprovenCalc(2)); // GAP",
           "target": "not-in-subquery"
         },
         {
@@ -168,21 +152,29 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "line": 174,
           "message": "src/uses.mts:174: executed SQL is not statically recoverable for shape policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-shape-policy",
+          "sourceLine": "await query(byOverwrittenSpread()); // GAP",
+          "target": "not-in-subquery"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 175,
+          "message": "src/uses.mts:175: executed SQL is not statically recoverable for shape policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-sql-shape-policy",
           "sourceLine": "await query(quietByOverwrittenSpread()); // GAP",
           "target": "not-in-subquery"
         },
         {
           "file": "src/uses.mts",
-          "line": 180,
-          "message": "src/uses.mts:180: executed SQL is not statically recoverable for shape policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "line": 181,
+          "message": "src/uses.mts:181: executed SQL is not statically recoverable for shape policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "await query({ text: statement }); // GAP",
           "target": "not-in-subquery"
         },
         {
           "file": "src/uses.mts",
-          "line": 96,
-          "message": "src/uses.mts:96: builder SQL could not be parsed for shape policy; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "line": 97,
+          "message": "src/uses.mts:97: builder SQL could not be parsed for shape policy; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "await query(sql`SELECT id FROM members WHERE id = ${id} LIMIT ${PAGE_SIZE}`.append(sql` FOR UPDATE`)); // LOCK",
           "target": "not-in-subquery"

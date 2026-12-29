@@ -1,5 +1,26 @@
 //! The published library links the core engine with all rule implementations.
 
 pub use no_mistakes_core::*;
+pub use registration::dynamodb::api as dynamodb_api;
+
+#[cfg(feature = "mermaid-validation")]
+pub mod mermaid_validation {
+    pub use no_mistakes_rules_quality::mermaid_validation::{
+        validate_markdown, MermaidValidationDiagnostic, MermaidValidationDiagnosticCode,
+        MermaidValidationResult,
+    };
+}
 
 mod registration;
+
+fn install_registered_rules() {
+    no_mistakes_core::codebase::rules::rule_set::install(registration::rules());
+}
+
+ctor::declarative::ctor! {
+    // SAFETY: Only publish an immutable static. No allocation, I/O or worker startup.
+    #[ctor(unsafe)]
+    fn install_rules() {
+        install_registered_rules();
+    }
+}

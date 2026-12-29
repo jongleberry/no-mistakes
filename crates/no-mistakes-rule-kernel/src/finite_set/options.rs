@@ -1,7 +1,7 @@
-use super::{Comparison, Options, RULE_ID};
+use super::{Comparison, Options, PATH_REGEX_CAPTURE, RULE_ID, TS_CALL_FIRST_STRING_ARGUMENT};
+use crate::config::analysis_policy::Effort;
+use crate::validate_options::{invalid, option};
 use anyhow::{ensure, Result};
-use no_mistakes_rule_kernel::config::analysis_policy::Effort;
-use no_mistakes_rule_kernel::validate_options::{invalid, option};
 
 const SET_KINDS: &[&str] = &[
     "ts-literal-union",
@@ -11,12 +11,12 @@ const SET_KINDS: &[&str] = &[
     "ts-const-object-property",
     "ts-array-literal",
     "ts-const-array-property",
-    super::TS_CALL_FIRST_STRING_ARGUMENT,
+    TS_CALL_FIRST_STRING_ARGUMENT,
     "yaml-sequence",
     "yaml-string-selector",
     "markdown-table-code-cells",
     "sql-enum",
-    super::extract::PATH_REGEX_CAPTURE,
+    PATH_REGEX_CAPTURE,
 ];
 const COMPARISON_MODES: &[&str] = &["equal-set", "glob-coverage", "mention"];
 

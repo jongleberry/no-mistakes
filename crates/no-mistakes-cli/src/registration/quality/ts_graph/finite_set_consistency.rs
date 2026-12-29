@@ -1,13 +1,14 @@
-use super::path_entries::path_regex_capture_files;
-use super::prepared::PreparedInputs;
-use super::{NoMistakesConfig, Options, RULE_ID};
-use crate::codebase::dependencies::graph::TsFactLookup;
-use crate::codebase::rules::{
-    file_allowed_by_roots_and_skip, path_filter, skip_dir_set, target_roots,
-};
 use anyhow::Result;
+use no_mistakes_core::codebase::dependencies::graph::TsFactLookup;
+use no_mistakes_core::codebase::rules::path_filter::filter_rule_files;
+use no_mistakes_core::codebase::rules::{
+    file_allowed_by_roots_and_skip, skip_dir_set, target_roots,
+};
+use no_mistakes_core::codebase::ts_source::SourceStore;
+use no_mistakes_core::config::v2::NoMistakesConfig;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::sort_findings;
+use no_mistakes_rule_kernel::finite_set::{Options, RULE_ID};
 use no_mistakes_rule_kernel::suppression::suppress_rule_findings_with_sources;
 use no_mistakes_rules_quality::finite_set_consistency::{
     extract::PATH_REGEX_CAPTURE, scan, ScanInput,
@@ -15,20 +16,25 @@ use no_mistakes_rules_quality::finite_set_consistency::{
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
-pub(super) fn diagnostics_with_lookup(
+mod path_entries;
+pub(crate) mod prepared;
+use path_entries::path_regex_capture_files;
+use prepared::PreparedInputs;
+
+pub(crate) fn diagnostics_with_lookup(
     root: &Path,
     config: &NoMistakesConfig,
     all_files: &[PathBuf],
-    sources: &crate::codebase::ts_source::SourceStore,
+    sources: &SourceStore,
     facts: Option<&dyn TsFactLookup>,
     defer_suppression: bool,
 ) -> Result<AnalysisDiagnostics> {
-    let observer = crate::diagnostics::current();
+    let observer = no_mistakes_core::diagnostics::current();
     let all: Result<Vec<_>> = config
         .rule_applications(RULE_ID)
         .into_par_iter()
         .map(|rule| {
-            crate::diagnostics::with_observer(observer.clone(), || {
+            no_mistakes_core::diagnostics::with_observer(observer.clone(), || {
                 let opts: Options = rule.try_rule_options()?;
                 opts.validate()?;
                 let policy = config.effective_rule_analysis(rule)?;
@@ -40,7 +46,7 @@ pub(super) fn diagnostics_with_lookup(
                     .filter(|p| file_allowed_by_roots_and_skip(root, &skip, p, &target_roots))
                     .cloned()
                     .collect();
-                let files = path_filter::filter_rule_files(root, config, rule, &files)?;
+                let files = filter_rule_files(root, config, rule, &files)?;
                 let path_files = if opts.sets.iter().any(|spec| spec.kind == PATH_REGEX_CAPTURE) {
                     path_regex_capture_files(
                         root,

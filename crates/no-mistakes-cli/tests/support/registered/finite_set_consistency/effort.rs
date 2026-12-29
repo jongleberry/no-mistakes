@@ -1,15 +1,15 @@
-use super::{run_all_with_options, AnalysisOptions};
+use crate::check_runner::{run_all_with_options, AnalysisOptions, CheckResults};
 use no_mistakes::config::v2::Effort;
 use std::path::{Path, PathBuf};
 
 fn fixture() -> PathBuf {
-    no_mistakes::codebase::ts_resolver::normalize_path(
+    crate::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../test-cases/check-runner/finite-set-effort/fixture"),
     )
 }
 
-fn run(root: &Path, config: &str, effort: Option<Effort>) -> super::CheckResults {
+fn run(root: &Path, config: &str, effort: Option<Effort>) -> CheckResults {
     crate::test_support::without_hygiene_advisories(
         run_all_with_options(
             root.to_path_buf(),
@@ -27,7 +27,7 @@ fn run(root: &Path, config: &str, effort: Option<Effort>) -> super::CheckResults
     )
 }
 
-fn unknown(row: &no_mistakes::codebase::rules::RuleFinding) -> bool {
+fn unknown(row: &crate::codebase::rules::RuleFinding) -> bool {
     row.message.contains("unanalyzable at effort low")
 }
 

@@ -1,15 +1,14 @@
-use crate::codebase::dependencies::graph::TsFactLookup;
-use crate::codebase::ts_source::{facts::TsFactPlan, SourceStore};
+use no_mistakes_core::codebase::dependencies::graph::TsFactLookup;
+use no_mistakes_core::codebase::ts_source::{facts::TsFactPlan, SourceStore};
 use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_rule_kernel::finite_set::Target;
 use no_mistakes_rule_kernel::suppression::suppress_rule_findings_with_sources;
-use no_mistakes_rules_quality::finite_set_consistency::{
-    CallFacts, FiniteSetInputs, LiteralFacts, Target,
-};
+use no_mistakes_rules_quality::finite_set_consistency::{CallFacts, FiniteSetInputs, LiteralFacts};
 use std::{path::Path, sync::Arc};
 
-pub(super) struct PreparedInputs<'a> {
-    pub(super) sources: &'a SourceStore,
-    pub(super) facts: Option<&'a dyn TsFactLookup>,
+pub(crate) struct PreparedInputs<'a> {
+    pub(crate) sources: &'a SourceStore,
+    pub(crate) facts: Option<&'a dyn TsFactLookup>,
 }
 
 impl FiniteSetInputs for PreparedInputs<'_> {
@@ -61,7 +60,7 @@ impl FiniteSetInputs for PreparedInputs<'_> {
     }
 
     fn record_extraction(&self) {
-        if let Some(observer) = crate::diagnostics::current() {
+        if let Some(observer) = no_mistakes_core::diagnostics::current() {
             observer.increment("finite_set.extractions", 1);
         }
     }

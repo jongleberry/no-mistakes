@@ -23,7 +23,7 @@ fn finite_set_call_sources_skip_unrelated_walks_without_changing_findings() {
     let requested = try_required_call_site_fact_files(&root, &config).unwrap();
     assert_eq!(requested, vec![registry.clone(), call.clone()]);
     let collect = |broad| {
-        let observer = crate::diagnostics::InvocationObserver::new(true);
+        let observer = no_mistakes_core::diagnostics::InvocationObserver::new(true);
         let session = AnalysisSession::new(Some(observer.clone()));
         let sources = Arc::new(SourceStore::new(Arc::new(FileInventory::from_paths(
             &files,
@@ -41,8 +41,8 @@ fn finite_set_call_sources_skip_unrelated_walks_without_changing_findings() {
         };
         configure_sources(&root, &config, &mut plan).unwrap();
         plan.require_call_site_paths(std::slice::from_ref(&call));
-        let facts = crate::diagnostics::with_observer(Some(observer.clone()), || {
-            crate::ast::with_request_parse_cache(|| {
+        let facts = no_mistakes_core::diagnostics::with_observer(Some(observer.clone()), || {
+            no_mistakes_core::ast::with_request_parse_cache(|| {
                 collect_check_facts_with_supplemental_call_sites(
                     &session,
                     &root,
@@ -258,19 +258,13 @@ fn inventory_call_demand_preserves_project_scope_and_missing_source_identity() {
     }
     config.rules[0].scope = None;
     config.rules[0].projects = vec!["app-a".into(), "app-b".into()];
-    let demands =
-        super::super::demand::call_site_fact_files_from_inventory(&root, &config, &inventory)
-            .unwrap();
+    let demands = call_site_fact_files_from_inventory(&root, &config, &inventory).unwrap();
     let registry = root.join("registry.mts");
     assert_eq!(demands, vec![app_a.clone(), app_b, registry.clone()]);
     config.rules[0].projects = vec!["app-a".into()];
-    let demands =
-        super::super::demand::call_site_fact_files_from_inventory(&root, &config, &inventory)
-            .unwrap();
+    let demands = call_site_fact_files_from_inventory(&root, &config, &inventory).unwrap();
     assert_eq!(demands, vec![app_a, registry.clone()]);
     let missing = FileInventory::from_paths(&[]);
-    let demands =
-        super::super::demand::call_site_fact_files_from_inventory(&root, &config, &missing)
-            .unwrap();
+    let demands = call_site_fact_files_from_inventory(&root, &config, &missing).unwrap();
     assert_eq!(demands, vec![registry, root.join("schedules.mts")]);
 }

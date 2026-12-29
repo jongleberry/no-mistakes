@@ -1,12 +1,25 @@
-use super::test_support::check_prepared;
-use super::*;
+use crate::codebase::rules::finite_set_consistency::{
+    call_site_fact_files_from_inventory, check_with_files, check_with_files_and_sources,
+    check_with_files_sources_and_facts, configure_sources,
+    diagnostics_with_files_sources_and_facts, required_call_site_fact_files,
+    try_required_call_site_fact_files, RULE_ID,
+};
 use crate::config::v2::{
     schema::{Project, RuleDef, RuleScope},
     NoMistakesConfig,
 };
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use test_support::check_prepared;
 
-#[path = "tests/yaml_string_selector.rs"]
+mod config_sets;
+mod effort;
+mod low;
+mod min_size;
+#[cfg(unix)]
+mod path_regex;
+mod prepared_tests;
+mod runner_demand;
+mod test_support;
 mod yaml_string_selector;
 
 fn fixture_root(name: &str) -> PathBuf {

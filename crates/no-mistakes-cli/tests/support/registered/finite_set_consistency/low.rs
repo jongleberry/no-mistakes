@@ -1,7 +1,16 @@
-use super::*;
-use crate::codebase::rules::analysis_policy::{prepare_rule_analysis, AnalysisDiagnostics};
+use super::{
+    check_with_files_sources_and_facts, configure_sources,
+    diagnostics_with_files_sources_and_facts, required_call_site_fact_files,
+    try_required_call_site_fact_files, RULE_ID,
+};
+use crate::codebase::rules::analysis_policy::prepare_rule_analysis;
+use crate::codebase::rules::source_store_for_files;
 use crate::codebase::ts_source::SourceStore;
-use crate::config::v2::{schema::RuleDef, schema::RuleScope, Effort, Unanalyzable};
+use crate::config::v2::{
+    schema::RuleDef, schema::RuleScope, Effort, NoMistakesConfig, Unanalyzable,
+};
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 fn root() -> PathBuf {
@@ -17,7 +26,7 @@ fn inputs(
 ) -> (NoMistakesConfig, Vec<PathBuf>, Arc<SourceStore>) {
     let root = root();
     let files = crate::codebase::ts_source::discover_files(&root, &[]);
-    let sources = super::super::source_store_for_files(&files);
+    let sources = source_store_for_files(&files);
     let mut config = NoMistakesConfig {
         effort,
         unanalyzable: Some(policy),
@@ -106,8 +115,8 @@ fn low_routes_only_unsupported_extractions_through_the_policy() {
 fn low_avoids_extraction_and_call_site_demand_with_max_as_positive_control() {
     for (effort, extractions, demand) in [(Effort::Low, 3, 0), (Effort::Max, 5, 1)] {
         let (config, files, sources) = inputs(Some(effort), Unanalyzable::Report);
-        let observer = crate::diagnostics::InvocationObserver::new(true);
-        crate::diagnostics::with_observer(Some(observer.clone()), || {
+        let observer = no_mistakes_core::diagnostics::InvocationObserver::new(true);
+        no_mistakes_core::diagnostics::with_observer(Some(observer.clone()), || {
             run(&config, &files, &sources, true);
         });
         assert_eq!(

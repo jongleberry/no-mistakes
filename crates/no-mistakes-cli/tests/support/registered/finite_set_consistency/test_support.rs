@@ -1,5 +1,10 @@
-use no_mistakes_rules_quality::finite_set_consistency::extract::{extract_yaml_sequence_value, extract_yaml_string_selector_value};
+use crate::codebase::rules::finite_set_consistency::{
+    check_with_files_sources_and_facts, configure_sources,
+};
 use crate::codebase::ts_source::facts::literal_sets::{self, Target};
+use no_mistakes_rules_quality::finite_set_consistency::extract::{
+    extract_yaml_sequence_value, extract_yaml_string_selector_value,
+};
 use std::collections::BTreeSet;
 
 pub(super) fn extract_yaml_sequence(source: &str, key: &str) -> BTreeSet<String> {
@@ -18,7 +23,7 @@ pub(super) fn extract_yaml_string_selector(source: &str, selector: &str) -> BTre
 
 fn declared(source: &str, target: Target) -> BTreeSet<String> {
     let path = std::path::Path::new("source.ts");
-    let sets = crate::ast::with_program(path, source, |program, _| {
+    let sets = no_mistakes_core::ast::with_program(path, source, |program, _| {
         literal_sets::collect(program, &BTreeSet::from([target.clone()]))
     })
     .unwrap();
@@ -53,7 +58,7 @@ pub(super) fn check_prepared(
     let sources = crate::codebase::rules::source_store_for_files(files);
     let mut plan = crate::codebase::check_facts::CheckFactPlan::default();
     plan.graph.call_sites = true;
-    let paths = super::configure_sources(root, config, &mut plan)?;
+    let paths = configure_sources(root, config, &mut plan)?;
     let facts = crate::codebase::check_facts::collect_check_facts(root, paths, plan);
-    super::check_with_files_sources_and_facts(root, config, files, &sources, Some(&facts))
+    check_with_files_sources_and_facts(root, config, files, &sources, Some(&facts))
 }

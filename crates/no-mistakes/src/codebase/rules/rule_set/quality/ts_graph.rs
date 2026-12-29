@@ -43,6 +43,15 @@ pub type QueryReachedPerItemLanguages = fn(
     &SourceStore,
 ) -> Result<Vec<RuleFinding>>;
 
+pub type FiniteSetConsistencyDiagnostics = fn(
+    &Path,
+    &NoMistakesConfig,
+    &[PathBuf],
+    &SourceStore,
+    Option<&dyn TsFactLookup>,
+    bool,
+) -> Result<AnalysisDiagnostics>;
+
 pub struct TsGraphQualityRules {
     pub validate_csp_allowed_origins: ValidateRuleOptions,
     pub csp_collect_for_plan: CspCollectForPlan,
@@ -50,4 +59,5 @@ pub struct TsGraphQualityRules {
     pub csp_diagnostics_prepared: CspDiagnosticsPrepared,
     pub required_companion_imports_findings: RequiredCompanionImportsFindings,
     pub query_reached_per_item_languages: QueryReachedPerItemLanguages,
+    pub finite_set_consistency_diagnostics: FiniteSetConsistencyDiagnostics,
 }

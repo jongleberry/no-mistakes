@@ -1,11 +1,12 @@
 #![cfg(unix)]
 
-use super::*;
+use super::{check_with_files_and_sources, RULE_ID};
 use crate::config::v2::{
     schema::{RuleDef, RuleScope},
     NoMistakesConfig,
 };
-use no_mistakes_rules_quality::finite_set_consistency::SetSpec;
+use no_mistakes_rule_kernel::finite_set::SetSpec;
+use no_mistakes_rules_quality::finite_set_consistency::extract;
 use std::path::{Path, PathBuf};
 
 fn saved_fixture(name: &str) -> PathBuf {

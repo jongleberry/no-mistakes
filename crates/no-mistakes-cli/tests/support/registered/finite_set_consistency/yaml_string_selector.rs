@@ -1,4 +1,4 @@
-use super::super::test_support::{
+use super::test_support::{
     extract_ts_const_object_keys, extract_ts_const_object_property, extract_ts_string_union,
     extract_yaml_string_selector,
 };

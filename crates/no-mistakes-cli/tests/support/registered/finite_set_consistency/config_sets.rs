@@ -1,19 +1,22 @@
-use super::extract::extract_markdown_table_code_cells;
 use super::test_support::{check_prepared, extract_yaml_sequence};
-use super::*;
+use super::{
+    call_site_fact_files_from_inventory, check_with_files_and_sources,
+    check_with_files_sources_and_facts, configure_sources, required_call_site_fact_files,
+    try_required_call_site_fact_files, RULE_ID,
+};
 use crate::config::v2::{
     schema::{Project, RuleDef, RuleScope},
     NoMistakesConfig,
 };
 use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_rules_quality::finite_set_consistency::extract::extract_markdown_table_code_cells;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-#[path = "scoped_call_sites.rs"]
-mod scoped_call_sites;
-
 #[path = "call_literals_regressions.rs"]
 mod call_literals_regressions;
+#[path = "scoped_call_sites.rs"]
+mod scoped_call_sites;
 
 fn fixture_root(name: &str) -> PathBuf {
     crate::codebase::ts_resolver::normalize_path(
@@ -98,10 +101,10 @@ fn call_first_string_arguments_match_registry_ids() {
 #[test]
 fn prepared_call_facts_parse_each_source_once() {
     let root = call_literal_fixture_root("prepared-once");
-    crate::ast::begin_parse_count(&root);
+    no_mistakes_core::ast::begin_parse_count(&root);
     let findings =
         check_call_literal_fixture("prepared-once", "ai_agents.upsertJobScheduler").unwrap();
-    let counts = crate::ast::finish_parse_count(&root);
+    let counts = no_mistakes_core::ast::finish_parse_count(&root);
 
     assert!(findings.is_empty(), "unexpected findings: {findings:?}");
     assert_eq!(counts.get(&root.join("schedules.mts")), Some(&1));
@@ -113,14 +116,14 @@ fn prepared_call_facts_parse_each_source_once() {
 fn standalone_dispatcher_parses_each_configured_source_once() {
     let root = call_literal_fixture_root("standalone-once");
     let files = vec![root.join("schedules.mts"), root.join("registry.mts")];
-    crate::ast::begin_parse_count(&root);
+    no_mistakes_core::ast::begin_parse_count(&root);
     let findings = crate::codebase::rules::filesystem_dispatch::run_filesystem_rules_with_config(
         &root,
         &call_literal_config("ai_agents.upsertJobScheduler"),
         &files,
     )
     .unwrap();
-    let counts = crate::ast::finish_parse_count(&root);
+    let counts = no_mistakes_core::ast::finish_parse_count(&root);
 
     assert!(findings.is_empty(), "unexpected findings: {findings:?}");
     assert_eq!(counts.get(&root.join("schedules.mts")), Some(&1));

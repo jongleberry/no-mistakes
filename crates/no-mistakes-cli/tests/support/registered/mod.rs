@@ -23,6 +23,7 @@ mod dynamic_imports_run_check;
 mod file_diagnostics;
 mod file_extension_policy;
 mod filesystem;
+mod finite_set_consistency;
 mod gh_api_argument_safety;
 mod live_scan_graph_dispatch;
 mod manifest_analysis;

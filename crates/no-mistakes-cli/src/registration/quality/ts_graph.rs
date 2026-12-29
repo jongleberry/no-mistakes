@@ -1,4 +1,5 @@
 pub(crate) mod csp_allowed_origins;
+pub(crate) mod finite_set_consistency;
 pub(crate) mod query_reached_per_item_languages;
 pub(crate) mod required_companion_imports;
 
@@ -13,6 +14,7 @@ pub(crate) static RULES: TsGraphQualityRules = TsGraphQualityRules {
     csp_diagnostics_prepared: csp_allowed_origins::diagnostics_prepared,
     required_companion_imports_findings: required_companion_imports::findings,
     query_reached_per_item_languages: query_reached_per_item_languages::collect,
+    finite_set_consistency_diagnostics: finite_set_consistency::diagnostics_with_lookup,
 };
 
 fn validate_csp_allowed_origins(rule: &RuleDef) -> Result<()> {

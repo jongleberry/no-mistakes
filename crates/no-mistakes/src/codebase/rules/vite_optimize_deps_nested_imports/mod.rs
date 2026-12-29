@@ -8,13 +8,17 @@ use anyhow::Result;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
+mod alias_targets;
 mod closure;
+mod closure_aliases;
 mod config_object;
 mod declared;
 mod entry_imports;
+mod imports_map;
 mod include_config;
 mod include_source;
 mod manifest;
+mod mappings;
 mod scan;
 mod specifier;
 
@@ -132,3 +136,9 @@ mod include_form_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 #[path = "closure_follow_tests.rs"]
 mod closure_follow_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+#[path = "closure_aliases_tests.rs"]
+mod closure_aliases_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+#[path = "closure_tests.rs"]
+mod closure_tests;

@@ -17,7 +17,7 @@ pub use gitignore_fixture::{
 pub use js_string::{
     js_string_literal, materialize_quote_containing_fixture, replace_quoted_placeholder,
 };
-pub use missing_paths::materialize_missing_paths_fixture;
+pub use missing_paths::{materialize_missing_paths_fixture, traversal_root_fixture};
 pub use workflow_topology_impact::materialize_workflow_topology_impact_fixture;
 
 pub fn fixture_root(name: &str) -> std::path::PathBuf {

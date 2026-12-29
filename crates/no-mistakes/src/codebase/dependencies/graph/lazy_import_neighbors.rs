@@ -76,21 +76,23 @@ fn collect_lazy_file_facts(
             };
         }
     };
-    match session.with_program(path, &source, |program, parsed| {
-        crate::codebase::ts_source::facts::collect_file_facts_from_program(
-            path,
-            fact_source.collect_plan,
-            fact_source.context,
-            parsed,
-            program,
-            None,
-            if fact_source.collect_plan.source {
-                Some(std::sync::Arc::clone(&source))
-            } else {
-                None
-            },
-        )
-    }) {
+    match session.with_recovered_program_status(
+        path,
+        &source,
+        |program, parsed, error, panicked| {
+            let mut facts = crate::codebase::ts_source::facts::collect_file_facts_from_program(
+                path,
+                fact_source.collect_plan,
+                fact_source.context,
+                parsed,
+                program,
+                error,
+                fact_source.collect_plan.source.then(|| Arc::clone(&source)),
+            );
+            facts.fatal_parse_error = panicked;
+            facts
+        },
+    ) {
         Ok(facts) => facts,
         Err(error) => TsFileFacts {
             parse_error: Some(error.to_string()),

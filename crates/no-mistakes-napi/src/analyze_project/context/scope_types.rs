@@ -36,7 +36,8 @@ fn uses_covering_ownership(request: &AnalyzeReportRequest) -> bool {
     matches!(
         request.report_type.as_str(),
         "dependencies" | "dependents" | "related" | "flow" | "resolveCheckDependencies"
-    )
+    ) || (request.report_type == "symbols"
+        && request.options.get("mode").and_then(Value::as_str) == Some("signature-impact"))
 }
 
 type ReportCell<T> = std::sync::Arc<std::sync::OnceLock<Result<T, std::sync::Arc<str>>>>;

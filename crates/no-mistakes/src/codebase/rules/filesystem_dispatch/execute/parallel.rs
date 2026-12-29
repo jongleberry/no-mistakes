@@ -107,25 +107,43 @@ pub(super) fn run_enabled_rules(
     inputs: &RuleRunInputs<'_>,
     session: Option<&crate::codebase::analysis_session::AnalysisSession>,
 ) {
+    let dup_bodies_id = crate::codebase::rules::test_no_duplicate_bodies::RULE_ID;
+    let coord =
+        rule_enabled(inputs.config, DUPLICATION) && rule_enabled(inputs.config, dup_bodies_id);
+    let owned = (coord && session.is_none()).then(|| {
+        crate::codebase::analysis_session::AnalysisSession::new(inputs.sources.observer().cloned())
+    });
+    let coord_session = session.or(owned.as_deref());
+    let run_one = |id, fallback, rule_session| {
+        trace_rule(inputs.sources, id, || {
+            run_rule::run_rule_with_sources(run_rule::RunRuleRequest {
+                rule_id: id,
+                fallback,
+                root: inputs.root,
+                config: inputs.config,
+                files: inputs.candidates.candidates(id),
+                snapshot: inputs.snapshot,
+                next_config_resolver: inputs.next_config_resolver,
+                sources: inputs.sources,
+                facts: inputs.facts,
+                defer_suppression: inputs.defer_suppression,
+                session: rule_session,
+            })
+        })
+    };
     rayon::scope(|scope| {
+        let mut pair: [Option<(&'static str, run_rule::RuleFallback)>; 2] = [None, None];
         for &(id, fallback) in RULES {
-            if rule_enabled(inputs.config, id) {
+            if !rule_enabled(inputs.config, id) {
+                continue;
+            }
+            if coord && id == dup_bodies_id {
+                pair[0] = Some((id, fallback));
+            } else if coord && id == DUPLICATION {
+                pair[1] = Some((id, fallback));
+            } else {
                 scope.spawn(move |_| {
-                    let result = trace_rule(inputs.sources, id, || {
-                        run_rule::run_rule_with_sources(run_rule::RunRuleRequest {
-                            rule_id: id,
-                            fallback,
-                            root: inputs.root,
-                            config: inputs.config,
-                            files: inputs.candidates.candidates(id),
-                            snapshot: inputs.snapshot,
-                            next_config_resolver: inputs.next_config_resolver,
-                            sources: inputs.sources,
-                            facts: inputs.facts,
-                            defer_suppression: inputs.defer_suppression,
-                            session,
-                        })
-                    });
+                    let result = run_one(id, fallback, session);
                     inputs
                         .acc
                         .lock()
@@ -133,6 +151,18 @@ pub(super) fn run_enabled_rules(
                         .push((id, result));
                 });
             }
+        }
+        if coord {
+            scope.spawn(move |_| {
+                for (id, fallback) in pair.into_iter().flatten() {
+                    let result = run_one(id, fallback, coord_session);
+                    inputs
+                        .acc
+                        .lock()
+                        .expect("mutex poisoned")
+                        .push((id, result));
+                }
+            });
         }
         special::spawn(scope, inputs, session);
     });

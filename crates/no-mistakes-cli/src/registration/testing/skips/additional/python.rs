@@ -145,6 +145,7 @@ impl Reader<'_> {
         if params {
             return;
         }
+        let mut body_bounds: Option<(u32, u32)> = None;
         let body = f
             .body
             .iter()
@@ -153,13 +154,27 @@ impl Reader<'_> {
                 !matches!(s, Stmt::Pass(_))
                     && !(*i == 0 && matches!(s,Stmt::Expr(e) if e.value.is_string_literal_expr()))
             })
-            .map(|(_, s)| self.tokens.statement(s, self.source))
+            .map(|(_, s)| {
+                let (start, end) = (s.start().to_u32(), s.end().to_u32());
+                body_bounds =
+                    Some(body_bounds.map_or((start, end), |(a, b)| (a.min(start), b.max(end))));
+                self.tokens.statement(s, self.source)
+            })
             .collect::<Vec<_>>();
         if !body.is_empty() {
             let line = self.line(&f.name);
+            let (outer_start, outer_end) = (f.start().to_u32(), f.end().to_u32());
+            let (body_start, body_end) = body_bounds.unwrap_or((outer_start, outer_end));
+            let span = no_mistakes_rules_testing::test_no_duplicate_bodies::TestSpan {
+                outer_start,
+                outer_end,
+                body_start,
+                body_end,
+            };
             let mut test = native::statement_body(
                 line,
                 f.name.start().to_usize() - self.starts[line - 1] + 1,
+                span,
                 f.name.to_string(),
                 body,
                 None,

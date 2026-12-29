@@ -143,6 +143,13 @@ Each finding lists the tests and their source locations. Advisory baselines
 track the normalized group, so moving a test within its file does not create
 a new baseline site.
 
+When [`duplication`](duplication.md) is also enabled and a clone is the exact
+same set of whole tests reported by `test-no-duplicate-bodies`, only
+`test-no-duplicate-bodies` reports it. `duplication` keeps partial clones,
+larger clones (including shared setup), multi-test clones, and clones where
+`test-no-duplicate-bodies` is disabled, suppressed for a file or test, or does
+not report the group.
+
 ## Counterexample
 
 ```ts

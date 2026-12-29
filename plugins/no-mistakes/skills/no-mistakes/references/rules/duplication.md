@@ -19,6 +19,14 @@ when they share a complete source span, including its start and end offsets.
 This keeps unrelated copies in the same files separate. The finding lists the
 locations so you can extract a helper once for the entire group.
 
+When `duplication` and [`test-no-duplicate-bodies`](test-no-duplicate-bodies.md)
+are both enabled and a clone matches the exact same set of whole tests that
+`test-no-duplicate-bodies` reports, only `test-no-duplicate-bodies` reports it.
+`duplication` still reports partial clones, larger clones (such as clones that
+also cover shared setup), multi-test clones, and any clone where
+`test-no-duplicate-bodies` is disabled, suppressed for a file or test, or does
+not report the group.
+
 Python `.py` files use the same thresholds as the other languages. Class pattern
 attribute names and keyword argument names stay fixed. Comments add no tokens.
 A docstring or import splits the
@@ -182,6 +190,9 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 
 [`complexity`](complexity.md) evaluates branching within a function.
 [`crap`](crap.md) combines that complexity with line coverage.
+[`test-no-duplicate-bodies`](test-no-duplicate-bodies.md) reports repeated whole
+test bodies; when both rules are enabled, exact whole-test matches reported by
+`test-no-duplicate-bodies` are omitted from `duplication`.
 
 The rule runs through CLI `check`, async Node `check()`, and
 `analyzeProject()`.
@@ -203,3 +214,6 @@ that check the same files need separate baseline files: each one judges every
 entry in its scope by its own options, and would report an entry that only the
 other one uses. Remove a reported entry from the file it is in. Set
 `reportUnusedAllowEntries: report` to fail the check on stale entries.
+When `test-no-duplicate-bodies` takes over an exact whole-test clone, any
+`duplication` baseline entry, exception, or suppression directive kept only for
+that clone may be reported as unused.

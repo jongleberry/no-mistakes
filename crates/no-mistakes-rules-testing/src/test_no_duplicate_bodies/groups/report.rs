@@ -37,6 +37,18 @@ impl<'a> Report<'a> {
     }
 
     pub fn finish(self) -> Vec<RuleFinding> {
+        self.finish_with_exact_groups().0
+    }
+
+    pub fn finish_with_exact_groups(
+        self,
+    ) -> (
+        Vec<RuleFinding>,
+        Vec<Vec<no_mistakes_testing_engine::test_no_duplicate_bodies::ReportedTest>>,
+    ) {
+        let mut exact_groups = self.exact_groups;
+        exact_groups.sort_unstable();
+        exact_groups.dedup();
         let mut seen: FxHashSet<FindingDedupKey<'_>> = FxHashSet::default();
         let unique: Vec<&PendingFinding<'_>> = self
             .pending
@@ -88,7 +100,7 @@ impl<'a> Report<'a> {
             }
             findings.push(finding);
         }
-        findings
+        (findings, exact_groups)
     }
 }
 

@@ -2,7 +2,7 @@
 
 mod groups;
 mod options;
-pub use groups::clone_files;
+pub use groups::{clone_files, partner_file};
 
 use no_mistakes_metrics::duplication::{CloneMatch, CloneSpan, DuplicationSource};
 use no_mistakes_rule_kernel::baseline::{BaselineIndex, IndexedBaselineEntry};
@@ -20,6 +20,8 @@ pub struct DuplicationFindings {
 
 /// Called with each committed row or inline exception that names a clone, also one over its `max`.
 pub type Used<'a> = &'a dyn Fn(&IndexedBaselineEntry);
+/// Returns true when another rule already reports this exact clone group.
+pub type Covered<'a> = &'a dyn Fn(&[CloneSpan]) -> bool;
 
 pub fn evaluate(
     sources: &[DuplicationSource<'_>],
@@ -27,7 +29,7 @@ pub fn evaluate(
     baseline: &BaselineIndex,
     message: Option<&str>,
 ) -> DuplicationFindings {
-    evaluate_audited(sources, options, baseline, message, None)
+    evaluate_audited_with_covered(sources, options, baseline, message, None, None)
 }
 
 pub fn evaluate_audited(
@@ -37,23 +39,34 @@ pub fn evaluate_audited(
     message: Option<&str>,
     used: Option<Used<'_>>,
 ) -> DuplicationFindings {
-    let matches = eligible_matches(sources, options);
+    evaluate_audited_with_covered(sources, options, baseline, message, used, None)
+}
+
+pub fn evaluate_audited_with_covered(
+    sources: &[DuplicationSource<'_>],
+    options: &CompiledDuplicationOptions,
+    baseline: &BaselineIndex,
+    message: Option<&str>,
+    used: Option<Used<'_>>,
+    covered: Option<Covered<'_>>,
+) -> DuplicationFindings {
+    let matches = groups::filter_covered(eligible_matches(sources, options), covered);
     let unfiltered = if sources.iter().any(|source| !source.suppressed.is_empty()) {
         let sources: Vec<_> = sources
             .iter()
-            .map(|source| DuplicationSource {
-                file: source.file,
-                tokens: source.tokens,
+            .map(|s| DuplicationSource {
+                file: s.file,
+                tokens: s.tokens,
                 suppressed: &[],
             })
             .collect();
-        eligible_matches(&sources, options)
+        groups::filter_covered(eligible_matches(&sources, options), covered)
     } else {
         Vec::new()
     };
     DuplicationFindings {
-        active: findings_for_matches(&matches, &unfiltered, baseline, message, used),
-        before_suppression: findings_for_matches(&unfiltered, &[], baseline, message, None),
+        active: findings_for_matches(&matches, &unfiltered, baseline, message, used, covered),
+        before_suppression: findings_for_matches(&unfiltered, &[], baseline, message, None, None),
     }
 }
 
@@ -63,6 +76,7 @@ fn findings_for_matches(
     baseline: &BaselineIndex,
     message: Option<&str>,
     used: Option<Used<'_>>,
+    covered: Option<Covered<'_>>,
 ) -> Vec<(RuleFinding, Vec<CloneSpan>)> {
     let mut matches: Vec<_> = matches.iter().collect();
     let mut unfiltered: Vec<_> = unfiltered.iter().collect();
@@ -104,6 +118,9 @@ fn findings_for_matches(
     let ordinals = std::cell::OnceCell::new();
     for group in groups::components(visible) {
         let spans = groups::members(&group);
+        if covered.is_some_and(|covered| covered(&spans)) {
+            continue;
+        }
         let first = &spans[0];
         let (symbol, description) = if let [matched] = group.as_slice() {
             let second = &matched.second;
@@ -170,17 +187,6 @@ fn key(first: &CloneSpan, second: &CloneSpan) -> String {
         "{}#{}:{}",
         second.file, first.fingerprint, second.fingerprint
     )
-}
-
-/// The other file of a finding's target, `<file>#<hash>:<hash>` with an optional `#<occurrence>`.
-pub fn partner_file(target: &str) -> Option<&str> {
-    let (mut file, mut hashes) = target.rsplit_once('#')?;
-    if hashes.bytes().all(|byte| byte.is_ascii_digit()) {
-        (file, hashes) = file.rsplit_once('#')?;
-    }
-    let (first, second) = hashes.split_once(':')?;
-    let hex = |hash: &str| !hash.is_empty() && hash.bytes().all(|byte| byte.is_ascii_hexdigit());
-    (hex(first) && hex(second)).then_some(file)
 }
 
 mod selection;

@@ -1,10 +1,12 @@
 use crate::model::LineIndex;
 use cpd_core::hash::hash_token;
 use cpd_core::models::{DetectionToken, Location, TokenKind, MEMBER_NAME};
-use oxc_ast::ast::{JSXAttributeName, JSXElementName, Program, PropertyKey};
-use oxc_ast_visit::{walk, Visit};
+use oxc_ast::ast::{Program, Statement};
+use oxc_ast_visit::Visit;
 use oxc_parser::{Kind, Token};
-use std::collections::BTreeSet;
+
+mod static_keys;
+use static_keys::StaticKeys;
 
 /// Keep only source facts across the request. The detector needs full locations,
 /// byte ranges and normalized hashes only while preparing one segment.
@@ -17,11 +19,24 @@ pub struct SourceToken {
     end_line: u32,
     renamable: bool,
     pub(super) boundary: bool,
+    substantive: bool,
 }
 
 impl SourceToken {
     pub fn lines(&self) -> (u32, u32) {
         (self.start_line, self.end_line)
+    }
+
+    pub fn offsets(&self) -> (u32, u32) {
+        (self.start, self.end)
+    }
+
+    pub fn is_substantive(&self) -> bool {
+        self.substantive
+    }
+
+    pub fn mark_non_substantive(&mut self) {
+        self.substantive = false;
     }
 
     pub(super) fn end_location(&self) -> Location {
@@ -78,6 +93,7 @@ impl TokenEncoder {
     pub fn boundary(&self, start: u32, end: u32) -> SourceToken {
         let mut marker = self.encode(DuplicationTokenKind::Other, "", start, end, false);
         marker.boundary = true;
+        marker.substantive = false;
         marker
     }
 
@@ -103,6 +119,7 @@ impl TokenEncoder {
             start_line: self.lines.line_of(start),
             end_line: self.lines.end_line_of(start, end),
             boundary: false,
+            substantive: kind != DuplicationTokenKind::Other,
         }
     }
 }
@@ -111,22 +128,42 @@ impl TokenEncoder {
 pub fn collect_tokens(program: &Program<'_>, source: &str, tokens: &[Token]) -> Vec<SourceToken> {
     let mut keys = StaticKeys::default();
     keys.visit_program(program);
+    let imports: Vec<_> = program
+        .body
+        .iter()
+        .filter_map(|stmt| match stmt {
+            Statement::ImportDeclaration(decl) => Some((decl.span.start, decl.span.end)),
+            _ => None,
+        })
+        .collect();
     let encoder = TokenEncoder::new(source);
     let mut projected = Vec::with_capacity(tokens.len());
-    projected.extend(tokens.iter().enumerate().filter_map(|(index, token)| {
-        let start = token.start();
-        let end = token.end();
+    let mut import_index = 0;
+    for (index, token) in tokens.iter().enumerate() {
+        let (start, end) = (token.start(), token.end());
         if start >= end || matches!(token.kind(), Kind::Eof | Kind::Undetermined | Kind::Skip) {
-            return None;
+            continue;
         }
-        let text = source.get(start as usize..end as usize)?;
+        let Some(text) = source.get(start as usize..end as usize) else {
+            continue;
+        };
         let kind = classify(token.kind());
         let fixed_name = keys.0.contains(&start)
-            || index.checked_sub(1).is_some_and(|previous| {
-                matches!(tokens[previous].kind(), Kind::Dot | Kind::QuestionDot)
-            });
-        Some(encoder.encode(kind, text, start, end, fixed_name))
-    }));
+            || index
+                .checked_sub(1)
+                .is_some_and(|prev| matches!(tokens[prev].kind(), Kind::Dot | Kind::QuestionDot));
+        let mut encoded = encoder.encode(kind, text, start, end, fixed_name);
+        while imports.get(import_index).is_some_and(|&(_, e)| e <= start) {
+            import_index += 1;
+        }
+        if imports
+            .get(import_index)
+            .is_some_and(|&(s, e)| s <= start && end <= e)
+        {
+            encoded.mark_non_substantive();
+        }
+        projected.push(encoded);
+    }
     projected
 }
 
@@ -139,42 +176,5 @@ fn classify(kind: Kind) -> DuplicationTokenKind {
         DuplicationTokenKind::Literal
     } else {
         DuplicationTokenKind::Other
-    }
-}
-
-#[derive(Default)]
-struct StaticKeys(BTreeSet<u32>);
-
-impl<'a> Visit<'a> for StaticKeys {
-    fn visit_jsx_element_name(&mut self, name: &JSXElementName<'a>) {
-        match name {
-            JSXElementName::Identifier(identifier) => {
-                self.0.insert(identifier.span.start);
-            }
-            JSXElementName::NamespacedName(name) => {
-                self.0.insert(name.namespace.span.start);
-                self.0.insert(name.name.span.start);
-            }
-            _ => {}
-        }
-    }
-
-    fn visit_jsx_attribute_name(&mut self, name: &JSXAttributeName<'a>) {
-        match name {
-            JSXAttributeName::Identifier(identifier) => {
-                self.0.insert(identifier.span.start);
-            }
-            JSXAttributeName::NamespacedName(name) => {
-                self.0.insert(name.namespace.span.start);
-                self.0.insert(name.name.span.start);
-            }
-        }
-    }
-
-    fn visit_property_key(&mut self, key: &PropertyKey<'a>) {
-        if let PropertyKey::StaticIdentifier(identifier) = key {
-            self.0.insert(identifier.span.start);
-        }
-        walk::walk_property_key(self, key);
     }
 }

@@ -102,3 +102,27 @@ pub(super) fn is_comment_kind(kind: &str) -> bool {
             | "shebang"
     )
 }
+
+pub(super) fn is_non_substantive_context(
+    language: DuplicationLanguage,
+    ancestors: &[&str],
+    text: &str,
+) -> bool {
+    (language == DuplicationLanguage::Ruby && text == "end")
+        || ancestors.iter().any(|kind| {
+            matches!(
+                *kind,
+                "import_declaration"
+                    | "import_spec"
+                    | "package_clause"
+                    | "package_declaration"
+                    | "package_header"
+                    | "import_header"
+                    | "import_list"
+                    | "using_directive"
+                    | "namespace_definition"
+                    | "namespace_use_declaration"
+                    | "php_tag"
+            )
+        })
+}

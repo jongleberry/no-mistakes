@@ -1,4 +1,4 @@
-use super::languages::{is_comment_kind, DuplicationLanguage};
+use super::languages::{is_comment_kind, is_non_substantive_context, DuplicationLanguage};
 use super::tree_sitter_parser::parse_tree;
 use super::{bash_tokens, rust_tokens, DuplicationLanguage::Python};
 use no_mistakes_metrics::duplication::{DuplicationTokenKind, SourceToken, TokenEncoder};
@@ -14,19 +14,13 @@ pub(crate) fn collect_tree_sitter_tokens(
         if language == DuplicationLanguage::Swift {
             return Err(no_mistakes_rule_kernel::syntax::SWIFT_PARSE_FAILURE.into());
         }
-        let name = language.display_name();
-        return Err(format!("failed to parse {name} source"));
+        return Err(format!("failed to parse {} source", language.display_name()));
     }
-
     let encoder = TokenEncoder::new(source);
-    let mut tokens = Vec::new();
-    let mut prev_was_member_sep = false;
+    let (mut tokens, mut prev_was_member_sep) = (Vec::new(), false);
     let mut cursor = tree.walk();
-    // Node::parent searches from the root. Keep the visible ancestor kinds
-    // as the cursor descends so Rust identifiers can inspect their context in O(1).
-    let mut ancestors = Vec::new();
-    let mut descending = true;
-
+    // Node::parent searches from the root. Keep ancestor kinds on a stack for O(1) lookup.
+    let (mut ancestors, mut descending) = (Vec::new(), true);
     loop {
         let node = cursor.node();
         let parent = ancestors.last().copied();
@@ -46,24 +40,18 @@ pub(crate) fn collect_tree_sitter_tokens(
             if node.child_count() == 0
                 || (language == DuplicationLanguage::Rust && kind == "raw_string_literal")
             {
-                let range = node.byte_range();
-                if range.start < range.end {
-                    if let Some(text) = source.get(range.start..range.end) {
-                        if language == DuplicationLanguage::Rust && matches!(text, "*" | "+" | "?")
-                        {
-                            tokens.extend(rust_tokens::separator(node, parent, source, &encoder));
-                        }
-                        let (kind, fixed) =
-                            classify_leaf(language, node, parent, text, prev_was_member_sep);
-                        tokens.push(encoder.encode(
-                            kind,
-                            text,
-                            range.start as u32,
-                            range.end as u32,
-                            fixed,
-                        ));
-                        prev_was_member_sep = is_member_separator(text, language);
+                let r = node.byte_range();
+                if let Some(text) = (r.start < r.end).then(|| source.get(r.start..r.end)).flatten() {
+                    if language == DuplicationLanguage::Rust && matches!(text, "*" | "+" | "?") {
+                        tokens.extend(rust_tokens::separator(node, parent, source, &encoder));
                     }
+                    let (k, fixed) = classify_leaf(language, node, parent, text, prev_was_member_sep);
+                    let mut tok = encoder.encode(k, text, r.start as u32, r.end as u32, fixed);
+                    if is_non_substantive_context(language, &ancestors, text) {
+                        tok.mark_non_substantive();
+                    }
+                    tokens.push(tok);
+                    prev_was_member_sep = is_member_separator(text, language);
                 }
                 descending = false;
             } else if cursor.goto_first_child() {
@@ -74,9 +62,8 @@ pub(crate) fn collect_tree_sitter_tokens(
             }
         }
         if language == DuplicationLanguage::Bash {
-            if let Some(separator) = bash_tokens::command_separator(node, parent, source, &encoder)
-            {
-                tokens.push(separator);
+            if let Some(sep) = bash_tokens::command_separator(node, parent, source, &encoder) {
+                tokens.push(sep);
                 prev_was_member_sep = false;
             }
         }

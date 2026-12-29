@@ -1,0 +1,226 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "both": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "exact/alpha.test.ts",
+          "line": 1,
+          "message": "Identical test bodies: \"calculates order total\" at exact/alpha.test.ts:1, \"calculates order total\" at exact/beta.test.ts:1. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test(\"calculates order total\", () => {"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-duplicate-bodies"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "described": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "described/alpha.test.ts",
+          "line": 4,
+          "message": "Identical test bodies: \"calculates order total\" at described/alpha.test.ts:4, \"calculates invoice total\" at described/beta.test.ts:4. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test(\"calculates order total\", () => {"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-duplicate-bodies"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "duplication_only": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "exact/alpha.test.ts",
+          "line": 1,
+          "message": "duplicated code also appears at exact/beta.test.ts:1–7 (45 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "test(\"calculates order total\", () => {",
+          "target": "exact/beta.test.ts#ea214874a8edfe9c:ea214874a8edfe9c"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "kept": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "kept/multi-a.test.ts",
+          "line": 1,
+          "message": "Identical test bodies: \"formats first badge\" at kept/multi-a.test.ts:1, \"formats first badge\" at kept/multi-b.test.ts:1. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test(\"formats first badge\", () => {"
+        },
+        {
+          "file": "kept/multi-a.test.ts",
+          "line": 1,
+          "message": "duplicated code also appears at kept/multi-b.test.ts:1–13 (88 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "test(\"formats first badge\", () => {",
+          "target": "kept/multi-b.test.ts#2bd54c7d9f4be4e7:2bd54c7d9f4be4e7"
+        },
+        {
+          "file": "kept/multi-a.test.ts",
+          "line": 8,
+          "message": "Identical test bodies: \"formats second badge\" at kept/multi-a.test.ts:8, \"formats second badge\" at kept/multi-b.test.ts:8. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test(\"formats second badge\", () => {"
+        },
+        {
+          "file": "kept/partial-a.test.ts",
+          "line": 1,
+          "message": "duplicated code also appears at kept/partial-b.test.ts:1–8 (51 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "test(\"checks cart summary north\", () => {",
+          "target": "kept/partial-b.test.ts#ac3a14f4e8e31f25:ac3a14f4e8e31f25"
+        },
+        {
+          "file": "kept/renamed-a.test.ts",
+          "line": 1,
+          "message": "duplicated code also appears at kept/renamed-b.test.ts:1–7 (45 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "test(\"computes ledger balance\", () => {",
+          "target": "kept/renamed-b.test.ts#e3e70a710e7c5483:116c17488ed6f381"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-duplicate-bodies"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "python": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "python/test_alpha.py",
+          "line": 1,
+          "message": "Identical test bodies: \"test_calculates_order_total\" at python/test_alpha.py:1, \"test_calculates_order_total\" at python/test_beta.py:1. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_calculates_order_total():"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-duplicate-bodies"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "shared_setup": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "setup/alpha.test.ts",
+          "line": 1,
+          "message": "duplicated code also appears at setup/beta.test.ts:1–8 (68 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "const baseOrder = { subtotal: 120, shipping: 15, discount: 10 };",
+          "target": "setup/beta.test.ts#3d285526d19b37d0:3d285526d19b37d0"
+        },
+        {
+          "file": "setup/alpha.test.ts",
+          "line": 3,
+          "message": "Identical test bodies: \"calculates order total\" at setup/alpha.test.ts:3, \"calculates order total\" at setup/beta.test.ts:3. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test(\"calculates order total\", () => {"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-duplicate-bodies"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "suppressed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "suppressed/alpha.test.ts",
+          "line": 2,
+          "message": "duplicated code also appears at suppressed/beta.test.ts:1–7 (45 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "test(\"calculates order total\", () => {",
+          "target": "suppressed/beta.test.ts#ea214874a8edfe9c:ea214874a8edfe9c"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

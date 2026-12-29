@@ -6,11 +6,13 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 mod analysis_gaps;
+mod duplicate_bodies;
 mod vitest_project_policy;
 
 #[derive(Default)]
 pub(super) struct CheckOutcomes {
     partial: AtomicBool,
+    pub(super) duplicate_body_exact_groups: std::sync::OnceLock<duplicate_bodies::ExactGroups>,
     pub(super) integration_discovery:
         std::sync::OnceLock<crate::codebase::check_facts::FamilyPathScope>,
     vitest_project_policy: std::sync::OnceLock<
@@ -33,6 +35,7 @@ impl AnalysisSession {
             resources: std::sync::Arc::clone(&self.resources),
             check_outcomes: CheckOutcomes {
                 partial: AtomicBool::new(self.partial_checks_enabled()),
+                duplicate_body_exact_groups: std::sync::OnceLock::new(),
                 integration_discovery: prepared.integration_discovery.clone(),
                 vitest_project_policy: prepared.vitest_project_policy.clone(),
                 demands: prepared.demands.clone(),

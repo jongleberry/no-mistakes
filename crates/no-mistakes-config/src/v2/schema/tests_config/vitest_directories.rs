@@ -10,13 +10,19 @@ impl VitestConfig {
             return Ok(());
         }
         let root = root.canonicalize()?;
+        let config_path = |path: &str| {
+            RepoPath::relative_os_display(
+                &root,
+                &RepoPath::resolve_native_path(&root, Path::new(path)),
+            )
+        };
         let configs = self
             .configs
             .as_ref()
             .map(|paths| paths.values())
             .unwrap_or_default()
             .into_iter()
-            .map(|path| RepoPath::relative_os_display(&root, &root.join(path)))
+            .map(|path| config_path(&path))
             .collect::<BTreeSet<_>>();
         for (key, value) in std::mem::take(&mut self.working_directories) {
             let field = format!("tests.vitest.workingDirectories[{key:?}]");
@@ -24,12 +30,12 @@ impl VitestConfig {
                 !key.contains(['*', '?', '[', '{']),
                 "{field}: list each explicit config path in tests.vitest.configs and workingDirectories instead of mapping a glob"
             );
-            let config = RepoPath::relative_os_display(&root, &root.join(&key));
+            let config = config_path(&key);
             ensure!(
                 configs.contains(&config),
                 "{field}: use a path listed in tests.vitest.configs"
             );
-            let directory = root.join(&value);
+            let directory = RepoPath::resolve_native_path(&root, Path::new(&value));
             let resolved = directory.canonicalize().unwrap_or_default();
             ensure!(!value.trim().is_empty() && !RepoPath::is_portably_absolute(&value)
                 && resolved.is_dir() && resolved.starts_with(&root),

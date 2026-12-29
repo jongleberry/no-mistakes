@@ -20,7 +20,10 @@ pub(crate) fn apply_directory(
         let Some(config) = target.config.as_mut() else {
             continue;
         };
-        let key = RepoPath::relative_os_display(root, &root.join(&*config));
+        let key = RepoPath::relative_os_display(
+            root,
+            &RepoPath::resolve_native_path(root, Path::new(config)),
+        );
         let Some(cwd) = directories.get(&key) else {
             continue;
         };

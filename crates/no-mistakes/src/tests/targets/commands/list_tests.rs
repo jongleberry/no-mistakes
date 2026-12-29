@@ -1,5 +1,5 @@
 use super::{command_list_size, command_list_size_exceeds, commands_for_plan};
-use crate::tests::{Confidence, SelectedTest, TestPlan};
+use crate::tests::{Confidence, GroupedExecutionTarget, SelectedTest, TestPlan};
 use no_mistakes::codebase::test_discovery::TestExecutionTarget;
 
 fn plan(width: usize, rows: usize) -> TestPlan {
@@ -40,6 +40,20 @@ fn command_list_size_matches_the_rendered_command_output() {
     assert_eq!(command_list_size(&plan), expected);
     assert!(!command_list_size_exceeds(&plan, expected));
     assert!(command_list_size_exceeds(&plan, expected - 1));
+}
+
+#[test]
+fn command_list_size_stops_at_a_full_suite_cargo_command_over_the_limit() {
+    let plan = TestPlan {
+        execution_targets: vec![GroupedExecutionTarget {
+            runner: "cargo".into(),
+            base_command: vec!["cargo".into(), "test".into()],
+            runner_args: vec!["--lib".into()],
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
+    assert!(command_list_size_exceeds(&plan, 1));
 }
 
 #[test]

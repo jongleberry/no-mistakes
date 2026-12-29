@@ -36,7 +36,8 @@ pub mod manifest_analysis;
 pub mod masked_source;
 mod native_sql_advice;
 pub mod path_filter;
-mod playwright_project_catalog;
+#[doc(hidden)]
+pub mod playwright_project_catalog;
 #[doc(hidden)]
 pub mod postgres_hooks;
 #[doc(hidden)]

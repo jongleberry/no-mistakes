@@ -50,7 +50,7 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         options.validate_kinds(context.config.requested_rule_analysis(rule)?.effort)
     }),
     (rules::forbidden_calls::RULE_ID, |rule, _| {
-        rules::forbidden_calls::config::validate(&rule.strict_rule_options()?).map(drop)
+        rules::forbidden_calls::validate_rule(rule)
     }),
     (rules::gh_api_argument_safety::RULE_ID, |rule, context| {
         (rules::rule_set::actions().gh_api_argument_safety.validate)(rule, context)

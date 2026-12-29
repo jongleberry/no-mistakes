@@ -28,7 +28,7 @@ impl CallableFileIndex {
 }
 
 impl DepGraph {
-    pub(crate) fn opaque_external_member_call(&self, site: &ResolvedCallSite) -> bool {
+    pub fn opaque_external_member_call(&self, site: &ResolvedCallSite) -> bool {
         self.opaque_external_members
             .get(&site.file)
             .and_then(|offsets| offsets.get(&site.offset))
@@ -82,7 +82,7 @@ impl DepGraph {
         })
     }
 
-    pub(crate) fn failed_export_sources(
+    pub fn failed_export_sources(
         &self,
         file: &std::path::Path,
         export: &str,

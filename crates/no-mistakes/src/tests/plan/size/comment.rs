@@ -28,6 +28,10 @@ impl ReportSizePolicy {
 
 const COMMENT_FIELD_UNITS: usize = ",\"comment\":\"\"".len();
 
+fn json_format(args: &PlanArgs) -> bool {
+    args.json || matches!(args.format, None | Some(PlanFormat::Json))
+}
+
 impl PlanOutput {
     pub(in crate::tests) fn finish_prepared(
         &self,
@@ -37,7 +41,7 @@ impl PlanOutput {
     ) -> anyhow::Result<()> {
         let size = self.json_comment_size(plan, args);
         plan.finish(
-            args.include_comment && size.is_none(),
+            args.include_comment && json_format(args) && size.is_none(),
             &prepared.config.tests.swift.packages,
         );
         prepared.apply_native_filters(plan);
@@ -48,9 +52,9 @@ impl PlanOutput {
     }
 
     fn json_comment_size(&self, plan: &TestPlan, args: &PlanArgs) -> Option<ReportSizePolicy> {
-        let json = args.json || matches!(args.format, None | Some(PlanFormat::Json));
         self.report_size.filter(|size| {
-            json && args.include_comment
+            json_format(args)
+                && args.include_comment
                 && plan.suite_instruction().is_none()
                 && size.limit.0 != usize::MAX
         })

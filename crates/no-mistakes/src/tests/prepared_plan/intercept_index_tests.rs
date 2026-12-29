@@ -1,3 +1,4 @@
+// no-mistakes-disable-file test-correspondence: this plan exercises the Playwright route graph through src/tests/prepared_plan/
 use super::*;
 
 #[test]

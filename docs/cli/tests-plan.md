@@ -155,6 +155,14 @@ with its own service diagnostics. Rails plans give the same warning for an
 unaccounted `Gemfile.lock` or `.gemspec` change because a gem can expose a
 different name to `require`. Compact plans omit this warning.
 
+JUnit Jupiter can run an extension before a test that never imports it.
+If any module or test task under a configured Java root enables automatic
+discovery, the plan warns when a registered provider or a file it directly
+imports changes. Nested providers are matched to their enclosing source file.
+This warning does not follow static imports. It names the service descriptor
+and leaves test selection unchanged because the descriptor alone cannot
+establish which test runtimes load the extension.
+
 A Go command names the folder of its module, or the package's path from the root
 when a `go.work` there lists the module. It then runs from the root as printed,
 and two modules with the same package path keep a command each. The exception is

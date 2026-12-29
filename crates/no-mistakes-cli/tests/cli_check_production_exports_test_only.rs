@@ -437,3 +437,24 @@ fn merged_exports_check_json_snapshot() {
         )],
     );
 }
+
+#[test]
+fn separate_namespaces_report_the_test_only_function() {
+    let output = check("separate-namespaces");
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(output.status.code(), Some(1), "{report}");
+    assert_eq!(report["rules"].as_array().unwrap().len(), 1, "{report}");
+    let finding = &report["rules"][0];
+    assert_eq!(finding["file"], "src/view.ts", "{report}");
+    assert_eq!(finding["line"], 2);
+    assert_eq!(finding["target"], "Label");
+    let root = crate::check_json_snapshot::rules_path(RULE, "fixture", "separate-namespaces");
+    crate::check_json_snapshot::assert_saved_fixture(
+        "production_exports_separate_namespaces",
+        &[(
+            "separate_namespaces",
+            root.clone(),
+            root.join(".no-mistakes.yml"),
+        )],
+    );
+}

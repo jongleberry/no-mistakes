@@ -44,6 +44,9 @@ mod execution;
 pub(crate) use execution::check_with_graph_and_session;
 
 fn forwarded(symbols: &FileSymbols, export: &crate::codebase::ts_symbols::Export) -> bool {
+    if export.separate_from_type_import(symbols) {
+        return false;
+    }
     matches!(export.kind, ExportKind::ReExport { .. })
         || symbols
             .imports

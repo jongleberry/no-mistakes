@@ -33,6 +33,15 @@ pub struct Export {
 }
 
 impl Export {
+    /// A function declaration creates a value even when its name is also
+    /// imported in the type namespace. It cannot forward that import.
+    pub fn separate_from_type_import(&self, symbols: &FileSymbols) -> bool {
+        matches!(self.kind, ExportKind::Function)
+            && symbols.imports.iter().any(|import| {
+                import.is_type_only && import.local == self.local.as_deref().unwrap_or(&self.name)
+            })
+    }
+
     pub fn import_kind(&self) -> no_mistakes_ts_facts::extract::ImportKind {
         if self.is_type_only {
             no_mistakes_ts_facts::extract::ImportKind::Type

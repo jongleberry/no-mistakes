@@ -39,6 +39,7 @@ fn cli_check_surfaces_precise_invalid_rule_option_type() {
         json: false,
         include_suppressed: false,
         include_runner_config_deadlines: false,
+        transfer: None,
         write_baseline: false,
         allow_growth: false,
         include_sql_verdicts: false,
@@ -134,6 +135,7 @@ fn github_annotations_escape_data_and_properties() {
     results.advisories.push(finding("e.sql", "adv", "dup"));
     results.advisories.push(finding("e.sql", "adv", "kept"));
     let site = |message: Option<&str>, line: usize| no_mistakes::check_ratchet::BaselineSite {
+        complexity_symbol: None,
         diagnostic_file: None,
         kind: "unanalyzable".into(),
         file: "e.sql".into(),

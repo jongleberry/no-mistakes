@@ -66,6 +66,14 @@ pub struct CheckArgs {
     /// Accept grown counts when rewriting an existing baseline with `--write-baseline`.
     #[arg(long, requires = "write_baseline")]
     pub(crate) allow_growth: bool,
+    /// Transfer one uniquely matched complexity allowance using the ID printed by check.
+    #[arg(
+        long,
+        requires = "write_baseline",
+        conflicts_with = "allow_growth",
+        value_name = "ID"
+    )]
+    pub(crate) transfer: Option<String>,
     /// Read supplemental PostgreSQL schema from this environment variable.
     #[arg(long, global = true)]
     pub connection_env: Option<String>,

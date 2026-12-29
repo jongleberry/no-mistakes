@@ -1473,6 +1473,10 @@ test("check baseline has named public report types and an asynchronous writer", 
   );
   assert.match(report, /baselineRatchet\?: CheckBaselineReport;/);
   assert.match(baseline, /counts: Partial<Record<CheckBaselineKind, CheckBaselineCounts>>;/);
+  assert.match(traversal, /transfer\?: string;/);
+  assert.match(baseline, /complexityMoves\?: CheckBaselineComplexityMove\[\];/);
+  assert.match(baseline, /candidates: CheckBaselineMoveLocation\[\];/);
+  assert.match(baseline, /transferId\?: string;/);
   assert.match(baseline, /new: CheckBaselineSite\[\];/);
   assert.match(baseline, /line\?: number;/);
   assert.match(baseline, /baselined: CheckBaselineSite\[\];/);

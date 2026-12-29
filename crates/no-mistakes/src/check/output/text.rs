@@ -118,7 +118,10 @@ pub(super) fn print_baseline(
             SafeText(detail)
         );
     }
-    for entry in &report.stale {
+    for movement in &report.complexity_moves {
+        diagnostic_line!("{}", SafeText(&movement.diagnostic()));
+    }
+    for entry in report.stale_without_moves() {
         diagnostic_line!(
             "Stale {} in {} ({}); prune with no-mistakes check --write-baseline",
             SafeText(&entry.kind),

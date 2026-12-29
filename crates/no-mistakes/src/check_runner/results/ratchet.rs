@@ -29,6 +29,7 @@ pub(super) fn sites(
         (no_mistakes::codebase::postgres_analysis::hooks().ratchet_sites)(root, sources, facts)
             .into_iter()
             .map(|site| BaselineSite {
+                complexity_symbol: None,
                 diagnostic_file: None,
                 analysis_profiles: site.analysis_profiles,
                 kind: if site.unproven {

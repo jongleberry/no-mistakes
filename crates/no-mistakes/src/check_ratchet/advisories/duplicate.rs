@@ -61,6 +61,7 @@ pub(super) fn duplicate_site(
     BaselineSite {
         kind: format!("advisory:{RULE_ID}"),
         file,
+        complexity_symbol: None,
         diagnostic_file,
         line: Some(line),
         fingerprint: identity.fingerprint,

@@ -54,6 +54,7 @@ fn site(
     BaselineSite {
         kind: kind.to_owned(),
         file: file.to_owned(),
+        complexity_symbol: None,
         diagnostic_file: diagnostic_file.map(str::to_owned),
         line: Some(line),
         fingerprint: format!("{kind}:{file}:{line}"),
@@ -189,6 +190,7 @@ fn apply_entry_messages_routes_unprefixed_advisories_and_integration_findings() 
         )],
         stale: Vec::new(),
         growth: Vec::new(),
+        complexity_moves: Vec::new(),
     });
 
     CheckResults::apply_entry_messages(&mut results, Path::new("."), &config).unwrap();
@@ -302,6 +304,7 @@ fn apply_helpers_distinguish_unprefixed_and_prefixed_advisories() {
         exempted: Vec::new(),
         stale: Vec::new(),
         growth: Vec::new(),
+        complexity_moves: Vec::new(),
     };
     apply_baseline_ratchet(&messages, &unprefixed, &mut report);
     assert_eq!(report.new[0].message.as_deref(), Some("Ask CI: plain text"));

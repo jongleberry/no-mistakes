@@ -155,7 +155,16 @@ pub(in crate::check) fn lines(results: &CheckResults) -> Vec<String> {
             };
             out.push(annotation("error", file, line, &site.kind, &message));
         }
-        for entry in &report.stale {
+        for movement in &report.complexity_moves {
+            out.push(annotation(
+                "error",
+                &movement.sources[0],
+                None,
+                "complexity",
+                &movement.diagnostic(),
+            ));
+        }
+        for entry in report.stale_without_moves() {
             let message = format!(
                 "Stale baseline entry ({}); prune with no-mistakes check --write-baseline",
                 entry.count

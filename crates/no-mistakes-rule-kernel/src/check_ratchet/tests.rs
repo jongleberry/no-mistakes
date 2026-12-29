@@ -20,6 +20,7 @@ fn entry(fp: &str, count: usize, analysis_profiles: &[&str]) -> BaselineEntry {
 
 fn site(fp: &str, analysis_profiles: &[&str]) -> BaselineSite {
     BaselineSite {
+        complexity_symbol: None,
         diagnostic_file: None,
         kind: "sql".to_string(),
         file: "src/db.ts".to_string(),
@@ -341,6 +342,7 @@ fn growth_write_accepts_new_sites_prunes_stale_and_summarizes_counts() {
         analysis_profiles: BTreeSet::new(),
     };
     let mk_site = |kind: &str, file: &str, fp: &str| BaselineSite {
+        complexity_symbol: None,
         diagnostic_file: None,
         kind: kind.into(),
         file: file.into(),

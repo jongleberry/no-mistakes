@@ -41,6 +41,7 @@ fn run(
         },
     )?;
     let sources = prepared.visible_paths.source_store_for(&root);
+    let write_mode = options.baseline_mode(write_mode)?;
     let baseline = baseline::load_baseline(&root, &prepared, &sources, write_mode)?;
     let mut check_plan = setup::build(
         &session,

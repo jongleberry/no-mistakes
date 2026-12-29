@@ -9,6 +9,7 @@ pub(super) fn run_selected_checks(
     let suppressed = args.include_suppressed;
     let deadlines = args.include_runner_config_deadlines;
     let options = check_runner::AnalysisOptions {
+        transfer: args.transfer.clone(),
         effort: args.effort,
         include_sql_verdicts: args.include_sql_verdicts,
         files: (!args.files.is_empty()).then(|| args.files.clone()),

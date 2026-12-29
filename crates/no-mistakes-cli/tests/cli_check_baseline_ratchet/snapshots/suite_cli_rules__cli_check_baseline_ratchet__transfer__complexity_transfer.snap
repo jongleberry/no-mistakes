@@ -1,0 +1,38 @@
+---
+source: crates/no-mistakes-cli/tests/cli_check_baseline_ratchet/transfer.rs
+assertion_line: 40
+expression: "serde_json::to_string_pretty(&[movement, group]).unwrap()"
+---
+[
+  {
+    "candidates": [
+      {
+        "file": "moved.js",
+        "line": 1
+      }
+    ],
+    "fingerprint": "f68c2c25df52de6f543dca9ca043c249",
+    "sources": [
+      "original.js"
+    ],
+    "symbol": "ticketPrice",
+    "transferId": "3ad61c66329c0d1d37aefa2f8dfefa57"
+  },
+  {
+    "candidates": [
+      {
+        "file": "moved.js",
+        "line": 1
+      },
+      {
+        "file": "second.js",
+        "line": 1
+      }
+    ],
+    "fingerprint": "f68c2c25df52de6f543dca9ca043c249",
+    "sources": [
+      "original.js"
+    ],
+    "symbol": "ticketPrice"
+  }
+]

@@ -93,6 +93,7 @@ pub(super) fn site(mut input: SiteInput<'_>) -> BaselineSite {
     };
     let target = normalized_target(input.rule, target, import);
     let import = import.unwrap_or("");
+    let mut complexity_symbol = None;
     let (fp, legacy_fingerprints) = match input.sql.take() {
         Some((fp, mut legacy)) => {
             push_legacy_message(&mut legacy, &input, &text);
@@ -114,6 +115,9 @@ pub(super) fn site(mut input: SiteInput<'_>) -> BaselineSite {
                     target.rsplit("::").next(),
                     Some("<closure>" | "<lambda>" | "<anonymous>")
                 );
+            if named_function {
+                complexity_symbol = Some(target.to_string());
+            }
             if whole_file || named_function {
                 legacy.push(fingerprint([scope, text.as_str(), target.as_ref(), import]));
                 identity = "";
@@ -134,6 +138,7 @@ pub(super) fn site(mut input: SiteInput<'_>) -> BaselineSite {
         }
     };
     BaselineSite {
+        complexity_symbol,
         diagnostic_file: None,
         kind: format!("advisory:{}", input.rule),
         analysis_profiles: Default::default(),

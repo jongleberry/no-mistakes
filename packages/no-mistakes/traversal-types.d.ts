@@ -253,4 +253,6 @@ export interface WriteCheckBaselineOptions extends CheckOptions {
   files?: never;
   /** Accept grown counts when rewriting an existing tracked baseline. */
   allowGrowth?: boolean;
+  /** Confirm one current complexity move. Requires a full write without allowGrowth. */
+  transfer?: string;
 }

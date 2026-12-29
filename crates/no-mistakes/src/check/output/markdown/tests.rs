@@ -20,6 +20,7 @@ fn ordinary_rule_and_new_baseline_messages_render_as_literal_markdown() {
         uncovered_lines: Vec::new(),
     };
     let site = BaselineSite {
+        complexity_symbol: None,
         diagnostic_file: None,
         kind: format!("advisory:{}", finding.rule),
         file: finding.file.clone(),
@@ -38,6 +39,7 @@ fn ordinary_rule_and_new_baseline_messages_render_as_literal_markdown() {
 #[test]
 fn runner_policy_baseline_sites_and_entries_escape_markdown_and_workflow_commands() {
     let site = BaselineSite {
+        complexity_symbol: None,
         diagnostic_file: None,
         kind: "advisory:github-actions-runner-policy".into(),
         file: ".github/workflows/`bad`.yml".into(),

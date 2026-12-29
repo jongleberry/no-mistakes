@@ -70,6 +70,11 @@ When a finding comes from a rule that a bundled rules skill covers, the report
 names that skill once per skill, so an agent that did not load it can read the
 guidance behind the rule. Rules no skill clearly covers name none.
 
+For a named complexity advisory that changes files, the report groups stale
+sources and new candidates by qualified symbol. A single match includes a
+confirmation ID. The check still fails until the move is confirmed or the
+findings are resolved.
+
 A JSON Lines baseline keeps each allowance on its own line so reviewers
 can see which sites changed.
 

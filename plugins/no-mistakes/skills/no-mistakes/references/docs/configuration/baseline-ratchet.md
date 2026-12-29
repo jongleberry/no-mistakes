@@ -2,6 +2,15 @@
 
 # Check baseline ratchet
 
+Review `baselineRatchet.complexityMoves` before pruning. Compare the named
+function in `sources` with the proposed file and line in `candidates`. Only a
+person who verified the move should run `no-mistakes check --write-baseline
+--transfer ID` with its `transferId`, or await `writeCheckBaseline({ root,
+transfer: id })`. Reuse the same root and config. Run a full check without
+selectors or growth. Repeat for each move. An ambiguous group has no ID.
+A stale ID fails without writing. The command leaves unrelated findings and
+stale entries in place, so the resulting check may still fail.
+
 Use a check baseline to adopt failure-on-growth for existing PostgreSQL analysis
 gaps and advisory findings. Commit the baseline with the repository
 configuration. Upgrade CLI and Node config readers before committing

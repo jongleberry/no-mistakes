@@ -46,6 +46,10 @@ a line; a line that starts with `::` is escaped. See the
 
 Set [`baselineRatchet`](../configuration/baseline-ratchet.md) to gate new
 unanalyzable SQL, unproven SQL-looking member queries, and advisory findings.
+Before pruning, review `baselineRatchet.complexityMoves`. For a verified
+one-to-one move, run `no-mistakes check --write-baseline --transfer ID` using
+the reported `transferId`. Ambiguous groups list the candidates without an ID.
+
 Run `no-mistakes check --write-baseline --format json` to create the baseline,
 prune stale entries, or migrate legacy advisory fingerprints (upgrade every reader
 before committing a refresh; see [baseline ratchet](../configuration/baseline-ratchet.md)

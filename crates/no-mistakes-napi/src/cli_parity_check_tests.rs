@@ -203,3 +203,24 @@ fn write_check_baseline_supports_allow_growth_and_check_rejects_it() {
 
 #[path = "cli_parity_check_tests/native_held.rs"]
 mod native_held;
+
+#[test]
+fn complexity_transfer_through_async_writer_options() {
+    let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/check-baseline/complexity-transfer");
+    let workspace = no_mistakes::test_support::materialize_saved_fixture(&fixture);
+    let root = workspace.path();
+    let options = json!({"root":root});
+    write_check_baseline_json_impl(test_json_arg(options.to_string())).unwrap();
+    std::fs::rename(root.join("original.js"), root.join("new.js")).unwrap();
+    let report: Value =
+        serde_json::from_str(&check_json_impl(test_json_arg(options.to_string())).unwrap())
+            .unwrap();
+    let id = &report["baselineRatchet"]["complexityMoves"][0]["transferId"];
+    assert!(id.is_string());
+    let write = |opts: Value| write_check_baseline_json_impl(test_json_arg(opts.to_string()));
+    assert!(write(json!({"root":root,"transfer":id,"allowGrowth":true})).is_err());
+    let result: Value =
+        serde_json::from_str(&write(json!({"root":root,"transfer":id})).unwrap()).unwrap();
+    assert_eq!(result["baselineRatchet"]["baselined"][0]["file"], "new.js");
+}

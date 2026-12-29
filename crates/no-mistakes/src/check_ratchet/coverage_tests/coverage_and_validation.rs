@@ -78,6 +78,7 @@ fn coverage_checks_incomplete_low_profiles_and_generic_kinds() {
 fn owner_profile_transfer_rejects_incomplete_non_owner_and_mismatched_profiles() {
     use no_mistakes_rule_kernel::check_ratchet::{BaselineSite, Coverage};
     let make_site = |profiles: &[&str]| BaselineSite {
+        complexity_symbol: None,
         diagnostic_file: None,
         kind: "advisory:postgres-sql-shape-policy".into(),
         file: "lib/helper.ts".into(),

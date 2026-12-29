@@ -4,6 +4,7 @@ use no_mistakes::config::v2::schema::{CatalogConflictTreatment, CatalogConflicts
 
 #[derive(Default)]
 pub struct AnalysisOptions {
+    pub transfer: Option<String>,
     pub effort: Option<Effort>,
     pub include_sql_verdicts: bool,
     pub files: Option<Vec<String>>,

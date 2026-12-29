@@ -165,7 +165,10 @@ pub(super) fn print_baseline(
     for site in &report.new {
         diagnostic_line!("{}", format_new_baseline_line(site));
     }
-    for entry in &report.stale {
+    for movement in &report.complexity_moves {
+        diagnostic_line!("{}", SafeText(&movement.diagnostic()));
+    }
+    for entry in report.stale_without_moves() {
         diagnostic_line!("{}", format_stale_baseline_line(entry));
     }
     Ok(())

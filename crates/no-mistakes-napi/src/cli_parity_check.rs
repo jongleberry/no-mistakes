@@ -39,6 +39,7 @@ fn run_check(options: serde_json::Value, write_baseline: bool) -> napi::Result<S
         options.include_suppressed,
         options.include_runner_config_deadlines,
         no_mistakes::check_runner::AnalysisOptions {
+            transfer: options.transfer,
             effort: options.effort,
             include_sql_verdicts: options.include_sql_verdicts,
             files: has_files.then_some(options.files),

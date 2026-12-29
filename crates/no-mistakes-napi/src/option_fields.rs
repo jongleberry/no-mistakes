@@ -122,7 +122,8 @@ fn function_spec(function: SharedOptionsFunction, impact: bool) -> (&'static str
     const EDGES: &str = "config depth files filters root roots tsconfig";
     const RELATED: &str = "config direction files filters root roots tsconfig";
     // `allowGrowth` without `writeCheckBaseline` has its own message.
-    const CHECK: &str = "allowGrowth base catalogConflictTreatment catalogConflicts config \
+    const CHECK: &str =
+        "allowGrowth transfer base catalogConflictTreatment catalogConflicts config \
                          connectionEnv effort includeRunnerConfigDeadlines includeSqlVerdicts \
                          includeSuppressed only root skip timings tsconfig";
     const PW_RELATED: &str = "allowSkippedTests app assertConditionalTests config files \

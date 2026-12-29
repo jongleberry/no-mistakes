@@ -21,6 +21,12 @@ methods return arrays by default. If the resource address is unknown,
 `infraResourceRefs()` rejects with an error naming any skipped Terraform files
 that could contain its declaration.
 
+Async `check()` exposes `baselineRatchet.complexityMoves` when named complexity
+allowances have cross-file candidates. The existing `writeCheckBaseline({ root,
+transfer: transferId })` export corresponds to `check --write-baseline --transfer ID`.
+It checks the match again before updating that allowance. Ambiguous groups
+omit `transferId`.
+
 Async `check({ files })` gives the same partial result as `check --files`.
 A clean `CheckReport` with `partial: true` covers only named files and eligible
 one-file rules. `skippedRules` explains omissions. Baseline writes require the

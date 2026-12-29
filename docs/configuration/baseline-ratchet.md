@@ -13,6 +13,12 @@ within its file. Adding parentheses around an arrow parameter leaves the
 allowance in place. Replacing the function with a differently named one leaves
 a stale allowance and reports the new function.
 
+Across files the same qualified name can mean a move, a copy or a replacement.
+A unique match is a suggestion for human review. Confirming it spends one
+stale allowance on one new site and leaves other debt unchanged. A copy with
+its original still covered has no spare allowance. Multiple candidates remain
+new until the ambiguity is resolved.
+
 An unresolved member query can still account for an existing allowance.
 When an imported builder hides the SQL or a spread can overwrite the final
 query text, the report explains the uncertainty. Refresh keeps unmatched

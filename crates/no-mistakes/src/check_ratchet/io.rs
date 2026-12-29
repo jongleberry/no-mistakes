@@ -80,26 +80,50 @@ impl BaselineRun {
         let baseline = self
             .baseline
             .map_or_else(Vec::new, |baseline| baseline.entries);
-        let previous = if existing && self.mode.allows_growth() {
+        let transfer = matches!(self.mode, BaselineWriteMode::Transfer(_));
+        let mut previous = if existing && (self.mode.allows_growth() || transfer) {
             baseline.clone()
         } else {
             Vec::new()
         };
         let (mut report, unchecked) =
             BaselineReport::compare(self.file.clone(), baseline, sites, &coverage);
+        if !self.mode.writes() || transfer {
+            report.find_complexity_moves();
+        }
         if self.mode.writes() {
             ensure!(
                 coverage.is_complete(),
                 "cannot write the check baseline without enabled checks and a complete report"
             );
             let include_new = !existing || self.mode.allows_growth();
-            let doc = report.document(include_new, unchecked);
+            let doc = if let BaselineWriteMode::Transfer(id) = self.mode {
+                report.transfer(id, &mut previous)?;
+                let sites = report
+                    .new
+                    .into_iter()
+                    .chain(report.baselined)
+                    .chain(report.exempted)
+                    .collect();
+                report =
+                    BaselineReport::compare(self.file.clone(), previous.clone(), sites, &coverage)
+                        .0;
+                report.find_complexity_moves();
+                BaselineDocument {
+                    version: 1,
+                    entries: std::mem::take(&mut previous),
+                }
+            } else {
+                report.document(include_new, unchecked)
+            };
             validate(&doc)?;
             let relative = relative_baseline_path("baselineRatchet", "file", &self.file)?;
             let path = crate::config::resolve(&self.root, &relative);
             ensure_allowed_destination(&self.root, &path)?;
             let written = lines::publish(&self.root, &self.file, &doc, existing)?;
-            report = if !existing {
+            report = if transfer {
+                report
+            } else if !existing {
                 report.mark_initial_write(doc.entries, &coverage)
             } else if self.mode.allows_growth() {
                 report.mark_growth_written(&previous, doc.entries, &coverage)

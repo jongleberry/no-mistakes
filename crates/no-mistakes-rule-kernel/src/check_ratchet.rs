@@ -3,6 +3,8 @@
 mod document;
 mod entries;
 mod growth;
+mod transfers;
+pub use transfers::{ComplexityMove, MoveLocation};
 
 use document::VERSION;
 pub use document::{fingerprint, fingerprint_bytes, validate};
@@ -51,6 +53,8 @@ pub struct BaselineSite {
     /// Source location when the persisted baseline key is synthetic.
     #[serde(skip)]
     pub diagnostic_file: Option<String>,
+    #[serde(skip)]
+    pub complexity_symbol: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub line: Option<usize>,
     pub fingerprint: String,
@@ -86,6 +90,8 @@ pub struct BaselineReport {
     pub stale: Vec<BaselineEntry>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub growth: Vec<BaselineGrowth>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub complexity_moves: Vec<ComplexityMove>,
 }
 
 impl BaselineReport {
@@ -158,26 +164,6 @@ impl BaselineReport {
             version: VERSION,
             entries: counts.into_entries(),
         }
-    }
-
-    /// Mark the first baseline publication as written.
-    ///
-    /// `initial_entries` must be the validated entries generated from this
-    /// report with `initialize=true`. Reusing entries from an already-populated
-    /// baseline drops sites that were already baselined before this run.
-    pub fn mark_initial_write(
-        self,
-        initial_entries: Vec<BaselineEntry>,
-        coverage: &impl Coverage,
-    ) -> Self {
-        Self::compare(
-            self.baseline_file,
-            initial_entries,
-            self.new.into_iter().chain(self.exempted).collect(),
-            coverage,
-        )
-        .0
-        .finish_written()
     }
 
     /// Mark a refresh of an existing baseline as written.

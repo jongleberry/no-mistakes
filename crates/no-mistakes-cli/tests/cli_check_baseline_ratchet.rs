@@ -312,3 +312,5 @@ fn filter_only_msbuild_failure_preserves_baseline_and_annotation_severity() {
         "{lines}"
     );
 }
+#[path = "cli_check_baseline_ratchet/transfer.rs"]
+mod transfer;

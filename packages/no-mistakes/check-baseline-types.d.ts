@@ -34,7 +34,22 @@ export interface CheckBaselineGrowth {
   files: Record<string, number>;
 }
 
+export interface CheckBaselineMoveLocation {
+  file: string;
+  line: number;
+}
+
+export interface CheckBaselineComplexityMove {
+  symbol: string;
+  fingerprint: string;
+  sources: string[];
+  candidates: CheckBaselineMoveLocation[];
+  /** Present only for a unique one-to-one match. */
+  transferId?: string;
+}
+
 export interface CheckBaselineReport {
+  complexityMoves?: CheckBaselineComplexityMove[];
   baselineFile: string;
   baselineUpdated: boolean;
   counts: Partial<Record<CheckBaselineKind, CheckBaselineCounts>>;

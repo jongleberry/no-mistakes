@@ -8,6 +8,7 @@ pub enum BaselineWriteMode {
     ReadOnly,
     Write,
     WriteAllowGrowth,
+    Transfer(u128),
 }
 
 impl BaselineWriteMode {
@@ -67,6 +68,26 @@ fn count_by_kind(entries: &[BaselineEntry]) -> BTreeMap<&str, usize> {
 }
 
 impl BaselineReport {
+    /// Mark the first baseline publication as written.
+    ///
+    /// `initial_entries` must be the validated entries generated from this
+    /// report with `initialize=true`. Reusing entries from an already-populated
+    /// baseline drops sites that were already baselined before this run.
+    pub fn mark_initial_write(
+        self,
+        initial_entries: Vec<BaselineEntry>,
+        coverage: &impl Coverage,
+    ) -> Self {
+        Self::compare(
+            self.baseline_file,
+            initial_entries,
+            self.new.into_iter().chain(self.exempted).collect(),
+            coverage,
+        )
+        .0
+        .finish_written()
+    }
+
     /// Mark a growth-accepting rewrite of an existing baseline as written.
     pub fn mark_growth_written(
         self,

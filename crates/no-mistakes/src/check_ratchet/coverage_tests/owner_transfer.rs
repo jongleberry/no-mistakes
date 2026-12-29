@@ -34,6 +34,7 @@ fn owner_profile_transfer_memoizes_and_seeds_owner_existence() {
         .unwrap()],
     );
     let make_site = |owner: &str| BaselineSite {
+        complexity_symbol: None,
         diagnostic_file: None,
         kind: "advisory:postgres-sql-shape-policy".into(),
         file: "lib/helper.ts".into(),

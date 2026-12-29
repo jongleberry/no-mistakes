@@ -1,0 +1,6 @@
+GEM
+  specs:
+    sample (1.0.0)
+
+DEPENDENCIES
+  sample

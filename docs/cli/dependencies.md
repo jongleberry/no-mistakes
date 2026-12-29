@@ -10,6 +10,13 @@ Node10 ignores `exports` and still uses `typesVersions` for package roots and
 subpaths. In bundler mode TypeScript selects `module-sync` only when listed in
 `customConditions`. The runtime can independently select that branch.
 
+An unfinished TypeScript or JavaScript edit can hide a dependency even in
+a query limited to workspace links, route imports, or React renders. The
+ordinary import graph keeps recovered imports. Route-import traversal skips
+files with syntax errors, even when the parser recovered an import. A
+`source-parse-error` diagnostic names the affected file when the selected
+relationships rely on its source.
+
 An unresolved Fastify prefix can hide the handler for a client request.
 The `omitted-server-route` diagnostic identifies the registration and the
 candidate files. The graph only shows links to known public paths.

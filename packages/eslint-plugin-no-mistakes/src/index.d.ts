@@ -193,6 +193,7 @@ declare namespace plugin {
   export interface TestNoUnfailableAssertionOptions {
     severities?: Partial<Record<TestNoUnfailableAssertionCode, TestNoUnfailableAssertionSeverity>>;
     report?: TestNoUnfailableAssertionReport;
+    /** Override jest-dom detection for matcher suggestions. Neither edit runs under --fix. */
     jestDomSetup?: boolean;
     expectSources?: string[];
   }

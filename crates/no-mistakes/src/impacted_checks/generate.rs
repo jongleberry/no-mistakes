@@ -2,7 +2,7 @@
 //! request across frameworks and apply the configured generic checks.
 
 use super::{CheckCommand, ImpactedChecksArgs, ImpactedChecksReport};
-use crate::tests::Warning;
+use crate::tests::{TestFramework, Warning};
 use anyhow::Result;
 
 mod args;
@@ -54,7 +54,7 @@ fn generate_impacted_checks_with_timing_and_cache(
     let mut checks: Vec<CheckCommand> = Vec::new();
     let mut warnings: Vec<Warning> = prepared.unknown_files().to_vec();
     let mut fallback_triggered = false;
-    let mut framework_files: Vec<(crate::tests::TestFramework, Vec<String>)> = Vec::new();
+    let mut framework_files: Vec<(TestFramework, Vec<String>)> = Vec::new();
 
     if !args.generic_only || prepared.prepared_request().is_some() {
         warnings.extend(crate::tests::unresolved_config::package_warnings(
@@ -62,7 +62,7 @@ fn generate_impacted_checks_with_timing_and_cache(
             prepared.config(),
             &prepared.source_store(),
             prepared.prepared_request(),
-            frameworks.contains(&crate::tests::TestFramework::Cargo),
+            frameworks.contains(&TestFramework::Cargo),
             &prepared.changed_files,
         )?);
     }
@@ -74,6 +74,7 @@ fn generate_impacted_checks_with_timing_and_cache(
                 })?;
             }
 
+            let mut ordinary_misses = Vec::new();
             let mut covered = std::collections::HashSet::new();
             for framework in &frameworks {
                 let framework_args = plan_args_for(args, Some(*framework));
@@ -99,11 +100,18 @@ fn generate_impacted_checks_with_timing_and_cache(
                     covered.extend(test.reasons.into_iter().map(|reason| reason.changed_file));
                 }
                 for mut warning in plan.warnings {
-                    match warning.r#type.as_str() {
+                    match (*framework, warning.r#type.as_str()) {
                         // Package coverage was checked once across all active frameworks.
-                        "unconfigured-language" => continue,
-                        "runner-environment-unaccounted" | "typescript-config-unaccounted" => {
+                        (_, "unconfigured-language") => continue,
+                        // Another runner cannot establish coverage of changed gems.
+                        (TestFramework::Rails, "unaccounted-change")
+                        | (_, "runner-environment-unaccounted" | "typescript-config-unaccounted") =>
+                        {
                             warning.message = format!("{framework:?}: {}", warning.message);
+                        }
+                        (_, "unaccounted-change") => {
+                            ordinary_misses.push(warning);
+                            continue;
                         }
                         _ => {}
                     }
@@ -111,9 +119,11 @@ fn generate_impacted_checks_with_timing_and_cache(
                 }
             }
             // Only a miss shared by all plans is a repository-wide miss.
-            warnings.retain(|warning| {
-                warning.r#type != "unaccounted-change" || !covered.contains(&warning.file)
-            });
+            warnings.extend(
+                ordinary_misses
+                    .into_iter()
+                    .filter(|warning| !covered.contains(&warning.file)),
+            );
         }
     }
 

@@ -1,5 +1,4 @@
 const assert = require("node:assert/strict");
-const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 const test = globalThis.test || require("node:test").test;
 const compiled = process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH?.endsWith(".node");
@@ -43,7 +42,7 @@ test(
       __dirname,
       "../../../../test-cases/codebase-analysis/vitest-twin-directories/fixture",
     );
-    const expected = JSON.parse(readFileSync(join(root, "../checks.json"), "utf8"));
+    const expected = require("../../../../test-cases/codebase-analysis/vitest-twin-directories/checks.json");
     const changedFiles = ["one/src/count.test.ts", "two/src/count.test.ts"];
     const report = await api.impactedChecks({ root, changedFiles });
     assert.deepEqual(report.checks, expected.checks);

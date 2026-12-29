@@ -10,6 +10,7 @@ struct GraphFactDiagnostics {
     launch_gaps: Vec<LaunchGap>,
     name_gaps: Vec<NameGap>,
     parse_errors: HashMap<PathBuf, String>,
+    component_resource_gaps: HashMap<PathBuf, String>,
     skipped_http_helpers: Vec<(PathBuf, Vec<SkippedHttpHelperCall>)>,
 }
 
@@ -31,6 +32,9 @@ fn graph_fact_diagnostics(
         };
         if let Some(error) = &file_facts.parse_error {
             diagnostics.parse_errors.insert(path.clone(), error.clone());
+        }
+        if let Some(gap) = &file_facts.component_resource_gap {
+            diagnostics.component_resource_gaps.insert(path.clone(), gap.clone());
         }
         let gaps = file_facts.process_spawn_gaps.iter().cloned();
         diagnostics.launch_gaps.extend(gaps);
@@ -175,7 +179,7 @@ impl DepGraph {
     /// A recovered program can supply real imports without proving completeness.
     pub fn script_parse_errors(&self) -> Vec<(&Path, &str)> {
         let mut errors: Vec<_> = self.parse_errors()
-            .filter(|(path, _)| is_indexable(path))
+            .filter(|(path, _)| is_indexable(path) || crate::codebase::ts_source::facts::collect::components::is_component(path))
             .filter_map(|(path, error)| {
                 // The graph also records operational failures, including missing files.
                 Some((path, no_mistakes_ts_facts::syntax_error::unlocated(error)?))
@@ -183,5 +187,12 @@ impl DepGraph {
             .collect();
         errors.sort_unstable();
         errors
+    }
+
+    /// Non-syntax gaps from component scripts or Angular resource metadata.
+    pub fn component_resource_gaps(&self) -> Vec<(&Path, &str)> {
+        let mut gaps: Vec<_> = self.component_resource_gaps.iter().map(|(p, g)| (p.as_path(), g.as_str())).collect();
+        gaps.sort_unstable();
+        gaps
     }
 }

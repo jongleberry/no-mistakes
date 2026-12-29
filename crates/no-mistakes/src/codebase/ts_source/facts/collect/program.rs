@@ -19,7 +19,7 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
     source_state: (Option<String>, Option<Arc<str>>),
     semantic: Option<&oxc_semantic::SemanticBuilderReturn<'_>>,
 ) -> TsFileFacts {
-    let (mut parse_error, stored_source) = source_state;
+    let (parse_error, stored_source) = source_state;
     let parsed = parse_error.is_none();
     let inert_module_body =
         plan.module_initialization && parsed && module_initialization::is_inert(program);
@@ -97,6 +97,7 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         source,
         parse_error.as_deref(),
     );
+    let (angular_resources, component_resource_gap) = angular::resources_with_gap(program);
     let builtin_calls = builtin_receivers::collect_for_plan(plan, program);
     let mut facts = TsFileFacts {
         sql_relations,
@@ -117,7 +118,8 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         module_bindings,
         module_reads: modules::with_loader_reads(module_reads, &import_facts, plan),
         operational_error: None,
-        angular_resources: angular::resources(program, &mut parse_error),
+        angular_resources,
+        component_resource_gap,
         parse_error,
         next_mappings,
         fatal_parse_error: false,

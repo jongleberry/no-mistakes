@@ -45,7 +45,7 @@ pub fn run(args: ImpactArgs) -> Result<ExitCode> {
 
 const _: fn(ImpactArgs) -> Result<ExitCode> = run;
 
-pub(super) fn script_graph_warnings(root: &Path, graph: &DepGraph) -> Vec<super::Warning> {
+pub(crate) fn script_graph_warnings(root: &Path, graph: &DepGraph) -> Vec<super::Warning> {
     let mut warnings = Vec::new();
     for (path, error) in graph.script_parse_errors() {
         warnings.push(super::Warning {
@@ -55,6 +55,16 @@ pub(super) fn script_graph_warnings(root: &Path, graph: &DepGraph) -> Vec<super:
             ),
             line: None,
             message: format!("{error}. Test selection may be incomplete."),
+        });
+    }
+    for (path, gap) in graph.component_resource_gaps() {
+        warnings.push(super::Warning {
+            r#type: "source-parse-error".into(),
+            file: no_mistakes_invocation::RepoPath::slash_os_display(
+                path.strip_prefix(root).unwrap_or(path),
+            ),
+            line: None,
+            message: format!("{gap}. Test selection may be incomplete."),
         });
     }
     for gap in graph.version_gaps() {

@@ -60,12 +60,27 @@ test(
   "unsupported scripts and builder resources leave reverse results partial",
   { skip },
   async () => {
-    const { deadExports } = require("../../index.js");
-    const report = await deadExports({ root: join(root, "../component-gaps"), file: "sample.ts" });
+    const { analyzeProject, deadExports, dependents, testsPlan } = require("../../index.js");
+    const gapsRoot = join(root, "../component-gaps");
+    const report = await deadExports({ root: gapsRoot, file: "sample.ts" });
     assert.equal(report.partial, true);
     assert.deepEqual(report.incompleteFiles.map(({ file }) => file).sort(), [
       "Sketch.vue",
       "entry.ts",
     ]);
+    const gapsPlan = await testsPlan({
+      root: gapsRoot,
+      framework: "vitest",
+      changedFiles: ["sample.ts"],
+    });
+    const warned = gapsPlan.warnings.map(({ file }) => file).sort();
+    assert.ok(warned.includes("Sketch.vue") && warned.includes("entry.ts"), `${warned}`);
+
+    const directDeps = await dependents({ root, files: ["pigment.ts"] });
+    const batchedDeps = await analyzeProject({
+      root,
+      reports: [{ type: "dependents", files: ["pigment.ts"] }],
+    });
+    assert.deepEqual(batchedDeps.reports[0].result, directDeps);
   },
 );

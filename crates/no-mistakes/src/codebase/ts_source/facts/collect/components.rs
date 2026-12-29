@@ -1,11 +1,19 @@
 use super::{collect_file_facts_with_sources_and_session, TsFactContext, TsFactMap, TsFactPlan};
 use crate::codebase::{
-    analysis_session::AnalysisSession, ts_resolver::normalize_path, ts_source::SourceStore,
+    analysis_session::AnalysisSession,
+    dependencies::graph::TsFactLookup,
+    ts_resolver::{normalize_path, ImportResolution},
+    ts_source::SourceStore,
 };
-use std::path::Path;
+use std::collections::HashSet;
+use std::path::{Path, PathBuf};
 use swc_next_markup_parser::{
     parse, span_text, Dialect, EventKind, ParseOptions, SyntaxKind, TokenKind,
 };
+
+pub(crate) fn is_component(path: &Path) -> bool {
+    dialect(path).is_some()
+}
 
 fn dialect(path: &Path) -> Option<Dialect> {
     match path.extension()?.to_str()? {
@@ -14,6 +22,73 @@ fn dialect(path: &Path) -> Option<Dialect> {
         "svelte" => Some(Dialect::Svelte),
         _ => None,
     }
+}
+
+// Expand component imports (relative and tsconfig path aliases) that are not
+// yet present in `lookup`, returning only the newly collected component facts.
+pub(crate) fn expand_missing_with_resolver(
+    seed_paths: &[PathBuf],
+    lookup: &dyn TsFactLookup,
+    resolver: &dyn ImportResolution,
+    session: &AnalysisSession,
+    plan: TsFactPlan,
+    context: &TsFactContext,
+    sources: &SourceStore,
+) -> TsFactMap {
+    let mut extra = TsFactMap::from_iter_with_plan_and_inventory(
+        std::iter::empty(),
+        plan,
+        std::sync::Arc::clone(sources.inventory()),
+    );
+    if !plan.needs_import_facts() && !plan.symbols {
+        return extra;
+    }
+    let mut seen = HashSet::new();
+    let mut pending = Vec::new();
+    let enqueue = |path: &Path, file: &super::super::TsFileFacts, pending: &mut Vec<PathBuf>| {
+        for import in &file.imports {
+            let spec = &import.specifier;
+            if !spec.starts_with('.')
+                && !spec.starts_with('/')
+                && !resolver.matches_paths_alias(spec, path)
+            {
+                continue;
+            }
+            if let Some(target) = resolver.resolve(spec, path) {
+                let target = normalize_path(&target);
+                if dialect(&target).is_some() {
+                    pending.push(target);
+                }
+            }
+        }
+    };
+    for path in seed_paths {
+        if seen.insert(path.clone()) {
+            if let Some(file) = lookup.get_ts_facts(path) {
+                enqueue(path, file, &mut pending);
+            }
+        }
+    }
+    while let Some(path) = pending.pop() {
+        if !seen.insert(path.clone()) || sources.inventory().id_for_path(&path).is_none() {
+            continue;
+        }
+        if let Some(existing) = lookup.get_ts_facts(&path) {
+            enqueue(&path, existing, &mut pending);
+            continue;
+        }
+        if crate::invocation::check_timeout().is_err() {
+            break;
+        }
+        session.record_work("ts_facts.files", 1);
+        if let Some(file) = collect_file_facts_with_sources_and_session(
+            session, &path, plan, context, sources, false,
+        ) {
+            enqueue(&path, &file, &mut pending);
+            extra.insert(path, file);
+        }
+    }
+    extra
 }
 
 // Follow only imports of discovered files. Inserting before expanding the next

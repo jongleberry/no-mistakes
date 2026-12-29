@@ -172,16 +172,25 @@ on that queue has the edge endpoint `queue:<name>#<job>`, such as
 ## Component imports
 
 A test can import a component whose only reference to a helper appears in
-markup. The graph follows explicit relative imports of discovered Vue, Svelte
-and Astro files, including nested components. Imports in ordinary scripts,
-Vue setup scripts and Astro front matter count as consumers even if the
-template alone reads the binding. Rendering a tag establishes no function call.
-Detached components, tag auto-imports and builder conventions supply no edges.
+markup. The graph follows explicit relative imports and `tsconfig` path
+aliases of discovered Vue, Svelte and Astro files, including nested
+components. Imports in ordinary scripts, Vue setup scripts and Astro front
+matter count as consumers even if the template alone reads the binding.
+Rendering a tag establishes no function call. Detached components, tag
+auto-imports and builder conventions supply no edges.
 
 An Angular class decorated with the imported `@angular/core` `Component`
-depends on its explicit relative `templateUrl` and each literal in `styleUrls`.
-These asset edges let a template edit or a stylesheet build failure select
-the component's tests. Matching keys in an ordinary object supply no edges.
+depends on its component-relative `templateUrl`, singular `styleUrl`, and
+each literal in `styleUrls` (both `./`/`../` and bare relative paths next to
+the component). These asset edges let a template edit or a stylesheet build
+failure select the component's tests. Matching keys in an ordinary object
+supply no edges.
+
+External `<script src>`, unsupported component script languages, component
+markup parse errors, and non-literal or builder-dependent Angular resource
+metadata (such as `builder:` schemes, spreads, or absolute paths) do not fail
+`check` or record a syntax `parse_error`; they leave reverse reports
+`partial` and emit a warning on test plans.
 
 ## Supported Edges
 

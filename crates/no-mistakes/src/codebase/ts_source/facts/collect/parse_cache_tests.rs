@@ -114,3 +114,4 @@ fn sequential_same_path_reuses_parse_until_evicted() {
 }
 
 mod component_imports_tests;
+mod component_variants_tests;

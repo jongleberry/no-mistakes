@@ -57,21 +57,18 @@ fn component_imports_build_graph_and_angular_assets() {
     let graph = DepGraph::build_with_plan(&root, &TsConfig::default(), GraphBuildPlan::all())
         .expect("build DepGraph for component-imports");
     let frame = NodeId::file(root.join("frame.ts"));
-    let html = NodeId::file(root.join("frame.html"));
-    let scss = NodeId::file(root.join("border.scss"));
-    let css = NodeId::file(root.join("shade.css"));
-    let ignored = NodeId::file(root.join("ignored.html"));
-    let has_asset = |target: &NodeId| {
+    let has_asset = |name: &str| {
+        let target = NodeId::file(root.join(name));
         graph
             .dependencies_of_node(&frame)
             .into_iter()
             .flatten()
-            .any(|(to, kind)| to == target && *kind == EdgeKind::AssetImport)
+            .any(|(to, kind)| to == &target && *kind == EdgeKind::AssetImport)
     };
-    assert!(has_asset(&html));
-    assert!(has_asset(&scss));
-    assert!(has_asset(&css));
-    assert!(!has_asset(&ignored));
+    assert!(has_asset("frame.html"));
+    assert!(has_asset("border.scss"));
+    assert!(has_asset("shade.css"));
+    assert!(!has_asset("ignored.html"));
 }
 
 #[test]
@@ -84,18 +81,15 @@ fn component_script_covers_markup_branches() {
     .unwrap();
     assert!(coffee.trim().is_empty());
     assert!(err.as_deref().unwrap().contains("coffee"));
-
     let (_, src_err) = components::script(
         Path::new("Ext.vue"),
         r#"<script src="./external.ts"></script>"#,
     )
     .unwrap();
     assert_eq!(src_err.as_deref(), Some("external component script"));
-
     let (_, markup_err) =
         components::script(Path::new("Broken.svelte"), "<script>const x = 1").unwrap();
     assert!(markup_err.as_deref().unwrap().contains("component markup"));
-
     let (astro, astro_err) = components::script(
         Path::new("Page.astro"),
         "---\nimport A from './A.vue'\n---\n<A />",
@@ -124,7 +118,7 @@ fn angular_resources_cover_decorator_variants() {
     let ns = parse_case(
         r#"
         import * as ng from "@angular/core";
-        @ng.Component({ templateUrl: "./a.html", styleUrls: [`./a.css`] })
+        @ng.Component({ templateUrl: "a.html", styleUrl: "single.css", styleUrls: [`./a.css`] })
         class Local {}
         @ng.Component({ templateUrl: "./b.html" })
         export default class DefaultComp {}
@@ -132,18 +126,27 @@ fn angular_resources_cover_decorator_variants() {
     );
     assert_eq!(
         ns.angular_resources,
-        vec!["./a.html", "./a.css", "./b.html"]
+        vec!["a.html", "single.css", "./a.css", "./b.html"]
     );
     assert!(ns.parse_error.is_none());
+    assert!(ns.component_resource_gap.is_none());
 
     for bad in [
         r#"import { Component } from "@angular/core"; @Component(opts) export class A {}"#,
         r#"import { Component } from "@angular/core"; @Component({ ...opts }) export class A {}"#,
         r#"import { Component } from "@angular/core"; @Component({ styleUrls: styles }) export class A {}"#,
         r#"import { Component } from "@angular/core"; @Component({ styleUrls: [...styles] }) export class A {}"#,
-        r#"import { Component } from "@angular/core"; @Component({ templateUrl: "abs.html" }) export class A {}"#,
+        r#"import { Component } from "@angular/core"; @Component({ templateUrl: "/abs.html" }) export class A {}"#,
+        r#"import { Component } from "@angular/core"; @Component({ templateUrl: "builder:screen" }) export class A {}"#,
     ] {
         let facts = parse_case(bad);
-        assert!(facts.parse_error.is_some(), "expected gap for: {bad}");
+        assert!(
+            facts.parse_error.is_none(),
+            "must not set parse_error: {bad}"
+        );
+        assert!(
+            facts.component_resource_gap.is_some(),
+            "expected component_resource_gap for: {bad}"
+        );
     }
 }

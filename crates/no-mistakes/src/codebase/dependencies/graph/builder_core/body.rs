@@ -94,16 +94,16 @@
         }
         let mut supplemental_references = fx_set();
         let mut forward: EdgeMap = EdgeMap::default();
-        let mut selector_import_sites = SelectorImportSites::default();
-        let mut resource_edge_details: ResourceEdgeDetails = fx_map();
-        let mut resource_diagnostics = Vec::new();
-        let mut playwright_navigations = Default::default();
-        let mut module_files = fx_map();
-        let mut callable_export_resolutions: FxHashMap<(PathBuf, String), ExportedCallableResolution> = fx_map();
+        let (mut selector_import_sites, mut resource_edge_details, mut resource_diagnostics) = (SelectorImportSites::default(), fx_map(), Vec::new());
+        let (mut playwright_navigations, mut module_files, mut callable_export_resolutions) = (Default::default(), fx_map(), fx_map());
         let (mut resolved_call_sites, mut assertion_call_sites) = (Vec::new(), AssertionCallSites::default());
         let mut opaque_external_members = fx_map();
         let (mut call_prerequisites, mut call_execution) = (CallPrerequisites::default(), fx_map());
         let mut class_declarations = Vec::new();
+        let edge_sources = graph_edge_sources(&session, &edge_inputs);
+        let extra_components = facts.filter(|_| fact_plan.needs_import_facts() || fact_plan.symbols).map(|lookup| crate::codebase::ts_source::facts::collect::components::expand_missing_with_resolver(graph_files.indexable(), lookup, &resolver, &session, fact_plan, &fact_context(), &edge_sources)).filter(|extra| !extra.is_empty());
+        let component_lookup = facts.zip(extra_components.as_ref()).map(|(primary, extra)| FallbackTsFactLookup::new(primary, extra, false, graph_files.all(), graph_files));
+        let facts: Option<&dyn TsFactLookup> = component_lookup.as_ref().map(|l| l as &dyn TsFactLookup).or(facts);
         let sources = graph_files.import_sources(facts);
         let files = sources.as_ref();
         for file in files {
@@ -135,7 +135,6 @@
         let owned_playwright_snapshot = (edge_inputs.visible_paths.is_none() && (plan.playwright_routes || plan.playwright_integration_routes || plan.playwright_selectors))
             .then(|| crate::codebase::ts_source::VisiblePathSnapshot::from_paths(root, graph_files.all()));
         let playwright_snapshot = edge_inputs.visible_paths.or(owned_playwright_snapshot.as_ref());
-        let edge_sources = graph_edge_sources(&session, &edge_inputs);
         let (owned_dotnet, owned_swift) = prepare_native_graph_facts(&session, &edge_inputs, &edge_sources);
         let edge_inputs = GraphEdgeBuildInputs {
             route_projection: edge_inputs.route_projection.clone(),

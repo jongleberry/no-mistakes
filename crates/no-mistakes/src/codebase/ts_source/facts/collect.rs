@@ -3,7 +3,7 @@ use crate::codebase::dependencies::extract::is_indexable;
 use rayon::prelude::*;
 use std::path::PathBuf;
 
-mod components;
+pub(crate) mod components;
 mod file;
 mod program;
 pub(crate) use file::collect_file_facts_from_program;

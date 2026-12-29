@@ -110,6 +110,25 @@ pub(crate) fn collect_prepared_reverse_facts(
     if let Some(admitted) = admission.admitted {
         facts.extend(admitted);
     }
+    let resolver = crate::codebase::dependencies::graph::GraphImportResolver::new(
+        prepared.tsconfig_catalog.config_for(&target.abs_file),
+        Some(&prepared.tsconfig_catalog),
+        &prepared.graph_files,
+        None,
+        None,
+        &target.session,
+    );
+    let extra =
+        crate::codebase::ts_source::facts::collect::components::expand_missing_with_resolver(
+            prepared.graph_files.indexable(),
+            &facts,
+            &resolver,
+            &target.session,
+            plan,
+            &crate::codebase::ts_source::facts::TsFactContext::default(),
+            &target.sources,
+        );
+    facts.extend(extra);
     Ok((facts, admission.omitted_build_output_imports))
 }
 

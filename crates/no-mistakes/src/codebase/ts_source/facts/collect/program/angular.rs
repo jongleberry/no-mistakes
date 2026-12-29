@@ -5,6 +5,12 @@ use oxc_ast::ast::{
 
 // Restrict lookup to module-level classes, where the imported local name
 // cannot be shadowed by a function parameter or a nested declaration.
+pub(super) fn resources_with_gap(program: &Program<'_>) -> (Vec<String>, Option<String>) {
+    let mut error = None;
+    let paths = resources(program, &mut error);
+    (paths, error)
+}
+
 pub(super) fn resources(program: &Program<'_>, error: &mut Option<String>) -> Vec<String> {
     let mut paths = Vec::new();
     for stmt in &program.body {
@@ -79,7 +85,7 @@ fn metadata(call: &CallExpression<'_>, paths: &mut Vec<String>, error: &mut Opti
         };
         let key = p.key.static_name();
         match key.as_ref().and_then(|k| k.as_str()) {
-            Some("templateUrl") => literal(&p.value, paths, error),
+            Some("templateUrl" | "styleUrl") => literal(&p.value, paths, error),
             Some("styleUrls") => {
                 let Expression::ArrayExpression(array) = &p.value else {
                     incomplete(error);
@@ -104,11 +110,13 @@ fn literal(expr: &Expression<'_>, paths: &mut Vec<String>, error: &mut Option<St
         Expression::TemplateLiteral(t) => t.single_quasi(),
         _ => None,
     };
-    if let Some(path) = value
-        .as_ref()
-        .and_then(|v| v.as_str())
-        .filter(|p| p.starts_with("./") || p.starts_with("../"))
-    {
+    if let Some(path) = value.as_ref().and_then(|v| v.as_str()).filter(|p| {
+        !p.is_empty()
+            && !p.starts_with('/')
+            && !p.starts_with('\\')
+            && !p.starts_with('~')
+            && !p.contains(':')
+    }) {
         paths.push(path.to_owned());
         return;
     }

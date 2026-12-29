@@ -150,6 +150,7 @@
             native_syntax_gaps,
             supplemental_references,
             parse_errors: fact_diagnostics.parse_errors,
+            component_resource_gaps: fact_diagnostics.component_resource_gaps,
             skipped_http_helpers: fact_diagnostics.skipped_http_helpers,
             resource_edge_details,
             selector_import_sites,

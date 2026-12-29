@@ -6,6 +6,8 @@ mod brace_range;
 mod char_class;
 mod extglob;
 mod extglob_parse;
+mod vitest;
+pub use vitest::VitestGlobSet;
 
 pub use brace_range::expand_brace_ranges;
 

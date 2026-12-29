@@ -1,0 +1,30 @@
+use super::Options;
+use crate::integration_tests::runner_config::record_unresolved_vitest_projects;
+use no_mistakes_rule_kernel::workspace_glob::VitestGlobSet;
+use std::path::Path;
+
+impl Options {
+    /// Preserve readable entries and use the same uncertainty as a dynamic list.
+    pub(in crate::integration_tests::test_config::vitest) fn validated(
+        mut self,
+        path: &Path,
+    ) -> Self {
+        let include_gap = retain_readable(&mut self.include);
+        let exclude_gap = retain_readable(&mut self.exclude);
+        if include_gap || exclude_gap {
+            record_unresolved_vitest_projects(path, 1);
+            self.unread_include |= include_gap;
+            self.unread_exclude |= exclude_gap;
+        }
+        self
+    }
+}
+
+fn retain_readable(patterns: &mut Option<Vec<String>>) -> bool {
+    let Some(patterns) = patterns else {
+        return false;
+    };
+    let count = patterns.len();
+    patterns.retain(|pattern| VitestGlobSet::build(std::slice::from_ref(pattern)).is_ok());
+    patterns.len() != count
+}

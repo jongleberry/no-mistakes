@@ -86,3 +86,26 @@ fn double_star_inside_path_segments_compiles() {
 
     assert_eq!(compiled.len(), 1);
 }
+
+#[test]
+fn vitest_grouped_globs_select_ci_inputs_before_workflow_filtering() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/vitest-grouped");
+    let files = [root.join("src/lantern.test.ts"), root.join("probe/a.ts")];
+    let mut unit = CoverageUnit {
+        project: "local".into(),
+        source: CoverageSource::TestInclude,
+        patterns: vec!["src/**/(*.)+(spec|test).+(ts|js)".into()],
+    };
+    let selected = |unit: &CoverageUnit| {
+        coverage_paths::coverage_paths(&root, unit, &files)
+            .unwrap()
+            .into_iter()
+            .filter(|path| !path.synthetic)
+            .map(|path| path.rel)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(selected(&unit), ["src/lantern.test.ts"]);
+    unit.patterns.push("!src/@(lantern|torch).test.ts".into());
+    assert!(selected(&unit).is_empty());
+}

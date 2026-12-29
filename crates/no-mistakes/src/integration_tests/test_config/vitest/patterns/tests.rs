@@ -88,3 +88,40 @@ fn vitest_adjacent_groups_require_a_trailing_dot() {
         ["**/*.{unit,integration}.(spec|test)ing.ts"]
     );
 }
+
+#[test]
+fn vitest_grouped_globs_match_runner_listing() {
+    use no_mistakes_rule_kernel::workspace_glob::VitestGlobSet;
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/vitest-grouped")
+        .canonicalize()
+        .unwrap();
+    let path = root.join("matrix.config.ts");
+    let projects = crate::integration_tests::test_support::parse_vitest(
+        &std::fs::read_to_string(&path).unwrap(),
+        &path,
+        &root,
+        &root,
+        &TsConfig::default(),
+    )
+    .unwrap();
+    let mut files = ignore::WalkBuilder::new(&root)
+        .hidden(false)
+        .build()
+        .map(Result::unwrap)
+        .filter(|entry| entry.path().is_file())
+        .map(|entry| crate::codebase::ts_source::relative_slash_path(&root, entry.path()))
+        .collect::<Vec<_>>();
+    files.sort();
+    let mut actual = Vec::new();
+    for project in projects {
+        let set = VitestGlobSet::build(&project.include).unwrap();
+        let name = project.policy_name.unwrap();
+        for file in files.iter().filter(|file| set.is_match(file)) {
+            actual.push(format!("[{name}] {file}"));
+        }
+    }
+    // vitest list --filesOnly --root fixtures/test-plan/vitest-grouped --config matrix.config.ts
+    let listing = std::fs::read_to_string(root.join("listing.txt")).unwrap();
+    assert_eq!(actual, listing.lines().collect::<Vec<_>>());
+}

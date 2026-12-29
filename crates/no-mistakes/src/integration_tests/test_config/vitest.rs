@@ -44,7 +44,7 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
             }
             return Ok(options
                 .into_iter()
-                .map(|options| to_project(config_dir, root, options, resolver))
+                .map(|options| to_project(config_dir, root, options.validated(path), resolver))
                 .collect());
         }
         Some(config) => config,
@@ -80,7 +80,7 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
     };
     Ok(options
         .into_iter()
-        .map(|options| to_project(config_dir, root, options, resolver))
+        .map(|options| to_project(config_dir, root, options.validated(path), resolver))
         .collect())
 }
 

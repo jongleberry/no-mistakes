@@ -144,3 +144,16 @@ fn brace_paths_next_to_extglob() {
         assert_eq!(glob.is_match(&case[1..]), case.starts_with('+'), "{case}");
     }
 }
+
+#[test]
+fn vitest_grouped_globs_leave_workspace_parentheses_literal() {
+    let workspace = WorkspaceGlob::compile("src/(tools)/@(a|b).ts").unwrap();
+    assert!(workspace.is_match("src/(tools)/a.ts"));
+    assert!(!workspace.is_match("src/tools/a.ts"));
+    let vitest = super::VitestGlobSet::build(&["src/(tools)/@(a|b).ts".into()]).unwrap();
+    assert!(vitest.is_match("src/tools/a.ts"));
+    assert!(!vitest.is_match("src/(tools)/a.ts"));
+    for invalid in ["src/+(a/b)", "src/(a", "src/+(a))"] {
+        assert!(super::VitestGlobSet::build(&[invalid.into()]).is_err());
+    }
+}

@@ -5,6 +5,7 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 mod any_folder;
+mod validate;
 
 #[derive(Default, Clone)]
 pub(in crate::integration_tests::test_config) struct Options {

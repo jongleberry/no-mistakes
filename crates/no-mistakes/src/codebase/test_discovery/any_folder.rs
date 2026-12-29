@@ -1,6 +1,6 @@
 //! Tests that no project matches, but that a Vitest config can own because its `root`
 //! was not read: the real root can be any folder of the repository.
-use super::filters::{compile_any_folder_filter, compile_candidate_filter};
+use super::filters::{compile_any_folder_filter, runner_candidate_filter};
 use crate::integration_tests::types::ConfigProject;
 use anyhow::Result;
 use std::collections::{BTreeMap, BTreeSet};
@@ -25,7 +25,7 @@ pub(super) fn owners(
     }
     let matching = projects
         .iter()
-        .map(compile_candidate_filter)
+        .map(|project| runner_candidate_filter(super::TestRunner::Vitest, project))
         .collect::<Result<Vec<_>>>()?;
     let reserved = reserved();
     let mut owners = BTreeMap::new();

@@ -18,13 +18,13 @@ pub(super) fn coverage_paths(
     unit: &CoverageUnit,
     files: &[PathBuf],
 ) -> Result<Vec<CoveragePath>> {
-    let compiled = compile_patterns(&unit.patterns)
+    let selected = input_filter(unit)
         .with_context(|| format!("invalid glob in {RULE_ID} {}", unit.project))?;
     let mut seen = BTreeSet::new();
     let mut paths = Vec::new();
 
     for rel in files.iter().map(|path| relative_slash_path(root, path)) {
-        if selected_by(&compiled, &rel) && seen.insert(rel.clone()) {
+        if selected(&rel) && seen.insert(rel.clone()) {
             paths.push(CoveragePath {
                 rel,
                 synthetic: false,
@@ -33,7 +33,7 @@ pub(super) fn coverage_paths(
     }
 
     for rel in witness_paths(&unit.patterns) {
-        if selected_by(&compiled, &rel) && seen.insert(rel.clone()) {
+        if selected(&rel) && seen.insert(rel.clone()) {
             paths.push(CoveragePath {
                 rel,
                 synthetic: true,
@@ -42,6 +42,29 @@ pub(super) fn coverage_paths(
     }
 
     Ok(paths)
+}
+
+fn input_filter(unit: &CoverageUnit) -> Result<Box<dyn Fn(&str) -> bool>> {
+    if unit.source == super::CoverageSource::TestInclude {
+        use no_mistakes_rule_kernel::workspace_glob::{split_workspace_pattern, VitestGlobSet};
+        let mut include = Vec::new();
+        let mut exclude = Vec::new();
+        for raw in &unit.patterns {
+            let (negative, pattern) = split_workspace_pattern(raw);
+            if negative {
+                exclude.push(pattern);
+            } else {
+                include.push(pattern);
+            }
+        }
+        let include = VitestGlobSet::build(&include)?;
+        let exclude = VitestGlobSet::build(&exclude)?;
+        return Ok(Box::new(move |path| {
+            include.is_match(path) && !exclude.is_match(path)
+        }));
+    }
+    let compiled = compile_patterns(&unit.patterns)?;
+    Ok(Box::new(move |path| selected_by(&compiled, path)))
 }
 
 pub fn witness_paths(patterns: &[String]) -> Vec<String> {

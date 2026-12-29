@@ -480,3 +480,6 @@ fn tests_plan_head_requires_base() {
     let stderr = String::from_utf8(output.stderr.clone()).unwrap();
     assert!(stderr.contains("--base"));
 }
+
+#[path = "cli_tests_impact/vitest_grouped.rs"]
+mod vitest_grouped;

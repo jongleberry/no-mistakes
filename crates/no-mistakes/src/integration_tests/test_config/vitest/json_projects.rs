@@ -85,7 +85,7 @@ pub(super) fn parse(
     let (projects, _) = project_arrays::finish_project_options(projects);
     Ok(projects
         .into_iter()
-        .map(|options| to_project(config_dir, root, options, resolver))
+        .map(|options| to_project(config_dir, root, options.validated(path), resolver))
         .collect())
 }
 

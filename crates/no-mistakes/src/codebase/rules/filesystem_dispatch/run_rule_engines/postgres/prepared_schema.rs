@@ -1,7 +1,4 @@
-use super::rules::{
-    postgres_bounded_statements, postgres_explicit_columns, postgres_required_predicates,
-    postgres_sql_statement_policy,
-};
+use super::rules::{postgres_required_predicates, postgres_sql_statement_policy};
 use super::{Arc, CheckFactMap, NoMistakesConfig, Path, PathBuf, Result, RuleFinding, SourceStore};
 
 // Both entry points use the caller's source snapshot. Prepared runs also reuse its facts.
@@ -25,6 +22,4 @@ macro_rules! file_checker {
 }
 
 file_checker!(sql_statement_policy, postgres_sql_statement_policy);
-file_checker!(bounded_statements, postgres_bounded_statements);
-file_checker!(explicit_columns, postgres_explicit_columns);
 file_checker!(required_predicates, postgres_required_predicates);

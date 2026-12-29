@@ -69,6 +69,9 @@ fn resolve_pattern_expr(
                         if let Some(elem) = other.as_expression() {
                             if let Some(value) = resolve_element_string(elem, ctx) {
                                 patterns.values.push(value);
+                            } else if name == "includeSource" {
+                                // A computed entry does not hide its literal siblings.
+                                patterns.unread_spread = true;
                             } else if in_spread {
                                 return Ok(None);
                             } else {

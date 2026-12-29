@@ -61,22 +61,22 @@ pub(super) fn include_source(
     project: &Path,
     resolver: &dyn crate::codebase::ts_resolver::ImportResolution,
 ) {
-    use crate::integration_tests::{
-        project_config::build_globset, runner_config::read_request_source,
-    };
+    use crate::integration_tests::{project_config::build_globset, runner_config::cached_sources};
     let (Some(patterns), Some(files)) = (patterns, resolver.visible_files()) else {
         return;
     };
     let Ok(filter) = build_globset(&expand(patterns)) else {
         return;
     };
+    let sources = cached_sources();
     let mut matches = Vec::new();
     files.visit_visible(&mut |path| {
         let Ok(rel) = path.strip_prefix(project) else {
             return;
         };
         if filter.is_match(rel)
-            && read_request_source(path).is_ok_and(|s| s.contains("import.meta.vitest"))
+            && crate::codebase::ts_source::SourceStore::read_for_discovery(sources.as_deref(), path)
+                .is_ok_and(|s| s.contains("import.meta.vitest"))
         {
             matches.push(globset::escape(
                 &crate::codebase::ts_source::relative_slash_path(project, path),

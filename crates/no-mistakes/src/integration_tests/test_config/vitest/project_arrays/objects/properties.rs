@@ -1,4 +1,7 @@
-use super::{deadlines, setup_dependencies, shared, Ctx, Extends, Options, VitestSetupField};
+use super::{
+    deadlines::declaration, pattern_arrays::resolve_pattern_array, setup_dependencies, shared, Ctx,
+    Extends, Options, VitestSetupField,
+};
 use crate::integration_tests::test_config::shared_project_arrays::TestScope;
 use anyhow::Result;
 use no_mistakes_testing_engine::vitest_project_merge::RuntimeAliases;
@@ -13,7 +16,7 @@ pub(super) fn merge_property(
     ctx: &mut Ctx<'_, '_>,
 ) -> Result<()> {
     if !nested_test {
-        merge_test_property(options, name.as_deref(), value, ctx)?;
+        merge_test_property(options, name.as_deref(), value, ctx);
     }
     let resolved = shared::expression_value(value, &ctx.bindings);
     match name.as_deref() {
@@ -84,7 +87,7 @@ fn read_patterns(
     value: &Expression<'_>,
     ctx: &mut Ctx<'_, '_>,
 ) -> Result<()> {
-    use super::pattern_arrays::{resolve_pattern_array, sources, Patterns};
+    use super::pattern_arrays::{sources, Patterns};
     if key == "include" {
         let include = resolve_pattern_array(value, ctx, "include")?;
         if ctx.test_scope != TestScope::Suite && include.values.is_empty() && !include.unread_spread
@@ -115,26 +118,24 @@ fn merge_test_property(
     name: Option<&str>,
     value: &Expression<'_>,
     ctx: &mut Ctx<'_, '_>,
-) -> Result<()> {
+) {
     if let Some(field) = super::modules::field(name) {
-        options
-            .modules
-            .insert(field, setup_dependencies(value, field, ctx));
-        return Ok(());
+        let dependencies = setup_dependencies(value, field, ctx);
+        options.modules.insert(field, dependencies);
+        return;
     }
     match name {
         Some("includeSource") if ctx.test_scope.is_nested() => {
-            let list = super::pattern_arrays::resolve_pattern_array(value, ctx, "includeSource")?;
+            let Ok(list) = resolve_pattern_array(value, ctx, "includeSource") else {
+                options.incomplete_projects = true;
+                return;
+            };
             options.incomplete_projects |= list.unread_spread || list.changed;
             options.suites.in_source = Some(list.values);
         }
         Some("sequence") => options.concurrent = super::concurrent::sequence(value, ctx),
-        Some("testTimeout") => {
-            options.deadlines.case = Some(deadlines::declaration(value, ctx.path));
-        }
-        Some("hookTimeout") => {
-            options.deadlines.hook = Some(deadlines::declaration(value, ctx.path));
-        }
+        Some("testTimeout") => options.deadlines.case = Some(declaration(value, ctx.path)),
+        Some("hookTimeout") => options.deadlines.hook = Some(declaration(value, ctx.path)),
         Some("setupFiles") => {
             let setups = setup_dependencies(value, VitestSetupField::SetupFiles, ctx);
             options.setup_files_cleared = setups.is_empty();
@@ -148,7 +149,6 @@ fn merge_test_property(
         Some(key @ ("typecheck" | "benchmark")) => merge_suite(options, key, value, ctx),
         _ => {}
     }
-    Ok(())
 }
 
 fn merge_suite(options: &mut Options, key: &str, value: &Expression<'_>, ctx: &mut Ctx<'_, '_>) {

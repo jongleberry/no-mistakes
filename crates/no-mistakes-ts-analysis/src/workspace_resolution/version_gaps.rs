@@ -1,4 +1,4 @@
-/// Possible visible declaration paths from a classified type operation. Only
+/// Possible visible declaration paths from a classified import. Only
 /// recall-oriented test plans may link these to the importing file.
 #[derive(Clone, Debug)]
 pub struct VersionGap {

@@ -294,3 +294,57 @@ fn hidden_existing_baseurl_source_keeps_ownership_over_an_installed_package() {
     assert!(!graph.dependencies_of_node(&barrel).into_iter().flatten().any(|(node, kind)|
         *kind == EdgeKind::SymbolReexport && matches!(node, NodeId::Module(name) if name.replace('\\', "/").contains("node_modules/local-owned/entry.js#Queue"))));
 }
+
+fn split_graph() -> (PathBuf, DepGraph) {
+    let root = fixture("workspace-main-field")
+        .join("split")
+        .canonicalize()
+        .unwrap();
+    let config = crate::codebase::ts_resolver::resolve_tsconfig(None, &root).unwrap();
+    let graph = DepGraph::build_with_plan(
+        &root,
+        &config,
+        GraphBuildPlan {
+            symbols: true,
+            symbol_import_selectors: true,
+            ..GraphBuildPlan::imports_and_workspace()
+        },
+    )
+    .unwrap();
+    (root, graph)
+}
+
+#[test]
+fn split_workspace_external_star_respects_compiler_miss() {
+    let (root, graph) = split_graph();
+    let consumer = NodeId::file(root.join("consumer.ts"));
+    let edges = graph.dependencies_of_node(&consumer).unwrap();
+    assert!(
+        edges
+            .iter()
+            .any(|(_, kind)| *kind == EdgeKind::SymbolImportUnknown),
+        "{edges:?}"
+    );
+}
+
+#[test]
+fn split_workspace_value_keeps_possible_declarations() {
+    let (root, graph) = split_graph();
+    let reader = root.join("reader.ts");
+    let gap = graph
+        .version_gaps()
+        .iter()
+        .find(|gap| gap.reader == reader)
+        .unwrap();
+    assert_eq!(
+        gap.candidates,
+        [
+            root.join("packages/versioned/index.d.ts"),
+            root.join("packages/versioned/modern/index.d.ts")
+        ]
+    );
+    let edges = graph.dependencies_of_node(&NodeId::file(reader)).unwrap();
+    assert!(edges
+        .iter()
+        .any(|(target, _)| *target == NodeId::file(root.join("packages/versioned/index.js"))));
+}

@@ -1,5 +1,6 @@
 /// Two-step resolver for graph construction over skipped files (see [`SkippedTiers`]).
-/// Builds the skipped tier lazily after an import misses `ordinary` and passes [`SkippedPreFilter`].
+/// After [`SkippedPreFilter`] passes, build the skipped tier lazily if
+/// `ordinary` missed the compiler target or a value load lacks a runtime entry.
 pub(crate) struct GraphImportResolver<'a> {
     ordinary: ProjectImportResolver<'a>,
     skipped: Option<SkippedResolver<'a>>,

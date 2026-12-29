@@ -1,6 +1,6 @@
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum ImportTarget {
-    File(PathBuf),
+pub(crate) enum ImportTarget<P = PathBuf> {
+    File(P),
     /// A node builtin or external package. It cannot import a project module.
     External,
     Unresolved,

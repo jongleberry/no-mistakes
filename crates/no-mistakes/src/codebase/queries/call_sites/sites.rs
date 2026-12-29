@@ -92,9 +92,11 @@ fn sites_for_file(
             .iter()
             .filter(|binding| !binding.is_type_only)
         {
-            let Some(module) =
-                graph.resolved_import_file_for_kind(path, &binding.specifier, ImportKind::Static)
-            else {
+            let Some(module) = graph.resolved_runtime_import_file_for_kind(
+                path,
+                &binding.specifier,
+                ImportKind::Static,
+            ) else {
                 continue;
             };
             if binding.imported == "*" {

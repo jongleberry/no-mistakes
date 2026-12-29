@@ -45,6 +45,18 @@ impl ImportClassification {
         self
     }
 
+    /// Runtime consumers follow the package implementation when visible.
+    /// A type-only operation still uses the compiler projection.
+    #[doc(hidden)]
+    pub fn visible_load_path(&self, kind: ImportKind, files: &dyn VisiblePathLookup) -> Option<&Path> {
+        if kind == ImportKind::Type {
+            return self.typescript_preferred_path();
+        }
+        self.runtime_preferred_path()
+            .filter(|path| files.contains_visible(path))
+            .or_else(|| self.resolver_path())
+    }
+
     /// Playwright loads a resolved source alias directly. A declaration or
     /// TypeScript package projection still needs the runtime package entry.
     pub fn runtime_preferred_path(&self) -> Option<&Path> {

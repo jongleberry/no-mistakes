@@ -29,6 +29,7 @@ impl IndexedWorkspaceMap {
         if mode == TypeScriptResolutionMode::Classic {
             return None;
         }
+        let original = specifier;
         let redirect;
         let specifier = if specifier.starts_with('#') {
             if !mode.uses_exports() {
@@ -77,6 +78,7 @@ impl IndexedWorkspaceMap {
             // An unknown compiler cannot select a declaration. Keep the
             // independently resolved value edge. Type loads have no runtime.
             if !result.possible.is_empty() {
+                self.record_version_gap(original, importer, visible, result.possible);
                 return runtime.map(Path::to_path_buf);
             }
             return result.certain;

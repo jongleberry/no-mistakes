@@ -37,8 +37,8 @@ pub(super) fn module_lookup(
         return None;
     }
     let target =
-        match graph.and_then(|graph| graph.import_target_for_kind(importer, specifier, kind)) {
-            Some(ImportTarget::File(path)) => return is_indexable(path).then(|| path.clone()),
+        match graph.and_then(|graph| graph.runtime_import_target(importer, specifier, kind)) {
+            Some(ImportTarget::File(path)) => return is_indexable(path).then(|| path.to_owned()),
             Some(ImportTarget::External) => NonFileTarget::External,
             Some(ImportTarget::Ambiguous) => NonFileTarget::Ambiguous,
             Some(ImportTarget::Unresolved) => NonFileTarget::Unresolved,
@@ -129,7 +129,7 @@ fn resolve_local_or_unrecorded(
         crate::codebase::ts_resolver::has_explicit_non_source_extension(Path::new(specifier));
     let resolution = resolve_with_catalog(catalog, importer, specifier, kind, relative, record_gap);
     if let Some(Some(path)) = &resolution {
-        return is_indexable(path).then(|| path.clone());
+        return is_indexable(path).then(|| path.to_owned());
     }
     if relative && catalog.resolution.is_none() {
         let hits = relative_hits(catalog, importer, specifier);

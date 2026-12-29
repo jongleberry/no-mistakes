@@ -28,16 +28,16 @@ impl<'a> Import<'a> {
         &self,
         scope: &TableScope<'a>,
         importer: &Path,
-    ) -> Option<&'a ImportTarget> {
+    ) -> Option<ImportTarget<&'a Path>> {
         scope
             .graph
-            .import_target_for_kind(importer, self.specifier, self.kind)
+            .runtime_import_target(importer, self.specifier, self.kind)
     }
 
     /// The file of this repository that the import loads.
     pub(super) fn file(&self, scope: &TableScope<'a>, importer: &Path) -> Option<&'a Path> {
         match self.target(scope, importer) {
-            Some(ImportTarget::File(file)) => Some(file.as_path()),
+            Some(ImportTarget::File(file)) => Some(file),
             _ => None,
         }
     }

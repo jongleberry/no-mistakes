@@ -97,10 +97,9 @@ impl GraphFiles {
                         ordinary_visible,
                         kind,
                     );
-                    // A visible default can hide an earlier types condition
-                    // whose declaration was excluded as build output.
-                    let target = if kind == ImportKind::Type && found.typescript_workspace_checked()
-                    {
+                    // A visible declaration can hide withheld JavaScript and a
+                    // visible default can hide a withheld types condition.
+                    let target = if found.typescript_workspace_checked() {
                         found.workspace_path()
                     } else {
                         found.preferred_path()
@@ -131,9 +130,8 @@ impl GraphFiles {
                             probe.session,
                         )
                     });
-                    if resolver
-                        .classify_import(specifier, importer, probe.workspace, lookup, kind)
-                        .preferred_path()
+                    let all = resolver.classify_import(specifier, importer, probe.workspace, lookup, kind);
+                    if all.visible_load_path(kind, lookup)
                         .is_some_and(|path| withheld.contains(path))
                     {
                         seen_specifiers.insert(specifier.to_owned());

@@ -234,24 +234,26 @@ fn playwright_filters_precede_each_project_even_when_batched() {
 
 #[test]
 fn playwright_moves_trailing_filters_before_all_project_flags() {
-    let targets = ["one", "two"].map(|file| {
+    let files = [("one", "one"), ("two.spec.ts", r"/two\.spec\.ts$")];
+    let targets = files.map(|(file, filter)| {
         OwnedTarget::new(
             file,
             "playwright",
             &["playwright", "test"],
-            &["--project", "chrome", "--project", "webkit", file],
+            &["--project", "chrome", "--project", "webkit", filter],
         )
     });
     let mut checks = Vec::new();
     append_test_checks_with_budget(&mut checks, targets.iter().map(OwnedTarget::as_selected), 1);
     assert_eq!(checks.len(), 2);
-    for (check, file) in checks.iter().zip(["one", "two"]) {
+    for (file, filter) in files {
+        let check = checks.iter().find(|check| check.files == [file]).unwrap();
         assert_eq!(
             check.command,
             [
                 "playwright",
                 "test",
-                file,
+                filter,
                 "--project",
                 "chrome",
                 "--project",

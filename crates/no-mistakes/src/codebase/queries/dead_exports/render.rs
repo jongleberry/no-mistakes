@@ -7,7 +7,17 @@ impl Report for DeadExportsReport {
         writeln!(w, "{}", self.file)?;
         self.diagnostics.write_human(w)?;
         for result in &self.results {
-            let line = if result.referenced {
+            let line = if let Some(reason) = result.reason {
+                let state = if result.uncertain {
+                    "uncertain"
+                } else {
+                    "retained"
+                };
+                format!(
+                    "  {}: {state} ({reason}, {} importers)",
+                    result.name, result.importer_count
+                )
+            } else if result.referenced {
                 format!("  {}: referenced ({})", result.name, result.importer_count)
             } else if result.uncertain {
                 format!(

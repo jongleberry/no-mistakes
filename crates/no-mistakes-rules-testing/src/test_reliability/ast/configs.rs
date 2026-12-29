@@ -146,20 +146,21 @@ impl<'ast> Collector<'_, 'ast> {
 
     fn playwright_retry_options(&mut self, config: &Config<'ast>, project: Option<&str>) {
         for retries in self.config_settings(config, "retries") {
-            self.setting_retry("Playwright retries", retries, project);
+            self.setting_retry(Runner::Playwright, retries, project);
         }
         self.record_unread("Playwright retries", config, "retries", project);
     }
 
     /// Records a count, as unverified when another value may replace it.
-    fn setting_retry(
-        &mut self,
-        target: &'static str,
-        setting: Setting<'ast>,
-        project: Option<&str>,
-    ) {
+    fn setting_retry(&mut self, runner: Runner, setting: Setting<'ast>, project: Option<&str>) {
+        let playwright = runner == Runner::Playwright;
+        let target = if playwright {
+            "Playwright retries"
+        } else {
+            "Bun retry"
+        };
         let eval = setting.property.value.map_or(RetryEval::Unverified, |v| {
-            self.config_retry_count(v, &setting.choices)
+            self.config_retry_count(v, &setting.choices, playwright)
         });
         let shape = match eval {
             RetryEval::Known(count) if setting.certain => Shape::Retry(target, Some(count)),

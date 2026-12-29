@@ -29,6 +29,10 @@ CI step that uses the same version.
 
 ## Change lifecycle
 
+Check graph diagnostics and plan warnings for `source-parse-error`. Repair the
+named TS/JS files and rerun before relying on an empty result. For partial
+`symbols` output, inspect `unanalyzed` even when valid files are present.
+
 For an existing file, plan before editing; for a new file, rerun after it
 exists. Recheck changed files after editing, then validate before handoff.
 
@@ -75,6 +79,8 @@ For package-local Vitest runs, map each config in [`tests.vitest.workingDirector
   stderr and leave stdout machine-readable; see
   [diagnostics](references/docs/cli/diagnostics.md) and
   [heap profiling](references/docs/development/heap-profiling.md).
+- Check `diagnostics` for `missing-traversal-root` before treating empty
+  traversal results as proof that a file has no consumers.
 - Pass `--root <workspace>` explicitly. For `dependencies`, `dependents`/`related`,
   and `tests plan` in normal monorepos omit `--tsconfig` so each importing file
   uses the nearest valid visible `tsconfig.json`/`jsconfig.json` whose `files`,
@@ -82,8 +88,10 @@ For package-local Vitest runs, map each config in [`tests.vitest.workingDirector
   valid ancestor config is used. Other analyses keep their command-specific
   resolver scope. Pass a package tsconfig only to force one resolver for
   debugging or a deliberately scoped request.
-- On `not a file: <path>` or an `unknown-changed-file` warning, correct the path;
-  see [paths that do not exist](references/docs/cli/README.md#paths-that-do-not-exist).
+- On `not a file: <path>` or an `unknown-changed-file` warning, check the spelling.
+  For a committed rename, pass the new path to `tests plan --changed-file` or
+  supply the rename with `--base <revision-before-rename>` or `--diff <file>`.
+  Treat an empty plan with this warning as incomplete. See [paths that do not exist](references/docs/cli/README.md#paths-that-do-not-exist).
 - Static literals produce the strongest results. `no-mistakes resolve-check` reports computed
   `import()` / `require()` specifiers as unresolved; graph traversal still skips
   them. Route paths, selectors, queue names, fetch URLs, and process commands

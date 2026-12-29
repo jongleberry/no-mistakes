@@ -1,4 +1,3 @@
-
 /// For human-friendly output formats (md, human), prefer the resolved
 /// project-relative path so an agent can chase the import without re-resolving
 /// the specifier. Falls back to the raw specifier when resolution failed (bare
@@ -101,4 +100,31 @@ fn build_output(roots: &[String], entries: &[FileEntry]) -> Output {
             })
             .collect(),
     }
+}
+
+pub(super) fn write_batch(batch: &super::SymbolBatch, yaml: bool, w: &mut dyn Write) -> Result<()> {
+    #[derive(Serialize)]
+    struct PartialOutput<'a> {
+        #[serde(flatten)]
+        output: Output,
+        unanalyzed: &'a [super::SymbolFailure],
+    }
+    if batch.unanalyzed.is_empty() {
+        return if yaml {
+            write_yml(&batch.roots, &batch.entries, w)
+        } else {
+            write_json(&batch.roots, &batch.entries, w)
+        };
+    }
+    let partial = PartialOutput {
+        output: build_output(&batch.roots, &batch.entries),
+        unanalyzed: &batch.unanalyzed,
+    };
+    if yaml {
+        serde_yaml::to_writer(w, &partial)?;
+    } else {
+        serde_json::to_writer(&mut *w, &partial)?;
+        writeln!(w)?;
+    }
+    Ok(())
 }

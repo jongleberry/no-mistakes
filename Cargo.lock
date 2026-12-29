@@ -1741,6 +1741,7 @@ dependencies = [
 name = "no-mistakes-core"
 version = "0.119.1"
 dependencies = [
+ "aho-corasick",
  "anyhow",
  "apple-plist",
  "clap",

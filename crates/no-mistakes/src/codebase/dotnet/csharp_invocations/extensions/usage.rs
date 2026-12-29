@@ -1,7 +1,10 @@
 //! Only an unambiguous identity conversion counts a file. Unknown conversions
 //! remain possible, even when the caller omits the static class.
 use super::super::types::ArgumentValue;
-use super::*;
+use super::{
+    accessible_from, dotnet_file_scope, BTreeSet, Bindings, CSharpCallKind, CSharpCallableDecl,
+    CSharpInvocation, DotnetFactMap, Index, Path, PathBuf,
+};
 
 #[derive(Default)]
 pub(crate) struct Usage {

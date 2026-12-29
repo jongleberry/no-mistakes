@@ -1480,14 +1480,19 @@ import creates a `kotlin-ref` edge. Optional `as` aliases still
 record the original fully-qualified class name. Without an import, `tests plan kotlin` follows
 parsed references to types and calls to top-level functions in the same
 package through `kotlin-ref` edges. Those edges alone do not cancel the
-scoped fallback.
+scoped fallback. Ordinary `dependencies` and `dependents` queries omit
+these unimported references. For example, in the
+[local Kotlin package](../fixtures/lang-frontends/kotlin-local/src/main/kotlin/demo/Account.kt),
+`Account.kt` uses both `User` and `label()` from `User.kt` without an import.
+The planner can select `AccountTest.kt` for a change to `User.kt` even though
+the ordinary graph shows no dependency from `Account.kt` to `User.kt`.
 
 Spring HTTP v1 reuses the Java mapping literals on `.kt` files, matching
 `fun listUsers()` handlers after `@GetMapping("/users")`.
 
 | Feature          | TS/JS reference     | Kotlin equivalent                                                                                  |
 | ---------------- | ------------------- | -------------------------------------------------------------------------------------------------- |
-| Module graph     | `import`            | exact imports, same-package type references and top-level function calls                           |
+| Module graph     | `import`            | exact imports and references through them                                                         |
 | Package identity | workspace packages  | configured `tests.kotlin.packages`                                                                 |
 | Tests            | `tests plan vitest` | `tests plan kotlin` over `*Test.kt` / `*Tests.kt` / `*IT.kt`; `gradle [-p <package>] TASK --tests` |
 | HTTP routes      | `server routes`     | Spring `@RequestMapping` + `@GetMapping` literals on `.kt`                                         |

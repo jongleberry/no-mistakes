@@ -156,6 +156,8 @@ impl ParsedFileFacts {
                     || super::bindings::may_export_value(program)
             })
             .map(|helpers| {
+                #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+                tests::BUILDS.set(tests::BUILDS.get() + 1);
                 let built = oxc_semantic::SemanticBuilder::new()
                     .with_build_nodes(true)
                     .build(program);
@@ -182,3 +184,6 @@ impl ParsedFileFacts {
         }
     }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;

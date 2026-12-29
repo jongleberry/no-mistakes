@@ -168,3 +168,23 @@ fn jvm_sibling_types_call_sites() {
         assert_eq!(caller_files(&report["callSites"]), [caller], "{report}");
     }
 }
+
+#[test]
+fn jvm_cross_language_siblings() {
+    let root = no_mistakes_invocation::RepoPath::resolve_os_path(
+        Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../fixtures/symbols/jvm-cross-language-siblings",
+    );
+    for (file, name, caller) in [
+        ("Seed.java", "Seed", "Stem.kt"),
+        ("Stem.kt", "Stem", "Bed.java"),
+    ] {
+        let calls = call_val(&root, file, name);
+        assert_eq!(caller_files(&calls["callSites"]), [caller], "{calls}");
+        let report = dead_val(&root, file, &[name]);
+        let row = dead_row(&report, name);
+        assert_eq!(row["referenced"], true);
+        assert_eq!(row["importerCount"], 1);
+        assert_eq!(report["anyDead"], false);
+    }
+}

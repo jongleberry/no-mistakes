@@ -48,7 +48,7 @@ impl DepGraph {
 
 impl DepGraph {
     /// Canonical repository callables exposed by a configured import selector.
-    pub(crate) fn module_export_nodes(&self, module: &str, export: &str) -> Vec<NodeId> {
+    pub fn module_export_nodes(&self, module: &str, export: &str) -> Vec<NodeId> {
         self.module_files.get(module).into_iter().flatten().filter_map(|file| {
             match self.callable_export_resolutions.get(&(file.clone(), export.to_string()))? {
                 ExportedCallableResolution::Callable(file, scope, Some(id)) => Some(NodeId::callable(file, scope.clone(), *id)),
@@ -68,11 +68,11 @@ impl DepGraph {
         self.call_prerequisites.calls.get(file).and_then(|sites| sites.get(&offset)).into_iter().flatten()
     }
 
-    pub(crate) fn failed_call_sources(&self, site: &ResolvedCallSite) -> impl Iterator<Item = &std::path::PathBuf> {
+    pub fn failed_call_sources(&self, site: &ResolvedCallSite) -> impl Iterator<Item = &std::path::PathBuf> {
         self.failed_call_sources_at(&site.file, site.offset)
     }
 
-    pub(crate) fn failed_call_sites(&self) -> impl Iterator<Item = &ResolvedCallSite> {
+    pub fn failed_call_sites(&self) -> impl Iterator<Item = &ResolvedCallSite> {
         self.call_prerequisites.calls.iter().flat_map(|(file, failures)| {
             self.call_sites_in_file(file).iter().filter(move |site| {
                 failures
@@ -151,7 +151,7 @@ impl DepGraph {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) enum DefaultRun {
+pub enum DefaultRun {
     Skipped,
     Possible,
     Proven,
@@ -176,14 +176,14 @@ struct FileCallExecution {
 }
 
 impl DepGraph {
-    pub(crate) fn skips_all_binding_calls(&self, site: &ResolvedCallSite) -> bool {
+    pub fn skips_all_binding_calls(&self, site: &ResolvedCallSite) -> bool {
         self.call_execution.get(&site.file).is_some_and(|entries| {
             !entries.skipped_bindings.is_empty() && entries.skipped_bindings.contains(
                 &(site.offset, site.invocation, site.source_callee.clone()))
         })
     }
 
-    pub(crate) fn default_execution(&self, site: &ResolvedCallSite, target: (&Path, CallableId), index: usize) -> DefaultRun {
+    pub fn default_execution(&self, site: &ResolvedCallSite, target: (&Path, CallableId), index: usize) -> DefaultRun {
         self.call_execution.get(&site.file).and_then(|entries| {
             entries.defaults.get(&(site.offset, site.invocation))
                 .and_then(|calls| calls.get(site.source_callee.as_str()))
@@ -194,7 +194,7 @@ impl DepGraph {
 }
 
 impl DepGraph {
-    pub(crate) fn replaced_callers(&self, path: &Path) -> Option<&FxHashSet<CallableId>> {
+    pub fn replaced_callers(&self, path: &Path) -> Option<&FxHashSet<CallableId>> {
         self.call_execution.get(path).map(|entry| &entry.replaced_callers)
     }
 }

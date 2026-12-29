@@ -1,6 +1,6 @@
 pub mod analysis_policy;
 pub mod ast_grep_ignore_freshness;
-pub(crate) mod call_site_allow;
+pub mod call_site_allow;
 #[doc(hidden)]
 pub mod changed_lines;
 pub mod complexity;

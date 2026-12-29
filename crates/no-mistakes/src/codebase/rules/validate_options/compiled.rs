@@ -60,7 +60,7 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         rules::no_raw_ephemeral_port::compile_options(rule.strict_rule_options()?).map(drop)
     }),
     (rules::no_single_enqueue_in_loop::RULE_ID, |rule, _| {
-        rules::no_single_enqueue_in_loop::options::validate(&rule.strict_rule_options()?).map(drop)
+        rules::no_single_enqueue_in_loop::validate_rule(rule)
     }),
     (rules::no_sparse_checkout::RULE_ID, |rule, _| {
         rules::no_sparse_checkout::compile_options(rule.strict_rule_options()?).map(drop)

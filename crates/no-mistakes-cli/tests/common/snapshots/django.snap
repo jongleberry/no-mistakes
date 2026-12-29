@@ -57,6 +57,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "b.py#422de038487eac90:422de038487eac90"
         },
         {
+          "file": "tests/nested/test_export.py",
+          "line": 5,
+          "message": "test disabled by `unittest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@skip(\"export\")",
+          "target": "skip"
+        },
+        {
           "file": "tests/test_paths.py",
           "line": 13,
           "message": "Identical test bodies: \"test_one\" at tests/test_paths.py:13, \"test_two\" at tests/test_paths.py:16. Merge these cases into one test or make each assert something different.",
@@ -156,6 +164,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "duplication",
           "sourceLine": "def adjust(value):",
           "target": "b.py#422de038487eac90:422de038487eac90"
+        },
+        {
+          "file": "tests/nested/test_export.py",
+          "line": 5,
+          "message": "test disabled by `unittest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@skip(\"export\")",
+          "target": "skip"
         },
         {
           "file": "tests/test_paths.py",

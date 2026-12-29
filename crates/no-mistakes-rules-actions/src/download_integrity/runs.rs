@@ -1,5 +1,5 @@
 use super::judge::{self, Hit};
-use super::words::{self, Dialect};
+use super::words::Dialect;
 use super::{SkipAnnotationScope, RULE_ID};
 use crate::runner_policy::matrix::commands::{expand, Variant};
 use crate::script_expressions::{step_run_lines, StepRun};
@@ -89,8 +89,7 @@ pub fn check_workflow(
         // Expansion splits adjacent commands across rendered lines. Read the
         // original shell comments once so every piece shares its source skip.
         let source_skips = std::cell::LazyCell::new(|| {
-            words::parse_step(body.script, body.dialect, policy.strict, true)
-                .skip_lines
+            judge::source_skip_lines(body.script, body.dialect, policy.strict)
                 .into_iter()
                 .filter_map(|line| place?.lines.get(line - 1).map(|(number, _)| *number))
                 .collect::<std::collections::BTreeSet<_>>()

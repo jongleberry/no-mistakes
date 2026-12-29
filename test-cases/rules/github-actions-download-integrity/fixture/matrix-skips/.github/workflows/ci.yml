@@ -55,3 +55,27 @@ jobs:
           # integrity-check: skip reason=fixture
           echo first & ${{ matrix.command }}
           curl https://example.invalid/control -o control
+          x=$(curl https://example.invalid/a -o a && ${{ matrix.command }} # integrity-check: skip reason=vendor
+          )
+          x=$(
+            # integrity-check: skip reason=vendor
+            ${{ matrix.command }} && curl https://example.invalid/b -o b
+          )
+          x=`curl https://example.invalid/a -o a && ${{ matrix.command }} # integrity-check: skip reason=vendor
+          `
+          x=`
+            # integrity-check: skip reason=vendor
+            ${{ matrix.command }} && curl https://example.invalid/b -o b
+          `
+          cat <(curl https://example.invalid/a -o a && ${{ matrix.command }} # integrity-check: skip reason=vendor
+          )
+          cat <(
+            # integrity-check: skip reason=vendor
+            ${{ matrix.command }} && curl https://example.invalid/b -o b
+          )
+          cat >(curl https://example.invalid/a -o a && ${{ matrix.command }} # integrity-check: skip reason=vendor
+          )
+          cat >(
+            # integrity-check: skip reason=vendor
+            ${{ matrix.command }} && curl https://example.invalid/b -o b
+          )

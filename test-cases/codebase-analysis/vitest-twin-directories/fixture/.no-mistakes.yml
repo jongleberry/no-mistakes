@@ -1,0 +1,6 @@
+tests:
+  vitest:
+    configs: [one/vite.config.ts, two/vite.config.ts]
+    workingDirectories:
+      one/vite.config.ts: one
+      two/vite.config.ts: two

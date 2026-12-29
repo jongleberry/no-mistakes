@@ -173,6 +173,39 @@ fn dynamodb_budgets_cli_evaluates_sanitized_metrics_and_rejects_raw_items() {
 }
 
 #[test]
+fn dynamodb_budgets_renders_violations_before_exiting_unsuccessfully() {
+    let root =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/dynamodb-budget-output");
+    let render = |flags: &[&str]| {
+        let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .args(["--lock-timeout", "0", "dynamodb", "budgets", "--root"])
+            .arg(&root)
+            .args(["--metrics", "metrics.json"])
+            .args(flags)
+            .output()
+            .unwrap();
+        assert_eq!(
+            output.status.code(),
+            Some(1),
+            "{flags:?}: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        String::from_utf8(output.stdout).unwrap()
+    };
+
+    let human = render(&["--format", "human"]);
+    assert!(human.contains("1 scenario(s), 1 violation(s)"), "{human}");
+    assert!(human.contains("[checkout] lost-updates:"), "{human}");
+    assert_eq!(render(&["--format", "paths"]).trim(), "metrics.json");
+
+    let json: serde_json::Value = serde_json::from_str(&render(&["--json"])).unwrap();
+    assert_eq!(json["violations"][0]["target"], "lost-updates");
+    assert_eq!(json["violations"][0]["scenario"], "checkout");
+    let yaml: serde_json::Value = serde_yaml::from_str(&render(&["--format", "yml"])).unwrap();
+    assert_eq!(yaml, json);
+}
+
+#[test]
 fn dynamodb_budgets_project_scope_exclusions_and_discovery_contracts() {
     let base = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/dynamodb-access-budgets");

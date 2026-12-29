@@ -33,13 +33,13 @@ remain findings. Missing targets are findings when `checkExists` is enabled.
 An existing tsconfig that cannot be loaded is a finding, because its alias
 mappings were not checked. A missing tsconfig path is not.
 
-Aliases that an installed npm package provides through `extends` are checked
-like the repository's own. When nothing else defines `paths`, a package that is
-missing or cannot be loaded, or a base that starts with `${configDir}` (which
-TypeScript does not expand in `extends`), may hold them, so the aliases cannot
-be judged. That is a finding by default, so that a run without installed
-dependencies or with an unsupported `extends` base does not look clean, and it
-follows the rule's policy for unanalyzable inputs.
+The rule checks aliases inherited through `extends` from packages it finds in
+an ancestor `node_modules`. It cannot read Yarn Plug'n'Play archives, so even
+an installed preset may be out of reach. If no other config defines `paths`,
+an unreadable or missing preset could hide aliases. The same applies to a base
+starting with `${configDir}`, which TypeScript does not expand in `extends`.
+By default the rule reports these cases as unanalyzable so unchecked aliases
+do not look clean.
 
 ## Valid example
 
@@ -68,7 +68,7 @@ Rule include/exclude filters still select the configured `tsconfig` path.
 
 ```json
 // tsconfig.json
-{"compilerOptions":{"paths":{"@api/*":["./src/services/*"]}}}
+{ "compilerOptions": { "paths": { "@api/*": ["./src/services/*"] } } }
 ```
 
 ## Related rules

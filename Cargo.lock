@@ -1828,7 +1828,6 @@ dependencies = [
  "tree-sitter-ruby",
  "tree-sitter-rust",
  "tree-sitter-swift",
- "unicode-id-start",
  "url",
  "wait-timeout",
  "wax",
@@ -1978,7 +1977,6 @@ dependencies = [
  "clap",
  "globset",
  "insta",
- "memchr",
  "no-mistakes-invocation",
  "no-mistakes-rule-kernel",
  "no-mistakes-ts-analysis",
@@ -1997,7 +1995,6 @@ dependencies = [
  "rustc-hash",
  "serde",
  "serde_json",
- "serde_yaml",
  "url",
 ]
 
@@ -2098,7 +2095,6 @@ dependencies = [
  "oxc_semantic",
  "oxc_span",
  "oxc_syntax",
- "rayon",
  "serde",
  "serde_json",
  "serde_yaml",
@@ -2116,9 +2112,7 @@ dependencies = [
  "no-mistakes-postgres-sql",
  "no-mistakes-rule-kernel",
  "serde",
- "serde_json",
  "serde_yaml",
- "tempfile",
 ]
 
 [[package]]
@@ -2291,7 +2285,6 @@ dependencies = [
  "ignore",
  "jsonc-parser",
  "no-mistakes-actions-engine",
- "no-mistakes-invocation",
  "no-mistakes-rule-kernel",
  "no-mistakes-workflow-topology",
  "rayon",

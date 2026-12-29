@@ -316,6 +316,15 @@ fn discovery_fixture(name: &str) -> PathBuf {
 }
 
 #[test]
+fn standalone_config_discovery_counts_as_a_walk() {
+    let root = discovery_fixture("shared-config-discovery");
+    let observer = crate::diagnostics::InvocationObserver::new(true);
+    let _guard = crate::diagnostics::InvocationGuard::install(observer.clone());
+    no_mistakes::config::v2::load_v2_config(&root, None).unwrap();
+    assert_eq!(observer.snapshot().work["discovery.roots"], 1);
+}
+
+#[test]
 fn targets_share_discovery_without_skipping_tsconfig_or_python_support() {
     let root = discovery_fixture("shared-config-discovery");
     let observer = crate::diagnostics::InvocationObserver::new(true);
@@ -335,7 +344,11 @@ fn targets_share_discovery_without_skipping_tsconfig_or_python_support() {
     assert_eq!(report.warnings[0].r#type, "unmatched-test");
     assert_eq!(report.warnings[0].file, "tests/helper.py");
     assert!(report.warnings[0].message.contains("holds no tests"));
-    assert_eq!(observer.snapshot().work["discovery.roots"], 1);
+    assert_eq!(
+        observer.snapshot().work["discovery.roots"],
+        1,
+        "expected one shared directory walk"
+    );
     let reads = observer.source_read_snapshot();
     for file in [".no-mistakes.yml", "tsconfig.json", "tests/helper.py"] {
         assert_eq!(reads[&root.join(file)], 1, "{file}");
@@ -361,7 +374,11 @@ fn impact_shares_discovery_without_skipping_intermediate_imports() {
     assert_eq!(plan.selected_tests.len(), 1);
     assert_eq!(plan.selected_tests[0].test_file, "sum.test.ts");
     assert!(plan.warnings.is_empty());
-    assert_eq!(observer.snapshot().work["discovery.roots"], 1);
+    assert_eq!(
+        observer.snapshot().work["discovery.roots"],
+        1,
+        "expected one shared directory walk"
+    );
     let reads = observer.source_read_snapshot();
     for file in [".no-mistakes.yml", "bridge.ts"] {
         assert_eq!(reads[&root.join(file)], 1, "{file}");

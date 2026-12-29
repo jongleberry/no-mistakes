@@ -47,7 +47,9 @@ pub(super) fn targets(
         .filter(|(_, d)| match form {
             Form::Method(_) => d.receiver,
             Form::Qualified(_) => d.owner.is_some(),
-            Form::Implementation(_) => d.trait_member,
+            Form::Implementation(_) => {
+                d.trait_member && (usage.origin.is_none() || d.origin.is_none())
+            }
             Form::Path(_) => {
                 if namesake {
                     d.owner.is_some() || d.module.is_some()

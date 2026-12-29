@@ -8,3 +8,8 @@ pub trait Signal {
 }
 pub fn tick() {}
 pub type Mode = ();
+
+pub struct Chime;
+impl crate::Gong for Chime {
+    fn tick(&self) {}
+}

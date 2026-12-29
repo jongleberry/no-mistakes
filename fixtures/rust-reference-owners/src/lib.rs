@@ -13,3 +13,7 @@ mod alternate {
         type Mode;
     }
 }
+mod bells;
+pub trait Gong {
+    fn tick(&self);
+}

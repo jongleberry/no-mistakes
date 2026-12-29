@@ -484,4 +484,12 @@ fn rust_reference_owners_keep_each_possible_use() {
     assert_receiver_lines(&tick[2], "tick", &[1, 9], &[]);
     assert_receiver_lines(&mode[0], "Signal::Mode", &[5], &[18]);
     assert_receiver_lines(&mode[1], "Mode", &[], &[]);
+
+    // Both files are scanned for Signal above. Only Gong owns these implementations.
+    let gong = fixture_candidates("rust-reference-owners", "src/lib.rs", "Gong::tick");
+    let references = gong[0]["references"].as_array().unwrap();
+    for (file, line) in [("src/bells.rs", 5), ("src/core_api.rs", 14)] {
+        let implementation = serde_json::json!({"file":file,"line":line,"uncertain":false});
+        assert!(references.contains(&implementation));
+    }
 }

@@ -1,6 +1,5 @@
 //! The promise of this query, over every saved fixture of it: what it saw and
 //! did not read is reported.
-mod append_candidates;
 mod executors;
 use super::tags::{Bindings, Trust};
 use super::{template_relations_from_program, ParseFailure, TemplateRelationFacts};
@@ -424,12 +423,7 @@ const QUIET: &[Quiet] = &[
     ("holes.ts", "hole", &[26, 30], "a time zone is one value"),
     // Not a trusted tag.
     ("clean.ts", "template", &[5], "tag from another package"),
-    (
-        "holders.ts",
-        "template",
-        &[7, 8],
-        "another member or module",
-    ),
+    ("holders.ts", "template", &[7, 8], "other member or module"),
     (
         "members.ts",
         "template",
@@ -487,4 +481,20 @@ fn overwritten_member_relations_stay_unresolved() {
     assert!(facts
         .unresolved
         .contains(&(3, super::Unresolved::UnknownTag)));
+}
+
+#[test]
+fn append_candidates() {
+    use no_mistakes_postgres_sql::SqlAccess::Read;
+    let expected = [
+        (2, "config.table".into(), Read),
+        (6, "config.items".into(), Read),
+    ]
+    .into();
+    for file in ["bound.ts", "spacing.ts"] {
+        let path = crate::test_support::fixture_root("sql-append-candidates").join(file);
+        let source = std::fs::read_to_string(&path).unwrap();
+        let facts = template_relations(&path, &source, &tags());
+        assert_eq!(facts.dynamic_relations, expected, "{file}");
+    }
 }

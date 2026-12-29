@@ -4,16 +4,10 @@
 pub(crate) struct LinkedInputs {
     pub(crate) root: PathBuf,
     pub(crate) links: std::collections::HashMap<PathBuf, PathBuf>,
-    pub(crate) changed: std::collections::HashSet<PathBuf>,
     pub(crate) skip: Vec<String>,
 }
 
 impl LinkedInputs {
-    fn target(&self, path: &Path) -> Option<PathBuf> {
-        self.project(path)
-            .filter(|target| self.changed.contains(target))
-    }
-
     // Go imports and directory reads name a folder. Resolve that prefix first,
     // then intersect its children with the consumer's prepared inventory.
     fn project(&self, path: &Path) -> Option<PathBuf> {
@@ -44,7 +38,7 @@ impl VisiblePathLookup for LinkedVisible {
         self.ordinary.contains_visible(path)
             || self
                 .inputs
-                .target(path)
+                .project(path)
                 .is_some_and(|target| self.ordinary.contains_visible(&target))
     }
 

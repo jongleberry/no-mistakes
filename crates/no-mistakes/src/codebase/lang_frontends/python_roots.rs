@@ -55,22 +55,12 @@ pub(super) fn resolve<'a>(
         .collect();
     let in_repository =
         |name: &str| first_segments.contains(name.split('.').next().unwrap_or_default());
-    // Namespace packages need no initializer. Index their directories by
-    // owning package so an unrelated service cannot establish locality.
-    let mut folders = FxHashSet::default();
-    for file in facts.files.values() {
-        if let Some(package) = file.package.as_deref() {
-            for dir in file.path.ancestors().skip(1) {
-                if dir == root || !folders.insert((package, dir)) {
-                    break;
-                }
-            }
-        }
-    }
+    let folders = namespace_folders(root, facts.files.values());
     let holders = Holders::new(root, &regular, &files);
     let mut gaps = BTreeMap::new();
     let mut resolved = super::names::Modules::new();
     let mut strings = Vec::new();
+    let mut unresolved = BTreeMap::<PathBuf, Vec<String>>::new();
     for file in facts.files.values() {
         let Some(own) = packages
             .iter()
@@ -122,8 +112,8 @@ pub(super) fn resolve<'a>(
         }
         if let Some(scope) = bindings.get(&file.path) {
             for target in &scope.targets {
-                // Like ordinary imports, external patch targets have no local edge or gap.
                 if !in_repository(&target.value) {
+                    strings.push((file.path.clone(), own, target, Ok(None), BTreeMap::new()));
                     continue;
                 }
                 let mut prefix = target.value.as_str();
@@ -156,6 +146,16 @@ pub(super) fn resolve<'a>(
         if !target.visible(&resolved, bindings, &source, facts, &active) {
             continue;
         }
+        // A directory link can supply a module absent from the inventory.
+        if matches!(result, Ok(None)) {
+            unresolved
+                .entry(source.clone())
+                .or_default()
+                .push(target.value.clone());
+        }
+        if !in_repository(&target.value) {
+            continue;
+        }
         if result
             .as_ref()
             .is_ok_and(|path| target.missing_patch_module(path.as_ref(), bindings))
@@ -182,6 +182,7 @@ pub(super) fn resolve<'a>(
             calls.entry(source).or_default().insert(name, path);
         }
     }
+    facts.unresolved_modules = unresolved;
     initializers::link(facts, &resolved, &calls, &packages, inventory);
     let gaps = gaps
         .into_iter()

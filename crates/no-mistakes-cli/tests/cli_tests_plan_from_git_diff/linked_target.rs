@@ -287,3 +287,31 @@ fn linked_directory_go_without_manifest() {
         &["go"],
     );
 }
+
+#[test]
+fn linked_directory_named_python_modules() {
+    let dir = tempfile::tempdir().unwrap();
+    copy_dir_all(&fixture_dir("linked-target/named"), dir.path());
+    symlink("src", dir.path().join("alias")).unwrap();
+    assert_linked_plan(
+        dir.path(),
+        "python",
+        "src/price.py",
+        &["test_direct.py", "test_dynamic.py", "test_patch.py"],
+        &["python"],
+    );
+}
+
+#[test]
+fn linked_directory_named_intermediate() {
+    let dir = tempfile::tempdir().unwrap();
+    copy_dir_all(&fixture_dir("linked-target/named"), dir.path());
+    symlink("src", dir.path().join("alias")).unwrap();
+    assert_linked_plan(
+        dir.path(),
+        "vitest",
+        "src/price.ts",
+        &["helper.test.ts"],
+        &["dependency", "dependency"],
+    );
+}

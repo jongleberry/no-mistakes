@@ -24,7 +24,7 @@ impl<'a> ModuleFiles<'a, '_> {
     pub(super) fn get(&self, path: &Path) -> Option<&'a PathBuf> {
         self.inventory
             .get(path)
-            .or_else(|| self.inventory.get(&self.links?.target(path)?))
+            .or_else(|| self.inventory.get(&self.links?.project(path)?))
     }
     /// Every file `declaration` may stand for: the one read without a `cfg_attr`,
     /// and, for a plan, each one a `cfg_attr` can name instead.

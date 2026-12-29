@@ -17,16 +17,9 @@ pub(super) fn emit(
         (&facts.dart, EdgeKind::DartImport),
         (&facts.elixir, EdgeKind::ElixirImport),
     ] {
-        if !links
-            .changed
-            .iter()
-            .any(|path| language.files.contains_key(path))
-        {
-            continue;
-        }
         for file in language.files.values() {
             let mut probe = |path: &Path| {
-                let Some(target) = links.target(path) else {
+                let Some(target) = links.project(path) else {
                     return;
                 };
                 if language.files.contains_key(&target) {
@@ -39,6 +32,20 @@ pub(super) fn emit(
                 }
             }
             if let Some(package) = &file.package {
+                // A patch can name an attribute below the module. Probe dotted
+                // prefixes only for visible string targets with no ordinary match.
+                for target in language
+                    .unresolved_modules
+                    .get(&file.path)
+                    .into_iter()
+                    .flatten()
+                {
+                    let mut prefix = target.as_str();
+                    while let Some((parent, _)) = prefix.rsplit_once('.') {
+                        probe_import(links, language, kind, package, prefix, &mut probe);
+                        prefix = parent;
+                    }
+                }
                 for name in &file.imports {
                     probe_import(links, language, kind, package, name, &mut probe);
                 }
@@ -88,14 +95,10 @@ fn probe_import(
     }
 }
 
-// A Go import names a directory, so index only the changed package members.
+// A Go import names a directory, so index the prepared package members by folder.
 fn go(links: &LinkedInputs, facts: &LangFactMap, edges: &mut Vec<Edge>, interner: &PathInterner) {
     let mut members: crate::fx::FxHashMap<&Path, Vec<&PathBuf>> = Default::default();
-    for path in links
-        .changed
-        .iter()
-        .filter(|path| facts.files.contains_key(*path))
-    {
+    for path in facts.files.keys() {
         if let Some(dir) = path.parent() {
             members.entry(dir).or_default().push(path);
         }

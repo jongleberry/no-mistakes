@@ -78,6 +78,7 @@ pub(crate) struct LangFactMap {
     pub resolved_references: BTreeMap<PathBuf, BTreeMap<String, BTreeSet<PathBuf>>>,
     pub reference_lines: BTreeMap<PathBuf, BTreeMap<PathBuf, BTreeMap<String, u32>>>,
     pub python_clients: BTreeMap<PathBuf, Vec<String>>,
+    pub unresolved_modules: BTreeMap<PathBuf, Vec<String>>,
     pub unresolved_loads: BTreeMap<PathBuf, Vec<PathBuf>>,
     pub template_users: BTreeMap<PathBuf, Vec<PathBuf>>,
     pub implicit_initializers: BTreeMap<PathBuf, BTreeSet<PathBuf>>,
@@ -117,7 +118,6 @@ pub(crate) struct LangFactMap {
     pub rust_origin_traces: usize,
     pub rust_members: BTreeMap<PathBuf, RustMembers>,
 }
-
 impl LangFactMap {
     pub(crate) fn index_file(&mut self, file: LangFileFacts) {
         if let Some(package) = &file.package {

@@ -99,3 +99,21 @@ pub(super) fn locate<'a>(facts: &'a LangFactMap, dir: &Path, import: &str) -> Op
         .find_map(|path| facts.files.get_key_value(path))
         .map(|(path, _)| path)
 }
+
+// Namespace packages need no initializer. An unrelated service cannot establish locality.
+fn namespace_folders<'a>(
+    root: &Path,
+    files: impl Iterator<Item = &'a super::super::facts::LangFileFacts>,
+) -> FxHashSet<(&'a str, &'a Path)> {
+    let mut folders = FxHashSet::default();
+    for file in files {
+        if let Some(package) = file.package.as_deref() {
+            for dir in file.path.ancestors().skip(1) {
+                if dir == root || !folders.insert((package, dir)) {
+                    break;
+                }
+            }
+        }
+    }
+    folders
+}

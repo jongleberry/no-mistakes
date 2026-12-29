@@ -33,7 +33,7 @@ impl PreparedTestPlanInputs {
             return LinkedTargets::default();
         }
         // File links are inventory nodes with their own reverse edges. Directory
-        // descendants are resolved only when an import names them.
+        // descendants are resolved only when an import, module source or file read names them.
         let changed: std::collections::HashSet<_> = deps.changed_files.iter().cloned().collect();
         let mut aliases = BTreeMap::new();
         for (link, target) in &links {
@@ -62,7 +62,6 @@ impl PreparedTestPlanInputs {
             inputs: Some(std::sync::Arc::new(LinkedInputs {
                 root: self.root.clone(),
                 links,
-                changed,
                 skip: self.config.filesystem.skip_directories.clone(),
             })),
         }

@@ -1,5 +1,5 @@
 use crate::fetch::imports::{
-    collect_identifier_references, module_specifiers, runtime_import_specifiers,
+    module_specifiers, runtime_import_specifiers, IdentifierReferenceCollector,
 };
 use crate::fetch::resolve::relative_string;
 use crate::fetch::types::FetchOccurrence;
@@ -140,14 +140,16 @@ impl ParsedFileFacts {
         program: &oxc_ast::ast::Program<'_>,
         helpers: Option<&[crate::fetch::helpers::HttpClientHelper]>,
     ) -> Self {
-        let referenced_identifiers = collect_identifier_references(program);
+        let mut references = IdentifierReferenceCollector::default();
+        references.visit_program(program);
+        let referenced_identifiers = references.identifiers;
         let mut used_imports = runtime_import_specifiers(program, &referenced_identifiers);
         let imports = module_specifiers(program);
         let mut visitor = FetchVisitor::new(source, &relative_string(root, path), false, false);
         let semantic = helpers
             .filter(|helpers| {
                 referenced_identifiers.contains("fetch")
-                    || (source.contains("await") && source.contains("import"))
+                    || references.has_awaited_import
                     || (program.source_type.is_jsx() && !used_imports.is_empty())
                     || used_imports.iter().any(|module| module == "react")
                     || crate::fetch::helpers::imports_helper_module(program, helpers)

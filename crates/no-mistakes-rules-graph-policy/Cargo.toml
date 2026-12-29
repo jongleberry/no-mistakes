@@ -1,0 +1,47 @@
+[package]
+name = "no-mistakes-rules-graph-policy"
+description = "Call-graph, reachability, and policy rules for no-mistakes"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+documentation = "https://github.com/jongleberry/no-mistakes"
+exclude = [
+    "**/tests/**",
+    "**/benches/**",
+    "**/fixtures/**",
+    "**/test-cases/**",
+    "**/AGENTS.md",
+    "**/*_tests.rs",
+    "**/tests.rs",
+    "**/snapshots/**",
+    "**/integration_tests/**",
+]
+
+[lints]
+workspace = true
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+anyhow = "1"
+globset = "0.4"
+no-mistakes-core.workspace = true
+no-mistakes-invocation.workspace = true
+no-mistakes-rule-kernel.workspace = true
+no-mistakes-ts-facts.workspace = true
+rayon = "1.10"
+regex = "1"
+serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+ignore = "0.4"
+no-mistakes-core = { workspace = true, features = ["test-support"] }
+oxc_allocator = "0.164.0"
+oxc_parser = "0.164.0"
+oxc_span = "0.164.0"
+serde_json = "1"
+serde_yaml = "0.9"
+tempfile = "3"

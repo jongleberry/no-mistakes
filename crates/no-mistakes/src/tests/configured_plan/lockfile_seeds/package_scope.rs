@@ -8,8 +8,6 @@ mod subpaths;
 pub(in crate::tests) use subpaths::PackageSubpaths;
 
 impl PackageSubpaths {
-    /// Where to start tracing a changed package: its imports, or the entry of a
-    /// workspace package that nothing imports by name. Empty means untraceable.
     pub(in crate::tests) fn start_nodes(
         &self,
         graph: &DepGraph,
@@ -28,6 +26,10 @@ impl PackageSubpaths {
                     node: node.clone(),
                     prefix: Some((manifest.clone(), *kind)),
                 });
+            return importer_starts(starts, one_search);
+        }
+        if let Some(nodes) = self.native.nodes(change) {
+            let starts = nodes.iter().cloned().map(StartEntry::direct);
             return importer_starts(starts, one_search);
         }
         let package_name = &change.package_name;
@@ -117,6 +119,10 @@ struct StartEntry {
 }
 
 impl StartEntry {
+    fn direct(node: NodeId) -> Self {
+        Self { node, prefix: None }
+    }
+
     fn into_start(self) -> ScopedImporterStart {
         match self.prefix {
             Some((package, kind)) => {
@@ -153,10 +159,7 @@ fn scoped_importer_entries(
     workspace_map: &WorkspaceMap,
 ) -> Vec<StartEntry> {
     if manifest_scopes.is_empty() {
-        return vec![StartEntry {
-            node: package.clone(),
-            prefix: None,
-        }];
+        return vec![StartEntry::direct(package.clone())];
     }
     graph
         .dependents_of_node(package)

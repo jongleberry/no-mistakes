@@ -17,7 +17,8 @@ mod candidates;
 pub mod config;
 #[doc(hidden)]
 pub mod languages;
-pub(in crate::codebase::rules) mod traces;
+#[doc(hidden)]
+pub mod traces;
 pub(crate) use config::graph_plan;
 use config::{exempt, Options, Sinks};
 use traces::{

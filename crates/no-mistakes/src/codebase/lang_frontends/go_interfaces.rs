@@ -1,6 +1,9 @@
 #[path = "go_interface_matches.rs"]
 mod matching;
+#[path = "go_retention.rs"]
+mod retention;
 pub(crate) use matching::matches;
+pub(crate) use retention::contracts;
 #[path = "go_aliases.rs"]
 mod aliases;
 pub(crate) use aliases::normalize;
@@ -10,6 +13,7 @@ use tree_sitter::{Node, Tree};
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub(crate) struct Types {
     package: String,
+    sort_calls: Vec<Option<String>>,
     concrete: Vec<String>,
     pub(crate) unsupported_interfaces: Vec<String>,
     interfaces: Vec<(String, Vec<Method>)>,
@@ -116,7 +120,10 @@ pub(crate) fn extract(tree: &Tree, source: &str) -> Option<Types> {
     if root.has_error() {
         return None;
     }
-    let mut facts = Types::default();
+    let mut facts = Types {
+        sort_calls: retention::sort_calls(root, source),
+        ..Types::default()
+    };
     for node in children(root) {
         match node.kind() {
             "package_clause" => facts.package = text(node.named_child(0)?, source).into(),

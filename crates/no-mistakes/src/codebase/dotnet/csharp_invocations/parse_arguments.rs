@@ -137,7 +137,7 @@ pub(super) fn base_type(mut node: Node<'_>, source: &str) -> Option<String> {
     None
 }
 
-fn argument_value(node: Node<'_>, source: &str) -> ArgumentValue {
+pub(super) fn argument_value(node: Node<'_>, source: &str) -> ArgumentValue {
     let text = &source[node.byte_range()];
     match node.kind() {
         "string_literal" | "verbatim_string_literal" | "raw_string_literal" => {

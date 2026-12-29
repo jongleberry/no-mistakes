@@ -131,7 +131,10 @@ pub(super) fn extract_receiver(
             chain.reverse();
             (chain, None, false)
         }
-        _ => (Vec::new(), None, false),
+        _ => match super::parse_arguments::argument_value(expr, source) {
+            super::types::ArgumentValue::Exact(ty) => (Vec::new(), Some(ty.into()), false),
+            _ => (Vec::new(), None, false),
+        },
     }
 }
 

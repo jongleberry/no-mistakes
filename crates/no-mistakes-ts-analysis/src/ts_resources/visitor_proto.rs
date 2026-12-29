@@ -127,7 +127,7 @@ impl ResourceVisitor<'_> {
             match path {
                 Some(path) => visitor.push_proto_call(kind, path, call.span.start),
                 None => {
-                    visitor.emit_diagnostic(ResourceDiagnosticKind::DynamicPath, call.span.start)
+                    visitor.emit_diagnostic(ResourceDiagnosticKind::DynamicPath, call.span.start);
                 }
             }
         };

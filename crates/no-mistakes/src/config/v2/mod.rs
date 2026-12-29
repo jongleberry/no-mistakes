@@ -7,7 +7,10 @@ mod postgres_project_scope;
 pub(crate) use postgres_project_scope::{postgres_project_pattern, postgres_root_prefix};
 pub mod schema;
 pub mod test_plan;
+pub mod validation_hooks;
 pub mod view;
+
+pub use validation_hooks::{register_validation_hooks, ConfigValidationHooks};
 
 #[doc(hidden)]
 pub use discover::load_v2_config_from_source_store;

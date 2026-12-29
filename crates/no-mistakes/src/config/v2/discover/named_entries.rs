@@ -76,7 +76,7 @@ impl NamedEntries {
                         let timeouts_row = key == "/rules"
                             && RuleDef::raw_id(value)
                                 == Some(
-                                    crate::codebase::rules::github_actions_job_timeouts::RULE_ID,
+                                    no_mistakes_rule_kernel::rule_ids::GITHUB_ACTIONS_JOB_TIMEOUTS,
                                 );
                         let entry = (key.to_string(), name.to_string());
                         if let Some(previous) = self.seen.get(&entry) {

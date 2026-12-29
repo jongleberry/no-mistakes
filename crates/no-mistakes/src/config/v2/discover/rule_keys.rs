@@ -1,5 +1,5 @@
 //! Reject unknown rule IDs and rule-entry keys before serde silently drops them.
-use crate::codebase::rules::rule_ids::configurable_rule_ids;
+use super::super::validation_hooks::configurable_rule_ids;
 use crate::config::source_locations::{ConfigLocations, ConfigPath};
 use anyhow::Result;
 use no_mistakes_rule_kernel::config::rules::RuleDef;
@@ -69,10 +69,13 @@ impl<'a> Validation<'a> {
     }
 
     fn rule_id(&self, id: &str, origin: &ConfigPath) -> Result<()> {
-        if id.trim().is_empty() || configurable_rule_ids().any(|known| known == id) {
+        let Some(known_ids) = configurable_rule_ids() else {
+            return Ok(());
+        };
+        if id.trim().is_empty() || known_ids.contains(&id) {
             return Ok(());
         }
-        let suggestion = closest_rule_id(id, configurable_rule_ids())
+        let suggestion = closest_rule_id(id, known_ids.iter().copied())
             .map_or_else(String::new, |c| format!(" Did you mean `{c}`?"));
         let id = no_mistakes_rule_kernel::text::escape_control_chars(id);
         anyhow::bail!(

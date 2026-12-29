@@ -2,12 +2,10 @@ use super::{schema::RuleDef, NoMistakesConfig};
 use anyhow::Result;
 
 mod fallback_empty {}
-mod legacy;
-pub use legacy::default_unanalyzable;
 pub use no_mistakes_rule_kernel::config::analysis_policy::{
-    canonical_sql_policy, legacy::legacy_policy, legacy_sql_options, project_sql_policy,
-    rule_option as option, sql_policy_rule, validate_inventory_policy, validate_low_alias,
-    AnalysisFallback, EffectiveRuleAnalysis, Effort, Unanalyzable,
+    canonical_sql_policy, default_unanalyzable, legacy::legacy_policy, legacy_sql_options,
+    project_sql_policy, rule_option as option, sql_policy_rule, validate_inventory_policy,
+    validate_low_alias, AnalysisFallback, EffectiveRuleAnalysis, Effort, Unanalyzable,
 };
 
 impl NoMistakesConfig {
@@ -53,7 +51,7 @@ impl NoMistakesConfig {
         for rule in self.rules.iter_mut().filter(|rule| {
             rule.enabled
                 && (sql_policy_rule(&rule.rule)
-                    || crate::codebase::rules::postgres_unanalyzable_schema::RULE_IDS
+                    || no_mistakes_rule_kernel::config::postgres::POSTGRES_UNANALYZABLE_SCHEMA_RULE_IDS
                         .contains(&rule.rule.as_str()))
         }) {
             if sql_policy_rule(&rule.rule) && (rule.options.is_null() || rule.options.is_mapping())

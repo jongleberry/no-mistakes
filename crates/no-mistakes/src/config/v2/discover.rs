@@ -1,5 +1,7 @@
 use super::schema::NoMistakesConfig;
-use crate::config::{find_automatic_config_path, find_automatic_config_path_from_visible, resolve};
+use crate::config::{
+    find_automatic_config_path_from_visible, find_automatic_config_path_with, resolve,
+};
 use anyhow::Result;
 use no_mistakes_invocation::RepoPath;
 use std::path::{Path, PathBuf};
@@ -23,16 +25,21 @@ mod named_entries;
 mod named_locations;
 mod rule_options;
 mod strict_value;
-pub use declared::declared_config;
+pub use super::super::core_loaders::{
+    declared_config, load_v2_config, load_v2_config_from_source_store,
+};
+pub(crate) use super::super::core_loaders::{
+    load_v2_config_from_selected_source_store, load_v2_config_with_path,
+};
+pub use declared::declared_config_from_visible;
 mod sections;
 mod selection;
 mod workspace;
-pub(crate) use selection::{load_v2_config_from_selected_source_store, select_config_from_visible};
+pub use selection::{load_selection, select_config_from_visible};
 pub(crate) use workspace::go_work_modules;
 mod provenance;
-pub(crate) use fragments::{
-    classify_fragment, parse_sources_quiet, ConfigDocument, ConfigSelection,
-};
+pub use fragments::ConfigSelection;
+pub(crate) use fragments::{classify_fragment, parse_sources_quiet, ConfigDocument};
 mod check_commands;
 mod deprecations;
 mod external_config;
@@ -46,30 +53,29 @@ use validation::validate_v2_config;
 mod swift_commands;
 mod targeted_triggers;
 mod test_config;
-/// Load the unified `.no-mistakes.yml` (or a recognized legacy config) from
-/// `root`, returning a [`NoMistakesConfig`].
-///
-/// Discovery order:
-/// 1. `cli_config` if provided.
-/// 2. `.no-mistakes.{yaml,yml,json,jsonc}` in `root`.
-/// 3. Empty default.
-pub fn load_v2_config(root: &Path, cli_config: Option<&Path>) -> Result<NoMistakesConfig> {
-    load_v2_config_with_path(root, cli_config).map(|(config, _)| config)
-}
-pub(crate) fn load_v2_config_with_path(
+pub fn load_v2_config_with(
     root: &Path,
     cli_config: Option<&Path>,
+    discover_visible: impl FnOnce(&Path) -> Vec<PathBuf>,
+) -> Result<NoMistakesConfig> {
+    load_v2_config_with_path_using(root, cli_config, discover_visible).map(|(config, _)| config)
+}
+
+pub fn load_v2_config_with_path_using(
+    root: &Path,
+    cli_config: Option<&Path>,
+    discover_visible: impl FnOnce(&Path) -> Vec<PathBuf>,
 ) -> Result<(NoMistakesConfig, Option<PathBuf>)> {
     if cli_config.is_some() || !RepoPath::resolve_os_path(root, ".no-mistakes").is_dir() {
         if cli_config.is_some() {
             return load_v2_config_with_path_from_visible(root, cli_config, &[]);
         }
-        if let Some((path, source)) = find_by_stems(root, V2_STEMS)? {
+        if let Some((path, source)) = find_by_stems_with(root, V2_STEMS, discover_visible)? {
             return Ok((parse_v2_config(root, &source, &path)?, Some(path)));
         }
         return Ok((NoMistakesConfig::default(), None));
     }
-    let visible = crate::codebase::ts_source::discover_visible_paths(root);
+    let visible = discover_visible(root);
     load_v2_config_with_path_from_visible(root, None, &visible)
 }
 /// Load config while reusing a request's canonical visible-path candidates.
@@ -102,19 +108,6 @@ pub fn load_v2_config_with_path_from_visible(
     let config =
         selection::load_selection(root, &selection, |path| Ok(std::fs::read_to_string(path)?))?;
     Ok((config, selection.primary))
-}
-
-#[doc(hidden)]
-pub fn load_v2_config_from_source_store(
-    root: &Path,
-    cli_config: Option<&Path>,
-    visible_paths: &[PathBuf],
-    sources: &crate::codebase::ts_source::SourceStore,
-) -> Result<NoMistakesConfig> {
-    let selection = select_config_from_visible(root, cli_config, visible_paths)?;
-    let config = load_v2_config_from_selected_source_store(root, &selection, sources)?;
-    sources.configure_reads(root, &config.filesystem)?;
-    Ok(config)
 }
 
 pub(crate) fn effective_v2_config_path_from_visible(
@@ -178,8 +171,12 @@ pub fn find_config_root(root: &Path) -> PathBuf {
     root.to_path_buf()
 }
 
-pub(super) fn find_by_stems(root: &Path, stems: &[&str]) -> Result<Option<(PathBuf, String)>> {
-    let Some(path) = find_automatic_config_path(root, stems)? else {
+fn find_by_stems_with(
+    root: &Path,
+    stems: &[&str],
+    discover_visible: impl FnOnce(&Path) -> Vec<PathBuf>,
+) -> Result<Option<(PathBuf, String)>> {
+    let Some(path) = find_automatic_config_path_with(root, stems, discover_visible)? else {
         return Ok(None);
     };
     let source = std::fs::read_to_string(&path)?;

@@ -104,6 +104,7 @@ pub use tests::{
 pub mod postgres_catalog;
 pub mod postgres_lock_inventory;
 
+mod config_validation_registration;
 mod package_analysis_registration;
 mod postgres_analysis_registration;
 mod postgres_engine_hooks;
@@ -150,5 +151,6 @@ ctor::declarative::ctor! {
     #[ctor(unsafe)]
     fn register_rule_analysis() {
         codebase::rule_analysis_hooks::register(&RULE_ANALYSIS_HOOKS);
+        config::v2::register_validation_hooks(&config_validation_registration::CONFIG_VALIDATION_HOOKS);
     }
 }

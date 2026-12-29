@@ -17,7 +17,7 @@ pub(crate) struct ConfigDocument {
 }
 
 #[derive(Clone, Debug, Default)]
-pub(crate) struct ConfigSelection {
+pub struct ConfigSelection {
     pub primary: Option<PathBuf>,
     pub fragments: Vec<(PathBuf, String)>,
 }

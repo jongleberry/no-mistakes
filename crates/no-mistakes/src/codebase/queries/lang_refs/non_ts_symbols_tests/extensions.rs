@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 fn fixture() -> PathBuf {
     no_mistakes_invocation::RepoPath::resolve_os_path(
         Path::new(env!("CARGO_MANIFEST_DIR")),
-        "../../fixtures/lang-frontends/csharp-extension-callers",
+        "../../fixtures/symbols/csharp-extension-callers",
     )
 }
 

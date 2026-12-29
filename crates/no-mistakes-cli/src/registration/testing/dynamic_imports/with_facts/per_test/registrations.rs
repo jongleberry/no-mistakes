@@ -156,7 +156,7 @@ pub(super) fn collect(
     result
 }
 
-// A replacement cuts the original module only if every direct load is mocked.
+// A replacement cuts the original module only if every load from this importer is mocked.
 #[derive(Default)]
 pub(super) struct Cuts {
     mocked: HashSet<PathBuf>,

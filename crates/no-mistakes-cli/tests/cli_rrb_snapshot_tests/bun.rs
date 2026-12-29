@@ -291,3 +291,15 @@ fn bun_selector_preserves_preload_order_for_global_and_imported_tests() {
     assert_eq!(rules.len(), 1);
     assert_eq!(rules[0]["file"], "early.ts");
 }
+
+#[test]
+fn bun_loader_cuts() {
+    let cases = ["loader", "both", "early", "static"].map(|label| {
+        c(
+            label,
+            &format!("test-no-unmocked-dynamic-imports/fixture/bun-loader-cuts/{label}"),
+            ".no-mistakes.yml",
+        )
+    });
+    assert_saved_fixture("bun_loader_cuts", &cases);
+}

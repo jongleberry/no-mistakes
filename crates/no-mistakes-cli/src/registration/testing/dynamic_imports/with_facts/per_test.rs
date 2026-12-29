@@ -165,7 +165,7 @@ pub(super) fn analyze(request: Request<'_>, file: PathBuf) -> Result<PerTestResu
     });
     delayed.before = setup.before;
     delayed.preloaded = setup.preloaded;
-    delayed.cuts = cuts.finish();
+    delayed_coverage::record_cuts(&mut delayed, &file, cuts, shared, resolve);
     let reachable = reachable::collect_with_deferred_suppression(
         reachable::ReachableContext {
             runtime,

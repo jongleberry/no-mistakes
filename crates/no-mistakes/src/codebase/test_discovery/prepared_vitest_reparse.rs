@@ -30,7 +30,7 @@ impl PreparedTestProjects {
             std::sync::Arc::clone(&catalog),
             std::sync::Arc::clone(&sources),
         );
-        let ((projects, unresolved_vitest_projects), _) =
+        let ((projects, vitest_plan_gaps), _) =
             runner_configs.with_request_cache_and_sources(None, Some(sources), || {
                 let projects = projects::runner_projects_from_visible_with_catalog(
                     root,
@@ -41,10 +41,10 @@ impl PreparedTestProjects {
                 )
                 .map_err(|error| format!("{error:#}"));
                 let unresolved =
-                    crate::integration_tests::runner_config::take_unresolved_vitest_projects();
+                    crate::integration_tests::runner_config::take_vitest_plan_gaps();
                 (projects, unresolved)
             });
         self.projects.insert(TestRunner::Vitest, projects);
-        self.unresolved_vitest_projects = unresolved_vitest_projects;
+        self.vitest_plan_gaps = vitest_plan_gaps;
     }
 }

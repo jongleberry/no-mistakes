@@ -11,6 +11,24 @@ pub(super) fn parse(object: &Map<String, Value>, path: &Path) -> Result<Options>
         optional_bool(object, "extends")?
             .map(|value| if value { Extends::True } else { Extends::False });
     let mut suites = super::super::suites::Suites::default();
+    if let Some(value) = object.get("includeSource") {
+        let entries = value
+            .as_array()
+            .map_or(std::slice::from_ref(value), Vec::as_slice);
+        let patterns: Vec<_> = entries
+            .iter()
+            .filter_map(Value::as_str)
+            .map(str::to_owned)
+            .collect();
+        let incomplete = patterns.len() != entries.len();
+        let source = super::super::ListSource {
+            patterns,
+            module: path.to_owned(),
+            names: Default::default(),
+            bare: false,
+        };
+        suites.set_source(source, 1, incomplete);
+    }
     for key in ["typecheck", "benchmark"] {
         if let Some(fields) = object.get(key).and_then(Value::as_object) {
             let suite = suites.get_mut(key);

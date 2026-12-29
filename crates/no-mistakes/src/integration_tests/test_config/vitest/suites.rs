@@ -19,22 +19,17 @@ pub(super) struct Suite {
 
 #[derive(Clone)]
 pub(super) struct SourceList {
-    pub patterns: Vec<String>,
-    pub path: std::path::PathBuf,
+    pub source: super::ListSource,
     pub line: u32,
+    pub incomplete: bool,
 }
 
 impl Suites {
-    pub fn set_source(
-        &mut self,
-        patterns: Vec<String>,
-        ctx: &super::super::shared_project_arrays::Context<'_, '_>,
-        offset: u32,
-    ) {
+    pub fn set_source(&mut self, source: super::ListSource, line: u32, incomplete: bool) {
         self.in_source = vec![SourceList {
-            patterns,
-            path: ctx.path.to_owned(),
-            line: super::project_arrays::line_for_offset(ctx.source, offset),
+            source,
+            line,
+            incomplete,
         }];
     }
 

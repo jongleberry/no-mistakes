@@ -20,16 +20,20 @@ pub(in crate::integration_tests) use jest_gaps::{
 };
 pub(in crate::integration_tests) use playwright_projects::record_unresolved_projects;
 pub(crate) use playwright_projects::take_unresolved_projects;
+#[cfg(test)]
+pub(crate) use vitest_json::take_unresolved_vitest_projects;
+pub use vitest_json::VitestPlanGaps;
 pub(in crate::integration_tests) use vitest_json::{
-    record_plain_config, record_unresolved_vitest_projects,
+    record_plain_config, record_unresolved_vitest_projects, record_vitest_source_gap,
 };
-pub(crate) use vitest_json::{take_unresolved_vitest_projects, with_unresolved_vitest_projects};
+pub(crate) use vitest_json::{take_vitest_plan_gaps, with_unresolved_vitest_projects};
 
 struct RequestCache {
     plain_configs: HashSet<PathBuf>,
     unresolved_projects: BTreeMap<PathBuf, UnresolvedPlaywrightProject>,
     jest_gaps: BTreeMap<(PathBuf, JestGap), u32>,
     unresolved_vitest_projects: BTreeMap<PathBuf, u32>,
+    vitest_source_gaps: std::collections::BTreeSet<(PathBuf, u32)>,
     programs: ParsedProgramCache,
     fact_plan: Option<RunnerConfigFactPlan>,
     helper_fact_paths: HashSet<PathBuf>,
@@ -48,6 +52,7 @@ impl RequestCache {
             unresolved_projects: BTreeMap::new(),
             jest_gaps: BTreeMap::new(),
             unresolved_vitest_projects: BTreeMap::new(),
+            vitest_source_gaps: Default::default(),
             fact_plan,
             helper_fact_paths: HashSet::new(),
             helper_facts: HashMap::new(),

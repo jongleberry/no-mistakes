@@ -62,20 +62,23 @@ pub(super) fn include_source(
     project: &Path,
     resolver: &dyn crate::codebase::ts_resolver::ImportResolution,
 ) {
-    use crate::integration_tests::runner_config::record_unresolved_vitest_projects;
+    use crate::integration_tests::runner_config::record_vitest_source_gap;
     use crate::integration_tests::{project_config::build_globset, runner_config::cached_sources};
     use no_mistakes_ts_facts::glob_braces::has_extglob;
     let mut filters = Vec::new();
     for list in lists {
+        if list.incomplete {
+            record_vitest_source_gap(&list.source.module, list.line);
+        }
         // Globset treats untranslated extglobs as literal text.
-        for pattern in expand(&list.patterns) {
+        for pattern in expand(&list.source.patterns) {
             if !has_extglob(&pattern) {
                 if let Ok(filter) = build_globset(&[pattern]) {
                     filters.push((list, filter));
                     continue;
                 }
             }
-            record_unresolved_vitest_projects(&list.path, list.line);
+            record_vitest_source_gap(&list.source.module, list.line);
         }
     }
     if filters.is_empty() {
@@ -101,7 +104,7 @@ pub(super) fn include_source(
             .is_ok_and(|s| s.contains("import.meta.vitest"))
         {
             if !crate::codebase::dependencies::extract::is_indexable(path) {
-                record_unresolved_vitest_projects(&list.path, list.line);
+                record_vitest_source_gap(&list.source.module, list.line);
             }
             matches.push(globset::escape(
                 &crate::codebase::ts_source::relative_slash_path(project, path),

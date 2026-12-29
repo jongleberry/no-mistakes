@@ -67,7 +67,8 @@ fn computed_patterns_keep_the_readable_entries_and_warn() {
                 .unwrap()
                 .iter()
                 .any(|w| w["type"] == "test-config-fallback"
-                    && w["file"] == format!("{config}.config.ts")),
+                    && w["file"] == format!("{config}.config.ts")
+                    && w["message"].as_str().unwrap().contains("includeSource")),
             "{report}"
         );
         if matches!(config, "mixed" | "spread" | "changed") {
@@ -111,7 +112,12 @@ fn assert_incomplete(report: &Value, config: &str) {
             .as_array()
             .unwrap()
             .iter()
-            .any(|warning| warning["type"] == "test-config-fallback" && warning["file"] == config),
+            .any(|warning| warning["type"] == "test-config-fallback"
+                && warning["file"] == config
+                && warning["message"]
+                    .as_str()
+                    .unwrap()
+                    .contains("includeSource")),
         "{report}"
     );
 }
@@ -141,4 +147,71 @@ fn translated_optional_groups_and_excluded_vue_files_need_no_fallback() {
     assert_eq!(selected(&report), ["src/consumer.ts"]);
     assert_eq!(report["fallback_triggered"], false, "{report}");
     assert_eq!(report["warnings"], serde_json::json!([]), "{report}");
+}
+
+fn check(config: &str) -> (bool, Value) {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/vitest-partial-source");
+    let output = run(&[
+        "check",
+        "--root",
+        root.to_str().unwrap(),
+        "--config",
+        &format!("{config}.yml"),
+        "--format",
+        "json",
+    ]);
+    let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+    (output.status.success(), report)
+}
+
+#[test]
+fn named_project_checks_still_see_in_source_imports() {
+    let (success, report) = check("named");
+    assert!(!success, "{report}");
+    assert!(report.get("incomplete").is_none(), "{report}");
+    for file in ["src/consumer.ts", "src/view.vue"] {
+        assert!(
+            report["rules"].as_array().unwrap().iter().any(|finding| {
+                finding["file"] == file && finding["rule"] == "integration-test-no-mocks"
+            }),
+            "{report}"
+        );
+    }
+}
+
+#[test]
+fn source_discovery_gaps_do_not_hide_vitest_projects() {
+    for config in [
+        "vue",
+        "extglob",
+        "invalid",
+        "conditional",
+        "mixed",
+        "spread",
+        "changed",
+        "projects",
+    ] {
+        let (success, report) = check(config);
+        assert!(
+            report["incomplete"].is_null() || report["incomplete"] == serde_json::json!([]),
+            "{config}: {report}"
+        );
+        assert!(success, "{config}: {report}");
+    }
+}
+
+#[test]
+fn workspace_json_selects_in_source_consumer() {
+    let report = plan_for("workspace.yml", &["src/helper.ts"]);
+    assert_eq!(selected(&report), ["src/consumer.ts"], "{report}");
+    assert_eq!(report["fallback_triggered"], false, "{report}");
+    assert_eq!(report["warnings"], serde_json::json!([]), "{report}");
+}
+
+#[test]
+fn projects_json_keeps_readable_patterns_and_warns() {
+    let report = plan_for("projects.yml", &["src/helper.ts"]);
+    assert_eq!(selected(&report), ["src/consumer.ts"], "{report}");
+    assert_incomplete(&report, "vitest.projects.json");
 }

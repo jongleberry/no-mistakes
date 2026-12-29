@@ -126,13 +126,13 @@ fn merge_test_property(
     }
     match name {
         Some("includeSource") if ctx.test_scope.is_nested() => {
-            let Ok(list) = resolve_pattern_array(value, ctx, "includeSource") else {
-                options.incomplete_projects = true;
-                return;
-            };
-            options.incomplete_projects |= list.unread_spread || list.changed;
-            let start = value.span().start;
-            options.suites.set_source(list.values, ctx, start);
+            let mut source = super::pattern_arrays::sources::of_include(value, ctx);
+            let gap = resolve_pattern_array(value, ctx, "includeSource").map_or(true, |list| {
+                source.patterns = list.values;
+                list.unread_spread || list.changed
+            });
+            let line = super::super::line_for_offset(ctx.source, value.span().start);
+            options.suites.set_source(source, line, gap);
         }
         Some("sequence") => options.concurrent = super::concurrent::sequence(value, ctx),
         Some("testTimeout") => options.deadlines.case = Some(declaration(value, ctx.path)),

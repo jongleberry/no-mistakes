@@ -21,7 +21,7 @@ mod playwright_navigations;
 #[path = "edge_playwright_route_layouts.rs"]
 mod playwright_route_layouts;
 pub(crate) use playwright_route_layouts::collect_layout_chain_files_from_file_set;
-use playwright_route_layouts::{route_and_layout_edges, with_layouts};
+use playwright_route_layouts::{collect_intercepted_pages, route_and_layout_edges, with_layouts};
 
 /// Build Playwright route-test edges for every resolved frontend app.
 /// Ad hoc callers without prepared settings load a single app from disk.
@@ -84,6 +84,9 @@ fn collect_playwright_route_edges_for_settings(
     let all_file_set: HashSet<PathBuf> = all_files.iter().cloned().collect();
     let frontend_root = RepoPath::resolve_os_path(root, &settings.frontend_root);
     let routes = pipeline_routes::shared_playwright_routes(root, settings, facts, snapshot);
+    // Partial URLs and confirmed visits share the same frontend inventory.
+    let intercepted =
+        std::cell::LazyCell::new(|| collect_intercepted_pages(&frontend_root, &all_file_set));
     let mut test_edges = Vec::new();
     let mut navigations = Default::default();
     let mut config_edges = Vec::new();
@@ -136,7 +139,8 @@ fn collect_playwright_route_edges_for_settings(
                     resolve_cache: dashmap::DashMap::new(),
                     lowered_files: std::sync::atomic::AtomicU64::new(0),
                 };
-                let pages = |pages| with_layouts(pages, &frontend_root, &all_file_set);
+                let pages =
+                    |pages| with_layouts(pages, &frontend_root, &all_file_set, &intercepted);
                 let reached = specs.collect(&test_files, &routes, pages);
                 test_edges.extend(reached.0);
                 navigations = reached.1;
@@ -177,7 +181,13 @@ fn collect_playwright_route_edges_for_settings(
                 .then_some((test_file, page_file))
         })
         .collect();
-    let mut edges = route_and_layout_edges(&opened, &frontend_root, &all_file_set, interner);
+    let mut edges = route_and_layout_edges(
+        &opened,
+        &frontend_root,
+        &all_file_set,
+        &intercepted,
+        interner,
+    );
     edges.extend(config_edges);
     PlaywrightRouteEdges { edges, navigations }
 }

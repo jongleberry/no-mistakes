@@ -30,12 +30,12 @@ pub(crate) fn collect_layout_chain_files_from_file_set(
     layout_files
 }
 
-struct InterceptedPage<'a> {
+pub(super) struct InterceptedPage<'a> {
     file: &'a PathBuf,
     pattern: String,
 }
 
-type InterceptedByOwner<'a> = FxHashMap<PathBuf, Vec<InterceptedPage<'a>>>;
+pub(super) type InterceptedByOwner<'a> = FxHashMap<PathBuf, Vec<InterceptedPage<'a>>>;
 
 fn is_page_file(relative: &Path) -> bool {
     let dot_dir = relative
@@ -51,7 +51,7 @@ fn is_page_file(relative: &Path) -> bool {
             .is_some_and(|ext| matches!(ext, "tsx" | "ts" | "jsx" | "js"))
 }
 
-fn collect_intercepted_pages<'a>(
+pub(super) fn collect_intercepted_pages<'a>(
     frontend_root: &Path,
     all_files: &'a HashSet<PathBuf>,
 ) -> InterceptedByOwner<'a> {
@@ -119,15 +119,15 @@ pub(super) fn with_layouts(
     mut pages: Vec<PathBuf>,
     frontend_root: &Path,
     all_files: &HashSet<PathBuf>,
+    by_owner: &InterceptedByOwner<'_>,
 ) -> Arc<Vec<PathBuf>> {
-    let by_owner = collect_intercepted_pages(frontend_root, all_files);
     let mut extras: Vec<PathBuf> = pages
         .iter()
         .flat_map(|page| collect_layout_chain_files_from_file_set(page, frontend_root, all_files))
         .collect();
     let mut seen_slots = fx_set();
     for page in &pages {
-        for slot_page in intercepted_pages_for_opened(page, frontend_root, &by_owner) {
+        for slot_page in intercepted_pages_for_opened(page, frontend_root, by_owner) {
             if seen_slots.insert(slot_page) {
                 extras.push(slot_page.clone());
                 extras.extend(collect_layout_chain_files_from_file_set(
@@ -151,6 +151,7 @@ pub(super) fn route_and_layout_edges(
     opened: &[(PathBuf, PathBuf)],
     frontend_root: &Path,
     all_files: &HashSet<PathBuf>,
+    by_owner: &InterceptedByOwner<'_>,
     interner: &PathInterner,
 ) -> Vec<Edge> {
     let node = |file: &Path| NodeId::file_in(interner, file);
@@ -158,13 +159,12 @@ pub(super) fn route_and_layout_edges(
         .par_iter()
         .map(|(test_file, page_file)| (node(test_file), node(page_file), EdgeKind::RouteTest))
         .collect();
-    let by_owner = collect_intercepted_pages(frontend_root, all_files);
     // Many tests open the same page, and only the page decides its layouts.
     let pages: HashSet<_> = opened.iter().map(|(_, page_file)| page_file).collect();
     let page_matches: Vec<(&PathBuf, Vec<&PathBuf>)> = pages
         .into_par_iter()
         .map(|page_file| {
-            let slots = intercepted_pages_for_opened(page_file, frontend_root, &by_owner);
+            let slots = intercepted_pages_for_opened(page_file, frontend_root, by_owner);
             (page_file, slots)
         })
         .collect();

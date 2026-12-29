@@ -42,6 +42,22 @@ export const perNamePagination: PaginationNoExactLimitHasNextOptions = {
   checkUnverifiedLengths: ["hasNext"],
   checkUnverifiedBindings: ["hasMore"],
 };
+export const scopedPagination: PaginationNoExactLimitHasNextOptions = {
+  checkUnverifiedLengths: [
+    { name: "hasNext", scope: "bindings" },
+    { name: "hasMore", scope: "properties" },
+  ],
+};
+export const invalidScopedPagination: PaginationNoExactLimitHasNextOptions = {
+  // @ts-expect-error Unverified pagination scope is bindings or properties.
+  checkUnverifiedLengths: [{ name: "hasMore", scope: "everywhere" }],
+};
+export const paginationScope: pluginRequire.PaginationUnverifiedLengthScope = "properties";
+export const paginationTarget: pluginRequire.PaginationUnverifiedLengthTarget = {
+  name: "hasMore",
+  scope: paginationScope,
+};
+export const paginationLength: pluginRequire.PaginationUnverifiedLength = paginationTarget;
 export const commonJsPaginationOptions: pluginRequire.PaginationNoExactLimitHasNextOptions = {};
 
 // @ts-expect-error The await run threshold takes a number.

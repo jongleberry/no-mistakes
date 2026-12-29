@@ -137,7 +137,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 12,
-          "message": ".github/workflows/ci.yml: job \"deploy\" step \"Direct third-party\" calls a third-party action directly and must pass action-timeout-s: 90 (a bare number, not a quoted string) in its with: block; got \"90\"",
+          "message": ".github/workflows/ci.yml: job \"deploy\" step \"Direct third-party\" requires action-timeout-s: 90 (a bare number) in the with: block under the configured policy. Found \"90\". Use an action version that declares this input in action.yml or action.yaml. If the policy names the wrong input, correct nestedInput.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "action-timeout-s: \"90\"",
           "target": "deploy"
@@ -195,7 +195,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "packages/app/.github/actions/setup-aws/action.yml",
           "line": 4,
-          "message": "packages/app/.github/actions/setup-aws/action.yml: job \"(composite)\" step \"aws-actions/configure-aws-credentials@v4\" calls a third-party action directly and must pass action-timeout-s: 90 (a bare number, not a quoted string) in its with: block; got null",
+          "message": "packages/app/.github/actions/setup-aws/action.yml: job \"(composite)\" step \"aws-actions/configure-aws-credentials@v4\" requires action-timeout-s: 90 (a bare number) in the with: block under the configured policy. Found null. Use an action version that declares this input in action.yml or action.yaml. If the policy names the wrong input, correct nestedInput.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "- uses: aws-actions/configure-aws-credentials@v4",
           "target": "(composite)"

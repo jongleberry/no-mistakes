@@ -25,7 +25,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 40,
-          "message": ".github/workflows/ci.yml: job \"example\" step \"Quoted deadline\" needs a nonnegative numeric timeout-seconds in its with: block to compare with timeout-minutes. Found \"90\".",
+          "message": ".github/workflows/ci.yml: job \"example\" step \"Quoted deadline\" needs a nonnegative numeric timeout-seconds in its with: block to compare with timeout-minutes. Found \"90\". Use an action version that declares this input in action.yml or action.yaml. If the policy names the wrong input, correct nestedInput.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: '90'",
           "target": "unanalyzable"
@@ -33,7 +33,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 45,
-          "message": ".github/workflows/ci.yml: job \"example\" step \"Negative deadline\" needs a nonnegative numeric timeout-seconds in its with: block to compare with timeout-minutes. Found -1.",
+          "message": ".github/workflows/ci.yml: job \"example\" step \"Negative deadline\" needs a nonnegative numeric timeout-seconds in its with: block to compare with timeout-minutes. Found -1. Use an action version that declares this input in action.yml or action.yaml. If the policy names the wrong input, correct nestedInput.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: -1",
           "target": "unanalyzable"
@@ -47,7 +47,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 11,
-          "message": ".github/workflows/ci.yml: job \"example\" step \"Above cap\" must set timeout-seconds below 120 seconds (timeout-minutes: 2). Found 150.",
+          "message": ".github/workflows/ci.yml: job \"example\" step \"Above cap\" must set timeout-seconds below 120 seconds (timeout-minutes: 2). Found 150. Use an action version that declares this input in action.yml or action.yaml. If the policy names the wrong input, correct nestedInput.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: 150",
           "target": "example"
@@ -55,7 +55,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 21,
-          "message": ".github/workflows/ci.yml: job \"example\" step \"At cap\" must set timeout-seconds below 120 seconds (timeout-minutes: 2). Found 120.",
+          "message": ".github/workflows/ci.yml: job \"example\" step \"At cap\" must set timeout-seconds below 120 seconds (timeout-minutes: 2). Found 120. Use an action version that declares this input in action.yml or action.yaml. If the policy names the wrong input, correct nestedInput.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: 120",
           "target": "example"
@@ -63,7 +63,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 53,
-          "message": ".github/workflows/ci.yml: job \"unanalyzable\" step \"Above cap in named job\" must set timeout-seconds below 120 seconds (timeout-minutes: 2). Found 150.",
+          "message": ".github/workflows/ci.yml: job \"unanalyzable\" step \"Above cap in named job\" must set timeout-seconds below 120 seconds (timeout-minutes: 2). Found 150. Use an action version that declares this input in action.yml or action.yaml. If the policy names the wrong input, correct nestedInput.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: 150",
           "target": "unanalyzable"
@@ -87,7 +87,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 11,
-          "message": "Set a numeric deadline below the step cap. .github/workflows/ci.yml: job \"example\" step \"Above cap\" must set timeout-seconds below 120 seconds (timeout-minutes: 2). Found 150.",
+          "message": "Set a numeric deadline below the step cap. .github/workflows/ci.yml: job \"example\" step \"Above cap\" must set timeout-seconds below 120 seconds (timeout-minutes: 2). Found 150. Use an action version that declares this input in action.yml or action.yaml. If the policy names the wrong input, correct nestedInput.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: 150",
           "target": "example"
@@ -95,7 +95,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 21,
-          "message": "Set a numeric deadline below the step cap. .github/workflows/ci.yml: job \"example\" step \"At cap\" must set timeout-seconds below 120 seconds (timeout-minutes: 2). Found 120.",
+          "message": "Set a numeric deadline below the step cap. .github/workflows/ci.yml: job \"example\" step \"At cap\" must set timeout-seconds below 120 seconds (timeout-minutes: 2). Found 120. Use an action version that declares this input in action.yml or action.yaml. If the policy names the wrong input, correct nestedInput.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: 120",
           "target": "example"
@@ -119,7 +119,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 40,
-          "message": "Set a numeric deadline below the step cap. .github/workflows/ci.yml: job \"example\" step \"Quoted deadline\" needs a nonnegative numeric timeout-seconds in its with: block to compare with timeout-minutes. Found \"90\".",
+          "message": "Set a numeric deadline below the step cap. .github/workflows/ci.yml: job \"example\" step \"Quoted deadline\" needs a nonnegative numeric timeout-seconds in its with: block to compare with timeout-minutes. Found \"90\". Use an action version that declares this input in action.yml or action.yaml. If the policy names the wrong input, correct nestedInput.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: '90'",
           "target": "unanalyzable"
@@ -127,7 +127,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 45,
-          "message": "Set a numeric deadline below the step cap. .github/workflows/ci.yml: job \"example\" step \"Negative deadline\" needs a nonnegative numeric timeout-seconds in its with: block to compare with timeout-minutes. Found -1.",
+          "message": "Set a numeric deadline below the step cap. .github/workflows/ci.yml: job \"example\" step \"Negative deadline\" needs a nonnegative numeric timeout-seconds in its with: block to compare with timeout-minutes. Found -1. Use an action version that declares this input in action.yml or action.yaml. If the policy names the wrong input, correct nestedInput.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: -1",
           "target": "unanalyzable"
@@ -135,7 +135,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 53,
-          "message": "Set a numeric deadline below the step cap. .github/workflows/ci.yml: job \"unanalyzable\" step \"Above cap in named job\" must set timeout-seconds below 120 seconds (timeout-minutes: 2). Found 150.",
+          "message": "Set a numeric deadline below the step cap. .github/workflows/ci.yml: job \"unanalyzable\" step \"Above cap in named job\" must set timeout-seconds below 120 seconds (timeout-minutes: 2). Found 150. Use an action version that declares this input in action.yml or action.yaml. If the policy names the wrong input, correct nestedInput.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: 150",
           "target": "unanalyzable"
@@ -181,7 +181,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 11,
-          "message": ".github/workflows/ci.yml: job \"example\" step \"Above cap\" must set timeout-seconds below 120 seconds (timeout-minutes: 2). Found 150.",
+          "message": ".github/workflows/ci.yml: job \"example\" step \"Above cap\" must set timeout-seconds below 120 seconds (timeout-minutes: 2). Found 150. Use an action version that declares this input in action.yml or action.yaml. If the policy names the wrong input, correct nestedInput.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: 150",
           "target": "example"
@@ -189,7 +189,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 21,
-          "message": ".github/workflows/ci.yml: job \"example\" step \"At cap\" must set timeout-seconds below 120 seconds (timeout-minutes: 2). Found 120.",
+          "message": ".github/workflows/ci.yml: job \"example\" step \"At cap\" must set timeout-seconds below 120 seconds (timeout-minutes: 2). Found 120. Use an action version that declares this input in action.yml or action.yaml. If the policy names the wrong input, correct nestedInput.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: 120",
           "target": "example"
@@ -197,7 +197,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 53,
-          "message": ".github/workflows/ci.yml: job \"unanalyzable\" step \"Above cap in named job\" must set timeout-seconds below 120 seconds (timeout-minutes: 2). Found 150.",
+          "message": ".github/workflows/ci.yml: job \"unanalyzable\" step \"Above cap in named job\" must set timeout-seconds below 120 seconds (timeout-minutes: 2). Found 150. Use an action version that declares this input in action.yml or action.yaml. If the policy names the wrong input, correct nestedInput.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: 150",
           "target": "unanalyzable"
@@ -226,7 +226,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 11,
-          "message": ".github/workflows/ci.yml: job \"example\" step \"Above cap\" must set timeout-seconds below 120 seconds (timeout-minutes: 2). Found 150.",
+          "message": ".github/workflows/ci.yml: job \"example\" step \"Above cap\" must set timeout-seconds below 120 seconds (timeout-minutes: 2). Found 150. Use an action version that declares this input in action.yml or action.yaml. If the policy names the wrong input, correct nestedInput.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: 150",
           "target": "example"
@@ -234,7 +234,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 21,
-          "message": ".github/workflows/ci.yml: job \"example\" step \"At cap\" must set timeout-seconds below 120 seconds (timeout-minutes: 2). Found 120.",
+          "message": ".github/workflows/ci.yml: job \"example\" step \"At cap\" must set timeout-seconds below 120 seconds (timeout-minutes: 2). Found 120. Use an action version that declares this input in action.yml or action.yaml. If the policy names the wrong input, correct nestedInput.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: 120",
           "target": "example"
@@ -258,7 +258,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 40,
-          "message": ".github/workflows/ci.yml: job \"example\" step \"Quoted deadline\" needs a nonnegative numeric timeout-seconds in its with: block to compare with timeout-minutes. Found \"90\".",
+          "message": ".github/workflows/ci.yml: job \"example\" step \"Quoted deadline\" needs a nonnegative numeric timeout-seconds in its with: block to compare with timeout-minutes. Found \"90\". Use an action version that declares this input in action.yml or action.yaml. If the policy names the wrong input, correct nestedInput.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: '90'",
           "target": "unanalyzable"
@@ -266,7 +266,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 45,
-          "message": ".github/workflows/ci.yml: job \"example\" step \"Negative deadline\" needs a nonnegative numeric timeout-seconds in its with: block to compare with timeout-minutes. Found -1.",
+          "message": ".github/workflows/ci.yml: job \"example\" step \"Negative deadline\" needs a nonnegative numeric timeout-seconds in its with: block to compare with timeout-minutes. Found -1. Use an action version that declares this input in action.yml or action.yaml. If the policy names the wrong input, correct nestedInput.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: -1",
           "target": "unanalyzable"
@@ -274,7 +274,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 53,
-          "message": ".github/workflows/ci.yml: job \"unanalyzable\" step \"Above cap in named job\" must set timeout-seconds below 120 seconds (timeout-minutes: 2). Found 150.",
+          "message": ".github/workflows/ci.yml: job \"unanalyzable\" step \"Above cap in named job\" must set timeout-seconds below 120 seconds (timeout-minutes: 2). Found 150. Use an action version that declares this input in action.yml or action.yaml. If the policy names the wrong input, correct nestedInput.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: 150",
           "target": "unanalyzable"
@@ -314,7 +314,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 40,
-          "message": ".github/workflows/ci.yml: job \"example\" step \"Quoted deadline\" needs a nonnegative numeric timeout-seconds in its with: block to compare with timeout-minutes. Found \"90\".",
+          "message": ".github/workflows/ci.yml: job \"example\" step \"Quoted deadline\" needs a nonnegative numeric timeout-seconds in its with: block to compare with timeout-minutes. Found \"90\". Use an action version that declares this input in action.yml or action.yaml. If the policy names the wrong input, correct nestedInput.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: '90'",
           "target": "unanalyzable"
@@ -322,7 +322,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 45,
-          "message": ".github/workflows/ci.yml: job \"example\" step \"Negative deadline\" needs a nonnegative numeric timeout-seconds in its with: block to compare with timeout-minutes. Found -1.",
+          "message": ".github/workflows/ci.yml: job \"example\" step \"Negative deadline\" needs a nonnegative numeric timeout-seconds in its with: block to compare with timeout-minutes. Found -1. Use an action version that declares this input in action.yml or action.yaml. If the policy names the wrong input, correct nestedInput.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: -1",
           "target": "unanalyzable"
@@ -336,7 +336,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 11,
-          "message": ".github/workflows/ci.yml: job \"example\" step \"Above cap\" must set timeout-seconds below 120 seconds (timeout-minutes: 2). Found 150.",
+          "message": ".github/workflows/ci.yml: job \"example\" step \"Above cap\" must set timeout-seconds below 120 seconds (timeout-minutes: 2). Found 150. Use an action version that declares this input in action.yml or action.yaml. If the policy names the wrong input, correct nestedInput.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: 150",
           "target": "example"
@@ -344,7 +344,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 16,
-          "message": ".github/workflows/ci.yml: job \"example\" step \"Below cap\" calls a third-party action directly and must pass timeout-seconds: 150 (a bare number, not a quoted string) in its with: block; got 90",
+          "message": ".github/workflows/ci.yml: job \"example\" step \"Below cap\" requires timeout-seconds: 150 (a bare number) in the with: block under the configured policy. Found 90. Use an action version that declares this input in action.yml or action.yaml. If the policy names the wrong input, correct nestedInput.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: 90",
           "target": "example"
@@ -352,7 +352,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 21,
-          "message": ".github/workflows/ci.yml: job \"example\" step \"At cap\" calls a third-party action directly and must pass timeout-seconds: 150 (a bare number, not a quoted string) in its with: block; got 120",
+          "message": ".github/workflows/ci.yml: job \"example\" step \"At cap\" must set timeout-seconds below 120 seconds (timeout-minutes: 2). Found 120. Use an action version that declares this input in action.yml or action.yaml. If the policy names the wrong input, correct nestedInput.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: 120",
           "target": "example"
@@ -360,7 +360,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 21,
-          "message": ".github/workflows/ci.yml: job \"example\" step \"At cap\" must set timeout-seconds below 120 seconds (timeout-minutes: 2). Found 120.",
+          "message": ".github/workflows/ci.yml: job \"example\" step \"At cap\" requires timeout-seconds: 150 (a bare number) in the with: block under the configured policy. Found 120. Use an action version that declares this input in action.yml or action.yaml. If the policy names the wrong input, correct nestedInput.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: 120",
           "target": "example"
@@ -368,7 +368,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 26,
-          "message": ".github/workflows/ci.yml: job \"example\" step \"Fractional deadline below cap\" calls a third-party action directly and must pass timeout-seconds: 150 (a bare number, not a quoted string) in its with: block; got 119.5",
+          "message": ".github/workflows/ci.yml: job \"example\" step \"Fractional deadline below cap\" requires timeout-seconds: 150 (a bare number) in the with: block under the configured policy. Found 119.5. Use an action version that declares this input in action.yml or action.yaml. If the policy names the wrong input, correct nestedInput.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: 119.5",
           "target": "example"
@@ -384,7 +384,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 30,
-          "message": ".github/workflows/ci.yml: job \"example\" step \"Missing step timeout\" calls a third-party action directly and must pass timeout-seconds: 150 (a bare number, not a quoted string) in its with: block; got 90",
+          "message": ".github/workflows/ci.yml: job \"example\" step \"Missing step timeout\" requires timeout-seconds: 150 (a bare number) in the with: block under the configured policy. Found 90. Use an action version that declares this input in action.yml or action.yaml. If the policy names the wrong input, correct nestedInput.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: 90",
           "target": "example"
@@ -400,7 +400,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 35,
-          "message": ".github/workflows/ci.yml: job \"example\" step \"Expression cap\" calls a third-party action directly and must pass timeout-seconds: 150 (a bare number, not a quoted string) in its with: block; got 90",
+          "message": ".github/workflows/ci.yml: job \"example\" step \"Expression cap\" requires timeout-seconds: 150 (a bare number) in the with: block under the configured policy. Found 90. Use an action version that declares this input in action.yml or action.yaml. If the policy names the wrong input, correct nestedInput.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: 90",
           "target": "example"
@@ -408,7 +408,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 40,
-          "message": ".github/workflows/ci.yml: job \"example\" step \"Quoted deadline\" calls a third-party action directly and must pass timeout-seconds: 150 (a bare number, not a quoted string) in its with: block; got \"90\"",
+          "message": ".github/workflows/ci.yml: job \"example\" step \"Quoted deadline\" requires timeout-seconds: 150 (a bare number) in the with: block under the configured policy. Found \"90\". Use an action version that declares this input in action.yml or action.yaml. If the policy names the wrong input, correct nestedInput.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: '90'",
           "target": "example"
@@ -416,7 +416,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 45,
-          "message": ".github/workflows/ci.yml: job \"example\" step \"Negative deadline\" calls a third-party action directly and must pass timeout-seconds: 150 (a bare number, not a quoted string) in its with: block; got -1",
+          "message": ".github/workflows/ci.yml: job \"example\" step \"Negative deadline\" requires timeout-seconds: 150 (a bare number) in the with: block under the configured policy. Found -1. Use an action version that declares this input in action.yml or action.yaml. If the policy names the wrong input, correct nestedInput.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: -1",
           "target": "example"
@@ -424,7 +424,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 53,
-          "message": ".github/workflows/ci.yml: job \"unanalyzable\" step \"Above cap in named job\" must set timeout-seconds below 120 seconds (timeout-minutes: 2). Found 150.",
+          "message": ".github/workflows/ci.yml: job \"unanalyzable\" step \"Above cap in named job\" must set timeout-seconds below 120 seconds (timeout-minutes: 2). Found 150. Use an action version that declares this input in action.yml or action.yaml. If the policy names the wrong input, correct nestedInput.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: 150",
           "target": "unanalyzable"
@@ -453,7 +453,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 11,
-          "message": ".github/workflows/ci.yml: job \"example\" step \"Above cap\" must set timeout-seconds below 120 seconds (timeout-minutes: 2). Found 150.",
+          "message": ".github/workflows/ci.yml: job \"example\" step \"Above cap\" must set timeout-seconds below 120 seconds (timeout-minutes: 2). Found 150. Use an action version that declares this input in action.yml or action.yaml. If the policy names the wrong input, correct nestedInput.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: 150",
           "target": "example"
@@ -461,7 +461,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 16,
-          "message": ".github/workflows/ci.yml: job \"example\" step \"Below cap\" calls a third-party action directly and must pass timeout-seconds: 150 (a bare number, not a quoted string) in its with: block; got 90",
+          "message": ".github/workflows/ci.yml: job \"example\" step \"Below cap\" requires timeout-seconds: 150 (a bare number) in the with: block under the configured policy. Found 90. Use an action version that declares this input in action.yml or action.yaml. If the policy names the wrong input, correct nestedInput.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: 90",
           "target": "example"
@@ -469,7 +469,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 21,
-          "message": ".github/workflows/ci.yml: job \"example\" step \"At cap\" calls a third-party action directly and must pass timeout-seconds: 150 (a bare number, not a quoted string) in its with: block; got 120",
+          "message": ".github/workflows/ci.yml: job \"example\" step \"At cap\" must set timeout-seconds below 120 seconds (timeout-minutes: 2). Found 120. Use an action version that declares this input in action.yml or action.yaml. If the policy names the wrong input, correct nestedInput.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: 120",
           "target": "example"
@@ -477,7 +477,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 21,
-          "message": ".github/workflows/ci.yml: job \"example\" step \"At cap\" must set timeout-seconds below 120 seconds (timeout-minutes: 2). Found 120.",
+          "message": ".github/workflows/ci.yml: job \"example\" step \"At cap\" requires timeout-seconds: 150 (a bare number) in the with: block under the configured policy. Found 120. Use an action version that declares this input in action.yml or action.yaml. If the policy names the wrong input, correct nestedInput.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: 120",
           "target": "example"
@@ -485,7 +485,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 26,
-          "message": ".github/workflows/ci.yml: job \"example\" step \"Fractional deadline below cap\" calls a third-party action directly and must pass timeout-seconds: 150 (a bare number, not a quoted string) in its with: block; got 119.5",
+          "message": ".github/workflows/ci.yml: job \"example\" step \"Fractional deadline below cap\" requires timeout-seconds: 150 (a bare number) in the with: block under the configured policy. Found 119.5. Use an action version that declares this input in action.yml or action.yaml. If the policy names the wrong input, correct nestedInput.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: 119.5",
           "target": "example"
@@ -501,7 +501,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 30,
-          "message": ".github/workflows/ci.yml: job \"example\" step \"Missing step timeout\" calls a third-party action directly and must pass timeout-seconds: 150 (a bare number, not a quoted string) in its with: block; got 90",
+          "message": ".github/workflows/ci.yml: job \"example\" step \"Missing step timeout\" requires timeout-seconds: 150 (a bare number) in the with: block under the configured policy. Found 90. Use an action version that declares this input in action.yml or action.yaml. If the policy names the wrong input, correct nestedInput.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: 90",
           "target": "example"
@@ -517,7 +517,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 35,
-          "message": ".github/workflows/ci.yml: job \"example\" step \"Expression cap\" calls a third-party action directly and must pass timeout-seconds: 150 (a bare number, not a quoted string) in its with: block; got 90",
+          "message": ".github/workflows/ci.yml: job \"example\" step \"Expression cap\" requires timeout-seconds: 150 (a bare number) in the with: block under the configured policy. Found 90. Use an action version that declares this input in action.yml or action.yaml. If the policy names the wrong input, correct nestedInput.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: 90",
           "target": "example"
@@ -525,7 +525,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 40,
-          "message": ".github/workflows/ci.yml: job \"example\" step \"Quoted deadline\" calls a third-party action directly and must pass timeout-seconds: 150 (a bare number, not a quoted string) in its with: block; got \"90\"",
+          "message": ".github/workflows/ci.yml: job \"example\" step \"Quoted deadline\" requires timeout-seconds: 150 (a bare number) in the with: block under the configured policy. Found \"90\". Use an action version that declares this input in action.yml or action.yaml. If the policy names the wrong input, correct nestedInput.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: '90'",
           "target": "example"
@@ -533,7 +533,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 45,
-          "message": ".github/workflows/ci.yml: job \"example\" step \"Negative deadline\" calls a third-party action directly and must pass timeout-seconds: 150 (a bare number, not a quoted string) in its with: block; got -1",
+          "message": ".github/workflows/ci.yml: job \"example\" step \"Negative deadline\" requires timeout-seconds: 150 (a bare number) in the with: block under the configured policy. Found -1. Use an action version that declares this input in action.yml or action.yaml. If the policy names the wrong input, correct nestedInput.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: -1",
           "target": "example"
@@ -541,7 +541,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 53,
-          "message": ".github/workflows/ci.yml: job \"unanalyzable\" step \"Above cap in named job\" must set timeout-seconds below 120 seconds (timeout-minutes: 2). Found 150.",
+          "message": ".github/workflows/ci.yml: job \"unanalyzable\" step \"Above cap in named job\" must set timeout-seconds below 120 seconds (timeout-minutes: 2). Found 150. Use an action version that declares this input in action.yml or action.yaml. If the policy names the wrong input, correct nestedInput.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: 150",
           "target": "unanalyzable"
@@ -570,7 +570,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 11,
-          "message": ".github/workflows/ci.yml: job \"example\" step \"Above cap\" must set timeout-seconds below 120 seconds (timeout-minutes: 2). Found 150.",
+          "message": ".github/workflows/ci.yml: job \"example\" step \"Above cap\" must set timeout-seconds below 120 seconds (timeout-minutes: 2). Found 150. Use an action version that declares this input in action.yml or action.yaml. If the policy names the wrong input, correct nestedInput.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: 150",
           "target": "example"
@@ -578,7 +578,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 16,
-          "message": ".github/workflows/ci.yml: job \"example\" step \"Below cap\" calls a third-party action directly and must pass timeout-seconds: 150 (a bare number, not a quoted string) in its with: block; got 90",
+          "message": ".github/workflows/ci.yml: job \"example\" step \"Below cap\" requires timeout-seconds: 150 (a bare number) in the with: block under the configured policy. Found 90. Use an action version that declares this input in action.yml or action.yaml. If the policy names the wrong input, correct nestedInput.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: 90",
           "target": "example"
@@ -586,7 +586,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 21,
-          "message": ".github/workflows/ci.yml: job \"example\" step \"At cap\" calls a third-party action directly and must pass timeout-seconds: 150 (a bare number, not a quoted string) in its with: block; got 120",
+          "message": ".github/workflows/ci.yml: job \"example\" step \"At cap\" must set timeout-seconds below 120 seconds (timeout-minutes: 2). Found 120. Use an action version that declares this input in action.yml or action.yaml. If the policy names the wrong input, correct nestedInput.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: 120",
           "target": "example"
@@ -594,7 +594,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 21,
-          "message": ".github/workflows/ci.yml: job \"example\" step \"At cap\" must set timeout-seconds below 120 seconds (timeout-minutes: 2). Found 120.",
+          "message": ".github/workflows/ci.yml: job \"example\" step \"At cap\" requires timeout-seconds: 150 (a bare number) in the with: block under the configured policy. Found 120. Use an action version that declares this input in action.yml or action.yaml. If the policy names the wrong input, correct nestedInput.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: 120",
           "target": "example"
@@ -602,7 +602,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 26,
-          "message": ".github/workflows/ci.yml: job \"example\" step \"Fractional deadline below cap\" calls a third-party action directly and must pass timeout-seconds: 150 (a bare number, not a quoted string) in its with: block; got 119.5",
+          "message": ".github/workflows/ci.yml: job \"example\" step \"Fractional deadline below cap\" requires timeout-seconds: 150 (a bare number) in the with: block under the configured policy. Found 119.5. Use an action version that declares this input in action.yml or action.yaml. If the policy names the wrong input, correct nestedInput.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: 119.5",
           "target": "example"
@@ -626,7 +626,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 30,
-          "message": ".github/workflows/ci.yml: job \"example\" step \"Missing step timeout\" calls a third-party action directly and must pass timeout-seconds: 150 (a bare number, not a quoted string) in its with: block; got 90",
+          "message": ".github/workflows/ci.yml: job \"example\" step \"Missing step timeout\" requires timeout-seconds: 150 (a bare number) in the with: block under the configured policy. Found 90. Use an action version that declares this input in action.yml or action.yaml. If the policy names the wrong input, correct nestedInput.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: 90",
           "target": "example"
@@ -650,7 +650,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 35,
-          "message": ".github/workflows/ci.yml: job \"example\" step \"Expression cap\" calls a third-party action directly and must pass timeout-seconds: 150 (a bare number, not a quoted string) in its with: block; got 90",
+          "message": ".github/workflows/ci.yml: job \"example\" step \"Expression cap\" requires timeout-seconds: 150 (a bare number) in the with: block under the configured policy. Found 90. Use an action version that declares this input in action.yml or action.yaml. If the policy names the wrong input, correct nestedInput.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: 90",
           "target": "example"
@@ -658,39 +658,39 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 40,
-          "message": ".github/workflows/ci.yml: job \"example\" step \"Quoted deadline\" calls a third-party action directly and must pass timeout-seconds: 150 (a bare number, not a quoted string) in its with: block; got \"90\"",
+          "message": ".github/workflows/ci.yml: job \"example\" step \"Quoted deadline\" needs a nonnegative numeric timeout-seconds in its with: block to compare with timeout-minutes. Found \"90\". Use an action version that declares this input in action.yml or action.yaml. If the policy names the wrong input, correct nestedInput.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: '90'",
-          "target": "example"
+          "target": "unanalyzable"
         },
         {
           "file": ".github/workflows/ci.yml",
           "line": 40,
-          "message": ".github/workflows/ci.yml: job \"example\" step \"Quoted deadline\" needs a nonnegative numeric timeout-seconds in its with: block to compare with timeout-minutes. Found \"90\".",
+          "message": ".github/workflows/ci.yml: job \"example\" step \"Quoted deadline\" requires timeout-seconds: 150 (a bare number) in the with: block under the configured policy. Found \"90\". Use an action version that declares this input in action.yml or action.yaml. If the policy names the wrong input, correct nestedInput.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: '90'",
+          "target": "example"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 45,
+          "message": ".github/workflows/ci.yml: job \"example\" step \"Negative deadline\" needs a nonnegative numeric timeout-seconds in its with: block to compare with timeout-minutes. Found -1. Use an action version that declares this input in action.yml or action.yaml. If the policy names the wrong input, correct nestedInput.",
+          "rule": "github-actions-action-timeout-pair",
+          "sourceLine": "timeout-seconds: -1",
           "target": "unanalyzable"
         },
         {
           "file": ".github/workflows/ci.yml",
           "line": 45,
-          "message": ".github/workflows/ci.yml: job \"example\" step \"Negative deadline\" calls a third-party action directly and must pass timeout-seconds: 150 (a bare number, not a quoted string) in its with: block; got -1",
+          "message": ".github/workflows/ci.yml: job \"example\" step \"Negative deadline\" requires timeout-seconds: 150 (a bare number) in the with: block under the configured policy. Found -1. Use an action version that declares this input in action.yml or action.yaml. If the policy names the wrong input, correct nestedInput.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: -1",
           "target": "example"
         },
         {
           "file": ".github/workflows/ci.yml",
-          "line": 45,
-          "message": ".github/workflows/ci.yml: job \"example\" step \"Negative deadline\" needs a nonnegative numeric timeout-seconds in its with: block to compare with timeout-minutes. Found -1.",
-          "rule": "github-actions-action-timeout-pair",
-          "sourceLine": "timeout-seconds: -1",
-          "target": "unanalyzable"
-        },
-        {
-          "file": ".github/workflows/ci.yml",
           "line": 53,
-          "message": ".github/workflows/ci.yml: job \"unanalyzable\" step \"Above cap in named job\" must set timeout-seconds below 120 seconds (timeout-minutes: 2). Found 150.",
+          "message": ".github/workflows/ci.yml: job \"unanalyzable\" step \"Above cap in named job\" must set timeout-seconds below 120 seconds (timeout-minutes: 2). Found 150. Use an action version that declares this input in action.yml or action.yaml. If the policy names the wrong input, correct nestedInput.",
           "rule": "github-actions-action-timeout-pair",
           "sourceLine": "timeout-seconds: 150",
           "target": "unanalyzable"

@@ -167,6 +167,8 @@ fn tsconfig_catalog(
 }
 
 #[cfg(test)]
+mod effort_policy_tests;
+#[cfg(test)]
 mod partial_tests;
 #[cfg(test)]
 mod tests;

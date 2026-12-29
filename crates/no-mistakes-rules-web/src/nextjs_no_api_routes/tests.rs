@@ -1,6 +1,14 @@
 use super::*;
+use anyhow::Result;
 use no_mistakes_core::codebase::check_facts::CheckFactMap;
-use no_mistakes_core::config::v2::schema::{Project, ProjectType, RuleDef};
+use no_mistakes_core::config::v2::schema::{NoMistakesConfig, Project, ProjectType, RuleDef};
+use no_mistakes_rule_kernel::finding::RuleFinding;
+use std::path::{Path, PathBuf};
+
+fn check(root: &Path, config: &NoMistakesConfig) -> Result<Vec<RuleFinding>> {
+    crate::test_support::ensure_installed();
+    no_mistakes_core::codebase::rules::nextjs_no_api_routes::check(root, config)
+}
 
 fn check_with_facts(
     root: &Path,
@@ -11,7 +19,7 @@ fn check_with_facts(
 }
 
 fn fixture() -> PathBuf {
-    crate::ensure_installed();
+    crate::test_support::ensure_installed();
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/codebase-analysis/no-nextjs-api-routes/fixture")
 }

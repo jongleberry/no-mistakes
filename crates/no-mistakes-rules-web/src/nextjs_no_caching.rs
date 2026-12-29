@@ -16,12 +16,6 @@ use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
 
-#[cfg(test)]
-fn check(root: &Path, config: &NoMistakesConfig) -> Result<Vec<RuleFinding>> {
-    crate::ensure_installed();
-    no_mistakes_core::codebase::rules::nextjs_no_caching::check(root, config)
-}
-
 pub fn diagnostics_with_facts_for_aggregate(
     root: &Path,
     config: &NoMistakesConfig,
@@ -91,3 +85,6 @@ mod tests;
 
 #[cfg(test)]
 mod effort_tests;
+
+#[cfg(test)]
+mod effort_shapes_tests;

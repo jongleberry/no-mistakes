@@ -1,5 +1,8 @@
 use super::effort::run_prepared;
-use super::{config, fixture, fixture_files};
+use super::{
+    advisories_with_files_and_sources, check_with_files_and_sources, config,
+    diagnostics_with_files_and_sources, fixture, fixture_files,
+};
 use no_mistakes_core::codebase::rules::analysis_policy::prepare_rule_analysis;
 use no_mistakes_core::codebase::rules::source_store_for_files;
 use no_mistakes_core::config::v2::NoMistakesConfig;
@@ -96,11 +99,9 @@ fn missing_entry_config_read_follows_each_policy_at_both_efforts() {
                 config(&format!("{{ effort: {effort}, unanalyzable: {policy} }}"));
             prepare_rule_analysis(&root, &mut settings, &files, &sources).unwrap();
             let findings =
-                super::super::check_with_files_and_sources(&root, &settings, &files, &sources)
-                    .unwrap();
+                check_with_files_and_sources(&root, &settings, &files, &sources).unwrap();
             let advisories =
-                super::super::advisories_with_files_and_sources(&root, &settings, &files, &sources)
-                    .unwrap();
+                advisories_with_files_and_sources(&root, &settings, &files, &sources).unwrap();
             assert_policy(
                 &findings,
                 &advisories,
@@ -129,7 +130,7 @@ fn entry_parse_failure_honors_file_line_and_next_line_directives() {
                 let mut settings = config(&options);
                 prepare_rule_analysis(&root, &mut settings, &files, &sources).unwrap();
                 // This public diagnostic boundary applies suppression to both channels.
-                let diagnostics = super::super::diagnostics_with_files_and_sources(
+                let diagnostics = diagnostics_with_files_and_sources(
                     &root, &settings, &files, &sources, None, false,
                 )
                 .unwrap();

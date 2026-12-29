@@ -28,9 +28,3 @@ pub(super) fn missing(component: Component) -> RuleFinding {
         target: Some(component.key), uncovered_lines: Vec::new()
     }
 }
-
-#[cfg(test)]
-pub(crate) use no_mistakes_core::codebase::rules::require_storybook_stories::configure_effort_plan;
-
-#[cfg(test)]
-mod tests;

@@ -1,9 +1,9 @@
 use super::tests::fixture;
-use super::RULE_ID;
+use super::{check, RULE_ID};
 use std::collections::BTreeSet;
 
 fn report(root: &std::path::Path, config: &std::path::Path) -> serde_json::Value {
-    crate::ensure_installed();
+    crate::test_support::ensure_installed();
     let json = no_mistakes_core::test_support::check_json(
         serde_json::json!({"root": root, "config": config}).to_string(),
     )
@@ -85,6 +85,9 @@ fn selected_source_failure_retains_healthy_component_but_failed_catalogs_block_a
     let valid = report(root, &root.join("valid.yml"));
     assert!(valid.get("incomplete").is_none(), "{valid}");
     assert!(valid["rules"].as_array().unwrap().is_empty(), "{valid}");
+    let valid_cfg =
+        no_mistakes_core::config::v2::load_v2_config(root, Some(&root.join("valid.yml"))).unwrap();
+    assert!(check(root, &valid_cfg, None).unwrap().is_empty());
 }
 
 #[test]

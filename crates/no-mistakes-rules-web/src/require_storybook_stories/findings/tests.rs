@@ -12,11 +12,11 @@ fn namespace_and_allow_findings_cover_non_matching_edges() {
     let project_root = root.as_path();
     let story = normalize_path(&root.join("stories/card.stories.tsx"));
     let resolver = empty_resolver(&root);
-    let mut shared = crate::check_fact_map(
+    let mut shared = crate::test_support::check_fact_map(
         vec![root.join("components/Card.tsx")],
         [(
             story.clone(),
-            crate::file_facts(|f| {
+            crate::test_support::file_facts(|f| {
                 f.storybook = Some(StorybookFileFacts {
                     used_runtime_imports: vec![
                         no_mistakes_core::codebase::storybook::UsedRuntimeImport {

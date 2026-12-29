@@ -69,13 +69,6 @@ pub fn finish_findings(diagnostics: AnalysisDiagnostics) -> Vec<RuleFinding> {
 }
 
 #[cfg(test)]
-pub(crate) use no_mistakes_core::codebase::rules::nextjs_redirect_destinations::{
-    advisories_with_files, advisories_with_files_and_sources, check, check_with_files,
-    check_with_files_and_sources, check_with_files_sources_and_snapshot,
-    diagnostics_with_files_and_sources,
-};
-
-#[cfg(test)]
 mod tests;
 
 #[cfg(test)]

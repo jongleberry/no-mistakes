@@ -8,7 +8,7 @@ use std::path::PathBuf;
 fn covered_components_accepts_only_direct_colocated_test_and_mock_suffixes() {
     let root = fixture("colocated-tests");
     let files = no_mistakes_core::codebase::ts_source::discover_files(&root, &[]);
-    let shared = crate::check_fact_map(files, []);
+    let shared = crate::test_support::check_fact_map(files, []);
     let mut components = [
         "PlainTsx",
         "MockTsx",

@@ -5,7 +5,7 @@ use no_mistakes_core::react_traits::report::types::{ComponentFacts, ComponentRef
 use std::path::PathBuf;
 
 pub(super) fn fixture(name: &str) -> PathBuf {
-    crate::ensure_installed();
+    crate::test_support::ensure_installed();
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/require-storybook-stories/fixture")
         .join(name)
@@ -93,11 +93,11 @@ fn deferred_suppression_sources_use_prepared_component_text() {
         explicit: true,
     };
     let path = normalize_path(&root.join(&component.file));
-    let prepared_without_directive = crate::check_fact_map(
+    let prepared_without_directive = crate::test_support::check_fact_map(
         Vec::new(),
         [(
             path.clone(),
-            crate::file_facts(|f| {
+            crate::test_support::file_facts(|f| {
                 f.source = Some("export function DisabledFile() { return <div />; }".into());
             }),
         )],
@@ -113,11 +113,11 @@ fn deferred_suppression_sources_use_prepared_component_text() {
         &root, &indexed, &component,
     ));
 
-    let prepared_with_directive = crate::check_fact_map(
+    let prepared_with_directive = crate::test_support::check_fact_map(
         Vec::new(),
         [(
             path,
-            crate::file_facts(|f| {
+            crate::test_support::file_facts(|f| {
                 f.source = Some(
                     "// no-mistakes-disable-file require-storybook-stories: prepared exemption\n\
                      export function DisabledFile() { return <div />; }"

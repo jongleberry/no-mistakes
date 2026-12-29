@@ -14,19 +14,20 @@ fn reachable_story_files_skip_unreadable_story_facts() {
     let matcher = types::GlobMatcher::new(&stories).unwrap();
     let resolver = empty_resolver(&root);
 
-    let mut parse_error_facts = crate::check_fact_map(
+    let mut parse_error_facts = crate::test_support::check_fact_map(
         vec![story.clone()],
         [(
             story.clone(),
-            crate::file_facts(|f| f.parse_error = Some("bad syntax".to_string())),
+            crate::test_support::file_facts(|f| f.parse_error = Some("bad syntax".to_string())),
         )],
     );
     let files = reachable_story_files(&root, &parse_error_facts, &matcher, &resolver, None);
     assert_eq!(files, [story.clone()].into_iter().collect());
 
-    parse_error_facts
-        .ts
-        .insert(story.clone(), crate::file_facts(|f| f.storybook = None));
+    parse_error_facts.ts.insert(
+        story.clone(),
+        crate::test_support::file_facts(|f| f.storybook = None),
+    );
     let files = reachable_story_files(&root, &parse_error_facts, &matcher, &resolver, None);
     assert_eq!(files, [story.clone()].into_iter().collect());
 
@@ -48,12 +49,12 @@ fn coverage_helpers_handle_unresolved_and_reexport_edges() {
     let matcher = types::GlobMatcher::new(&stories).unwrap();
     let component_key = types::component_key("components/Card.tsx", "Card");
     let component_keys = HashSet::from([component_key.clone()]);
-    let shared = crate::check_fact_map(
+    let shared = crate::test_support::check_fact_map(
         vec![story.clone(), linked_story.clone()],
         [
             (
                 story.clone(),
-                crate::file_facts(|f| {
+                crate::test_support::file_facts(|f| {
                     f.storybook = Some(StorybookFileFacts {
                         used_runtime_imports: vec![
                             no_mistakes_core::codebase::storybook::UsedRuntimeImport {
@@ -112,11 +113,13 @@ fn coverage_helpers_handle_unresolved_and_reexport_edges() {
             ),
             (
                 linked_story,
-                crate::file_facts(|f| f.storybook = Some(StorybookFileFacts::default())),
+                crate::test_support::file_facts(|f| {
+                    f.storybook = Some(StorybookFileFacts::default());
+                }),
             ),
             (
                 component,
-                crate::file_facts(|f| {
+                crate::test_support::file_facts(|f| {
                     f.symbols = Some(std::sync::Arc::new(FileSymbols {
                         exports: vec![Export {
                             name: "Card".to_string(),
@@ -133,7 +136,7 @@ fn coverage_helpers_handle_unresolved_and_reexport_edges() {
             ),
             (
                 reexport.clone(),
-                crate::file_facts(|f| {
+                crate::test_support::file_facts(|f| {
                     f.symbols = Some(std::sync::Arc::new(FileSymbols {
                         exports: vec![
                             Export {
@@ -188,7 +191,7 @@ fn coverage_helpers_handle_unresolved_and_reexport_edges() {
             ),
             (
                 cycle.clone(),
-                crate::file_facts(|f| {
+                crate::test_support::file_facts(|f| {
                     f.symbols = Some(std::sync::Arc::new(FileSymbols {
                         exports: vec![Export {
                             name: "Cycle".to_string(),
@@ -231,12 +234,12 @@ fn coverage_helpers_handle_unresolved_and_reexport_edges() {
     );
     assert_eq!(covered, [component_key].into_iter().collect());
 
-    let cycle_story = crate::check_fact_map(
+    let cycle_story = crate::test_support::check_fact_map(
         vec![story.clone()],
         [
             (
                 story.clone(),
-                crate::file_facts(|f| {
+                crate::test_support::file_facts(|f| {
                     f.storybook = Some(StorybookFileFacts {
                         used_runtime_imports: vec![
                             no_mistakes_core::codebase::storybook::UsedRuntimeImport {
@@ -254,7 +257,7 @@ fn coverage_helpers_handle_unresolved_and_reexport_edges() {
             ),
             (
                 cycle,
-                crate::file_facts(|f| {
+                crate::test_support::file_facts(|f| {
                     f.symbols = Some(std::sync::Arc::new(FileSymbols {
                         exports: vec![Export {
                             name: "Cycle".to_string(),

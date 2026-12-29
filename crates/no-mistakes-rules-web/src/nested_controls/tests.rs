@@ -1,12 +1,13 @@
 use super::*;
 use no_mistakes_core::codebase::check_facts::{CheckFactPlan, CheckFileFacts};
+use no_mistakes_core::codebase::rules::nested_controls::{check_with_files, required_files};
 use no_mistakes_core::codebase::rules::source_store_for_files;
 use no_mistakes_core::config::v2::Unanalyzable;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
 fn fixture_root() -> PathBuf {
-    crate::ensure_installed();
+    crate::test_support::ensure_installed();
     no_mistakes_core::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../test-cases/rules/react-no-nested-buttons-and-links/fixture"),

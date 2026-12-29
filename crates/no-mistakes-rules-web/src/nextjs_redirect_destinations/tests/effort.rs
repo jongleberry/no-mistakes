@@ -1,7 +1,8 @@
-use super::super::{
-    advisories_with_files, advisories_with_files_and_sources, check_with_files_and_sources, scan,
+use super::super::scan;
+use super::{
+    advisories_with_files, advisories_with_files_and_sources, check_with_files_and_sources, config,
+    fixture, fixture_files, run,
 };
-use super::{config, fixture, fixture_files, run};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
 mod extract {

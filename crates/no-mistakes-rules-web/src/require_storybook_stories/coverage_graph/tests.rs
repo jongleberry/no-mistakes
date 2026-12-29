@@ -25,7 +25,7 @@ fn selection_and_transitive_helpers_cover_skip_paths() {
     };
     let include = types::GlobMatcher::new(&opts.include).unwrap();
     let exclude = types::GlobMatcher::new(&opts.exclude).unwrap();
-    let mut shared = crate::check_fact_map(
+    let mut shared = crate::test_support::check_fact_map(
         vec![
             excluded.clone(),
             parsed_bad.clone(),
@@ -36,7 +36,7 @@ fn selection_and_transitive_helpers_cover_skip_paths() {
         [
             (
                 outside,
-                crate::file_facts(|f| {
+                crate::test_support::file_facts(|f| {
                     f.react = Some(react_facts(vec![react_component(
                         "External",
                         "External.tsx",
@@ -47,7 +47,7 @@ fn selection_and_transitive_helpers_cover_skip_paths() {
             ),
             (
                 excluded,
-                crate::file_facts(|f| {
+                crate::test_support::file_facts(|f| {
                     f.react = Some(react_facts(vec![react_component(
                         "Excluded",
                         "components/Excluded.tsx",
@@ -58,20 +58,20 @@ fn selection_and_transitive_helpers_cover_skip_paths() {
             ),
             (
                 parsed_bad,
-                crate::file_facts(|f| {
+                crate::test_support::file_facts(|f| {
                     f.parse_error = Some("bad".to_string());
                     f.source = Some("export function Bad() { return null }".into());
                 }),
             ),
             (
                 missing_react,
-                crate::file_facts(|f| {
+                crate::test_support::file_facts(|f| {
                     f.source = Some("export function MissingReact() { return null }".into());
                 }),
             ),
             (
                 no_source.clone(),
-                crate::file_facts(|f| {
+                crate::test_support::file_facts(|f| {
                     f.react = Some(react_facts(vec![react_component(
                         "NoSource",
                         "components/NoSource.tsx",
@@ -96,7 +96,7 @@ fn selection_and_transitive_helpers_cover_skip_paths() {
             ),
             (
                 included.clone(),
-                crate::file_facts(|f| {
+                crate::test_support::file_facts(|f| {
                     f.react = Some(react_facts(vec![react_component(
                         "Included",
                         "components/Included.tsx",
@@ -187,12 +187,12 @@ fn selection_and_transitive_helpers_cover_skip_paths() {
     let resolver = empty_resolver(project_root);
     let same_project = root.join("components/SameProject.tsx");
     let other_project = root.parent().unwrap().join("OtherProject.tsx");
-    let boundary_shared = crate::check_fact_map(
+    let boundary_shared = crate::test_support::check_fact_map(
         Vec::new(),
         [
             (
                 root.join("loader.ts"),
-                crate::file_facts(|f| {
+                crate::test_support::file_facts(|f| {
                     f.dynamic_imports = Some(
                         no_mistakes_testing_engine::test_no_unmocked_dynamic_imports::dynamic_imports::TestFacts {
                             dynamic_imports: vec![
@@ -217,7 +217,7 @@ fn selection_and_transitive_helpers_cover_skip_paths() {
             ),
             (
                 root.parent().unwrap().join("loader.ts"),
-                crate::file_facts(|f| {
+                crate::test_support::file_facts(|f| {
                     f.dynamic_imports = Some(
                         no_mistakes_testing_engine::test_no_unmocked_dynamic_imports::dynamic_imports::TestFacts {
                             dynamic_imports: vec![

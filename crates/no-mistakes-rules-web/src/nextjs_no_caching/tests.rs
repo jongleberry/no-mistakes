@@ -2,8 +2,13 @@ use super::*;
 use no_mistakes_core::codebase::check_facts::CheckFactMap;
 use no_mistakes_core::config::v2::schema::{Project, ProjectType, RuleDef};
 
+pub(super) fn check(root: &Path, config: &NoMistakesConfig) -> Result<Vec<RuleFinding>> {
+    crate::test_support::ensure_installed();
+    no_mistakes_core::codebase::rules::nextjs_no_caching::check(root, config)
+}
+
 fn fixture() -> PathBuf {
-    crate::ensure_installed();
+    crate::test_support::ensure_installed();
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/codebase-analysis/no-nextjs-caching/fixture")
 }
@@ -149,9 +154,9 @@ fn fact_runner_checks_nextjs_caching() {
 fn fact_runner_ignores_missing_facts_outside_target_roots() {
     let root = no_mistakes_core::codebase::ts_resolver::normalize_path(&fixture());
     let outside = root.join("other/app/bad.ts");
-    let facts = crate::check_fact_map(
+    let facts = crate::test_support::check_fact_map(
         vec![outside.clone()],
-        [(outside, crate::file_facts(|_| {}))],
+        [(outside, crate::test_support::file_facts(|_| {}))],
     );
     let findings = check_with_facts(&root, &config(), &facts).unwrap();
 
@@ -162,18 +167,18 @@ fn fact_runner_ignores_missing_facts_outside_target_roots() {
 fn fact_runner_requires_source_and_cache_facts_for_target_files() {
     let root = no_mistakes_core::codebase::ts_resolver::normalize_path(&fixture());
     let inside = root.join("web/app/bad.ts");
-    let missing_source = crate::check_fact_map(
+    let missing_source = crate::test_support::check_fact_map(
         vec![inside.clone()],
-        [(inside.clone(), crate::file_facts(|_| {}))],
+        [(inside.clone(), crate::test_support::file_facts(|_| {}))],
     );
     let err = check_with_facts(&root, &config(), &missing_source).unwrap_err();
     assert!(err.to_string().contains("requires source facts"), "{err:?}");
 
-    let missing_cache = crate::check_fact_map(
+    let missing_cache = crate::test_support::check_fact_map(
         vec![inside.clone()],
         [(
             inside,
-            crate::file_facts(|f| f.source = Some("export const value = 1".into())),
+            crate::test_support::file_facts(|f| f.source = Some("export const value = 1".into())),
         )],
     );
     let err = check_with_facts(&root, &config(), &missing_cache).unwrap_err();

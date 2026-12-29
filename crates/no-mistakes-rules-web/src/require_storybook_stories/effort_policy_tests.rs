@@ -1,7 +1,7 @@
-use super::super::tests::{config, empty_resolver, fixture, same_resolver};
-use super::super::{check, runner};
-use super::configure_effort_plan;
+use super::tests::{config, empty_resolver, fixture, same_resolver};
+use super::{check, runner};
 use no_mistakes_core::codebase::check_facts::CheckFactPlan;
+use no_mistakes_core::codebase::rules::require_storybook_stories::configure_effort_plan;
 use no_mistakes_core::config::v2::{Effort, NoMistakesConfig, Unanalyzable};
 
 // Output cases moved to cli_rra_snapshot_require_storybook_stories.

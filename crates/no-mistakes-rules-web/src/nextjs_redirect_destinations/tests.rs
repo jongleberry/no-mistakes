@@ -6,6 +6,11 @@ mod static_values;
 mod tracked_routes;
 use super::options::Options;
 use super::*;
+pub(super) use no_mistakes_core::codebase::rules::nextjs_redirect_destinations::{
+    advisories_with_files, advisories_with_files_and_sources, check, check_with_files,
+    check_with_files_and_sources, check_with_files_sources_and_snapshot,
+    diagnostics_with_files_and_sources,
+};
 use no_mistakes_core::config::v2::{
     schema::{Project, RuleDef, RuleScope},
     NoMistakesConfig,
@@ -13,7 +18,7 @@ use no_mistakes_core::config::v2::{
 use std::path::{Path, PathBuf};
 
 pub(super) fn fixture(name: &str) -> PathBuf {
-    crate::ensure_installed();
+    crate::test_support::ensure_installed();
     no_mistakes_core::codebase::ts_resolver::normalize_path(
         &Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../test-cases/rules/nextjs-redirect-destinations/fixture")
@@ -38,7 +43,9 @@ pub(super) fn fixture_files(root: &Path) -> Vec<PathBuf> {
 
 pub(super) fn run(name: &str, options_yaml: &str) -> Vec<RuleFinding> {
     let root = fixture(name);
-    check_with_files(&root, &config(options_yaml), &fixture_files(&root)).unwrap()
+    let cfg = config(options_yaml);
+    validate_options(&cfg.rules[0]).unwrap();
+    check_with_files(&root, &cfg, &fixture_files(&root)).unwrap()
 }
 
 fn messages(findings: &[RuleFinding]) -> Vec<&str> {

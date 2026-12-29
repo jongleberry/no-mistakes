@@ -1,6 +1,7 @@
-use super::super::diagnostics_with_files_and_sources;
 use super::effort::run_prepared;
-use super::{config, fixture, fixture_files, run};
+use super::{
+    check_with_files, config, diagnostics_with_files_and_sources, fixture, fixture_files, run,
+};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
 fn missing(findings: &[RuleFinding]) -> Vec<RuleFinding> {
@@ -292,7 +293,7 @@ fn relative_target_outside_scanned_file_set_reports_incomplete_extraction() {
         path.file_name()
             .is_some_and(|name| name != "next-shared.ts")
     });
-    let findings = super::super::check_with_files(&root, &config("{}"), &files).unwrap();
+    let findings = check_with_files(&root, &config("{}"), &files).unwrap();
     assert_eq!(findings.len(), 1, "{findings:?}");
     assert_eq!(findings[0].file, "next.config.ts");
     assert!(findings[0].message.contains("specifier './next-shared'"));

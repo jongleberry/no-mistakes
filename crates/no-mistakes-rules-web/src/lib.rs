@@ -35,33 +35,4 @@ pub static RULES: WebRules = WebRules {
 };
 
 #[cfg(test)]
-pub(crate) fn ensure_installed() {
-    no_mistakes_core::codebase::rules::rule_set::install_web_for_tests(&RULES);
-}
-
-#[cfg(test)]
-pub(crate) fn check_fact_map(
-    files: Vec<std::path::PathBuf>,
-    entries: impl IntoIterator<
-        Item = (
-            std::path::PathBuf,
-            std::sync::Arc<no_mistakes_core::codebase::check_facts::CheckFileFacts>,
-        ),
-    >,
-) -> no_mistakes_core::codebase::check_facts::CheckFactMap {
-    let mut map = no_mistakes_core::codebase::check_facts::CheckFactMap::default();
-    map.files = files;
-    for (path, facts) in entries {
-        map.ts.insert(path, facts);
-    }
-    map
-}
-
-#[cfg(test)]
-pub(crate) fn file_facts(
-    build: impl FnOnce(&mut no_mistakes_core::codebase::check_facts::CheckFileFacts),
-) -> std::sync::Arc<no_mistakes_core::codebase::check_facts::CheckFileFacts> {
-    let mut facts = no_mistakes_core::codebase::check_facts::CheckFileFacts::default();
-    build(&mut facts);
-    std::sync::Arc::new(facts)
-}
+pub(crate) mod test_support;

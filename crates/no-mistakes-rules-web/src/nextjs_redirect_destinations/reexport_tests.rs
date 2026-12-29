@@ -1,4 +1,7 @@
 use super::*;
+use no_mistakes_core::codebase::rules::nextjs_redirect_destinations::{
+    check_with_files, check_with_files_and_sources,
+};
 use no_mistakes_core::config::v2::{
     schema::{RuleDef, RuleScope},
     NoMistakesConfig,
@@ -6,7 +9,7 @@ use no_mistakes_core::config::v2::{
 use std::path::{Path, PathBuf};
 
 fn fixture(name: &str) -> PathBuf {
-    crate::ensure_installed();
+    crate::test_support::ensure_installed();
     no_mistakes_core::codebase::ts_resolver::normalize_path(
         &Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../test-cases/rules/nextjs-redirect-destinations/fixture")
@@ -28,7 +31,9 @@ fn config(options_yaml: &str) -> NoMistakesConfig {
 fn run(name: &str) -> Vec<RuleFinding> {
     let root = fixture(name);
     let files = no_mistakes_core::codebase::ts_source::walk_files(&root, &[]);
-    check_with_files(&root, &config("{}"), &files).unwrap()
+    let cfg = config("{}");
+    validate_options(&cfg.rules[0]).unwrap();
+    check_with_files(&root, &cfg, &files).unwrap()
 }
 
 #[test]

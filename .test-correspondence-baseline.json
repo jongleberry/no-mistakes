@@ -1357,7 +1357,6 @@
     {"file":"crates/no-mistakes/src/codebase/rules/suppression/invalid_utf8_tests.rs","check":"test-subject","target":"crates/no-mistakes/src/codebase/rules/suppression.rs"},
     {"file":"crates/no-mistakes/src/codebase/rules/suppression_tests.rs","check":"test-subject","target":"crates/no-mistakes/src/codebase/rules/suppression.rs"},
     {"file":"crates/no-mistakes/src/codebase/rules/target_roots_tests.rs","check":"test-subject","target":"crates/no-mistakes/src/codebase/rules/target_roots.rs"},
-    {"file":"crates/no-mistakes/src/codebase/rules/tests/caching_prerequisites.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/rules/tests/extended.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/rules/tsconfig_file_coverage/tests/inventory.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/rules/unconstructed_error_class/tests/ancestry_compatibility.rs","check":"test-location","target":null},

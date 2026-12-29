@@ -144,12 +144,16 @@ fn glob_targets(
 ) -> Option<Vec<PathBuf>> {
     let matcher = GlobBuilder::new(pattern).literal_separator(true).build().ok()?.compile_matcher();
     let absolute = Path::new(pattern).is_absolute();
+    let aliases = links.map(|inputs| {
+        let base = if absolute { inputs.root.as_path() } else { cwd };
+        LinkedPatterns::new(inputs, base, absolute, &[matcher.glob().regex().to_owned()])
+    }).transpose().ok()?;
     let accepts = |candidate: &Path| {
         let path = if absolute { Some(candidate) } else { candidate.strip_prefix(cwd).ok() };
         path.is_some_and(|path| matcher.is_match(no_mistakes_invocation::RepoPath::slash_portable_display(path)))
     };
     Some(candidates.filter(|candidate| {
-        accepts(candidate) || links.is_some_and(|links| links.spellings(candidate).any(|alias| accepts(&alias)))
+        accepts(candidate) || aliases.as_ref().is_some_and(|paths| paths.any(candidate, accepts))
     }).cloned().collect())
 }
 

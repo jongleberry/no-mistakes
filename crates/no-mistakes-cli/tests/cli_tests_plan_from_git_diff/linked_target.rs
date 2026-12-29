@@ -456,3 +456,6 @@ fn linked_directory_path_parity() {
         assert_eq!(selection(direct.path()), selection(linked.path()), "{file}");
     }
 }
+
+#[path = "linked_chains.rs"]
+mod linked_chains;

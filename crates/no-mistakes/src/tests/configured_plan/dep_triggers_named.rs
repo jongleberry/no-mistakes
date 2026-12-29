@@ -33,9 +33,11 @@ pub(super) fn apply_named_triggers<'a>(
                 result.warnings.extend(compiled.warnings().iter().cloned());
                 compiled
             });
+        let aliases =
+            super::linked_patterns(sources, &compiled_patterns, compiled_task_inputs.as_ref())?;
         for changed in changed_files {
             let rel = relative_path(root, changed);
-            let matched = super::matches_change(sources, changed, &rel, |rel| {
+            let matched = super::matches_change(aliases.as_ref(), changed, &rel, |rel| {
                 (!compiled_patterns.is_empty() && matches_ordered(&compiled_patterns, rel))
                     || compiled_task_inputs
                         .as_ref()

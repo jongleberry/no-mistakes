@@ -161,3 +161,34 @@ pub(super) fn normalize_project_root(root: Option<&str>) -> String {
         normalized
     }
 }
+
+// These expressions distinguish directory prefixes during link traversal.
+// Full-path decisions still use the tool's matcher and exclusion policy.
+impl super::CompiledTaskInputs {
+    pub(crate) fn prefix_patterns(&self, expressions: &mut Vec<String>) {
+        for set in &self.groups {
+            let under = |dir: &str| format!("^{}(?:/.*)?$", regex::escape(dir));
+            expressions.push(under(&set.package));
+            for matcher in set
+                .includes
+                .iter()
+                .chain(&set.excludes)
+                .chain(&set.outside_excludes)
+            {
+                match matcher {
+                    Matcher::Nx(glob) => expressions.push(glob.glob().regex().to_owned()),
+                    Matcher::Under(dir) => expressions.push(under(dir)),
+                    Matcher::Turbo(glob) => {
+                        let pattern = glob.to_string();
+                        let expression = globset::GlobBuilder::new(&pattern)
+                            .literal_separator(true)
+                            .backslash_escape(true)
+                            .build()
+                            .map_or_else(|_| ".*".to_owned(), |glob| glob.regex().to_owned());
+                        expressions.push(expression);
+                    }
+                }
+            }
+        }
+    }
+}

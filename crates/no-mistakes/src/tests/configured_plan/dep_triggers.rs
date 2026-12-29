@@ -77,9 +77,10 @@ pub(super) fn dependency_triggers(
         };
         let patterns = project_dependency_patterns(project_name, project, trigger);
         let compiled_patterns = compile_ordered_patterns(&patterns)?;
+        let aliases = linked_patterns(sources, &compiled_patterns, None)?;
         for changed in &dependency_only_changed_files {
             let rel = relative_path(root, changed);
-            if !matches_change(sources, changed, &rel, |path| {
+            if !matches_change(aliases.as_ref(), changed, &rel, |path| {
                 matches_ordered(&compiled_patterns, path)
             }) {
                 continue;

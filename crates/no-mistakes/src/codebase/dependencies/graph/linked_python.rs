@@ -81,8 +81,11 @@ impl LinkedInputs {
                 if let Some(target) = self.python_file(facts, &init) {
                     emit(part, &target);
                     linked_child = true;
-                } else if facts.files.contains_key(&init) && linked_child {
-                    emit(part, &init);
+                } else if facts.files.contains_key(&init) {
+                    // An ordinary initializer shadows even a linked sibling module.
+                    if linked_child {
+                        emit(part, &init);
+                    }
                 } else if string_target || part == name {
                     if let Some(target) = self.python_file(facts, &base.with_extension("py")) {
                         emit(part, &target);

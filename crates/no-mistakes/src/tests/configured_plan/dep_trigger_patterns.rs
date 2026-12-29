@@ -64,13 +64,29 @@ pub(in crate::tests) fn ignored_runner(
     }
 }
 
+use crate::codebase::dependencies::graph::LinkedPatterns;
+
+fn linked_patterns<'a>(
+    sources: &'a crate::codebase::ts_source::SourceStore,
+    patterns: &[OrderedPattern],
+    tasks: Option<&crate::tests::task_inputs::CompiledTaskInputs>,
+) -> Result<Option<LinkedPatterns<'a>>> {
+    let Some(links) = sources.plan_links.get() else { return Ok(None) };
+    let mut expressions: Vec<_> = patterns.iter()
+        .map(|pattern| pattern.matcher.glob().regex().to_owned()).collect();
+    if let Some(tasks) = tasks {
+        tasks.prefix_patterns(&mut expressions);
+    }
+    Ok(Some(LinkedPatterns::new(links, &links.root, false, &expressions)?))
+}
+
 fn matches_change(
-    sources: &crate::codebase::ts_source::SourceStore,
+    aliases: Option<&LinkedPatterns<'_>>,
     changed: &Path,
     relative: &str,
     matches: impl Fn(&str) -> bool,
 ) -> bool {
-    matches(relative) || sources.plan_links.get().is_some_and(|links| {
-        links.spellings(changed).any(|alias| matches(&relative_path(&links.root, &alias)))
+    matches(relative) || aliases.is_some_and(|paths| {
+        paths.any(changed, |alias| matches(&relative_path(paths.root(), alias)))
     })
 }

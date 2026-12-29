@@ -132,14 +132,7 @@ impl LinkedInputs {
         if self.links.contains_key(path) { return None; }
         self.project(path)
     }
-
-    // Visit each prepared directory link once. Never feed a spelling back
-    // into the iterator, even when several links target the repository root.
-    pub(crate) fn spellings<'a>(&'a self, path: &'a Path) -> impl Iterator<Item = PathBuf> + 'a {
-        self.links.iter().filter_map(move |(link, target)| {
-            if !self.directory_links.contains(link) { return None; }
-            let alias = link.join(path.strip_prefix(target).ok()?);
-            (self.project(&alias).as_deref() == Some(path)).then_some(alias)
-        })
-    }
 }
+
+mod linked_patterns;
+pub(crate) use linked_patterns::LinkedPatterns;

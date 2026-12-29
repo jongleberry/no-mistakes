@@ -1739,6 +1739,7 @@ dependencies = [
  "ra-ap-rustc_lexer",
  "rayon",
  "regex",
+ "regex-automata",
  "regex-syntax",
  "regress",
  "roxmltree",

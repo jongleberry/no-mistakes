@@ -1,0 +1,8 @@
+const request = globalThis.fetch;
+function send(url, method) {
+  request(url, { method });
+}
+function local(globalThis, fetch, url, method) {
+  globalThis.fetch(url, { method });
+  fetch(url, { method });
+}

@@ -1,0 +1,23 @@
+[
+  ["order", "sink.go", "Decode", "go-interface", 0, true],
+  ["order", "sink.go", "Close", "go-interface", 0, true],
+  ["order", "sink.go", "Write", "go-interface", 0, true],
+  ["order", "dynamic/order.go", "Less", "go-interface", 0, true],
+  ["order", "dynamic/order.go", "Len", "go-interface", 0, true],
+  ["order", "dynamic/order.go", "Swap", "go-interface", 0, true],
+  ["order", "deferred/indirect.go", "Less", "go-interface", 0, true],
+  ["web", "page.jsx", "Example", null, 0, false],
+  ["order", "reader.go", "ReadWeight", "go-interface", 0, false],
+  ["labels", "Exact.cs", "Offset", "csharp-extension", 1, false],
+  ["labels", "Other.cs", "Offset", null, 0, false],
+  ["web", "app/page.jsx", "Weather", "next-page", 0, false],
+  ["web", "next.config.mjs", "default", "next-config", 0, false],
+  ["order", "heap.go", "Less", "go-interface", 0, false],
+  ["order", "spare/spare.go", "Less", null, 0, false],
+  ["labels", "Digits.cs", "Stamp", "csharp-extension", 1, false],
+  ["labels", "Digits.cs", "Digits", "csharp-extension", 1, false],
+  ["labels", "Letters.cs", "Stamp", null, 0, false],
+  ["labels", "Letters.cs", "Letters", null, 0, false],
+  ["labels", "Maybe.cs", "Measure", "csharp-extension", 0, true],
+  ["labels", "Maybe.cs", "Maybe", "csharp-extension", 0, true]
+]

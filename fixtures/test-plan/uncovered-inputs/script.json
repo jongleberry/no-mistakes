@@ -1,0 +1,1 @@
+{ "private": true, "scripts": { "test": "STORE=memory vitest run" } }

@@ -186,6 +186,13 @@ A change in a Go package's `testdata/` directory selects its tests even
 when code computes the file name. This selection is a precaution. Only
 literal reads add dependencies.
 
+Detailed JavaScript runner plans warn when no selected test accounts for a
+Prisma schema (`*.prisma`), a SQL file under a `migrations` directory, or a
+change to `scripts.test` in `package.json` confirmed by comparing revisions.
+Generated clients, database state and script environments can affect tests
+without an import edge. The `unaccounted-change` warning names the file and
+the runner's trigger setting. It leaves selection and fallback unchanged.
+
 Detailed Go, Python and Java plans warn about unaccounted non-source changes
 when fallback for unaccounted changes is off. Detailed PHP plans give the same
 `unaccounted-change` warning for non-PHP files under a configured app's

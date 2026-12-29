@@ -68,6 +68,8 @@ pub enum RuntimeAliases {
 /// An independently collected suite with its own exclusions.
 #[derive(Debug, Clone)]
 pub struct SuitePatterns {
+    /// Whether plain Vitest runs this suite without a mode flag.
+    pub runs_by_default: bool,
     /// The config and suite whose collection patterns were only partly readable.
     pub unresolved: Option<(String, &'static str)>,
     pub include: Vec<String>,

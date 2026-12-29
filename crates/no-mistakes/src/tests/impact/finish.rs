@@ -124,7 +124,7 @@ pub(super) fn finish(
     );
     crate::tests::unresolved_config::apply_vitest_project_warnings(
         root,
-        &impact_graph.unresolved_vitest_projects,
+        &impact_graph.vitest_plan_gaps,
         &mut plan,
     );
     crate::tests::unresolved_config::jest::append(

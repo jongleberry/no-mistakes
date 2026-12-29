@@ -99,16 +99,15 @@ these calls with other uses of the list in that importer loses this exception.
 This includes both `export { bins } from './bins'` and a named import followed
 by `export { bins }`. `export *` still counts as a write.
 
-Any runtime read of an imported list or catalog in the querying module
-triggers the importer-use scan. Examples include
+When SQL analysis needs the runtime contents of an imported list or catalog,
+it checks how each importer uses that value. Examples include
 `.filter`, `.map().join()` over an imported tuple, `for...of` over an imported
 list, a guarded `.find`, guarded `NAME[position]` with a `number` position,
 and `catalog[key]`.
 
 A `(typeof NAME)[number]` annotation expands statically without that scan,
-even when
-another importer uses the same list through a runtime form the scan would
-reject, such as `for await...of` or `join`.
+even if the querying module also reads `NAME.length` and another importer
+uses `for await...of` or `join`.
 
 A runtime `typeof NAME` expression is not one of these
 reads. A field that is assigned, updated, deleted or called is not a read, even
@@ -133,8 +132,6 @@ From another module, `check` resolves a named import of an exported type alias
 (a literal union up to 64 members, or `(typeof X)[number]` over an `as const`
 or filtered list), of an `as const` list used in `typeof`, and follows named
 re-exports (including under `options.include` scoping).
-For any runtime read of an imported list or catalog in the querying module,
-every importer must follow the accepted reads above.
 For imported strings, `every`, `findIndex`, `forEach`,
 `map` and `some` also accept an inline arrow that reads the string directly.
 To fix an abstention, export the list `as const`,

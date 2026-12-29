@@ -78,6 +78,13 @@ function stringMatches(value, patterns) {
   });
 }
 
+function shouldCheckFile(filename, options) {
+  const checked = options?.checkedPathPatterns ?? [];
+  if (checked.length === 0) return false;
+  const file = repoRelativeFilename(filename);
+  return stringMatches(file, checked) && !stringMatches(file, options.allowedPathPatterns ?? []);
+}
+
 function pathAllowed(filename, options) {
   const file = repoRelativeFilename(filename);
   const include = options.includePathPatterns ?? [];
@@ -154,5 +161,6 @@ module.exports = {
   pathAllowed,
   propertyName,
   repoRelativeFilename,
+  shouldCheckFile,
   stringMatches,
 };

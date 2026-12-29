@@ -27,7 +27,7 @@ fn version_diagnostics(
         file: Some(gap.reader),
         config: None,
         line: None,
-        detail: format!("The installed TypeScript version is unknown. typesVersions for '{}' may select different declarations.", gap.specifier),
+        detail: format!("The installed TypeScript version is unknown. typesVersions or types@ conditions for '{}' may select different declarations.", gap.specifier),
         candidates: gap.candidates,
     }).collect()
 }

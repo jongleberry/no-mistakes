@@ -1,0 +1,12 @@
+tests:
+  vitest:
+    configs: vitest.projects.json
+    projects:
+      inline: {}
+rules:
+  - rule: integration-test-no-mocks
+    scope: repository
+    tests:
+      vitest: [inline]
+    options:
+      forbiddenModules: ["./helper"]

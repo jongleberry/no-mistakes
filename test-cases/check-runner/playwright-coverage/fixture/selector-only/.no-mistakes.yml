@@ -1,0 +1,9 @@
+tests:
+  playwright:
+    configs: playwright.config.ts
+    selectorRoots: [src]
+    coverage:
+      routes: false
+rules:
+  - rule: playwright-coverage
+    scope: repository

@@ -33,7 +33,7 @@ fn file_facts(
     let mut facts = CheckFileFacts::default();
     facts.source = source.map(Into::into);
     facts.parse_error = parse_error.map(ToOwned::to_owned);
-    facts.dynamic_imports = dynamic_imports;
+    facts.dynamic_imports = dynamic_imports.map(Box::new);
     facts.into()
 }
 
@@ -46,7 +46,7 @@ fn dynamic_import_test_facts(path: &Path, source: &str) -> Arc<CheckFileFacts> {
     let mut facts = CheckFileFacts::default();
     facts.ts = ts.into();
     facts.source = Some(source.into());
-    facts.dynamic_imports = Some(ast::extract(path, source).unwrap());
+    facts.dynamic_imports = Some(Box::new(ast::extract(path, source).unwrap()));
     facts.into()
 }
 

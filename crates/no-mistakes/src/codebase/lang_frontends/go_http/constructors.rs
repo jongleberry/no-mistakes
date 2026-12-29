@@ -1,4 +1,5 @@
-use super::env::string_literal;
+use super::env::{string_literal, RouterState};
+use std::collections::HashMap;
 use tree_sitter::Node;
 
 pub(super) fn is_router(func: Node<'_>, source: &str) -> bool {
@@ -11,20 +12,71 @@ pub(super) fn is_router(func: Node<'_>, source: &str) -> bool {
     ) {
         return false;
     }
-    let mut root = func;
+    matches_import(root(func), source, |node, path| {
+        constructor_matches(node, source, path, pkg, method)
+    })
+}
+
+// With creates an inline router sharing the original mux's route tree.
+pub(super) fn inline_base<'a>(mut expr: Node<'a>, source: &str) -> Option<Node<'a>> {
+    let mut inline = false;
+    loop {
+        match expr.kind() {
+            "parenthesized_expression" => expr = expr.named_child(0)?,
+            "call_expression" => {
+                let func = expr.child_by_field_name("function")?;
+                if &source[func.child_by_field_name("field")?.byte_range()] != "With" {
+                    break;
+                }
+                inline = true;
+                expr = func.child_by_field_name("operand")?;
+            }
+            _ => break,
+        }
+    }
+    (inline && imports_chi(expr, source)).then_some(expr)
+}
+
+pub(super) fn router_owner<'a>(
+    expr: Node<'_>,
+    source: &'a str,
+    env: &'a HashMap<String, RouterState>,
+) -> Option<&'a str> {
+    let expr = inline_base(expr, source).unwrap_or(expr);
+    if expr.kind() != "identifier" {
+        return None;
+    }
+    let name = &source[expr.byte_range()];
+    match env.get(name) {
+        Some(RouterState::Inline(owner)) => Some(owner),
+        _ => Some(name),
+    }
+}
+
+fn imports_chi(expr: Node<'_>, source: &str) -> bool {
+    matches_import(root(expr), source, |_, path| {
+        matches!(path, "github.com/go-chi/chi" | "github.com/go-chi/chi/v5")
+    })
+}
+
+fn root(mut root: Node<'_>) -> Node<'_> {
     while let Some(parent) = root.parent() {
         root = parent;
     }
-    matches_import(root, source, pkg, method)
+    root
 }
 
-fn matches_import(node: Node<'_>, source: &str, pkg: &str, method: &str) -> bool {
+fn matches_import(
+    node: Node<'_>,
+    source: &str,
+    accept: impl Fn(Node<'_>, &str) -> bool + Copy,
+) -> bool {
     if node.kind() != "import_spec" {
         return node.named_children(&mut node.walk()).any(|child| {
             matches!(
                 child.kind(),
                 "import_declaration" | "import_spec_list" | "import_spec"
-            ) && matches_import(child, source, pkg, method)
+            ) && matches_import(child, source, accept)
         });
     }
     let Some(path) = node
@@ -33,8 +85,12 @@ fn matches_import(node: Node<'_>, source: &str, pkg: &str, method: &str) -> bool
     else {
         return false;
     };
+    accept(node, &path)
+}
+
+fn constructor_matches(node: Node<'_>, source: &str, path: &str, pkg: &str, method: &str) -> bool {
     // Each pair identifies a constructor returning the framework's router type.
-    let default = match (path.as_str(), method) {
+    let default = match (path, method) {
         ("net/http", "NewServeMux") => "http",
         ("github.com/go-chi/chi" | "github.com/go-chi/chi/v5", "NewRouter" | "NewMux") => "chi",
         ("github.com/gorilla/mux", "NewRouter") => "mux",

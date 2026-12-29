@@ -25,6 +25,7 @@ pub(super) struct ReadOrder {
 pub(in crate::embedded::tags::fragments) struct Calls {
     stack: Vec<Context>,
     boundaries: std::collections::BTreeMap<u32, Context>,
+    pub(super) instances: FxHashMap<Binding, Binding>,
     pub(super) rest: FxHashMap<Binding, Binding>,
     pub(super) parameters: FxHashMap<Binding, Vec<Binding>>,
     pub(super) arguments: Vec<(ArgumentPath, Key)>,
@@ -101,6 +102,8 @@ impl FragmentBindings {
             self.calls.boundaries.insert(span.start, context);
         }
         let (callee, args, end) = match kind {
+            AstKind::Class(class) => return self.class_setters(class),
+            AstKind::VariableDeclarator(var) => return self.setter_instance(var),
             AstKind::ArrayExpression(array) => {
                 arrays.insert(array.span.start, array);
                 return;
@@ -120,13 +123,9 @@ impl FragmentBindings {
         } else if let Some(member) = callee.as_member_expression() {
             self.array_write(member, args, site, arrays);
         }
-        let Expression::Identifier(id) = callee else {
+        let Some(name) = self.setter_callee(callee) else {
             return;
         };
-        let name = self.binding(id.name.as_str(), id.span.start);
-        if !matches!(name, Binding::Local(_)) || self.imported.contains(&name) {
-            return;
-        }
         for slot in self.slots(args, arrays) {
             let mut arg = ArgumentPath::new(name.clone(), slot.pos.index, site);
             arg.open = slot.pos.open;

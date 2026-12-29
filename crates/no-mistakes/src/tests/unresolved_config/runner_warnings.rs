@@ -18,11 +18,12 @@ pub(in crate::tests) fn apply_project_warnings(
 
 pub(in crate::tests) fn apply_vitest_project_warnings(
     root: &std::path::Path,
-    configs: &[(std::path::PathBuf, u32)],
+    gaps: &no_mistakes::integration_tests::runner_config::VitestPlanGaps,
     plan: &mut TestPlan,
 ) {
     let message = no_mistakes::codebase::rules::UNRESOLVED_VITEST_PROJECTS;
-    let entries = configs
+    let entries = gaps
+        .projects
         .iter()
         .map(|(path, line)| (path.as_path(), *line, message.to_string()));
     push_runner_warnings(
@@ -31,6 +32,11 @@ pub(in crate::tests) fn apply_vitest_project_warnings(
         "Vitest projects could not be resolved statically",
         plan,
     );
+    let reason = "Vitest includeSource discovery is incomplete";
+    let entries = gaps.sources.iter().map(|(path, line)| {
+        (path.as_path(), *line, format!("{reason}. Some patterns or imports could not be resolved. Run the full Vitest project to cover missed tests."))
+    });
+    push_runner_warnings(root, entries, reason, plan);
 }
 
 pub(super) fn push_runner_warnings<'a>(

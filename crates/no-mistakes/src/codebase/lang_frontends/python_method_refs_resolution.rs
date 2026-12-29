@@ -1,3 +1,4 @@
+#[derive(Debug, PartialEq, Eq)]
 enum MethodResolution {
     Owner(PythonClassId),
     Absent,
@@ -15,7 +16,14 @@ pub(crate) fn python_method_matches(
     for call in calls {
         let resolution = match call.owner.as_deref() {
             Some(owner) => match resolve_type(facts, &call.file, owner) {
-                Some(class) => resolve_method(facts, &class, &target.method, &mut BTreeSet::new()),
+                Some(class) => {
+                    let resolution = resolve_method(facts, &class, &target.method);
+                    if matches!(resolution, MethodResolution::Absent) && call.self_receiver {
+                        MethodResolution::Unknown
+                    } else {
+                        resolution
+                    }
+                }
                 None => MethodResolution::Unknown,
             },
             None => MethodResolution::Unknown,
@@ -42,18 +50,23 @@ pub(crate) fn python_method_matches(
 fn resolve_type(facts: &LangFactMap, source: &Path, raw: &str) -> Option<PythonClassId> {
     let aliased = expand_alias(facts, source, raw);
     let raw = aliased.as_deref().unwrap_or(raw);
-    let name = raw.rsplit('.').next()?;
     let direct = PythonClassId {
         file: source.to_path_buf(),
-        name: name.to_owned(),
+        name: raw.to_owned(),
     };
     if facts.python_methods.classes.contains_key(&direct) {
         return Some(direct);
     }
+    if raw.contains('.') {
+        if let Some(id) = resolve_qualified_reference(facts, source, raw) {
+            return Some(id);
+        }
+        return resolve_module_type(facts, raw, &mut BTreeSet::new());
+    }
     let references = facts.resolved_references.get(source)?;
-    let paths = [raw, name]
+    let paths = references
+        .get(raw)
         .into_iter()
-        .filter_map(|key| references.get(key))
         .flatten()
         .collect::<BTreeSet<_>>();
     if paths.len() != 1 {
@@ -61,7 +74,30 @@ fn resolve_type(facts: &LangFactMap, source: &Path, raw: &str) -> Option<PythonC
     }
     let id = PythonClassId {
         file: (*paths.iter().next()?).clone(),
-        name: name.to_owned(),
+        name: raw.to_owned(),
+    };
+    facts.python_methods.classes.contains_key(&id).then_some(id)
+}
+
+fn resolve_qualified_reference(
+    facts: &LangFactMap,
+    source: &Path,
+    raw: &str,
+) -> Option<PythonClassId> {
+    let (root, _) = raw.split_once('.')?;
+    let paths = facts
+        .resolved_references
+        .get(source)?
+        .get(root)
+        .into_iter()
+        .flatten()
+        .collect::<BTreeSet<_>>();
+    if paths.len() != 1 {
+        return None;
+    }
+    let id = PythonClassId {
+        file: (*paths.iter().next()?).clone(),
+        name: raw.to_owned(),
     };
     facts.python_methods.classes.contains_key(&id).then_some(id)
 }
@@ -78,31 +114,71 @@ fn expand_alias(facts: &LangFactMap, source: &Path, raw: &str) -> Option<String>
     })
 }
 
-fn resolve_method(
+fn resolve_module_type(
     facts: &LangFactMap,
-    class_id: &PythonClassId,
-    method: &str,
-    seen: &mut BTreeSet<PythonClassId>,
-) -> MethodResolution {
-    if !seen.insert(class_id.clone()) {
-        return MethodResolution::Unknown;
+    qualified: &str,
+    seen: &mut BTreeSet<String>,
+) -> Option<PythonClassId> {
+    if !seen.insert(qualified.to_owned()) {
+        return None;
     }
-    let Some(class) = facts.python_methods.classes.get(class_id) else {
-        return MethodResolution::Unknown;
-    };
-    if class.methods.contains(method) {
-        return MethodResolution::Owner(class_id.clone());
-    }
-    for base in &class.bases {
-        let Some(base_id) = resolve_type(facts, &class_id.file, base) else {
-            return MethodResolution::Unknown;
+    let parts: Vec<_> = qualified.split('.').collect();
+    for split in (1..parts.len()).rev() {
+        let module = parts[..split].join(".");
+        let class_path = parts[split..].join(".");
+        let Some(paths) = facts.files_by_module.get(&module) else {
+            continue;
         };
-        match resolve_method(facts, &base_id, method, seen) {
-            MethodResolution::Owner(owner) => return MethodResolution::Owner(owner),
-            MethodResolution::Unknown => return MethodResolution::Unknown,
-            MethodResolution::Absent => {}
+        if paths.len() != 1 {
+            return None;
         }
+        return resolve_module_class(facts, paths.iter().next()?, &class_path, seen);
     }
-    MethodResolution::Absent
+    None
 }
 
+fn resolve_module_class(
+    facts: &LangFactMap,
+    file: &Path,
+    class_path: &str,
+    seen: &mut BTreeSet<String>,
+) -> Option<PythonClassId> {
+    let id = PythonClassId {
+        file: file.to_path_buf(),
+        name: class_path.to_owned(),
+    };
+    if facts.python_methods.classes.contains_key(&id) {
+        return Some(id);
+    }
+    let (first, rest) = class_path
+        .split_once('.')
+        .map_or((class_path, None), |(first, rest)| (first, Some(rest)));
+    for import in &facts.files.get(file)?.imports {
+        let (local, target) = import_binding(import);
+        if local != first || !target.contains('.') {
+            continue;
+        }
+        let Some(base) = resolve_module_type(facts, target, seen) else {
+            continue;
+        };
+        let Some(rest) = rest else {
+            return Some(base);
+        };
+        let nested = PythonClassId {
+            file: base.file.clone(),
+            name: format!("{}.{}", base.name, rest),
+        };
+        if facts.python_methods.classes.contains_key(&nested) {
+            return Some(nested);
+        }
+    }
+    None
+}
+
+fn import_binding(import: &str) -> (&str, &str) {
+    if let Some((local, target)) = import.split_once('=') {
+        (local, target)
+    } else {
+        (import.rsplit('.').next().unwrap_or(import), import)
+    }
+}

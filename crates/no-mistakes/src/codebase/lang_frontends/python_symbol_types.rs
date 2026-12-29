@@ -10,7 +10,9 @@ pub(crate) struct PythonSymbols {
 pub(crate) struct PythonClass {
     pub name: String,
     pub bases: Vec<String>,
+    pub unknown_bases: bool,
     pub methods: BTreeSet<String>,
+    pub unknown_methods: BTreeSet<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -18,4 +20,5 @@ pub(crate) struct PythonMemberCall {
     pub member: String,
     pub line: u32,
     pub owner: Option<String>,
+    pub self_receiver: bool,
 }

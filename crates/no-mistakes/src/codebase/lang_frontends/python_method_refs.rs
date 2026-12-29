@@ -20,6 +20,7 @@ struct PythonReceiverCall {
     file: PathBuf,
     line: u32,
     owner: Option<String>,
+    self_receiver: bool,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -45,6 +46,7 @@ impl PythonMethodIndex {
                     file: file.to_path_buf(),
                     line: call.line,
                     owner: call.owner,
+                    self_receiver: call.self_receiver,
                 });
         }
     }
@@ -72,7 +74,7 @@ pub(crate) fn python_method_target(
     }
     let index = &facts.python_methods;
     let (method, owners) = if let Some((owner, method)) = symbol.rsplit_once('.') {
-        if owner.is_empty() || method.is_empty() || owner.contains('.') {
+        if owner.is_empty() || method.is_empty() {
             return None;
         }
         let id = PythonClassId {
@@ -97,6 +99,7 @@ pub(crate) fn python_method_target(
 }
 
 include!("python_method_refs_resolution.rs");
+include!("python_method_refs_c3.rs");
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "python_method_refs_tests.rs"]

@@ -11,6 +11,9 @@ class Cart:
     def looseonly(self):
         return 2
 
+    def __class_getitem__(cls, _item):
+        return cls
+
 
 class Basket:
     def total(self):

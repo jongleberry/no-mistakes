@@ -45,10 +45,21 @@ fn python_receiver_method_matches_are_certain_only_when_owner_proven() {
             ("alias.py".into(), 5),
             ("alias.py".into(), 10),
             ("alias.py".into(), 14),
+            ("bases.py".into(), 9),
+            ("bindings.py".into(), 84),
+            ("bindings.py".into(), 91),
             ("cart.py".into(), 6),
+            ("definitions.py".into(), 12),
+            ("definitions.py".into(), 16),
+            ("definitions.py".into(), 21),
+            ("definitions.py".into(), 26),
+            ("definitions.py".into(), 38),
+            ("definitions.py".into(), 42),
+            ("definitions.py".into(), 46),
             ("prime.py".into(), 6),
             ("reexported.py".into(), 6),
             ("reexported.py".into(), 10),
+            ("shadow.py".into(), 13),
             ("shop.py".into(), 6),
             ("shop.py".into(), 11),
             ("shop.py".into(), 15),
@@ -60,7 +71,31 @@ fn python_receiver_method_matches_are_certain_only_when_owner_proven() {
     );
     assert_eq!(
         rows(&matches.uncertain, &root),
-        vec![("loose.py".into(), 2), ("returned.py".into(), 10)]
+        vec![
+            ("bases.py".into(), 21),
+            ("bases.py".into(), 26),
+            ("bases.py".into(), 39),
+            ("bases.py".into(), 65),
+            ("bindings.py".into(), 9),
+            ("bindings.py".into(), 16),
+            ("bindings.py".into(), 22),
+            ("bindings.py".into(), 28),
+            ("bindings.py".into(), 35),
+            ("bindings.py".into(), 44),
+            ("bindings.py".into(), 52),
+            ("bindings.py".into(), 59),
+            ("bindings.py".into(), 65),
+            ("bindings.py".into(), 71),
+            ("bindings.py".into(), 77),
+            ("bindings.py".into(), 83),
+            ("bindings.py".into(), 90),
+            ("bindings.py".into(), 99),
+            ("bindings.py".into(), 112),
+            ("external_use.py".into(), 6),
+            ("loose.py".into(), 2),
+            ("nonlocal_rebind.py".into(), 12),
+            ("returned.py".into(), 10),
+        ]
     );
 
     let target = python_method_target(&facts, &cart, "total").expect("total");
@@ -72,6 +107,40 @@ fn python_receiver_method_matches_are_certain_only_when_owner_proven() {
     assert!(python_method_target(&facts, &cart, "Cart.missing").is_none());
     assert!(python_method_target(&facts, &cart, "Missing.total").is_none());
     assert!(python_method_target(&facts, &cart, "Outer.Cart.total").is_none());
+
+    let nested = root.join("nested.py");
+    let target = python_method_target(&facts, &nested, "Cart.total").expect("nested Cart.total");
+    let matches = python_method_matches(&facts, &target);
+    assert_eq!(
+        rows(&matches.certain, &root),
+        vec![("nested.py".into(), 16)]
+    );
+    assert!(!rows(&matches.uncertain, &root)
+        .iter()
+        .any(|(file, _)| file == "nested.py"));
+
+    let target =
+        python_method_target(&facts, &nested, "Outer.Cart.total").expect("nested Outer.Cart.total");
+    let matches = python_method_matches(&facts, &target);
+    assert_eq!(
+        rows(&matches.certain, &root),
+        vec![
+            ("nested.py".into(), 12),
+            ("nested.py".into(), 20),
+            ("nested_use.py".into(), 5),
+        ]
+    );
+    assert!(!rows(&matches.uncertain, &root)
+        .iter()
+        .any(|(file, _)| file == "nested.py"));
+
+    let bases = root.join("bases.py");
+    let target = python_method_target(&facts, &bases, "CartRight.total").expect("CartRight.total");
+    let matches = python_method_matches(&facts, &target);
+    assert_eq!(rows(&matches.certain, &root), vec![("bases.py".into(), 55)]);
+    assert!(!rows(&matches.uncertain, &root)
+        .iter()
+        .any(|(file, line)| file == "bases.py" && *line == 55));
 
     let target = python_method_target(&facts, &cart, "Cart.unused").expect("Cart.unused");
     let matches = python_method_matches(&facts, &target);

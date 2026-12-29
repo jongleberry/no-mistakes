@@ -24,19 +24,58 @@ fn python_method_dependents_report_proven_receivers_and_unproven_calls() {
         .collect();
     assert_eq!(
         files,
-        vec!["alias.py", "prime.py", "reexported.py", "shop.py"],
+        vec![
+            "alias.py",
+            "bases.py",
+            "bindings.py",
+            "definitions.py",
+            "prime.py",
+            "reexported.py",
+            "shadow.py",
+            "shop.py",
+        ],
         "{report}"
     );
     let diagnostics = report["diagnostics"].as_array().expect("diagnostics");
-    assert_eq!(diagnostics.len(), 2, "{report}");
-    assert_eq!(diagnostics[0]["kind"], "unproven-python-receiver");
-    assert_eq!(diagnostics[0]["file"], "loose.py");
-    assert_eq!(diagnostics[0]["line"], 2);
-    assert_eq!(diagnostics[0]["candidates"][0], "cart.py");
-    assert_eq!(diagnostics[1]["kind"], "unproven-python-receiver");
-    assert_eq!(diagnostics[1]["file"], "returned.py");
-    assert_eq!(diagnostics[1]["line"], 10);
-    assert_eq!(diagnostics[1]["candidates"][0], "cart.py");
+    let rows: Vec<_> = diagnostics
+        .iter()
+        .map(|row| (row["file"].as_str().unwrap(), row["line"].as_u64().unwrap()))
+        .collect();
+    assert_eq!(
+        rows,
+        vec![
+            ("bases.py", 21),
+            ("bases.py", 26),
+            ("bases.py", 39),
+            ("bases.py", 65),
+            ("bindings.py", 9),
+            ("bindings.py", 16),
+            ("bindings.py", 22),
+            ("bindings.py", 28),
+            ("bindings.py", 35),
+            ("bindings.py", 44),
+            ("bindings.py", 52),
+            ("bindings.py", 59),
+            ("bindings.py", 65),
+            ("bindings.py", 71),
+            ("bindings.py", 77),
+            ("bindings.py", 83),
+            ("bindings.py", 90),
+            ("bindings.py", 99),
+            ("bindings.py", 112),
+            ("external_use.py", 6),
+            ("loose.py", 2),
+            ("nonlocal_rebind.py", 12),
+            ("returned.py", 10),
+        ],
+        "{report}"
+    );
+    assert!(diagnostics
+        .iter()
+        .all(|row| row["kind"] == "unproven-python-receiver"));
+    assert!(diagnostics
+        .iter()
+        .all(|row| row["candidates"][0] == "cart.py"));
 }
 
 #[test]
@@ -63,8 +102,12 @@ fn python_method_call_sites_report_proven_receivers_and_unproven_calls() {
         sites,
         vec![
             ("alias.py", 5),
+            ("bases.py", 9),
+            ("bindings.py", 84),
+            ("definitions.py", 12),
             ("prime.py", 6),
             ("reexported.py", 6),
+            ("shadow.py", 13),
             ("shop.py", 6),
         ],
         "{report}"
@@ -73,9 +116,37 @@ fn python_method_call_sites_report_proven_receivers_and_unproven_calls() {
     let gaps = report["incompleteFiles"]
         .as_array()
         .expect("incompleteFiles");
-    assert_eq!(gaps.len(), 2, "{report}");
-    assert_eq!(gaps[0]["file"], "loose.py");
-    assert_eq!(gaps[0]["line"], 2);
-    assert_eq!(gaps[1]["file"], "returned.py");
-    assert_eq!(gaps[1]["line"], 10);
+    let rows: Vec<_> = gaps
+        .iter()
+        .map(|row| (row["file"].as_str().unwrap(), row["line"].as_u64().unwrap()))
+        .collect();
+    assert_eq!(
+        rows,
+        vec![
+            ("bases.py", 21),
+            ("bases.py", 26),
+            ("bases.py", 39),
+            ("bases.py", 65),
+            ("bindings.py", 9),
+            ("bindings.py", 16),
+            ("bindings.py", 22),
+            ("bindings.py", 28),
+            ("bindings.py", 35),
+            ("bindings.py", 44),
+            ("bindings.py", 52),
+            ("bindings.py", 59),
+            ("bindings.py", 65),
+            ("bindings.py", 71),
+            ("bindings.py", 77),
+            ("bindings.py", 83),
+            ("bindings.py", 90),
+            ("bindings.py", 99),
+            ("bindings.py", 112),
+            ("external_use.py", 6),
+            ("loose.py", 2),
+            ("nonlocal_rebind.py", 12),
+            ("returned.py", 10),
+        ],
+        "{report}"
+    );
 }

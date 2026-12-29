@@ -191,7 +191,8 @@ impl CheckFactPlan {
     }
 
     pub(super) fn needs_sql_program(&self) -> bool {
-        self.query_annotation
+        self.needs_executor_exports()
+            || self.query_annotation
             || self.query_annotation_heads
             || self.postgres_importer_evidence
             || self.needs_sql_importers()

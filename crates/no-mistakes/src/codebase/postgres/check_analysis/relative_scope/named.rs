@@ -1,0 +1,131 @@
+use super::{CheckFileFacts, FileIdMap};
+use crate::codebase::dependencies::extract::ImportedBindingKind;
+use crate::codebase::postgres::{EmbeddedSqlCall, EmbeddedSqlKind, EmbeddedSqlOptions};
+use std::collections::{HashMap, HashSet};
+use std::path::{Path, PathBuf};
+
+pub(super) fn needed(files: &FileIdMap<CheckFileFacts>) -> bool {
+    files.into_iter().any(|(_, file)| {
+        !file.postgres().sql_identifier_syntax.named_calls.is_empty()
+            || file
+                .postgres()
+                .embedded_sql
+                .iter()
+                .any(|(_, sql)| !sql.pending_relative.typed.named_calls.is_empty())
+    })
+}
+
+pub(super) fn project(
+    files: &mut FileIdMap<CheckFileFacts>,
+    resolve: impl Fn(&str, &Path) -> Option<PathBuf>,
+) {
+    low::project(files, &resolve);
+    let mut selected = Vec::new();
+    for (path, file) in &*files {
+        for (index, (profile, sql)) in file.postgres().embedded_sql.iter().enumerate() {
+            let mut origins = HashMap::new();
+            for (&seq, (_, call)) in &sql.pending_relative.typed.named_calls {
+                let evidence = origins.entry(call.callee.as_str()).or_insert_with(|| {
+                    let (source, name) = imported(file, &call.callee)?;
+                    let target = resolve(source, path)?;
+                    Some(trace(files, profile, &resolve, target, name))
+                });
+                let Some(evidence) = evidence else { continue };
+                if evidence.configured {
+                    selected.push((path.to_owned(), index, seq, evidence.other));
+                }
+            }
+        }
+    }
+    for (path, index, seq, ambiguous) in selected {
+        let file = files
+            .get_mut(&path)
+            .unwrap()
+            .postgres_mut()
+            .embedded_mut(index);
+        let pending = &mut file.pending_relative;
+        let (_, call) = pending.typed.named_calls.get_mut(&seq).unwrap();
+        if ambiguous {
+            // Use the same gap policy as an executor with unresolved SQL.
+            *call = EmbeddedSqlCall {
+                line: call.line,
+                callee: std::mem::take(&mut call.callee),
+                kind: EmbeddedSqlKind::Dynamic,
+                unproven_receiver_evidence: Some(Default::default()),
+                ..Default::default()
+            };
+        }
+        pending.typed.proven.insert(seq);
+    }
+}
+
+fn imported<'a>(file: &'a CheckFileFacts, local: &str) -> Option<(&'a str, &'a str)> {
+    file.ts
+        .imported_bindings
+        .iter()
+        .find(|i| !i.is_type_only && i.kind == ImportedBindingKind::Named && i.local == local)
+        .map(|i| (i.specifier.as_str(), i.imported.as_str()))
+}
+
+#[derive(Default)]
+struct Evidence {
+    configured: bool,
+    other: bool,
+}
+
+// Explicit value exports shadow stars. Visit each module/name once so cycles
+// and diamonds do not introduce additional providers.
+fn trace<'a>(
+    files: &'a FileIdMap<CheckFileFacts>,
+    profile: &EmbeddedSqlOptions,
+    resolve: &impl Fn(&str, &Path) -> Option<PathBuf>,
+    target: PathBuf,
+    name: &'a str,
+) -> Evidence {
+    let mut result = Evidence::default();
+    let mut seen = HashSet::new();
+    let mut work = vec![(target, name)];
+    while let Some((path, name)) = work.pop() {
+        if !seen.insert((path.clone(), name)) {
+            continue;
+        }
+        let Some(file) = files.get(&path) else {
+            result.other = true;
+            continue;
+        };
+        let mut follow = |source: &str, original: &'a str| {
+            if source == profile.import_specifier {
+                if profile.selects_executor_name(original) {
+                    result.configured = true;
+                } else {
+                    result.other = true;
+                }
+            } else if let Some(next) = resolve(source, &path) {
+                work.push((next, original));
+            } else {
+                result.other = true;
+            }
+        };
+        if let Some(binding) = file
+            .ts
+            .exported_bindings
+            .iter()
+            .find(|b| b.exported == name)
+        {
+            if let Some(source) = &binding.specifier {
+                follow(source, &binding.local);
+            } else if let Some((source, original)) = imported(file, &binding.local) {
+                follow(source, original);
+            } else {
+                result.other = true;
+            }
+        } else if name != "default" {
+            for source in &file.ts.star_reexport_specifiers {
+                follow(source, name);
+            }
+        }
+    }
+    result
+}
+
+mod low;

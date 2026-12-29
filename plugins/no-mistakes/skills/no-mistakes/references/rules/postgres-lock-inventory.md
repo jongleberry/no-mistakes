@@ -23,6 +23,11 @@ unanalyzed entry. Keep its baseline entry with `baselineUnanalyzed` enabled.
 A tag that binds a string as a parameter does not insert it as SQL. Use
 `.append()` for SQL text when building a statement with that tag.
 
+For TypeScript and JavaScript, `importSpecifier` follows named executor
+re-exports by default, including renames and chains. Use the original export
+name in `executorNames`. If `export *` leaves the configured origin ambiguous,
+the call is unanalyzable. Re-export the name explicitly to disambiguate.
+
 ## Setup
 
 Enable `postgres-lock-inventory` only for explicitly selected executors, helper

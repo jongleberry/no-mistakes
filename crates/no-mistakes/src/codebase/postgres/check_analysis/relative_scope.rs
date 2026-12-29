@@ -12,6 +12,7 @@ mod export_trust;
 mod head_helpers;
 mod imported_literals;
 mod imported_sql;
+mod named;
 mod package_roots;
 use package_roots::project_packages;
 use setup::{tsconfig_for, workspace_for};
@@ -22,10 +23,6 @@ pub(crate) fn count_unproven_in_view(files: &FileIdMap<std::sync::Arc<CheckFileF
     unproven::count_unproven_member_queries(files.values().map(std::sync::Arc::as_ref))
 }
 
-/// Promote relative scoped-executor candidates using the request resolver cache.
-///
-/// Files with no candidates are not promoted. A missing package root drops them.
-/// Every file's declared receiver types are released before this returns.
 pub(crate) fn project_relative_executor_scopes(
     session: &AnalysisSession,
     root: &Path,
@@ -52,9 +49,16 @@ pub(crate) fn project_relative_executor_scopes(
     let head_helpers = head_helpers::has_candidates(files);
     let exports = imported_literals::has_candidates(files) || export_trust::has_candidates(files);
     let imported = imported_sql::has_candidates(files);
-    let needs_scoped =
-        aliases || typed || exports || imported || annotation || low_helpers || head_helpers;
-    if !needs_scoped && !has_relative_candidates(files) {
+    let named = named::needed(files);
+    let needs_scoped = named
+        || aliases
+        || typed
+        || exports
+        || imported
+        || annotation
+        || low_helpers
+        || head_helpers;
+    if !needs_scoped && !package_roots::has_relative_candidates(files) {
         return finish_projection(files);
     }
     let tsconfig = tsconfig_for(session, root, sources);
@@ -92,6 +96,11 @@ pub(crate) fn project_relative_executor_scopes(
         if exports {
             imported_literals::project(files, sources, support, |specifier, from| {
                 resolve_scoped_workspace(scoped, &workspace, &visible, specifier, from)
+            });
+        }
+        if named {
+            named::project(files, |s, from| {
+                resolve_scoped_workspace(scoped, &workspace, &visible, s, from)
             });
         }
         let declarations = typed::Declarations {
@@ -185,16 +194,6 @@ fn finish_projection(files: &mut FileIdMap<CheckFileFacts>) -> u32 {
     let count = unproven::count_unproven_member_queries(files.values());
     unproven::note_unproven_member_queries(count);
     count
-}
-
-fn has_relative_candidates(files: &FileIdMap<CheckFileFacts>) -> bool {
-    files.into_iter().any(|(_, facts)| {
-        facts
-            .postgres()
-            .embedded_sql
-            .iter()
-            .any(|(_, embedded)| !embedded.pending_relative.candidates.is_empty())
-    })
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

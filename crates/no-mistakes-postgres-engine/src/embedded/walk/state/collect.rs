@@ -26,6 +26,7 @@ pub(crate) fn collect_calls<'a>(
     let mut outputs = options.sql_output_helpers.as_ref().map(|_| Box::default());
     let (imported_names, constant_namespaces) =
         imported::value_import_names(program, outputs.as_deref_mut(), options);
+    let named = !options.import_specifier.is_empty() && !imported_names.is_empty();
     let vitest_it_imports = super::collected::vitest_imports(program, head_calls_only);
     let functions = super::collected::collect_functions(program, source, options, head_calls_only);
     let (inventory_helpers, lock_helpers) = super::collected::collect_helpers(
@@ -112,7 +113,7 @@ pub(crate) fn collect_calls<'a>(
         pending_calls: Vec::new(),
         confirmed_order: Vec::new(),
         next_seq: 0,
-        track_order: !provisional.is_empty() || !options.executor_type_names.is_empty(),
+        track_order: named || !provisional.is_empty() || !options.executor_type_names.is_empty(),
         fragments: Vec::new(),
         fragment_variants: Vec::new(),
         fragment_sites: Vec::new(),

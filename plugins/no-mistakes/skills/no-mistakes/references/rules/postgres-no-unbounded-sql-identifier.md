@@ -78,6 +78,11 @@ This example uses repository scope and sets `importSpecifier` on the rule. For
 project scope, set it under `projects.<name>.postgres.executors` and select
 that project on the rule.
 
+For TypeScript and JavaScript, `importSpecifier` follows named executor
+re-exports by default, including renames and chains. Use the original export
+name in `executorNames`. If `export *` leaves the configured origin ambiguous,
+the call is unanalyzable. Re-export the name explicitly to disambiguate.
+
 ## Why and when
 
 Use this when `config.schema`, `process.env.SCHEMA`, a request parameter, or a

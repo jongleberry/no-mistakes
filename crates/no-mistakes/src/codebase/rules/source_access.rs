@@ -6,7 +6,7 @@ pub fn source_store_for_files(files: &[PathBuf]) -> Arc<SourceStore> {
     Arc::new(SourceStore::new(Arc::new(FileInventory::from_paths(files))))
 }
 
-pub(crate) fn complete_source_store_for_files(files: &[PathBuf]) -> Arc<SourceStore> {
+pub fn complete_source_store_for_files(files: &[PathBuf]) -> Arc<SourceStore> {
     Arc::new(SourceStore::new(Arc::new(FileInventory::from_paths(files))).with_complete_inventory())
 }
 

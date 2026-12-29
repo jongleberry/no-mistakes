@@ -7,7 +7,7 @@ pub(crate) use no_mistakes_rule_kernel::effect_policy::{
 };
 
 /// Index selectors once per family; every occurrence uses the prepared binding.
-pub(in crate::codebase::rules) struct Sinks<'a> {
+pub struct Sinks<'a> {
     config: &'a EffectKindConfig,
     returned: crate::fx::FxHashMap<&'a str, crate::fx::FxHashSet<&'a str>>,
     nodes: crate::fx::FxHashSet<crate::codebase::dependencies::graph::NodeId>,
@@ -16,7 +16,7 @@ pub(in crate::codebase::rules) struct Sinks<'a> {
 }
 
 impl<'a> Sinks<'a> {
-    pub(in crate::codebase::rules) fn new(
+    pub fn new(
         config: &'a EffectKindConfig,
         graph: &crate::codebase::dependencies::graph::DepGraph,
     ) -> Self {
@@ -50,7 +50,7 @@ impl<'a> Sinks<'a> {
         }
     }
 
-    pub(in crate::codebase::rules) fn match_site(&self, site: &ResolvedCallSite) -> Option<bool> {
+    pub fn match_site(&self, site: &ResolvedCallSite) -> Option<bool> {
         if !site.alternatives.is_empty() {
             return site
                 .alternatives

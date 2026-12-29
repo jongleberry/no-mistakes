@@ -92,13 +92,8 @@ pub(super) fn trace_and_fallback(
                     .or_insert(hit);
             }
         }
-        if !seeded_any_test {
-            record_untraceable(
-                change.warn_if_untraceable,
-                lockfile_rel,
-                pkg_name,
-                &mut untraceable_dependencies,
-            );
+        if !seeded_any_test && change.warn_if_untraceable {
+            untraceable_dependencies.insert((lockfile_rel.to_string(), pkg_name.to_string()));
         }
     }
 
@@ -113,20 +108,23 @@ pub(super) fn trace_and_fallback(
             .iter()
             .map(|(file, package_name)| untraceable_package_dependency_warning(file, package_name)),
     );
-    if global_config_fallback(args) {
-        if let Some((file, _)) = untraceable_dependencies.iter().next() {
-            warnings::extend_analysis_warnings(prepared, warnings, warnings_seen);
-            return Some(fallback_plan(
-                all_test_files,
-                root,
-                warnings,
-                file,
-                "transitive dependency",
-                format!(
-                    "`{file}` changed a transitive dependency; falling back to full test suite"
-                ),
-            ));
-        }
+    if let Some((file, _)) = global_config_fallback(args)
+        .then(|| {
+            untraceable_dependencies
+                .iter()
+                .find(|(f, _)| crate::tests::lockfile_changes::native_framework(f).is_none())
+        })
+        .flatten()
+    {
+        warnings::extend_analysis_warnings(prepared, warnings, warnings_seen);
+        return Some(fallback_plan(
+            all_test_files,
+            root,
+            warnings,
+            file,
+            "transitive dependency",
+            format!("`{file}` changed a transitive dependency; falling back to full test suite"),
+        ));
     }
 
     native_semantic_seeds.extend_warnings(warnings, warnings_seen);
@@ -146,17 +144,6 @@ pub(super) fn trace_and_fallback(
         }
     }
     None
-}
-
-fn record_untraceable(
-    warn: bool,
-    lockfile_rel: &str,
-    package_name: &str,
-    untraceable: &mut BTreeSet<(String, String)>,
-) {
-    if warn {
-        untraceable.insert((lockfile_rel.to_string(), package_name.to_string()));
-    }
 }
 
 fn fallback_plan(

@@ -1,5 +1,5 @@
 impl DepGraph {
-    pub(crate) fn assertion_call_sites(&self) -> &[ResolvedCallSite] {
+    pub fn assertion_call_sites(&self) -> &[ResolvedCallSite] {
         &self.assertion_call_sites.sites
     }
 }
@@ -40,7 +40,7 @@ impl ResolvedCallSite {
         )
     }
 
-    pub(crate) fn in_conditional_parameters(&self, facts: &TsFileFacts) -> bool {
+    pub fn in_conditional_parameters(&self, facts: &TsFileFacts) -> bool {
         self.caller_id
             .and_then(|owner| facts.value_flow.formal_parameter_spans.get(&owner))
             .is_some_and(|&(start, end)| (start..end).contains(&self.offset))

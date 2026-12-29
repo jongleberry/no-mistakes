@@ -34,8 +34,6 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
             .map(drop)
     }),
     (rules::UNCONSTRUCTED_ERROR_CLASS, |rule, _| {
-        rule.strict_rule_options::<rules::unconstructed_error_class::config::Options>()?
-            .test_file_matcher()
-            .map(drop)
+        rules::unconstructed_error_class::validate_rule(rule)
     }),
 ];

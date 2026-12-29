@@ -60,6 +60,11 @@ rule and uses only `tests.vitest.projects`. This avoids false positives when the
 config contains patterns such as `...makeProjects(args)`, which no-mistakes does
 not execute.
 
+A file that imports `test`, `it` or `describe` from `bun:test` belongs to Bun,
+even under a local alias. Running it with Vitest can fail before collection.
+The rule skips these files unless they also import a Vitest test API.
+Type-only imports and `expect` alone do not establish Bun ownership.
+
 ## Why and when
 
 Use this rule when each Vitest test needs one owning project for deterministic

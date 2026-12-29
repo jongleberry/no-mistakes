@@ -1,6 +1,7 @@
 //! Request-owned secret syntax facts; inventory resolution stays in the rule.
 
 mod document;
+pub(crate) use document::Document;
 mod inventory_locations;
 mod references;
 #[cfg(test)]

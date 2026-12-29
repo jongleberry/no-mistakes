@@ -137,7 +137,7 @@ fn generate_impacted_checks_with_timing_and_cache(
     let stats = prepared.stats();
     debug_assert_eq!(stats.graph_builds, graph_builds);
     let mut report = ImpactedChecksReport {
-        changed_files: prepared.changed_files,
+        changed_files: prepared.reported_changes(),
         checks,
         warnings: dedupe_warnings(warnings),
         fallback_triggered,

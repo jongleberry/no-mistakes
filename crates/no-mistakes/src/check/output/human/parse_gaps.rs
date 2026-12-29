@@ -50,9 +50,9 @@ impl<'a> Groups<'a> {
 
     /// Return true for every member of a group, printing it at the first
     /// occurrence in the original ordering.
-    pub(super) fn render(&mut self, f: &'a RuleFinding) -> bool {
+    pub(super) fn render(&mut self, f: &'a RuleFinding) -> std::io::Result<bool> {
         let Some((head, _)) = self.parser.get(f) else {
-            return false;
+            return Ok(false);
         };
         let group = self
             .sites
@@ -69,6 +69,6 @@ impl<'a> Groups<'a> {
                 SafeText(&group.labels.join(", ")),
             );
         }
-        true
+        Ok(true)
     }
 }

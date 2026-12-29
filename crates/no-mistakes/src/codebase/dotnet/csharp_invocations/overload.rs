@@ -27,12 +27,10 @@ impl FileResolveCtx<'_> {
             return false;
         }
         inv.arguments.iter().enumerate().all(|(index, arg)| {
-            let param = parameter_for(decl, index, arg);
             let Some(ty) = self.argument_type(inv, arg) else {
                 return false;
             };
-            matches!(ty.trim_end_matches('?'), "int" | "string" | "bool" | "char")
-                && param.is_some_and(|p| p.ty == ty && p.mode == arg.mode)
+            exact_argument(decl, index, arg, ty)
         })
     }
 
@@ -114,4 +112,14 @@ fn parameter_for<'a>(
         Some(name) => decl.parameters.iter().find(|p| &p.name == name),
         None => decl.parameters.get(index),
     }
+}
+
+pub(super) fn exact_argument(
+    decl: &CSharpCallableDecl,
+    index: usize,
+    arg: &Argument,
+    ty: &str,
+) -> bool {
+    matches!(ty.trim_end_matches('?'), "int" | "string" | "bool" | "char")
+        && parameter_for(decl, index, arg).is_some_and(|p| p.ty == ty && p.mode == arg.mode)
 }

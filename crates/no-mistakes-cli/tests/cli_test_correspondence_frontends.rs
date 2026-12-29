@@ -318,5 +318,22 @@ fn test_correspondence_used_reexports() {
     assert_eq!(reverse["rules"].as_array().unwrap(), &findings[1..]);
 }
 
+#[test]
+fn integration_subject_can_live_in_a_declared_test_module() {
+    let reports = assert_saved_fixture_report(
+        "test_correspondence_integration_children",
+        &[case(
+            "suite",
+            "test-cases/rules/test-correspondence/integration-children",
+            ".no-mistakes.yml",
+        )],
+        &[],
+        &[],
+    );
+    let findings = reports["suite"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0]["file"], "tests/unrelated.rs");
+}
+
 #[path = "cli_test_correspondence_origins.rs"]
 mod origins;

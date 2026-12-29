@@ -84,9 +84,8 @@ pub use no_mistakes_rule_kernel::finding::{FindingCause, RuleFinding};
 pub use super::catalog_rule::run_catalog_rule;
 pub(crate) use super::entrypoints::{
     borrowed_source_rule_entrypoints, diagnostic_source_rule_entrypoints,
-    prepared_rule_entrypoints, prepared_source_rule_entrypoints,
-    registered_borrowed_source_rule_entrypoints, registered_prepared_check_entrypoints,
-    source_rule_entrypoints,
+    prepared_source_rule_entrypoints, registered_borrowed_source_rule_entrypoints,
+    registered_prepared_check_entrypoints, source_rule_entrypoints,
 };
 pub(crate) use super::masked_source::{scan_masked_file, scan_masked_files, MaskedFileContext};
 #[doc(hidden)]
@@ -107,7 +106,6 @@ pub use super::rule_context::PreparedRuleContext;
 pub(crate) use super::selected_files::*;
 #[doc(hidden)]
 pub use super::sort_findings::{sort_by_file, sort_findings};
-pub(crate) use super::sql_glob_rules::run_sql_rule_with_glob_filters;
 pub(crate) use super::target_roots::target_project_root;
 #[doc(hidden)]
 pub use super::target_roots::{

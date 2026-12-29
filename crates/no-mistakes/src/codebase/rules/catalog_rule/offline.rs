@@ -58,9 +58,9 @@ pub(super) fn sql_shape_policy_offline(effective: &mut RuleDef, _rule: &RuleDef)
         .iter()
         .filter(|shape| {
             shape.as_str().is_some_and(|shape| {
-                !crate::codebase::rules::postgres_sql_shape_policy::catalog_shapes_configured(&[
-                    shape.to_owned(),
-                ])
+                !(crate::codebase::rules::rule_set::postgres()
+                    .sql_shape_policy
+                    .catalog_shapes_configured)(&[shape.to_owned()])
             })
         })
         .cloned()

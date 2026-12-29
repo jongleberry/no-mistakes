@@ -1,8 +1,10 @@
 //! Runtime-import handling for package.json `imports` aliases.
 
 use super::alias_targets;
+use super::closure::ManifestFacts;
 use super::entry_imports::RuntimeImport;
 use super::imports_map::{self, AliasTarget, ImportAliases};
+use super::specifier::is_node_builtin;
 use no_mistakes_core::codebase::ts_resolver::ImportResolver;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::{BTreeSet, VecDeque};
@@ -19,7 +21,9 @@ pub(super) fn include_seeds(
         .filter(|child| child.starts_with('#'))
         .filter_map(|child| match aliases.resolve(child) {
             Some(AliasTarget::Local(target)) => {
-                alias_targets::resolve_script(dir, &target, resolver).ok()
+                alias_targets::resolve_local(dir, &target, resolver)
+                    .ok()
+                    .flatten()
             }
             _ => None,
         })
@@ -32,26 +36,41 @@ pub(super) fn apply(
     resolver: &ImportResolver<'_>,
     pending: &mut VecDeque<PathBuf>,
     import: &mut RuntimeImport,
-    aliases: &ImportAliases,
+    manifest: &ManifestFacts<'_>,
     own_package: &str,
-) -> Result<(), Box<RuleFinding>> {
+) -> Result<bool, Box<RuleFinding>> {
     if !import.specifier.starts_with('#') {
-        return Ok(());
+        return Ok(true);
     }
     let alias = import.specifier.clone();
-    match aliases.resolve(&alias) {
-        None => Ok(()),
+    match manifest.aliases.resolve(&alias) {
+        None => Ok(true),
+        Some(AliasTarget::NodeBuiltin(_)) => Ok(false),
         Some(AliasTarget::Package { package, specifier }) => {
+            if (is_node_builtin(&specifier) && !manifest.declared.contains(&package))
+                || package == own_package
+            {
+                return Ok(false);
+            }
             import.package = package;
             import.specifier = specifier;
-            Ok(())
+            Ok(true)
         }
         Some(AliasTarget::Local(target)) => {
-            let path = alias_targets::resolve_script(dir, &target, resolver).map_err(|reason| {
-                Box::new(unanalyzable(root, dir, own_package, &alias, &reason))
-            })?;
-            pending.push_back(path);
-            Ok(())
+            match alias_targets::resolve_local(dir, &target, resolver) {
+                Ok(Some(path)) => {
+                    pending.push_back(path);
+                    Ok(true)
+                }
+                Ok(None) => Ok(false),
+                Err(reason) => Err(Box::new(unanalyzable(
+                    root,
+                    dir,
+                    own_package,
+                    &alias,
+                    &reason,
+                ))),
+            }
         }
         Some(AliasTarget::Unanalyzable(reason)) => Err(Box::new(unanalyzable(
             root,

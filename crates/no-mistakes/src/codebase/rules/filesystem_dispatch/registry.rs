@@ -137,7 +137,7 @@ macro_rules! filesystem_rules {
             POSTGRES_REQUIRE_QUERY_ANNOTATION => $crate::codebase::rules::postgres_hooks::registered_fallback => "",
             POSTGRES_REQUIRED_PREDICATES => $crate::codebase::rules::postgres_hooks::registered_fallback => "",
             POSTGRES_SQL_SHAPE_POLICY => $crate::codebase::rules::postgres_hooks::registered_fallback => "",
-            POSTGRES_SQL_STATEMENT_POLICY => postgres_sql_statement_policy::check_with_files => "",
+            POSTGRES_SQL_STATEMENT_POLICY => $crate::codebase::rules::postgres_hooks::registered_fallback => "",
             POSTGRES_NO_TEST_STATE_MUTATION => $crate::codebase::rules::postgres_hooks::registered_fallback => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/rules/filesystem-dispatch/all-rules/test-state-options.yml")),
             POSTGRES_STATUS_WITH_LIFECYCLE_TIMESTAMPS => $crate::codebase::rules::postgres_hooks::registered_fallback => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/rules/filesystem-dispatch/all-rules/status-lifecycle-options.yml")),
             POSTGRES_TABLE_SHAPE => $crate::codebase::rules::postgres_hooks::registered_fallback => "",

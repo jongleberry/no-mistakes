@@ -1,27 +1,24 @@
-use super::*;
+use super::{
+    collect_swift_edges_with_facts, DepGraph, Edge, GraphConfigOptions, Path, PathInterner,
+    SwiftEdgeInputs, TsConfig,
+};
 use std::path::PathBuf;
-pub(crate) fn merge_import_target(
-    map: &mut ImportTargetMap,
-    importer: &Path,
-    specifier: impl Into<String>,
-    next: impl Into<ImportTargetRecord>,
-) {
-    merge_import_target_for_kind(map, importer, specifier, ImportKind::Static, next, true);
-}
-
-pub(super) fn test_interner() -> PathInterner {
-    PathInterner::new()
-}
 
 mod edge_maps;
+mod external;
 mod graph_files;
 mod playwright;
 
 pub(crate) use edge_maps::add_distinct_worker_file_edges;
 pub(super) use edge_maps::add_queue_edges;
+pub(super) use external::graph_config_options_for_plan;
+pub use external::{from_raw_maps, from_typed_maps, merge_import_target, ts_fact_context_for_plan};
 pub(super) use playwright::{collect_playwright_route_edges, run_playwright_selector_analysis};
 
-pub(crate) use super::{from_raw_maps, from_typed_maps};
+pub(super) fn test_interner() -> PathInterner {
+    PathInterner::new()
+}
+
 impl DepGraph {
     pub(crate) fn without_class_ancestry_metadata(mut self) -> Self {
         self.class_ancestry = Default::default();
@@ -30,47 +27,6 @@ impl DepGraph {
 
     pub(crate) fn vitest_setup_edges_materialized(&self) -> bool {
         self.effective_edges.get().is_some()
-    }
-
-    pub(crate) fn build_with_plan_file_list_config_and_check_facts(
-        root: &Path,
-        tsconfig: &TsConfig,
-        plan: GraphBuildPlan,
-        files: Vec<PathBuf>,
-        config_path: Option<&Path>,
-        facts: &crate::codebase::check_facts::CheckFactMap,
-    ) -> Result<Self> {
-        let graph_files = GraphFiles::from_files(files);
-        Self::build_with_plan_files_config_and_facts(
-            root,
-            tsconfig,
-            plan,
-            &graph_files,
-            config_path,
-            Some(facts as &dyn TsFactLookup),
-        )
-    }
-
-    pub(crate) fn build_with_plan_file_list_and_check_facts(
-        root: &Path,
-        tsconfig: &TsConfig,
-        plan: GraphBuildPlan,
-        files: Vec<PathBuf>,
-        facts: &crate::codebase::check_facts::CheckFactMap,
-    ) -> Result<Self> {
-        Self::build_with_plan_file_list_config_and_check_facts(
-            root, tsconfig, plan, files, None, facts,
-        )
-    }
-
-    pub(crate) fn build_with_plan_files_and_facts(
-        root: &Path,
-        tsconfig: &TsConfig,
-        plan: GraphBuildPlan,
-        graph_files: &GraphFiles,
-        facts: Option<&dyn TsFactLookup>,
-    ) -> Result<Self> {
-        Self::build_with_plan_files_config_and_facts(root, tsconfig, plan, graph_files, None, facts)
     }
 }
 
@@ -102,10 +58,3 @@ pub(super) fn collect_swift_edges(
         session.interner(),
     )
 }
-
-pub(crate) fn ts_fact_context_for_plan(root: &Path, plan: GraphBuildPlan) -> TsFactContext {
-    let options = graph_config_options_for_plan(root, plan);
-    ts_fact_context_from_options(root, plan, options.as_ref())
-}
-
-include!("test_support/config_plan.rs");

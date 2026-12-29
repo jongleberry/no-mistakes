@@ -10,10 +10,6 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         rules::postgres_no_unbounded_sql_identifier::RULE_ID,
         cross_file_options,
     ),
-    (rules::postgres_sql_statement_policy::RULE_ID, |rule, _| {
-        rules::postgres_sql_statement_policy::compile_options(&rule.strict_rule_options()?)
-            .map(drop)
-    }),
 ];
 
 fn cross_file_options(rule: &RuleDef, _context: &ValidationContext<'_>) -> anyhow::Result<()> {

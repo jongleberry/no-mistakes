@@ -12,13 +12,6 @@ fn every_executor_rule_decodes_extensions_with_its_actual_option_type() {
     )))
     .unwrap();
     let mut rule = config.rules[0].clone();
-    macro_rules! check {
-        ($module:ident) => {{
-            rule.rule = stringify!($module).replace('_', "-");
-            decode::<super::$module::Options>(&rule);
-        }};
-    }
-    check!(postgres_sql_statement_policy);
     rule.rule = "postgres-require-query-annotation".into();
     decode::<super::postgres_unmatched_executors::Options>(&rule);
     decode::<super::postgres_undeclared_executors::Options>(&rule);

@@ -111,4 +111,11 @@ pub fn apply_filter(
     result
 }
 
+impl DepGraph {
+    #[doc(hidden)]
+    pub fn rust_test_facts(&self) -> &rust_test_facts::RustTestFacts {
+        &self.rust_test_facts
+    }
+}
+
 // ── Symbol index ─────────────────────────────────────────────────────────────

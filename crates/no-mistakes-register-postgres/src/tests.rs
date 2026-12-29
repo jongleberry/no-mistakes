@@ -70,7 +70,10 @@ pub(crate) mod allocations {
     }
 }
 
-use super::{validate::SCHEMA_VALIDATORS, validate_embedded::EMBEDDED_VALIDATORS, RULES};
+use super::{
+    validate::SCHEMA_VALIDATORS, validate_embedded::EMBEDDED_VALIDATORS,
+    validate_graph::GRAPH_VALIDATORS, RULES,
+};
 use no_mistakes_core::codebase::check_facts::CheckFactMap;
 use no_mistakes_core::codebase::rules::rule_set::{self, PostgresFilesystemRequest};
 use no_mistakes_core::codebase::ts_source::{FileInventory, SourceStore};
@@ -149,6 +152,7 @@ fn registered_validators_reject_invalid_options_for_all_42_rules() {
     for rule_id in SCHEMA_VALIDATORS
         .iter()
         .chain(EMBEDDED_VALIDATORS.iter())
+        .chain(GRAPH_VALIDATORS.iter())
         .map(|(id, _)| *id)
         .chain(std::iter::once(crate::postgres_lock_reason::RULE_ID))
     {
@@ -194,6 +198,7 @@ fn every_registered_executor_rule_decodes_extensions_with_its_actual_option_type
     check!(postgres_lock_ordering);
     check!(postgres_idempotent_insert);
     check!(postgres_require_query_annotation);
+    check!(postgres_sql_statement_policy);
     check!(postgres_json_relation_ids);
     check!(postgres_grouping_not_aggregation);
 }

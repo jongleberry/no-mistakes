@@ -142,6 +142,7 @@ pub(crate) fn validate(
     let validator = SCHEMA_VALIDATORS
         .iter()
         .chain(crate::validate_embedded::EMBEDDED_VALIDATORS.iter())
+        .chain(crate::validate_graph::GRAPH_VALIDATORS.iter())
         .find_map(|(id, validate)| (*id == rule.rule).then_some(*validate));
     if let Some(validate) = validator {
         return Some((|| {

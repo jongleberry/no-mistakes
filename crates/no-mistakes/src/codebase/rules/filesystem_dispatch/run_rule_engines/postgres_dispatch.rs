@@ -1,4 +1,3 @@
-use super::postgres;
 use super::{
     postgres_explain_write_rollback, Result, RuleFinding, POSTGRES_EXPLAIN_WRITE_ROLLBACK,
 };
@@ -14,7 +13,6 @@ pub(in crate::codebase::rules) fn run_postgres(
         files,
         sources,
         facts,
-        import_scope,
         ..
     } = request;
     if rule_id == POSTGRES_EXPLAIN_WRITE_ROLLBACK {
@@ -25,5 +23,5 @@ pub(in crate::codebase::rules) fn run_postgres(
             .map(|diagnostics| diagnostics.findings),
         );
     }
-    postgres::run(rule_id, root, config, files, sources, facts, import_scope)
+    None
 }

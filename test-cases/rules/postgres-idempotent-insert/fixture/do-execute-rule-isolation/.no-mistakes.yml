@@ -145,6 +145,10 @@ rules:
     options:
       testGlobs: ["src/**/*.test.ts"]
       unanalyzable: report
+  - rule: postgres-indexed-predicates
+    projects: [app]
+    options:
+      tables: [quiet_items]
   - rule: postgres-no-transformed-uuid-predicates
     projects: [app]
     options:

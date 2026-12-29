@@ -44,13 +44,13 @@ pub(crate) fn first_untraceable_lockfile_dependency(
     };
     let all_test_set: HashSet<PathBuf> = discovered.tests.iter().cloned().collect();
     let result = lockfile_seed_candidates(
-        &prepared.root,
         &prepared.lockfile_changed_packages,
         &prepared.workspace_map,
         graph,
         prepared,
         &all_test_set,
         include_playwright.then_some(discovered),
+        usize::MAX,
     );
     result.untraceable_dependencies.into_iter().next().map(|dep| {
         format!(
@@ -61,14 +61,15 @@ pub(crate) fn first_untraceable_lockfile_dependency(
 }
 
 pub(super) fn lockfile_seed_candidates(
-    root: &Path,
     lockfile_changed_packages: &[crate::tests::prepared_plan::LockfileChangedPackage],
     workspace_map: &WorkspaceMap,
     graph: &DepGraph,
     prepared: &crate::tests::prepared_plan::PreparedTestPlanRequest,
     all_test_set: &HashSet<PathBuf>,
     playwright: Option<&DiscoveredTests>,
+    reason_limit: usize,
 ) -> LockfileSeedResult {
+    let root = &prepared.root;
     let mut candidates_map: std::collections::BTreeMap<String, SelectedTest> =
         std::collections::BTreeMap::new();
     let mut untraceable_dependencies = std::collections::BTreeSet::new();
@@ -78,7 +79,7 @@ pub(super) fn lockfile_seed_candidates(
         .iter()
         .map(|change| subpaths.start_nodes(graph, change, workspace_map, true))
         .collect();
-    let mut reasons = crate::tests::plan_types::PackageReasons::default();
+    let mut reasons = crate::tests::plan_types::PackageReasons::with_limit(reason_limit);
     let mut walks = walks::Walks::new(&starts);
     for (change, start_nodes) in lockfile_changed_packages.iter().zip(&starts) {
         let pkg_name = &change.package_name;
@@ -98,6 +99,12 @@ pub(super) fn lockfile_seed_candidates(
             });
             seeded_any_test |= !hits.is_empty();
             for (file, mut hit) in hits {
+                if reasons.count_only(&file) {
+                    candidates_map
+                        .entry(file)
+                        .or_insert_with(|| SelectedTest::without_reasons(hit.test_file));
+                    continue;
+                }
                 hit.retarget(lockfile_rel);
                 candidates_map
                     .entry(file)

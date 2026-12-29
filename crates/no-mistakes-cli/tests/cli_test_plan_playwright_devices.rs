@@ -34,8 +34,8 @@ fn changed_playwright_setup_keeps_possible_consumers_out_of_the_graph() {
         ("elm/start.ts", "elm/e2e/wing.spec.ts", json!(["resource"])),
     ] {
         for mut args in [
-            vec!["tests", "plan", "--changed-file", file],
-            vec!["tests", "plan", "playwright", "--changed-file", file],
+            vec!["tests", "plan", "--full-suite-threshold=off", "--changed-file", file],
+            vec!["tests", "plan", "playwright", "--full-suite-threshold=off", "--changed-file", file],
             vec!["tests", "impact", file],
             vec!["dependents", file],
         ] {
@@ -121,8 +121,8 @@ fn changed_playwright_storage_state_keeps_independent_paths_and_nested_owners() 
     };
     let scoped = plan(vec![
         "tests",
-        "plan",
-        "playwright",
+        "plan", "playwright",
+        "--full-suite-threshold=off",
         "--changed-file",
         "blue.json",
     ]);
@@ -160,7 +160,7 @@ fn plan(case: &str, args: &[&str]) -> Value {
     let root = fixture(case);
     let mut cmd = vec![
         "tests",
-        "plan",
+        "plan", "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--format",
@@ -299,8 +299,8 @@ fn changed_playwright_storage_state_synthesizes_missing_directory_targets() {
         }
         let output = run(&[
             "tests",
-            "plan",
-            "playwright",
+            "plan", "playwright",
+            "--full-suite-threshold=off",
             input[0],
             input[1],
             "--root",
@@ -400,9 +400,9 @@ fn changed_playwright_storage_state_keeps_uncertain_reads_out_of_the_graph() {
             "{graph}"
         );
         for mut args in [
-            vec!["tests", "plan", "--changed-file", file],
+            vec!["tests", "plan", "--full-suite-threshold=off", "--changed-file", file],
             vec!["tests", "impact", file],
-            vec!["tests", "plan", "playwright", "--changed-file", file],
+            vec!["tests", "plan", "playwright", "--full-suite-threshold=off", "--changed-file", file],
         ] {
             args.extend(["--root", root.to_str().unwrap(), "--format", "json"]);
             let output = run(&args);

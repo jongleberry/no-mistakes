@@ -367,6 +367,7 @@ test(
       assert.equal(bySpec["./unchanged/"], "unchanged/ignored.js");
       assert.equal(bySpec["./exports-only"], "exports-only/index.js");
       const plan = await api.testsPlan({
+        fullSuiteThreshold: "off",
         root,
         framework: "vitest",
         changedFiles: ["lib/inner.js"],

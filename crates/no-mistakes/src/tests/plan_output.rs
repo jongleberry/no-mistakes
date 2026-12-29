@@ -31,6 +31,11 @@ pub(super) fn prepare<'a>(
     format: PlanFormat,
     command_name: &str,
 ) -> Result<Output<'a>> {
+    if matches!(format, PlanFormat::Paths | PlanFormat::Commands) {
+        if let Some(reason) = plan.suite_instruction() {
+            anyhow::bail!("{reason} Use --full-suite-threshold off for individual tests.");
+        }
+    }
     let mut output = String::new();
     match format {
         PlanFormat::Json => return Ok(Output::Json(plan)),

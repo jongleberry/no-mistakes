@@ -2,6 +2,7 @@
 
 pub mod hooks;
 mod invocation;
+pub mod keyed_diff;
 pub mod platform;
 pub mod repo_path;
 

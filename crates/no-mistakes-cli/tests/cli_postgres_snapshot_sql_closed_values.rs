@@ -146,3 +146,31 @@ fn postgres_sql_closed_values_check_json_snapshot() {
         assert_eq!(count(file), expected, "{file}");
     }
 }
+
+#[test]
+fn finite_recovery_sql_verdicts() {
+    let root =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/postgres/finite-recovery");
+    let reports = check_json_snapshot::assert_saved_fixture_report(
+        "postgres_finite_recovery",
+        &[("finite", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &["--include-sql-verdicts"],
+    );
+    let rows = reports["finite"]["report"]["sqlVerdicts"]
+        .as_array()
+        .unwrap();
+    assert_eq!(rows.len(), 7);
+    for row in rows {
+        match row["file"].as_str().unwrap() {
+            "simple.mts" | "lookup.mts" | "pure-query.mts" | "forwarded-query.mts" => {
+                assert_eq!(row["status"], "proven-clear", "{row}");
+                assert_eq!(row["evidence"], "exhaustive-union", "{row}");
+            }
+            "partial.mts" | "changed-query.mts" | "unknown-query.mts" => {
+                assert_eq!(row["status"], "abstain", "{row}");
+            }
+            file => panic!("unexpected verdict for {file}"),
+        }
+    }
+}

@@ -259,7 +259,7 @@ fn package_bump_selects_tests_that_import_a_subpath() {
         "--base",
         "HEAD",
     ];
-    for command in [&["tests", "plan", "vitest"][..], &["tests", "plan"][..]] {
+    for command in [&["tests", "plan", "vitest", "--full-suite-threshold=off"][..], &["tests", "plan", "--full-suite-threshold=off"][..]] {
         let plan = run(repo.path(), &[command, &changed[..]].concat());
         assert_eq!(selected(&plan), APP_TESTS, "{command:?}: {plan:#}");
         assert_eq!(plan["warnings"], json!([]), "{command:?}");
@@ -284,7 +284,7 @@ fn package_bump_selects_tests_that_import_a_subpath() {
 fn a_file_with_several_subpath_imports_is_traced_once_from_the_strongest() {
     let repo = bumped_workspace("after-schema");
     let changed = ["--changed-file", SCHEMA_BUMP[0], "--base", "HEAD"];
-    for command in [&["tests", "plan", "vitest"][..], &["tests", "plan"][..]] {
+    for command in [&["tests", "plan", "vitest", "--full-suite-threshold=off"][..], &["tests", "plan", "--full-suite-threshold=off"][..]] {
         let plan = run(repo.path(), &[command, &changed[..]].concat());
         let several = &plan["selected_tests"][5];
         assert_eq!(several["test_file"], APP_TESTS[5], "{plan:#}");
@@ -329,8 +329,8 @@ fn package_bump_narrows_subpath_importers_by_include_glob() {
         repo.path(),
         &[
             "tests",
-            "plan",
-            "vitest",
+            "plan", "vitest",
+            "--full-suite-threshold=off",
             "--changed-file",
             SCHEMA_BUMP[0],
             "--base",
@@ -350,8 +350,8 @@ fn scoped_package_imported_only_by_subpath_in_setup_is_traced() {
         repo.path(),
         &[
             "tests",
-            "plan",
-            "vitest",
+            "plan", "vitest",
+            "--full-suite-threshold=off",
             "--changed-file",
             changed[0],
             "--changed-file",
@@ -411,7 +411,7 @@ fn an_npm_package_with_subpath_imports_is_traced_once() {
     setup_git_repo(repo.path());
     copy_dir_all(&fixture.join("after"), repo.path());
     let changed = ["--changed-file", "package-lock.json", "--base", "HEAD"];
-    for command in [&["tests", "plan", "vitest"][..], &["tests", "plan"][..]] {
+    for command in [&["tests", "plan", "vitest", "--full-suite-threshold=off"][..], &["tests", "plan", "--full-suite-threshold=off"][..]] {
         let plan = run(repo.path(), &[command, &changed[..]].concat());
         assert_eq!(reason_paths(&plan), npm_subpath_plan(), "{command:?}: {plan:#}");
         assert_eq!(plan["warnings"], json!([]), "{command:?}");
@@ -430,7 +430,7 @@ fn a_yarn_package_with_subpath_imports_is_traced_once() {
     let changed = ["--changed-file", "yarn.lock", "--base", "HEAD"];
     let plan = run(
         repo.path(),
-        &[&["tests", "plan", "vitest"][..], &changed].concat(),
+        &[&["tests", "plan", "vitest", "--full-suite-threshold=off"][..], &changed].concat(),
     );
     // Only `@fixture/schema` is bumped here, so the other package's test stays out.
     let mut expected = npm_subpath_plan();
@@ -452,7 +452,7 @@ fn a_symbol_plan_searches_each_subpath_so_no_test_is_lost() {
     let changed = ["--changed-file", "package-lock.json", "--base", "HEAD"];
     let plan = run(
         repo.path(),
-        &[&["tests", "plan", "--symbols"][..], &changed].concat(),
+        &[&["tests", "plan", "--full-suite-threshold=off", "--symbols"][..], &changed].concat(),
     );
     let lazy = [
         "@fixture/schema/v4",

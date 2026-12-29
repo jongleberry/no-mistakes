@@ -37,7 +37,7 @@ fn duplicate_container_with_fast_and_slow_plans_emits_each_enabled_binding() {
         "{targets:?}"
     );
 
-    let plan = crate::tests::plan::generate_plan(&plan_args(&root, "ios/Sources/Core.swift"))
+    let plan = crate::tests::plan::detailed_plan(&plan_args(&root, "ios/Sources/Core.swift"))
         .expect("generate plan for duplicate container");
     assert!(plan.warnings.is_empty(), "{:?}", plan.warnings);
     let selected_files: Vec<&str> = plan

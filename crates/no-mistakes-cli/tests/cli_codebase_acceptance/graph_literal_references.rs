@@ -345,7 +345,14 @@ fn a_test_plan_selects_the_tests_behind_both_references() {
     let selected = |root: &str, changed: &str| {
         let plan = run_json(
             &fixture(root),
-            &["tests", "plan", "vitest", "--changed-file", changed],
+            &[
+                "tests",
+                "plan",
+                "vitest",
+                "--full-suite-threshold=off",
+                "--changed-file",
+                changed,
+            ],
         );
         let tests = plan["selected_tests"]
             .as_array()

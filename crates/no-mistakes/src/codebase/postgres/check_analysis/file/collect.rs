@@ -6,6 +6,7 @@ use crate::codebase::postgres_analysis::{FileInput, FilePayload, RecoveryPath};
 use std::{path::Path, sync::Arc};
 
 pub(crate) fn collect_program(
+    sources: Option<&crate::codebase::ts_source::SourceStore>,
     variant: &CheckFactVariant<'_>,
     input: FileInput<'_, '_>,
     owned_source: Option<Arc<str>>,
@@ -18,8 +19,8 @@ pub(crate) fn collect_program(
         plan,
     } = input;
     let mut scoped_executors = Default::default();
-    let embedded_sql =
-        embedded::prepared_with_scopes(root, path, source, program, plan, &mut scoped_executors);
+    let queries = embedded::file_queries::collect(sources, input);
+    let embedded_sql = embedded::prepared_with_scopes(Some(&queries), input, &mut scoped_executors);
     let mut head_candidates = heads::candidates(plan, &embedded_sql);
     let (helpers, helper_candidates) = heads::helper_candidates(plan, &embedded_sql, program);
     head_candidates.extend(helper_candidates);
@@ -46,21 +47,22 @@ pub(crate) fn collect_program(
     collect_with_postgres(variant, input, owned_source, module_bindings, |ts| {
         let query_annotation =
             annotation::collect(root, path, source, program, plan, &embedded_sql);
-        let query_annotation_heads =
-            (plan.query_annotation_heads || !head_candidates.is_empty() || loop_heads.is_some())
-                .then(|| {
-                    Arc::new(
-                        crate::codebase::postgres::query_annotation::heads::collect_prepared(
-                            program,
-                            ts,
-                            heads::call_spans(plan, &embedded_sql, forwarded_sql_slots.clone()),
-                            &head_candidates,
-                            plan.query_annotation_heads,
-                            helpers,
-                            loop_heads,
-                        ),
-                    )
-                });
+        let query_annotation_heads = (plan.query_annotation_heads
+            || !head_candidates.is_empty()
+            || loop_heads.is_some())
+        .then(|| {
+            Arc::new(
+                crate::codebase::postgres::query_annotation::heads::collect_prepared(
+                    program,
+                    ts,
+                    heads::call_spans(plan, &embedded_sql, forwarded_sql_slots, queries.bindings),
+                    &head_candidates,
+                    plan.query_annotation_heads,
+                    helpers,
+                    loop_heads,
+                ),
+            )
+        });
         let sql_identifier_syntax = sql_identifier::collect_with_scopes(
             root,
             path,

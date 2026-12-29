@@ -160,8 +160,8 @@ fn changed_playwright_setup_entrypoints() {
 
 fn check_planners(root: &Path, input: &[&str], changed: &str) {
     for mut args in [
-        vec!["tests", "plan"],
-        vec!["tests", "plan", "playwright"],
+        vec!["tests", "plan", "--full-suite-threshold=off"],
+        vec!["tests", "plan", "playwright", "--full-suite-threshold=off"],
         vec!["impacted-checks"],
     ] {
         args.extend_from_slice(input);

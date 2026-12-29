@@ -67,6 +67,7 @@ pub(super) const IDS: &[&str] = &[
     "postgres-grouping-not-aggregation",
     "postgres-held-client-imported-calls",
     "postgres-idempotent-insert",
+    "postgres-indexed-predicates",
     "postgres-json-relation-ids",
     "postgres-key-column-types",
     "postgres-lock-inventory",

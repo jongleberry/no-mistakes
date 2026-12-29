@@ -3,6 +3,7 @@ import {
   impactedChecks,
   testsGraph,
   testsPlan,
+  type FullSuiteThreshold,
   type GitDiffRevisions,
   type SavedTestPlan,
   type TestPlan,
@@ -13,6 +14,12 @@ void impactedChecks({ ...revisions, diffFile: "change.patch" });
 void impactedChecks({ diff: "diff --git a/example.ts b/example.ts" });
 void testsPlan({ ...revisions, framework: "vitest" });
 void testsPlan({ framework: "vitest", diffFile: "change.patch" });
+const threshold: FullSuiteThreshold = "75%";
+void testsPlan({ fullSuiteThreshold: threshold });
+void testsPlan({ fullSuiteThreshold: 25 });
+void analyzeProject({ reports: [{ type: "testsPlan", fullSuiteThreshold: "off" }] });
+// @ts-expect-error A share needs a percent sign.
+void testsPlan({ fullSuiteThreshold: "half" });
 void testsPlan({ diffStdin: true });
 void analyzeProject({ reports: [{ type: "testsPlan", diffCommand: "git diff" }] });
 void testsPlan({ framework: "vitest", fromGitDiff: "HEAD~1...HEAD" });

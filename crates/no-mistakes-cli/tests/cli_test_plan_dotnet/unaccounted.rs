@@ -6,8 +6,8 @@ fn render(extra: &[&str]) -> String {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/test-plan/unaccounted");
     let mut args = vec![
         "tests",
-        "plan",
-        "dotnet",
+        "plan", "dotnet",
+        "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--changed-file",

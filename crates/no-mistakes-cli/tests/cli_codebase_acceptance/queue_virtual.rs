@@ -30,7 +30,14 @@ fn wrapper_only_queue_anchor_coexists_with_file_queries() {
 
     let anchor_plan = run_json(
         &root,
-        &["tests", "plan", "vitest", "--changed-file", anchor],
+        &[
+            "tests",
+            "plan",
+            "vitest",
+            "--full-suite-threshold=off",
+            "--changed-file",
+            anchor,
+        ],
     );
     assert_eq!(anchor_plan["changed_files"], serde_json::json!([anchor]));
     assert_eq!(anchor_plan["selected_tests"], serde_json::json!([]));
@@ -47,7 +54,14 @@ fn wrapper_only_queue_anchor_coexists_with_file_queries() {
 
     let plan = run_json(
         &root,
-        &["tests", "plan", "vitest", "--changed-file", "worker.ts"],
+        &[
+            "tests",
+            "plan",
+            "vitest",
+            "--full-suite-threshold=off",
+            "--changed-file",
+            "worker.ts",
+        ],
     );
     assert_eq!(plan["changed_files"], serde_json::json!(["worker.ts"]));
     assert_eq!(plan["fallback_triggered"], false);

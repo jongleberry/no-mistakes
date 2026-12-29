@@ -218,7 +218,7 @@ fn python_case_helpers_and_inherited_methods() {
 fn python_inheritance_skips_only_proven_empty_chains() {
     let root = fixture("python-inheritance");
     let commands = super::query(&root, DEFAULT, &[
-        "tests", "plan", "python",
+        "tests", "plan", "python", "--full-suite-threshold=off",
         "--changed-file", "tests/test_local_empty.py",
         "--changed-file", "tests/child_outer.py",
         "--format", "commands",

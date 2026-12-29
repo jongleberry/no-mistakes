@@ -113,3 +113,8 @@ With `reportUnusedAllowEntries: report`, each rule application audits its
 shared `exclude` globs within its targeted projects. A file in `west` cannot
 justify an exclusion on a rule targeting only `east`. When one application
 targets both projects, a match in either is enough.
+
+## PostgreSQL predicate indexes
+
+[`postgres-indexed-predicates`](../rules/postgres-indexed-predicates.md)
+The opt-in check reports filters without a usable leading index on selected tables.

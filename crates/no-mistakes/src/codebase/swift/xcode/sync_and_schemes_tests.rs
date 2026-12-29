@@ -94,7 +94,7 @@ fn workspace_resolves_member_project_shared_scheme_and_diagnoses_edge_cases() {
         "xcodebuild test -workspace 'ios/Suite.xcworkspace' -scheme 'AppShared' '-only-testing:EngineTests'"
     );
 
-    let plan = crate::tests::plan::generate_plan(&plan_args(&root, "ios/Sources/Engine.swift"))
+    let plan = crate::tests::plan::detailed_plan(&plan_args(&root, "ios/Sources/Engine.swift"))
         .expect("generate plan for workspace member scheme");
     assert!(plan.warnings.is_empty(), "{:?}", plan.warnings);
     assert_eq!(

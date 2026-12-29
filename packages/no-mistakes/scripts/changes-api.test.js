@@ -40,7 +40,12 @@ test(
     const cjs = require("../index.js");
     const esm = await import("../index.mjs");
     const root = join(fixtures, "tests-plan-changes");
-    const options = { root, framework: "vitest", changes: "reports/matched.json" };
+    const options = {
+      fullSuiteThreshold: "off",
+      root,
+      framework: "vitest",
+      changes: "reports/matched.json",
+    };
     const pending = cjs.testsPlan(options);
     assert.ok(pending instanceof Promise);
     const plan = await pending;

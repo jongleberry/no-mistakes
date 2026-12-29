@@ -465,7 +465,7 @@ fn selected(plan: &Value) -> Value {
 fn plan(root: &Path, runner: Option<&str>, options: &[&str]) -> Value {
     let output = fixture_command(env!("CARGO_BIN_EXE_no-mistakes"))
         .current_dir(root)
-        .args(["tests", "plan"])
+        .args(["tests", "plan", "--full-suite-threshold=off"])
         .args(runner)
         .arg("--root")
         .arg(root)

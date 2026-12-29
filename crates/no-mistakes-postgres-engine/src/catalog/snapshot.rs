@@ -1,8 +1,6 @@
 pub(super) use super::column::SnapshotColumn;
-
-use std::collections::{BTreeMap, BTreeSet};
-
 use serde::Deserialize;
+use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -123,6 +121,8 @@ pub(super) struct SnapshotIndex {
     #[serde(rename = "includedColumns")]
     pub(super) include_columns: Vec<String>,
     pub(super) predicate: Option<String>,
+    #[serde(skip)]
+    pub(super) predicate_ast: Option<Box<sqlparser::ast::Expr>>,
     pub(super) definition: String,
     #[serde(skip)]
     pub(super) predicate_requires_operator_identity: bool,
@@ -132,11 +132,15 @@ pub(super) struct SnapshotIndex {
     pub(super) state_unobserved: bool,
     #[serde(skip)]
     pub(super) migration_index_proof: bool,
+    #[serde(skip)]
+    pub(super) migration_lookup_proof: bool,
 }
 
 #[derive(Debug, Clone, Default, Deserialize, serde::Serialize, PartialEq)]
 #[serde(default, rename_all = "camelCase")]
 pub(super) struct SnapshotIndexKey {
+    #[serde(skip)]
+    pub(super) expression_ast: Option<Box<sqlparser::ast::Expr>>,
     pub(super) ordering_supported: Option<bool>,
     pub(super) column: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -163,7 +167,6 @@ pub(super) struct SnapshotPartition {
     pub(super) default_only: Option<bool>,
     pub(super) default_leaf_only: Option<bool>,
 }
-
 impl SnapshotPartition {
     pub(super) fn default_leaf_only(&self) -> Option<bool> {
         self.default_leaf_only

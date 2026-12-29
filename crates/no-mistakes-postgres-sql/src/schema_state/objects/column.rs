@@ -7,6 +7,8 @@ use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SchemaColumn {
+    #[serde(skip)]
+    pub collation: Option<String>,
     /// Statement that bound this type, independent of later column changes.
     #[serde(skip)]
     pub statement_step: Option<usize>,

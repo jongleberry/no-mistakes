@@ -107,9 +107,9 @@ impl<'a> ClientHttpVisitor<'a> {
     }
 
     fn client_expr(&self, expr: &Expression<'_>) -> bool {
+        let expr = expr.get_inner_expression();
         match expr {
             Expression::Identifier(id) => self.is_client_name(id.name.as_str()),
-            Expression::ParenthesizedExpression(expr) => self.client_expr(&expr.expression),
             Expression::StaticMemberExpression(member) => {
                 if client_module_expr(&member.object) {
                     return modules::client_module_member_expr(member);
@@ -122,7 +122,7 @@ impl<'a> ClientHttpVisitor<'a> {
                 .is_some_and(|member| self.client_expr(member.object())),
             Expression::CallExpression(call) => {
                 client_module_expr(expr)
-                    || match &call.callee {
+                    || match call.callee.get_inner_expression() {
                         Expression::Identifier(id) => {
                             self.is_client_factory_callee_name(id.name.as_str())
                         }

@@ -20,7 +20,7 @@ export const loadedUnproven = () => read(`SELECT * FROM (${loaded.map((t) => `SE
 export const writtenElsewhereUnproven = () => read(`SELECT * FROM (${pushedElsewhere.map((t) => `SELECT id FROM ${t}`).join(' UNION ALL ')}) u`, [])
 export const writtenThroughBarrelUnproven = () => read(`SELECT * FROM (${pushedThroughBarrel.map((t) => `SELECT id FROM ${t}`).join(' UNION ALL ')}) u`, [])
 export const starUnproven = () => read(`SELECT * FROM (${starred.map((t) => `SELECT id FROM ${t}`).join(' UNION ALL ')}) u`, [])
-export const relayUnproven = () => read(`SELECT * FROM (${relayed.map((t) => `SELECT id FROM ${t}`).join(' UNION ALL ')}) u`, [])
+export const relayReadOnly = () => read(`SELECT * FROM (${relayed.map((t) => `SELECT id FROM ${t}`).join(' UNION ALL ')}) u`, [])
 export const cycleUnproven = () => read(`SELECT * FROM (${looped.map((t) => `SELECT id FROM ${t}`).join(' UNION ALL ')}) u`, [])
 export const missingUnproven = () => read(`SELECT * FROM (${missing.map((t) => `SELECT id FROM ${t}`).join(' UNION ALL ')}) u`, [])
 export const namespaceUnproven = () => read(`SELECT * FROM (${space.spaced.map((t) => `SELECT id FROM ${t}`).join(' UNION ALL ')}) u`, [])

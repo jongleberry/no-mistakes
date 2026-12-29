@@ -6,7 +6,6 @@ use crate::schema_state::{
 };
 use sqlparser::ast::{Expr, Query, SelectItem, SetExpr, Value};
 use std::collections::{BTreeMap, BTreeSet};
-
 mod casts;
 mod source;
 use source::{Ctes, Source};
@@ -64,6 +63,7 @@ impl Output {
             name: self.name,
             data_type: self.kind.data_type,
             catalog_array: self.kind.catalog_array,
+            collation: None,
             catalog_text: false,
             catalog_builtin: self.kind.catalog_builtin,
             row_type: self.kind.row_type,

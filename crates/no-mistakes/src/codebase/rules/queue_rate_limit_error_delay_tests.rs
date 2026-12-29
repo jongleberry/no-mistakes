@@ -7,9 +7,9 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 fn provenance_for(rel: &str) -> (PathBuf, Arc<PathProvenance>) {
+    assert_eq!(RULE_ID, "queue-rate-limit-error-delay");
     let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/rules")
-        .join(RULE_ID)
+        .join("../../test-cases/rules/queue-rate-limit-error-delay")
         .join(rel);
     let plan = TsFactPlan {
         module_bindings: true,

@@ -7,19 +7,7 @@ use no_mistakes_rule_kernel::{
 
 /// Rules that consume migration facts from the lenient SQL parser. Catalog
 /// snapshot rules load JSONC and cannot contain a synthetic SQL marker.
-pub const RULE_IDS: &[&str] = &[
-    "postgres-constraint-validate",
-    "postgres-fk-index",
-    "postgres-generated-column-predicates",
-    "postgres-idempotent-insert",
-    "postgres-identifier-length",
-    "postgres-no-add-column",
-    "postgres-no-generated-column-writes",
-    "postgres-redundant-index",
-    "postgres-require-fk-on-delete",
-    "postgres-require-named-constraints",
-    "postgres-sql-statement-policy",
-];
+pub use no_mistakes_rule_kernel::config::postgres::POSTGRES_UNANALYZABLE_SCHEMA_RULE_IDS as RULE_IDS;
 
 pub fn uses_ddl_projection(rule_id: &str) -> bool {
     matches!(

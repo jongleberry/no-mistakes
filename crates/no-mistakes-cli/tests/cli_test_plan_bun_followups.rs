@@ -11,7 +11,7 @@ fn selected_files(plan: &serde_json::Value) -> Vec<&str> {
 }
 
 fn plan(framework: Option<&str>, root: &std::path::Path, changed: &str) -> serde_json::Value {
-    let mut args = vec!["tests", "plan"];
+    let mut args = vec!["tests", "plan", "--full-suite-threshold=off"];
     if let Some(framework) = framework {
         args.push(framework);
     }
@@ -37,7 +37,7 @@ fn plan_diff(
     diff_file: &str,
 ) -> serde_json::Value {
     let mut command = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"));
-    command.args(["--lock-timeout", "0", "tests", "plan"]);
+    command.args(["--lock-timeout", "0", "tests", "plan", "--full-suite-threshold=off"]);
     if let Some(framework) = framework {
         command.arg(framework);
     }

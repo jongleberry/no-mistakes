@@ -42,8 +42,13 @@ fn python_receiver_method_matches_are_certain_only_when_owner_proven() {
     assert_eq!(
         rows(&matches.certain, &root),
         vec![
+            ("alias.py".into(), 5),
+            ("alias.py".into(), 10),
+            ("alias.py".into(), 14),
             ("cart.py".into(), 6),
             ("prime.py".into(), 6),
+            ("reexported.py".into(), 6),
+            ("reexported.py".into(), 10),
             ("shop.py".into(), 6),
             ("shop.py".into(), 11),
             ("shop.py".into(), 15),
@@ -55,7 +60,7 @@ fn python_receiver_method_matches_are_certain_only_when_owner_proven() {
     );
     assert_eq!(
         rows(&matches.uncertain, &root),
-        vec![("loose.py".into(), 2)]
+        vec![("loose.py".into(), 2), ("returned.py".into(), 10)]
     );
 
     let target = python_method_target(&facts, &cart, "total").expect("total");

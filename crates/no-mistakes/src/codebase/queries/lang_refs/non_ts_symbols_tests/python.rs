@@ -18,14 +18,26 @@ fn python_receiver_call_sites_are_exact_and_unproven_calls_are_partial() {
         .iter()
         .map(|row| (row["file"].as_str().unwrap(), row["line"].as_u64().unwrap()))
         .collect();
-    assert_eq!(rows, vec![("prime.py", 6), ("shop.py", 6),], "{report}");
+    assert_eq!(
+        rows,
+        vec![
+            ("alias.py", 5),
+            ("prime.py", 6),
+            ("reexported.py", 6),
+            ("shop.py", 6),
+        ],
+        "{report}"
+    );
     assert!(sites.iter().all(|row| row["referenceOnly"] == true));
     assert_eq!(report["partial"], true);
-    assert_eq!(report["incompleteFiles"].as_array().unwrap().len(), 1);
-    let gap = &report["incompleteFiles"][0];
-    assert_eq!(gap["file"], "loose.py");
-    assert_eq!(gap["reason"], "unproven-python-receiver");
-    assert_eq!(gap["line"], 2);
+    let gaps = report["incompleteFiles"].as_array().unwrap();
+    assert_eq!(gaps.len(), 2);
+    assert_eq!(gaps[0]["file"], "loose.py");
+    assert_eq!(gaps[0]["reason"], "unproven-python-receiver");
+    assert_eq!(gaps[0]["line"], 2);
+    assert_eq!(gaps[1]["file"], "returned.py");
+    assert_eq!(gaps[1]["reason"], "unproven-python-receiver");
+    assert_eq!(gaps[1]["line"], 10);
 }
 
 #[test]

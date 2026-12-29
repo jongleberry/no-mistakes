@@ -22,13 +22,21 @@ fn python_method_dependents_report_proven_receivers_and_unproven_calls() {
         .iter()
         .map(|row| row["path"].as_str().unwrap())
         .collect();
-    assert_eq!(files, vec!["prime.py", "shop.py"], "{report}");
+    assert_eq!(
+        files,
+        vec!["alias.py", "prime.py", "reexported.py", "shop.py"],
+        "{report}"
+    );
     let diagnostics = report["diagnostics"].as_array().expect("diagnostics");
-    assert_eq!(diagnostics.len(), 1, "{report}");
+    assert_eq!(diagnostics.len(), 2, "{report}");
     assert_eq!(diagnostics[0]["kind"], "unproven-python-receiver");
     assert_eq!(diagnostics[0]["file"], "loose.py");
     assert_eq!(diagnostics[0]["line"], 2);
     assert_eq!(diagnostics[0]["candidates"][0], "cart.py");
+    assert_eq!(diagnostics[1]["kind"], "unproven-python-receiver");
+    assert_eq!(diagnostics[1]["file"], "returned.py");
+    assert_eq!(diagnostics[1]["line"], 10);
+    assert_eq!(diagnostics[1]["candidates"][0], "cart.py");
 }
 
 #[test]
@@ -51,12 +59,23 @@ fn python_method_call_sites_report_proven_receivers_and_unproven_calls() {
         .iter()
         .map(|row| (row["file"].as_str().unwrap(), row["line"].as_u64().unwrap()))
         .collect();
-    assert_eq!(sites, vec![("prime.py", 6), ("shop.py", 6)], "{report}");
+    assert_eq!(
+        sites,
+        vec![
+            ("alias.py", 5),
+            ("prime.py", 6),
+            ("reexported.py", 6),
+            ("shop.py", 6),
+        ],
+        "{report}"
+    );
     assert_eq!(report["partial"], true, "{report}");
     let gaps = report["incompleteFiles"]
         .as_array()
         .expect("incompleteFiles");
-    assert_eq!(gaps.len(), 1, "{report}");
+    assert_eq!(gaps.len(), 2, "{report}");
     assert_eq!(gaps[0]["file"], "loose.py");
     assert_eq!(gaps[0]["line"], 2);
+    assert_eq!(gaps[1]["file"], "returned.py");
+    assert_eq!(gaps[1]["line"], 10);
 }

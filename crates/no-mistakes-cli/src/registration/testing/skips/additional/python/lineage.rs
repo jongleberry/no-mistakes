@@ -31,6 +31,7 @@ impl Definition<'_> {
 
 pub(super) struct Lineage<'a> {
     pub kind: Kind,
+    pub incomplete: bool,
     pub order: Vec<Rc<Definition<'a>>>,
 }
 
@@ -69,6 +70,7 @@ impl<'a> Classes<'a> {
             .get(&(self.path.clone(), key.clone()))
             .copied()
             .unwrap_or(Kind::Plain);
+        let mut incomplete = false;
         for base in node.bases() {
             let name = reader.name(base);
             let parent = if base.is_call_expr() {
@@ -88,6 +90,7 @@ impl<'a> Classes<'a> {
             } else {
                 reader.index.kind(&name)
             };
+            incomplete |= parent == Kind::Unknown;
             kind = kind.max(parent);
         }
         let mut order = vec![Rc::new(Definition {
@@ -99,7 +102,11 @@ impl<'a> Classes<'a> {
         })];
         merge(&mut order, &parents);
         // Bind by declaration identity so rebinding a name cannot change older bases.
-        let lineage = Rc::new(Lineage { kind, order });
+        let lineage = Rc::new(Lineage {
+            kind,
+            order,
+            incomplete: incomplete || parents.iter().any(|p| p.incomplete),
+        });
         self.local.insert(key.clone(), lineage.clone());
         (key, lineage)
     }

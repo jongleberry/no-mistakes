@@ -2,6 +2,106 @@
 source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
 ---
 {
+  "collection": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "collection/bases.py",
+          "line": 10,
+          "message": "Cannot determine whether this skip affects tests because the base class is unresolved. Check the base declaration and test framework.",
+          "rule": "test-no-skips",
+          "sourceLine": "@skip(\"offline\")",
+          "target": "skip"
+        },
+        {
+          "file": "collection/bases.py",
+          "line": 18,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_variant(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "collection/bases.py",
+          "line": 18,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_variant(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "collection/test_children.py",
+          "line": 27,
+          "message": "Cannot resolve the base class. Test bodies in this class were not compared. Check the base declaration.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "class TestUnknown(Skipped, Mixin):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "collection/test_children.py",
+          "line": 31,
+          "message": "Cannot resolve all base classes. Check inherited skips in unresolved bases manually.",
+          "rule": "test-no-skips",
+          "sourceLine": "class Checks(TestCase, Mixin):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "collection/test_children.py",
+          "line": 31,
+          "message": "Cannot resolve all base classes. Check inherited test bodies in unresolved bases manually.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "class Checks(TestCase, Mixin):",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "collection/bases.py",
+          "line": 4,
+          "message": "Strict-prefix test bodies in one describe: \"test_short\" at collection/bases.py:4, \"test_extra\" at collection/test_children.py:38. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_short(self):"
+        },
+        {
+          "file": "collection/bases.py",
+          "line": 4,
+          "message": "Strict-prefix test bodies in one describe: \"test_short\" at collection/bases.py:4, \"test_long\" at collection/test_children.py:21. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_short(self):"
+        },
+        {
+          "file": "collection/test_children.py",
+          "line": 32,
+          "message": "test disabled by `unittest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@skip(\"local\")",
+          "target": "skip"
+        },
+        {
+          "file": "collection/test_children.py",
+          "line": 8,
+          "message": "Strict-prefix test bodies in one describe: \"test_first\" at collection/test_children.py:8, \"test_more\" at collection/test_children.py:14. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_first(self):"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-duplicate-bodies",
+            "test-no-skips"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "default": {
     "exitCode": 1,
     "report": {

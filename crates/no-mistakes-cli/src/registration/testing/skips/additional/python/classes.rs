@@ -123,7 +123,12 @@ impl Reader<'_> {
                         reader.visit_calls(f, globals);
                     } else if decl.candidate == Candidate::Test {
                         let params = params | decl.assigned.apply(reader);
-                        reader.function(f, params, globals, Some(owner.node.start().to_u32()));
+                        reader.function(
+                            f,
+                            params,
+                            globals,
+                            Some((&lineage.order[0].path, class.start().to_u32())),
+                        );
                     }
                 } else if let Some(inner) = &decl.lineage {
                     reader.class(inner, classes, params, globals);
@@ -132,18 +137,25 @@ impl Reader<'_> {
             reader.guarded = outer;
         }
         for (owner, foreign) in owners.iter().zip(readers) {
-            if let Some(reader) = foreign {
+            if let Some(mut reader) = foreign {
                 if lineage.kind == Kind::Unknown {
-                    self.cases.extend(reader.cases);
-                } else {
-                    classes.output.push((owner.path.clone(), reader.cases));
+                    reader.cases.uncertain_skips(0);
+                    if !reader.cases.bodies.is_empty() {
+                        self.cases.unresolved_base(self.line(&class.name));
+                        reader.cases.bodies.clear();
+                    }
                 }
+                classes.output.push((owner.path.clone(), reader.cases));
             }
         }
         self.imports = enclosing;
         self.unittest = saved;
         if lineage.kind == Kind::Unknown {
             self.cases.uncertain(start, self.line(&class.name), false);
+        } else if lineage.incomplete {
+            let line = self.line(&class.name);
+            self.cases.body_gaps.insert(line, "Cannot resolve all base classes. Check inherited test bodies in unresolved bases manually.");
+            self.cases.skip_gaps.insert(line, "Cannot resolve all base classes. Check inherited skips in unresolved bases manually.");
         }
     }
 }

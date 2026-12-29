@@ -49,12 +49,16 @@ impl<'a> Report<'a> {
     pub fn collect(&mut self, members: &[Member<'a>], message: Option<&'a str>) {
         let mut exact = ExactGroups::default();
         let mut suites: FxHashMap<(&str, u32), Vec<usize>> = FxHashMap::default();
+        let mut classes = FxHashMap::default();
         for (index, member) in members.iter().enumerate() {
             let body = member.body;
             exact
                 .entry((body.expression, &body.segments))
                 .or_default()
                 .push(member);
+            for class in &body.collecting_classes {
+                classes.entry(class).or_insert_with(Vec::new).push(index);
+            }
             if let Some(suite) = body.suite.filter(|_| !body.expression) {
                 suites.entry((&member.file, suite)).or_default().push(index);
             }
@@ -64,7 +68,7 @@ impl<'a> Report<'a> {
             self.emit("Identical test bodies", message, group, None);
         }
 
-        for mut suite in suites.into_values() {
+        for mut suite in suites.into_values().chain(classes.into_values()) {
             if suite.len() > 1 {
                 self.emit_prefixes(&mut suite, members, message);
             }

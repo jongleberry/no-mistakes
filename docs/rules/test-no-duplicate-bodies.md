@@ -11,6 +11,10 @@ a unittest suite. A local class named `TestCase` alone does not.
 Django’s `TestCase`, `SimpleTestCase`, `TransactionTestCase` and `LiveServerTestCase`
 and their `API` counterparts in `rest_framework.test` are built in.
 Other frameworks can declare external bases through `pythonTestBases`.
+A known test base keeps the suite under analysis even if another base is
+unresolved. An advisory identifies the class with missing ancestry.
+An inherited method shares a suite with each subclass that collects it,
+even when the method and subclass are in different files.
 
 Python compares pytest functions and test methods in `Test*` or unittest
 classes, excluding parametrized tests and modules or classes with `__test__ = False`.

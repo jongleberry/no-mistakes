@@ -21,8 +21,8 @@ pub(crate) fn parse_go_test_file(
 }
 
 pub(super) fn collect(source: &str) -> Result<Vec<TestBody>, String> {
-    let (tree, testing_aliases) = parse_go_test_file(source)?;
-    if testing_aliases.is_empty() {
+    let (tree, aliases) = parse_go_test_file(source)?;
+    if aliases.is_empty() {
         return Ok(Vec::new());
     }
     let mut tests = Vec::new();
@@ -40,7 +40,7 @@ pub(super) fn collect(source: &str) -> Result<Vec<TestBody>, String> {
         if !name.starts_with("Test") {
             continue;
         }
-        let Some(t_param) = testing_t_param(child, source, &testing_aliases) else {
+        let Some(t_param) = testing_t_param(child, source, &aliases) else {
             continue;
         };
         let Some(body) = child.child_by_field_name("body") else {
@@ -49,6 +49,7 @@ pub(super) fn collect(source: &str) -> Result<Vec<TestBody>, String> {
         let segments = collect_block_segments(body, source, |k| matches!(k, "{" | "}"));
         if !segments.is_empty() {
             tests.push(TestBody {
+                collecting_classes: Vec::new(),
                 line: child.start_position().row + 1,
                 column: child.start_position().column + 1,
                 title: Some(name.to_string()),
@@ -57,16 +58,8 @@ pub(super) fn collect(source: &str) -> Result<Vec<TestBody>, String> {
                 expression: false,
             });
         }
-        let suite_id = Some(child.start_byte() as u32);
-        collect_subtests(
-            body,
-            source,
-            &t_param,
-            &testing_aliases,
-            suite_id,
-            false,
-            &mut tests,
-        );
+        let suite = Some(child.start_byte() as u32);
+        collect_subtests(body, source, &t_param, &aliases, suite, false, &mut tests);
     }
     Ok(tests)
 }
@@ -106,6 +99,7 @@ fn collect_subtests(
                                 });
                                 if !segments.is_empty() {
                                     out.push(TestBody {
+                                        collecting_classes: Vec::new(),
                                         line: node.start_position().row + 1,
                                         column: node.start_position().column + 1,
                                         title,

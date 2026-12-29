@@ -45,6 +45,9 @@ a unittest suite. A local class named `TestCase` alone does not.
 Django’s `TestCase`, `SimpleTestCase`, `TransactionTestCase` and `LiveServerTestCase`
 and their `API` counterparts in `rest_framework.test` are built in.
 Other frameworks can declare external bases through `pythonTestBases`.
+A known test base keeps the suite under analysis even if another base is
+unresolved. An advisory identifies the class with missing ancestry.
+Inherited skip advisories point to the declaration so suppressions apply there.
 
 Python recognizes pytest and unittest skips on test functions, methods and
 classes, including `pytestmark`, `xfail`, `self.skipTest()`, `raise unittest.SkipTest`

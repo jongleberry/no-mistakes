@@ -18,6 +18,8 @@ pub struct TestBody {
     pub column: usize,
     pub title: Option<String>,
     pub suite: Option<u32>,
+    // An inherited declaration can run in several classes, even in other files.
+    pub collecting_classes: Vec<(std::path::PathBuf, u32)>,
     pub segments: Vec<Segment>,
     pub expression: bool,
 }

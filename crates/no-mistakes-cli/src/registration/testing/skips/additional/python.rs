@@ -94,8 +94,16 @@ pub(super) fn collect(
 impl Cases {
     fn deduplicate(&mut self) {
         // Multiple selected subclasses can run the very same source declaration.
-        let mut bodies = std::collections::BTreeSet::new();
-        self.bodies.retain(|body| bodies.insert(body.line));
+        let mut bodies = BTreeMap::new();
+        for mut body in std::mem::take(&mut self.bodies) {
+            let classes = std::mem::take(&mut body.collecting_classes);
+            bodies
+                .entry(body.line)
+                .or_insert(body)
+                .collecting_classes
+                .extend(classes);
+        }
+        self.bodies = bodies.into_values().collect();
         let mut skips = std::collections::BTreeSet::new();
         self.skips
             .retain(|(line, _, message)| skips.insert((*line, message.clone())));
@@ -128,7 +136,7 @@ impl Reader<'_> {
         f: &StmtFunctionDef,
         mut params: bool,
         globals: &BTreeMap<String, String>,
-        suite: Option<u32>,
+        suite: Option<(&std::path::Path, u32)>,
     ) {
         for d in &f.decorator_list {
             params |= self.mark(&d.expression, false);
@@ -149,13 +157,17 @@ impl Reader<'_> {
             .collect::<Vec<_>>();
         if !body.is_empty() {
             let line = self.line(&f.name);
-            self.cases.bodies.push(native::statement_body(
+            let mut test = native::statement_body(
                 line,
                 f.name.start().to_usize() - self.starts[line - 1] + 1,
                 f.name.to_string(),
                 body,
-                suite,
-            ));
+                None,
+            );
+            if let Some((path, offset)) = suite {
+                test.collecting_classes.push((path.to_owned(), offset));
+            }
+            self.cases.bodies.push(test);
         }
     }
 }

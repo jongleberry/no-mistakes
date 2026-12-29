@@ -47,9 +47,11 @@ pub(super) fn language_projects(
     if roots.is_empty() {
         return Vec::new();
     }
-    let rails_roots = (runner == TestRunner::Rails)
-        .then(|| rails::rails_roots(visible_paths))
-        .unwrap_or_default();
+    let rails_roots = if runner == TestRunner::Rails {
+        rails::rails_roots(visible_paths)
+    } else {
+        Default::default()
+    };
     roots
         .iter()
         .map(|entry| project_for(root, runner, entry, includes, project_arg, &rails_roots))

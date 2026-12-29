@@ -346,8 +346,8 @@ fn rails_prefix_discovery_respects_runner_ownership() {
         assert_eq!(targets[0]["runner_args"], serde_json::json!([changed]));
     }
     for (changed, expected) in [
-        ("test/test_helper.rb", vec!["test/unit/test_nested.rb"]),
-        ("web/test/test_ignored.rb", vec!["web/test/example_test.rb"]),
+        ("test/test_helper.rb", ["test/unit/test_nested.rb"]),
+        ("web/test/test_ignored.rb", ["web/test/example_test.rb"]),
     ] {
         let result = plan("rails", &root, changed);
         assert_eq!(selected_files(&result), expected, "{result}");
@@ -379,8 +379,8 @@ fn rails_test_helper_traces_requiring_tests_across_queries() {
     let rails_root = fixture("rails-test-plan");
     let rails_arg = rails_root.to_str().unwrap();
     for args in [
-        vec!["tests", "impact", "test/test_helper.rb", "--root", rails_arg, "--json"],
-        vec![
+        &["tests", "impact", "test/test_helper.rb", "--root", rails_arg, "--json"][..],
+        &[
             "tests",
             "plan",
             "--full-suite-threshold=off",
@@ -389,8 +389,8 @@ fn rails_test_helper_traces_requiring_tests_across_queries() {
             "--changed-file",
             "test/test_helper.rb",
             "--json",
-        ],
-        vec![
+        ][..],
+        &[
             "tests",
             "plan",
             "--full-suite-threshold=off",
@@ -399,9 +399,9 @@ fn rails_test_helper_traces_requiring_tests_across_queries() {
             "--entrypoint",
             "test/test_helper.rb",
             "--json",
-        ],
+        ][..],
     ] {
-        let result = json_query(&args);
+        let result = json_query(args);
         assert_eq!(selected_files(&result), ["test/models/user_test.rb"], "{args:?}: {result}");
     }
     let rails_plan = plan("rails", &rails_root, "test/test_helper.rb");
@@ -411,19 +411,19 @@ fn rails_test_helper_traces_requiring_tests_across_queries() {
     let mixed_arg = mixed_root.to_str().unwrap();
     for (args, expected) in [
         (
-            vec!["tests", "impact", "test/test_helper.rb", "--root", mixed_arg, "--json"],
-            vec!["test/unit/test_nested.rb"],
+            &["tests", "impact", "test/test_helper.rb", "--root", mixed_arg, "--json"][..],
+            ["test/unit/test_nested.rb"],
         ),
         (
-            vec!["tests", "impact", "web/test/test_ignored.rb", "--root", mixed_arg, "--json"],
-            vec!["web/test/example_test.rb"],
+            &["tests", "impact", "web/test/test_ignored.rb", "--root", mixed_arg, "--json"][..],
+            ["web/test/example_test.rb"],
         ),
         (
-            vec!["tests", "impact", "test/unit/test_nested.rb", "--root", mixed_arg, "--json"],
-            vec!["test/unit/test_nested.rb"],
+            &["tests", "impact", "test/unit/test_nested.rb", "--root", mixed_arg, "--json"][..],
+            ["test/unit/test_nested.rb"],
         ),
         (
-            vec![
+            &[
                 "tests",
                 "plan",
                 "--full-suite-threshold=off",
@@ -432,11 +432,11 @@ fn rails_test_helper_traces_requiring_tests_across_queries() {
                 "--changed-file",
                 "test/test_helper.rb",
                 "--json",
-            ],
-            vec!["test/unit/test_nested.rb"],
+            ][..],
+            ["test/unit/test_nested.rb"],
         ),
         (
-            vec![
+            &[
                 "tests",
                 "plan",
                 "--full-suite-threshold=off",
@@ -445,11 +445,11 @@ fn rails_test_helper_traces_requiring_tests_across_queries() {
                 "--changed-file",
                 "web/test/test_ignored.rb",
                 "--json",
-            ],
-            vec!["web/test/example_test.rb"],
+            ][..],
+            ["web/test/example_test.rb"],
         ),
     ] {
-        let result = json_query(&args);
+        let result = json_query(args);
         assert_eq!(selected_files(&result), expected, "{args:?}: {result}");
     }
 }

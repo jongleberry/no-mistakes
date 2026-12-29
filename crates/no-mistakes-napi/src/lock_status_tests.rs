@@ -82,7 +82,7 @@ fn lock_timeout_napi_error_names_lock_timeout_and_keeps_kind_and_exit_75() {
     )
     .unwrap();
     let options = no_mistakes::invocation::InvocationOptions {
-        lock_timeout: Some(std::time::Duration::from_millis(1)),
+        lock_timeout: Some(std::time::Duration::ZERO),
         ..Default::default()
     };
     let error = no_mistakes::invocation::InvocationGuard::acquire(options)
@@ -90,13 +90,29 @@ fn lock_timeout_napi_error_names_lock_timeout_and_keeps_kind_and_exit_75() {
         .expect("second acquisition should time out");
     let structured = to_invocation_napi_error(error);
     let (message, report) = structured.reason.split_once(ERROR_JSON_MARKER).unwrap();
-    assert!(message.contains("--lock-timeout"), "{message}");
-    assert!(
-        message.contains("--timeout limits the command itself"),
-        "{message}"
-    );
+    assert!(message.contains("lockTimeout in seconds"), "{message}");
+    assert!(message.contains("timeout in seconds"), "{message}");
+    assert!(!message.contains("--"), "{message}");
     let report: serde_json::Value = serde_json::from_str(report).unwrap();
     assert_eq!(report["kind"], "lock_timeout");
+    assert_eq!(report["phase"], "invocation.lock");
     assert_eq!(report["exitCode"], 75);
     assert_eq!(report["message"], message);
+
+    let budget = no_mistakes::invocation::InvocationOptions {
+        invocation_timeout: Some(std::time::Duration::ZERO),
+        ..Default::default()
+    };
+    let expired = no_mistakes::invocation::InvocationGuard::acquire(budget)
+        .err()
+        .expect("expired budget must fail before analysis");
+    let rejection = to_invocation_napi_error(expired);
+    let (message, details) = rejection.reason.split_once(ERROR_JSON_MARKER).unwrap();
+    assert!(message.contains("invocationTimeoutMs (milliseconds)"));
+    assert!(!message.contains("--"));
+    let details: serde_json::Value = serde_json::from_str(details).unwrap();
+    assert_eq!(details["message"], message);
+    assert_eq!(details["kind"], "deadline");
+    assert_eq!(details["phase"], "invocation.lock");
+    assert_eq!(details["exitCode"], 124);
 }

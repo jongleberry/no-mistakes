@@ -23,7 +23,7 @@ test("deadline and lock timeout kinds map to distinct codes", () => {
     kind: "lock_timeout",
     phase: "invocation.lock",
     message:
-      "timed out after 30 seconds waiting for another no-mistakes invocation (held by pid 4242); control this wait with --lock-timeout (0 waits indefinitely; --timeout limits the command itself)",
+      "timed out after 30 seconds waiting for another no-mistakes invocation (held by pid 4242). Set lockTimeout in seconds to control this wait (0 waits indefinitely). timeout in seconds limits the command itself.",
     exitCode: 75,
     holder: { pid: 4242, cwd: "/work/other-repo", command: "no-mistakes check" },
   };
@@ -32,8 +32,8 @@ test("deadline and lock timeout kinds map to distinct codes", () => {
   );
   assert.equal(lockTimeoutError.code, "NO_MISTAKES_LOCK_TIMEOUT");
   assert.equal(lockTimeoutError.message, lockTimeoutDetails.message);
-  assert.match(lockTimeoutError.message, /--lock-timeout/);
-  assert.match(lockTimeoutError.message, /--timeout limits the command itself/);
+  assert.match(lockTimeoutError.message, /lockTimeout in seconds/);
+  assert.match(lockTimeoutError.message, /timeout in seconds limits the command itself/);
   assert.deepEqual(lockTimeoutError.details, lockTimeoutDetails);
 
   const deadlineError = decorateInvocationError(

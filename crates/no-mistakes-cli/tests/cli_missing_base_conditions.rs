@@ -49,7 +49,7 @@ fn lumora_conditions_unconfirmed_in_check_exports_and_graph_until_settled() {
         assert!(exports["exports"][0]["resolved"].is_null(), "{config:?}");
         assert_eq!(
             exports["exports"][1]["resolved"], "fallback.ts",
-            "{config:?}"
+            "{config:?}: {exports}"
         );
 
         assert_eq!(

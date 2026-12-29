@@ -105,13 +105,9 @@ impl Cuts {
                 .filter(|path| paths.contains(*path))
                 .map(|path| self.preload_call(path, export_path))
                 .reduce(|a, b| if a == b { a } else { PreloadCall::Unknown });
-            if let Some(replacement) = preload {
-                match replacement {
-                    PreloadCall::Original => continue,
-                    PreloadCall::Unknown => {
-                        self.uncertain_sites.insert(site.offset);
-                    }
-                    PreloadCall::Replaced => {}
+            if matches!(preload, Some(PreloadCall::Replaced | PreloadCall::Unknown)) {
+                if preload == Some(PreloadCall::Unknown) {
+                    self.uncertain_sites.insert(site.offset);
                 }
                 self.sites.push(site.offset);
                 continue;
@@ -135,6 +131,16 @@ impl Cuts {
                 // An unread registration is a gap, not evidence that every
                 // external call (including a direct enumerator) was replaced.
                 covered &= possible.map_or(site.target_node.is_some(), matches);
+            }
+            // An initialized export survives two partial literal mocks.
+            if preload == Some(PreloadCall::Original)
+                && paths.iter().all(|path| {
+                    self.replacements
+                        .get(path)
+                        .is_some_and(|mock| mock.omits(export_path))
+                })
+            {
+                continue;
             }
             if covered {
                 uncertain |= !test.bun.factories.iter().any(|factory| {

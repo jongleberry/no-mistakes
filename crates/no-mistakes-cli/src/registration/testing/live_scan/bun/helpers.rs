@@ -14,12 +14,17 @@ pub(super) type Replacements = BTreeMap<PathBuf, Replacement>;
 #[derive(Clone, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) struct Replacement {
     pub exports: Vec<String>,
+    pub opaque: bool,
     before: Vec<NodeId>,
     after: Vec<NodeId>,
     uncertain: Vec<NodeId>,
 }
 
 impl Replacement {
+    pub(super) fn omits(&self, export: &str) -> bool {
+        !self.opaque && !self.exports.iter().any(|name| name == export)
+    }
+
     pub(super) fn record(&mut self, node: &NodeId, possible: bool, certain: bool) {
         let entries = if certain {
             &mut self.after
@@ -76,21 +81,23 @@ impl Cuts {
                         continue;
                     }
                     let replacement = self.preload_call(path, export_path);
-                    if matches!(replacement, PreloadCall::Original) {
+                    if replacement != PreloadCall::Original {
+                        if order == Order::Unknown || matches!(replacement, PreloadCall::Unknown) {
+                            gap = true;
+                            if self.probe {
+                                continue;
+                            }
+                        }
+                        sites.entry(file).or_default().push(site.offset);
                         continue;
                     }
-                    if order == Order::Unknown || matches!(replacement, PreloadCall::Unknown) {
-                        gap = true;
-                        if self.probe {
-                            continue;
-                        }
-                    }
-                    sites.entry(file).or_default().push(site.offset);
-                    continue;
                 }
                 let Some(mock) = self.replacements.get(path) else {
                     continue;
                 };
+                if self.windows.contains_key(path) && mock.omits(export_path) {
+                    continue;
+                }
                 let (before, after, uncertain) = timing.entry(path).or_insert_with(|| {
                     let mut before = mock.before.clone();
                     before.extend_from_slice(initializers);

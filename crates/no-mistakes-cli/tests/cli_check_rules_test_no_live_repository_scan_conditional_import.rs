@@ -245,3 +245,25 @@ fn bun_live_scan_export_identity() {
         ]
     );
 }
+
+#[test]
+fn bun_local_after_preload() {
+    let name = "bun-local-after-preload";
+    let root = crate::check_json_snapshot::rules_path("test-no-live-repository-scan", name, "");
+    let report = crate::check_json_snapshot::assert_saved_fixture_report(
+        "bun_local_after_preload",
+        &[(name, root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let rows = report[name]["report"]["rules"].as_array().unwrap();
+    let lines: Vec<_> = rows
+        .iter()
+        .map(|row| {
+            assert_eq!(row["target"], "live repository scan");
+            row["line"].as_u64().unwrap()
+        })
+        .collect();
+    // Only the two timely replacements (direct and through a helper) cut calls.
+    assert_eq!(lines, [5, 6, 7, 8, 9]);
+}

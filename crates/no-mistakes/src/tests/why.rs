@@ -151,27 +151,18 @@ fn steps_from_plan(
 
     if let Some(selected) = plan.selected_tests.iter().find(|t| t.test_file == test_rel) {
         for reason in &selected.reasons {
-            if let Some(changed) = changed_rel {
-                if reason.changed_file != changed {
-                    continue;
-                }
+            if changed_rel.is_some_and(|changed| reason.changed_file != changed) {
+                continue;
             }
 
             let mut steps = Vec::new();
             for i in 0..reason.path.len() {
                 let node = reason.path[i].to_string();
-                let via = if i < reason.via.len() {
-                    Some(reason.via[i].clone())
-                } else {
-                    None
-                };
+                let via = reason.via.get(i).cloned();
                 let detail = reason.via_details.get(i).cloned().flatten();
-                let fallback_reason = match via.as_deref() {
-                    Some("cargo fallback" | "cargo package fallback") => {
-                        plan.fallback_reason.clone()
-                    }
-                    _ => None,
-                };
+                let fallback_reason = (via.as_deref() == Some("cargo fallback"))
+                    .then(|| plan.fallback_reason.clone())
+                    .flatten();
                 steps.push(WhyStep {
                     node,
                     via,
@@ -184,6 +175,17 @@ fn steps_from_plan(
                 result.entry(reason.changed_file.clone()).or_insert(steps);
             } else {
                 result.insert(reason.changed_file.clone(), steps);
+            }
+        }
+        // Preserve the diagnostic even when a dependency took the path slot.
+        for reason in &selected.reasons {
+            if reason.via == ["cargo package fallback"] {
+                if let Some(first) = result
+                    .get_mut(&reason.changed_file)
+                    .and_then(|s| s.first_mut())
+                {
+                    first.fallback_reason.clone_from(&plan.fallback_reason);
+                }
             }
         }
     }

@@ -377,4 +377,5 @@ fn cargo_why_prefers_the_exact_reader_over_package_fallback() {
     assert!(output.status.success(), "{output:?}");
     let paths: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(paths["fixtures/data.txt"][0]["via"], "resource");
+    assert!(paths["fixtures/data.txt"][0]["fallback_reason"].is_string());
 }

@@ -1,4 +1,6 @@
 use super::{CheckFactPlan, Path};
+use crate::codebase::{postgres_analysis::FileInput, ts_source::SourceStore};
+pub(super) mod file_queries;
 mod suppressed;
 use crate::codebase::postgres::embedded::{
     extract_with_scope_demand, scoped_bindings, SqlProjectionDemand,
@@ -16,20 +18,34 @@ pub(crate) fn prepared_embedded_sql(
     crate::codebase::postgres::EmbeddedSqlFileFacts,
 )> {
     let mut scopes = Default::default();
-    prepared_with_scopes(root, path, source, program, plan, &mut scopes)
+    prepared_with_scopes(
+        None,
+        FileInput {
+            root,
+            path,
+            source,
+            program,
+            plan,
+        },
+        &mut scopes,
+    )
 }
 
 pub(super) fn prepared_with_scopes(
-    root: &Path,
-    path: &Path,
-    source: &str,
-    program: &oxc_ast::ast::Program<'_>,
-    plan: &CheckFactPlan,
+    file_queries: Option<&file_queries::FileQueries>,
+    input: FileInput<'_, '_>,
     scopes: &mut crate::codebase::postgres::embedded::scoped_bindings::PreparedScopes,
 ) -> Vec<(
     crate::codebase::postgres::EmbeddedSqlOptions,
     crate::codebase::postgres::EmbeddedSqlFileFacts,
 )> {
+    let FileInput {
+        root,
+        path,
+        source,
+        program,
+        plan,
+    } = input;
     let mut profiles = plan.embedded_sql_options.clone();
     if plan.embedded_sql && profiles.is_empty() {
         profiles.push(crate::codebase::postgres::EmbeddedSqlOptions::default());
@@ -52,6 +68,7 @@ pub(super) fn prepared_with_scopes(
                 source,
                 &options,
                 SqlProjectionDemand {
+                    file_queries: file_queries.map(|queries| &queries.reads),
                     head_calls_only: plan.embedded_sql_head_calls_only.contains(&options),
                     exact_sql_origins: plan.postgres_grouping,
                     ratchet_member_sql: plan.baseline_ratchet,

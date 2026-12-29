@@ -4,6 +4,28 @@ use oxc_ast::ast::{BindingPattern, Expression, VariableDeclaration, VariableDecl
 use oxc_span::GetSpan;
 
 impl Syntax {
+    pub(in crate::query_annotation::heads) fn file_queries(
+        &mut self,
+        reads: Vec<(super::Span, std::sync::Arc<str>)>,
+    ) {
+        for (binding, sql) in reads {
+            let head = if super::literals::named(&sql) {
+                Head::Literal
+            } else {
+                let (current, continued) = super::super::text::classify(&sql);
+                Head::Text(super::super::text::TextHead {
+                    tagged: false,
+                    appended: false,
+                    opaque: false,
+                    current,
+                    continued,
+                })
+            };
+            self.constants.insert(binding, head);
+            self.string_constants.insert(binding);
+        }
+    }
+
     pub(super) fn const_declaration(&mut self, value: &VariableDeclaration<'_>) {
         for declaration in &value.declarations {
             self.finite_const(declaration);

@@ -7,6 +7,8 @@ pub(crate) mod assignment_targets;
 pub(crate) mod bindings;
 mod bindings_calls;
 mod paths;
+mod utf8;
+pub use utf8::module_text_reads;
 mod visitor;
 mod visitor_aggregates;
 mod visitor_bindings;

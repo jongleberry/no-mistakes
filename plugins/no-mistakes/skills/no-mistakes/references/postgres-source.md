@@ -6,6 +6,23 @@ view storage and function attributes without a dedicated field remain in
 `statement.sql`. An `other` statement records syntax and location only.
 Check `diagnostics` per source before treating a batch as complete.
 
+For a query stored next to its TypeScript module, use repository `check`
+with a configured executor. Keep the load in the module that calls it.
+
+```ts
+import { readFileSync } from 'node:fs';
+import { query } from '@example/db';
+
+const orders = readFileSync(new URL('./orders.sql', import.meta.url), 'utf8');
+export function ordersFor(userId: string) {
+  return query(orders, [userId]);
+}
+```
+
+Use a named import from `node:fs` or `fs`, a literal sibling path, and
+`'utf8'` or `'utf-8'`. Keep the annotation and positional parameters such as
+`$1` in the SQL file. You don't need `sqlInclude` to follow this read.
+
 For executed TypeScript SQL, use `check` with configured
 `postgres-require-query-annotation` instead. At default `effort: max`, it traces straight-line local/imported
 helpers and callback forwarding, and reports unknown leading SQL by default.

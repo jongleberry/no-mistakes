@@ -8,6 +8,8 @@ pub struct EmbeddedSqlReceiverEvidence {
     #[doc(hidden)]
     pub has_opaque_provenance: bool,
     #[doc(hidden)]
+    pub ambiguous_export: bool,
+    #[doc(hidden)]
     pub has_factory_or_constructor_provenance: bool,
 }
 
@@ -50,6 +52,7 @@ impl EmbeddedSqlReceiverEvidence {
     pub fn merge(&mut self, other: Self) {
         self.factory_names.extend(other.factory_names);
         self.type_names.extend(other.type_names);
+        self.ambiguous_export |= other.ambiguous_export;
         self.has_opaque_provenance |= other.has_opaque_provenance;
         self.has_factory_or_constructor_provenance |= other.has_factory_or_constructor_provenance;
     }

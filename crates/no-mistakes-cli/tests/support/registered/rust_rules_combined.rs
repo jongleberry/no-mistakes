@@ -256,15 +256,21 @@ fn standalone_filesystem_rules_share_one_discovered_file_list() {
             .join("../../test-cases/check-runner/facts-and-filesystem/fixture"),
     );
     let config = root.join(".no-mistakes.yml");
-    let expected = run_filesystem_rules(&root, Some(&config)).unwrap();
-    let rules: Vec<&str> = expected
+    let files = codebase::ts_source::walk_files(&root, &[]);
+    let expected = run_filesystem_rules_with_files(&root, Some(&config), &files).unwrap();
+    let findings = run_filesystem_rules(&root, Some(&config)).unwrap();
+    let rules: Vec<&str> = findings
         .iter()
         .map(|finding| finding.rule.as_str())
         .collect();
     assert_eq!(
         rules,
         vec![RUST_MAX_LINES_PER_FILE, RUST_NO_INLINE_TESTS],
-        "expected both enabled filesystem rules to run with deterministic output: {expected:#?}"
+        "expected both enabled filesystem rules to run with deterministic output: {findings:#?}"
+    );
+    assert_eq!(
+        findings, expected,
+        "standalone dispatch should match one shared pre-discovered file list"
     );
 }
 

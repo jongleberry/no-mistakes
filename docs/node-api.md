@@ -17,6 +17,12 @@ A clean `CheckReport` with `partial: true` covers only named files and eligible
 one-file rules. `skippedRules` explains omissions. Baseline writes require the
 full scope.
 
+Async `check()` and the check report in `analyzeProject()` enforce configured
+[`package-json-no-exact-versions`](rules/package-json-no-exact-versions.md)
+applications with the same manifest-local findings and `unanalyzable` policy as
+CLI `check`. Configuration authors can use `PackageJsonNoExactVersionsOptions`
+and `PackageJsonNoExactVersionsAllowedManifest` from the package.
+
 Async `check()` and the `check` report in `analyzeProject()` enforce
 `postgres-required-predicates` key matches on SQL files and recovered executor
 SQL. Configuration authors can use `PostgresRequiredPredicatesOptions` and

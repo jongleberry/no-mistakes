@@ -4,8 +4,8 @@ pub use super::rule_groups::{
 use super::rule_ids::configurable_rule_ids;
 use crate::text::escape_control_chars;
 use anyhow::{bail, Result};
+pub use no_mistakes_rule_kernel::config::rules::{SkippedRule, SkippedRuleReason};
 use no_mistakes_rule_kernel::rule_ids::closest_rule_id;
-use serde::{Deserialize, Serialize};
 
 #[path = "rule_selectors/catalog.rs"]
 mod catalog;
@@ -76,25 +76,6 @@ impl RuleSelector {
             Self::Requires(requirement) => format!("requires:{}", requirement.as_str()),
         }
     }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum SkippedRuleReason {
-    MatchedSkip,
-    ExcludedByOnly,
-    RequiresFullCheck,
-    OutsideFileSelection,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct SkippedRule {
-    pub rule: String,
-    pub reason: SkippedRuleReason,
-    pub selector: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub application_index: Option<usize>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

@@ -20,7 +20,6 @@ pub(crate) static RULES: PathLayoutQualityRules = PathLayoutQualityRules {
     banned_paths_check_with_files: banned_paths::check_with_files,
     banned_renamed_files_check: banned_renamed_files::check,
     banned_renamed_files_check_with_files: banned_renamed_files::check_with_files,
-    file_extension_policy_check: file_extension_policy::check,
     file_extension_policy_check_with_files_and_sources:
         file_extension_policy::check_with_files_and_sources,
     require_files_in_subdirs_check: require_files_in_subdirs::check,

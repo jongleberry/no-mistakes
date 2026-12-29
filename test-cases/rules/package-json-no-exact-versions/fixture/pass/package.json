@@ -1,0 +1,29 @@
+{
+  "name": "exact-version-pass-fixture",
+  "version": "1.0.0",
+  "packageManager": "pnpm@10.0.0",
+  "dependencies": {
+    "aa-caret": "^1.2.3",
+    "aa-workspace": "workspace:*",
+    "aa-catalog": "catalog:",
+    "aa-file": "file:../aa-local"
+  },
+  "devDependencies": {
+    "bb-tilde": "~1.2.3",
+    "bb-workspace": "workspace:^",
+    "bb-link": "link:../bb-local"
+  },
+  "optionalDependencies": {
+    "cc-comparison": ">=1.2.3 <2.0.0",
+    "cc-wildcard": "1.2.x"
+  },
+  "peerDependencies": {
+    "dd-any": "*",
+    "ee-alias-range": "npm:ee-target@^1.2.3"
+  },
+  "pnpm": {
+    "overrides": {
+      "zz-override": "1.2.3"
+    }
+  }
+}

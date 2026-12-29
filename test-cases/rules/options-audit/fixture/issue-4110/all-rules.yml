@@ -85,6 +85,7 @@ rules:
   - {rule: no-test-git-sha, scope: repository, options: {bogusOption: true}}
   - {rule: package-json-export-target-prefix, scope: repository, options: {bogusOption: true}}
   - {rule: package-json-nested-workspace-coverage, scope: repository, options: {bogusOption: true}}
+  - {rule: package-json-no-exact-versions, scope: repository, options: {bogusOption: true}}
   - {rule: package-json-registry-only, scope: repository, options: {bogusOption: true}}
   - {rule: package-json-required-fields, scope: repository, options: {bogusOption: true}}
   - {rule: package-json-workspace-coverage, scope: repository, options: {bogusOption: true}}

@@ -1,11 +1,12 @@
 mod api;
 pub(crate) mod callee;
-mod constants;
+pub(crate) mod constants;
 mod literals;
 mod normalize;
 mod regex_sample;
 mod statics;
 mod visitor;
+pub(crate) use visitor::{project_test, test_bindings, Receivers};
 pub mod visits;
 
 /// Both direct extraction and fixture evaluation need a proven project page.

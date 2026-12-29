@@ -37,7 +37,9 @@ pub use extract_playwright::{
 };
 pub use helper_references::extract_playwright_helper_reference_occurrences_from_program;
 pub use regex_mod::{compile_selector_regexes, compile_selector_regexes_with_html_ids};
-pub use text_locators::extract_playwright_text_locator_occurrences_from_program;
+pub use text_locators::{
+    extract_playwright_text_locator_occurrences_from_program, text_locators_with_semantic,
+};
 pub use types::HTML_ID_ATTRIBUTE;
 pub use types::{
     AppSelector, AppSelectorValue, PlaywrightSelector, SelectorMatcher, SelectorRegexes,

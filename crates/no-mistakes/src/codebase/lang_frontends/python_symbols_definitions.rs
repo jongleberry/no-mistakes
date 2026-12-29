@@ -86,7 +86,7 @@ impl Reader<'_> {
         }
         self.definition_path
             .push(format!("{}.<locals>", function.name));
-        for parameter in function.parameters.iter() {
+        for parameter in &function.parameters {
             let owner = parameter.annotation().and_then(type_name);
             self.bind(
                 parameter.name().as_str(),

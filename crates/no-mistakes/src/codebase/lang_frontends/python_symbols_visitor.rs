@@ -97,7 +97,7 @@ impl<'a> Visitor<'a> for Reader<'_> {
                 }
                 self.scopes.push(Scope::default());
                 if let Some(parameters) = &lambda.parameters {
-                    for parameter in parameters.iter() {
+                    for parameter in parameters {
                         self.bind(parameter.name().as_str(), None, parameter.start().to_u32());
                     }
                 }

@@ -143,7 +143,7 @@ pub(super) fn extract_resolved_targets(
             }
         }
     };
-    for extracted in module_references(facts) {
+    for extracted in module_references(facts).chain(&facts.jsdoc.imports) {
         resolve_import(extracted);
         if let Some(type_import) = extracted.mixed_type_operation() {
             resolve_import(&type_import);

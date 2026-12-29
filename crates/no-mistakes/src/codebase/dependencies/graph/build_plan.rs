@@ -42,6 +42,7 @@ pub struct GraphBuildPlan {
     /// out unless `calls` is also set. Excluded from `all()`.
     pub extends: bool,
     pub imports: bool,
+    pub jsdoc_imports: bool,
     pub route_imports: bool,
     pub workspace: bool,
     /// Keep shadowed package entries for test selection.
@@ -97,6 +98,7 @@ impl GraphBuildPlan {
     pub fn all() -> Self {
         Self {
             imports: true,
+            jsdoc_imports: true,
             // Legacy unfiltered traversal must opt in to RouteImport by name instead
             // of unioning it with ordinary call-pruned imports.
             route_imports: false,

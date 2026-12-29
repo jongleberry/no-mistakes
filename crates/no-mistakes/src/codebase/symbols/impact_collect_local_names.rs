@@ -132,6 +132,24 @@ fn has_matching_binding(
     })
 }
 
+fn has_jsdoc_symbol_import(
+    facts: &crate::codebase::ts_source::facts::TsFileFacts,
+    file: &Path,
+    target_symbols: &BTreeMap<PathBuf, BTreeSet<String>>,
+    resolver: &dyn crate::codebase::ts_resolver::ImportResolution,
+    workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
+    remapper: &crate::codebase::ts_source::FrozenPathRemapper,
+) -> bool {
+    let Some(visible) = resolver.visible_files() else { return false };
+    let kind = crate::codebase::dependencies::extract::ImportKind::Type;
+    facts.jsdoc.symbol_imports.iter().filter(|imp| imp.imported != "*").any(|imp| {
+        crate::codebase::dependencies::graph::resolve_module_reads((&imp.source, kind), file, resolver, workspace, visible)
+            .into_iter().flatten().any(|(target, _)| {
+                remapper.remap(&target).and_then(|p| target_symbols.get(&p)).is_some_and(|n| n.contains(&imp.imported))
+            })
+    })
+}
+
 fn caller_names(
     context: &LocalCallerContext,
     symbols: &crate::codebase::ts_symbols::FileSymbols,

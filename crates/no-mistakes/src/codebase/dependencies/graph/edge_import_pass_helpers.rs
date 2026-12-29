@@ -172,5 +172,17 @@ fn literal_require_export(
         })
 }
 
+fn graph_module_references(
+    facts: &crate::codebase::ts_source::facts::TsFileFacts,
+    include_jsdoc: bool,
+) -> impl Iterator<Item = &ExtractedImport> {
+    let jsdoc = if include_jsdoc {
+        facts.jsdoc.imports.as_slice()
+    } else {
+        &[]
+    };
+    module_references(facts).chain(jsdoc)
+}
+
 include!("edge_workspace_target.rs");
 include!("edge_record_target.rs");

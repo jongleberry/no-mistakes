@@ -133,6 +133,7 @@ impl SharedTraversalContext {
     fn invalidate_analysis_caches(&mut self) {
         self.graph = None;
         self.lazy_import_graph = None;
+        self.lazy_seed_diagnostics.clear();
         self.bounded_lazy_import_graphs.clear();
         self.bounded_seed_diagnostics.clear();
         self.graph_ambiguities = Default::default();

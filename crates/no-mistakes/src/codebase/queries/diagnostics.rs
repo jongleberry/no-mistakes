@@ -173,8 +173,10 @@ const INCOMPLETE_CJS_EXPORTS_MESSAGE: &str =
     "CommonJS export writes cannot be statically enumerated; export and reverse results may be incomplete";
 
 mod computed;
+mod jsdoc;
 mod versioned;
 pub(crate) use computed::{glob_may_load, may_load};
+pub(crate) use jsdoc::jsdoc_gap_may_name_target;
 mod reason;
 pub(crate) use reason::Reason;
 

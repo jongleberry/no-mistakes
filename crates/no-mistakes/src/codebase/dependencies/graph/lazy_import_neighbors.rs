@@ -112,20 +112,25 @@ fn import_neighbors_from_facts(
 ) -> Vec<(NodeId, EdgeKind)> {
     let reachable = reachable_function_scopes(file_facts);
     let mut neighbors = Vec::new();
-    let end = file_facts.imports.len();
-    let jsdoc = end.saturating_sub(file_facts.jsdoc_import_count)..end;
-    for (index, extracted) in module_references(file_facts).enumerate() {
+    let wants_type = allowed.is_none_or(|k| {
+        k.contains(&EdgeKind::TypeImport) || k.contains(&EdgeKind::WorkspaceTypeImport)
+    });
+    if let Some(catalog) = visibility.catalog.filter(|_| wants_type) {
+        for gap in &file_facts.jsdoc.gaps {
+            push_jsdoc_diag(catalog, path, gap.line, &gap.text);
+        }
+    }
+    let refs = module_references(file_facts)
+        .map(|imp| (imp, false))
+        .chain(file_facts.jsdoc.imports.iter().map(|imp| (imp, true)));
+    for (extracted, is_jsdoc) in refs {
         for_each_import_operation(extracted, |imp| {
             let Some(kind) = graph_edge_kind_for_extracted_import(imp, file_facts, &reachable)
             else {
                 return;
             };
             let classification = resolver.classify_import(
-                &imp.specifier,
-                path,
-                workspace,
-                visibility.lookup(),
-                imp.kind,
+                &imp.specifier, path, workspace, visibility.lookup(), imp.kind,
             );
             let resolver_target = classification
                 .resolver_path()
@@ -135,11 +140,9 @@ fn import_neighbors_from_facts(
             }).map(|p| p.and_then(|target| visibility.visible_path(target)));
             let workspace_target = &entries[0];
             let target = if classification.typescript_workspace_checked() {
-                if keeps_workspace_target(kind, imp.kind) || imp.kind == ImportKind::RequireResolve {
-                    classification.workspace_path().and_then(|p| visibility.visible_path(p))
-                } else {
-                    None
-                }
+                (keeps_workspace_target(kind, imp.kind) || imp.kind == ImportKind::RequireResolve)
+                    .then(|| classification.workspace_path().and_then(|p| visibility.visible_path(p)))
+                    .flatten()
             } else {
                 resolver_target.or_else(|| {
                     (keeps_workspace_target(kind, imp.kind)
@@ -149,22 +152,11 @@ fn import_neighbors_from_facts(
                     .flatten()
                 })
             };
-            // A lazy walk retains neighbors only. Report a missing type here,
-            // while the resolver still distinguishes local and external paths.
-            if jsdoc.contains(&index) && target.is_none()
-                && allowed.is_none_or(|kinds| kinds.contains(&kind))
+            if is_jsdoc && wants_type && target.is_none() && entries.iter().all(Option::is_none)
                 && specifier_is_project(resolver, path, &imp.specifier, &classification, workspace)
             {
                 if let Some(catalog) = visibility.catalog {
-                    use crate::codebase::ts_resolver::{TsConfigDiagnostic, TsConfigDiagnosticKind};
-                    catalog.push_diagnostic(TsConfigDiagnostic {
-                        kind: TsConfigDiagnosticKind::JsdocImport,
-                        config: None,
-                        file: Some(path.to_owned()),
-                        line: Some(imp.line),
-                        detail: format!("Incomplete JSDoc type import: {}", imp.specifier),
-                        candidates: Vec::new(),
-                    });
+                    push_jsdoc_diag(catalog, path, imp.line, &imp.specifier);
                 }
             }
             if classification.additional_runtime_path(imp.kind).is_some() {
@@ -195,4 +187,13 @@ fn import_neighbors_from_facts(
     neighbors.retain(|(_, kind)| allowed.is_none_or(|a| a.contains(kind)));
     neighbors.sort_by_cached_key(|(node, kind)| (cached_node_sort_key(node), kind.sort_key()));
     neighbors
+}
+
+fn push_jsdoc_diag(catalog: &TsConfigCatalog, path: &Path, line: u32, text: &str) {
+    use crate::codebase::ts_resolver::{TsConfigDiagnostic, TsConfigDiagnosticKind};
+    catalog.push_diagnostic(TsConfigDiagnostic {
+        kind: TsConfigDiagnosticKind::JsdocImport,
+        config: None, file: Some(path.to_owned()), line: Some(line),
+        detail: format!("Incomplete JSDoc type import: {text}"), candidates: Vec::new(),
+    });
 }

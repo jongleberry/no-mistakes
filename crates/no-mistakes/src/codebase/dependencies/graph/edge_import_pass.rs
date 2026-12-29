@@ -31,6 +31,7 @@ fn import_file_pass(
     path: &Path,
     facts: &crate::codebase::ts_source::facts::TsFileFacts,
     reachable: &std::collections::HashSet<crate::codebase::dependencies::extract::CallableId>,
+    include_jsdoc: bool,
     resolver: &dyn ImportResolution,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
     template_index: &TemplatePathIndex<'_>,
@@ -42,7 +43,7 @@ fn import_file_pass(
     let mut possible_edges = Vec::new();
     let mut template_prefixes = Vec::new();
     let mut callback_argument_scopes = None;
-    for (index, extracted) in module_references(facts).enumerate() {
+    for (index, extracted) in graph_module_references(facts, include_jsdoc).enumerate() {
         for_each_import_operation(extracted, |imp| {
             if imp.computed {
                 if matches!(imp.kind, ImportKind::Dynamic | ImportKind::Require) {

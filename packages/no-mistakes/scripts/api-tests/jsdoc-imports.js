@@ -5,6 +5,11 @@ const compiled = process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH?.endsWith(".node")
 const folder = resolve(__dirname, "../../../../test-cases/codebase-analysis/jsdoc-imports");
 
 const paths = (rows, key) => rows.map((row) => row[key].replaceAll("\\", "/")).sort();
+const jsdocDiags = (report) =>
+  report.diagnostics
+    .filter((d) => d.kind === "jsdoc-import")
+    .map((d) => d.file.replaceAll("\\", "/"))
+    .sort();
 
 test("compiled JSDoc imports retain only the referenced type", { skip: !compiled }, async () => {
   const api = require("../../index.js");
@@ -32,7 +37,7 @@ test("compiled JSDoc imports retain only the referenced type", { skip: !compiled
   ]);
 });
 
-test("compiled JSDoc gaps leave type results partial", { skip: !compiled }, async () => {
+test("compiled JSDoc gaps leave type results partial and scoped", { skip: !compiled }, async () => {
   const api = require("../../index.js");
   const root = resolve(folder, "gaps");
   const file = "types.ts";
@@ -41,24 +46,82 @@ test("compiled JSDoc gaps leave type results partial", { skip: !compiled }, asyn
     files: ["missing.js"],
     relationships: ["import-type"],
   });
-  assert.deepEqual(
-    forward.diagnostics.map(({ kind }) => kind),
-    ["jsdoc-import"],
-  );
+  assert.deepEqual(jsdocDiags(forward), ["missing.js"]);
   const dead = await api.deadExports({ root, file });
   assert.equal(dead.partial, true);
   assert.deepEqual(
     dead.incompleteFiles.map(({ file, reason }) => [file, reason]),
     [
-      ["missing.js", "jsdoc-import"],
+      ["custom_tag.js", "jsdoc-import"],
       ["unsupported.jsx", "jsdoc-import"],
+      ["wrong_ext.js", "jsdoc-import"],
     ],
   );
+  const unsupported = dead.incompleteFiles.find((e) => e.file === "unsupported.jsx");
+  assert.match(unsupported.message, /import\(path\)\.Entry/);
+  assert.doesNotMatch(unsupported.message, /type T =/);
+  const imp = await api.importers({ root, file });
+  const impTests = await api.importers({ root, file, tests: true });
+  assert.deepEqual(impTests.incompleteFiles, imp.incompleteFiles);
   const report = await api.dependents({ root, files: [file], relationships: ["import-type"] });
-  assert.deepEqual(
-    report.diagnostics.map(({ kind }) => kind),
-    ["jsdoc-import", "jsdoc-import"],
-  );
+  assert.deepEqual(jsdocDiags(report), ["custom_tag.js", "unsupported.jsx", "wrong_ext.js"]);
   const runtime = await api.dependents({ root, files: [file], relationships: ["import-static"] });
-  assert.deepEqual(runtime.diagnostics, []);
+  assert.deepEqual(jsdocDiags(runtime), []);
+});
+
+test(
+  "compiled JSDoc forms leave check and resolveCheck unchanged",
+  { skip: !compiled },
+  async () => {
+    const api = require("../../index.js");
+    const withRoot = resolve(folder, "forms/with-comments");
+    const withoutRoot = resolve(folder, "forms/without-comments");
+    const files = ["packages/pkg-a/forms.js", "packages/pkg-a/stale.js"];
+    const [checkWith, checkWithout, batchWith, rcWith, rcWithout] = await Promise.all([
+      api.check({ root: withRoot, config: ".no-mistakes.yml" }),
+      api.check({ root: withoutRoot, config: ".no-mistakes.yml" }),
+      api.analyzeProject({
+        root: withRoot,
+        reports: [
+          { type: "check", config: ".no-mistakes.yml" },
+          { type: "dependents", files: ["packages/pkg-b/shared.ts"] },
+        ],
+      }),
+      api.resolveCheck({ root: withRoot, files }),
+      api.resolveCheck({ root: withoutRoot, files }),
+    ]);
+    assert.deepEqual(checkWith.rules, checkWithout.rules);
+    assert.deepEqual(checkWith.advisories, checkWithout.advisories);
+    assert.deepEqual(checkWith.incomplete, checkWithout.incomplete);
+    const batchCheck = batchWith.reports[0].result;
+    assert.deepEqual(batchCheck.rules, checkWithout.rules);
+    assert.deepEqual(batchCheck.advisories, checkWithout.advisories);
+    assert.deepEqual(batchCheck.incomplete, checkWithout.incomplete);
+    assert.deepEqual(rcWith.allResolve, rcWithout.allResolve);
+    assert.deepEqual(rcWith.results, rcWithout.results);
+  },
+);
+
+test("compiled analyzeProject preserves JSDoc seed diagnostics", { skip: !compiled }, async () => {
+  const api = require("../../index.js");
+  const root = resolve(folder, "seed-diagnostics");
+  const cases = [
+    { files: ["root-missing.js"], expected: ["root-missing.js"] },
+    { files: ["root-dep.js"], depth: 1, expected: [] },
+    { files: ["root-dep.js"], depth: 2, expected: ["dep-missing.js"] },
+    { files: ["root-dep.js"], expected: ["dep-missing.js"] },
+  ];
+  for (const { files, depth, expected } of cases) {
+    const opts = {
+      files,
+      relationships: ["import-static", "import-type"],
+      ...(depth ? { depth } : {}),
+    };
+    const [single, batch] = await Promise.all([
+      api.dependencies({ root, ...opts }),
+      api.analyzeProject({ root, reports: [{ type: "dependencies", ...opts }] }),
+    ]);
+    assert.deepEqual(jsdocDiags(single), expected, JSON.stringify(opts));
+    assert.deepEqual(jsdocDiags(batch.reports[0].result), expected, JSON.stringify(opts));
+  }
 });

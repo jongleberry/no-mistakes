@@ -27,16 +27,7 @@ impl ReverseAnalysis {
         files: &[std::path::PathBuf],
         root: &Path,
     ) -> Self {
-        let mut diagnostics =
-            super::diagnostics::QueryDiagnostics::from_prepared(files, &facts, root);
-        for (file, message) in &index.jsdoc_gaps {
-            diagnostics.record_gap(
-                file,
-                root,
-                super::diagnostics::Reason::JsdocImport,
-                message.clone(),
-            );
-        }
+        let diagnostics = super::diagnostics::QueryDiagnostics::from_prepared(files, &facts, root);
         Self {
             index,
             facts,

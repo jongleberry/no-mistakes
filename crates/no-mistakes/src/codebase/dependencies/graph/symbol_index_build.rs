@@ -57,31 +57,38 @@ impl SymbolIndex {
                             .or_default()
                             .push(SourceBucketEntry::File(importer.clone()));
                     };
-                    let start = file.imports.len().saturating_sub(file.jsdoc_import_count);
-                    for (i, import) in file.imports.iter().enumerate() {
-                        let mut matched = false;
+                    for import in &file.imports {
                         if file_import(import) {
                             for target in classify(&import.specifier, import.kind) {
-                                matched = true;
                                 record(target);
                             }
                         }
-                        if i < start || matched {
+                    }
+                    for import in &file.jsdoc.imports {
+                        let spec = &import.specifier;
+                        let found = resolver.classify_import(spec, path, workspace, graph_files, import.kind);
+                        let mut matched = false;
+                        for target in classify(spec, import.kind) {
+                            matched = true;
+                            record(target);
+                        }
+                        if matched || found.workspace_path().and_then(|f| graph_files.visible_path(f)).is_some() {
                             continue;
                         }
-                        let specifier = &import.specifier;
-                        let detail = if import.computed {
-                            "Unsupported JSDoc type import"
-                        } else if specifier_is_local(specifier)
-                            || resolver.matches_paths_alias(specifier, path)
-                            || workspace.recognizes_specifier_from(specifier, path)
-                        {
-                            "Unresolved JSDoc type import"
-                        } else {
-                            continue;
-                        };
-                        let message = format!("{detail} on line {}: {specifier}", import.line);
-                        gaps.push((path.clone(), message));
+                        if specifier_is_local(spec) || resolver.matches_paths_alias(spec, path) || workspace.recognizes_specifier_from(spec, path) {
+                            gaps.push(JsdocGap {
+                                file: path.clone(),
+                                specifier: Some(spec.clone()),
+                                message: format!("Unresolved JSDoc type import on line {}: {spec}", import.line),
+                            });
+                        }
+                    }
+                    for gap in &file.jsdoc.gaps {
+                        gaps.push(JsdocGap {
+                            file: path.clone(),
+                            specifier: None,
+                            message: format!("Unsupported JSDoc type import on line {}: {}", gap.line, gap.text),
+                        });
                     }
                     for (key, base) in &file.namespaces.created_require_redirects {
                         let require = |from: &Path| resolve_created(key, ImportKind::Require, from);
@@ -111,6 +118,24 @@ impl SymbolIndex {
                                 intern.path(target),
                                 intern.string(&ni.imported),
                                 (importer.clone(), intern.string(&ni.local), false),
+                                expected_entries,
+                            );
+                        }
+                    }
+                    for ni in &file.jsdoc.symbol_imports {
+                        let found = resolver.classify_import(
+                            &ni.source, path, workspace, graph_files, ImportKind::Type,
+                        );
+                        let target = found
+                            .typescript_preferred_path()
+                            .or_else(|| found.workspace_path())
+                            .and_then(|file| graph_files.visible_path(file));
+                        if let Some(target) = target {
+                            insert_source_bucket_entry(
+                                &mut buckets,
+                                intern.path(target),
+                                intern.string(&ni.imported),
+                                (importer.clone(), intern.string(&ni.imported), false),
                                 expected_entries,
                             );
                         }
@@ -164,7 +189,7 @@ impl SymbolIndex {
 
         let mut index = Self::from_source_buckets(source_buckets);
         gaps.sort();
-        gaps.dedup_by(|a, b| a.0 == b.0);
+        gaps.dedup();
         index.jsdoc_gaps = gaps;
         index
     }

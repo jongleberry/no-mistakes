@@ -92,11 +92,9 @@ fn test_impact(
     let mut diagnostics =
         super::diagnostics::QueryDiagnostics::from_prepared(files, &facts, &target.root);
     diagnostics.record_versioned_readers(ordinary_reverse, target);
-    diagnostics.record_computed_loads(
-        &ordinary_reverse.glob_inputs(target),
-        &facts,
-        &target.abs_file,
-    );
+    let globs = ordinary_reverse.glob_inputs(target);
+    diagnostics.record_computed_loads(&globs, &facts, &target.abs_file);
+    diagnostics.record_jsdoc_gaps(&ordinary_index, &target.abs_file, &target.root);
     diagnostics.record_build_output_imports_skipped(admission.omitted_build_output_imports);
     Ok((
         TestImpact {

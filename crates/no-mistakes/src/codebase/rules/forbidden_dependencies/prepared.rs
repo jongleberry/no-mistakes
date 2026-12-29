@@ -30,7 +30,7 @@ pub(crate) fn diagnostics_with_prepared_facts_and_graph(
         .iter()
         .map(|rule| rule.try_rule_options())
         .collect::<Result<_>>()?;
-    let plan = GraphBuildPlan::from_allowed(union_allowed_set(&opts_list).as_ref());
+    let plan = GraphBuildPlan::from_allowed(union_allowed_set(&opts_list).as_ref()).without_jsdoc_imports();
     validate_shared_graph_plan(root, prepared.path, shared, prepared_graph, plan)?;
     let file_universe = shared
         .graph_file_universe()

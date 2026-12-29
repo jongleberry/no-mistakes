@@ -34,6 +34,8 @@ impl GraphBuildPlan {
                 || allowed.contains(&EdgeKind::ConditionalRequire)
                 || allowed.contains(&EdgeKind::RequireResolve),
             route_imports: allowed.contains(&EdgeKind::RouteImport),
+            jsdoc_imports: allowed.contains(&EdgeKind::TypeImport)
+                || allowed.contains(&EdgeKind::WorkspaceTypeImport),
             workspace: allowed.contains(&EdgeKind::WorkspaceImport)
                 || allowed.contains(&EdgeKind::WorkspaceTypeImport),
             package: allowed.contains(&EdgeKind::PackageDependency),

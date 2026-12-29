@@ -59,22 +59,12 @@ fn import_source_diagnostics(
             gaps.push(source_gap_diagnostic(kind, file, None, format!("{detail}. Dependencies may be missing")));
         }
         if jsdoc {
-            if facts.jsdoc_import_count > 0 && !lazy_walk && type_graph.is_none() {
+            if !facts.jsdoc.imports.is_empty() && !lazy_walk && type_graph.is_none() {
                 type_graph = Some(report_graph(args.include_symbols, shared, allowed)?);
             }
-            let start = facts.imports.len().saturating_sub(facts.jsdoc_import_count);
-            for import in &facts.imports[start..] {
-                let target = type_graph.as_ref().and_then(|graph| {
-                    graph.import_target_for_kind(file, &import.specifier, import.kind)
-                });
-                if import.computed || matches!(
-                    target,
-                    Some(graph::ImportTarget::Unresolved | graph::ImportTarget::Ambiguous)
-                ) {
-                    let kind = crate::codebase::ts_resolver::TsConfigDiagnosticKind::JsdocImport;
-                    gaps.push(source_gap_diagnostic(kind, file, Some(import.line), format!("Incomplete JSDoc type import: {}", import.specifier)));
-                    break;
-                }
+            if let Some(gap) = file_jsdoc_gap(file, facts, direction, &expanded, type_graph.as_deref()) {
+                let kind = crate::codebase::ts_resolver::TsConfigDiagnosticKind::JsdocImport;
+                gaps.push(source_gap_diagnostic(kind, file, Some(gap.0), gap.1));
             }
         }
         if !computed {
@@ -92,6 +82,28 @@ fn import_source_diagnostics(
     Ok(gaps)
 }
 
+fn file_jsdoc_gap(
+    file: &Path,
+    facts: &crate::codebase::ts_source::facts::TsFileFacts,
+    direction: Direction,
+    expanded: &[&NodeId],
+    type_graph: Option<&graph::DepGraph>,
+) -> Option<(u32, String)> {
+    let may_hit = |spec: Option<&str>| {
+        !matches!(direction, Direction::Dependents)
+            || expanded.iter().any(|n| n.as_file().is_some_and(|t| crate::codebase::queries::jsdoc_gap_may_name_target(file, spec, t)))
+    };
+    if let Some(gap) = facts.jsdoc.gaps.first().filter(|_| may_hit(None)) {
+        return Some((gap.line, format!("Incomplete JSDoc type import: {}", gap.text)));
+    }
+    facts.jsdoc.imports.iter().find_map(|import| {
+        let target = type_graph.and_then(|g| g.import_target_for_kind(file, &import.specifier, import.kind));
+        matches!(target, Some(graph::ImportTarget::Unresolved | graph::ImportTarget::Ambiguous))
+            .then_some(()).filter(|_| may_hit(Some(&import.specifier)))
+            .map(|_| (import.line, format!("Incomplete JSDoc type import: {}", import.specifier)))
+    })
+}
+
 fn file_computed_line(
     file: &Path,
     facts: &crate::codebase::ts_source::facts::TsFileFacts,
@@ -100,34 +112,20 @@ fn file_computed_line(
     wants: &impl Fn(EdgeKind) -> bool,
 ) -> Option<Option<u32>> {
     use crate::codebase::dependencies::extract::ImportKind;
-
     for import in facts.imports.iter().filter(|import| import.computed) {
-        let glob = facts
-            .namespaces
-            .computed_globs
-            .iter()
-            .find(|glob| glob.line == import.line && glob.specifier == import.specifier);
+        let glob = facts.namespaces.computed_globs.iter().find(|g| g.line == import.line && g.specifier == import.specifier);
         if !computed_import_selected(import.kind, glob.is_some(), &import.specifier, wants) {
             continue;
         }
-        let allows_modules = if import.kind == ImportKind::Dynamic {
-            wants(EdgeKind::DynamicImport)
-        } else {
-            wants(EdgeKind::Require)
-        };
-        if matches!(direction, Direction::Dependents)
-            && !computed_import_may_match(file, import, glob, expanded, allows_modules)
-        {
+        let allows_modules = wants(if import.kind == ImportKind::Dynamic { EdgeKind::DynamicImport } else { EdgeKind::Require });
+        if matches!(direction, Direction::Dependents) && !computed_import_may_match(file, import, glob, expanded, allows_modules) {
             continue;
         }
         return Some(Some(import.line));
     }
-    if facts.namespaces.computed_created_require
-        && wants(EdgeKind::Require)
+    if facts.namespaces.computed_created_require && wants(EdgeKind::Require)
         && (matches!(direction, Direction::Deps)
-            || expanded
-                .iter()
-                .any(|node| matches!(node, NodeId::Module(_)) || node.as_file().is_some_and(|target| file != target)))
+            || expanded.iter().any(|n| matches!(n, NodeId::Module(_)) || n.as_file().is_some_and(|t| file != t)))
     {
         return Some(None);
     }

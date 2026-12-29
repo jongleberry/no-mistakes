@@ -10,6 +10,7 @@ mod manual_mocks;
 mod mapper;
 mod module_initialization;
 mod modules;
+pub(crate) use jsdoc::JsdocFacts;
 pub(crate) fn collect_file_facts_from_program_with_semantic(
     path: &Path,
     plan: TsFactPlan,
@@ -47,7 +48,7 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         program.source_type.is_typescript() && context.vitest_diff_files.contains(path);
     let full = plan.source_facts || plan.module_bindings || plan.call_arguments || compare_imports;
     let (module_bindings, module_reads) = modules::collect(program, semantic, plan, full, parsed);
-    let mut import_facts = imports::collect(
+    let import_facts = imports::collect(
         program,
         source,
         plan,
@@ -62,11 +63,10 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         Default::default()
     };
     let mocks = manual_mocks::specifiers(program, may_mock, semantic, module_bindings.as_deref());
-    let mut symbols = plan
+    let symbols = plan
         .symbols
         .then(|| extract_planned_symbols(program, source, plan.member_reads));
-    let jsdoc_import_count =
-        jsdoc::collect(program, plan, &mut import_facts.imports, symbols.as_mut());
+    let jsdoc = jsdoc::collect(program, plan);
     let is_pure_reexport_module = plan.symbols && is_pure_reexport_program(program);
     let domain = if plan.has_domain_facts() || plan.call_sites {
         let queue_waits = (record_waits, semantic.map(|built| &built.semantic));
@@ -170,7 +170,7 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         is_pure_reexport_module,
         inert_module_body,
         has_goto_member: import_facts.has_goto_member,
-        jsdoc_import_count,
+        jsdoc,
         symbols: symbols.map(Arc::new),
         cross_module,
         route_refs: domain.route_refs,

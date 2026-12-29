@@ -189,7 +189,103 @@ fn jsdoc_imports_dependents_and_gaps_diagnostics() {
     let forward = run(&gaps, "missing.js", Dir::Deps, &[Rel::ImportType]);
     assert_eq!(jsdoc_diags(&forward), ["missing.js"]);
     let rev = run(&gaps, "types.ts", Dir::Dependents, &[Rel::ImportType]);
-    assert_eq!(jsdoc_diags(&rev), ["missing.js", "unsupported.jsx"]);
+    assert_eq!(
+        jsdoc_diags(&rev),
+        ["custom_tag.js", "unsupported.jsx", "wrong_ext.js"]
+    );
     let rev_runtime = run(&gaps, "types.ts", Dir::Dependents, &[Rel::ImportStatic]);
     assert_eq!(jsdoc_diags(&rev_runtime), Vec::<String>::new());
+
+    let stale = crate::codebase::ts_resolver::normalize_path(&base.join("stale-only"));
+    let unrelated = run(&stale, "unrelated.ts", Dir::Dependents, &[Rel::ImportType]);
+    assert_eq!(jsdoc_diags(&unrelated), Vec::<String>::new());
+}
+
+#[test]
+fn jsdoc_workspace_lazy_walk_and_forms_symbol_edges() {
+    let base = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/jsdoc-imports");
+    let ws = crate::codebase::ts_resolver::normalize_path(&base.join("workspace"));
+    let ws_args = TraverseArgs {
+        files: vec!["packages/app/index.js".into()],
+        root: Some(ws.clone()),
+        relationships: vec![Rel::ImportType],
+        ..Default::default()
+    };
+    let ws_type_only: Value = serde_json::from_str(&run_json(ws_args, Dir::Deps).unwrap()).unwrap();
+    assert!(
+        ws_type_only["diagnostics"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|d| d["kind"] != "jsdoc-import"),
+        "{ws_type_only}"
+    );
+    let ws_val: Value = serde_json::from_str(
+        &run_json(
+            TraverseArgs {
+                files: vec!["packages/app/index.js".into()],
+                root: Some(ws),
+                relationships: vec![Rel::ImportType, Rel::Workspace],
+                ..Default::default()
+            },
+            Dir::Deps,
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    assert!(
+        sorted_paths(&ws_val).contains(&"packages/ledger/index.d.ts".to_string()),
+        "{ws_val}"
+    );
+    let ws_jsdoc: Vec<_> = ws_val["diagnostics"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|d| d["kind"] == "jsdoc-import")
+        .collect();
+    assert!(ws_jsdoc.is_empty(), "{ws_val}");
+
+    let forms = crate::codebase::ts_resolver::normalize_path(&base.join("forms/with-comments"));
+    let user_args = TraverseArgs {
+        files: vec!["packages/pkg-a/user-model.js#default".into()],
+        root: Some(forms.clone()),
+        include_symbols: true,
+        depth: Some(1),
+        ..Default::default()
+    };
+    let user_val: Value =
+        serde_json::from_str(&run_json(user_args, Dir::Dependents).unwrap()).unwrap();
+    let user_files: Vec<_> = user_val["files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|e| e["file"].as_str())
+        .collect();
+    assert!(
+        user_files.contains(&"packages/pkg-a/forms.js"),
+        "inline JSDoc type must not overwrite real User import: {user_val}"
+    );
+
+    let types_args = TraverseArgs {
+        files: vec!["packages/pkg-a/types.ts".into()],
+        root: Some(forms.clone()),
+        relationships: vec![Rel::ImportType],
+        depth: Some(1),
+        ..Default::default()
+    };
+    let types_val: Value =
+        serde_json::from_str(&run_json(types_args, Dir::Dependents).unwrap()).unwrap();
+    assert_eq!(sorted_paths(&types_val), ["packages/pkg-a/forms.js"]);
+
+    let shared_args = TraverseArgs {
+        files: vec!["packages/pkg-b/shared.ts".into()],
+        root: Some(forms),
+        relationships: vec![Rel::ImportType],
+        depth: Some(1),
+        ..Default::default()
+    };
+    let shared_val: Value =
+        serde_json::from_str(&run_json(shared_args, Dir::Dependents).unwrap()).unwrap();
+    assert_eq!(sorted_paths(&shared_val), ["packages/pkg-a/stale.js"]);
 }

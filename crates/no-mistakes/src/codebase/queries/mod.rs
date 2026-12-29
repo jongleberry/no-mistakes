@@ -24,7 +24,7 @@ pub mod string_literals;
 
 mod diagnostics;
 pub use diagnostics::QueryDiagnostics;
-pub(crate) use diagnostics::{glob_may_load, may_load};
+pub(crate) use diagnostics::{glob_may_load, jsdoc_gap_may_name_target, may_load};
 mod file_facts;
 mod render;
 mod reverse;

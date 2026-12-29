@@ -10,6 +10,7 @@ use serde::Deserialize;
 #[serde(rename_all = "camelCase", tag = "kind", deny_unknown_fields)]
 pub enum CrapScope {
     #[default]
+    #[serde(deserialize_with = "no_mistakes_rule_kernel::validate_options::deserialize_no_fields")]
     Project,
     File {
         paths: Vec<String>,
@@ -45,6 +46,8 @@ pub struct CrapRuleOptions {
     #[serde(default)]
     pub lcov_files: Vec<String>,
     #[serde(default)]
+    pub lcov_providers: no_mistakes_rule_kernel::lcov_providers::LcovProviders,
+    #[serde(default)]
     pub scope: CrapScope,
     #[serde(default)]
     pub unknown_coverage: UnknownCoverage,
@@ -53,6 +56,7 @@ pub struct CrapRuleOptions {
 pub struct CompiledCrapOptions {
     pub limits: CompiledComplexityOptions,
     pub lcov_files: Vec<String>,
+    pub lcov_providers: no_mistakes_rule_kernel::lcov_providers::LcovProviders,
     pub scope: CrapScope,
     pub unknown_coverage: UnknownCoverage,
     /// Filled from the baseline file's `maxComplexity` entries by the caller.
@@ -96,6 +100,7 @@ impl CompiledCrapOptions {
         Ok(Self {
             limits,
             lcov_files,
+            lcov_providers: raw.lcov_providers,
             scope,
             unknown_coverage: raw.unknown_coverage,
             complexity_ceilings: BaselineIndex::default(),

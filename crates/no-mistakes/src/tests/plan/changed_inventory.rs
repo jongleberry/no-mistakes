@@ -101,8 +101,7 @@ pub(crate) fn generate_plan_with_prepared(
         plan.warnings.extend(unread);
         resolve_kotlin_tasks(prepared, &mut plan);
         prepared.output.compact(&mut plan, total);
-        plan.finish(args.include_comment, &prepared.config.tests.swift.packages);
-        prepared.apply_native_filters(&mut plan);
+        prepared.output.finish_prepared(prepared, &mut plan, args)?;
         Ok(())
     })?;
     Ok(plan)

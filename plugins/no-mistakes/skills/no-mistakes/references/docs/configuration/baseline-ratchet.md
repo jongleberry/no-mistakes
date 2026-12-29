@@ -163,6 +163,12 @@ execute(loadImportStatement());
 
 ## Advisory examples
 
+For `advisory:complexity`, refresh an older baseline with
+`no-mistakes check --write-baseline` **before** reformatting. The old fingerprint
+needs the original declaration line to match. After refresh, named functions
+match by file and qualified symbol. Anonymous functions and targets containing
+`#` still use the reported line to distinguish sites.
+
 The CLI and batched Node checks use the same scope for queue and disable
 directive advisories. Deleting an in-scope file makes its advisory allowance
 stale, so a refresh prunes it. Files excluded by the producer configuration

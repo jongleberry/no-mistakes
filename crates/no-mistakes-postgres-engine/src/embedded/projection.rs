@@ -129,7 +129,12 @@ pub fn extract_with_scope_demand(
     facts.pending_relative.candidates = candidates;
     facts.pending_relative.spans = spans;
     if options.track_explain_write_rollback && !demand.head_calls_only {
+        // Importer checks may replace the entire file after the AST is gone.
+        // Each projection needs flow evidence for its own recovered statements.
         crate::explain_write_rollback::embedded::prepare(program, &mut facts, options);
+        if let Some(trust) = &mut facts.pending_relative.export_trust {
+            crate::explain_write_rollback::embedded::prepare(program, &mut trust.facts, options);
+        }
     }
     facts
 }

@@ -158,14 +158,9 @@ fn report_lifecycle_storage(
     rule: &RuleDef,
     reports: &mut Reports,
 ) {
-    use no_mistakes_postgres_rules::status_with_lifecycle_timestamps::{
-        compile_options, first_unknown_type,
-    };
-    if let Some(warning) = rule
-        .try_rule_options()
-        .and_then(|options| compile_options(&options, None))
-        .ok()
-        .and_then(|compiled| first_unknown_type(catalog, &compiled, selected))
+    if let Some(warning) = (crate::codebase::rules::rule_set::postgres()
+        .catalog_incomplete_warnings
+        .lifecycle_first_unknown_type)(catalog, rule, &selected)
     {
         reports.warnings.insert(warning);
     }

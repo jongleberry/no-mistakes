@@ -73,6 +73,20 @@ pub(super) fn warn_unaccounted_environment(
             });
         }
     }
+    if framework == TestFramework::Rails {
+        // A gem can expose a different require path, so an empty plan cannot
+        // rule out readers of a changed Bundler dependency.
+        for file in &plan.unaccounted_changed_files {
+            if std::path::Path::new(file).ends_with("Gemfile.lock") || file.ends_with(".gemspec") {
+                plan.warnings.push(Warning {
+                    r#type: "unaccounted-change".into(),
+                    file: file.clone(),
+                    line: None,
+                    message: format!("No test accounts for `{file}`. Tests that load a changed gem may be missing. Run the affected suite or enable fallback for unaccounted changes."),
+                });
+            }
+        }
+    }
     if !matches!(framework, TestFramework::Vitest | TestFramework::Bun) {
         return;
     }

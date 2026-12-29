@@ -64,7 +64,7 @@ pub(super) fn identity_from_resolver(
         visible_files,
         crate::codebase::dependencies::extract::ImportKind::Static,
     );
-    if let Some(path) = classification.preferred_path() {
+    if let Some(path) = classification.runtime_preferred_path() {
         return remapper.remap(path).map(ModuleIdentity::Path);
     }
     (classification.is_unresolved_external() && is_external_terminal(resolver, specifier))

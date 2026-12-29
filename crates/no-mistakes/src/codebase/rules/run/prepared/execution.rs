@@ -12,8 +12,8 @@ use super::{
 };
 use crate::codebase::check_outcome::Prerequisite;
 use crate::diagnostics::{measure_if_enabled, TimingKind};
-
 mod graph_rules;
+pub(in crate::codebase::rules) use graph_rules::collect_postgres_graph_rules;
 #[cfg(feature = "test-support")]
 pub(crate) use graph_rules::graph_rule_findings_with_session;
 pub use graph_rules::GraphRuleRequest;
@@ -73,8 +73,9 @@ pub(super) fn run(
         Err(error) => return Err(error),
     };
     if let Prerequisite::Ready(Some(required_plan)) = &graph_plan {
+        let global = shared.global_demand(*required_plan);
         let (required_facts, _) =
-            required_graph_facts(root, *required_plan, config_path, prepared_graph, &session);
+            required_graph_facts(root, global, config_path, prepared_graph, &session);
         if !shared.graph_plan().covers(required_facts)
             || !crate::codebase::rules::forbidden_calls::argument_facts_covered(
                 root, config, shared,

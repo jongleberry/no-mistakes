@@ -45,8 +45,8 @@ impl Link<'_> {
         let mut seen = false;
         let mut load = WorkspaceLoadKind::Import;
         for kind in [ImportKind::Static, ImportKind::Dynamic, ImportKind::Require] {
-            match graph.import_target_for_kind(file, specifier, kind) {
-                Some(ImportTarget::File(path)) => return Resolve::File(path.clone()),
+            match graph.runtime_import_target(file, specifier, kind) {
+                Some(ImportTarget::File(path)) => return Resolve::File(path.to_owned()),
                 Some(ImportTarget::Unresolved | ImportTarget::Ambiguous) => {
                     seen = true;
                     unresolved = true;

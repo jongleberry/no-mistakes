@@ -38,8 +38,11 @@ fn recorded(
 ) -> ImportTarget {
     let classification =
         resolver.classify_import(specifier, importer, workspace, files, ImportKind::Static);
+    let target = classification
+        .resolver_path()
+        .and_then(|target| files.visible_path(target));
     import_target_for(
-        None,
+        target,
         &classification,
         resolver,
         importer,

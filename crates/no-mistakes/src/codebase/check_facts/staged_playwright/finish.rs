@@ -57,6 +57,7 @@ pub(super) fn finish_map(input: FinishMapInput) -> CheckFactMap {
     let (app_selector_occurrences_cache, app_text_targets_cache) =
         (crate::codebase::playwright_hooks::hooks().aggregate_facts)(&mut ts);
     let mut map = CheckFactMap {
+        export_projection: None,
         postgres_executor_warning_scans: Arc::clone(&plan.postgres_executor_warning_scans),
         sql_application: None,
         sql_verdicts: None,

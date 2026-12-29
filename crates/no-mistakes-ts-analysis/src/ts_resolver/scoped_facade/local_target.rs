@@ -14,7 +14,11 @@ impl ImportClassification {
         resolver: &dyn ImportResolverFacade,
         kind: ImportKind,
     ) -> Self {
-        self.resolver_target = local_target(resolver, self.resolver_target, kind);
+        // Workspace resolution already probed declarations. An explicit
+        // typesVersions redirect must survive even beside a declaration.
+        if !self.typescript_workspace_checked {
+            self.resolver_target = local_target(resolver, self.resolver_target, kind);
+        }
         self
     }
 }

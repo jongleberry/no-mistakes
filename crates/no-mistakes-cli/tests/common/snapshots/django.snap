@@ -1,0 +1,388 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "collection": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "collection/bases.py",
+          "line": 10,
+          "message": "Cannot determine whether this skip affects tests because the base class is unresolved. Check the base declaration and test framework.",
+          "rule": "test-no-skips",
+          "sourceLine": "@skip(\"offline\")",
+          "target": "skip"
+        },
+        {
+          "file": "collection/bases.py",
+          "line": 18,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_variant(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "collection/bases.py",
+          "line": 18,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_variant(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "collection/test_children.py",
+          "line": 27,
+          "message": "Cannot resolve the base class. Test bodies in this class were not compared. Check the base declaration.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "class TestUnknown(Skipped, Mixin):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "collection/test_children.py",
+          "line": 31,
+          "message": "Cannot resolve all base classes. Check inherited skips in unresolved bases manually.",
+          "rule": "test-no-skips",
+          "sourceLine": "class Checks(TestCase, Mixin):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "collection/test_children.py",
+          "line": 31,
+          "message": "Cannot resolve all base classes. Check inherited test bodies in unresolved bases manually.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "class Checks(TestCase, Mixin):",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "collection/bases.py",
+          "line": 4,
+          "message": "Strict-prefix test bodies in one describe: \"test_short\" at collection/bases.py:4, \"test_extra\" at collection/test_children.py:38. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_short(self):"
+        },
+        {
+          "file": "collection/bases.py",
+          "line": 4,
+          "message": "Strict-prefix test bodies in one describe: \"test_short\" at collection/bases.py:4, \"test_long\" at collection/test_children.py:21. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_short(self):"
+        },
+        {
+          "file": "collection/test_children.py",
+          "line": 32,
+          "message": "test disabled by `unittest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@skip(\"local\")",
+          "target": "skip"
+        },
+        {
+          "file": "collection/test_children.py",
+          "line": 8,
+          "message": "Strict-prefix test bodies in one describe: \"test_first\" at collection/test_children.py:8, \"test_more\" at collection/test_children.py:14. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_first(self):"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-duplicate-bodies",
+            "test-no-skips"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "default": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "test_probe.py",
+          "line": 5,
+          "message": "test disabled by `unittest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@skip(\"offline\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_probe.py",
+          "line": 9,
+          "message": "Identical test bodies: \"test_blue\" at test_probe.py:9, \"test_red\" at test_probe.py:13. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_blue(self):"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-duplicate-bodies",
+            "test-no-skips"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "extended": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "a.py",
+          "line": 3,
+          "message": "duplicated code also appears at b.py:3–6 (26 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "def adjust(value):",
+          "target": "b.py#422de038487eac90:422de038487eac90"
+        },
+        {
+          "file": "tests/nested/test_export.py",
+          "line": 5,
+          "message": "test disabled by `unittest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@skip(\"export\")",
+          "target": "skip"
+        },
+        {
+          "file": "tests/test_paths.py",
+          "line": 13,
+          "message": "Identical test bodies: \"test_one\" at tests/test_paths.py:13, \"test_two\" at tests/test_paths.py:16. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_one(self):"
+        },
+        {
+          "file": "tests/test_paths.py",
+          "line": 20,
+          "message": "test disabled by `unittest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@skip(\"relative\")",
+          "target": "skip"
+        },
+        {
+          "file": "tests/test_paths.py",
+          "line": 25,
+          "message": "test disabled by `unittest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@skip(\"direct\")",
+          "target": "skip"
+        },
+        {
+          "file": "tests/test_paths.py",
+          "line": 30,
+          "message": "test disabled by `unittest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@skip(\"custom\")",
+          "target": "skip"
+        },
+        {
+          "file": "tests/test_paths.py",
+          "line": 34,
+          "message": "Identical test bodies: \"test_upper\" at tests/test_paths.py:34, \"test_capital\" at tests/test_paths.py:37. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_upper(self):"
+        },
+        {
+          "file": "tests/test_paths.py",
+          "line": 9,
+          "message": "test disabled by `unittest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@skip(\"package\")",
+          "target": "skip"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-duplicate-bodies",
+            "test-no-skips"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "inheritance": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "inheritance/bases.py",
+          "line": 5,
+          "message": "test disabled by `unittest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@disabled(\"offline\")",
+          "target": "skip"
+        },
+        {
+          "file": "inheritance/bases.py",
+          "line": 6,
+          "message": "Identical test bodies: \"test_inherited\" at inheritance/bases.py:6, \"test_peer\" at inheritance/bases.py:9. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_inherited(self):"
+        },
+        {
+          "file": "inheritance/test_children.py",
+          "line": 28,
+          "message": "test disabled by `unittest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@skip(\"configured\")",
+          "target": "skip"
+        },
+        {
+          "file": "inheritance/test_children.py",
+          "line": 29,
+          "message": "Identical test bodies: \"test_first\" at inheritance/test_children.py:29, \"test_second\" at inheritance/test_children.py:32. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_first(self):"
+        },
+        {
+          "file": "inheritance/test_children.py",
+          "line": 37,
+          "message": "test disabled by `unittest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@skip(\"sync\")",
+          "target": "skip"
+        },
+        {
+          "file": "inheritance/test_children.py",
+          "line": 43,
+          "message": "test disabled by `unittest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@skip(\"async\")",
+          "target": "skip"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-duplicate-bodies",
+            "test-no-skips"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "invalid_duplicate": {
+    "exitCode": 2,
+    "stderr": "error: test-no-duplicate-bodies.yml:6: invalid options for rule `test-no-duplicate-bodies` at options.pythonTestBases: pythonTestBases expects qualified Python class names like framework.tests.Base, got \"TestCase\"\n"
+  },
+  "invalid_skip": {
+    "exitCode": 2,
+    "stderr": "error: test-no-skips.yml:6: invalid options for rule `test-no-skips` at options.pythonTestBases: pythonTestBases expects qualified Python class names like framework.tests.Base, got \"TestCase\"\n"
+  },
+  "unknown": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "tests/test_paths.py",
+          "line": 29,
+          "message": "Cannot resolve the base class. Test bodies in this class were not compared. Check the base declaration.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "class Custom(External):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "tests/test_paths.py",
+          "line": 30,
+          "message": "Cannot determine whether this skip affects tests because the base class is unresolved. Check the base declaration and test framework.",
+          "rule": "test-no-skips",
+          "sourceLine": "@skip(\"custom\")",
+          "target": "skip"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "a.py",
+          "line": 3,
+          "message": "duplicated code also appears at b.py:3–6 (26 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "def adjust(value):",
+          "target": "b.py#422de038487eac90:422de038487eac90"
+        },
+        {
+          "file": "tests/nested/test_export.py",
+          "line": 5,
+          "message": "test disabled by `unittest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@skip(\"export\")",
+          "target": "skip"
+        },
+        {
+          "file": "tests/test_paths.py",
+          "line": 13,
+          "message": "Identical test bodies: \"test_one\" at tests/test_paths.py:13, \"test_two\" at tests/test_paths.py:16. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_one(self):"
+        },
+        {
+          "file": "tests/test_paths.py",
+          "line": 20,
+          "message": "test disabled by `unittest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@skip(\"relative\")",
+          "target": "skip"
+        },
+        {
+          "file": "tests/test_paths.py",
+          "line": 25,
+          "message": "test disabled by `unittest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@skip(\"direct\")",
+          "target": "skip"
+        },
+        {
+          "file": "tests/test_paths.py",
+          "line": 9,
+          "message": "test disabled by `unittest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@skip(\"package\")",
+          "target": "skip"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-duplicate-bodies",
+            "test-no-skips"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

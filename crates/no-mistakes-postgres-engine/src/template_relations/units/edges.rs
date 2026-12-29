@@ -158,7 +158,7 @@ fn delimiter(c: char) -> bool {
     c.is_ascii() && !c.is_ascii_alphanumeric() && !matches!(c, '.' | '_' | '$')
 }
 
-fn closes(text: &str) -> Option<bool> {
+pub(super) fn closes(text: &str) -> Option<bool> {
     use sqlparser::{
         dialect::PostgreSqlDialect,
         tokenizer::{Token, Tokenizer},

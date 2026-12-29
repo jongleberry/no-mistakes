@@ -10,8 +10,7 @@ use no_mistakes_testing_engine::coverage_patch::CoveragePatchRuleOptions;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-/// Requests shared complexity facts for changed TS/JS files when advisory
-/// `coverage-patch` findings feed the baseline ratchet, avoiding a second parse.
+/// Share the TS/JS pass for baseline declarations and provider-specific lines.
 pub(in crate::codebase::rules) fn add_demands(
     root: &Path,
     config: &NoMistakesConfig,
@@ -19,12 +18,18 @@ pub(in crate::codebase::rules) fn add_demands(
     session: Option<&AnalysisSession>,
     demands: &mut BTreeMap<PathBuf, ComplexityDemand>,
 ) -> Result<()> {
-    if config.baseline_ratchet.is_none() || !config.rule_is_advisory(RULE_ID) {
+    let declarations = config.baseline_ratchet.is_some() && config.rule_is_advisory(RULE_ID);
+    let rules = config.rule_applications(RULE_ID);
+    if !declarations
+        && !rules
+            .iter()
+            .any(|rule| rule.options.get("lcovProviders").is_some())
+    {
         return Ok(());
     }
     let root = normalize_path(root);
     let mut scope = PatchScope::new(files);
-    for rule in config.rule_applications(RULE_ID) {
+    for rule in rules {
         let paths = scope.take(&root, config, rule)?;
         if !paths.iter().any(|path| is_ts_source(path)) {
             continue;
@@ -35,6 +40,10 @@ pub(in crate::codebase::rules) fn add_demands(
         else {
             continue;
         };
+        let structural_lines = !options.lcov_providers.is_empty() && options.head.is_none();
+        if !declarations && !structural_lines {
+            continue;
+        }
         let spec = ChangedLinesSpec {
             base: &options.base,
             head: options.head.as_deref(),
@@ -53,7 +62,8 @@ pub(in crate::codebase::rules) fn add_demands(
                 .entry(normalize_path(&path))
                 .or_default()
                 .include(ComplexityDemand {
-                    declarations: true,
+                    declarations,
+                    structural_lines,
                     ..ComplexityDemand::default()
                 });
         }

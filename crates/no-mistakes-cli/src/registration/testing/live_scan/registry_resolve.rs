@@ -1,5 +1,6 @@
 //! Resolve one registry specifier to the module the binding names.
 use super::home::Locate;
+use no_mistakes_core::codebase::dependencies::extract::ImportKind;
 use no_mistakes_core::codebase::dependencies::graph::{DepGraph, EdgeKind, NodeId};
 use no_mistakes_core::codebase::ts_resolver::{
     normalize_path, ImportResolver, ScopedImportResolver, TsConfig, VisiblePathLookup,
@@ -44,20 +45,12 @@ impl<'a> RegistryResolver<'a> {
         visible: &dyn VisiblePathLookup,
     ) -> no_mistakes_core::codebase::ts_resolver::ImportClassification {
         match &self.kind {
-            ResolverKind::Scoped(scoped) => scoped.classify_import(
-                specifier,
-                from,
-                workspace,
-                visible,
-                no_mistakes_core::codebase::dependencies::extract::ImportKind::Static,
-            ),
-            ResolverKind::Fallback(fallback) => fallback.classify_import(
-                specifier,
-                from,
-                workspace,
-                visible,
-                no_mistakes_core::codebase::dependencies::extract::ImportKind::Static,
-            ),
+            ResolverKind::Scoped(scoped) => {
+                scoped.classify_import(specifier, from, workspace, visible, ImportKind::Static)
+            }
+            ResolverKind::Fallback(fallback) => {
+                fallback.classify_import(specifier, from, workspace, visible, ImportKind::Static)
+            }
         }
     }
 }
@@ -83,7 +76,7 @@ fn classified(locate: &Locate<'_>, from: &Path, specifier: &str) -> Option<PathB
     locate
         .resolver
         .classify(specifier, from, workspace, locate.visible)
-        .preferred_path()
+        .visible_load_path(ImportKind::Static, locate.visible)
         .map(normalize_path)
 }
 

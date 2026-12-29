@@ -11,9 +11,9 @@ units, including the final newline. The default is 536,870,888. See
 Select tests to run from changed files, diffs, configured environments, and
 dependency graph analysis.
 
-For Jest and Vitest, use `--full-suite-threshold off` to inspect each
-`runner-config` reason. Its `changed_file` and first path entry give the
-normalized config path relative to the root. A project list and a listed
+For Jest and Vitest, use `--full-suite-threshold off --report-size-limit off`
+to inspect each `runner-config` reason. Its `changed_file` and first path entry
+give the normalized config path relative to the root. A project list and a listed
 config can each select the same test. The target's `config` keeps the
 spelling needed by the runner command.
 
@@ -119,8 +119,9 @@ copies.
 
 ## Unaccounted changes
 
-Use `--full-suite-threshold off` or `fullSuiteThreshold: "off"` to check for
-unaccounted changes. Compact plans omit `unaccounted_changed_files` and the
+Use `--full-suite-threshold off --report-size-limit off` or
+`fullSuiteThreshold: "off", reportSizeLimit: "off"` to check for unaccounted
+changes. Compact plans omit `unaccounted_changed_files` and the
 `runner-environment-unaccounted`, `typescript-config-unaccounted` and
 `unaccounted-change` warnings because they lack the complete set of reasons.
 An absent field on a compact plan cannot establish that all changes are covered.
@@ -144,6 +145,10 @@ matcher validation covers projects added by this fallback.
 Detailed plans highlight high-impact unaccounted changes when fallback for
 unaccounted changes is disabled and `--direct-test-owner` is not set.
 
+- `unaccounted-change` in a Rails plan names a `Gemfile.lock` or `.gemspec`
+  that no selected test accounts for. A changed gem may expose a different
+  name to `require`. Run the affected suite or enable
+  `unaccountedChangedFilesFallback`.
 - `runner-environment-unaccounted` — Vitest and Bun plans warn when a root
   `.env`, `.env.local`, `.env.test`, or `.env.test.local` file is unaccounted.
   Run the affected suite or enable `unaccountedChangedFilesFallback`.

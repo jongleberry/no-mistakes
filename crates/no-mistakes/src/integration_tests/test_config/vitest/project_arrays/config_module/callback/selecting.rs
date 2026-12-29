@@ -71,13 +71,13 @@ impl<'a> Selecting<'a, '_, '_> {
                         self.spread(&spread.argument);
                     }
                 }
-                // A computed key that is not read is reported on its own.
                 ObjectPropertyKind::ObjectProperty(property) if !is_exclude_list(property) => {
                     match shared::property_key_name(&property.key).as_deref() {
                         Some("test") if place == Place::Config => {
                             self.value(&property.value, Place::Test);
                         }
                         Some("projects") => self.value(&property.value, Place::Projects),
+                        Some("includeSource") => {} // Settled separately for test plans.
                         Some(key) if place.selects(key) => self.mention(&property.value),
                         _ => {}
                     }

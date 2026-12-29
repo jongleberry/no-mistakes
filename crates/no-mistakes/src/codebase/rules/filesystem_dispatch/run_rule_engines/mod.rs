@@ -7,14 +7,17 @@ use super::{
     POSTGRES_EXPLAIN_WRITE_ROLLBACK, POSTGRES_LOCK_REASON, REACT_NO_NESTED_BUTTONS_AND_LINKS,
     VITEST_DEFAULT_EXCLUDES, VITEST_PROJECT_POLICY,
 };
+use crate::codebase::rules::rule_set::PostgresFilesystemRequest;
 use crate::codebase::rules::{
-    production_dependency_declarations, test_no_duplicate_bodies, test_no_skips,
+    production_dependency_declarations, rule_set, test_no_duplicate_bodies, test_no_skips,
 };
 
 mod deferred;
 mod postgres;
+mod postgres_dispatch;
 mod sourced;
 mod sourced_actions;
+pub(in crate::codebase::rules) use postgres_dispatch::run_postgres;
 
 pub(super) fn run(request: RunRuleRequest<'_>) -> Result<Vec<RuleFinding>> {
     let RunRuleRequest {
@@ -70,6 +73,7 @@ pub(super) fn run(request: RunRuleRequest<'_>) -> Result<Vec<RuleFinding>> {
             root,
             config,
             files,
+            facts,
             sources,
             session,
             defer_suppression,
@@ -120,23 +124,6 @@ pub(super) fn run(request: RunRuleRequest<'_>) -> Result<Vec<RuleFinding>> {
             sources,
         );
     }
-    if rule_id == POSTGRES_EXPLAIN_WRITE_ROLLBACK {
-        return postgres_explain_write_rollback::diagnostics_with_files_sources_and_facts(
-            root, config, files, sources, facts, false,
-        )
-        .map(|diagnostics| diagnostics.findings);
-    }
-    if rule_id == POSTGRES_LOCK_REASON {
-        return postgres_lock_reason::diagnostics_with_files_sources_and_facts(
-            root,
-            config,
-            files,
-            sources,
-            facts,
-            defer_suppression,
-        )
-        .map(|diagnostics| diagnostics.findings);
-    }
     if rule_id == production_dependency_declarations::RULE_ID {
         return production_dependency_declarations::check_with_files_sources_and_facts(
             root,
@@ -153,7 +140,16 @@ pub(super) fn run(request: RunRuleRequest<'_>) -> Result<Vec<RuleFinding>> {
     let scope = request
         .next_config_resolver
         .and_then(|resolver| resolver.imports());
-    if let Some(out) = postgres::run(rule_id, root, config, files, sources, facts, scope.as_ref()) {
+    if let Some(out) = (rule_set::postgres().run_filesystem)(PostgresFilesystemRequest {
+        rule_id,
+        root,
+        config,
+        files,
+        sources,
+        facts,
+        import_scope: scope.as_ref(),
+        defer_suppression,
+    }) {
         return out;
     }
     if let Some(out) = deferred::run(rule_id, root, config, files, sources, defer_suppression) {

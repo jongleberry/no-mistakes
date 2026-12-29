@@ -63,6 +63,7 @@ pub(super) struct NativeFiles {
 }
 
 pub(super) fn collect_files(
+    python_bases: &[String],
     root: &Path,
     files: &[PathBuf],
     sources: &SourceStore,
@@ -70,7 +71,7 @@ pub(super) fn collect_files(
     session: Option<&AnalysisSession>,
     defer_suppression: bool,
 ) -> Result<NativeFiles> {
-    let bases = additional::Bases::new(files, sources);
+    let bases = additional::Bases::new(root, files, sources, python_bases);
     let mut swift = swift::judge(root, files, sources);
     let mut collected = NativeFiles::default();
     for path in files

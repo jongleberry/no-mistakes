@@ -31,7 +31,7 @@ An integration test that calls its real database/API boundary without a mocked
 module passes.
 
 ```ts
-// tests/integration/users.test.ts
+// web/integration-tests/users.test.ts
 import { db } from '../db';
 test('loads', async () => { await db.query('select 1'); });
 ```
@@ -39,7 +39,7 @@ test('loads', async () => { await db.query('select 1'); });
 ## Counterexample
 
 ```ts
-// tests/integration/users.test.ts
+// web/integration-tests/users.test.ts
 import { setupServer } from 'msw/node';
 ```
 

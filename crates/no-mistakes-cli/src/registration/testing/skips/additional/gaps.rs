@@ -21,6 +21,18 @@ pub(super) fn findings(
 }
 
 impl Cases {
+    pub(super) fn unresolved_base(&mut self, line: usize) {
+        self.body_gaps.insert(line, "Cannot resolve the base class. Test bodies in this class were not compared. Check the base declaration.");
+    }
+
+    pub(super) fn uncertain_skips(&mut self, start: usize) {
+        self.gaps.extend(
+            self.skips
+                .drain(start..)
+                .map(|(line, kind, _)| (line, kind)),
+        );
+    }
+
     pub(in crate::registration::testing) fn judged(self, file: &str, rule: &str) -> JudgedBodies {
         JudgedBodies {
             bodies: self.bodies,
@@ -41,12 +53,11 @@ impl Cases {
     ) {
         if self.bodies.len() > bodies {
             self.bodies.truncate(bodies);
-            let reason = if is_trait {
-                "Cannot determine which PHPUnit trait methods are imported. Review these test bodies manually."
+            if is_trait {
+                self.body_gaps.insert(line, "Cannot determine which PHPUnit trait methods are imported. Review these test bodies manually.");
             } else {
-                "Cannot resolve the base class. Test bodies in this class were not compared. Check the base declaration."
-            };
-            self.body_gaps.insert(line, reason);
+                self.unresolved_base(line);
+            }
         }
         if is_trait && self.skips.len() > start {
             self.skips.truncate(start);
@@ -55,11 +66,7 @@ impl Cases {
                 "Check PHPUnit trait skips manually because method selection is unresolved.",
             );
         } else {
-            self.gaps.extend(
-                self.skips
-                    .drain(start..)
-                    .map(|(line, kind, _)| (line, kind)),
-            );
+            self.uncertain_skips(start);
         }
     }
 }

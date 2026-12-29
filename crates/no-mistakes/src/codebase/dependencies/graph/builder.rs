@@ -6,8 +6,7 @@ pub struct DepGraph {
     pub dotnet_configured_projects: Vec<(PathBuf, bool)>,
     dotnet_solution_errors: Vec<crate::codebase::dotnet::DotnetSolutionDiagnostic>,
     dotnet_project_diagnostics: Vec<crate::codebase::dotnet::DotnetSolutionDiagnostic>,
-    /// Edges whose only evidence is a parsed correspondence reference.
-    supplemental_references: FxHashSet<Edge>,
+    supplemental_references: FxHashSet<Edge>, // Only evidenced by parsed correspondence references.
     /// Base canonical graph; Vitest setup edges stay compact until requested.
     edges: EdgeIndex<NodeId, EdgeKind>,
     /// Per-file callable roots avoid rescanning the full catalog per root.
@@ -48,6 +47,7 @@ pub struct DepGraph {
     resource_edge_details: ResourceEdgeDetails,
     selector_import_sites: SelectorImportSites,
     resource_diagnostics: Vec<ResourceGraphDiagnostic>,
+    plan_diagnostics: OnceLock<plan_resources::DiagnosticIndex>,
     playwright_navigations: crate::codebase::playwright_hooks::PlaywrightNavigations,
     unresolved_playwright_projects:
         Vec<crate::codebase::playwright_hooks::UnresolvedPlaywrightProject>,

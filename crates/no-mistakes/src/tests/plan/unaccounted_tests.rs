@@ -68,3 +68,55 @@ fn warn_on_unaccounted_environment_inputs() {
         .iter()
         .all(|warning| warning.r#type != "runner-environment-unaccounted"));
 }
+
+#[test]
+fn uncovered_inputs_warn_only_for_unowned_changes() {
+    use crate::test_support::{git_commit_all, git_init, materialize_saved_fixture};
+    use crate::tests::TestFramework;
+    let source =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/test-plan/uncovered-inputs");
+    let fixture = materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    git_init(&root);
+    git_commit_all(&root, "initial script");
+    let manifest = root.join("package.json");
+    std::fs::copy(root.join("script.json"), &manifest).unwrap();
+    let mut args = super::resource_plan_args(&root, manifest.clone());
+    args.base = Some("HEAD".into());
+    args.framework = Some(TestFramework::Vitest);
+    let inputs = [
+        "db/store.prisma",
+        "db/migrations/001/migration.sql",
+        "package.json",
+    ];
+    args.changed_file = inputs.iter().map(|file| root.join(file)).collect();
+    args.changed_file.push(root.join("db/query.sql"));
+    let plan = super::generate_plan(&args).unwrap();
+    assert!(!plan.fallback_triggered);
+    assert!(plan.selected_tests.is_empty());
+    assert_eq!(plan.warnings.len(), 3, "{:?}", plan.warnings);
+    for file in inputs {
+        assert!(plan.warnings.iter().any(|warning| {
+            warning.r#type == "unaccounted-change"
+                && warning.file == file
+                && warning.message.contains(file)
+                && warning
+                    .message
+                    .contains("testPlan.vitest.fullSuiteTriggers")
+        }));
+    }
+    args.config = Some(root.join("covered.yml"));
+    let covered = super::generate_plan(&args).unwrap();
+    assert!(!covered.fallback_triggered);
+    assert!(covered.warnings.is_empty(), "{:?}", covered.warnings);
+    assert_eq!(covered.unaccounted_changed_files, ["db/query.sql"]);
+    assert_eq!(covered.selected_tests.len(), 1);
+    assert_eq!(covered.selected_tests[0].test_file, "storage.test.ts");
+
+    args.config = None;
+    args.changed_file = vec![manifest.clone()];
+    std::fs::copy(root.join("build.json"), manifest).unwrap();
+    let unrelated = super::generate_plan(&args).unwrap();
+    assert_eq!(unrelated.unaccounted_changed_files, ["package.json"]);
+    assert!(unrelated.warnings.is_empty(), "{:?}", unrelated.warnings);
+}

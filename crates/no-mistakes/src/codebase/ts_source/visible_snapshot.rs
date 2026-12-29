@@ -171,11 +171,9 @@ fn snapshot_path_view(
         .collect::<Vec<_>>();
     sort_os_str_paths(&mut tracked_paths);
     tracked_paths.dedup();
-    let inventory = Arc::new(FileInventory::from_classified_paths_counted(
-        paths.visible,
-        paths.metadata_stats,
-    ));
-    let mut sources = SourceStore::new_observed(inventory, observer).with_complete_inventory();
+    let mut inventory = FileInventory::from_classified_paths_counted(paths.visible, paths.metadata_stats);
+    inventory.record_omissions(paths.skip_worktree);
+    let mut sources = SourceStore::new_observed(Arc::new(inventory), observer).with_complete_inventory();
     if let Some(request) = request {
         sources.inherit_policy(request);
     }

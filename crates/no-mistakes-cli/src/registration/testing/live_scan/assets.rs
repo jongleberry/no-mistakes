@@ -17,20 +17,20 @@ use no_mistakes_invocation::RepoPath;
 pub(super) use no_mistakes_rules_testing::test_no_live_repository_scan::assets::{
     contains, scan_base,
 };
-use std::cell::OnceCell;
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, OnceLock};
 pub(super) struct AssetPaths<'a> {
     root: &'a Path,
-    canonical_root: OnceCell<Option<PathBuf>>,
-    resolved: FxHashMap<PathBuf, Option<PathBuf>>,
+    canonical_root: OnceLock<Option<PathBuf>>,
+    resolved: Mutex<FxHashMap<PathBuf, Option<PathBuf>>>,
 }
 
 impl<'a> AssetPaths<'a> {
     pub(super) fn new(root: &'a Path) -> Self {
         Self {
             root,
-            canonical_root: OnceCell::new(),
-            resolved: FxHashMap::default(),
+            canonical_root: OnceLock::new(),
+            resolved: Mutex::default(),
         }
     }
 
@@ -77,6 +77,8 @@ impl<'a> AssetPaths<'a> {
                     && (!glob || !asset.root.contains(['*', '?']))
                     && self
                         .resolved
+                        .lock()
+                        .expect("asset path cache")
                         .get(&base)
                         .and_then(Option::as_deref)
                         .is_some_and(|real| contains(&asset.root, real))

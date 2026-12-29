@@ -14,9 +14,11 @@
     ]
   ],
   [
-    "stall",
-    6,
-    []
+    "verified",
+    7,
+    [
+      "target/coverage-bundle/suite.tar.zst"
+    ]
   ],
   [
     "digest mismatch",

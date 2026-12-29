@@ -29,7 +29,7 @@ pub(crate) fn project_relative_executor_scopes(
     sources: &SourceStore,
     catalog: Option<&TsConfigCatalog>,
     files: &mut FileIdMap<CheckFileFacts>,
-    support: crate::codebase::postgres_analysis::LiteralSupport<'_>,
+    mut support: crate::codebase::postgres_analysis::LiteralSupport<'_>,
 ) -> u32 {
     let aliases = files
         .into_iter()
@@ -92,16 +92,16 @@ pub(crate) fn project_relative_executor_scopes(
         None
     };
     if let Some(scoped) = &scoped {
-        // Before the other projections read this file's pending work.
+        let resolve =
+            |s: &str, from: &Path| resolve_scoped_workspace(scoped, &workspace, &visible, s, from);
+        if named {
+            named::low::project(&mut support, files, &resolve);
+        }
         if exports {
-            imported_literals::project(files, sources, support, |specifier, from| {
-                resolve_scoped_workspace(scoped, &workspace, &visible, specifier, from)
-            });
+            imported_literals::project(files, sources, support, resolve);
         }
         if named {
-            named::project(files, |s, from| {
-                resolve_scoped_workspace(scoped, &workspace, &visible, s, from)
-            });
+            named::project(files, resolve);
         }
         let declarations = typed::Declarations {
             session,

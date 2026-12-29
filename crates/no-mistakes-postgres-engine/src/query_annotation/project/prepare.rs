@@ -109,7 +109,11 @@ pub fn profiles<'a>(
                                 .call_spans
                                 .iter()
                                 .zip(&embedded.calls)
-                                .filter(|(_, call)| call.unproven_receiver_evidence.is_none())
+                                .filter(|(_, call)| {
+                                    call.unproven_receiver_evidence
+                                        .as_ref()
+                                        .is_none_or(|e| !e.ambiguous_export)
+                                })
                                 .map(|(span, _)| *span)
                                 .collect(),
                         },

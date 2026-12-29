@@ -1,7 +1,8 @@
 use super::{imported, trace, CheckFileFacts, FileIdMap, Path, PathBuf};
 use crate::codebase::postgres::sql_identifier_syntax::Input;
 
-pub(super) fn project(
+pub(in super::super) fn project(
+    support: &mut crate::codebase::postgres_analysis::LiteralSupport<'_>,
     files: &mut FileIdMap<CheckFileFacts>,
     resolve: &impl Fn(&str, &Path) -> Option<PathBuf>,
 ) {
@@ -19,7 +20,7 @@ pub(super) fn project(
             let Some(target) = resolve(source, path) else {
                 continue;
             };
-            let evidence = trace(files, profile, resolve, target, name);
+            let evidence = trace(files, profile, resolve, target, name, Some(support));
             if evidence.configured {
                 let mut call = call.clone();
                 if evidence.other {

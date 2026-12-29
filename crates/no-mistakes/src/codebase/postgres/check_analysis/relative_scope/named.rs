@@ -19,7 +19,6 @@ pub(super) fn project(
     files: &mut FileIdMap<CheckFileFacts>,
     resolve: impl Fn(&str, &Path) -> Option<PathBuf>,
 ) {
-    low::project(files, &resolve);
     let mut selected = Vec::new();
     for (path, file) in &*files {
         for (index, (profile, sql)) in file.postgres().embedded_sql.iter().enumerate() {
@@ -28,7 +27,7 @@ pub(super) fn project(
                 let evidence = origins.entry(call.callee.as_str()).or_insert_with(|| {
                     let (source, name) = imported(file, &call.callee)?;
                     let target = resolve(source, path)?;
-                    Some(trace(files, profile, &resolve, target, name))
+                    Some(trace(files, profile, &resolve, target, name, None))
                 });
                 let Some(evidence) = evidence else { continue };
                 if evidence.configured {
@@ -51,7 +50,12 @@ pub(super) fn project(
                 line: call.line,
                 callee: std::mem::take(&mut call.callee),
                 kind: EmbeddedSqlKind::Dynamic,
-                unproven_receiver_evidence: Some(Default::default()),
+                unproven_receiver_evidence: Some(
+                    no_mistakes_postgres_engine::embedded::EmbeddedSqlReceiverEvidence {
+                        ambiguous_export: true,
+                        ..Default::default()
+                    },
+                ),
                 ..Default::default()
             };
         }
@@ -75,25 +79,36 @@ struct Evidence {
 
 // Explicit value exports shadow stars. Visit each module/name once so cycles
 // and diamonds do not introduce additional providers.
-fn trace<'a>(
-    files: &'a FileIdMap<CheckFileFacts>,
+fn trace(
+    files: &FileIdMap<CheckFileFacts>,
     profile: &EmbeddedSqlOptions,
     resolve: &impl Fn(&str, &Path) -> Option<PathBuf>,
     target: PathBuf,
-    name: &'a str,
+    name: &str,
+    mut support: Option<&mut crate::codebase::postgres_analysis::LiteralSupport<'_>>,
 ) -> Evidence {
     let mut result = Evidence::default();
     let mut seen = HashSet::new();
-    let mut work = vec![(target, name)];
+    let mut work = vec![(target, name.to_owned())];
     while let Some((path, name)) = work.pop() {
-        if !seen.insert((path.clone(), name)) {
+        if !seen.insert((path.clone(), name.clone())) {
             continue;
         }
-        let Some(file) = files.get(&path) else {
+        let file = files.get(&path).filter(|file| file.parsed).or_else(|| {
+            // A low-only scan stores out-of-scope sources without parsing.
+            // Ask the session for export facts only along the selected path.
+            let support = support.as_deref_mut()?;
+            if !support.facts.contains_key(&path) {
+                let facts = (support.load)(&path)?;
+                support.facts.insert(path.clone(), facts);
+            }
+            support.facts.get(&path)
+        });
+        let Some(file) = file else {
             result.other = true;
             continue;
         };
-        let mut follow = |source: &str, original: &'a str| {
+        let mut follow = |source: &str, original: &str| {
             if source == profile.import_specifier {
                 if profile.selects_executor_name(original) {
                     result.configured = true;
@@ -101,7 +116,7 @@ fn trace<'a>(
                     result.other = true;
                 }
             } else if let Some(next) = resolve(source, &path) {
-                work.push((next, original));
+                work.push((next, original.to_owned()));
             } else {
                 result.other = true;
             }
@@ -121,11 +136,11 @@ fn trace<'a>(
             }
         } else if name != "default" {
             for source in &file.ts.star_reexport_specifiers {
-                follow(source, name);
+                follow(source, &name);
             }
         }
     }
     result
 }
 
-mod low;
+pub(super) mod low;

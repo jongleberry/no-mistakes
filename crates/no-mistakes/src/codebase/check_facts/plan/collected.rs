@@ -3,7 +3,7 @@ use super::CheckFactPlan;
 impl CheckFactPlan {
     // Low-effort rules may run without any embedded SQL or annotation profile.
     // Their providers still need value import and re-export facts.
-    pub(super) fn needs_executor_exports(&self) -> bool {
+    pub(in crate::codebase::check_facts) fn needs_executor_exports(&self) -> bool {
         self.sql_identifier_profiles.keys().any(|profile| {
             !profile.import_specifier.is_empty() && profile.has_selected_executor_names()
         })

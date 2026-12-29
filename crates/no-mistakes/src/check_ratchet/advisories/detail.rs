@@ -109,7 +109,10 @@ pub(super) fn site(mut input: SiteInput<'_>) -> BaselineSite {
                     target.as_ref(),
                     "" | "stale-baseline" | "unanalyzable" | "<file>"
                 )
-                && !target.contains('#');
+                && !target.contains('#')
+                && !["<closure>", "<lambda>", "<anonymous>"]
+                    .iter()
+                    .any(|marker| target.contains(marker));
             if whole_file || named_function {
                 legacy.push(fingerprint([scope, text.as_str(), target.as_ref(), import]));
                 identity = "";

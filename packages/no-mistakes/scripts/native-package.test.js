@@ -72,6 +72,10 @@ test("accepts Linux native packages only on glibc 2.35 or newer", () => {
 test("resolves an addon-only staging package on supported Linux and macOS runtimes", async () => {
   const fixture = join(__dirname, "../../../fixtures/napi/launcher/runtime-reports.json");
   const reports = JSON.parse(await readFile(fixture, "utf8"));
+  assert.deepEqual(
+    reports.map(({ platform }) => platform),
+    ["linux", "darwin"],
+  );
   for (const { platform, arch, header } of reports) {
     const resolved = resolveNativePackage({
       platform,

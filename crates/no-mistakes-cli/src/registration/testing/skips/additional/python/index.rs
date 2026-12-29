@@ -43,17 +43,17 @@ impl Index {
             let Ok(module) = sources.python_module(path, &source) else {
                 continue;
             };
-            let mut parts = rel
-                .with_extension("")
-                .iter()
-                .map(|p| p.to_string_lossy().into_owned())
-                .collect::<Vec<_>>();
-            let stem = parts.pop().unwrap_or_default();
-            let package = parts.join(".");
-            if stem != "__init__" {
-                parts.push(stem);
-            }
-            let prefix = parts.join(".");
+            let module_path =
+                no_mistakes_invocation::RepoPath::slash_os_display(&rel.with_extension(""));
+            let package = module_path
+                .rsplit_once('/')
+                .map_or("", |(dir, _)| dir)
+                .replace('/', ".");
+            let prefix = if path.ends_with("__init__.py") {
+                package.clone()
+            } else {
+                module_path.replace('/', ".")
+            };
             index.packages.insert(path.clone(), package);
             let mut reader = Reader::new("", &index, path);
             // Capture the binding at definition time. Export only names still

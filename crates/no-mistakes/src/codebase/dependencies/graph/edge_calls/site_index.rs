@@ -60,7 +60,7 @@ impl DepGraph {
 }
 
 impl DepGraph {
-    pub(crate) fn failed_call_sources_at(
+    pub fn failed_call_sources_at(
         &self,
         file: &std::path::Path,
         offset: u32,
@@ -68,11 +68,11 @@ impl DepGraph {
         self.call_prerequisites.calls.get(file).and_then(|sites| sites.get(&offset)).into_iter().flatten()
     }
 
-    pub(crate) fn failed_call_sources(&self, site: &ResolvedCallSite) -> impl Iterator<Item = &std::path::PathBuf> {
+    pub fn failed_call_sources(&self, site: &ResolvedCallSite) -> impl Iterator<Item = &std::path::PathBuf> {
         self.failed_call_sources_at(&site.file, site.offset)
     }
 
-    pub(crate) fn failed_call_sites(&self) -> impl Iterator<Item = &ResolvedCallSite> {
+    pub fn failed_call_sites(&self) -> impl Iterator<Item = &ResolvedCallSite> {
         self.call_prerequisites.calls.iter().flat_map(|(file, failures)| {
             self.call_sites_in_file(file).iter().filter(move |site| {
                 failures
@@ -82,7 +82,7 @@ impl DepGraph {
         })
     }
 
-    pub(crate) fn failed_export_sources(
+    pub fn failed_export_sources(
         &self,
         file: &std::path::Path,
         export: &str,

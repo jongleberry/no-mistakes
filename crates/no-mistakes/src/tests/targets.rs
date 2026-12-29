@@ -1,8 +1,8 @@
 use super::prepared_plan::{javascript_dependency_framework, test_runner as runner_for};
 use crate::tests::{TargetsArgs, TargetsFormat, TestFramework};
 use anyhow::{bail, Context, Result};
-use no_mistakes::codebase::test_discovery::{discover_tests, TestExecutionTarget};
-use no_mistakes::config::v2::load_v2_config;
+use no_mistakes::codebase::analysis_session::AnalysisSession;
+use no_mistakes::codebase::test_discovery::{discover_tests_with_snapshot, TestExecutionTarget};
 use serde::Serialize;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -75,8 +75,11 @@ pub fn generate_targets(args: &TargetsArgs) -> Result<TestsTargetsReport> {
     let root = no_mistakes::cli::resolve_optional_root(Some(&args.root), &cwd);
     let root = no_mistakes::codebase::ts_resolver::normalize_path(&root);
     let root = root.canonicalize().unwrap_or(root);
-    let config = load_v2_config(&root, args.config.as_deref())?;
-    let discovered = discover_tests(&root, &config, runner_for(args.framework))?;
+    let session = AnalysisSession::new(crate::diagnostics::current());
+    let config = session.config(&root, args.config.as_deref())?;
+    let runner = runner_for(args.framework);
+    let discovered =
+        discover_tests_with_snapshot(&root, &config, runner, &session.visible_paths(&root))?;
 
     let by_path: BTreeMap<PathBuf, Vec<TestExecutionTarget>> =
         discovered.targets_by_path.into_iter().collect();
@@ -132,7 +135,7 @@ pub fn generate_targets(args: &TargetsArgs) -> Result<TestsTargetsReport> {
         } else if !discovered.failed_projects.is_empty() {
             unowned.push(rel);
         } else {
-            let framework = framework_name(args.framework);
+            let framework = runner.as_str();
             let message = if discovered.support.contains(&abs) {
                 format!("`{rel}` holds no tests. Run the tests that `tests plan {framework} --changed-file {rel}` selects")
             } else {
@@ -161,14 +164,14 @@ pub fn generate_targets(args: &TargetsArgs) -> Result<TestsTargetsReport> {
             .join("; ");
         bail!(
             "cannot resolve {} test targets for {files} because configured project(s) failed to load: {failed}",
-            framework_name(args.framework)
+            runner.as_str()
         );
     }
     tests.sort_by(|a, b| a.test_file.cmp(&b.test_file));
     warnings
         .sort_by(|a, b| (&a.file, &a.r#type, &a.message).cmp(&(&b.file, &b.r#type, &b.message)));
     Ok(TestsTargetsReport {
-        framework: framework_name(args.framework).to_string(),
+        framework: runner.as_str().to_string(),
         tests,
         warnings,
     })
@@ -181,10 +184,6 @@ use commands::render_targets;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 use commands::target_command;
 pub use commands::{commands_for_plan, ensure_plan_commands_available, shell_join};
-
-fn framework_name(framework: TestFramework) -> &'static str {
-    runner_for(framework).as_str()
-}
 
 impl TargetWarning {
     fn advisory(&self) -> bool {

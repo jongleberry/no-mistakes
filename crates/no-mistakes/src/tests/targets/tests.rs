@@ -306,3 +306,45 @@ fn cargo_targets_and_plan_warn_without_inventing_ambiguous_commands() {
         .iter()
         .all(|command| command.contains("-p renamed-package --lib")));
 }
+
+#[test]
+fn target_and_impact_discovery_read_automatic_config_in_their_session() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/shared-config-discovery")
+        .canonicalize()
+        .unwrap();
+    let test = "tests/test_total.py";
+    for targets in [true, false] {
+        let observer = crate::diagnostics::InvocationObserver::new(true);
+        let _guard = crate::diagnostics::InvocationGuard::install(observer.clone());
+        if targets {
+            let report = generate_targets(&TargetsArgs {
+                framework: TestFramework::Python,
+                files: vec![test.into()],
+                root: root.clone(),
+                config: None,
+                format: None,
+                json: true,
+            })
+            .unwrap();
+            assert_eq!(report.tests[0].test_file, test);
+        } else {
+            crate::tests::impact::generate_impact_plan(&crate::tests::ImpactArgs {
+                entrypoints: vec![test.into()],
+                entrypoint_symbols: Vec::new(),
+                include_symbols: false,
+                root: root.clone(),
+                config: None,
+                tsconfig: None,
+                format: None,
+                json: true,
+            })
+            .unwrap();
+        }
+        assert_eq!(observer.snapshot().work["discovery.roots"], 1);
+        assert_eq!(
+            observer.source_read_snapshot()[&root.join(".no-mistakes.yml")],
+            1
+        );
+    }
+}

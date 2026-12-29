@@ -15,6 +15,7 @@ pub(super) enum ExportsBinding {
 pub(in crate::server_routes_extract::extract) struct Runtime {
     factories: HashMap<String, String>,
     aliases: HashMap<String, String>,
+    pub(super) direct_rebindings: std::collections::HashSet<oxc_span::Span>,
     replaced: bool,
     pub(super) exports_binding: ExportsBinding,
     pub(super) multiple_exports: bool,
@@ -90,7 +91,7 @@ impl ServerRouteVisitor<'_> {
                 ExportsBinding::Detached
             };
             // A branch can change which object receives later writes.
-            if self.direct_statements.contains(&expr.span) {
+            if self.runtime.direct_rebindings.contains(&expr.span) {
                 self.runtime.exports_binding = next;
             } else if self.runtime.exports_binding != next {
                 self.runtime.exports_binding = ExportsBinding::Uncertain;

@@ -63,6 +63,7 @@ fn fastify_runtime_write_order_keeps_only_current_plugin_metadata() {
     assert!(result.status.success(), "{warnings}");
     let json = stdout(&result);
     for file in [
+        "routes/guarded-binding/index.js",
         "routes/maybe-bound/index.js",
         "routes/maybe-detached/index.js",
         "routes/branch-key/index.js",
@@ -82,6 +83,7 @@ fn fastify_runtime_write_order_keeps_only_current_plugin_metadata() {
         "/made/list",
         "/known/stable",
         "/attached-prefix/item",
+        "/declared/item",
         "/certain/item",
         "/again/item",
         "/later/item",

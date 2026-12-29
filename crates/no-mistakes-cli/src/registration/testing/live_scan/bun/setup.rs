@@ -27,6 +27,11 @@ impl Cuts {
             cuts.gap |= !setup.bun.unread.is_empty();
             cuts.conditional
                 .extend(possible.difference(&certain).cloned());
+            let mut targets = possible
+                .iter()
+                .cloned()
+                .map(|path| (path, None))
+                .collect::<std::collections::HashSet<_>>();
             for factory in &setup.bun.factories {
                 let Some(name) = &factory.name else {
                     cuts.gap = true;
@@ -44,15 +49,25 @@ impl Cuts {
                     })
                     .map(no_mistakes_core::codebase::rules::call_policy::site_source_node)
                     .collect();
-                if factory.exports.is_none() || !sources.is_empty() {
-                    for target in resolve(std::slice::from_ref(name), path) {
-                        cuts.opaque.insert(target.clone());
-                        if !sources.is_empty() {
-                            cuts.bodies
-                                .entry(target)
-                                .or_default()
-                                .extend_from_slice(&sources);
+                for target in resolve(std::slice::from_ref(name), path) {
+                    if let Some(exports) = &factory.exports {
+                        if possible.contains(&target) {
+                            targets.extend(
+                                exports
+                                    .iter()
+                                    .map(|name| (target.clone(), Some(name.clone()))),
+                            );
                         }
+                    } else {
+                        cuts.opaque.insert(target.clone());
+                    }
+                    // Probe calls in replacement bodies for scans independently
+                    // of whether the original export has been replaced.
+                    if !sources.is_empty() {
+                        cuts.bodies
+                            .entry(target)
+                            .or_default()
+                            .extend_from_slice(&sources);
                     }
                 }
             }
@@ -61,7 +76,7 @@ impl Cuts {
                 &cuts.preloads,
                 path,
                 setup,
-                &possible,
+                &targets,
                 &|names| resolve(names, path),
             );
             for (target, window) in windows {

@@ -33,7 +33,7 @@ fn multi_framework_projects_keep_the_files_of_their_project_file() {
             "src/Lib/Order.cs",
             "src/Shared/Clock.cs",
         ] {
-            let plan = report(state, &["tests", "plan", "dotnet", "--changed-file", changed]);
+            let plan = report(state, &["tests", "plan", "dotnet", "--full-suite-threshold=off", "--changed-file", changed]);
             let selected: Vec<_> = plan["selected_tests"]
                 .as_array()
                 .unwrap()

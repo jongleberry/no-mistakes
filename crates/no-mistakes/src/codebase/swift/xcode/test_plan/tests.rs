@@ -58,7 +58,7 @@ fn empty_test_plan_target_name_emits_diagnostic_and_warning() {
     assert_eq!(targets.len(), 1, "{targets:?}");
     assert_eq!(targets[0].target, "AppTests");
 
-    let plan = crate::tests::plan::generate_plan(&plan_args(&root, "ios/Sources/Router.swift"))
+    let plan = crate::tests::plan::detailed_plan(&plan_args(&root, "ios/Sources/Router.swift"))
         .expect("generate plan for empty-target test plan");
     assert!(
         plan.warnings.iter().any(|w| {

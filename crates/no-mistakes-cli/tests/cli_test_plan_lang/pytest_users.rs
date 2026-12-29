@@ -186,8 +186,8 @@ fn an_untested_plugin_triggers_full_suite_fallback_when_allowed() {
     let run_with = |flag: &str| -> serde_json::Value {
         let output = crate::common::run(&[
             "tests",
-            "plan",
-            "python",
+            "plan", "python",
+            "--full-suite-threshold=off",
             "--root",
             root.to_str().unwrap(),
             "--changed-file",

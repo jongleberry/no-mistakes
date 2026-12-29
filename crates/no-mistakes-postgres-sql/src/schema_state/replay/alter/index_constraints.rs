@@ -25,7 +25,13 @@ pub(in crate::schema_state::replay) fn rename(
         return;
     }
     if unambiguous && !rename.conditional {
-        rename_on_relation(state, &owners[0], &rename.name.name, &rename.new);
+        rename_on_relation(
+            state,
+            &owners[0],
+            &rename.name.name,
+            &rename.new,
+            provenance,
+        );
         return;
     }
     for owner in owners {
@@ -82,7 +88,7 @@ pub(super) fn promote(
         !super::super::apply_constraints::constraint_name_taken(relation, new)
             && (old == new || !resolve::schema_name_taken(state, &owner.0, new))
     }) {
-        rename_on_relation(state, owner, old, new);
+        rename_on_relation(state, owner, old, new, provenance);
         let relation = state
             .relations
             .get_mut(owner)
@@ -141,6 +147,7 @@ pub(super) fn rename_on_relation(
     owner: &RelationKey,
     old: &str,
     new: &str,
+    provenance: &SchemaProvenance,
 ) {
     if old == new || resolve::schema_name_taken(state, &owner.0, new) {
         return;
@@ -162,6 +169,9 @@ pub(super) fn rename_on_relation(
             local.unique_constraints.insert(new.clone(), unique);
         }
     }
+    index
+        .renamed_at
+        .get_or_insert_with(|| Box::new(provenance.clone()));
     index.name.clone_from(&new);
     expressions::render_index(&mut index, owner);
     local.indexes.insert(new.clone(), index);

@@ -39,6 +39,8 @@ pub(crate) struct TestsPlanOptions {
     pub(crate) entrypoints: Vec<EntrypointOption>,
     pub(crate) include_symbols: bool,
     pub(crate) environment: Option<String>,
+    pub(crate) report_size_limit: Option<Value>,
+    pub(crate) full_suite_threshold: Option<ThresholdInput>,
     pub(crate) limit_percent: Option<f64>,
     pub(crate) limit_files: Option<usize>,
     pub(crate) global_config_fallback: Option<bool>,
@@ -84,4 +86,41 @@ pub(crate) struct TestsAuditOptions {
     pub(crate) plan_json: Option<Value>,
     pub(crate) observations: Option<String>,
     pub(crate) observations_json: Option<Value>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(untagged)]
+pub(crate) enum ThresholdInput {
+    Count(usize),
+    Text(String),
+}
+
+impl ThresholdInput {
+    pub(crate) fn parse(self) -> Result<no_mistakes::tests::plan::FullSuiteThreshold, String> {
+        match self {
+            Self::Count(n) => Ok(no_mistakes::tests::plan::FullSuiteThreshold::Count(n)),
+            Self::Text(value) => value.parse(),
+        }
+    }
+}
+
+impl TestsPlanOptions {
+    pub(crate) fn report_limit(
+        &self,
+    ) -> napi::Result<no_mistakes::tests::plan::size::ReportSizeLimit> {
+        use no_mistakes::tests::plan::size::ReportSizeLimit;
+        match &self.report_size_limit {
+            None => Ok(ReportSizeLimit::default()),
+            Some(Value::String(value)) if value == "off" => Ok(ReportSizeLimit(usize::MAX)),
+            Some(value) => value
+                .as_u64()
+                .and_then(|n| usize::try_from(n).ok())
+                .map(ReportSizeLimit)
+                .ok_or_else(|| {
+                    napi::Error::from_reason(
+                        "reportSizeLimit: expected a whole character count or off",
+                    )
+                }),
+        }
+    }
 }

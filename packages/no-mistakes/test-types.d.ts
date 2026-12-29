@@ -37,6 +37,10 @@ export type GitDiffRevisions = { base?: string; head?: never } | { base: string;
 /** How test planning handles a fallback caused by an unresolved runner config. */
 export type UnresolvedTestConfig = "warn" | "error";
 
+/** Whole percentage, absolute test file count, or opt out of compact plans. */
+export type FullSuiteThreshold = `${number}%` | number | "off";
+export type ReportSizeLimit = number | "off";
+
 /** Shared option bag for `testsPlan()`. Direct-owner plans omit incompatible fields via `TestsPlanOptions`. */
 export interface TestsPlanOptionsBase {
   framework?: TestPlanFramework;
@@ -73,6 +77,10 @@ export interface TestsPlanOptionsBase {
   includeSymbols?: boolean;
   /** Playwright run-all plans reject effective testDir accessors and unresolved dynamic directories. */
   environment?: string;
+  /** Recommend the full suite above this threshold. Defaults to 50% of scoped test files. */
+  fullSuiteThreshold?: FullSuiteThreshold;
+  /** Maximum UTF-16 units of native plan JSON. Defaults to 536870888. */
+  reportSizeLimit?: ReportSizeLimit;
   limitPercent?: number;
   limitFiles?: number;
   /** Override testPlan.unresolvedConfig, which defaults to "warn". */

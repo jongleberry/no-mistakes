@@ -88,6 +88,7 @@ test(
     });
     assert.equal(ordinary.tests[0].targets[0].runnerArgs.at(-1), "--lib");
     const ordinaryPlan = await cjs.testsPlan({
+      fullSuiteThreshold: "off",
       root: ordinaryRoot,
       framework: "cargo",
       changedFiles: ["src/lib.rs"],
@@ -222,19 +223,22 @@ test(
           }),
         );
       }
-      const planOptions = { ...options, changedFiles: files };
+      const planOptions = { fullSuiteThreshold: "off", ...options, changedFiles: files };
       delete planOptions.files;
       const plan = await cjs.testsPlan(planOptions);
       assert.deepEqual(await esm.testsPlan(planOptions), plan);
       const batch = await cjs.analyzeProject({
         root: externalRoot,
         ...(config ? { config: join(externalRoot, config) } : {}),
-        reports: [{ type: "testsPlan", framework: "cargo", changedFiles: files }],
+        reports: [
+          { type: "testsPlan", fullSuiteThreshold: "off", framework: "cargo", changedFiles: files },
+        ],
       });
       assert.deepEqual(batch.reports[0].result, plan);
       assert.equal(plan.fallbackTriggered, false);
       if (config === "a.yml") {
         const sourcePlan = await cjs.testsPlan({
+          fullSuiteThreshold: "off",
           root: externalRoot,
           framework: "cargo",
           config: join(externalRoot, config),

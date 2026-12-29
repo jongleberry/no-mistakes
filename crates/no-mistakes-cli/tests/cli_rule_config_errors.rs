@@ -33,6 +33,32 @@ fn assert_rejected(config: &str, extra: &[&str], line: usize, detail: &str) {
 }
 
 #[test]
+fn missing_kind_names_the_supplied_keys_at_the_failing_mapping() {
+    for (config, line, rule, path, sibling) in [
+        ("scope-kind.yml", 5, "crap", "scope", "paths"),
+        (
+            "select-kind.yml",
+            7,
+            "postgres-catalog-counts",
+            "shapes[0].select",
+            "shape",
+        ),
+        (
+            "proof-kind.yml",
+            8,
+            "postgres-bounded-statements",
+            "columnBounds.tasks.owner_id.proof",
+            "name",
+        ),
+    ] {
+        let detail = format!(
+            "invalid options for rule `{rule}` at options.{path}: missing field `kind`. Supplied keys: [\"knid\", \"{sibling}\"]"
+        );
+        assert_rejected(config, &[], line, &detail);
+    }
+}
+
+#[test]
 fn unknown_nested_keys_stop_the_run() {
     for (config, line, detail) in [
         (
@@ -54,6 +80,11 @@ fn unknown_nested_keys_stop_the_run() {
             "naming-abbreviations.yml",
             6,
             "options.abbreviations.enable",
+        ),
+        (
+            "exact-versions-unknown-nested.yml",
+            7,
+            "options.allowedPackages[0].package: unknown field `package`",
         ),
         (
             "naming-denied-token.yml",
@@ -149,6 +180,34 @@ fn values_that_disable_an_assertion_stop_the_run() {
         ("storybook-two-projects.yml", 5, STORYBOOK),
     ] {
         assert_rejected(config, &[], line, detail);
+    }
+}
+
+#[test]
+fn exact_version_exceptions_are_validated_before_the_run() {
+    for (config, detail) in [
+        (
+            "exact-versions-not-package.yml",
+            "options.allowedPackages manifest `packages/app/manifest.json` must name a package.json file",
+        ),
+        (
+            "exact-versions-duplicate-manifest.yml",
+            "duplicates another entry after normalization",
+        ),
+        (
+            "exact-versions-empty-exclude.yml",
+            "options.excludePaths must not contain an empty pattern",
+        ),
+        (
+            "exact-versions-empty-packages.yml",
+            "must contain non-empty package names",
+        ),
+        (
+            "exact-versions-invalid-glob.yml",
+            "options.excludePaths",
+        ),
+    ] {
+        assert_rejected(config, &[], 5, detail);
     }
 }
 

@@ -7,6 +7,7 @@ pub mod entry_message;
 pub mod postgres_executors;
 mod postgres_polymorphic_target;
 mod raw_id;
+mod runner_projects;
 #[doc(hidden)]
 pub mod strict_rule_options;
 mod string_or_list;
@@ -18,9 +19,13 @@ pub use postgres_polymorphic_target::{
     PostgresPolymorphicTargetAllowEntry, PostgresPolymorphicTargetOptions,
 };
 pub use raw_id::RawRuleId;
+pub use runner_projects::OpaqueRunnerProjects;
 pub use strict_rule_options::invalid_option;
 pub use string_or_list::StringOrList;
-pub use types::{DisableDirectivePolicy, RuleScope, RuleSeverity, RuleTestTargets};
+pub use types::{
+    ApplicationOrigin, DisableDirectivePolicy, RuleScope, RuleSeverity, RuleTestTargets,
+    SkippedRule, SkippedRuleReason,
+};
 pub use unused_allow_policies::UnusedAllowPolicies;
 
 /// A configured rule application.

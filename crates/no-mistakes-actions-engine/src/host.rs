@@ -16,7 +16,7 @@ use std::fmt;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-pub use crate::application_origin::ApplicationOrigin;
+pub use no_mistakes_rule_kernel::config::rules::ApplicationOrigin;
 
 #[derive(Clone, Debug)]
 pub struct YamlParseError {

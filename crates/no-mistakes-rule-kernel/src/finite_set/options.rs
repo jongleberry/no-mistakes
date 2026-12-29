@@ -23,6 +23,12 @@ const COMPARISON_MODES: &[&str] = &["equal-set", "glob-coverage", "mention"];
 impl Options {
     pub fn validate(&self) -> Result<()> {
         for (index, spec) in self.sets.iter().enumerate() {
+            if spec.ignore_undefined {
+                ensure!(
+                    spec.kind == "ts-literal-union" && !spec.property.trim().is_empty(),
+                    "{RULE_ID}: sets[{index}] requires ts-literal-union with property for ignoreUndefined"
+                );
+            }
             if spec.ignore_null || spec.variant.is_some() {
                 ensure!(
                     spec.kind == "ts-literal-union" && !spec.property.trim().is_empty(),

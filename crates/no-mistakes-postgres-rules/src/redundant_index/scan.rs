@@ -13,9 +13,9 @@ mod equal;
 use drops::{live_indexes, named_drops};
 
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
-enum Comparison {
+enum Comparison<'a> {
     Known(Coverage),
-    Unknown,
+    Unknown(Option<equal::Blocker<'a>>),
     Expression,
     Predicate,
 }
@@ -62,9 +62,9 @@ pub fn evaluate_with_gaps(
         || replay.get_or_init(|| super::migration_definitions::scan(root, &facts, opts, true));
     let state = OnceCell::new();
     let resolve = |candidate: &LiveIndex<'_>| {
-        let proven = analysis().creation_proven(candidate)?;
+        let origin = analysis().origin(candidate)?;
         let state = state.get_or_init(|| equal::project(root, &facts, opts.migration_runner));
-        equal::resolve(state, candidate, proven)
+        equal::resolve(state, candidate, origin)
     };
     let indexes = live_indexes(
         root,
@@ -129,7 +129,11 @@ fn scan_table<'s>(
                 }
                 equal::compare(shorter, candidate, resolve).map(|relation| (relation, candidate))
             })
-            .min_by(|a, b| a.0.cmp(&b.0))
+            // A diagnostic location must not change which peer wins a tie.
+            .min_by(|a, b| match (&a.0, &b.0) {
+                (Comparison::Unknown(_), Comparison::Unknown(_)) => std::cmp::Ordering::Equal,
+                (a, b) => a.cmp(b),
+            })
         else {
             continue;
         };
@@ -156,13 +160,7 @@ fn scan_table<'s>(
         };
         let Comparison::Known(relation) = relation else {
             let other = describe_index(longer.index);
-            let message = if relation == Comparison::Predicate {
-                format!("{key}: cannot verify predicate function equivalence with {other}")
-            } else if relation == Comparison::Expression {
-                format!("{key}: cannot verify expression key equivalence with {other}")
-            } else {
-                format!("{key}: SQL replay cannot verify whether this index and {other} survive on the same table")
-            };
+            let message = equal::message(relation, &key, &other);
             let gap = finding(
                 &shorter.rel,
                 shorter.index.line.max(1),

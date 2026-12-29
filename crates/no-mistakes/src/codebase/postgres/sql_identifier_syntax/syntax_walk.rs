@@ -115,27 +115,26 @@ impl<'a> Visit<'a> for Syntax<'_> {
             || unproven_member;
         self.recover_call(value, selected);
         let root = selected.then(|| callee.as_ref().unwrap().0);
-        if selected {
+        let named = callee
+            .as_ref()
+            .is_some_and(|(root, parts)| parts.len() == 1 && self.named_targets.contains(root));
+        if selected || named {
+            let input = if named
+                || chosen
+                || self.detached_calls.contains(&span(value.span))
+                || callee.as_ref().is_some_and(|(root, parts)| {
+                    (parts.len() == 1 && self.targets.contains(root))
+                        || (parts.len() == 2
+                            && parts[1] == "query"
+                            && self.typed_targets.contains(root))
+                }) {
+                self.call_input(value)
+            } else {
+                Input::Unknown
+            };
             self.calls.push(Call {
                 span: span(value.span),
-                input: if chosen
-                    || self.detached_calls.contains(&span(value.span))
-                    || callee.as_ref().is_some_and(|(root, parts)| {
-                        (parts.len() == 1 && self.targets.contains(root))
-                            || (parts.len() == 2
-                                && parts[1] == "query"
-                                && self.typed_targets.contains(root))
-                    }) {
-                    value
-                        .arguments
-                        .first()
-                        .and_then(|arg| arg.as_expression())
-                        .map_or(Input::Unknown, |value| {
-                            input(value, &mut self.env_references, &self.template_binds)
-                        })
-                } else {
-                    Input::Unknown
-                },
+                input,
                 callee,
                 unproven_member,
             });

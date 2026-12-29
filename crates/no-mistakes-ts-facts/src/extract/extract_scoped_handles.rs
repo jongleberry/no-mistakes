@@ -8,9 +8,12 @@ use oxc_span::GetSpan;
 
 #[path = "extract_scoped_handle_closes.rs"]
 mod closes;
+#[path = "extract_scoped_order.rs"]
+mod order;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ScopedHandles {
+    statements: Vec<order::Frame>,
     pub(super) enabled: bool,
     pub starts: FxHashMap<(u32, u32), ScopedHandle>,
     pub first_await_ends: FxHashMap<CallableId, u32>,
@@ -24,6 +27,7 @@ pub struct ScopedHandle {
     pub scope_end: u32,
     pub after_begin: u32,
     pub using: bool,
+    pub excluded: Vec<std::ops::Range<u32>>,
     pub uncertain: bool,
     pub close: Option<(u32, u32)>,
     pub method_calls: FxHashSet<(u32, u32)>,
@@ -81,6 +85,7 @@ impl ImportCollector {
                         scope_end: last.span().end,
                         after_begin: binding.span.end,
                         using: decl.kind == VariableDeclarationKind::AwaitUsing,
+                        excluded: Vec::new(),
                         uncertain: scope == 0 && self.exported_functions.contains(id.name.as_str()),
                         close: None,
                         method_calls: FxHashSet::default(),
@@ -104,7 +109,7 @@ impl ImportCollector {
         }
         let (id, closes) = static_method(call)?;
         let owner = self.current_function_id();
-        let handle = self.scoped_handle(id)?;
+        let (handle, _) = self.scoped_handle(id)?;
         let admitted_close = handle
             .close
             .is_some_and(|(start, end)| start == call.span.start || end <= call.span.start);
@@ -127,17 +132,24 @@ impl ImportCollector {
             return;
         }
         let owner = self.current_function_id();
-        if let Some(handle) = self.scoped_handle(id) {
-            handle.uncertain |=
-                handle.owner != owner || handle.close.is_none_or(|(_, end)| id.span.start < end);
+        let Some((handle, statements)) = self.scoped_handle(id) else {
+            return;
+        };
+        if handle.owner != owner {
+            handle.uncertain = true;
+        } else if handle.close.is_none_or(|(_, end)| id.span.start < end) {
+            order::record(handle, statements, id.span.start);
         }
     }
 
-    fn scoped_handle(&mut self, id: &IdentifierReference<'_>) -> Option<&mut ScopedHandle> {
+    fn scoped_handle(
+        &mut self,
+        id: &IdentifierReference<'_>,
+    ) -> Option<(&mut ScopedHandle, &[order::Frame])> {
         let scope = self.callee_binding_scope(id.name.as_str())?;
         let handles = &mut self.value_flow.scoped_handles;
         let offset = handles.bindings.get(&scope)?.get(id.name.as_str())?;
-        handles.starts.get_mut(offset)
+        Some((handles.starts.get_mut(offset)?, &handles.statements))
     }
 }
 

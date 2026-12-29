@@ -97,7 +97,15 @@ fn collect_file_facts_unchecked(
             retain_parse,
         );
     }
-    collect_file_facts_from_source(session, root, path, plan, playwright, source, retain_parse)
+    collect_file_facts_from_source(
+        session,
+        root,
+        path,
+        plan,
+        playwright,
+        (source, Some(sources)),
+        retain_parse,
+    )
 }
 fn duplicate_body_directives(
     plan: &CheckFactPlan,

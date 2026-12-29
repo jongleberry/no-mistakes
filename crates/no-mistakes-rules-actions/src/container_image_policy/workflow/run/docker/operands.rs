@@ -2,13 +2,13 @@
 
 use super::super::env::resolve_shell;
 use super::{inline_value, reference, unknown, DockerTarget, Fact, ImageUse};
-use crate::shell_commands::{docker_run, Word};
+use crate::shell_commands::{docker_run, MaskedGitHubExpressions, Word};
 use rustc_hash::FxHashMap;
 
 pub(super) fn run_fact(
     words: &[Word],
     start: usize,
-    script: &str,
+    script: &MaskedGitHubExpressions<'_>,
     env: &FxHashMap<String, String>,
     target: DockerTarget,
 ) -> Vec<Fact> {
@@ -33,7 +33,7 @@ pub(super) fn run_fact(
 fn scan_options(
     words: &[Word],
     start: usize,
-    script: &str,
+    script: &MaskedGitHubExpressions<'_>,
     env: &FxHashMap<String, String>,
 ) -> Result<docker_run::RunOptions, usize> {
     docker_run::scan_options(words, start, |word| scan_word(word, script, env))
@@ -42,12 +42,12 @@ fn scan_options(
 fn shape_word(
     word: &Word,
     index: usize,
-    script: &str,
+    script: &MaskedGitHubExpressions<'_>,
     env: &FxHashMap<String, String>,
 ) -> Result<String, usize> {
     match scan_word(word, script, env) {
         Ok(Some(text)) => Ok(text),
-        Ok(None) if !word.may_split() => Ok(word.value.restore_masked_github_expressions(script)),
+        Ok(None) if !word.may_split() => Ok(script.restore(&word.value)),
         Ok(None) | Err(()) => Err(index),
     }
 }
@@ -55,7 +55,7 @@ fn shape_word(
 fn opaque_value(
     word: &Word,
     index: usize,
-    script: &str,
+    script: &MaskedGitHubExpressions<'_>,
     env: &FxHashMap<String, String>,
 ) -> Result<(), usize> {
     match scan_word(word, script, env) {
@@ -67,10 +67,10 @@ fn opaque_value(
 
 fn scan_word(
     word: &Word,
-    script: &str,
+    script: &MaskedGitHubExpressions<'_>,
     env: &FxHashMap<String, String>,
 ) -> Result<Option<String>, ()> {
-    let text = word.value.restore_masked_github_expressions(script);
+    let text = script.restore(&word.value);
     if word.literal {
         return Ok(Some(text));
     }
@@ -93,7 +93,7 @@ fn scan_word(
 pub(super) fn pull_fact(
     words: &[Word],
     start: usize,
-    script: &str,
+    script: &MaskedGitHubExpressions<'_>,
     env: &FxHashMap<String, String>,
     target: DockerTarget,
 ) -> Vec<Fact> {
@@ -118,7 +118,7 @@ pub(super) fn pull_fact(
 fn scan_pull_options(
     words: &[Word],
     mut index: usize,
-    script: &str,
+    script: &MaskedGitHubExpressions<'_>,
     env: &FxHashMap<String, String>,
 ) -> Result<(usize, bool), usize> {
     let mut help = false;

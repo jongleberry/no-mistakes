@@ -29,6 +29,7 @@ impl<'a> Bindings<'_, 'a> {
             }
             Holds::Other => return,
         }
+        units.dynamic.append(self, call, source);
         self.pieces(receiver, &mut units.composed, &mut HashSet::new());
         for argument in &call.arguments {
             if let Some(expression) = argument.as_expression() {
@@ -81,6 +82,7 @@ impl Unit {
             start: offset,
             lines,
             head: text.clone(),
+            members: Default::default(),
             rendered: render_template(&[text], &[]),
         }
     }

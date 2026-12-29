@@ -96,7 +96,7 @@ fn collect_variants_unchecked(
                 path,
                 variant.plan,
                 variant.playwright,
-                Arc::clone(&source),
+                (Arc::clone(&source), None),
                 false,
             );
         } else {
@@ -154,7 +154,7 @@ struct VariantRecovery {
 }
 
 fn collect_variant(
-    path: &Path,
+    (session, path): (&crate::codebase::analysis_session::AnalysisSession, &Path),
     variant: &CheckFactVariant<'_>,
     source: &Arc<str>,
     program: &oxc_ast::ast::Program<'_>,
@@ -175,6 +175,7 @@ fn collect_variant(
     }
     // Fatal parser results always carry a diagnostic and return above.
     let mut facts = super::collect_file_facts_from_program_with_discovery(
+        session.existing_sources_for(variant.root).as_deref(),
         variant,
         path,
         parsed_source,

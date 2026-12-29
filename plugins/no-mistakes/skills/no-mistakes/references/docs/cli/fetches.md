@@ -2,6 +2,9 @@
 
 Map Next.js App Router routes to statically analyzable fetch API calls.
 
+A used binding in `const { load: read } = await import("./data")` follows the
+fixed module just like a used named import. A shadowed use does not count.
+
 ```sh
 no-mistakes fetches --root web --format json
 no-mistakes fetches /users web/app/users/page.tsx --format md

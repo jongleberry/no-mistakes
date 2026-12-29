@@ -186,6 +186,18 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "environment": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "eslint": {
     "exitCode": 1,
     "report": {
@@ -212,6 +224,28 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "lint-rule-enforcement",
           "sourceLine": "export const disabled = true;",
           "target": "no-var"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "globals-off": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/clean.js",
+          "import": "configs/validation/oxlint-off.json",
+          "line": 1,
+          "message": "Required lint rule `prefer-object-spread` is unproven: global `Object` is off, which can hide violations. Restore the global in configs/validation/oxlint-off.json.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "export const name = \"eslint-disable no-var\";",
+          "target": "prefer-object-spread"
         }
       ],
       "warnings": []

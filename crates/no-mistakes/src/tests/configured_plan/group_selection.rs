@@ -8,7 +8,6 @@ use super::lockfile_seeds::merge_lockfile_seed_candidates;
 use super::targeted_triggers::{merge_targeted_candidates, TargetedOverlapRecovery};
 use super::vitest_setup_groups::VitestSetupSelection;
 use no_mistakes::config::v2::schema::{TestPlanGroupType, TestPlanLimit};
-
 fn effective_limit(
     configured: Option<&TestPlanLimit>,
     inventory: usize,
@@ -21,11 +20,11 @@ fn effective_limit(
     let cap = super::environment::limit_count(configured, inventory).unwrap_or(remaining);
     Some(cap.min(remaining))
 }
-
 pub(super) fn select_configured_groups(
     inputs: GroupSelectionInputs<'_, '_>,
 ) -> anyhow::Result<GroupSelectionResult> {
     let GroupSelectionInputs {
+        reason_limit,
         framework,
         root,
         changed_files,
@@ -52,7 +51,6 @@ pub(super) fn select_configured_groups(
     let mut fallback_reasons = Vec::new();
     let mut lockfile_seeds_injected = false;
     let mut targeted_overlaps = TargetedOverlapRecovery::new(targeted_candidates);
-
     for (group_index, group) in groups.iter().enumerate() {
         let recover_targeted_overlaps = targeted_overlaps.should_recover(framework, group.type_);
         if remaining_global > 0 || recover_targeted_overlaps {
@@ -61,6 +59,16 @@ pub(super) fn select_configured_groups(
         let target_only_group = target_only_group_index == Some(group_index);
         let candidate_used =
             targeted_overlaps.candidate_used_override(&used, recover_targeted_overlaps);
+        let limit = effective_limit(
+            group.limit.as_ref(),
+            all_tests.len(),
+            remaining_global,
+            has_global_limit,
+        );
+        let group_limit = limit.unwrap_or(remaining_global);
+        // A candidate only guarantees a pick while the group has budget.
+        let remaining = reason_limit.saturating_sub(used.len());
+        let guaranteed = group_limit > remaining && !recover_targeted_overlaps;
         let mut candidates = if target_only_group {
             Vec::new()
         } else {
@@ -68,6 +76,7 @@ pub(super) fn select_configured_groups(
                 group.type_,
                 framework,
                 CandidateContext {
+                    reason_limit: if guaranteed { remaining } else { usize::MAX },
                     root,
                     changed_files,
                     graph,
@@ -114,13 +123,6 @@ pub(super) fn select_configured_groups(
                 &mut selected_map,
             );
         }
-        let limit = effective_limit(
-            group.limit.as_ref(),
-            all_tests.len(),
-            remaining_global,
-            has_global_limit,
-        );
-        let group_limit = limit.unwrap_or(remaining_global);
         let candidate_count = candidates.len();
         // Setup fallbacks share the dependency budget and may rediscover dropped tests.
         let mut counted = std::collections::HashSet::new();

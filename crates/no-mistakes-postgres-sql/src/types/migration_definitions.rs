@@ -74,6 +74,7 @@ pub enum SqlMigrationDefinitionEvent {
     /// `can_end_transaction` is true for procedures and `DO` blocks that can
     /// commit or roll back an enclosing transaction.
     OpaqueExecution {
+        line: usize,
         can_end_transaction: bool,
     },
     Reset,

@@ -75,7 +75,7 @@ struct Collector<'t> {
 
 impl<'a> Visit<'a> for Collector<'_> {
     fn enter_node(&mut self, kind: oxc_ast::AstKind<'a>) {
-        self.bindings.enter(kind);
+        self.bindings.enter(kind, &self.helper_names);
     }
     fn leave_node(&mut self, kind: oxc_ast::AstKind<'a>) {
         self.bindings.calls.leave(kind);

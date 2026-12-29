@@ -10,10 +10,12 @@ mod evidence;
 mod plain;
 mod writes;
 pub(in crate::embedded) use writes::Source;
+mod projections;
 mod properties;
 #[path = "lexical/read.rs"]
 mod read;
 mod results;
+mod setters;
 pub(in crate::embedded) use read::Read;
 
 #[derive(Clone, PartialEq, Eq, Hash)]

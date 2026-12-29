@@ -1,9 +1,11 @@
 //! A call can expose more than a bare identifier to mutation. Keep the
 //! execution context of each projection until aliases have been resolved.
-use super::{FragmentBindings, Key, Read};
+use super::setters::{ArgumentPath, Invocation};
+use super::{Binding, FragmentBindings, Key, Read};
 use crate::fx::FxHashMap;
+use no_mistakes_ts_facts::ast::property_key_name;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{Argument, ArrayExpressionElement, Expression, ObjectPropertyKind};
+use oxc_ast::ast::{ArrayExpressionElement, Expression, ObjectPropertyKind};
 use oxc_ast::AstKind;
 use oxc_span::{GetSpan, Span};
 
@@ -16,15 +18,15 @@ struct Context {
 pub(super) struct ReadOrder {
     pub(super) function: Option<Span>,
     pub(super) limit: u32,
-    pub(super) enclosing: u32,
 }
 
 #[derive(Default)]
 pub(in crate::embedded::tags::fragments) struct Calls {
     stack: Vec<Context>,
     boundaries: std::collections::BTreeMap<u32, Context>,
-    pub(super) arguments: Vec<(Key, Option<Span>, u32)>,
-    enclosing: FxHashMap<u32, u32>,
+    pub(super) parameters: FxHashMap<Binding, Vec<Binding>>,
+    pub(super) arguments: Vec<(ArgumentPath, Key)>,
+    pub(super) assignments: Vec<(Key, Invocation)>,
 }
 
 impl Calls {
@@ -50,7 +52,6 @@ impl Calls {
         ReadOrder {
             function: context.function,
             limit,
-            enclosing: self.enclosing.get(&position).copied().unwrap_or_default(),
         }
     }
 
@@ -63,11 +64,16 @@ impl Calls {
 }
 
 impl FragmentBindings {
-    pub(in crate::embedded::tags::fragments) fn enter(&mut self, kind: AstKind<'_>) {
+    pub(in crate::embedded::tags::fragments) fn enter(
+        &mut self,
+        kind: AstKind<'_>,
+        names: &FxHashMap<u32, Binding>,
+    ) {
         if kind.is_iteration_statement() || is_function(kind) {
             let span = kind.span();
             let mut context = self.calls.current();
             if is_function(kind) {
+                self.register_setter(kind, names);
                 context = Context {
                     function: Some(span),
                     loop_end: 0,
@@ -78,64 +84,71 @@ impl FragmentBindings {
             self.calls.stack.push(context);
             self.calls.boundaries.insert(span.start, context);
         }
-        let (args, end) = match kind {
-            AstKind::CallExpression(call) => {
-                if let Some(member) = unwrap_ts_wrappers(&call.callee).as_member_expression() {
-                    self.expose(member.object(), call.span.end);
-                }
-                (&call.arguments, call.span.end)
-            }
-            AstKind::NewExpression(new) => (&new.arguments, new.span.end),
+        let (callee, args, end) = match kind {
+            AstKind::CallExpression(call) => (&call.callee, &call.arguments, call.span.end),
+            AstKind::NewExpression(new) => (&new.callee, &new.arguments, new.span.end),
             _ => return,
         };
-        for arg in args {
-            match arg {
-                Argument::SpreadElement(spread) => self.expose(&spread.argument, end),
-                arg => self.expose(arg.to_expression(), end),
-            }
+        let site = Invocation {
+            function: self.calls.current().function,
+            end,
+        };
+        let callee = unwrap_ts_wrappers(callee);
+        if callee.is_specific_member_access("Object", "assign") {
+            self.assign_fields(callee, args, site);
+        }
+        let Expression::Identifier(id) = callee else {
+            return;
+        };
+        let name = self.binding(id.name.as_str(), id.span.start);
+        if !matches!(name, Binding::Local(_)) || self.imported.contains(&name) {
+            return;
+        }
+        for (index, arg) in args.iter().enumerate() {
+            let Some(value) = arg.as_expression() else {
+                break;
+            };
+            self.expose(value, &mut ArgumentPath::new(name.clone(), index, site));
         }
     }
 
-    fn expose(&mut self, expr: &Expression<'_>, end: u32) {
+    fn expose(&mut self, expr: &Expression<'_>, arg: &mut ArgumentPath) {
         match unwrap_ts_wrappers(expr) {
             Expression::ObjectExpression(object) => {
                 for field in &object.properties {
-                    match field {
-                        ObjectPropertyKind::ObjectProperty(prop) => self.expose(&prop.value, end),
-                        ObjectPropertyKind::SpreadProperty(spread) => {
-                            self.expose(&spread.argument, end);
+                    if let ObjectPropertyKind::ObjectProperty(prop) = field {
+                        if let Some(name) = property_key_name(&prop.key) {
+                            arg.prefix.push(name.to_string());
+                            self.expose(&prop.value, arg);
+                            arg.prefix.pop();
                         }
-                        ObjectPropertyKind::MethodProperty(_) => {}
                     }
                 }
             }
             Expression::ArrayExpression(array) => {
-                for item in &array.elements {
-                    match item {
-                        ArrayExpressionElement::SpreadElement(spread) => {
-                            self.expose(&spread.argument, end);
-                        }
-                        ArrayExpressionElement::Elision(_) => {}
-                        item => self.expose(item.to_expression(), end),
+                for (index, item) in array.elements.iter().enumerate() {
+                    if matches!(item, ArrayExpressionElement::SpreadElement(_)) {
+                        break;
+                    }
+                    if let Some(value) = item.as_expression() {
+                        arg.prefix.push(index.to_string());
+                        self.expose(value, arg);
+                        arg.prefix.pop();
                     }
                 }
             }
             Expression::ConditionalExpression(choice) => {
-                self.expose(&choice.consequent, end);
-                self.expose(&choice.alternate, end);
+                self.expose(&choice.consequent, arg);
+                self.expose(&choice.alternate, arg);
             }
             Expression::LogicalExpression(choice) => {
-                self.expose(&choice.left, end);
-                self.expose(&choice.right, end);
+                self.expose(&choice.left, arg);
+                self.expose(&choice.right, arg);
             }
             value => {
                 if let Some(read) = Read::of(value).or_else(|| Read::base(value)) {
                     if !read.called {
-                        let context = self.calls.current();
-                        self.calls
-                            .arguments
-                            .push((self.key(&read), context.function, end));
-                        self.calls.enclosing.insert(read.root.span.start, end);
+                        self.calls.arguments.push((arg.clone(), self.key(&read)));
                     }
                 }
             }

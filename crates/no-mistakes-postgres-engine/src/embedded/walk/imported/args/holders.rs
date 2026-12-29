@@ -17,9 +17,6 @@ use crate::embedded::walk::ScopeVisitor;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::Expression;
 
-/// Whether a reference to `name` here resolves to the file's import of it:
-/// imported file-wide and not shadowed by a nested local binding — the same
-/// resolution the classification paths already apply.
 pub(in crate::embedded::walk) fn import_referenced(visitor: &ScopeVisitor<'_>, name: &str) -> bool {
     visitor.imported_names.contains(name) && !visitor.shadowed_locally(name)
 }
@@ -153,7 +150,6 @@ pub(super) fn member(
     }
 }
 
-/// Only an identifier without fragment evidence can bind as a scalar.
 pub(super) fn identifier_arg(
     visitor: &ScopeVisitor<'_>,
     ident: &oxc_ast::ast::IdentifierReference<'_>,
@@ -174,6 +170,10 @@ pub(super) fn identifier_arg(
         return Some(SiteArg::Imported(ident.name.to_string()));
     }
     let tags = visitor.functions.imported_sql_tags();
+    let read = crate::embedded::tags::fragments::Read::of(expression)?;
+    if let Some(plain) = tags.query_data(&read, &visitor.query_results) {
+        return plain.then_some(SiteArg::Scalar);
+    }
     if !tags.writes_fragments() {
         return (!tags.reads_written_fragment(expression)).then_some(SiteArg::Scalar);
     }

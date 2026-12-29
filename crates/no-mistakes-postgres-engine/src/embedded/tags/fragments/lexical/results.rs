@@ -1,113 +1,56 @@
-//! A confirmed executor consumes SQL and returns data. Follow only a single
-//! projection back to that call, checking writes at each step along the path.
+//! A confirmed executor consumes SQL and returns data. Only a write
+//! overlapping the selected path can invalidate that proof.
 use super::calls::ReadOrder;
-use super::{Binding, FragmentBindings, Key, Read};
+use super::setters::Invocation;
+use super::{Binding, FragmentBindings, Read};
 use crate::embedded::tags::SqlTagNames;
 use oxc_span::Span;
 
 impl FragmentBindings {
-    // Preserve the full suffix while following aliases, including aliases of
-    // intermediate properties. Reads and writes must use the same row identity.
-    fn result_path(&self, mut key: Key) -> Option<(u32, Binding)> {
-        let mut fields = Vec::new();
-        let mut seen = crate::fx::FxHashSet::default();
-        loop {
-            if self.keys.contains(&key) {
-                return None;
-            }
-            if let Some(aliases) = self.aliases.get(&key) {
-                let [source] = aliases.as_slice() else {
-                    return None;
-                };
-                if source.0 || self.objects.contains_key(&key) || !seen.insert(source) {
-                    return None;
-                }
-                key = source.clone();
-            } else if let Binding::Literal(id) = key.1 {
-                let mut path = Binding::Literal(id);
-                for field in fields.into_iter().rev() {
-                    path = Binding::Property(Box::new(path), field);
-                }
-                return Some((id, path));
-            } else if let Binding::Property(parent, name) = key.1 {
-                // Bound recursive Binding operations independently of alias count.
-                if fields.len() == 256 {
-                    return None;
-                }
-                fields.push(name);
-                key = (false, *parent);
-            } else {
-                return None;
-            }
-        }
-    }
-
-    // An exact write affects every descendant. A prefix affects only reads
-    // that include its entire subtree, so a sibling stays usable as bind data.
     pub(super) fn index_non_plain_subtrees(&mut self) {
-        let mut paths = WritePaths::default();
+        if self.awaited.is_empty() {
+            return;
+        }
+        let mut pending = std::mem::take(&mut self.calls.assignments);
         for (key, writes) in &self.written {
-            let Some((_, receiver)) = self.result_path(key.clone()) else {
-                continue;
-            };
             for (field, write) in writes {
                 if !write.plain {
-                    paths.record(receiver.clone().property(field), None, 0);
+                    pending.push((
+                        (key.0, key.1.clone().property(field)),
+                        Invocation::default(),
+                    ));
                 }
             }
         }
         for key in &self.opaque {
-            // The awaited call itself is opaque until the scope walk confirms
-            // the executor. Only a write through a binding invalidates its data.
-            if key.0 || matches!(key.1, Binding::Literal(_)) {
-                continue;
-            }
-            if let Some((_, receiver)) = self.result_path(key.clone()) {
-                paths.record(receiver, None, 0);
+            if !key.0 && !matches!(key.1, Binding::Literal(_)) && !self.parameters.contains(&key.1)
+            {
+                pending.push((key.clone(), Invocation::default()));
             }
         }
-        for (key, function, end) in std::mem::take(&mut self.calls.arguments) {
-            if let Some((_, path)) = self.result_path(key) {
-                paths.record(path, function, end);
-            }
-        }
-        self.non_plain_subtrees = paths;
+        self.non_plain_subtrees = self.project_writes(pending);
     }
 }
 
 // Source order is meaningful only inside one function. With effects in two
 // functions at least one is unordered relative to any particular read.
-// Keep two distinct ends so a loop can exclude the call consuming this
-// argument and still see a later setter from the previous iteration.
 #[derive(Clone, Copy)]
 struct Effects {
     function: Option<Span>,
     first: u32,
-    second: u32,
 }
 
 impl Effects {
     fn include(&mut self, function: Option<Span>, end: u32) {
         if self.function != function {
             self.first = 0;
-        } else if end < self.first {
-            self.second = self.first;
-            self.first = end;
-        } else if end != self.first {
-            self.second = self.second.min(end);
+        } else {
+            self.first = self.first.min(end);
         }
     }
 
     fn reaches(self, read: &ReadOrder) -> bool {
-        if self.first == 0 || self.function != read.function {
-            return true;
-        }
-        let end = if self.first == read.enclosing {
-            self.second
-        } else {
-            self.first
-        };
-        end <= read.limit
+        self.function != read.function || self.first <= read.limit
     }
 }
 
@@ -118,11 +61,10 @@ pub(in crate::embedded::tags::fragments) struct WritePaths {
 }
 
 impl WritePaths {
-    fn record(&mut self, mut path: Binding, function: Option<Span>, end: u32) {
+    pub(super) fn record(&mut self, mut path: Binding, function: Option<Span>, end: u32) {
         let effect = Effects {
             function,
             first: end,
-            second: u32::MAX,
         };
         self.direct
             .entry(path.clone())
@@ -176,14 +118,22 @@ impl SqlTagNames {
         if read.called || results.is_empty() {
             return None;
         }
-        let (id, path) = facts.result_path(facts.key(read))?;
-        if !results.contains(&id) {
-            return None;
+        let mut confirmed = false;
+        for path in facts.projections(facts.key(read))? {
+            let root = path.root();
+            if let Binding::Literal(id) = root {
+                if !results.contains(id) {
+                    return None;
+                }
+                confirmed = true;
+                let order = facts.calls.order(read.root.span.start, *id);
+                if facts.non_plain_subtrees.overlaps(&path, &order) {
+                    return Some(false);
+                }
+            } else if !facts.parameters.contains(root) && !facts.plain_writes.contains(root) {
+                return None;
+            }
         }
-        let order = facts.calls.order(read.root.span.start, id);
-        if facts.non_plain_subtrees.overlaps(&path, &order) {
-            return Some(false);
-        }
-        (!facts.written.is_empty()).then_some(true)
+        confirmed.then_some(true)
     }
 }

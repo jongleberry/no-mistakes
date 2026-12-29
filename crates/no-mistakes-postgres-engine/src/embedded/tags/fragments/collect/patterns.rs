@@ -125,6 +125,9 @@ impl Collector<'_> {
             .map(|param| &param.pattern)
             .chain(params.rest.iter().map(|rest| &rest.rest.argument));
         for pattern in patterns {
+            if !matches!(pattern, BindingPattern::BindingIdentifier(_)) {
+                self.project(pattern, Binding::Literal(pattern.span().start));
+            }
             for_each_bound_identifier(pattern, &mut |id| {
                 let binding = self.bindings.declaration(id.span.start);
                 self.bindings.parameters.insert(binding);

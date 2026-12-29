@@ -10,5 +10,5 @@ export async function assignOnly() {
 export async function callbackOnly(mutate) {
   const row = await query(selectRow())
   mutate(row)
-  await query(helper(row.options)) // GAP
+  await query(helper(row.options)) // CLEAN
 }

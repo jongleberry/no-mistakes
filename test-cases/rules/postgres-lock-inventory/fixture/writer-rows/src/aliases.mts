@@ -23,7 +23,7 @@ export async function chain() {
   alias.settings.lock = importedLock
   const other = row
   await query(helper(other.options.settings)) // GAP
-  await query(helper(other.options.settings.page)) // GAP
+  await query(helper(other.options.settings.page)) // CLEAN
   await query(helper(other.options.page)) // CLEAN
 }
 
@@ -33,7 +33,7 @@ export async function plain() {
   const alias = r
   alias.options.lock = 1
   await query(helper(row.options)) // CLEAN
-  await query(helper(r.options)) // GAP
+  await query(helper(r.options)) // CLEAN
 }
 
 export async function destructuredObject() {
@@ -81,7 +81,7 @@ export async function unknownEffect(mutate) {
   const row = await query(selectRow())
   const options = row.options
   mutate(options)
-  await query(helper(row.options)) // GAP
+  await query(helper(row.options)) // CLEAN
 }
 
 export async function siblingBeforeEscape() {
@@ -101,7 +101,7 @@ export async function plainAliasBeforeEscape() {
 export async function parentAfterCall(mutate) {
   const row = await query(selectRow())
   mutate(row.options.settings)
-  await query(helper(row.options)) // GAP
+  await query(helper(row.options)) // CLEAN
 }
 
 export async function straightAfter() {
@@ -156,31 +156,31 @@ export async function capturedBefore() {
 export async function wrappedObject(mutate) {
   const row = await query(selectRow())
   mutate({ target: row.options })
-  await query(helper(row.options)) // GAP
+  await query(helper(row.options)) // CLEAN
 }
 
 export async function wrappedArray(mutate) {
   const row = await query(selectRow())
   mutate([row.options])
-  await query(helper(row.options)) // GAP
+  await query(helper(row.options)) // CLEAN
 }
 
 export async function choice(mutate, flag) {
   const row = await query(selectRow())
   mutate(flag ? row.options : {})
-  await query(helper(row.options)) // GAP
+  await query(helper(row.options)) // CLEAN
 }
 
 export async function method() {
   const row = await query(selectRow())
   row.options.apply()
-  await query(helper(row.options)) // GAP
+  await query(helper(row.options)) // CLEAN
 }
 
 export async function constructor(X) {
   const row = await query(selectRow())
   new X(row.options)
-  await query(helper(row.options)) // GAP
+  await query(helper(row.options)) // CLEAN
 }
 
 export async function loopSibling(again) {
@@ -208,4 +208,52 @@ export async function deferredAncestor() {
   }
   setRowLock(row)
   await read()
+}
+
+function setSecond(unused, target) {
+  const alias = target
+  alias.lock = importedLock
+}
+
+export async function secondArgument() {
+  const row = await query(selectRow())
+  setSecond(row.id, row.options)
+  await query(helper(row.id)) // CLEAN
+  await query(helper(row.options)) // GAP
+}
+
+export async function plainSetter() {
+  const row = await query(selectRow())
+  const set = options => { options.page = 3 }
+  set(row.options)
+  await query(helper(row.options)) // CLEAN
+}
+
+export async function assignedSibling() {
+  const row = await query(selectRow())
+  Object.assign(row.options, { lock: importedLock, page: 2 })
+  await query(helper(row.options.page)) // CLEAN
+  await query(helper(row.options)) // GAP
+}
+
+export async function wrappedSetter() {
+  const row = await query(selectRow())
+  function write(box) { box.target.lock = importedLock }
+  write({ target: row.options })
+  await query(helper(row.options)) // GAP
+}
+
+export async function forwardedSetter() {
+  const row = await query(selectRow())
+  const write = value => setLock(value)
+  write(row.options)
+  await query(helper(row.options)) // GAP
+}
+
+export async function destructuredSetter() {
+  const row = await query(selectRow())
+  function write({ options }) { options.lock = importedLock }
+  write(row)
+  const statement = helper(row.options)
+  await query(statement) // GAP
 }

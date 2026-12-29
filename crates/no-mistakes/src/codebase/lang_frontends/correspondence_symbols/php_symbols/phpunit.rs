@@ -95,8 +95,10 @@ pub fn phpunit_classes(root: Node<'_>, source: &str) -> Classes {
         let mut imports = BTreeMap::new();
         for &node in nodes {
             if node.kind() == "namespace_use_declaration" {
-                super::imports(node, source, |alias, path| {
-                    imports.insert(alias, path);
+                super::values::imports(node, source, |is_value, alias, path| {
+                    if !is_value {
+                        imports.insert(alias, path);
+                    }
                 });
                 continue;
             }

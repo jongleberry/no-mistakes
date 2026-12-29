@@ -2,6 +2,7 @@
 enum SuppliedFactPolicy {
     FillSparse,
     RequireComplete,
+    ScopedExports,
 }
 
 pub(crate) struct PreparedGraphBuild<'a> {

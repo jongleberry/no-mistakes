@@ -32,7 +32,7 @@ pub enum TestsCommand {
 pub struct PlanCommand {
     #[command(flatten)]
     pub args: PlanArgs,
-    /// Recommend the full suite above this count or percentage (default 50% of scoped test files). Use off to list every test.
+    /// Recommend the full suite above this count or percentage (default 50% of scoped test files). Use off to disable the file threshold; --report-size-limit still applies.
     #[arg(long)]
     pub full_suite_threshold: Option<super::plan::FullSuiteThreshold>,
     /// Recommend the full suite above this many UTF-16 units (default 536870888, or off).

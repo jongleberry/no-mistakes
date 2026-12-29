@@ -1,9 +1,11 @@
 use super::{rule_enabled, GraphRuleRequest, Result, RuleFinding};
 use crate::codebase::analysis_session::AnalysisSession;
+use crate::codebase::dependencies::graph::PreparedGraphConfig;
 use crate::codebase::rules::postgres_sql_fragment_escape as fragment_escape;
 
 pub(super) fn collect(
     request: &GraphRuleRequest<'_>,
+    prepared_graph: Option<&PreparedGraphConfig>,
     session: Option<&AnalysisSession>,
     findings: &mut Vec<RuleFinding>,
     advisories: &mut Vec<RuleFinding>,
@@ -20,7 +22,7 @@ pub(super) fn collect(
         {
             let result = (|| -> Result<()> {
                 let resolution = session
-                    .zip(request.tsconfig_catalog.zip(request.prepared_graph))
+                    .zip(request.tsconfig_catalog.zip(prepared_graph))
                     .filter(|_| fragment_escape::demands_analysis(config))
                     .map(|(session, (catalog, prepared))| {
                         fragment_escape::FragmentImportResolution::new(

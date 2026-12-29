@@ -24,7 +24,7 @@ impl CheckedScope {
         self.checked.contains(file)
     }
 
-    pub(crate) fn glob(&self, pattern: &str) -> bool {
+    pub fn glob(&self, pattern: &str) -> bool {
         let Some(inventory) = &self.inventory else {
             return false;
         };

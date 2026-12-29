@@ -22,9 +22,11 @@ for (const entry of readdirSync(join(root, "crates"), { withFileTypes: true })) 
   if (!entry.isDirectory()) continue;
   if (
     !entry.name.startsWith("no-mistakes-rules-") &&
+    !entry.name.startsWith("no-mistakes-register-") &&
     !entry.name.endsWith("-engine") &&
     !entry.name.endsWith("-rules")
-  ) continue;
+  )
+    continue;
   test(`${entry.name} links its own library tests`, () => {
     const report = inventory(join(root, "crates", entry.name, "src"));
     assert.deepEqual(report.unresolved, []);

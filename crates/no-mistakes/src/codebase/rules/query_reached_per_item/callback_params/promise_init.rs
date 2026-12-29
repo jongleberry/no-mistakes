@@ -89,7 +89,7 @@ impl PromiseOverrideIndex {
             };
             for imp in &ts.imports {
                 if imp.kind == ImportKind::Static && !imp.computed {
-                    if let Some(target) = graph.resolved_import_file_for_kind(
+                    if let Some(target) = graph.resolved_runtime_import_file_for_kind(
                         file,
                         &imp.specifier,
                         ImportKind::Static,
@@ -104,7 +104,7 @@ impl PromiseOverrideIndex {
                 }
             }
             for (spec, kind, end_offset) in &ts.value_flow.callbacks.top_level_runtime_loads {
-                if let Some(target) = graph.resolved_import_file_for_kind(file, spec, *kind) {
+                if let Some(target) = graph.resolved_runtime_import_file_for_kind(file, spec, *kind) {
                     let target = target.to_path_buf();
                     reverse
                         .entry(target.clone())

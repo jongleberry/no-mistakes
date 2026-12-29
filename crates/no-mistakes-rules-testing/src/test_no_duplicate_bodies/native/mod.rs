@@ -113,6 +113,7 @@ pub fn push_block_body(node: Node<'_>, source: &str, suite: Option<u32>, out: &m
         .and_then(|n| source.get(n.byte_range()))
         .map(str::to_string);
     out.push(TestBody {
+        collecting_classes: Vec::new(),
         line: node.start_position().row + 1,
         column: node.start_position().column + 1,
         title,
@@ -147,6 +148,7 @@ pub fn statement_body(
     suite: Option<u32>,
 ) -> TestBody {
     TestBody {
+        collecting_classes: Vec::new(),
         line,
         column,
         title: Some(title),
@@ -173,6 +175,7 @@ pub fn block_body(
         vec![ts_statement_segment(body, source)]
     };
     (!segments.is_empty()).then_some(TestBody {
+        collecting_classes: Vec::new(),
         line,
         column: 1,
         title: Some(title),

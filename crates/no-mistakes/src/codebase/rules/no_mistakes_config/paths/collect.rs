@@ -5,7 +5,7 @@ use serde_yaml::Value;
 mod rule_option_package_manifests;
 mod rule_option_repository_globs;
 mod rule_options;
-mod test_paths;
+pub(super) mod test_paths;
 mod test_plan_paths;
 
 pub(super) fn collect(config: &NoMistakesConfig, refs: &mut Vec<Ref>, origins: bool) {
@@ -57,13 +57,7 @@ pub(super) fn push(refs: &mut Vec<Ref>, field: Field, kind: Kind, value: &str) {
     push_matching(refs, field, kind, value, None);
 }
 
-fn push_matching(
-    refs: &mut Vec<Ref>,
-    field: Field,
-    kind: Kind,
-    value: &str,
-    glob: Option<String>,
-) {
+fn push_matching(refs: &mut Vec<Ref>, field: Field, kind: Kind, value: &str, glob: Option<String>) {
     if kind == Kind::LiteralRoot || (!value.is_empty() && !value.starts_with('!')) {
         refs.push(Ref {
             field: field.label,

@@ -1,0 +1,5 @@
+rules:
+  - rule: coverage-patch
+    scope: repository
+    include: ['src/**/*.ts']
+    options: {base: HEAD, head: HEAD, min: 100, requireRecords: false, lcovFiles: [absent.info], lcovProviders: {"other.info": bun}}

@@ -1,0 +1,6 @@
+version: 2
+rules:
+  - rule: test-no-duplicate-bodies
+    scope: repository
+    include: ["absent/**/*.py"]
+    options: {pythonTestBases: [TestCase]}

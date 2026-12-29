@@ -1,0 +1,11 @@
+import { sql } from "@example/db";
+const closed = sql`select * from `.append(config.table).append(" ");
+closed.append(" where active");
+const qualified = sql`select * from `.append(config.schema).append(" ");
+qualified.append(".events");
+const base = sql`select * from ${config.items} /* gap */`;
+base.append(" where active");
+const prefix = sql`select * from ${config.prefix} /* gap */`;
+prefix.append(".events");
+const commented = sql`select * from `.append(config.comment).append(" /* gap */");
+commented.append(".events");

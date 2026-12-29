@@ -33,15 +33,27 @@ impl LineCoverage {
         root: &str,
         inputs: impl IntoIterator<Item = Option<impl AsRef<[u8]>>>,
     ) -> Self {
+        Self::from_reports(
+            root,
+            inputs.into_iter().map(|input| ("", input)),
+            |_, _, _| {},
+        )
+    }
+
+    pub fn from_reports<'a>(
+        root: &str,
+        inputs: impl Iterator<Item = (&'a str, Option<impl AsRef<[u8]>>)>,
+        filter: impl Fn(&str, &str, &mut BTreeMap<u32, u64>),
+    ) -> Self {
         let mut coverage = Self::new(root);
         let mut failed = false;
         let mut usable = false;
-        for input in inputs {
+        for (name, input) in inputs {
             let Some(input) = input else {
                 failed = true;
                 continue;
             };
-            usable |= coverage.merge_lcov(input.as_ref());
+            usable |= coverage.merge_lcov(input.as_ref(), |file, lines| filter(name, file, lines));
         }
         // Keep the established all-shards scoring policy even when a readable
         // shard precedes or follows a missing one.
@@ -69,13 +81,20 @@ impl LineCoverage {
     }
 
     pub fn add_lcov(&mut self, source: &[u8]) {
-        if self.merge_lcov(source) {
+        if self.merge_lcov(source, |_, _| {}) {
             self.no_usable_input = false;
         }
     }
 
-    fn merge_lcov(&mut self, source: &[u8]) -> bool {
-        let parsed = parse_lcov_bytes(source, &self.options);
+    fn merge_lcov(
+        &mut self,
+        source: &[u8],
+        filter: impl Fn(&str, &mut BTreeMap<u32, u64>),
+    ) -> bool {
+        let mut parsed = parse_lcov_bytes(source, &self.options);
+        for (file, record) in &mut parsed.report.files {
+            filter(file, &mut record.lines);
+        }
         let mut invalid = BTreeSet::new();
         let mut attributed = true;
         for diagnostic in parsed.diagnostics {

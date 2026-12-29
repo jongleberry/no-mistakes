@@ -381,6 +381,57 @@ fn report_size_counts_the_requested_format_in_utf16() {
 
 #[test]
 fn report_size_preserves_prior_threshold_and_compacts_comments() {
+    let detailed = plan(&["vitest"], "subset.ts", &["--include-comment"]);
+    let detailed_units = std::str::from_utf8(&detailed)
+        .unwrap()
+        .encode_utf16()
+        .count();
+    assert_eq!(
+        plan(
+            &["vitest"],
+            "subset.ts",
+            &[
+                "--include-comment",
+                "--report-size-limit",
+                &detailed_units.to_string(),
+            ],
+        ),
+        detailed
+    );
+    let commands = plan(
+        &["vitest"],
+        "subset.ts",
+        &["--format", "commands", "--report-size-limit", "off"],
+    );
+    let command_units = std::str::from_utf8(&commands)
+        .unwrap()
+        .encode_utf16()
+        .count();
+    assert_eq!(
+        plan(
+            &["vitest"],
+            "subset.ts",
+            &[
+                "--format",
+                "commands",
+                "--report-size-limit",
+                &command_units.to_string(),
+            ],
+        ),
+        commands
+    );
+    let partial = invoke(
+        &["vitest"],
+        "subset.ts",
+        &[
+            "--format",
+            "commands",
+            "--report-size-limit",
+            &(command_units - 1).to_string(),
+        ],
+    );
+    assert!(!partial.status.success());
+    assert!(partial.stdout.is_empty());
     let wide = plan(&["vitest"], "shared.ts", &["--report-size-limit", "1"]);
     assert_eq!(wide, plan(&["vitest"], "shared.ts", &[]));
     let compact = plan(

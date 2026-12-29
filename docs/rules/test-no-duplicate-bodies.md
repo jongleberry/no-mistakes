@@ -5,6 +5,17 @@
 Reports repeated JavaScript, TypeScript, Rust, C#, Swift, Go, Python, PHP, Ruby, Java, and Kotlin test bodies
 within the configured scope.
 
+Python follows imports through selected modules from the analysis root.
+For example, `from django.test import TestCase as Case` makes `class Checks(Case)`
+a unittest suite. A local class named `TestCase` alone does not.
+Django’s `TestCase`, `SimpleTestCase`, `TransactionTestCase` and `LiveServerTestCase`
+and their `API` counterparts in `rest_framework.test` are built in.
+Other frameworks can declare external bases through `pythonTestBases`.
+A known test base keeps the suite under analysis even if another base is
+unresolved. An advisory identifies the class with missing ancestry.
+An inherited method shares a suite with each subclass that collects it,
+even when the method and subclass are in different files.
+
 Python compares pytest functions and test methods in `Test*` or unittest
 classes, excluding parametrized tests and modules or classes with `__test__ = False`.
 It follows local subclasses of `unittest.TestCase` and `IsolatedAsyncioTestCase`.
@@ -47,7 +58,8 @@ analysis gap. Several subclasses sharing one method do not duplicate its source 
 the same collection checks, so an excluded parent hides its descendants.
 When an unresolved Python or PHP base leaves comparable methods out, the
 rule reports one analysis gap per class even without a skip. This includes
-Django and Laravel test bases and imported pytest mixins. Selected PHPUnit
+unresolved Laravel bases and pytest mixins outside the selected modules.
+Selected PHPUnit
 traits used directly by a test class get one gap per trait with comparable
 bodies because method selection can change at the use site.
 

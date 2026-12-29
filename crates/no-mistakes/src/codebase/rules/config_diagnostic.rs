@@ -155,7 +155,7 @@ impl ConfigAnchor {
         }
     }
 
-    pub(crate) fn emit(
+    pub fn emit(
         &self,
         rule_id: &str,
         line: usize,

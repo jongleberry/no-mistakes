@@ -40,27 +40,48 @@ impl Reader<'_> {
         let enclosing = std::mem::take(&mut self.imports);
 
         // Marks accumulate across the MRO, even for bases not collected alone.
-        for owner in &lineage.order {
-            params |= owner.assigned.apply(self);
-            self.imports.clone_from(&owner.decorators);
+        let mut readers: Vec<_> = lineage
+            .order
+            .iter()
+            .map(|owner| {
+                (owner.path != classes.path).then(|| {
+                    let mut reader =
+                        Reader::new(&self.index.modules[&owner.path].0, self.index, &owner.path);
+                    reader.unittest = self.unittest;
+                    reader.guarded = self.guarded;
+                    reader
+                })
+            })
+            .collect();
+        for (owner, foreign) in lineage.order.iter().zip(&mut readers) {
+            let reader = foreign.as_mut().unwrap_or(self);
+            params |= owner.assigned.apply(reader);
+            reader.imports.clone_from(&owner.decorators);
             for d in &owner.node.decorator_list {
-                params |= self.mark(&d.expression, false);
+                params |= reader.mark(&d.expression, false);
             }
-            self.imports.clone_from(owner.scope());
-            params |= self.suite_marks(&owner.node.body);
+            reader.imports.clone_from(owner.scope());
+            params |= reader.suite_marks(&owner.node.body);
         }
 
         let owners = lineage.order.clone();
         let mut rows = Vec::new();
-        for owner in &owners {
-            self.imports.clone_from(owner.scope());
-            rows.push(self.declarations(&owner.node.body, classes, Some(owner.scope())));
+        for (owner, foreign) in owners.iter().zip(&mut readers) {
+            let reader = foreign.as_mut().unwrap_or(self);
+            reader.imports.clone_from(owner.scope());
+            rows.push(reader.declarations(&owner.node.body, classes, Some(owner.scope())));
         }
 
         let mut shadowed = BTreeSet::new();
         for (index, owner) in owners.iter().enumerate() {
-            self.imports.clone_from(owner.scope());
-            let outer = self.guarded;
+            let reader = readers[index].as_mut().unwrap_or(self);
+            let globals = if owner.path == classes.path {
+                globals
+            } else {
+                &reader.index.globals[&owner.path]
+            };
+            reader.imports.clone_from(owner.scope());
+            let outer = reader.guarded;
             for (name, decl) in rows[index].iter().map(|(name, decl)| (*name, decl)) {
                 if !shadowed.insert(name) {
                     continue;
@@ -84,35 +105,70 @@ impl Reader<'_> {
                 }
                 if let Some(candidate) = inherited {
                     if candidate != Candidate::Data && (!decl.certain || decl.dynamic) {
-                        self.inherited_ambiguous(decl, candidate);
+                        reader.inherited_ambiguous(decl, candidate);
                         continue;
                     }
                 }
-                if self.ambiguous(decl) {
+                if reader.ambiguous(decl) {
                     continue;
                 }
-                self.guarded = outer || decl.guard.is_some();
-                self.imports = decl.bindings.clone();
+                reader.guarded = outer || decl.guard.is_some();
+                reader.imports = decl.bindings.clone();
                 if let Stmt::FunctionDef(f) = decl.stmt {
                     if decl.candidate == Candidate::Hook
                         && (calls::pytest_hook(f)
-                            || (self.unittest && calls::lifecycle(f, lineage.kind == Kind::Async)))
+                            || (reader.unittest
+                                && calls::lifecycle(f, lineage.kind == Kind::Async)))
                     {
-                        self.visit_calls(f, globals);
+                        reader.visit_calls(f, globals);
                     } else if decl.candidate == Candidate::Test {
-                        let params = params | decl.assigned.apply(self);
-                        self.function(f, params, globals, Some(class.start().to_u32()));
+                        let params = params | decl.assigned.apply(reader);
+                        reader.function(
+                            f,
+                            params,
+                            globals,
+                            Some((&lineage.order[0].path, class.start().to_u32())),
+                        );
                     }
                 } else if let Some(inner) = &decl.lineage {
-                    self.class(inner, classes, params, globals);
+                    reader.class(inner, classes, params, globals);
                 }
             }
-            self.guarded = outer;
+            reader.guarded = outer;
         }
         self.imports = enclosing;
         self.unittest = saved;
+        self.project_cases(lineage, classes, readers, start);
+    }
+
+    // Keep declaration diagnostics with their source, even when collection
+    // depends on an unresolved base in another module.
+    fn project_cases(
+        &mut self,
+        lineage: &Lineage<'_>,
+        classes: &mut Classes<'_>,
+        readers: Vec<Option<Reader<'_>>>,
+        start: (usize, usize),
+    ) {
+        let class = lineage.order[0].node;
+        for (owner, foreign) in lineage.order.iter().zip(readers) {
+            if let Some(mut reader) = foreign {
+                if lineage.kind == Kind::Unknown {
+                    reader.cases.uncertain_skips(0);
+                    if !reader.cases.bodies.is_empty() {
+                        self.cases.unresolved_base(self.line(&class.name));
+                        reader.cases.bodies.clear();
+                    }
+                }
+                classes.output.push((owner.path.clone(), reader.cases));
+            }
+        }
         if lineage.kind == Kind::Unknown {
             self.cases.uncertain(start, self.line(&class.name), false);
+        } else if lineage.incomplete {
+            let line = self.line(&class.name);
+            self.cases.body_gaps.insert(line, "Cannot resolve all base classes. Check inherited test bodies in unresolved bases manually.");
+            self.cases.skip_gaps.insert(line, "Cannot resolve all base classes. Check inherited skips in unresolved bases manually.");
         }
     }
 }

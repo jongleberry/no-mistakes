@@ -1,8 +1,8 @@
 //! Configured entrypoint-to-effect reachability with module/export barriers.
+use crate::call_site_allow;
 use anyhow::Result;
 use no_mistakes_core::codebase::check_facts::CheckFactMap;
 use no_mistakes_core::codebase::dependencies::graph::DepGraph;
-use no_mistakes_core::codebase::rules::call_site_allow;
 use no_mistakes_core::codebase::rules::RuleFinding;
 use no_mistakes_core::config::v2::NoMistakesConfig;
 use std::path::Path;

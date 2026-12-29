@@ -11,6 +11,7 @@ use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use anyhow::Result;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_rule_kernel::suppression::SuppressedFinding;
 use std::path::{Path, PathBuf};
 
 fn noop_validate(_: &RuleDef) -> Result<()> {
@@ -19,6 +20,18 @@ fn noop_validate(_: &RuleDef) -> Result<()> {
 
 fn noop_validate_with_config(_: &RuleDef, _: &NoMistakesConfig) -> Result<()> {
     Ok(())
+}
+
+fn noop_query_reached_per_item(
+    _: &Path,
+    _: &NoMistakesConfig,
+    _: &DepGraph,
+    _: &CheckFactMap,
+    _: Option<&SourceStore>,
+    _: Option<&AnalysisSession>,
+    _: &mut Vec<SuppressedFinding>,
+) -> Result<Vec<RuleFinding>> {
+    Ok(Vec::new())
 }
 
 fn noop_entrypoint_effect_barrier(
@@ -74,6 +87,8 @@ fn noop_required_entrypoint_reachability(
 }
 
 pub(in super::super) static CORE_FALLBACK: GraphPolicyRules = GraphPolicyRules {
+    query_reached_per_item_validate: noop_validate_with_config,
+    query_reached_per_item_check: noop_query_reached_per_item,
     entrypoint_effect_barrier_validate: noop_validate_with_config,
     entrypoint_effect_barrier_check: noop_entrypoint_effect_barrier,
     no_single_enqueue_validate: noop_validate,

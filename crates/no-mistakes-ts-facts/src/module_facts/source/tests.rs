@@ -52,3 +52,34 @@ fn an_optional_chain_skips_later_calls_in_the_same_chain_only() {
     assert_eq!(calls.len(), 1);
     assert_eq!((calls[0].optional, calls[0].may_be_skipped), (false, false));
 }
+
+#[test]
+fn optional_chain_skips_inputs_only_after_the_guard_in_the_same_function() {
+    let source =
+        include_str!("../../../../../fixtures/typescript-module-facts/source-optional-inputs.ts");
+    let module = facts(source);
+    let calls = &source_facts(&module).calls;
+    for (text, expected) in [
+        ("build()", true),
+        ("g()", true),
+        ("key()", true),
+        ("wrap(index())", true),
+        ("index()", true),
+        ("later()", false),
+        ("callback()", false),
+        ("local?.()", true),
+        ("receiver()", false),
+        ("arg()", true),
+        ("value()", false),
+        ("computed()", true),
+        ("always()", false),
+        ("before()", false),
+    ] {
+        let call = calls
+            .iter()
+            .find(|call| &source[call.span.start as usize..call.span.end as usize] == text)
+            .unwrap_or_else(|| panic!("missing {text}"));
+        assert_eq!(call.may_be_skipped, expected, "{text}");
+        assert_eq!(call.optional, text == "local?.()", "{text}");
+    }
+}

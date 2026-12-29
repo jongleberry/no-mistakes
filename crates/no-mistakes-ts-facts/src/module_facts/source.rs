@@ -129,7 +129,7 @@ impl SourceFacts {
                         .collect(),
                     initializer_binding_id,
                     optional: call.optional,
-                    may_be_skipped: calls::may_be_skipped(call),
+                    may_be_skipped: calls::may_be_skipped(call, semantic),
                 });
             }
             AstKind::ObjectExpression(obj) => self.objects.push(SourceObject::from(obj)),

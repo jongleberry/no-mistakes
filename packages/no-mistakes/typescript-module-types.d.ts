@@ -112,7 +112,11 @@ export interface TypeScriptSourceCall {
   initializerBindingId: number | null;
   /** True only when the call operator itself is `?.(` as in `fn?.()`. */
   optional: boolean;
-  /** True when an optional chain in the callee can short-circuit evaluation of this call. */
+  /**
+   * True for direct optional calls (`fn?.()`) and calls an optional chain can skip,
+   * including calls in guarded arguments and computed keys. A callback body
+   * inherits no guard from the call that receives it.
+   */
   mayBeSkipped: boolean;
 }
 export type TypeScriptSourceExpression = { span: TypeScriptModuleSpan } & (

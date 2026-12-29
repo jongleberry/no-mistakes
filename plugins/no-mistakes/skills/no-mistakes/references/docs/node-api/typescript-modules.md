@@ -56,11 +56,15 @@ Omitting the flag preserves the original report. The string-only
   `writes` lists resolved identifier assignments and updates. A binding ID
   identifies a declaration, without proving its value survived a write.
 - `optional` is true only when the call operator itself is `?.(`, as in
-  `fn?.()`. `mayBeSkipped` is true when that operator or an optional member
-  earlier in the same chain can short-circuit evaluation of the call, as in
-  `client?.send(value)`, `client.send?.(value)` and `a?.b.c(value)`.
-  Parentheses end the chain, so `(a?.b)()` has `mayBeSkipped: false`; a plain
-  call has both fields false.
+  `fn?.()`. `mayBeSkipped` is true for that call and for calls that an earlier
+  optional link can skip, such as `client?.send(value)` and `a?.b.c(value)`.
+  This includes `build()` in `client?.send(build())`, `g()` in `fn?.(g())`
+  and `key()` in `a?.[key()]`.
+  `receiver()` in `receiver()?.send()` reports false because it runs before the
+  check. The outer call in `(a?.b)()` reports false because parentheses end
+  the chain. In `client?.on(() => build())`,
+  the callback body runs only when invoked, so `build()` also reports false.
+  A false value says nothing about other control flow.
 - `initializerBindingId` links a direct call in a simple variable declaration
   to later identifier arguments. Wrapped initializers, destructuring and
   indirect flows have no such link. Argument indexes count syntactic slots,

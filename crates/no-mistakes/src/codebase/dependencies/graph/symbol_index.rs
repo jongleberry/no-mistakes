@@ -4,6 +4,7 @@ pub type ImporterRecord = (Arc<Path>, Arc<str>, bool);
 
 /// Index mapping (source_file, exported_symbol) → list of files importing that symbol.
 pub struct SymbolIndex {
+    pub(crate) jsdoc_gaps: Vec<(PathBuf, String)>,
     sources: FxHashMap<Arc<Path>, SourceIndex>,
 }
 
@@ -167,7 +168,7 @@ impl SymbolIndex {
             );
         }
 
-        Self { sources }
+        Self { sources, jsdoc_gaps: Vec::new() }
     }
 
     pub fn importers_of(&self, source: &Path, symbol: &str) -> Option<&Vec<ImporterRecord>> {

@@ -59,6 +59,8 @@ pub use domain::{
 };
 #[derive(Debug, Clone, Default)]
 pub struct TsFileFacts {
+    /// Trailing import rows collected from JavaScript type comments.
+    pub(crate) jsdoc_import_count: usize,
     #[doc(hidden)]
     pub literal_sets: Option<Arc<literal_sets::Sets>>,
     /// Call start offsets whose receiver is a provable built-in value.
@@ -168,9 +170,7 @@ pub struct TsFileFacts {
     pub next_mappings:
         Option<Box<no_mistakes_playwright::nextjs_redirect_destinations::mappings::Mappings>>,
 }
-
 include!("facts/slots.rs");
-
 impl TsFileFacts {
     pub fn cached_dynamic_import_reachers(&self) -> Option<&std::collections::HashSet<CallableId>> {
         let reachability = self.call_demand.import_reachability.as_ref()?;

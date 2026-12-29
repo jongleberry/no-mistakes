@@ -6,17 +6,18 @@ fn import_source_diagnostics(
     direction: Direction,
     roots: &[NodeId],
     entries: &[graph::NodeEntry],
-) -> Vec<crate::codebase::ts_resolver::TsConfigDiagnostic> {
+) -> Result<Vec<crate::codebase::ts_resolver::TsConfigDiagnostic>> {
     let wants = |kind| allowed.is_none_or(|kinds| kinds.contains(&kind));
     let computed = wants(EdgeKind::DynamicImport)
         || wants(EdgeKind::Require)
         || wants(EdgeKind::WorkspaceImport)
         || wants(EdgeKind::RouteImport);
+    let jsdoc = wants(EdgeKind::TypeImport);
     // Use this traversal's fact demand, not the union prepared for a batch.
     // Workspace links, renders and other source edges need no ordinary imports.
     let scripts = !graph::GraphBuildPlan::from_allowed(allowed).ts_fact_plan().is_empty();
-    if args.depth == Some(0) || !(computed || scripts) {
-        return Vec::new();
+    if args.depth == Some(0) || !(computed || jsdoc || scripts) {
+        return Ok(Vec::new());
     }
     let expanded = roots
         .iter()
@@ -37,6 +38,9 @@ fn import_source_diagnostics(
             .collect(),
     };
     let mut gaps = Vec::new();
+    let mut type_graph = None;
+    let lazy_walk = matches!(direction, Direction::Deps) && !args.include_symbols
+        && relationships_are_import_only(&args.relationships);
     for file in files {
         let eager = shared.facts.as_ref().and_then(|map| map.get(file));
         let lazy = eager
@@ -61,6 +65,32 @@ fn import_source_diagnostics(
                 candidates: Vec::new(),
             });
         }
+        if jsdoc {
+            use crate::codebase::ts_resolver::{TsConfigDiagnostic, TsConfigDiagnosticKind};
+            if facts.jsdoc_import_count > 0 && !lazy_walk && type_graph.is_none() {
+                type_graph = Some(report_graph(args.include_symbols, shared, allowed)?);
+            }
+            let start = facts.imports.len().saturating_sub(facts.jsdoc_import_count);
+            for import in &facts.imports[start..] {
+                let target = type_graph.as_ref().and_then(|graph| {
+                    graph.import_target_for_kind(file, &import.specifier, import.kind)
+                });
+                if import.computed || matches!(
+                    target,
+                    Some(graph::ImportTarget::Unresolved | graph::ImportTarget::Ambiguous)
+                ) {
+                    gaps.push(TsConfigDiagnostic {
+                        kind: TsConfigDiagnosticKind::JsdocImport,
+                        config: None,
+                        file: Some(file.to_owned()),
+                        line: Some(import.line),
+                        detail: format!("Incomplete JSDoc type import: {}", import.specifier),
+                        candidates: Vec::new(),
+                    });
+                    break;
+                }
+            }
+        }
         if !computed {
             continue;
         }
@@ -68,7 +98,7 @@ fn import_source_diagnostics(
             gaps.push(gap);
         }
     }
-    gaps
+    Ok(gaps)
 }
 
 fn file_computed_diagnostic(

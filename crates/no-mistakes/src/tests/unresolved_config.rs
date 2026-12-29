@@ -18,6 +18,7 @@ pub(super) fn warning_type(kind: TsConfigDiagnosticKind) -> &'static str {
         TsConfigDiagnosticKind::UnreadRustInclude => "unread-rust-include",
         TsConfigDiagnosticKind::UnconfiguredLanguage => "unconfigured-language",
         TsConfigDiagnosticKind::UnreadableLaunchFolder => "unreadable-launch-folder",
+        TsConfigDiagnosticKind::JsdocImport => "jsdoc-import",
         TsConfigDiagnosticKind::ComputedImport => "computed-import",
         TsConfigDiagnosticKind::OmittedServerRoute => "omitted-server-route",
         TsConfigDiagnosticKind::UnplacedRustName => "unplaced-rust-name",

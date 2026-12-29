@@ -112,7 +112,9 @@ fn import_neighbors_from_facts(
 ) -> Vec<(NodeId, EdgeKind)> {
     let reachable = reachable_function_scopes(file_facts);
     let mut neighbors = Vec::new();
-    for extracted in module_references(file_facts) {
+    let end = file_facts.imports.len();
+    let jsdoc = end.saturating_sub(file_facts.jsdoc_import_count)..end;
+    for (index, extracted) in module_references(file_facts).enumerate() {
         for_each_import_operation(extracted, |imp| {
             let Some(kind) = graph_edge_kind_for_extracted_import(imp, file_facts, &reachable)
             else {
@@ -147,6 +149,24 @@ fn import_neighbors_from_facts(
                     .flatten()
                 })
             };
+            // A lazy walk retains neighbors only. Report a missing type here,
+            // while the resolver still distinguishes local and external paths.
+            if jsdoc.contains(&index) && target.is_none()
+                && allowed.is_none_or(|kinds| kinds.contains(&kind))
+                && specifier_is_project(resolver, path, &imp.specifier, &classification, workspace)
+            {
+                if let Some(catalog) = visibility.catalog {
+                    use crate::codebase::ts_resolver::{TsConfigDiagnostic, TsConfigDiagnosticKind};
+                    catalog.push_diagnostic(TsConfigDiagnostic {
+                        kind: TsConfigDiagnosticKind::JsdocImport,
+                        config: None,
+                        file: Some(path.to_owned()),
+                        line: Some(imp.line),
+                        detail: format!("Incomplete JSDoc type import: {}", imp.specifier),
+                        candidates: Vec::new(),
+                    });
+                }
+            }
             if classification.additional_runtime_path(imp.kind).is_some() {
                 for entry in entries.iter().flatten().filter(|entry| links_target(kind, entry)) {
                     neighbors.push((NodeId::file_in(interner, entry), kind));

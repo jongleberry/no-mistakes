@@ -153,7 +153,7 @@ pub fn collect_and_filter_entries_prepared(
     let before = reached_before_filters(&entries);
     runtime_diagnostics.extend(import_source_diagnostics(
         args, shared, allowed.as_ref(), direction, &roots, &entries,
-    ));
+    )?);
     runtime_diagnostics.extend(checkout_diagnostic(args, shared, allowed.as_ref(), direction, &roots));
     runtime_diagnostics.extend(build_output_skip_diagnostics(
         args, shared, allowed.as_ref(), direction, &roots, &entries,

@@ -2,6 +2,12 @@
 
 # Graph Edges
 
+JavaScript files in scope contribute type-only edges for JSDoc `@import`
+clauses and inline import types such as `@param {import("./ledger.js").Credit}`.
+This includes files without `checkJs` or `@ts-check`. A type-inclusive traversal
+can reach these files even when a runtime-only traversal cannot. Examples and
+ordinary prose do not create imports.
+
 Rust call edges connect a caller to a declaration identified by its source
 file and scope. An imported alias can lead to a declaration in another
 workspace crate. A generic parameter named `Service` can also hide a concrete

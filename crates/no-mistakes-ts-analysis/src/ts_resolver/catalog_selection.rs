@@ -113,7 +113,7 @@ impl TsConfigCatalog {
         }
     }
 
-    fn push_diagnostic(&self, diagnostic: TsConfigDiagnostic) {
+    pub fn push_diagnostic(&self, diagnostic: TsConfigDiagnostic) {
         self.diagnostics
             .lock()
             .expect("tsconfig catalog diagnostics mutex poisoned")

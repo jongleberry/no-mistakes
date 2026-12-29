@@ -30,6 +30,7 @@ reasons! {
     MissingFacts => "missing-facts",
     MissingSymbols => "missing-symbols",
     ComputedCreatedRequire => "computed-created-require",
+    JsdocImport => "jsdoc-import",
     IncompleteCjsExports => "incomplete-cjs-exports",
     UnknownTypesVersion => "unknown-types-version",
     ComputedImport => "computed-import",

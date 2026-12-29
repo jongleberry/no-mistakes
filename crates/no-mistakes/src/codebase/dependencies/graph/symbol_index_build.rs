@@ -10,17 +10,17 @@ impl SymbolIndex {
         created_require_workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
     ) -> Self {
         let graph_files = glob_inputs.graph_files;
-        let source_buckets = graph_files
+        let (source_buckets, _, mut gaps) = graph_files
             .indexable()
             .par_iter()
             .fold(
-                || (SourceBuckets::default(), SymbolIndexInterner::default()),
-                |(mut buckets, mut intern), path| {
+                || (SourceBuckets::default(), SymbolIndexInterner::default(), Vec::new()),
+                |(mut buckets, mut intern, mut gaps), path| {
                     let Some((file, symbols)) = facts
                         .get_ts_facts(path)
                         .and_then(|file| file.symbols.as_ref().map(|symbols| (file, symbols)))
                     else {
-                        return (buckets, intern);
+                        return (buckets, intern, gaps);
                     };
 
                     let expected_entries = symbols.imports.len()
@@ -57,10 +57,31 @@ impl SymbolIndex {
                             .or_default()
                             .push(SourceBucketEntry::File(importer.clone()));
                     };
-                    for import in file.imports.iter().filter(|import| file_import(import)) {
-                        for target in classify(&import.specifier, import.kind) {
-                            record(target);
+                    let start = file.imports.len().saturating_sub(file.jsdoc_import_count);
+                    for (i, import) in file.imports.iter().enumerate() {
+                        let mut resolved = false;
+                        if file_import(import) {
+                            for target in classify(&import.specifier, import.kind) {
+                                resolved = true;
+                                record(target);
+                            }
                         }
+                        if i < start || resolved {
+                            continue;
+                        }
+                        let specifier = &import.specifier;
+                        let detail = if import.computed {
+                            "Unsupported JSDoc type import"
+                        } else if specifier_is_local(specifier)
+                            || resolver.matches_paths_alias(specifier, path)
+                            || workspace.recognizes_specifier_from(specifier, path)
+                        {
+                            "Unresolved JSDoc type import"
+                        } else {
+                            continue;
+                        };
+                        let message = format!("{detail} on line {}: {specifier}", import.line);
+                        gaps.push((path.clone(), message));
                     }
                     for (key, base) in &file.namespaces.created_require_redirects {
                         let require = |from: &Path| resolve_created(key, ImportKind::Require, from);
@@ -126,20 +147,25 @@ impl SymbolIndex {
                     readers.insert_reads(file, symbols);
                     readers.insert_barrel(symbols);
                     insert_glob_readers(&mut buckets, &mut intern, glob_inputs, &importer, file);
-                    (buckets, intern)
+                    (buckets, intern, gaps)
                 },
             )
             .reduce(
-                || (SourceBuckets::default(), SymbolIndexInterner::default()),
-                |(left, _), (right, _)| {
+                || (SourceBuckets::default(), SymbolIndexInterner::default(), Vec::new()),
+                |(left, _, mut gaps), (right, _, other)| {
+                    gaps.extend(other);
                     (
                         merge_source_buckets(left, right),
                         SymbolIndexInterner::default(),
+                        gaps,
                     )
                 },
-            )
-            .0;
+            );
 
-        Self::from_source_buckets(source_buckets)
+        let mut index = Self::from_source_buckets(source_buckets);
+        gaps.sort();
+        gaps.dedup_by(|a, b| a.0 == b.0);
+        index.jsdoc_gaps = gaps;
+        index
     }
 }

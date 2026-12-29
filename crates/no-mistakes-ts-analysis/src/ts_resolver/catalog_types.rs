@@ -28,6 +28,7 @@ pub enum TsConfigDiagnosticKind {
     UnconfiguredLanguage,
     UnreadableLaunchFolder,
     ComputedImport,
+    JsdocImport,
     UnplacedRustName,
     OmittedServerRoute,
     DotnetMsbuildFallback,

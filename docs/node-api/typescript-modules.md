@@ -210,6 +210,7 @@ collection diagnostics: `partial` and `incompleteFiles` (exported types
 entry contains its root-relative path, a reason (`operational-error`,
 `parse-error`, `missing-facts`, `missing-symbols`,
 `computed-created-require`, `computed-import`, `unresolved-glob`, `unknown-types-version`,
+`jsdoc-import` (unsupported or unresolved local JSDoc type import),
 `incomplete-cjs-exports`, or, for Rust in `deadExports()` and `callSites()`,
 `unread-include`), and a message. Parser
 recovery can retain known imports while marking the result partial. These

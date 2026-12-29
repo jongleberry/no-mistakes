@@ -8,6 +8,10 @@ no-mistakes dead-exports src/utils.mts --format json
 no-mistakes dead-exports src/utils.mts oldHelper legacyFn --format json
 ```
 
+JavaScript JSDoc `@import` and inline `import()` types count even without
+`checkJs`. Inspect `incompleteFiles` for `jsdoc-import` before removing a type.
+Use `dependents --relationship import-type` to isolate the type consumers.
+
 With no names, every export of the file is checked. A name the file is known
 not to export gives ``FILE exports no `NAME` `` and exit 2. Node `deadExports`
 rejects the same input. For TypeScript and JavaScript, an explicit importer

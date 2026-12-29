@@ -455,6 +455,7 @@ fn playwright_and_tsconfig_diagnostics_keep_distinct_warning_types() {
         (Kind::UnreadableSource, "unreadable-source"),
         (Kind::UnreadRustInclude, "unread-rust-include"),
         (Kind::UnconfiguredLanguage, "unconfigured-language"),
+        (Kind::JsdocImport, "jsdoc-import"),
         (Kind::ComputedImport, "computed-import"),
         (Kind::DeletedEntrypoint, "deleted-entrypoint"),
         (Kind::UnknownTypesVersion, "unknown-types-version"),

@@ -65,6 +65,8 @@ test("declared payload configuration types are named public exports", () => {
 
 test("reverse query declarations export bounded collection diagnostics", () => {
   const declarations = readFileSync(join(packageRoot, "query-types.d.ts"), "utf8");
+  const traversal = readFileSync(join(packageRoot, "traversal-diagnostics.d.ts"), "utf8");
+  assert.match(traversal, /export type TsConfigDiagnosticKind =[^;]*"jsdoc-import"/);
   assert.match(declarations, /export type QueryIncompleteReason =/);
   for (const reason of [
     "operational-error",
@@ -73,6 +75,7 @@ test("reverse query declarations export bounded collection diagnostics", () => {
     "missing-symbols",
     "computed-created-require",
     "incomplete-cjs-exports",
+    "jsdoc-import",
     "unread-include",
     "unknown-types-version",
     "computed-import",

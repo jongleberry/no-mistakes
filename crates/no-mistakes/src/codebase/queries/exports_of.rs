@@ -4,9 +4,7 @@ use super::shared::{read_symbols, rel_str, resolve_target_with_config};
 use crate::cli::Format;
 use crate::codebase::dependencies::extract::ImportKind;
 use crate::codebase::syntax_errors::from_root as syntax_error_from_root;
-use crate::codebase::ts_resolver::{
-    ImportResolver, ImportResolverFacade, WorkspaceFallbackResolver,
-};
+use crate::codebase::ts_resolver::ImportResolver;
 use crate::codebase::ts_symbols::ExportKind;
 use anyhow::Result;
 use is_terminal::IsTerminal;
@@ -115,8 +113,6 @@ fn compute_with_config(
             .as_ref()
             .zip(workspace.as_deref())
             .map(|((base, node_mode), workspace)| {
-                let resolver =
-                    WorkspaceFallbackResolver::new(base, workspace, target.visible_files());
                 let static_kind = if *node_mode {
                     crate::codebase::ts_resolver::node_static_import_kind(
                         workspace,
@@ -125,7 +121,7 @@ fn compute_with_config(
                 } else {
                     ImportKind::Static
                 };
-                (resolver, static_kind)
+                (base, static_kind, workspace)
             });
 
     let exports = symbols
@@ -133,15 +129,22 @@ fn compute_with_config(
         .iter()
         .map(|export| {
             let target_path = if let ExportKind::ReExport { source, .. } = &export.kind {
-                let (resolver, static_kind) =
+                let (resolver, static_kind, workspace) =
                     resolver.as_ref().expect("re-export resolver is prepared");
                 let load = match export.import_kind() {
                     ImportKind::Static => *static_kind,
                     kind => kind,
                 };
                 resolver
-                    .resolve_for_load(source, &target.abs_file, load)
-                    .map(|abs| rel_str(&abs, &target.root))
+                    .classify_import(
+                        source,
+                        &target.abs_file,
+                        workspace,
+                        target.visible_files(),
+                        load,
+                    )
+                    .resolver_path()
+                    .map(|abs| rel_str(abs, &target.root))
             } else {
                 None
             };

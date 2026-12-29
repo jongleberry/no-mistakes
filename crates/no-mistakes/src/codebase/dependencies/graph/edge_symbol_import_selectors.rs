@@ -112,10 +112,15 @@ fn selector_target(
         inputs.graph_files,
         kind,
     );
-    // A visible resolver path wins. Once the TypeScript workspace projection
-    // ran, its negative result is authoritative too: a missed `paths` target
-    // falls through to package resolution in TypeScript, while the runtime
-    // workspace entry belongs only to runner-shaped projections.
+    // A tsconfig `paths` pattern that owns the specifier decides the outcome
+    // whenever the importer's own resolution missed: neither the TypeScript
+    // workspace target nor the runtime entry may claim it instead. Otherwise
+    // a visible resolver path wins. Once the TypeScript workspace projection
+    // ran, its negative result is authoritative too; the runtime workspace
+    // entry belongs only to runner-shaped projections.
+    if classification.bare_resolver_missed() && paths_alias_owns(inputs, source) {
+        return None;
+    }
     if let Some(path) = visible_selector_path(inputs, classification.resolver_path()) {
         return Some(path);
     }
@@ -169,4 +174,13 @@ fn workspace_import_target(
 fn visible_selector_path(inputs: &ExportEdgeInputs<'_>, path: Option<&Path>) -> Option<PathBuf> {
     path.and_then(|path| inputs.graph_files.visible_path(path))
         .map(Path::to_path_buf)
+}
+
+/// A tsconfig `paths` pattern owns the specifier. A `baseUrl` join does not,
+/// even when a candidate path happens to contain the specifier text.
+fn paths_alias_owns(inputs: &ExportEdgeInputs<'_>, source: &str) -> bool {
+    if source.starts_with(['.', '/', '#']) {
+        return false;
+    }
+    inputs.resolver.matches_paths_alias(source, inputs.path)
 }

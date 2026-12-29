@@ -67,10 +67,14 @@ pub(super) fn classify(
     // An alias with a file comes before a workspace package of the same name.
     // Workspace targets use the graph's visible projection.
     let answers = |path: &&Path| !is_declaration_file(path) || erased;
+    let typescript_owned = erased || matches!(imp.kind, ImportKind::Static | ImportKind::Type);
+    let workspace_target = (!classification.typescript_workspace_checked() || !typescript_owned)
+        .then(|| classification.workspace_path().filter(answers))
+        .flatten();
     let target_path = classification
         .resolver_path()
         .filter(answers)
-        .or_else(|| classification.workspace_path().filter(answers));
+        .or(workspace_target);
     let ambiguous_export = erased
         && !ambient
         && imp.kind != ImportKind::Type

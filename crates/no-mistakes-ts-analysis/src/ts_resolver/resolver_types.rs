@@ -33,6 +33,15 @@ impl ImportClassification {
         self.typescript_workspace_checked
     }
 
+    /// True when the importer's own tsconfig resolution produced no target:
+    /// either nothing resolved at all, or only the TypeScript workspace
+    /// fallback filled `resolver_target` after that resolution missed. A
+    /// tsconfig `paths` pattern that owns the specifier decides the outcome
+    /// in that case; the workspace package must not claim it instead.
+    pub fn bare_resolver_missed(&self) -> bool {
+        self.typescript_workspace_checked || self.resolver_target.is_none()
+    }
+
     pub fn is_unresolved_external(&self) -> bool {
         self.resolver_target.is_none()
             && self.workspace_target.is_none()

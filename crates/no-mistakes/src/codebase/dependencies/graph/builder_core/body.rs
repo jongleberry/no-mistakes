@@ -104,7 +104,8 @@
         let mut opaque_external_members = fx_map();
         let (mut call_prerequisites, mut call_execution) = (CallPrerequisites::default(), fx_map());
         let mut class_declarations = Vec::new();
-        let files = graph_files.indexable();
+        let sources = graph_files.import_sources(facts);
+        let files = sources.as_ref();
         for file in files {
             forward
                 .entry(NodeId::file_in(&edge_inputs.interner, file))

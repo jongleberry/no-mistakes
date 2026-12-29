@@ -4,6 +4,7 @@ use crate::codebase::ts_symbols::{extract_planned_symbols, is_pure_reexport_prog
 use crate::playwright::analysis::mount;
 use std::{path::Path, sync::Arc};
 mod ancestry;
+mod angular;
 mod imports;
 mod manual_mocks;
 mod mapper;
@@ -18,7 +19,7 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
     source_state: (Option<String>, Option<Arc<str>>),
     semantic: Option<&oxc_semantic::SemanticBuilderReturn<'_>>,
 ) -> TsFileFacts {
-    let (parse_error, stored_source) = source_state;
+    let (mut parse_error, stored_source) = source_state;
     let parsed = parse_error.is_none();
     let inert_module_body =
         plan.module_initialization && parsed && module_initialization::is_inert(program);
@@ -116,6 +117,7 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         module_bindings,
         module_reads: modules::with_loader_reads(module_reads, &import_facts, plan),
         operational_error: None,
+        angular_resources: angular::resources(program, &mut parse_error),
         parse_error,
         next_mappings,
         fatal_parse_error: false,

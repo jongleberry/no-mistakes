@@ -168,6 +168,20 @@ on that queue has the edge endpoint `queue:<name>#<job>`, such as
 `queueRelated()` API. For file-based `dependents`, its `related` alias, and
 `tests plan`, use the producer or worker source path.
 
+## Component imports
+
+A test can import a component whose only reference to a helper appears in
+markup. The graph follows explicit relative imports of discovered Vue, Svelte
+and Astro files, including nested components. Imports in ordinary scripts,
+Vue setup scripts and Astro front matter count as consumers even if the
+template alone reads the binding. Rendering a tag establishes no function call.
+Detached components, tag auto-imports and builder conventions supply no edges.
+
+An Angular class decorated with the imported `@angular/core` `Component`
+depends on its explicit relative `templateUrl` and each literal in `styleUrls`.
+These asset edges let a template edit or a stylesheet build failure select
+the component's tests. Matching keys in an ordinary object supply no edges.
+
 ## Supported Edges
 
 | Serialized `via`             | Internal edge kind            | Relationship                                                                     | Direction                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Fixture proof                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |

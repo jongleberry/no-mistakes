@@ -2,6 +2,9 @@
 
 # Feature Parity
 
+The CLI and Node API follow [component imports](graph-edges.md#component-imports)
+in test plans and count imports from reachable component scripts in dead-export reports.
+
 Rust signature impact and call sites expose the same declaration candidates,
 uncertain references and qualified member selection in the CLI and Node API.
 

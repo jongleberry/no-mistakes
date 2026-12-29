@@ -1,5 +1,9 @@
 # Node/N-API Guide
 
+`testsPlan()` follows [component imports](graph-edges.md#component-imports) and
+Angular template and style assets. `deadExports()` counts script imports even
+when the binding appears only in markup.
+
 `testsPlan()` and each `testsPlan` report in `analyzeProject()` accept
 `reportSizeLimit` (a finite nonnegative integer or `"off"`). After the file
 threshold, the default allows 536,870,888 UTF-16 units of native JSON per

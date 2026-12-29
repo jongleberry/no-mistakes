@@ -63,7 +63,8 @@ pub(crate) fn build_reverse_analysis_with_plan(
     let (facts, omitted_build_output_imports) =
         collect_prepared_reverse_facts(target, &mut prepared, additional_plan)?;
     let index = build_reverse_index_from_prepared(target, &prepared, &facts);
-    let files = prepared.graph_files.indexable();
+    let sources = prepared.graph_files.import_sources(Some(&facts));
+    let files = sources.as_ref();
     let mut analysis = ReverseAnalysis::from_prepared(index, facts, files, &target.root);
     analysis
         .diagnostics

@@ -102,9 +102,13 @@ fn collect_file_facts_unchecked(
                         },
                     )
                 } else {
+                    let (projected, gap) = super::components::script(path, &source).map_or_else(
+                        || (Arc::clone(&source), None),
+                        |(text, gap)| (Arc::<str>::from(text), gap),
+                    );
                     session.with_recovered_typescript_program(
                         path,
-                        &source,
+                        &projected,
                         |program, parsed, parse_error| {
                             collect_file_facts_from_program(
                                 path,
@@ -112,7 +116,7 @@ fn collect_file_facts_unchecked(
                                 context,
                                 parsed,
                                 program,
-                                parse_error,
+                                parse_error.or(gap),
                                 stored_source,
                             )
                         },

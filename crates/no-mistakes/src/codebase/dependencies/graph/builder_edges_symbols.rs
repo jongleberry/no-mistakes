@@ -93,10 +93,20 @@ fn collect_asset_edges_for_core(
     if !edge_inputs.plan.assets {
         return Vec::new();
     }
-    collect_asset_edges(
+    let mut edges = collect_asset_edges(
         parsed_imports,
         resolver,
         edge_inputs.graph_files,
         &edge_inputs.interner,
-    )
+    );
+    for (path, facts, _) in parsed_imports {
+        for relative in &facts.angular_resources {
+            let Some(parent) = path.parent() else { continue };
+            let target = crate::codebase::ts_resolver::normalize_path(&parent.join(relative));
+            if let Some(asset) = edge_inputs.graph_files.visible_path(&target) {
+                edges.push((NodeId::file_in(&edge_inputs.interner, *path), NodeId::file_in(&edge_inputs.interner, asset), EdgeKind::AssetImport));
+            }
+        }
+    }
+    edges
 }

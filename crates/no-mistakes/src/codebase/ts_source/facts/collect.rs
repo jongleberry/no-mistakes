@@ -3,6 +3,7 @@ use crate::codebase::dependencies::extract::is_indexable;
 use rayon::prelude::*;
 use std::path::PathBuf;
 
+mod components;
 mod file;
 mod program;
 pub(crate) use file::collect_file_facts_from_program;
@@ -102,8 +103,9 @@ pub(crate) fn collect_ts_facts_with_context_sources_and_session_serializing_path
     // Rayon workers do not inherit thread-local diagnostics. Propagate this
     // request's scope so walks count here and never in a concurrent request.
     let observer = crate::diagnostics::current();
+    let expand = |facts| components::expand(facts, session, plan, context, sources);
     if serial_paths.is_empty() {
-        return TsFactMap::from_iter_with_plan_and_inventory(
+        return expand(TsFactMap::from_iter_with_plan_and_inventory(
             files
                 .par_iter()
                 .map(|path| {
@@ -121,7 +123,7 @@ pub(crate) fn collect_ts_facts_with_context_sources_and_session_serializing_path
                 .collect::<Vec<_>>(),
             plan,
             std::sync::Arc::clone(sources.inventory()),
-        );
+        ));
     }
     let serial_paths = serial_paths
         .iter()
@@ -162,11 +164,11 @@ pub(crate) fn collect_ts_facts_with_context_sources_and_session_serializing_path
             .flatten()
             .collect::<Vec<_>>(),
     );
-    TsFactMap::from_iter_with_plan_and_inventory(
+    expand(TsFactMap::from_iter_with_plan_and_inventory(
         facts,
         plan,
         std::sync::Arc::clone(sources.inventory()),
-    )
+    ))
 }
 
 fn queue_semantic_demand(

@@ -1,0 +1,71 @@
+const assert = require("node:assert/strict");
+const { join } = require("node:path");
+const test = globalThis.test || require("node:test").test;
+
+const root = join(__dirname, "../../../test-cases/component-imports");
+const skip = !process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH?.endsWith(".node");
+
+test("component imports reach Vitest and count only connected importers", { skip }, async () => {
+  const { analyzeProject, deadExports, testsPlan } = require("../index.js");
+  const report = await deadExports({ root, file: "pigment.ts" });
+  assert.equal(report.partial, false);
+  assert.deepEqual(
+    report.results.map(({ name, importerCount }) => [name, importerCount]),
+    [
+      ["tint", 1],
+      ["unused", 0],
+    ],
+  );
+  const batch = await analyzeProject({
+    root,
+    reports: [
+      { type: "deadExports", file: "pigment.ts" },
+      { type: "testsPlan", framework: "vitest", changedFiles: ["pigment.ts"] },
+    ],
+  });
+  assert.deepEqual(batch.reports[0].result, report);
+  assert.deepEqual(batch.reports[1].result.selectedTests[0].reasons[0].path, [
+    "pigment.ts",
+    "Swatch.vue",
+    "Panel.vue",
+    "Cabinet.svelte",
+    "Display.astro",
+    "display.test.ts",
+  ]);
+  const ignored = await testsPlan({
+    root,
+    framework: "vitest",
+    changedFiles: ["ignored.css", "ignored.html"],
+  });
+  assert.deepEqual(ignored.selectedTests, []);
+  assert.equal(ignored.fallbackTriggered, false);
+  for (const [file, expected] of [
+    ["pigment.ts", "display.test.ts"],
+    ["Panel.vue", "display.test.ts"],
+    ["frame.html", "frame.test.ts"],
+    ["border.scss", "frame.test.ts"],
+    ["shade.css", "frame.test.ts"],
+  ]) {
+    const plan = await testsPlan({ root, framework: "vitest", changedFiles: [file] });
+    assert.deepEqual(
+      plan.selectedTests.map(({ testFile }) => testFile),
+      [expected],
+      file,
+    );
+    assert.equal(plan.fallbackTriggered, false);
+  }
+});
+
+test(
+  "unsupported scripts and builder resources leave reverse results partial",
+  { skip },
+  async () => {
+    const { deadExports } = require("../index.js");
+    const report = await deadExports({ root: join(root, "../component-gaps"), file: "sample.ts" });
+    assert.equal(report.partial, true);
+    assert.deepEqual(report.incompleteFiles.map(({ file }) => file).sort(), [
+      "Sketch.vue",
+      "entry.ts",
+    ]);
+  },
+);

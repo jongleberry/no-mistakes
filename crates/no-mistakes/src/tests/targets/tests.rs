@@ -1,5 +1,6 @@
 use super::*;
 use crate::tests::TestPlan;
+use std::path::PathBuf;
 
 fn projects_fixture() -> PathBuf {
     crate::codebase::ts_resolver::normalize_path(

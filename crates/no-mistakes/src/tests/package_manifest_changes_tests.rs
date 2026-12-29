@@ -153,9 +153,18 @@ fn dependency_only_manifest_is_causal_before_the_safety_sample() {
     assert!(plan.groups[0].truncation.is_none());
     let sample = plan.groups[1].truncation.as_ref().unwrap();
     assert_eq!((sample.selected_count, sample.candidate_count), (1, 4));
-    assert_eq!(plan.warnings.len(), 1, "{plan:#?}");
-    assert_eq!(plan.warnings[0].r#type, "test-plan-group-truncated");
-    assert_eq!(plan.warnings[0].file, "vitest.groups[1]");
+    let warnings: BTreeSet<_> = plan
+        .warnings
+        .iter()
+        .map(|warning| (warning.r#type.as_str(), warning.file.as_str()))
+        .collect();
+    assert_eq!(
+        warnings,
+        BTreeSet::from([
+            ("test-plan-group-truncated", "vitest.groups[1]"),
+            ("vitest-substring-filter", "alpha.test.ts"),
+        ])
+    );
 }
 
 #[test]

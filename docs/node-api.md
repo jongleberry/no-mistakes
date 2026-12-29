@@ -1,5 +1,11 @@
 # Node/N-API Guide
 
+For `dependents()`, `dependencies()`, `related()` and their `analyzeProject()` reports,
+a root still listed in the Git index or `HEAD` but absent from the working
+tree gets a `missing-traversal-root` diagnostic. This can happen after a
+deletion, a staged rename or a sparse checkout. Only resolved edges count,
+so an empty `files` list cannot rule out consumers of the missing file.
+
 For TypeScript and JavaScript, `symbols()` and the corresponding `analyzeProject()`
 report return usable files alongside optional `unanalyzed` entries with a
 `file` and `reason`. The request still fails when no file has an answer.
@@ -81,6 +87,10 @@ The corresponding `dependencies()` and `dependents()` traversals identify
 uncertain callers with a `computed-import` diagnostic. An
 `omitted-server-route` diagnostic identifies a registration whose public
 path is unknown. Its `candidates` list names the affected handler files.
+
+`deadExports()` and its `analyzeProject()` report expose the same optional
+`reason` as [dead-exports](cli/dead-exports.md). A retained or uncertain
+result can have zero importers without setting `anyDead`.
 
 `importers()`, `exportsOf()`, `deadExports()` and `callSites()` resolve callers
 with the nested project's `baseUrl` and effective `paths`. Mapped files can

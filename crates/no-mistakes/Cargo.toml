@@ -71,6 +71,7 @@ no-mistakes-lockfile.workspace = true
 no-mistakes-postgres-engine.workspace = true
 no-mistakes-postgres-rules.workspace = true
 no-mistakes-postgres-sql.workspace = true
+aho-corasick = "1"
 anyhow = "1"
 clap = { version = "4", features = ["derive"] }
 ctor = { version = "1.0.6", default-features = false }

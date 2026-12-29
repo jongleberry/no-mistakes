@@ -17,6 +17,7 @@ export type TsConfigDiagnosticKind =
   | "omitted-server-route"
   | "dotnet-msbuild-fallback"
   | "deleted-entrypoint"
+  | "missing-traversal-root"
   | "swift-manifest-incomplete"
   | "swift-xcode-incomplete"
   /** A `projects.<name>.queues` glob selects no file. `config` names its file. */

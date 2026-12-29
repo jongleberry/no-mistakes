@@ -74,6 +74,35 @@ fn untraceable_dependency_with_global_fallback_returns_full_suite_plan() {
 }
 
 #[test]
+fn native_untraceable_dependency_skips_global_fallback() {
+    let root = Path::new("/repo");
+    let all_tests = vec![root.join("tests/test_a.py"), root.join("tests/test_b.py")];
+    let discovered = DiscoveredTests::default();
+    let mut selected = BTreeMap::new();
+    let mut used = HashSet::new();
+    let mut groups = Vec::new();
+
+    let result = apply_lockfile_seeds(
+        LockfileSeedResult {
+            candidates: Vec::new(),
+            untraceable_dependencies: vec![UntraceableLockfileDependency {
+                package_name: "lost-fern".to_string(),
+                lockfile: "uv.lock".to_string(),
+            }],
+        },
+        seed_application(root, &all_tests, &discovered, true, 1, true),
+        LockfileSeedSelection {
+            selected_map: &mut selected,
+            used: &mut used,
+            group_results: &mut groups,
+        },
+    )
+    .unwrap();
+
+    assert!(result.is_none());
+}
+
+#[test]
 fn new_seeds_respect_existing_dependencies_group_budget() {
     let root = Path::new("/repo");
     let all_tests = vec![

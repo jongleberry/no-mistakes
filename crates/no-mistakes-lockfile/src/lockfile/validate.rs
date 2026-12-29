@@ -1,6 +1,8 @@
+mod planning;
 use super::ecosystem::{NugetLockValidationError, TomlKind};
 use super::{bun, ecosystem, npm, pnpm, yarn, PackageManager, ResolvedPackage};
 use crate::swift_resolved::SwiftResolvedDiagnostic;
+pub use planning::{planning_packages, ComposerAutoloadKind};
 
 #[derive(Debug)]
 pub struct LockfileValidationError {

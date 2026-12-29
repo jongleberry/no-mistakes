@@ -142,8 +142,8 @@ By default the gap leaves selection unchanged. An environment can opt into
 gaps remain visible so callers can tell why selection expanded. Playwright
 matcher validation covers projects added by this fallback.
 
-Only `tests plan dotnet` without `--direct-test-owner` emits the
-`unaccounted-change` warning for files copied to output by a project.
+`tests plan dotnet` without `--direct-test-owner` and `impacted-checks`
+emit the `unaccounted-change` warning for files copied to output by a project.
 A literal `Include` or `Update` on `None`, `Content`, or
 `EmbeddedResource` with `CopyToOutputDirectory` as an attribute or child
 element selects the project’s tests through dependencies. Run that suite

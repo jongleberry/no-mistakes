@@ -191,8 +191,8 @@ remains incomplete instead of using the star candidate.
 When a .NET project names a file in a literal `None`, `Content`, or
 `EmbeddedResource` item with `CopyToOutputDirectory` set to `Always`,
 `PreserveNewest`, or `IfDifferent`, dependency planning selects the project’s
-tests when that file changes. Only `tests plan dotnet` without
-`--direct-test-owner` emits the copied-file warning (`unaccounted-change`).
+tests when that file changes. `tests plan dotnet` without `--direct-test-owner`
+and `impacted-checks` emit the copied-file warning (`unaccounted-change`).
 The copy identifies the project but leaves individual runtime readers unknown.
 A JSON file’s location alone does not trigger this warning.
 

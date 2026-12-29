@@ -16,6 +16,8 @@ pub(super) fn expand<'a>(patterns: impl IntoIterator<Item = &'a String>) -> Vec<
         LazyLock::new(|| Regex::new(r"\.\(([\w-]+(?:\|[\w-]+)+)\)").unwrap());
     static OPTIONAL: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\?\(([\w-]+)\)$").unwrap());
 
+    static PREFIX: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"\.\?\(([\w-]+(?:\|[\w-]+)+)\)").unwrap());
     let mut expanded = Vec::new();
     for pattern in patterns {
         let pattern = GROUP.replace_all(pattern, |captures: &regex::Captures<'_>| {
@@ -27,13 +29,71 @@ pub(super) fn expand<'a>(patterns: impl IntoIterator<Item = &'a String>) -> Vec<
                 group.as_str().to_owned()
             }
         });
-        if let Some(suffix) = OPTIONAL.captures(&pattern) {
-            let stem = &pattern[..suffix.get(0).unwrap().start()];
-            expanded.push(stem.to_owned());
-            expanded.push(format!("{stem}{}", &suffix[1]));
+        // A module prefix and a JSX suffix can both be optional in one extension.
+        let mut push = |pattern: String| {
+            if let Some(suffix) = OPTIONAL.captures(&pattern) {
+                let stem = &pattern[..suffix.get(0).unwrap().start()];
+                expanded.push(stem.to_owned());
+                expanded.push(format!("{stem}{}", &suffix[1]));
+            } else {
+                expanded.push(pattern);
+            }
+        };
+        if let Some(prefix) = PREFIX.captures(&pattern) {
+            let group = prefix.get(0).unwrap();
+            let stem = &pattern[..group.start()];
+            let tail = &pattern[group.end()..];
+            let choices = prefix[1].replace('|', ",");
+            push(format!("{stem}.{tail}"));
+            push(format!("{stem}.{{{choices}}}{tail}"));
         } else {
-            expanded.push(pattern.into_owned());
+            push(pattern.into_owned());
         }
     }
     expanded
+}
+
+// Vitest checks the literal marker before collecting a matching source file.
+// Use the request inventory and source store so helpers stay ordinary dependencies.
+pub(super) fn include_source(
+    include: &mut Vec<String>,
+    patterns: Option<&[String]>,
+    project: &Path,
+    resolver: &dyn crate::codebase::ts_resolver::ImportResolution,
+) {
+    use crate::integration_tests::{
+        project_config::build_globset, runner_config::read_request_source,
+    };
+    let (Some(patterns), Some(files)) = (patterns, resolver.visible_files()) else {
+        return;
+    };
+    let Ok(filter) = build_globset(&expand(patterns)) else {
+        return;
+    };
+    let mut matches = Vec::new();
+    files.visit_visible(&mut |path| {
+        let Ok(rel) = path.strip_prefix(project) else {
+            return;
+        };
+        if filter.is_match(rel)
+            && read_request_source(path).is_ok_and(|s| s.contains("import.meta.vitest"))
+        {
+            matches.push(globset::escape(
+                &crate::codebase::ts_source::relative_slash_path(project, path),
+            ));
+        }
+    });
+    matches.sort();
+    include.extend(matches);
+}
+
+pub(crate) fn is_vitest_project_array_path(path: &Path) -> bool {
+    const EXTENSIONS: &[&str] = &["mts", "ts", "mjs", "js", "cjs", "cts", "json"];
+    let Some(extension) = path.extension().and_then(|extension| extension.to_str()) else {
+        return false;
+    };
+    EXTENSIONS.contains(&extension)
+        && path.file_stem().is_some_and(|stem| {
+            matches!(stem.to_str(), Some("vitest.workspace" | "vitest.projects"))
+        })
 }

@@ -4,6 +4,7 @@ use std::path::Path;
 
 #[derive(Clone, Default)]
 pub(super) struct Suites {
+    pub in_source: Option<Vec<String>>,
     typecheck: Option<Suite>,
     benchmark: Option<Suite>,
 }
@@ -27,11 +28,15 @@ impl Suites {
     }
 
     pub fn overlay(&mut self, next: Self) {
+        self.in_source = next.in_source.or(self.in_source.take());
         self.typecheck = next.typecheck.or(self.typecheck.take());
         self.benchmark = next.benchmark.or(self.benchmark.take());
     }
 
     pub fn merged(mut self, next: Self) -> Self {
+        if let Some(patterns) = next.in_source {
+            self.in_source.get_or_insert_default().extend(patterns);
+        }
         for (base, next) in [
             (&mut self.typecheck, next.typecheck),
             (&mut self.benchmark, next.benchmark),

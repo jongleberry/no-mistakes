@@ -123,6 +123,11 @@ fn merge_test_property(
         return Ok(());
     }
     match name {
+        Some("includeSource") if ctx.test_scope.is_nested() => {
+            let list = super::pattern_arrays::resolve_pattern_array(value, ctx, "includeSource")?;
+            options.incomplete_projects |= list.unread_spread || list.changed;
+            options.suites.in_source = Some(list.values);
+        }
         Some("sequence") => options.concurrent = super::concurrent::sequence(value, ctx),
         Some("testTimeout") => {
             options.deadlines.case = Some(deadlines::declaration(value, ctx.path));

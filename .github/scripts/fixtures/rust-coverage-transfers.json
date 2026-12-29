@@ -1,6 +1,6 @@
 [
-  { "stalls": 1, "validDigest": true },
-  { "stalls": 2, "validDigest": true },
-  { "stalls": 6, "validDigest": true },
-  { "stalls": 0, "validDigest": false }
+  { "cuts": 1, "validDigest": true },
+  { "cuts": 2, "validDigest": true },
+  { "cuts": 6, "validDigest": true },
+  { "cuts": 0, "validDigest": false }
 ]

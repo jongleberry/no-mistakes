@@ -2,7 +2,7 @@
 
 ## Why
 
-For Bun assertions, a neighboring Vitest or Jest setup file cannot establish that a DOM matcher is available. The query fix relies on the current file or an explicit setting.
+For Bun assertions, a neighboring Vitest or Jest setup file cannot establish that a DOM matcher is available. The query suggestion relies on the current file or an explicit setting.
 
 Repeating the same conditional, logical expression, sum, template, or unary expression on both sides of an equality assertion tests nothing when all operands are primitive literals or constants bound to them. So does awaiting the same plain name on both sides. Calls and object coercion can yield different results on each evaluation.
 
@@ -18,10 +18,16 @@ dereference with an extra `toBeDefined()`.
 A throwing query can succeed without incrementing the test's assertion count.
 Removing `expect` inside a helper could therefore break a caller that uses
 `expect.assertions(1)` or `expect.hasAssertions()`. The rule still reports the
-redundant assertion and keeps fixes that replace the matcher.
+redundant assertion and can suggest replacing the matcher.
+
+ESLint offers both edits as suggestions. Plain `--fix` in ESLint and Oxlint
+leaves the assertion intact. Removing it can leave an unused import, violate a
+suite-wide assertion requirement or hide a failing check when a query double
+returns `undefined`. Switching to `toBeInTheDocument()` can fail for a valid
+`within(panel)` query if the panel is detached.
 
 For `forEach`, only a direct array literal such as `[1, 2].forEach(...)` gets
-the removal fix. Named arrays, `Object.entries(x)` results and custom receivers
+the removal suggestion. Named arrays, `Object.entries(x)` results and custom receivers
 still get the diagnostic. The rule cannot verify that their method runs the
 callback immediately.
 

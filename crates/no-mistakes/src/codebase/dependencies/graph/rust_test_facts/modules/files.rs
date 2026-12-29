@@ -110,12 +110,12 @@ impl<'a> ModuleFiles<'a, '_> {
     }
 }
 
-fn with_link_aliases<'a>(
-    files: Vec<&'a Path>,
+fn with_link_aliases(
+    files: Vec<&Path>,
     by_path: bool,
     conditional: bool,
     test_only: bool,
-) -> Vec<DeclaredFile<'a>> {
+) -> Vec<DeclaredFile<'_>> {
     let last = files.len().saturating_sub(1);
     files
         .into_iter()

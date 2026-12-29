@@ -435,3 +435,10 @@ fn imported_lookups_bind_data_and_keep_returned_fragments_visible() {
         &["src/use.mts", "src/risk.mts"],
     );
 }
+
+#[test]
+fn imported_local_data_survives_callbacks_and_iteration() {
+    let root = fixture("bind-parcels");
+    assert_marked(&root, ".no-mistakes.yml", &["src/risk.mts"]);
+    assert_saved_fixture("parcel_bindings", &[("calls", root, "rules.yml".into())]);
+}

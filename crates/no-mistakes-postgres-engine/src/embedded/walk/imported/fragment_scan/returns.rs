@@ -134,16 +134,8 @@ enum Body<'a> {
 }
 
 fn body_fragment(scalar: Scalar<'_, '_>, body: &FunctionBody<'_>) -> bool {
-    // A direct projection from checked arguments has no intervening
-    // statement that could replace a parameter or mutate its fields.
-    if let [Statement::ReturnStatement(statement)] = body.statements.as_slice() {
-        if statement
-            .argument
-            .as_ref()
-            .is_some_and(|value| scalar.data(value))
-        {
-            return false;
-        }
+    if scalar.returns_data(body) {
+        return false;
     }
     struct Scan<'v, 's> {
         scalar: Scalar<'v, 's>,

@@ -7,10 +7,11 @@ install with `cargo install no-mistakes` and run the commands starting at
 
 With Node.js and npm on PATH, for a one-off run,
 including in Python and Rust repositories, npm can install the CLI in its
-cache without adding a project dependency. Use the same pinned version locally
-and in CI. This example uses 0.119.1. If npm reports no matching version
-before a date, choose a release old enough for the project's minimum release
-age or wait for the pinned version to qualify.
+cache without adding a project dependency. Run `npm view no-mistakes version`
+to find the current release. Replace `<version>` with the same exact version
+locally and in CI. If npm reports no matching version before a date, choose a
+release old enough for the project's minimum release age or wait for the
+pinned version to qualify.
 
 If the repository has no [configuration](docs/configuration/README.md), create
 `.no-mistakes.yaml`. Otherwise add the rule to the existing configuration.
@@ -27,13 +28,13 @@ rules:
 ```
 
 ```sh
-npm exec --yes --package=no-mistakes@0.119.1 -- no-mistakes check --format json
+npm exec --yes --package=no-mistakes@<version> -- no-mistakes check --format json
 ```
 
 Keep the prefix through `--` for other commands in the skill. If the project
 tracks dev dependencies, install the selected version with
-`npm install --save-dev --save-exact no-mistakes@0.119.1` or
-`pnpm add -DwE no-mistakes@0.119.1` at a pnpm workspace root. Commit the manifest and
+`npm install --save-dev --save-exact no-mistakes@<version>` or
+`pnpm add -DwE no-mistakes@<version>` at a pnpm workspace root. Commit the manifest and
 lockfile. Use `npm exec -- no-mistakes` or `pnpm exec no-mistakes` after
 installing dependencies.
 
@@ -48,7 +49,7 @@ above, add this step under `steps`.
 
 ```yaml
 - name: Check repository policy
-  run: npm exec --yes --package=no-mistakes@0.119.1 -- no-mistakes check --format json
+  run: npm exec --yes --package=no-mistakes@<version> -- no-mistakes check --format json
 ```
 
 For a locked installation, use the project's local command after the frozen

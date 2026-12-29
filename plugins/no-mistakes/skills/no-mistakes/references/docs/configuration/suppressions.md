@@ -96,13 +96,16 @@ A trailing SQL `-- no-mistakes-disable-line <rule>` works in a standalone
 `.sql` file but is ignored inside an executed query. Use the line the finding
 reports to choose where to put the comment.
 
-If the finding is on the call line, put a host comment directly above the
-call. Use `#` in Python and `//` in JavaScript, TypeScript, Rust, C# and Swift.
-This also works for quoted SQL strings.
+Put the directive on its own line directly above the reported line. If the
+new line is in host code, use `#` in Python and `//` in JavaScript, TypeScript,
+Rust, C# and Swift. When a quoted argument starts on its own line, put the
+comment above the opening quote.
 
 ```python
-# no-mistakes-disable-next-line postgres-no-offset
-cursor.execute("SELECT id FROM orders OFFSET 1")
+cursor.execute(
+    # no-mistakes-disable-next-line postgres-no-offset
+    "SELECT id FROM orders OFFSET 1"
+)
 ```
 
 ```ts
@@ -110,9 +113,8 @@ cursor.execute("SELECT id FROM orders OFFSET 1")
 query(`SELECT id FROM orders OFFSET 1`);
 ```
 
-If the finding is on a later SQL line, put the SQL comment on its own line
-directly above the reported line inside the template, even when the SQL
-starts on the call line.
+Use `--` only if the new line falls inside the SQL string. Here the opening
+backtick comes before the new line, so the directive is part of the SQL.
 
 ```ts
 query(`SELECT id FROM orders

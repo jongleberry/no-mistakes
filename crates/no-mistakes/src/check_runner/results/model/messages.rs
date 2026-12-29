@@ -90,9 +90,9 @@ impl CheckResults {
                 };
                 finding.message.push_str(&format!(
                     ". Trailing -- no-mistakes-disable-line is ignored in embedded SQL. \
-                     If the reported line is the call line, put {marker} no-mistakes-disable-next-line {0} above the call. \
-                     Otherwise put -- no-mistakes-disable-next-line {0} on its own line \
-                     directly above the reported line inside the template.",
+                     Put a comment on its own line directly above the reported line. \
+                     Inside the SQL string, use -- no-mistakes-disable-next-line {0}. \
+                     In host code, including above an opening quote, use {marker} no-mistakes-disable-next-line {0}.",
                     finding.rule
                 ));
             }

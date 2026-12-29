@@ -104,14 +104,22 @@ fn postgres_template_suppression() {
         ("load.py", 4, "#"),
         ("load.rs", 2, "//"),
         ("load.swift", 4, "//"),
+        ("wrapped.js", 3, "//"),
+        ("wrapped.py", 5, "#"),
     ];
     assert_eq!(findings.len(), cases.len());
     for (file, line, marker) in cases {
         let finding = findings.iter().find(|f| f["file"] == file).unwrap();
         assert_eq!(finding["line"], line, "{file}");
         let directive = format!("{marker} no-mistakes-disable-next-line postgres-no-offset");
+        let context = if marker == "--" {
+            "Inside the SQL string"
+        } else {
+            "In host code, including above an opening quote"
+        };
+        let advice = format!("{context}, use {directive}");
         assert!(
-            finding["message"].as_str().unwrap().contains(&directive),
+            finding["message"].as_str().unwrap().contains(&advice),
             "{file}"
         );
         let source = std::fs::read_to_string(hosts.join(file)).unwrap();

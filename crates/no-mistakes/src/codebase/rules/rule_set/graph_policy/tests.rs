@@ -1,7 +1,8 @@
 use super::{GraphPolicyRules, CORE_FALLBACK};
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::dependencies::graph::test_support::from_raw_maps;
-use crate::config::v2::schema::RuleDef;
+use crate::codebase::rules::no_single_enqueue_in_loop::RULE_ID as NO_SINGLE_ENQUEUE;
+use crate::config::v2::schema::{RuleDef, RuleScope};
 use crate::config::v2::NoMistakesConfig;
 use std::collections::HashMap;
 use std::path::Path;
@@ -21,6 +22,35 @@ fn core_fallback_stubs_return_empty_diagnostics_and_safe_defaults() {
     )
     .unwrap()
     .is_empty());
+
+    assert!((CORE_FALLBACK.no_single_enqueue_validate)(&rule).is_ok());
+    assert!(!(CORE_FALLBACK.no_single_enqueue_demands_analysis)(&config));
+    assert!((CORE_FALLBACK.no_single_enqueue_graph_plan)(&config).is_none());
+    let mut enqueue_config = NoMistakesConfig::default();
+    enqueue_config.rules.push(RuleDef {
+        rule: NO_SINGLE_ENQUEUE.to_string(),
+        scope: Some(RuleScope::Repository),
+        ..RuleDef::default()
+    });
+    assert!((CORE_FALLBACK.no_single_enqueue_demands_analysis)(
+        &enqueue_config
+    ));
+    assert!(
+        (CORE_FALLBACK.no_single_enqueue_graph_plan)(&enqueue_config)
+            .expect("fallback plan when configured")
+            .calls
+    );
+    assert!(
+        (CORE_FALLBACK.no_single_enqueue_check)(root, &config, Some(&graph), &facts, None)
+            .unwrap()
+            .is_empty()
+    );
+
+    assert!((CORE_FALLBACK.unconstructed_error_class_validate)(&rule).is_ok());
+    let unconstructed =
+        (CORE_FALLBACK.unconstructed_error_class_check)(root, &config, &graph).unwrap();
+    assert!(unconstructed.findings.is_empty());
+    assert!(unconstructed.advisories.is_empty());
 
     assert!((CORE_FALLBACK.required_entrypoint_reachability_validate)(&rule).is_ok());
     assert!((CORE_FALLBACK.required_entrypoint_reachability_check)(

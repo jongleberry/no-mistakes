@@ -1,14 +1,14 @@
 use super::*;
-use crate::codebase::rules::run_check;
+use no_mistakes_core::codebase::rules::run_check;
+use no_mistakes_core::config::v2::NoMistakesConfig;
 #[cfg(unix)]
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use crate::config::v2::NoMistakesConfig;
 use std::path::PathBuf;
 
 // Output cases moved to cli_rra_snapshot_unconstructed_error_class.
 
 fn fixture() -> PathBuf {
-    crate::codebase::ts_resolver::normalize_path(
+    no_mistakes_core::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../test-cases/rules/unconstructed-error-class/fixture"),
     )
@@ -31,10 +31,9 @@ fn reported(findings: &[RuleFinding]) -> Vec<String> {
 }
 
 fn diagnostic_report(root: &std::path::Path) -> serde_json::Value {
-    let output = crate::test_support::check_json(
-        serde_json::json!({"root":root}).to_string(),
-    )
-    .unwrap();
+    let output =
+        no_mistakes_core::test_support::check_json(serde_json::json!({"root":root}).to_string())
+            .unwrap();
     serde_json::from_str(&output).unwrap()
 }
 
@@ -56,19 +55,26 @@ fn reported_channel(report: &serde_json::Value, channel: &str) -> Vec<String> {
 
 #[test]
 fn graph_plan_requests_calls_and_extends_when_configured() {
+    crate::tests::ensure_installed();
     let root = fixture();
     let configured =
-        crate::config::v2::load_v2_config(&root, Some(&root.join(".no-mistakes.yml"))).unwrap();
-    let plan = graph_plan(&configured).expect("configured rule needs a graph");
+        no_mistakes_core::config::v2::load_v2_config(&root, Some(&root.join(".no-mistakes.yml")))
+            .unwrap();
+    let plan = no_mistakes_core::codebase::rules::canonical_graph_plan(&configured)
+        .expect("configured rule needs a graph");
     assert!(plan.calls && plan.extends);
-    assert!(graph_plan(&NoMistakesConfig::default()).is_none());
+    assert!(
+        no_mistakes_core::codebase::rules::canonical_graph_plan(&NoMistakesConfig::default())
+            .is_none()
+    );
 }
 
 /// A file the graph could not parse might hold the only construction of a
 /// class, so the rule errors instead of reporting from an incomplete view.
 #[test]
 fn a_broken_source_file_is_a_rule_error_naming_the_file() {
-    let root = crate::codebase::ts_resolver::normalize_path(
+    crate::tests::ensure_installed();
+    let root = no_mistakes_core::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../test-cases/rules/unconstructed-error-class/parse-failure/fixture"),
     );
@@ -90,7 +96,8 @@ fn a_broken_source_file_is_a_rule_error_naming_the_file() {
 /// instead of reporting it.
 #[test]
 fn a_broken_test_file_is_a_rule_error_when_a_namespace_member_would_be_reported() {
-    let root = crate::codebase::ts_resolver::normalize_path(
+    crate::tests::ensure_installed();
+    let root = no_mistakes_core::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
             "../../test-cases/rules/unconstructed-error-class/test-escape-parse-failure/fixture",
         ),

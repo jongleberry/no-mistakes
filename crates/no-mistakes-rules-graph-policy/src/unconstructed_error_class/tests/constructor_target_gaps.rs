@@ -9,7 +9,8 @@ fn saved_root() -> PathBuf {
 
 #[test]
 fn package_runtime_files_preserve_constructor_and_unused_error_child_proof() {
-    let fixture = crate::test_support::materialize_saved_fixture(&saved_root());
+    crate::tests::ensure_installed();
+    let fixture = no_mistakes_core::test_support::materialize_saved_fixture(&saved_root());
     let root = fixture.path().to_path_buf();
     for policy in [".no-mistakes.yml", "advise.yml", "ignore.yml"] {
         for effort in [Some("low"), None, Some("max")] {
@@ -17,7 +18,7 @@ fn package_runtime_files_preserve_constructor_and_unused_error_child_proof() {
             if let Some(effort) = effort {
                 options["effort"] = effort.into();
             }
-            let output = crate::test_support::check_json(
+            let output = no_mistakes_core::test_support::check_json(
                 options.to_string(),
             )
             .unwrap();
@@ -57,16 +58,17 @@ fn package_runtime_files_preserve_constructor_and_unused_error_child_proof() {
 
 #[test]
 fn conditional_declarations_share_fact_ownership_without_widening_ordinary_relationships() {
-    use crate::codebase::analysis_session::AnalysisSession;
-    use crate::codebase::dependencies::graph::{DepGraph, GraphBuildPlan, GraphFiles, NodeId};
-    use crate::codebase::ts_resolver::TsConfig;
-    use crate::codebase::ts_source::facts::{
-        collect_ts_facts_with_session_and_context, TsFactContext,
+    crate::tests::ensure_installed();
+    use no_mistakes_core::codebase::analysis_session::AnalysisSession;
+    use no_mistakes_core::codebase::dependencies::graph::{DepGraph, GraphBuildPlan, GraphFiles, NodeId};
+    use no_mistakes_core::codebase::ts_resolver::TsConfig;
+    use no_mistakes_core::codebase::ts_source::facts::{
+        collect_ts_facts_with_session_and_context,
     };
-    let fixture = crate::test_support::materialize_saved_fixture(&saved_root());
+    let fixture = no_mistakes_core::test_support::materialize_saved_fixture(&saved_root());
     // Canonical, because the macOS temporary directory is a symlink.
     let root = fixture.path().canonicalize().unwrap();
-    let session = AnalysisSession::new(Some(crate::diagnostics::InvocationObserver::new(true)));
+    let session = AnalysisSession::new(Some(no_mistakes_core::diagnostics::InvocationObserver::new(true)));
     let visible = session.visible_paths(&root);
     let files = GraphFiles::from_files(visible.paths_for(&root).as_ref().clone());
     let plan = GraphBuildPlan {
@@ -79,10 +81,7 @@ fn conditional_declarations_share_fact_ownership_without_widening_ordinary_relat
         &session,
         files.indexable(),
         plan.ts_fact_plan(),
-        &TsFactContext {
-            root: root.clone(),
-            ..Default::default()
-        },
+        &crate::tests::fact_context(root.clone()),
     );
     let config = TsConfig {
         dir: root.clone(),
@@ -137,9 +136,10 @@ fn conditional_declarations_share_fact_ownership_without_widening_ordinary_relat
 
 #[test]
 fn require_syntax_in_an_esm_file_does_not_claim_the_import_branch_constructor() {
-    let fixture = crate::test_support::materialize_saved_fixture(&saved_root());
+    crate::tests::ensure_installed();
+    let fixture = no_mistakes_core::test_support::materialize_saved_fixture(&saved_root());
     let root = fixture.path();
-    let output = crate::test_support::check_json(
+    let output = no_mistakes_core::test_support::check_json(
         serde_json::json!({"root": root, "config": root.join("require-only.yml")}).to_string(),
     )
     .unwrap();

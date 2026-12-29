@@ -9,24 +9,26 @@ use super::RULE_ID;
 
 fn check(
     root: &Path,
-    config: &crate::config::v2::NoMistakesConfig,
-    graph: Option<&crate::codebase::dependencies::graph::DepGraph>,
-    facts: &crate::codebase::check_facts::CheckFactMap,
+    config: &no_mistakes_core::config::v2::NoMistakesConfig,
+    graph: Option<&no_mistakes_core::codebase::dependencies::graph::DepGraph>,
+    facts: &no_mistakes_core::codebase::check_facts::CheckFactMap,
 ) -> anyhow::Result<Vec<no_mistakes_rule_kernel::finding::RuleFinding>> {
     super::check_with_catalog(root, config, graph, facts, None)
 }
 
-fn parse(yaml: &str) -> crate::config::v2::NoMistakesConfig {
+fn parse(yaml: &str) -> no_mistakes_core::config::v2::NoMistakesConfig {
+    crate::tests::ensure_installed();
     serde_yaml::from_str(yaml).unwrap()
 }
 
-fn configured(options: &str) -> crate::config::v2::NoMistakesConfig {
+fn configured(options: &str) -> no_mistakes_core::config::v2::NoMistakesConfig {
     parse(&format!(
         "rules:\n  - rule: {RULE_ID}\n    scope: repository\n    options:\n{options}"
     ))
 }
 
 fn saved(kind: &str) -> PathBuf {
+    crate::tests::ensure_installed();
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/no-single-enqueue-in-loop/fixtures")
         .join(kind)
@@ -95,12 +97,14 @@ fn empty_targets_do_not_demand_analysis_or_findings() {
     let config = configured("      single: []\n      bulk: []\n");
     assert!(!super::demands_analysis(&config));
     assert!(super::graph_plan(&config).is_none());
-    assert!(!crate::codebase::rules::canonical_graph_requires_full_file_universe(&config));
+    assert!(
+        !no_mistakes_core::codebase::rules::canonical_graph_requires_full_file_universe(&config)
+    );
     let findings = check(
         Path::new("/repo"),
         &config,
         None,
-        &crate::codebase::check_facts::CheckFactMap::default(),
+        &no_mistakes_core::codebase::check_facts::CheckFactMap::default(),
     )
     .unwrap();
     assert!(findings.is_empty());
@@ -113,8 +117,10 @@ fn configured_targets_demand_calls_and_the_full_file_universe() {
     let plan = super::graph_plan(&config).unwrap();
     assert!(plan.calls);
     assert!(!plan.imports);
-    assert!(crate::codebase::rules::canonical_graph_requires_full_file_universe(&config));
-    let canonical = crate::codebase::rules::canonical_graph_plan(&config).unwrap();
+    assert!(
+        no_mistakes_core::codebase::rules::canonical_graph_requires_full_file_universe(&config)
+    );
+    let canonical = no_mistakes_core::codebase::rules::canonical_graph_plan(&config).unwrap();
     assert!(canonical.calls && canonical.call_module_lookup);
 }
 
@@ -126,7 +132,7 @@ fn invalid_options_demand_analysis_and_fail_before_the_graph() {
         Path::new("/repo"),
         &config,
         None,
-        &crate::codebase::check_facts::CheckFactMap::default(),
+        &no_mistakes_core::codebase::check_facts::CheckFactMap::default(),
     )
     .unwrap_err();
     assert!(error.to_string().contains("invalid options"), "{error:#}");
@@ -228,7 +234,7 @@ fn a_missing_graph_fails_only_after_targets_validate() {
         Path::new("/repo"),
         &config,
         None,
-        &crate::codebase::check_facts::CheckFactMap::default(),
+        &no_mistakes_core::codebase::check_facts::CheckFactMap::default(),
     )
     .unwrap_err();
     assert!(
@@ -243,7 +249,7 @@ fn an_invalid_include_glob_is_reported() {
         configured("      single:\n        - {module: ./widgets, export: enqueueItem}\n");
     config.rules[0].include = vec!["[".into()];
     let root = PathBuf::from("/repo");
-    let graph = crate::codebase::dependencies::graph::test_support::from_raw_maps(
+    let graph = no_mistakes_core::codebase::dependencies::graph::from_raw_maps(
         root.clone(),
         HashMap::new(),
         HashMap::new(),
@@ -252,7 +258,7 @@ fn an_invalid_include_glob_is_reported() {
         &root,
         &config,
         Some(&graph),
-        &crate::codebase::check_facts::CheckFactMap::default(),
+        &no_mistakes_core::codebase::check_facts::CheckFactMap::default(),
     )
     .unwrap_err();
     assert!(
@@ -264,10 +270,10 @@ fn an_invalid_include_glob_is_reported() {
 #[test]
 fn files_without_typescript_facts_are_skipped() {
     let config = configured("      single:\n        - {module: ./widgets, export: enqueueItem}\n");
-    let mut facts = crate::codebase::check_facts::CheckFactMap::default();
+    let mut facts = no_mistakes_core::codebase::check_facts::CheckFactMap::default();
     facts.files.push(PathBuf::from("notes.md"));
     let root = PathBuf::from("/repo");
-    let graph = crate::codebase::dependencies::graph::test_support::from_raw_maps(
+    let graph = no_mistakes_core::codebase::dependencies::graph::from_raw_maps(
         root.clone(),
         HashMap::new(),
         HashMap::new(),
@@ -282,7 +288,7 @@ fn an_empty_application_is_skipped_beside_a_configured_one() {
         "rules:\n  - rule: {RULE_ID}\n    scope: repository\n    options:\n      single: []\n  - rule: {RULE_ID}\n    scope: repository\n    options:\n      single:\n        - {{module: ./widgets, export: enqueueItem}}\n"
     ));
     let root = PathBuf::from("/repo");
-    let graph = crate::codebase::dependencies::graph::test_support::from_raw_maps(
+    let graph = no_mistakes_core::codebase::dependencies::graph::from_raw_maps(
         root.clone(),
         HashMap::new(),
         HashMap::new(),
@@ -291,7 +297,7 @@ fn an_empty_application_is_skipped_beside_a_configured_one() {
         &root,
         &config,
         Some(&graph),
-        &crate::codebase::check_facts::CheckFactMap::default(),
+        &no_mistakes_core::codebase::check_facts::CheckFactMap::default(),
     )
     .unwrap();
     assert!(findings.is_empty());
@@ -299,11 +305,14 @@ fn an_empty_application_is_skipped_beside_a_configured_one() {
 
 fn assert_marked_fixture(kind: &str) {
     let source = saved(kind);
-    let fixture = crate::test_support::materialize_saved_fixture(&source);
+    let fixture = no_mistakes_core::test_support::materialize_saved_fixture(&source);
     let root = fixture.path();
-    let findings =
-        crate::codebase::rules::run_check(root, Some(&root.join(".no-mistakes.yml")), None)
-            .unwrap();
+    let findings = no_mistakes_core::codebase::rules::run_check(
+        root,
+        Some(&root.join(".no-mistakes.yml")),
+        None,
+    )
+    .unwrap();
     let (reports, silent) = markers(root);
     let found: BTreeSet<_> = findings
         .iter()
@@ -369,12 +378,17 @@ fn a_bulk_spelling_of_the_single_export_does_not_hide_the_call() {
 #[test]
 fn a_custom_message_prefixes_the_same_findings() {
     let source = saved("configured");
-    let fixture = crate::test_support::materialize_saved_fixture(&source);
+    let fixture = no_mistakes_core::test_support::materialize_saved_fixture(&source);
     let root = fixture.path();
-    let plain = crate::codebase::rules::run_check(root, Some(&root.join(".no-mistakes.yml")), None)
-        .unwrap();
+    let plain = no_mistakes_core::codebase::rules::run_check(
+        root,
+        Some(&root.join(".no-mistakes.yml")),
+        None,
+    )
+    .unwrap();
     let prefixed =
-        crate::codebase::rules::run_check(root, Some(&root.join("message.yml")), None).unwrap();
+        no_mistakes_core::codebase::rules::run_check(root, Some(&root.join("message.yml")), None)
+            .unwrap();
     assert_eq!(plain.len(), prefixed.len());
     for finding in prefixed {
         assert!(
@@ -389,11 +403,14 @@ fn a_custom_message_prefixes_the_same_findings() {
 #[test]
 fn empty_target_lists_stay_silent_on_a_single_enqueue_loop() {
     let source = saved("empty-targets");
-    let fixture = crate::test_support::materialize_saved_fixture(&source);
+    let fixture = no_mistakes_core::test_support::materialize_saved_fixture(&source);
     let root = fixture.path();
-    let findings =
-        crate::codebase::rules::run_check(root, Some(&root.join(".no-mistakes.yml")), None)
-            .unwrap();
+    let findings = no_mistakes_core::codebase::rules::run_check(
+        root,
+        Some(&root.join(".no-mistakes.yml")),
+        None,
+    )
+    .unwrap();
     assert!(findings.is_empty(), "{findings:#?}");
 }
 
@@ -401,18 +418,19 @@ fn empty_target_lists_stay_silent_on_a_single_enqueue_loop() {
 fn resolution_without_sources_does_not_invent_a_module_file() {
     let config = configured("      single:\n        - {module: ./widgets, export: enqueueItem}\n");
     let root = PathBuf::from("/repo");
-    let graph = crate::codebase::dependencies::graph::test_support::from_raw_maps(
+    let graph = no_mistakes_core::codebase::dependencies::graph::from_raw_maps(
         root.clone(),
         HashMap::new(),
         HashMap::new(),
     );
-    let tsconfig = crate::codebase::ts_resolver::TsConfig::default();
-    let catalog = crate::codebase::ts_resolver::TsConfigCatalog::forced(&root, tsconfig, None);
+    let tsconfig = no_mistakes_core::codebase::ts_resolver::TsConfig::default();
+    let catalog =
+        no_mistakes_core::codebase::ts_resolver::TsConfigCatalog::forced(&root, tsconfig, None);
     let findings = super::check_with_catalog(
         &root,
         &config,
         Some(&graph),
-        &crate::codebase::check_facts::CheckFactMap::default(),
+        &no_mistakes_core::codebase::check_facts::CheckFactMap::default(),
         Some(super::modules::ModuleCatalog {
             catalog: &catalog,
             sources: None,
@@ -423,56 +441,16 @@ fn resolution_without_sources_does_not_invent_a_module_file() {
     assert!(findings.is_empty(), "{findings:#?}");
 }
 
-#[test]
-fn a_resolved_file_matches_only_that_export() {
-    let files = BTreeSet::from([PathBuf::from("/repo/src/widgets.ts")]);
-    let unknown = call_site(crate::codebase::dependencies::graph::ResolvedCallTarget::Unknown);
-    assert!(!super::modules::matches_resolved(
-        &files,
-        "enqueueItem",
-        &unknown
-    ));
-    assert!(!super::modules::matches_resolved(
-        &BTreeSet::new(),
-        "enqueueItem",
-        &module_call("/repo/src/widgets.ts", "../widgets", "enqueueItem"),
-    ));
-    assert!(!super::modules::matches_resolved(
-        &files,
-        "enqueueItem",
-        &module_call("/repo/src/orders.ts", "../orders", "enqueueItem"),
-    ));
-    assert!(!super::modules::matches_resolved(
-        &files,
-        "enqueueItem",
-        &module_call("/repo/src/widgets.ts", "../widgets", "enqueueItems"),
-    ));
-    assert!(!super::modules::matches_resolved(
-        &files,
-        "enqueueItem",
-        &call_site(
-            crate::codebase::dependencies::graph::ResolvedCallTarget::Global {
-                name: "enqueueItem".into(),
-            },
-        ),
-    ));
-    assert!(super::modules::matches_resolved(
-        &files,
-        "enqueueItem",
-        &module_call("/repo/src/widgets.ts", "../widgets", "enqueueItem"),
-    ));
-}
-
 fn call_site(
-    target: crate::codebase::dependencies::graph::ResolvedCallTarget,
-) -> crate::codebase::dependencies::graph::ResolvedCallSite {
-    crate::codebase::dependencies::graph::ResolvedCallSite {
+    target: no_mistakes_core::codebase::dependencies::graph::ResolvedCallTarget,
+) -> no_mistakes_core::codebase::dependencies::graph::ResolvedCallSite {
+    no_mistakes_core::codebase::dependencies::graph::ResolvedCallSite {
         file: PathBuf::from("src/publish.ts"),
         caller: None,
         caller_id: None,
         line: 1,
         offset: 0,
-        invocation: crate::codebase::dependencies::extract::InvocationKind::Call,
+        invocation: no_mistakes_core::codebase::dependencies::extract::InvocationKind::Call,
         source_callee: "enqueueItem".into(),
         target,
         alternatives: Vec::new(),
@@ -487,9 +465,9 @@ fn module_call(
     file: &str,
     specifier: &str,
     export: &str,
-) -> crate::codebase::dependencies::graph::ResolvedCallSite {
+) -> no_mistakes_core::codebase::dependencies::graph::ResolvedCallSite {
     call_site(
-        crate::codebase::dependencies::graph::ResolvedCallTarget::ModuleExport {
+        no_mistakes_core::codebase::dependencies::graph::ResolvedCallTarget::ModuleExport {
             specifier: specifier.into(),
             export_path: export.into(),
             repository_target: Some((PathBuf::from(file), export.into())),

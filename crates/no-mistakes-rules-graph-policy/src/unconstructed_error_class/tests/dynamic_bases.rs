@@ -4,9 +4,10 @@ use super::*;
 
 #[test]
 fn dynamic_bases_audit_preserves_suppressed_channel() {
+    crate::tests::ensure_installed();
     let root = fixture().parent().unwrap().join("dynamic-bases/fixture");
     for policy in ["report", "advise", "ignore"] {
-        let json = crate::test_support::check_json(
+        let json = no_mistakes_core::test_support::check_json(
             serde_json::json!({
                 "root": root, "config": root.join(format!("{policy}.yml")),
                 "includeSuppressed": true,
@@ -14,7 +15,7 @@ fn dynamic_bases_audit_preserves_suppressed_channel() {
             .to_string(),
         )
         .unwrap();
-        let result: serde_json::Value = crate::test_support::without_hygiene_advisory_json(
+        let result: serde_json::Value = no_mistakes_core::test_support::without_hygiene_advisory_json(
             serde_json::from_str(&json).unwrap(),
         );
         assert_eq!(
@@ -27,8 +28,9 @@ fn dynamic_bases_audit_preserves_suppressed_channel() {
 
 #[test]
 fn dynamic_ancestry_is_additive_without_synthetic_source_calls() {
-    use crate::codebase::dependencies::graph::{DepGraph, EdgeKind, GraphBuildPlan};
-    use crate::codebase::ts_resolver::TsConfig;
+    crate::tests::ensure_installed();
+    use no_mistakes_core::codebase::dependencies::graph::{DepGraph, EdgeKind, GraphBuildPlan};
+    use no_mistakes_core::codebase::ts_resolver::TsConfig;
     let root = fixture().parent().unwrap().join("dynamic-bases/fixture");
     let config = TsConfig {
         dir: root.clone(),

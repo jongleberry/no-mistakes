@@ -1,7 +1,7 @@
 use super::*;
-use crate::codebase::analysis_session::AnalysisSession;
-use crate::codebase::ts_resolver::declarations::DeclarationResolver;
-use crate::codebase::ts_resolver::{ImportResolver, TsConfig};
+use no_mistakes_core::codebase::analysis_session::AnalysisSession;
+use no_mistakes_core::codebase::ts_resolver::declarations::DeclarationResolver;
+use no_mistakes_core::codebase::ts_resolver::{ImportResolver, TsConfig};
 
 #[test]
 fn declaration_projection_memoizes_positive_and_negative_results_in_the_session() {
@@ -9,9 +9,9 @@ fn declaration_projection_memoizes_positive_and_negative_results_in_the_session(
         .parent()
         .unwrap()
         .join("shared-package-targets/fixture");
-    let observer = crate::diagnostics::InvocationObserver::new(true);
+    let observer = no_mistakes_core::diagnostics::InvocationObserver::new(true);
     let session = AnalysisSession::new(Some(observer.clone()));
-    let sources = crate::codebase::rules::source_store_for_files(&[]);
+    let sources = no_mistakes_core::codebase::rules::source_store_for_files(&[]);
     let config = TsConfig {
         dir: root.clone(),
         paths_dir: root.clone(),
@@ -38,14 +38,14 @@ fn declaration_projection_memoizes_positive_and_negative_results_in_the_session(
 
 #[test]
 fn workspace_catalog_identity_and_visibility_bound_declaration_resolution() {
-    use crate::codebase::dependencies::graph::GraphFiles;
-    use crate::codebase::ts_resolver::WorkspaceFallbackResolver;
-    use crate::codebase::workspaces::IndexedWorkspaceMap;
+    use no_mistakes_core::codebase::dependencies::graph::GraphFiles;
+    use no_mistakes_core::codebase::ts_resolver::WorkspaceFallbackResolver;
+    use no_mistakes_core::codebase::workspaces::IndexedWorkspaceMap;
     let root = fixture()
         .parent()
         .unwrap()
         .join("workspace-declaration-projection/fixture");
-    let observer = crate::diagnostics::InvocationObserver::new(true);
+    let observer = no_mistakes_core::diagnostics::InvocationObserver::new(true);
     let session = AnalysisSession::new(Some(observer.clone()));
     let visible = session.visible_paths(&root);
     let files = GraphFiles::from_files(visible.paths_for(&root).as_ref().clone());

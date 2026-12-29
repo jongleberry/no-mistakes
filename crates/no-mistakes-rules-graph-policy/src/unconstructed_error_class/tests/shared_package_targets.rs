@@ -8,14 +8,14 @@ fn aliases_captured_after_package_member_mutation_keep_constructor_identity() {
         .parent()
         .unwrap()
         .join("post-mutation-aliases/fixture");
-    let graph = crate::codebase::dependencies::graph::DepGraph::build_with_plan(
+    let graph = no_mistakes_core::codebase::dependencies::graph::DepGraph::build_with_plan(
         &root,
-        &crate::codebase::ts_resolver::TsConfig {
+        &no_mistakes_core::codebase::ts_resolver::TsConfig {
             dir: root.clone(),
             paths_dir: root.clone(),
             ..Default::default()
         },
-        crate::codebase::dependencies::graph::GraphBuildPlan {
+        no_mistakes_core::codebase::dependencies::graph::GraphBuildPlan {
             calls: true,
             extends: true,
             ..Default::default()

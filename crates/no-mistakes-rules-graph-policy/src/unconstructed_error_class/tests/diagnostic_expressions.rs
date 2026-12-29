@@ -4,10 +4,11 @@ use super::*;
 
 #[test]
 fn legacy_graphs_without_source_metadata_use_a_descriptive_constructor_fallback() {
-    use crate::codebase::dependencies::graph::{DepGraph, GraphBuildPlan};
-    use crate::codebase::ts_resolver::TsConfig;
+    crate::tests::ensure_installed();
+    use no_mistakes_core::codebase::dependencies::graph::{DepGraph, GraphBuildPlan};
+    use no_mistakes_core::codebase::ts_resolver::TsConfig;
     let root = fixture().parent().unwrap().join("diagnostics/fixture");
-    let config = crate::config::v2::load_v2_config(&root, None).unwrap();
+    let config = no_mistakes_core::config::v2::load_v2_config(&root, None).unwrap();
     let application = config
         .rule_applications(RULE_ID)
         .into_iter()

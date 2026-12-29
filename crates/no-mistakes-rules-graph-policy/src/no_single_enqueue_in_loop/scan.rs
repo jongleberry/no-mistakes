@@ -1,12 +1,12 @@
 use super::modules::ResolvedModules;
 use super::options::Targets;
 use super::targets::matching_target;
-use crate::codebase::dependencies::extract::{CallableId, InvocationKind};
-use crate::codebase::dependencies::graph::{DepGraph, ResolvedCallSite, TsFactLookup};
-use no_mistakes_rule_kernel::finding::RuleFinding;
-use crate::codebase::ts_source::relative_slash_path;
-use crate::config::v2::schema::{NoMistakesConfig, RuleDef};
 use anyhow::Result;
+use no_mistakes_core::codebase::dependencies::extract::{CallableId, InvocationKind};
+use no_mistakes_core::codebase::dependencies::graph::{DepGraph, ResolvedCallSite, TsFactLookup};
+use no_mistakes_core::codebase::ts_source::relative_slash_path;
+use no_mistakes_core::config::v2::schema::{NoMistakesConfig, RuleDef};
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 
@@ -18,14 +18,14 @@ pub(super) fn scan(
     application: &RuleDef,
     targets: &Targets,
     graph: &DepGraph,
-    facts: &crate::codebase::check_facts::CheckFactMap,
+    facts: &no_mistakes_core::codebase::check_facts::CheckFactMap,
     resolved: &ResolvedModules,
 ) -> Result<Vec<RuleFinding>> {
     let selected = selected_files(root, config, application, facts)?;
     let positions = per_item_positions(facts);
     let mut findings = Vec::new();
     for site in graph.resolved_call_sites() {
-        let file = crate::codebase::ts_resolver::normalize_path(&site.file);
+        let file = no_mistakes_core::codebase::ts_resolver::normalize_path(&site.file);
         if !selected.contains(&file) {
             continue;
         }
@@ -60,25 +60,29 @@ fn selected_files(
     root: &Path,
     config: &NoMistakesConfig,
     application: &RuleDef,
-    facts: &crate::codebase::check_facts::CheckFactMap,
+    facts: &no_mistakes_core::codebase::check_facts::CheckFactMap,
 ) -> Result<HashSet<PathBuf>> {
-    let files =
-        super::super::selected_rule_files(root, config, application, facts.graph_file_universe())?;
+    let files = no_mistakes_core::codebase::rules::selected_rule_files(
+        root,
+        config,
+        application,
+        facts.graph_file_universe(),
+    )?;
     Ok(files
         .into_iter()
-        .map(|path| crate::codebase::ts_resolver::normalize_path(&path))
+        .map(|path| no_mistakes_core::codebase::ts_resolver::normalize_path(&path))
         .collect())
 }
 
 fn per_item_positions(
-    facts: &crate::codebase::check_facts::CheckFactMap,
+    facts: &no_mistakes_core::codebase::check_facts::CheckFactMap,
 ) -> BTreeMap<PositionKey, (u32, String)> {
     let mut positions = BTreeMap::new();
     for file in facts.graph_file_universe() {
         let Some(ts) = facts.get_ts_facts(file) else {
             continue;
         };
-        let file = crate::codebase::ts_resolver::normalize_path(file);
+        let file = no_mistakes_core::codebase::ts_resolver::normalize_path(file);
         for call in &ts.per_item_calls {
             positions.insert(
                 (file.clone(), call.offset, call.caller_id, call.is_callback),

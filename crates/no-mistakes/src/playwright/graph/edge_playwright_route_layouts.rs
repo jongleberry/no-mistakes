@@ -56,6 +56,8 @@ pub(super) fn collect_intercepted_pages<'a>(
     all_files: &'a HashSet<PathBuf>,
 ) -> InterceptedByOwner<'a> {
     use crate::codebase::ts_routes::defs_frontend;
+    #[cfg(test)]
+    no_mistakes_ts_facts::hooks::record_work("playwright.intercept_index_builds", 1);
     let mut by_owner: InterceptedByOwner<'a> = fx_map();
     for file in all_files {
         let Ok(rel) = file.strip_prefix(frontend_root) else {

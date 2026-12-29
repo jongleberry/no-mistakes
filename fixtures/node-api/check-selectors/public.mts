@@ -1,3 +1,4 @@
+import { writeCheckBaseline } from "no-mistakes";
 import type {
   BatchedCheckOptions,
   CheckOptions,
@@ -34,3 +35,4 @@ export const skipped: SkippedRule = {
   selector: "group:postgres",
 };
 export const checkSkipped = (report: CheckReport): SkippedRule[] | undefined => report.skippedRules;
+export const writeBaseline = (input: CheckOptions) => writeCheckBaseline(input);

@@ -11,8 +11,12 @@ Run configured repository checks from `.no-mistakes.yml`.
 
 For a partial check, repeat `--files PATH` once per named file. For example,
 `no-mistakes check --root . --files src/a.ts --files src/b.ts --format json`.
-Use existing files under the root. Run the full check for config edits and CI.
-A partial result always includes `partial: true` and `skippedRules`. A rule
+Use existing files under the root. An error names files excluded by discovery,
+including ignored files and paths skipped by `filesystem.skipDirectories`.
+Run the full check for config edits and CI. Human and Markdown output label
+partial checks and list skipped rules. GitHub emits a notice with the same
+information. `--format paths` emits finding paths only, even for partial checks.
+JSON and YAML include `partial: true` and `skippedRules`. A rule
 may require a full check or inputs outside the selection. Normal `--only`
 and `--skip` selectors further restrict the run. Baseline writes are unavailable.
 

@@ -11,3 +11,11 @@ fn check_files_limits_native_report_and_rejects_empty_selection() {
     let error = check_json_impl(json!({"root": root, "files": []})).unwrap_err();
     assert!(error.reason.contains("at least one file"), "{error}");
 }
+
+#[test]
+fn baseline_writer_rejects_named_files_at_runtime() {
+    let options = json!({"root": fixture_root("partial"), "files": ["changed.test.ts"]});
+    let error = super::super::write_check_baseline_json_impl(options).unwrap_err();
+    assert!(error.reason.contains("writeCheckBaseline"), "{error}");
+    assert!(error.reason.contains("files"), "{error}");
+}

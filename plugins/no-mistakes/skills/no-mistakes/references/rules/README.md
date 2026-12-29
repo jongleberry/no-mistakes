@@ -66,7 +66,7 @@ explains which checks compose well and which one owns an overlapping concern.
 
 For quick feedback, run `no-mistakes check --root . --files src/a.ts --files src/b.ts --format json`
 or await `check({ root: ".", files: ["src/a.ts", "src/b.ts"] })`. Each path must
-name an existing file under the root. Use the full check after configuration
+name a file included by discovery under the root. Use the full check after configuration
 changes and for CI. The result has `partial: true` even when clean. Inspect
 `skippedRules` for rules needing a full check or inputs beyond the named files.
 `--only` and `--skip` can narrow this further. Omit `--files` to write a baseline.

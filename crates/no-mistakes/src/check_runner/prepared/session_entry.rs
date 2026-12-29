@@ -40,9 +40,7 @@ pub(crate) fn prepare_with_session(
     let queues = selection.is_partial() && crate::check_tasks::queues_configured(&config);
     let integration = selection.is_partial() && super::enabled::integration_configured(&config);
     selection.apply_to_config(root, &mut config, &paths);
-    let visible_paths = if config.partial_files.is_empty() {
-        visible_paths
-    } else {
+    if selection.is_partial() {
         use no_mistakes::codebase::rules::rule_selectors::{SkippedRule, SkippedRuleReason};
         for (rule, enabled) in [("queues-check", queues), ("integration", integration)] {
             if enabled {
@@ -55,13 +53,7 @@ pub(crate) fn prepare_with_session(
             }
         }
         config.skipped_rules.sort();
-        let selected: Vec<_> = paths
-            .iter()
-            .filter(|p| config.partial_files.binary_search(p).is_ok())
-            .cloned()
-            .collect();
-        Arc::new(visible_paths.for_check_files(root, &selected))
-    };
+    }
     no_mistakes::codebase::rules::validate_rule_options_for_session(
         session,
         root,

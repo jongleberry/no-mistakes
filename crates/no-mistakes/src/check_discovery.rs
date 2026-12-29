@@ -23,9 +23,30 @@ pub fn discover_for_check(
         unique_exports,
         &prepared.visible_paths,
     );
-    // A projected snapshot shares the full source inventory. Restrict both
-    // discovery views before warnings, directive audits or fact collection.
+    // Preparation and discovery need the complete inventory to infer project
+    // roots. Only project the inputs once discovery has applied skip rules.
     if !config.partial_files.is_empty() {
+        let excluded = config
+            .partial_files
+            .iter()
+            .filter(|path| views.filesystem.binary_search(path).is_err())
+            .map(|path| {
+                path.strip_prefix(root)
+                    .unwrap_or(path)
+                    .display()
+                    .to_string()
+            })
+            .collect::<Vec<_>>();
+        anyhow::ensure!(
+            excluded.is_empty(),
+            "file discovery excluded {}. Check ignore rules and filesystem.skipDirectories",
+            excluded.join(", ")
+        );
+        prepared.visible_paths = std::sync::Arc::new(
+            prepared
+                .visible_paths
+                .for_check_files(root, &config.partial_files),
+        );
         views
             .filesystem
             .retain(|path| config.partial_files.binary_search(path).is_ok());

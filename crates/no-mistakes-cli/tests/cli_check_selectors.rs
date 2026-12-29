@@ -442,3 +442,6 @@ fn check_files_preserves_explicit_selector_reasons_and_rejects_custom_config() {
     assert!(!output.status.success());
     assert!(String::from_utf8_lossy(&output.stderr).contains("requires a full check"));
 }
+
+#[path = "cli_check_selectors/files.rs"]
+mod named_files;

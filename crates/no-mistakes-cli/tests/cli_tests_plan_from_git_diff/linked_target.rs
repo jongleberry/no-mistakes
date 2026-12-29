@@ -315,3 +315,63 @@ fn linked_directory_named_intermediate() {
         &["dependency", "dependency"],
     );
 }
+
+fn parity_project(linked: bool) -> tempfile::TempDir {
+    let dir = tempfile::tempdir().unwrap();
+    let fixture = fixture_dir("linked-target/parity");
+    copy_dir_all(&fixture.join("common"), dir.path());
+    copy_dir_all(
+        &fixture.join(if linked { "linked" } else { "plain" }),
+        dir.path(),
+    );
+    if linked {
+        for (target, name) in [
+            ("src", "alias"),
+            ("sub", "src/inner"),
+            ("loose.py", "file.py"),
+            ("loose.js", "file.js"),
+        ] {
+            symlink(target, dir.path().join(name)).unwrap();
+        }
+    }
+    dir
+}
+
+#[test]
+fn linked_directory_import_parity() {
+    let plain = parity_project(false);
+    let linked = parity_project(true);
+    let mut differences = Vec::new();
+    for (runner, change, count) in [
+        ("python", "src/__init__.py", 14),
+        ("python", "src/price.py", 6),
+        ("python", "src/sub/price.py", 5),
+        ("python", "loose.py", 4),
+        ("vitest", "src/index.js", 1),
+        ("vitest", "src/price.js", 5),
+        ("vitest", "src/sub/price.js", 1),
+        ("vitest", "loose.js", 1),
+    ] {
+        let selected = |root: &Path| {
+            let plan = report(
+                root,
+                &["tests", "plan", runner, "--full-suite-threshold", "off"],
+                &["--changed-file", change],
+            );
+            assert_eq!(plan["fallback_triggered"], false, "{plan}");
+            plan["selected_tests"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|test| test["test_file"].as_str().unwrap().to_owned())
+                .collect::<Vec<_>>()
+        };
+        let expected = selected(plain.path());
+        assert_eq!(expected.len(), count, "{change}: {expected:?}");
+        let actual = selected(linked.path());
+        if actual != expected {
+            differences.push((change, expected, actual));
+        }
+    }
+    assert!(differences.is_empty(), "{differences:#?}");
+}

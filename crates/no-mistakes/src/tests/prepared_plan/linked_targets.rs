@@ -61,6 +61,7 @@ impl PreparedTestPlanInputs {
             aliases,
             inputs: Some(std::sync::Arc::new(LinkedInputs {
                 root: self.root.clone(),
+                directory_links: inventory.non_file_path_entry_paths().into_iter().collect(),
                 links,
                 skip: self.config.filesystem.skip_directories.clone(),
             })),

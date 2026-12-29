@@ -4,6 +4,7 @@
 pub(crate) struct LinkedInputs {
     pub(crate) root: PathBuf,
     pub(crate) links: std::collections::HashMap<PathBuf, PathBuf>,
+    pub(crate) directory_links: std::collections::HashSet<PathBuf>,
     pub(crate) skip: Vec<String>,
 }
 
@@ -35,6 +36,11 @@ struct LinkedVisible {
 
 impl VisiblePathLookup for LinkedVisible {
     fn contains_visible(&self, path: &Path) -> bool {
+        // A directory link is inventoried, but accepting it as a file
+        // would prevent the resolver from trying its index module.
+        if self.inputs.directory_links.contains(path) {
+            return false;
+        }
         self.ordinary.contains_visible(path)
             || self
                 .inputs

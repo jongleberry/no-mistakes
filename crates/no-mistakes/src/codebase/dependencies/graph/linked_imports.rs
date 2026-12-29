@@ -40,11 +40,7 @@ pub(super) fn emit(
                     .into_iter()
                     .flatten()
                 {
-                    let mut prefix = target.as_str();
-                    while let Some((parent, _)) = prefix.rsplit_once('.') {
-                        probe_import(links, language, kind, package, prefix, &mut probe);
-                        prefix = parent;
-                    }
+                    probe_python(language, package, target, true, &mut probe);
                 }
                 for name in &file.imports {
                     probe_import(links, language, kind, package, name, &mut probe);
@@ -70,14 +66,7 @@ fn probe_import(
         ))
     };
     match kind {
-        EdgeKind::PythonImport => {
-            let module = name.replace('.', "/");
-            for root in facts.import_roots.get(package).into_iter().flatten() {
-                let base = RepoPath::resolve_os_path(root, &module);
-                probe(&base.with_extension("py"));
-                probe(&base.join("__init__.py"));
-            }
-        }
+        EdgeKind::PythonImport => probe_python(facts, package, name, false, probe),
         EdgeKind::RubyRequire => probe(&package_path().join(name).with_extension("rb")),
         EdgeKind::DartImport => {
             if let Some((owner, path)) = name
@@ -92,6 +81,29 @@ fn probe_import(
             }
         }
         _ => {}
+    }
+}
+
+// Walk the lexical parents once. Each can run a package initializer,
+// even when a nested link puts the child in a different directory.
+fn probe_python(
+    facts: &LangFactMap,
+    package: &str,
+    name: &str,
+    string_target: bool,
+    probe: &mut impl FnMut(&Path),
+) {
+    let module = name.replace('.', "/");
+    for root in facts.import_roots.get(package).into_iter().flatten() {
+        let mut prefix = Some(module.as_str());
+        while let Some(part) = prefix {
+            let base = RepoPath::resolve_os_path(root, part);
+            if string_target || part == module {
+                probe(&base.with_extension("py"));
+            }
+            probe(&base.join("__init__.py"));
+            prefix = part.rsplit_once('/').map(|(parent, _)| parent);
+        }
     }
 }
 

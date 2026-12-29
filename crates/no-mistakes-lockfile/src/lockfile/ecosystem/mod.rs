@@ -1,5 +1,5 @@
 pub use toml_lock::{parse_cargo_dependencies, CargoDependencies, CargoRecord, CargoUnusedPatch};
-mod composer;
+pub(super) mod composer;
 mod gemfile;
 mod gemfile_fields;
 mod gomod;

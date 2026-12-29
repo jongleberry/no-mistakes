@@ -1,0 +1,18 @@
+filesystem:
+  skipFiles: [claim.ts]
+rules:
+  - rule: postgres-no-offset
+    scope: repository
+    options:
+      importSpecifier: quarry-db
+      executorNames: [query, read]
+      executorFactoryNames: [openStone]
+      executorTypeNames: [StoneReader]
+      reportUnmatchedExecutorNames: true
+  - rule: postgres-no-offset
+    scope: repository
+    options:
+      include: [view.ts]
+      importSpecifier: quarry-db
+      executorFactoryNames: [typo]
+      reportUnmatchedExecutorNames: true

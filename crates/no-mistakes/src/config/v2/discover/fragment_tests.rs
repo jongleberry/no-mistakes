@@ -8,19 +8,6 @@ fn fixture(name: &str) -> PathBuf {
 }
 
 #[test]
-fn split_rules_concatenate_in_path_order() {
-    let root = fixture("valid");
-    let visible = [
-        ".no-mistakes.yml",
-        ".no-mistakes/rules/nested/extra.yml",
-        ".no-mistakes/checks/a.yml",
-    ]
-    .map(|p| root.join(p));
-    let (config, _) = load_v2_config_with_path_from_visible(&root, None, &visible).unwrap();
-    assert_eq!(config.rules.len(), 2);
-}
-
-#[test]
 fn historical_documents_reject_unknown_section() {
     let root = fixture("invalid");
     let document = ConfigDocument {

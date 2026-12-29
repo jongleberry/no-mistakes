@@ -2,6 +2,9 @@
 
 # Feature Parity
 
+Rust signature impact and call sites expose the same declaration candidates,
+uncertain references and qualified member selection in the CLI and Node API.
+
 [`forbidden-calls`](rules/forbidden-calls.md) supports direct and transitive
 Rust, C# and Swift function targets in the CLI and async Node checks.
 JavaScript and TypeScript retain their spelling, argument and runner selectors.

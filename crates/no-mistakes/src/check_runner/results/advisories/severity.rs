@@ -6,7 +6,7 @@ use no_mistakes::config::v2::{DisableDirectivePolicy, NoMistakesConfig};
 /// Runs after suppression so disable directives still apply first. Findings are
 /// moved only when every enabled application of the rule is advisory. Allow
 /// hygiene follows its own policy after the rule scope has proved staleness.
-pub(in crate::check_runner::results) fn demote(
+pub fn demote(
     config: &NoMistakesConfig,
     queues: &mut Vec<no_mistakes::queue::CheckFinding>,
     rules: &mut Vec<RuleFinding>,

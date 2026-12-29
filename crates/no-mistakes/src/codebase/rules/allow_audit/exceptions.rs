@@ -52,7 +52,7 @@ impl ExceptionAudit {
         }
     }
 
-    pub(crate) fn in_baseline(mut self, root: &Path, file: &str, sources: &SourceStore) -> Self {
+    pub fn in_baseline(mut self, root: &Path, file: &str, sources: &SourceStore) -> Self {
         self.audit = self.audit.in_baseline(root, file, sources);
         self
     }

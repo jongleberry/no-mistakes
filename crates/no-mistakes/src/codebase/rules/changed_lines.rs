@@ -9,20 +9,20 @@ mod candidates;
 mod diff;
 
 #[derive(Clone, Default)]
-pub(crate) struct ChangedLines {
-    pub(super) added: BTreeSet<u32>,
-    pub(super) deletion_anchors: BTreeSet<u32>,
+pub struct ChangedLines {
+    pub added: BTreeSet<u32>,
+    pub deletion_anchors: BTreeSet<u32>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct ChangedLinesSpec<'a> {
-    pub(crate) base: &'a str,
-    pub(crate) head: Option<&'a str>,
-    pub(crate) ignore_whitespace_eol: bool,
+pub struct ChangedLinesSpec<'a> {
+    pub base: &'a str,
+    pub head: Option<&'a str>,
+    pub ignore_whitespace_eol: bool,
 }
 
 impl<'a> ChangedLinesSpec<'a> {
-    pub(crate) const fn worktree(base: &'a str) -> Self {
+    pub const fn worktree(base: &'a str) -> Self {
         Self {
             base,
             head: None,
@@ -31,7 +31,7 @@ impl<'a> ChangedLinesSpec<'a> {
     }
 }
 
-pub(super) fn changed_lines_cached(
+pub fn changed_lines_cached(
     session: Option<&AnalysisSession>,
     root: &Path,
     spec: ChangedLinesSpec<'_>,
@@ -56,7 +56,8 @@ pub(super) fn changed_lines_cached(
     Ok(Arc::new(changed_lines(root, spec, paths, label)?))
 }
 
-pub(super) fn changed_lines(
+#[doc(hidden)]
+pub fn changed_lines(
     root: &Path,
     spec: ChangedLinesSpec<'_>,
     paths: &[PathBuf],

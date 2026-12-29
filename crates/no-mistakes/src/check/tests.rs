@@ -32,6 +32,7 @@ fn cli_check_surfaces_precise_invalid_rule_option_type() {
         config: None,
         tsconfig: None,
         effort: None,
+        files: Vec::new(),
         only: Vec::new(),
         skip: Vec::new(),
         format: CheckFormat::Human,

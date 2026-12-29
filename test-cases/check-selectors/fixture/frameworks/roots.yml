@@ -1,0 +1,9 @@
+filesystem:
+  skipDirectories: [omitted]
+projects:
+  site: { type: nextjs }
+  store: { type: remix }
+  client: { type: vitejs }
+rules:
+  - rule: nextjs-no-api-routes
+    projects: [site]

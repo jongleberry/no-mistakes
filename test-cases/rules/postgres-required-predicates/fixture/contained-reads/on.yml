@@ -1,0 +1,18 @@
+version: 2
+rules:
+  - rule: postgres-required-predicates
+    scope: repository
+    options:
+      sqlInclude: ["missing.sql", "controls.sql"]
+      include: ["src/embedded.ts", "missing.sql", "controls.sql"]
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      trustedSqlTags:
+        - module: "@example/db"
+          name: sql
+      unanalyzableSql: fail
+      requireMatches:
+        - sourceTable: records
+          sourceColumn: id
+          table: visibility
+          column: record_id

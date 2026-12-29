@@ -16,13 +16,44 @@ pub fn discover_for_check(
     unique_exports: bool,
 ) -> anyhow::Result<views::CheckFileViews> {
     let config = &prepared.config;
-    let views = discover_check_file_views_from_snapshot(
+    let mut views = discover_check_file_views_from_snapshot(
         root,
         config,
         &config.filesystem.skip_directories,
         unique_exports,
         &prepared.visible_paths,
     );
+    // Preparation and discovery need the complete inventory to infer project
+    // roots. Only project the inputs once discovery has applied skip rules.
+    if !config.partial_files.is_empty() {
+        let excluded = config
+            .partial_files
+            .iter()
+            .filter(|path| views.filesystem.binary_search(path).is_err())
+            .map(|path| {
+                path.strip_prefix(root)
+                    .unwrap_or(path)
+                    .display()
+                    .to_string()
+            })
+            .collect::<Vec<_>>();
+        anyhow::ensure!(
+            excluded.is_empty(),
+            "file discovery excluded {}. Check ignore rules and filesystem.skipDirectories",
+            excluded.join(", ")
+        );
+        prepared.visible_paths = std::sync::Arc::new(
+            prepared
+                .visible_paths
+                .for_check_files(root, &config.partial_files),
+        );
+        views
+            .filesystem
+            .retain(|path| config.partial_files.binary_search(path).is_ok());
+        views
+            .graph
+            .retain(|path| config.partial_files.binary_search(path).is_ok());
+    }
     let warnings = crate::codebase::rules::analysis_policy::source_warnings(
         root,
         config,

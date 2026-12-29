@@ -2,8 +2,10 @@
 
 mod alias;
 mod assigned;
+mod assigned_value;
 mod call_result;
 mod capture_guard;
+mod choice_merge;
 mod conditional;
 mod destructured;
 pub(super) mod fixed;

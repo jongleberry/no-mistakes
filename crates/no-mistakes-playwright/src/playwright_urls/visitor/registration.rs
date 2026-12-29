@@ -24,6 +24,7 @@ impl UrlVisitor<'_, '_> {
         self.test_bindings.uses.push(SuiteUse {
             receiver: self.scope.symbol_name(id).to_owned(),
             registration: true,
+            factory_receiver: false,
             static_options: false,
             native: false,
             bare_import: false,

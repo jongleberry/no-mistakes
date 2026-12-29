@@ -1265,7 +1265,7 @@ test("AST-derived owners match every entry from the retired EXTRA_PATH_OWNERS an
     ],
     [
       "test-cases/rules/complexity/fixture/rust-same-line-macros/src/two_macros.rs",
-      ["no-mistakes-rules-quality", "no-mistakes"],
+      ["no-mistakes-core", "no-mistakes-rules-quality", "no-mistakes"],
     ],
   ];
 

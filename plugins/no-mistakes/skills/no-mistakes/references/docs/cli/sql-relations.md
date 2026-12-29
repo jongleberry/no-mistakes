@@ -4,9 +4,9 @@ Code often builds SQL in one place and runs it in another: a helper returns a
 join, a condition or a whole statement, and the file that writes it never calls
 an executor. A rule about which code may name which table has to read those
 templates too. This query reads every tagged template of a trusted SQL tag in
-the given files and, when executor options are configured, every SQL argument
-passed to those named executors, returning the relations they name as the SQL
-parser sees them.
+the given files, every constant selected with `--sql-constant`, and, when
+executor options are configured, every SQL argument passed to those named
+executors, returning the relations they name as the SQL parser sees them.
 
 ```sh
 no-mistakes sql-relations src/builders.ts --sql-tag '@example/db#sql' --format json
@@ -57,8 +57,10 @@ relative barrel is matched by the specifier the file imports.
 | A member that may be the tag: `ns["sql"]`, `ns[key]`, `db.helpers.sql`, or one taken through a `const` alias of an import from a tag module | `unknown-tag`. |
 | A call of an imported function, or of a local one in a file that imports a tag module, such as `createSql()` | `unknown-tag`. |
 
-Comments and plain strings are never read as templates, except a string appended
-to a trusted template or passed to a configured named executor (see below).
+Comments and plain strings are never read as templates. A string or untagged
+template selected with `--sql-constant` is read at its declaration, and a
+string appended to a trusted template or passed to a configured named executor
+is read as executor SQL (see below).
 
 ## Named executors
 

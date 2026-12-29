@@ -8,11 +8,11 @@ mod csharp;
 mod swift;
 
 pub(crate) use csharp::csharp_code_mask;
-pub(crate) fn swift_code_mask(source: &str) -> String {
+pub fn swift_code_mask(source: &str) -> String {
     swift::mask(source, false)
 }
 
-pub(crate) fn swift_declaration_mask(source: &str) -> String {
+pub fn swift_declaration_mask(source: &str) -> String {
     swift::mask(source, true)
 }
 

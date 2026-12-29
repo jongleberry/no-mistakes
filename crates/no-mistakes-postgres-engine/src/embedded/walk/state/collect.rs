@@ -120,6 +120,7 @@ pub(crate) fn collect_calls<'a>(
         variant_paths: vec![Vec::new()],
         append_decision_offs: Default::default(),
         variant_guard_owner: None,
+        optional_write: None,
         control_depth: 0,
         caught_effect_depth: 0,
         caught_try: None,

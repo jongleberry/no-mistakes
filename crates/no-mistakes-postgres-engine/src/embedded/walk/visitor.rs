@@ -113,6 +113,7 @@ impl<'a> Visit<'a> for ScopeVisitor<'a> {
         self.walk_executor_identifier(id);
     }
     fn visit_expression(&mut self, expression: &ast::Expression<'a>) {
+        self.pending_output(expression);
         self.walk_executor_expression(expression);
     }
     fn visit_static_member_expression(&mut self, member: &ast::StaticMemberExpression<'a>) {

@@ -1,0 +1,14 @@
+version: 2
+rules:
+  - rule: postgres-required-predicates
+    scope: repository
+    options:
+      sqlInclude: ["unsupported.sql", "unsupported-cursor.sql"]
+      include: ["unsupported.sql", "unsupported-cursor.sql"]
+      executorNames: []
+      unanalyzableSql: fail
+      requireMatches:
+        - sourceTable: records
+          sourceColumn: id
+          table: visibility
+          column: record_id

@@ -669,6 +669,8 @@
   "RuleFinding",
   "RunnerConfigDeadlineEvidence",
   "RunnerDeadlineStatus",
+  "RustSymbolCandidate",
+  "RustSymbolReference",
   "SavedPlanInput",
   "SavedTestPlan",
   "SelectedTest",

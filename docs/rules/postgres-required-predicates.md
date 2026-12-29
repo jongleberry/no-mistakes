@@ -32,7 +32,10 @@ A mandatory inner join or WHERE equality also proves the match. Either operand
 order works. A comparison in the SELECT list, a negated EXISTS, or an optional
 branch of an OR leaves the read unguarded. Each alias and UNION branch needs
 its own proof. The rule follows referenced CTEs and reads in modifying CTEs,
-including INSERT inputs. Pure write targets are exempt.
+including INSERT inputs. Reads inside `CREATE TABLE AS`, ordinary and
+materialized view definitions, `COPY (query) TO`, and cursor declarations are
+checked too. A contained query the rule cannot project is unanalyzable. Pure
+write targets are exempt.
 
 A bare table name matches a configured schema-qualified name and vice versa.
 Two explicit schemas must agree. A correlated EXISTS must need a matching

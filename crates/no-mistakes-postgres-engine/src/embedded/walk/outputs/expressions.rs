@@ -68,8 +68,14 @@ impl ScopeVisitor<'_> {
         depth: u8,
     ) -> Option<Value> {
         if let Some(helper) = self.output_helper(&call.callee) {
+            let mut helpers = std::collections::BTreeSet::from([helper.clone()]);
+            for argument in call.arguments.iter().filter_map(|arg| arg.as_expression()) {
+                if let Some(part) = self.output_value(argument, depth) {
+                    helpers.extend(part.helpers);
+                }
+            }
             return Some(Value {
-                helpers: [helper.clone()].into(),
+                helpers,
                 origins: [call.span.start].into(),
                 unresolved: true,
                 ..Default::default()

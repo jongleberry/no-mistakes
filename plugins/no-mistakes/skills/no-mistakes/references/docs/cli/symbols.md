@@ -80,3 +80,7 @@ only language files, or only TypeScript files, in one call. The file must sit
 in the configured `tests.*.packages`, `modules`, `apps`, or `dotnet.projects`
 list. `Package.swift` is not a symbol target. A language file outside that list
 errors.
+
+For Rust, pass `--symbol Printer::emit` to select a trait method. When
+`ambiguous` is true, use [the candidate lists](../../symbols.md#rust-members)
+instead of relying on the single compatibility field `definition`.

@@ -56,7 +56,7 @@ impl AnalysisSession {
     /// Return the prepared dataset source store for `root` when discovery has
     /// already run. Missing roots stay `None` so callers can keep a file-list
     /// inventory instead of discovering the whole tree.
-    pub(crate) fn existing_sources_for(
+    pub fn existing_sources_for(
         &self,
         root: &Path,
     ) -> Option<Arc<crate::codebase::ts_source::SourceStore>> {

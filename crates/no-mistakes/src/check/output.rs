@@ -4,7 +4,6 @@ use no_mistakes::cli::Format;
 mod human;
 mod markdown;
 mod structured;
-
 use no_mistakes::codebase::rules::{
     test_no_duplicate_bodies, RuleFinding, GITHUB_ACTIONS_RUNNER_POLICY,
 };
@@ -92,7 +91,7 @@ pub(super) fn print(results: &CheckResults, format: Format) {
 }
 
 fn print_check_md(results: &CheckResults) {
-    diagnostic_line!("# no-mistakes check");
+    markdown::print_heading(results.partial);
     diagnostic_line!("## react");
     for v in &results.react {
         diagnostic_line!("- `{}` `{}`: {}", v.file, v.component, v.rule);

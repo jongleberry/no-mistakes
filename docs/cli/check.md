@@ -1,5 +1,14 @@
 # `no-mistakes check`
 
+A named-file check gives quick local feedback on findings that can be decided
+from one file. Human, Markdown, GitHub, JSON and YAML reports identify partial
+coverage and list skipped rules even when clean. The paths format lists finding
+paths only, so empty output says nothing about coverage. Discovery must include
+every named file. It uses the full inventory to infer framework roots, then
+limits rule inputs and suppression audits to the named files. A helper change
+can break an unchanged caller, so CI and configuration changes still need a
+full check.
+
 For [`test-no-retries`](../rules/test-no-retries.md), a Bun default above the
 cap produces one finding in `bunfig.toml` even if several tests inherit it.
 An explicit override above the cap points to the test call.

@@ -9,8 +9,17 @@ impl ServerRouteVisitor<'_> {
         let Some(plugin) = call.arguments.first().and_then(Argument::as_expression) else {
             return false;
         };
+        if let Expression::CallExpression(factory) = plugin {
+            if let Some(known) = self.loader_factory(factory) {
+                let mut load = self.loader(call, parent);
+                if !known {
+                    load.options = None;
+                }
+                self.facts.autoloads.push(load);
+                return true;
+            }
+        }
         let loader = match plugin {
-            Expression::CallExpression(factory) if self.loader_factory(factory) => true,
             Expression::Identifier(id) => {
                 !self.const_strings.shadows_module(id.name.as_str())
                     && self

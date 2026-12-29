@@ -29,13 +29,14 @@ pub(super) fn try_statement<'a>(visitor: &mut ScopeVisitor<'a>, statement: &TryS
     if visitor.executor_options.track_transaction_helpers {
         visitor.transaction_options.suspended += 1;
     }
-    let output_entry = visitor.output_snapshot();
+
     let mut before = visitor.scopes.clone();
     visitor.try_leaving_given.push(Vec::new());
     if statement.handler.is_some() {
         let outer_try = visitor
             .caught_try
             .replace((statement.block.span.start, visitor.control_depth));
+        visitor.begin_output_try();
         visitor.with_caught_effects(|visitor| visitor.visit_block_statement(&statement.block));
         visitor.caught_try = outer_try;
     } else {
@@ -55,7 +56,7 @@ pub(super) fn try_statement<'a>(visitor: &mut ScopeVisitor<'a>, statement: &TryS
         before = visitor.scopes.clone();
         visitor.try_leaving_given.push(Vec::new());
         let normal = visitor.output_snapshot();
-        visitor.join_outputs(&output_entry, &normal);
+        visitor.enter_output_catch();
         visitor.visit_catch_clause(handler);
         visitor.join_outputs(&normal, &visitor.output_snapshot());
         catch_leaving = visitor.take_try_leaving_given();

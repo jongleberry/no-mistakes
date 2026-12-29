@@ -10,6 +10,7 @@ impl RuleSelection {
             return;
         }
         config.only_rules_selected = self.has_only();
+        self.configure_files(config);
         let decisions: Vec<_> = config
             .rules
             .iter()
@@ -17,12 +18,15 @@ impl RuleSelection {
                 if !rule.enabled || !config.rule_has_effective_target(rule) {
                     return None;
                 }
-                Some(self.skip_decision_for(|selector| match selector {
-                    RuleSelector::Requires(RuleRequirement::SchemaCatalogPath) => {
-                        application_requires_schema_catalog(root, config, rule, files)
-                    }
-                    _ => selector.matches(&rule.rule),
-                }))
+                Some(
+                    self.skip_decision_for(|selector| match selector {
+                        RuleSelector::Requires(RuleRequirement::SchemaCatalogPath) => {
+                            application_requires_schema_catalog(root, config, rule, files)
+                        }
+                        _ => selector.matches(&rule.rule),
+                    })
+                    .or_else(|| self.file_decision(root, config, rule)),
+                )
             })
             .collect();
         let mut indices = BTreeMap::new();
@@ -49,7 +53,7 @@ impl RuleSelection {
             }
         }
         let react_rule = "assert-no-fetch";
-        if self.skip_decision(react_rule).is_some() {
+        if self.react_skip().is_some() {
             // An entry without a target was not decided above.
             for rule in config
                 .rules
@@ -61,7 +65,7 @@ impl RuleSelection {
             }
         }
         if crate::react_traits::prepare_check_from_loaded_config(config, false).enabled() {
-            if let Some((reason, selector)) = self.skip_decision(react_rule) {
+            if let Some((reason, selector)) = self.react_skip() {
                 config.assert_no_fetch = Some(false);
                 if let Some(react) = &mut config.react_traits {
                     react.assert_no_fetch = Some(false);

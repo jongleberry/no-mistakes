@@ -1126,7 +1126,11 @@ To get a narrower plan, change what hides them:
   test can also start with `value = request.getfixturevalue(key)` after an
   optional docstring. With `@pytest.mark.parametrize("key", ["a", "b"])`,
   only providers of the possible names remain uncertain for that lookup.
-  Indirect parameters and computed choices still leave every provider uncertain.
+  The test may carry only `parametrize` and `skipif` decorators. Each
+  `parametrize` must have exactly two positional arguments and no keywords.
+  A `skipif` alias is safe only when its assignment is the sole module binding
+  for that name. Other decorators, indirect parameters and computed choices
+  leave every provider uncertain.
 - `usefixtures` kept in a variable or in `pytest.param`, or a base class whose
   tests take fixtures: put the mark or the parameters on the tests.
 

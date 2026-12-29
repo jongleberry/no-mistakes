@@ -183,7 +183,7 @@ pub(super) fn plan_args(root: &std::path::Path, changed: &str) -> crate::tests::
 #[test]
 fn test_plan_emits_xcodebuild_targets_and_warnings() {
     let root = fixture_root("swift-xcode-project");
-    let plan = crate::tests::plan::generate_plan(&plan_args(
+    let plan = crate::tests::plan::detailed_plan(&plan_args(
         &root,
         "Packages/AcmeKit/Sources/AcmeKit/Formatter.swift",
     ))
@@ -216,7 +216,7 @@ fn test_plan_emits_xcodebuild_targets_and_warnings() {
 
     let broken_root = fixture_root("swift-xcode-broken");
     let broken_plan =
-        crate::tests::plan::generate_plan(&plan_args(&broken_root, "ios/SampleTests.swift"))
+        crate::tests::plan::detailed_plan(&plan_args(&broken_root, "ios/SampleTests.swift"))
             .expect("generate broken xcode test plan");
     assert!(
         broken_plan

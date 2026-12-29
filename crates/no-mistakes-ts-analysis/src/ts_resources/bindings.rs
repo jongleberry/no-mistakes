@@ -4,6 +4,11 @@ use std::collections::HashMap;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Binding {
+    PathNamespace,
+    DirectoryPath,
+    ChildProcessNamespace,
+    SyncLaunch,
+    ScriptPath(usize),
     HtmlBundle,
     BunServe,
     BunFile,
@@ -20,6 +25,16 @@ pub(super) enum Binding {
 
 pub(super) fn import_binding(module: &str, imported: &str) -> Option<Binding> {
     match module {
+        "path" | "node:path" => match imported {
+            "*" | "default" => Some(Binding::PathNamespace),
+            "join" | "resolve" => Some(Binding::DirectoryPath),
+            _ => None,
+        },
+        "child_process" | "node:child_process" => match imported {
+            "*" | "default" => Some(Binding::ChildProcessNamespace),
+            "execFileSync" | "spawnSync" => Some(Binding::SyncLaunch),
+            _ => None,
+        },
         "bun" if imported == "serve" => Some(Binding::BunServe),
         "bun" if imported == "file" => Some(Binding::BunFile),
         "fs" | "node:fs" => match imported {

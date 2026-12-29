@@ -3,17 +3,8 @@ pub(super) fn generate_configured_plan_with_prepared(
     cargo_view: &mut Option<CargoPlanView>,
 ) -> Result<TestPlan> {
     let ConfiguredPlanInputs {
-        args,
-        framework,
-        root,
-        config,
-        changed_files,
-        deleted_files,
-        diff_files,
-        lockfile_changed_packages,
-        workspace_map,
-        forced_fallback,
-        discovered_tests,
+        args, framework, root, config, changed_files, deleted_files, diff_files,
+        lockfile_changed_packages, workspace_map, forced_fallback, discovered_tests,
         prepared,
         mut timing,
     } = inputs;
@@ -28,6 +19,8 @@ pub(super) fn generate_configured_plan_with_prepared(
         // A possible Cargo host must not suppress a configured trigger for source edits.
         let fallback_tests = cargo_view.as_ref().map_or(discovered_tests, |view| &view.unfiltered_discovered);
         let all_tests = &fallback_tests.tests;
+        // Cargo projects inline tests and removes helper modules after path discovery.
+        prepared.output.discover(all_tests.len());
         let vitest_setup_warnings = vitest_setup_fallback::framework_warnings(
             framework, root, prepared.setup_projects(framework),
         );
@@ -109,14 +102,18 @@ pub(super) fn generate_configured_plan_with_prepared(
         let native_dependency_candidates = native_dependency_candidates(
             framework,
             CandidateContext {
+                reason_limit: usize::MAX,
                 root, changed_files, graph, all_tests: &all_tests, all_test_set: &all_test_set,
                 test_filter: &test_filter, used: &native_traceable_used, hints: &coverage_hints,
             },
         );
+        let mut groups = configured_groups(&env, framework);
+        let reason_limit = if has_global_limit { usize::MAX } else { prepared.output.limit() };
         let lockfile_seed_result = (!lockfile_changed_packages.is_empty()).then(|| {
             lockfile_seed_candidates(
-                root, lockfile_changed_packages, workspace_map, graph, prepared, &all_test_set,
+                lockfile_changed_packages, workspace_map, graph, prepared, &all_test_set,
                 (framework == TestFramework::Playwright).then_some(discovered_tests),
+                if groups.iter().any(|g| g.type_ == no_mistakes::config::v2::schema::TestPlanGroupType::Dependencies && g.limit.is_none()) { reason_limit } else { usize::MAX },
             )
         });
         let native_semantic_seeds = native_semantic_seed_candidates(root, prepared, graph, &all_test_set, Some(framework));
@@ -139,7 +136,6 @@ pub(super) fn generate_configured_plan_with_prepared(
                 super::setup_candidates::candidates(root, graph, file, Some(discovered_tests), None)));
             targeted_candidates.extend(storage_state::candidates(root, graph, discovered_tests, files));
         }
-        let mut groups = configured_groups(&env, framework);
         let has_semantic_dependency_candidates = !targeted_candidates.is_empty()
             || lockfile_seed_result
                 .as_ref()
@@ -151,6 +147,7 @@ pub(super) fn generate_configured_plan_with_prepared(
             discovered: discovered_tests, has_global_limit, all_test_count: all_tests.len(),
         });
         let mut selection = select_configured_groups(GroupSelectionInputs {
+            reason_limit: prepared.output.limit(),
             framework, root, changed_files: &graph::selection_changes(prepared, graph, framework, changed_files), graph, all_tests: &all_tests,
             all_test_set: &all_test_set, test_filter: &test_filter,
             coverage_hints: &coverage_hints, groups: &groups, target_only_group_index,

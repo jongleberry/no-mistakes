@@ -10,8 +10,8 @@ fn test_plan_swift_native_source_uses_package_dependency_graph() {
     let root = fixture("../../fixtures/test-plan/swift-native-topology");
     let output = run(&[
         "test",
-        "plan",
-        "swift",
+        "plan", "swift",
+        "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--changed-file",
@@ -109,8 +109,8 @@ fn test_plan_swift_native_source_commands_format_uses_package_filters() {
     let root = fixture("../../fixtures/test-plan/swift-native-topology");
     let output = run(&[
         "test",
-        "plan",
-        "swift",
+        "plan", "swift",
+        "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--changed-file",
@@ -144,8 +144,8 @@ fn test_plan_swift_base_commands_override_only_configured_packages() {
     let config = root.join("runner-argv.no-mistakes.yml");
     let output = run(&[
         "test",
-        "plan",
-        "swift",
+        "plan", "swift",
+        "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--config",
@@ -212,8 +212,8 @@ fn test_plan_swift_include_glob_accounts_and_targets_only_selected_package() {
     let root = fixture("swift-test-plan");
     let output = run(&[
         "test",
-        "plan",
-        "swift",
+        "plan", "swift",
+        "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--changed-file",
@@ -331,8 +331,8 @@ fn swift_base_commands_planning_does_not_execute_argv() {
         .current_dir(&root)
         .args([
             "test",
-            "plan",
-            "swift",
+            "plan", "swift",
+            "--full-suite-threshold=off",
             "--root",
             root.to_str().unwrap(),
             "--config",
@@ -362,6 +362,7 @@ fn plan_swift_json(root: &Path, config: Option<&Path>, extra: &[&str]) -> serde_
         "test".to_string(),
         "plan".to_string(),
         "swift".to_string(),
+        "--full-suite-threshold=off".to_string(),
         "--root".to_string(),
         root.display().to_string(),
         "--json".to_string(),
@@ -410,8 +411,8 @@ fn swift_marks_dependency_support_without_losing_xctest_suite_or_test_functions(
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/test-plan/native-support");
     let output = run(&[
         "tests",
-        "plan",
-        "swift",
+        "plan", "swift",
+        "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--changed-file",
@@ -468,7 +469,7 @@ fn native_support_requires_a_complete_parse_without_possible_tests() {
     ] {
         let output = run(&[
             "tests",
-            "plan",
+            "plan", "--full-suite-threshold=off",
             framework,
             "--root",
             root.to_str().unwrap(),

@@ -17,9 +17,7 @@ pub(super) fn generate_framework_plan(
             framework, prepared,
         );
     }
-    // Parseable lockfile diffs feed the configured dependencies group.
-    // fallback_triggered means binary / invalid-ref / diff-only — no parseable diff available.
-    // Full-suite selection still requires the effective global fallback opt-in.
+    // Configuration triggers still require the effective global fallback opt-in.
     let javascript_dependencies =
         crate::tests::prepared_plan::javascript_dependency_framework(Some(framework));
     let forced_fallback = crate::perf_trace::trace("tests_plan.fallback", || {

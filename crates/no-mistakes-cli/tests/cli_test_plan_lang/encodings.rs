@@ -177,7 +177,7 @@ fn a_file_its_compiler_rejects_is_reported() {
     let root_arg = root.to_str().unwrap();
     let union = json(&[
         "tests",
-        "plan",
+        "plan", "--full-suite-threshold=off",
         "--changed-file",
         java,
         "--root",

@@ -123,7 +123,12 @@ fn json_asset_commonjs_callbacks_keep_the_imported_directory() {
                 plan(
                     fixture.path(),
                     runner,
-                    &["--config", config, "--changed-file", file],
+                    &[
+                        "--config",
+                        config,
+                        "--changed-file",
+                        file,
+                    ],
                 )
             };
             let report = changed("reader/banner.cjs");

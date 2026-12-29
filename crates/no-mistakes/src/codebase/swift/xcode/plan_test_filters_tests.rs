@@ -17,7 +17,7 @@ fn test_plan_selected_and_skipped_tests_filter_classes_and_methods() {
         "BillingTests still has runnable testCharge"
     );
     let billing_plan =
-        crate::tests::plan::generate_plan(&plan_args(&root, "ios/Tests/BillingTests.swift"))
+        crate::tests::plan::detailed_plan(&plan_args(&root, "ios/Tests/BillingTests.swift"))
             .expect("generate billing plan");
     assert_eq!(billing_plan.selected_tests.len(), 1);
     assert_eq!(
@@ -38,7 +38,7 @@ fn test_plan_selected_and_skipped_tests_filter_classes_and_methods() {
         .test_targets("ios/Tests/ProfileTests.swift")
         .is_empty());
     let profile_plan =
-        crate::tests::plan::generate_plan(&plan_args(&root, "ios/Tests/ProfileTests.swift"))
+        crate::tests::plan::detailed_plan(&plan_args(&root, "ios/Tests/ProfileTests.swift"))
             .expect("generate profile plan");
     assert!(profile_plan.selected_tests.is_empty());
 
@@ -48,7 +48,7 @@ fn test_plan_selected_and_skipped_tests_filter_classes_and_methods() {
         1
     );
     let checkout_plan =
-        crate::tests::plan::generate_plan(&plan_args(&root, "ios/Tests/CheckoutSuite.swift"))
+        crate::tests::plan::detailed_plan(&plan_args(&root, "ios/Tests/CheckoutSuite.swift"))
             .expect("generate checkout plan");
     assert_eq!(
         checkout_plan.execution_targets[0].runner_args,
@@ -68,7 +68,7 @@ fn test_plan_selected_and_skipped_tests_filter_classes_and_methods() {
         .test_targets("ios/Tests/SearchTests.swift")
         .is_empty());
     let search_plan =
-        crate::tests::plan::generate_plan(&plan_args(&root, "ios/Tests/SearchTests.swift"))
+        crate::tests::plan::detailed_plan(&plan_args(&root, "ios/Tests/SearchTests.swift"))
             .expect("generate search plan");
     assert!(search_plan.selected_tests.is_empty());
 
@@ -78,13 +78,13 @@ fn test_plan_selected_and_skipped_tests_filter_classes_and_methods() {
         1
     );
     let inherited_plan =
-        crate::tests::plan::generate_plan(&plan_args(&root, "ios/Tests/InheritedTests.swift"))
+        crate::tests::plan::detailed_plan(&plan_args(&root, "ios/Tests/InheritedTests.swift"))
             .expect("generate inherited plan");
     assert_eq!(inherited_plan.selected_tests.len(), 1);
 
     // Module-level source change selects only the 3 runnable test files (omitting ProfileTests and SearchTests).
     let source_plan =
-        crate::tests::plan::generate_plan(&plan_args(&root, "ios/Sources/Billing.swift"))
+        crate::tests::plan::detailed_plan(&plan_args(&root, "ios/Sources/Billing.swift"))
             .expect("generate module source plan");
     let source_files: Vec<&str> = source_plan
         .selected_tests

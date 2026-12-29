@@ -20,7 +20,7 @@ fn malformed_and_unreadable_shared_schemes_report_swift_xcode_incomplete() {
     // Tests remain selected even when the scheme XML is malformed.
     assert_eq!(report.test_targets("ios/Sources/Engine.swift").len(), 1);
 
-    let plan = crate::tests::plan::generate_plan(&plan_args(&root, "ios/Sources/Engine.swift"))
+    let plan = crate::tests::plan::detailed_plan(&plan_args(&root, "ios/Sources/Engine.swift"))
         .expect("generate plan for malformed scheme");
     assert_eq!(plan.selected_tests.len(), 1);
     assert!(plan.warnings.iter().any(|w| {

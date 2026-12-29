@@ -8,8 +8,8 @@ fn fallback_route_dir_dot_frontend_boundaries_and_dot_slash_selector_exclude_mat
     // 1. Default fallback `app` directory still seeds route pages when no Next.js app is configured.
     let fallback_plan = run_plan(&[
         "tests",
-        "plan",
-        "playwright",
+        "plan", "playwright",
+        "--full-suite-threshold=off",
         "--root",
         root_str,
         "--changed-file",
@@ -25,8 +25,8 @@ fn fallback_route_dir_dot_frontend_boundaries_and_dot_slash_selector_exclude_mat
     // 2. `frontendRoot: .` seeds route boundary files (`loading.tsx`) alongside `page.tsx`.
     let boundary_plan = run_plan(&[
         "tests",
-        "plan",
-        "playwright",
+        "plan", "playwright",
+        "--full-suite-threshold=off",
         "--root",
         root_str,
         "--config",
@@ -44,8 +44,8 @@ fn fallback_route_dir_dot_frontend_boundaries_and_dot_slash_selector_exclude_mat
     // 3. `selectorExclude: ["./components/**"]` excludes, as `components/**` does.
     let selector_plan = run_plan(&[
         "tests",
-        "plan",
-        "playwright",
+        "plan", "playwright",
+        "--full-suite-threshold=off",
         "--root",
         root_str,
         "--config",

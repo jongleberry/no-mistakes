@@ -6,7 +6,7 @@ fn custom_cargo_home_keeps_indirect_reader() {
     let root = cargo_workspace_fixture().with_file_name("config-home");
     let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
         .env("CARGO_HOME", root.with_file_name("custom-home"))
-        .args(["tests", "plan", "cargo", "--root"])
+        .args(["tests", "plan", "cargo", "--full-suite-threshold=off", "--root"])
         .arg(&root)
         .args(["--changed-file", "fixtures/data.txt", "--format", "json"])
         .output()

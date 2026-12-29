@@ -78,7 +78,17 @@ fn each_load_kind_uses_the_source_entry_until_its_target_is_built() {
 
 #[test]
 fn a_source_change_reaches_every_importer_of_an_unbuilt_package() {
-    let plan = report(0, &["tests", "plan", "vitest", "--changed-file", MONEY]);
+    let plan = report(
+        0,
+        &[
+            "tests",
+            "plan",
+            "vitest",
+            "--full-suite-threshold=off",
+            "--changed-file",
+            MONEY,
+        ],
+    );
     let selected: Vec<_> = plan["selected_tests"]
         .as_array()
         .unwrap()

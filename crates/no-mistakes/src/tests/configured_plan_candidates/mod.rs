@@ -20,6 +20,7 @@ use hint_emit::{
 mod tests;
 #[derive(Clone, Copy)]
 pub(super) struct CandidateContext<'a> {
+    pub(super) reason_limit: usize,
     pub(super) root: &'a Path,
     pub(super) changed_files: &'a [PathBuf],
     pub(super) graph: &'a DepGraph,

@@ -65,16 +65,20 @@ impl Collector<'_, '_> {
         if let AssignmentTarget::AssignmentTargetIdentifier(id) = target {
             self.assigned(id);
         } else if let Some(member) = target.as_member_expression() {
-            if let Some(read) = Read::of(member.object()) {
-                let name = member.static_property_name().and_then(|name| name.as_str());
-                self.writes.push((
-                    self.bindings.key(&read),
-                    name.map(str::to_owned),
-                    self.write_source.clone(),
-                ));
-            } else if let Some(read) = Read::base(member.object()) {
+            let read = Read::of(member.object());
+            let name = read
+                .as_ref()
+                .and_then(|_| member.static_property_name())
+                .and_then(|name| name.as_str());
+            if let Some(read) = read.or_else(|| Read::base(member.object())) {
+                let key = self.bindings.key(&read);
+                if name.is_none() {
+                    self.bindings
+                        .calls
+                        .dynamic_write(key.clone(), target.span().end);
+                }
                 self.writes
-                    .push((self.bindings.key(&read), None, self.write_source.clone()));
+                    .push((key, name.map(str::to_owned), self.write_source.clone()));
             }
         }
     }

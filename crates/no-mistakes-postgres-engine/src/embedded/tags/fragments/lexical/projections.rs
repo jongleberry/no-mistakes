@@ -28,9 +28,15 @@ impl FragmentBindings {
                 }
             } else if let Binding::Property(parent, name) = key.1 {
                 if seen.len() >= 256 {
-                    return None;
+                    if !writing {
+                        return None;
+                    }
+                    // A long chain cannot erase a write. Continue following
+                    // aliases, widening the effect instead of growing paths.
+                    fields.clear();
+                } else {
+                    fields.push(name);
                 }
-                fields.push(name);
                 pending.push(((false, *parent), fields));
             } else {
                 let mut path = key.1;

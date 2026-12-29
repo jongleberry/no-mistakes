@@ -377,3 +377,63 @@ export async function storedFixed() {
   await query(helper(other.options.lock)) // CLEAN
   await query(helper(other.id)) // CLEAN
 }
+
+export async function nestedArray(args) {
+  function set([o]) { o.lock = importedLock }
+  const row = await query(selectRow())
+  set([...[row.options]])
+  await query(helper(row.options.lock)) // GAP
+  const other = await query(selectRow())
+  set([...args, other.options])
+  await query(helper(other.options.lock)) // GAP
+  const fixed = await query(selectRow())
+  set([{}, ...args, fixed.options])
+  await query(helper(fixed.options.lock)) // CLEAN
+}
+
+export async function insertSpread() {
+  const row = await query(selectRow())
+  row.options.splice(...[0, 0, importedLock])
+  await query(helper(row.options)) // GAP
+}
+
+export async function rest() {
+  function write(unused, ...values) { values[1].lock = importedLock }
+  const row = await query(selectRow())
+  write({}, row.id, row.options)
+  await query(helper(row.options.lock)) // GAP
+  await query(helper(row.id)) // CLEAN
+}
+
+export async function wrappedAssign(key) {
+  function set(box) { Object.assign(box.target, { ...{ lock: importedLock } }) }
+  function computed(box) { Object.assign(box.target, { [key]: importedLock }) }
+  const row = await query(selectRow())
+  set({ target: row.options })
+  await query(helper(row.options.lock)) // GAP
+  const other = await query(selectRow())
+  computed({ target: other.options })
+  await query(helper(other.options.lock)) // GAP
+}
+
+export async function dynamicOrder(key) {
+  const row = await query(selectRow())
+  await query(helper(row.options.lock)) // CLEAN
+  row.options[key] = importedLock
+  await query(helper(row.options.lock)) // GAP
+}
+
+export async function repeatedSpread() {
+  const row = await query(selectRow())
+  const a = []
+  const b = [...a, ...a]
+  const c = [...b, ...b]
+  const d = [...c, ...c]
+  const e = [...d, ...d]
+  const f = [...e, ...e]
+  const g = [...f, ...f]
+  const h = [...g, ...g]
+  const i = [...h, ...h]
+  setLock(...[...i, ...[row.options]])
+  await query(helper(row.options.lock)) // GAP
+}

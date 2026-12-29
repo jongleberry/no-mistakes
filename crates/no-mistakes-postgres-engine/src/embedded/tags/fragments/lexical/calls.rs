@@ -6,7 +6,7 @@ use super::{Binding, FragmentBindings, Key, Read};
 use crate::fx::FxHashMap;
 use no_mistakes_ts_facts::ast::property_key_name;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{ArrayExpressionElement, Expression, ObjectPropertyKind};
+use oxc_ast::ast::{Expression, ObjectPropertyKind};
 use oxc_ast::AstKind;
 use oxc_span::{GetSpan, Span};
 
@@ -25,6 +25,7 @@ pub(super) struct ReadOrder {
 pub(in crate::embedded::tags::fragments) struct Calls {
     stack: Vec<Context>,
     boundaries: std::collections::BTreeMap<u32, Context>,
+    pub(super) rest: FxHashMap<Binding, Binding>,
     pub(super) parameters: FxHashMap<Binding, Vec<Binding>>,
     pub(super) arguments: Vec<(ArgumentPath, Key)>,
     pub(super) assignments: Vec<(Key, Invocation)>,
@@ -33,12 +34,13 @@ pub(in crate::embedded::tags::fragments) struct Calls {
 impl Calls {
     // Only a computed member store mutates its receiver. Rebinding a
     // parameter can also mark it opaque but never reaches its caller.
-    pub(super) fn dynamic_write(&mut self, key: Key) {
+    pub(in crate::embedded::tags::fragments) fn dynamic_write(&mut self, key: Key, end: u32) {
         self.assignments.push((
             key,
             Invocation {
                 whole: true,
-                ..Invocation::default()
+                end,
+                function: self.current().function,
             },
         ));
     }
@@ -116,7 +118,7 @@ impl FragmentBindings {
         if callee.is_specific_member_access("Object", "assign") {
             self.assign_fields(callee, args, site);
         } else if let Some(member) = callee.as_member_expression() {
-            self.array_write(member, args, site);
+            self.array_write(member, args, site, arrays);
         }
         let Expression::Identifier(id) = callee else {
             return;
@@ -125,10 +127,20 @@ impl FragmentBindings {
         if !matches!(name, Binding::Local(_)) || self.imported.contains(&name) {
             return;
         }
-        self.arguments(name, args, site, arrays);
+        for slot in self.slots(args, arrays) {
+            let mut arg = ArgumentPath::new(name.clone(), slot.pos.index, site);
+            arg.open = slot.pos.open;
+            arg.collection = slot.collection;
+            self.expose(slot.value, &mut arg, arrays);
+        }
     }
 
-    fn expose(&mut self, expr: &Expression<'_>, arg: &mut ArgumentPath) {
+    fn expose<'a>(
+        &mut self,
+        expr: &'a Expression<'a>,
+        arg: &mut ArgumentPath,
+        arrays: &arguments::Arrays<'a>,
+    ) {
         match unwrap_ts_wrappers(expr) {
             Expression::ObjectExpression(object) => {
                 for field in &object.properties {
@@ -136,36 +148,26 @@ impl FragmentBindings {
                         // A shallow copy shares children, never its own slots.
                         let previous = arg.copied;
                         arg.copied = Some(arg.prefix.len());
-                        self.expose(&spread.argument, arg);
+                        self.expose(&spread.argument, arg, arrays);
                         arg.copied = previous;
                     } else if let ObjectPropertyKind::ObjectProperty(prop) = field {
                         if let Some(name) = property_key_name(&prop.key) {
-                            arg.prefix.push(name.to_string());
-                            self.expose(&prop.value, arg);
+                            arg.prefix
+                                .push(super::setters::Selector::Name(name.to_string()));
+                            self.expose(&prop.value, arg, arrays);
                             arg.prefix.pop();
                         }
                     }
                 }
             }
-            Expression::ArrayExpression(array) => {
-                for (index, item) in array.elements.iter().enumerate() {
-                    if matches!(item, ArrayExpressionElement::SpreadElement(_)) {
-                        break;
-                    }
-                    if let Some(value) = item.as_expression() {
-                        arg.prefix.push(index.to_string());
-                        self.expose(value, arg);
-                        arg.prefix.pop();
-                    }
-                }
-            }
+            Expression::ArrayExpression(_) => self.nested(expr, arg, arrays),
             Expression::ConditionalExpression(choice) => {
-                self.expose(&choice.consequent, arg);
-                self.expose(&choice.alternate, arg);
+                self.expose(&choice.consequent, arg, arrays);
+                self.expose(&choice.alternate, arg, arrays);
             }
             Expression::LogicalExpression(choice) => {
-                self.expose(&choice.left, arg);
-                self.expose(&choice.right, arg);
+                self.expose(&choice.left, arg, arrays);
+                self.expose(&choice.right, arg, arrays);
             }
             value => {
                 if let Some(read) = Read::of(value).or_else(|| Read::base(value)) {

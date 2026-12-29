@@ -1,5 +1,6 @@
 //! Project only observed property writes from a local function onto its
 //! actual arguments. Passing data to an opaque call supplies no write.
+mod targets;
 use super::results::WritePaths;
 use super::{Binding, FragmentBindings, Key, Read, Source};
 use crate::fx::{FxHashMap, FxHashSet};
@@ -10,6 +11,7 @@ use oxc_ast::{
     AstKind,
 };
 use oxc_span::{GetSpan, Span};
+pub(super) use targets::Selector;
 
 #[derive(Clone, Copy, Default)]
 pub(super) struct Invocation {
@@ -26,7 +28,7 @@ pub(super) struct ArgumentPath {
     pub(super) collection: bool,
     pub(super) site: Invocation,
     pub(super) copied: Option<usize>,
-    pub(super) prefix: Vec<String>,
+    pub(super) prefix: Vec<Selector>,
 }
 
 impl ArgumentPath {
@@ -63,6 +65,13 @@ impl FragmentBindings {
                 pattern => Binding::Literal(pattern.span().start),
             })
             .collect();
+        if let Some(rest) = &params.rest {
+            let binding = match &rest.rest.argument {
+                BindingPattern::BindingIdentifier(id) => self.declaration(id.span.start),
+                pattern => Binding::Literal(pattern.span().start),
+            };
+            self.calls.rest.insert(callee.clone(), binding);
+        }
         self.calls.parameters.insert(callee, parameters);
     }
 
@@ -106,28 +115,16 @@ impl FragmentBindings {
                         path.1 = path.1.property(&name);
                     }
                 }
-                self.calls.assignments.push((path, site));
+                let whole = path == key;
+                self.calls
+                    .assignments
+                    .push((path, Invocation { whole, ..site }));
             }
         }
     }
 
     pub(super) fn project_writes(&mut self, mut pending: Vec<(Key, Invocation)>) -> WritePaths {
-        let mut callers: FxHashMap<Binding, Vec<(ArgumentPath, Key)>> = FxHashMap::default();
-        for (arg, actual) in std::mem::take(&mut self.calls.arguments) {
-            let Some((_, callee)) = self.receiver((false, arg.callee.clone())) else {
-                continue;
-            };
-            let Some(params) = self.calls.parameters.get(&callee) else {
-                continue;
-            };
-            let count = if arg.open { params.len() } else { 1 };
-            for param in params.iter().skip(arg.index).take(count) {
-                callers
-                    .entry(param.clone())
-                    .or_default()
-                    .push((arg.clone(), actual.clone()));
-            }
-        }
+        let callers = self.caller_targets();
         let mut paths = WritePaths::default();
         let mut seen = FxHashMap::<Binding, FxHashSet<(Binding, bool)>>::default();
         while let Some((key, site)) = pending.pop() {
@@ -136,13 +133,22 @@ impl FragmentBindings {
                     // Recursion can grow a fresh suffix on every edge. Widen
                     // to the whole parameter once field tracking saturates.
                     let fields = seen.entry(path.root().clone()).or_default();
-                    let path = if fields.len() >= 256 {
-                        path.root().clone()
-                    } else {
-                        path
-                    };
-                    if fields.insert((path.clone(), site.whole)) {
-                        forward(path, site.whole, args, &mut pending);
+                    let wide = fields.len() >= 256;
+                    let path = if wide { path.root().clone() } else { path };
+                    if wide {
+                        if fields.insert((path, false)) {
+                            for (arg, actual) in args {
+                                pending.push((
+                                    actual.clone(),
+                                    Invocation {
+                                        whole: true,
+                                        ..arg.site
+                                    },
+                                ));
+                            }
+                        }
+                    } else if fields.insert((path.clone(), site.whole)) {
+                        targets::forward(path, site.whole, args, &mut pending);
                     }
                 } else if matches!(path.root(), Binding::Literal(_)) {
                     paths.record(path, site.function, site.end);
@@ -150,43 +156,5 @@ impl FragmentBindings {
             }
         }
         paths
-    }
-}
-
-fn forward(
-    mut path: Binding,
-    whole: bool,
-    args: &[(ArgumentPath, Key)],
-    pending: &mut Vec<(Key, Invocation)>,
-) {
-    let mut fields = Vec::new();
-    while let Binding::Property(parent, name) = path {
-        fields.push(name);
-        path = *parent;
-    }
-    fields.reverse();
-    for (arg, actual) in args {
-        let Some(suffix) = fields.strip_prefix(arg.prefix.as_slice()) else {
-            continue;
-        };
-        // Replacing a wrapper slot does not mutate the object it held.
-        if (!whole && suffix.is_empty() && !arg.prefix.is_empty())
-            || arg
-                .copied
-                .is_some_and(|depth| fields.len() + usize::from(whole) <= depth + 1)
-        {
-            continue;
-        }
-        let mut actual = actual.clone();
-        for field in suffix.iter().take_while(|_| !arg.collection) {
-            actual.1 = actual.1.property(field);
-        }
-        pending.push((
-            actual,
-            Invocation {
-                whole: whole || arg.collection,
-                ..arg.site
-            },
-        ));
     }
 }

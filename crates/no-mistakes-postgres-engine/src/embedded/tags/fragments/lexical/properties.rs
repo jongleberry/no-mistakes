@@ -70,7 +70,6 @@ impl FragmentBindings {
             if let Some(name) = name {
                 self.note_write(key, name, source.as_ref());
             } else {
-                self.calls.dynamic_write(key.clone());
                 self.opaque.insert(key);
             }
         }

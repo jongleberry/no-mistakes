@@ -109,8 +109,7 @@ pub(super) fn runtime_imports(
                 &resolver,
                 &mut pending,
                 &mut import,
-                manifest.aliases,
-                manifest.declared,
+                manifest,
                 own_package,
             )? {
                 imports.push(import);

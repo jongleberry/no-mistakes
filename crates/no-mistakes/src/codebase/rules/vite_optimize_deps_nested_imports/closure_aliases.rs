@@ -1,6 +1,7 @@
 //! Runtime-import handling for package.json `imports` aliases.
 
 use super::alias_targets;
+use super::closure::ManifestFacts;
 use super::entry_imports::RuntimeImport;
 use super::imports_map::{self, AliasTarget, ImportAliases};
 use super::specifier::is_node_builtin;
@@ -35,19 +36,18 @@ pub(super) fn apply(
     resolver: &ImportResolver<'_>,
     pending: &mut VecDeque<PathBuf>,
     import: &mut RuntimeImport,
-    aliases: &ImportAliases,
-    declared: &BTreeSet<String>,
+    manifest: &ManifestFacts<'_>,
     own_package: &str,
 ) -> Result<bool, Box<RuleFinding>> {
     if !import.specifier.starts_with('#') {
         return Ok(true);
     }
     let alias = import.specifier.clone();
-    match aliases.resolve(&alias) {
+    match manifest.aliases.resolve(&alias) {
         None => Ok(true),
         Some(AliasTarget::NodeBuiltin(_)) => Ok(false),
         Some(AliasTarget::Package { package, specifier }) => {
-            if (is_node_builtin(&specifier) && !declared.contains(&package))
+            if (is_node_builtin(&specifier) && !manifest.declared.contains(&package))
                 || package == own_package
             {
                 return Ok(false);

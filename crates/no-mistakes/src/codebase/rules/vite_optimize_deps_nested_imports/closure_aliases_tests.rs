@@ -1,6 +1,7 @@
+use super::closure::ManifestFacts;
 use super::closure_aliases;
 use super::entry_imports::RuntimeImport;
-use super::imports_map::{self, ImportAliases};
+use super::imports_map;
 use crate::codebase::ts_resolver::{self, ImportResolver, TsConfig};
 use std::collections::{BTreeSet, VecDeque};
 use std::path::{Path, PathBuf};
@@ -33,7 +34,7 @@ fn import(specifier: &str) -> RuntimeImport {
 
 fn apply(
     root: &Path,
-    aliases: &ImportAliases,
+    value: &serde_json::Value,
     declared: &BTreeSet<String>,
     import: &mut RuntimeImport,
     pending: &mut VecDeque<PathBuf>,
@@ -47,8 +48,12 @@ fn apply(
         &resolver,
         pending,
         import,
-        aliases,
-        declared,
+        &ManifestFacts {
+            value,
+            aliases: &imports_map::parse(value),
+            declared,
+            include_children: &[],
+        },
         "widgets",
     )
 }
@@ -56,10 +61,10 @@ fn apply(
 #[test]
 fn apply_pushes_a_local_imports_alias_target() {
     let root = fixture_root("import-alias-local-gap");
-    let aliases = imports_map::parse(&manifest(&root));
+    let value = manifest(&root);
     let mut pending = VecDeque::new();
     let mut alias = import("#internal/util");
-    let keep = apply(&root, &aliases, &BTreeSet::new(), &mut alias, &mut pending)
+    let keep = apply(&root, &value, &BTreeSet::new(), &mut alias, &mut pending)
         .expect("local target resolves");
     assert!(keep);
     assert_eq!(
@@ -72,10 +77,10 @@ fn apply_pushes_a_local_imports_alias_target() {
 #[test]
 fn apply_rewrites_a_package_imports_alias_target() {
     let root = fixture_root("import-alias-package-uncovered");
-    let aliases = imports_map::parse(&manifest(&root));
+    let value = manifest(&root);
     let mut pending = VecDeque::new();
     let mut alias = import("#dep");
-    let keep = apply(&root, &aliases, &BTreeSet::new(), &mut alias, &mut pending)
+    let keep = apply(&root, &value, &BTreeSet::new(), &mut alias, &mut pending)
         .expect("package target resolves");
     assert!(keep);
     assert!(pending.is_empty());
@@ -87,12 +92,12 @@ fn apply_rewrites_a_package_imports_alias_target() {
 #[test]
 fn apply_treats_non_script_node_and_self_alias_targets_as_resolved() {
     let root = fixture_root("import-alias-non-script");
-    let aliases = imports_map::parse(&manifest(&root));
+    let value = manifest(&root);
     let declared = BTreeSet::new();
     for name in ["#data", "#styles", "#node-fs", "#files", "#self"] {
         let mut pending = VecDeque::new();
         let mut alias = import(name);
-        let keep = apply(&root, &aliases, &declared, &mut alias, &mut pending)
+        let keep = apply(&root, &value, &declared, &mut alias, &mut pending)
             .unwrap_or_else(|_| panic!("{name} should resolve with nothing to follow"));
         assert!(!keep, "{name} should not remain as an uncovered runtime import");
         assert!(pending.is_empty(), "{name} should not enqueue a script");
@@ -104,11 +109,10 @@ fn apply_keeps_a_declared_builtin_alias_target() {
     let root = fixture_root("import-alias-non-script");
     let mut value = manifest(&root);
     value["imports"]["#events"] = serde_json::json!("events");
-    let aliases = imports_map::parse(&value);
     let declared = BTreeSet::from(["events".to_string()]);
     let mut pending = VecDeque::new();
     let mut alias = import("#events");
-    let keep = apply(&root, &aliases, &declared, &mut alias, &mut pending)
+    let keep = apply(&root, &value, &declared, &mut alias, &mut pending)
         .expect("declared builtin resolves");
     assert!(keep);
     assert_eq!(alias.package, "events");
@@ -119,10 +123,10 @@ fn apply_keeps_a_declared_builtin_alias_target() {
 #[test]
 fn apply_reports_a_missing_non_script_alias_target() {
     let root = fixture_root("import-alias-non-script-missing");
-    let aliases = imports_map::parse(&manifest(&root));
+    let value = manifest(&root);
     let mut pending = VecDeque::new();
     let mut alias = import("#missing-data");
-    let Err(finding) = apply(&root, &aliases, &BTreeSet::new(), &mut alias, &mut pending) else {
+    let Err(finding) = apply(&root, &value, &BTreeSet::new(), &mut alias, &mut pending) else {
         panic!("a missing non-script alias target is unanalyzable");
     };
     assert_eq!(finding.target.as_deref(), Some("unanalyzable"));
@@ -133,10 +137,10 @@ fn apply_reports_a_missing_non_script_alias_target() {
 #[test]
 fn apply_reports_an_unresolvable_imports_alias_target() {
     let root = fixture_root("import-alias-unresolvable");
-    let aliases = imports_map::parse(&manifest(&root));
+    let value = manifest(&root);
     let mut pending = VecDeque::new();
     let mut alias = import("#broken");
-    let Err(finding) = apply(&root, &aliases, &BTreeSet::new(), &mut alias, &mut pending) else {
+    let Err(finding) = apply(&root, &value, &BTreeSet::new(), &mut alias, &mut pending) else {
         panic!("an unresolvable alias target is unanalyzable");
     };
     assert_eq!(finding.target.as_deref(), Some("unanalyzable"));

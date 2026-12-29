@@ -25,7 +25,17 @@ collects edge and resource warnings for every selected path, including
 paths from later changed files. Markdown and explain output keep the warnings
 and the incomplete dependency coverage notice.
 
-Compact plans omit `unaccounted_changed_files` and the
+A few selected tests can still produce a large report when many changes
+reach each one. After the file threshold, the planner checks the requested
+format, including the final newline. The report size limit defaults to
+536,870,888 UTF-16 code units, the longest string Node can hold. A report
+exactly at the limit stays intact. At the first unit over, counting stops
+and the full-suite recommendation gives the minimum observed size and the
+limit. The recommendation itself can exceed a small limit. Paths and
+commands fail without printing a partial list.
+
+Compact plans keep warnings about unresolved Kotlin tasks and Cargo targets.
+They omit `unaccounted_changed_files` and the
 `runner-environment-unaccounted`, `typescript-config-unaccounted` and
 `unaccounted-change` warnings. Determining which changes lack a matching
 test requires the reasons the planner stopped collecting. A missing list

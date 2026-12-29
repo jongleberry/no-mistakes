@@ -15,9 +15,8 @@ pub(super) fn unresolved_cargo_target(file: &str) -> super::Warning {
 }
 
 impl TestPlan {
-    pub(crate) fn finish(&mut self, include_comment: bool, prefixes: &[String]) {
-        for test in &mut self.selected_tests {
-            retain_specific_manifest_reasons(&mut test.reasons);
+    pub(super) fn warn_unresolved_cargo_targets(&mut self) {
+        for test in &self.selected_tests {
             if test.test_file.ends_with(".rs")
                 && test.targets.is_empty()
                 && !self.warnings.iter().any(|warning| {
@@ -26,6 +25,13 @@ impl TestPlan {
             {
                 self.warnings.push(unresolved_cargo_target(&test.test_file));
             }
+        }
+    }
+
+    pub(crate) fn finish(&mut self, include_comment: bool, prefixes: &[String]) {
+        self.warn_unresolved_cargo_targets();
+        for test in &mut self.selected_tests {
+            retain_specific_manifest_reasons(&mut test.reasons);
         }
         self.incomplete = dependency_baseline_incomplete(&self.warnings);
         self.execution_targets = grouped_execution_targets(&self.selected_tests, prefixes);

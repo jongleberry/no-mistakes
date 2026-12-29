@@ -83,6 +83,9 @@ pub fn project_relative_scoped_facts(
     if !pending.typed.named_calls.is_empty() {
         for (seq, (span, call)) in std::mem::take(&mut pending.typed.named_calls) {
             if pending.typed.proven.contains(&seq) {
+                if let Some(text) = pending.typed.named_text.remove(&seq) {
+                    text.apply(facts, span, &call);
+                }
                 pending.call_spans.insert(seq, span);
                 pending.calls.push(PendingRelativeCall {
                     seq,

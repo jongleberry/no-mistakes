@@ -101,14 +101,14 @@ fn project_scoped_frameworkless_warns_every_untraced_root_dev_dependency_and_fal
 
     let mut no_fallback = plan_args(&root, None, None);
     no_fallback.global_config_fallback = Some(false);
-    let plan = crate::tests::plan::generate_plan(&no_fallback).unwrap();
+    let plan = crate::tests::plan::detailed_plan(&no_fallback).unwrap();
     assert!(!plan.fallback_triggered, "{plan:#?}");
     assert!(plan.selected_tests.is_empty(), "{plan:#?}");
     assert_all_untraceable_warnings(&plan);
 
     let mut with_fallback = plan_args(&root, None, None);
     with_fallback.global_config_fallback = Some(true);
-    let fallback = crate::tests::plan::generate_plan(&with_fallback).unwrap();
+    let fallback = crate::tests::plan::detailed_plan(&with_fallback).unwrap();
     assert!(fallback.fallback_triggered, "{fallback:#?}");
     let selected: Vec<&str> = fallback
         .selected_tests

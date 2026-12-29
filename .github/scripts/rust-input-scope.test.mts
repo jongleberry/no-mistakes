@@ -50,6 +50,7 @@ const INPUTS = [
   ".github/scripts/cargo-cache-inputs.mts",
   ".github/scripts/native-test-archive.mts",
   ".github/scripts/rust-pr-scope.mts",
+  ".github/scripts/verify-packaged-crates.mts",
   ".github/scripts/coverage-rustc.sh",
   ".github/scripts/check-coverage-patch.sh",
   ".github/scripts/fixtures/coverage-patch-gate/base/example.json",

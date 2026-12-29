@@ -156,7 +156,14 @@ fn workers_that_share_a_logger_keep_their_own_processors() {
 fn planned_tests(folder: &str, changed: &str) -> Vec<String> {
     let root = fixture("queue-worker-processors").with_file_name(folder);
     let root = root.to_str().unwrap();
-    let command = ["tests", "plan", "vitest", "--changed-file", changed];
+    let command = [
+        "tests",
+        "plan",
+        "vitest",
+        "--full-suite-threshold=off",
+        "--changed-file",
+        changed,
+    ];
     let output = run(&[&command[..], &["--root", root, "--json"]].concat());
     assert!(output.status.success());
     let plan = json(&output);

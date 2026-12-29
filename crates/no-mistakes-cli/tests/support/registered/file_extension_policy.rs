@@ -219,3 +219,29 @@ fn unrecorded_unused_allow_policy_falls_back_to_repo_default_only() {
         assert!(advisories.is_empty(), "advisories={advisories:?}");
     }
 }
+
+#[test]
+fn standalone_check_reports_deleted_allowlisted_file() {
+    let root = codebase::ts_resolver::normalize_path(
+        &Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/check/unused-allow-rule-override/fixture"),
+    );
+    let config = NoMistakesConfig {
+        report_unused_allow_entries: DisableDirectivePolicy::Report,
+        rules: vec![RuleDef {
+            rule: file_extension_policy::RULE_ID.into(),
+            scope: Some(RuleScope::Repository),
+            options: serde_yaml::from_str(
+                "scopes: [{path: src, bannedExtensions: [.jsx]}]\nallowlist: [src/deleted.jsx, src/advisory-violation.jsx]",
+            )
+            .unwrap(),
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
+
+    let findings = file_extension_policy::check(&root, &config).unwrap();
+    assert_eq!(findings.len(), 1, "{findings:?}");
+    assert_eq!(findings[0].rule, "unused-allow-entry");
+    assert_eq!(findings[0].target.as_deref(), Some("src/deleted.jsx"));
+}

@@ -59,7 +59,7 @@ pub(super) fn collect_standard_variants(
                 (
                     *index,
                     collect_variant(
-                        path,
+                        (session, path),
                         variant,
                         source,
                         program,

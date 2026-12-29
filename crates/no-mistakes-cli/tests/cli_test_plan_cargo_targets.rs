@@ -48,8 +48,8 @@ fn cargo_targets_accept_explicit_library_entrypoints_without_plan_widening() {
 
     let output = run(&[
         "tests",
-        "plan",
-        "cargo",
+        "plan", "cargo",
+        "--full-suite-threshold=off",
         "--root",
         root_arg,
         "--changed-file",

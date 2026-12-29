@@ -79,6 +79,7 @@ function externalCase(name, options) {
 it("snapshots awaited calls outside Postgres while a client is held", async () => {
   const suite = {
     valid: [
+      externalCase("foreign-binding.js"),
       externalCase("client-query.js"),
       externalCase("straight-sdk.js", [{ allowModules: ["bullmq"] }]),
       externalCase("straight-sdk.js", [{ allowReceivers: ["queue"] }]),
@@ -158,6 +159,7 @@ it("snapshots awaited calls outside Postgres while a client is held", async () =
       externalCase("nested/factory-imported-end-helper-nested-clean.ts", endHelperOptions),
     ],
     invalid: [
+      externalCase("pool-binding.js"),
       externalCase("straight-fetch.js"),
       externalCase("straight-sdk.js"),
       externalCase("import-equals-external.ts", [{ externalModules: ["service"] }]),

@@ -1,6 +1,16 @@
 # `postgres-no-mutable-sql-registry`
 
+For TypeScript and JavaScript, `importSpecifier` follows named executor
+re-exports by default, including renames and chains. Use the original export
+name in `executorNames`. If `export *` leaves the configured origin ambiguous,
+the call is unanalyzable. Re-export the name explicitly to disambiguate.
+
 ## Setup
+
+The shared options map accepts `finiteDomainAssertions`, `identifierValidators`
+and `identifierSources`. These contracts do not exempt a mutable registry.
+Configure them on [postgres-no-unbounded-sql-identifier](postgres-no-unbounded-sql-identifier.md)
+to check the source of an identifier.
 
 To catch cross-file SQL identifier registries and unbounded env/config/parameter
 sources, enable `postgres-no-mutable-sql-registry` and

@@ -440,6 +440,7 @@ fn source_policy_preserves_changed_import_targets_and_incomplete_checks() {
         "tests",
         "plan",
         "vitest",
+        "--full-suite-threshold=off",
         "--changed-file",
         "vendor/listed.ts",
     ]);

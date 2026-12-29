@@ -13,7 +13,7 @@ fn route_changes_select_the_real_integration_entry_in_generic_and_vitest_plans()
     let root = root();
     for framework in [None, Some("vitest")] {
         let mut command = Command::new(env!("CARGO_BIN_EXE_no-mistakes"));
-        command.args(["tests", "plan"]);
+        command.args(["tests", "plan", "--full-suite-threshold=off"]);
         if let Some(framework) = framework {
             command.arg(framework);
         }

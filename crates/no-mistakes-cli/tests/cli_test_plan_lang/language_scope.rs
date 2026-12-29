@@ -89,11 +89,11 @@ fn rust_scope_tracks_workspace_members_and_active_discovery() {
         mixed.contains("\"fallback_triggered\":true") && !mixed.contains("unconfigured-language"),
         "{mixed}"
     );
-    let plan = ["tests", "plan", "--changed-file", file, "--format", "json"];
+    let plan = ["tests", "plan", "--full-suite-threshold=off", "--changed-file", file, "--format", "json"];
     let cargo = [
         "tests",
-        "plan",
-        "cargo",
+        "plan", "cargo",
+        "--full-suite-threshold=off",
         "--changed-file",
         file,
         "--format",

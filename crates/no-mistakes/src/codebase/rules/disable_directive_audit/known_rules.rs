@@ -12,6 +12,6 @@ const DIRECTIVE_ONLY_IDS: [&str; 4] = [
 static KNOWN_RULES: LazyLock<HashSet<&'static str>> =
     LazyLock::new(|| configurable_rule_ids().chain(DIRECTIVE_ONLY_IDS).collect());
 
-pub(crate) fn known_rule(rule: &str) -> bool {
+pub fn known_rule(rule: &str) -> bool {
     KNOWN_RULES.contains(rule)
 }

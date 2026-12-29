@@ -189,6 +189,11 @@ prove, such as a conditional commit or a commit without `await`. A `break`,
 `continue`, or `throw` that can skip the close makes it conditional. Unresolved publisher targets
 while a handle is live follow the same policy.
 
+If the handle escapes after a proven publish, address both diagnostics.
+Moving the publish after the escape still leaves its timing uncertain. Move it
+after a proven commit or use an outbox. A loop may pass the handle to unknown
+code on an earlier iteration even when the publish comes first in the body.
+
 ### Unanalyzable calls
 
 Shapes the rule cannot soundly prove are recorded as `unanalyzable` (never

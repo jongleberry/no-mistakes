@@ -36,3 +36,24 @@ export async function writtenFirst() {
   await query(memberFiltered(options)); // GAP
   await query(filtered(options)); // GAP
 }
+
+export async function conditionalReads(on: boolean) {
+  const options = on ? { filter: locked } : { filter: plain };
+  await query(filtered(options)); // LOCK
+  console.log(options);
+  await query(memberFiltered(options)); // LOCK
+  await query(filtered(options)); // LOCK
+}
+
+export async function conditionalPlain(on: boolean) {
+  const options = on ? { filter: plain } : { filter: plain, limit: 1 };
+  await query(filtered(options));
+  await query(memberFiltered(options));
+}
+
+export async function conditionalWrite(on: boolean) {
+  const options = on ? { filter: locked } : { filter: plain };
+  await query(filtered(options)); // LOCK
+  replace(options);
+  await query(memberFiltered(options)); // GAP
+}

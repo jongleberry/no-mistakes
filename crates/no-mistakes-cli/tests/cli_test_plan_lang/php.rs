@@ -22,8 +22,8 @@ fn php_use_requires_a_matching_full_class_name() {
         );
         let args = [
             "tests",
-            "plan",
-            "php",
+            "plan", "php",
+            "--full-suite-threshold=off",
             "--format",
             "paths",
             "--changed-file",
@@ -38,8 +38,8 @@ fn php_use_requires_a_matching_full_class_name() {
     let file = "src/Utils/DateTime.php";
     let args = [
         "tests",
-        "plan",
-        "php",
+        "plan", "php",
+        "--full-suite-threshold=off",
         "--format",
         "paths",
         "--changed-file",
@@ -111,7 +111,7 @@ fn php_references_follow_namespace_and_aliases() {
 fn changed_php_helper_selects_the_test_that_uses_it() {
     let root = fixture("php-test-helpers");
     let changed = "tests/Support/CartFactory.php";
-    let args = ["tests", "plan", "php", "--format", "paths"];
+    let args = ["tests", "plan", "php", "--full-suite-threshold=off", "--format", "paths"];
     let output = query(
         &root,
         DEFAULT,
@@ -192,8 +192,8 @@ fn symfony_service_dependencies_and_test_reachability() {
             DEFAULT,
             &[
                 "tests",
-                "plan",
-                "php",
+                "plan", "php",
+                "--full-suite-threshold=off",
                 "--changed-file",
                 changed,
                 "--format",
@@ -239,8 +239,8 @@ fn service_plan(app: &str, file: &str) -> Value {
     let root = fixture("issue-9929-review").join(app);
     let output = super::run(&[
         "tests",
-        "plan",
-        "php",
+        "plan", "php",
+        "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--changed-file",
@@ -400,8 +400,8 @@ fn ci_service_plan(root: &std::path::Path, config: &str, file: &str) -> Value {
         config,
         &[
             "tests",
-            "plan",
-            "php",
+            "plan", "php",
+            "--full-suite-threshold=off",
             "--environment",
             "ci",
             "--changed-file",

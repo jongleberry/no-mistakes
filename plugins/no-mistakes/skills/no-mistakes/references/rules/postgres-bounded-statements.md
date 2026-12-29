@@ -71,13 +71,20 @@ inline one-parameter `.find` on a string list), call `every`, `findIndex`,
 read as `row.field`, and name its type with a TypeScript type query such as
 `(typeof NAME)[number]`. For string lists, an importer can also call
 `NAME.includes(value)` or `NAME.indexOf(value)` directly, or copy strings into
-an array literal such as `[...NAME]`.
+an array literal such as `[...NAME]`. A call like `NAME.flatMap(bin => [bin])`
+also reads a string list.
+
+`check` follows named re-exports of string lists, object lists and catalogs
+and checks how each importer uses them. This includes both
+`export { bins } from './bins'` and a named import followed by
+`export { bins }`. `export *` still counts as a write.
+
 A runtime `typeof NAME` expression is not one of these
 reads. A field that is assigned, updated, deleted or called is not a read, even
 through a cast. Anything else keeps the list open: `for...of`, `filter` (except
 on string lists), escaping `.find` results, indexed writes or dynamic keys,
 destructuring the list, passing or returning a row, a cast, a default or
-namespace import, a re-export, `import()`, `require`, or any module in the
+namespace import, `export *`, `import()`, `require`, or any module in the
 checked tree that does not parse. One failing importer refuses every such list
 in the exporting file, and `check` is the only entry point that reads
 importers. To fix an abstention, import the type only, move the list into the
@@ -93,8 +100,8 @@ re-exports (including under `options.include` scoping). A list you `.filter`
 or query with a guarded `.find` after importing also needs every importer to
 only read it: `.length`, safe `.find`, or an inline callback for `every`,
 `filter`, `findIndex`, `forEach`, `map` or `some`. String lists also allow
-numeric reads like `NAME[0]`, direct calls to `includes` and `indexOf`, and
-spreads into array literals such as `[...NAME]`.
+`flatMap` with an inline callback, numeric reads like `NAME[0]`, direct calls
+to `includes` and `indexOf`, and spreads into array literals such as `[...NAME]`.
 To fix an abstention, export the list `as const`,
 re-export by name instead of `export *`, give the type a name no value export
 shares, or remove the write. Default and namespace imports stay open.
@@ -536,7 +543,7 @@ SQL-file/native-SQL analysis where supported.
 
 | Option            | Default                                                      | Behavior                                                                            |
 | ----------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
-| `importSpecifier` | Empty                                                        | Set explicitly to your database module to match its named imports.                  |
+| `importSpecifier` | Empty                                                        | Set to the module that originally exports the named executor.                       |
 | `executorNames`   | Empty without a module; `[query, read, write]` with a module | Without a module, only explicitly listed names match named imports from any module. |
 | `executorFactoryNames` | Empty | Named imports (from `importSpecifier`, a relative path that resolves into that package, or any module when it is empty) whose call result bound with `const`, `let`, `using`, or `await using` is an executor inside the declaring block. |
 | `executorTypeNames` | Empty | Imported type names (`import type` or inline `type` specifiers) from `importSpecifier`, a relative path that resolves into that package, or any module when it is empty, whose annotated parameters, including optional and inline-destructured ones, are executors inside the declaring function. |
@@ -554,7 +561,13 @@ With `importSpecifier` set, these two options also match imports from its subpat
 `@example/dbx`. A relative import (`../transaction`) matches only when the resolved
 file is inside the package `importSpecifier` resolves to; a same-named import outside
 that package does not. If the package root cannot be determined, relative imports do
-not match. `executorNames` still requires the exact module.
+not match. For TypeScript and JavaScript, set `executorNames` to the original
+export names in `importSpecifier`. Named imports follow re-exports by default,
+including renames, path aliases, chains and separate import/export statements.
+A local function, wrapper or unrelated export does not match. An explicit export
+takes precedence over `export *`. If a star can supply the configured executor
+but another source could supply the same name, the call is unanalyzable.
+Use an explicit named re-export to resolve the ambiguity.
 
 Omitting `importSpecifier`, `executorNames`, and `extraExecutorNames` is a configuration error.
 Set `executorNames: []` without `importSpecifier` to skip imported executor calls and

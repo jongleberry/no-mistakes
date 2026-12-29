@@ -4,6 +4,7 @@ fn tests_plan_json_binary_lockfile_fallback_matches_cli_opt_in_semantics() {
         .join("../../test-cases/tests-plan-lockfile/binary-lockfile-fallback");
     let disabled = tests_plan_json_impl(
         crate::options::test_json_arg(json!({
+            "fullSuiteThreshold": "off",
             "root": root,
             "changedFiles": ["bun.lockb"],
             "globalConfigFallback": false
@@ -16,6 +17,7 @@ fn tests_plan_json_binary_lockfile_fallback_matches_cli_opt_in_semantics() {
 
     let enabled = tests_plan_json_impl(
         crate::options::test_json_arg(json!({
+            "fullSuiteThreshold": "off",
             "root": root,
             "changedFiles": ["bun.lockb"],
             "globalConfigFallback": true
@@ -40,6 +42,7 @@ fn tests_plan_json_diff_only_fallback_matches_cli_opt_in_semantics() {
     for (fallback, expected) in [(false, false), (true, true)] {
         let output = tests_plan_json_impl(
             crate::options::test_json_arg(json!({
+                "fullSuiteThreshold": "off",
                 "root": root,
                 "diff": diff,
                 "base": "HEAD",
@@ -86,6 +89,7 @@ fn tests_plan_json_workspace_shared_change_selects_all_importing_projects() {
     );
     let output = tests_plan_json_impl(
         crate::options::test_json_arg(json!({
+            "fullSuiteThreshold": "off",
             "root": root,
             "framework": "vitest",
             "changedFiles": ["packages/shared/src/message.ts"]
@@ -112,6 +116,7 @@ fn tests_plan_json_discovers_framework_config_aliases_from_configured_nested_run
     );
     let output = tests_plan_json_impl(
         crate::options::test_json_arg(json!({
+            "fullSuiteThreshold": "off",
             "root": root,
             "framework": "vitest",
             "changedFiles": ["apps/web/src/value.ts"]

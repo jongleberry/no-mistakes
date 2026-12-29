@@ -1,0 +1,10 @@
+CREATE TABLE spools (code int UNIQUE);
+CREATE INDEX by_code ON spools (code);
+ALTER INDEX by_code RENAME TO spool_code;
+CREATE TABLE reels (width int UNIQUE);
+CREATE INDEX by_width ON reels (width);
+BEGIN;
+SELECT wind();
+ROLLBACK;
+ALTER INDEX absent RENAME TO missing;
+SELECT unwind();

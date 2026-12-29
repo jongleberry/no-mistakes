@@ -77,7 +77,7 @@ fn nested_manual_mocks_keep_all_visible_extensions_without_factory_consumers() {
         let mut args = framework_args(&root, framework);
         for changed in ["__mocks__/clock.ts", "__mocks__/clock.js"] {
             args.changed_file = vec![RepoPath::resolve_os_path(&root, changed)];
-            let plan = crate::tests::plan::generate_plan(&args).unwrap();
+            let plan = crate::tests::plan::detailed_plan(&args).unwrap();
             let mut selected: Vec<_> = plan
                 .selected_tests
                 .iter()
@@ -150,7 +150,7 @@ fn playwright_scoped_plan_reuses_snapshot_and_source_store_without_reclassifying
     let args = framework_args(&root, TestFramework::Playwright);
     let observer = no_mistakes::diagnostics::InvocationObserver::new(true);
     let plan = no_mistakes::diagnostics::with_observer(Some(Arc::clone(&observer)), || {
-        crate::tests::plan::generate_plan(&args).unwrap()
+        crate::tests::plan::detailed_plan(&args).unwrap()
     });
 
     let snapshot = observer.snapshot();
@@ -245,7 +245,7 @@ fn broad_project_scope_collects_facts_once_and_preserves_plan_output() {
 
     let observer = no_mistakes::diagnostics::InvocationObserver::new(true);
     let plan = no_mistakes::diagnostics::with_observer(Some(Arc::clone(&observer)), || {
-        crate::tests::plan::generate_plan(&args).unwrap()
+        crate::tests::plan::detailed_plan(&args).unwrap()
     });
 
     let snapshot = observer.snapshot();
@@ -415,7 +415,7 @@ fn skipped_import_plans_follow_only_reachable_files_in_both_scopes() {
         let mut args = framework_args(&root, TestFramework::Vitest);
         args.changed_file = vec![root.join("app/leaf.ts")];
         args.config = config.map(|file| root.join(file));
-        let plan = crate::tests::plan::generate_plan(&args).unwrap();
+        let plan = crate::tests::plan::detailed_plan(&args).unwrap();
         let selected: Vec<_> = plan
             .selected_tests
             .iter()

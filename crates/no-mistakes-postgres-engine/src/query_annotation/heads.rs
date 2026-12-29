@@ -51,6 +51,8 @@ pub type Span = (u32, u32);
 /// Provisional executor calls supply helper heads but never safe builder uses.
 #[derive(Default)]
 pub struct HeadCallSpans {
+    /// Verified module constants and their file contents, for low-effort annotation checks.
+    pub file_queries: Vec<(Span, std::sync::Arc<str>)>,
     pub confirmed: crate::fx::FxHashSet<Span>,
     pub pending: crate::fx::FxHashSet<Span>,
     /// Forwarded applications: outer call span to SQL argument index. A

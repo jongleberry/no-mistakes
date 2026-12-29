@@ -1,0 +1,10 @@
+effort: max
+rules:
+  - rule: postgres-no-offset
+    scope: repository
+    include: ["page.ts"]
+    options: {importSpecifier: "@synthetic/store", unanalyzableSql: fail}
+  - rule: postgres-require-query-annotation
+    scope: repository
+    include: ["page.ts"]
+    options: {importSpecifier: "@synthetic/store", unanalyzableSql: report}

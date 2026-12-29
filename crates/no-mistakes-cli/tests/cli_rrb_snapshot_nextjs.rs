@@ -123,6 +123,11 @@ fn server_route_client_boundary_json_matches_snapshot() {
         &[
             c("fail", fail, "check-config.yml"),
             c("boundary_only", fail, "boundary-only.no-mistakes.yml"),
+            c(
+                "typed_client",
+                "rules/server-route-client-boundary/fixture/typed-client",
+                ".no-mistakes.yml",
+            ),
             c("plain_config", fail, "no-mistakes.yml"),
             c(
                 "pass",

@@ -1,0 +1,29 @@
+---
+source: crates/no-mistakes-cli/tests/cli_tests_impact/vitest_grouped.rs
+expression: "serde_json::to_string_pretty(&report).unwrap()"
+---
+{
+  "advisories": [
+    {
+      "file": ".github/workflows/ci.yml",
+      "line": 1,
+      "message": "Cannot determine nested CI coverage for Vitest project `local` include `src/**/*.@(test|spec).ts`: no selected witness path",
+      "rule": "vitest-ci-path-coverage",
+      "target": "src/**/*.@(test|spec).ts"
+    }
+  ],
+  "codebase": [],
+  "integration": [],
+  "queues": [],
+  "react": [],
+  "rules": [],
+  "skills": [
+    {
+      "name": "testing-rules",
+      "rules": [
+        "vitest-ci-path-coverage"
+      ]
+    }
+  ],
+  "warnings": []
+}

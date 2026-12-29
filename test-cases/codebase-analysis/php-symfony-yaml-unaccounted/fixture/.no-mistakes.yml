@@ -6,6 +6,7 @@ testPlan:
   php:
     environments:
       pre-push:
+        include: ["config/**/*.yaml"]
         groups:
           - type: direct
           - type: dependencies

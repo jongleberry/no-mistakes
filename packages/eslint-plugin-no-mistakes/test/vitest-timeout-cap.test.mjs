@@ -36,6 +36,7 @@ const suite = {
     capCase("copy-coercion-wrappers"),
     // Scoped setter aliases that are not recognized carriers.
     capCase("alias-controls", finding),
+    capCase("callback-alias.test", finding),
     // Opaque carriers are silent until the finding policy is explicit.
     capCase("opaque-carriers"),
     // Plain standalone config roots are out of scope until configRoot is set.

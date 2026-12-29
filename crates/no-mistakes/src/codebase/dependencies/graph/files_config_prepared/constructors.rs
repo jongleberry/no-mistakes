@@ -6,8 +6,10 @@ impl PreparedGraphConfig {
         (!config_is_empty(&config)).then_some(config)
     }
 
-    /// Join producers and workers whatever `projects.<name>.queues` selects.
-    /// For test planning only, where a missed test costs more than an extra one.
+    /// Join TypeScript and JavaScript producers and workers whatever
+    /// `projects.<name>.queues` selects (Kafka and other languages still follow
+    /// `queues.enqueues` and `queues.workers`). For test planning only, where a
+    /// missed test costs more than an extra one.
     #[doc(hidden)]
     pub fn with_all_queue_edges(mut self) -> Self {
         if let Some(options) = self.options.as_mut() {

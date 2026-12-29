@@ -29,9 +29,6 @@ pub(crate) fn collect_playwright_facts(
     });
     let static_templates =
         crate::playwright::playwright_urls::static_templates_from_semantic(semantic);
-    let common = Arc::new(CommonOccurrences {
-        text_locators: crate::playwright::selectors::text_locators_with_semantic(program, semantic),
-    });
     let mut uses = Vec::new();
     let mut pending = BTreeMap::new();
     let variants = plan
@@ -68,6 +65,13 @@ pub(crate) fn collect_playwright_facts(
             (key.clone(), Arc::new(occurrences))
         })
         .collect::<BTreeMap<_, _>>();
+    // Navigation has already identified candidate registrations, including
+    // imported factory results. Reuse their call offsets across variants.
+    let common = Arc::new(CommonOccurrences {
+        text_locators: crate::playwright::selectors::text_locators::with_registrations(
+            program, semantic, &uses,
+        ),
+    });
     let mut facts = PlaywrightTestFacts::new(common, variants);
     facts.pending_ids = pending;
     facts.suite_uses = uses;

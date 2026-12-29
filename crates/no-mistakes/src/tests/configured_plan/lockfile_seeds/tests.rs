@@ -335,6 +335,7 @@ fn merge_lockfile_seed_candidates_merges_into_already_used_selected_entry() {
         Vec::new(),
     );
     let target = no_mistakes::codebase::test_discovery::TestExecutionTarget {
+        cwd: None,
         runner: "vitest".to_string(),
         config: None,
         workspace: false,

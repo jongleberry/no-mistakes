@@ -45,6 +45,7 @@ fn lookup(
         Err(_) => Ok(None),
         Ok(source) => with_program(&path, &source, |program, source| {
             let mut nested = Ctx {
+                project_base: ctx.project_base.clone(),
                 test_scope: Default::default(),
                 source,
                 bindings: shared::top_level_object_bindings(program),

@@ -1,0 +1,4 @@
+[
+  { "test": { "name": "mapped", "include": ["src/count.test.ts"] } },
+  { "test": { "name": "nested", "root": "./sub", "include": ["src/count.test.ts"] } }
+]

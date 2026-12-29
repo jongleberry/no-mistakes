@@ -96,7 +96,6 @@ impl Hash for NodeId {
             } => {
                 queue_file.hash(state);
                 job.hash(state);
-                // Only when set, so that a node without a queue hashes as it did.
                 if let Some(queue) = queue {
                     queue.hash(state);
                 }

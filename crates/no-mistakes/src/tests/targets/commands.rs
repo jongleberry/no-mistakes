@@ -1,7 +1,7 @@
 use super::{TargetsFormat, TestExecutionTarget, TestsTargetsReport};
 use crate::tests::TestPlan;
 use anyhow::{bail, Result};
-use no_mistakes_impacted_checks::{SelectedTestTarget, TestTarget};
+use no_mistakes_impacted_checks::{render::render_command, SelectedTestTarget, TestTarget};
 
 #[path = "commands/list.rs"]
 mod list;
@@ -21,7 +21,10 @@ pub(super) fn render_targets(report: &TestsTargetsReport, format: TargetsFormat)
             let mut commands = Vec::new();
             for row in &report.tests {
                 for target in &row.targets {
-                    commands.push(shell_join(&target_command(target)));
+                    commands.push(render_command(
+                        target.cwd.as_deref(),
+                        &target_command(target),
+                    ));
                 }
             }
             commands.sort();
@@ -41,7 +44,10 @@ pub(super) fn render_targets(report: &TestsTargetsReport, format: TargetsFormat)
             for row in &report.tests {
                 out.push_str(&format!("{}\n", row.test_file));
                 for target in &row.targets {
-                    out.push_str(&format!("  {}\n", shell_join(&target_command(target))));
+                    out.push_str(&format!(
+                        "  {}\n",
+                        render_command(target.cwd.as_deref(), &target_command(target))
+                    ));
                 }
             }
             for warning in &report.warnings {
@@ -71,9 +77,8 @@ pub(super) fn target_command(target: &TestExecutionTarget) -> Vec<String> {
     command
 }
 
-pub fn shell_join(command: &[String]) -> String {
-    shell_join_iter(command.iter())
-}
+pub use no_mistakes_impacted_checks::render::shell_join;
+use no_mistakes_impacted_checks::render::shell_quote;
 
 pub(super) fn shell_join_iter<'a>(tokens: impl Iterator<Item = &'a String>) -> String {
     tokens
@@ -93,14 +98,6 @@ pub(in crate::tests) fn fits_cargo_command(
         + 1
         + shell_join(runner_args).encode_utf16().count()
         <= MAX_COMMAND_UNITS
-}
-
-fn shell_quote(token: &str) -> String {
-    if shell_token_safe(token) {
-        token.to_string()
-    } else {
-        format!("'{}'", token.replace('\'', "'\\''"))
-    }
 }
 
 fn shell_token_safe(token: &str) -> bool {
@@ -127,6 +124,7 @@ impl TestPlan {
             .filter(|test| test.native_scope.full_suite.is_none())
             .flat_map(|test| {
                 test.targets.iter().map(move |target| SelectedTestTarget {
+                    cwd: target.cwd.as_deref(),
                     test_file: &test.test_file,
                     target: TestTarget {
                         runner: &target.runner,
@@ -143,6 +141,7 @@ impl TestPlan {
             .filter(|group| matches!(group.runner.as_str(), "swift" | "dotnet"))
             .flat_map(|group| {
                 group.test_files.iter().map(move |file| SelectedTestTarget {
+                    cwd: group.cwd.as_deref(),
                     test_file: file,
                     target: TestTarget {
                         runner: &group.runner,

@@ -69,10 +69,11 @@ fn vitest_projects(
     ) {
             match catalog {
                 Some(catalog) => catalog.config_projects()?,
-                None => project_config::load_projects(
+                None => project_config::load_projects_with_directories(
                     root,
                     Framework::Vitest,
                     config.tests.vitest.configs.as_ref(),
+                    &config.tests.vitest.working_directories,
                 )?,
             }
         } else {

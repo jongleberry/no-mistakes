@@ -6,13 +6,15 @@ use std::{
 };
 
 #[derive(Clone, PartialEq, Eq, Hash)]
-pub(crate) struct ExecutionSite {
+#[doc(hidden)]
+pub struct ExecutionSite {
     pub file: PathBuf,
     pub start: u32,
 }
 
 #[derive(Clone, Default)]
-pub(crate) struct Recovered {
+#[doc(hidden)]
+pub struct Recovered {
     pub alternatives: Vec<RecoveredSql>,
     /// Aligned provenance for SQL executed inside a modeled helper.
     pub execution_sites: Vec<Option<ExecutionSite>>,

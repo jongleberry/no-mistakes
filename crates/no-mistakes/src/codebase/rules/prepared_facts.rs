@@ -9,7 +9,7 @@ use std::sync::Arc;
 mod included_rule;
 mod migration;
 mod schema;
-pub(crate) use included_rule::run_included_postgres_rule;
+pub use included_rule::run_included_postgres_rule;
 pub(crate) use schema::prepare_schema_rule_facts;
 
 /// Prepare SQL facts for one standalone rule with its own declared fact demand.

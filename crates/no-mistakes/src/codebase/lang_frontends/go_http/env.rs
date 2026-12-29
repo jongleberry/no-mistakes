@@ -5,9 +5,21 @@ use tree_sitter::Node;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum RouterState {
     Prefix(String),
+    // A group parameter can already carry a mount from another file.
+    PartialGroup(String),
     Inline(String),
     Tainted,
     NotRouter,
+}
+
+impl RouterState {
+    pub(super) fn nested(self, segment: &str) -> Self {
+        match self {
+            Self::Prefix(base) => Self::Prefix(join_route_prefix(&base, segment)),
+            Self::PartialGroup(base) => Self::PartialGroup(join_route_prefix(&base, segment)),
+            _ => Self::Tainted,
+        }
+    }
 }
 
 #[derive(Clone)]
@@ -106,11 +118,7 @@ pub(super) fn seed_params(func: Node<'_>, source: &str) -> HashMap<String, Route
             .child_by_field_name("type")
             .and_then(|t| source.get(t.byte_range()))
             .unwrap_or("");
-        let state = if is_router_type(ty) {
-            RouterState::Prefix(String::new())
-        } else {
-            RouterState::NotRouter
-        };
+        let state = super::fields::declared_router(ty);
         let mut inner = param.walk();
         for name in param.children_by_field_name("name", &mut inner) {
             if let Some(id) = source.get(name.byte_range()) {
@@ -171,19 +179,15 @@ pub(super) fn eval_receiver(
                     let Some(recv) = func.child_by_field_name("operand") else {
                         return RouterState::Tainted;
                     };
-                    let RouterState::Prefix(base) = eval_receiver(recv, source, env) else {
+                    let parent = eval_receiver(recv, source, env);
+                    let Some(seg) = expr
+                        .child_by_field_name("arguments")
+                        .and_then(|args| args.named_child(0))
+                        .and_then(|first| string_literal(first, source))
+                    else {
                         return RouterState::Tainted;
                     };
-                    let Some(args) = expr.child_by_field_name("arguments") else {
-                        return RouterState::Tainted;
-                    };
-                    let Some(first) = args.named_child(0) else {
-                        return RouterState::Tainted;
-                    };
-                    let Some(seg) = string_literal(first, source) else {
-                        return RouterState::Tainted;
-                    };
-                    return RouterState::Prefix(join_route_prefix(&base, &seg));
+                    return parent.nested(&seg);
                 }
             }
             RouterState::NotRouter

@@ -84,4 +84,10 @@ test("native shortcut", async ({ page }) => {
 
 A fixture can open a second page for a test. List its name in `pageCallbackFixtures` when its first argument is an inline callback whose first parameter is a Playwright page. For example, `["withPage"]` covers `withPage(async other => other.keyboard.press("Meta+K"))` inside a registered test. The list defaults to empty.
 
-The rule recognizes variables annotated with the imported Locator type and local synchronous helpers that directly return a locator call on a typed Page. It skips helpers with multiple statements.
+An inline callback passed to a local helper inherits a page from a matching
+function signature such as `run: (view: Page) => void`. For imported helpers,
+annotate the callback parameter directly. The rule only reads the current file.
+
+Use the imported Playwright `Locator` type on variables or synchronous helper
+returns. Without an annotation, keep the helper to one direct locator expression
+on a known page or locator, such as `(view: Page) => view.getByRole("list").first()`.

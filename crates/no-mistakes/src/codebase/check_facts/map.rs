@@ -67,6 +67,7 @@ pub struct CheckFactMap {
         crate::codebase::playwright_facts::integration::PreparedLinks,
     pub(crate) playwright_resolution: Option<Arc<super::PlaywrightModuleResolution>>,
     pub files: Vec<PathBuf>,
+    pub(crate) export_projection: Option<Arc<crate::codebase::dependencies::graph::ExportProjection>>,
     pub graph_files: Vec<PathBuf>,
     pub graph_files_complete: bool,
     pub queue_paths: Option<super::family_scope::FamilyPathScope>,

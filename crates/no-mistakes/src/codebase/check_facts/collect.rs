@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 mod entrypoints;
+mod exports;
 pub(super) use remaining::project_sql;
 pub(super) mod remaining;
 
@@ -33,7 +34,7 @@ fn collect_check_facts_inner(
     session: super::FactRequest<'_>,
     root: &Path,
     file_scope: (Vec<PathBuf>, Vec<PathBuf>, bool),
-    plan: CheckFactPlan,
+    mut plan: CheckFactPlan,
     playwright: Option<PlaywrightFactPlan>,
     sources: Arc<crate::codebase::ts_source::SourceStore>,
     supplemental: super::SupplementalFactInput<'_, FileIdMap<CheckFileFacts>>,
@@ -46,7 +47,7 @@ fn collect_check_facts_inner(
     };
     let (files, graph_files, graph_files_complete) = file_scope;
     let graph_only_files = graph_only_files(&files, &graph_files);
-    let collected_ts_plan = if graph_only_files.iter().any(|path| is_indexable(path)) {
+    let mut collected_ts_plan = if graph_only_files.iter().any(|path| is_indexable(path)) {
         plan.graph
     } else {
         plan.collected_ts_plan()
@@ -56,7 +57,7 @@ fn collect_check_facts_inner(
         ..CheckFactStats::default()
     };
     let playwright = playwright.as_ref();
-    let graph_plan = CheckFactPlan {
+    let mut graph_plan = CheckFactPlan {
         postgres_importer_evidence: plan.needs_sql_importers(),
         forbidden_call_arguments: plan.forbidden_call_arguments.clone(),
         graph: plan.graph,
@@ -74,6 +75,7 @@ fn collect_check_facts_inner(
         integration_runner_configs: plan.integration_runner_configs.clone(),
         ..CheckFactPlan::default()
     };
+    let mut export_projection = None;
     let (mut ts, integration_runner_configs) = crate::perf_trace::trace("parse", || {
         let ((collected, mut integration_runner_configs), helper_facts) =
             super::collect_prepared_runner_facts(
@@ -88,6 +90,17 @@ fn collect_check_facts_inner(
         ts.extend(collected);
         let helper_paths = helper_facts.keys().cloned().collect::<HashSet<_>>();
         super::collect_helpers::extend_missing_helper_facts(&mut ts, helper_facts);
+        if graph_files_complete && playwright.is_none() {
+            if let Some(scope) = plan.export_scope.take().filter(|s| s.matches(plan.graph)) {
+                export_projection = Some(exports::collect(
+                    session, root, &sources, (&graph_files, &graph_only_files),
+                    (&plan, &graph_plan), &mut ts, &scope,
+                ));
+                scope.reduce(&mut plan.graph);
+                scope.reduce(&mut graph_plan.graph);
+                scope.reduce(&mut collected_ts_plan);
+            }
+        }
         let remaining_files = uncollected_files(&files, &ts, &helper_paths);
         let remaining_graph_files = uncollected_files(&graph_only_files, &ts, &helper_paths);
         ts.extend(collect_fact_map_with_sources(
@@ -152,6 +165,7 @@ fn collect_check_facts_inner(
         queue_paths: plan.queue.then(|| plan.queue_paths.clone()),
         ts: ts.map_values(Arc::new),
         vitest_exclude_imports,
+        export_projection,
         graph_plan: collected_ts_plan,
         bun_configs: Arc::default(),
         integration_runner_configs,

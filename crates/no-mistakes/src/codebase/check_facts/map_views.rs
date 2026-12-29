@@ -136,6 +136,7 @@ impl CheckFactMap {
             integration_route_links: self.integration_route_links.clone(),
             playwright_resolution: self.playwright_resolution.clone(),
             graph_files,
+            export_projection: None,
             graph_files_complete: self.graph_files_complete,
             queue_paths,
             ts,

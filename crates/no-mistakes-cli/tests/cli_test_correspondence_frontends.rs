@@ -317,3 +317,49 @@ fn test_correspondence_used_reexports() {
     assert_eq!(reverse["advisories"][0], findings[0]);
     assert_eq!(reverse["rules"].as_array().unwrap(), &findings[1..]);
 }
+
+#[test]
+fn test_correspondence_export_reads_follow_out_of_scope_barrels() {
+    let (_, root, config) = case(
+        "scoped",
+        "test-cases/rules/test-correspondence/reexports",
+        "scoped.yml",
+    );
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .current_dir(&root)
+        .args([
+            "--lock-timeout",
+            "0",
+            "--jobs",
+            "1",
+            "--verbose-timings",
+            "check",
+            "--root",
+        ])
+        .arg(&root)
+        .arg("--config")
+        .arg(&config)
+        .args(["--format", "json"])
+        .output()
+        .expect("run scoped export reads");
+    let timings = String::from_utf8_lossy(&output.stderr);
+    assert!(output.status.success(), "{timings}");
+    assert_eq!(
+        String::from_utf8(output.stdout).unwrap().trim(),
+        r#"{"advisories":[],"codebase":[],"integration":[],"queues":[],"react":[],"rules":[],"warnings":[]}"#
+    );
+    // amber.test -> index -> palette -> five producers. The remaining eight
+    // modules still get ordinary graph facts, including parse diagnostics.
+    for counter in [
+        "check.export_read_files: 8",
+        "parse.files: 16",
+        "parse.files_after_extract: 16",
+    ] {
+        assert!(
+            timings
+                .lines()
+                .any(|line| line.strip_prefix("[work] ") == Some(counter)),
+            "{counter}: {timings}"
+        );
+    }
+}

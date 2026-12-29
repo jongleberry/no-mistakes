@@ -172,11 +172,11 @@ pub struct CheckFactPlan {
         Arc<Vec<crate::codebase::postgres_analysis::scans::NativeSqlRatchetScope>>,
     #[doc(hidden)]
     pub legacy_ownerless_helper_paths: crate::fx::PathSet,
+    pub export_scope: Option<Arc<crate::codebase::dependencies::graph::ExportScope>>,
     pub graph: crate::codebase::ts_source::facts::TsFactPlan,
     pub graph_context: crate::codebase::ts_source::facts::TsFactContext,
 }
 mod merge;
-
 mod head_calls_only;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;

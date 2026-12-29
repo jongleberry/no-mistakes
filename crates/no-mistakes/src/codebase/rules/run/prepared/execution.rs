@@ -74,7 +74,7 @@ pub(super) fn run(
     };
     if let Prerequisite::Ready(Some(required_plan)) = &graph_plan {
         let (required_facts, _) =
-            required_graph_facts(root, *required_plan, config_path, prepared_graph, &session);
+            required_graph_facts(root, shared.global_demand(*required_plan), config_path, prepared_graph, &session);
         if !shared.graph_plan().covers(required_facts)
             || !crate::codebase::rules::forbidden_calls::argument_facts_covered(
                 root, config, shared,

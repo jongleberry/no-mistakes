@@ -9,6 +9,7 @@ use std::collections::{HashMap, HashSet};
 #[derive(Default)]
 pub(super) struct Continuations {
     pub(super) extended: HashSet<u32>,
+    collected: HashSet<SymbolId>,
     closed: HashMap<(SymbolId, NodeId), u32>,
 }
 
@@ -18,10 +19,30 @@ impl Continuations {
         bindings: &Bindings<'_, 'a>,
         receiver: &'a ast::Expression<'a>,
         links: &[&'a ast::CallExpression<'a>],
+    ) -> Option<&'a ast::TaggedTemplateExpression<'a>> {
+        let symbol = stable_receiver(bindings, receiver);
+        self.track(bindings, receiver, links, symbol);
+        let id = symbol?;
+        if !self.collected.insert(id) {
+            return None;
+        }
+        // Initializer calls already visit their complete inline chain. Only
+        // a bare tag needs a candidate here, once per stable binding.
+        match unwrap_ts_wrappers(bindings.initializer(id)?) {
+            ast::Expression::TaggedTemplateExpression(tag) => Some(tag),
+            _ => None,
+        }
+    }
+
+    fn track<'a>(
+        &mut self,
+        bindings: &Bindings<'_, 'a>,
+        receiver: &'a ast::Expression<'a>,
+        links: &[&'a ast::CallExpression<'a>],
+        symbol: Option<SymbolId>,
     ) {
         let outer = links[0];
         let nodes = bindings.semantic.nodes();
-        let symbol = stable_receiver(bindings, receiver);
         if let Some(id) = symbol {
             // A nested function can run before the enclosing statement.
             for parent in nodes.ancestors(outer.node_id.get()) {

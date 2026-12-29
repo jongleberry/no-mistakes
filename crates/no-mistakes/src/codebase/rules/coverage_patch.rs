@@ -102,6 +102,7 @@ fn run_application(
             (hooks.require_records)(root, &options, sources)?;
         } else if !options.lcov_providers.is_empty() {
             no_mistakes_rule_kernel::lcov_providers::validate_configured(
+                root,
                 RULE_ID,
                 &options.lcov_providers,
                 &options.lcov_files,

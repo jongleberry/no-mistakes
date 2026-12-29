@@ -13,7 +13,7 @@ export interface CoveragePatchRuleOptions {
   head?: string;
   /** Ignore changes in trailing whitespace at end of line (equivalent to git diff --ignore-space-at-eol). Defaults to false. */
   ignoreWhitespaceEol?: boolean;
-  /** Repository-relative LCOV report paths or globs, merged before testing changed lines. */
+  /** Repository-relative LCOV report paths or globs, or absolute literal paths inside the repository, merged before testing changed lines. */
   lcovFiles: string[];
   /** Repository-relative report globs mapped to the tool that wrote each report. */
   lcovProviders?: LcovProviders;

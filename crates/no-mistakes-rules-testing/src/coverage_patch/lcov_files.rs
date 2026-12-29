@@ -5,6 +5,7 @@ use ignore::WalkBuilder;
 use no_mistakes_invocation::RepoPath;
 use no_mistakes_rule_kernel::baseline::relative_glob_path;
 use no_mistakes_rule_kernel::lcov_providers::has_glob_meta;
+use no_mistakes_rule_kernel::paths::relative_slash_path;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
@@ -35,7 +36,7 @@ pub fn resolve_lcov_files(
     let mut resolved = Vec::new();
     for entry in entries {
         if let Some(path) = try_existing_literal(root, canonical_root, entry)? {
-            resolved.push((entry.clone(), path));
+            resolved.push((relative_slash_path(root, Path::new(entry)), path));
             continue;
         }
         if !has_glob_meta(entry) {

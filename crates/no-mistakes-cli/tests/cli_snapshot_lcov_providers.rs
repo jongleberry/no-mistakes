@@ -25,6 +25,9 @@ fn lcov_providers_preserve_independent_misses() {
         "empty-recursive",
         "empty-shaped",
         "empty-absolute",
+        "absolute-evaluate",
+        "absolute-records",
+        "absolute-skipped",
         "empty-unmatched",
         "v8",
         "mixed",
@@ -62,6 +65,9 @@ fn lcov_providers_preserve_independent_misses() {
         assert_eq!(results[case], results[format!("{case}-plain")]);
     }
     assert_eq!(results["empty"]["exitCode"], 0);
+    assert_eq!(results["absolute-evaluate"], results["patch-only"]);
+    assert_eq!(results["absolute-records"], results["empty"]);
+    assert_eq!(results["absolute-skipped"], results["empty"]);
     assert_eq!(results["empty-glob"], results["empty"]);
     for case in ["empty-recursive", "empty-shaped", "empty-absolute"] {
         assert_eq!(results[case], results["empty"]);

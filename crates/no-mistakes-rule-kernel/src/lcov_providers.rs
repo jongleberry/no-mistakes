@@ -1,9 +1,11 @@
 //! Provider annotations apply only to the reports selected by lcovFiles.
 use crate::baseline::relative_glob_path;
+use crate::paths::relative_slash_path;
 use anyhow::{ensure, Result};
 use globset::GlobBuilder;
 use serde::Deserialize;
 use std::collections::BTreeMap;
+use std::path::Path;
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "kebab-case")]
@@ -52,12 +54,23 @@ pub fn has_glob_meta(value: &str) -> bool {
 
 /// A skipped patch has no report inventory. Check known literals for conflicts,
 /// but only reject unmatched providers when every report name is known.
-pub fn validate_configured(rule: &str, providers: &LcovProviders, files: &[String]) -> Result<()> {
+pub fn validate_configured(
+    root: &Path,
+    rule: &str,
+    providers: &LcovProviders,
+    files: &[String],
+) -> Result<()> {
     let literals = files
         .iter()
         .filter(|file| !has_glob_meta(file))
-        .map(String::as_str);
-    let names_complete = !files.iter().any(|file| has_glob_meta(file));
-    match_reports(rule, providers, literals, names_complete)?;
+        .map(|file| relative_slash_path(root, Path::new(file)))
+        .collect::<Vec<_>>();
+    let names_complete = literals.len() == files.len();
+    match_reports(
+        rule,
+        providers,
+        literals.iter().map(String::as_str),
+        names_complete,
+    )?;
     Ok(())
 }

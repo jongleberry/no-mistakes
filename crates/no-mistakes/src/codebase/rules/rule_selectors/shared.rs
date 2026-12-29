@@ -39,6 +39,7 @@ pub(super) const IDS: &[&str] = &[
     "no-placeholder-never-type-reexports",
     "no-single-enqueue-in-loop",
     "package-json-nested-workspace-coverage",
+    "package-json-no-exact-versions",
     "package-json-required-fields",
     "package-json-workspace-coverage",
     "playwright-consistent-component-attribute",

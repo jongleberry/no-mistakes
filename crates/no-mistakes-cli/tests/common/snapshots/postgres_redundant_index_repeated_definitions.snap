@@ -174,7 +174,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "migrations/0036-permanent-index-controls.sql",
           "line": 2,
-          "message": "public.persistent_temp_control.regular_temp_short_idx: SQL replay cannot verify whether this index and regular_temp_long_idx survive on the same table",
+          "message": "public.persistent_temp_control.regular_temp_short_idx: SQL replay cannot verify whether this index and regular_temp_long_idx survive on the same table because migrations/0038-temp-function-first.sql:3 may change the schema",
           "rule": "postgres-redundant-index",
           "sourceLine": "CREATE INDEX regular_temp_short_idx ON public.persistent_temp_control (id);",
           "target": "unanalyzable"
@@ -182,7 +182,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "migrations/0036-permanent-index-controls.sql",
           "line": 3,
-          "message": "public.persistent_temp_control.regular_temp_long_idx: SQL replay cannot verify whether this index and qualified_temp_idx survive on the same table",
+          "message": "public.persistent_temp_control.regular_temp_long_idx: SQL replay cannot verify whether this index and qualified_temp_idx survive on the same table because migrations/0038-temp-function-first.sql:3 may change the schema",
           "rule": "postgres-redundant-index",
           "sourceLine": "CREATE INDEX regular_temp_long_idx ON public.persistent_temp_control (id);",
           "target": "unanalyzable"

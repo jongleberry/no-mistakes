@@ -1,6 +1,6 @@
 use super::RuleDef;
 use crate::config::option_shapes::plain_expectation;
-use crate::validate_options::{ConfigPath, OptionLocation};
+use crate::validate_options::{ConfigPath, OptionLocation, Segment};
 use serde::de::{Deserializer, Visitor};
 use serde_yaml::Value;
 use std::cell::RefCell;
@@ -51,12 +51,30 @@ pub(super) fn option_location_from_error(
         .as_deref()
         .map(|name| format!(" application `{name}`"))
         .unwrap_or_default();
+    let mut detail = plain_expectation(&error.inner().to_string());
+    // Serde needs the tag before it can check variant fields. Show the keys
+    // at that exact mapping without guessing which one was meant or printing values.
+    if detail == "missing field `kind`" {
+        let mut value = &rule.options;
+        for segment in path.as_slice().iter().skip(1) {
+            value = match segment {
+                Segment::Key(key) => &value[key.as_str()],
+                Segment::Index(index) => &value[*index],
+            };
+        }
+        let keys: Vec<_> = value
+            .as_mapping()
+            .into_iter()
+            .flat_map(serde_yaml::Mapping::keys)
+            .filter_map(Value::as_str)
+            .collect();
+        detail.push_str(&format!(". Supplied keys: {keys:?}"));
+    }
     OptionLocation::semantic(
         path,
         format!(
             "invalid options for rule `{}`{name} at {location}: {}",
-            rule.rule,
-            plain_expectation(&error.inner().to_string())
+            rule.rule, detail
         ),
     )
 }

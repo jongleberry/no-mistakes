@@ -50,8 +50,8 @@ concurrency:
 
 env:
   # Let checkout retry a stalled or crawling HTTP fetch before the step times out.
-  GIT_HTTP_LOW_SPEED_LIMIT: "300000"
-  GIT_HTTP_LOW_SPEED_TIME: "20"
+  GIT_HTTP_LOW_SPEED_LIMIT: "170000"
+  GIT_HTTP_LOW_SPEED_TIME: "60"
   CARGO_TERM_COLOR: always
   RUSTFLAGS: "-D warnings"
   CARGO_INCREMENTAL: "0"
@@ -517,8 +517,6 @@ jobs:
         if: ${{ !cancelled() && !(github.event_name == 'push' && github.ref == 'refs/heads/main') && (steps.link-inputs.outputs.has-inputs == 'true' || steps.link-inputs.outputs.has-offline-inputs == 'true') }}
         timeout-minutes: 5
         uses: ./.github/actions/install-lychee
-        with:
-          version: v0.24.2
       - name: Run Lychee (internal links)
         id: internal-links
         if: ${{ !cancelled() && steps.install-lychee.outcome == 'success' && !(github.event_name == 'push' && github.ref == 'refs/heads/main') && steps.link-inputs.outputs.has-offline-inputs == 'true' }}
@@ -3392,6 +3390,9 @@ jobs:
       - name: Checkout
         timeout-minutes: 3
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        env:
+          GIT_HTTP_LOW_SPEED_LIMIT: "300000"
+          GIT_HTTP_LOW_SPEED_TIME: "20"
         with:
           persist-credentials: false
           sparse-checkout: .github/scripts/tests-gate.mts
@@ -3472,26 +3473,7 @@ jobs:
         timeout-minutes: 5
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          dir="$RUNNER_TEMP/ast-grep-zip"
-          zip="$dir/ast-grep.zip"
-          if [ ! -f "$zip" ]; then
-            mkdir -p "$dir"
-            for attempt in 1 2; do
-              timeout 60 gh release download 0.44.1 -R ast-grep/ast-grep -p app-x86_64-unknown-linux-gnu.zip -O "$zip" --clobber 2>"$dir/err" && break
-              cat "$dir/err" >&2
-              if grep -qE 'release not found|no assets match|HTTP (401|403|404)' "$dir/err"; then
-                echo "ast-grep release download failed permanently; check the tag and asset name" >&2
-                exit 1
-              fi
-              [ "$attempt" -lt 2 ] || { echo "ast-grep release download failed after $attempt attempts" >&2; exit 1; }
-              sleep 3
-            done
-            rm -f "$dir/err"
-          fi
-          echo "611f9e5e76f2611ecea1a35dd3468ceedf600641a11224b80341d79c6ee7b9dd  $zip" | sha256sum -c -
-          unzip -o "$zip" ast-grep -d "$RUNNER_TEMP/ast-grep-bin"
-          sudo install -m 0755 "$RUNNER_TEMP/ast-grep-bin/ast-grep" /usr/local/bin/ast-grep
+        run: bash .github/actions/install-ast-grep/install.sh
 
       - name: Save ast-grep release zip
         if: ${{ success() && github.ref == 'refs/heads/main' && steps.ast-grep-cache.outputs.cache-hit != 'true' }}

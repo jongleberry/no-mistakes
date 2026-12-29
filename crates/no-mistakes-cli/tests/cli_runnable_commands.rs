@@ -3,7 +3,11 @@ use crate::common::{fixture, run, stdout};
 use serde_json::{json, Value};
 
 fn check(runner: &str, files: &[&str], command: &[&str]) -> Value {
-    let root = fixture("runnable-commands").join(runner);
+    check_fixture(runner, runner, files, command)
+}
+
+fn check_fixture(folder: &str, runner: &str, files: &[&str], command: &[&str]) -> Value {
+    let root = fixture("runnable-commands").join(folder);
     let mut args = vec![
         "impacted-checks",
         "--root",
@@ -143,4 +147,22 @@ fn vitest_explains_extra_coverage_outside_the_shell_command() {
         let stderr = String::from_utf8(output.stderr).unwrap();
         assert!(stderr.contains("oauth.test.js"), "{stderr}");
     }
+}
+
+#[test]
+fn playwright_narrows_the_selector_before_the_project_flag() {
+    check_fixture(
+        "playwright-project",
+        "playwright",
+        &["auth.test.js"],
+        &[
+            "playwright",
+            "test",
+            "--config",
+            "playwright.config.js",
+            r"/auth\.test\.js$",
+            "--project",
+            "chrome",
+        ],
+    );
 }

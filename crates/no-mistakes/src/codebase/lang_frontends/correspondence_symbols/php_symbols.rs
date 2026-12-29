@@ -2,6 +2,7 @@ use super::{children, parsed, text, walk, SubjectSymbols};
 use std::collections::BTreeMap;
 use tree_sitter::Node;
 
+mod events;
 mod phpunit;
 pub use phpunit::phpunit_classes;
 
@@ -49,6 +50,7 @@ fn collect_namespace(
     source: &str,
     symbols: &mut SubjectSymbols,
 ) {
+    let mut events = events::Events::default();
     let mut imported = BTreeMap::new();
     for &node in nodes {
         if node.kind() == "namespace_use_declaration" {
@@ -64,6 +66,7 @@ fn collect_namespace(
             }
         }
         walk(node, |node| {
+            events.record(node, source, namespace, &imported);
             if matches!(
                 node.kind(),
                 "class_declaration"
@@ -119,6 +122,7 @@ fn collect_namespace(
             }
         });
     }
+    symbols.php_dispatches.extend(events.jobs());
 }
 
 fn resolve_class(namespace: &str, value: &str, imported: &BTreeMap<String, String>) -> String {

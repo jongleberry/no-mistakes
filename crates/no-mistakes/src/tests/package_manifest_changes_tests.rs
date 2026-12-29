@@ -197,10 +197,13 @@ fn resolution_changes_warn_and_respect_global_fallback() {
             let plan = generate(framework, false);
             assert!(!plan.fallback_triggered);
             if path == "pods/fog/package.json" {
-                assert!(plan
-                    .selected_tests
-                    .iter()
-                    .any(|test| test.test_file == "src/hue.test.ts"));
+                let selected = |file: &str| plan.selected_tests.iter().any(|t| t.test_file == file);
+                assert!(selected("src/hue.test.ts"));
+                assert!(selected("src/colors.test.ts"));
+                if edit == "name.json" {
+                    assert!(selected("src/petal.test.ts"));
+                }
+                assert!(!selected("src/clean.test.ts"));
             }
             assert!(plan.warnings.iter().any(|warning| {
                 warning.r#type == "package-resolution-changed" && warning.file == path

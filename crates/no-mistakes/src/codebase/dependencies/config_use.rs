@@ -1,7 +1,7 @@
 //! Which files link to the same targets under any tsconfig. A broken config
 //! above such a file cannot hide it from the importers of a target.
 
-use super::graph::{vitest_import_calls, TsFactLookup};
+use super::graph::{module_references, vitest_import_calls, TsFactLookup};
 use crate::codebase::ts_resolver::{specifier_reads_config, VisiblePathLookup};
 use crate::codebase::ts_source::facts::{TsFactPlan, TsFileFacts};
 use std::path::Path;
@@ -66,7 +66,7 @@ fn reads_config(facts: &TsFileFacts, file: &Path, visible: &dyn VisiblePathLooku
     if facts.parse_error.is_some() || facts.operational_error.is_some() {
         return true;
     }
-    let imports = facts.imports.iter().chain(&facts.namespaces.import_equals);
+    let imports = module_references(facts);
     imports
         .map(|import| import.specifier.as_str())
         .chain(

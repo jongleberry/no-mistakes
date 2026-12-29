@@ -164,8 +164,7 @@ mod prepare;
 mod prepare_requests;
 pub(crate) mod scans;
 #[doc(hidden)]
-pub use lock_inventory::configure_lock_inventory_helper_call_sites;
-pub(crate) use lock_inventory::helper_call_site_files;
+pub use lock_inventory::{configure_lock_inventory_helper_call_sites, helper_call_site_files};
 #[doc(hidden)]
 pub use prepare::prepare_rule_sql_facts;
 mod annotation_effort;

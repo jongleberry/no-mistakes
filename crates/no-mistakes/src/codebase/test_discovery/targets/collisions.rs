@@ -72,9 +72,10 @@ pub(in crate::codebase::test_discovery) fn narrow_filters(
             .get_mut(path)
             .expect("indexed test");
         let args = &mut targets[slot].runner_args;
-        let (selector, flags) = args
+        let end = super::selector_boundary(runner.as_str(), args);
+        let (selector, flags) = args[..end]
             .split_last_mut()
-            .expect("JS targets end with the file selector");
+            .expect("JS targets have a file selector");
         match runner {
             TestRunner::Jest if !flags.iter().any(|arg| arg == "--runTestsByPath") => {
                 let index = flags.len();

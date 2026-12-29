@@ -8,7 +8,7 @@ use super::{
 };
 use oxc_syntax::{node::NodeId, symbol::SymbolId};
 
-/// Records an `import()` that is the module argument of a Vitest mock or unmock
+/// Records an `import()` that is the module argument of a Vitest or Jest mock or unmock
 /// call, whatever the factory does.
 pub(super) fn load(
     import: &ImportExpression<'_>,

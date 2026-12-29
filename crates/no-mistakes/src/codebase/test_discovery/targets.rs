@@ -1,5 +1,6 @@
 use super::swift_projects::xcode::XcodeTargetArgs;
 use super::types::TestRunner;
+use no_mistakes_impacted_checks::test_checks::selector_boundary;
 mod collisions;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;
@@ -76,14 +77,13 @@ pub(super) fn target_for_with_options(
         } else {
             "--project"
         };
-        runner_args.push(flag.to_string());
-        runner_args.push(project.to_string());
+        runner_args.extend([flag.to_string(), project.to_string()]);
     }
     if runner == TestRunner::Jest && (project.is_some() || test_file.contains(has_regex_syntax)) {
         runner_args.push("--runTestsByPath".into());
     }
-    runner_args.push(test_file_arg(runner, test_file));
-
+    let index = selector_boundary(runner.as_str(), &runner_args);
+    runner_args.insert(index, test_file_arg(runner, test_file));
     let base_command = match runner {
         TestRunner::Playwright => vec!["playwright".to_string(), "test".to_string()],
         TestRunner::Bun => vec!["bun".into(), "test".into()],

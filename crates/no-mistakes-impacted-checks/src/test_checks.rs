@@ -1,7 +1,7 @@
 mod file_arg;
 
 use crate::types::{CheckCommand, CheckKind, SelectedTestTarget};
-pub use file_arg::split_runner_file_arg;
+pub use file_arg::{selector_boundary, split_runner_file_arg};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub const MAX_GROUPED_COMMAND_CHARS: usize = 24_000;
@@ -140,8 +140,11 @@ fn flush_batch(
     batch_files: &mut BTreeSet<String>,
 ) {
     let mut command = key.base_command.clone();
-    command.extend(key.runner_args.iter().cloned());
+    let split = file_arg::selector_boundary(&key.runner, &key.runner_args);
+    let (before, after) = key.runner_args.split_at(split);
+    command.extend_from_slice(before);
     command.append(batch_args);
+    command.extend_from_slice(after);
     checks.push(CheckCommand {
         cwd: key.cwd.clone(),
         name: key.runner.clone(),

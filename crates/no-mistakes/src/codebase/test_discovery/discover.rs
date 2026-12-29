@@ -107,7 +107,7 @@ fn discover_from_projects_from_files(
     };
     let compiled = projects
         .iter()
-        .map(|project| Ok((project, compile_candidate_filter(project)?)))
+        .map(|project| Ok((project, runner_candidate_filter(request.runner, project)?)))
         .collect::<Result<Vec<_>>>()?;
     let any_folder = any_folder::owners(request.root, files, &projects, || {
         reserved::runner_reserved_tests_from_visible(

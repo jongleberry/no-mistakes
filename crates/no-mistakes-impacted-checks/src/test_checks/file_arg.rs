@@ -1,7 +1,7 @@
 use no_mistakes_invocation::RepoPath;
 use std::path::Path;
 
-/// Split a trailing file-selector argument away from shared runner flags.
+/// Split a file-selector argument away from shared runner flags.
 pub fn split_runner_file_arg(
     runner: &str,
     runner_args: &[String],
@@ -11,10 +11,10 @@ pub fn split_runner_file_arg(
     if matches!(runner, "dotnet" | "swift" | "cargo" | "java" | "kotlin") {
         return (args, None);
     }
-    // These runners always append the encoded selector after the shared flags.
-    // Keep it opaque so grouping cannot diverge from the runner's syntax.
+    // Group encoded selectors without interpreting the runner's syntax.
     if matches!(runner, "node" | "jest" | "bun" | "vitest" | "playwright") {
-        let selector = args.pop();
+        let end = selector_boundary(runner, &args);
+        let selector = end.checked_sub(1).map(|index| args.remove(index));
         return (args, selector);
     }
     let file_arg = if args
@@ -26,6 +26,16 @@ pub fn split_runner_file_arg(
         None
     };
     (args, file_arg)
+}
+
+// Playwright consumes every positional argument after --project as a project.
+pub fn selector_boundary(runner: &str, args: &[String]) -> usize {
+    if runner == "playwright" {
+        if let Some(index) = args.iter().position(|arg| arg == "--project") {
+            return index;
+        }
+    }
+    args.len()
 }
 
 fn last_arg_selects_test_file(last: &str, test_file: &str) -> bool {

@@ -37,6 +37,8 @@ mod cli_pkgcfg_snapshot_lint_rule_enforcement;
 mod cli_pkgcfg_snapshot_package_json_export_target_prefix;
 #[path = "cli_pkgcfg_snapshot_package_json_nested_workspace_coverage.rs"]
 mod cli_pkgcfg_snapshot_package_json_nested_workspace_coverage;
+#[path = "cli_pkgcfg_snapshot_package_json_no_exact_versions.rs"]
+mod cli_pkgcfg_snapshot_package_json_no_exact_versions;
 #[path = "cli_pkgcfg_snapshot_package_json_registry_only.rs"]
 mod cli_pkgcfg_snapshot_package_json_registry_only;
 #[path = "cli_pkgcfg_snapshot_package_json_required_fields.rs"]

@@ -2,6 +2,8 @@ use super::{Field, Kind, Ref};
 use crate::config::v2::schema::StringOrList;
 use crate::config::v2::NoMistakesConfig;
 use serde_yaml::Value;
+mod rule_option_package_manifests;
+mod rule_option_repository_globs;
 mod rule_options;
 mod test_paths;
 mod test_plan_paths;

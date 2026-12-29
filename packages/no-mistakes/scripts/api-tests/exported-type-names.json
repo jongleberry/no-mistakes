@@ -326,6 +326,8 @@
   "NoSingleEnqueueInLoopOptions",
   "NoSingleEnqueueInLoopTarget",
   "OutputConsumer",
+  "PackageJsonNoExactVersionsAllowedManifest",
+  "PackageJsonNoExactVersionsOptions",
   "PermissionLevel",
   "PermissionSource",
   "PhaseResourceDiagnostic",

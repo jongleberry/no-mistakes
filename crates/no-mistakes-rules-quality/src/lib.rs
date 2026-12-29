@@ -28,6 +28,7 @@ pub mod md_links;
 pub mod mermaid_validation;
 pub mod package_json_export_target_prefix;
 pub mod package_json_nested_workspace_coverage;
+pub mod package_json_no_exact_versions;
 pub mod package_json_registry_only;
 pub mod package_json_required_fields;
 pub mod package_json_workspace_coverage;

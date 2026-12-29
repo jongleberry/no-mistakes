@@ -49,6 +49,7 @@ pub(crate) const SELF_PREFIXED_RULES: &[&str] = &[
     "no-sparse-checkout",
     "no-test-git-sha",
     "package-json-export-target-prefix",
+    "package-json-no-exact-versions",
     "package-json-registry-only",
     "package-json-required-fields",
     "package-json-workspace-coverage",

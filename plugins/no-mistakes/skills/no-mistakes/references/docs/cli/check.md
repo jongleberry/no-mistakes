@@ -736,6 +736,8 @@ can produce separate rows on one checkout.
 
 `dependency-license-policy` evaluates a local dependency license report file (`options.inputPath`, parsed with `options.inputFormat`: `pnpm`, `npm-query`, `yarn-table`, or `cyclonedx`) against `options.deniedLicenseIds`, `options.deniedLicensePrefixes`, `options.licenseAliases`, and reasoned `options.exceptions`, reporting stale exceptions when enabled. See [dependency license policy](../../rules/dependency-license-policy.md).
 
+`package-json-no-exact-versions` reports exact npm semver versions in package.json dependency fields, including `=x.y.z`, `vx.y.z`, prereleases, and exact npm aliases. Ranges, `workspace:`, `catalog:`, `file:`, and `link:` specifiers pass. See [exact dependency versions](../../rules/package-json-no-exact-versions.md).
+
 `docker-build-secrets` reports configured `options.secretNames` and `${{ secrets.* }}` expressions reaching Docker image layers through `with.build-args`, CLI `--build-arg`, or Dockerfile `ARG`/`ENV`. See [docker build secrets](../../rules/docker-build-secrets.md).
 
 `github-actions-reusable-workflow-permissions` reports scopes requested by a local reusable workflow that its calling job does not grant. See [reusable workflow permissions](../../rules/github-actions-reusable-workflow-permissions.md).

@@ -1,0 +1,45 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "fail": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "partial": true,
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skippedRules": [
+        {
+          "reason": "requires-full-check",
+          "rule": "package-json-no-exact-versions",
+          "selector": "requires a full check"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "partial": true,
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skippedRules": [
+        {
+          "reason": "requires-full-check",
+          "rule": "package-json-no-exact-versions",
+          "selector": "requires a full check"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

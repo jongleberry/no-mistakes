@@ -13,6 +13,11 @@ For [`test-no-retries`](../rules/test-no-retries.md), a Bun default above the
 cap produces one finding in `bunfig.toml` even if several tests inherit it.
 An explicit override above the cap points to the test call.
 
+The opt-in [`package-json-no-exact-versions`](../rules/package-json-no-exact-versions.md)
+rule reports exact dependency versions in package manifests. `package.json`
+remains a repository configuration input, so the rule runs in a full check
+rather than a named-file check.
+
 Configured `playwright-test-flow` checks can recognize wrapped shared fixtures through `registrationPackages`. Unproven registrars still produce incomplete diagnostics.
 
 Repository checks surface policy violations across files. A finding identifies

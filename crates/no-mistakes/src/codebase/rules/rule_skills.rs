@@ -18,6 +18,7 @@ pub(super) const RULE_SKILLS: &[(&str, &[&str])] = &[
             "dependency-license-policy",
             "lockfile-allowlist",
             "package-json-export-target-prefix",
+            "package-json-no-exact-versions",
             "package-json-registry-only",
             "package-json-required-fields",
             "pnpm-overrides-ban",

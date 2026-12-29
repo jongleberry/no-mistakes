@@ -169,8 +169,10 @@ impl<'a> Visit<'a> for ResourceVisitor<'a> {
         }
         self.record_import_meta_resolve(call);
         self.record_node_script(call);
+        let start = self.read_arguments.len();
         self.record_call(call);
         walk::walk_call_expression(self, call);
+        self.read_arguments.truncate(start);
     }
 
     fn visit_new_expression(&mut self, new: &oxc_ast::ast::NewExpression<'a>) {

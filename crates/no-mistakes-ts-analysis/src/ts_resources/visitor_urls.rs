@@ -15,8 +15,9 @@ impl ResourceVisitor<'_> {
             return;
         }
         if self
-            .read_argument
-            .is_some_and(|read| read.contains_inclusive(new.span))
+            .read_arguments
+            .iter()
+            .any(|read| read.contains_inclusive(new.span))
         {
             return;
         }

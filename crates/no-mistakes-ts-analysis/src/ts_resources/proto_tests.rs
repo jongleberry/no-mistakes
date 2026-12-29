@@ -142,6 +142,11 @@ fn only_grpc_relative_files_use_the_ordered_include_directories() {
     let facts = facts(include_str!(
         "../../../../fixtures/test-plan/resource-impact/extractor-proto-options.ts"
     ));
+    let search = |name: &str| {
+        ["..", "../..", ".", ".", "./schemas"]
+            .map(|dir| format!("{dir}/{name}"))
+            .to_vec()
+    };
     let calls: Vec<_> = facts
         .calls
         .iter()
@@ -182,6 +187,8 @@ fn only_grpc_relative_files_use_the_ordered_include_directories() {
                     "local.proto".to_string()
                 ]
             ),
+            ("inline.proto", search("inline.proto")),
+            ("saved.proto", search("saved.proto")),
         ]
     );
     assert_eq!(
@@ -190,6 +197,36 @@ fn only_grpc_relative_files_use_the_ordered_include_directories() {
             .iter()
             .map(|d| (d.kind, d.line))
             .collect::<Vec<_>>(),
-        [11, 12, 13, 14, 15].map(|line| (ResourceDiagnosticKind::DynamicPath, line))
+        [11, 12, 13, 14, 15, 36, 37].map(|line| (ResourceDiagnosticKind::DynamicPath, line))
+    );
+}
+
+#[test]
+fn unresolved_loader_arguments_keep_their_own_module_urls() {
+    let facts = facts(include_str!(
+        "../../../../fixtures/test-plan/protobuf-runtime-reads/url-fallback/loader.ts"
+    ));
+    use ResourceCallKind::{ModuleUrl, ReadFile};
+    assert_eq!(
+        facts
+            .calls
+            .iter()
+            .map(|call| (call.kind, call.path.value.as_str()))
+            .collect::<Vec<_>>(),
+        [
+            (ModuleUrl, "./hero.proto"),
+            (ReadFile, "./first.proto"),
+            (ReadFile, "./third.proto"),
+            (ModuleUrl, "./second.proto"),
+            (ModuleUrl, "./fourth.proto"),
+        ]
+    );
+    assert_eq!(
+        facts
+            .diagnostics
+            .iter()
+            .map(|d| (d.kind, d.line))
+            .collect::<Vec<_>>(),
+        [4, 5].map(|line| (ResourceDiagnosticKind::DynamicPath, line))
     );
 }

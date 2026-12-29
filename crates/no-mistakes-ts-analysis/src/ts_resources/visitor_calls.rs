@@ -39,7 +39,7 @@ impl ResourceVisitor<'_> {
             );
             return;
         };
-        self.read_argument = Some(argument.span());
+        self.read_arguments.push(argument.span());
         let cwd = if is_glob {
             match self.static_glob_cwd(call.arguments.get(1)) {
                 Ok(cwd) => cwd,

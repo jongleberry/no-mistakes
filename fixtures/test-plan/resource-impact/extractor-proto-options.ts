@@ -21,3 +21,20 @@ export function readContracts(options: any, dirs: string[]) {
   new pb.Root().load("root.proto", options);
   grpcLoad("local.proto", { includeDirs: [__dirname, import.meta.dirname, ""] });
 }
+
+import { resolve } from "node:path";
+import { spawnSync } from "node:child_process";
+
+export function readDirectories() {
+  const parent = join(__dirname, "..");
+  const ancestor = resolve(__dirname, "../..");
+  const current = join(__dirname, ".");
+  const bare = join(__dirname);
+  const trailing = join(__dirname, "schemas/");
+  grpcLoad("inline.proto", { includeDirs: [join(__dirname, ".."), resolve(__dirname, "../.."), join(__dirname, "."), join(__dirname), join(__dirname, "schemas/")] });
+  grpcLoad("saved.proto", { includeDirs: [parent, ancestor, current, bare, trailing] });
+  grpcLoad(parent);
+  grpcLoad(join(__dirname));
+  spawnSync("node", [ancestor]);
+  spawnSync("node", [join(__dirname, ".")]);
+}

@@ -28,6 +28,19 @@ impl ResourceVisitor<'_> {
     }
 
     pub(super) fn directory_path(&self, expression: &Expression<'_>) -> Option<String> {
+        self.joined_path(expression)
+            .filter(|path| names_relative_file(path))
+    }
+
+    // An include directory may be the module directory itself or a parent.
+    // Delay the file-name check until we know how a saved path is used.
+    pub(super) fn joined_path(&self, expression: &Expression<'_>) -> Option<String> {
+        if let Expression::Identifier(id) = expression {
+            let Binding::ScriptPath(index) = self.binding(id.name.as_str())? else {
+                return None;
+            };
+            return Some(self.script_paths[index].clone());
+        }
         let Expression::CallExpression(call) = expression else {
             return None;
         };
@@ -60,11 +73,11 @@ impl ResourceVisitor<'_> {
             }
             path.push_str(&segment);
         }
-        if !names_relative_file(&path) {
-            return None;
+        if path.is_empty() || path == "." {
+            return Some(".".into());
         }
         // A bare specifier would let a bundler alias replace a missing script.
-        if !path.starts_with("./") && !path.starts_with("../") {
+        if path != ".." && !path.starts_with("./") && !path.starts_with("../") {
             path.insert_str(0, "./");
         }
         Some(path)
@@ -77,7 +90,8 @@ impl ResourceVisitor<'_> {
         if let Some(path) = declaration
             .init
             .as_ref()
-            .and_then(|init| self.directory_path(init))
+            .filter(|init| matches!(init, Expression::CallExpression(_)))
+            .and_then(|init| self.joined_path(init))
         {
             let index = self.script_paths.len();
             self.script_paths.push(path);
@@ -98,19 +112,8 @@ impl ResourceVisitor<'_> {
         let Some(script) = argv.elements.first().and_then(|item| item.as_expression()) else {
             return;
         };
-        let value = match script {
-            Expression::Identifier(id) => {
-                let Some(Binding::ScriptPath(index)) = self.binding(id.name.as_str()) else {
-                    return;
-                };
-                self.script_paths[index].clone()
-            }
-            _ => {
-                let Some(path) = self.directory_path(script) else {
-                    return;
-                };
-                path
-            }
+        let Some(value) = self.directory_path(script) else {
+            return;
         };
         let path = ResourcePath {
             value,

@@ -54,6 +54,13 @@ impl ResourceVisitor<'_> {
                 base: ResourcePathBase::SourceModule,
             });
         }
+        if let Some(mut value) = self.joined_path(expr) {
+            value.truncate(value.trim_end_matches('/').len());
+            return Some(ResourcePath {
+                value,
+                base: ResourcePathBase::SourceModule,
+            });
+        }
         self.static_proto_path(expr)
     }
 }

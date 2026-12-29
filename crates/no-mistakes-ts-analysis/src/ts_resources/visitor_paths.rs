@@ -74,12 +74,7 @@ impl ResourceVisitor<'_> {
             Expression::ParenthesizedExpression(inner) => {
                 return self.static_proto_path(&inner.expression)
             }
-            Expression::Identifier(id) if !self.is_shadowed(id.name.as_str()) => {
-                let Binding::ScriptPath(index) = self.binding(id.name.as_str())? else {
-                    return None;
-                };
-                self.script_paths[index].clone()
-            }
+            Expression::Identifier(_) => self.directory_path(expr)?,
             Expression::CallExpression(_) => match self.directory_path(expr) {
                 Some(value) => value,
                 None => return self.static_resource_expression(expr),

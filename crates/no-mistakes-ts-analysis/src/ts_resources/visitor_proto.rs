@@ -124,15 +124,14 @@ impl ResourceVisitor<'_> {
                     }
                     Some(path)
                 });
-            match path {
-                Some(path) => visitor.push_proto_call(kind, path, call.span.start),
-                None => {
-                    visitor.emit_diagnostic(ResourceDiagnosticKind::DynamicPath, call.span.start);
-                }
+            if let (Some(expr), Some(path)) = (expr, path) {
+                visitor.push_proto_call(kind, path, call.span.start);
+                visitor.read_arguments.push(expr.span());
+            } else {
+                visitor.emit_diagnostic(ResourceDiagnosticKind::DynamicPath, call.span.start);
             }
         };
         let argument = call.arguments.first();
-        self.read_argument = argument.map(GetSpan::span);
         match argument
             .and_then(|arg| arg.as_expression())
             .map(Expression::without_parentheses)

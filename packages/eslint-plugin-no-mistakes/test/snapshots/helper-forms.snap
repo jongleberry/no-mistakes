@@ -54,15 +54,15 @@ export default () => {
 };
 
 it("uncounted", async () => {
-  screen.getByText("Save");
+  expect(screen.getByText("Save")).toBeDefined();
   [1].forEach(() => {
-    screen.getByText("Save");
+    expect(screen.getByText("Save")).toBeDefined();
   });
   await waitFor(() => {
-    screen.getByText("Save");
+    expect(screen.getByText("Save")).toBeDefined();
   });
 });
 
 test("direct", () => {
-  screen.getByText("Save");
+  expect(screen.getByText("Save")).toBeDefined();
 });

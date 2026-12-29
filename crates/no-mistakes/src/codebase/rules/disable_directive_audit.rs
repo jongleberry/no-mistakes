@@ -127,7 +127,7 @@ mod tests;
 mod scan_tests;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod selector_storage_tests;
+mod scopes_tests;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod catalog_tests;

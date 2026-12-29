@@ -95,3 +95,55 @@ fn incomplete_edits_keep_valid_siblings_and_fail_the_request() {
         assert!(stderr.contains("syntax error"));
     }
 }
+
+#[test]
+fn source_relationships_report_incomplete_edits_in_both_directions() {
+    // Exercise each filter alone. Adding an ordinary import edge would mask
+    // missing diagnostics for a relationship with its own source facts.
+    for relationship in [
+        "workspace",
+        "route-import",
+        "assertion-owner",
+        "test",
+        "route",
+        "queue",
+        "http",
+        "process",
+        "asset",
+        "react",
+        "resource",
+        "trpc",
+    ] {
+        for (command, file) in [("dependencies", "palette.tsx"), ("dependents", "tint.ts")] {
+            let args = [command, file, "--relationship", relationship];
+            let (report, stderr) = run("relationships", &args, "json", 0);
+            let gaps: Vec<_> = report["diagnostics"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|row| row["kind"] == "source-parse-error")
+                .map(|row| row["file"].as_str().unwrap())
+                .collect();
+            assert_eq!(gaps, ["palette.tsx"], "{args:?}: {report}");
+            assert!(
+                stderr.contains("warning: palette.tsx"),
+                "{args:?}: {stderr}"
+            );
+        }
+    }
+}
+
+#[test]
+fn unrelated_relationships_and_unreached_sources_stay_quiet() {
+    for (command, relationship) in [
+        ("dependents", "package"),
+        ("dependents", "md"),
+        ("dependents", "workflow"),
+        ("dependencies", "workspace"),
+    ] {
+        let args = [command, "tint.ts", "--relationship", relationship];
+        let (report, stderr) = run("relationships", &args, "json", 0);
+        assert_eq!(report["diagnostics"], serde_json::json!([]), "{args:?}");
+        assert!(!stderr.contains("palette.tsx"), "{args:?}: {stderr}");
+    }
+}

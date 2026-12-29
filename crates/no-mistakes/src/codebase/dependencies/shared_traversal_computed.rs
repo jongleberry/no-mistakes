@@ -12,8 +12,10 @@ fn import_source_diagnostics(
         || wants(EdgeKind::Require)
         || wants(EdgeKind::WorkspaceImport)
         || wants(EdgeKind::RouteImport);
-    let imports = graph::GraphBuildPlan::from_allowed(allowed).imports;
-    if args.depth == Some(0) || !(computed || imports) {
+    // Use this traversal's fact demand, not the union prepared for a batch.
+    // Workspace links, renders and other source edges need no ordinary imports.
+    let scripts = !graph::GraphBuildPlan::from_allowed(allowed).ts_fact_plan().is_empty();
+    if args.depth == Some(0) || !(computed || scripts) {
         return Vec::new();
     }
     let expanded = roots
@@ -46,7 +48,7 @@ fn import_source_diagnostics(
             continue;
         };
         if let Some(detail) = facts.parse_error.as_deref()
-            .filter(|_| imports)
+            .filter(|_| scripts)
             .and_then(no_mistakes_ts_facts::syntax_error::unlocated)
         {
             use crate::codebase::ts_resolver::{TsConfigDiagnostic, TsConfigDiagnosticKind};

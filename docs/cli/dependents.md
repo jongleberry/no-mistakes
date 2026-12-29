@@ -1,8 +1,11 @@
 # `no-mistakes dependents`
 
-An unfinished TypeScript or JavaScript edit can hide imports. The graph keeps
-imports the parser recovered and names the affected file in a
-`source-parse-error` diagnostic when the answer may be incomplete.
+An unfinished TypeScript or JavaScript edit can hide a dependency even in
+a query limited to workspace links, route imports, or React renders. The
+ordinary import graph keeps recovered imports. Route-import traversal skips
+files with syntax errors, even when the parser recovered an import. A
+`source-parse-error` diagnostic names the affected file when the selected
+relationships rely on its source.
 
 When a Fastify prefix is unknown, `omitted-server-route` identifies the
 registration that prevented matching callers to a handler. An empty result

@@ -16,7 +16,8 @@ fn visit_statement_with_type_binding(
     let previous_cutoff = collector.unreachable_value_binding_after;
     let scoped = collector.value_flow.scoped_handles.enabled;
     if scoped {
-        collector.value_flow.scoped_handles.enter_statement(statement);
+        let owner = collector.current_function_id();
+        collector.value_flow.scoped_handles.enter_statement(statement, owner);
     }
     walk::walk_statement(collector, statement);
     if scoped {

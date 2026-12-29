@@ -2,9 +2,12 @@
 
 An `incomplete-checkout` diagnostic counts missing tracked JavaScript and
 TypeScript files that could import the queried source or an asset such as
-JSON or CSS. For direct readers, `--test` checks missing paths against runner
-patterns even when other tests are present. An empty result with this
-diagnostic cannot rule out consumers.
+JSON or CSS. This includes queries restricted to workspace or route imports.
+For direct readers, `--test` checks missing paths against runner patterns
+even when other tests are present. If a runner config is missing, the count
+includes the config itself. Tests identifiable only by its custom patterns
+may be absent from the count. An empty result with this diagnostic cannot
+rule out consumers.
 
 The count omits files under built-in exclusions such as `fixtures/` and
 build output, even with `filesystem.followBuildOutput` enabled. A missing

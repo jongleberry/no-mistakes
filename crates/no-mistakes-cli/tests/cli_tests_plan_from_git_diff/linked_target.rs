@@ -339,7 +339,7 @@ fn parity_project(linked: bool) -> tempfile::TempDir {
 
 #[test]
 fn linked_directory_import_parity() {
-    let plain = parity_project(false);
+    let control_project = parity_project(false);
     let linked = parity_project(true);
     let mut differences = Vec::new();
     for (runner, change, count) in [
@@ -366,7 +366,7 @@ fn linked_directory_import_parity() {
                 .map(|test| test["test_file"].as_str().unwrap().to_owned())
                 .collect::<Vec<_>>()
         };
-        let expected = selected(plain.path());
+        let expected = selected(control_project.path());
         assert_eq!(expected.len(), count, "{change}: {expected:?}");
         let actual = selected(linked.path());
         if actual != expected {

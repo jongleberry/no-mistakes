@@ -125,7 +125,8 @@ impl ExportProjection {
         catalog: &TsConfigCatalog,
     ) -> Result<()> {
         anyhow::ensure!(
-            plan.value_import_selectors
+            // A partial check can drop correspondence and keep only import edges.
+            (plan.value_import_selectors || plan.is_lazy_import_plan())
                 && !plan.calls
                 && prepared
                     .options

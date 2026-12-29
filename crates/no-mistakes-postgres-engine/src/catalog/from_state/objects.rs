@@ -63,6 +63,13 @@ pub(in crate::catalog) fn convert_index(index: &SchemaIndex) -> SnapshotIndex {
             .collect(),
         include_columns: index.include_columns.clone(),
         predicate: index.predicate.clone(),
+        predicate_ast: index
+            .ast
+            .as_ref()
+            .and_then(|ast| ast.predicate.as_ref())
+            .filter(|p| Some(p.to_string()) == index.predicate)
+            .cloned()
+            .map(Box::new),
         definition: index.definition.clone(),
         predicate_requires_operator_identity: false,
         static_uniqueness: false,

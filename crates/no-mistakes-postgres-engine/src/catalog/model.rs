@@ -74,11 +74,13 @@ pub struct CatalogIndexInfo {
     pub access_method: String,
     pub keys: Vec<CatalogIndexKey>,
     pub predicate: Option<String>,
+    pub predicate_terms: Option<Vec<String>>,
     pub definition: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CatalogIndexKey {
+    pub lookup_ordering: bool,
     pub ordering_supported: bool,
     pub collation: Option<String>,
     pub opclass: Option<String>,

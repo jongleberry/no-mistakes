@@ -8,11 +8,17 @@ looks for a usable leading key on the tables the project names.
 
 ## What it catches
 
-The check considers mandatory equality, IN and range filters in SELECT,
-UPDATE and DELETE. Primary and unique keys count. A partial index needs
-its condition in the query, and an expression index needs the matching
-expression. PostgreSQL may still choose a scan. Unknown schema, dynamic
-filters and join-dependent lookups produce an unanalyzable result.
+The check considers mandatory equality, IN, bound `= ANY` and range filters
+in SELECT, UPDATE and DELETE. A usable leading key covers the lookup even
+when other AND conditions are complex. A partial index needs every part of
+its AND predicate in the query. An expression index needs the matching
+expression. Range filters need ordinary ordering. PostgreSQL may still
+choose a scan.
+
+Primary and unique keys count when their backing indexes are usable.
+An observed index must be valid, ready and live. Unknown ordering, dynamic
+filters, joins and filters through a derived table or CTE can leave the
+lookup unanalyzable.
 
 ## Valid example
 

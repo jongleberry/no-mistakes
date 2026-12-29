@@ -69,8 +69,6 @@ fn relations_for(
     positions: super::value::PlaceholderPositions<'_>,
     projection: &impl Projection,
 ) -> Vec<SqlRelationPredicateFact> {
-    let joined = tables.len() > 1 || tables.iter().any(|t| !t.joins.is_empty());
-    let index_filter = IndexFilter::collect(selection, joined, positions).map(std::sync::Arc::new);
     let mut gathered = Gather {
         positions,
         ..Gather::default()
@@ -121,6 +119,7 @@ fn relations_for(
             );
         }
     }
+    let index_filter = IndexFilter::collect(selection, tables, positions).map(std::sync::Arc::new);
     let constrained = constrain::constrain_projected(
         &gathered.instances,
         selection,

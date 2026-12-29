@@ -24,6 +24,7 @@ fn index_info(valid: bool, ready: bool, live: bool) -> CatalogIndexInfo {
         live,
         immediate: true,
         predicate: None,
+        predicate_terms: None,
         keys: Vec::new(),
         definition: String::new(),
     }

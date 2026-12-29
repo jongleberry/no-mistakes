@@ -2,6 +2,12 @@ mod arbiter;
 mod columns;
 mod objects;
 
+fn predicate_terms(expr: &sqlparser::ast::Expr) -> Vec<String> {
+    let mut terms = Vec::new();
+    no_mistakes_postgres_sql::bound_expr::conjuncts_of(expr, &mut terms);
+    terms.into_iter().map(|term| term.to_string()).collect()
+}
+
 use super::function::function_from_definition;
 use super::model::{CatalogEnum, CatalogFunction, CatalogTable, CatalogView};
 use super::names::normalize_table_name;
@@ -17,7 +23,18 @@ pub(super) fn from_snapshot(path: &str, snapshot: Snapshot) -> Result<SchemaCata
     let mut row_security = BTreeMap::new();
     let mut descendant_presence = BTreeMap::new();
     let mut trigger_function_identities = BTreeMap::new();
-    for (name, table) in snapshot.tables {
+    for (name, mut table) in snapshot.tables {
+        // Share one predicate AST between conflict resolution and lookup evidence.
+        // Migrations already supply it. External catalogs supply only SQL text.
+        for index in table.indexes.values_mut() {
+            if index.predicate_ast.is_none() {
+                if let Some(text) = &index.predicate {
+                    let sql = no_mistakes_postgres_sql::separate_trailing_sign_operators(text);
+                    index.predicate_ast =
+                        no_mistakes_postgres_sql::parse_postgres_expression(&sql).map(Box::new);
+                }
+            }
+        }
         let key = normalize_table_name(&name);
         anyhow::ensure!(
             !model_tables.contains_key(&key),

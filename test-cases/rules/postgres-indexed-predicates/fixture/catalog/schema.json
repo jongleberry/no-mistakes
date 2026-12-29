@@ -4,12 +4,115 @@
   "schema": "public",
   "tables": {
     "uploads": {
-      "columns": {"batch_id": {"dataType": "bigint"}, "body": {"dataType": "text"}},
+      "columns": {
+        "batch_id": {
+          "dataType": "bigint"
+        },
+        "body": {
+          "dataType": "text"
+        },
+        "id": {
+          "dataType": "bigint"
+        },
+        "slug": {
+          "dataType": "bigint"
+        },
+        "code": {
+          "dataType": "bigint"
+        }
+      },
       "indexes": {
         "batch_idx": {
-          "valid": true, "ready": true, "live": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
           "accessMethod": "btree",
-          "keys": [{"column": "batch_id", "expression": "batch_id"}]
+          "keys": [
+            {
+              "column": "batch_id",
+              "expression": "batch_id",
+              "opclass": "pg_catalog.int8_ops",
+              "orderingSupported": true
+            }
+          ]
+        },
+        "uploads_pkey": {
+          "valid": false,
+          "ready": true,
+          "live": true,
+          "primary": true,
+          "constraintBacked": true,
+          "unique": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "id",
+              "expression": "id"
+            }
+          ]
+        },
+        "slug_key": {
+          "valid": true,
+          "ready": false,
+          "live": true,
+          "primary": false,
+          "constraintBacked": true,
+          "unique": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "slug",
+              "expression": "slug"
+            }
+          ]
+        },
+        "code_key": {
+          "valid": true,
+          "ready": true,
+          "live": false,
+          "primary": false,
+          "constraintBacked": true,
+          "unique": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "code",
+              "expression": "code"
+            }
+          ]
+        },
+        "part": {
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "body",
+              "expression": "body"
+            }
+          ],
+          "predicate": "((id IS NOT NULL) AND (code IS NOT NULL))"
+        }
+      },
+      "primaryKey": {
+        "columns": [
+          "id"
+        ],
+        "definition": "PRIMARY KEY (id)"
+      },
+      "uniqueConstraints": {
+        "slug_key": {
+          "columns": [
+            "slug"
+          ],
+          "definition": "UNIQUE (slug)"
+        },
+        "code_key": {
+          "columns": [
+            "code"
+          ],
+          "definition": "UNIQUE (code)"
         }
       }
     }

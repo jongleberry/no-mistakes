@@ -51,7 +51,18 @@ pub fn evaluate(
     let Some(table) = table else {
         return gap("unknown table");
     };
-    if filter.uncertain || !relation.column_aliases.is_empty() {
+    if filter.indirect || !relation.column_aliases.is_empty() {
+        return gap("dynamic predicate, unsupported expression or join-dependent lookup");
+    }
+    let mut uncertain = filter.uncertain;
+    for probe in &filter.probes {
+        match coverage(table, filter, probe) {
+            Some(true) => return None,
+            None => uncertain = true,
+            Some(false) => {}
+        }
+    }
+    if uncertain {
         return gap("dynamic predicate, unsupported expression or join-dependent lookup");
     }
     if filter.probes.is_empty() {
@@ -63,13 +74,6 @@ pub fn evaluate(
         .any(|c| !table.columns.iter().any(|col| col.name == *c))
     {
         return gap("unknown column");
-    }
-    if filter
-        .probes
-        .iter()
-        .any(|probe| covered(table, filter, probe))
-    {
-        return None;
     }
     if !catalog.shape_category_known(
         &table.name,
@@ -91,36 +95,71 @@ pub fn evaluate(
     Some(finding(file, relation.line, name, message))
 }
 
-fn covered(table: &CatalogTable, filter: &IndexFilter, probe: &Probe) -> bool {
-    if let Some(column) = &probe.column {
-        if table
-            .primary_key
-            .iter()
-            .chain(table.unique_constraints.iter().map(|c| &c.columns))
-            .any(|cols| cols.first() == Some(column))
-        {
-            return true;
-        }
+// A constraint alone proves a lookup only when its backing index is absent
+// from the inventory. Otherwise evaluate that index like any alternative.
+fn implicit_key(table: &CatalogTable, column: &str) -> bool {
+    let leads = |cols: &[String]| cols.first().is_some_and(|c| c == column);
+    if table.primary_key.as_deref().is_some_and(leads) && !table.indexes.iter().any(|i| i.primary) {
+        return true;
     }
-    table.indexes.iter().any(|index| {
+    table.unique_constraints.iter().any(|c| {
+        leads(&c.columns)
+            && !table.indexes.iter().any(|i| {
+                i.name == c.name
+                    || (i.constraint_backed
+                        && i.unique
+                        && i.keys
+                            .iter()
+                            .map(|k| k.column.as_ref())
+                            .eq(c.columns.iter().map(Some)))
+            })
+    })
+}
+
+fn coverage(table: &CatalogTable, filter: &IndexFilter, probe: &Probe) -> Option<bool> {
+    if probe
+        .column
+        .as_ref()
+        .is_some_and(|col| implicit_key(table, col))
+    {
+        return Some(true);
+    }
+    let mut result = Some(false);
+    for index in &table.indexes {
         if !(index.migration_lookup_proof || (index.valid && index.ready && index.live))
             || !(index.access_method == "btree" || (!probe.range && index.access_method == "hash"))
         {
-            return false;
+            continue;
         }
         let Some(key) = index.keys.first() else {
-            return false;
+            continue;
         };
         let matches = match &probe.column {
             Some(column) => key.column.as_ref() == Some(column),
             None => equivalent(&key.expression, &probe.key),
         };
-        matches
-            && index
-                .predicate
-                .as_ref()
-                .is_none_or(|p| filter.conditions.iter().any(|c| equivalent(p, c)))
-    })
+        if !matches {
+            continue;
+        }
+        if index.predicate.is_some() {
+            let Some(terms) = &index.predicate_terms else {
+                result = None;
+                continue;
+            };
+            if !terms
+                .iter()
+                .all(|term| filter.conditions.iter().any(|c| equivalent(term, c)))
+            {
+                continue;
+            }
+        }
+        if probe.range && !key.lookup_ordering {
+            result = None;
+            continue;
+        }
+        return Some(true);
+    }
+    result
 }
 
 fn equivalent(a: &str, b: &str) -> bool {

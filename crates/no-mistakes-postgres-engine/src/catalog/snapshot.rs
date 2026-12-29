@@ -123,6 +123,8 @@ pub(super) struct SnapshotIndex {
     #[serde(rename = "includedColumns")]
     pub(super) include_columns: Vec<String>,
     pub(super) predicate: Option<String>,
+    #[serde(skip)]
+    pub(super) predicate_ast: Option<Box<sqlparser::ast::Expr>>,
     pub(super) definition: String,
     #[serde(skip)]
     pub(super) predicate_requires_operator_identity: bool,
@@ -165,7 +167,6 @@ pub(super) struct SnapshotPartition {
     pub(super) default_only: Option<bool>,
     pub(super) default_leaf_only: Option<bool>,
 }
-
 impl SnapshotPartition {
     pub(super) fn default_leaf_only(&self) -> Option<bool> {
         self.default_leaf_only

@@ -75,6 +75,10 @@ fn index_info(name: &str, index: &SnapshotIndex) -> CatalogIndexInfo {
             .keys
             .iter()
             .map(|key| CatalogIndexKey {
+                lookup_ordering: index.access_method == "btree"
+                    && key
+                        .ordering_supported
+                        .unwrap_or(key.opclass.is_none() && key.collation.is_none()),
                 ordering_supported: index.access_method.eq_ignore_ascii_case("btree")
                     && key.ordering_supported.unwrap_or(true),
                 collation: key.collation.clone(),
@@ -84,6 +88,7 @@ fn index_info(name: &str, index: &SnapshotIndex) -> CatalogIndexInfo {
             })
             .collect(),
         predicate: index.predicate.clone(),
+        predicate_terms: index.predicate_ast.as_deref().map(super::predicate_terms),
         definition: index.definition.clone(),
     }
 }

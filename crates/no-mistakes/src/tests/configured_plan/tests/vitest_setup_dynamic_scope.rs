@@ -23,7 +23,7 @@ fn selected_files(plan: &crate::tests::TestPlan) -> Vec<String> {
 
 fn plan_for(name: &str, changed: &str) -> crate::tests::TestPlan {
     let (_fixture, root) = fixture(name);
-    crate::tests::plan::generate_plan(&vitest_setup_args(root.clone(), vec![root.join(changed)]))
+    crate::tests::plan::detailed_plan(&vitest_setup_args(root.clone(), vec![root.join(changed)]))
         .unwrap()
 }
 

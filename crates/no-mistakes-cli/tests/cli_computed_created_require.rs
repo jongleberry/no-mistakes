@@ -99,7 +99,14 @@ fn created_loader_resolves_json_from_its_base_and_keeps_manifest_readers() {
         "computed-created-require"
     );
     for runner in ["vitest", "jest"] {
-        let plan = query(&["tests", "plan", runner, "--changed-file", "package.json"]);
+        let plan = query(&[
+            "tests",
+            "plan",
+            "--full-suite-threshold=off",
+            runner,
+            "--changed-file",
+            "package.json",
+        ]);
         assert_eq!(plan["selected_tests"][0]["test_file"], "read.test.ts");
         assert_eq!(plan["fallback_triggered"], false);
     }
@@ -221,7 +228,14 @@ fn actual_helpers_and_created_loaders_agree_across_queries() {
         "test/rebased.test.ts",
         "test/renamed.test.ts"
     ]);
-    let plan = query(&["tests", "plan", "vitest", "--changed-file", "src/m.ts"]);
+    let plan = query(&[
+        "tests",
+        "plan",
+        "vitest",
+        "--full-suite-threshold=off",
+        "--changed-file",
+        "src/m.ts",
+    ]);
     assert_eq!(plan["fallback_triggered"], false, "{plan}");
     assert_eq!(
         json!(files(&plan["selected_tests"], "test_file")),

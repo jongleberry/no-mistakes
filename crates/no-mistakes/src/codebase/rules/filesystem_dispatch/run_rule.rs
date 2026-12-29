@@ -132,6 +132,15 @@ pub(super) fn run_rule_with_sources(request: RunRuleRequest<'_>) -> Result<Vec<R
                 root, config, files, sources,
             )
         }
+        rules::PACKAGE_JSON_NO_EXACT_VERSIONS => {
+            rules::package_json_no_exact_versions::check_with_files_sources_and_deferred_suppression(
+                root,
+                config,
+                files,
+                sources,
+                defer_suppression,
+            )
+        }
         rules::PACKAGE_JSON_REGISTRY_ONLY => {
             rules::package_json_registry_only::check_with_files_sources_and_deferred_suppression(
                 root,

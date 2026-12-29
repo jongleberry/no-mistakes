@@ -721,6 +721,25 @@ test("dependency license policy exports its configuration options", () => {
   );
 });
 
+test("package json exact version policy exports its configuration options", () => {
+  const declarations = readFileSync(
+    join(packageRoot, "package-json-no-exact-versions-types.d.ts"),
+    "utf8",
+  );
+  assert.match(declarations, /export interface PackageJsonNoExactVersionsAllowedManifest \{/);
+  assert.match(declarations, /manifest: string;/);
+  assert.match(declarations, /packages: string\[\];/);
+  assert.match(declarations, /export interface PackageJsonNoExactVersionsOptions \{/);
+  assert.match(declarations, /allowedPackages\?: PackageJsonNoExactVersionsAllowedManifest\[\];/);
+  assert.match(declarations, /excludePaths\?: string\[\];/);
+  assert.match(declarations, /effort\?: Effort;/);
+  assert.match(declarations, /unanalyzable\?: Unanalyzable;/);
+  assert.match(
+    readFileSync(join(packageRoot, "types.d.ts"), "utf8"),
+    /export type \* from "\.\/package-json-no-exact-versions-types";/,
+  );
+});
+
 test("declared config exposes PostgreSQL runtime table declarations", () => {
   const declarations = readFileSync(join(packageRoot, "resolve-config-types.d.ts"), "utf8");
   assert.match(

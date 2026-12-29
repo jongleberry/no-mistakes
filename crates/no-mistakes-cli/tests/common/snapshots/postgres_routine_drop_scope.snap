@@ -367,7 +367,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "replay.sql",
           "line": 10,
-          "message": "replay.sql: materialized-view:summary: cannot verify the required refresh and read indexes after migration replay; supply a complete schema catalog or a live database to verify which indexes remain",
+          "message": "replay.sql: materialized-view:summary: cannot verify the required refresh and read indexes after migration replay because replay.sql:13 may change the schema; supply a complete schema catalog or a live database to verify which indexes remain",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "CREATE MATERIALIZED VIEW public.summary AS SELECT 1 AS id;",
           "target": "materialized-view:summary"

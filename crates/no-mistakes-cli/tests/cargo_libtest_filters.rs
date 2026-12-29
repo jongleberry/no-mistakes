@@ -91,8 +91,8 @@ fn merged_module_filters_respect_the_command_budget() {
     ] {
         let mut args = vec![
             "tests",
-            "plan",
-            "cargo",
+            "plan", "cargo",
+            "--full-suite-threshold=off",
             "--root",
             root.to_str().unwrap(),
             "--changed-file",

@@ -28,6 +28,10 @@ integration tests are the supported locations.
 
 ## Options and defaults
 
+`srcMax` and `testMax` are accepted in a shared options map but have no
+effect here. Set them on [rust-max-lines-per-file](rust-max-lines-per-file.md)
+to enforce line limits.
+
 `roots` optionally replaces the rule's target roots; relative paths are
 resolved from the repository root. `excludes` omits files whose root-relative
 path contains one of its strings. By default, `roots` uses the rule's target

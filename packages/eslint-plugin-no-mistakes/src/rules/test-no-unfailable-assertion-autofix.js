@@ -157,6 +157,16 @@ function createThrowingQueryFix(node, assertion, query, context, cache) {
 
   const hasJestDom = !isMulti && jestDomAvailable(assertion.expectCall.callee, context, cache);
   const { sourceCode } = context;
+  // The DOM rewrite keeps the expect call. Removal keeps only its argument.
+  const preserved = hasJestDom ? assertion.expectCall : assertion.actual;
+  const replaced = hasJestDom ? node : outerExpr;
+  if (
+    sourceCode
+      .getCommentsInside(replaced)
+      .some(({ range }) => range[0] < preserved.range[0] || range[1] > preserved.range[1])
+  ) {
+    return null;
+  }
   const actualText = sourceCode.getText(assertion.actual);
   const awaitedActual =
     assertion.actual.type === "SequenceExpression" ? `(${actualText})` : actualText;

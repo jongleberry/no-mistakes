@@ -1,11 +1,13 @@
-use super::{generate_plan_and_request, PlanArgs};
+use super::generate_plan_and_request;
 use crate::tests::PlanFormat;
 use anyhow::Result;
 use std::io;
 use std::process::ExitCode;
 
-pub(crate) fn run(args: PlanArgs) -> Result<ExitCode> {
-    let (plan, request) = generate_plan_and_request(&args)?;
+pub(crate) fn run(command: crate::tests::PlanCommand) -> Result<ExitCode> {
+    let args = command.args;
+    let (plan, request) =
+        generate_plan_and_request(&args, command.full_suite_threshold.unwrap_or_default())?;
     #[expect(
         clippy::mem_forget,
         reason = "the CLI exits after the output; freeing every fact one by one only delays it"

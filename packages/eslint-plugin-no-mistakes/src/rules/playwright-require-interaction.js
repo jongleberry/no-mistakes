@@ -6,7 +6,8 @@ const { ruleSuppression } = require("../rule-suppression");
 const { isFunction, unwrapExpression, unwrapTransparentParent } = require("./async-ast");
 const { isReassigned, resolveVariable } = require("./async-target-bindings");
 const { patternKey } = require("./playwright-static-call-alias");
-const { call, directTestFlow, imported, member } = require("./playwright-direct-test-flow");
+const { call, member } = require("./playwright-direct-subject");
+const { directTestFlow, imported } = require("./playwright-direct-test-flow");
 
 const RULE_ID = "playwright-require-interaction";
 

@@ -7,7 +7,6 @@ use anyhow::Result;
 use no_mistakes::codebase::dependencies::graph::NodeId;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::PathBuf;
-
 /// Select only framework-owned changed tests and framework-owned tests that
 /// directly depend on a changed file. This is intentionally separate from
 /// configured planning: its meaning is a one-edge owner query, so group
@@ -45,11 +44,16 @@ pub(crate) fn generate_direct_test_owner_plan_with_prepared(
         });
     let graph = graph?;
     let discovered_tests = discovered_tests?;
+    crate::tests::plan::threshold::discover_slice(
+        prepared,
+        prepared.args(),
+        &discovered_tests.tests,
+    )?;
     let root = &prepared.root;
+    let limit = prepared.output.trace_limit(prepared.args());
     let selected = crate::perf_trace::trace("tests_plan.select", || {
         let discovered_set: HashSet<PathBuf> = discovered_tests.tests.iter().cloned().collect();
         let mut selected = BTreeMap::<PathBuf, SelectedTest>::new();
-
         // A tracked manual deletion can still have a canonical direct owner.
         let removed = (framework == TestFramework::Playwright)
             .then(|| crate::tests::plan::import_deletions(prepared));
@@ -62,25 +66,17 @@ pub(crate) fn generate_direct_test_owner_plan_with_prepared(
         for changed in changed_files {
             let changed_rel = relative_path(root, changed);
             if discovered_set.contains(changed) {
-                insert_selection(
-                    &mut selected,
-                    changed.clone(),
-                    SelectedTest {
-                        kind: None,
-                        native_scope: Default::default(),
-                        test_file: changed_rel.clone(),
-                        confidence: crate::tests::Confidence::High,
-                        targets: Vec::new(),
-                        reasons: vec![crate::tests::ImpactReason::new(
-                            changed_rel.clone(),
-                            vec![changed_rel.clone()],
-                            vec!["self".to_string()],
-                            Vec::new(),
-                        )],
-                    },
-                );
+                let mut test = SelectedTest::without_reasons(changed_rel.clone());
+                if selected.len() <= limit {
+                    test.reasons.push(crate::tests::ImpactReason::new(
+                        changed_rel.clone(),
+                        vec![changed_rel.clone()],
+                        vec!["self".to_string()],
+                        Vec::new(),
+                    ));
+                }
+                insert_selection(&mut selected, changed.clone(), test);
             }
-
             let changed_node = NodeId::file(changed.clone());
             for (dependent, edge) in graph
                 .dependents_of_node(&changed_node)
@@ -94,6 +90,12 @@ pub(crate) fn generate_direct_test_owner_plan_with_prepared(
                     continue;
                 }
                 let test_rel = relative_path(root, test_path);
+                if selected.len() > limit {
+                    selected
+                        .entry(test_path.to_path_buf())
+                        .or_insert_with(|| SelectedTest::without_reasons(test_rel));
+                    continue;
+                }
                 insert_selection(
                     &mut selected,
                     test_path.to_path_buf(),
@@ -121,7 +123,6 @@ pub(crate) fn generate_direct_test_owner_plan_with_prepared(
         }
         selected
     });
-
     Ok(crate::perf_trace::trace("tests_plan.assemble", || {
         let selected_tests = sorted_selected_tests(selected);
         let mut plan = TestPlan {
@@ -141,15 +142,12 @@ pub(crate) fn generate_direct_test_owner_plan_with_prepared(
             }],
             selected_tests,
             warnings: direct_owner_warnings(framework, prepared, graph),
-            fallback_triggered: false,
-            fallback_reason: None,
             ..Default::default()
         };
         attach_targets(&mut plan, root, &discovered_tests);
         plan
     }))
 }
-
 /// Reuse the prepared graph's canonical resource diagnostics. Direct-owner
 /// plans intentionally skip configured-plan candidate traversal, but dynamic
 /// resource calls in changed files are still incomplete reverse-owner facts.
@@ -187,7 +185,6 @@ fn direct_owner_warnings(
     }
     sorted_warnings(warnings)
 }
-
 fn insert_selection(
     selected: &mut BTreeMap<PathBuf, SelectedTest>,
     path: PathBuf,

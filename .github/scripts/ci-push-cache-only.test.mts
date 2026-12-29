@@ -342,7 +342,7 @@ test("aggregate gates skip on a push to main and keep their required-check names
 
 test("Cargo package verification compiles packaged sources without debug symbols", () => {
   const verify = ci.jobs.packages.steps.find(({ name }) => name === "Check Cargo packages");
-  assert.equal(verify.run, "cargo publish --dry-run --locked --workspace");
+  assert.equal(verify.run, "node .github/scripts/verify-packaged-crates.mts");
   assert.equal(verify.env.CARGO_PROFILE_DEV_DEBUG, "0");
 });
 

@@ -9,6 +9,7 @@ use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 
 pub(super) struct GroupSelectionInputs<'a, 'b> {
+    pub(super) reason_limit: usize,
     pub(super) framework: TestFramework,
     pub(super) root: &'a Path,
     pub(super) changed_files: &'a [PathBuf],

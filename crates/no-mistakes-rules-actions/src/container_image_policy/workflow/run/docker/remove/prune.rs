@@ -2,13 +2,13 @@
 
 use super::super::{inline_value, unknown, DockerTarget, Fact};
 use super::expand_operand;
-use crate::shell_commands::Word;
+use crate::shell_commands::{MaskedGitHubExpressions, Word};
 use rustc_hash::FxHashMap;
 /// Bulk pruning cannot prove which otherwise local images survive.
 pub(in crate::container_image_policy::workflow::run) fn prune_fact(
     words: &[Word],
     start: usize,
-    script: &str,
+    script: &MaskedGitHubExpressions<'_>,
     target: DockerTarget,
     env: &FxHashMap<String, String>,
 ) -> Vec<Fact> {
@@ -33,7 +33,11 @@ struct PruneScan {
     unreadable_at: Option<usize>,
 }
 
-fn scan_prune(words: &[Word], script: &str, env: &FxHashMap<String, String>) -> PruneScan {
+fn scan_prune(
+    words: &[Word],
+    script: &MaskedGitHubExpressions<'_>,
+    env: &FxHashMap<String, String>,
+) -> PruneScan {
     let mut scan = PruneScan::default();
     let mut index = 0;
     while let Some(word) = words.get(index) {
@@ -94,7 +98,11 @@ fn prune_long(text: &str, scan: &mut PruneScan) -> Option<usize> {
     }
 }
 
-fn prune_word(word: &Word, script: &str, env: &FxHashMap<String, String>) -> Result<String, ()> {
+fn prune_word(
+    word: &Word,
+    script: &MaskedGitHubExpressions<'_>,
+    env: &FxHashMap<String, String>,
+) -> Result<String, ()> {
     let expanded = expand_operand(word, script, env)?;
     if expanded.len() == 1 {
         expanded.into_iter().next().ok_or(())

@@ -2,7 +2,14 @@ use crate::common::{fixture, run, stdout};
 
 fn commands(name: &str, config: &str, changed: &[&str]) -> Vec<String> {
     let root = fixture(name);
-    let mut args = vec!["tests", "plan", "go", "--root", root.to_str().unwrap()];
+    let mut args = vec![
+        "tests",
+        "plan",
+        "go",
+        "--full-suite-threshold=off",
+        "--root",
+        root.to_str().unwrap(),
+    ];
     args.extend(["--config", config, "--format", "commands"]);
     for file in changed {
         args.extend(["--changed-file", file]);
@@ -148,7 +155,15 @@ fn go_work_counts_without_a_config_file() {
 fn a_go_work_that_cannot_be_parsed_gets_a_plan_warning() {
     let root = fixture("go-work-invalid");
     let root = root.to_str().unwrap();
-    let args = ["tests", "plan", "go", "--root", root, "--changed-file"];
+    let args = [
+        "tests",
+        "plan",
+        "go",
+        "--full-suite-threshold=off",
+        "--root",
+        root,
+        "--changed-file",
+    ];
     let output = run(&[
         &args[..],
         &["app/cart/cart_test.go", "--format", "commands"],

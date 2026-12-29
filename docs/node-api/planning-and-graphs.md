@@ -11,7 +11,8 @@ call edges.
 
 `writePlanningImpactArtifacts(options)` is an integration helper for callers
 that need private, CLI-compatible planning files without spawning several
-commands. It runs one prepared `analyzeProject()` request, then writes
+commands. It requests individual Vitest selections even for wide plans so
+artifact readers can rely on the file list. It runs one prepared `analyzeProject()` request, then writes
 `dependencies`, `dependents`, `symbols`, and Vitest `plan` artifacts as JSON,
 stderr, and status files in `outputDirectory`. `changedFilesManifest` is the
 path to a private regular file directly in that same existing `0700` directory
@@ -158,11 +159,13 @@ Set `directTestOwner: true` with an explicit `framework` to select only changed
 framework-owned tests and framework-owned tests one reverse canonical graph edge
 away. This bypasses test-plan environment policy (including groups, limits,
 samples, fallback, and include/exclude filtering), attaches normal execution
-targets, and returns a `direct-test-owner` group with `fallbackTriggered:
-false`. `limitPercent`, `limitFiles`, and `globalConfigFallback` conflict with
-this option. `entrypoints` also conflicts with it: direct-owner selection is
-bounded to changed files and one reverse canonical graph edge, so use
-`testsImpact()` for explicit entrypoint traversal. The returned warnings retain
+targets, and normally returns a `direct-test-owner` group. Above the output
+threshold, `fallbackTriggered` is true and `fallbackReason` recommends the full
+suite. The compact plan has an empty `selectedTests` list and omits the group
+and targets. Set `fullSuiteThreshold` to `"off"` for individual owners.
+`directTestOwner` conflicts with `limitPercent`, `limitFiles`,
+`globalConfigFallback` and `entrypoints`. Use `testsImpact()` for explicit
+entrypoint traversal. The returned warnings retain
 canonical graph diagnostics for dynamic resource calls and globs that cannot be
 parsed in changed files, so
 incomplete reverse ownership is visible to API consumers.

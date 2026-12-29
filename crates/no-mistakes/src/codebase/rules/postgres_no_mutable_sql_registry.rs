@@ -1,6 +1,6 @@
 //! Cross-file member writes that reach SQL identifier interpolations.
 use super::postgres_sql_cross_file::{
-    count, finding, identifier_placeholder, interpolations, registry_route, sql_calls,
+    count, finding, identifier_placeholder, identifier_sources, registry_route, sql_calls,
     unique_export, unique_namespace_member, Bindings, Provenance, RegistryRoutes, SqlCall,
 };
 use crate::codebase::check_facts::CheckFactMap;
@@ -75,7 +75,7 @@ fn scan(
         if identifier_placeholder(call.call) != Some(true) {
             continue;
         }
-        for provenance in interpolations(graph, facts, call, &bindings) {
+        for provenance in identifier_sources(graph, facts, call, &bindings) {
             if let Some(finding) = registry_finding(
                 root,
                 graph,

@@ -32,7 +32,9 @@ A plugin's `autoPrefix` replaces the folder part and `prefixOverride` replaces
 the autoload prefix. Enclosing Fastify scopes still apply. Set `appendAutoPrefix: true` to keep the directory before
 the plugin prefix. Autoload concatenates the base and plugin prefix literally.
 Include a leading slash in `autoPrefix` to separate them. An index file excludes
-sibling files. Default hook files never count as ordinary plugins. A plugin exporting
+sibling files. Default hook files never count as ordinary plugins. Autoload's
+default script pattern skips `.jsx` and `.tsx` plugins, and a custom
+`scriptPattern` produces a warning. A plugin exporting
 `autoload = false` contributes no routes. With `encapsulate: false`, routes
 inherit the parent scope directly. The `fastify-plugin` wrapper also uses the
 parent scope unless its options set `encapsulate: true`. A bare relative directory depends on the

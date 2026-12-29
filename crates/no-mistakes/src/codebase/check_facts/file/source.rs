@@ -4,7 +4,7 @@ fn collect_file_facts_from_source(
     path: &Path,
     plan: &CheckFactPlan,
     playwright: Option<&PlaywrightFactPlan>,
-    source: Arc<str>,
+    (source, sources): (Arc<str>, Option<&crate::codebase::ts_source::SourceStore>),
     retain_parse: bool,
 ) -> Option<CheckFileFacts> {
     if plan.storybook && is_mdx_file(path) {
@@ -126,6 +126,7 @@ fn collect_file_facts_from_source(
                     }
                     // Fatal parser results always carry a diagnostic and return above.
                     program::collect_file_facts_from_program_with_discovery(
+                        sources,
                         &CheckFactVariant {
                             root,
                             plan,

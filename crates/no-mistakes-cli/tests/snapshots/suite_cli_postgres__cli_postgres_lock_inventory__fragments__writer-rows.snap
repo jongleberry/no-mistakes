@@ -127,6 +127,24 @@ expression: "serde_json::to_string_pretty(&inventory).unwrap()"
       "key": "c754db5491c6dff0cc0e323678945831#1"
     },
     {
+      "file": "src/aliases-tagged.mts",
+      "line": 265,
+      "reason": "executor SQL could not be resolved",
+      "key": "d9a643ae1208bae44a5e59f71b13c5c1#1"
+    },
+    {
+      "file": "src/aliases-tagged.mts",
+      "line": 274,
+      "reason": "executor SQL could not be resolved",
+      "key": "d9a643ae1208bae44a5e59f71b13c5c1#2"
+    },
+    {
+      "file": "src/aliases-tagged.mts",
+      "line": 283,
+      "reason": "executor SQL could not be resolved",
+      "key": "ea1ad31fdacd2abad9de1dfdc78ec3a1#17"
+    },
+    {
       "file": "src/aliases.mts",
       "line": 8,
       "reason": "executor SQL could not be resolved",
@@ -247,6 +265,24 @@ expression: "serde_json::to_string_pretty(&inventory).unwrap()"
       "key": "1e58ec3c8d120909c6144b4d132c4019#1"
     },
     {
+      "file": "src/aliases.mts",
+      "line": 265,
+      "reason": "executor SQL could not be resolved",
+      "key": "f1310dd33b4609a3908316ca5db831b9#1"
+    },
+    {
+      "file": "src/aliases.mts",
+      "line": 274,
+      "reason": "executor SQL could not be resolved",
+      "key": "f1310dd33b4609a3908316ca5db831b9#2"
+    },
+    {
+      "file": "src/aliases.mts",
+      "line": 283,
+      "reason": "executor SQL could not be resolved",
+      "key": "76a631eb2f933da674fa8016ac5ac499#17"
+    },
+    {
       "file": "src/calls.mts",
       "line": 7,
       "reason": "executor SQL could not be resolved",
@@ -338,10 +374,10 @@ expression: "serde_json::to_string_pretty(&inventory).unwrap()"
     }
   ],
   "unanalyzedByReason": {
-    "executor SQL could not be resolved": 55
+    "executor SQL could not be resolved": 61
   },
   "unanalyzedByDirectory": {
-    "src": 55
+    "src": 61
   },
   "baselineFile": ".no-mistakes/postgres-locks.json",
   "baselineUnanalyzed": false,

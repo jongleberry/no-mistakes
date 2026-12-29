@@ -22,6 +22,7 @@ pub(super) struct ArgumentPath {
     callee: Binding,
     index: usize,
     pub(super) site: Invocation,
+    pub(super) copied: Option<usize>,
     pub(super) prefix: Vec<String>,
 }
 
@@ -31,6 +32,7 @@ impl ArgumentPath {
             callee,
             index,
             site,
+            copied: None,
             prefix: Vec::new(),
         }
     }
@@ -119,7 +121,7 @@ impl FragmentBindings {
         let mut paths = WritePaths::default();
         let mut seen = FxHashMap::<Binding, FxHashSet<Binding>>::default();
         while let Some((key, site)) = pending.pop() {
-            for path in self.projections(key).into_iter().flatten() {
+            for path in self.projections(key, true).into_iter().flatten() {
                 if let Some(args) = callers.get(path.root()) {
                     // Recursion can grow a fresh suffix on every edge. Widen
                     // to the whole parameter once field tracking saturates.
@@ -153,7 +155,9 @@ fn forward(mut path: Binding, args: &[(ArgumentPath, Key)], pending: &mut Vec<(K
             continue;
         };
         // Replacing a wrapper slot does not mutate the object it held.
-        if suffix.is_empty() && !arg.prefix.is_empty() {
+        if (suffix.is_empty() && !arg.prefix.is_empty())
+            || arg.copied.is_some_and(|depth| fields.len() <= depth + 1)
+        {
             continue;
         }
         let mut actual = actual.clone();

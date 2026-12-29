@@ -119,7 +119,7 @@ impl SqlTagNames {
             return None;
         }
         let mut confirmed = false;
-        for path in facts.projections(facts.key(read))? {
+        for path in facts.projections(facts.key(read), false)? {
             let root = path.root();
             if let Binding::Literal(id) = root {
                 if !results.contains(id) {

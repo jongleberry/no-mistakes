@@ -257,3 +257,28 @@ export async function destructuredSetter() {
   const statement = helper(row.options)
   await query(statement) // GAP
 }
+
+export async function spreadSetter() {
+  const row = await query(selectRow())
+  function write(box) { box.target.lock = importedLock }
+  write({ ...{ target: row.options } })
+  await query(helper(row.options.lock)) // GAP
+  await query(helper(row.id)) // CLEAN
+}
+
+export async function possibleAlias(flag) {
+  const row = await query(selectRow())
+  let options = row.options
+  if (flag) options = {}
+  setLock(options)
+  await query(helper(row.options.lock)) // GAP
+  await query(helper(row.id)) // CLEAN
+}
+
+export async function spreadCopy() {
+  const row = await query(selectRow())
+  setLock({ ...row.options })
+  await query(helper(row.options)) // CLEAN
+  setRowLock({ ...row })
+  await query(helper(row.options)) // GAP
+}

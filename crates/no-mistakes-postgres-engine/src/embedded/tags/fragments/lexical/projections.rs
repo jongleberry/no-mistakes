@@ -3,19 +3,24 @@
 use super::{Binding, FragmentBindings, Key};
 
 impl FragmentBindings {
-    pub(super) fn projections(&self, key: Key) -> Option<Vec<Binding>> {
+    pub(super) fn projections(&self, key: Key, writing: bool) -> Option<Vec<Binding>> {
         let mut pending = vec![(key, Vec::new())];
         let mut paths = Vec::new();
         let mut seen = crate::fx::FxHashSet::default();
         while let Some((key, mut fields)) = pending.pop() {
-            if key.0 || self.keys.contains(&key) {
+            // A read needs every alternative to be data. For writes each
+            // possible alias matters independently, even after reassignment.
+            if writing && key.0 {
+                continue;
+            }
+            if !writing && (key.0 || self.keys.contains(&key)) {
                 return None;
             }
             if !seen.insert((key.clone(), fields.clone())) {
                 continue;
             }
             if let Some(aliases) = self.aliases.get(&key) {
-                if self.objects.contains_key(&key) {
+                if !writing && self.objects.contains_key(&key) {
                     return None;
                 }
                 for source in aliases {

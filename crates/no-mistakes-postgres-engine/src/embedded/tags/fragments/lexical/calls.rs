@@ -116,7 +116,13 @@ impl FragmentBindings {
         match unwrap_ts_wrappers(expr) {
             Expression::ObjectExpression(object) => {
                 for field in &object.properties {
-                    if let ObjectPropertyKind::ObjectProperty(prop) = field {
+                    if let ObjectPropertyKind::SpreadProperty(spread) = field {
+                        // A shallow copy shares children, never its own slots.
+                        let previous = arg.copied;
+                        arg.copied = Some(arg.prefix.len());
+                        self.expose(&spread.argument, arg);
+                        arg.copied = previous;
+                    } else if let ObjectPropertyKind::ObjectProperty(prop) = field {
                         if let Some(name) = property_key_name(&prop.key) {
                             arg.prefix.push(name.to_string());
                             self.expose(&prop.value, arg);

@@ -10,7 +10,7 @@ pub(in crate::codebase::check_facts) use bindings::has_options;
 use bindings::Binding;
 pub(super) use bindings::{bindings, Bindings};
 use no_mistakes_playwright::playwright_urls::{computed::SuiteOptions, SuiteUse};
-use no_mistakes_playwright::test_calls::{TestPolicy, TestStatus};
+use no_mistakes_playwright::test_calls::TestPolicy;
 
 #[derive(Clone, PartialEq)]
 enum Value {
@@ -28,10 +28,25 @@ mod options;
 use options::linked;
 mod apply;
 
-fn unknown_usage(usage: &SuiteUse, statuses: &[TestStatus]) -> SuiteUse {
+fn affected_usage(test: &super::PlaywrightTestFacts, usage: &SuiteUse) -> Option<SuiteUse> {
+    let mut affected_statuses: Vec<_> = test
+        .variants
+        .values()
+        .flat_map(|variant| variant.urls.iter())
+        .filter(|url| {
+            url.suite_path.starts_with(&usage.suite_path)
+                && no_mistakes_playwright::url::relative_goto(&url.value)
+        })
+        .map(|url| url.status)
+        .collect();
+    affected_statuses.sort_unstable();
+    affected_statuses.dedup();
+    if affected_statuses.is_empty() {
+        return None;
+    }
     let mut usage = usage.clone();
-    usage.affected_statuses = statuses.to_vec();
-    usage
+    usage.affected_statuses = affected_statuses;
+    Some(usage)
 }
 
 pub(super) fn link(
@@ -51,22 +66,9 @@ pub(super) fn link(
     let mut bases = Vec::new();
     let mut unknown = Vec::new();
     for usage in &test.suite_uses {
-        let mut affected_statuses: Vec<_> = test
-            .variants
-            .values()
-            .flat_map(|variant| variant.urls.iter())
-            .filter(|url| {
-                url.suite_path.starts_with(&usage.suite_path)
-                    && no_mistakes_playwright::url::relative_goto(&url.value)
-            })
-            .map(|url| url.status)
-            .collect();
-        affected_statuses.sort_unstable();
-        affected_statuses.dedup();
-        if affected_statuses.is_empty() {
+        let Some(usage) = &affected_usage(test, usage) else {
             continue;
-        }
-        let usage = &unknown_usage(usage, &affected_statuses);
+        };
         let receiver = if usage.native {
             Some(Value::Test(SuiteOptions::Inherit))
         } else {
@@ -119,18 +121,7 @@ pub(super) fn link(
                 if !matches!(receiver, Some(Value::UnknownTest)) => {}
             (None, SuiteOptions::Unknown | SuiteOptions::Unreadable(_)) if !usage.bare_import => {}
             (Some(Value::Test(_)), SuiteOptions::Unreadable(possible)) => {
-                // Keep existing planner selections without claiming coverage,
-                // and add every readable destination an uncertain object may use.
-                let mut project = Base::new(usage, None, true);
-                project.uncertain = true;
-                bases.push(project);
-                for text in possible {
-                    if let Ok(url) = url::Url::parse(&text) {
-                        let mut base = Base::new(usage, Some(url), true);
-                        base.uncertain = true;
-                        bases.push(base);
-                    }
-                }
+                apply::unreadable(usage, possible, &mut bases);
                 unknown.push(usage.clone());
             }
             (Some(Value::Test(_)), SuiteOptions::Replace) if usage.factory_receiver => {

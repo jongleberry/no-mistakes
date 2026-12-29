@@ -79,30 +79,18 @@ fn follow(
                 }
                 Binding::ExtendedMember(namespace, member, layer) => {
                     options = inherit(options, layer.clone());
-                    let Some(i) = import(namespace) else {
+                    use crate::codebase::dependencies::extract::ImportedBindingKind;
+                    let Some(i) =
+                        import(namespace).filter(|i| i.kind == ImportedBindingKind::Namespace)
+                    else {
                         return Some(Value::UnknownTest);
                     };
-                    if i.kind
-                        != crate::codebase::dependencies::extract::ImportedBindingKind::Namespace
-                    {
-                        return Some(Value::UnknownTest);
-                    }
-                    if matches!(i.specifier.as_str(), "@playwright/test" | "playwright/test") {
-                        return (member == "test").then_some(Value::Test(options));
-                    }
-                    path = resolver.support_path(&i.specifier, &path)?;
-                    name.clone_from(member);
-                    exported = true;
-                    continue;
+                    (&i.specifier, member)
                 }
                 Binding::Factory(factory, args) => {
                     let imported =
                         import(factory).map(|i| (i.specifier.as_str(), i.imported.as_str()));
-                    if receiver
-                        && imported.is_some_and(|(module, _)| {
-                            !matches!(module, "msw/node" | "@playwright/test" | "playwright/test")
-                        })
-                    {
+                    if receiver && imported.is_some_and(can_follow_factory) {
                         called = true;
                         name.clone_from(factory);
                         continue;
@@ -123,6 +111,10 @@ fn follow(
         exported = true;
     }
     None
+}
+
+fn can_follow_factory((module, _): (&str, &str)) -> bool {
+    !matches!(module, "msw/node" | "@playwright/test" | "playwright/test")
 }
 
 fn factory_value(

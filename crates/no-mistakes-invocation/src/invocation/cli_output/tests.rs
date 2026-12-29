@@ -159,12 +159,12 @@ fn failed_spawn_release_wakes_a_ready_boundary_for_retry() {
 fn watchdog_and_boundary_share_one_stderr_delivery_with_or_without_json() {
     for json in [false, true] {
         let output = CliErrorOutput::new(json);
-        let writes = std::sync::atomic::AtomicUsize::new(0);
+        let deliveries = std::sync::atomic::AtomicUsize::new(0);
         let start = std::sync::Barrier::new(2);
         std::thread::scope(|scope| {
             for _ in 0..2 {
                 let writer = output.clone();
-                let (writes, start) = (&writes, &start);
+                let (deliveries, start) = (&deliveries, &start);
                 scope.spawn(move || {
                     let error =
                         InvocationError::new(InvocationErrorKind::CommandTimeout, "expired")
@@ -172,12 +172,12 @@ fn watchdog_and_boundary_share_one_stderr_delivery_with_or_without_json() {
                             .into();
                     start.wait();
                     writer.emit_stderr(&error, || {
-                        writes.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                        deliveries.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                     });
                 });
             }
         });
-        assert_eq!(writes.into_inner(), 1);
+        assert_eq!(deliveries.into_inner(), 1);
         assert_eq!(output.report(&deadline()).is_some(), json);
         output.emit_stderr(&anyhow::anyhow!("unrelated"), || {});
     }

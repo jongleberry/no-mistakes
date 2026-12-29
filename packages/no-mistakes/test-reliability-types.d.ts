@@ -25,6 +25,7 @@ export interface TestNoRetriesOptions {
 
 /** Options for the `playwright-no-serial` check rule. */
 export interface PlaywrightNoSerialOptions {
+  unanalyzable?: Unanalyzable;
   allowlist?: TestReliabilityAllowlistEntry[];
   fixtures?: PlaywrightFixtureExport[];
 }

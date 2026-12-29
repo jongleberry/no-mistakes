@@ -159,4 +159,5 @@ module.exports = {
   declarationExportNames,
   nativeExportNameForApi,
   assertFixturesCompile,
+  loadTypeScript,
 };

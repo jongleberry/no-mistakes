@@ -35,7 +35,7 @@ impl PreparedTestProjects {
                         projected_by_target: false,
                     }
                 }).collect());
-                let filter = compile_candidate_filter(project).ok()?;
+                let filter = runner_candidate_filter(runner, project).ok()?;
                 let mut setups = project
                     .vitest_setup
                     .iter()
@@ -102,6 +102,7 @@ impl PreparedTestProjects {
             reserved::certain_tests(
                 &self.root,
                 &self.discovery_files,
+                TestRunner::Playwright,
                 playwright.unwrap_or_default(),
             )
         });

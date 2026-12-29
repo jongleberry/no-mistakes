@@ -1,0 +1,9 @@
+version: 2
+tests:
+  vitest:
+    configs: unknown.config.ts
+rules:
+  - rule: vitest-project-mapping
+    scope: repository
+    options:
+      testExtensions: [.test.ts]

@@ -10,7 +10,6 @@ const {
   nativePackageName,
   resolveNativePackage,
   supportedGlibc,
-  unsupportedGlibcMessage,
   unsupportedPlatformMessage,
   usableCli,
 } = require("./native-package");
@@ -101,9 +100,24 @@ test("rejects unsupported Linux glibc before resolving native packages", () => {
         report: { getReport: () => ({ header: { glibcVersionRuntime: "2.34" } }) },
         resolve: () => assert.fail("unsupported glibc must not resolve a package"),
       }),
-    /glibc 2\.35 or newer\. Detected glibc 2\.34\. Install with `cargo install no-mistakes`/,
+    /glibc 2\.35 or newer\. Detected glibc 2\.34\./,
   );
-  assert.match(unsupportedGlibcMessage({}), /Could not detect a supported glibc runtime/);
+});
+
+test("explains musl options when Linux reports no glibc version", () => {
+  assert.throws(
+    () =>
+      resolveNativePackage({
+        platform: "linux",
+        arch: "x64",
+        report: { getReport: () => ({ header: {} }) },
+        resolve: () => assert.fail("musl must not resolve a native package"),
+      }),
+    {
+      message:
+        "Linux native packages require glibc 2.35 or newer. Could not detect a supported glibc runtime. On Alpine and other musl systems, switch to a glibc image such as `node:24-bookworm` for both the CLI and the Node API. To build only the CLI from source, install a Rust toolchain and run `cargo install no-mistakes`.",
+    },
+  );
 });
 
 test("resolves the CLI and addon from one selected optional package", () => {

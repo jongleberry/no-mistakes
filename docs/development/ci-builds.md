@@ -12,6 +12,12 @@ waiting for dependencies. Report the comparison on the pull request.
 packaging and test jobs. Build jobs share binaries with test jobs through
 artifacts. A cache hit can save compilation but cannot replace a test result.
 
+For the x64 `linux-runtime-cli` and `linux-runtime-addon` artifacts, use
+glibc 2.39 or newer (for example, Debian 13). The [audited CI build](https://github.com/jongleberry/no-mistakes/issues/10834)
+references GLIBC_2.38 and weak GLIBC_2.39 symbols. Debian Bookworm (glibc
+2.36) cannot load these artifacts. The published Linux packages target
+glibc 2.35 or newer.
+
 On pull requests, Linux Rust coverage builds separate library and integration
 test archives. PR coverage, merge groups and the Rust backstop each split
 integration tests across six shards. The PR shards produce coverage for the

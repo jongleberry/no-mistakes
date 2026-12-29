@@ -21,6 +21,7 @@ mod duplication;
 mod dynamic_imports_check_runner;
 mod dynamic_imports_rules;
 mod dynamic_imports_run_check;
+mod dynamodb_safety;
 mod file_diagnostics;
 mod file_extension_policy;
 mod filesystem;

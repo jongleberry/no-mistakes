@@ -169,7 +169,8 @@ pub(crate) fn fingerprints(
     }
 }
 
-pub(crate) fn sql_fingerprint(sql: &str) -> String {
+#[doc(hidden)]
+pub fn sql_fingerprint(sql: &str) -> String {
     crate::check_ratchet::fingerprint(
         no_mistakes_postgres_sql::parse::fingerprint_text::from_source(sql, false),
     )

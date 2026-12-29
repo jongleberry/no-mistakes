@@ -3,7 +3,12 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
+import { parse } from "yaml";
+
 const root = path.resolve(import.meta.dirname, "../..");
+export const version = parse(
+  fs.readFileSync(path.join(root, ".github/actions/install-lychee/action.yml"), "utf8"),
+).inputs.version.default;
 const fixture = path.join(root, "test-cases/ci/lychee-install");
 const gatewayFixture = path.join(root, "test-cases/ci/lychee-gateway");
 
@@ -34,7 +39,7 @@ function runInstall({
       CURL_FAILURE_STATUS: String(curlFailureStatus),
       CURL_HTTP_CODE: curlHttpCode,
       GITHUB_PATH: githubPath,
-      LYCHEE_VERSION: "v0.24.2",
+      LYCHEE_VERSION: version,
       RUNNER_TEMP: directory,
     },
     encoding: "utf8",

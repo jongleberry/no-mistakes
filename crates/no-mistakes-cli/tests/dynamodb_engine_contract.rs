@@ -389,3 +389,37 @@ fn dynamodb_neutral_sender_resolves_only_the_sdk_factory_pair() {
         );
     }
 }
+
+#[test]
+fn dynamodb_api_budgets_validates_inputs_and_applies_budget_overrides() {
+    use no_mistakes::dynamodb_api::{budgets, DynamodbBudgetsApiOptions};
+    use no_mistakes_dynamodb_engine::budgets::model::DynamoScenarioBudget;
+
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-budgets/fixture/cost-amplification");
+    let err = budgets(&DynamodbBudgetsApiOptions {
+        root: Some(root.clone()),
+        ..Default::default()
+    })
+    .expect_err("empty metrics should error");
+    assert!(err.to_string().contains("metricsPaths"));
+
+    let report = budgets(&DynamodbBudgetsApiOptions {
+        root: Some(root),
+        metrics_paths: vec![PathBuf::from("metrics/cost.json")],
+        budgets: vec![DynamoScenarioBudget {
+            scenario: Some("history-sortkey-range".to_owned()),
+            max_requests: Some(5),
+            ..Default::default()
+        }],
+        default_budget: Some(DynamoScenarioBudget {
+            max_requests: Some(5),
+            max_evaluated_items: Some(500),
+            ..Default::default()
+        }),
+        ..Default::default()
+    })
+    .expect("budget overrides succeed");
+    assert_eq!(report.scenarios.len(), 4);
+    assert!(!report.violations.is_empty());
+}

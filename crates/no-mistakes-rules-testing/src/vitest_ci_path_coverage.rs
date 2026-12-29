@@ -46,9 +46,10 @@ pub fn evaluate_units(
         .first()
         .map_or(unfiltered, |filter| (filter.workflow.as_str(), 1));
     let mut findings = Vec::new();
+    let mut unknown = Vec::new();
     let mut uncovered = Uncovered::default();
     for unit in units {
-        let paths = coverage_paths(
+        let (paths, unproven) = coverage_paths(
             root,
             unit,
             if unit.source.uses_all_files() {
@@ -57,6 +58,18 @@ pub fn evaluate_units(
                 files
             },
         )?;
+        for pattern in unproven {
+            unknown.push(RuleFinding {
+                file: missing_file.to_owned(),
+                line: missing_line,
+                rule: RULE_ID.to_owned(),
+                message: format!("Cannot determine nested CI coverage for Vitest project `{}` include `{pattern}`: no selected witness path", unit.project),
+                target: Some(pattern),
+                import: None,
+                causes: Vec::new(),
+                uncovered_lines: Vec::new(),
+            });
+        }
         let matched = mapped_filters(opts, &unit.project, &by_name);
         if matched.is_empty() {
             if !paths.is_empty() {
@@ -75,6 +88,7 @@ pub fn evaluate_units(
     }
     let (path_findings, mut unanalyzable) = uncovered.into_parts();
     findings.extend(path_findings);
+    unanalyzable.extend(unknown);
     sort_by_file_and_message(&mut findings);
     sort_by_file_and_message(&mut unanalyzable);
     Ok(UnitDiagnostics {

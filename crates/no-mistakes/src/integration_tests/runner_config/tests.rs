@@ -331,6 +331,7 @@ fn parsed_runner_configs_filter_analyses_and_return_matching_projects() {
     ));
     let plan = PreparedIntegrationRunnerConfigs {
         root: root.clone(),
+        vitest_directories: Default::default(),
         deadline_runners: Default::default(),
         specs: vec![RunnerConfigSpec {
             framework: Framework::Vitest,
@@ -490,7 +491,6 @@ fn configured_runner_config_dirs_collect_vitest_and_playwright_parents() {
 }
 
 mod declared_deadlines;
-
 mod public_deadlines;
 mod review_deadlines;
 mod runner_roots;

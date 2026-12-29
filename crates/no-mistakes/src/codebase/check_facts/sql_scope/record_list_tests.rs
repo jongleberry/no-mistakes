@@ -11,20 +11,28 @@ fn a_record_list_lookup_collects_importer_evidence_outside_include() {
     )));
     let root = crate::codebase::ts_resolver::normalize_path(saved.path());
     let files = crate::codebase::ts_source::discover_files(&root, &[]);
-    let sources = crate::codebase::rules::source_store_for_files(&files);
     let config = crate::config::v2::load_v2_config(&root, None).unwrap();
     let narrow = prepared(&root, &files, &config);
     assert!(eligible(&narrow, None));
     let facts = collect_single(&root, files.clone(), narrow);
-    let findings =
-        crate::codebase::rules::postgres_required_predicates::check_with_files_sources_and_facts(
-            &root, &config, &files, &sources, &facts,
-        )
-        .unwrap();
-    let messages: Vec<_> = findings.iter().map(|f| f.message.as_str()).collect();
-    assert_eq!(messages.len(), 1, "{messages:#?}");
+    let profiles =
+        crate::codebase::postgres::configured_embedded_sql_options_for_checks(&config).unwrap();
+    let has_cats_query = files.iter().any(|path| {
+        crate::codebase::dependencies::extract::is_indexable(path)
+            && profiles.iter().any(|profile| {
+                facts
+                    .postgres_statements(path, Some(profile))
+                    .is_ok_and(|statements| {
+                        statements.iter().any(|stmt| {
+                            stmt.selects
+                                .iter()
+                                .any(|select| select.tables.iter().any(|t| t.contains("cats")))
+                        })
+                    })
+            })
+    });
     assert!(
-        messages[0].contains("queries against cats"),
-        "{messages:#?}"
+        has_cats_query,
+        "expected imported record list query against cats"
     );
 }

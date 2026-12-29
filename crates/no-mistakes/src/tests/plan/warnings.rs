@@ -27,27 +27,18 @@ pub(super) fn warn_unaccounted_environment(
     framework: TestFramework,
     prepared: &PreparedTestPlanRequest,
     plan: &mut TestPlan,
-) {
+) -> anyhow::Result<()> {
     let source_suffixes: &[&str] = match framework {
         TestFramework::Go => &[".go"],
         TestFramework::Python => &[".py"],
         TestFramework::Java => &[".java"],
-        // Symfony loads YAML as PHP language input with its own service diagnostics.
-        TestFramework::Php
-            if prepared
-                .config
-                .tests
-                .php
-                .framework
-                .as_deref()
-                .is_some_and(|name| name.eq_ignore_ascii_case("symfony")) =>
-        {
-            &[".php", ".yaml", ".yml"]
-        }
         TestFramework::Php => &[".php"],
         _ => &[],
     };
     if !source_suffixes.is_empty() {
+        let php = (framework == TestFramework::Php)
+            .then(|| php_test_data(prepared))
+            .transpose()?;
         // Language inputs already have import and deletion diagnostics.
         for file in plan
             .unaccounted_changed_files
@@ -57,6 +48,11 @@ pub(super) fn warn_unaccounted_environment(
             if let Some(owner) = crate::tests::lockfile_changes::native_framework(file) {
                 // In aggregate plans the owning runner already diagnoses the lock.
                 if owner != framework || plan.warnings.iter().any(|w| w.file == *file) {
+                    continue;
+                }
+            }
+            if let Some(in_scope) = &php {
+                if !in_scope(file)? {
                     continue;
                 }
             }
@@ -83,7 +79,7 @@ pub(super) fn warn_unaccounted_environment(
         }
     }
     if !matches!(framework, TestFramework::Vitest | TestFramework::Bun) {
-        return;
+        return Ok(());
     }
     for file in &plan.unaccounted_changed_files {
         if matches!(
@@ -98,6 +94,82 @@ pub(super) fn warn_unaccounted_environment(
             });
         }
     }
+    Ok(())
+}
+
+fn php_test_data(
+    prepared: &PreparedTestPlanRequest,
+) -> anyhow::Result<impl Fn(&str) -> anyhow::Result<bool> + '_> {
+    use super::{EdgeKind, NodeId};
+    use crate::tests::configured_plan::{compile_globset, environment::configured_environment};
+
+    let php = &prepared.config.tests.php;
+    // PHP also discovers *Test.php beside production code. A sibling data
+    // file may be read dynamically, but proximity cannot identify its reader.
+    let test_dirs: HashSet<_> = prepared
+        .discover_tests(TestFramework::Php)?
+        .tests
+        .iter()
+        .filter_map(|test| test.parent().map(ToOwned::to_owned))
+        .collect();
+    let roots = crate::codebase::lang_frontends::configured_roots(&prepared.root, &php.apps);
+    let env = configured_environment(prepared.args(), TestFramework::Php, &prepared.config)?;
+    let include = compile_globset(&env.include)?;
+    Ok(move |file: &str| {
+        let path = no_mistakes_invocation::RepoPath::resolve_os_path(&prepared.root, file);
+        let in_tests = roots
+            .iter()
+            .filter_map(|root| path.strip_prefix(root).ok())
+            .any(|relative| {
+                relative
+                    .components()
+                    .any(|part| part.as_os_str() == "tests")
+            });
+        if !in_tests
+            && !path.parent().is_some_and(|dir| test_dirs.contains(dir))
+            && !include.as_ref().is_some_and(|set| set.is_match(file))
+        {
+            return Ok(false);
+        }
+        if !php
+            .framework
+            .as_deref()
+            .is_some_and(|name| name.eq_ignore_ascii_case("symfony"))
+            || !file.ends_with(".yaml") && !file.ends_with(".yml")
+        {
+            return Ok(true);
+        }
+        // A service import can point into the test tree. Only the container
+        // loader adds PHP use edges between YAML files, even for nested imports.
+        let imported = prepared
+            .graph()?
+            .dependents_of_node(&NodeId::file(&path))
+            .into_iter()
+            .flatten()
+            .any(|(reader, kind)| {
+                *kind == EdgeKind::PhpUse
+                    && reader.as_file().is_some_and(|source| {
+                        matches!(
+                            source.extension().and_then(|ext| ext.to_str()),
+                            Some("yaml" | "yml")
+                        )
+                    })
+            });
+        Ok(!imported
+            && !roots.iter().any(|root| {
+                let config = no_mistakes_invocation::RepoPath::resolve_os_path(root, "config");
+                path.parent() == Some(config.as_path())
+                    && matches!(
+                        path.file_name().and_then(|name| name.to_str()),
+                        Some(
+                            "services.yaml"
+                                | "services.yml"
+                                | "services_test.yaml"
+                                | "services_test.yml"
+                        )
+                    )
+            }))
+    })
 }
 
 // One matched distribution cannot account for the rest of a grouped upgrade.

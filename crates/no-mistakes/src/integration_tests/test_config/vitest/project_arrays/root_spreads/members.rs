@@ -108,6 +108,7 @@ fn exported_member_project_options(
     let mut local_seen = BTreeSet::new();
     let mut object_seen = BTreeSet::new();
     let mut ctx = Ctx {
+        project_base: parent.project_base.clone(),
         test_scope: parent.test_scope,
         source,
         bindings,

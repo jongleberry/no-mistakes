@@ -744,7 +744,15 @@ For Python, use a file-relative expression such as
 `open(os.path.join(os.path.dirname(__file__), "data.json"))`.
 In detailed Go, Python, Java and PHP plans, check `unaccounted-change` warnings
 for inputs that may need a wider run. For example, run the suite if a JUnit
-classpath resource or a file read by PHPUnit appears in these warnings.
+classpath resource appears in these warnings.
+
+With unaccounted fallback off, detailed PHP plans warn about unaccounted
+non-PHP files under a `tests/` directory in a configured app, in the same
+directory as a discovered test (such as `Tests/FixtureTest.php` or
+`src/Foo/FooTest.php`), or matched by the active `testPlan.php` environment's
+`include` patterns. Symfony service containers and their YAML imports use
+service diagnostics instead. If PHPUnit reads data dynamically outside those
+locations, run the affected suite even when the plan is quiet.
 
 For `tests plan java`, a `junit-extension-autodetection` warning names the
 service descriptor for a changed provider (including a nested class) or a

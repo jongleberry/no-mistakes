@@ -1,0 +1,10 @@
+version: 2
+rules:
+  - rule: complexity
+    scope: repository
+    include: ["Limits.kt"]
+    options: { max: 1 }
+  - rule: duplication
+    scope: repository
+    include: ["Limits.kt"]
+    options: { minTokens: 20, minLines: 4, minSimilarity: 1, maxGapLines: 0 }

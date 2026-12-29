@@ -48,6 +48,8 @@ async Node `check()`, and `analyzeProject()` check reports.
 
 Java and Kotlin files expose the same per-function `complexity` and LCOV-based
 `crap` findings in CLI and async Node check reports.
+Kotlin functions with named context parameters retain their bodies for
+`complexity` and `duplication` checks.
 
 The PostgreSQL statement family also checks configured Rust SQLx functions
 and inline SQLx query macros through CLI `check` and async Node `check()`. Bounded statements, explicit columns,

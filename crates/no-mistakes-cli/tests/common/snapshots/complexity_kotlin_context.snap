@@ -1,0 +1,42 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "both": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Limits.kt",
+          "line": 1,
+          "message": "duplicated code also appears at Limits.kt:10–17 (35 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "context(limit: Int)",
+          "target": "Limits.kt#2a07e25706f7815e:1f8fa9224e94cfcd"
+        },
+        {
+          "file": "Limits.kt",
+          "line": 1,
+          "message": "function `clampRows` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "context(limit: Int)",
+          "target": "clampRows"
+        },
+        {
+          "file": "Limits.kt",
+          "line": 10,
+          "message": "function `clampColumns` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "context(limit: Int)",
+          "target": "clampColumns"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

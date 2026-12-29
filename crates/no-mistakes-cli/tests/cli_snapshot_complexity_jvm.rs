@@ -67,3 +67,12 @@ fn kotlin_when_elvis_and_separate_callable_scopes() {
         );
     }
 }
+
+#[test]
+fn kotlin_context_parameters_preserve_function_bodies() {
+    let root = rules_path("complexity", "fixture", "kotlin-context");
+    super::super::check_json_snapshot::assert_saved_fixture(
+        "complexity_kotlin_context",
+        &[("both", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}

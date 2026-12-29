@@ -254,3 +254,7 @@ opt-level = "z"
 
 [profile.release.package.tree-sitter-swift]
 opt-level = "z"
+
+# Preview upstream PR 31 until a crates.io release includes context parameters.
+[patch.crates-io]
+tree-sitter-kotlin-ng = { git = "https://github.com/tree-sitter-grammars/tree-sitter-kotlin", rev = "05f954b61a205d786a54ccdc053c6d568a153f39" }

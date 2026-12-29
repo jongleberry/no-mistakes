@@ -17,6 +17,14 @@ with `registerObject: Bun`), in files that match the glob — the same shape
 `route.ts` handlers are still taken from `route-consistency`'s `frontendRoot`
 when that field is set. `route` edges ignore this rule and keep reading `route-consistency`. Configured Rust (`tests.rust.packages`), C# (`tests.dotnet.projects`), and Swift (`tests.swift.packages`) HTTP clients also match these TS/JS route definitions across languages with normalized route parameters.
 
+The configured name also selects a parameter when a same-file call to a
+function declaration or a method on `this` passes an Express app in that
+position. For example, with a default import from `express`,
+`const api = express(); install(api)` makes `app.get("/items", handler)` in
+`function install(app)` count. Passing the factory result directly also works.
+A type annotation alone, an imported installer or a nested parameter that
+shadows `app` supplies no such evidence.
+
 ## Valid example
 
 ```ts

@@ -19,10 +19,20 @@ pub fn extract_backend_routes_from_program(
     source: &str,
     register_object: &str,
 ) -> Vec<(String, u32)> {
+    extract_backend_routes_with_semantic(program, source, register_object, None)
+}
+
+pub fn extract_backend_routes_with_semantic(
+    program: &Program<'_>,
+    source: &str,
+    register_object: &str,
+    semantic: Option<&oxc_semantic::Semantic<'_>>,
+) -> Vec<(String, u32)> {
     let mut visitor = BackendRouteVisitor {
         source,
         register_object,
         in_scope: true,
+        express_receivers: express::receivers(program, register_object, semantic),
         global_this_visible: true,
         const_strings: Rc::default(),
         results: Vec::new(),

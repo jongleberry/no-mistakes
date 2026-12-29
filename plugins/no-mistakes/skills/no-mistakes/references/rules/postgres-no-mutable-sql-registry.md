@@ -2,6 +2,11 @@
 
 ## Setup
 
+The shared options map accepts `finiteDomainAssertions`, `identifierValidators`
+and `identifierSources`. These contracts do not exempt a mutable registry.
+Configure them on [postgres-no-unbounded-sql-identifier](postgres-no-unbounded-sql-identifier.md)
+to check the source of an identifier.
+
 To catch cross-file SQL identifier registries and unbounded env/config/parameter
 sources, enable `postgres-no-mutable-sql-registry` and
 `postgres-no-unbounded-sql-identifier`. Inherit `importSpecifier` from

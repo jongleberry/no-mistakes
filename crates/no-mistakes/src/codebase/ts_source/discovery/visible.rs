@@ -11,7 +11,7 @@ pub fn git_visible_files(root: &Path) -> Option<Vec<String>> {
 /// Return the filesystem entries Git would make visible under `root`.
 pub fn discover_visible_paths(root: &Path) -> Vec<PathBuf> {
     // Count standalone config walks alongside snapshot walks in discovery tests.
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-instrumentation"))]
     increment(&crate::diagnostics::current(), "discovery.roots", 1);
     try_discover_visible_paths(root).unwrap_or_default()
 }

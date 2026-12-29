@@ -163,11 +163,12 @@ fn duplication_languages_suppression_json_matches_snapshot() {
         &[
             ("rust", base.join("rust"), base.join("rust/suppression.yml")),
             ("ruby", base.join("ruby"), base.join("ruby/suppression.yml")),
+            ("php", base.join("php"), base.join("php/suppression.yml")),
         ],
         &[],
         &["--include-suppressed"],
     );
-    for key in ["rust", "ruby"] {
+    for key in ["rust", "ruby", "php"] {
         assert_eq!(result[key]["exitCode"], 0, "{key}: {:#}", result[key]);
         assert!(result[key]["report"]["rules"]
             .as_array()
@@ -290,4 +291,16 @@ fn duplication_groups_and_generated_headers() {
             assert_eq!(message.contains(generated), case != "default");
         }
     }
+}
+
+#[test]
+fn duplication_keeps_tokens_for_vitest_setup_files() {
+    let root = rules_path("duplication", "fixture", "runner-setup");
+    let result = assert_saved_fixture_report(
+        "duplication_runner_setup",
+        &[("setup", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    assert_eq!(result["setup"]["exitCode"], 0);
 }

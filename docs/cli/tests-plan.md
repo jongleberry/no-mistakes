@@ -15,7 +15,9 @@ all three. Selecting 51 of 100 files produces a full-suite recommendation
 with the counts and threshold in `fallback_reason` and `fallback_triggered`
 set to true. The empty `selected_tests` array in that response means the
 runner should run the suite. Omitting paths and reasons keeps the report
-small even when many dependencies reach the same tests.
+small even when many dependencies reach the same tests. The planner still
+collects edge and resource warnings for every selected path, including
+paths from later changed files.
 
 In a Python plan, assigning a request URL to a variable preserves the
 HTTP reason for selecting a test. For example, `url = "/health"` followed

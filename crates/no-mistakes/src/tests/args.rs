@@ -32,7 +32,7 @@ pub enum TestsCommand {
 pub struct PlanCommand {
     #[command(flatten)]
     pub args: PlanArgs,
-    /// Run the full suite above this count or percentage (default 50%, minimum 20 tests). Use off to list every test.
+    /// Recommend the full suite above this count or percentage (default 50%, minimum 20 tests). Use off to list every test.
     #[arg(long)]
     pub full_suite_threshold: Option<super::plan::FullSuiteThreshold>,
 }

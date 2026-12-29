@@ -16,9 +16,6 @@ fn direct_candidates(
     let mut hop_selected: BTreeMap<String, SelectedTest> = BTreeMap::new();
     for changed in changed_files {
         let count = self_selected.len() + hop_selected.len();
-        if count > context.reason_limit && count == all_test_set.len() {
-            break;
-        }
         if all_test_set.contains(changed) {
             let rel = relative_path(root, changed);
             if !used.contains(&rel) {
@@ -55,12 +52,6 @@ fn direct_candidates(
             if used.contains(&rel_test) {
                 continue;
             }
-            if self_selected.len() + hop_selected.len() > context.reason_limit {
-                if !self_selected.contains_key(&rel_test) {
-                    hop_selected.entry(rel_test.clone()).or_insert_with(|| SelectedTest::without_reasons(rel_test));
-                }
-                continue;
-            }
             push_resource_diagnostics(graph, root, test_path.as_ref(), warnings, warnings_seen);
             crate::tests::push_edge_warning(
                 root,
@@ -70,6 +61,12 @@ fn direct_candidates(
                 warnings,
                 warnings_seen,
             );
+            if self_selected.len() + hop_selected.len() > context.reason_limit {
+                if !self_selected.contains_key(&rel_test) {
+                    hop_selected.entry(rel_test.clone()).or_insert_with(|| SelectedTest::without_reasons(rel_test));
+                }
+                continue;
+            }
             let next = SelectedTest {
                 kind: None,
                 native_scope: Default::default(),

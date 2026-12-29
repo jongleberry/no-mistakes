@@ -154,3 +154,94 @@ fn threshold_uses_cargo_inline_tests_in_the_suite_size() {
     let reason = result["fallback_reason"].as_str().unwrap();
     assert!(reason.contains("of 4 tests"), "{reason}");
 }
+
+#[test]
+fn compact_plan_readers_explain_omitted_test_details() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test-cases/tests-audit");
+    let document = root.join("compact.json");
+    let envelope = root.join("compact-plan.json");
+    let observations = root.join("changed-test-observations.json");
+    let plan = document.to_str().unwrap();
+    for (args, formats) in [
+        (
+            vec!["why", "tests/executed.test.mts", "--plan", plan],
+            ["text", "json"],
+        ),
+        (vec!["graph", plan], ["mermaid", "json"]),
+        (
+            vec![
+                "audit",
+                "--plan",
+                envelope.to_str().unwrap(),
+                "--observations",
+                observations.to_str().unwrap(),
+            ],
+            ["text", "json"],
+        ),
+    ] {
+        for format in formats {
+            let mut command = vec!["tests"];
+            command.extend_from_slice(&args);
+            command.extend(["--format", format]);
+            let output = run(&command);
+            let error = String::from_utf8_lossy(&output.stderr);
+            assert!(!output.status.success(), "{command:?}");
+            assert!(output.stdout.is_empty(), "{command:?}");
+            assert!(
+                error.contains("Run the full suite. Selected 5 of 5"),
+                "{error}"
+            );
+            assert!(error.contains("--full-suite-threshold off"), "{error}");
+        }
+    }
+}
+
+#[test]
+fn compact_plans_keep_edge_and_resource_warnings_from_later_changes() {
+    let cases = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test-cases/test-plan");
+    for (fixture, mode, warnings) in [
+        ("wide-static", &["vitest"][..], 0),
+        ("wide-late-edge", &["vitest"], 1),
+        ("wide-diagnostics", &[], 3),
+        ("wide-diagnostics", &["vitest", "--config", "direct.yml"], 3),
+        (
+            "wide-diagnostics",
+            &["vitest", "--config", "dependencies.yml"],
+            3,
+        ),
+    ] {
+        let root = cases.join(fixture);
+        let report = |threshold: &str| {
+            let mut args = vec!["tests", "plan"];
+            args.extend_from_slice(mode);
+            args.extend([
+                "--root",
+                root.to_str().unwrap(),
+                "--changed-file",
+                "a.ts",
+                "--changed-file",
+                "b.ts",
+                "--full-suite-threshold",
+                threshold,
+            ]);
+            let result = run(&args);
+            assert!(result.status.success(), "{result:?}");
+            serde_json::from_slice::<Value>(&result.stdout).unwrap()
+        };
+        let detailed = report("off");
+        let compact = report("0");
+        assert_eq!(compact["selected_tests"], serde_json::json!([]));
+        assert_eq!(compact["fallback_triggered"], true);
+        assert_eq!(detailed["warnings"].as_array().unwrap().len(), warnings);
+        assert_eq!(compact["warnings"], detailed["warnings"], "{mode:?}");
+    }
+}
+
+#[test]
+fn threshold_help_describes_a_recommendation() {
+    let output = run(&["tests", "plan", "--help"]);
+    assert!(output.status.success());
+    assert!(String::from_utf8(output.stdout)
+        .unwrap()
+        .contains("Recommend the full suite"));
+}

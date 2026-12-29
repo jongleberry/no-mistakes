@@ -1,4 +1,6 @@
 const { assert, join, repositoryRoot, test } = require("./context");
+const { readFileSync } = require("node:fs");
+const load = (file) => JSON.parse(readFileSync(file, "utf8"));
 const compiled = process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH?.endsWith(".node");
 
 test("wide plans report the full suite through the async API", { skip: !compiled }, async () => {
@@ -16,4 +18,40 @@ test("wide plans report the full suite through the async API", { skip: !compiled
   assert.equal(full.selectedTests.length, 21);
   assert.deepEqual(await api.testsPlan({ ...options, fullSuiteThreshold: 21 }), full);
   await assert.rejects(api.testsPlan({ ...options, fullSuiteThreshold: "101%" }));
+});
+
+test(
+  "saved plan readers reject omitted details with the original recommendation",
+  { skip: !compiled },
+  async () => {
+    const api = require("../../index.js");
+    const root = join(repositoryRoot, "test-cases/tests-audit");
+    const plan = join(root, "compact.json");
+    const planJson = load(plan);
+    const hint =
+      /Run the full suite\. Selected 5 of 5.*--full-suite-threshold off.*fullSuiteThreshold/;
+    for (const source of [{ plan }, { planJson }, { planJson: JSON.stringify(planJson) }]) {
+      await assert.rejects(api.testsWhy({ ...source, test: "tests/executed.test.mts" }), hint);
+      await assert.rejects(api.testsGraph(source), hint);
+      await assert.rejects(api.testsGraphMermaid(source), hint);
+    }
+    const audit = join(root, "compact-plan.json");
+    const observations = join(root, "changed-test-observations.json");
+    await assert.rejects(api.testsAudit({ plan: audit, observations }), hint);
+    await assert.rejects(
+      api.testsAudit({ planJson: load(audit), observationsJson: load(observations) }),
+      hint,
+    );
+  },
+);
+
+test("planning artifacts reject a compact result before publishing it", () => {
+  const { completeResult } = require("../../planning-impact-artifacts-inputs");
+  const { camelizeValue } = require("../../planning-artifact-inputs");
+  const result = camelizeValue(load(join(repositoryRoot, "test-cases/tests-audit/compact.json")));
+  const reports = [{ id: "plan", type: "testsPlan", result }];
+  assert.throws(
+    () => completeResult({ reports }, reports),
+    /Run the full suite.*fullSuiteThreshold/,
+  );
 });

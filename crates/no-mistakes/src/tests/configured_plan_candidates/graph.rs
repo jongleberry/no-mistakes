@@ -19,6 +19,17 @@ fn traverse_direct_test(
     }
 }
 
+// Only a graph of ordinary static imports with no resource diagnostics
+// proves that further paths cannot contribute edge or resource warnings.
+fn only_static_imports(graph: &DepGraph) -> bool {
+    graph.resource_diagnostics().is_empty()
+        && graph.all_files().all(|node| {
+            graph.dependencies_of_node(node).is_none_or(|edges| {
+                edges.iter().all(|(_, kind)| *kind == EdgeKind::Import)
+            })
+        })
+}
+
 fn graph_candidates(
     group: TestPlanGroupType,
     framework: super::args::TestFramework,
@@ -37,9 +48,12 @@ fn graph_candidates(
     } = context;
     let barrels = graph.barrel_reexport_index();
     let mut selected: BTreeMap<String, SelectedTest> = BTreeMap::new();
+    let no_path_warnings = std::cell::LazyCell::new(|| only_static_imports(graph));
     for changed in changed_files {
-        // Once every eligible file is known, further walks can only add evidence.
-        if selected.len() > context.reason_limit && selected.len() == all_test_set.len() {
+        if selected.len() > context.reason_limit
+            && selected.len() == all_test_set.len()
+            && *no_path_warnings
+        {
             break;
         }
         let direct = all_test_set.contains(changed);
@@ -85,6 +99,9 @@ fn graph_candidates(
                 continue;
             }
             if selected.len() > context.reason_limit {
+                crate::tests::plan::trace_changed::collect_path_warnings(
+                    graph, root, &test_node, path.iter(), warnings, warnings_seen,
+                );
                 selected.entry(rel_test.clone()).or_insert_with(|| SelectedTest::without_reasons(rel_test));
                 continue;
             }

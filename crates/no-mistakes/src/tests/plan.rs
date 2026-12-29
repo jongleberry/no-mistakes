@@ -31,7 +31,7 @@ mod run;
 pub(crate) mod swift_warnings;
 pub(in crate::tests) mod threshold;
 pub use threshold::FullSuiteThreshold;
-mod trace_changed;
+pub(super) mod trace_changed;
 pub(crate) mod unread_sources;
 mod warnings;
 pub(crate) use global_config::global_config_trigger;

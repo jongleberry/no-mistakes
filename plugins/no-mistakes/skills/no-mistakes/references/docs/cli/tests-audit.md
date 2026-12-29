@@ -3,6 +3,8 @@
 # `no-mistakes tests audit`
 
 Compare a saved targeted plan with execution observations from a full-suite run.
+Generate the targeted plan with `--full-suite-threshold off`. Audit rejects a
+compact full-suite recommendation because it omits individual selections.
 This stateless command reads two artifacts; it does not run tests, discover files,
 rebuild the graph, persist coverage, or verify the current checkout.
 

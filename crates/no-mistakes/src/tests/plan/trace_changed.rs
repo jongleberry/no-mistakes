@@ -82,6 +82,11 @@ pub(super) fn trace_changed_files(context: TraceChangedContext<'_>, state: Trace
                     _ => continue,
                 };
                 if selected_map.len() > limit {
+                    let steps =
+                        std::iter::successors(path_parents.get(&test_node), |(parent, _)| {
+                            path_parents.get(parent)
+                        });
+                    collect_path_warnings(graph, root, &test_node, steps, warnings, warnings_seen);
                     selected_map.entry(test_path.clone()).or_insert_with(|| {
                         SelectedTest::without_reasons(relative_path(root, &test_path))
                     });
@@ -155,5 +160,26 @@ pub(super) fn trace_changed_files(context: TraceChangedContext<'_>, state: Trace
     }
     for test in selected_map.values_mut() {
         test.dedup_reasons_from(0);
+    }
+}
+
+/// Follow the same edges as a detailed reason without allocating display paths.
+pub(in crate::tests) fn collect_path_warnings<'a>(
+    graph: &DepGraph,
+    root: &Path,
+    mut current: &'a NodeId,
+    path: impl Iterator<Item = &'a (NodeId, super::EdgeKind)>,
+    warnings: &mut Vec<Warning>,
+    seen: &mut HashSet<WarningKey>,
+) {
+    for (parent, kind) in path {
+        if let Some(file) = current.as_file() {
+            push_resource_diagnostics(graph, root, file, warnings, seen);
+        }
+        crate::tests::push_edge_warning(root, current, parent, *kind, warnings, seen);
+        current = parent;
+    }
+    if let Some(file) = current.as_file() {
+        push_resource_diagnostics(graph, root, file, warnings, seen);
     }
 }

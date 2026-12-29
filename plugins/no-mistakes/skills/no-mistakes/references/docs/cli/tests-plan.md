@@ -496,8 +496,11 @@ policy; `--entrypoint`, `--limit-percent`, `--limit-files`, and
 `--global-config-fallback` conflict with it, as does `--unresolved-config`. Direct-owner selection
 is intentionally bounded to changed files and one reverse canonical graph edge;
 use `no-mistakes tests impact <FILE>` for explicit entrypoint
-traversal. Its result contains one `direct-test-owner` group and never reports
-a fallback. It still reports canonical graph warnings for dynamic resource calls
+traversal. Detailed results contain one `direct-test-owner` group. Above the
+output threshold, `fallback_triggered` is true and `fallback_reason` recommends
+the full suite. The compact result omits the group and targets and leaves
+`selected_tests` empty. Use `--full-suite-threshold off` to list individual
+owners. Both forms report canonical graph warnings for dynamic resource calls
 and globs that cannot be parsed in changed files, because they can make reverse owner selection incomplete.
 
 Configured `fullSuiteTriggers.projects` entries may use `{ paths, targets }` to

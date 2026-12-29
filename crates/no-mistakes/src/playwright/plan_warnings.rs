@@ -118,6 +118,9 @@ pub fn push_resource_diagnostics(
     warnings: &mut Vec<Warning>,
     seen: &mut HashSet<WarningKey>,
 ) {
+    if graph.resource_diagnostics().is_empty() {
+        return;
+    }
     let normalized = no_mistakes::codebase::ts_resolver::normalize_path(file);
     let relative = no_mistakes::codebase::ts_source::relative_slash_path(root, &normalized);
     for diagnostic in graph

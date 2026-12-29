@@ -47,7 +47,10 @@ files. Equality keeps the detailed plan. Explicit thresholds have no floor.
 Check `fallback_triggered` and `fallback_reason` (Node uses camel case) before
 reading the test list. Run the full suite when instructed, even though the
 list is empty. Paths and commands exit with an error for this result.
-Selection limits still apply before the output threshold.
+Selection limits still apply before the output threshold. Edge and resource
+warnings remain available after compaction. Generate plans for `tests audit`,
+`tests why --plan` and `tests graph` with `--full-suite-threshold off`. These
+readers reject a compact plan with the recommendation and regeneration hint.
 
 ## `tests plan`
 

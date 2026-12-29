@@ -132,6 +132,13 @@ impl PlanOutput {
 }
 
 impl TestPlan {
+    pub(in crate::tests) fn require_test_details(&self) -> anyhow::Result<()> {
+        if let Some(reason) = self.suite_instruction() {
+            anyhow::bail!("{reason} Regenerate the plan with --full-suite-threshold off (fullSuiteThreshold: \"off\" in Node) for individual test details.");
+        }
+        Ok(())
+    }
+
     pub(in crate::tests) fn suite_instruction(&self) -> Option<&str> {
         self.fallback_reason.as_deref().filter(|reason| {
             self.fallback_triggered

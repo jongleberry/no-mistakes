@@ -3,7 +3,11 @@
 A wide `testsPlan()` result reports the selected count, suite size and
 threshold in `fallbackReason`. When it recommends running the full suite,
 `selectedTests` is empty and the result omits groups and execution targets.
-Check the fallback before deciding to skip a run.
+Check the fallback before deciding to skip a run. Edge and resource warnings
+remain available. A compact plan lacks the evidence needed by `testsAudit()`,
+`testsWhy()`, `testsGraph()` and `testsGraphMermaid()`. These calls reject it
+with the recommendation and a hint to regenerate with `fullSuiteThreshold`
+set to `"off"`.
 
 Live Cargo explanations preserve the dependency and fallback paths recorded by Cargo planning.
 Cargo fallback steps carry the plan reason in `fallbackReason`, including files that could not be parsed.

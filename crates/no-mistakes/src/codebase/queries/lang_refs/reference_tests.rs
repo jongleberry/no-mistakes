@@ -7,10 +7,10 @@ use std::path::{Path, PathBuf};
 
 fn references(facts: ReferenceFacts<'_>, declaration: &Path) -> BTreeSet<PathBuf> {
     let linked = facts
-        .linked_sources_map(&facts.undecided_sources())
+        .linked_sources_map(&facts.undecided_sources(), None)
         .remove(declaration)
         .unwrap_or_default();
-    facts.reference_files(declaration, "Greeter", &linked)
+    facts.reference_files(declaration, "Greeter", &linked, None)
 }
 
 #[test]

@@ -7,6 +7,15 @@ pub fn finding_details(
 ) -> Option<(&'static str, String)> {
     let shape = location.shape.at_retry_limit(max_retries);
     match shape {
+        Shape::Retry(target @ "nunit.Retry", attempts) if id == TEST_NO_RETRIES => {
+            let detail = match attempts {
+                Some(0) => "[Retry(0)] can prevent the test from running.".to_owned(),
+                Some(n) if n - 1 <= max_retries => return None,
+                Some(n) => format!("[Retry({n})] allows {} retries, above the limit of {max_retries}.", n - 1),
+                None => "Cannot determine the NUnit attempt count.".to_owned(),
+            };
+            Some((target, format!("{detail} NUnit counts the first attempt. Remove the Retry attribute to run the test once.")))
+        }
         Shape::Retry(target, count) | Shape::ReplaceableRetry(target, count)
             if id == TEST_NO_RETRIES && count.is_none_or(|count| count > max_retries) =>
         {

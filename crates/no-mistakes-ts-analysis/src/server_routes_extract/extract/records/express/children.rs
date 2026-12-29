@@ -2,6 +2,27 @@ use super::{object_identifier, Argument, Expression, ServerRouteVisitor};
 use crate::server_routes_extract::extract::commonjs::mounts::mount_elements;
 
 impl ServerRouteVisitor<'_> {
+    pub(in crate::server_routes_extract::extract) fn record_awaited_imports(
+        &mut self,
+        decl: &oxc_ast::ast::VariableDeclarator<'_>,
+    ) {
+        crate::awaited_imports::visit_declarator(decl, |source, imported, local| {
+            // The module index is file-wide. Keep the synthetic key in the
+            // lexical scope so sibling functions can reuse a local name.
+            let key = format!("#await:{}", local.span.start);
+            self.hono.value_imports.insert(key.clone());
+            self.const_strings
+                .bind_awaited_import(local.name.as_str(), key.clone());
+            self.facts
+                .imports
+                .push(crate::server_routes_extract::model::ImportBinding {
+                    local: key,
+                    imported: imported.to_owned(),
+                    source: source.to_owned(),
+                });
+        });
+    }
+
     pub(super) fn express_children(
         &mut self,
         arg: &Argument<'_>,
@@ -55,7 +76,13 @@ impl ServerRouteVisitor<'_> {
         }
         Some(match self.const_strings.saved_call(&name) {
             Some(callee) => (callee.to_owned(), true),
-            None => (name, false),
+            None => (
+                self.const_strings
+                    .import_key(&name)
+                    .map(str::to_owned)
+                    .unwrap_or(name),
+                false,
+            ),
         })
     }
 }

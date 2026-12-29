@@ -31,7 +31,7 @@ pub struct ScopedHandle {
     pub uncertain: bool,
     pub close: Option<(u32, u32)>,
     pub method_calls: FxHashSet<(u32, u32)>,
-    pub captured_callers: FxHashSet<CallableId>,
+    pub captured_callers: FxHashMap<CallableId, Vec<std::ops::Range<u32>>>,
 }
 
 impl ScopedHandles {
@@ -89,7 +89,7 @@ impl ImportCollector {
                         uncertain: scope == 0 && self.exported_functions.contains(id.name.as_str()),
                         close: None,
                         method_calls: FxHashSet::default(),
-                        captured_callers: FxHashSet::default(),
+                        captured_callers: FxHashMap::default(),
                     },
                 );
                 self.value_flow
@@ -109,15 +109,14 @@ impl ImportCollector {
         }
         let (id, closes) = static_method(call)?;
         let owner = self.current_function_id();
-        let (handle, _) = self.scoped_handle(id)?;
+        let (handle, statements) = self.scoped_handle(id)?;
         let admitted_close = handle
             .close
             .is_some_and(|(start, end)| start == call.span.start || end <= call.span.start);
-        if closes && (handle.owner != owner || !admitted_close) {
-            handle.uncertain = true;
-        }
         if handle.owner != owner {
-            handle.captured_callers.extend(owner);
+            handle.record_escape(statements, id.span.start, owner.filter(|_| !closes));
+        } else if closes && !admitted_close {
+            handle.uncertain = true;
         }
         handle.method_calls.insert((call.span.start, call.span.end));
         Some(id.span.start)
@@ -135,10 +134,8 @@ impl ImportCollector {
         let Some((handle, statements)) = self.scoped_handle(id) else {
             return;
         };
-        if handle.owner != owner {
-            handle.uncertain = true;
-        } else if handle.close.is_none_or(|(_, end)| id.span.start < end) {
-            order::record(handle, statements, id.span.start);
+        if handle.owner != owner || handle.close.is_none_or(|(_, end)| id.span.start < end) {
+            handle.record_escape(statements, id.span.start, None);
         }
     }
 

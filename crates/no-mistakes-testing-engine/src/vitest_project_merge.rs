@@ -1,5 +1,8 @@
 //! Explicit project overrides preserve runner-owned warnings, setup and deadlines.
 
+mod run_config;
+pub use run_config::RunConfig;
+
 /// A compiled-ready Jest `moduleNameMapper` entry scoped to one project.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ModuleNameMapping {
@@ -74,11 +77,7 @@ pub struct SuitePatterns {
 #[derive(Debug, Clone)]
 pub struct ConfigProject<W, S, D, P> {
     pub config: Option<String>,
-    /// The config the runner is started with, when that is not `config`: the list that
-    /// names a Jest config with `projects` of its own. Command building reads it, and so
-    /// does matching a plan's targets, which carry the command's config, back to their
-    /// project. `config` stays the identity that owns tests.
-    pub run_config: Option<String>,
+    pub run_config: Option<RunConfig>,
     /// The Vitest runner source is a workspace/project-array file and must be
     /// passed with `--workspace` rather than `--config`.
     pub workspace: bool,
@@ -148,27 +147,6 @@ impl<W, S, D: Default, P> Default for ConfigProject<W, S, D, P> {
             declared_deadlines: D::default(),
             module_name_mapper: Vec::new(),
         }
-    }
-}
-
-impl<W, S, D, P> ConfigProject<W, S, D, P> {
-    /// The config that a runner command names.
-    pub fn command_config(&self) -> Option<&str> {
-        self.run_config.as_deref().or(self.config.as_deref())
-    }
-
-    /// Patterns whose tests certainly belong to this project.
-    pub fn proven_include(&self) -> Vec<String> {
-        let mut patterns = self.include.clone();
-        patterns.retain(|pattern| !self.unproven_include.contains(pattern));
-        patterns
-    }
-
-    /// Every pattern whose tests can belong to this project.
-    pub fn possible_include(&self) -> Vec<String> {
-        let mut patterns = self.proven_include();
-        patterns.extend(self.unproven_include.iter().cloned());
-        patterns
     }
 }
 

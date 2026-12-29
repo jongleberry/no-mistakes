@@ -38,7 +38,7 @@ pub(crate) fn collect_file_fact_variants_from_source_with_session(
 ) -> Vec<Option<CheckFileFacts>> {
     let tokens = variants
         .iter()
-        .any(|variant| super::plan::requires_tokens(variant.plan, path));
+        .any(|variant| variant.plan.requires_tokens(path));
     crate::codebase::fact_panic::isolate(session, path, || {
         crate::ast::with_token_demand(path, tokens, || {
             collect_variants_unchecked(session, path, Arc::clone(&source), variants)

@@ -580,8 +580,12 @@ also depends on the script when `entry` is a local `const` such as
 `join(import.meta.dirname, 'cli.mts')`. The first argument in the Node
 argument array can also contain the path expression directly. Both `join`
 and `resolve` from Node's path module accept `import.meta.dirname` or
-`__dirname` as the base here. A variable filename or a path used only as a
-log message gives no edge.
+`__dirname` as the base here. In ES modules, a local `const __dirname` can
+hold `import.meta.dirname` or `dirname(fileURLToPath(import.meta.url))`.
+A function can refer to a script constant declared later in its scope.
+A parameter of the same name hides the constant. Node looks for the script
+relative to the module even when a TypeScript alias matches the filename.
+A variable filename or a path used only as a log message gives no edge.
 
 For `new URL`, a path that does not start with `./` or `../` names a file beside the module first.
 When there is none, the edge leads to the file behind a tsconfig alias, a `baseUrl`

@@ -3,3 +3,7 @@ tests:
     modules: ["."]
   python:
     packages: ["."]
+  java:
+    packages: ["."]
+  php:
+    apps: ["."]

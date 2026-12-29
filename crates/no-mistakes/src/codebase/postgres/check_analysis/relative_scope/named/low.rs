@@ -8,19 +8,19 @@ pub(in super::super) fn project(
 ) {
     let mut selected = Vec::new();
     for (path, file) in &*files {
+        let mut origins = super::HashMap::new();
         let syntax = &file.postgres().sql_identifier_syntax;
         for (index, local, call) in &syntax.named_calls {
-            let Some((source, name)) = imported(file, local) else {
-                continue;
-            };
-            let profile = &syntax.profiles[*index].0;
-            if source == profile.import_specifier {
-                continue;
-            }
-            let Some(target) = resolve(source, path) else {
-                continue;
-            };
-            let evidence = trace(files, profile, resolve, target, name, Some(support));
+            let evidence = origins.entry((*index, local.as_str())).or_insert_with(|| {
+                let (source, name) = imported(file, local)?;
+                let profile = &syntax.profiles[*index].0;
+                if source == profile.import_specifier {
+                    return None;
+                }
+                let target = resolve(source, path)?;
+                Some(trace(files, profile, resolve, target, name, Some(support)))
+            });
+            let Some(evidence) = evidence else { continue };
             if evidence.configured {
                 let mut call = call.clone();
                 if evidence.other {

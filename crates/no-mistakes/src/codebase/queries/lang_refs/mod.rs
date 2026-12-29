@@ -1,4 +1,5 @@
 mod dead_rows;
+mod jvm;
 mod kind;
 mod lines;
 mod load;

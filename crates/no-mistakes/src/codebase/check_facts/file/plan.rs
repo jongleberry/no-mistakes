@@ -160,14 +160,16 @@ pub(super) fn requires_parse(
         || (!plan.raw_source && playwright.is_none())
 }
 
-pub(super) fn requires_tokens(plan: &CheckFactPlan, path: &Path) -> bool {
-    plan.test_body_paths.contains(path)
-        || (plan.baseline_ratchet
-            && (plan.embedded_sql || !plan.sql_identifier_profiles.is_empty()))
-        || plan
-            .complexity_paths
-            .get(path)
-            .is_some_and(|demand| demand.duplication)
+impl CheckFactPlan {
+    pub(crate) fn requires_tokens(&self, path: &Path) -> bool {
+        self.test_body_paths.contains(path)
+            || (self.baseline_ratchet
+                && (self.embedded_sql || !self.sql_identifier_profiles.is_empty()))
+            || self
+                .complexity_paths
+                .get(path)
+                .is_some_and(|demand| demand.duplication)
+    }
 }
 
 fn scoped_rule_requires_parse(plan: &CheckFactPlan, path: &Path) -> bool {

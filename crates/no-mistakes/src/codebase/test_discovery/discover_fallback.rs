@@ -73,17 +73,26 @@ fn discover_with_fallback(
     to_discovered(targets_by_path, used_fallback)
 }
 
-fn minitest_commands(rel: &str, targets: &mut BTreeSet<TestExecutionTarget>) {
-    let Some(base) = rel
-        .strip_prefix("test/")
-        .map(|_| String::new())
-        .or_else(|| rel.split_once("/test/").map(|(dir, _)| format!("{dir}/")))
-    else {
-        return;
+fn minitest_base<'a>(rel: &'a str, config: Option<&str>) -> Option<&'a str> {
+    // A suite root can itself contain "test". Only search below that root,
+    // then keep the repository-relative prefix for Ruby's load paths.
+    let local = match config {
+        None | Some(".") => rel,
+        Some(root) => rel.strip_prefix(root)?.strip_prefix('/')?,
     };
+    let file = local
+        .strip_prefix("test/")
+        .or_else(|| local.split_once("/test/").map(|(_, file)| file))?;
+    rel.strip_suffix(file)?.strip_suffix("test/")
+}
+
+fn minitest_commands(rel: &str, targets: &mut BTreeSet<TestExecutionTarget>) {
     *targets = std::mem::take(targets)
         .into_iter()
         .map(|mut target| {
+            let Some(base) = minitest_base(rel, target.config.as_deref()) else {
+                return target;
+            };
             // Plans batch files. Ruby otherwise treats every path after the first
             // as an argument to the first script.
             target.base_command = vec![

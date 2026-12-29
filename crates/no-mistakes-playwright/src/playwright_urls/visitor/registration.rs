@@ -3,10 +3,31 @@ use oxc_ast::ast::{Argument, BindingPattern, CallExpression};
 use project_base::{ProjectPage, Receiver};
 
 impl UrlVisitor<'_, '_> {
+    pub(super) fn pending_owner(&self) -> Option<u32> {
+        self.callbacks.last().and_then(|(owner, _)| *owner)
+    }
+
+    // A helper may capture a page even when it takes its own arguments.
+    // A native registration always starts a new fixture scope.
+    pub(super) fn page_owner(&self, call: &CallExpression<'_>) -> Option<Option<u32>> {
+        for (owner, page) in self.callbacks.iter().rev() {
+            if page
+                .as_ref()
+                .is_some_and(|page| page.opens(call, self.scope))
+            {
+                return Some(*owner);
+            }
+            if owner.is_none() {
+                break;
+            }
+        }
+        None
+    }
+
     // Suites nest, but each URL belongs to just the innermost test or hook.
-    pub(super) fn occurrence_path(&self) -> Vec<u32> {
+    pub(super) fn occurrence_path(&self, owner: Option<u32>) -> Vec<u32> {
         let mut path = self.suite_path.clone();
-        path.extend(self.pending_owner);
+        path.extend(owner);
         path
     }
 
@@ -22,24 +43,31 @@ impl UrlVisitor<'_, '_> {
         ) else {
             return false;
         };
-        // Tests take a title before the callback. A callback alone can be a
-        // hook, but an ordinary helper like inDialog(fn) inherits its caller.
-        if index == 0
-            && crate::test_calls::registration::Registration::bound(call)
-                .and_then(|reg| reg.hook(call))
-                .is_none()
-        {
+        use crate::test_calls::{registration::Registration, HookKind, TestOccurrenceScope};
+        let hook = Registration::bound(call).and_then(|reg| reg.hook(call));
+        if index == 0 && hook.is_none() {
             return false;
         }
-        self.project_page = bound_page(call, index, &self.fixture_writes);
-        self.pending_owner = None;
+        let page = bound_page(call, index, &self.fixture_writes);
         let Receiver::Pending(id) = receiver else {
+            self.callbacks.push((None, page));
             return false;
         };
-        self.pending_owner = Some(call.span.start);
+        let parent_registration = self.pending_owner();
+        self.callbacks.push((Some(call.span.start), page));
+        let callback_scope = match hook {
+            Some((_, HookKind::Setup)) => TestOccurrenceScope::Hook,
+            Some((_, HookKind::Teardown)) => TestOccurrenceScope::TeardownHook,
+            None => TestOccurrenceScope::Test,
+        };
         self.test_bindings.uses.push(SuiteUse {
             receiver: self.scope.symbol_name(id).to_owned(),
             registration: true,
+            parent_registration,
+            callback_scope,
+            test_name: (callback_scope == TestOccurrenceScope::Test)
+                .then(|| Registration::name(call))
+                .flatten(),
             factory_receiver: false,
             static_options: false,
             native: false,
@@ -47,7 +75,7 @@ impl UrlVisitor<'_, '_> {
             withheld: true,
             argument: SuiteOptions::Inherit,
             conditional: false,
-            suite_path: self.occurrence_path(),
+            suite_path: self.occurrence_path(self.pending_owner()),
             affected_statuses: Vec::new(),
             line: no_mistakes_ts_analysis::text::byte_offset_to_line(
                 self.source,

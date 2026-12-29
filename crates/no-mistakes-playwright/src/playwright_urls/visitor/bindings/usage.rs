@@ -4,6 +4,9 @@ use super::stable_symbol;
 #[derive(Clone, PartialEq, Eq)]
 pub struct SuiteUse {
     pub registration: bool,
+    pub parent_registration: Option<u32>,
+    pub test_name: Option<String>,
+    pub callback_scope: crate::test_calls::TestOccurrenceScope,
     pub static_options: bool,
     pub receiver: String,
     pub native: bool,
@@ -94,6 +97,9 @@ impl UrlVisitor<'_, '_> {
             .is_some_and(|id| self.scope.symbol_flags(id).is_import());
         bindings.uses.push(SuiteUse {
             registration: false,
+            parent_registration: None,
+            test_name: None,
+            callback_scope: crate::test_calls::TestOccurrenceScope::File,
             static_options,
             receiver: receiver_name(object, self.scope)?,
             native,

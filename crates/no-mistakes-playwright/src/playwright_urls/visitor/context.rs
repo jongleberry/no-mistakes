@@ -24,6 +24,9 @@ impl<'a> UrlVisitor<'a, '_> {
             self.describe_stack.push(name);
             self.visit_callback_arguments(call, index, status);
             self.describe_stack.pop();
+        } else if self.pending_owner() == Some(call.span.start) {
+            // The linker will apply the title only if this is a test.
+            self.visit_callback_arguments(call, index, status);
         } else {
             let previous = std::mem::replace(&mut self.current_test_name, Registration::name(call));
             self.with_scope(playwright_tests::TestOccurrenceScope::Test, |visitor| {
@@ -35,8 +38,12 @@ impl<'a> UrlVisitor<'a, '_> {
     }
 
     pub(super) fn insert(&mut self, value: String, byte_offset: u32) {
+        self.insert_for(value, byte_offset, self.pending_owner());
+    }
+
+    pub(super) fn insert_for(&mut self, value: String, byte_offset: u32, owner: Option<u32>) {
         self.urls.push(playwright_tests::TestOccurrence {
-            suite_path: self.occurrence_path(),
+            suite_path: self.occurrence_path(owner),
             value,
             status: self.status.merge(self.annotation_status),
             scope: self.current_scope,

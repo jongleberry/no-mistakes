@@ -34,8 +34,7 @@ pub(super) struct UrlVisitor<'a, 'h> {
     suite_path: Vec<u32>,
     pub describe_stack: Vec<String>,
     has_base_override: bool,
-    project_page: Option<project_base::ProjectPage>,
-    pending_owner: Option<u32>,
+    callbacks: Vec<(Option<u32>, Option<project_base::ProjectPage>)>,
     project_bindings: Receivers,
     fixture_writes: fixture_writes::Writes,
     test_bindings: Receivers,
@@ -66,7 +65,7 @@ impl<'a> Visit<'a> for UrlVisitor<'a, '_> {
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
-        let outer = (self.project_page.clone(), self.pending_owner);
+        let depth = self.callbacks.len();
         let pending = self.enter_registration(call);
         let registration = (pending || project_test(call, &self.test_bindings, self.scope))
             .then(|| playwright_tests::registration::Registration::bound(call))
@@ -85,7 +84,7 @@ impl<'a> Visit<'a> for UrlVisitor<'a, '_> {
         {
             walk::walk_call_expression(self, call);
         }
-        (self.project_page, self.pending_owner) = outer;
+        self.callbacks.truncate(depth);
         if suite {
             self.suite_path.pop();
             if self.has_base_override {
@@ -178,8 +177,7 @@ pub fn extract_with_static_templates(
         describe_stack: Vec::new(),
         suite_path: Vec::new(),
         has_base_override: false,
-        project_page: None,
-        pending_owner: None,
+        callbacks: Vec::new(),
         project_bindings,
         fixture_writes: fixture_writes::collect(program, scope),
         test_bindings,

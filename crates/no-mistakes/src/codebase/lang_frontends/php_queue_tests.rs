@@ -11,15 +11,17 @@ fn php_requires_strip_to_file_stems() {
 
 #[test]
 fn laravel_dispatches_resolve_aliases_and_namespaces() {
-    let names = extract_laravel_dispatches(
-        r#"
-        namespace App\Jobs;
-        use App\Mail\SendMail as MailJob;
-        MailJob::dispatch();
-        SendMail::dispatch();
-        "#,
+    let source =
+        include_str!("../../../../../fixtures/lang-frontends/laravel-job-identity/src/aliases.php");
+    assert_eq!(
+        extract_laravel_dispatches(source),
+        [
+            "App.Jobs.SendMail",
+            "App.Ledger.Refresh",
+            "App.Mail.SendMail",
+            "GlobalJob"
+        ]
     );
-    assert!(names.iter().any(|name| name.contains("SendMail")));
 }
 
 #[test]
@@ -50,4 +52,17 @@ fn messenger_extractors_cover_dispatch_handler_and_invoke_shapes() {
     assert!(workers.iter().any(|name| name == "PingHandler"));
     assert!(workers.iter().any(|name| name == "OtherHandler"));
     assert!(php_should_queue_re().is_match("class Job implements ShouldQueue {}"));
+}
+
+#[test]
+fn laravel_dispatch_in_the_job_namespace_has_one_producer() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/lang-frontends/laravel-job-identity");
+    let report = crate::queue::analyze_project(&root, None, &[]).unwrap();
+    assert_eq!(report.producers.len(), 1);
+    assert_eq!(
+        report.producers[0].raw_job.as_deref(),
+        Some("App.Jobs.Work")
+    );
+    assert_eq!(report.edges.len(), 2);
 }

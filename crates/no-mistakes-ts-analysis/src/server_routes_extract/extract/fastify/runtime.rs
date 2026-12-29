@@ -3,12 +3,20 @@ use super::ServerRouteVisitor;
 use oxc_ast::ast::{AssignmentExpression, AssignmentTarget, CallExpression, Expression, Statement};
 use std::collections::HashMap;
 
+#[derive(Default, PartialEq, Eq)]
+pub(super) enum ExportsBinding {
+    #[default]
+    Attached,
+    Detached,
+    Uncertain,
+}
+
 #[derive(Default)]
 pub(in crate::server_routes_extract::extract) struct Runtime {
     factories: HashMap<String, String>,
     aliases: HashMap<String, String>,
     replaced: bool,
-    pub(super) exports_detached: bool,
+    pub(super) exports_binding: ExportsBinding,
     pub(super) multiple_exports: bool,
 }
 
@@ -64,21 +72,33 @@ impl ServerRouteVisitor<'_> {
         let AssignmentTarget::AssignmentTargetIdentifier(id) = &expr.left else {
             return;
         };
-        if !self.const_strings.module_scope() {
-            return;
-        }
         let name = id.name.as_str();
         // Identifier assignments are applied inside out, so the inner replacement
         // already ran for `exports = module.exports = plugin`.
-        if name == "exports" {
+        if name == "exports" && !self.const_strings.shadows_module(name) {
             let value = expr.right.get_inner_expression();
-            self.runtime.exports_detached = !expr.operator.is_assign()
-                || !(value.is_specific_member_access("module", "exports")
+            let attached = expr.operator.is_assign()
+                && (value.is_specific_member_access("module", "exports")
                     || matches!(value, Expression::AssignmentExpression(inner)
                         if inner.operator.is_assign() && inner.left.as_member_expression()
                             .is_some_and(|m| m.is_specific_member_access("module", "exports")))
                     || matches!(value, Expression::Identifier(id)
                         if self.facts.plugin_name.as_deref() == Some(id.name.as_str())));
+            let next = if attached {
+                ExportsBinding::Attached
+            } else {
+                ExportsBinding::Detached
+            };
+            // A branch can change which object receives later writes.
+            if self.direct_statements.contains(&expr.span) {
+                self.runtime.exports_binding = next;
+            } else if self.runtime.exports_binding != next {
+                self.runtime.exports_binding = ExportsBinding::Uncertain;
+            }
+            return;
+        }
+        if !self.const_strings.module_scope() {
+            return;
         }
         // Snapshot the owner at assignment time. Later writes to the
         // intermediate variable must not redirect an existing alias.
@@ -133,10 +153,13 @@ impl ServerRouteVisitor<'_> {
         key: Option<&str>,
         expr: &AssignmentExpression<'_>,
     ) {
+        let mut certain = self.direct_statements.contains(&expr.span);
         let owner = match object {
             Expression::Identifier(id) if id.name == "exports" => {
-                if self.runtime.exports_detached {
-                    return;
+                match self.runtime.exports_binding {
+                    ExportsBinding::Detached => return,
+                    ExportsBinding::Uncertain => certain = false,
+                    ExportsBinding::Attached => {}
                 }
                 None
             }
@@ -154,7 +177,7 @@ impl ServerRouteVisitor<'_> {
         };
         let owner = owner.map(str::to_owned);
         if let Some(key) = key {
-            if expr.operator.is_assign() && self.direct_statements.contains(&expr.span) {
+            if expr.operator.is_assign() && certain {
                 self.plugin_option(owner.as_deref(), key, &expr.right);
                 return;
             }

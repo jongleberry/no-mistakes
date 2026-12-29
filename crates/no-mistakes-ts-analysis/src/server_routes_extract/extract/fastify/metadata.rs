@@ -1,4 +1,4 @@
-use super::{const_string, option, ServerRouteVisitor};
+use super::{const_string, option, runtime::ExportsBinding, ServerRouteVisitor};
 use oxc_ast::ast::{Argument, Expression};
 
 impl ServerRouteVisitor<'_> {
@@ -54,7 +54,11 @@ impl ServerRouteVisitor<'_> {
             let value = expr.right.get_inner_expression();
             let rebound = matches!(value, Expression::AssignmentExpression(inner)
                 if inner.operator.is_assign() && inner.left.get_identifier_name() == Some("exports"));
-            self.runtime.exports_detached = !rebound && !value.is_specific_id("exports");
+            self.runtime.exports_binding = if rebound || value.is_specific_id("exports") {
+                ExportsBinding::Attached
+            } else {
+                ExportsBinding::Detached
+            };
             let value = match value {
                 Expression::AssignmentExpression(inner) if rebound => {
                     inner.right.get_inner_expression()
@@ -72,7 +76,7 @@ impl ServerRouteVisitor<'_> {
             self.facts.plugin_receiver = params.and_then(super::receiver);
             self.plugin_wrapper(value);
         }
-        if (!self.runtime.exports_detached
+        if (self.runtime.exports_binding == ExportsBinding::Attached
             && matches!(object, Expression::Identifier(id) if id.name == "exports"))
             || object.is_specific_member_access("module", "exports")
         {

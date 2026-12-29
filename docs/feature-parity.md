@@ -1473,15 +1473,17 @@ globs.
 
 Kotlin support is a language frontend for configured `tests.kotlin.packages`.
 Empty lists disable the extractor; Gradle does not determine package ownership and the list
-is not folded into `tests.java`. Exact `import com.example.User` statements
-emit `kotlin-import`. A star import creates no import edge and does not resolve
-type references. A call to a top-level function resolved through a star
-import creates a `kotlin-ref` edge. Optional `as` aliases still
-record the original fully-qualified class name. Without an import, `tests plan kotlin` follows
+is not folded into `tests.java`. Exact type imports such as `import com.example.User`
+emit `kotlin-import`. Optional `as` aliases still record the original
+fully-qualified class name. A star import creates no import edge and does
+not resolve type references. For calls to top-level functions resolved
+through exact or star imports, `tests plan kotlin` adds `kotlin-ref` edges.
+Without an import, `tests plan kotlin` follows
 parsed references to types and calls to top-level functions in the same
 package through `kotlin-ref` edges. Those edges alone do not cancel the
 scoped fallback. Ordinary `dependencies` and `dependents` queries omit
-these unimported references. For example, in the
+these unimported references, and also omit dependencies through imported
+top-level functions, by exact or star import. For example, in the
 [local Kotlin package](../fixtures/feature-parity/kotlin-local/src/main/kotlin/demo/Account.kt),
 `Account.kt` uses both `User` and `label()` from `User.kt` without an import.
 The planner can select `AccountTest.kt` for a change to `User.kt` even though
@@ -1492,7 +1494,7 @@ Spring HTTP v1 reuses the Java mapping literals on `.kt` files, matching
 
 | Feature          | TS/JS reference     | Kotlin equivalent                                                                                  |
 | ---------------- | ------------------- | -------------------------------------------------------------------------------------------------- |
-| Module graph     | `import`            | exact imports and references through them                                                         |
+| Module graph     | `import`            | exact type imports and references through them                                                    |
 | Package identity | workspace packages  | configured `tests.kotlin.packages`                                                                 |
 | Tests            | `tests plan vitest` | `tests plan kotlin` over `*Test.kt` / `*Tests.kt` / `*IT.kt`; `gradle [-p <package>] TASK --tests` |
 | HTTP routes      | `server routes`     | Spring `@RequestMapping` + `@GetMapping` literals on `.kt`                                         |

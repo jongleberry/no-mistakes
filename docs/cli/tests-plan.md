@@ -29,7 +29,8 @@ and the full-suite recommendation gives the minimum observed size and the
 limit. The recommendation itself can exceed a small limit. Paths and
 commands fail without printing a partial list.
 
-Compact plans omit `unaccounted_changed_files` and the
+Compact plans keep warnings about unresolved Kotlin tasks and Cargo targets.
+They omit `unaccounted_changed_files` and the
 `runner-environment-unaccounted`, `typescript-config-unaccounted` and
 `unaccounted-change` warnings. Determining which changes lack a matching
 test requires the reasons the planner stopped collecting. A missing list

@@ -400,3 +400,58 @@ fn report_size_preserves_prior_threshold_and_compacts_comments() {
     assert!(!invalid.status.success());
     assert!(String::from_utf8_lossy(&invalid.stderr).contains("--report-size-limit"));
 }
+
+#[test]
+fn compact_preserves_unresolved_runner_warnings() {
+    for (framework, fixture, changed, kind) in [
+        (
+            "kotlin",
+            "fixtures/napi/kotlin-orchard",
+            "shed/src/commonTest/kotlin/PearTest.kt",
+            "kotlin-task-unresolved",
+        ),
+        (
+            "cargo",
+            "fixtures/test-plan/cargo-target-ownership",
+            "crates/engine/src/tests.rs",
+            "cargo-target-unresolved",
+        ),
+    ] {
+        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../..")
+            .join(fixture);
+        let render = |threshold: &str, size: &str| {
+            let output = run(&[
+                "tests",
+                "plan",
+                framework,
+                "--root",
+                root.to_str().unwrap(),
+                "--changed-file",
+                changed,
+                "--full-suite-threshold",
+                threshold,
+                "--report-size-limit",
+                size,
+                "--include-comment",
+            ]);
+            assert!(output.status.success(), "{output:?}");
+            serde_json::from_slice::<Value>(&output.stdout).unwrap()
+        };
+        let full = render("off", "off");
+        assert!(
+            full["warnings"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|w| w["type"] == kind && w["file"] == changed),
+            "{full}"
+        );
+        for compact in [render("0", "off"), render("off", "1")] {
+            assert_eq!(compact["warnings"], full["warnings"]);
+            assert_eq!(compact["selected_tests"], serde_json::json!([]));
+            assert!(compact.get("execution_targets").is_none());
+            assert!(compact["comment"].as_str().unwrap().contains(kind));
+        }
+    }
+}

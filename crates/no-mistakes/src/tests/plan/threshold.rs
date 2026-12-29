@@ -121,6 +121,8 @@ impl PlanOutput {
         let reason = format!(
             "{INSTRUCTION}{selected} of {total} {noun}, exceeding the threshold of {threshold}."
         );
+        // finish() sees an empty selection after compaction.
+        plan.warn_unresolved_cargo_targets();
         plan.compact(reason);
     }
 }

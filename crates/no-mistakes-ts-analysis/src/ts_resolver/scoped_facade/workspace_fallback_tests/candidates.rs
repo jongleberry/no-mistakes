@@ -110,3 +110,36 @@ fn local_target_resolves_module_declarations_and_disk_fallback() {
         Some(root.join("ink.d.ts"))
     );
 }
+
+#[test]
+fn static_import_in_declaration_reads_the_adjacent_declaration() {
+    let root =
+        crate::ts_resolver::normalize_path(&no_mistakes_invocation::RepoPath::resolve_os_path(
+            Path::new(env!("CARGO_MANIFEST_DIR")),
+            "../../test-cases/codebase-analysis/declared-box/fixture",
+        ));
+    let config = TsConfig {
+        dir: root.clone(),
+        paths: Vec::new(),
+        paths_dir: root.clone(),
+        base_url: None,
+    };
+    let file = |name| no_mistakes_invocation::RepoPath::resolve_os_path(&root, name);
+    let importer = file("box.d.ts");
+    let target = file("unit.d.ts");
+    let files = visible(&[importer.clone(), file("unit.js"), target.clone()]);
+    let resolver = ImportResolver::new(&config);
+    let workspace = IndexedWorkspaceMap::default();
+    let result = resolver.classify_import(
+        "./unit.js",
+        &importer,
+        &workspace,
+        &files,
+        ImportKind::Static,
+    );
+    assert_eq!(result.preferred_path(), Some(target.as_path()));
+    assert_eq!(
+        resolver.resolve_for_load("./unit.js", &importer, ImportKind::Static),
+        Some(target)
+    );
+}

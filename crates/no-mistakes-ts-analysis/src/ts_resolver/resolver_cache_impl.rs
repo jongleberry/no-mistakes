@@ -27,6 +27,7 @@ impl ImportResolver<'_> {
         kind: ImportKind,
         cache: Option<&ImportResolutionCache>,
     ) -> ImportClassification {
+        let local = facade::local_load(importing_file, kind);
         let load = crate::workspace_resolution::WorkspaceLoadKind::from(kind);
         let classify = || {
             let mut resolver_target = self.resolve(specifier, importing_file);
@@ -38,7 +39,7 @@ impl ImportResolver<'_> {
                 self.custom_conditions(),
                 || resolver_target.is_some(),
             );
-            if kind == ImportKind::Type && resolver_target.is_none() && workspace_target.is_none() {
+            if local == ImportKind::Type && resolver_target.is_none() && workspace_target.is_none() {
                 resolver_target = self.type_declaration(specifier, importing_file);
             }
             let workspace_recognized = workspace_target.is_some()
@@ -49,7 +50,7 @@ impl ImportResolver<'_> {
                 workspace_target,
                 workspace_recognized,
             }
-            .with_local_target(self, kind)
+            .with_local_target(self, local)
         };
 
         let Some(cache) = cache else {

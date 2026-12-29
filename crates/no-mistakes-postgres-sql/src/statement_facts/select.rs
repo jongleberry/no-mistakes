@@ -26,7 +26,6 @@ pub struct SqlSelectFact {
     pub column_uses: Vec<SqlColumnUseFact>,
     pub catalog_predicates: Vec<SqlCatalogPredicate>,
 }
-
 /// Single-relation WHERE disjunctions that require catalog evidence.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SqlCatalogPredicate {
@@ -37,7 +36,6 @@ pub struct SqlCatalogPredicate {
     pub equal_parameter_columns: Vec<String>,
     pub parameter_cast_types: Vec<String>,
 }
-
 /// Where a bare column reference was used.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SqlColumnClause {
@@ -45,7 +43,6 @@ pub enum SqlColumnClause {
     Join,
     OrderBy,
 }
-
 /// A bare column reference resolved to a base relation when possible.
 ///
 /// `table` is empty when the name is unqualified and more than one base
@@ -60,7 +57,6 @@ pub struct SqlColumnUseFact {
     pub line: usize,
     pub position_column: usize,
 }
-
 /// A base relation whose table alias carries positional column aliases.
 #[doc(hidden)]
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -68,7 +64,6 @@ pub struct SqlStarColumnAliasedRelation {
     pub relation: String,
     pub column_aliases: Vec<String>,
 }
-
 /// One lexical scope level visible when resolving a parenthesized row wildcard.
 #[doc(hidden)]
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -136,6 +131,7 @@ pub struct SqlInnerScopePredicateFact {
 /// multi-relation FROM whose owner a configured catalog may still prove.
 #[derive(Clone, PartialEq, Eq)]
 pub struct SqlRelationPredicateFact {
+    pub index_filter: Option<Arc<super::index_filter::IndexFilter>>,
     /// Visible IS NULL columns and whether ownership is proven without a catalog.
     pub null_columns: Vec<(SqlNullColumn, bool)>,
     pub table: String,

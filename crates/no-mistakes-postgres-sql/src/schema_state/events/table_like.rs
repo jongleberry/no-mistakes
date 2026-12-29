@@ -18,6 +18,7 @@ pub struct SqlSchemaTableLike {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SqlSchemaColumnDef {
+    pub(crate) collation: Option<String>,
     pub name: String,
     pub data_type: String,
     pub type_name: Option<SqlQualifiedName>,

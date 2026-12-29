@@ -1,0 +1,10 @@
+rules:
+  - rule: postgres-indexed-predicates
+    scope: repository
+    options:
+      tables: [idx_btree, idx_hash, idx_brin, idx_gin, idx_gist, idx_partial, idx_expression, idx_collation, idx_opclass, idx_invalid]
+      schemaCatalogPath: schema.json
+      sqlInclude: ["*.sql"]
+      importSpecifier: db
+      executorNames: [query]
+      trustedSqlTags: [{module: db, name: sql}]

@@ -23,6 +23,7 @@ fn a_missing_catalog_adds_no_partition_findings() {
     )
     .unwrap();
     let relation = SqlRelationPredicateFact {
+        index_filter: None,
         table: "events".into(),
         alias: None,
         column_aliases: Vec::new(),

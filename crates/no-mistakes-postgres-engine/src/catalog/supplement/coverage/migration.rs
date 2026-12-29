@@ -21,9 +21,11 @@ pub(in crate::catalog::supplement) fn static_snapshot(
                 let Some(index) = table.indexes.get_mut(&name) else {
                     continue;
                 };
-                index.migration_index_proof = relation.coverage.indexes.is_proven()
+                index.migration_lookup_proof = relation.coverage.indexes.is_proven()
                     && relation.coverage.columns.is_proven()
-                    && migration_ordering(source);
+                    && completed_index(source);
+                index.migration_index_proof =
+                    index.migration_lookup_proof && migration_ordering(source);
                 index.static_uniqueness = index.constraint_backed;
                 withhold_index_state(index);
             }
@@ -53,8 +55,7 @@ pub(in crate::catalog::supplement) fn record_view_migration_index(
 }
 
 fn migration_ordering(index: &no_mistakes_postgres_sql::SchemaIndex) -> bool {
-    completed_index(index)
-        && index.predicate.is_none()
+    index.predicate.is_none()
         && index.access_method.eq_ignore_ascii_case("btree")
         && index.keys.first().is_some_and(|key| key.ordering_supported)
 }

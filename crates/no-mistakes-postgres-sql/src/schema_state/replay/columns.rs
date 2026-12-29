@@ -83,6 +83,7 @@ pub(super) fn build_column(
     let catalog_array = binding.catalog_array(col.catalog_array.as_deref());
     (
         SchemaColumn {
+            collation: col.collation.clone(),
             name: col.name.clone(),
             data_type: col.data_type.clone(),
             catalog_text: binding.catalog_text(state, &col.data_type),

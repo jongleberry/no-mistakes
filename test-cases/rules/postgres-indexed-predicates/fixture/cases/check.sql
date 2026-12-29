@@ -1,0 +1,25 @@
+CREATE TABLE uploads (id bigint PRIMARY KEY, batch_id bigint, body text, slug text UNIQUE, archived_at timestamp);
+CREATE TABLE other (id bigint);
+CREATE INDEX by_slug ON uploads (slug, batch_id);
+CREATE INDEX live_batch ON uploads (batch_id) WHERE archived_at IS NULL;
+CREATE INDEX by_body ON uploads (lower(body));
+SELECT id FROM uploads WHERE id = 2;
+UPDATE uploads SET body = 'ok' WHERE slug IN ('a','b');
+DELETE FROM uploads WHERE batch_id BETWEEN 1 AND 4;
+SELECT id FROM uploads WHERE batch_id = 1 AND archived_at IS NULL;
+SELECT id FROM uploads WHERE lower(body) = 'example';
+SELECT id FROM uploads WHERE body = 'example';
+SELECT id FROM uploads WHERE batch_id > 1 AND id = 4;
+SELECT id FROM other WHERE id = 2;
+SELECT u.id FROM uploads u JOIN other o ON u.id = o.id WHERE o.id = 2;
+SELECT id FROM uploads WHERE missing = 4;
+SELECT id FROM uploads WHERE batch_id = 2 OR slug = 'b';
+UPDATE uploads SET body = 'ok' WHERE batch_id IN (1,2);
+DELETE FROM uploads WHERE batch_id > 5;
+SELECT u.id FROM uploads u JOIN other o ON u.batch_id = o.id;
+SELECT u.id FROM uploads u WHERE lower(u.body) = 'example';
+SELECT u.id FROM uploads u WHERE u.archived_at IS NULL AND u.batch_id IN (2, 5);
+SELECT id FROM uploads WHERE id = 3 AND body = 'example';
+SELECT id FROM uploads;
+-- no-mistakes-disable-next-line postgres-indexed-predicates
+SELECT id FROM uploads WHERE body = 'reviewed';

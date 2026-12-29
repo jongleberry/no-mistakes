@@ -16,6 +16,7 @@ pub mod postgres_generated_column_predicates;
 pub mod postgres_grouping_not_aggregation;
 pub mod postgres_idempotent_insert;
 pub mod postgres_identifier_length;
+pub mod postgres_indexed_predicates;
 pub mod postgres_json_relation_ids;
 pub mod postgres_key_column_types;
 pub mod postgres_lock_inventory;

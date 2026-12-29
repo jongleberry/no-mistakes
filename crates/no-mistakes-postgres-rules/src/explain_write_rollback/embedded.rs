@@ -16,8 +16,6 @@ struct EmitSink<'a> {
     line: usize,
     decision: RollbackDecision,
     reported_kinds: Vec<&'static str>,
-    /// A write was read, whether or not its transaction rolls back.
-    read_write: bool,
     reported_unanalyzable: bool,
     findings: &'a mut Vec<RuleFinding>,
     unanalyzable: &'a mut Vec<RuleFinding>,
@@ -28,7 +26,6 @@ impl EmitSink<'_> {
         match outcome {
             EmbeddedSqlExplainOutcome::Safe => {}
             EmbeddedSqlExplainOutcome::Write { kind } => {
-                self.read_write = true;
                 if self.decision == RollbackDecision::RolledBack {
                     return;
                 }
@@ -92,7 +89,6 @@ pub fn evaluate_embedded(
             line,
             decision,
             reported_kinds: Vec::new(),
-            read_write: false,
             reported_unanalyzable: false,
             findings,
             unanalyzable,
@@ -107,9 +103,9 @@ pub fn evaluate_embedded(
             }
         }
 
-        // What was read may already say enough about this call.
+        // A rolled-back write produces no finding and cannot cover an unread arm.
         let unread = is_unresolved_call(call) || call.is_unanalyzable();
-        if !unread || sink.read_write {
+        if !unread || !sink.reported_kinds.is_empty() {
             continue;
         }
         let prefix = ctx.and_then(|c| c.dynamic_prefix.as_deref());

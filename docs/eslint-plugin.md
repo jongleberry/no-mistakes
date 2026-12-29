@@ -640,8 +640,8 @@ See [the rule reference](eslint-rules/test-no-typed-enqueue-fake.md).
 
 ### `test-no-unfailable-assertion`
 
-Opt-in, type-aware, autofixable for `throwing-query` under both `eslint --fix`
-and `oxlint --fix`.
+Opt-in and type-aware. ESLint offers `throwing-query` edits as suggestions.
+Both `eslint --fix` and `oxlint --fix` leave the assertion unchanged.
 `severities?: Partial<Record<TestNoUnfailableAssertionCode, "error" | "advisory" | "off">>`
 configures per-code severity for `defined-by-type`, `same-value`,
 `truthy-by-type`, `non-negative-bound`, `render-container-in-document`,
@@ -657,8 +657,8 @@ stable `const` key (`row[key]`), identical side-effect-free comparisons
 (`count > 0`), templates and unary expressions over constant primitives, and
 `await name` on both sides.
 `jestDomSetup?: boolean` explicitly declares matcher registration for the
-`throwing-query` autofix, including suites that use composed test config (and
-is required to autofix variable-bound queries to `.toBeInTheDocument()` when
+`throwing-query` suggestion, including suites that use composed test config (and
+is required to suggest changing variable-bound assertions to `.toBeInTheDocument()` when
 config auto-detection cannot find `jest-dom`).
 Type-based codes (`defined-by-type`, `truthy-by-type`, `discarded-locator`)
 skip cleanly when TypeScript parser services are unavailable, while syntax- and

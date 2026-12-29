@@ -1,6 +1,8 @@
 //! Published-entry closure: dot entry, export targets, and relative runtime edges.
 
+use super::closure_aliases;
 use super::entry_imports::{self, RuntimeImport};
+use super::imports_map::ImportAliases;
 use super::manifest::{self, entry_path, published_entry};
 use no_mistakes_core::codebase::ts_resolver::{self, ImportResolver, TsConfig};
 use no_mistakes_core::codebase::ts_source::{relative_slash_path, SourceStore};
@@ -9,22 +11,28 @@ use serde_json::Value;
 use std::collections::{BTreeSet, VecDeque};
 use std::path::{Path, PathBuf};
 
+pub(super) struct ManifestFacts<'a> {
+    pub value: &'a Value,
+    pub declared: &'a BTreeSet<String>,
+    pub aliases: &'a ImportAliases,
+    pub include_children: &'a [&'a str],
+}
+
 pub(super) fn runtime_imports(
     root: &Path,
     dir: &Path,
-    manifest_value: &Value,
+    manifest: &ManifestFacts<'_>,
     own_package: &str,
     sources: &SourceStore,
     all_files: &[PathBuf],
-    declared: &BTreeSet<String>,
 ) -> Result<Vec<RuntimeImport>, Box<RuleFinding>> {
     let tsconfig = TsConfig::default();
     let resolver = ImportResolver::new(&tsconfig);
     let mut seeds = BTreeSet::new();
-    if let Some(entry) = published_entry(manifest_value) {
+    if let Some(entry) = published_entry(manifest.value) {
         seed_published_entry(dir, &entry, &resolver, &mut seeds);
     }
-    if let Some(exports) = manifest_value.get("exports") {
+    if let Some(exports) = manifest.value.get("exports") {
         for file in all_files {
             let file = absolute_file(root, file);
             if !file.starts_with(dir) {
@@ -44,6 +52,12 @@ pub(super) fn runtime_imports(
             }
         }
     }
+    seeds.extend(closure_aliases::include_seeds(
+        dir,
+        &resolver,
+        manifest.aliases,
+        manifest.include_children,
+    ));
     let mut pending: VecDeque<PathBuf> = seeds.into_iter().collect();
     let mut seen = BTreeSet::new();
     let mut imports = Vec::new();
@@ -68,15 +82,21 @@ pub(super) fn runtime_imports(
                 ),
             )
         })?;
-        let collected = entry_imports::collect(&path, &source, own_package, &file, declared)
-            .map_err(|_| {
-                Box::new(manifest::unanalyzable(
-                    root,
-                    &path,
-                    "cannot parse published entry",
-                ))
-            })?;
-        for specifier in collected.relative {
+        let collected =
+            entry_imports::collect(&path, &source, own_package, &file, manifest.declared).map_err(
+                |_| {
+                    Box::new(manifest::unanalyzable(
+                        root,
+                        &path,
+                        "cannot parse published entry",
+                    ))
+                },
+            )?;
+        let entry_imports::ModuleImports {
+            imports: mut module_imports,
+            relative,
+        } = collected;
+        for specifier in relative {
             let specifier = script_relative_specifier(&specifier);
             let Some(target_path) = resolver.resolve(specifier, &path) else {
                 continue;
@@ -86,7 +106,18 @@ pub(super) fn runtime_imports(
                 pending.push_back(target_path);
             }
         }
-        imports.extend(collected.imports);
+        for import in &mut module_imports {
+            closure_aliases::apply(
+                root,
+                dir,
+                &resolver,
+                &mut pending,
+                import,
+                manifest.aliases,
+                own_package,
+            )?;
+        }
+        imports.extend(module_imports);
     }
     Ok(imports)
 }
@@ -122,7 +153,7 @@ fn seed_published_entry(
     }
 }
 
-fn non_script_entry_target_exists(path: &Path) -> bool {
+pub(super) fn non_script_entry_target_exists(path: &Path) -> bool {
     ["json", "node"]
         .iter()
         .any(|extension| path.with_extension(extension).is_file())
@@ -131,7 +162,7 @@ fn non_script_entry_target_exists(path: &Path) -> bool {
             .any(|name| path.join(name).is_file())
 }
 
-fn entry_specifier(entry: &str) -> String {
+pub(super) fn entry_specifier(entry: &str) -> String {
     if entry.starts_with("./") || entry.starts_with("../") || entry.starts_with('/') {
         entry.to_string()
     } else {

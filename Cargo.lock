@@ -1805,6 +1805,7 @@ dependencies = [
  "ruff_python_stdlib",
  "ruff_text_size",
  "rustc-hash",
+ "semver",
  "serde",
  "serde_json",
  "serde_path_to_error",

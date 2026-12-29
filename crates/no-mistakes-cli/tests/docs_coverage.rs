@@ -50,6 +50,8 @@ mod docs_rule_inventory_consistent_action_pins;
 mod docs_rule_inventory_dependency_license_policy;
 #[path = "support/docs_rule_inventory_docker_build_secrets.rs"]
 mod docs_rule_inventory_docker_build_secrets;
+#[path = "support/docs_rule_inventory_package_json_no_exact_versions.rs"]
+mod docs_rule_inventory_package_json_no_exact_versions;
 #[path = "support/docs_rule_inventory_postgres.rs"]
 mod docs_rule_inventory_postgres;
 #[path = "support/docs_rule_inventory_secret_allowlist.rs"]

@@ -4,6 +4,18 @@ use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{BindingPattern, Expression, VariableDeclarator};
 
 impl ScopeVisitor<'_> {
+    pub(super) fn pending_named_executor(&self, name: &str) -> bool {
+        !self.configured_module.is_empty()
+            && self.executor_options.has_selected_executor_names()
+            && self.imported_names.contains(name)
+            && !self.imported_value_origins.contains_key(name)
+            && !self
+                .scopes
+                .iter()
+                .skip(1)
+                .any(|scope| scope.contains_key(name))
+    }
+
     pub(super) fn opaque_parameter(&self, value: &Expression<'_>) -> bool {
         let Expression::Identifier(id) = unwrap_ts_wrappers(value) else {
             return false;

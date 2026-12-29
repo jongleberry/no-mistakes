@@ -16,7 +16,7 @@ impl Kind {
         match self {
             Self::Any => true,
             Self::Macro => is_macro,
-            Self::Other => !is_macro,
+            Self::Other | Self::Prefix => !is_macro,
         }
     }
 }
@@ -68,7 +68,10 @@ impl<'a> Trace<'_, 'a> {
                         self.hops.push((module.file, key.to_owned()));
                     }
                 }
-                Entry::Item(file, visible) if visible_here(visible) && kind.fits(false) => {
+                Entry::Value(..) if kind == Kind::Prefix => continue,
+                Entry::Item(file, visible) | Entry::Value(file, visible)
+                    if visible_here(visible) && kind.fits(false) =>
+                {
                     self.files.push(file);
                     found.push(Found::Item(file, key, node));
                 }

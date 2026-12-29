@@ -9,6 +9,7 @@ pub(super) fn references(syntax: &Syntax) -> FxHashSet<Span> {
         .map(|call| call.head)
         .chain(syntax.constants.values().copied())
         .filter_map(|head| head.reference())
+        .chain(syntax.fields.references())
         .chain(syntax.append_tags.values().copied())
         .chain(syntax.fresh_builders.references())
         .chain(

@@ -22,7 +22,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "migrations/002.sql",
           "line": 4,
-          "message": "items.items_b: SQL replay cannot verify whether this index and items_a survive on the same table",
+          "message": "items.items_b: SQL replay cannot verify whether this index and items_a survive on the same table because migrations/001.sql:3 may change the schema",
           "rule": "postgres-redundant-index",
           "sourceLine": "CREATE INDEX items_b ON items (id);",
           "target": "unanalyzable"
@@ -30,7 +30,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "migrations/002.sql",
           "line": 6,
-          "message": "items.items_code: SQL replay cannot verify whether this index and implicit index on (code) survive on the same table",
+          "message": "items.items_code: SQL replay cannot verify whether this index and implicit index on (code) survive on the same table because migrations/001.sql:3 may change the schema",
           "rule": "postgres-redundant-index",
           "sourceLine": "CREATE INDEX items_code ON items (code);",
           "target": "unanalyzable"
@@ -67,7 +67,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "migrations/002.sql",
           "line": 4,
-          "message": "items.items_b: SQL replay cannot verify whether this index and items_a survive on the same table",
+          "message": "items.items_b: SQL replay cannot verify whether this index and items_a survive on the same table because migrations/001.sql:3 may change the schema",
           "rule": "postgres-redundant-index",
           "sourceLine": "CREATE INDEX items_b ON items (id);",
           "target": "unanalyzable"
@@ -75,7 +75,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "migrations/002.sql",
           "line": 6,
-          "message": "items.items_code: SQL replay cannot verify whether this index and implicit index on (code) survive on the same table",
+          "message": "items.items_code: SQL replay cannot verify whether this index and implicit index on (code) survive on the same table because migrations/001.sql:3 may change the schema",
           "rule": "postgres-redundant-index",
           "sourceLine": "CREATE INDEX items_code ON items (code);",
           "target": "unanalyzable"
@@ -112,7 +112,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "migrations/002.sql",
           "line": 4,
-          "message": "items.items_b: SQL replay cannot verify whether this index and items_a survive on the same table",
+          "message": "items.items_b: SQL replay cannot verify whether this index and items_a survive on the same table because migrations/001.sql:3 may change the schema",
           "rule": "postgres-redundant-index",
           "sourceLine": "CREATE INDEX items_b ON items (id);",
           "target": "unanalyzable"
@@ -120,7 +120,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "migrations/002.sql",
           "line": 6,
-          "message": "items.items_code: SQL replay cannot verify whether this index and implicit index on (code) survive on the same table",
+          "message": "items.items_code: SQL replay cannot verify whether this index and implicit index on (code) survive on the same table because migrations/001.sql:3 may change the schema",
           "rule": "postgres-redundant-index",
           "sourceLine": "CREATE INDEX items_code ON items (code);",
           "target": "unanalyzable"
@@ -488,6 +488,80 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "postgres-redundant-index",
           "sourceLine": "CREATE INDEX pkey_a ON pkey (k);",
           "target": "pkey.pkey_a"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "replay-causes": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/1.sql",
+          "line": 2,
+          "message": "spools.by_code: SQL replay cannot verify whether this index and implicit index on (code) survive on the same table because migrations/1.sql:3 may change the schema",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX by_code ON spools (code);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "migrations/1.sql",
+          "line": 5,
+          "message": "reels.by_width: SQL replay cannot verify whether this index and implicit index on (width) survive on the same table because migrations/1.sql:9 may change the schema",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX by_width ON reels (width);",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "shared-blocker": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/1.sql",
+          "line": 2,
+          "message": "gauges.by_slot: SQL replay cannot verify whether this index and implicit index on (slot) survive on the same table because migrations/2.sql:2 may change the schema",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX by_slot ON gauges (slot);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "migrations/1.sql",
+          "line": 3,
+          "message": "gauges.by_tag: SQL replay cannot verify whether this index and implicit index on (tag) survive on the same table because migrations/2.sql:2 may change the schema",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX by_tag ON gauges (tag);",
+          "target": "unanalyzable"
         }
       ],
       "skills": [

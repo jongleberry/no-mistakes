@@ -16,31 +16,29 @@ pub struct ShapeOptions {
 #[derive(Deserialize)]
 #[serde(tag = "kind", rename_all = "kebab-case", deny_unknown_fields)]
 pub(super) enum Kind {
+    #[serde(deserialize_with = "no_mistakes_rule_kernel::validate_options::deserialize_no_fields")]
     Tables,
+    #[serde(deserialize_with = "no_mistakes_rule_kernel::validate_options::deserialize_no_fields")]
     Triggers,
+    #[serde(deserialize_with = "no_mistakes_rule_kernel::validate_options::deserialize_no_fields")]
     TriggerCrossTableWrite,
+    #[serde(deserialize_with = "no_mistakes_rule_kernel::validate_options::deserialize_no_fields")]
     TriggerRowLock,
+    #[serde(deserialize_with = "no_mistakes_rule_kernel::validate_options::deserialize_no_fields")]
     SqlUnanalyzable,
     SqlShape {
         shape: no_mistakes_postgres_sql::SqlQueryComplexity,
     },
+    #[serde(deserialize_with = "no_mistakes_rule_kernel::validate_options::deserialize_no_fields")]
     Indexes,
     #[serde(rename_all = "camelCase")]
-    TableColumns {
-        columns: Vec<String>,
-    },
+    TableColumns { columns: Vec<String> },
     #[serde(rename_all = "camelCase")]
-    TableName {
-        pattern: String,
-    },
+    TableName { pattern: String },
     #[serde(rename_all = "camelCase")]
-    ColumnName {
-        pattern: String,
-    },
+    ColumnName { pattern: String },
     #[serde(rename_all = "camelCase")]
-    TableIndexCount {
-        above: usize,
-    },
+    TableIndexCount { above: usize },
 }
 
 impl Kind {

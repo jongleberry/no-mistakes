@@ -6,7 +6,6 @@ use crate::config::v2::{schema::RuleDef, DisableDirectivePolicy, NoMistakesConfi
 pub use no_mistakes_rule_kernel::allow_usage::AllowUsage;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-
 mod baseline_scope;
 pub(crate) use baseline_scope::baseline_profiles;
 mod deleted_rows;
@@ -14,6 +13,7 @@ mod deleted_rows;
 pub use deleted_rows::DeletedRows;
 mod exceptions;
 mod exclusions;
+pub use exceptions::ExceptionAudit;
 pub use exclusions::findings as unused_exclusions;
 mod finding;
 pub use finding::stale_finding;
@@ -21,15 +21,15 @@ mod missing;
 pub(crate) mod queues;
 pub use queues::QueueAuditResult;
 mod scope;
-pub use exceptions::ExceptionAudit;
 #[doc(hidden)]
-pub use missing::{findings as missing_file_findings, is_literal_file};
-pub use missing::{findings_with_inferred as missing_file_findings_with_inferred, MissingFiles};
-#[doc(hidden)]
-pub use scope::CheckedScope;
-
+pub use missing::{
+    findings as missing_file_findings,
+    findings_with_inferred as missing_file_findings_with_inferred, is_literal_file, MissingFiles,
+};
 #[doc(hidden)]
 pub use no_mistakes_rule_kernel::rule_ids::UNUSED_ALLOW_ENTRY as RULE_ID;
+#[doc(hidden)]
+pub use scope::CheckedScope;
 
 pub struct AllowAudit {
     pub usage: AllowUsage,
@@ -130,7 +130,7 @@ impl AllowAudit {
     ) -> bool {
         self.missing
             .as_ref()
-            .is_some_and(|scope| scope.is_deleted(file, git_index))
+            .is_some_and(|s| s.is_deleted(file, git_index))
     }
 
     #[doc(hidden)]

@@ -7,6 +7,7 @@ fn discovered_with_test(test: &Path, config: &str) -> DiscoveredTests {
         targets_by_path: BTreeMap::from([(
             test.to_path_buf(),
             vec![TestExecutionTarget {
+                cwd: None,
                 runner: "php".to_string(),
                 config: Some(config.to_string()),
                 workspace: false,

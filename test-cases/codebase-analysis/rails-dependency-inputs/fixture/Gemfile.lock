@@ -1,0 +1,15 @@
+PATH
+  remote: .
+  specs:
+    parcel (1.0.0)
+      labeler (= 1.0.1)
+
+GEM
+  specs:
+    labeler (1.0.1)
+
+PLATFORMS
+  ruby
+
+DEPENDENCIES
+  parcel!

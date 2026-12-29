@@ -722,7 +722,10 @@ for (const scenario of reserveCrossingCases) {
         if (elapsed >= 295000) reserveLookups.push(crate);
         if (crate === "alpha" && elapsed === scenario.slowAtElapsed) {
           alphaLimits.push(seconds);
+          // A response can reflect the index at request time, before the upload appeared.
+          const stale = scenario.staleAlphaResponse && mocks.runCurl(args);
           elapsed += scenario.alphaReadMs;
+          if (stale) return stale;
         }
         return mocks.runCurl(args);
       },

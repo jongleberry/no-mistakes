@@ -1,0 +1,1 @@
+exports.renamed = () => 1;

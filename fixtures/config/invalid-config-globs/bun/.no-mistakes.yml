@@ -1,0 +1,1 @@
+tests: {bun: {configs: "apps/[ab*/bunfig.toml"}}

@@ -1,0 +1,1 @@
+{"name":"reef","exports":{".":{"types@>=5.2":"./modern.d.ts","types":"./legacy.d.ts","default":"./index.js"},"./*":{"import":{"types@>=5.2":"./modern/*.d.ts","types":"./legacy/*.d.ts"}}}}

@@ -1,0 +1,58 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "order": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "query.sql",
+          "line": 1,
+          "message": "No usable index on tickets leads with a required predicate (owner_id, status). Add a matching index or filter on an indexed key to avoid a full scan.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "SELECT * FROM tickets WHERE owner_id = 1 AND status = $1;",
+          "target": "tickets"
+        },
+        {
+          "file": "query.sql",
+          "line": 2,
+          "message": "No usable index on orders leads with a required predicate (owner_id, status). Add a matching index or filter on an indexed key to avoid a full scan.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "SELECT * FROM orders WHERE owner_id = 1 AND status = $1;",
+          "target": "orders"
+        },
+        {
+          "file": "query.sql",
+          "line": 5,
+          "message": "Cannot determine index coverage (dynamic predicate, unsupported expression or join-dependent lookup). Use static predicates and provide the complete table and index definitions.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "SELECT * FROM tickets WHERE owner_id = 1 AND status = $1 AND deleted_at IS NULL;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "query.sql",
+          "line": 6,
+          "message": "Cannot determine index coverage (dynamic predicate, unsupported expression or join-dependent lookup). Use static predicates and provide the complete table and index definitions.",
+          "rule": "postgres-indexed-predicates",
+          "sourceLine": "SELECT * FROM orders WHERE owner_id = 1 AND status = $1 AND deleted_at IS NULL;",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-indexed-predicates"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

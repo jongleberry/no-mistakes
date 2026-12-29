@@ -118,9 +118,12 @@ impl Collector<'_, '_> {
                     // name limits uncertainty to this property.
                     if let Some(name) = property_key_name(&method.key) {
                         fields.push(Field::Named(name.to_string(), false));
-                        self.bindings
-                            .opaque
-                            .insert((key.0, key.1.clone().property(&name)));
+                        let field = key.1.clone().property(&name);
+                        if method.kind == oxc_ast::ast::ObjectMethodKind::Method {
+                            self.bindings
+                                .setter_parameters(field.clone(), &method.value.params);
+                        }
+                        self.bindings.opaque.insert((key.0, field));
                     } else {
                         fields.push(Field::Spread(None));
                     }

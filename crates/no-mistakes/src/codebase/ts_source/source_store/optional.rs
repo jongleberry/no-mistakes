@@ -23,6 +23,20 @@ impl SourceStore {
         }
     }
 
+    /// Runner globs may name source outside the usual JS/TS extensions. Decode it
+    /// like source and report failed reads even if the file never enters the graph.
+    pub(crate) fn read_for_discovery(
+        sources: Option<&Self>,
+        path: &Path,
+    ) -> super::SourceReadOutcome {
+        let Some(store) = sources else {
+            return one_file_store(path).read_source_path(path);
+        };
+        store.read_source_path(path).inspect_err(|error| {
+            store.skip(path, std::io::Error::other(error.clone()));
+        })
+    }
+
     /// Read a file whose own tools accept any bytes: Markdown, C# and MSBuild.
     /// See `docs/architecture.md`.
     pub(crate) fn read_any_encoding(

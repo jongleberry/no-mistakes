@@ -1,10 +1,10 @@
-use super::{Binding, Path};
+use super::{forwarding::Targets, Binding, Path};
 use no_mistakes_playwright::playwright_urls::computed::{
     factory_options, function_options, KeyStatus, SuiteOptions,
 };
 use oxc_ast::ast::{
-    ArrowFunctionBody, Declaration, ExportDefaultDeclarationKind, Expression, Function,
-    FunctionBody, Program, Statement,
+    ArrowFunctionBody, ArrowFunctionExpression, Declaration, ExportDefaultDeclarationKind,
+    Expression, Function, FunctionBody, Program, Statement,
 };
 
 pub(in crate::codebase::check_facts) fn has_factory_declaration(program: &Program<'_>) -> bool {
@@ -37,7 +37,10 @@ pub(super) fn function_binding(
 ) -> Binding {
     output(function)
         .and_then(|value| output_binding(value, keys, path))
-        .unwrap_or_else(|| Binding::Function(function_options(function, keys)))
+        .unwrap_or_else(|| Binding::Function {
+            options: function_options(function, keys),
+            forwards: Targets::new(&function.params, function_body(function)),
+        })
 }
 
 pub(super) fn expression_binding(
@@ -45,11 +48,40 @@ pub(super) fn expression_binding(
     keys: &KeyStatus<'_>,
     path: &Path,
 ) -> Binding {
+    if let Expression::FunctionExpression(function) = expr {
+        return function_binding(function, keys, path);
+    }
     expression_output(expr)
         .and_then(|value| output_binding(value, keys, path))
         .unwrap_or_else(|| {
-            Binding::Function(factory_options(expr, keys).unwrap_or(SuiteOptions::Unknown))
+            let forwards = match expr {
+                Expression::ArrowFunctionExpression(arrow) => {
+                    Targets::new(&arrow.params, arrow_body(arrow))
+                }
+                _ => Targets::default(),
+            };
+            Binding::Function {
+                options: factory_options(expr, keys).unwrap_or(SuiteOptions::Unknown),
+                forwards,
+            }
         })
+}
+
+pub(super) fn function_body<'a>(function: &'a Function<'a>) -> Option<&'a Expression<'a>> {
+    function.body.as_deref().and_then(single_expression)
+}
+
+pub(super) fn arrow_body<'a>(arrow: &'a ArrowFunctionExpression<'a>) -> Option<&'a Expression<'a>> {
+    arrow
+        .get_expression()
+        .or_else(|| arrow.get_function_body().and_then(single_expression))
+}
+
+fn single_expression<'a>(body: &'a FunctionBody<'a>) -> Option<&'a Expression<'a>> {
+    match body.statements.as_slice() {
+        [Statement::ExpressionStatement(statement)] => Some(&statement.expression),
+        _ => returned(body),
+    }
 }
 
 fn output<'a>(function: &'a Function<'a>) -> Option<&'a Expression<'a>> {
@@ -74,7 +106,6 @@ fn expression_output<'a>(expr: &'a Expression<'a>) -> Option<&'a Expression<'a>>
                 body => body.as_expression(),
             }
         }
-        Expression::FunctionExpression(function) => output(function),
         _ => None,
     }
 }

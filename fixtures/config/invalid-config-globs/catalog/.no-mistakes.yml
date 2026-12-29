@@ -1,0 +1,2 @@
+postgresCatalog:
+  sqlInclude: ["db/[0-9*.sql"]

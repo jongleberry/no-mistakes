@@ -8,6 +8,37 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+/// Only test selection consumes these gaps. A missing source pattern or import
+/// does not make the project catalog incomplete.
+#[derive(Clone, Debug, Default)]
+pub struct VitestPlanGaps {
+    pub projects: Vec<(PathBuf, u32)>,
+    pub sources: std::collections::BTreeSet<(PathBuf, u32)>,
+}
+
+pub(in crate::integration_tests) fn record_vitest_source_gap(path: &Path, line: u32) {
+    REQUEST_CACHES.with(|caches| {
+        if let Some(cache) = caches.borrow_mut().last_mut() {
+            cache.vitest_source_gaps.insert((path.to_owned(), line));
+        }
+    });
+}
+
+pub(crate) fn take_vitest_plan_gaps() -> VitestPlanGaps {
+    REQUEST_CACHES.with(|caches| {
+        let mut caches = caches.borrow_mut();
+        let cache = caches
+            .last_mut()
+            .expect("runner discovery owns a request cache");
+        VitestPlanGaps {
+            projects: std::mem::take(&mut cache.unresolved_vitest_projects)
+                .into_iter()
+                .collect(),
+            sources: std::mem::take(&mut cache.vitest_source_gaps),
+        }
+    })
+}
+
 thread_local! {
     static UNRESOLVED: RefCell<Vec<BTreeMap<PathBuf, u32>>> = const { RefCell::new(Vec::new()) };
 }
@@ -47,18 +78,6 @@ pub(in crate::integration_tests) fn record_unresolved_vitest_projects(path: &Pat
                 .insert(path.to_owned(), line);
         }
     });
-}
-
-pub(crate) fn take_unresolved_vitest_projects() -> Vec<(std::path::PathBuf, u32)> {
-    REQUEST_CACHES.with(|caches| {
-        let mut caches = caches.borrow_mut();
-        let cache = caches
-            .last_mut()
-            .expect("runner discovery owns a request cache");
-        std::mem::take(&mut cache.unresolved_vitest_projects)
-            .into_iter()
-            .collect()
-    })
 }
 
 impl PreparedIntegrationRunnerConfigs {

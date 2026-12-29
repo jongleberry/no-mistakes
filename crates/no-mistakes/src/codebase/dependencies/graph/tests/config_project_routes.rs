@@ -105,6 +105,11 @@ fn configured_project_routes_reuse_prepared_server_facts() {
         .server_routes
         .is_some());
     assert!(facts[&root.join("src/client.ts")].server_routes.is_none());
+    let details = root.join("src/details.ts");
+    let routes = &facts[&details].server_routes;
+    assert!(routes.is_none());
+    // Unselected files should pay for one pointer, independent of the server model.
+    assert_eq!(std::mem::size_of_val(routes), std::mem::size_of::<usize>());
     assert!(facts[&root.join("backend/api/ignored.test.ts")]
         .server_routes
         .is_none());

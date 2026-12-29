@@ -71,6 +71,7 @@ impl<T> FileIdMap<T> {
         self.overflow.get(path)
     }
 
+    #[doc(hidden)]
     pub fn get_mut(&mut self, path: &Path) -> Option<&mut T> {
         if let Some(index) = self.slot_index(path) {
             if let Some(value) = self.slots[index].as_mut() {
@@ -124,7 +125,8 @@ impl<T> FileIdMap<T> {
         self.get(path).is_some()
     }
 
-    pub(crate) fn is_empty(&self) -> bool {
+    #[doc(hidden)]
+    pub fn is_empty(&self) -> bool {
         self.len() == 0
     }
 
@@ -142,7 +144,7 @@ impl<T> FileIdMap<T> {
             .chain(self.overflow.keys())
     }
 
-    pub(crate) fn iter(&self) -> FileIdMapIter<'_, T> {
+    pub fn iter(&self) -> FileIdMapIter<'_, T> {
         self.into_iter()
     }
 
@@ -153,7 +155,8 @@ impl<T> FileIdMap<T> {
             .chain(self.overflow.values_mut())
     }
 
-    pub(crate) fn values(&self) -> impl Iterator<Item = &T> {
+    #[doc(hidden)]
+    pub fn values(&self) -> impl Iterator<Item = &T> {
         self.slots
             .iter()
             .filter_map(Option::as_ref)
@@ -185,7 +188,7 @@ impl<T> FileIdMap<T> {
 
 #[path = "file_id_map_iter.rs"]
 mod iter;
-pub(crate) use iter::{FileIdMapIter, FileIdMapIterMut};
+pub use iter::{FileIdMapIter, FileIdMapIterMut};
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;

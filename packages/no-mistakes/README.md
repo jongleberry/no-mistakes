@@ -14,6 +14,8 @@ x64 with glibc, and Windows x64; Intel Macs are not supported. Repository
 contributors build and stage the local native package explicitly with
 `pnpm run build:native` before running the CLI.
 
+On Alpine and other musl systems, switch to a glibc image such as `node:24-bookworm` for both the CLI and the Node API. To build only the CLI from source, install a Rust toolchain and run `cargo install no-mistakes`.
+
 ```bash
 npm install --save-dev no-mistakes
 npx no-mistakes dependencies src/main.mts --json

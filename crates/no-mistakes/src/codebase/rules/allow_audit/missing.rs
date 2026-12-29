@@ -134,6 +134,7 @@ pub fn findings(
     findings_with_inferred(root, config, rule, sources, option, entries, None)
 }
 
+#[doc(hidden)]
 pub fn findings_with_inferred(
     root: &Path,
     config: &NoMistakesConfig,

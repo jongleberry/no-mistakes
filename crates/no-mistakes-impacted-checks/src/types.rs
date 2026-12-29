@@ -16,7 +16,7 @@ pub struct CheckCommand {
     pub name: String,
     /// What kind of check this is.
     pub kind: CheckKind,
-    /// Repository-relative execution directory. Omitted for root commands.
+    /// Repository-relative execution directory. Omitted when no directory is mapped.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cwd: Option<String>,
     /// Full command argv.

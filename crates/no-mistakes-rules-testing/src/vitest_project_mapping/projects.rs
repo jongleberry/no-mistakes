@@ -1,8 +1,7 @@
 use super::{normalize_scope, rel_in_scope};
 use crate::vitest_project_merge::AnyFolder;
 use anyhow::Result;
-use globset::{Glob, GlobSet, GlobSetBuilder};
-use no_mistakes_impacted_checks::normalize_glob;
+use no_mistakes_rule_kernel::workspace_glob::VitestGlobSet;
 
 #[derive(Debug, Clone)]
 pub struct VitestProject {
@@ -17,23 +16,14 @@ pub struct VitestProject {
     pub exclude: Vec<String>,
 }
 
-#[derive(Debug)]
 pub(super) struct ProjectGlob {
     pub(super) name: String,
     pub(super) explicit: bool,
     pub(super) scope: Option<String>,
-    pub(super) include: GlobSet,
-    unproven: GlobSet,
-    pub(super) exclude: GlobSet,
-    any_folder: (GlobSet, GlobSet),
-}
-
-fn build_globset(patterns: &[String]) -> Result<GlobSet> {
-    let mut builder = GlobSetBuilder::new();
-    for pattern in patterns {
-        builder.add(Glob::new(&normalize_glob(pattern))?);
-    }
-    Ok(builder.build()?)
+    pub(super) include: VitestGlobSet,
+    unproven: VitestGlobSet,
+    pub(super) exclude: VitestGlobSet,
+    any_folder: (VitestGlobSet, VitestGlobSet),
 }
 
 pub(super) fn build_project_globs(projects: &[VitestProject]) -> Result<Vec<ProjectGlob>> {
@@ -44,12 +34,12 @@ pub(super) fn build_project_globs(projects: &[VitestProject]) -> Result<Vec<Proj
                 name: project.name.clone(),
                 explicit: project.explicit,
                 scope: project.scope.clone(),
-                include: build_globset(&project.include)?,
-                unproven: build_globset(&project.unproven_include)?,
-                exclude: build_globset(&project.exclude)?,
+                include: VitestGlobSet::build(&project.include)?,
+                unproven: VitestGlobSet::build(&project.unproven_include)?,
+                exclude: VitestGlobSet::build(&project.exclude)?,
                 any_folder: (
-                    build_globset(&project.any_folder.include)?,
-                    build_globset(&project.any_folder.exclude)?,
+                    VitestGlobSet::build(&project.any_folder.include)?,
+                    VitestGlobSet::build(&project.any_folder.exclude)?,
                 ),
             })
         })

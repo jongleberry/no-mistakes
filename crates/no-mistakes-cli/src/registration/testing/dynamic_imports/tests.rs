@@ -237,7 +237,7 @@ fn reachable_check_shared_skips_dep_with_disable_file_comment() {
     shared_ts.insert(dep.clone(), {
         let mut facts = no_mistakes_core::codebase::check_facts::CheckFileFacts::default();
         facts.source = Some(dep_source.into());
-        facts.dynamic_imports = Some(dep_facts);
+        facts.dynamic_imports = Some(Box::new(dep_facts));
         facts.into()
     });
     let mut shared = no_mistakes_core::codebase::check_facts::CheckFactMap::default();
@@ -288,7 +288,7 @@ fn reachable_check_uses_shared_facts_without_disk_read() {
     shared_ts.insert(fake_dep.clone(), {
         let mut facts = no_mistakes_core::codebase::check_facts::CheckFileFacts::default();
         facts.source = Some("export const x = 1".into());
-        facts.dynamic_imports = Some(ast::TestFacts::default());
+        facts.dynamic_imports = Some(Box::default());
         facts.into()
     });
     let mut shared = no_mistakes_core::codebase::check_facts::CheckFactMap::default();

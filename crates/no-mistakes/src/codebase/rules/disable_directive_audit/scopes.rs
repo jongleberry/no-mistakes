@@ -109,19 +109,20 @@ pub(super) fn comment_scopes<'a>(
 }
 
 pub(super) fn selector_skipped_paths(
-    scopes: &BTreeMap<PathBuf, FileCommentScope<'_>>,
-) -> BTreeMap<PathBuf, BTreeSet<String>> {
+    scopes: BTreeMap<PathBuf, FileCommentScope<'_>>,
+) -> BTreeMap<PathBuf, super::SharedRules> {
+    // Many files share repository selectors. Own each distinct set only once.
+    let mut shared = BTreeMap::new();
     scopes
-        .iter()
+        .into_iter()
         .filter(|(_, scope)| !scope.selector_skipped.is_empty())
         .map(|(file, scope)| {
-            let rules = scope
-                .selector_skipped
-                .iter()
-                .copied()
-                .map(str::to_owned)
-                .collect();
-            (file.clone(), rules)
+            let rules = shared
+                .entry(scope.selector_skipped)
+                .or_insert_with_key(|ids| {
+                    std::sync::Arc::new(ids.iter().copied().map(str::to_owned).collect())
+                });
+            (file, std::sync::Arc::clone(rules))
         })
         .collect()
 }

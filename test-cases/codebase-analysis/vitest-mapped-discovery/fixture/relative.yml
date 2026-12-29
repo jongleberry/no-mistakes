@@ -1,0 +1,5 @@
+tests:
+  vitest:
+    configs: [relative.config.ts]
+    workingDirectories:
+      relative.config.ts: pkg

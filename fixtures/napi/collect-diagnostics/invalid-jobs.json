@@ -1,0 +1,4 @@
+{
+  "options": { "file": "entry.ts", "jobs": "2" },
+  "message": "invalid options JSON: jobs must be a non-negative integer or null"
+}

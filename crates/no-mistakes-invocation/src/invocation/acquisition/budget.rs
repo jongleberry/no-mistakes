@@ -76,10 +76,11 @@ pub(super) fn acquire_lock_with_budget(
 }
 
 fn check_acquisition_deadline(invocation_deadline: Option<Deadline>) -> Result<()> {
-    if invocation_deadline.is_some_and(|deadline| deadline.expires_at <= clock::now()) {
+    if let Some(limit) = invocation_deadline.filter(|deadline| deadline.expires_at <= clock::now())
+    {
         return Err(InvocationError::new(
             InvocationErrorKind::CommandTimeout,
-            "invocation deadline elapsed during lock acquisition",
+            deadline::timeout_diagnostic(limit.timeout, "invocation.lock"),
         )
         .with_phase("invocation.lock")
         .into());

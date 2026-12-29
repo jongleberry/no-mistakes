@@ -1,6 +1,6 @@
 version: 2
 rules:
-  # The baseDir values that the findings of fixture/nested-base-dir ask for.
+  # The baseDir and root values that the findings of fixture/nested-base-dir ask for.
   - rule: tsconfig-alias-folder-mapping
     scope: repository
     options:

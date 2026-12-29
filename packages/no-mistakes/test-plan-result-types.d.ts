@@ -60,6 +60,8 @@ export interface TestPlan {
 }
 
 export interface GroupedExecutionTarget {
+  /** Working directory relative to the repository root. Vitest config and file arguments are relative to it. */
+  cwd?: string;
   runner: TestPlanFramework;
   config?: string | null;
   project?: string | null;
@@ -86,6 +88,8 @@ export interface SelectedTest {
 }
 
 export interface TestExecutionTarget {
+  /** Working directory relative to the repository root. Vitest config and file arguments are relative to it. */
+  cwd?: string;
   runner: TestPlanFramework;
   config?: string | null;
   /** True when config is a Vitest workspace/project-array source rendered with --workspace. */

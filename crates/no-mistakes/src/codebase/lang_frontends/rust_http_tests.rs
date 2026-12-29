@@ -117,3 +117,12 @@ fn actix(cfg: &mut web::ServiceConfig) {
         "{routes:?}"
     );
 }
+
+#[test]
+fn empty_child_path_keeps_group_root() {
+    let routes = extract_http_routes(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/server-routes/group-root/rust/src/lib.rs"
+    )));
+    assert_eq!(routes, [("/stock/shelves".into(), "add_shelf".into())]);
+}

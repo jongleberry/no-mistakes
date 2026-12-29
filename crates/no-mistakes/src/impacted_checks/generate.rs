@@ -74,6 +74,7 @@ fn generate_impacted_checks_with_timing_and_cache(
                 })?;
             }
 
+            let mut covered = std::collections::HashSet::new();
             for framework in &frameworks {
                 let framework_args = plan_args_for(args, Some(*framework));
                 let phase = select_phase(*framework);
@@ -85,14 +86,6 @@ fn generate_impacted_checks_with_timing_and_cache(
                 );
                 let plan = timing.finish_phase_result(phase, started, plan_result)?;
                 fallback_triggered |= plan.fallback_triggered;
-                // Package coverage was checked once against all active frameworks.
-                // A sibling plan cannot override discovery by the Cargo plan.
-                warnings.extend(
-                    plan.warnings
-                        .iter()
-                        .filter(|warning| warning.r#type != "unconfigured-language")
-                        .cloned(),
-                );
                 let selected_from = checks.len();
                 test_checks::append_test_checks(&mut checks, &plan);
                 if checks.len() > selected_from {
@@ -101,7 +94,26 @@ fn generate_impacted_checks_with_timing_and_cache(
                         .flat_map(|check| check.files.iter().cloned());
                     framework_files.push((*framework, files.collect()));
                 }
+                for test in plan.selected_tests {
+                    covered.insert(test.test_file);
+                    covered.extend(test.reasons.into_iter().map(|reason| reason.changed_file));
+                }
+                for mut warning in plan.warnings {
+                    match warning.r#type.as_str() {
+                        // Package coverage was checked once across all active frameworks.
+                        "unconfigured-language" => continue,
+                        "runner-environment-unaccounted" | "typescript-config-unaccounted" => {
+                            warning.message = format!("{framework:?}: {}", warning.message);
+                        }
+                        _ => {}
+                    }
+                    warnings.push(warning);
+                }
             }
+            // Only a miss shared by all plans is a repository-wide miss.
+            warnings.retain(|warning| {
+                warning.r#type != "unaccounted-change" || !covered.contains(&warning.file)
+            });
         }
     }
 

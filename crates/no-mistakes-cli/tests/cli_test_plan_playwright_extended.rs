@@ -232,16 +232,21 @@ fn suite_choices_keep_readable_destinations_without_claiming_coverage() {
     let case = "playwright-suite-choices";
     let check = report_status(case, &["playwright", "check", "--json"], 1);
     let optional = [
+        "call",
         "empty",
         "false",
         "held",
         "helper",
+        "indexed",
         "null",
         "spreadChoice",
         "undefined",
+        "unknownBase",
     ];
-    let both = ["imported", "local", "mixed"];
-    let uncertain = [optional.as_slice(), &both, &["computed", "computedSpread"]].concat();
+    // The merged child supplies photo, the spread can set cart, and the
+    // optional arm keeps home. The mixed indexed arm may also inherit.
+    let photo = ["imported", "layered", "local", "mixed"];
+    let uncertain = [optional.as_slice(), &photo, &["computed", "computedSpread"]].concat();
     let warnings = check["warnings"].as_array().unwrap();
     assert_eq!(warnings.len(), uncertain.len(), "{check}");
     for name in &uncertain {
@@ -252,11 +257,11 @@ fn suite_choices_keep_readable_destinations_without_claiming_coverage() {
     }
     // Imported choices already retain the project candidate. A static choice
     // between two known bases must not add an unrelated project destination.
-    let home = [optional.as_slice(), &["imported"]].concat();
+    let home = [optional.as_slice(), &["imported", "layered", "mixed"]].concat();
     let cart = [uncertain.as_slice(), &["literal", "spread"]].concat();
     for (base, covered, selected) in [
         ("cart", &["literal", "spread"][..], cart.as_slice()),
-        ("photo", &[], both.as_slice()),
+        ("photo", &[], photo.as_slice()),
         ("home", &[], home.as_slice()),
     ] {
         let plan = check_route_and_plan(case, &check, base, covered, &uncertain);

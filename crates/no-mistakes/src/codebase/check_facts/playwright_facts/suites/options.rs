@@ -80,14 +80,19 @@ fn conditional_combine(parts: impl Iterator<Item = SuiteOptions>) -> SuiteOption
         match part {
             SuiteOptions::InitialBase(base) | SuiteOptions::Base(base) => candidates.push(base),
             SuiteOptions::Unreadable(nested) => {
+                inherits |= nested.is_empty();
                 candidates.extend(nested);
                 result = SuiteOptions::Unreadable(Vec::new());
             }
             SuiteOptions::Inherit | SuiteOptions::Nullish | SuiteOptions::False => inherits = true,
-            SuiteOptions::Unknown | SuiteOptions::UnknownBase
-                if result == SuiteOptions::Inherit || result == part =>
-            {
-                result = part;
+            SuiteOptions::Unknown | SuiteOptions::UnknownBase => {
+                // A helper or dynamic value can leave the inherited base in effect.
+                inherits = true;
+                result = if result == SuiteOptions::Inherit || result == part {
+                    part
+                } else {
+                    SuiteOptions::Ambiguous
+                };
             }
             _ => result = SuiteOptions::Ambiguous,
         }

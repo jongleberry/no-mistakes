@@ -23,7 +23,7 @@ pub enum SuiteOptions {
     Replace,
     Unknown,
     Unreadable(Vec<String>),
-    /// A linked choice can supply one of these bases or leave the base unchanged.
+    /// A choice may leave the base unchanged, including when an arm is unreadable.
     OptionalBases(Vec<String>),
     Ambiguous,
 }

@@ -76,9 +76,10 @@ impl Bases {
         files: &[PathBuf],
         sources: &SourceStore,
         extra: &[String],
+        collect_bodies: bool,
     ) -> Self {
         let mut bases = Self {
-            python: python::Index::new(root, files, sources, extra).project(),
+            python: python::Index::new(root, files, sources, extra).project(collect_bodies),
             ..Self::default()
         };
         let mut uses = Vec::new();

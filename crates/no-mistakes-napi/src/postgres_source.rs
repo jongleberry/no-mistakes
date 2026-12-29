@@ -10,10 +10,8 @@ use no_mistakes::codebase::postgres::{
 use no_mistakes::codebase::postgres::{
     parse_postgres_source, parse_postgres_sources, PostgresSqlSource,
 };
-use no_mistakes::codebase::rules::postgres_idempotent_insert::{
-    evaluate_sql_batch, BatchPolicyOptions, SqlInput,
-};
 use no_mistakes::config::v2::Unanalyzable;
+use no_mistakes::postgres_idempotent_insert::{evaluate_sql_batch, BatchPolicyOptions, SqlInput};
 use serde::Deserialize;
 use std::collections::HashMap;
 

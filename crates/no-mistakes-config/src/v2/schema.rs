@@ -18,6 +18,8 @@ mod applications;
 mod execution_scope;
 pub use execution_scope::RuleExecutionScope;
 mod effects;
+mod generated_sources;
+pub use generated_sources::GeneratedSourceConfig;
 mod infra_config;
 pub mod loaded_path;
 mod provenance;
@@ -144,6 +146,9 @@ pub struct NoMistakesConfig {
     pub checks: ChecksConfig,
     #[serde(skip_serializing_if = "ChangesConfig::is_empty")]
     pub changes: ChangesConfig,
+    /// Explicit generator input-to-output mappings for graph traversal and `dead-exports`.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub generated_sources: Vec<GeneratedSourceConfig>,
 }
 
 mod filesystem;

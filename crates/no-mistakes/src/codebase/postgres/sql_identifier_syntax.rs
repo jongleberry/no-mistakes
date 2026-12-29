@@ -67,14 +67,6 @@ impl FileFacts {
             .get(profile)
             .is_some_and(|sinks| sinks.contains(&span))
     }
-    #[cfg(feature = "test-support")]
-    pub fn has_recovery_calls(&self) -> bool {
-        !self.recovery.calls.is_empty()
-    }
-    #[cfg(feature = "test-support")]
-    pub fn has_recovery_functions(&self) -> bool {
-        !self.recovery.functions.is_empty()
-    }
 }
 struct Call {
     span: Span,

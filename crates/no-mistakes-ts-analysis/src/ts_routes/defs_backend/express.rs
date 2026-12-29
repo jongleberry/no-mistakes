@@ -1,4 +1,4 @@
-use super::*;
+use super::{BindingPattern, CallExpression, Expression, Function, Program, Statement};
 use oxc_ast::{ast::ClassElement, AstKind};
 use oxc_semantic::{Semantic, SemanticBuilder};
 use oxc_syntax::node::NodeId;

@@ -3,7 +3,7 @@ use oxc_ast::ast::{Expression, ImportDeclarationSpecifier, LogicalOperator, Prog
 use oxc_semantic::{Scoping, SymbolId};
 
 #[derive(Default)]
-pub(super) struct Receivers {
+pub(crate) struct Receivers {
     pub(super) direct: Vec<SymbolId>,
     mergers: Vec<SymbolId>,
     pub(super) factory_results: Vec<SymbolId>,
@@ -138,7 +138,7 @@ impl Receivers {
 
 /// Imported fixture tests can set options on the current suite. Only
 /// Playwright's own test establishes the project's default page.
-pub(super) fn test_bindings(program: &Program<'_>) -> (Receivers, Receivers) {
+pub(crate) fn test_bindings(program: &Program<'_>) -> (Receivers, Receivers) {
     let mut suite = Receivers::default();
     let mut native = Receivers::default();
     for statement in &program.body {

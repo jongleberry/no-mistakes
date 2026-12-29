@@ -143,7 +143,7 @@ fn collect_file_facts_from_source(
                         .then(|| Arc::clone(&source)),
                     )
                 };
-                let tokens = plan::requires_tokens(plan, path);
+                let tokens = plan.requires_tokens(path);
                 let collected = crate::ast::with_token_demand(path, tokens, || {
                     if legacy_symbols {
                         session.with_legacy_symbols_program(

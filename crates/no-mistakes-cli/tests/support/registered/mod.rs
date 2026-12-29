@@ -47,6 +47,7 @@ mod playwright_test_patterns;
 mod pnpm_overrides_ban;
 mod pnpm_release_age_policy;
 mod postgres_check_runner;
+mod postgres_lock_inventory;
 mod postgres_projection_scope;
 mod postgres_schema_rules;
 mod postgres_sql_identifier_syntax;

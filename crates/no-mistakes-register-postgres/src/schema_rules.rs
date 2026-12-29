@@ -2,7 +2,8 @@ use crate::{
     postgres_array_columns, postgres_catalog_counts, postgres_column_check_constraints,
     postgres_column_naming, postgres_column_requires_trigger, postgres_constraint_validate,
     postgres_duplicate_function_body, postgres_finite_text_columns, postgres_fk_index,
-    postgres_identifier_length, postgres_key_column_types, postgres_materialized_view_shape,
+    postgres_identifier_length, postgres_key_column_types, postgres_lock_inventory,
+    postgres_lock_reason, postgres_lock_written_rows_only, postgres_materialized_view_shape,
     postgres_no_add_column, postgres_object_naming, postgres_polymorphic_target,
     postgres_redundant_index, postgres_relational_storage, postgres_require_fk_on_delete,
     postgres_require_named_constraints, postgres_required_comments,
@@ -44,8 +45,22 @@ pub(crate) fn run_filesystem(
         files,
         sources,
         facts,
+        defer_suppression,
         ..
     } = request;
+    if rule_id == postgres_lock_reason::RULE_ID {
+        return Some(
+            postgres_lock_reason::diagnostics_with_files_sources_and_facts(
+                root,
+                config,
+                files,
+                sources,
+                facts,
+                defer_suppression,
+            )
+            .map(|diagnostics| diagnostics.findings),
+        );
+    }
     if let Some(result) = dispatch_schema_rule(rule_id, root, config, files, sources, facts) {
         return Some(result.and_then(|mut findings| {
             if no_mistakes_core::codebase::postgres::PREPARED_EMBEDDED_SQL_RULE_IDS
@@ -92,6 +107,8 @@ fn dispatch_schema_rule(
         postgres_fk_index,
         postgres_identifier_length,
         postgres_key_column_types,
+        postgres_lock_inventory,
+        postgres_lock_written_rows_only,
         postgres_materialized_view_shape,
         postgres_no_add_column,
         postgres_object_naming,

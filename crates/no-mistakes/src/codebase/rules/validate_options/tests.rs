@@ -73,6 +73,8 @@ fn every_registered_configurable_rule_id_has_a_unique_option_validator() {
         crate::codebase::rules::POSTGRES_FK_INDEX,
         crate::codebase::rules::POSTGRES_IDENTIFIER_LENGTH,
         crate::codebase::rules::POSTGRES_KEY_COLUMN_TYPES,
+        crate::codebase::rules::POSTGRES_LOCK_INVENTORY,
+        crate::codebase::rules::POSTGRES_LOCK_WRITTEN_ROWS_ONLY,
         crate::codebase::rules::POSTGRES_MATERIALIZED_VIEW_SHAPE,
         crate::codebase::rules::POSTGRES_NO_ADD_COLUMN,
         crate::codebase::rules::POSTGRES_OBJECT_NAMING,

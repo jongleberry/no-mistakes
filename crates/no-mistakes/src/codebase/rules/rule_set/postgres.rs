@@ -11,6 +11,7 @@ use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use anyhow::Result;
 use no_mistakes_postgres_engine::lock_inventory::LockInventoryReport;
 use no_mistakes_postgres_engine::{SchemaCatalog, SchemaProvenance};
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::any::Any;
 use std::collections::BTreeSet;
@@ -33,6 +34,9 @@ pub struct PostgresFilesystemRequest<'a> {
 
 pub type PostgresRunFilesystemRule =
     fn(PostgresFilesystemRequest<'_>) -> Option<Result<Vec<RuleFinding>>>;
+
+pub type PostgresRunDiagnosticsRule =
+    fn(PostgresFilesystemRequest<'_>) -> Option<Result<AnalysisDiagnostics>>;
 
 pub type PostgresGraphProjection = OnceLock<Box<dyn Any + Send + Sync>>;
 
@@ -69,10 +73,16 @@ pub struct PostgresLockInventoryHooks {
     ) -> Result<LockInventoryReport>,
 }
 
+pub type PostgresLockCatalogPredicate =
+    fn(&Path, &NoMistakesConfig, &RuleDef, &[PathBuf]) -> Result<bool>;
+
 pub struct PostgresRules {
     pub validate: PostgresValidateRule,
     pub run_filesystem: PostgresRunFilesystemRule,
+    pub run_diagnostics: PostgresRunDiagnosticsRule,
     pub run_graph: PostgresRunGraphRule,
     pub catalog_incomplete_warnings: PostgresCatalogIncompleteWarnings,
     pub lock_inventory: PostgresLockInventoryHooks,
+    pub lock_written_rows_only_requires_catalog: PostgresLockCatalogPredicate,
+    pub lock_written_rows_only_uses_migration_evidence: PostgresLockCatalogPredicate,
 }

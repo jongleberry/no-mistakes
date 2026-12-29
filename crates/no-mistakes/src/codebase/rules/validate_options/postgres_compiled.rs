@@ -41,19 +41,7 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         rules::postgres_json_relation_ids::compile::compile_options(&rule.strict_rule_options()?)
             .map(drop)
     }),
-    (rules::postgres_lock_inventory::RULE_ID, |rule, _| {
-        rules::postgres_lock_inventory::options::CompiledOptions::from_options(
-            rule.strict_rule_options()?,
-        )
-        .map(drop)
-    }),
     (rules::postgres_lock_ordering::RULE_ID, |rule, _| {
         rules::postgres_lock_ordering::compile_options(&rule.strict_rule_options()?).map(drop)
     }),
-    (
-        rules::postgres_lock_written_rows_only::RULE_ID,
-        |rule, _| {
-            rules::postgres_lock_written_rows_only::compile(&rule.strict_rule_options()?).map(drop)
-        },
-    ),
 ];

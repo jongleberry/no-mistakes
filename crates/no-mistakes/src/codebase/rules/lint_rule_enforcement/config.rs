@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 mod additional;
 mod files;
 mod flat;
+mod globals;
 pub(super) use additional::supported_rules;
 use files::Scope;
 mod level;
@@ -24,6 +25,7 @@ pub(super) struct StaticConfig {
 struct Layer {
     files: Scope,
     directory: String,
+    globals: Object,
     rules: BTreeMap<String, Level>,
 }
 
@@ -100,7 +102,8 @@ impl StaticConfig {
         }) {
             return Level::UnsupportedGlob(pattern.clone());
         }
-        self.effective(file, rule)
+        self.global_shortfall(file, rule)
+            .unwrap_or_else(|| self.effective(file, rule))
     }
 }
 
@@ -132,7 +135,16 @@ fn layer(object: &Object, flat: bool) -> Result<Layer> {
             );
         }
     }
+    let globals = object
+        .get("languageOptions")
+        .and_then(Value::as_object)
+        .unwrap_or(object)
+        .get("globals")
+        .map(|value| value.as_object().context("expected global map").cloned())
+        .transpose()?
+        .unwrap_or_default();
     Ok(Layer {
+        globals,
         files,
         rules,
         directory: String::new(),

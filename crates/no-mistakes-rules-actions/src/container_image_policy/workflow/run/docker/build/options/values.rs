@@ -1,13 +1,13 @@
 //! Expansion of build option value words.
 
 use super::super::super::super::env::resolve_shell;
-use crate::shell_commands::Word;
+use crate::shell_commands::{MaskedGitHubExpressions, Word};
 use rustc_hash::FxHashMap;
 
 pub(super) fn separate_value(
     words: &[Word],
     index: usize,
-    script: &str,
+    script: &MaskedGitHubExpressions<'_>,
     env: &FxHashMap<String, String>,
 ) -> Result<String, ()> {
     let word = words.get(index + 1).ok_or(())?;
@@ -16,11 +16,11 @@ pub(super) fn separate_value(
 
 fn single_word(
     word: &Word,
-    script: &str,
+    script: &MaskedGitHubExpressions<'_>,
     env: &FxHashMap<String, String>,
     opaque_unreadable: bool,
 ) -> Result<String, ()> {
-    let text = word.value.restore_masked_github_expressions(script);
+    let text = script.restore(&word.value);
     if word.literal {
         return Ok(text);
     }
@@ -45,7 +45,7 @@ fn single_word(
 
 pub(in crate::container_image_policy::workflow::run) fn expanded_word(
     word: &Word,
-    script: &str,
+    script: &MaskedGitHubExpressions<'_>,
     env: &FxHashMap<String, String>,
 ) -> Result<String, ()> {
     single_word(word, script, env, true)

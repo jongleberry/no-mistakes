@@ -1441,7 +1441,6 @@
     {"file":"crates/no-mistakes/src/codebase/workspaces/tests/pnpm_reader_matrix.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/workspaces/tests/resolution.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/workspaces/tests/visibility.rs","check":"test-location","target":null},
-    {"file":"crates/no-mistakes/src/config/v2/discover/legacy_project_trigger_tests.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/config/v2/postgres_project_scope/tests.rs","check":"test-subject","target":"crates/no-mistakes/src/config/v2/postgres_project_scope.rs"},
     {"file":"crates/no-mistakes/src/config/v2/postgres_project_scope/tests/edges.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/config/v2/postgres_project_scope/tests/executor_names.rs","check":"test-location","target":null},

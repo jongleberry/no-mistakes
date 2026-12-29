@@ -20,7 +20,8 @@ pub(super) mod offsets;
 mod owners;
 pub(super) mod source;
 mod view_aliases;
-mod whole_file;
+#[doc(hidden)]
+pub mod whole_file;
 use detail::{site, site_with_sql, SiteInput};
 use duplicate::{directive_line_rule, duplicate_identity, duplicate_site, external_file};
 use source::{line_at, without_line_directive};

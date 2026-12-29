@@ -1,11 +1,9 @@
+pub use no_mistakes_rule_kernel::config::frontend::infer_nextjs_root_from_visible;
+pub(crate) use no_mistakes_rule_kernel::config::frontend::{
+    infer_framework_root_from_visible, NEXT_CONFIG_NAMES,
+};
 use std::path::{Path, PathBuf};
 
-pub(crate) const NEXT_CONFIG_NAMES: &[&str] = &[
-    "next.config.js",
-    "next.config.mjs",
-    "next.config.ts",
-    "next.config.mts",
-];
 const REMIX_CONFIG_NAMES: &[&str] = &[
     "remix.config.js",
     "remix.config.ts",
@@ -27,37 +25,8 @@ fn discover_configs(root: &Path, names: &[&str]) -> Vec<PathBuf> {
     crate::codebase::ts_source::discover_with_basenames(root, &[], names)
 }
 
-fn infer_framework_root_from_visible(
-    root: &Path,
-    visible_paths: &[PathBuf],
-    config_names: &[&str],
-    filter: impl Fn(&Path) -> bool,
-) -> Option<PathBuf> {
-    let mut roots = visible_paths
-        .iter()
-        .filter(|path| path.starts_with(root))
-        .filter(|path| {
-            path.file_name()
-                .and_then(|name| name.to_str())
-                .is_some_and(|name| config_names.contains(&name))
-        })
-        .filter(|path| filter(path))
-        .filter_map(|path| path.parent().map(Path::to_path_buf))
-        .collect::<Vec<_>>();
-    roots.sort();
-    roots.dedup();
-    match roots.as_slice() {
-        [root] => Some(root.clone()),
-        _ => None,
-    }
-}
-
 pub fn infer_nextjs_root(root: &Path) -> Option<PathBuf> {
     infer_nextjs_root_from_visible(root, &discover_configs(root, NEXT_CONFIG_NAMES))
-}
-
-pub fn infer_nextjs_root_from_visible(root: &Path, visible_paths: &[PathBuf]) -> Option<PathBuf> {
-    infer_framework_root_from_visible(root, visible_paths, NEXT_CONFIG_NAMES, |_| true)
 }
 
 pub fn is_remix_vite_config(path: &Path) -> bool {

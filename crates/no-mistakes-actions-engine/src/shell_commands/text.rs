@@ -1,8 +1,60 @@
 //! Shell text together with where each of its bytes is in the top script.
 //! Quote removal shortens text, so a position cannot be computed afterwards.
 
-use crate::mask::expr_close;
+use crate::mask::closed_github_expression_ranges;
 use std::ops::Range;
+
+/// Precomputed closed `${{ ... }}` spans for restoring masked shell text
+/// decoded from one original run script.
+pub struct MaskedGitHubExpressions<'a> {
+    original: &'a str,
+    ranges: Vec<Range<usize>>,
+}
+
+impl<'a> MaskedGitHubExpressions<'a> {
+    pub fn new(original: &'a str) -> Self {
+        Self {
+            original,
+            ranges: closed_github_expression_ranges(original),
+        }
+    }
+
+    pub fn original(&self) -> &'a str {
+        self.original
+    }
+
+    pub fn ranges(&self) -> &[Range<usize>] {
+        &self.ranges
+    }
+
+    fn contains(&self, offset: usize) -> bool {
+        let index = self.ranges.partition_point(|range| range.end <= offset);
+        self.ranges
+            .get(index)
+            .is_some_and(|range| range.start <= offset)
+    }
+
+    /// Undo the byte-for-byte GitHub expression mask in `text` using these
+    /// precomputed closed-expression ranges. Only bytes whose original
+    /// positions lie inside a closed expression are restored; ordinary
+    /// underscores and shell escapes are left as decoding produced them.
+    pub fn restore(&self, text: &Text) -> String {
+        if self.ranges.is_empty() || !text.text.contains('_') {
+            return text.text.clone();
+        }
+        let original_bytes = self.original.as_bytes();
+        let mut restored = text.text.as_bytes().to_vec();
+        for (index, byte) in restored.iter_mut().enumerate() {
+            if *byte == b'_' {
+                let source = text.offset(index);
+                if self.contains(source) {
+                    *byte = original_bytes[source];
+                }
+            }
+        }
+        String::from_utf8(restored).unwrap_or_else(|_| text.text.clone())
+    }
+}
 
 #[derive(Clone, Default)]
 pub struct Text {
@@ -76,33 +128,10 @@ impl Text {
     }
 
     /// Undo the byte-for-byte GitHub expression mask in text decoded from a
-    /// masked script. Only bytes whose original positions are inside a closed
-    /// expression are restored; ordinary underscores and shell escapes are
-    /// left as decoding produced them.
+    /// masked script. Prefer [`MaskedGitHubExpressions`] when restoring many
+    /// words from the same script.
     pub fn restore_masked_github_expressions(&self, original: &str) -> String {
-        if !original.contains("${{") || !self.text.contains('_') {
-            return self.text.clone();
-        }
-        let original_bytes = original.as_bytes();
-        let mut expression = vec![false; original_bytes.len()];
-        let mut at = 0;
-        while let Some(rel) = original[at..].find("${{") {
-            let start = at + rel;
-            let Some(end) = expr_close(&original[start + 3..]) else {
-                break;
-            };
-            let close = start + 3 + end + 2;
-            expression[start..close].fill(true);
-            at = close;
-        }
-        let mut restored = self.text.as_bytes().to_vec();
-        for (index, byte) in restored.iter_mut().enumerate() {
-            let source = self.offset(index);
-            if *byte == b'_' && expression.get(source) == Some(&true) {
-                *byte = original_bytes[source];
-            }
-        }
-        String::from_utf8(restored).unwrap_or_else(|_| self.text.clone())
+        MaskedGitHubExpressions::new(original).restore(self)
     }
 
     /// `eval` and `ssh` join their arguments with spaces.
@@ -148,3 +177,6 @@ pub(super) fn push_split_words(text: &Text, words: &mut Vec<super::Word>) {
         push(from, text.text.len());
     }
 }
+
+#[cfg(test)]
+mod tests;

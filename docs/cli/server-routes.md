@@ -3,6 +3,11 @@
 The inventory lists routes the analyzer can identify from server registrations.
 It makes the exposed endpoint surface available for review.
 
+Express mounts keep their prefix when the router comes from a destructured
+awaited import. For example, `const { default: child } = await import("./items")`
+followed by `app.use("/api", child)` puts the child route `/items` at
+`/api/items`.
+
 A direct Express or unrecognized receiver call such as `app.get("theme")`
 or `fields.get("color")` has no handler and contributes no endpoint.
 Both `app.get("/colors", list)` and `app.route("/colors").get(list)`

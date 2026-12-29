@@ -132,3 +132,18 @@ pub fn canonical_sql_policy(rule: &str, policy: Unanalyzable) -> &'static str {
         Unanalyzable::Ignore => "ignore",
     }
 }
+
+pub fn default_unanalyzable(rule: &str) -> Unanalyzable {
+    if matches!(
+        rule,
+        "no-cross-package-relative-imports"
+            | "config-path-references"
+            | "vitest-ci-path-coverage"
+            | "no-placeholder-never-type-reexports"
+            | "playwright-consistent-component-attribute"
+    ) {
+        Unanalyzable::Advise
+    } else {
+        Unanalyzable::Report
+    }
+}

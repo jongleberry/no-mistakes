@@ -197,6 +197,8 @@ Configured [`container-image-policy`](../rules/container-image-policy.md) findin
 
 Configured [`dependency-license-policy`](../rules/dependency-license-policy.md) findings and advisories also appear in the async `check()` and `analyzeProject()` check reports with the same `options.unanalyzable` behavior as CLI `check`. The package exports `DependencyLicensePolicyOptions` and `DependencyLicenseException` for typed configuration.
 
+Configured [`package-json-no-exact-versions`](../rules/package-json-no-exact-versions.md) findings and advisories also appear in the async `check()` and `analyzeProject()` check reports with the same manifest-local file selection and `options.unanalyzable` behavior as CLI `check`. The package exports `PackageJsonNoExactVersionsOptions` and `PackageJsonNoExactVersionsAllowedManifest` for typed configuration.
+
 Configured [`docker-build-secrets`](../rules/docker-build-secrets.md) findings and advisories also appear in `check()` and `analyzeProject()` check reports with the same suppression and `options.unanalyzable` behavior as CLI `check`.
 
 Configured [`github-actions-reusable-workflow-permissions`](../rules/github-actions-reusable-workflow-permissions.md) findings also appear in the `check()` report.

@@ -105,6 +105,8 @@ against the query. Keep the column collation and index key metadata in
 the catalog so the check can distinguish an incompatible index from an
 unknown one. A local indexed lookup also counts inside a derived table
 or CTE. An outer filter alone cannot prove coverage of the base table.
+For a grouping key filtered in `HAVING`, check the scan condition with
+`EXPLAIN`. An indexed `WHERE` condition can already cover the same lookup.
 For an unanalyzable result, make the predicate static, separate a joined
 lookup or supply complete schema evidence.
 

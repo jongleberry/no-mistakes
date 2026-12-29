@@ -39,6 +39,7 @@ test("selectedRuleCrates excludes actions-rules on merge_group and unifies the r
     TSCONFIG_GATE_REQUIRED: "true",
   };
   assert.deepEqual(selectedRuleCrates(env), [
+    "no-mistakes-config",
     "no-mistakes-queue-engine",
     "no-mistakes-rule-kernel",
     "no-mistakes-rules-queues",
@@ -54,6 +55,7 @@ test("selectedRuleCrates excludes actions-rules on merge_group and unifies the r
     [
       "cargo",
       buildCargoTestArgs([
+        "no-mistakes-config",
         "no-mistakes-queue-engine",
         "no-mistakes-rule-kernel",
         "no-mistakes-rules-queues",

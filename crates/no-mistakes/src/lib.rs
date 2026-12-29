@@ -104,6 +104,7 @@ pub use tests::{
 pub mod postgres_catalog;
 pub mod postgres_lock_inventory;
 
+mod config_validation_registration;
 mod package_analysis_registration;
 mod postgres_analysis_registration;
 mod postgres_engine_hooks;

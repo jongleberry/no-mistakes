@@ -135,6 +135,19 @@ target of `FOR UPDATE OF`, and of the other row locks, is an alias or a table of
 the query and adds no row. `line` is the source line of the
 name or qualifier; an escaped `\n` starts no new line. Some unresolved rows give the template's first line.
 
+## Runtime relations
+
+Read `dynamicRelations ?? []` in JSON or Node. A trusted template such as
+`` sql`select * from `.append(settings.storage.bucket) `` yields a row with
+`file`, the expression's `line`, `memberPath: "settings.storage.bucket"` and
+`access: "read"`. A delete through the same path yields `"write"`. A member
+interpolated as the entire table identifier can also qualify. Values, partial
+identifiers and fragments whose role is unclear stay out of this array.
+
+Use the path to look up your application's configuration. No table name is
+inferred. Keep handling `unresolved`, including `unread-append` and
+`dynamic-relation`. The field is omitted when empty.
+
 ## `.append()`
 
 A receiver is a builder when its declaration or any assignment to it, also in a
@@ -208,7 +221,7 @@ exits 0 either way.
 
 ## `--relation`
 
-Repeatable. Keeps only the named relations; qualifiers and unresolved rows are
+Repeatable. Keeps only the named relations; dynamic relations, qualifiers and unresolved rows are
 never filtered. Names are read as SQL reads them, so `Items` matches `items` and
 `'"Items"'` matches only the quoted name.
 

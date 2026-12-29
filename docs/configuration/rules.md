@@ -18,6 +18,12 @@ rules:
 The first entry is equivalent to `rule: github-actions-pinned-hash` with
 `scope: repository`. Existing configurations keep their meaning.
 
+Package manifest policy can be repository-wide or split by project. A
+repository application of
+[`package-json-no-exact-versions`](../rules/package-json-no-exact-versions.md)
+keeps ordinary dependencies ranged while its per-manifest exceptions let a
+platform package stay exactly aligned with its parent package.
+
 When a directory disappears, an application can keep excluding files that no
 longer exist. A complete inventory lets the checker flag those stale exclusions
 even when the rule itself finds no violations.

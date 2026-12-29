@@ -1,4 +1,4 @@
-//! Exact paired local `{ text, values }` extraction from one helper result.
+//! Direct local field or paired `{ text, values }` extraction from one helper result.
 use super::{span, Syntax};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{BindingPattern, CallExpression, Expression, VariableDeclarator};
@@ -18,7 +18,7 @@ impl Syntax {
         let BindingPattern::ObjectPattern(object) = &declaration.id else {
             return;
         };
-        if object.rest.is_some() || object.properties.len() != 2 {
+        if object.rest.is_some() || object.properties.len() > 2 {
             return;
         }
         let Some(init) = &declaration.init else {
@@ -27,6 +27,23 @@ impl Syntax {
         let Some(callee) = super::super::helper_heads::callee(init) else {
             return;
         };
+        if let [property] = object.properties.as_slice() {
+            let BindingPattern::BindingIdentifier(local) = &property.value else {
+                return;
+            };
+            if property.key.is_computed() {
+                return;
+            }
+            if let Some(key) = no_mistakes_ts_facts::ast::property_key_name(&property.key) {
+                self.contexts
+                    .insert(span(local.span), self.current_function);
+                self.fields.reads.insert(
+                    span(local.span),
+                    (key.to_string(), callee, span(init.span())),
+                );
+            }
+            return;
+        }
         let mut text = None;
         let mut values = None;
         for property in &object.properties {

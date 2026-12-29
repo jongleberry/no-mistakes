@@ -1,7 +1,8 @@
 //! Findings about a whole file, which report line 1 because they have no line of their own.
 
 /// `target` names what each finding is about. Versions up to 0.117.0 left it out of some findings.
-const NEWLY_NAMED: &[&str] = &[
+#[doc(hidden)]
+pub const NEWLY_NAMED: &[&str] = &[
     "agents-md-max-size",
     "banned-renamed-files",
     "doc-consistency",
@@ -18,13 +19,15 @@ const NEWLY_NAMED: &[&str] = &[
 ];
 
 /// As `NEWLY_NAMED`, for rules that find a real line which several findings can share.
-const NEWLY_NAMED_ON_ANY_LINE: &[&str] = &[
+#[doc(hidden)]
+pub const NEWLY_NAMED_ON_ANY_LINE: &[&str] = &[
     "forbidden-workspace-closure",
     "package-json-nested-workspace-coverage",
     "workflow-topology-policy",
 ];
 
-const OTHERS: &[&str] = &[
+#[doc(hidden)]
+pub const OTHERS: &[&str] = &[
     "banned-paths",
     "config-path-references",
     "csharp-max-lines-per-file",
@@ -56,7 +59,8 @@ const OTHERS: &[&str] = &[
 const FIRST_CONTENT_LINE: &str = "markdown-child-links";
 
 /// Whether the text of the reported line says nothing about the finding.
-pub(super) fn applies(rule: &str, line: Option<usize>, target: Option<&str>) -> bool {
+#[doc(hidden)]
+pub fn applies(rule: &str, line: Option<usize>, target: Option<&str>) -> bool {
     // A `bannedPatterns` match has a real line and no target.
     let has_own_line = rule == "doc-consistency" && target.is_none();
     if rule == FIRST_CONTENT_LINE {

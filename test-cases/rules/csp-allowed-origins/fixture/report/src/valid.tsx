@@ -3,7 +3,7 @@ export function Valid(dynamicId: string, other: { fetch: (u: string) => void }, 
   void window.fetch("https://api.example.com/v1/window");
   void self.fetch("https://api.example.com/v1/self");
   void other.fetch("https://unlisted-custom.example.net/not-global");
-  void window?.fetch("https://unlisted-opt.example.net/optional");
+  void window?.fetch("https://api.example.com/optional");
   void new WebSocket("wss://rt.example.com:8443/stream");
   void new globalThis.EventSource("https://api.example.com/events");
   void fetch(`/api/local/${dynamicId}`);

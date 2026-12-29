@@ -67,7 +67,7 @@ fn resolve_in_node<'a>(
     let path = scoped_path(alias, prefix.to_vec());
     let mut trace = Trace::new(names);
     let Some(parents) = trace
-        .resolve(node, file, &path, Kind::Other)
+        .resolve(node, file, &path, Kind::Prefix)
         .filter(|parents| !parents.is_empty())
     else {
         return false;

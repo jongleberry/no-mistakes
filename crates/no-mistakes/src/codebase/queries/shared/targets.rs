@@ -4,11 +4,6 @@ use anyhow::{Context, Result};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 
-/// Prepare a group of local-query targets under one request-owned session.
-///
-/// Inputs are normalized, sorted, and deduplicated before validation. This is
-/// deliberately the only batch entrypoint so all target files share one
-/// visible-file inventory and `SourceStore` for the duration of the request.
 pub(crate) fn resolve_target_with_config(
     file: &Path,
     root: Option<&Path>,
@@ -21,6 +16,11 @@ pub(crate) fn resolve_target_with_config(
     Ok(resolve_targets_with_session(&files, root, tsconfig, config, session)?.remove(0))
 }
 
+/// Prepare a group of local-query targets under one request-owned session.
+///
+/// Inputs are normalized, sorted, and deduplicated before validation. This is
+/// deliberately the only batch entrypoint so all target files share one
+/// visible-file inventory and `SourceStore` for the duration of the request.
 pub(crate) fn resolve_targets(
     files: &[PathBuf],
     root: Option<&Path>,

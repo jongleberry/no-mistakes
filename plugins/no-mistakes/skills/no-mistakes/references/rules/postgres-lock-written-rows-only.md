@@ -12,6 +12,11 @@ static helper locks are reported at their caller, with the helper lock line.
 There is no autofix because changing a transaction's locking needs application
 review.
 
+For TypeScript and JavaScript, `importSpecifier` follows named executor
+re-exports by default, including renames and chains. Use the original export
+name in `executorNames`. If `export *` leaves the configured origin ambiguous,
+the call is unanalyzable. Re-export the name explicitly to disambiguate.
+
 ## Why and when
 
 Locking parents, ancestors, or a shared global key widens contention and the

@@ -7,7 +7,8 @@ mod consumed;
 mod deferred;
 mod eslint_plugin_rules;
 mod known_rules;
-pub(crate) use known_rules::known_rule;
+#[doc(hidden)]
+pub use known_rules::known_rule;
 mod postgres;
 mod prepare;
 mod scan;
@@ -122,9 +123,6 @@ mod tests;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod scan_tests;
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod catalog_inventory_tests;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod catalog_tests;

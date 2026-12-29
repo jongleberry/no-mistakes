@@ -20,6 +20,12 @@ Merge groups run uninstrumented Rust tests on the combined change.
 `Tests with coverage` checks the results against the selected jobs so a skipped
 job only counts as success when the selection permits it.
 
+The `rust-coverage-build` job defaults to four Cargo jobs on pull requests
+and two on other events. Setting the `COVERAGE_CARGO_BUILD_JOBS` repository
+variable overrides the default for every event. Before raising it, check the
+build's `[resources] peak-lower-bound` output for memory headroom. Sampling
+can miss short peaks.
+
 When selected, Windows and macOS each run one native Rust job and
 one real-addon API job. Linux API tests use a separate matrix. See the workflow
 for the partitions and deadlines.

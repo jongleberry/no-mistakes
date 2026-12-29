@@ -19,74 +19,21 @@ pub(super) fn load_settings_from_visible(
     app: Option<String>,
     visible_paths: &crate::playwright::fsutil::VisiblePathSnapshot,
 ) -> Result<Settings> {
-    if let Some(path) = cli_config {
-        return load_explicit(
-            root,
-            path,
-            cli_playwright_configs,
-            cli_project,
-            app,
-            visible_paths,
-        );
+    let resolved = cli_config.map(|path| resolve(root, path));
+    if let Some(path) = &resolved {
+        if !path.exists() {
+            anyhow::bail!("config file does not exist: {}", path.display());
+        }
     }
-    if let Some(settings) = load_discovered_v2(
+    let config = load_config_from_snapshot(root, resolved.as_deref(), visible_paths)?;
+    settings_from_loaded_v2(
         root,
+        &config,
         cli_playwright_configs,
-        cli_project.clone(),
+        cli_project,
         app,
         visible_paths,
-    )? {
-        return Ok(settings);
-    }
-    settings_from_defaults(root, cli_playwright_configs, cli_project, visible_paths)
-}
-
-fn load_explicit(
-    root: &Path,
-    path: &Path,
-    cli_playwright_configs: &[PathBuf],
-    cli_project: Option<String>,
-    app: Option<String>,
-    visible_paths: &crate::playwright::fsutil::VisiblePathSnapshot,
-) -> Result<Settings> {
-    let resolved = resolve(root, path);
-    if !resolved.exists() {
-        anyhow::bail!("config file does not exist: {}", resolved.display());
-    }
-    let v2 = load_config_from_snapshot(root, Some(&resolved), visible_paths)?;
-    if has_v2_playwright_settings(&v2) {
-        return loaded_v2::settings_from_v2(
-            root,
-            &v2,
-            cli_playwright_configs,
-            cli_project,
-            app,
-            visible_paths,
-        );
-    }
-    settings_from_defaults(root, cli_playwright_configs, cli_project, visible_paths)
-}
-
-fn load_discovered_v2(
-    root: &Path,
-    cli_playwright_configs: &[PathBuf],
-    cli_project: Option<String>,
-    app: Option<String>,
-    visible_paths: &crate::playwright::fsutil::VisiblePathSnapshot,
-) -> Result<Option<Settings>> {
-    let v2 = load_config_from_snapshot(root, None, visible_paths)?;
-    if has_v2_playwright_settings(&v2) {
-        return loaded_v2::settings_from_v2(
-            root,
-            &v2,
-            cli_playwright_configs,
-            cli_project,
-            app,
-            visible_paths,
-        )
-        .map(Some);
-    }
-    Ok(None)
+    )
 }
 
 fn load_config_from_snapshot(
@@ -137,19 +84,27 @@ pub(in crate::playwright) fn settings_for_test_flow(
 
 fn settings_from_defaults(
     root: &Path,
+    config: &crate::config::v2::NoMistakesConfig,
     cli_playwright_configs: &[PathBuf],
     cli_project: Option<String>,
     visible_paths: &crate::playwright::fsutil::VisiblePathSnapshot,
 ) -> Result<Settings> {
-    let playwright_configs = if cli_playwright_configs.is_empty() {
-        helpers::find_default_playwright_configs_from_snapshot(root, visible_paths)?
-    } else {
-        cli_playwright_configs
-            .iter()
-            .map(|path| resolve(root, path))
-            .collect()
-    };
-    Ok(default_settings(playwright_configs, cli_project))
+    let view = crate::config::v2::ConfigView::new(config);
+    let configs =
+        helpers::playwright_configs_from_v2(root, &view, cli_playwright_configs, visible_paths)?;
+    let mut settings = default_settings(configs, cli_project);
+    // A discovered runner can exercise a Next app without any Playwright
+    // settings in YAML. Keep the legacy defaults when ownership is unclear.
+    if !settings.playwright_configs.is_empty() {
+        let paths = visible_paths.paths_for(root);
+        if let Ok([app]) = crate::config::v2::frontend_apps(root, config, &paths).as_deref() {
+            if app.route_root != app.root {
+                settings.frontend_root.clone_from(&app.route_root);
+                settings.selector_roots.clone_from(&app.selector_roots);
+            }
+        }
+    }
+    Ok(settings)
 }
 
 fn default_settings(playwright_configs: Vec<PathBuf>, cli_project: Option<String>) -> Settings {

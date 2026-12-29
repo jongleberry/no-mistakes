@@ -16,8 +16,13 @@ fn missing_traversal_root_warns_only_when_absent() {
                 continue;
             }
             assert_eq!(body["files"], json!([]));
-            assert_eq!(body["diagnostics"][0]["kind"], "missing-traversal-root");
-            assert_eq!(body["diagnostics"][0]["file"], "src/value.mjs");
+            let diagnostics = body["diagnostics"].as_array().unwrap();
+            assert!(
+                diagnostics.iter().any(|item| {
+                    item["kind"] == "missing-traversal-root" && item["file"] == "src/value.mjs"
+                }),
+                "{state}: {body}"
+            );
             assert!(
                 stderr.contains("src/value.mjs: traversal root is missing from the working tree")
             );

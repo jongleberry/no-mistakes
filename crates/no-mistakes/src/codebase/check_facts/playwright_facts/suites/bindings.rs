@@ -160,6 +160,7 @@ fn binding(expr: &Expression<'_>, keys: &KeyStatus<'_>, path: &Path) -> Option<B
                 opaque = true;
             }
             (!opaque).then_some(Binding::Object(ObjectBinding {
+                may_replace_page: false,
                 options,
                 id: Some(LayerId::new(path, object.span.start)),
             }))

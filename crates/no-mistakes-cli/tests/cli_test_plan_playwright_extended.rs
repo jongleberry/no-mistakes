@@ -313,3 +313,39 @@ fn third_module_writes_preserve_layer_candidates_until_a_literal_settles_the_bas
         assert_selection(&plan, selected);
     }
 }
+
+#[test]
+fn later_base_settles_the_url_but_cannot_restore_a_written_page() {
+    let case = "playwright-page-writes";
+    let check = report_status(case, &["playwright", "check", "--json"], 1);
+    let uncertain = ["localPage", "localUnknown", "remotePage", "remoteUnknown"];
+    let warnings = check["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), uncertain.len(), "{check}");
+    for name in uncertain {
+        assert!(
+            warnings.iter().any(|w| w
+                .as_str()
+                .unwrap()
+                .starts_with(&format!("specs/{name}.spec.ts:"))),
+            "{warnings:?}"
+        );
+    }
+    let plan = check_route_and_plan(
+        case,
+        &check,
+        "checkout",
+        &["localBase", "remoteBase"],
+        &uncertain,
+    );
+    assert_selection(
+        &plan,
+        &[
+            "localBase",
+            "localPage",
+            "localUnknown",
+            "remoteBase",
+            "remotePage",
+            "remoteUnknown",
+        ],
+    );
+}

@@ -25,7 +25,7 @@ pub(super) fn apply(program: &Program<'_>, bindings: &mut Bindings, scope: &Scop
             object.options = SuiteOptions::Base(base);
             true
         });
-    for symbol in written {
+    for (symbol, may_replace_page) in written {
         let ident = scope.symbol_ident(symbol);
         if scope.get_root_binding(ident) != Some(symbol) {
             continue;
@@ -34,6 +34,7 @@ pub(super) fn apply(program: &Program<'_>, bindings: &mut Bindings, scope: &Scop
             bindings.insert(
                 ident.to_string(),
                 Binding::Object(ObjectBinding {
+                    may_replace_page,
                     options: SuiteOptions::Unreadable(
                         candidates.remove(&symbol).unwrap_or_default(),
                     ),
@@ -41,6 +42,7 @@ pub(super) fn apply(program: &Program<'_>, bindings: &mut Bindings, scope: &Scop
                 }),
             );
         } else if let Some(Binding::Object(object)) = bindings.get_mut(ident.as_str()) {
+            object.may_replace_page = may_replace_page;
             let possible = match &mut object.options {
                 SuiteOptions::Base(text) | SuiteOptions::InitialBase(text) => {
                     vec![std::mem::take(text)]

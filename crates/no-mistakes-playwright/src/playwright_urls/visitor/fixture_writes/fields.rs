@@ -19,6 +19,10 @@ pub(super) struct Fields {
 }
 
 impl Fields {
+    pub(super) fn seed_base(&mut self, id: SymbolId) {
+        self.writes.entry(id).or_default().push(Path::new());
+    }
+
     pub(super) fn parameter(&mut self, id: SymbolId, index: usize, pattern: &BindingPattern<'_>) {
         let bindings = self.bindings(pattern);
         self.parameters

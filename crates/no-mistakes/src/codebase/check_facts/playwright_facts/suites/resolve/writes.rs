@@ -5,7 +5,13 @@ use crate::fx::{fx_map, fx_set, FxHashMap};
 use no_mistakes_ts_facts::extract::ImportKind;
 use std::path::PathBuf;
 
-pub(in super::super::super) type Writes = FxHashMap<LayerId, Vec<String>>;
+#[derive(Default)]
+pub(in super::super::super) struct Write {
+    bases: Vec<String>,
+    may_replace_page: bool,
+}
+
+pub(in super::super::super) type Writes = FxHashMap<LayerId, Write>;
 
 pub(in super::super) struct Scope<'a> {
     pub(in super::super) modules: &'a PlaywrightModuleResolution,
@@ -16,8 +22,9 @@ pub(in super::super) struct Scope<'a> {
 impl Scope<'_> {
     pub(super) fn object(&self, object: &ObjectBinding) -> Value {
         let mut object = object.clone();
-        if let Some(bases) = object.id.as_ref().and_then(|id| self.writes?.get(id)) {
-            object.options = SuiteOptions::Unreadable(bases.clone());
+        if let Some(write) = object.id.as_ref().and_then(|id| self.writes?.get(id)) {
+            object.may_replace_page |= write.may_replace_page;
+            object.options = SuiteOptions::Unreadable(write.bases.clone());
         }
         Value::Object(object)
     }
@@ -40,6 +47,7 @@ pub(in super::super::super) fn imported_writes(
         for (name, binding) in &visits.bindings {
             let Binding::Object(ObjectBinding {
                 id: None,
+                may_replace_page,
                 options: SuiteOptions::Unreadable(bases),
             }) = binding
             else {
@@ -59,7 +67,7 @@ pub(in super::super::super) fn imported_writes(
                     SuiteOptions::Unreadable(other) => possible.extend(other),
                     _ => {}
                 }
-                pending.push((path, id, possible));
+                pending.push((path, id, possible, *may_replace_page));
             }
         }
     }
@@ -78,7 +86,7 @@ pub(in super::super::super) fn imported_writes(
             }
         }
     }
-    for (writer, id, possible) in pending {
+    for (writer, id, possible, may_replace_page) in pending {
         let mut seen = fx_set();
         let mut stack = vec![writer];
         while let Some(path) = stack.pop() {
@@ -89,11 +97,13 @@ pub(in super::super::super) fn imported_writes(
                 .get(path)
                 .is_some_and(|file| file.playwright.is_some())
             {
-                let bases = writes
+                let write = writes
                     .entry(path.clone())
                     .or_default()
                     .entry(id.clone())
                     .or_default();
+                write.may_replace_page |= may_replace_page;
+                let bases = &mut write.bases;
                 bases.extend_from_slice(&possible);
                 bases.sort_unstable();
                 bases.dedup();

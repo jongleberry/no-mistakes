@@ -36,7 +36,7 @@ pub fn ensure_root(matches: &clap::ArgMatches) -> Result<()> {
 /// Print the error, plus a JSON error object when JSON output was requested, and pick the exit code.
 pub fn report_error(error: &anyhow::Error, output: &CliErrorOutput) -> ExitCode {
     let message = format!("error: {}\n", escape_error_log(&format!("{error:#}")));
-    eprint!("{message}");
+    output.emit_stderr(error, || eprint!("{message}"));
     if let Some(report) = output.report_or_wait(error) {
         println!("{report}");
         output.complete();

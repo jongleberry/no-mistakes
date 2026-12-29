@@ -9,6 +9,8 @@ pub struct TestExecutionTarget {
     pub runner: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub config: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cwd: Option<String>,
     #[serde(default, skip_serializing_if = "is_false")]
     pub workspace: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]

@@ -2,7 +2,16 @@
 
 pub use no_mistakes_core::*;
 pub use no_mistakes_register_postgres::postgres_idempotent_insert;
-pub use registration::dynamodb::api as dynamodb_api;
+
+pub mod dynamodb_api {
+    pub use no_mistakes_register_ops::dynamodb::api::{
+        budgets, DynamodbAnalyzeOptions, DynamodbAnalyzeReport, DynamodbBudgetsApiOptions,
+    };
+
+    pub fn analyze(options: &DynamodbAnalyzeOptions) -> anyhow::Result<DynamodbAnalyzeReport> {
+        no_mistakes_register_ops::dynamodb::api::analyze(options)
+    }
+}
 
 #[cfg(feature = "mermaid-validation")]
 pub mod mermaid_validation {

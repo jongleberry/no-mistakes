@@ -164,6 +164,7 @@ impl CargoTargets {
                     }
                 }
                 TestExecutionTarget {
+                    cwd: None,
                     runner: "cargo".into(),
                     config: Some(scope.clone()),
                     workspace: false,

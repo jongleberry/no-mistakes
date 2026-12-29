@@ -167,12 +167,14 @@ fn merge_generic_checks_applies_supersedes_and_preserves_covered_files() {
     ];
     let generic = vec![
         CheckCommand {
+            cwd: None,
             name: "narrow".into(),
             kind: CheckKind::Generic,
             command: commands[0].command.clone(),
             files: vec!["a.rs".into()],
         },
         CheckCommand {
+            cwd: None,
             name: "wide".into(),
             kind: CheckKind::Generic,
             command: commands[1].command.clone(),
@@ -188,6 +190,7 @@ fn merge_generic_checks_applies_supersedes_and_preserves_covered_files() {
 #[test]
 fn dedupe_checks_merges_files_for_same_command() {
     let mk = |files: &[&str]| CheckCommand {
+        cwd: None,
         name: "tsc".to_string(),
         kind: CheckKind::Generic,
         command: vec!["tsc".to_string()],

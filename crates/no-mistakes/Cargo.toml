@@ -86,7 +86,7 @@ html5ever = "0.40"
 ignore = "0.4"
 is-terminal = "0.4"
 java-properties = "2.0.0"
-jsonc-parser = { version = "0.34", features = ["serde", "serde_json"] }
+jsonc-parser = { version = "0.34", features = ["serde"] }
 memchr = "2"
 no-mistakes-ts-facts = { workspace = true, features = ["keyset-sql"] }
 no-mistakes-ts-analysis = { workspace = true }
@@ -138,7 +138,6 @@ tree-sitter-php = "=0.25.2"
 tree-sitter-ruby = "=0.23.1"
 tree-sitter-rust = "=0.24.2"
 tree-sitter-swift = "=0.7.4"
-unicode-id-start = "1.4.0"
 wait-timeout = "0.2"
 tempfile = "3"
 # Keep aligned with the OXC group above; its AST/string types are shared.

@@ -99,6 +99,7 @@ pub(in crate::codebase::test_discovery) fn xcodebuild_target_for(
     let target = project.unwrap_or_else(|| test_file.split('/').rev().nth(1).unwrap_or(test_file));
     runner_args.push(format!("-only-testing:{target}"));
     super::super::targets::TestExecutionTarget {
+        cwd: None,
         runner: super::super::types::TestRunner::Swift.as_str().to_string(),
         config: Some(container.to_string()),
         workspace,

@@ -51,17 +51,17 @@ pub(super) fn clear_probes() {
 }
 
 pub(in crate::invocation) fn timeout_diagnostic(timeout: Duration, phase: &str) -> String {
-    let message = if timeout.subsec_nanos() == 0 {
-        format!(
-            "command timed out after {} seconds during {phase}",
-            timeout.as_secs()
-        )
+    let duration = if timeout.subsec_nanos() == 0 {
+        format!("{} seconds", timeout.as_secs())
     } else {
-        format!(
-            "command timed out after {} milliseconds during {phase}",
-            timeout.as_millis()
-        )
+        format!("{} milliseconds", timeout.as_millis())
     };
+    if phase == "invocation.lock" {
+        return format!(
+            "invocation budget of {duration} expired while waiting for another no-mistakes run to release the lock. No analysis started."
+        );
+    }
+    let message = format!("command timed out after {duration} during {phase}");
     let probes = PROBES
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);

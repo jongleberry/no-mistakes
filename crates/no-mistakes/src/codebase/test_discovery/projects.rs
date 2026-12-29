@@ -58,17 +58,14 @@ pub fn runner_projects_from_visible_with_catalog(
             root, config, runner,
         ));
     }
-    let (configs, policies) = runner_config(config, runner);
-    let mut projects =
-        crate::integration_tests::project_config::load_projects_from_visible_with_catalog(
-            root,
-            super::types::framework(runner),
-            configs,
-            visible_paths,
-            tsconfig_catalog,
-        )?;
-    apply_explicit_policy_projects(root, configs, policies, &mut projects);
-    Ok(projects)
+    scopes_with_policy(
+        root,
+        config,
+        runner,
+        visible_paths,
+        tsconfig_catalog,
+        crate::integration_tests::project_config::DirectoryPolicy::Strict,
+    )
 }
 
 pub(super) fn runner_projects_lossy_from_visible(
@@ -150,6 +147,7 @@ pub(super) fn scopes_with_policy(
         visible_paths,
         tsconfig_catalog,
         policy,
+        &config.tests.vitest.working_directories,
     )?;
     apply_explicit_policy_projects(root, configs, policies, &mut projects);
     Ok(projects)

@@ -130,7 +130,7 @@ fn invocation_deadline_limits_command_without_extending_a_shorter_phase_timeout(
     drop(guard);
     assert_eq!(
         super::timeout_diagnostic(Duration::from_millis(3500), "invocation.lock"),
-        "command timed out after 3500 milliseconds during invocation.lock"
+        "invocation budget of 3500 milliseconds expired while waiting for another no-mistakes run to release the lock. No analysis started."
     );
 }
 

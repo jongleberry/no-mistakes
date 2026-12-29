@@ -18,8 +18,7 @@ pub(super) fn projects(root: &Options, entries: Vec<Options>, modern: bool) -> V
 }
 
 pub(super) fn merge_options(root: &Options, mut project: Options, modern: bool) -> Options {
-    // A named base has already been merged, leaving only its provenance.
-    if modern && project.extends.is_none() && project.deadline_extends.is_none() {
+    if modern && project.extends.is_none() {
         project.extends = Some(Extends::True);
     }
     let mut deadlines = project.deadlines.clone();

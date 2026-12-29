@@ -67,6 +67,10 @@ fn vitest_project_defaults_follow_the_runner_major() {
         json!(["a.test.ts"])
     );
     assert_eq!(
+        vitest("independent", "base.ts")["execution_targets"][0]["project"],
+        "named"
+    );
+    assert_eq!(
         vitest("independent", "setup.ts")["selected_tests"],
         json!([])
     );

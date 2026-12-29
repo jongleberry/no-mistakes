@@ -55,9 +55,7 @@ pub(in crate::integration_tests::test_config::vitest) fn string_project_paths_wi
         }
         return paths.into_iter().collect();
     };
-    let pattern = crate::codebase::ts_resolver::normalize_path(
-        &base.join(specifier.trim_start_matches("./")),
-    );
+    let pattern = project_pattern(base, specifier);
     let has_glob = specifier.contains(['*', '?', '[', '{']);
     let direct_glob = has_glob.then(|| {
         GlobBuilder::new(&slash_path(&pattern))
@@ -78,6 +76,19 @@ pub(in crate::integration_tests::test_config::vitest) fn string_project_paths_wi
     }
     paths.extend(folder_config_paths(specifier, base, &visible_paths));
     paths.into_iter().collect()
+}
+
+// Only the project specifier is a glob. Escape the literal directory before
+// joining so that parent components still remove the right directory.
+fn project_pattern(base: &Path, specifier: &str) -> PathBuf {
+    let escaped;
+    let base = if specifier.contains(['*', '?', '[', '{']) {
+        escaped = globset::escape(&slash_path(base));
+        Path::new(&escaped)
+    } else {
+        base
+    };
+    crate::codebase::ts_resolver::normalize_path(&base.join(specifier.trim_start_matches("./")))
 }
 
 fn is_file_like_project_specifier(specifier: &str) -> bool {

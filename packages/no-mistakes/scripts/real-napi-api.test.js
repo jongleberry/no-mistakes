@@ -54,7 +54,8 @@ for (const [flag, value, guidance] of [
 ]) {
   test(
     `planning-impact reports ${flag} in stderr and failure artifacts while waiting for the lock`,
-    { skip: !compiledAddonPath, timeout: 20_000 },
+    // Planning impact artifacts are unavailable on Windows (Node cannot verify private ACLs).
+    { skip: process.platform === "win32" || !compiledAddonPath, timeout: 20_000 },
     async () => {
       const native = require(compiledAddonPath);
       const root = await mkdtemp(join(tmpdir(), "planning-impact-"));
@@ -68,6 +69,8 @@ for (const [flag, value, guidance] of [
         );
         const token = await native.acquirePlanningArtifactLock(join(root, "invocation.lock"));
         try {
+          const env = { ...process.env, NO_MISTAKES_LOCK_DIR: root };
+          delete env["CARGO_BIN_EXE_no-mistakes"];
           const result = spawnSync(
             process.execPath,
             [
@@ -84,7 +87,7 @@ for (const [flag, value, guidance] of [
               cwd: fixtureRoot,
               encoding: "utf8",
               timeout: 10_000,
-              env: { ...process.env, NO_MISTAKES_LOCK_DIR: root },
+              env,
             },
           );
           assert.ifError(result.error);

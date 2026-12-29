@@ -34,4 +34,6 @@ mod tests;
 #[cfg(test)]
 mod typescript_fallthrough_tests;
 #[cfg(test)]
+mod typescript_package_tests;
+#[cfg(test)]
 mod unbuilt_target_tests;

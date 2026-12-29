@@ -11,8 +11,8 @@ pub(super) fn emit(
     edges: &mut Vec<Edge>,
     interner: &PathInterner,
 ) {
+    linked_python::emit(links, &facts.python, edges, interner);
     for (language, kind) in [
-        (&facts.python, EdgeKind::PythonImport),
         (&facts.ruby, EdgeKind::RubyRequire),
         (&facts.dart, EdgeKind::DartImport),
         (&facts.elixir, EdgeKind::ElixirImport),
@@ -32,16 +32,6 @@ pub(super) fn emit(
                 }
             }
             if let Some(package) = &file.package {
-                // A patch can name an attribute below the module. Probe dotted
-                // prefixes only for visible string targets with no ordinary match.
-                for target in language
-                    .unresolved_modules
-                    .get(&file.path)
-                    .into_iter()
-                    .flatten()
-                {
-                    probe_python(language, package, target, true, &mut probe);
-                }
                 for name in &file.imports {
                     probe_import(links, language, kind, package, name, &mut probe);
                 }
@@ -66,7 +56,6 @@ fn probe_import(
         ))
     };
     match kind {
-        EdgeKind::PythonImport => probe_python(facts, package, name, false, probe),
         EdgeKind::RubyRequire => probe(&package_path().join(name).with_extension("rb")),
         EdgeKind::DartImport => {
             if let Some((owner, path)) = name
@@ -84,28 +73,8 @@ fn probe_import(
     }
 }
 
-// Walk the lexical parents once. Each can run a package initializer,
-// even when a nested link puts the child in a different directory.
-fn probe_python(
-    facts: &LangFactMap,
-    package: &str,
-    name: &str,
-    string_target: bool,
-    probe: &mut impl FnMut(&Path),
-) {
-    let module = name.replace('.', "/");
-    for root in facts.import_roots.get(package).into_iter().flatten() {
-        let mut prefix = Some(module.as_str());
-        while let Some(part) = prefix {
-            let base = RepoPath::resolve_os_path(root, part);
-            if string_target || part == module {
-                probe(&base.with_extension("py"));
-            }
-            probe(&base.join("__init__.py"));
-            prefix = part.rsplit_once('/').map(|(parent, _)| parent);
-        }
-    }
-}
+#[path = "linked_python.rs"]
+mod linked_python;
 
 // A Go import names a directory, so index the prepared package members by folder.
 fn go(links: &LinkedInputs, facts: &LangFactMap, edges: &mut Vec<Edge>, interner: &PathInterner) {

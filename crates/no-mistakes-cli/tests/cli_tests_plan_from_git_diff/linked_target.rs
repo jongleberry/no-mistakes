@@ -343,9 +343,9 @@ fn linked_directory_import_parity() {
     let linked = parity_project(true);
     let mut differences = Vec::new();
     for (runner, change, count) in [
-        ("python", "src/__init__.py", 14),
+        ("python", "src/__init__.py", 20),
         ("python", "src/price.py", 6),
-        ("python", "src/sub/price.py", 5),
+        ("python", "src/sub/price.py", 11),
         ("python", "loose.py", 4),
         ("vitest", "src/index.js", 1),
         ("vitest", "src/price.js", 5),
@@ -359,6 +359,9 @@ fn linked_directory_import_parity() {
                 &["--changed-file", change],
             );
             assert_eq!(plan["fallback_triggered"], false, "{plan}");
+            if runner == "python" {
+                assert_eq!(plan["warnings"], json!([]), "{plan}");
+            }
             plan["selected_tests"]
                 .as_array()
                 .unwrap()
@@ -374,4 +377,26 @@ fn linked_directory_import_parity() {
         }
     }
     assert!(differences.is_empty(), "{differences:#?}");
+}
+
+#[test]
+fn linked_directory_missing_patch_still_warns() {
+    let linked = parity_project(true);
+    std::fs::copy(
+        fixture_dir("linked-target/parity/test_missing.py"),
+        linked.path().join("test_missing.py"),
+    )
+    .unwrap();
+    let plan = report(
+        linked.path(),
+        &["tests", "plan", "python"],
+        &["--changed-file", "src/sub/price.py"],
+    );
+    let warnings = plan["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 1, "{warnings:?}");
+    assert_eq!(warnings[0]["file"], "test_missing.py");
+    assert!(warnings[0]["message"]
+        .as_str()
+        .unwrap()
+        .contains("src.inner.missing"));
 }

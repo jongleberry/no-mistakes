@@ -1,3 +1,11 @@
+fn regular_packages(files: &[PathBuf]) -> FxHashSet<&Path> {
+    files
+        .iter()
+        .filter(|path| path.ends_with("__init__.py"))
+        .filter_map(|path| path.parent())
+        .collect()
+}
+
 fn packages(
     root: &Path,
     dirs: &[PathBuf],
@@ -66,6 +74,22 @@ fn packages(
 }
 
 impl Package {
+    // The repository prefilter can also match unrelated services. A missing
+    // patch needs a top-level name on this importer's path.
+    fn local_patch(
+        &self,
+        facts: &LangFactMap,
+        folders: &FxHashSet<(&str, &Path)>,
+        name: &str,
+    ) -> bool {
+        let top = name.split('.').next().unwrap_or_default();
+        !self.find(facts, top, true).is_empty()
+            || self
+                .roots
+                .iter()
+                .any(|(dir, _)| folders.contains(&(self.name.as_str(), dir.join(top).as_path())))
+    }
+
     /// The package's files that `import` can name. Another package's top-level
     /// modules are left out: `import redis` there means the library.
     pub(super) fn find<'a>(

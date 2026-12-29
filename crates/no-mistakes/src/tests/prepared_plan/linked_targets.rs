@@ -57,14 +57,19 @@ impl PreparedTestPlanInputs {
             .into_iter()
             .map(|(path, target)| (relative_slash_path(&self.root, &path), target))
             .collect();
-        LinkedTargets {
-            aliases,
-            inputs: Some(std::sync::Arc::new(LinkedInputs {
+        // Patch diagnostics are collected before the graph emits linked imports.
+        // Both stages need the same request's bounded projection.
+        let inputs = deps.sources.plan_links.get_or_init(|| {
+            std::sync::Arc::new(LinkedInputs {
                 root: self.root.clone(),
                 directory_links: inventory.non_file_path_entry_paths().into_iter().collect(),
                 links,
                 skip: self.config.filesystem.skip_directories.clone(),
-            })),
+            })
+        });
+        LinkedTargets {
+            aliases,
+            inputs: Some(inputs.clone()),
         }
     }
 }

@@ -68,7 +68,10 @@ impl ValueImportProjection<'_, '_> {
         match &resolution {
             ExportedCallableResolution::Callable(file, ..)
             | ExportedCallableResolution::Value(file, _) => used.push(Some(file.clone())),
-            ExportedCallableResolution::Unknown | ExportedCallableResolution::Absent => {
+            // Assets such as JSON cannot relay a TypeScript export.
+            ExportedCallableResolution::Unknown | ExportedCallableResolution::Absent
+                if is_indexable(export.0) =>
+            {
                 used.push(None);
             }
             _ => {}

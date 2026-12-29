@@ -119,12 +119,12 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
         &accounting.consumed,
         session,
     )?;
-    rules.findings.extend(filesystem_rules.findings);
     if config.report_unused_disable_directives == DisableDirectivePolicy::Report {
         rules.findings.extend(directive_audit.findings);
     } else {
         advisories.extend(directive_audit.findings);
     }
+    rules.findings.extend(filesystem_rules.findings);
     advisories::demote(
         config,
         &mut queues.findings,

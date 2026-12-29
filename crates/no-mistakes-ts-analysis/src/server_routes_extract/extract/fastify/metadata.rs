@@ -51,20 +51,14 @@ impl ServerRouteVisitor<'_> {
         };
         if key == "exports" && matches!(object, Expression::Identifier(id) if id.name == "module") {
             self.replace_plugin();
-            let value = expr.right.get_inner_expression();
-            let rebound = matches!(value, Expression::AssignmentExpression(inner)
-                if inner.operator.is_assign() && inner.left.get_identifier_name() == Some("exports"));
-            self.runtime.exports_binding = if rebound || value.is_specific_id("exports") {
-                ExportsBinding::Attached
-            } else {
-                ExportsBinding::Detached
-            };
-            let value = match value {
-                Expression::AssignmentExpression(inner) if rebound => {
-                    inner.right.get_inner_expression()
-                }
-                _ => value,
-            };
+            let chain = super::helpers::assignment_chain(&expr.right);
+            let value = chain.value;
+            self.runtime.exports_binding =
+                if chain.writes_exports || value.is_specific_id("exports") {
+                    ExportsBinding::Attached
+                } else {
+                    ExportsBinding::Detached
+                };
             if let Expression::Identifier(id) = value {
                 self.facts.plugin_name = Some(id.name.to_string());
             }

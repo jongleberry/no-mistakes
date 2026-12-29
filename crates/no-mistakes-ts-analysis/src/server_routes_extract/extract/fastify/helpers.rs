@@ -92,3 +92,32 @@ impl ServerRouteVisitor<'_> {
         });
     }
 }
+
+// Plain assignments pass the same value to each target, regardless of
+// intervening locals. Logical and compound assignments do not.
+pub(super) struct AssignmentChain<'e, 'a> {
+    pub value: &'e Expression<'a>,
+    pub writes_exports: bool,
+    pub writes_module_exports: bool,
+}
+
+pub(super) fn assignment_chain<'e, 'a>(expr: &'e Expression<'a>) -> AssignmentChain<'e, 'a> {
+    let mut chain = AssignmentChain {
+        value: expr.get_inner_expression(),
+        writes_exports: false,
+        writes_module_exports: false,
+    };
+    while let Expression::AssignmentExpression(inner) = chain.value {
+        if !inner.operator.is_assign() {
+            break;
+        }
+        chain.writes_exports |= matches!(&inner.left,
+            oxc_ast::ast::AssignmentTarget::AssignmentTargetIdentifier(id) if id.name == "exports");
+        chain.writes_module_exports |= inner
+            .left
+            .as_member_expression()
+            .is_some_and(|m| m.is_specific_member_access("module", "exports"));
+        chain.value = inner.right.get_inner_expression();
+    }
+    chain
+}

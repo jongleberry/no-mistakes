@@ -292,3 +292,15 @@ fn duplication_groups_and_generated_headers() {
         }
     }
 }
+
+#[test]
+fn duplication_keeps_tokens_for_vitest_setup_files() {
+    let root = rules_path("duplication", "fixture", "runner-setup");
+    let result = assert_saved_fixture_report(
+        "duplication_runner_setup",
+        &[("setup", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    assert_eq!(result["setup"]["exitCode"], 0);
+}

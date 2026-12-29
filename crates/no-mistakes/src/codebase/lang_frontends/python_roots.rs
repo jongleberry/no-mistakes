@@ -18,7 +18,7 @@ type Diagnostics = BTreeMap<String, (PathBuf, bool)>;
 
 pub(super) struct Package {
     pub(super) name: String,
-    dir: PathBuf,
+    pub(super) dir: PathBuf,
     /// Import roots. The flag marks a root whose own `.py` files are top-level
     /// modules. Elsewhere `import redis` beside a `redis.py` means the library.
     roots: Vec<(PathBuf, bool)>,

@@ -59,6 +59,7 @@ pub(super) use project_consumers::ProjectConsumers;
 mod project_candidates;
 mod project_traversal;
 pub(super) use possible_consumers::{setup_consumers, storage_consumers};
+mod runner_config;
 mod setup_projects;
 pub(super) use setup_projects::candidates as project_dependents;
 mod storage_state;

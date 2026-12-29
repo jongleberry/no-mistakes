@@ -10,6 +10,13 @@ Actions retry steps, and opt-in `include`-matched `.config/nextest.toml` /
 `*.nextest.toml` and NUnit `[Retry(N)]` C# files. The rule reports counts
 above the cap and settings whose count it cannot determine.
 
+## NUnit
+
+NUnit counts the first attempt in `[Retry(N)]`. With the default cap of zero
+retries, `[Retry(3)]` exceeds the cap by two and `[Retry(1)]` runs once.
+`[Retry(0)]` can prevent the test from running. Remove the attribute to
+run the test once and keep failures visible.
+
 ## Bun
 
 Bun tests can enable retries in the last argument, for example

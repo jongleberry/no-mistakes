@@ -19,6 +19,13 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "sourceLine": "import { describe } from \"bun:test\";"
         },
         {
+          "file": "namespace.test.ts",
+          "line": 1,
+          "message": "namespace.test.ts: Vitest test file does not map to any Vitest project",
+          "rule": "vitest-project-mapping",
+          "sourceLine": "import { describe } from \"bun:test\";"
+        },
+        {
           "file": "orphan.test.ts",
           "line": 1,
           "message": "orphan.test.ts: Vitest test file does not map to any Vitest project",

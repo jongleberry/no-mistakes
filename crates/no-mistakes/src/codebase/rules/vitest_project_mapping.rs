@@ -66,7 +66,8 @@ pub fn check_with_files_and_catalog(
                 candidate(&rel)
                     && !imports_playwright_test(facts, file)
                     && (!imports_value(facts, file, "bun:test", &["test", "it", "describe"])
-                        || imports_vitest_test(facts, file))
+                        || imports_vitest_test(facts, file)
+                        || imports_value(facts, file, "vitest", &["*"]))
             });
             (super::rule_set::testing()
                 .vitest_project_mapping

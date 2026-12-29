@@ -95,8 +95,8 @@ pub(crate) fn generate_plan_with_prepared(
         );
         let unread = super::unread_sources::for_plan(args, prepared, &plan);
         plan.warnings.extend(unread);
-        prepared.output.compact(&mut plan, total);
         resolve_kotlin_tasks(prepared, &mut plan);
+        prepared.output.compact(&mut plan, total);
         plan.finish(args.include_comment, &prepared.config.tests.swift.packages);
         prepared.apply_native_filters(&mut plan);
         Ok(())

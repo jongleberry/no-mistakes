@@ -1,0 +1,81 @@
+on: push
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        command:
+          - curl https://example.invalid/matrix -o matrix
+          - echo ready
+    steps:
+      - run: |
+          curl https://example.invalid/before -o before && ${{ matrix.command }} # integrity-check: skip reason=fixture
+          # integrity-check: skip reason=fixture
+          curl https://example.invalid/before -o before && ${{ matrix.command }}
+          ${{ matrix.command }} && curl https://example.invalid/after -o after # integrity-check: skip reason=fixture
+          # integrity-check: skip reason=fixture
+          ${{ matrix.command }} && curl https://example.invalid/after -o after
+          ${{ matrix.command }} && echo done # integrity-check: skip reason=fixture
+          # integrity-check: skip reason=fixture
+          echo first && ${{ matrix.command }}
+          curl https://example.invalid/before -o before || ${{ matrix.command }} # integrity-check: skip reason=fixture
+          # integrity-check: skip reason=fixture
+          curl https://example.invalid/before -o before || ${{ matrix.command }}
+          ${{ matrix.command }} || curl https://example.invalid/after -o after # integrity-check: skip reason=fixture
+          # integrity-check: skip reason=fixture
+          ${{ matrix.command }} || curl https://example.invalid/after -o after
+          ${{ matrix.command }} || echo done # integrity-check: skip reason=fixture
+          # integrity-check: skip reason=fixture
+          echo first || ${{ matrix.command }}
+          curl https://example.invalid/before -o before ; ${{ matrix.command }} # integrity-check: skip reason=fixture
+          # integrity-check: skip reason=fixture
+          curl https://example.invalid/before -o before ; ${{ matrix.command }}
+          ${{ matrix.command }} ; curl https://example.invalid/after -o after # integrity-check: skip reason=fixture
+          # integrity-check: skip reason=fixture
+          ${{ matrix.command }} ; curl https://example.invalid/after -o after
+          ${{ matrix.command }} ; echo done # integrity-check: skip reason=fixture
+          # integrity-check: skip reason=fixture
+          echo first ; ${{ matrix.command }}
+          curl https://example.invalid/before -o before | ${{ matrix.command }} # integrity-check: skip reason=fixture
+          # integrity-check: skip reason=fixture
+          curl https://example.invalid/before -o before | ${{ matrix.command }}
+          ${{ matrix.command }} | curl https://example.invalid/after -o after # integrity-check: skip reason=fixture
+          # integrity-check: skip reason=fixture
+          ${{ matrix.command }} | curl https://example.invalid/after -o after
+          ${{ matrix.command }} | echo done # integrity-check: skip reason=fixture
+          # integrity-check: skip reason=fixture
+          echo first | ${{ matrix.command }}
+          curl https://example.invalid/before -o before & ${{ matrix.command }} # integrity-check: skip reason=fixture
+          # integrity-check: skip reason=fixture
+          curl https://example.invalid/before -o before & ${{ matrix.command }}
+          ${{ matrix.command }} & curl https://example.invalid/after -o after # integrity-check: skip reason=fixture
+          # integrity-check: skip reason=fixture
+          ${{ matrix.command }} & curl https://example.invalid/after -o after
+          ${{ matrix.command }} & echo done # integrity-check: skip reason=fixture
+          # integrity-check: skip reason=fixture
+          echo first & ${{ matrix.command }}
+          curl https://example.invalid/control -o control
+          x=$(curl https://example.invalid/a -o a && ${{ matrix.command }} # integrity-check: skip reason=vendor
+          )
+          x=$(
+            # integrity-check: skip reason=vendor
+            ${{ matrix.command }} && curl https://example.invalid/b -o b
+          )
+          x=`curl https://example.invalid/a -o a && ${{ matrix.command }} # integrity-check: skip reason=vendor
+          `
+          x=`
+            # integrity-check: skip reason=vendor
+            ${{ matrix.command }} && curl https://example.invalid/b -o b
+          `
+          cat <(curl https://example.invalid/a -o a && ${{ matrix.command }} # integrity-check: skip reason=vendor
+          )
+          cat <(
+            # integrity-check: skip reason=vendor
+            ${{ matrix.command }} && curl https://example.invalid/b -o b
+          )
+          cat >(curl https://example.invalid/a -o a && ${{ matrix.command }} # integrity-check: skip reason=vendor
+          )
+          cat >(
+            # integrity-check: skip reason=vendor
+            ${{ matrix.command }} && curl https://example.invalid/b -o b
+          )

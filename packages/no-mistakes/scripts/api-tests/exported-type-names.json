@@ -646,6 +646,7 @@
   "RegistryExtensionOptions",
   "RegistryExtensionReport",
   "Relationship",
+  "ReportSizeLimit",
   "ResolveCheckBatchResult",
   "ResolveCheckFilesOptions",
   "ResolveCheckIgnoredBy",

@@ -1,4 +1,7 @@
-use super::{known_rules::known_rule, *};
+use crate::codebase::rules::disable_directive_audit::known_rule;
+use crate::codebase::rules::filesystem_dispatch::FILESYSTEM_RULE_IDS;
+use std::collections::BTreeSet;
+use std::path::PathBuf;
 
 fn declaration_regex() -> regex::Regex {
     regex::Regex::new(r#"pub const (?:[A-Z_]*RULE_ID): &str =\s*"([^"]+)";"#).unwrap()
@@ -35,17 +38,18 @@ fn collect_public_module_declarations(
 }
 
 fn declared_rule_inventory() -> BTreeSet<String> {
-    let directory = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src/codebase/rules");
+    let manifest = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let directory = manifest.join("../no-mistakes/src/codebase/rules");
     let declarations = declaration_regex();
     let includes = regex::Regex::new(r#"(?m)^include!\("([^"]+)"\);"#).unwrap();
-    let mut inventory = String::from(include_str!("../mod.rs"));
-    for include in includes.captures_iter(include_str!("../mod.rs")) {
+    let core_mod = include_str!("../../../../no-mistakes/src/codebase/rules/mod.rs");
+    let mut inventory = String::from(core_mod);
+    for include in includes.captures_iter(core_mod) {
         inventory.push('\n');
         inventory.push_str(&std::fs::read_to_string(directory.join(&include[1])).unwrap());
     }
     let mut declared = BTreeSet::new();
     collect_public_module_declarations(&directory, &inventory, &declarations, &mut declared, false);
-    let manifest = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     for (directory, recurse) in [
         (manifest.join("../no-mistakes-postgres-rules/src"), false),
         (manifest.join("../no-mistakes-rules-actions/src"), true),
@@ -61,13 +65,12 @@ fn declared_rule_inventory() -> BTreeSet<String> {
             recurse,
         );
     }
-    let actions = include_str!("../../../../../no-mistakes-actions-engine/src/ids.rs");
-    let testing = include_str!("../../../../../no-mistakes-testing-engine/src/ids.rs");
+    let actions = include_str!("../../../../no-mistakes-actions-engine/src/ids.rs");
+    let testing = include_str!("../../../../no-mistakes-testing-engine/src/ids.rs");
     let ids = regex::Regex::new(r#"pub const [A-Z_]+: &str =\s*"([^"]+)";"#).unwrap();
     declared.extend(ids.captures_iter(actions).map(|row| row[1].to_owned()));
     declared.extend(ids.captures_iter(testing).map(|row| row[1].to_owned()));
-    let rust_source_rules = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../no-mistakes-rules-quality/src/rust_source");
+    let rust_source_rules = manifest.join("../no-mistakes-rules-quality/src/rust_source");
     for filename in ["inline_allows.rs", "max_lines.rs", "test_items.rs"] {
         let source = std::fs::read_to_string(rust_source_rules.join(filename)).unwrap();
         declared.extend(
@@ -88,9 +91,9 @@ fn known_catalog_covers_every_declared_rule_and_registered_executor_rule() {
     );
     // These independent dispatch registries bound how small the declaration
     // scan may become; the floor grows as more registered rules are added.
-    let registered: BTreeSet<_> = super::super::filesystem_dispatch::FILESYSTEM_RULE_IDS
+    let registered: BTreeSet<_> = FILESYSTEM_RULE_IDS
         .iter()
-        .chain(crate::config::v2::schema::postgres_executors::RULE_IDS)
+        .chain(no_mistakes_rule_kernel::config::rules::postgres_executors::RULE_IDS)
         .copied()
         .collect();
     assert!(
@@ -131,8 +134,8 @@ fn known_catalog_covers_every_declared_rule_and_registered_executor_rule() {
     let domain_declarations =
         regex::Regex::new(r#"pub const [A-Z_]+: &str =\s*"([^"]+)";"#).unwrap();
     for declaration in domain_declarations.captures_iter(concat!(
-        include_str!("../../../playwright/rules.rs"),
-        include_str!("../../unique_exports.rs")
+        include_str!("../../../../no-mistakes/src/playwright/rules.rs"),
+        include_str!("../../../../no-mistakes/src/codebase/unique_exports.rs")
     )) {
         assert!(
             known_rule(&declaration[1]),
@@ -154,7 +157,8 @@ fn known_catalog_covers_every_declared_rule_and_registered_executor_rule() {
 
 #[test]
 fn moved_actions_rules_stay_in_declaration_inventory() {
-    let core_adapter = include_str!("../github_actions_pinned_hash.rs");
+    let core_adapter =
+        include_str!("../../../../no-mistakes/src/codebase/rules/github_actions_pinned_hash.rs");
     assert!(
         !declaration_regex().is_match(core_adapter),
         "core adapter must re-export RULE_ID instead of declaring a second copy"

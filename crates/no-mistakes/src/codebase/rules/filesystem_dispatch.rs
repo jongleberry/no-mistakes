@@ -145,7 +145,8 @@ pub(super) const VITE_OPTIMIZE_DEPS_NESTED_IMPORTS: &str =
 
 macro_rules! define_filesystem_rule_ids {
     ($($id:expr => $call:path => $fixture_options:expr),* $(,)?) => {
-        pub(super) const FILESYSTEM_RULE_IDS: &[&str] = &[
+        #[doc(hidden)]
+        pub const FILESYSTEM_RULE_IDS: &[&str] = &[
             $($id,)*
             MARKDOWN_CHILD_LINKS,
             MARKDOWN_LINK_DISPLAY_TEXT,

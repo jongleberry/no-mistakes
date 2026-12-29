@@ -125,11 +125,19 @@ for (const relative of ["actions/shell_compatibility.rs", "queues/transaction.rs
 }
 
 test("split rule edits run the facade contracts without rebuilding core tests", () => {
-  for (const name of ["actions", "queues", "tsconfig-gate"]) {
+  for (const name of ["actions", "quality", "queues", "tsconfig-gate"]) {
     const member = `no-mistakes-rules-${name}`;
     const { selectedCrates } = select([`crates/${member}/src/lib.rs`]);
     assert.deepEqual([...selectedCrates].sort(), ["no-mistakes", "no-mistakes-napi", member]);
   }
+  const { selectedCrates } = select([
+    "crates/no-mistakes-rules-quality/tests/snapshots/package_json_export_target_prefix.snap",
+  ]);
+  assert.deepEqual([...selectedCrates].sort(), [
+    "no-mistakes",
+    "no-mistakes-napi",
+    "no-mistakes-rules-quality",
+  ]);
 });
 test("local Rust test plans cover all workspace libraries with unit tests", () => {
   const config = YAML.parse(readFileSync(path.join(REPO_ROOT, ".no-mistakes.yml"), "utf8"));

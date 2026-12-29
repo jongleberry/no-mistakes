@@ -55,10 +55,12 @@ impl DepGraph {
         for (path, file) in &self.import_targets {
             for (specifier, spec) in &file.records {
                 for record in spec.by_kind.values() {
-                    let (Some(entry), ImportTarget::File(mapped)) =
-                        (&record.workspace_entry, &record.target)
-                    else {
+                    let Some(entry) = &record.workspace_entry else {
                         continue;
+                    };
+                    let mapped = match &record.target {
+                        ImportTarget::File(mapped) => mapped.clone(),
+                        _ => entry.as_ref().to_path_buf(),
                     };
                     for kind in [
                         EdgeKind::Import,
@@ -70,7 +72,12 @@ impl DepGraph {
                         if record.graph_edges & import_edge_bit(kind) == 0 {
                             continue;
                         }
-                        let decision = load(specifier, entry, kind);
+                        // A package's declaration and runtime files differ even
+                        // without a paths alias. Keep the ordinary package load
+                        // unless a known runner mapping redirects it.
+                        let decision = load(specifier, entry, kind).or_else(|| {
+                            (record.runtime_preference == RuntimePreference::Package).then_some(true)
+                        });
                         if matches!(
                             kind,
                             EdgeKind::DynamicImport | EdgeKind::ConditionalDynamicImport

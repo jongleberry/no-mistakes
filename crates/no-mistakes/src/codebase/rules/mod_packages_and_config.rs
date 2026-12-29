@@ -3,7 +3,8 @@ pub mod banned_renamed_files;
 pub mod config_path_references;
 pub mod container_image_policy;
 pub mod declared_payload_compatibility;
-pub(crate) mod dependabot_cooldown_policy;
+#[doc(hidden)]
+pub mod dependabot_cooldown_policy;
 pub mod dependency_license_policy;
 pub mod file_extension_policy;
 pub mod finite_set_consistency;
@@ -14,6 +15,7 @@ mod no_cross_package_relative_imports;
 pub mod no_mistakes_config;
 pub mod package_json_export_target_prefix;
 pub mod package_json_nested_workspace_coverage;
+pub mod package_json_no_exact_versions;
 pub mod package_json_registry_only;
 pub mod package_json_required_fields;
 pub mod package_json_workspace_coverage;

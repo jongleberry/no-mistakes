@@ -86,8 +86,8 @@ fn symfony_unreadable_registration_respects_resource_exclusions() {
             let file = format!("registrations/config/{stem}.yml");
             let output = run(&[
                 "tests",
-                "plan",
-                "php",
+                "plan", "php",
+                "--full-suite-threshold=off",
                 "--root",
                 copy.path().to_str().unwrap(),
                 "--environment",
@@ -185,8 +185,8 @@ fn symfony_parent_gaps_keep_known_tests_and_report_every_supplier() {
             } else {
                 let args = [
                     "tests",
-                    "plan",
-                    "php",
+                    "plan", "php",
+                    "--full-suite-threshold=off",
                     "--changed-file",
                     file,
                     "--format",
@@ -227,5 +227,46 @@ fn symfony_parent_gaps_keep_known_tests_and_report_every_supplier() {
                 assert_eq!(selected(&plan), traced, "{plan}");
             }
         }
+    }
+}
+
+#[test]
+fn symfony_keeps_an_inherited_class_across_ancestor_gaps() {
+    let root = fixture("symfony-parents");
+    for stem in ["intermediate", "ambiguous", "control"] {
+        let file = format!("config/{stem}.yml");
+        let plan = ci_service_plan(&root, DEFAULT, &file);
+        assert_eq!(
+            plan["groups"][0]["selected"],
+            serde_json::json!(["tests/OrderTest.php"]),
+            "{plan}"
+        );
+        assert_eq!(
+            plan["warnings"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|warning| warning["file"] == file),
+            stem != "control"
+        );
+    }
+}
+
+#[test]
+fn symfony_shared_template_uses_the_loading_apps_mailer() {
+    let root = fixture("issue-10184");
+    for (file, expected) in [("src/Mailer.php", true), ("foreign/src/Mailer.php", false)] {
+        let output = super::query(
+            &root,
+            DEFAULT,
+            &["call-sites", file, "Mailer", "--format", "paths"],
+        );
+        assert_eq!(
+            output
+                .lines()
+                .any(|path| path == "foreign/config/shared.yml"),
+            expected,
+            "{file}: {output}"
+        );
     }
 }

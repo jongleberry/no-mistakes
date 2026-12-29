@@ -23,14 +23,13 @@ no-mistakes check --format json
 
 The first write captures active debt. Subsequent writes prune stale entries and
 preserve the ceilings for entries still present. New sites still fail unless
-you opt in with `--write-baseline --allow-growth`, which rewrites the tracked
+you opt in with `--write-baseline --allow-growth`, which rewrites the
 baseline to the current counts (including increases from a recall gain) and
 reports each grown kind with its previous count, current count, added count,
-and per-file additions. `--allow-growth` requires `--write-baseline` and still
-requires a complete report and an existing tracked baseline (deleting a tracked
-baseline without committing the removal remains rejected). A
-missing baseline fails ordinary checks. Baseline writes require enabled checks
-and a complete report. A run preserves SQL entries when the corresponding SQL
+and per-file additions. `--allow-growth` requires `--write-baseline` and works
+on the first write too. If you deleted a tracked baseline, restore it before
+rewriting it. A missing baseline fails ordinary checks. Baseline writes require
+enabled checks and a complete report. A run preserves SQL entries when the corresponding SQL
 profile does not cover that file. When an occurrence matches during refresh,
 its single slot retains profile memberships that the run did not check.
 Generate the baseline with the same
@@ -163,6 +162,12 @@ execute(loadImportStatement());
 ```
 
 ## Advisory examples
+
+For `advisory:complexity`, refresh an older baseline with
+`no-mistakes check --write-baseline` **before** reformatting. The old fingerprint
+needs the original declaration line to match. After refresh, named functions
+match by file and qualified symbol. Anonymous functions and targets containing
+`#` still use the reported line to distinguish sites.
 
 The CLI and batched Node checks use the same scope for queue and disable
 directive advisories. Deleting an in-scope file makes its advisory allowance

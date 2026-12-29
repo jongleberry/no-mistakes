@@ -1,4 +1,5 @@
-pub(crate) mod analysis_dataset;
+#[doc(hidden)]
+pub mod analysis_dataset;
 pub mod analysis_session;
 pub mod check_facts;
 pub mod ci_graph;
@@ -38,7 +39,8 @@ pub(crate) mod rule_analysis_hooks;
 pub mod rules;
 pub(crate) mod storybook;
 pub(crate) mod storybook_mdx;
-pub(crate) mod structured_value;
+#[doc(hidden)]
+pub mod structured_value;
 pub mod swift;
 pub mod symbols;
 #[doc(hidden)]

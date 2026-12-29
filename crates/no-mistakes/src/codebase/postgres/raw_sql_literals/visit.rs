@@ -1,7 +1,7 @@
 use super::exempt::{is_unshadowed_string_raw, ExemptMatcher};
 use super::render::{append_template_text, collect_concat};
 use super::RawSqlLiteralSite;
-use no_mistakes_postgres_rules::sql_statement_policy::RawSqlExemptCall;
+use no_mistakes_postgres_engine::sql_statement_policy::RawSqlExemptCall;
 use no_mistakes_postgres_sql::text_parses_as_sql_statements;
 use no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line;
 use oxc_ast::ast::{

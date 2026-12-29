@@ -7,18 +7,26 @@ export interface SqlRelationsTag {
   name: string;
 }
 
+export interface SqlRelationsConstant {
+  /** Exact TS/JS file in files, relative to root or absolute. */
+  module: string;
+  /** Named value export of a local const with a string or template initializer. */
+  name: string;
+}
+
 export interface SqlRelationsOptions {
   /** A nonempty list of TS/JS files, relative to `root` or absolute. */
   files: [string, ...string[]];
   /**
    * The only tags trusted as SQL. A tag is matched by its import, not its spelling.
-   * At least one of `sqlTags` or `importSpecifier` is required.
+   * Supply at least one of sqlTags, sqlConstants or importSpecifier.
    */
   sqlTags?: [SqlRelationsTag, ...SqlRelationsTag[]];
+  /** Inventory selected declarations independently of execution. */
+  sqlConstants?: [SqlRelationsConstant, ...SqlRelationsConstant[]];
   /**
    * Module whose named imports provide configured SQL executors. Required when
-   * any other executor option is set. At least one of `sqlTags` or
-   * `importSpecifier` is required.
+   * any other executor option is set.
    */
   importSpecifier?: string;
   /** Replaces default executor names (`query`, `read`, `write`); mutually exclusive with `extraExecutorNames`. */
@@ -53,6 +61,14 @@ export interface SqlRelation {
   access: SqlRelationAccess;
 }
 
+/** A relation position whose runtime name remains unresolved. */
+export interface SqlDynamicRelation {
+  file: string;
+  line: number;
+  memberPath: string;
+  access: "read" | "write";
+}
+
 export interface SqlRelationQualifier {
   file: string;
   line: number;
@@ -82,6 +98,7 @@ export interface SqlRelationsUnresolved {
 
 export interface SqlRelationsResult {
   relations: SqlRelation[];
+  dynamicRelations?: SqlDynamicRelation[];
   qualifiers: SqlRelationQualifier[];
   /** SQL that may name relations missing from `relations`. */
   unresolved: SqlRelationsUnresolved[];

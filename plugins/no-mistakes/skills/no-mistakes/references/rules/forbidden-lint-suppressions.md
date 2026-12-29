@@ -107,7 +107,7 @@ implicit whole-repository file selection.
 | `ruleIds`           | Exact forbidden lint rule IDs; default `[]`.                                                                 |
 | `rulePrefixes`      | Literal forbidden lint rule ID prefixes; default `[]`.                                                       |
 | `directives`        | Selected directive names; defaults to the lint forms below.                                                  |
-| `banBlanketDisable` | Reject selected lint directives with no listed IDs (and `swiftlint:disable all`); default `false`.           |
+| `banBlanketDisable` | Reject selected directives with no IDs, `swiftlint:disable all`, `//nolint:all` and a bare `*` in `//lint:ignore` or `//lint:file-ignore`. Defaults to `false`. |
 | `message`           | Optional custom explanation; by default the diagnostic names the forbidden suppression and how to remove it. |
 
 The default directive names are `eslint-disable`, `eslint-disable-line`,

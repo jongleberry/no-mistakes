@@ -266,6 +266,7 @@ fn selector_advisory_default_check_json_snapshot() {
 
 #[test]
 fn regular_namespace_type_reads_check_json_snapshot() {
+    assert!(!root("yarn-split").join("tsconfig.json").exists());
     for case in ["yarn-type", "yarn-mixed", "yarn-split"] {
         let result = report(case);
         assert_eq!(result["advisories"], serde_json::json!([]), "{result}");

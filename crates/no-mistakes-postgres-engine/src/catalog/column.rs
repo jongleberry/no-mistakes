@@ -81,6 +81,8 @@ pub(super) fn possible_owner(schemas: &[String], owner: &str) -> bool {
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct SnapshotColumn {
+    #[serde(default)]
+    pub(super) collation: Option<String>,
     /// Required: a missing type must fail the load rather than become `""`.
     pub(super) data_type: String,
     #[serde(skip)]

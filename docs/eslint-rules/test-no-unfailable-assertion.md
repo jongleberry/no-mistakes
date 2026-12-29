@@ -20,6 +20,11 @@ Removing `expect` inside a helper could therefore break a caller that uses
 `expect.assertions(1)` or `expect.hasAssertions()`. The rule still reports the
 redundant assertion and keeps fixes that replace the matcher.
 
+For `forEach`, only a direct array literal such as `[1, 2].forEach(...)` gets
+the removal fix. Named arrays, `Object.entries(x)` results and custom receivers
+still get the diagnostic. The rule cannot verify that their method runs the
+callback immediately.
+
 Teams often re-export `expect` from a shared helper. The rule trusts only
 helper modules a project lists in `expectSources`, so those assertions get the
 same definite findings while arbitrary helpers stay advisory. It also treats

@@ -7,12 +7,17 @@ pub(crate) mod assignment_targets;
 pub(crate) mod bindings;
 mod bindings_calls;
 mod paths;
+mod utf8;
+pub use utf8::module_text_reads;
 mod visitor;
 mod visitor_aggregates;
 mod visitor_bindings;
+mod visitor_bun;
 mod visitor_calls;
+mod visitor_node;
 mod visitor_paths;
 mod visitor_scopes;
+mod visitor_scripts;
 mod visitor_urls;
 mod visitor_vars;
 mod visitor_visit;
@@ -26,6 +31,7 @@ use visitor::ResourceVisitor;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Ord, PartialOrd)]
 pub enum ResourceCallKind {
+    HtmlBundle,
     ReadFile,
     ReadFileSync,
     ReadDirectory,
@@ -86,6 +92,7 @@ pub enum ResourceDiagnosticKind {
     DynamicCwd,
     /// A literal glob that the glob parser rejects. Found when it is expanded.
     UnsupportedPattern,
+    UnreadableHtmlBundle,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]

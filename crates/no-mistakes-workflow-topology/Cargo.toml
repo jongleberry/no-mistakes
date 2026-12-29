@@ -28,10 +28,10 @@ crate-type = ["rlib"]
 
 [dependencies]
 anyhow = "1"
-git2 = "0.21"
+git2 = "0.22"
 globset = "0.4"
 granit-parser = "=3.1.1"
-jsonc-parser = { version = "0.34", features = ["serde", "serde_json"] }
+jsonc-parser = { version = "0.34", features = ["serde"] }
 no-mistakes-invocation.workspace = true
 no-mistakes-rule-kernel.workspace = true
 rayon = "1.10"

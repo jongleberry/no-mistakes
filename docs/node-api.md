@@ -1,11 +1,38 @@
 # Node/N-API Guide
 
+`testsPlan()` and each `testsPlan` report in `analyzeProject()` accept
+`reportSizeLimit` (a finite nonnegative integer or `"off"`). After the file
+threshold, the default allows 536,870,888 UTF-16 units of native JSON per
+plan, before key conversion and without a CLI newline. Larger reports
+recommend the full suite in `fallbackReason` with `fallbackTriggered` set.
+
+[Selected TS/JS modules](node-api/typescript-modules.md) are available through
+`analyzeTypeScriptModules({ root, files, sources, sourceFacts })` in both Node
+entry points. This Node-only analysis can inspect unsaved edits and distinguish
+calls from other references without resolving a project.
+
 `infraOutputs()` includes `skipped_files` when the source policy excludes
 configured Terraform inputs. For `infraResourceRefs()` and `infraTestFor()`,
 pass `includeSkipped: true` to receive `{ rows, skipped_files }`. These two
 methods return arrays by default. If the resource address is unknown,
 `infraResourceRefs()` rejects with an error naming any skipped Terraform files
 that could contain its declaration.
+
+Async `check({ files })` gives the same partial result as `check --files`.
+A clean `CheckReport` with `partial: true` covers only named files and eligible
+one-file rules. `skippedRules` explains omissions. Baseline writes require the
+full scope.
+
+Async `check()` and the check report in `analyzeProject()` enforce configured
+[`package-json-no-exact-versions`](rules/package-json-no-exact-versions.md)
+applications with the same manifest-local findings and `unanalyzable` policy as
+CLI `check`. Configuration authors can use `PackageJsonNoExactVersionsOptions`
+and `PackageJsonNoExactVersionsAllowedManifest` from the package.
+
+Async `check()` and the `check` report in `analyzeProject()` enforce
+`postgres-required-predicates` key matches on SQL files and recovered executor
+SQL. Configuration authors can use `PostgresRequiredPredicatesOptions` and
+`PostgresRequiredMatch` from the package.
 
 Async `check()` and the check report in `analyzeProject()` both report inherited
 Bun retry defaults at the setting in `bunfig.toml` for
@@ -14,6 +41,24 @@ Bun retry defaults at the setting in `bunfig.toml` for
 The async [`fetches()`](cli/fetches.md) report includes calls behind rendered
 React lazy components with fixed imports. For a proven string constant, the
 call keeps the argument in `rawPath` and the resolved URL in `path`.
+
+For C# signature impact, async `symbols()` marks a `SignatureImpactCaller`
+with `possible: true` when only a possible extension call connects the file
+to the declaration. This applies to both `productionCallers` and `testCallers`.
+Other callers omit the field. Calls behind unresolved C# build conditions
+and calls with uncertain receiver or argument types can be possible callers.
+An instance overload with the right argument count alone cannot rule out
+an extension call.
+A possible caller can add a test to
+`suggestedTests` directly or through a production file that the test uses.
+Suggestions carry no `possible` flag. They identify tests worth running,
+even when the call binding is uncertain. See the [C# example](cli/symbols.md#c-extension-callers).
+
+Async [`symbols()`](cli/symbols.md) in signature-impact mode and
+[`callSites()`](cli/call-sites.md) accept Rust member names such as
+`Parser::parse`. When a bare name is ambiguous, both return `ambiguous: true`
+and `candidates` with per-declaration references. The existing `definition`
+is a compatibility summary and cannot identify every match.
 
 The async `importers()` result counts literal loads and TypeScript import type
 expressions in `directImporters`. Computed paths can leave `partial` true.
@@ -75,13 +120,18 @@ importers even when an automatically discovered `.no-mistakes.yml` has a
 syntax error. A batch still validates an explicit config or one needed by
 another report, such as dependency traversal, signature impact or test impact.
 
+The exported `MockRuleTestTargets` type describes named Bun, Vitest and
+Playwright project selectors for `integration-test-no-mocks` and
+`test-no-unmocked-dynamic-imports`. Async `check()` and the check report in
+`analyzeProject()` use the same runner ownership and diagnostics as the CLI.
+
 Async `check()` and `analyzeProject()` use the same `playwright-test-flow` registrationPackages configuration as CLI `check` for wrapped fixture registrars.
 
 Async `check()` and `analyzeProject()` apply configured `forbidden-calls` callback roots. The package exports `ForbiddenCallCallbackRoot` and `ForbiddenCallCallbackSelector` for configuration authors.
 
 Configured `lint-rule-enforcement` and `forbidden-lint-suppressions` share Biome, legacy ESLint and TypeScript findings across asynchronous `check()` and `analyzeProject()` check reports. The latter rule also checks Python and Go suppression comments in selected files.
 
-`complexity()` returns per-function McCabe scores for JavaScript, TypeScript, Rust, C#, Swift, PHP, Ruby, Java, Kotlin, Go and Python. The CLI and async `check()` and `analyzeProject()` check reports use the same scores for `complexity` and coverage-based `crap` findings.
+`complexity()` returns per-function McCabe scores for JavaScript, TypeScript, Rust, C#, Swift, PHP, Ruby, Java, Kotlin, Go and Python. The CLI and async `check()` and `analyzeProject()` check reports use the same scores for `complexity` and coverage-based `crap` findings. Both `CrapRuleOptions` and `CoveragePatchRuleOptions` accept `lcovProviders?: LcovProviders`, a mapping from report globs to `LcovProvider` (Bun or Vitest V8).
 
 `postgresLockInventory()` returns the same report as `postgres lock-inventory`.
 With reason tracking enabled, optional `reasonCounts` summarizes declared
@@ -162,13 +212,25 @@ with that ref's merge base, the same way as `check --base`. An application
 outside the loaded file fails the call, and the error names that file. Batched check
 reports that differ only by `base` each use their own ref.
 
+Async `check()` and the check report in `analyzeProject()` run
+[`postgres-indexed-predicates`](rules/postgres-indexed-predicates.md) with the
+same table selection and index evidence as `no-mistakes check`. The package
+exports `PostgresIndexedPredicatesOptions` for its configuration.
+
 Standalone and batched checks retain PostgreSQL migration evidence when
 an optional catalog is absent. Both reports identify the missing file.
 
 DynamoDB budget reports include per-scenario access patterns grouped by operation, table and index. Incomplete count totals are nullable. A reported minimum can prove that a cap was exceeded even when the exact total is unknown.
 
+The async `testsPlan()` API and the same report in `analyzeProject()` share
+the [CLI plan threshold](cli/tests-plan.md). By default, selecting more
+than 50% of scoped test files, even one of one, recommends the
+full suite through `fallbackTriggered` and `fallbackReason`.
+
 For Bun and Node, `testsPlan()` accepts `framework: "bun"` or `framework: "node"`
 and returns the same selected files and execution targets as the CLI.
+A Bun resource reason identifies a literal `Bun.file` read as `read-file` and
+a module script bundled through an HTML route as `html-module-script`.
 
 For Swift and .NET, `testsPlan()` returns class filters in each selected
 file's target arguments. A selected file with `fullSuite: true` keeps the
@@ -202,6 +264,17 @@ For example, `callSites()` returns `partial: true` and names omitted callers
 in `incompleteFiles`. Dependency reports retain edges to those paths.
 `effects()` and `rscCallers()` add `partial: true` and `incompleteFiles` when
 skipped sources could hide calls or callers, including in `analyzeProject()`.
+`sqlRelations()` and its `analyzeProject()` report can inventory named SQL
+constants with `sqlConstants`. A missing export rejects the request with the
+file and name. Existing exports without a qualifying literal are ignored.
+Rows point to the source of the SQL even when
+another file executes it. A declaration alone gives no evidence of execution.
+
+Both `sqlRelations()` and the batched report expose `dynamicRelations` when
+a trusted append chain identifies a runtime relation position. Each
+`SqlDynamicRelation` gives the source file, line, member path and access.
+The table name remains unknown and the unresolved diagnostics stay in place.
+
 `sqlRelations()` keeps skipped files in `unresolved` with reason
 `unreadable-file` and a `message` naming the filesystem setting.
 `complexity()` names skipped files and their reasons in `unanalyzable`.
@@ -241,6 +314,11 @@ fragment calls. The OFFSET and query annotation rules share this selection.
 Each extracted statement says whether it reads or writes, so a consumer does not
 need its own SQL classifier, including for statements it cannot parse.
 
+With `sqlOutputs`, the same request also identifies returned, exported,
+pushed and executed SQL values and the configured imports that contributed to
+them. [SQL output facts](node-api/postgres-extraction.md#sql-output-facts)
+distinguish a discarded call from a fragment that reaches an output.
+
 The asynchronous `postgresIdempotentInsert` API runs `postgres-idempotent-insert`
 over ordered `{ fileName, sql }` inputs and a `PostgresCompleteCatalog` without
 executing SQL or caller code. It accepts the rule's trigger exceptions
@@ -259,3 +337,7 @@ routes caused by an unresolved mount.
 `serverRoutes()`, `serverRouteList()` and `serverRouteEdges()` follow mounted
 Hono constructor chains. `serverContracts()` includes query keys read by named
 local Hono middleware alongside the final handler's keys.
+
+The `diagnostics` array on `ServerContractsReport` carries route warnings
+from the same analysis. Each `ServerRouteDiagnostic` identifies the file,
+line, severity and message. An empty array means no route warnings.

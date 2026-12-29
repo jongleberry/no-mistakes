@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-max_attempts=2
+max_attempts=5
+retry_delays=(5 15 30 60)
 base_temp=${RUNNER_TEMP:-}
 if [[ -z $base_temp ]]; then
   base_temp=${TMPDIR:-/tmp}
@@ -80,7 +81,7 @@ download_verified() {
       fi
     fi
     if ((attempt < max_attempts)); then
-      delay=$((attempt * 2))
+      delay=${retry_delays[$((attempt - 1))]}
       echo "Retrying $tool_version in $delay seconds" >&2
       sleep "$delay"
     fi

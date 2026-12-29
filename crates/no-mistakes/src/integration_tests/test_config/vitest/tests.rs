@@ -1,7 +1,7 @@
 use super::parse_program_with_resolver;
 use crate::codebase::ts_resolver::{ImportResolver, TsConfig};
 use crate::config::v2::NoMistakesConfig;
-use crate::integration_tests::runner_config::{prepare, take_unresolved_vitest_projects};
+use crate::integration_tests::runner_config::{prepare, take_vitest_plan_gaps};
 use crate::integration_tests::types::ConfigProject;
 use anyhow::Result;
 use oxc_ast::ast::Program;
@@ -66,7 +66,7 @@ fn parse_with_unresolved(dir: &Path, filename: &str) -> (Vec<ConfigProject>, Vec
             &TsConfig::default(),
         )
         .unwrap();
-        let unresolved = take_unresolved_vitest_projects();
+        let unresolved = take_vitest_plan_gaps().projects;
         (projects, unresolved)
     });
     result

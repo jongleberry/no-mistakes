@@ -14,7 +14,7 @@ pub(crate) fn routes_from_prepared_facts_with_catalog(
         .filter_map(|path| {
             prepared
                 .get_ts_facts(path)
-                .and_then(|facts| facts.server_routes.as_ref())
+                .and_then(|facts| facts.server_routes.as_deref())
                 .cloned()
                 .map(|facts| (path.clone(), facts))
         })

@@ -1,8 +1,8 @@
 use super::{context::Context, field::Field};
 use crate::codebase::ts_resolver::normalize_path;
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::config::v2::NoMistakesConfig;
-use anyhow::Result;
+use anyhow::{Context as _, Result};
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::BTreeSet;
 use std::path::Path;
 
@@ -11,7 +11,7 @@ mod collect;
 pub(super) use collect::frameworks;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Kind {
+pub enum Kind {
     File,
     Directory,
     LiteralRoot,
@@ -20,22 +20,63 @@ pub(crate) enum Kind {
     Selector,
 }
 
-pub(crate) struct Ref {
-    pub(crate) field: String,
-    pub(crate) origin: Option<crate::config::source_locations::ConfigPath>,
+pub struct Ref {
+    pub field: String,
+    pub origin: Option<crate::config::source_locations::ConfigPath>,
     pub(super) rule_index: Option<usize>,
-    pub(crate) kind: Kind,
+    pub kind: Kind,
     /// The path as the author wrote it, for messages.
-    pub(crate) value: String,
+    pub value: String,
     /// What to match instead of `value`, when a project root in it needs escaping.
-    pub(crate) glob: Option<String>,
+    pub glob: Option<String>,
 }
 
 /// Every path the config names. `origins` adds each one's path in the merged config.
-pub(crate) fn references(config: &NoMistakesConfig, origins: bool) -> Vec<Ref> {
+pub fn references(config: &NoMistakesConfig, origins: bool) -> Vec<Ref> {
+    let mut refs = required_references(config, origins);
+    for (field, value) in collect::test_paths::runner_globs(config, origins) {
+        collect::push(&mut refs, field, Kind::Glob, &value);
+    }
+    refs
+}
+
+/// Both path checks require literal runner configs. Runner globs are optional
+/// and are checked once against the complete inventory by `runner_warnings`.
+pub fn required_references(config: &NoMistakesConfig, origins: bool) -> Vec<Ref> {
     let mut refs = Vec::new();
     collect::collect(config, &mut refs, origins);
     refs
+}
+
+pub(crate) fn runner_warnings(
+    root: &Path,
+    config: &NoMistakesConfig,
+    files: &[std::path::PathBuf],
+) -> Result<Vec<String>> {
+    use crate::codebase::ts_source::relative_slash_path;
+    use no_mistakes_rule_kernel::paths::without_dot_slash;
+
+    let mut warnings = Vec::new();
+    for (field, pattern) in collect::test_paths::runner_globs(config, false) {
+        let matcher = globset::Glob::new(without_dot_slash(&pattern))
+            .with_context(|| {
+                format!(
+                    "{}: invalid runner config glob `{pattern}`; fix the glob syntax or remove this entry",
+                    field.label
+                )
+            })?
+            .compile_matcher();
+        if !files
+            .iter()
+            .any(|file| matcher.is_match(relative_slash_path(root, file)))
+        {
+            warnings.push(format!(
+                "{}: `{pattern}` matches no visible runner configs. Check the pattern if you expected a match.",
+                field.label
+            ));
+        }
+    }
+    Ok(warnings)
 }
 
 pub(super) fn lint(
@@ -44,8 +85,7 @@ pub(super) fn lint(
     tracked: &BTreeSet<String>,
     context: &Context<'_>,
 ) -> Result<Vec<RuleFinding>> {
-    let mut refs = Vec::new();
-    collect::collect(config, &mut refs, context.origins());
+    let refs = required_references(config, context.origins());
     let root = normalize_path(root);
     Ok(refs
         .into_iter()
@@ -61,12 +101,14 @@ fn missing(
 ) -> Option<RuleFinding> {
     let present = match item.kind {
         Kind::Glob => glob_matches(item.glob.as_ref().unwrap_or(&item.value), tracked),
-        Kind::RepositoryFileGlob => no_mistakes_rule_kernel::validate_options::repository_glob(&item.value)
-            .map(|glob| {
-                let matcher = glob.compile_matcher();
-                tracked.iter().any(|rel| matcher.is_match(rel))
-            })
-            .unwrap_or(false),
+        Kind::RepositoryFileGlob => {
+            no_mistakes_rule_kernel::validate_options::repository_glob(&item.value)
+                .map(|glob| {
+                    let matcher = glob.compile_matcher();
+                    tracked.iter().any(|rel| matcher.is_match(rel))
+                })
+                .unwrap_or(false)
+        }
         Kind::File => tracked.contains(item.value.trim_start_matches("./")),
         Kind::Directory => directory_present(&item.value, tracked),
         Kind::LiteralRoot => literal_root_present(root, &item.value, tracked),

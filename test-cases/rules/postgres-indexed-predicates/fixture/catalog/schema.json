@@ -1,0 +1,212 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "uploads": {
+      "columns": {
+        "batch_id": {
+          "dataType": "bigint"
+        },
+        "body": {
+          "dataType": "text"
+        },
+        "id": {
+          "dataType": "bigint"
+        },
+        "slug": {
+          "dataType": "bigint"
+        },
+        "code": {
+          "dataType": "bigint"
+        },
+        "unique_name": {
+          "dataType": "text",
+          "collation": "pg_catalog.\"C\""
+        },
+        "hash_name": {
+          "dataType": "text",
+          "collation": "pg_catalog.\"C\""
+        },
+        "matching": {
+          "dataType": "text",
+          "collation": "pg_catalog.\"POSIX\""
+        },
+        "hash_matching": {
+          "dataType": "text",
+          "collation": "pg_catalog.\"POSIX\""
+        },
+        "unknown_name": {
+          "dataType": "text"
+        }
+      },
+      "indexes": {
+        "batch_idx": {
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "batch_id",
+              "expression": "batch_id",
+              "opclass": "pg_catalog.int8_ops",
+              "orderingSupported": true
+            }
+          ]
+        },
+        "uploads_pkey": {
+          "valid": false,
+          "ready": true,
+          "live": true,
+          "primary": true,
+          "constraintBacked": true,
+          "unique": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "id",
+              "expression": "id"
+            }
+          ]
+        },
+        "slug_key": {
+          "valid": true,
+          "ready": false,
+          "live": true,
+          "primary": false,
+          "constraintBacked": true,
+          "unique": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "slug",
+              "expression": "slug"
+            }
+          ]
+        },
+        "code_key": {
+          "valid": true,
+          "ready": true,
+          "live": false,
+          "primary": false,
+          "constraintBacked": true,
+          "unique": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "code",
+              "expression": "code"
+            }
+          ]
+        },
+        "part": {
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "body",
+              "expression": "body"
+            }
+          ],
+          "predicate": "((id IS NOT NULL) AND (code IS NOT NULL))"
+        },
+        "unique_name_key": {
+          "accessMethod": "btree",
+          "valid": true,
+          "live": true,
+          "ready": true,
+          "keys": [
+            {
+              "column": "unique_name",
+              "expression": "unique_name",
+              "collation": "pg_catalog.\"POSIX\""
+            }
+          ],
+          "unique": true,
+          "constraintBacked": true
+        },
+        "hash_name_key": {
+          "accessMethod": "hash",
+          "valid": true,
+          "live": true,
+          "ready": true,
+          "keys": [
+            {
+              "column": "hash_name",
+              "expression": "hash_name",
+              "collation": "pg_catalog.\"POSIX\""
+            }
+          ]
+        },
+        "matching_key": {
+          "accessMethod": "btree",
+          "valid": true,
+          "live": true,
+          "ready": true,
+          "keys": [
+            {
+              "column": "matching",
+              "expression": "matching",
+              "collation": "pg_catalog.\"POSIX\""
+            }
+          ]
+        },
+        "hash_matching_key": {
+          "accessMethod": "hash",
+          "valid": true,
+          "live": true,
+          "ready": true,
+          "keys": [
+            {
+              "column": "hash_matching",
+              "expression": "hash_matching",
+              "collation": "pg_catalog.\"POSIX\""
+            }
+          ]
+        },
+        "unknown_name_key": {
+          "accessMethod": "hash",
+          "valid": true,
+          "live": true,
+          "ready": true,
+          "keys": [
+            {
+              "column": "unknown_name",
+              "expression": "unknown_name",
+              "collation": "pg_catalog.\"POSIX\""
+            }
+          ]
+        }
+      },
+      "primaryKey": {
+        "columns": [
+          "id"
+        ],
+        "definition": "PRIMARY KEY (id)"
+      },
+      "uniqueConstraints": {
+        "slug_key": {
+          "columns": [
+            "slug"
+          ],
+          "definition": "UNIQUE (slug)"
+        },
+        "code_key": {
+          "columns": [
+            "code"
+          ],
+          "definition": "UNIQUE (code)"
+        },
+        "unique_name_key": {
+          "columns": [
+            "unique_name"
+          ],
+          "definition": "UNIQUE (unique_name)"
+        }
+      }
+    }
+  }
+}

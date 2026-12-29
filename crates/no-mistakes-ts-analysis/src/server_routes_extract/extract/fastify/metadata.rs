@@ -1,4 +1,4 @@
-use super::{const_string, option, ServerRouteVisitor};
+use super::{const_string, option, runtime::ExportsBinding, ServerRouteVisitor};
 use oxc_ast::ast::{Argument, Expression};
 
 impl ServerRouteVisitor<'_> {
@@ -28,15 +28,7 @@ impl ServerRouteVisitor<'_> {
             ("autoConfig", _) => None,
             _ => return,
         };
-        let target = match owner {
-            Some(name) => self
-                .facts
-                .plugin_assignments
-                .entry(name.to_owned())
-                .or_default(),
-            None => &mut self.facts.plugin_prefixes,
-        };
-        target.insert(name.to_owned(), prefix);
+        self.set_plugin_prefix(owner, name, prefix);
     }
 
     pub(in crate::server_routes_extract::extract) fn plugin_assignment(
@@ -44,7 +36,6 @@ impl ServerRouteVisitor<'_> {
         expr: &oxc_ast::ast::AssignmentExpression<'_>,
     ) {
         use oxc_ast::ast::AssignmentTarget;
-        self.reassign(expr);
         let (object, key) = match &expr.left {
             AssignmentTarget::ComputedMemberExpression(m) => {
                 let Some(key) = const_string(&m.expression) else {
@@ -60,18 +51,27 @@ impl ServerRouteVisitor<'_> {
         };
         if key == "exports" && matches!(object, Expression::Identifier(id) if id.name == "module") {
             self.replace_plugin();
-            if let Expression::Identifier(id) = &expr.right {
+            let chain = super::helpers::assignment_chain(&expr.right);
+            let value = chain.value;
+            self.runtime.exports_binding =
+                if chain.writes_exports || value.is_specific_id("exports") {
+                    ExportsBinding::Attached
+                } else {
+                    ExportsBinding::Detached
+                };
+            if let Expression::Identifier(id) = value {
                 self.facts.plugin_name = Some(id.name.to_string());
             }
-            let params = match &expr.right {
+            let params = match value {
                 Expression::FunctionExpression(f) => Some(f.params.as_ref()),
                 Expression::ArrowFunctionExpression(f) => Some(f.params.as_ref()),
                 _ => None,
             };
             self.facts.plugin_receiver = params.and_then(super::receiver);
-            self.plugin_wrapper(&expr.right);
+            self.plugin_wrapper(value);
         }
-        if matches!(object, Expression::Identifier(id) if id.name == "exports")
+        if (self.runtime.exports_binding == ExportsBinding::Attached
+            && matches!(object, Expression::Identifier(id) if id.name == "exports"))
             || object.is_specific_member_access("module", "exports")
         {
             self.commonjs_function(&key, &expr.right);
@@ -122,6 +122,9 @@ impl ServerRouteVisitor<'_> {
                     }
                 }
             }
+        }
+        if self.runtime.multiple_exports {
+            self.facts.plugin_enabled.insert(None, None);
         }
         if self.facts.exports.contains_key("autoload") {
             self.facts.plugin_enabled.entry(None).or_insert(None);

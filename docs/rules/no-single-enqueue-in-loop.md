@@ -13,6 +13,9 @@ or database API by name.
 
 ## What it catches
 
+A relative target can identify a module from the repository root even when
+all source files live in subdirectories.
+
 It reports a direct call, or a bare identifier passed as a callback, whose
 resolved import is a configured `options.single` target or matches the configured
 single-export pattern without a bulk exemption. The call must already

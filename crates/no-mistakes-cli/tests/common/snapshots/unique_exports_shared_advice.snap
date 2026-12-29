@@ -1,0 +1,8 @@
+---
+source: crates/no-mistakes-cli/tests/cli_extra.rs
+---
+blocking findings (2):
+unique-exports: rename or consolidate each duplicate export
+unique-exports[blue] palette.mjs:1 value export `blue` is already exported from colors.mjs:1
+unique-exports[red] palette.mjs:1 value export `red` is already exported from colors.mjs:1
+check failed: 2 blocking findings, 0 advisories

@@ -1,8 +1,11 @@
 //! PostgreSQL rule evaluation over borrowed, request-scoped SQL facts.
 
+fn replay_cause(file: &str, line: usize) -> String {
+    format!(" because {file}:{line} may change the schema")
+}
+
 pub mod array_columns;
-mod deferred;
-pub use deferred::Deferred;
+pub use no_mistakes_postgres_engine::Deferred;
 pub mod bounded_statements;
 pub mod catalog_counts;
 pub mod column_check_constraints;
@@ -21,6 +24,7 @@ pub mod grouping_not_aggregation;
 pub mod held_client;
 pub mod idempotent_insert;
 pub mod identifier_length;
+pub mod indexed_predicates;
 pub mod json_relation_ids;
 pub mod key_column_types;
 pub mod lock_inventory;
@@ -28,8 +32,8 @@ pub mod lock_ordering;
 pub mod lock_reason;
 pub mod lock_written_rows_only;
 pub mod materialized_view_shape;
-mod migration_history;
-pub use migration_history::{HistoryCache, HistoryGap};
+pub use no_mistakes_postgres_engine::migration_history;
+pub use no_mistakes_postgres_engine::{HistoryCache, HistoryGap};
 pub mod native_sql_advice;
 pub mod no_add_column;
 pub mod no_duplicate_keyed_lookups;

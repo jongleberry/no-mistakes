@@ -120,16 +120,31 @@ fn pnpm_and_manifest_bumps_trace_each_package_once_per_changed_file() {
         .collect::<Vec<_>>();
 
     for prefix in [&["tests", "plan", "vitest"][..], &["tests", "plan"][..]] {
-        let lock_only = run_plan(repo.path(), prefix, "HEAD~1");
+        let mut detailed = prefix.to_vec();
+        detailed.push("--full-suite-threshold=off");
+        let lock_only = run_plan(repo.path(), &detailed, "HEAD~1");
         assert_eq!(summary(&lock_only), expected_lockfile, "{prefix:?} A");
         assert_eq!(count_changed_file(&lock_only, "pnpm-lock.yaml"), 9);
         assert_eq!(lock_only["warnings"], serde_json::json!([]));
 
-        let both = run_plan(repo.path(), prefix, "HEAD");
+        let both = run_plan(repo.path(), &detailed, "HEAD");
         assert_eq!(summary(&both), expected_both, "{prefix:?} B");
         assert_eq!(count_changed_file(&both, "pnpm-lock.yaml"), 9);
         assert_eq!(count_changed_file(&both, "packages/app/package.json"), 9);
         assert_eq!(both["warnings"], serde_json::json!([]));
+
+        // Count unique readers, even when both packages reach the same three files.
+        let mut args = prefix.to_vec();
+        args.extend(["--full-suite-threshold", "6"]);
+        assert_eq!(run_plan(repo.path(), &args, "HEAD"), both);
+        *args.last_mut().unwrap() = "3";
+        let compact = run_plan(repo.path(), &args, "HEAD");
+        assert_eq!(compact["selected_tests"], serde_json::json!([]));
+        assert_eq!(compact["fallback_triggered"], true);
+        assert!(compact["fallback_reason"]
+            .as_str()
+            .unwrap()
+            .contains("Selected 6 of "));
     }
 }
 
@@ -171,7 +186,16 @@ fn wide_manifest_bump_preserves_every_package_route_and_reader() {
     for (format, file) in [("json", "plan.json"), ("markdown", "comment.md")] {
         compare(
             &[
-                "tests", "plan", "vitest", "--base", "HEAD~1", "--head", "HEAD", "--format", format,
+                "tests",
+                "plan",
+                "vitest",
+                "--full-suite-threshold=off",
+                "--base",
+                "HEAD~1",
+                "--head",
+                "HEAD",
+                "--format",
+                format,
             ],
             file,
         );
@@ -234,6 +258,7 @@ fn playwright_lockfile_import_covers_both_owners_in_either_package_order() {
                 "tests",
                 "plan",
                 "playwright",
+                "--full-suite-threshold=off",
                 "--base",
                 "HEAD~1",
                 "--head",

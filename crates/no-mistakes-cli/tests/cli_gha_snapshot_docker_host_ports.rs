@@ -92,6 +92,11 @@ fn matrix_shell_and_locations_json_matches_snapshot() {
     assert_saved_fixture(
         "github_actions_matrix_shell_and_locations",
         &[
+            (
+                "redirect",
+                rules_path(RULE, "fixture", "matrix-redirect"),
+                root.join(".no-mistakes.yml"),
+            ),
             ("defaults", root.clone(), root.join(".no-mistakes.yml")),
             ("workspace", root.clone(), root.join("workspace.yml")),
         ],

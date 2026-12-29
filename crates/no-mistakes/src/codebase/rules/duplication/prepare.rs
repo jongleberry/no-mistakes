@@ -8,20 +8,21 @@ type Tokens = Result<Arc<[SourceToken]>, String>;
 
 /// OXC facts belong to the caller's single parse. Python and tree-sitter projections
 /// belong only to this group of duplication applications.
-pub(super) struct Pass<'a> {
+pub struct Pass<'a> {
     facts: Option<&'a CheckFactMap>,
     slots: dashmap::DashMap<PathBuf, Arc<OnceLock<Tokens>>>,
 }
 
 impl<'a> Pass<'a> {
-    pub(super) fn new(facts: Option<&'a CheckFactMap>) -> Self {
+    pub fn new(facts: Option<&'a CheckFactMap>) -> Self {
         Self {
             facts,
             slots: dashmap::DashMap::new(),
         }
     }
 
-    pub(super) fn tokens(
+    #[doc(hidden)]
+    pub fn tokens(
         &self,
         sources: &SourceStore,
         path: &Path,
@@ -41,13 +42,13 @@ impl<'a> Pass<'a> {
     }
 }
 
-pub(super) enum TokenSlice<'a> {
+pub enum TokenSlice<'a> {
     Borrowed(&'a [SourceToken]),
     Owned(Arc<[SourceToken]>),
 }
 
 impl TokenSlice<'_> {
-    pub(super) fn as_slice(&self) -> &[SourceToken] {
+    pub fn as_slice(&self) -> &[SourceToken] {
         match self {
             Self::Borrowed(tokens) => tokens,
             Self::Owned(tokens) => tokens,
@@ -55,20 +56,20 @@ impl TokenSlice<'_> {
     }
 }
 
-pub(super) struct Input<'a> {
-    pub(super) file: String,
-    pub(super) tokens: TokenSlice<'a>,
-    pub(super) suppressed: DirectiveRanges,
+pub struct Input<'a> {
+    pub file: String,
+    pub tokens: TokenSlice<'a>,
+    pub suppressed: DirectiveRanges,
 }
 
-pub(super) enum PreparedFile<'a> {
+pub enum PreparedFile<'a> {
     Ready(DuplicationLanguage, Input<'a>),
     Unanalyzable(PathBuf, String),
     Generated,
     Skipped,
 }
 
-pub(super) fn prepare_file<'a>(
+pub fn prepare_file<'a>(
     root: &Path,
     path: &Path,
     pass: &Pass<'a>,

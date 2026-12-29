@@ -24,7 +24,40 @@ impl PreparedScopePlan {
         session: std::sync::Arc<no_mistakes::codebase::analysis_session::AnalysisSession>,
     ) -> Result<Self> {
         no_mistakes::ast::with_request_parse_cache(|| {
-            Self::prepare_with_cache(options, demand_options, visible_paths, session)
+            let plan = Self::prepare_with_cache(options, demand_options, visible_paths, session)?;
+            if needs_rust_origins(demand_options)? {
+                plan.primary.sources.request_rust_origins();
+            }
+            Ok(plan)
         })
     }
+}
+
+// An ordinary symbols or deadExports request can materialize the shared facts first.
+fn needs_rust_origins(options: &AnalyzeProjectOptions) -> Result<bool> {
+    let rust = |path: &Path| {
+        no_mistakes::codebase::queries::lang_refs::language_label(path) == Some("rust")
+    };
+    for request in &options.reports {
+        match request.report_type.as_str() {
+            "callSites" => {
+                let raw = super::options::command_options(request, options)?;
+                let parsed: crate::queries::CallSitesOptions = serde_json::from_value(raw)?;
+                if rust(Path::new(&parsed.file)) {
+                    return Ok(true);
+                }
+            }
+            "symbols" => {
+                let raw = super::symbols_options(request, options)?;
+                let args = crate::codebase::build_symbols_args(serde_json::from_str(&raw)?)?;
+                if args.mode == no_mistakes::codebase::symbols::SymbolsMode::SignatureImpact
+                    && args.files.iter().any(|p| rust(p))
+                {
+                    return Ok(true);
+                }
+            }
+            _ => {}
+        }
+    }
+    Ok(false)
 }

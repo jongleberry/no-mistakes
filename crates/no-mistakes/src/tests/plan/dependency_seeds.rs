@@ -21,7 +21,6 @@ pub(super) struct DependencySeedContext<'a> {
     pub(super) all_test_files: &'a [PathBuf],
     pub(super) native_semantic_seeds: &'a NativeSemanticSeedResult,
 }
-
 pub(super) struct DependencySeedState<'a> {
     pub(super) selected_map: &'a mut HashMap<PathBuf, SelectedTest>,
     pub(super) warnings: &'a mut Vec<Warning>,
@@ -58,7 +57,8 @@ pub(super) fn trace_and_fallback(
         .iter()
         .map(|change| subpaths.start_nodes(graph, change, workspace_map, one_search))
         .collect();
-    let mut reasons = crate::tests::plan_types::PackageReasons::default();
+    let mut reasons =
+        crate::tests::plan_types::PackageReasons::with_limit(prepared.output.trace_limit(args));
     let mut walks = Walks::new(&starts);
     for (change, start_nodes) in packages.iter().zip(&starts) {
         let pkg_name = &change.package_name;
@@ -79,12 +79,16 @@ pub(super) fn trace_and_fallback(
             });
             seeded_any_test |= !hits.is_empty();
             for (file, mut hit) in hits {
+                if selected_map.len() > prepared.output.trace_limit(args) {
+                    selected_map
+                        .entry(file)
+                        .or_insert_with(|| SelectedTest::without_reasons(hit.test_file));
+                    continue;
+                }
                 hit.retarget(lockfile_rel);
                 selected_map
                     .entry(file)
-                    .and_modify(|prior| {
-                        prior.append_evidence(&mut hit);
-                    })
+                    .and_modify(|prior| prior.append_evidence(&mut hit))
                     .or_insert(hit);
             }
         }

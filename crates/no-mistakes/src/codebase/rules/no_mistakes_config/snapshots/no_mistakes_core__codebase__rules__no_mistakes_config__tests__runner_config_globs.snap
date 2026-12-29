@@ -1,0 +1,5 @@
+---
+source: crates/no-mistakes/src/codebase/rules/no_mistakes_config/tests.rs
+expression: "warnings.join(\"\\n\")"
+---
+tests.vitest.configs[1]: `future/*/vitest.config.ts` matches no visible runner configs. Check the pattern if you expected a match.

@@ -12,7 +12,9 @@ name, an example call site, and the fix. See
 `excludeExecutorNames: [query]` removes names after replacement or default-plus-extra
 selection and acknowledges intentional omitted defaults. `check` warns about
 exclusions that are not default names or are never imported from the selected
-module and called in scoped files.
+module and called in scoped files. `executorOptionProperties` is invalid for
+this rule: it carries transaction routing metadata, which predicate analysis
+does not use.
 
 A `projects: [<name>]` entry inherits [`projects.<name>.postgres`](../docs/configuration/projects.md#postgresql-scope) when that block is set. Do not restate `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, `trustedSqlTags`, `schemaCatalogPath`, or `unanalyzableSql` on the rule. `include`, `exclude`, and `sqlInclude` may only narrow the project scope.
 
@@ -20,7 +22,7 @@ Require configured predicates whenever a query reads a named PostgreSQL
 relation. A relation may require textual predicate fragments, named columns,
 or — when `partitionKeys` is `require` — every column of its catalog partition
 key. Table names come from configuration and the schema catalog, not from
-hardcoded conventions. With `relations` empty and `partitionKeys` left at
+hardcoded conventions. With `requireMatches` omitted, `relations` empty and `partitionKeys` left at
 `off`, the rule reports nothing.
 
 The rule reads prepared statement facts (`CheckFactPlan.postgres_dml`):
@@ -53,6 +55,47 @@ rules:
           requireColumns: [account_id]
       unanalyzableSql: fail
 ```
+
+## Require a key match for each read
+
+```yaml
+rules:
+  - rule: postgres-required-predicates
+    scope: repository
+    options:
+      sqlInclude: ["**/*.sql"]
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      requireMatches:
+        - sourceTable: records
+          sourceColumn: id
+          table: visibility
+          column: record_id
+```
+
+Each entry requires a separate instance of `table` for every read of
+`sourceTable`. Use PostgreSQL identifiers for both relations and single
+identifiers for the columns. A bare name on either side matches by table name.
+When both names include a schema, the schemas must agree. Omit `requireMatches` to disable it. An empty list is invalid.
+The option works alone or alongside `relations` and `partitionKeys`.
+
+Fix an unmatched alias with a mandatory inner join such as
+`JOIN visibility v ON v.record_id = r.id`, a mandatory WHERE equality, or
+`WHERE EXISTS (SELECT 1 FROM visibility v WHERE v.record_id = r.id)`.
+Reversing the operands works. Check every alias and UNION branch separately.
+A shadowing CTE or inner alias cannot prove the outer match. Unused SELECT
+CTEs are skipped. Modifying CTEs run even without a reference, so check their
+FROM, USING and INSERT inputs. Reads inside `CREATE TABLE AS`, ordinary and
+materialized view definitions, `COPY (query) TO`, and cursor declarations are
+checked too; a contained query the rule cannot project follows
+`unanalyzableSql`. Pure write targets are excluded.
+
+Use a simple projection such as `SELECT 1` in EXISTS. An ungrouped aggregate,
+HAVING or an empty grouping set can produce a row without a matching input.
+These uncertain proofs, incomplete queries (even without a visible source)
+and uncertain key ownership follow `unanalyzableSql`.
+Qualify both columns to resolve ambiguous ownership. Use the same suppression
+directives as for other predicate findings at the reported read.
 
 ## Correlated subqueries on physical tables
 
@@ -266,7 +309,7 @@ SQL-file/native-SQL analysis where supported.
 
 | Option                         | Default                                                      | Behavior                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | ------------------------------ | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `importSpecifier`              | Empty                                                        | Set explicitly to your database module to match its named imports.                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `importSpecifier`              | Empty                                                        | Set to the module that originally exports the named executor.                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `executorNames`                | Empty without a module; `[query, read, write]` with a module | Without a module, only explicitly listed names match named imports from any module.                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `executorFactoryNames`         | Empty                                                        | Named imports (from `importSpecifier`, a relative path that resolves into that package, or any module when it is empty) whose call result bound with `const`, `let`, `using`, or `await using` is an executor inside the declaring block.                                                                                                                                                                                                                                                                                    |
 | `executorTypeNames`            | Empty                                                        | Imported type names (`import type` or inline `type` specifiers) from `importSpecifier`, a relative path that resolves into that package, or any module when it is empty, whose annotated parameters, including optional and inline-destructured ones, are executors inside the declaring function.                                                                                                                                                                                                                           |
@@ -283,7 +326,13 @@ With `importSpecifier` set, these two options also match imports from its subpat
 `@example/dbx`. A relative import (`../transaction`) matches only when the resolved
 file is inside the package `importSpecifier` resolves to; a same-named import outside
 that package does not. If the package root cannot be determined, relative imports do
-not match. `executorNames` still requires the exact module.
+not match. For TypeScript and JavaScript, set `executorNames` to the original
+export names in `importSpecifier`. Named imports follow re-exports by default,
+including renames, path aliases, chains and separate import/export statements.
+A local function, wrapper or unrelated export does not match. An explicit export
+takes precedence over `export *`. If a star can supply the configured executor
+but another source could supply the same name, the call is unanalyzable.
+Use an explicit named re-export to resolve the ambiguity.
 
 A nullable typed local also selects each `.query` call after one unconditional
 assignment in the same executing block, at both `low` and `max` effort:
@@ -500,6 +549,8 @@ action inside a PL/pgSQL `DO` block. Query facts recovered from other statements
 in that block remain available to the rule.
 
 ## Suppression
+
+[Suppress a finding inside an executed SQL template](../docs/configuration/suppressions.md#executed-sql-templates).
 
 SQL findings honor `no-mistakes-disable-next-line postgres-required-predicates`,
 `no-mistakes-disable-line`, and `no-mistakes-disable-file`. Catalog findings

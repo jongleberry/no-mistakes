@@ -36,6 +36,9 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
             .map(drop)
         },
     ),
+    (rules::postgres_indexed_predicates::RULE_ID, |rule, _| {
+        rules::postgres_indexed_predicates::compile_options(&rule.strict_rule_options()?).map(drop)
+    }),
     (
         rules::postgres_no_transformed_uuid_predicates::RULE_ID,
         |rule, _| {
@@ -49,16 +52,6 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         rules::postgres_no_unbounded_sql_identifier::RULE_ID,
         cross_file_options,
     ),
-    (rules::postgres_object_naming::RULE_ID, |rule, _| {
-        no_mistakes_postgres_rules::object_naming::compile(
-            &rule.strict_rule_options()?,
-            rule.message.clone(),
-        )
-        .map(drop)
-    }),
-    (rules::postgres_required_comments::RULE_ID, |rule, _| {
-        rules::postgres_required_comments::compile_options(&rule.strict_rule_options()?).map(drop)
-    }),
     (rules::postgres_required_predicates::RULE_ID, |rule, _| {
         rules::postgres_required_predicates::compile_options(&rule.strict_rule_options()?).map(drop)
     }),
@@ -75,23 +68,6 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
     (rules::postgres_sql_statement_policy::RULE_ID, |rule, _| {
         rules::postgres_sql_statement_policy::compile_options(&rule.strict_rule_options()?)
             .map(drop)
-    }),
-    (
-        rules::postgres_status_with_lifecycle_timestamps::RULE_ID,
-        |rule, _| {
-            rules::postgres_status_with_lifecycle_timestamps::compile_options(
-                &rule.strict_rule_options()?,
-                rule.message.clone(),
-            )
-            .map(drop)
-        },
-    ),
-    (rules::postgres_table_shape::RULE_ID, |rule, _| {
-        rules::postgres_table_shape::compile_options(
-            &rule.strict_rule_options()?,
-            rule.message.clone(),
-        )
-        .map(drop)
     }),
 ];
 

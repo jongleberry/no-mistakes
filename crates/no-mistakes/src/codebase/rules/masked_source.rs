@@ -4,19 +4,19 @@ use crate::codebase::ts_source::{has_disable_file_comment, relative_slash_path, 
 use std::path::Path;
 
 mod allow;
-pub(crate) use allow::FileAllow;
+pub use allow::FileAllow;
 
-pub(crate) struct MaskedFileContext<'a> {
-    pub(crate) root: &'a Path,
-    pub(crate) path: &'a Path,
-    pub(crate) rule_id: &'a str,
-    pub(crate) allow: &'a FileAllow,
-    pub(crate) sources: &'a SourceStore,
-    pub(crate) defer_suppression: bool,
+pub struct MaskedFileContext<'a> {
+    pub root: &'a Path,
+    pub path: &'a Path,
+    pub rule_id: &'a str,
+    pub allow: &'a FileAllow,
+    pub sources: &'a SourceStore,
+    pub defer_suppression: bool,
 }
 
 impl<'a> MaskedFileContext<'a> {
-    pub(crate) fn new(
+    pub fn new(
         root: &'a Path,
         path: &'a Path,
         rule_id: &'a str,
@@ -49,7 +49,7 @@ pub(crate) fn scan_masked_files<T>(
         .collect()
 }
 
-pub(crate) fn scan_masked_files_checked<T>(
+pub fn scan_masked_files_checked<T>(
     root: &Path,
     opts: &T,
     files: &[std::path::PathBuf],
@@ -64,7 +64,7 @@ pub(crate) fn scan_masked_files_checked<T>(
         .collect()
 }
 
-/// Read, mask, and apply suppression once for file-local Swift/C# scans.
+/// Read, mask, and apply suppression once for file-local C# scans.
 pub(crate) fn scan_masked_file(
     context: MaskedFileContext<'_>,
     mask: fn(&str) -> String,
@@ -79,7 +79,7 @@ pub(crate) fn scan_masked_file(
 
 /// Read, mask, and apply suppression once for file-local Swift scans,
 /// reporting unreadable selected files through `read_failure`.
-pub(crate) fn scan_masked_file_checked(
+pub fn scan_masked_file_checked(
     context: MaskedFileContext<'_>,
     session: Option<&AnalysisSession>,
     mask: fn(&str) -> String,
@@ -135,17 +135,17 @@ fn scan_masked_loaded(
     findings
 }
 
-pub(crate) struct MaskedRuleRequest<'a> {
-    pub(crate) root: &'a Path,
-    pub(crate) config: &'a crate::config::v2::NoMistakesConfig,
-    pub(crate) rule_id: &'a str,
-    pub(crate) all_files: &'a [std::path::PathBuf],
-    pub(crate) sources: &'a SourceStore,
-    pub(crate) session: Option<&'a AnalysisSession>,
-    pub(crate) defer_suppression: bool,
+pub struct MaskedRuleRequest<'a> {
+    pub root: &'a Path,
+    pub config: &'a crate::config::v2::NoMistakesConfig,
+    pub rule_id: &'a str,
+    pub all_files: &'a [std::path::PathBuf],
+    pub sources: &'a SourceStore,
+    pub session: Option<&'a AnalysisSession>,
+    pub defer_suppression: bool,
 }
 
-pub(crate) fn run_masked_diagnostics<T>(
+pub fn run_masked_diagnostics<T>(
     request: MaskedRuleRequest<'_>,
     is_file: fn(&Path) -> bool,
     compile: impl Fn(

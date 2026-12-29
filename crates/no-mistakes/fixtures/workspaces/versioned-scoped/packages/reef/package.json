@@ -1,0 +1,32 @@
+{
+  "name": "reef",
+  "exports": {
+    ".": {
+      "import": {
+        "types@>=5.2": "./import-modern.d.ts",
+        "types": "./import-legacy.d.ts",
+        "default": "./index.js"
+      },
+      "require": {
+        "types@>=5.2": "./require-modern.d.ts",
+        "types": "./require-legacy.d.ts",
+        "default": "./index.js"
+      }
+    },
+    "./value": {
+      "types@>=5.2": "./value-modern.d.ts",
+      "types": "./value-legacy.d.ts",
+      "default": "./index.js"
+    },
+    "./type": {
+      "types@>=5.2": "./type-modern.d.ts",
+      "types": "./type-legacy.d.ts",
+      "default": "./index.js"
+    },
+    "./actual": {
+      "types@>=5.2": "./actual-modern.d.ts",
+      "types": "./actual-legacy.d.ts",
+      "default": "./index.js"
+    }
+  }
+}

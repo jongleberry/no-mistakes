@@ -61,17 +61,7 @@ const CALLER_SIZED: &[&str] = &[
 /// Whether `name` is bare or `pg_catalog`-qualified and its bare part is in `list`. A function
 /// of any other schema that shares a name is an ordinary function, whatever it returns.
 fn builtin(name: &ObjectName, list: &[&str]) -> bool {
-    let schema = name
-        .0
-        .len()
-        .checked_sub(2)
-        .and_then(|index| name.0[index].as_ident());
-    let in_scope = match name.0.len() {
-        1 => true,
-        2 => schema.is_some_and(|schema| ident_key(schema) == "pg_catalog"),
-        _ => false,
-    };
-    in_scope && named(name, list)
+    (name.0.len() == 1 || pg_catalog_qualified(name)) && named(name, list)
 }
 
 fn named(name: &ObjectName, list: &[&str]) -> bool {
@@ -106,7 +96,7 @@ pub(super) fn projection_can_expand(function: &Function) -> bool {
         || !(is_datetime_keyword(name)
             || (builtin(name, SCALAR)
                 && (!builtin(name, LATER_SCALAR) || pg_catalog_qualified(name)))
-            || (builtin(name, POSTGRES_18_SCALAR) && pg_catalog_qualified(name)))
+            || scalar::catalog_projection(name))
 }
 
 /// Aggregate, window, and COALESCE calls reject or contain nested row expansion.

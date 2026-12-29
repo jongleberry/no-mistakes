@@ -10,7 +10,6 @@ use std::path::{Path, PathBuf};
 const DEFAULT_LIMIT: u64 = 1_000_000;
 const LISTED: &str = "skipped by filesystem.skipFiles";
 pub(super) const SAMPLE: usize = 8192;
-
 fn size_limited(path: &Path) -> bool {
     let extension = path.extension().and_then(|s| s.to_str());
     is_indexable(path) || matches!(extension, Some("java" | "kt" | "kts"))
@@ -109,7 +108,8 @@ impl SourceStore {
         error
     }
 
-    pub(crate) fn listed(&self, path: &Path) -> bool {
+    #[doc(hidden)]
+    pub fn listed(&self, path: &Path) -> bool {
         self.policy.get().is_some_and(|p| {
             path.strip_prefix(&p.root)
                 .is_ok_and(|relative| p.listed.is_match(relative))

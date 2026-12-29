@@ -6,6 +6,11 @@ queue-wide job edges when the processor accepts all names or
 processes other names through a fallback. If dispatch is uncertain, the
 CLI warns and only proven dispatch edges remain.
 
+For imported processors, the analyzer follows the selected export through
+re-exports and tracks its first parameter regardless of its name. A filter in
+a sibling export cannot restrict that processor. A function expression on the
+left of `||` or `??` always wins, so only its dispatch counts.
+
 A BullMQ worker can point to a file with `` `${__dirname}/worker.js` ``
 or `path.join(__dirname, "worker.js")`, directly or through a local
 `const`. A file processor or default import with a tracked, unfiltered

@@ -127,7 +127,7 @@ impl MissingFiles {
     }
 }
 
-pub(crate) fn findings(
+pub fn findings(
     root: &Path,
     config: &NoMistakesConfig,
     rule: &RuleDef,

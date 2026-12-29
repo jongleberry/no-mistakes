@@ -13,7 +13,10 @@ const read = (name) => readFileSync(path.join(saved, name), "utf8");
 
 test("only retryable gateway, dropped connection or timeout lychee reports are retried", () => {
   assert.deepEqual(classify(read("gateway.md")), { errors: 1, codes: ["502"] });
+  assert.deepEqual(classify(read("crates-429.md")), { errors: 1, codes: ["429"] });
   assert.equal(gatewayOnly(read("gateway.md")), true);
+  assert.equal(gatewayOnly(read("crates-429.md")), true);
+  assert.equal(gatewayOnly(read("crates-429-with-404.md")), false);
   assert.equal(gatewayOnly(read("timeout-only.md")), true);
   assert.equal(gatewayOnly(read("connection-reset.md")), true);
   assert.equal(gatewayOnly(read("connection-reset-with-404.md")), false);
@@ -37,30 +40,31 @@ test("documentation links retry the saved checker only for gateway failures", ()
   const retry = job.steps.find((step) => step.run?.includes("lychee-gateway.mts"));
   assert.equal(
     internal.if,
-    "${{ !cancelled() && !(github.event_name == 'push' && github.ref == 'refs/heads/main') && steps.link-inputs.outputs.has-offline-inputs == 'true' }}",
+    "${{ !cancelled() && steps.install-lychee.outcome == 'success' && !(github.event_name == 'push' && github.ref == 'refs/heads/main') && steps.link-inputs.outputs.has-offline-inputs == 'true' }}",
   );
-  assert.equal(internal.with.fail, true);
-  assert.equal(internal.with.failIfEmpty, true);
-  assert.match(internal.with.args, /--offline\b/);
-  assert.match(internal.with.args, /--files-from "\$RUNNER_TEMP\/lychee-offline-inputs\.txt"/);
+  assert.equal(internal.env.LYCHEE_FAIL_IF_EMPTY, "true");
+  assert.match(internal.env.LYCHEE_ARGS, /--offline\b/);
+  assert.match(
+    internal.env.LYCHEE_ARGS,
+    /--files-from "\$RUNNER_TEMP\/lychee-offline-inputs\.txt"/,
+  );
   assert.notEqual(internal["continue-on-error"], true);
   assert.equal(initial["continue-on-error"], true);
   assert.equal(
     initial.if,
-    "${{ !cancelled() && !(github.event_name == 'push' && github.ref == 'refs/heads/main') && steps.link-inputs.outputs.has-inputs == 'true' }}",
+    "${{ !cancelled() && steps.install-lychee.outcome == 'success' && !(github.event_name == 'push' && github.ref == 'refs/heads/main') && steps.link-inputs.outputs.has-inputs == 'true' }}",
   );
-  assert.equal(initial.with.failIfEmpty, "${{ github.event_name != 'pull_request' }}");
-  assert.equal(initial.with.args, "${{ env.LYCHEE_ARGS }}");
+  assert.equal(initial.env.LYCHEE_FAIL_IF_EMPTY, "${{ github.event_name != 'pull_request' }}");
+  assert.equal(initial.env.LYCHEE_ARGS, "${{ env.LYCHEE_ARGS }}");
   assert.equal(retry.if, "${{ !cancelled() && steps.links.outcome == 'failure' }}");
-  assert.equal(initial.with.token, "${{ github.token }}");
-  assert.equal(retry.env.GITHUB_TOKEN, initial.with.token);
+  assert.equal(initial.env.GITHUB_TOKEN, "${{ github.token }}");
+  assert.equal(retry.env.GITHUB_TOKEN, initial.env.GITHUB_TOKEN);
   assert.notEqual(retry["continue-on-error"], true);
   assert.ok(retry["timeout-minutes"] >= 5, "retry step must allow two timeout reruns plus waits");
   assert.equal(
-    job.steps.filter(
-      (step) => step.uses?.startsWith("lycheeverse/") && step["continue-on-error"] === true,
-    ).length,
-    1,
+    job.steps.filter((step) => step.uses?.startsWith("lycheeverse/")).length,
+    0,
+    "both link steps run the single preinstalled binary",
   );
   assert.equal(job.env.LYCHEE_GATEWAY_WAIT, "10,20");
   const preserve = job.steps.find(
@@ -172,6 +176,58 @@ test("a rejected page is not checked again", () => {
     assert.equal(result.status, 2);
     assert.equal(result.count, "");
   }
+});
+
+test(
+  "a rate-limited link is retried and can pass",
+  { skip: process.platform === "win32" },
+  () => {
+    const result = run("crates-429.md", {
+      LYCHEE_ARGS: "--no-progress README.md",
+      LYCHEE_FAKE_SUCCEED_ON: "1",
+    });
+    assert.equal(result.status, 0);
+    assert.equal(result.count, "1");
+    assert.match(result.argv, /--output \S+ --no-progress README\.md/);
+  },
+);
+
+test(
+  "persistent rate limits warn as unknown after bounded retries",
+  { skip: process.platform === "win32" },
+  () => {
+    const result = run("crates-429.md", {
+      LYCHEE_ARGS: "--no-progress README.md",
+      LYCHEE_GATEWAY_WAIT: "0,0",
+      LYCHEE_FAKE_FAILURE: path.join(saved, "crates-429.md"),
+    });
+    assert.equal(result.status, 0);
+    assert.equal(result.count, "2");
+    assert.equal(result.report, read("crates-429.md"));
+    assert.match(
+      result.output,
+      /::warning::HTTP 429 rate limits remain after bounded retries; link validity is unknown/,
+    );
+    assert.match(
+      result.output,
+      /\{"inconclusiveLinks":\[\{"status":429,"url":"https:\/\/crates\.io\/crates\/bstr"\}\]\}/,
+    );
+  },
+);
+
+test("a rate limit next to another error still fails", () => {
+  const initial = run("crates-429-with-404.md", { LYCHEE_ARGS: "--no-progress README.md" });
+  assert.equal(initial.status, 2);
+  assert.equal(initial.count, "");
+  assert.doesNotMatch(initial.output, /::warning::/);
+
+  const later = run("crates-429.md", {
+    LYCHEE_ARGS: "--no-progress README.md",
+    LYCHEE_FAKE_FAILURE: path.join(saved, "crates-429-with-404.md"),
+  });
+  assert.equal(later.status, 2);
+  assert.equal(later.count, "1");
+  assert.doesNotMatch(later.output, /::warning::/);
 });
 
 test(

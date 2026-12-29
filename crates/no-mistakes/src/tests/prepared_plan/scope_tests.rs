@@ -412,7 +412,7 @@ fn scoped_project_plan_parses_only_in_scope_files_once() {
         let mut args = framework_args(&root, framework);
         args.changed_file = vec![root.join(changed_rel)];
         crate::ast::begin_parse_count(&root);
-        let plan = crate::tests::plan::generate_plan(&args).unwrap();
+        let plan = crate::tests::plan::detailed_plan(&args).unwrap();
         let counts = crate::ast::finish_parse_count(&root);
 
         assert!(!plan.selected_tests.is_empty(), "{framework:?}: {plan:#?}");

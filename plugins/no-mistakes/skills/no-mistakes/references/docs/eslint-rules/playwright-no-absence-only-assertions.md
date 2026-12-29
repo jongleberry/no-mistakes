@@ -30,6 +30,7 @@ import { expect, test } from "@playwright/test";
 
 test("non-author does not see delete button", async ({ page }) => {
   await page.goto("/posts/1");
+  await page.getByRole("button", { name: "Actions" }).click();
   await expect(page.getByRole("menu")).toBeVisible();
   await expect(page.getByRole("button", { name: "Delete" })).toHaveCount(0);
 });
@@ -40,6 +41,7 @@ import { expect, test } from "@playwright/test";
 
 test("waits for spinner to hide before checking orders", async ({ page }) => {
   await page.goto("/orders");
+  await page.getByRole("button", { name: "Refresh" }).click();
   await expect(page.getByTestId("loading-spinner")).toBeHidden();
   await expect(page.getByText("Order #104")).toBeVisible();
 });

@@ -2,8 +2,11 @@
 
 ## Why
 
-Next.js reads `metadata` and `generateMetadata` from App Router `page` and
-`layout` files. Exporting them from ordinary components implies behavior
+Next.js reads `metadata` and `generateMetadata` from App Router `page`,
+`layout`, and `not-found` files. With `globalNotFound` enabled, the root
+`app/global-not-found.tsx` can also set the title for unmatched URLs.
+A nested `app/shop/global-not-found.tsx` has no such role.
+Exporting metadata from ordinary components implies behavior
 Next.js will not use.
 
 ## Disallowed
@@ -42,8 +45,7 @@ module.exports = require("./card-meta");
 
 ```ts
 // app/cards/page.tsx
-const localMetadata = { title: "Cards" };
-export import metadata = localMetadata;
+export const metadata = { title: "Cards" };
 ```
 
 ## Options
@@ -52,9 +54,9 @@ This rule has no options.
 
 ## Fix
 
-Move the export to an App Router `page` or `layout` file
-(`app/**/page.{js,jsx,ts,tsx}` or `app/**/layout.{js,jsx,ts,tsx}`), or use an
-ordinary component constant instead. `app/template.tsx` and `pages/page.tsx`
+Move the export to an App Router `page`, `layout`, or `not-found` file
+(`app/**/{page,layout,not-found}.{js,jsx,ts,tsx}`), or use `app/global-not-found.{js,jsx,ts,tsx}` for
+an app-wide 404. Otherwise use an ordinary component constant. `app/template.tsx` and `pages/page.tsx`
 are still reported. Give a CommonJS property a static name so the rule can
 tell whether it is `metadata` or `generateMetadata`.
 

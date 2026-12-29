@@ -1,0 +1,6 @@
+effort: low
+rules:
+  - rule: postgres-no-offset
+    scope: repository
+    include: ["page.ts"]
+    options: {importSpecifier: "@synthetic/store", unanalyzableSql: fail}

@@ -1,0 +1,211 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "executor-option-properties": {
+    "exitCode": 2,
+    "stderr": "error: rejected.yml:11: postgres-required-predicates option executorOptionProperties: unsupported; transaction routing does not change required-predicate analysis, remove the option\n"
+  },
+  "executor-option-properties-control": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/app.ts",
+          "import": "r.id",
+          "line": 4,
+          "message": "src/app.ts:4: read of records as r must match r.id = visibility.record_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return query(\"SELECT r.id FROM records r\", [id], options);",
+          "target": "records"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "on": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "unsupported.sql",
+          "line": 6,
+          "message": "directive for `postgres-required-predicates` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "-- no-mistakes-disable-next-line postgres-required-predicates",
+          "target": "postgres-required-predicates"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "missing.sql",
+          "import": "r.id",
+          "line": 1,
+          "message": "missing.sql:1: read of records as r must match r.id = visibility.record_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "CREATE TABLE snapshot_missing AS SELECT r.id FROM records r;",
+          "target": "records"
+        },
+        {
+          "file": "missing.sql",
+          "import": "r.id",
+          "line": 2,
+          "message": "missing.sql:2: read of records as r must match r.id = visibility.record_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "CREATE VIEW view_missing AS SELECT r.id FROM records r;",
+          "target": "records"
+        },
+        {
+          "file": "missing.sql",
+          "import": "r.id",
+          "line": 3,
+          "message": "missing.sql:3: read of records as r must match r.id = visibility.record_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "CREATE MATERIALIZED VIEW materialized_missing AS SELECT r.id FROM records r;",
+          "target": "records"
+        },
+        {
+          "file": "missing.sql",
+          "import": "r.id",
+          "line": 4,
+          "message": "missing.sql:4: read of records as r must match r.id = visibility.record_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "COPY (SELECT r.id FROM records r) TO STDOUT;",
+          "target": "records"
+        },
+        {
+          "file": "missing.sql",
+          "import": "r.id",
+          "line": 5,
+          "message": "missing.sql:5: read of records as r must match r.id = visibility.record_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "DECLARE missing_cursor CURSOR FOR SELECT r.id FROM records r;",
+          "target": "records"
+        },
+        {
+          "file": "src/embedded.ts",
+          "import": "r.id",
+          "line": 12,
+          "message": "src/embedded.ts:12: read of records as r must match r.id = visibility.record_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return query(\"COPY (SELECT r.id FROM records r) TO STDOUT\");",
+          "target": "records"
+        },
+        {
+          "file": "src/embedded.ts",
+          "import": "r.id",
+          "line": 16,
+          "message": "src/embedded.ts:16: read of records as r must match r.id = visibility.record_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return query(sql`DECLARE embedded_cursor CURSOR FOR SELECT r.id FROM records r`);",
+          "target": "records"
+        },
+        {
+          "file": "src/embedded.ts",
+          "import": "r.id",
+          "line": 4,
+          "message": "src/embedded.ts:4: read of records as r must match r.id = visibility.record_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return query(\"CREATE TABLE embedded_snapshot AS SELECT r.id FROM records r\");",
+          "target": "records"
+        },
+        {
+          "file": "src/embedded.ts",
+          "import": "r.id",
+          "line": 8,
+          "message": "src/embedded.ts:8: read of records as r must match r.id = visibility.record_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return query(sql`CREATE VIEW embedded_view AS SELECT r.id FROM records r`);",
+          "target": "records"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unsupported": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "unsupported-cursor.sql",
+          "line": 1,
+          "message": "unsupported-cursor.sql:1: could not prove which relation the predicate constrains for match:records.id=visibility.record_id (unknown-relation-owner)",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "DECLARE unsupported_cursor CURSOR FOR TABLE records;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unsupported.sql",
+          "line": 2,
+          "message": "unsupported.sql:2: could not prove which relation the predicate constrains for match:records.id=visibility.record_id (unknown-relation-owner)",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "CREATE TABLE archive_a AS TABLE records;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unsupported.sql",
+          "line": 3,
+          "message": "unsupported.sql:3: could not prove which relation the predicate constrains for match:records.id=visibility.record_id (unknown-relation-owner)",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "CREATE TABLE archive_b AS TABLE records;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unsupported.sql",
+          "line": 4,
+          "message": "unsupported.sql:4: could not prove which relation the predicate constrains for match:records.id=visibility.record_id (unknown-relation-owner)",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "CREATE VIEW archive_view AS TABLE records;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unsupported.sql",
+          "line": 5,
+          "message": "unsupported.sql:5: could not prove which relation the predicate constrains for match:records.id=visibility.record_id (unknown-relation-owner)",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "DECLARE archive_cursor CURSOR FOR TABLE records;",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

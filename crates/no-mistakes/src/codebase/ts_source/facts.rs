@@ -20,7 +20,8 @@ pub(crate) use call_demand::{
     classify_vitest_receiver_ref, ImportReachability, VitestImportReceiver, VitestReceiverRef,
 };
 pub use demand_vec::DemandVec;
-pub(crate) mod literal_sets;
+#[doc(hidden)]
+pub mod literal_sets;
 pub(crate) mod sql_relations;
 pub mod static_calls;
 mod string_literals;
@@ -58,7 +59,8 @@ pub use domain::{
 };
 #[derive(Debug, Clone, Default)]
 pub struct TsFileFacts {
-    pub(crate) literal_sets: Option<Arc<literal_sets::Sets>>,
+    #[doc(hidden)]
+    pub literal_sets: Option<Arc<literal_sets::Sets>>,
     /// Call start offsets whose receiver is a provable built-in value.
     pub builtin_receiver_calls: FxHashSet<u32>,
     /// Exact callback positions proved by the receiver's built-in family.
@@ -155,7 +157,7 @@ pub struct TsFileFacts {
     pub(crate) project_http_calls: Vec<domain::ProjectHttpCall>,
     pub process_spawns: Vec<SpawnEdge>,
     pub(crate) process_spawn_gaps: Vec<LaunchGap>,
-    pub(crate) server_routes: Option<react_analysis::server::FileFacts>,
+    pub(crate) server_routes: Option<Box<react_analysis::server::FileFacts>>,
     pub react_components: Arc<Vec<react_analysis::component::ComponentFacts>>,
     pub effect_calls: Vec<EffectCallFact>,
     pub rsc_environment: Option<RscEnvironmentFact>,

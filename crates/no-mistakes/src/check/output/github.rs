@@ -3,6 +3,7 @@
 
 use crate::check_runner::CheckResults;
 use no_mistakes::codebase::rules::test_no_duplicate_bodies::RULE_ID;
+use std::io::Write as _;
 use std::path::Path;
 
 fn rule_location<'a>(rule: &str, file: &'a str, line: Option<usize>) -> (&'a str, Option<usize>) {
@@ -43,14 +44,23 @@ fn annotation(level: &str, file: &str, line: Option<usize>, title: &str, message
     )
 }
 
-pub(in crate::check) fn print(results: &CheckResults) {
+pub(in crate::check) fn print(results: &CheckResults) -> std::io::Result<()> {
     for line in lines(results) {
-        println!("{line}");
+        writeln!(std::io::stdout(), "{line}")?;
     }
+    Ok(())
 }
 
 pub(in crate::check) fn lines(results: &CheckResults) -> Vec<String> {
     let mut out = Vec::new();
+    if results.partial {
+        let mut scope = String::from("Partial check of named files only.");
+        for entry in &results.skipped_rules {
+            let label = super::text::skipped_rule_label(entry);
+            scope.push_str(&format!(" Skipped {label} ({}).", entry.selector));
+        }
+        out.push(annotation("notice", "", None, "no-mistakes check", &scope));
+    }
     for failure in &results.incomplete {
         let file = failure.file.as_deref().map_or(
             String::new(),

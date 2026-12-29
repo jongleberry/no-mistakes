@@ -6,6 +6,7 @@ use super::{BindingState, ScopeVisitor};
 pub(super) mod blocks;
 mod depth;
 mod unread;
+pub(super) use unread::links_of;
 
 /// Text composed with `.append` or `+`, recovered by the same walk executor
 /// calls use.

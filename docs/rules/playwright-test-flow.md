@@ -272,7 +272,10 @@ test passes a page, a locator, or a page object to a function that resolves to
 exactly one declaration, the check counts what the function does with it as if
 the test did it: navigations and their targets, waits, and actions. A helper
 that forwards an identifier rest parameter (`...args`) to another call is
-followed like a positional helper. A finding
+followed like a positional helper. An awaited assertion on `args[0].locator(...)`
+confirms navigation on the page passed in that slot. If the helper reorders
+the arguments or uses a dynamic index, the check reports `incomplete`.
+A finding
 points at the line in the test and names the helper that navigated. A helper
 that never navigates does not make a test `incomplete` by being called.
 

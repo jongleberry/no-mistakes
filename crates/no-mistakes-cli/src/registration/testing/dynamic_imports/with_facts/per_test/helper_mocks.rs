@@ -71,6 +71,7 @@ pub(in super::super) fn collect(
                         specifier: specifier.clone(),
                         name: call.name.clone(),
                         member: call.member.clone(),
+                        positions: Vec::new(),
                         initializer: call.initializer,
                         timing_uncertain: call.timing_uncertain,
                     }));

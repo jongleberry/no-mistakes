@@ -21,6 +21,7 @@ require("./api-tests/container-image-policy-native");
 require("./api-tests/dependency-license-policy-native");
 require("./api-tests/dependency-policy-inputs-native");
 require("./api-tests/pnpm-release-age-policy-native");
+require("./api-tests/required-predicates-native");
 require("./api-tests/path-spellings-native");
 require("./api-tests/option-effects-native");
 require("./integration-route-coverage.test.js");

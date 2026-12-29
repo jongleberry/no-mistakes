@@ -3,10 +3,15 @@
 The route map connects Next.js App Router pages with statically identifiable
 fetch calls. It exposes the network dependencies behind a page.
 
+A page that calls a helper from `const { load } = await import("./data")`
+includes the requests from that module. A renamed binding works too. A
+same-named variable in another scope does not make the helper live.
+
 A page that renders a React lazy component includes calls in the component's
 module when the loader names a fixed import. The lazy declaration can live in
 a separate module. When that module exports several lazy components, a page
-picks up calls from the ones it renders. Calls using distinct local or
+picks up calls from the ones it renders, including a tag such as
+`<Components.Chart />` bound to a namespace import. Calls using distinct local or
 imported string constants keep their individual paths, so they no longer
 appear together as duplicates of an unknown URL.
 

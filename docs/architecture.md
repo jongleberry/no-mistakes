@@ -424,7 +424,9 @@ Workloads validate stable, fixture-specific output invariants. The original
 benchmarks run their preflight before measurement; the opt-in first-analysis
 control validates its returned counts and edge/glob preflight after its marker.
 
-Benchmarks run on every push to `main`, where CodSpeed keeps its history.
+The [benchmark workflow](../.github/workflows/benchmarks.yml) filters pushes to
+`main` by path. The [selector](../.github/scripts/benchmark-change-scope.mts)
+chooses the relevant CodSpeed workloads.
 Pull requests skip them unless the body contains `<!-- benchmarks: v1 -->`
 (or the frontend lifecycle smoke marker below); add the marker to a
 performance-sensitive PR to get a CodSpeed comparison before merging. The
@@ -799,24 +801,6 @@ Avoid these patterns:
    of adding `EdgeKind` edges.
 6. Parallel collection without deterministic sorting before output.
 
-## Implementation Status
-
-Already aligned:
-
-1. `ImportResolver` uses `DashMap` instead of a single locked `HashMap`.
-2. `TsFactMap` exists for imports and symbols.
-3. `DepGraph` stores a single-copy CSR `EdgeIndex` with per-node forward and reverse ordinal slices.
-4. Many file and edge collectors use `rayon`.
-5. The top-level `check` command shares facts and parallelizes domain checks.
-6. `TsFactPlan` and `TsFileFacts` cover route, queue, HTTP, and process facts,
-   and aggregate consumers reuse them through the unified `TsFactMap`.
-
-Still to converge:
-
-1. Keep lazy query paths explicit so they do not become hidden duplicate parse
-   passes.
-2. Continue replacing serial shared mutation with concurrent caches or
-   thread-local collection plus deterministic merge.
 
 ## Prepared declared test deadlines
 

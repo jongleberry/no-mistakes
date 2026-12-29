@@ -1,0 +1,1 @@
+{"name":"garden","private":true,"type":"module","workspaces":["packages/*"],"imports":{"#leaf":{"module-sync":"./sync.ts","default":"./plain.ts"}}}

@@ -28,12 +28,14 @@ reported unless an allowed context is deliberately configured.
 ## Valid example
 
 ```ts
+// src/ref.test.ts
 expect(makeSyntheticSha()).toMatch(/^[0-9a-f]{40}$/)
 ```
 
 ## Counterexample
 
 ```ts
+// src/ref.test.ts
 expect(ref).toBe('0123456789abcdef0123456789abcdef01234567')
 ```
 

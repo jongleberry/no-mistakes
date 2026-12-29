@@ -86,6 +86,40 @@ export interface ExecutedPostgresSqlReport {
   unresolvedExecutorReceivers: UnresolvedExecutorReceiverSummary[];
 }
 
+export interface PostgresSqlHelper {
+  module: string;
+  name: string;
+}
+
+export interface PostgresSqlOutputOptions {
+  helpers?: PostgresSqlHelper[];
+}
+
+export interface PostgresSqlOutputRequest extends ExecutedPostgresSqlOptions<boolean> {
+  sqlOutputs: PostgresSqlOutputOptions;
+}
+
+export type PostgresSqlOutputKind = "returned" | "exported" | "pushed" | "executed";
+
+export interface PostgresSqlOutput {
+  fileName: string;
+  kind: PostgresSqlOutputKind;
+  /** Half-open UTF-8 byte offsets of the value expression or executor call. */
+  start: number;
+  end: number;
+  sqlText: string | null;
+  complete: boolean;
+  incompleteReason: string | null;
+  helpers: PostgresSqlHelper[];
+}
+
+export interface PostgresSqlOutputReport extends ExecutedPostgresSqlReport {
+  sqlOutputs: PostgresSqlOutput[];
+}
+
+export function extractExecutedPostgresSql(
+  options: PostgresSqlOutputRequest,
+): Promise<PostgresSqlOutputReport>;
 /** Extract configured PostgreSQL executor calls from supplied TS/JS source. */
 export function extractExecutedPostgresSql(
   options: ExecutedPostgresSqlOptions<true> & { includeDiagnostics: true },

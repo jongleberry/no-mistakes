@@ -31,6 +31,7 @@ pub struct FinalizeInput<'a> {
 }
 
 pub struct CheckResults {
+    pub partial: bool,
     pub baseline_ratchet: Option<no_mistakes::check_ratchet::BaselineReport>,
     pub(super) baseline_sites: Vec<no_mistakes::check_ratchet::BaselineSite>,
     pub(super) incomplete_unused_directive_paths: std::collections::BTreeSet<std::path::PathBuf>,
@@ -46,11 +47,13 @@ pub struct CheckResults {
     pub analysis_warning_count: usize,
     pub analysis_fallbacks: Vec<no_mistakes::config::v2::AnalysisFallback>,
     pub advisories: Vec<RuleFinding>,
+    pub(super) template_hints: std::collections::BTreeSet<(String, String, usize)>,
     pub(super) unprefixed_advisories: std::collections::BTreeSet<(String, String, usize, String)>,
     pub postgres_lock_inventory_configured_once: bool,
     pub sql_verdicts: Vec<no_mistakes::codebase::postgres::SqlObligationVerdict>,
     pub sql_skipped_statements: std::collections::BTreeMap<String, usize>,
     pub include_sql_verdicts: bool,
+    pub(super) origins: super::suppression::Origins,
     pub suppressed: Vec<no_mistakes::codebase::rules::SuppressedFinding>,
     pub include_suppressed: bool,
     pub timings: Vec<(&'static str, Duration)>,

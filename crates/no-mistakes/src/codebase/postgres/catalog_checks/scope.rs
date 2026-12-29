@@ -140,7 +140,12 @@ pub(super) fn migration_scope(
             .sql_include
             .as_ref()
             .is_some_and(|patterns| !patterns.is_empty());
-    let mut patterns = if input.sql_include_locked || rule_selects_migrations {
+    let mut patterns = if input.sql_include_locked
+        || rule_selects_migrations
+        || (rule.rule == "postgres-indexed-predicates"
+            && config.postgres_catalog.sql_include.is_empty()
+            && rule.projects.is_empty())
+    {
         input.sql_include.clone().unwrap_or_default()
     } else {
         let scopes = rule

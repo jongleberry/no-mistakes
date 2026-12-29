@@ -87,13 +87,21 @@ impl Machine<'_> {
             Expr::Num => single(path, Val::Scalar),
             Expr::Number(bits) => single(path, Val::Num(*bits)),
             Expr::Ident(name) => {
-                let value = match path.lookup(name) {
-                    Some(value) => value.clone(),
-                    // A constant the module proves plain binds like one of
-                    // the file's own; what it cannot resolve binds too, the
-                    // reading a helper template always had.
-                    None if self.callees.scalar_constant(name) => Val::Scalar,
-                    None => Val::Free,
+                if let Some(value) = path.lookup(name).cloned() {
+                    return single(path, value);
+                }
+                let mut path = path;
+                if let Some(text) = self.callees.constant_fragment(name, None) {
+                    let value = path.lend(text);
+                    return single(path, value);
+                }
+                // A constant the module proves plain binds like one of the
+                // file's own; a fragment without complete text stays free, so
+                // a strict run reports it instead of binding it as a scalar.
+                let value = if self.callees.scalar_constant(name) {
+                    Val::Scalar
+                } else {
+                    Val::Free
                 };
                 single(path, value)
             }

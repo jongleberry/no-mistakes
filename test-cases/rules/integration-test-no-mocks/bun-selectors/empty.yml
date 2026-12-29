@@ -1,0 +1,18 @@
+tests:
+  bun:
+    projects:
+      unit:
+        include: ["**/*.test.ts"]
+        exclude: [vitest.test.ts, excluded.test.ts]
+      empty: {include: ["missing/**"]}
+  vitest:
+    projects:
+      unit:
+        include: [named.test.ts, vitest.test.ts]
+        setup_files: [setup.ts]
+      empty: {include: ["missing/**"]}
+rules:
+  - rule: integration-test-no-mocks
+    tests: {bun: [empty]}
+  - rule: test-no-unmocked-dynamic-imports
+    tests: {bun: [empty]}

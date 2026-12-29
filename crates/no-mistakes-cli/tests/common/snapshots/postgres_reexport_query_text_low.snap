@@ -1,0 +1,70 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "queries": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "calls.ts",
+          "line": 11,
+          "message": "calls.ts:11: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "uncertain({ text: \"INSERT INTO orders (details) VALUES (jsonb_build_object('accountId', $1))\", values: [id] });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "calls.ts",
+          "line": 4,
+          "message": "calls.ts:4: key \"accountId\" written into orders.details has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "direct({ text: \"INSERT INTO orders (details) VALUES (jsonb_build_object('accountId', $1))\", values: [id] });",
+          "target": "column:orders.details"
+        },
+        {
+          "file": "calls.ts",
+          "line": 5,
+          "message": "calls.ts:5: key \"accountId\" written into orders.details has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "indirect({ text: \"INSERT INTO orders (details) VALUES (jsonb_build_object('accountId', $1))\", values: [id] });",
+          "target": "column:orders.details"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "stars.ts",
+          "line": 7,
+          "message": "stars.ts:7: SELECT * reads all columns of orders, which is configured in relations; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "indirect(\"SELECT * FROM orders\");",
+          "target": "orders"
+        },
+        {
+          "file": "stars.ts",
+          "line": 8,
+          "message": "stars.ts:8: SELECT * reads all columns of orders, which is configured in relations; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "direct(\"SELECT * FROM orders\");",
+          "target": "orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns",
+            "postgres-json-relation-ids"
+          ]
+        }
+      ],
+      "warnings": [
+        "postgres-json-relation-ids: requested effort low; effective effort max because this rule has no low implementation"
+      ]
+    }
+  }
+}

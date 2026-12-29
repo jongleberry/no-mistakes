@@ -1,5 +1,5 @@
 const assert = require("node:assert/strict");
-const { join } = require("node:path");
+const { withReceiverEntries } = require("./receiver-entries");
 const test = globalThis.test || require("node:test").test;
 
 const compiled = process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH?.endsWith(".node");
@@ -9,10 +9,6 @@ test(
   async () => {
     const cjs = require("../index.js");
     const esm = await import("../index.mjs");
-    const root = join(
-      __dirname,
-      "../../../test-cases/rules/query-reached-per-item/provenance-fixture",
-    );
     const cases = [
       ["global-decorator-application", false],
       ["global-decorator-late-key", true],
@@ -37,19 +33,26 @@ test(
       kind: "valkey",
       entry: `src/nested-receiver-containers/${file}.mts`,
     }));
-    const pending = cjs.analyzeProject({ root, reports });
-    assert.ok(pending instanceof Promise);
-    const result = await pending;
-    const esmPending = esm.analyzeProject({ root, reports });
-    assert.ok(esmPending instanceof Promise);
-    assert.deepEqual(await esmPending, result);
-    for (const [index, [file, resolved]] of cases.entries()) {
-      const report = result.reports[index].result;
-      assert.equal(
-        report.callSites.some((site) => site.caller === "scan" && site.callee === "primary.get"),
-        resolved,
-        file,
-      );
-    }
+    await withReceiverEntries(
+      reports.map(({ entry }) => entry),
+      async (root) => {
+        const pending = cjs.analyzeProject({ root, reports });
+        assert.ok(pending instanceof Promise);
+        const result = await pending;
+        const esmPending = esm.analyzeProject({ root, reports });
+        assert.ok(esmPending instanceof Promise);
+        assert.deepEqual(await esmPending, result);
+        for (const [index, [file, resolved]] of cases.entries()) {
+          const report = result.reports[index].result;
+          assert.equal(
+            report.callSites.some(
+              (site) => site.caller === "scan" && site.callee === "primary.get",
+            ),
+            resolved,
+            file,
+          );
+        }
+      },
+    );
   },
 );

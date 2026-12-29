@@ -9,6 +9,17 @@ to preserve existing allowances. The check report format stays the same.
 
 Run configured repository checks from `.no-mistakes.yml`.
 
+For a partial check, repeat `--files PATH` once per named file. For example,
+`no-mistakes check --root . --files src/a.ts --files src/b.ts --format json`.
+Use existing files under the root. An error names files excluded by discovery,
+including ignored files and paths skipped by `filesystem.skipDirectories`.
+Run the full check for config edits and CI. Human and Markdown output label
+partial checks and list skipped rules. GitHub emits a notice with the same
+information. `--format paths` emits finding paths only, even for partial checks.
+JSON and YAML include `partial: true` and `skippedRules`. A rule
+may require a full check or inputs outside the selection. Normal `--only`
+and `--skip` selectors further restrict the run. Baseline writes are unavailable.
+
 Human output groups unreadable PostgreSQL migration statements by file,
 line and statement head. Statements on one line with the same first eight
 tokens can share a group. Without a schema diagnostic, statement rules
@@ -725,6 +736,8 @@ can produce separate rows on one checkout.
 
 `dependency-license-policy` evaluates a local dependency license report file (`options.inputPath`, parsed with `options.inputFormat`: `pnpm`, `npm-query`, `yarn-table`, or `cyclonedx`) against `options.deniedLicenseIds`, `options.deniedLicensePrefixes`, `options.licenseAliases`, and reasoned `options.exceptions`, reporting stale exceptions when enabled. See [dependency license policy](../../rules/dependency-license-policy.md).
 
+`package-json-no-exact-versions` reports exact npm semver versions in package.json dependency fields, including `=x.y.z`, `vx.y.z`, prereleases, and exact npm aliases. Ranges, `workspace:`, `catalog:`, `file:`, and `link:` specifiers pass. See [exact dependency versions](../../rules/package-json-no-exact-versions.md).
+
 `docker-build-secrets` reports configured `options.secretNames` and `${{ secrets.* }}` expressions reaching Docker image layers through `with.build-args`, CLI `--build-arg`, or Dockerfile `ARG`/`ENV`. See [docker build secrets](../../rules/docker-build-secrets.md).
 
 `github-actions-reusable-workflow-permissions` reports scopes requested by a local reusable workflow that its calling job does not grant. See [reusable workflow permissions](../../rules/github-actions-reusable-workflow-permissions.md).
@@ -867,3 +880,10 @@ files under Oxlint, flat or legacy ESLint, or Biome. The JSON finding includes t
 path in `import`.
 
 Configure [`test-correspondence`](../../rules/test-correspondence.md) to check test location and the test's resolved subject within a package or crate.
+
+## PostgreSQL predicate indexes
+
+Run `no-mistakes check --root . --format json` with
+[`postgres-indexed-predicates`](../../rules/postgres-indexed-predicates.md)
+enabled. Findings name the table and predicate keys. The target
+`unanalyzable` marks missing evidence or an unresolved lookup.

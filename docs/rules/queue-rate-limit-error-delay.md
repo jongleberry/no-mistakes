@@ -16,6 +16,9 @@ rate limits, see [`queues check`](../../plugins/no-mistakes/skills/no-mistakes/r
 
 ## What it catches
 
+A relative target can identify a module from the repository root even when
+all source files live in subdirectories.
+
 Using the prepared canonical call graph, the rule checks every `new`
 construction and direct call that resolves to a configured `(module, export)`
 target, including renamed imports, namespace imports (`mq.Worker.RateLimitError`,

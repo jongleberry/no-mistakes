@@ -1,0 +1,52 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "rest_index": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/atlas.spec.mts",
+          "message": "test on line 13: the helper has a statement the check cannot follow at the statement on line 14, in the call to `uncertain`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/atlas.spec.mts",
+          "message": "test on line 9: the helper has a statement the check cannot follow at the statement on line 10, in the call to `shifted`"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "tests/atlas.spec.mts",
+          "line": 4,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('compare coastlines', async ({ page }) => {"
+        },
+        {
+          "file": "tests/atlas.spec.mts",
+          "line": 4,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1). Navigated by helper `explore`, `loadMap`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('compare coastlines', async ({ page }) => {"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-test-flow"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

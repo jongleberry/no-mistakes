@@ -107,6 +107,7 @@ fn tests_plan_json_preserves_manual_symlink_identity_while_analyzing_its_target(
 
     let output = tests_plan_json_impl(crate::options::test_json_arg(
         json!({
+            "fullSuiteThreshold": "off",
             "root": root,
             "changedFiles": ["alias.ts"]
         })
@@ -121,4 +122,32 @@ fn tests_plan_json_preserves_manual_symlink_identity_while_analyzing_its_target(
         plan["selected_tests"][0]["reasons"][0]["changed_file"],
         "real.ts"
     );
+}
+
+#[test]
+fn report_size_limit_counts_native_json_without_a_newline() {
+    let root =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test-cases/test-plan/report-size");
+    let render = |limit: serde_json::Value| {
+        tests_plan_json_impl(json!({
+            "root": root, "framework": "vitest", "changedFiles": ["shared.ts"],
+            "fullSuiteThreshold": "off", "reportSizeLimit": limit
+        }))
+    };
+    let full = render(json!("off")).unwrap();
+    let units = full.encode_utf16().count();
+    assert!(units < full.len());
+    assert_eq!(render(json!(units)).unwrap(), full);
+    let compact: serde_json::Value =
+        serde_json::from_str(&render(json!(units - 1)).unwrap()).unwrap();
+    assert_eq!(compact["selected_tests"], json!([]));
+    assert_eq!(compact["fallback_triggered"], true);
+    assert!(compact["fallback_reason"]
+        .as_str()
+        .unwrap()
+        .contains(&format!("at least {units} characters")));
+    assert!(render(json!(-1))
+        .unwrap_err()
+        .reason
+        .contains("reportSizeLimit"));
 }

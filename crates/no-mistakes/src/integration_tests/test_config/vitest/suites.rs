@@ -1,9 +1,10 @@
-use super::prefix_globs;
+use super::patterns::prefix_globs;
 use no_mistakes_testing_engine::vitest_project_merge::SuitePatterns;
 use std::path::Path;
 
 #[derive(Clone, Default)]
 pub(super) struct Suites {
+    pub in_source: Vec<SourceList>,
     typecheck: Option<Suite>,
     benchmark: Option<Suite>,
 }
@@ -16,7 +17,22 @@ pub(super) struct Suite {
     pub exclude: Option<Vec<String>>,
 }
 
+#[derive(Clone)]
+pub(super) struct SourceList {
+    pub source: super::ListSource,
+    pub line: u32,
+    pub incomplete: bool,
+}
+
 impl Suites {
+    pub fn set_source(&mut self, source: super::ListSource, line: u32, incomplete: bool) {
+        self.in_source = vec![SourceList {
+            source,
+            line,
+            incomplete,
+        }];
+    }
+
     pub fn get_mut(&mut self, key: &str) -> &mut Suite {
         if key == "typecheck" {
             &mut self.typecheck
@@ -27,11 +43,15 @@ impl Suites {
     }
 
     pub fn overlay(&mut self, next: Self) {
+        if !next.in_source.is_empty() {
+            self.in_source = next.in_source;
+        }
         self.typecheck = next.typecheck.or(self.typecheck.take());
         self.benchmark = next.benchmark.or(self.benchmark.take());
     }
 
     pub fn merged(mut self, next: Self) -> Self {
+        self.in_source.extend(next.in_source);
         for (base, next) in [
             (&mut self.typecheck, next.typecheck),
             (&mut self.benchmark, next.benchmark),

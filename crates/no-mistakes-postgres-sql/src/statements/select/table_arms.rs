@@ -5,7 +5,6 @@ use crate::erased_visit::VisitErased;
 use crate::idents::ident_key;
 use sqlparser::ast::{CopySource, CreateTable, Query, SetExpr, Spanned, Statement, Visit, Visitor};
 use std::ops::ControlFlow;
-
 /// Project TABLE query arms without changing the AST other projections read.
 pub(in crate::statements) fn collect(
     statement: &Statement,
@@ -32,7 +31,6 @@ pub(in crate::statements) fn collect(
         _ => {}
     }
 }
-
 fn query_arms(
     query: &Query,
     outer_ctes: &[String],
@@ -79,12 +77,13 @@ fn set_arms(
             let line = source.at.0.max(1);
             let relation = source.name;
             out.push(SqlSelectFact {
-                sql_position: (0, 0),
+                sql_position: super::super::facts::indirect::table_position(table),
                 line,
                 tables: vec![relation.clone()],
                 predicate_sql: String::new(),
                 exists_set_operations: Vec::new(),
                 relations: vec![SqlRelationPredicateFact {
+                    index_filter: None,
                     table: relation.clone(),
                     alias: None,
                     column_aliases: Vec::new(),

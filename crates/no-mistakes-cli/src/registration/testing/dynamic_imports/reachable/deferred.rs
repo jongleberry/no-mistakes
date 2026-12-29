@@ -14,10 +14,25 @@ pub(super) fn collect(
     ctx: ReachableContext<'_>,
     test_file: &Path,
     mocks: &HashSet<PathBuf>,
-    delayed: super::Delayed,
+    mut delayed: super::Delayed,
     dependency_cache: &DashMap<PathBuf, Arc<Vec<PathBuf>>>,
     defer_suppression: bool,
 ) -> Result<ReachableResult> {
+    let mut traversal = mocks.clone();
+    traversal.retain(|path| !delayed.preloaded.contains(path));
+    delayed
+        .cuts
+        .retain(|path| !delayed.preloaded.contains(path));
+    delayed.retain_exclusive(&ctx, test_file);
+    traversal.extend(delayed.cuts.iter().cloned());
+    // A test path alone does not identify the preload closure.
+    let local;
+    let cache = if delayed.preloaded.is_empty() {
+        dependency_cache
+    } else {
+        local = DashMap::new();
+        &local
+    };
     reachable::collect(
         &Adapter {
             ctx,
@@ -30,8 +45,8 @@ pub(super) fn collect(
             covered: HashSet::new(),
         },
         test_file,
-        mocks,
-        dependency_cache,
+        &traversal,
+        cache,
         defer_suppression,
     )
 }
@@ -46,7 +61,7 @@ struct Adapter<'a> {
 impl reachable::Host for Adapter<'_> {
     type Report = ReachableResult;
     fn dependencies(&self, file: &Path, mocks: &HashSet<PathBuf>) -> Vec<PathBuf> {
-        if mocks.is_empty() {
+        let mut files = if mocks.is_empty() {
             runtime_deps(
                 self.ctx.graph,
                 self.ctx.runtime,
@@ -61,7 +76,13 @@ impl reachable::Host for Adapter<'_> {
                 self.ctx.file_universe,
                 mocks,
             )
+        };
+        if !self.delayed.preloaded.is_empty() {
+            files.extend(self.delayed.preloaded.iter().cloned());
+            files.sort_unstable();
+            files.dedup();
         }
+        files
     }
     fn selected(&self, file: &Path) -> bool {
         no_mistakes_core::codebase::dependencies::extract::is_indexable(file)
@@ -106,24 +127,25 @@ impl reachable::Host for Adapter<'_> {
     }
     fn evaluate(&self, file: &Path, import: ast::DynamicImport, result: &mut Self::Report) {
         let ctx = &self.ctx;
-        let unknown = import.deferred
-            && self.delayed.track_loaders
-            && self
-                .delayed
-                .by_loader
-                .get(file)
-                .is_none_or(|loader| !loader.invoked);
+        let loader = self
+            .delayed
+            .by_loader
+            .get(&(file.to_path_buf(), import.offset));
+        let unknown = import.deferred && self.delayed.track_loaders && loader.is_none();
         if unknown && super::unused::proven(ctx, file, import.offset) {
             return;
         }
         let mut local_findings = Vec::new();
         let coverage = if import.deferred && !unknown {
-            match self.delayed.by_loader.get(file) {
-                Some(loader) => loader.coverage.as_ref(),
+            match loader {
+                Some(loader) => loader.as_ref(),
                 None => self.delayed.common.as_ref(),
             }
         } else {
-            self.delayed.eager.as_ref()
+            self.delayed
+                .before
+                .get(file)
+                .or(self.delayed.eager.as_ref())
         };
         let mut check_context = DynamicCheckContext {
             root: ctx.root,

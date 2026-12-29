@@ -75,14 +75,12 @@ impl FragmentResolver for FragmentImportResolution<'_> {
         {
             return None;
         }
-        let target_path = classification
-            .resolver_path()
-            .and_then(|target| self.files.visible_path(target))
-            .or_else(|| {
-                (!alias)
-                    .then(|| self.files.visible_path(classification.workspace_path()?))
-                    .flatten()
-            });
+        let target = if alias {
+            classification.resolver_path()
+        } else {
+            classification.visible_load_path(kind, &self.files)
+        };
+        let target_path = target.and_then(|path| self.files.visible_path(path));
         Some(target_path.map(Path::to_path_buf))
     }
 }

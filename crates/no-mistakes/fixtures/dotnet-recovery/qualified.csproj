@@ -1,0 +1,4 @@
+<m:Project xmlns:m="http://schemas.microsoft.com/developer/msbuild/2003">
+  <m:ItemGroup>
+    <m:Compile Include="Tests.cs" />
+    <m:Broken

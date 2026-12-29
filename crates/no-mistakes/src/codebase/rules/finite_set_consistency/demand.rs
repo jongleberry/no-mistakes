@@ -1,6 +1,8 @@
-use super::{extract, Options, RULE_ID, TS_CALL_FIRST_STRING_ARGUMENT};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+use no_mistakes_rule_kernel::finite_set::{
+    resolve_spec_files, Options, RULE_ID, TS_CALL_FIRST_STRING_ARGUMENT,
+};
 use std::path::{Path, PathBuf};
 
 /// Request boundaries use this before collection so the finite-set rule can
@@ -16,10 +18,11 @@ pub fn try_required_call_site_fact_files(
     root: &Path,
     config: &NoMistakesConfig,
 ) -> Result<Vec<PathBuf>> {
-    collect(root, config, extract::resolve_spec_files, None)
+    collect(root, config, resolve_spec_files, None)
 }
 
-pub(crate) fn call_site_fact_files_from_inventory(
+#[doc(hidden)]
+pub fn call_site_fact_files_from_inventory(
     root: &Path,
     config: &NoMistakesConfig,
     inventory: &crate::codebase::ts_source::FileInventory,
@@ -103,7 +106,7 @@ pub fn configure_sources(
     collect(
         root,
         config,
-        extract::resolve_spec_files,
+        resolve_spec_files,
         Some(&mut plan.graph_context),
     )
 }

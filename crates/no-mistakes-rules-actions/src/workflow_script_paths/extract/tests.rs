@@ -16,7 +16,7 @@ fn package_runner_options_keep_the_script_path_or_report_a_directory_override() 
         .map(
             |command| match interpreter_script_arg(&command.words[0].text, &command.words, 1) {
                 Some(ScriptArg::Unsupported(word)) => ("unsupported", word.text.as_str()),
-                Some(ScriptArg::BunPath(word, _, _) | ScriptArg::Path(word)) => {
+                Some(ScriptArg::BunPath(word, ..) | ScriptArg::Path(word)) => {
                     ("script", word.text.as_str())
                 }
                 Some(ScriptArg::DirectoryFlag(word)) => ("directory", word.text.as_str()),
@@ -61,6 +61,37 @@ fn package_runner_options_keep_the_script_path_or_report_a_directory_override() 
             ("script", "build"),
             ("directory", "--filter"),
             ("directory", "--filter"),
+            ("unsupported", "--unknown"),
+        ]
+    );
+}
+
+#[test]
+fn bun_build_preserves_entries_and_stops_at_unknown_option_values() {
+    use crate::workflow_script_paths::scripts::{scan_script_in_shell, ScriptHitKind, WorkingDir};
+
+    let script = include_str!(
+        "../../../../../test-cases/rules/github-actions-workflow-script-paths/fixture/runner-options/bun-build.sh"
+    );
+    let hits = scan_script_in_shell(
+        script,
+        WorkingDir::Known(String::new()),
+        &["scripts".to_string()],
+        None,
+        true,
+    );
+    let actual: Vec<_> = hits
+        .iter()
+        .map(|hit| match &hit.kind {
+            ScriptHitKind::Invocation { path, .. } => ("entry", path.as_str()),
+            ScriptHitKind::Unanalyzable { token, .. } => ("unsupported", token.as_str()),
+        })
+        .collect();
+    assert_eq!(
+        actual,
+        [
+            ("entry", "scripts/first.ts"),
+            ("entry", "scripts/second.ts"),
             ("unsupported", "--unknown"),
         ]
     );

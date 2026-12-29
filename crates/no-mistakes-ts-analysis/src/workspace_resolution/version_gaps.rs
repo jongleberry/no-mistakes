@@ -1,4 +1,4 @@
-/// Possible visible declaration paths from a classified type operation. Only
+/// Possible visible declaration paths from a classified import. Only
 /// recall-oriented test plans may link these to the importing file.
 #[derive(Clone, Debug)]
 pub struct VersionGap {
@@ -13,7 +13,7 @@ impl IndexedWorkspaceMap {
         specifier: &str,
         importer: &Path,
         visible: &dyn VisiblePathLookup,
-        load: WorkspaceLoadKind,
+        (load, mode): (WorkspaceLoadKind, TypeScriptResolutionMode),
         conditions: &[String],
         shadowed: impl FnOnce() -> bool,
     ) -> Option<PathBuf> {
@@ -21,7 +21,7 @@ impl IndexedWorkspaceMap {
             if shadowed() {
                 return None;
             }
-            if let Some(paths) = self.versioned_type_load(specifier, importer, visible, load, conditions)
+            if let Some(paths) = self.versioned_type_load(specifier, importer, visible, load, mode, conditions)
             {
                 if !paths.possible.is_empty() {
                     self.record_version_gap(specifier, importer, visible, paths.possible);
@@ -46,13 +46,16 @@ impl IndexedWorkspaceMap {
         if candidates.is_empty() {
             return;
         }
-        self.type_versions
-            .gaps
-            .lock()
-            .expect("typesVersions readers")
+        let mut gaps = self.type_versions.gaps.lock().expect("typesVersions readers");
+        // One reader can both import and require the same specifier.
+        let merged = gaps
             .entry(reader.to_path_buf())
             .or_default()
-            .insert(specifier.to_owned(), candidates);
+            .entry(specifier.to_owned())
+            .or_default();
+        merged.extend(candidates);
+        merged.sort_unstable();
+        merged.dedup();
     }
 
     pub fn version_candidates(&self, reader: &Path, specifier: &str) -> Vec<PathBuf> {
@@ -92,7 +95,7 @@ impl IndexedWorkspaceMap {
     }
 }
 
-fn explicit_replacement(path: &Path) -> bool {
+fn has_typescript_extension(path: &Path) -> bool {
     matches!(
         path.extension().and_then(|s| s.to_str()),
         Some("js" | "jsx" | "cjs" | "mjs" | "ts" | "tsx" | "cts" | "mts" | "json")
@@ -108,7 +111,7 @@ impl TypeVersions {
         directories: impl Iterator<Item = &'a Path>,
         sources: &dyn crate::source_access::SourceAccess,
     ) {
-        if self.packages.is_empty() {
+        if self.packages.is_empty() && self.conditions.is_empty() {
             return;
         }
         // A visited directory already accounts for every ancestor up to root,

@@ -58,6 +58,9 @@ pub(super) fn merge(
         let proven = proven_columns
             .get_mut(&column.name)
             .expect("column is present in its replay projection");
+        if supplied.collation.is_some() {
+            proven.collation.clone_from(&supplied.collation);
+        }
         let provenance = &column.provenance;
         let uncertainty = column.type_uncertainty.as_ref();
         let unresolved = uncertainty

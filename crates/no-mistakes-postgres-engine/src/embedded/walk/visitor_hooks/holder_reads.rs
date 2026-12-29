@@ -19,7 +19,16 @@ impl ScopeVisitor<'_> {
         };
         let name = id.name.as_str();
         let value = self.literal_objects.holder(&self.scopes, name)??;
-        if !matches!(value, SiteArg::Object(_)) {
+        // Keep earlier imported calls in the chain so settlement must prove
+        // every reader before exposing the original fields.
+        // A conditional can select the whole options object. Keep its arms
+        // together so a later reader cannot combine fields from different arms.
+        let readable = match &value {
+            SiteArg::Object(_) | SiteArg::AfterRead(_) => true,
+            SiteArg::Choice(arms) => arms.iter().all(|arm| matches!(arm, SiteArg::Object(_))),
+            _ => false,
+        };
+        if !readable {
             return None;
         }
         let scope = self

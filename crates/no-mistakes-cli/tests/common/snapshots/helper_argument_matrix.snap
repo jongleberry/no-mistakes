@@ -14,7 +14,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/uses.mts",
           "line": 125,
-          "message": "new PostgreSQL lock site (for-update, 1a9885c1dbe6cdbeb28589c9a424ff80#4). Remove the lock or record the reviewed site in the baseline",
+          "message": "new PostgreSQL lock site (for-update, 1a9885c1dbe6cdbeb28589c9a424ff80#5). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(f({ filter: ACTIVE_LOCKED }));",
           "target": "for-update"
@@ -22,15 +22,15 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/uses.mts",
           "line": 126,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "message": "new PostgreSQL lock site (for-update, 1a9885c1dbe6cdbeb28589c9a424ff80#6). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(fFragment());",
-          "target": "unanalyzable"
+          "target": "for-update"
         },
         {
           "file": "src/uses.mts",
           "line": 131,
-          "message": "new PostgreSQL lock site (for-update, 1a9885c1dbe6cdbeb28589c9a424ff80#5). Remove the lock or record the reviewed site in the baseline",
+          "message": "new PostgreSQL lock site (for-update, 1a9885c1dbe6cdbeb28589c9a424ff80#7). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(f({ filter: locking() }));",
           "target": "for-update"
@@ -38,7 +38,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/uses.mts",
           "line": 132,
-          "message": "new PostgreSQL lock site (for-update, 1a9885c1dbe6cdbeb28589c9a424ff80#6). Remove the lock or record the reviewed site in the baseline",
+          "message": "new PostgreSQL lock site (for-update, 1a9885c1dbe6cdbeb28589c9a424ff80#8). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(fCall());",
           "target": "for-update"
@@ -126,7 +126,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/uses.mts",
           "line": 203,
-          "message": "new PostgreSQL lock site (for-update, 1a9885c1dbe6cdbeb28589c9a424ff80#7). Remove the lock or record the reviewed site in the baseline",
+          "message": "new PostgreSQL lock site (for-update, 1a9885c1dbe6cdbeb28589c9a424ff80#9). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(remoteG(ACTIVE_LOCKED));",
           "target": "for-update"
@@ -134,15 +134,15 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/uses.mts",
           "line": 204,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "message": "new PostgreSQL lock site (for-update, 1a9885c1dbe6cdbeb28589c9a424ff80#10). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(remoteGFragment());",
-          "target": "unanalyzable"
+          "target": "for-update"
         },
         {
           "file": "src/uses.mts",
           "line": 209,
-          "message": "new PostgreSQL lock site (for-update, 1a9885c1dbe6cdbeb28589c9a424ff80#8). Remove the lock or record the reviewed site in the baseline",
+          "message": "new PostgreSQL lock site (for-update, 1a9885c1dbe6cdbeb28589c9a424ff80#11). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(remoteG(locking()));",
           "target": "for-update"
@@ -150,7 +150,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/uses.mts",
           "line": 210,
-          "message": "new PostgreSQL lock site (for-update, 1a9885c1dbe6cdbeb28589c9a424ff80#9). Remove the lock or record the reviewed site in the baseline",
+          "message": "new PostgreSQL lock site (for-update, 1a9885c1dbe6cdbeb28589c9a424ff80#12). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(remoteGCall());",
           "target": "for-update"
@@ -302,7 +302,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/uses.mts",
           "line": 281,
-          "message": "new PostgreSQL lock site (for-update, 1a9885c1dbe6cdbeb28589c9a424ff80#10). Remove the lock or record the reviewed site in the baseline",
+          "message": "new PostgreSQL lock site (for-update, 1a9885c1dbe6cdbeb28589c9a424ff80#13). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(remoteF({ filter: ACTIVE_LOCKED }));",
           "target": "for-update"
@@ -310,15 +310,15 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/uses.mts",
           "line": 282,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "message": "new PostgreSQL lock site (for-update, 1a9885c1dbe6cdbeb28589c9a424ff80#14). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(remoteFFragment());",
-          "target": "unanalyzable"
+          "target": "for-update"
         },
         {
           "file": "src/uses.mts",
           "line": 287,
-          "message": "new PostgreSQL lock site (for-update, 1a9885c1dbe6cdbeb28589c9a424ff80#11). Remove the lock or record the reviewed site in the baseline",
+          "message": "new PostgreSQL lock site (for-update, 1a9885c1dbe6cdbeb28589c9a424ff80#15). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(remoteF({ filter: locking() }));",
           "target": "for-update"
@@ -326,7 +326,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/uses.mts",
           "line": 288,
-          "message": "new PostgreSQL lock site (for-update, 1a9885c1dbe6cdbeb28589c9a424ff80#12). Remove the lock or record the reviewed site in the baseline",
+          "message": "new PostgreSQL lock site (for-update, 1a9885c1dbe6cdbeb28589c9a424ff80#16). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(remoteFCall());",
           "target": "for-update"
@@ -574,15 +574,15 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/uses.mts",
           "line": 48,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "message": "new PostgreSQL lock site (for-update, 1a9885c1dbe6cdbeb28589c9a424ff80#2). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(gFragment());",
-          "target": "unanalyzable"
+          "target": "for-update"
         },
         {
           "file": "src/uses.mts",
           "line": 53,
-          "message": "new PostgreSQL lock site (for-update, 1a9885c1dbe6cdbeb28589c9a424ff80#2). Remove the lock or record the reviewed site in the baseline",
+          "message": "new PostgreSQL lock site (for-update, 1a9885c1dbe6cdbeb28589c9a424ff80#3). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(g(locking()));",
           "target": "for-update"
@@ -590,7 +590,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/uses.mts",
           "line": 54,
-          "message": "new PostgreSQL lock site (for-update, 1a9885c1dbe6cdbeb28589c9a424ff80#3). Remove the lock or record the reviewed site in the baseline",
+          "message": "new PostgreSQL lock site (for-update, 1a9885c1dbe6cdbeb28589c9a424ff80#4). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(gCall());",
           "target": "for-update"

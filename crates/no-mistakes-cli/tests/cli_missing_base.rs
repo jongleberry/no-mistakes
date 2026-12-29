@@ -47,8 +47,8 @@ fn lumora_plans_follow_possible_edges_until_the_child_settles_them() {
     for file in ["shimmer.css.js", "glow.json"] {
         let query = [
             "tests",
-            "plan",
-            "vitest",
+            "plan", "vitest",
+            "--full-suite-threshold=off",
             "--changed-file",
             file,
             "--format",
@@ -97,8 +97,8 @@ fn lumora_scoped_plan_reaches_dependencies_beyond_a_possible_import() {
         "scoped",
         &[
             "tests",
-            "plan",
-            "vitest",
+            "plan", "vitest",
+            "--full-suite-threshold=off",
             "--changed-file",
             "leaf.ts",
             "--format",
@@ -120,7 +120,7 @@ fn lumora_deleted_suffix_still_reaches_the_importing_test() {
     let plan = fixture_report(
         "deleted",
         &[
-            "tests", "plan", "vitest", "--diff", diff, "--format", "json",
+            "tests", "plan", "vitest", "--full-suite-threshold=off", "--diff", diff, "--format", "json",
         ],
         0,
     );
@@ -128,7 +128,7 @@ fn lumora_deleted_suffix_still_reaches_the_importing_test() {
 }
 
 fn assert_reader(fixture: &str, file: &str, options: &[&str], selected: bool) {
-    let mut args = vec!["tests", "plan", "vitest", "--changed-file", file, "--json"];
+    let mut args = vec!["tests", "plan", "vitest", "--full-suite-threshold=off", "--changed-file", file, "--json"];
     args.extend_from_slice(options);
     let plan = fixture_report(fixture, &args, 0);
     assert_eq!(plan["fallback_triggered"], false);

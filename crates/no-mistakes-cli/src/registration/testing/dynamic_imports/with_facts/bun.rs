@@ -21,7 +21,7 @@ pub(super) fn imports_runner(shared: &CheckFactMap, file: &Path) -> bool {
         .is_some_and(|f| f.bun.imported)
 }
 
-pub(super) fn projects(
+pub(super) fn projects_for_rule(
     root: &Path,
     config: &NoMistakesConfig,
     files: &[PathBuf],
@@ -29,7 +29,23 @@ pub(super) fn projects(
     session: &AnalysisSession,
     shared: &CheckFactMap,
 ) -> anyhow::Result<Vec<Project>> {
-    if !files.iter().any(|f| imports_runner(shared, f)) {
+    let selected = config
+        .rule_applications(super::super::RULE_ID)
+        .iter()
+        .any(|rule| !rule.tests.bun.is_empty());
+    projects(root, config, files, catalog, session, shared, selected)
+}
+
+fn projects(
+    root: &Path,
+    config: &NoMistakesConfig,
+    files: &[PathBuf],
+    catalog: &TsConfigCatalog,
+    session: &AnalysisSession,
+    shared: &CheckFactMap,
+    selected: bool,
+) -> anyhow::Result<Vec<Project>> {
+    if !selected && !files.iter().any(|f| imports_runner(shared, f)) {
         return Ok(Vec::new());
     }
     let projects =

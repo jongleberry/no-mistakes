@@ -9,10 +9,11 @@ pub(super) fn collect(
     source: &str,
     file: &str,
 ) -> Result<native::Projections, String> {
-    if source
-        .split(['\r', '\n'])
-        .take_while(|line| line.trim().is_empty() || line.starts_with('#'))
-        .any(|line| line.starts_with("# Code generated ") && line.ends_with(" DO NOT EDIT."))
+    if crate::codebase::ts_source::django_generated(source)
+        || source
+            .split(['\r', '\n'])
+            .take_while(|line| line.trim().is_empty() || line.starts_with('#'))
+            .any(|line| line.starts_with("# Code generated ") && line.ends_with(" DO NOT EDIT."))
     {
         return Ok(native::Projections::default());
     }

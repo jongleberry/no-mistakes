@@ -7,7 +7,8 @@ mod consumed;
 mod deferred;
 mod eslint_plugin_rules;
 mod known_rules;
-pub(crate) use known_rules::known_rule;
+#[doc(hidden)]
+pub use known_rules::known_rule;
 mod postgres;
 mod prepare;
 mod scan;
@@ -53,6 +54,7 @@ pub struct PreparedDisableDirectives {
 
 #[doc(hidden)]
 pub struct DirectiveAudit {
+    pub template_hints: BTreeSet<(String, String, usize)>,
     pub findings: Vec<RuleFinding>,
     pub incomplete_unused_paths: BTreeSet<PathBuf>,
 }
@@ -111,6 +113,7 @@ impl PreparedDisableDirectives {
         findings.extend(self.read_failures.iter().cloned());
         super::sort_findings(&mut findings);
         DirectiveAudit {
+            template_hints: BTreeSet::new(),
             findings,
             incomplete_unused_paths,
         }
@@ -122,9 +125,6 @@ mod tests;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod scan_tests;
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod catalog_inventory_tests;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod catalog_tests;

@@ -1,5 +1,4 @@
 use serde::Serialize;
-
 /// Half-open UTF-8 byte offsets into the original module source.
 #[derive(Debug, Clone, Copy, Serialize)]
 pub struct ModuleSpan {
@@ -128,6 +127,8 @@ pub struct ModuleMockCall {
 }
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct TypeScriptModuleFacts {
+    #[serde(rename = "sourceFacts", skip_serializing_if = "Option::is_none")]
+    pub source_facts: Option<Box<super::SourceFacts>>,
     #[serde(skip)]
     pub folded_dynamic_imports: Vec<super::static_dynamic::FoldedImport>,
     #[serde(skip)]
@@ -139,7 +140,6 @@ pub struct TypeScriptModuleFacts {
     /// Potential Node-origin calls, consumed only as unresolved loader findings.
     #[serde(skip)]
     pub node_loader_calls: crate::fx::FxHashMap<u32, Vec<super::node_loaders::NodeLoaderCall>>,
-    /// Locals initialized directly from a recognized static CommonJS load.
     #[serde(skip)]
     pub require_bindings: Vec<RequireBinding>,
     #[serde(skip)]

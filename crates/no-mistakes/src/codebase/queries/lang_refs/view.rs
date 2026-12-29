@@ -42,7 +42,7 @@ impl View {
 
     pub(super) fn unread_files(&self) -> Vec<PathBuf> {
         match &self.facts {
-            Facts::Lang(facts, project, _) => project(facts).unread_files.iter().cloned().collect(),
+            Facts::Lang(facts, project, _) => super::jvm::unread(self, project(facts)),
             Facts::Swift(facts) => facts.unread_files.iter().cloned().collect(),
             Facts::Dotnet(facts) => facts.unread_files.iter().cloned().collect(),
         }
@@ -63,14 +63,18 @@ impl View {
     }
 
     pub(super) fn reference_files_from(&self, decl_file: &Path, name: &str) -> BTreeSet<PathBuf> {
+        let jvm = super::jvm::siblings(self, decl_file);
+        let symbols = jvm.as_ref().map(|jvm| jvm.symbols);
         let facts = self.as_ref_facts();
         let undecided = self.undecided.get_or_init(|| facts.undecided_sources());
         let by_target = self
             .linked_sources
-            .get_or_init(|| facts.linked_sources_map(undecided));
+            .get_or_init(|| facts.linked_sources_map(undecided, symbols));
         let empty = BTreeSet::new();
         let linked = by_target.get(decl_file).unwrap_or(&empty);
-        facts.reference_files(decl_file, name, linked)
+        let mut users = facts.reference_files(decl_file, name, linked, symbols);
+        users.extend(jvm.into_iter().flat_map(|jvm| jvm.users(name)));
+        users
     }
 
     pub(super) fn reverse_adjacency(&self) -> HashMap<PathBuf, BTreeSet<PathBuf>> {

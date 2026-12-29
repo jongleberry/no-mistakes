@@ -27,7 +27,7 @@ fn report(case: &str, args: &[&str]) -> Option<serde_json::Value> {
 }
 
 fn changed(case: &str, file: &str) -> Option<serde_json::Value> {
-    report(case, &["tests", "plan", "dotnet", "--changed-file", file])
+    report(case, &["tests", "plan", "dotnet", "--full-suite-threshold=off", "--changed-file", file])
 }
 
 fn entries<'a>(report: &'a serde_json::Value, list: &str) -> &'a [serde_json::Value] {

@@ -1,0 +1,18 @@
+rules:
+  - name: Parcel states
+    rule: finite-set-consistency
+    scope: repository
+    options:
+      sets:
+        - {name: Envelope, file: types.mts, kind: ts-literal-union, target: Envelope, property: state, ignoreUndefined: true, minSize: 2}
+        - {name: Batch, file: types.mts, kind: ts-literal-union, target: Batch, property: "states.[]", ignoreUndefined: true, minSize: 2}
+        - {name: Combined, file: types.mts, kind: ts-literal-union, target: Combined, property: state, ignoreUndefined: true, minSize: 2}
+        - {name: Nullable, file: types.mts, kind: ts-literal-union, target: Nullable, property: state, ignoreUndefined: true, ignoreNull: true, minSize: 2}
+        - {name: List, file: types.mts, kind: ts-literal-union, target: List, property: "states.[]", ignoreUndefined: true, minSize: 2}
+        - {name: reference, file: types.mts, kind: ts-literal-union, target: Expected, minSize: 2}
+      comparisons:
+        - {left: Envelope, right: reference}
+        - {left: Batch, right: reference}
+        - {left: Combined, right: reference}
+        - {left: Nullable, right: reference}
+        - {left: List, right: reference}

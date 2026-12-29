@@ -14,7 +14,7 @@ impl<'a> Trace<'_, 'a> {
         let nodes = &self.names.nodes;
         let (_, rest) = path.segments.split_first()?;
         // Only an item or a module can hold the next name.
-        let kind_of = |last: bool| if last { kind } else { Kind::Other };
+        let kind_of = |last: bool| if last { kind } else { Kind::Prefix };
         let mut found = self.resolve_head(node, file, path, kind, rest.is_empty())?;
         for (index, name) in rest.iter().enumerate() {
             let kind = kind_of(index + 1 == rest.len());
@@ -55,7 +55,7 @@ impl<'a> Trace<'_, 'a> {
         single_seg: bool,
     ) -> Option<Vec<Found<'a>>> {
         let head = path.segments[0].as_str();
-        let head_kind = if single_seg { kind } else { Kind::Other };
+        let head_kind = if single_seg { kind } else { Kind::Prefix };
         let nodes = &self.names.nodes;
         let target = &self.names.targets[nodes[node].target];
         let legacy_use = target.legacy_edition && path.import == Some(true);
@@ -127,7 +127,7 @@ impl<'a> Trace<'_, 'a> {
             let block = &parsed.blocks[index];
             let declares = |decl: &Decl| decl.name == name && kind.fits(decl.kind.is_macro());
             if block.decls.iter().any(declares) {
-                if kind == Kind::Other && path.segments.len() > 1 {
+                if kind == Kind::Prefix {
                     for (alias, target, _) in &parsed.type_aliases {
                         if alias == name && target.block == Some(index) && !self.is_open(target) {
                             return Some(self.follow(node, file, target, Kind::Other));

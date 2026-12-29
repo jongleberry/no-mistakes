@@ -31,7 +31,7 @@ values stay quiet.
 ```tsx
 export function SaveButton({
   testId = "save-button",
-  id,
+  id = "save",
 }: {
   testId?: string;
   id?: string;
@@ -39,7 +39,7 @@ export function SaveButton({
   return (
     <>
       <button data-pw={testId}>Save</button>
-      <button data-pw={id ?? "save"}>Save</button>
+      <button data-pw={id}>Save</button>
     </>
   );
 }
@@ -63,9 +63,6 @@ at the JSX site.
 
 ```tsx
 // eslint-disable-next-line no-mistakes/playwright-defaults -- selector is supplied by a generated host
-// no-mistakes-disable-next-line playwright-defaults -- selector is supplied by a generated host
-// no-mistakes-disable-line playwright-defaults -- selector is supplied by a generated host
-// no-mistakes-disable-file playwright-defaults -- selector is supplied by a generated host
 return <button data-pw={testId}>Save</button>;
 ```
 

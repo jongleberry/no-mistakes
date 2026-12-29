@@ -1,0 +1,6 @@
+---
+source: crates/no-mistakes-cli/tests/cli_imported_skipped_files/sql_tests.rs
+expression: "format!(\"{}\\n{}\", listed[\"rules\"], size[\"warnings\"])"
+---
+[{"file":"db/add.sql","line":1,"message":"db/add.sql:1: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS","rule":"postgres-idempotent-insert","target":"insert"},{"file":"db/add.sql","line":2,"message":"db/add.sql:2: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead","rule":"postgres-no-offset","target":"offset"}]
+["paint.ts: exceeds filesystem.maxFileSize (100 bytes), raise it or set it to 0"]

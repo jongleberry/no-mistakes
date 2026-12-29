@@ -5,6 +5,8 @@ use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{CallExpression, Expression};
 use oxc_syntax::operator::UnaryOperator;
 
+mod serial;
+pub(super) use serial::{literal_name, workers};
 mod retry_bounds;
 mod vitest;
 use retry_bounds::RetryBounds;
@@ -16,6 +18,7 @@ pub(in super::super) enum SerialMatch {
     Clean,
     Serial,
     Unanalyzable,
+    UnknownWorkers,
 }
 
 impl SerialMatch {
@@ -23,6 +26,7 @@ impl SerialMatch {
         match (self, other) {
             (Self::Serial, _) | (_, Self::Serial) => Self::Serial,
             (Self::Unanalyzable, _) | (_, Self::Unanalyzable) => Self::Unanalyzable,
+            (Self::UnknownWorkers, _) | (_, Self::UnknownWorkers) => Self::UnknownWorkers,
             (Self::Clean, Self::Clean) => Self::Clean,
         }
     }
@@ -130,7 +134,7 @@ impl<'ast> Collector<'_, 'ast> {
         &self,
         value: &'ast Expression<'ast>,
         choices: &Choices<'ast>,
-        predicate: &impl Fn(&Expression<'_>) -> bool,
+        predicate: &impl Fn(&Expression<'_>) -> Option<bool>,
     ) -> SerialMatch {
         let Some(uncertain) = self.enclosing_uncertainty(choices) else {
             return SerialMatch::Clean;
@@ -143,7 +147,7 @@ impl<'ast> Collector<'_, 'ast> {
         &self,
         value: &'ast Expression<'ast>,
         choices: &Choices<'ast>,
-        predicate: &impl Fn(&Expression<'_>) -> bool,
+        predicate: &impl Fn(&Expression<'_>) -> Option<bool>,
         uncertain: (bool, bool),
         budget: &mut usize,
     ) -> SerialMatch {
@@ -184,9 +188,12 @@ impl<'ast> Collector<'_, 'ast> {
                     }
                 }
             }
-            leaf if predicate(leaf) && uncertain.0 => SerialMatch::Unanalyzable,
-            leaf if predicate(leaf) => SerialMatch::Serial,
-            _ => SerialMatch::Clean,
+            leaf => match predicate(leaf) {
+                Some(true) if uncertain.0 => SerialMatch::Unanalyzable,
+                Some(true) => SerialMatch::Serial,
+                Some(false) => SerialMatch::Clean,
+                None => SerialMatch::UnknownWorkers,
+            },
         }
     }
 }

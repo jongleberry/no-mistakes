@@ -1,0 +1,7 @@
+rules:
+  - rule: postgres-catalog-counts
+    scope: repository
+    options:
+      shapes:
+        - name: distinct
+          select: { knid: trigger-cross-table-write }

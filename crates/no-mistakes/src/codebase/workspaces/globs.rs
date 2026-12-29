@@ -9,7 +9,7 @@ pub fn load_workspace_globs_from_files(root: &Path, files: &[PathBuf]) -> Result
 }
 
 #[doc(hidden)]
-pub(crate) fn load_workspace_globs_from_source_store(
+pub fn load_workspace_globs_from_source_store(
     root: &Path,
     sources: &crate::codebase::ts_source::SourceStore,
 ) -> Result<Vec<String>> {

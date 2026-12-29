@@ -433,3 +433,23 @@ fn sql_enum_guarded_labels_preserve_quotes_and_reject_partial_lists() {
         BTreeSet::from(["blue".into(), "it's".into(), "grey".into()])
     );
 }
+
+fn extract_yaml_sequence(source: &str, key: &str) -> BTreeSet<String> {
+    serde_yaml::from_str(source).map_or_else(
+        |_| BTreeSet::new(),
+        |value| super::extract_yaml_sequence_value(&value, key),
+    )
+}
+
+#[test]
+fn config_set_extractors_cover_edge_cases() {
+    assert!(extract_yaml_sequence(":", "packages").is_empty());
+    assert!(extract_yaml_sequence("packages: nope", "packages").is_empty());
+    assert!(extract_yaml_sequence("updates: []", "updates.0.exclude").is_empty());
+    assert_eq!(
+        extract_yaml_sequence("packages:\n  - one\n  - 2\n", "packages"),
+        BTreeSet::from(["one".to_string()])
+    );
+
+    assert!(extract_yaml_sequence("packages:\n  nested: []\n", "packages.0").is_empty());
+}

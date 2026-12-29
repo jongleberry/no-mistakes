@@ -11,7 +11,7 @@ mod http;
 mod module_paths;
 #[path = "go_reads.rs"]
 mod reads;
-pub(crate) use module_paths::folder_import_path;
+pub use module_paths::folder_import_path;
 use module_paths::{folder_only_modules, go_import_path};
 use module_paths::{vendored_module, vendored_modules};
 use regex::Regex;

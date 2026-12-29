@@ -1,12 +1,8 @@
 use super::SuiteOptions;
 
-// Keep unresolved imports until linking. Flatten repeated aliases so a chain
-// of spreads cannot double the amount of stored evidence at every step.
-pub(super) fn combine(
-    left: SuiteOptions,
-    right: SuiteOptions,
-    mut conditional: bool,
-) -> SuiteOptions {
+// Only flatten like operations. A choice inside a spread must resolve
+// before the next property, and an object inside a choice is one arm.
+pub(super) fn combine(left: SuiteOptions, right: SuiteOptions, conditional: bool) -> SuiteOptions {
     use super::SuiteOptions::Combined;
     let mut parts = Vec::new();
     for item in [left, right] {
@@ -14,16 +10,13 @@ pub(super) fn combine(
             Combined {
                 parts,
                 conditional: choice,
-            } => {
-                conditional |= choice;
-                parts
-            }
+            } if choice == conditional => parts,
             other => vec![other],
         };
         for value in values {
-            if !parts.contains(&value) {
-                parts.push(value);
-            }
+            // Only the last occurrence determines spread precedence.
+            parts.retain(|part| part != &value);
+            parts.push(value);
         }
     }
     Combined { parts, conditional }

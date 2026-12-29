@@ -56,6 +56,9 @@ impl ServerRouteVisitor<'_> {
         if self.const_strings.is_search_params(&binding) {
             return;
         }
+        if framework == Framework::Express && self.express_routes(call, &binding, method) {
+            return;
+        }
         let mut paths = self.route_args(&call.arguments, framework == Framework::KoaRouter);
         if paths.is_empty() && call.arguments.len() >= 2 {
             if framework == Framework::Fastify {
@@ -71,8 +74,8 @@ impl ServerRouteVisitor<'_> {
             }
         }
         // A saved app.route(path) takes a handler alone. Its path comes
-        // from the binding, whereas a lookup supplies the key directly.
-        if method == "get"
+        // from the binding, whereas a lookup or deletion supplies the key directly.
+        if matches!(method, "get" | "delete")
             && call.arguments.len() == 1
             && !paths.is_empty()
             && matches!(framework, Framework::Express | Framework::Heuristic)
@@ -83,7 +86,12 @@ impl ServerRouteVisitor<'_> {
             paths.push("/".to_string());
         }
         if framework == Framework::Express && paths.is_empty() && call.arguments.len() >= 2 {
-            self.defer_express_path(call, &binding, method, &call.arguments[0]);
+            self.record_express_paths(
+                call,
+                &binding,
+                method,
+                self.express_paths(call.arguments.first()),
+            );
             return;
         }
         for path in paths {

@@ -13,12 +13,17 @@ const ALLOWED_SUFFIXES = [
   "/layout.ts",
   "/layout.jsx",
   "/layout.js",
+  "/not-found.tsx",
+  "/not-found.ts",
+  "/not-found.jsx",
+  "/not-found.js",
 ];
 const METADATA_EXPORTS = new Set(["metadata", "generateMetadata"]);
 const NEXT_FILE_PATTERN = /(?:^|[/\\])(?:app|pages)(?:[/\\]|$)/;
 
 function isAllowedFile(filename) {
   const normalized = filename.replace(/\\/g, "/");
+  if (/(?:^|\/)app\/global-not-found\.[jt]sx?$/.test(normalized)) return true;
   return (
     (normalized.startsWith("app/") || normalized.includes("/app/")) &&
     ALLOWED_SUFFIXES.some((suffix) => normalized.endsWith(suffix))

@@ -45,13 +45,22 @@ pub(super) fn swift_view(corpus: &Corpus, abs_file: &Path) -> Result<View> {
     ))
 }
 
-pub(super) fn dotnet_view(corpus: &Corpus, abs_file: &Path) -> Result<View> {
+pub(super) fn dotnet_view(corpus: &Corpus, abs_file: &Path, invocations: bool) -> Result<View> {
     let projects =
         crate::codebase::dotnet::configured_projects(&corpus.root, &corpus.config.tests.dotnet);
-    let facts =
+    let facts = if invocations {
+        corpus.session.dotnet_facts_with_options(
+            &corpus.root,
+            &corpus.files,
+            &projects,
+            &corpus.sources,
+            true,
+        )
+    } else {
         corpus
             .session
-            .dotnet_facts(&corpus.root, &corpus.files, &projects, &corpus.sources);
+            .dotnet_facts(&corpus.root, &corpus.files, &projects, &corpus.sources)
+    };
     let Some(file) = facts.files.get(abs_file) else {
         bail!(
             "{} is outside the configured dotnet projects",

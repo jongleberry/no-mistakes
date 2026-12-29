@@ -4,6 +4,7 @@ mod batch;
 pub mod bindings;
 mod blocks;
 mod conditions;
+mod cursor;
 mod exprs;
 mod last_writes;
 mod module_scope;
@@ -52,6 +53,7 @@ pub fn extract(file: &str, source: &str, module: Option<&ModModule>) -> DynamoFi
         loop_exits: None,
         try_states: Default::default(),
         retry: None,
+        cursor: None,
         tails: Default::default(),
         rebound: rebound::in_module(&module.body),
         last_writes: last_writes::LastWrites::of(&module.body),
@@ -77,6 +79,7 @@ pub(super) struct Walker<'a> {
     pub(super) loop_exits: Option<scope_flow::LoopExits<bindings::Binding>>,
     pub(super) try_states: scope_flow::Exceptions<bindings::Binding>,
     retry: Option<retry::Proof>,
+    cursor: Option<ruff_text_size::TextSize>,
     tails: std::collections::HashMap<u32, crate::native_retry::Path>,
     rebound: HashSet<String>,
     /// Where the function or module being walked last binds a name.

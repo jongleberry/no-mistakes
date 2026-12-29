@@ -26,15 +26,17 @@ pub(super) fn apply(
     commands: &[Command],
     command: &Command,
     returned: &mut FxHashMap<usize, ShellTermination>,
+    before: Reachability,
 ) {
-    if !is_return(command) || isolated(command) {
+    if !is_return(command) || isolated(commands, command) {
         return;
     }
-    let reachability = if command_definitely_runs(commands, command) {
-        Reachability::Unreachable
-    } else {
-        Reachability::Unknown
-    };
+    let reachability =
+        if before == Reachability::Reachable && command_definitely_runs(commands, command) {
+            Reachability::Unreachable
+        } else {
+            Reachability::Unknown
+        };
     each_evaluation_owner(commands, command, |owner| {
         returned
             .entry(owner)
@@ -49,11 +51,11 @@ fn is_return(command: &Command) -> bool {
         .is_some_and(|word| word.literal && word.text() == "return")
 }
 
-fn isolated(command: &Command) -> bool {
+fn isolated(commands: &[Command], command: &Command) -> bool {
     command.in_command_substitution
         || command.in_process_substitution
         || command.pipeline.is_some()
-        || command.backgrounded
+        || super::super::command_backgrounded(commands, command)
 }
 
 fn each_evaluation_owner(commands: &[Command], command: &Command, mut visit: impl FnMut(usize)) {

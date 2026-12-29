@@ -1,5 +1,10 @@
 # `postgres-grouping-not-aggregation`
 
+For TypeScript and JavaScript, `importSpecifier` follows named executor
+re-exports by default, including renames and chains. Use the original export
+name in `executorNames`. If `export *` leaves the configured origin ambiguous,
+the call is unanalyzable. Re-export the name explicitly to disambiguate.
+
 ## Setup
 
 For catalog-backed grouping review, configure
@@ -476,7 +481,9 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 
 ## Suppression
 
-Use `no-mistakes-disable-file`, `no-mistakes-disable-line`, or
+[Suppress a finding inside an executed SQL template](../docs/configuration/suppressions.md#executed-sql-templates).
+
+Outside query templates, use `no-mistakes-disable-file`, `no-mistakes-disable-line`, or
 `no-mistakes-disable-next-line` with this rule ID. SQL comments and embedded
 source comments use the normal [suppression rules](../docs/configuration/suppressions.md).
 For example:

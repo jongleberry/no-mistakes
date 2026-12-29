@@ -46,5 +46,6 @@ fn repeated_references_keep_both_loader_calls() {
     let calls = &facts.loader_calls["./lazy"];
     assert_eq!(calls.len(), 2);
     assert!(calls.iter().all(|call| call.name == "load"));
-    assert_eq!(facts.uses["./lazy"].len(), 2);
+    assert!(calls.iter().all(|call| call.positions.len() == 1));
+    assert_ne!(calls[0].positions, calls[1].positions);
 }

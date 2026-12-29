@@ -141,7 +141,7 @@ impl Collector<'_, '_> {
                     };
                     let projected = expression(expr, self.locations);
                     // CTE-core skips `returning::project`; incompleteness is recorded here.
-                    if !projected.children_complete {
+                    if !self.read_proofs && !projected.children_complete {
                         self.unsupported(
                             scope,
                             PostgresSqlQueryClause::Projection,

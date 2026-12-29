@@ -90,6 +90,19 @@ test("reports help and rejects missing or unknown planning-impact arguments", ()
   );
 });
 
+test("planning-impact without a manifest prints usage before writing artifacts", async () => {
+  const fixture = join(__dirname, "../../../fixtures/napi/launcher/missing-manifest.json");
+  const argv = JSON.parse(await readFile(fixture, "utf8"));
+  let stderr = "";
+  const io = { stderr: { write: (text) => (stderr += text) } };
+  await launcherMain(argv, {
+    io,
+    runPlanning: (args) => main(args, "/repo", io, () => assert.fail("unexpected write")),
+  });
+  assert.equal(io.exitCode, 1);
+  assert.match(stderr, /^Error: usage: no-mistakes planning-impact --changed-files <manifest>/);
+});
+
 test("does not call the writer for help and renders no success output", async () => {
   let calls = 0;
   assert.equal(

@@ -2,13 +2,19 @@
 //! of their modules.
 
 use super::frame::{embedded, Frame};
-use crate::codebase::postgres::embedded::helpers::FragmentArg;
+use crate::codebase::postgres::embedded::helpers::{split::with_origin_entry, FragmentArg};
+use crate::codebase::postgres::embedded::walk::resolve::functions::provenance::RecoveredSql;
 use crate::codebase::postgres::SiteArg;
 use std::path::{Path, PathBuf};
 
 impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Frame<'_, '_, '_, R> {
-    pub(super) fn resolve_imports(&mut self, args: &[SiteArg], collapse: bool) -> Vec<SiteArg> {
-        SiteArg::resolve_imports_with(args, collapse, |arg, resolved| match arg {
+    pub(super) fn resolve_imports(
+        &mut self,
+        args: &[SiteArg],
+        collapse: bool,
+    ) -> Option<Vec<SiteArg>> {
+        let mut valid = true;
+        let args = SiteArg::resolve_imports_with(args, collapse, |arg, resolved| match arg {
             SiteArg::AfterRead(read) => {
                 let file = self.file.clone();
                 let reader =
@@ -25,6 +31,21 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Frame<'_, '_, '_, R> {
                     SiteArg::Hidden
                 }
             }
+            SiteArg::CallResults(names) => {
+                let file = self.file.clone();
+                if names.iter().any(|call| self.independent_field(&file, call))
+                    || names
+                        .iter()
+                        .all(|call| self.lookup_data(&file, &call.name, call.member.as_deref(), 0))
+                {
+                    SiteArg::ProvenScalar
+                } else {
+                    // An unresolved return may be SQL even if a helper
+                    // could bind a hidden argument without reading it.
+                    valid = false;
+                    SiteArg::Hidden
+                }
+            }
             SiteArg::WrittenImports(names) => {
                 if names
                     .iter()
@@ -38,7 +59,8 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Frame<'_, '_, '_, R> {
             SiteArg::Imported(name) => self.settle_import(name),
             SiteArg::ImportedCall(call) => self.settle_imported_call(&call.0, &call.1, resolved),
             _ => unreachable!("only imports require a module lookup"),
-        })
+        });
+        valid.then_some(args)
     }
 
     fn settle_import(&mut self, name: &str) -> SiteArg {
@@ -72,6 +94,39 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Frame<'_, '_, '_, R> {
             Some(_) => SiteArg::ProvenScalar,
             None => SiteArg::Scalar,
         }
+    }
+
+    /// The exported SQL text a free constant name or namespace member reads.
+    pub(super) fn exported_constant_fragment(
+        &mut self,
+        name: &str,
+        member: Option<&str>,
+    ) -> Option<RecoveredSql> {
+        let file = self.file.clone();
+        let namespace = self.shared.files.get(&file).is_some_and(|facts| {
+            facts.ts.imported_bindings.iter().any(|binding| {
+                binding.local == name
+                    && !binding.is_type_only
+                    && binding.kind
+                        == crate::codebase::dependencies::extract::ImportedBindingKind::Namespace
+            })
+        });
+        if namespace != member.is_some() {
+            return None;
+        }
+        let (origin, local) = self.shared.find(&file, name, member)?;
+        if origin == file {
+            return None;
+        }
+        let embedded = embedded(self.shared, self.options, &origin)?;
+        let constant = embedded.exported_constants.get(&local)?;
+        if !constant.fragment
+            || constant.sql.sql.is_empty()
+            || crate::codebase::postgres::embedded::helpers::sentinel::contains(&constant.sql.sql)
+        {
+            return None;
+        }
+        Some(with_origin_entry(constant.sql.clone()).with_source_file(&origin))
     }
 
     pub(super) fn constant_is_scalar(&mut self, name: &str, member: Option<&str>) -> bool {

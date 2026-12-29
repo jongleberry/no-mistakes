@@ -68,6 +68,7 @@ fn trace_server_analysis_runs_with_and_without_an_observer() {
 fn print_contracts_covers_each_format() {
     let report = ServerContractsReport {
         routes: vec![],
+        diagnostics: vec![],
         client_refs: vec![],
         mismatches: vec![],
         unjudged: vec![no_mistakes::server_routes::UnjudgedContractRef {

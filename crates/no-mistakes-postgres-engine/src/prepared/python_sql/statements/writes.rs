@@ -34,6 +34,15 @@ impl<'a> Writes<'a> {
                 false
             }
         });
+        // A guarded submodule import reuses the package object. Check writes
+        // from its first import, even when the guarded import appears later.
+        for (name, (binding, start)) in &mut writes.imports {
+            if let Some(&first) = writes.packages.get(name.as_str()) {
+                if names::same_package(name, *binding) {
+                    *start = first;
+                }
+            }
+        }
         for target in &writes.mutations {
             names::hide_target(&mut writes.imports, target);
         }

@@ -1,3 +1,5 @@
+require("./api-tests/rule-examples");
+require("./api-tests/declarations-indexed-predicates");
 require("./api-tests/declarations-enqueue-patterns");
 require("./api-tests/declarations-download-integrity");
 require("./api-tests/declarations-pnpm-release-age");
@@ -8,6 +10,7 @@ require("./api-tests/planning");
 require("./api-tests/exports");
 require("./api-tests/invocation-errors");
 require("./api-tests/declarations-core");
+require("./api-tests/declarations-rust");
 require("./api-tests/option-effects");
 require("./api-tests/declarations-finite-set");
 require("./api-tests/declarations-lockfile");
@@ -50,6 +53,22 @@ const {
   packageRoot,
   assertFixturesCompile,
 } = require("./api-tests/context");
+
+test("server contracts expose route diagnostics", () => {
+  const types = readFileSync(join(packageRoot, "server-contract-types.d.ts"), "utf8");
+  assert.match(
+    types,
+    /export interface ServerContractsReport \{[^}]*diagnostics: ServerRouteDiagnostic\[\];/,
+  );
+  assert.match(
+    readFileSync(join(packageRoot, "index-server.d.ts"), "utf8"),
+    /export interface ServerRouteDiagnostic \{\s*severity: "warning";\s*file: string;\s*line: number;\s*message: string;/,
+  );
+  assert.match(
+    readFileSync(join(packageRoot, "types.d.ts"), "utf8"),
+    /export \* from "\.\/server-contract-types";/,
+  );
+});
 
 test("declared filesystem settings expose source selection", () => {
   const types = readFileSync(join(packageRoot, "resolve-config-types.d.ts"), "utf8");
@@ -406,6 +425,7 @@ test("check rule options compile from the package root", () => {
   assertFixturesCompile(
     [
       join(repositoryRoot, "fixtures/node-api/check-selectors/public.mts"),
+      join(repositoryRoot, "fixtures/node-api/check-contracts/public.ts"),
       join(repositoryRoot, "fixtures/node-api/complexity/public.mts"),
       join(repositoryRoot, "fixtures/node-api/dependabot-cooldown-policy/public.mts"),
       join(repositoryRoot, "fixtures/node-api/dynamodb-access-safety/public.mts"),
@@ -422,7 +442,9 @@ test("check rule options compile from the package root", () => {
       join(repositoryRoot, "fixtures/node-api/postgres-lock-inventory/public.mts"),
       join(repositoryRoot, "fixtures/node-api/postgres-sql-statement-policy/public.mts"),
       join(repositoryRoot, "fixtures/node-api/pnpm-release-age-policy/public.mts"),
+      join(repositoryRoot, "fixtures/node-api/postgres-rule-inputs/public.mts"),
       join(repositoryRoot, "fixtures/node-api/queue-rate-limit-error-delay/public.mts"),
+      join(repositoryRoot, "fixtures/node-api/rule-analysis-inputs/public.mts"),
       join(repositoryRoot, "fixtures/node-api/shell-compatibility/public.mts"),
       join(repositoryRoot, "fixtures/node-api/test-fixture-size-cap/public.mts"),
       join(repositoryRoot, "fixtures/node-api/test-reliability/public.mts"),
@@ -564,6 +586,11 @@ test("SQL executor profiles expose rule-local identifier and raw tag contracts",
   assert.match(report, /rawSqlTags\?: PostgresRawSqlTag\[\];/);
 });
 
+test("signature impact marks possible extension callers", () => {
+  const impact = readFileSync(join(packageRoot, "signature-impact-types.d.ts"), "utf8");
+  assert.match(impact, /export interface SignatureImpactCaller \{[^}]*possible\?: true;/);
+});
+
 test("signature impact exposes scoped unanalyzed files", () => {
   const impact = readFileSync(join(packageRoot, "signature-impact-types.d.ts"), "utf8");
   assert.match(impact, /export interface UnanalyzedFile \{\s*file: string;\s*reason: string;/);
@@ -700,6 +727,25 @@ test("dependency license policy exports its configuration options", () => {
   assert.match(
     readFileSync(join(packageRoot, "types.d.ts"), "utf8"),
     /export type \* from "\.\/dependency-license-policy-types";/,
+  );
+});
+
+test("package json exact version policy exports its configuration options", () => {
+  const declarations = readFileSync(
+    join(packageRoot, "package-json-no-exact-versions-types.d.ts"),
+    "utf8",
+  );
+  assert.match(declarations, /export interface PackageJsonNoExactVersionsAllowedManifest \{/);
+  assert.match(declarations, /manifest: string;/);
+  assert.match(declarations, /packages: string\[\];/);
+  assert.match(declarations, /export interface PackageJsonNoExactVersionsOptions \{/);
+  assert.match(declarations, /allowedPackages\?: PackageJsonNoExactVersionsAllowedManifest\[\];/);
+  assert.match(declarations, /excludePaths\?: string\[\];/);
+  assert.match(declarations, /effort\?: Effort;/);
+  assert.match(declarations, /unanalyzable\?: Unanalyzable;/);
+  assert.match(
+    readFileSync(join(packageRoot, "types.d.ts"), "utf8"),
+    /export type \* from "\.\/package-json-no-exact-versions-types";/,
   );
 });
 
@@ -854,6 +900,7 @@ test("PostgreSQL executor options expose additive selection and final exclusions
     "postgres-grouping-not-aggregation-types.d.ts",
     "postgres-duplicate-keyed-lookups-types.d.ts",
     "postgres-idempotent-insert-types.d.ts",
+    "postgres-indexed-predicates-types.d.ts",
     "postgres-uuid-predicate-types.d.ts",
     "postgres-unbounded-identifier-types.d.ts",
   ]) {
@@ -1314,6 +1361,7 @@ test("required PR path filters export the workflow scope type", () => {
 test("CRAP exports its options and scopes", () => {
   const types = readFileSync(join(packageRoot, "crap-types.d.ts"), "utf8");
   assert.match(types, /export interface CrapRuleOptions/);
+  assert.match(types, /lcovProviders\?: LcovProviders;/);
   assert.match(types, /export type CrapScope/);
   assert.match(types, /export type CrapUnknownCoverage = "unanalyzable" \| "complexity"/);
   assert.match(types, /unknownCoverage\?: CrapUnknownCoverage/);
@@ -1377,9 +1425,16 @@ test("check rule selectors and skippedRules report types are publicly exported",
     /export interface CheckOptions extends ProjectScopeOptions \{[\s\S]*?base\?: string;[\s\S]*?only\?: CheckRuleSelector\[\];[\s\S]*?skip\?: CheckRuleSelector\[\];/,
   );
   const report = readFileSync(join(packageRoot, "check-report-types.d.ts"), "utf8");
-  assert.match(report, /export type SkippedRuleReason = "matched-skip" \| "excluded-by-only";/);
+  assert.match(traversal, /export interface CheckOptions [^{]+\{[^}]*?files\?: string\[\];/);
+  assert.match(report, /export interface CheckReport \{[^}]*?partial\?: true;/);
+  const selection = readFileSync(join(packageRoot, "check-selection-types.d.ts"), "utf8");
+  assert.ok(report.includes('export * from "./check-selection-types";'));
   assert.match(
-    report,
+    selection,
+    /export type SkippedRuleReason =[\s\S]*?"matched-skip"[\s\S]*?"excluded-by-only"[\s\S]*?"requires-full-check"[\s\S]*?"outside-file-selection";/,
+  );
+  assert.match(
+    selection,
     /export interface SkippedRule \{[\s\S]*?rule: string;[\s\S]*?reason: SkippedRuleReason;[\s\S]*?selector: string;[\s\S]*?applicationIndex\?: number;/,
   );
   assert.match(report, /skippedRules\?: SkippedRule\[\];/);
@@ -1431,7 +1486,7 @@ test("check baseline has named public report types and an asynchronous writer", 
   assert.match(baseline, /growth\?: CheckBaselineGrowth\[\];/);
   assert.match(
     traversal,
-    /export interface WriteCheckBaselineOptions extends CheckOptions \{[\s\S]*?allowGrowth\?: boolean;/,
+    /export interface WriteCheckBaselineOptions extends CheckOptions \{[\s\S]*?files\?: never;[\s\S]*?allowGrowth\?: boolean;/,
   );
   assert.match(
     index,
@@ -1454,6 +1509,7 @@ test("ImpactedChecksReport publicly exports the skills field and its type", () =
     /export interface ImpactedChecksSkill \{[\s\S]*?name: string;[\s\S]*?files\?: string\[\];/,
   );
   assert.match(declarations, /skills\?: ImpactedChecksSkill\[\];/);
+  assert.match(declarations, /warnings: TestPlanWarning\[\];/);
 });
 
 test("coverage-patch options expose aggregation, Git range and LCOV path controls", () => {
@@ -1461,6 +1517,9 @@ test("coverage-patch options expose aggregation, Git range and LCOV path control
   assert.match(declaration, /export interface CoveragePatchRuleOptions \{/);
   assert.match(declaration, /export type CoveragePatchAggregate = "diff" \| "file";/);
   assert.match(declaration, /aggregate\?: CoveragePatchAggregate;/);
+  assert.match(declaration, /export type LcovProvider = "bun" \| "vitest-v8";/);
+  assert.match(declaration, /export type LcovProviders = Record<string, LcovProvider>;/);
+  assert.match(declaration, /lcovProviders\?: LcovProviders;/);
   assert.match(declaration, /head\?: string;/);
   assert.match(declaration, /ignoreWhitespaceEol\?: boolean;/);
   assert.match(declaration, /requireRecords\?: boolean;/);

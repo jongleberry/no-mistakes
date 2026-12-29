@@ -355,6 +355,11 @@ checks:
         - "test-cases/rules/postgres-table-shape/fixture/{ambiguous-column-allow,comment-evidence,count-owners,default-only-range,discriminant-triggers,duplicate-column-sets,fail,fail-stale-allow,pass}/**"
       command: [cargo, test, --locked, -p, no-mistakes-postgres-rules]
       fileArgs: none
+    - name: rust-register-postgres-validation
+      include:
+        - "crates/no-mistakes-register-postgres/**"
+      command: [cargo, test, --locked, -p, no-mistakes-register-postgres]
+      fileArgs: none
     - name: rust-postgres-rules-contract
       include:
         - "crates/no-mistakes/src/codebase/rules/postgres_no_test_state_mutation{.rs,/**}"
@@ -733,8 +738,8 @@ checks:
         - crates/no-mistakes/src/codebase/rules/path_filter.rs
         - crates/no-mistakes/src/diagnostics.rs
         - crates/no-mistakes/src/diagnostics/platform_hooks.rs
-        - crates/no-mistakes/src/config/v2/schema.rs
-        - crates/no-mistakes/src/config/v2/analysis_policy.rs
+        - crates/no-mistakes-config/src/v2/schema.rs
+        - crates/no-mistakes-config/src/v2/analysis_policy.rs
       command: [cargo, test, --locked, -p, no-mistakes, --test, suite_contracts, "rule_kernel_contract::"]
       fileArgs: none
     - name: rust-napi-validation
@@ -742,6 +747,7 @@ checks:
         - crates/no-mistakes/Cargo.toml
         - crates/no-mistakes-cli/Cargo.toml
         - "crates/no-mistakes-cli/src/registration/**"
+        - "crates/no-mistakes-register-postgres/**"
         - "crates/no-mistakes-napi/**"
         - "fixtures/napi/**"
         - "fixtures/napi-api/**"
@@ -912,8 +918,8 @@ checks:
       include:
         - "crates/no-mistakes-dynamodb-engine/**"
         - crates/no-mistakes-cli/tests/dynamodb_engine_contract.rs
-        - crates/no-mistakes/src/codebase/rules/dynamodb_access_safety.rs
-        - crates/no-mistakes/src/dynamodb_api.rs
+        - crates/no-mistakes-cli/src/registration/dynamodb.rs
+        - "crates/no-mistakes-cli/src/registration/dynamodb/**"
       command: [cargo, test, --locked, -p, no-mistakes, --test, suite_contracts, "dynamodb_engine_contract::"]
       fileArgs: none
     # Explicit opt-in: integration sources are modules of shared Cargo suites.
@@ -921,6 +927,7 @@ checks:
       include:
         - "crates/no-mistakes-cli/tests/**/*.rs"
         - "crates/no-mistakes-cli/src/**/*.rs"
+        - "crates/no-mistakes-register-postgres/**"
         - crates/no-mistakes-cli/Cargo.toml
         - crates/no-mistakes/Cargo.toml
       exclude:
@@ -1706,8 +1713,10 @@ tests:
       - crates/no-mistakes-ts-facts
       - crates/no-mistakes-ts-analysis
       - crates/no-mistakes-rule-kernel
+      - crates/no-mistakes-config
       - crates/no-mistakes-postgres-engine
       - crates/no-mistakes-postgres-rules
+      - crates/no-mistakes-register-postgres
       - crates/no-mistakes-dynamodb-engine
       - crates/no-mistakes-coverage
       - crates/no-mistakes-rules-quality

@@ -1,4 +1,4 @@
-//! Call sources a Vitest root executes: its calls plus module scope of everything it imports.
+//! Call sources a test root executes: its calls plus module scope of everything it imports.
 use no_mistakes_core::codebase::dependencies::graph::{
     CallRoot, DepGraph, EdgeKind, NodeId, TestRuntimeCalls,
 };
@@ -12,12 +12,14 @@ pub(super) fn sources(
     root_files: &[PathBuf],
     graph_files: &[PathBuf],
     setups: &super::owned::setups::ConfiguredSetups,
+    cuts: &super::bun::Cuts,
 ) -> anyhow::Result<Scope> {
-    let setup_files: Vec<PathBuf> = setups
+    let mut setup_files: Vec<PathBuf> = setups
         .setup_files()
         .unwrap_or_default()
         .into_iter()
         .collect();
+    setup_files.extend_from_slice(&cuts.preloads);
     let config_roots = setups
         .config_files()
         .map(|files| files.into_iter().collect::<Vec<_>>());
@@ -37,15 +39,31 @@ pub(super) fn sources(
         Some(runtime.unwrap_or_else(|| graph.test_runtime_overlay())),
     )?;
     // Each imported module runs its top level unless the root mocks it.
-    let mut test_modules = module_files(graph, runtime, root_files);
+    let entries: Vec<_> = root_files.iter().map(NodeId::file).collect();
+    let mut test_modules: FxHashSet<_> = if let Some(modules) = cuts.test_modules() {
+        modules.iter().cloned().collect()
+    } else {
+        graph
+            .import_sources_excluding(
+                &entries,
+                None,
+                Some(runtime.unwrap_or_else(|| graph.test_runtime_overlay())),
+                &cuts.blocked,
+            )
+            .into_iter()
+            .collect()
+    };
     for file in root_files {
         test_modules.remove(file);
     }
     let modules: Vec<CallRoot> = test_modules.iter().cloned().map(CallRoot::Module).collect();
-    let setup_modules = module_files(graph, runtime, &setup_files);
-    let mut all = roots.to_vec();
-    all.extend(graph.expand_call_roots(&modules));
-    all.extend(
+    let setup_modules = if cuts.preloads.is_empty() {
+        module_files(graph, runtime, &setup_files)
+    } else {
+        cuts.setup_modules().iter().cloned().collect()
+    };
+    let mut initializers = graph.expand_call_roots(&modules);
+    initializers.extend(
         graph.expand_call_roots(
             &setup_modules
                 .iter()
@@ -54,6 +72,9 @@ pub(super) fn sources(
                 .collect::<Vec<_>>(),
         ),
     );
+    let mut all = roots.to_vec();
+    all.extend_from_slice(&initializers);
+    all.extend(cuts.factory_roots());
     all.sort();
     all.dedup();
     let mut gate_roots = root_files.to_vec();
@@ -61,10 +82,27 @@ pub(super) fn sources(
     if let Some(globals) = setups.global_setup_files() {
         gate_roots.extend(globals);
     }
-    let test_closure = module_files(graph, runtime, &gate_roots);
-    let calls = runtime
+    let test_closure =
+        if cuts.blocked.is_empty() && cuts.test_modules().is_none() && cuts.preloads.is_empty() {
+            module_files(graph, runtime, &gate_roots)
+        } else {
+            // Reuse the imports that survived registration at each load.
+            test_modules
+                .iter()
+                .chain(root_files)
+                .chain(&setup_modules)
+                .cloned()
+                .collect()
+        };
+    let mut calls = runtime
         .unwrap_or_else(|| graph.test_runtime_overlay())
         .calls(graph, &test_closure, &all);
+    // Direct cuts determine which helpers are reachable. Groups with
+    // test-local cuts always contain just the registering test.
+    if !cuts.sites.is_empty() {
+        calls.suppress_sites(graph, [(root_files[0].as_path(), cuts.sites.as_slice())]);
+    }
+    let gap = cuts.suppress_helpers(graph, &mut calls, &all, &initializers, root_files);
     // Keep called functions available for the vi.mock parameter-provenance advisory.
     let sources = calls.sources(graph, &all);
     let mut files: FxHashSet<PathBuf> = root_files.iter().cloned().collect();
@@ -87,6 +125,7 @@ pub(super) fn sources(
         files.extend(graph_files.iter().cloned());
     }
     Ok(Scope {
+        gap,
         calls,
         links: Default::default(),
         sources,
@@ -99,6 +138,7 @@ pub(super) fn sources(
 }
 
 pub(super) struct Scope {
+    pub(super) gap: bool,
     pub(super) calls: TestRuntimeCalls,
     pub(super) links: std::sync::Arc<super::links::Links>,
     pub(super) sources: FxHashSet<NodeId>,
@@ -106,7 +146,7 @@ pub(super) struct Scope {
     /// Test execution sources before config evidence widens the env-write scope.
     pub(super) proof_files: FxHashSet<PathBuf>,
     pub(super) config_files: Option<FxHashSet<PathBuf>>,
-    /// Test files, `setupFiles`, `globalSetup`, and their import closure.
+    /// Tests, setupFiles, globalSetup and their imports. Bun loads respect registration order.
     pub(super) test_closure: FxHashSet<PathBuf>,
     /// Those roots before `test_closure` follows their imports.
     pub(super) gate_roots: Vec<PathBuf>,

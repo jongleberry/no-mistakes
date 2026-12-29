@@ -31,6 +31,7 @@ export type * from "./forbidden-call-types";
 export type * from "./forbidden-dependency-types";
 export type * from "./gh-api-argument-safety-types";
 export type * from "./postgres-mutable-sql-registry-types";
+export type * from "./postgres-indexed-predicates-types";
 export type * from "./postgres-uuid-predicate-types";
 export type * from "./postgres-test-state-mutation-types";
 export type * from "./postgres-sql-identifier-assertion-types";
@@ -43,6 +44,7 @@ export type * from "./lint-suppression-types";
 export type * from "./finite-set-types";
 
 export type * from "./production-exports-test-only-types";
+export type * from "./mock-rule-types";
 export type * from "./test-no-live-repository-scan-types";
 export type * from "./test-fixture-size-cap-types";
 export type * from "./test-reliability-types";
@@ -59,6 +61,7 @@ export type * from "./csp-allowed-origins-types";
 export type * from "./cross-package-relative-imports-types";
 export type * from "./dependabot-cooldown-policy-types";
 export type * from "./dependency-license-policy-types";
+export type * from "./package-json-no-exact-versions-types";
 export type * from "./pnpm-release-age-policy-types";
 export type * from "./shell-compatibility-types";
 export type * from "./vitest-project-policy-types";
@@ -72,6 +75,7 @@ export type * from "./postgres-polymorphic-target-types";
 export type * from "./postgres-relational-storage-types";
 
 export type * from "./postgres-grouping-not-aggregation-types";
+export type * from "./postgres-required-predicates-types";
 export type * from "./postgres-duplicate-keyed-lookups-types";
 export type * from "./postgres-idempotent-insert-types";
 
@@ -101,3 +105,4 @@ export type * from "./postgres-held-client-imported-calls-types";
 export type * from "./test-correspondence-types";
 export type * from "./dynamodb-types";
 export type * from "./dynamodb-budgets-types";
+export type { RustSymbolCandidate, RustSymbolReference } from "./signature-impact-types";

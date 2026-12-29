@@ -29,6 +29,11 @@ The location check reports tests without a matching source and can also report
 sources without tests. The subject check reports tests that reference a
 different module or only reference sources in another crate or package.
 
+For TypeScript, call or read the corresponding source's export in the test.
+The import can go through named, renamed or star re-exports. If multiple
+star exports supply the same name, explicitly re-export the intended binding
+or import it directly so the subject check can identify its source.
+
 ## Layouts
 
 | Language | Default layouts |
@@ -156,6 +161,11 @@ dependency graph, using the existing per-language edge kinds. Other graph rules
 that read those kinds, such as `forbidden-dependencies`, can see them. Enable a
 frontend profile with the subject check only where that is acceptable, or
 restrict it with `checks: [location]`.
+
+A Rust integration test can put its assertions in a child module. When the
+entry declares `mod arithmetic;` and that test module calls the package's
+library, the target has a local subject. Declaring a helper that never
+references production code does not satisfy the check.
 
 ## Valid example
 

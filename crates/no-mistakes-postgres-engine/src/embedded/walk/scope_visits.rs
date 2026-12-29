@@ -126,7 +126,6 @@ impl<'a> ScopeVisitor<'a> {
         self.leave_function();
         self.pop_scope();
     }
-
     pub(super) fn walk_arrow_scope(&mut self, arrow: &ast::ArrowFunctionExpression<'a>) {
         let mut writes = super::stable_binds::Writes::default();
         super::stable_binds::parameter_effects(&mut writes, &arrow.params);
@@ -144,6 +143,7 @@ impl<'a> ScopeVisitor<'a> {
         self.enter_function(arrow.span.start, false);
         self.enter_plain_function(None, arrow.span.start);
         if let Some(result) = arrow.body.as_expression() {
+            self.return_output(result);
             self.note_returned_callback_call(result);
             // A concise return can expose a receiver to later property writes.
             self.revoke_query_receiver(result);

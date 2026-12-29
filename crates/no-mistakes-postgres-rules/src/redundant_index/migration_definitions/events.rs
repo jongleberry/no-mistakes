@@ -1,6 +1,7 @@
 use super::{
     file_analysis::FileAnalysis,
     index_effects::{self, LiveDefinition},
+    origins::{opaque_execution, record_origin},
     session::{Relation, Session},
     table_parents::TableParents,
     temporaries::Temporaries,
@@ -41,7 +42,8 @@ pub(super) fn apply<'a>(
         }
         Event::OpaqueExecution {
             can_end_transaction,
-        } => opaque_execution(session, *can_end_transaction),
+            line,
+        } => opaque_execution(session, *can_end_transaction, rel, *line),
         Event::ResetDefinitions => session.clear_definitions(),
         Event::TemporaryTable {
             name,
@@ -140,33 +142,6 @@ fn change_search_path(
         session.search_path.set(default, local);
     } else {
         session.search_path.invalidate();
-    }
-}
-
-fn record_origin<'a>(
-    session: &mut Session<'a>,
-    origin: (&'a str, usize),
-    table: &'a [String; 2],
-    qualified: bool,
-) {
-    // Replay can still place uncertain creations. Only a known temporary
-    // relation is outside the permanent schema being compared.
-    let relation = session.resolve(table, qualified);
-    if relation != Relation::Temporary {
-        Rc::make_mut(&mut session.origins).insert(origin, relation == Relation::Permanent);
-    }
-}
-
-fn opaque_execution(session: &mut Session<'_>, can_end_transaction: bool) {
-    session.clear_definitions();
-    session.parents = TableParents::unknown();
-    session.doubt_origins();
-    session.temporaries.forget();
-    if can_end_transaction {
-        session.invalidate_transactions();
-        session.search_path.invalidate();
-    } else {
-        session.search_path.set(false, false);
     }
 }
 

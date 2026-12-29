@@ -13,7 +13,8 @@ use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
-pub(crate) fn discover_test_files_from_visible(
+#[doc(hidden)]
+pub fn discover_test_files_from_visible(
     root: &Path,
     settings: &Settings,
     playwright: &playwright_config::PlaywrightConfig,

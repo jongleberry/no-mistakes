@@ -1,3 +1,6 @@
+mod names;
+
+use self::names::Names;
 use super::export_index::{star_source, ExportIndex};
 use super::origin::resolve_export_source;
 use super::unresolved::{names_a_missing_file, ModuleTails};
@@ -55,8 +58,8 @@ pub(super) fn mark_unread_commonjs<R: ImportResolverFacade>(
         let names = read.get(path);
         file.uncounted = (exports.len() - file.symbols.commonjs_exports..exports.len())
             .filter(|index| {
-                let is_read = |names: &FxHashSet<String>| {
-                    names.contains(ANY_NAME) || names.contains(&exports[*index].name)
+                let is_read = |names: &Names| {
+                    names.externally_read(ANY_NAME) || names.externally_read(&exports[*index].name)
                 };
                 star_source(&exports[*index]).is_none()
                     && (file.symbols.export_forms.get(index) == Some(&ExportForm::InlineData)
@@ -84,7 +87,7 @@ struct ReadSearch<'a, 'f, R: ImportResolverFacade> {
     targets: &'a mut Targets<'f>,
     tails: &'a OnceCell<ModuleTails<'f>>,
     indexes: &'a mut FxHashMap<&'f Path, Rc<ExportIndex<'f>>>,
-    read: &'a mut FxHashMap<PathBuf, FxHashSet<String>>,
+    read: &'a mut FxHashMap<PathBuf, Names>,
 }
 
 impl<'f, R: ImportResolverFacade> ReadSearch<'_, 'f, R> {
@@ -153,12 +156,12 @@ impl<'f, R: ImportResolverFacade> ReadSearch<'_, 'f, R> {
         if !self.seen.insert((target.to_path_buf(), path.to_vec())) {
             return;
         }
-        if target != self.reader.path {
-            self.read
-                .entry(target.to_path_buf())
-                .or_default()
-                .insert(name.clone());
+        let names = self.read.entry(target.to_path_buf()).or_default();
+        if !names.should_follow(name, rest.is_empty(), target != self.reader.path) {
+            return;
         }
+        #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+        names::tests::record_traversal();
         let index = self.indexes.entry(&file.path);
         let index = index.or_insert_with(|| Rc::new(ExportIndex::new(&file.symbols.exports)));
         let index = Rc::clone(index);

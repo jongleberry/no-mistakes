@@ -12,7 +12,17 @@ fn embedded() -> PathBuf {
 #[test]
 fn postgres_undeclared_executors_check_json_snapshot() {
     let rule = "postgres-require-query-annotation";
-    let root = embedded();
+    // The rule's include filters findings, but the CLI parses the entire root
+    // and reports unproven query sites even outside the selected file.
+    let fixture = tempfile::tempdir().unwrap();
+    let root = fixture.path().to_path_buf();
+    let source = embedded();
+    for file in [
+        "undeclared-executor-types.ts",
+        "undeclared-constructor-alias.ts",
+    ] {
+        std::fs::copy(source.join(file), root.join(file)).unwrap();
+    }
     let config = |name: &str| rules_path(rule, "configs", name);
     // include is only the file the unit check passed. The annotation rule can
     // add findings beside undeclared-executor messages, so an isolated

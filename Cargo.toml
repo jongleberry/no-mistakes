@@ -10,8 +10,10 @@ members = [
     "crates/no-mistakes-ts-facts",
     "crates/no-mistakes-ts-analysis",
     "crates/no-mistakes-rule-kernel",
+    "crates/no-mistakes-config",
     "crates/no-mistakes-postgres-engine",
     "crates/no-mistakes-postgres-rules",
+    "crates/no-mistakes-register-postgres",
     "crates/no-mistakes-dynamodb-engine",
     "crates/no-mistakes-coverage",
     "crates/no-mistakes-rules-quality",
@@ -39,6 +41,7 @@ repository = "https://github.com/jongleberry/no-mistakes"
 no-mistakes-core = { version = "=0.119.1", path = "crates/no-mistakes", default-features = false }
 no-mistakes-metrics = { version = "=0.119.1", path = "crates/no-mistakes-metrics" }
 no-mistakes-rule-kernel = { version = "=0.119.1", path = "crates/no-mistakes-rule-kernel" }
+no-mistakes-config = { version = "=0.119.1", path = "crates/no-mistakes-config" }
 no-mistakes-coverage = { version = "=0.119.1", path = "crates/no-mistakes-coverage" }
 no-mistakes-actions-engine = { version = "=0.119.1", path = "crates/no-mistakes-actions-engine" }
 no-mistakes-rules-actions = { version = "=0.119.1", path = "crates/no-mistakes-rules-actions" }
@@ -57,6 +60,7 @@ no-mistakes-ts-facts = { version = "=0.119.1", path = "crates/no-mistakes-ts-fac
 no-mistakes-ts-analysis = { version = "=0.119.1", path = "crates/no-mistakes-ts-analysis" }
 no-mistakes-postgres-engine = { version = "=0.119.1", path = "crates/no-mistakes-postgres-engine" }
 no-mistakes-postgres-rules = { version = "=0.119.1", path = "crates/no-mistakes-postgres-rules" }
+no-mistakes-register-postgres = { version = "=0.119.1", path = "crates/no-mistakes-register-postgres" }
 no-mistakes-impacted-checks = { version = "=0.119.1", path = "crates/no-mistakes-impacted-checks" }
 no-mistakes-dynamodb-engine = { version = "=0.119.1", path = "crates/no-mistakes-dynamodb-engine" }
 

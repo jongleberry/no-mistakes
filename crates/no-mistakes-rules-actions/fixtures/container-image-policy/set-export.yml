@@ -1,0 +1,30 @@
+name: test
+on: push
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          CMD=docker
+          "$CMD" pull redis:7
+      - run: |
+          set() { :; }
+          set -a
+          DOCKER_HOST=tcp://one:2375
+          docker build -t redis:short .
+          DOCKER_HOST=tcp://two:2375
+          docker run redis:short
+      - run: |
+          set() { :; }
+          set -o allexport
+          DOCKER_HOST=tcp://one:2375
+          docker build -t redis:named .
+          DOCKER_HOST=tcp://two:2375
+          docker run redis:named
+      - run: |
+          set() { :; }
+          command set -a
+          DOCKER_HOST=tcp://one:2375
+          docker build -t redis:builtin .
+          DOCKER_HOST=tcp://two:2375
+          docker run redis:builtin

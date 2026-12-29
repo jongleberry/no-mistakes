@@ -7,6 +7,7 @@ use super::{
 mod collect;
 mod dynamic_execute;
 mod grouping;
+pub(super) mod indirect;
 mod inserts;
 mod lifecycle;
 pub(super) mod locations;
@@ -39,3 +40,37 @@ mod extract;
 use extract::extract_from_parsed_and_sources;
 
 pub use super::not_exists::has_top_level_not_exists_in;
+
+fn finish_locations(
+    locations: Option<locations::Locations>,
+    facts: &mut SqlStatementFileFacts,
+    tokens: &Tokens<'_>,
+    sql: &str,
+    statements: &[Statement],
+    positions: super::value::PlaceholderPositions<'_>,
+    recovery: Option<&crate::conflict::ConflictChunks<'_>>,
+) {
+    facts.variant_locations = locations.map(|locations| {
+        locations::finish(
+            locations,
+            facts,
+            tokens.all(),
+            sql,
+            statements,
+            positions.unwrap_or_default(),
+            recovery,
+        )
+    });
+}
+
+impl StatementPolicySources<'_> {
+    fn grouping_parameters(
+        &self,
+        positions: super::value::PlaceholderPositions<'_>,
+    ) -> Option<Arc<[(u32, u32)]>> {
+        self.collect_grouping.then(|| {
+            locations::work::grouping_parameter_copy();
+            Arc::from(positions.unwrap_or_default())
+        })
+    }
+}

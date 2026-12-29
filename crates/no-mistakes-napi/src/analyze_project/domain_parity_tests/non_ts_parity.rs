@@ -2,7 +2,7 @@ fn non_ts_symbols_root() -> PathBuf {
     repo_fixture(&["fixtures", "lang-frontends", "non-ts-symbols"])
 }
 
-fn non_ts_batch_reports(root: &Path, reports: Value) -> (Vec<Value>, [Option<u64>; 3]) {
+fn non_ts_batch_reports(root: &Path, reports: Value) -> (Vec<Value>, [Option<u64>; 4]) {
     let observer = no_mistakes::diagnostics::InvocationObserver::new(true);
     let output =
         no_mistakes::diagnostics::with_observer(Some(std::sync::Arc::clone(&observer)), || {
@@ -19,6 +19,7 @@ fn non_ts_batch_reports(root: &Path, reports: Value) -> (Vec<Value>, [Option<u64
             work.get("lang_frontends.file_extractions").copied(),
             work.get("swift_frontends.file_extractions").copied(),
             work.get("dotnet_frontends.file_extractions").copied(),
+            work.get("rust.origin_traces").copied(),
         ],
     )
 }

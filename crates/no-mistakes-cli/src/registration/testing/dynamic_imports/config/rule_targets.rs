@@ -8,6 +8,7 @@ mod path_patterns;
 mod projects;
 use super::build_globset;
 use path_patterns::{append_project_globs, append_rule_globs};
+pub(super) use projects::{sibling_bun, BunSelection};
 
 #[derive(Default)]
 pub(super) struct PreparedTargets {
@@ -22,9 +23,8 @@ pub(super) struct PreparedTargets {
 }
 
 pub(super) struct ExecutionGlobs {
-    pub(super) include: Vec<String>,
-    pub(super) exclude: Vec<String>,
-    pub(super) scope: Vec<String>,
+    pub(super) framework: Framework,
+    pub(super) filter: super::TestFilter,
 }
 
 impl PreparedTargets {
@@ -67,6 +67,7 @@ pub(super) fn prepare(
     let mut excludes = Vec::new();
     let mut executions = Vec::new();
     let rules = config.rule_applications(super::super::RULE_ID);
+    let bun_projects = projects::bun(root, config, &rules);
     let vitest_project_names = rules
         .iter()
         .flat_map(|rule| rule.tests.vitest.iter())
@@ -103,7 +104,9 @@ pub(super) fn prepare(
             )
         }?;
     for rule in rules {
-        let has_test_targets = !rule.tests.vitest.is_empty() || !rule.tests.playwright.is_empty();
+        let has_test_targets = !rule.tests.bun.is_empty()
+            || !rule.tests.vitest.is_empty()
+            || !rule.tests.playwright.is_empty();
         let mut rule_includes = Vec::new();
         append_rule_globs(config, rule, &mut rule_includes, &mut excludes);
         let mut scope = Vec::new();
@@ -121,23 +124,18 @@ pub(super) fn prepare(
         } else {
             includes.extend(rule_includes);
         }
-        for project_name in &rule.tests.vitest {
-            append_test_project_globs(
-                Framework::Vitest,
-                project_name,
-                &vitest_projects,
-                &scope,
-                &mut executions,
-            )?;
-        }
-        for project_name in &rule.tests.playwright {
-            append_test_project_globs(
+        for (framework, names, projects) in [
+            (Framework::Bun, &rule.tests.bun, &bun_projects),
+            (Framework::Vitest, &rule.tests.vitest, &vitest_projects),
+            (
                 Framework::Playwright,
-                project_name,
+                &rule.tests.playwright,
                 &playwright_projects,
-                &scope,
-                &mut executions,
-            )?;
+            ),
+        ] {
+            for name in names {
+                append_test_project_globs(framework, name, projects, &scope, &mut executions)?;
+            }
         }
         if !has_test_targets {
             let selected = if rule.include.is_empty() {
@@ -180,9 +178,8 @@ fn append_test_project_globs(
         // An exclusion belongs to this execution only. Another selected
         // project can still execute the same file.
         executions.push(ExecutionGlobs {
-            include: project.include.clone(),
-            exclude: project.exclude.clone(),
-            scope: scope.to_vec(),
+            framework,
+            filter: super::filter::execution(project, scope)?,
         });
     }
     if !matched {

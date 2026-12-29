@@ -105,6 +105,9 @@ pub(in crate::codebase::check_facts) fn collect_check_fact_batch_with_sql_seeds(
         .map(|(mut request, facts)| {
             // The flow wave has already collected every reachable module in the batch.
             request.plan.playwright_test_flow = false;
+            // Batches already collected full graph facts. Composed views need
+            // that global coverage even when they replace individual entries.
+            request.plan.export_scope = None;
             super::collect::collect_check_facts_with_precollected_file_facts(
                 super::FactRequest {
                     session,

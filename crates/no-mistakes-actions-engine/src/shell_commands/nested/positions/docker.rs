@@ -59,7 +59,7 @@ pub fn container_run_image(words: &[Word], docker: usize) -> Option<usize> {
 
 /// Whether a positional shell word is only an argument of a `docker run`
 /// command whose entrypoint is verified not to be a shell. An unreadable
-/// option shape does not suppress the word: main read that shell position.
+/// option shape leaves the possible shell position visible.
 pub fn container_run_suppresses_shell_position(
     words: &[Word],
     docker: usize,

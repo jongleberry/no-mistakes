@@ -194,6 +194,12 @@ prove, such as a conditional commit or a commit without `await`. A `break`,
 `continue`, or `throw` that can skip the close makes it conditional. Unresolved publisher targets
 while a handle is live follow the same policy.
 
+Passing a handle to unknown code still leaves an earlier publish reportable.
+For example, `await announce(); inspectBatch(batch);` publishes while the
+handle is live. Reversing those statements leaves the publish uncertain.
+The opposite arm of an `if` cannot run the escape on the same path. In a loop
+that reuses the handle, an earlier iteration may already have passed it on.
+
 ### Unanalyzable calls
 
 Shapes the rule cannot soundly prove are recorded as `unanalyzable` (never
@@ -206,8 +212,11 @@ by default, or `advise` / `ignore`):
 - Outside a transaction, an `export *` chain that reaches a configured
   transaction module, a missing local file or a cycle can leave the transaction
   target unresolved. A different relative path, TypeScript alias or workspace
-  package name can still identify the same transaction file. A named wrapper
+  package name can still identify the same transaction file. For a directly declared transaction, a named wrapper
   around an unrelated local star export stays clean.
+  If the configured transaction is an object member or the result of a
+  factory call, the rule can report even an unrelated call through `export *`
+  as an unresolved transaction target.
   External packages and Node builtins follow the same rule as direct imports.
   Conflicting local exports alone do not imply a transaction.
 - Unprovable, spread, or generator callbacks passed to built-in methods inside

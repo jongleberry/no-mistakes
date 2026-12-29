@@ -30,6 +30,7 @@ function poolCase(name, options) {
 it("snapshots pool checkouts taken while a client is held", async () => {
   const suite = {
     valid: [
+      poolCase("foreign-binding.js"),
       poolCase("client-query.js"),
       poolCase("other-pool.js"),
       poolCase("after-release.js"),
@@ -45,6 +46,7 @@ it("snapshots pool checkouts taken while a client is held", async () => {
       poolCase("client-destructure.js"),
       poolCase("callback-after-done.js"),
       poolCase("imported-factory.js"),
+      poolCase("configured-pool.js"),
       poolCase("extra-module.ts"),
       poolCase("local-checkout-name.js", configured),
       poolCase("fetch-while-held.js"),
@@ -137,6 +139,8 @@ it("snapshots pool checkouts taken while a client is held", async () => {
       poolCase("pool-connect-in-if-and-try.js", configured),
     ],
     invalid: [
+      poolCase("pool-binding.js"),
+      poolCase("configured-pool.js", [{ poolFactories: ["createPool"] }]),
       poolCase("straight-query.js"),
       poolCase("straight-arrows.js"),
       poolCase("import-equals-pool.ts"),

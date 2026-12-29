@@ -15,8 +15,7 @@ use crate::playwright_urls::literals::{
 
 impl<'a> UrlVisitor<'a, '_> {
     pub(super) fn collect_call_urls(&mut self, call: &CallExpression<'a>) {
-        if super::project_base::option_method(call) == Some("use")
-            && self.imported_use(call).is_none()
+        if super::project_base::option_method(call) == Some("use") && self.suite_use(call).is_none()
         {
             self.has_base_override |=
                 super::may_override_base(call, &self.test_bindings, self.scope);
@@ -42,19 +41,19 @@ impl<'a> UrlVisitor<'a, '_> {
         // direct static argument can establish a relative destination.
         let direct = matches!(argument, Argument::StringLiteral(_))
             || matches!(argument, Argument::TemplateLiteral(t) if t.expressions.is_empty() || self.static_templates.contains_key(&t.span));
-        let relative = direct
-            && self
-                .project_page
-                .as_ref()
-                .is_some_and(|page| page.opens(call, self.scope));
+        let page = self.page_owner(call);
         for url in argument_literals(
             argument,
             self.source,
             self.static_zero_arg_paths,
             self.static_templates,
         ) {
-            if is_candidate_url(&url) || (relative && crate::url::relative_goto(&url)) {
+            if is_candidate_url(&url) {
                 self.insert(url, call.span.start);
+            } else if direct && crate::url::relative_goto(&url) {
+                if let Some(owner) = page {
+                    self.insert_for(url, call.span.start, owner);
+                }
             }
         }
     }
@@ -157,7 +156,11 @@ impl<'a> UrlVisitor<'a, '_> {
         };
         for (index, argument) in call.arguments.iter().enumerate() {
             if index == callback_index {
-                self.with_scope(scope, |visitor| visitor.visit_argument(argument));
+                if self.pending_owner() == Some(call.span.start) {
+                    self.visit_argument(argument);
+                } else {
+                    self.with_scope(scope, |visitor| visitor.visit_argument(argument));
+                }
             } else {
                 self.visit_argument(argument);
             }

@@ -33,6 +33,7 @@ pub(super) fn timings(d: [Duration; 8]) -> Vec<(&'static str, Duration)> {
 pub fn empty_results(warnings: [Option<String>; 1]) -> CheckResults {
     let warnings = warnings.into_iter().flatten().collect();
     CheckResults {
+        partial: false,
         baseline_ratchet: None,
         baseline_sites: Vec::new(),
         incomplete_unused_directive_paths: Default::default(),
@@ -47,6 +48,8 @@ pub fn empty_results(warnings: [Option<String>; 1]) -> CheckResults {
         analysis_warning_count: 0,
         analysis_fallbacks: Vec::new(),
         advisories: Vec::new(),
+        origins: Default::default(),
+        template_hints: Default::default(),
         unprefixed_advisories: Default::default(),
         postgres_lock_inventory_configured_once: false,
         sql_verdicts: Vec::new(),
@@ -65,6 +68,7 @@ pub fn empty_results(warnings: [Option<String>; 1]) -> CheckResults {
 impl CheckResults {
     pub fn empty_with_config(config: &no_mistakes::config::v2::NoMistakesConfig) -> Self {
         let mut empty = crate::check_runner::empty_results([None]);
+        empty.partial = !config.partial_files.is_empty();
         empty.warnings.clone_from(&config.analysis_warnings);
         empty.analysis_warning_count = empty.warnings.len();
         empty

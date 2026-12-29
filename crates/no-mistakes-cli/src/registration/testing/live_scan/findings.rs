@@ -161,5 +161,6 @@ pub(super) fn build(
     }
 }
 
+#[path = "callers.rs"]
 mod callers;
 pub(super) use callers::CallerFindings;

@@ -44,7 +44,7 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
     }
     let compare_imports =
         program.source_type.is_typescript() && context.vitest_diff_files.contains(path);
-    let full = plan.module_bindings || plan.call_arguments || compare_imports;
+    let full = plan.source_facts || plan.module_bindings || plan.call_arguments || compare_imports;
     let (module_bindings, module_reads) = modules::collect(program, semantic, plan, full, parsed);
     let import_facts = imports::collect(
         program,
@@ -182,7 +182,7 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         project_http_calls: domain.project_http_calls,
         process_spawns: domain.process_spawns,
         process_spawn_gaps: domain.process_spawn_gaps,
-        server_routes: domain.server_routes,
+        server_routes: domain.server_routes.map(Box::new),
         react_components,
         effect_calls,
         rsc_environment: domain.rsc_environment,

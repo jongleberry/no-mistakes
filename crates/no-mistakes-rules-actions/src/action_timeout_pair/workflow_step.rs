@@ -1,7 +1,7 @@
 use super::line::{nested_input_finding, nested_input_value, nested_timeout_line, step_key_line};
 use super::yaml::{
     finding, is_direct_third_party, literal_u64, mapping_get, mapping_string, step_label,
-    timeout_message, uses_matches, yaml_got,
+    timeout_message, uses_matches, yaml_got, INPUT_ADVICE,
 };
 use super::CompiledOptions;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
@@ -126,7 +126,7 @@ impl StepContext<'_> {
                 finding(
                     rel,
                     nested_timeout_line(source, job_id, index, input),
-                    format!("{rel}: job \"{job_id}\" step \"{label}\" needs a nonnegative numeric {input} in its with: block to compare with timeout-minutes. Found {got}."),
+                    format!("{rel}: job \"{job_id}\" step \"{label}\" needs a nonnegative numeric {input} in its with: block to compare with timeout-minutes. Found {got}. {INPUT_ADVICE}"),
                     "unanalyzable",
                 ),
             );
@@ -140,7 +140,7 @@ impl StepContext<'_> {
             diagnostics.findings.push(finding(
                 rel,
                 nested_timeout_line(source, job_id, index, input),
-                format!("{rel}: job \"{job_id}\" step \"{label}\" must set {input} below {cap} seconds (timeout-minutes: {minutes}). Found {got}."),
+                format!("{rel}: job \"{job_id}\" step \"{label}\" must set {input} below {cap} seconds (timeout-minutes: {minutes}). Found {got}. {INPUT_ADVICE}"),
                 job_id,
             ));
         }

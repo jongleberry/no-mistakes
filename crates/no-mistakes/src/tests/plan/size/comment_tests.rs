@@ -1,0 +1,65 @@
+use super::super::ReportSizeLimit;
+use super::ReportSizePolicy;
+use crate::tests::{Confidence, ImpactReason, SelectedTest, TestPlan};
+
+fn detailed_plan(rows: usize, width: usize) -> TestPlan {
+    TestPlan {
+        selected_tests: (0..rows)
+            .map(|row| {
+                let long = "x".repeat(width);
+                SelectedTest {
+                    test_file: format!("test-{row}-{long}.test.ts"),
+                    kind: None,
+                    native_scope: Default::default(),
+                    confidence: Confidence::High,
+                    reasons: vec![ImpactReason::new(
+                        format!("changed-{row}-{long}.ts"),
+                        vec![
+                            format!("changed-{row}-{long}.ts"),
+                            format!("middle-{row}-{long}.ts"),
+                            format!("test-{row}-{long}.test.ts"),
+                        ],
+                        vec!["import".to_string(), "import".to_string()],
+                        vec![None, None],
+                    )],
+                    targets: vec![],
+                }
+            })
+            .collect(),
+        ..Default::default()
+    }
+}
+
+#[test]
+fn json_comment_rendering_does_not_allocate_the_oversized_comment() {
+    let mut plan = detailed_plan(64, 1024);
+    let full_comment = crate::tests::comment::render_markdown_plan(&plan);
+    assert!(full_comment.len() > 100_000);
+    let limit = ReportSizeLimit(4096);
+    let (result, bytes) = crate::test_support::allocations::observe_bytes(|| {
+        limit.render_json_comment(&mut plan, false)
+    });
+    result.unwrap();
+    let comment = plan.comment.as_deref().unwrap();
+    assert!(
+        comment.contains("exceeding the report size limit"),
+        "{comment}"
+    );
+    assert!(
+        bytes < full_comment.len() / 2,
+        "allocated {bytes} bytes for a {} byte comment",
+        full_comment.len()
+    );
+}
+
+#[test]
+fn json_comment_rendering_preserves_the_complete_comment_when_it_fits() {
+    let mut plan = detailed_plan(2, 8);
+    let expected = crate::tests::comment::render_markdown_plan(&plan);
+    let policy = ReportSizePolicy::node(ReportSizeLimit(usize::MAX));
+    policy
+        .limit
+        .render_json_comment(&mut plan, policy.json_newline)
+        .unwrap();
+    assert_eq!(plan.comment.as_deref(), Some(expected.as_str()));
+}

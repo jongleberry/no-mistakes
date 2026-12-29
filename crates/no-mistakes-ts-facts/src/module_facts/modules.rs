@@ -44,6 +44,9 @@ pub(super) fn collect(semantic: &Semantic<'_>, facts: &mut TypeScriptModuleFacts
     let mut ambient = Vec::new();
     let mut references = Vec::new();
     for node in semantic.nodes().iter() {
+        if let Some(source) = &mut facts.source_facts {
+            source.record(node.kind(), semantic);
+        }
         super::importer_precision::ambient(node.kind(), semantic, &mut ambient);
         let root_module = matches!(semantic.nodes().parent_kind(node.id()), AstKind::Program(_));
         if matches!(

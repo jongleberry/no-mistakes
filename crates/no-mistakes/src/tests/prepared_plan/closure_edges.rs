@@ -111,6 +111,12 @@ pub(super) fn extract_resolved_targets(
 ) -> Vec<PathBuf> {
     let (resolver, workspace, lookup) = (scope.resolver, scope.workspace, scope.lookup);
     let mut targets = Vec::new();
+    let classify = |specifier: &str, kind, targets: &mut Vec<PathBuf>| {
+        let classification = resolver.classify_import(specifier, path, workspace, lookup, kind);
+        push_classification_targets(&classification, lookup, targets);
+        // A runtime entry or types fallback can coexist with uncertain declarations.
+        targets.extend(workspace.version_candidates(path, specifier));
+    };
     let mut resolve_import = |imp: &crate::codebase::dependencies::extract::ExtractedImport| {
         if imp.computed {
             return;
@@ -123,12 +129,7 @@ pub(super) fn extract_resolved_targets(
                 lookup.jest_mapped_target(mapper, &imp.specifier, load, scope.session)
             }));
         }
-        let classification =
-            resolver.classify_import(&imp.specifier, path, workspace, lookup, imp.kind);
-        push_classification_targets(&classification, lookup, &mut targets);
-        if imp.kind == ImportKind::Type && classification.preferred_path().is_none() {
-            targets.extend(workspace.version_candidates(path, &imp.specifier));
-        }
+        classify(&imp.specifier, imp.kind, &mut targets);
         if imp.specifier.starts_with('.') || imp.specifier.starts_with('/') {
             if let Some(resolved) = resolver
                 .resolve_for_load(&imp.specifier, path, imp.kind)
@@ -152,9 +153,7 @@ pub(super) fn extract_resolved_targets(
         if call.computed || call.receiver != VitestReceiver::Direct {
             continue;
         }
-        let classification =
-            resolver.classify_import(call.specifier, path, workspace, lookup, ImportKind::Dynamic);
-        push_classification_targets(&classification, lookup, &mut targets);
+        classify(call.specifier, ImportKind::Dynamic, &mut targets);
     }
     use crate::codebase::ts_resolver::WorkspaceFallbackResolver;
     let mock_resolver = WorkspaceFallbackResolver::new(resolver, workspace, lookup);

@@ -143,6 +143,7 @@ Another file's re-export is not visible here. `import { run } from "./barrel.mjs
 ## Suppression
 
 ```ts
+import { execFile } from "node:child_process";
 // no-mistakes-disable-next-line gh-api-argument-safety -- endpoint is a reviewed protocol fixture
 execFile("gh", ["api", "repos/O/R/labels?per_page=100"]);
 ```

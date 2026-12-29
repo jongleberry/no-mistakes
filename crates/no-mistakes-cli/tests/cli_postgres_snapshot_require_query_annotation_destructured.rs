@@ -3,6 +3,25 @@ use super::check_json_snapshot::{assert_saved_fixture_report, rules_path};
 const RULE: &str = "postgres-require-query-annotation";
 
 #[test]
+fn file_backed_sql_checks_query_annotations_at_low_effort() {
+    let root = rules_path(RULE, "fixture", "file-backed");
+    let cases = [("file-backed", root, Default::default())];
+    let document = assert_saved_fixture_report("postgres_annotation_file_backed", &cases, &[], &[]);
+    let findings = document["file-backed"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    assert_eq!(findings.len(), 1);
+    assert!(findings[0]["sourceLine"]
+        .as_str()
+        .unwrap()
+        .contains("unnamed"));
+    assert!(findings[0]["message"]
+        .as_str()
+        .unwrap()
+        .contains("must start with a /* name */"));
+}
+
+#[test]
 fn postgres_destructured_option_member_check_json_snapshot() {
     let cases = [(
         "destructured-option-member",

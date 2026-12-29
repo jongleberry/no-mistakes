@@ -11,7 +11,6 @@ mod sql_entrypoint_parity_tests;
 
 mod scope;
 pub(crate) use scope::*;
-#[doc(hidden)]
 pub use scope::{
     coverage_scope, rule_scope_files_with_roots, select_with_scope, selected_rule_files,
     selected_rule_files_matching_with_sources, selected_rule_files_with_sources,
@@ -31,7 +30,7 @@ pub(crate) fn discovered_rule_files(
     super::path_filter::filter_rule_files(root, config, rule, &files)
 }
 
-pub(super) fn run_parallel_rule_applications(
+pub fn run_parallel_rule_applications(
     config: &NoMistakesConfig,
     rule_id: &str,
     check: &(dyn Fn(&RuleDef) -> Result<Vec<RuleFinding>> + Sync),
@@ -46,11 +45,12 @@ pub(super) fn run_parallel_rule_applications(
     Ok(findings)
 }
 
-pub(crate) struct AuditedRuleContext<'a> {
-    pub(crate) rule: &'a RuleDef,
-    pub(crate) files: Vec<PathBuf>,
-    pub(crate) audit: super::allow_audit::AllowAudit,
-    pub(crate) scope: super::allow_audit::CheckedScope,
+#[doc(hidden)]
+pub struct AuditedRuleContext<'a> {
+    pub rule: &'a RuleDef,
+    pub files: Vec<PathBuf>,
+    pub audit: super::allow_audit::AllowAudit,
+    pub scope: super::allow_audit::CheckedScope,
 }
 
 pub(crate) fn check_complete_standalone(
@@ -68,7 +68,8 @@ pub(crate) fn check_complete_standalone(
     check(root, config, &files, &sources)
 }
 
-pub(crate) fn run_audited_rule_applications<O: DeserializeOwned + Default>(
+#[doc(hidden)]
+pub fn run_audited_rule_applications<O: DeserializeOwned + Default>(
     root: &Path,
     config: &NoMistakesConfig,
     all_files: &[PathBuf],
@@ -103,7 +104,8 @@ pub(crate) fn run_audited_rule_applications<O: DeserializeOwned + Default>(
 }
 
 /// Run a filesystem-only rule over either standalone discovery or a prepared inventory.
-pub(crate) fn run_filesystem_rule<O: DeserializeOwned + Default + Send>(
+#[doc(hidden)]
+pub fn run_filesystem_rule<O: DeserializeOwned + Default + Send>(
     root: &Path,
     config: &NoMistakesConfig,
     all_files: Option<&[PathBuf]>,
@@ -177,24 +179,21 @@ pub(crate) fn check_sourced_diagnostics_standalone(
     })
 }
 
-pub(crate) struct RuleGlobFilter {
+pub struct RuleGlobFilter {
     include: super::path_filter::GlobMatcher,
     exclude: super::path_filter::GlobMatcher,
 }
 
 impl RuleGlobFilter {
-    pub(crate) fn new(rule_id: &str, include: &[String], exclude: &[String]) -> Result<Self> {
+    pub fn new(rule_id: &str, include: &[String], exclude: &[String]) -> Result<Self> {
         Ok(Self {
             include: super::path_filter::GlobMatcher::new(include, &format!("{rule_id} include"))?,
             exclude: super::path_filter::GlobMatcher::new(exclude, &format!("{rule_id} exclude"))?,
         })
     }
 
-    pub(crate) fn includes(&self, rel: &str) -> bool {
+    pub fn includes(&self, rel: &str) -> bool {
         (self.include.is_empty() || self.include.is_match(rel))
             && (self.exclude.is_empty() || !self.exclude.is_match(rel))
     }
 }
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod entrypoint_parity_tests;

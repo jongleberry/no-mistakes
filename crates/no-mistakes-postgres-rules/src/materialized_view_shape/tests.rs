@@ -11,6 +11,7 @@ fn fixture_dir(scenario: &str) -> PathBuf {
 fn index_info(valid: bool, ready: bool, live: bool) -> CatalogIndexInfo {
     CatalogIndexInfo {
         state_unobserved: false,
+        migration_lookup_proof: false,
         static_uniqueness: false,
         name: "idx_test".to_string(),
         access_method: "btree".to_string(),
@@ -23,6 +24,7 @@ fn index_info(valid: bool, ready: bool, live: bool) -> CatalogIndexInfo {
         live,
         immediate: true,
         predicate: None,
+        predicate_terms: None,
         keys: Vec::new(),
         definition: String::new(),
     }

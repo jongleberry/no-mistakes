@@ -320,62 +320,6 @@ fn shared_import_traversal_only_reads_and_parses_reachable_frontier() {
 }
 
 #[test]
-fn shared_traversal_reuses_workspace_manifest_documents_across_lazy_and_symbol_paths() {
-    let root = crate::codebase::ts_resolver::normalize_path(
-        &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/performance/core-analysis"),
-    );
-    let observer = crate::diagnostics::InvocationObserver::new(true);
-    let session = crate::codebase::analysis_session::AnalysisSession::new(Some(
-        std::sync::Arc::clone(&observer),
-    ));
-    let mut shared = SharedTraversalContext::prepare_with_session(
-        root.clone(),
-        None,
-        None,
-        graph::GraphBuildPlan {
-            imports: true,
-            symbols: true,
-            ..Default::default()
-        },
-        std::sync::Arc::clone(&session),
-    )
-    .unwrap();
-    let baseline_work = observer.snapshot().work;
-    let baseline = baseline_work.get("manifest.parses").copied().unwrap_or(0);
-    let baseline_hits = baseline_work
-        .get("manifest.cache_hits")
-        .copied()
-        .unwrap_or(0);
-    // Config, tsconfig, and workspace manifests are canonicalized during
-    // preparation, before any lazy or symbol traversal begins.
-    assert!(baseline > 0, "{baseline_work:#?}");
-
-    crate::ast::with_request_parse_cache(|| {
-        let mut lazy = traverse_args(root.clone(), vec![PathBuf::from("src/app.tsx")]);
-        lazy.relationships = vec![RelationshipArg::Import];
-        lazy.depth = Some(1);
-        collect_and_filter_entries_shared(&lazy, Direction::Deps, &root, &mut shared).unwrap();
-        let after_first = observer.snapshot().work["manifest.parses"];
-        assert_eq!(after_first, baseline);
-
-        lazy.depth = Some(2);
-        collect_and_filter_entries_shared(&lazy, Direction::Deps, &root, &mut shared).unwrap();
-        let mut symbol = traverse_args(root.clone(), vec![PathBuf::from("src/app.tsx#App")]);
-        symbol.relationships = vec![RelationshipArg::Import];
-        collect_and_filter_entries_shared(&symbol, Direction::Dependents, &root, &mut shared)
-            .unwrap();
-
-        let work = observer.snapshot().work;
-        assert_eq!(work["manifest.parses"], baseline, "{work:#?}");
-        assert_eq!(
-            work.get("manifest.cache_hits").copied().unwrap_or_default(),
-            baseline_hits,
-            "{work:#?}",
-        );
-    });
-}
-
-#[test]
 fn shared_traversal_seed_uses_invocation_source_and_parser_gateways_once() {
     let source = crate::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))

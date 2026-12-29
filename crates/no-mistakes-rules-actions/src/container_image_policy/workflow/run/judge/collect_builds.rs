@@ -4,7 +4,7 @@ use super::super::built::{BuildCertainty, BuiltImages};
 use super::super::{docker, env, execution_scope, shell_env};
 use super::local_images::insert_built;
 use super::ScanContext;
-use crate::shell_commands::{parse_script, RunStep};
+use crate::shell_commands::{parse_script, MaskedGitHubExpressions, RunStep};
 use rustc_hash::FxHashMap;
 
 /// Add every build as uncertain and return whether the step may remove an image.
@@ -23,6 +23,7 @@ pub(in crate::container_image_policy::workflow::run) fn collect_builds(
     let expanded_scripts = super::unread::ExpandedScripts::new(&script);
     let termination = super::certainty::TerminationStates::new(&script.commands, &script.functions);
     let docker_shadowing = super::function_shadows::DockerShadowing::new(&script.functions);
+    let expressions = MaskedGitHubExpressions::new(&step.text);
     let mut removal = false;
     let mut visit = |command_index: usize, effective: &FxHashMap<String, String>| {
         let command = &script.commands[command_index];
@@ -33,7 +34,7 @@ pub(in crate::container_image_policy::workflow::run) fn collect_builds(
         }
         let remote = execution_scope::remote(&script.commands, command);
         let shadowed = docker_shadowing.shadows(super::certainty::command_start(command));
-        for fact in docker::facts(command, &step.text, effective, shadowed) {
+        for fact in docker::facts(command, &expressions, effective, shadowed) {
             let fact = if remote {
                 execution_scope::fact_with_unknown_target(fact)
             } else {
@@ -55,13 +56,6 @@ pub(in crate::container_image_policy::workflow::run) fn collect_builds(
             }
         }
     };
-    shell_env::analyze(
-        &env,
-        &script.assignments,
-        &script.commands,
-        &step.text,
-        &termination,
-        &mut visit,
-    );
+    shell_env::analyze(&env, &script, &step.text, &termination, &mut visit);
     removal
 }

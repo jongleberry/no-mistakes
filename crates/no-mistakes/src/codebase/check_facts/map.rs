@@ -27,7 +27,6 @@ use crate::codebase::{
     dependencies::extract::ExtractedImport, rules::nextjs_no_caching::NextjsCachingFinding,
     storybook::StorybookFileFacts, ts_symbols::FileSymbols,
 };
-use no_mistakes_dynamodb_engine::ts::PreparedDynamoFile;
 use std::{
     any::Any,
     collections::{BTreeMap, HashMap},
@@ -53,7 +52,8 @@ pub struct CheckFactMap {
     pub sql_application: Option<crate::codebase::postgres_analysis::verdict::SqlRuleApplication>,
     pub sql_verdicts:
         Option<Arc<Mutex<Vec<crate::codebase::postgres_analysis::verdict::SqlObligationVerdict>>>>,
-    pub(crate) baseline_sql_gaps: Option<crate::codebase::postgres_analysis::SqlGapSink>,
+    #[doc(hidden)]
+    pub baseline_sql_gaps: Option<crate::codebase::postgres_analysis::SqlGapSink>,
     pub test_body_selection:
         Option<Arc<crate::codebase::rules::test_no_duplicate_bodies::TestBodySelection>>,
     pub duplicate_body_identities:
@@ -68,6 +68,8 @@ pub struct CheckFactMap {
         crate::codebase::playwright_facts::integration::PreparedLinks,
     pub(crate) playwright_resolution: Option<Arc<super::PlaywrightModuleResolution>>,
     pub files: Vec<PathBuf>,
+    pub(crate) export_projection:
+        Option<Arc<crate::codebase::dependencies::graph::ExportProjection>>,
     pub graph_files: Vec<PathBuf>,
     pub graph_files_complete: bool,
     pub queue_paths: Option<super::family_scope::FamilyPathScope>,
@@ -160,9 +162,12 @@ pub struct CheckFileFacts {
     #[doc(hidden)]
     pub exported_project_lists: Option<ExportedProjectLists>,
     pub(crate) vitest_default_excludes: CollectedExcludes,
-    pub(crate) csp_allowed_origins: Option<Box<dyn Any + Send + Sync>>,
-    pub(crate) dynamodb_access_safety: Vec<(Vec<String>, PreparedDynamoFile)>,
-    pub(crate) complexity: crate::codebase::rules::complexity::CollectedComplexity,
+    #[doc(hidden)]
+    pub csp_allowed_origins: Option<Box<dyn Any + Send + Sync>>,
+    #[doc(hidden)]
+    pub dynamodb_access_safety: Option<Box<dyn Any + Send + Sync>>,
+    #[doc(hidden)]
+    pub complexity: crate::codebase::rules::complexity::CollectedComplexity,
     pub(crate) sql_source_prerequisites: super::SqlSourcePrerequisites,
     pub ts: Arc<TsFileFacts>,
     pub(crate) lint_suppressions: Option<Box<dyn Any + Send + Sync>>,
@@ -174,7 +179,7 @@ pub struct CheckFileFacts {
     pub react_usages: Option<UsageFileFacts>,
     pub(crate) integration: Option<IntegrationFileAnalysis>,
     pub(crate) integration_runner_config: Option<RunnerConfigFileFacts>,
-    pub dynamic_imports: Option<TestFacts>,
+    pub dynamic_imports: Option<Box<TestFacts>>,
     pub(crate) nextjs_caching: Option<Vec<NextjsCachingFinding>>,
     pub(crate) nextjs_caching_low: Option<Vec<NextjsCachingFinding>>,
     pub(crate) storybook: Option<StorybookFileFacts>,

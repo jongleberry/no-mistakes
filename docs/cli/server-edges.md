@@ -9,7 +9,25 @@ identified by `module.exports = goods`. Its `/bolts` registration contributes
 `app.use("/market", auth, require("./goods"), require("./tools"))`, both
 routers inherit `/market`. A function declared in the file and passed first
 as middleware adds no prefix. A middleware module that only calls `next()`
-produces no warning.
+produces no warning. With `app.use(require("./goods"), require("./tools"))`
+both routers mount at the root. A local variable holding a required router
+can also supply the child, as in `app.use("/api", api)`. Nested handler
+arrays retain that prefix for both inline and named requires.
+
+A required module in first position can supply a path. Only a verified
+router or middleware allows later children to mount without a prefix.
+With `app.use(require("./prefix"), require("./goods"))`, an unverified
+first export produces `Cannot resolve CommonJS mount prefix` even when
+filtering to `goods.js`. The same warning applies to a possible path array
+such as `[process.env.PREFIX.trim()]` or `[require("./prefix")]`. A path
+builder or a lookup such as `config.get("prefix")` can also supply a path
+inside a nested array. Middleware such as `[cors()]` adds no prefix. Use a literal path to establish the mount.
+
+First-position, named and array requires need an Express receiver.
+Plugin registration such as `passport.use(require("./strategy"))` stays
+quiet. On an Express app, `app.use(log)` can still warn about an unresolved
+router export when the required module exports a factory result such as
+`morgan("dev")`. Its return value could be middleware or a router.
 
 The inventory warns at the mount when a module exports a function and
 registers routes or mounts of its own. It also warns when the exported
@@ -33,7 +51,13 @@ request or only calls `next()` needs no warning. A recursive cycle or a
 helper whose body is unavailable leaves the mount unverified.
 
 A dynamic module name in `require(moduleName)` also triggers a warning,
-even after middleware.
+even after middleware. A child filter retains this warning for an exported
+CommonJS router without a known mount. The same limit applies to the
+unknown branch of a wrapper with a known alternative. A traceable warning
+follows the selected router through its ancestors and only the named
+exports the wrapper uses. For example, selecting `goods.js` keeps a warning
+on an outer prefix above `api.use("/v1", require("./goods"))`. A sibling
+exported by the same barrel does not inherit that warning.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/server-edges.md)
 
@@ -56,6 +80,15 @@ A test that assigns `url = "/items/42"` before `requests.get(url)` reaches
 the same route as an inline call. Templates may come from a relative
 import. An unknown prefix can override even an external client base, so
 the plan warns when it cannot establish the destination.
+
+A URL assigned before an early exit can still reach a request in a
+handler or a `finally` block. For example, a `return` inside a `try` runs
+its `finally` block but skips the next request after the block. If a call
+before the return raises, a handler can still use the URL at that call.
+
+A loop keeps the incoming URL on a path that skips an assignment. A
+`continue` can lead to the loop’s `else` clause with the URL assigned by
+`finally`. If that cleanup breaks out of the loop instead, `else` never runs.
 
 ### Sibling repositories
 

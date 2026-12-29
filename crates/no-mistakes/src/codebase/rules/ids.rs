@@ -67,6 +67,7 @@ pub use super::no_sparse_checkout::RULE_ID as NO_SPARSE_CHECKOUT;
 pub use super::no_test_git_sha::RULE_ID as NO_TEST_GIT_SHA;
 pub use super::package_json_export_target_prefix::RULE_ID as PACKAGE_JSON_EXPORT_TARGET_PREFIX;
 pub use super::package_json_nested_workspace_coverage::RULE_ID as PACKAGE_JSON_NESTED_WORKSPACE_COVERAGE;
+pub use super::package_json_no_exact_versions::RULE_ID as PACKAGE_JSON_NO_EXACT_VERSIONS;
 pub use super::package_json_registry_only::RULE_ID as PACKAGE_JSON_REGISTRY_ONLY;
 pub use super::package_json_required_fields::RULE_ID as PACKAGE_JSON_REQUIRED_FIELDS;
 pub use super::package_json_workspace_coverage::RULE_ID as PACKAGE_JSON_WORKSPACE_COVERAGE;
@@ -89,6 +90,7 @@ pub use super::postgres_generated_column_predicates::RULE_ID as POSTGRES_GENERAT
 pub use super::postgres_grouping_not_aggregation::RULE_ID as POSTGRES_GROUPING_NOT_AGGREGATION;
 pub use super::postgres_idempotent_insert::RULE_ID as POSTGRES_IDEMPOTENT_INSERT;
 pub use super::postgres_identifier_length::RULE_ID as POSTGRES_IDENTIFIER_LENGTH;
+pub use super::postgres_indexed_predicates::RULE_ID as POSTGRES_INDEXED_PREDICATES;
 pub use super::postgres_json_relation_ids::RULE_ID as POSTGRES_JSON_RELATION_IDS;
 pub use super::postgres_key_column_types::RULE_ID as POSTGRES_KEY_COLUMN_TYPES;
 pub use super::postgres_lock_inventory::RULE_ID as POSTGRES_LOCK_INVENTORY;

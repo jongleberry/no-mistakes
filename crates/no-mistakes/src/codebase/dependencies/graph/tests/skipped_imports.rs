@@ -466,3 +466,16 @@ fn paths_prefilter_skips_ordinary_src_aliases_and_keeps_skipped_or_partial() {
         assert!(filter.specifier_may_target_skipped(spec, file, false, None, &mut rule), "{spec}");
     }
 }
+
+#[test]
+fn split_workspace_reports_withheld_runtime_beside_visible_types() {
+    use crate::codebase::ts_resolver::TsConfigDiagnosticKind::BuildOutputImportsSkipped;
+    let (_copy, parent) = repository("workspace-main-field");
+    let root = parent.join("split");
+    let (_, diagnostics) = run_with_diags(
+        &mut context(&root).0,
+        &args(&root, "load.ts"),
+        Direction::Deps,
+    );
+    assert!(diagnostics.iter().any(|d| d.kind == BuildOutputImportsSkipped), "{diagnostics:?}");
+}

@@ -200,7 +200,9 @@ fn fixture_repo(name: &str) -> (tempfile::TempDir, std::path::PathBuf) {
     let copy = crate::saved_fixture::materialize_path(&source);
     let root = copy.path().canonicalize().unwrap();
     assert!(run("git", &root, &["init", "-q"]).status.success());
-    assert!(run("git", &root, &["add", "-A"]).status.success());
+    // Respect the fixture's .gitignore independently of machine-wide excludes.
+    let add = ["-c", "core.excludesFile=.git/info/exclude", "add", "-A"];
+    assert!(run("git", &root, &add).status.success());
     (copy, root)
 }
 
@@ -249,6 +251,7 @@ fn file_inside_build_folder_counts_omitted_tracked_sibling_import() {
 fn missing_and_gitignored_build_output_targets_are_not_counted() {
     let (_copy, root) = fixture_repo("imported-skipped-files-untracked-targets");
 
+    assert!(root.join(".gitignore").is_file());
     for entry in ["src/missing-targets.ts", "src/ignored-targets.ts"] {
         let output = run(
             env!("CARGO_BIN_EXE_no-mistakes"),
@@ -310,7 +313,11 @@ fn value_import_does_not_hide_skipped_type_import_of_same_specifier() {
         );
         assert!(output.status.success(), "{entry}");
         let json: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
-        assert_eq!(dep_paths(&json), vec!["packages/pkg/src/api.ts"], "{entry}");
+        assert_eq!(
+            dep_paths(&json),
+            vec!["packages/pkg/src/api.ts"],
+            "{entry}: {json}"
+        );
         assert_eq!(
             json["diagnostics"][0]["kind"], "build-output-imports-skipped",
             "{entry}: {json}"
@@ -433,6 +440,7 @@ fn source_policy_preserves_changed_import_targets_and_incomplete_checks() {
         "tests",
         "plan",
         "vitest",
+        "--full-suite-threshold=off",
         "--changed-file",
         "vendor/listed.ts",
     ]);
@@ -489,3 +497,6 @@ fn source_policy_listed_files_are_quiet() {
 
 #[path = "cli_imported_skipped_files/build_tests.rs"]
 mod build_tests;
+
+#[path = "cli_imported_skipped_files/sql_tests.rs"]
+mod sql_tests;

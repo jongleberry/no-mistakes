@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 
 /// Markdown rules intentionally support configured project roots outside the
 /// request root.
-pub(crate) fn filter_markdown_rule_files(
+pub fn filter_markdown_rule_files(
     root: &Path,
     config: &NoMistakesConfig,
     rule: &RuleDef,

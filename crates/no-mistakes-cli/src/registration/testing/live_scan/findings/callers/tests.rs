@@ -20,8 +20,8 @@ fn groups_prefer_direct_evidence_then_message_then_first_occurrence() {
             uncovered_lines: Vec::new(),
         };
         let mut group = CallerFindings::default();
-        group.insert((finding.file.clone().into(), 42), indirect, finding);
-        all.append(group);
+        group.insert((finding.file.clone().into(), 42), (indirect, finding));
+        all.merge(group);
     }
     assert_eq!(all.into_findings().map(|f| f.line).collect::<Vec<_>>(), [3]);
 }

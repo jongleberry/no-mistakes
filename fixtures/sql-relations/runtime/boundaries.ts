@@ -19,3 +19,25 @@ export function boundaries(config, suffix) {
   closed.append(suffix);
   return [safe, extended, unknown, mixed, closed];
 }
+
+export function clauses(config, id, active, suffix) {
+  const inline = sql`delete from `.append(config.inline);
+  inline.append(sql` where id = ${id}`);
+
+  const bound = sql`select * from `.append(config.bound);
+  const clause = sql` where active = ${active}`;
+  bound.append(clause);
+
+  const choice = sql`select * from `.append(config.choice);
+  choice.append(active ? " where active" : " limit 1");
+
+  const leading = sql`select * from `.append(config.leading);
+  leading.append(sql`${suffix} where active`);
+
+  const empty = sql`select * from `.append(config.empty);
+  empty.append(sql``);
+
+  const unsafe = sql`select * from `.append(config.unsafe);
+  unsafe.append(active ? " where active" : ".events");
+  return [inline, bound, choice, leading, empty, unsafe];
+}

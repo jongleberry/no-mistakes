@@ -32,6 +32,36 @@ fn either(left: FragmentEdges, right: FragmentEdges) -> FragmentEdges {
 }
 
 impl<'a> Bindings<'_, 'a> {
+    /// Unlike fragment spacing, an empty prefix cannot close a runtime name.
+    pub(super) fn starts_with_delimiter(
+        &self,
+        expression: &'a ast::Expression<'a>,
+        depth: usize,
+    ) -> bool {
+        if depth > MAX_DEPTH {
+            return false;
+        }
+        match unwrap_ts_wrappers(expression) {
+            ast::Expression::TaggedTemplateExpression(tagged) => {
+                self.tag(&tagged.tag) == Trust::Trusted
+                    && tagged.quasi.quasis.first().is_some_and(|part| {
+                        no_mistakes_ts_facts::ast::template_quasi_text(part).starts_with(delimiter)
+                    })
+            }
+            ast::Expression::Identifier(name) => self
+                .symbol(name)
+                .and_then(|symbol| self.initializer(symbol))
+                .is_some_and(|init| self.starts_with_delimiter(init, depth + 1)),
+            ast::Expression::ConditionalExpression(choice) => {
+                self.starts_with_delimiter(&choice.consequent, depth + 1)
+                    && self.starts_with_delimiter(&choice.alternate, depth + 1)
+            }
+            _ => self
+                .literal(expression)
+                .is_some_and(|(text, _)| text.starts_with(delimiter)),
+        }
+    }
+
     /// What is proven of every text a fragment can be. Nothing is proven of
     /// one that is not followed.
     pub(super) fn edges(&self, expression: &'a ast::Expression<'a>, depth: usize) -> FragmentEdges {
@@ -107,4 +137,8 @@ fn template(quasi: &ast::TemplateLiteral<'_>) -> FragmentEdges {
         may_be_empty: quasi.quasis.iter().all(|part| text(part).is_empty()),
         empty: false,
     }
+}
+
+fn delimiter(c: char) -> bool {
+    c.is_ascii() && !c.is_ascii_alphanumeric() && !matches!(c, '.' | '_' | '$')
 }

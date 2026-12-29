@@ -93,8 +93,7 @@ impl Candidates {
                 receiver => {
                     // Follow aliases even if visited before the initializer.
                     if !argument(current)
-                        .and_then(|expr| bindings.literal(expr))
-                        .is_some_and(|(text, _)| text.starts_with(delimiter))
+                        .is_some_and(|expr| bindings.starts_with_delimiter(expr, 0))
                     {
                         bindings.pieces(receiver, &mut self.continued, &mut HashSet::new());
                     }
@@ -166,10 +165,6 @@ impl Chain {
             }
         }
     }
-}
-
-fn delimiter(c: char) -> bool {
-    c.is_ascii() && !c.is_ascii_alphanumeric() && !matches!(c, '.' | '_' | '$')
 }
 
 fn argument<'a>(call: &'a CallExpression<'a>) -> Option<&'a Expression<'a>> {

@@ -419,25 +419,24 @@ mod architecture;
 
 #[test]
 fn mixed_plans_keep_only_uncovered_changes() {
-    let spec = "frontend/tests/user-settings.spec.ts";
-    for changed in [spec, "frontend/src/client/index.ts"] {
-        let mut input = args(&[changed, "LICENSE"]);
-        input.root = fixture().with_file_name("fastapi");
+    let [direct, transitive] = ["web/specs/fold-card.spec.ts", "web/paper.ts"].map(|changed| {
+        let mut input = args(&[changed, "shelf.txt"]);
+        input.root = fixture().with_file_name("mixed-python-playwright");
         let report = generate_impacted_checks(&input).unwrap();
-        assert_eq!(
-            command_strings(&report),
-            [
-                r"playwright test --config frontend/playwright.config.ts frontend/tests/user-settings\.spec\.ts --project chromium"
-            ]
-        );
         let misses = report
             .warnings
             .iter()
             .filter(|warning| warning.r#type == "unaccounted-change")
             .map(|warning| warning.file.as_str())
             .collect::<Vec<_>>();
-        assert_eq!(misses, ["LICENSE"], "{changed}");
-    }
+        assert_eq!(misses, ["shelf.txt"], "{changed}");
+        serde_json::json!({ "checks": report.checks, "warnings": report.warnings })
+    });
+    assert_eq!(direct, transitive);
+    insta::assert_snapshot!(
+        "mixed_python_playwright",
+        serde_json::to_string_pretty(&direct).unwrap()
+    );
 }
 
 #[test]

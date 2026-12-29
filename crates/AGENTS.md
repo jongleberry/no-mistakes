@@ -10,9 +10,9 @@
 - `no-mistakes-rule-kernel` — rule findings, context, suppression, paths.
 - `no-mistakes-ts-facts` — OXC TS AST & value-flow (standalone; `hooks`).
 - `no-mistakes-ts-analysis` — TS/JS graph & facts (`SourceAccess`, `hooks`).
-- `no-mistakes-postgres-rules` — SQL. `no-mistakes-queue-engine` — facts and graph. `no-mistakes-rules-queues`. `no-mistakes-rules-tsconfig-gate`. `no-mistakes-testing-engine` — test facts, filters, projects. `no-mistakes-rules-testing`.
-- `no-mistakes-playwright` — Playwright/Next.js. `no-mistakes-workflow-topology` — CI (`workflow_topology`). `no-mistakes-dynamodb-engine`.
-- `no-mistakes-coverage` — LCOV. `no-mistakes-actions-engine` — workflow, Dockerfile and shell parsing. `no-mistakes-rules-actions`. `no-mistakes-metrics`. `no-mistakes-rules-quality`.
+- `no-mistakes-postgres-rules`, `no-mistakes-register-postgres` (above core). `no-mistakes-queue-engine`, `no-mistakes-rules-queues`, `no-mistakes-rules-tsconfig-gate`. `no-mistakes-testing-engine`, `no-mistakes-rules-testing`.
+- `no-mistakes-playwright`, `no-mistakes-workflow-topology`, `no-mistakes-dynamodb-engine`.
+- `no-mistakes-coverage`, `no-mistakes-actions-engine`, `no-mistakes-rules-actions`, `no-mistakes-metrics`, `no-mistakes-rules-quality`.
 ## Performance Guidelines
 [Core rules](no-mistakes/AGENTS.md). [Rust Markdown inputs](../docs/development/ci-builds.md#rust-markdown-inputs).
 ### Core architecture invariants

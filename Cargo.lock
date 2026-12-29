@@ -1609,6 +1609,7 @@ dependencies = [
  "no-mistakes-metrics",
  "no-mistakes-postgres-rules",
  "no-mistakes-postgres-sql",
+ "no-mistakes-register-postgres",
  "no-mistakes-rule-kernel",
  "no-mistakes-rules-actions",
  "no-mistakes-rules-quality",
@@ -2025,6 +2026,13 @@ dependencies = [
  "serde",
  "serde_json",
  "serde_yaml",
+]
+
+[[package]]
+name = "no-mistakes-register-postgres"
+version = "0.119.1"
+dependencies = [
+ "no-mistakes-core",
 ]
 
 [[package]]

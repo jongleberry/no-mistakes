@@ -1,9 +1,11 @@
+//! PostgreSQL rule registration above `no-mistakes-core`.
+
 use no_mistakes_core::codebase::rules::postgres_hooks;
 use no_mistakes_core::codebase::rules::rule_set::{
     PostgresCatalogIncompleteWarnings, PostgresLockInventoryHooks, PostgresRules,
 };
 
-pub(crate) static RULES: PostgresRules = PostgresRules {
+pub static RULES: PostgresRules = PostgresRules {
     validate: postgres_hooks::validate,
     run_filesystem: postgres_hooks::run_filesystem,
     run_graph: postgres_hooks::run_graph,
@@ -19,3 +21,6 @@ pub(crate) static RULES: PostgresRules = PostgresRules {
         collect_inventory: postgres_hooks::collect_lock_inventory,
     },
 };
+
+#[cfg(test)]
+mod tests;

@@ -52,6 +52,17 @@ fn no_empty_or_comments_only_files_cli_fails_for_comment_only_fixture() {
 }
 
 #[test]
+fn package_json_no_exact_versions_fails_for_exact_dependency() {
+    let root = fixture("package-json-no-exact-versions", "fail");
+    let findings = no_mistakes::codebase::rules::run_filesystem_rules(&root, None).unwrap();
+    let body = format!("{findings:?}");
+
+    assert!(!findings.is_empty(), "expected findings");
+    assert!(body.contains("package-json-no-exact-versions"), "{body}");
+    assert!(body.contains("package.json"), "{body}");
+}
+
+#[test]
 fn package_json_registry_only_fails_for_non_registry_dependency() {
     let root = fixture("package-json-registry-only", "fail");
     let findings = no_mistakes::codebase::rules::run_filesystem_rules(&root, None).unwrap();

@@ -21,7 +21,14 @@ without updating the registry produces a finding. Changing `urgency` has no
 effect. The same comparison works for a required field on an interface.
 A registry of strings can also check `state: 'new' | 'ready' | null` when
 `ignoreNull` is enabled. By default that field is unanalyzable. Optional
-fields, broad strings and unresolved members remain unanalyzable either way.
+fields are also unanalyzable by default.
+
+When presence is independent of the allowed values, `ignoreUndefined`
+compares `state?: 'new' | 'ready' | undefined` with the same two strings.
+It also works for the elements of `states?: ('new' | 'ready')[]` through
+`states.[]`. Adding `'done'` to either declaration causes a mismatch.
+A missing declaration, a broad string, an unresolved member or a union
+without any strings remains unanalyzable. Null still requires `ignoreNull`.
 
 For `Metadata & { state: 'new' | 'ready' }`, only one member may declare
 `state`. Two definitions could narrow the set, even if one looks complete.

@@ -64,7 +64,7 @@ pub fn scan_masked_files_checked<T>(
         .collect()
 }
 
-/// Read, mask, and apply suppression once for file-local Swift/C# scans.
+/// Read, mask, and apply suppression once for file-local C# scans.
 pub(crate) fn scan_masked_file(
     context: MaskedFileContext<'_>,
     mask: fn(&str) -> String,

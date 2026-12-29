@@ -122,6 +122,10 @@ pub const CHECKS: &[(&str, Check)] = &[
         rules::github_actions_job_permissions::check_with_files,
     ),
     (
+        "package-json-no-exact-versions",
+        rules::package_json_no_exact_versions::check_with_files,
+    ),
+    (
         "package-json-registry-only",
         rules::package_json_registry_only::check_with_files,
     ),

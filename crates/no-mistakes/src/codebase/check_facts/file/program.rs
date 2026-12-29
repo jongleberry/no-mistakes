@@ -1,35 +1,36 @@
 use super::super::{playwright_facts::Visits, CheckFileFacts};
 use super::{plan::ts_extract_plan, program_walk, should_store_source, CheckFactVariant};
-use crate::codebase::playwright_hooks;
 use crate::codebase::ts_source::facts::react_analysis::{self, component::FileAnalysis};
+use crate::codebase::{playwright_hooks, postgres_analysis};
 use std::{path::Path, sync::Arc};
 pub(crate) fn collect_file_facts_from_program_with_discovery(
+    sources: Option<&crate::codebase::ts_source::SourceStore>,
     variant: &CheckFactVariant<'_>,
     path: &Path,
     source: &str,
     program: &oxc_ast::ast::Program<'_>,
     owned_source: Option<Arc<str>>,
 ) -> CheckFileFacts {
-    let sql = crate::codebase::postgres_analysis::FileInput {
+    let sql = postgres_analysis::FileInput {
         root: variant.root,
         path,
         source,
         program,
         plan: variant.plan,
     };
-    (crate::codebase::postgres_analysis::hooks().collect_program)(variant, sql, owned_source)
+    (postgres_analysis::hooks().collect_program)(sources, variant, sql, owned_source)
 }
 
 pub(crate) fn collect_with_postgres(
     variant: &CheckFactVariant<'_>,
-    input: crate::codebase::postgres_analysis::FileInput<'_, '_>,
+    input: postgres_analysis::FileInput<'_, '_>,
     owned_source: Option<Arc<str>>,
     sql_bindings: bool,
     finish_sql: impl FnOnce(
         &crate::codebase::ts_source::facts::TsFileFacts,
-    ) -> crate::codebase::postgres_analysis::FilePayload,
+    ) -> postgres_analysis::FilePayload,
 ) -> CheckFileFacts {
-    let crate::codebase::postgres_analysis::FileInput {
+    let postgres_analysis::FileInput {
         root,
         path,
         source,
@@ -43,7 +44,7 @@ pub(crate) fn collect_with_postgres(
     ts_plan.module_bindings |= sql_bindings;
     let stored_source = owned_source.or_else(|| {
         (should_store_source(plan, path)
-            || (crate::codebase::postgres_analysis::hooks().retain_source)(root, path, plan))
+            || (postgres_analysis::hooks().retain_source)(root, path, plan))
         .then(|| Arc::<str>::from(source))
     });
     let demand = super::prepared_program::Demand {

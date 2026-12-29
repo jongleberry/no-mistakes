@@ -1,6 +1,6 @@
 use super::shared;
 use crate::codebase::ts_resolver::ImportResolution;
-use crate::integration_tests::project_config::{prefix_globs, ConfigProjectInput};
+use crate::integration_tests::project_config::ConfigProjectInput;
 use crate::integration_tests::types::ConfigProject;
 use anyhow::Result;
 use oxc_ast::ast::Program;
@@ -13,6 +13,7 @@ mod json_projects;
 mod merge;
 mod modules;
 mod options;
+mod patterns;
 mod project_arrays;
 pub(crate) mod setup_resolution;
 mod suites;
@@ -172,12 +173,12 @@ fn to_project(
             root,
             &project_root,
         )),
-        include: prefix_globs(root, &project_root, &include),
-        exclude: prefix_globs(root, &project_root, &exclude),
+        include: patterns::prefix_globs(root, &project_root, &include),
+        exclude: patterns::prefix_globs(root, &project_root, &exclude),
         jest: None,
         directory_fallback: None,
         declared_deadlines: options.deadlines,
-        unproven_include: prefix_globs(root, &project_root, &unproven_include),
+        unproven_include: patterns::prefix_globs(root, &project_root, &unproven_include),
         any_folder,
         matcher_warnings: Vec::new(),
         runtime_aliases: options::combined_aliases(options.test_aliases, options.aliases),

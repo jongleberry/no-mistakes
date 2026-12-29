@@ -27,6 +27,8 @@ impl IndexFilter {
         expr: Option<&Expr>,
         tables: &[TableWithJoins],
         positions: PlaceholderPositions<'_>,
+        having: &[&Expr],
+        uncertain: bool,
     ) -> Option<Self> {
         let [table] = tables else {
             return Some(Self::indirect());
@@ -46,8 +48,16 @@ impl IndexFilter {
             },
             |a| vec![ident_key(&a.name)],
         );
-        let mut filter = Self::default();
-        filter.visit(expr?, positions, &qualifier);
+        if expr.is_none() && having.is_empty() && !uncertain {
+            return None;
+        }
+        let mut filter = Self {
+            uncertain,
+            ..Self::default()
+        };
+        for condition in expr.into_iter().chain(having.iter().copied()) {
+            filter.visit(condition, positions, &qualifier);
+        }
         Some(filter)
     }
 

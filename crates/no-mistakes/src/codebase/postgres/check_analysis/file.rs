@@ -123,12 +123,12 @@ impl CheckFileFacts {
 
 pub(crate) fn needs_import_support(file: &CheckFileFacts) -> bool {
     file.postgres_if_present().is_some_and(|file| {
-        file.embedded_sql.iter().any(|(_, facts)| {
-            !facts.pending_imported.is_empty()
-                || !facts.imported_lock_helpers.is_empty()
-                || !facts.pending_relative.candidates.is_empty()
-                || !facts.pending_relative.typed.requests.is_empty()
-        })
+        !file.sql_identifier_syntax.named_calls.is_empty()
+            || file.embedded_sql.iter().any(|(_, facts)| {
+                !facts.pending_imported.is_empty()
+                    || !facts.imported_lock_helpers.is_empty()
+                    || facts.pending_relative.needs_projection()
+            })
     })
 }
 

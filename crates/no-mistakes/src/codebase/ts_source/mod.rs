@@ -20,7 +20,8 @@ pub(crate) use no_mistakes_ts_facts::fixture_reads;
 mod path_order;
 mod path_remapper;
 mod source_store;
-pub(crate) use file_id_map::{FileIdMap, FileIdMapIter, FileIdMapIterMut};
+#[doc(hidden)]
+pub use file_id_map::{FileIdMap, FileIdMapIter, FileIdMapIterMut};
 pub(crate) use file_inventory::ClassifiedPath;
 #[doc(hidden)]
 pub use file_inventory::{FileClassification, FileId, FileInventory};

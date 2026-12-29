@@ -1,6 +1,6 @@
 {
   "coverage": "complete",
-  "currentDatabase": "voucha_tmp_10376_verify",
+  "currentDatabase": "example_catalog",
   "enums": {
     "lifecycle": {
       "values": [

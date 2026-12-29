@@ -97,7 +97,7 @@ impl SourceStore {
             || detail.starts_with("minified JavaScript skipped,")
     }
 
-    pub(crate) fn skipped_source(&self, path: &Path) -> bool {
+    pub fn skipped_source(&self, path: &Path) -> bool {
         self.skipped.get().is_some_and(|map| map.contains_key(path))
     }
 

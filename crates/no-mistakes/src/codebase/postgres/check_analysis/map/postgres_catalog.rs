@@ -54,7 +54,7 @@ impl CheckFactMap {
         Ok(catalog)
     }
 
-    pub(crate) fn postgres_ordering_catalog(
+    pub fn postgres_ordering_catalog(
         &self,
         path: &str,
     ) -> anyhow::Result<&crate::codebase::postgres::SchemaCatalog> {

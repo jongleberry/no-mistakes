@@ -389,8 +389,10 @@ and the plan is less precise.
 `tests plan vitest` and `testsPlan()` statically trace each project's effective
 `setupFiles` and `globalSetup`, including their ordinary import/re-export
 closure. A changed setup dependency selects only tests owned by that Vitest
-project. Inline projects inherit root setup with `extends: true`.
-Omitting `extends` or setting it to `false` keeps the project independent.
+project. Inline projects inherit root setup by default on Vitest 5 and later.
+The planner also assumes inheritance when it cannot determine the version.
+On Vitest 4 and earlier, set `extends: true` to inherit root setup.
+Set `extends: false` to keep setup independent on any version.
 If the value is unknown, the planner keeps possible root setup and module
 dependencies so a change to one still selects the project. A string config
 in `test.projects` is likewise independent of its referencing config. A static
@@ -738,7 +740,15 @@ For Python, use a file-relative expression such as
 `open(os.path.join(os.path.dirname(__file__), "data.json"))`.
 In detailed Go, Python, Java and PHP plans, check `unaccounted-change` warnings
 for inputs that may need a wider run. For example, run the suite if a JUnit
-classpath resource or a file read by PHPUnit appears in these warnings.
+classpath resource appears in these warnings.
+
+With unaccounted fallback off, detailed PHP plans warn about unaccounted
+non-PHP files under a `tests/` directory in a configured app, in the same
+directory as a discovered test (such as `Tests/FixtureTest.php` or
+`src/Foo/FooTest.php`), or matched by the active `testPlan.php` environment's
+`include` patterns. Symfony service containers and their YAML imports use
+service diagnostics instead. If PHPUnit reads data dynamically outside those
+locations, run the affected suite even when the plan is quiet.
 
 For `tests plan java`, a `junit-extension-autodetection` warning names the
 service descriptor for a changed provider (including a nested class) or a

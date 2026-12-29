@@ -140,8 +140,11 @@ fn flush_batch(
     batch_files: &mut BTreeSet<String>,
 ) {
     let mut command = key.base_command.clone();
-    command.extend(key.runner_args.iter().cloned());
+    let split = file_arg::selector_boundary(&key.runner, &key.runner_args);
+    let (before, after) = key.runner_args.split_at(split);
+    command.extend_from_slice(before);
     command.append(batch_args);
+    command.extend_from_slice(after);
     checks.push(CheckCommand {
         cwd: key.cwd.clone(),
         name: key.runner.clone(),

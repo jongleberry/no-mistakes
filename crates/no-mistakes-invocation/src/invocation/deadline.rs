@@ -58,10 +58,10 @@ impl DeadlineGuard {
             .transpose()?;
         // Acquisition expiry belongs to the original invocation limit at entry,
         // not a shorter command deadline that expires while this guard is built.
-        if limit.is_some_and(|limit| limit.expires_at <= started) {
+        if let Some(limit) = limit.filter(|limit| limit.expires_at <= started) {
             return Err(InvocationError::new(
                 InvocationErrorKind::CommandTimeout,
-                "invocation deadline elapsed during lock acquisition".to_string(),
+                timeout_diagnostic(limit.timeout, "invocation.lock"),
             )
             .with_phase("invocation.lock")
             .into());

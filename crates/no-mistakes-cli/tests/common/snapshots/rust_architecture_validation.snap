@@ -85,7 +85,7 @@ source: crates/no-mistakes-cli/tests/support/architecture_validation.rs
     "warnings": [
       {
         "type": "unknown-changed-file",
-        "message": "not on disk and not known to Git: deleted earlier or misspelled",
+        "message": "path missing from disk and Git inputs. Results may be incomplete. Check the spelling or, for a rename, pass the new path or the diff containing the rename.",
         "file": "crates/no-mistakes-cli/tests/cli.rs"
       }
     ],
@@ -220,7 +220,7 @@ source: crates/no-mistakes-cli/tests/support/architecture_validation.rs
     "warnings": [
       {
         "type": "unknown-changed-file",
-        "message": "not on disk and not known to Git: deleted earlier or misspelled",
+        "message": "path missing from disk and Git inputs. Results may be incomplete. Check the spelling or, for a rename, pass the new path or the diff containing the rename.",
         "file": "crates/no-mistakes/src/deleted.rs"
       }
     ],
@@ -259,7 +259,7 @@ source: crates/no-mistakes-cli/tests/support/architecture_validation.rs
     "warnings": [
       {
         "type": "unknown-changed-file",
-        "message": "not on disk and not known to Git: deleted earlier or misspelled",
+        "message": "path missing from disk and Git inputs. Results may be incomplete. Check the spelling or, for a rename, pass the new path or the diff containing the rename.",
         "file": "crates/other/src/lib.rs"
       }
     ],
@@ -277,7 +277,7 @@ source: crates/no-mistakes-cli/tests/support/architecture_validation.rs
     "warnings": [
       {
         "type": "unknown-changed-file",
-        "message": "not on disk and not known to Git: deleted earlier or misspelled",
+        "message": "path missing from disk and Git inputs. Results may be incomplete. Check the spelling or, for a rename, pass the new path or the diff containing the rename.",
         "file": "docs/cli/impacted-checks.md"
       }
     ],

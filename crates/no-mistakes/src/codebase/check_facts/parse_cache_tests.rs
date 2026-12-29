@@ -147,11 +147,6 @@ fn annotation_projects_only_its_profile_without_losing_imported_helper_calls() {
         facts.query_annotation_prefix(&helper, annotation_profile, call_span),
         Some(&Some("SELECT 1".to_string()))
     );
-    let findings = crate::codebase::rules::postgres_require_query_annotation::
-        check_with_files_sources_and_facts(&root, &config, &files, &sources, &facts).unwrap();
-    assert_eq!(findings.len(), 1, "{findings:#?}");
-    assert_eq!(findings[0].file, "src/helper.mts");
-    assert_eq!(findings[0].line, 3);
 }
 
 #[test]

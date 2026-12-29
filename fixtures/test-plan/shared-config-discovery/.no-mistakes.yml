@@ -1,0 +1,5 @@
+tests:
+  python:
+    packages: ["."]
+filesystem:
+  skipFiles: ["tests/helper.py", "tsconfig.json"]

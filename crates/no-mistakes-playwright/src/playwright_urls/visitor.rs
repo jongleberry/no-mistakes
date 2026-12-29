@@ -10,11 +10,9 @@ mod bindings;
 mod calls;
 pub mod computed;
 mod context;
-mod pending_test;
+mod fixture_writes;
 mod registration;
 mod variables;
-
-mod fixture_writes;
 pub use fixture_writes::option_writes;
 mod project_base;
 pub use bindings::SuiteUse;
@@ -67,7 +65,13 @@ impl<'a> Visit<'a> for UrlVisitor<'a, '_> {
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
-        let registration = pending_test::registration(self, call);
+        // Imported helpers inside tests and hooks inherit the enclosing page and test.
+        let outer = self.project_page.clone();
+        let pending = self.current_scope == playwright_tests::TestOccurrenceScope::File
+            && self.enter_page(call);
+        let registration = (pending || project_test(call, &self.test_bindings, self.scope))
+            .then(|| playwright_tests::registration::Registration::bound(call))
+            .flatten();
         let suite = registration.as_ref().is_some_and(|reg| reg.suite())
             || project_base::imported_suite(call, &self.test_bindings, self.scope);
         if suite {
@@ -75,10 +79,6 @@ impl<'a> Visit<'a> for UrlVisitor<'a, '_> {
         }
         let start = self.urls.len();
         let inherited = self.has_base_override;
-        // An imported fixture may register the callback under any local name.
-        // Establish the receiver before the status visitor looks for "test".
-        let outer = self.project_page.clone();
-        let pending = self.enter_page(call);
         self.collect_call_urls(call);
         if !self.visit_test_callback_call(call, registration.as_ref())
             && !self.visit_hook_callback_call(call, registration.as_ref())

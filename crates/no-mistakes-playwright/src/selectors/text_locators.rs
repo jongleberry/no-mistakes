@@ -105,7 +105,10 @@ impl<'ast> Visit<'ast> for PlaywrightTextLocatorVisitor<'_> {
 
         let bound = playwright_urls::project_test(call, &self.bindings, self.semantic.scoping());
         let named = playwright_tests::test_callback_traversal(call, self.annotation_status);
-        let pending = !bound && named.is_none() && self.pending.contains(&call.span.start);
+        let pending = !bound
+            && named.is_none()
+            && self.current_scope == playwright_tests::TestOccurrenceScope::File
+            && self.pending.contains(&call.span.start);
         let registration = (bound || pending)
             .then(|| Registration::bound(call))
             .flatten();
@@ -114,18 +117,14 @@ impl<'ast> Visit<'ast> for PlaywrightTextLocatorVisitor<'_> {
             .and_then(|reg| reg.callback(call, self.annotation_status))
             .or(named);
         if let Some((callback_index, callback_status)) = traversal {
-            if pending {
-                self.registration_path.push(call.span.start);
-            }
-            self.visit_playwright_callback(
-                call,
-                callback_index,
-                callback_status,
-                registration.as_ref(),
-            );
-            if pending {
-                self.registration_path.pop();
-            }
+            self.with_registration(call, pending, |visitor| {
+                visitor.visit_playwright_callback(
+                    call,
+                    callback_index,
+                    callback_status,
+                    registration.as_ref(),
+                );
+            });
             return;
         }
 
@@ -150,7 +149,9 @@ impl<'ast> Visit<'ast> for PlaywrightTextLocatorVisitor<'_> {
             .and_then(|reg| reg.hook(call))
             .or_else(|| playwright_tests::hook_callback(call))
         {
-            self.visit_hook_callback(call, callback_index, hook_kind);
+            self.with_registration(call, pending, |visitor| {
+                visitor.visit_hook_callback(call, callback_index, hook_kind);
+            });
             return;
         }
         oxc_ast_visit::walk::walk_call_expression(self, call);
@@ -169,6 +170,23 @@ impl<'ast> Visit<'ast> for PlaywrightTextLocatorVisitor<'_> {
 
     fn visit_logical_expression(&mut self, expression: &oxc_ast::ast::LogicalExpression<'ast>) {
         self.visit_logical_with_status(expression);
+    }
+}
+
+impl PlaywrightTextLocatorVisitor<'_> {
+    fn with_registration(
+        &mut self,
+        call: &CallExpression<'_>,
+        pending: bool,
+        visit: impl FnOnce(&mut Self),
+    ) {
+        if pending {
+            self.registration_path.push(call.span.start);
+        }
+        visit(self);
+        if pending {
+            self.registration_path.pop();
+        }
     }
 }
 

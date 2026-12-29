@@ -57,27 +57,52 @@ pub(super) fn expand<'a>(patterns: impl IntoIterator<Item = &'a String>) -> Vec<
 // Use the request inventory and source store so helpers stay ordinary dependencies.
 pub(super) fn include_source(
     include: &mut Vec<String>,
-    patterns: Option<&[String]>,
+    lists: &[super::suites::SourceList],
+    exclude: &[String],
     project: &Path,
     resolver: &dyn crate::codebase::ts_resolver::ImportResolution,
 ) {
+    use crate::integration_tests::runner_config::record_unresolved_vitest_projects;
     use crate::integration_tests::{project_config::build_globset, runner_config::cached_sources};
-    let (Some(patterns), Some(files)) = (patterns, resolver.visible_files()) else {
+    use no_mistakes_ts_facts::glob_braces::has_extglob;
+    let mut filters = Vec::new();
+    for list in lists {
+        // Globset treats untranslated extglobs as literal text.
+        for pattern in expand(&list.patterns) {
+            if !has_extglob(&pattern) {
+                if let Ok(filter) = build_globset(&[pattern]) {
+                    filters.push((list, filter));
+                    continue;
+                }
+            }
+            record_unresolved_vitest_projects(&list.path, list.line);
+        }
+    }
+    if filters.is_empty() {
+        return;
+    }
+    let Some(files) = resolver.visible_files() else {
         return;
     };
-    let Ok(filter) = build_globset(&expand(patterns)) else {
-        return;
-    };
+    let excluded = build_globset(&expand(exclude)).ok();
     let sources = cached_sources();
     let mut matches = Vec::new();
     files.visit_visible(&mut |path| {
         let Ok(rel) = path.strip_prefix(project) else {
             return;
         };
-        if filter.is_match(rel)
-            && crate::codebase::ts_source::SourceStore::read_for_discovery(sources.as_deref(), path)
-                .is_ok_and(|s| s.contains("import.meta.vitest"))
+        let Some((list, _)) = filters.iter().find(|(_, filter)| filter.is_match(rel)) else {
+            return;
+        };
+        if excluded.as_ref().is_some_and(|filter| filter.is_match(rel)) {
+            return;
+        }
+        if crate::codebase::ts_source::SourceStore::read_for_discovery(sources.as_deref(), path)
+            .is_ok_and(|s| s.contains("import.meta.vitest"))
         {
+            if !crate::codebase::dependencies::extract::is_indexable(path) {
+                record_unresolved_vitest_projects(&list.path, list.line);
+            }
             matches.push(globset::escape(
                 &crate::codebase::ts_source::relative_slash_path(project, path),
             ));

@@ -4,7 +4,7 @@ use std::path::Path;
 
 #[derive(Clone, Default)]
 pub(super) struct Suites {
-    pub in_source: Option<Vec<String>>,
+    pub in_source: Vec<SourceList>,
     typecheck: Option<Suite>,
     benchmark: Option<Suite>,
 }
@@ -17,7 +17,27 @@ pub(super) struct Suite {
     pub exclude: Option<Vec<String>>,
 }
 
+#[derive(Clone)]
+pub(super) struct SourceList {
+    pub patterns: Vec<String>,
+    pub path: std::path::PathBuf,
+    pub line: u32,
+}
+
 impl Suites {
+    pub fn set_source(
+        &mut self,
+        patterns: Vec<String>,
+        ctx: &super::super::shared_project_arrays::Context<'_, '_>,
+        offset: u32,
+    ) {
+        self.in_source = vec![SourceList {
+            patterns,
+            path: ctx.path.to_owned(),
+            line: super::project_arrays::line_for_offset(ctx.source, offset),
+        }];
+    }
+
     pub fn get_mut(&mut self, key: &str) -> &mut Suite {
         if key == "typecheck" {
             &mut self.typecheck
@@ -28,15 +48,15 @@ impl Suites {
     }
 
     pub fn overlay(&mut self, next: Self) {
-        self.in_source = next.in_source.or(self.in_source.take());
+        if !next.in_source.is_empty() {
+            self.in_source = next.in_source;
+        }
         self.typecheck = next.typecheck.or(self.typecheck.take());
         self.benchmark = next.benchmark.or(self.benchmark.take());
     }
 
     pub fn merged(mut self, next: Self) -> Self {
-        if let Some(patterns) = next.in_source {
-            self.in_source.get_or_insert_default().extend(patterns);
-        }
+        self.in_source.extend(next.in_source);
         for (base, next) in [
             (&mut self.typecheck, next.typecheck),
             (&mut self.benchmark, next.benchmark),

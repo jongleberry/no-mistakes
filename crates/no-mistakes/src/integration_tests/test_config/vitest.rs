@@ -131,12 +131,6 @@ fn to_project(
         })
         .unwrap_or_else(|| config_dir.to_path_buf());
     let project_root = crate::codebase::ts_resolver::normalize_path(&project_root);
-    patterns::include_source(
-        &mut include,
-        options.suites.in_source.as_deref(),
-        &project_root,
-        resolver,
-    );
     let mut modules = modules::dependencies(options.modules);
     resolve_setup_dependencies(
         options
@@ -159,6 +153,13 @@ fn to_project(
     let exclude = options
         .exclude
         .unwrap_or_else(|| defaults::exclude(config_dir));
+    patterns::include_source(
+        &mut include,
+        &options.suites.in_source,
+        &exclude,
+        &project_root,
+        resolver,
+    );
     ConfigProject {
         config: None,
         run_config: options.standalone_config_path.map(|path| {

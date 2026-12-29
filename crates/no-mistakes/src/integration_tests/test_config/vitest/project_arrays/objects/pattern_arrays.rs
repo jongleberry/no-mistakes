@@ -13,7 +13,7 @@ mod static_objects;
 use imports::resolve_imported_pattern;
 use static_objects::{default_patterns, static_local_member};
 
-/// The patterns of one list, and whether it spreads a list that was not read.
+/// The patterns of one list, and whether a spread list or a computed entry was not read.
 #[derive(Default)]
 pub(super) struct Patterns {
     pub(super) values: Vec<String>,

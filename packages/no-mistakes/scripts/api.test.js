@@ -586,6 +586,14 @@ test("SQL executor profiles expose rule-local identifier and raw tag contracts",
   assert.match(report, /rawSqlTags\?: PostgresRawSqlTag\[\];/);
 });
 
+test("signature impact exposes additional import paths", () => {
+  const impact = readFileSync(join(packageRoot, "signature-impact-types.d.ts"), "utf8");
+  assert.match(
+    impact,
+    /export interface SignatureImpactResult \{[^}]*affectedImports\?: string\[\];/,
+  );
+});
+
 test("signature impact marks possible extension callers", () => {
   const impact = readFileSync(join(packageRoot, "signature-impact-types.d.ts"), "utf8");
   assert.match(impact, /export interface SignatureImpactCaller \{[^}]*possible\?: true;/);
@@ -1674,6 +1682,74 @@ test("effects and RSC expose optional source gaps", () => {
     assert.match(fields, /incompleteFiles\?: QueryIncompleteFile\[\];/);
   }
 });
+
+test("incomplete edits have typed graph and symbol diagnostics", () => {
+  const symbols = readFileSync(join(packageRoot, "symbol-traversal-types.d.ts"), "utf8");
+  assert.match(symbols, /unanalyzed\?: .*UnanalyzedFile\[\];/);
+  const diagnostics = readFileSync(join(packageRoot, "traversal-diagnostics.d.ts"), "utf8");
+  assert.match(diagnostics, /"source-parse-error"/);
+});
+
+test(
+  "incomplete edits preserve sibling symbols in both async APIs",
+  {
+    skip: !process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH?.endsWith(".node"),
+  },
+  async () => {
+    const api = require("../index.js");
+    for (const [folder, good, bad] of [
+      ["broken", "hue.ts", "mix.ts"],
+      ["javascript", "mist.js", "fog.js"],
+    ]) {
+      const root = join(packageRoot, "../../test-cases/codebase-analysis/incomplete-edits", folder);
+      const files = [bad, good];
+      const result = await api.symbols({ root, files });
+      assert.deepEqual(
+        result.files.map((file) => file.path),
+        [good],
+      );
+      assert.deepEqual(
+        result.unanalyzed.map((file) => file.file),
+        [bad],
+      );
+      assert.match(result.unanalyzed[0].reason, /syntax error/);
+      const batch = await api.analyzeProject({
+        root,
+        reports: [{ type: "symbols", id: "list", files }],
+      });
+      assert.deepEqual(batch.reports[0].result, result);
+      await assert.rejects(api.symbols({ root, files: [bad] }), /syntax error/);
+    }
+  },
+);
+
+test(
+  "incomplete edits use the import-only graph in both async APIs",
+  {
+    skip: !process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH?.endsWith(".node"),
+  },
+  async () => {
+    const api = require("../index.js");
+    for (const folder of ["clean", "broken", "recovered"]) {
+      const root = join(packageRoot, "../../test-cases/codebase-analysis/incomplete-edits", folder);
+      const options = { files: ["mix.ts"], relationships: ["import"] };
+      const result = await api.dependencies({ root, ...options });
+      const batch = await api.analyzeProject({
+        root,
+        reports: [{ type: "dependencies", id: "deps", ...options }],
+      });
+      assert.deepEqual(batch.reports[0].result, result);
+      assert.deepEqual(
+        result.files.map((file) => file.path),
+        folder === "broken" ? [] : ["hue.ts"],
+      );
+      assert.deepEqual(
+        result.diagnostics.map((item) => item.file),
+        folder === "clean" ? [] : ["mix.ts"],
+      );
+    }
+  },
+);
 
 test("Vitest working directory is optional on targets and impacted checks", () => {
   const types = readFileSync(join(packageRoot, "test-plan-result-types.d.ts"), "utf8");

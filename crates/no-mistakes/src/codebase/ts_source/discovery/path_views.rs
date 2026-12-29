@@ -2,6 +2,7 @@ struct DiscoveredClassifiedPathViews {
     visible: Vec<ClassifiedPath>,
     tracked: Vec<PathBuf>,
     git_index_paths: Vec<PathBuf>,
+    skip_worktree: Vec<PathBuf>,
     visited_dirs: Vec<PathBuf>,
     metadata_stats: usize,
     git_index_available: bool,
@@ -12,6 +13,7 @@ fn discover_classified_path_views(root: &Path) -> DiscoveredClassifiedPathViews 
         visible: Vec::new(),
         tracked: Vec::new(),
         git_index_paths: Vec::new(),
+        skip_worktree: Vec::new(),
         visited_dirs: Vec::new(),
         metadata_stats: 0,
         git_index_available: false,
@@ -30,6 +32,7 @@ fn try_discover_classified_path_views(
                 visible,
                 tracked,
                 git_index_paths: Vec::new(),
+                skip_worktree: Vec::new(),
                 visited_dirs,
                 metadata_stats: 0,
                 git_index_available: false,
@@ -63,6 +66,9 @@ fn classify_git_path_views(
     DiscoveredClassifiedPathViews {
         visible,
         tracked,
+        skip_worktree: views.skip_worktree.into_iter()
+            .map(|path| crate::config::resolve(root, &path))
+            .collect(),
         git_index_paths: views
             .git_index_paths
             .into_iter()

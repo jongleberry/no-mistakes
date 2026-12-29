@@ -93,8 +93,24 @@ impl ImportCollector {
         &mut self,
         owner: CallableId,
         template: &TemplateLiteral<'_>,
+        origin: Option<super::origins::TextOrigin>,
     ) {
         let index = self.value_flow.returns.len();
+        let parts = template
+            .quasis
+            .iter()
+            .map(|part| crate::ast::template_quasi_text(part).into_owned())
+            .collect();
+        self.value_flow
+            .identifiers
+            .template_returns
+            .insert(index, parts);
+        if let Some(origin) = origin {
+            self.value_flow
+                .identifiers
+                .template_origins
+                .insert(index, origin);
+        }
         for (hole, expression) in template.expressions.iter().enumerate() {
             // Value flow can discard tests and call receivers. Check original syntax.
             let mut reads = ParameterReferences {

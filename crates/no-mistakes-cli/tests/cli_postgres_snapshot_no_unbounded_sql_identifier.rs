@@ -168,8 +168,16 @@ fn postgres_identifier_helper_returns() {
         "fixture",
         "whole-query-helper-returns",
     );
+    let validated = root.with_file_name("validated-query-helpers");
     assert_saved_fixture(
         "postgres_identifier_whole_query_returns",
-        &[("helpers", root.clone(), root.join(".no-mistakes.yml"))],
+        &[
+            ("helpers", root.clone(), root.join(".no-mistakes.yml")),
+            (
+                "validated",
+                validated.clone(),
+                validated.join(".no-mistakes.yml"),
+            ),
+        ],
     );
 }

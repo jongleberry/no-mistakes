@@ -21,7 +21,18 @@ a plain parameter or a chain of `const` aliases such as `const table = schema`,
 the rule checks the argument supplied at that call. Transformations such as
 `schema.toLowerCase()` follow the configured `unanalyzable` policy whether
 written inline or assigned to a local. The same policy applies to destructured
-and rest inputs and to SQL the rule cannot reconstruct and parse.
+and rest inputs, dynamic keys and SQL the rule cannot reconstruct and parse.
+
+A membership guard, configured identifier validator or finite-domain assertion
+that bounds the parameter before the return counts just as it does inline.
+This also applies to a helper that forwards the checked name into a template.
+Node’s imported, required and ambient `process` bindings remain environment
+sources. A choice between two literal names stays bounded.
+
+If a clause such as `ORDER BY sku ${direction}` prevents parsing the rebuilt
+SQL, the entire call follows `unanalyzable`. The default `report` fails
+`check` when parsing fails. Use separate literal SQL branches to
+make the statement parseable.
 
 At maximum effort, a helper in an identifier position can return a finite
 set of names. For example, a switch returning only `"id"` or `"email"` passes.

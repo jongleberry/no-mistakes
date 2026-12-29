@@ -7,6 +7,22 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
+          "file": "opaque.ts",
+          "line": 11,
+          "message": "opaque.ts:11: Cannot verify the helper's SQL identifier. Return only literal names or pass data as bind values.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "query(inside());",
+          "target": "identifier-provenance"
+        },
+        {
+          "file": "opaque.ts",
+          "line": 12,
+          "message": "opaque.ts:12: Cannot verify the helper's SQL identifier. Return only literal names or pass data as bind values.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "query(outside(process.env.SCHEMA));",
+          "target": "identifier-provenance"
+        },
+        {
           "file": "query.ts",
           "line": 104,
           "message": "query.ts:104: Cannot verify the helper's SQL identifier. Return only literal names or pass data as bind values.",
@@ -128,6 +144,62 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "query.ts",
+          "line": 197,
+          "message": "query.ts:197: Cannot verify the helper's SQL identifier. Return only literal names or pass data as bind values.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "query(dynamicEnv());",
+          "target": "identifier-provenance"
+        },
+        {
+          "file": "query.ts",
+          "line": 201,
+          "message": "query.ts:201: Cannot verify the helper's SQL identifier. Return only literal names or pass data as bind values.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "query(dynamicName());",
+          "target": "identifier-provenance"
+        },
+        {
+          "file": "query.ts",
+          "line": 205,
+          "message": "query.ts:205: Cannot verify the helper's SQL identifier. Return only literal names or pass data as bind values.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "query(logical());",
+          "target": "identifier-provenance"
+        },
+        {
+          "file": "query.ts",
+          "line": 209,
+          "message": "query.ts:209: Cannot verify the helper's SQL identifier. Return only literal names or pass data as bind values.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "query(embedded());",
+          "target": "identifier-provenance"
+        },
+        {
+          "file": "query.ts",
+          "line": 218,
+          "message": "query.ts:218: Cannot verify the helper's SQL identifier. Return only literal names or pass data as bind values.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "query(dynamicFallback());",
+          "target": "identifier-provenance"
+        },
+        {
+          "file": "query.ts",
+          "line": 219,
+          "message": "query.ts:219: Cannot verify the helper's SQL identifier. Return only literal names or pass data as bind values.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "query(alias(names[i]));",
+          "target": "identifier-provenance"
+        },
+        {
+          "file": "query.ts",
+          "line": 234,
+          "message": "query.ts:234: Cannot verify the helper's SQL identifier. Return only literal names or pass data as bind values.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "query(`SELECT * FROM ${partlyChecked(process.env.INPUT)}.stock`);",
+          "target": "identifier-provenance"
+        },
+        {
+          "file": "query.ts",
           "line": 43,
           "message": "query.ts:43: Cannot verify the helper's SQL identifier. Return only literal names or pass data as bind values.",
           "rule": "postgres-no-unbounded-sql-identifier",
@@ -213,6 +285,78 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "ambient.ts",
+          "import": "process.env.SCHEMA",
+          "line": 10,
+          "message": "Unbounded identifier source `process.env.SCHEMA` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "query(inside());",
+          "target": "process.env.SCHEMA"
+        },
+        {
+          "file": "ambient.ts",
+          "import": "process.env.SCHEMA",
+          "line": 11,
+          "message": "Unbounded identifier source `process.env.SCHEMA` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "query(outside(process.env.SCHEMA));",
+          "target": "process.env.SCHEMA"
+        },
+        {
+          "file": "default.ts",
+          "import": "process.env.SCHEMA",
+          "line": 10,
+          "message": "Unbounded identifier source `process.env.SCHEMA` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "query(inside());",
+          "target": "process.env.SCHEMA"
+        },
+        {
+          "file": "default.ts",
+          "import": "process.env.SCHEMA",
+          "line": 11,
+          "message": "Unbounded identifier source `process.env.SCHEMA` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "query(outside(process.env.SCHEMA));",
+          "target": "process.env.SCHEMA"
+        },
+        {
+          "file": "named.ts",
+          "import": "process.env.SCHEMA",
+          "line": 10,
+          "message": "Unbounded identifier source `process.env.SCHEMA` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "query(inside());",
+          "target": "process.env.SCHEMA"
+        },
+        {
+          "file": "named.ts",
+          "import": "process.env.SCHEMA",
+          "line": 11,
+          "message": "Unbounded identifier source `process.env.SCHEMA` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "query(outside(process.env.SCHEMA));",
+          "target": "process.env.SCHEMA"
+        },
+        {
+          "file": "node-require.ts",
+          "import": "process.env.SCHEMA",
+          "line": 10,
+          "message": "Unbounded identifier source `process.env.SCHEMA` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "query(inside());",
+          "target": "process.env.SCHEMA"
+        },
+        {
+          "file": "node-require.ts",
+          "import": "process.env.SCHEMA",
+          "line": 11,
+          "message": "Unbounded identifier source `process.env.SCHEMA` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "query(outside(process.env.SCHEMA));",
+          "target": "process.env.SCHEMA"
+        },
+        {
           "file": "query.ts",
           "import": "process.env.INPUT",
           "line": 116,
@@ -256,6 +400,24 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-unbounded-sql-identifier",
           "sourceLine": "query(independent(\"public\"));",
           "target": "table"
+        },
+        {
+          "file": "require.ts",
+          "import": "process.env.SCHEMA",
+          "line": 10,
+          "message": "Unbounded identifier source `process.env.SCHEMA` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "query(inside());",
+          "target": "process.env.SCHEMA"
+        },
+        {
+          "file": "require.ts",
+          "import": "process.env.SCHEMA",
+          "line": 11,
+          "message": "Unbounded identifier source `process.env.SCHEMA` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "query(outside(process.env.SCHEMA));",
+          "target": "process.env.SCHEMA"
         }
       ],
       "skills": [
@@ -266,6 +428,18 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ]
         }
       ],
+      "warnings": []
+    }
+  },
+  "validated": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
       "warnings": []
     }
   }

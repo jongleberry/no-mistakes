@@ -13,8 +13,10 @@ pub use closed_types::literal_array;
 use no_mistakes_ts_facts::fx::{fx_map, FxHashMap, FxHashSet};
 type RowMemberKey<'a> = (&'a Path, usize, &'a str, &'a str);
 type AssignmentIndex<'a> = FxHashMap<(&'a Path, usize, &'a str), Vec<&'a IdentifierAssignment>>;
+type HelperProof<'a> = dyn Fn(&Bindings<'_>, &Path, &ValueExpression) -> bool + 'a;
 /// Borrowed syntactic indexes; neither value resolution nor another graph.
 pub struct Bindings<'a> {
+    helper_proof: Option<Box<HelperProof<'a>>>,
     pub(super) identifier_returns: Option<&'a super::IdentifierReturns>,
     pub(super) numeric_parameter_bounds_only: bool,
     pub(super) collection_safety: std::cell::RefCell<FxHashMap<(std::path::PathBuf, String), bool>>,
@@ -35,6 +37,20 @@ pub struct Bindings<'a> {
     identifier_locals: FxHashSet<(&'a Path, usize, &'a str, u32)>,
 }
 impl<'a> Bindings<'a> {
+    pub fn with_helper_proof(
+        mut self,
+        proof: impl Fn(&Bindings<'_>, &Path, &ValueExpression) -> bool + 'a,
+    ) -> Self {
+        self.helper_proof = Some(Box::new(proof));
+        self
+    }
+
+    pub(super) fn helper_proven(&self, file: &Path, value: &ValueExpression) -> bool {
+        self.helper_proof
+            .as_ref()
+            .is_some_and(|proof| proof(self, file, value))
+    }
+
     pub fn with_trusted_tags(
         mut self,
         tags: &'a [no_mistakes_postgres_engine::TrustedSqlTag],
@@ -45,6 +61,7 @@ impl<'a> Bindings<'a> {
     pub fn new(facts: &'a dyn Facts) -> Self {
         let mut result = Self {
             facts,
+            helper_proof: None,
             identifier_returns: None,
             numeric_parameter_bounds_only: false,
             collection_safety: Default::default(),

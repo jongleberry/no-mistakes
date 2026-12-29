@@ -67,6 +67,11 @@ impl ImportCollector {
                 .map(std::sync::Arc::new);
         }
         let origins = std::sync::Arc::new(std::mem::take(&mut self.text_origins));
+        // The scalar projection retains only composed first arguments. A helper
+        // may instead receive a literal identifier at any argument position.
+        if !self.value_flow.identifiers.parameter_holes.is_empty() {
+            self.value_flow.identifiers.helper_arguments = Some(std::sync::Arc::clone(&origins));
+        }
         for info in self.value_flow.tagged_templates.values_mut() {
             info.opaque_parameter_defaults.clone_from(&indices);
             info.origins = Some(std::sync::Arc::clone(&origins));
@@ -162,16 +167,11 @@ impl ImportCollector {
                     .iter()
                     .all(|part| part.value.cooked.is_some())
             {
-                self.note_parameter_holes(owner, template);
-                let parts = template
-                    .quasis
-                    .iter()
-                    .map(|part| crate::ast::template_quasi_text(part).into_owned())
-                    .collect();
-                self.value_flow
-                    .identifiers
-                    .template_returns
-                    .insert(self.value_flow.returns.len(), parts);
+                self.note_parameter_holes(
+                    owner,
+                    template,
+                    raw.and_then(|expr| origins::origin(expr, value)),
+                );
             }
         }
         if let Some(Expression::ComputedMemberExpression(member)) = raw {

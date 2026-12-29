@@ -51,7 +51,13 @@ pub(super) fn with_context(
         .filter(|index| value_call.spread_at.is_none_or(|spread| spread > *index))
         .and_then(|index| value_call.arguments.get(index));
         if let Some(argument) = forwarded {
-            super::classify(graph, facts, file, argument, out, bindings);
+            match forwarder_guard(graph, facts, file, value_call, bindings) {
+                Some(true) => {}
+                Some(false) => super::classify(graph, facts, file, argument, out, bindings),
+                None => {
+                    out.insert(Provenance::UnresolvedHelper);
+                }
+            }
         } else {
             out.insert(Provenance::UnresolvedHelper);
         }
@@ -76,4 +82,24 @@ fn closed_map_lookup(facts: &dyn Facts, file: &Path, value_call: &ValueCall) -> 
     facts
         .get_ts_facts(file)
         .is_some_and(|ts| unique_closed_collection(ts.value_flow, name, RegistryKind::Map))
+}
+
+// All return paths must validate the forwarded argument. A mixed proof
+// cannot show whether this invocation reaches an unchecked return.
+fn forwarder_guard(
+    graph: &dyn Graph,
+    facts: &dyn Facts,
+    file: &Path,
+    call: &ValueCall,
+    bindings: &Bindings<'_>,
+) -> Option<bool> {
+    let (producer, id) = graph.unique_call(file, call.offset)?;
+    let flow = facts.get_ts_facts(producer)?.value_flow;
+    let mut proofs = flow
+        .returns
+        .iter()
+        .filter(|(owner, _)| owner == id)
+        .map(|(_, value)| bindings.helper_proven(producer, value));
+    let first = proofs.next()?;
+    proofs.all(|proof| proof == first).then_some(first)
 }

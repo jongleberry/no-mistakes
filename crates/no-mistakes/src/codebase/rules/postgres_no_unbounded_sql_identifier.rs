@@ -68,7 +68,8 @@ fn scan(
         .with_graph(graph)
         .with_trusted_tags(&opts.embedded.trusted_sql_tags)
         .with_numeric_parameter_bounds()
-        .with_identifier_returns(returns);
+        .with_identifier_returns(returns)
+        .with_helper_proof(closed::helper_proof(graph, opts, facts));
     let mut fragment_proofs = fragments::Proofs::new(graph, opts, facts, &bindings);
     let catalog_proof = catalogs::CatalogProof::new(graph, facts, &bindings);
     let mut detached = super::postgres_sql_cross_file::DetachedTemplateBinds::new(&bindings);

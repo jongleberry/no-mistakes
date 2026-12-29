@@ -2,7 +2,7 @@ use super::{
     classify, identifier_positions::parsed_identifier_positions, value_call_at, Bindings, Graph,
     Provenance, SqlCall, ValueExpression,
 };
-use no_mistakes_ts_facts::extract::{ValueCall, ValueFlowFacts};
+use no_mistakes_ts_facts::extract::{TextOrigin, ValueCall, ValueFlowFacts};
 use std::collections::BTreeSet;
 use std::fmt::Write;
 
@@ -72,14 +72,29 @@ impl Bindings<'_> {
             if !positions.contains(&(index as u32 + 1)) {
                 continue;
             }
+            let origin = flow
+                .identifiers
+                .template_origins
+                .get(&return_index)
+                .and_then(|origin| part(Some(origin), index));
             let input = flow.identifiers.parameter_holes.get(&(return_index, index));
-            if let Some(source) = source(flow, helper, hole, input) {
-                // A locally bound process object is not Node's environment.
-                if !shadowed_process(source) {
+            if origin.is_some_and(|origin| origin.literal)
+                || input.is_some() && self.helper_proven(file, hole)
+            {
+                continue;
+            }
+            let Some((source, origin)) = source(flow, helper, hole, input, origin) else {
+                out.insert(Provenance::UnresolvedHelper);
+                continue;
+            };
+            match super::env::helper_process(self, file, source) {
+                Some(false) => {}
+                Some(true) if !opaque(source, origin) => {
                     classify(graph, self.facts, file, source, &mut out, self);
                 }
-            } else {
-                out.insert(Provenance::UnresolvedHelper);
+                _ => {
+                    out.insert(Provenance::UnresolvedHelper);
+                }
             }
         }
         out
@@ -89,13 +104,14 @@ impl Bindings<'_> {
 // A formal is not itself an unbounded source. Only substitute an unchanged
 // parameter or a chain of const aliases with its actual argument at this invocation.
 fn source<'a>(
-    flow: &ValueFlowFacts,
+    flow: &'a ValueFlowFacts,
     helper: &'a ValueCall,
     hole: &'a ValueExpression,
     input: Option<&Option<usize>>,
-) -> Option<&'a ValueExpression> {
+    origin: Option<&'a TextOrigin>,
+) -> Option<(&'a ValueExpression, Option<&'a TextOrigin>)> {
     let Some(input) = input else {
-        return Some(hole);
+        return Some((hole, origin));
     };
     let param = flow.parameters.get((*input)?)?;
     if param.has_default
@@ -105,19 +121,37 @@ fn source<'a>(
     {
         return None;
     }
-    helper.arguments.get(param.index)
+    let origin = flow
+        .identifiers
+        .helper_arguments
+        .as_ref()
+        .and_then(|origins| origins.argument((helper.offset, helper.end), param.index));
+    Some((helper.arguments.get(param.index)?, origin))
 }
 
-fn member_root(source: &ValueExpression) -> &ValueExpression {
-    let mut root = source;
-    while let ValueExpression::Member(inner, _) = root {
-        root = inner;
+fn part(origin: Option<&TextOrigin>, index: usize) -> Option<&TextOrigin> {
+    origin?.parts.get(index)?.as_ref()
+}
+
+// Lowering uses Unknown for both scalar literals and unsupported expressions.
+fn opaque(value: &ValueExpression, origin: Option<&TextOrigin>) -> bool {
+    match value {
+        ValueExpression::Unknown => !origin.is_some_and(|origin| origin.literal),
+        ValueExpression::Derived(values) => values
+            .iter()
+            .enumerate()
+            .any(|(index, value)| opaque(value, part(origin, index))),
+        ValueExpression::Member(inner, _) | ValueExpression::Awaited(inner) => {
+            opaque(inner, origin)
+        }
+        ValueExpression::Nullish(left, right)
+        | ValueExpression::Either(left, right)
+        | ValueExpression::Default(left, right)
+        | ValueExpression::ShortCircuit(_, left, right) => {
+            opaque(left, part(origin, 0)) || opaque(right, part(origin, 1))
+        }
+        _ => false,
     }
-    root
-}
-
-fn shadowed_process(source: &ValueExpression) -> bool {
-    matches!(member_root(source), ValueExpression::Named { name, scope: Some(_), .. } if name == "process")
 }
 
 fn positions(parts: &[String]) -> Option<BTreeSet<u32>> {

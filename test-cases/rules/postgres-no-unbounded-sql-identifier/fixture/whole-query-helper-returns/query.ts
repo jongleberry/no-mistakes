@@ -184,3 +184,51 @@ function independent(schema: string) {
   return `SELECT * FROM ${table}.stock WHERE sku = ${schema}`;
 }
 query(independent("public"));
+
+declare const KEY: string;
+declare const names: string[];
+declare const i: number;
+declare const flag: boolean;
+declare const name: string;
+
+function dynamicEnv() {
+  return `SELECT * FROM ${process.env[KEY]}.stock`;
+}
+query(dynamicEnv());
+function dynamicName() {
+  return `SELECT * FROM ${names[i]}.stock`;
+}
+query(dynamicName());
+function logical() {
+  return `SELECT * FROM ${flag && name}.stock`;
+}
+query(logical());
+function embedded() {
+  return `SELECT * FROM ${"prefix_" + names[i]}.stock`;
+}
+query(embedded());
+function literalChoice() {
+  return `SELECT * FROM ${flag ? "app" : "public"}.stock`;
+}
+query(literalChoice());
+
+function dynamicFallback() {
+  return `SELECT * FROM ${names[i] ?? "public"}.stock`;
+}
+query(dynamicFallback());
+query(alias(names[i]));
+query(alias(flag ? "app" : "public"));
+query(sorted("public", "ASC"));
+
+function conditionalSchema(useApp: boolean) {
+  return `SELECT * FROM ${useApp ? "app" : "public"}.stock`;
+}
+query(conditionalSchema(flag));
+
+const SAFE = new Set(["app", "public"]);
+function partlyChecked(schema: string) {
+  if (flag) return schema;
+  if (!SAFE.has(schema)) throw new Error("schema");
+  return schema;
+}
+query(`SELECT * FROM ${partlyChecked(process.env.INPUT)}.stock`);

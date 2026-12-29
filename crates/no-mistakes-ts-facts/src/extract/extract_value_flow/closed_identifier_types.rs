@@ -6,8 +6,10 @@ use crate::fx::{FxHashMap, FxHashSet};
 /// Facts only the identifier rule reads.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct IdentifierRuleFacts {
-    /// Cooked template segments keyed by the matching value-flow return index.
     pub template_returns: FxHashMap<usize, Vec<String>>,
+    pub helper_arguments: Option<std::sync::Arc<crate::extract::TextOrigins>>,
+    pub template_origins: FxHashMap<usize, TextOrigin>,
+    pub ambient_process_scopes: FxHashSet<usize>,
     /// Parameter index per dependent return hole, or None for a transformation.
     pub parameter_holes: FxHashMap<(usize, usize), Option<usize>>,
     /// Computed return index to the lexical record read by that return.

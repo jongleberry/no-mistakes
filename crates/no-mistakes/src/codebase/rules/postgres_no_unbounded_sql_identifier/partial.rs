@@ -57,7 +57,7 @@ pub(super) fn sources<'a>(
                 opts,
                 facts,
                 bindings,
-                call,
+                &call.file,
                 &ts.value_flow,
                 (
                     value,

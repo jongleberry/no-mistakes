@@ -1,0 +1,12 @@
+filesystem:
+  skipFiles: [view.ts]
+rules:
+  - rule: postgres-catalog-counts
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      baselineFile: counts.json
+      importSpecifier: quarry-db
+      executorNames: [read]
+      shapes:
+        - {name: distinct, select: {kind: sql-shape, shape: distinct}}

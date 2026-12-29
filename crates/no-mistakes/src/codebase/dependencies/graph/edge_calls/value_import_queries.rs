@@ -1,4 +1,12 @@
 impl DepGraph {
+    /// Defining files of runtime imports actually read, with an unknown entry
+    /// when the selected export has no unique origin.
+    pub fn used_export_files(&self, file: &Path) -> &[Option<PathBuf>] {
+        self.import_targets
+            .get(file)
+            .map_or(&[], |targets| &targets.used_exports)
+    }
+
     fn imported_selector_target(
         &self,
         file: &std::path::Path,

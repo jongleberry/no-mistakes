@@ -1,5 +1,7 @@
 //! Preloads execute in order. A registration cuts later test calls, but
 //! the registering module and its dependencies can still call the original.
+use super::coverage::Coverage;
+use super::mocks::Target;
 use super::{BTreeMap, DepGraph, NodeId, Path, PathBuf};
 use no_mistakes_core::codebase::dependencies::graph::{
     EdgeKind, ResolvedCallSite, ResolvedCallTarget, TestRuntimeCalls,
@@ -17,7 +19,7 @@ pub(super) enum Order {
 
 #[derive(Clone, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) struct Window {
-    file: PathBuf,
+    pub(super) file: PathBuf,
     direct: BTreeMap<u32, Order>,
     before: Vec<NodeId>,
     uncertain: Vec<NodeId>,
@@ -29,9 +31,9 @@ impl Window {
         preloads: &[PathBuf],
         file: &Path,
         setup: &TestFacts,
-        targets: &HashSet<PathBuf>,
+        targets: &HashSet<Target>,
         resolve: &dyn Fn(&[String]) -> HashSet<PathBuf>,
-    ) -> BTreeMap<PathBuf, Self> {
+    ) -> BTreeMap<Target, Self> {
         let mut windows = BTreeMap::new();
         if targets.is_empty() {
             return windows;
@@ -75,17 +77,9 @@ impl Window {
             };
             let positions = positions(setup, specifier, &site.offset);
             for pos in positions {
-                let certain = setup.bun.covered(pos, false, resolve);
-                let possible = setup.bun.covered(pos, true, resolve);
-                for (path, window) in &mut windows {
-                    let order = if certain.as_ref().is_some_and(|paths| paths.contains(path)) {
-                        Order::After
-                    } else if possible.as_ref().is_none_or(|paths| paths.contains(path)) {
-                        Order::Unknown
-                    } else {
-                        Order::Before
-                    };
-                    window.record(site, order);
+                let active = Coverage::at(setup, pos, resolve);
+                for (target, window) in &mut windows {
+                    window.record(site, active.order(target));
                 }
             }
         }

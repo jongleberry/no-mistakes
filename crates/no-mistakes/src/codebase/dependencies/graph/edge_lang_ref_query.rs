@@ -11,12 +11,20 @@ impl ReferenceFacts<'_> {
     pub(crate) fn linked_sources_map(
         &self,
         undecided: &UndecidedSources,
+        symbols: Option<&crate::codebase::lang_frontends::CorrespondenceFacts>,
     ) -> HashMap<PathBuf, BTreeSet<PathBuf>> {
         let mut edges = Vec::new();
         let interner = PathInterner::new();
         let kinds: &[EdgeKind] = match self {
             Self::Lang(facts, import_kind, ref_kind) => {
-                emit_lang_edges(facts, *import_kind, *ref_kind, &mut edges, &interner, None);
+                emit_lang_edges(
+                    facts,
+                    *import_kind,
+                    *ref_kind,
+                    &mut edges,
+                    &interner,
+                    symbols,
+                );
                 std::slice::from_ref(ref_kind)
             }
             Self::Swift(facts) => {
@@ -57,10 +65,11 @@ impl ReferenceFacts<'_> {
         declaration: &Path,
         name: &str,
         linked: &BTreeSet<PathBuf>,
+        symbols: Option<&crate::codebase::lang_frontends::CorrespondenceFacts>,
     ) -> BTreeSet<PathBuf> {
         match self {
             Self::Lang(facts, _, ref_kind) => {
-                lang_name_files(facts, *ref_kind, declaration, name, linked)
+                lang_name_files(facts, *ref_kind, declaration, name, linked, symbols)
             }
             Self::Php(facts) => php_name_files(facts, declaration, name, linked),
             Self::Swift(facts) => swift_name_files(facts, declaration, name, linked),

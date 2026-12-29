@@ -90,7 +90,7 @@
             .map(|lookup| lookup as &dyn TsFactLookup)
             .or(facts)
             .or_else(|| owned_facts.as_ref().map(|facts| facts as &dyn TsFactLookup));
-        if fact_plan.needs_value_flow() {
+        if plan.requires_complete_flow(fact_plan) {
             require_complete_value_flow(graph_files.indexable(), facts)?;
         }
         let mut supplemental_references = fx_set();

@@ -69,7 +69,8 @@ fn global_input(
             no_mistakes_playwright::nextjs_redirect_destinations::mappings::accepts_page_extension(
                 program, extension,
             )
-        }));
+        }))
+        .and_then(|matched| matched.ok_or_else(|| anyhow::anyhow!("cannot statically determine pageExtensions")));
     match result {
         Ok(matches) => matches.then(trigger),
         Err(error) => {

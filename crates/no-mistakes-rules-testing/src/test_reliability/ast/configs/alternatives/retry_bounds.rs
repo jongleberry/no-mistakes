@@ -15,12 +15,19 @@ impl<'ast> Collector<'_, 'ast> {
         if playwright {
             if let Expression::ArrayExpression(list) = unwrap_ts_wrappers(self.resolve_const(value))
             {
+                if self.reads_changed(value) {
+                    bounds.record(None, uncertain.0);
+                    return bounds.finish();
+                }
                 // No condition may match. Each matching rule supplies its own count.
                 bounds.record(Some(0), uncertain.0);
                 for element in &list.elements {
-                    let count = element.as_expression().and_then(|entry| {
-                        self.literal_property(self.resolve_const(entry), "count")
-                    });
+                    let count = element
+                        .as_expression()
+                        .filter(|entry| !self.reads_changed(entry))
+                        .and_then(|entry| {
+                            self.literal_property(self.resolve_const(entry), "count")
+                        });
                     match count {
                         Some(count) => {
                             self.retry_walk(count, choices, uncertain, &mut budget, &mut bounds);

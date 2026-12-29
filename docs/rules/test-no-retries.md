@@ -10,7 +10,8 @@ timing or shared-state bugs persist.
 
 With a cap of one, `retries: [{ count: 1, condition: /timeout/ }]` passes.
 A second entry with `count: 3` exceeds the cap even if its condition rarely
-matches. An unknown count still needs verification.
+matches. An unknown count still needs verification. This includes lists and
+entries that may have changed since their declaration.
 
 ## NUnit
 

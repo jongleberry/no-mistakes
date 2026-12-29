@@ -77,7 +77,8 @@ dependencies to avoid missing tests.
 A Next.js proxy can affect every request. Global configuration fallback
 recognizes a proxy with a compound suffix such as `proxy.page.js` when
 the project's `pageExtensions` includes `page.js` and the file sits at
-the project root or directly in its `src` directory.
+the project root or directly in its `src` directory. If the planner cannot
+determine the extensions, it triggers fallback and names the config to check.
 
 A Vitest plan keeps tests that reach a source module through a literal
 `vi.importActual`, `jest.requireActual` or Node `createRequire` load. A

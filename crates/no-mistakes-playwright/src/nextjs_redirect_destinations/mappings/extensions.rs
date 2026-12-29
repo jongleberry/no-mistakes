@@ -1,34 +1,27 @@
 use super::Program;
 
 /// Match the entire suffix, including any dots in a configured page extension.
-pub fn accepts_page_extension(program: &Program<'_>, extension: &str) -> bool {
+pub fn accepts_page_extension(program: &Program<'_>, extension: &str) -> Option<bool> {
     use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-    use oxc_ast::ast::{Expression, ObjectPropertyKind};
-    let Some(config) = super::export::exported(program) else {
-        return false;
-    };
+    use oxc_ast::ast::Expression;
+    let config = super::export::exported(program)?;
     for item in config.properties.iter().rev() {
-        let ObjectPropertyKind::ObjectProperty(property) = item else {
-            if matches!(item, ObjectPropertyKind::SpreadProperty(_)) {
-                return false;
-            }
-            continue;
-        };
-        if property
-            .key
-            .static_name()
-            .as_ref()
-            .and_then(|key| key.as_str())
-            != Some("pageExtensions")
-        {
+        if item.key()?.static_name()?.as_str()? != "pageExtensions" {
             continue;
         }
-        let Expression::ArrayExpression(list) = unwrap_ts_wrappers(&property.value) else {
-            return false;
+        let Expression::ArrayExpression(list) = unwrap_ts_wrappers(&item.as_property()?.value)
+        else {
+            return None;
         };
-        return list.elements.iter().filter_map(|element| element.as_expression()).any(|entry| {
-            matches!(unwrap_ts_wrappers(entry), Expression::StringLiteral(value) if value.value == extension)
-        });
+        let mut found = false;
+        for element in &list.elements {
+            let Expression::StringLiteral(value) = unwrap_ts_wrappers(element.as_expression()?)
+            else {
+                return None;
+            };
+            found |= value.value == extension;
+        }
+        return Some(found);
     }
-    false
+    Some(false)
 }

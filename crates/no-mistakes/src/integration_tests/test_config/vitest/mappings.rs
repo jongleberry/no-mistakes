@@ -11,17 +11,24 @@ pub(super) fn for_project(aliases: &RuntimeAliases, root: &Path) -> Vec<ModuleNa
     };
     entries
         .iter()
-        .filter(|(_, target)| {
-            Path::new(target).is_absolute() || target.starts_with("./") || target.starts_with("../")
-        })
         .map(|(key, target)| {
-            let path = slash_path(&no_mistakes_invocation::RepoPath::resolve_os_path(
-                root, target,
-            ))
-            .replace('$', "$$");
+            // A package match stops lookup without creating a local file edge.
+            let file = Path::new(target).is_absolute()
+                || target.starts_with("./")
+                || target.starts_with("../");
+            let replacements = file
+                .then(|| {
+                    let path = slash_path(&no_mistakes_invocation::RepoPath::resolve_os_path(
+                        root, target,
+                    ))
+                    .replace('$', "$$");
+                    format!("{path}$1")
+                })
+                .into_iter()
+                .collect();
             ModuleNameMapping {
                 pattern: format!("^{}(/.*)?$", regex::escape(key)),
-                replacements: vec![format!("{path}$1")],
+                replacements,
             }
         })
         .collect()

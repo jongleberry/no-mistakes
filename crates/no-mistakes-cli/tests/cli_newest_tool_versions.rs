@@ -45,6 +45,7 @@ fn vitest(case: &str, changed: &str) -> Value {
 
 #[test]
 fn vitest_project_defaults_follow_the_runner_major() {
+    assert_eq!(vitest("shadow", "value.ts")["selected_tests"], json!([]));
     for (case, changed, test, name) in [
         ("nested", "pkg/a.unit.ts", "pkg/a.unit.ts", "pkg (unit)"),
         ("inherit", "setup.ts", "a.test.ts", "unit"),
@@ -82,13 +83,15 @@ fn nested_vitest_projects_keep_their_package_and_individual_filters() {
         ("pkg/a.unit.ts", "library (unit)"),
         ("pkg/b.api.ts", "library (api)"),
     ] {
-        let plan = vitest("siblings", changed);
-        assert_eq!(
-            plan["execution_targets"].as_array().unwrap().len(),
-            1,
-            "{plan}"
-        );
-        assert_eq!(plan["execution_targets"][0]["project"], name);
+        for case in ["siblings", "spread"] {
+            let plan = vitest(case, changed);
+            assert_eq!(
+                plan["execution_targets"].as_array().unwrap().len(),
+                1,
+                "{plan}"
+            );
+            assert_eq!(plan["execution_targets"][0]["project"], name);
+        }
     }
 }
 
@@ -98,7 +101,12 @@ fn next_proxy_matches_the_configured_suffix_at_the_project_boundary() {
         ("proxy.page.js", true),
         ("src/proxy.page.js", true),
         ("apps/shop/proxy.page.js", true),
-        ("apps/dynamic/proxy.page.js", false),
+        ("apps/dynamic/proxy.page.js", true),
+        ("apps/wrapped/proxy.page.js", true),
+        ("apps/object/proxy.page.js", true),
+        ("apps/array/proxy.page.js", true),
+        ("apps/computed/proxy.page.js", true),
+        ("apps/variable/proxy.page.js", true),
         ("lib/proxy.page.js", false),
         ("proxy.other.js", false),
     ] {
@@ -115,11 +123,15 @@ fn next_proxy_matches_the_configured_suffix_at_the_project_boundary() {
             ],
         );
         assert_eq!(plan["fallback_triggered"], expected, "{plan}");
+        if changed.starts_with("apps/") && !changed.starts_with("apps/shop/") {
+            assert!(plan.to_string().contains("Cannot verify whether"), "{plan}");
+        }
     }
 }
 
 #[test]
 fn playwright_retry_lists_use_the_maximum_and_retain_unknown_counts() {
+    // The snapshot covers both list mutations and writes through a named entry.
     let args = ["check", "--only", "test-no-retries"];
     assert_eq!(report("pw", &args)["rules"], json!([]));
     insta::assert_snapshot!(

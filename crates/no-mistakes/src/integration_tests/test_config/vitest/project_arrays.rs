@@ -121,6 +121,8 @@ pub(super) fn array_options(
     for element in elements {
         match element {
             ArrayExpressionElement::SpreadElement(spread) => {
+                // Sibling projects share a path. Deduplicate only across references.
+                let mut spread_paths = BTreeSet::new();
                 for option in expression_options(&spread.argument, ctx)? {
                     if option.standalone_config
                         && option.standalone_config_path.is_none()
@@ -135,10 +137,12 @@ pub(super) fn array_options(
                         options.push(option);
                         continue;
                     };
-                    if !excluded_paths.contains(path) && parsed_string_paths.insert(path.clone()) {
+                    if !excluded_paths.contains(path) && !parsed_string_paths.contains(path) {
+                        spread_paths.insert(path.clone());
                         options.push(option);
                     }
                 }
+                parsed_string_paths.extend(spread_paths);
             }
             _ => {
                 if let Some(expression) = element.as_expression() {

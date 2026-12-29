@@ -491,10 +491,5 @@ fn postgres_finite_const_records_check_json_snapshot() {
     );
 }
 
-#[test]
-fn postgres_template_suppression() {
-    let root = rules_path("postgres-no-offset", "fixture", "template-suppression");
-    let cases =
-        [".no-mistakes.yml", "ignore.yml", "ratchet.yml"].map(|f| (f, root.clone(), root.join(f)));
-    assert_saved_fixture("postgres_template_suppression", &cases);
-}
+#[path = "postgres_template_suppression.rs"]
+mod template_suppression;

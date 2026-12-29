@@ -22,7 +22,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "load.ts",
           "line": 15,
-          "message": "load.ts:15: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead. Trailing -- no-mistakes-disable-line is ignored in embedded SQL. If SQL starts on the call line, put // no-mistakes-disable-next-line postgres-no-offset above the call. Otherwise put -- no-mistakes-disable-next-line postgres-no-offset on its own line directly above the reported line inside the template.",
+          "message": "load.ts:15: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead. Trailing -- no-mistakes-disable-line is ignored in embedded SQL. If the reported line is the call line, put // no-mistakes-disable-next-line postgres-no-offset above the call. Otherwise put -- no-mistakes-disable-next-line postgres-no-offset on its own line directly above the reported line inside the template.",
           "rule": "postgres-no-offset",
           "sourceLine": "query(`SELECT id FROM orders OFFSET 4 -- no-mistakes-disable-line postgres-no-offset`);",
           "target": "offset#4"
@@ -30,7 +30,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "load.ts",
           "line": 16,
-          "message": "load.ts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead. Trailing -- no-mistakes-disable-line is ignored in embedded SQL. If SQL starts on the call line, put // no-mistakes-disable-next-line postgres-no-offset above the call. Otherwise put -- no-mistakes-disable-next-line postgres-no-offset on its own line directly above the reported line inside the template.",
+          "message": "load.ts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead. Trailing -- no-mistakes-disable-line is ignored in embedded SQL. If the reported line is the call line, put // no-mistakes-disable-next-line postgres-no-offset above the call. Otherwise put -- no-mistakes-disable-next-line postgres-no-offset on its own line directly above the reported line inside the template.",
           "rule": "postgres-no-offset",
           "sourceLine": "query(`SELECT id FROM orders OFFSET 5 -- no-mistakes-disable-line postgres-no-offset",
           "target": "offset#5"
@@ -38,7 +38,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "load.ts",
           "line": 18,
-          "message": "load.ts:18: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead. Trailing -- no-mistakes-disable-line is ignored in embedded SQL. If SQL starts on the call line, put // no-mistakes-disable-next-line postgres-no-offset above the call. Otherwise put -- no-mistakes-disable-next-line postgres-no-offset on its own line directly above the reported line inside the template.",
+          "message": "load.ts:18: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead. Trailing -- no-mistakes-disable-line is ignored in embedded SQL. If the reported line is the call line, put // no-mistakes-disable-next-line postgres-no-offset above the call. Otherwise put -- no-mistakes-disable-next-line postgres-no-offset on its own line directly above the reported line inside the template.",
           "rule": "postgres-no-offset",
           "sourceLine": "query(\"SELECT id FROM orders OFFSET 6 -- no-mistakes-disable-line postgres-no-offset\");",
           "target": "offset#6"
@@ -46,9 +46,78 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "load.ts",
           "line": 4,
-          "message": "load.ts:4: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead. Trailing -- no-mistakes-disable-line is ignored in embedded SQL. If SQL starts on the call line, put // no-mistakes-disable-next-line postgres-no-offset above the call. Otherwise put -- no-mistakes-disable-next-line postgres-no-offset on its own line directly above the reported line inside the template.",
+          "message": "load.ts:4: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead. Trailing -- no-mistakes-disable-line is ignored in embedded SQL. If the reported line is the call line, put // no-mistakes-disable-next-line postgres-no-offset above the call. Otherwise put -- no-mistakes-disable-next-line postgres-no-offset on its own line directly above the reported line inside the template.",
           "rule": "postgres-no-offset",
           "sourceLine": "OFFSET 1 -- no-mistakes-disable-line postgres-no-offset",
+          "target": "offset"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "hosts": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "later.ts",
+          "line": 3,
+          "message": "later.ts:3: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead. Trailing -- no-mistakes-disable-line is ignored in embedded SQL. If the reported line is the call line, put // no-mistakes-disable-next-line postgres-no-offset above the call. Otherwise put -- no-mistakes-disable-next-line postgres-no-offset on its own line directly above the reported line inside the template.",
+          "rule": "postgres-no-offset",
+          "sourceLine": "OFFSET 1 -- no-mistakes-disable-line postgres-no-offset`);",
+          "target": "offset"
+        },
+        {
+          "file": "load.cs",
+          "line": 5,
+          "message": "load.cs:5: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead. Trailing -- no-mistakes-disable-line is ignored in embedded SQL. If the reported line is the call line, put // no-mistakes-disable-next-line postgres-no-offset above the call. Otherwise put -- no-mistakes-disable-next-line postgres-no-offset on its own line directly above the reported line inside the template.",
+          "rule": "postgres-no-offset",
+          "sourceLine": "new NpgsqlCommand(\"SELECT id FROM orders OFFSET 1 -- no-mistakes-disable-line postgres-no-offset\", conn).ExecuteReader();",
+          "target": "offset"
+        },
+        {
+          "file": "load.js",
+          "line": 2,
+          "message": "load.js:2: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead. Trailing -- no-mistakes-disable-line is ignored in embedded SQL. If the reported line is the call line, put // no-mistakes-disable-next-line postgres-no-offset above the call. Otherwise put -- no-mistakes-disable-next-line postgres-no-offset on its own line directly above the reported line inside the template.",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(\"SELECT id FROM orders OFFSET 1 -- no-mistakes-disable-line postgres-no-offset\");",
+          "target": "offset"
+        },
+        {
+          "file": "load.py",
+          "line": 4,
+          "message": "load.py:4: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead. Trailing -- no-mistakes-disable-line is ignored in embedded SQL. If the reported line is the call line, put # no-mistakes-disable-next-line postgres-no-offset above the call. Otherwise put -- no-mistakes-disable-next-line postgres-no-offset on its own line directly above the reported line inside the template.",
+          "rule": "postgres-no-offset",
+          "sourceLine": "cursor.execute(\"SELECT id FROM orders OFFSET 1 -- no-mistakes-disable-line postgres-no-offset\")",
+          "target": "offset"
+        },
+        {
+          "file": "load.rs",
+          "line": 2,
+          "message": "load.rs:2: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead. Trailing -- no-mistakes-disable-line is ignored in embedded SQL. If the reported line is the call line, put // no-mistakes-disable-next-line postgres-no-offset above the call. Otherwise put -- no-mistakes-disable-next-line postgres-no-offset on its own line directly above the reported line inside the template.",
+          "rule": "postgres-no-offset",
+          "sourceLine": "sqlx::query(\"SELECT id FROM orders OFFSET 1 -- no-mistakes-disable-line postgres-no-offset\");",
+          "target": "offset"
+        },
+        {
+          "file": "load.swift",
+          "line": 4,
+          "message": "load.swift:4: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead. Trailing -- no-mistakes-disable-line is ignored in embedded SQL. If the reported line is the call line, put // no-mistakes-disable-next-line postgres-no-offset above the call. Otherwise put -- no-mistakes-disable-next-line postgres-no-offset on its own line directly above the reported line inside the template.",
+          "rule": "postgres-no-offset",
+          "sourceLine": "conn.query(\"SELECT id FROM orders OFFSET 1 -- no-mistakes-disable-line postgres-no-offset\")",
           "target": "offset"
         }
       ],
@@ -83,7 +152,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "load.ts",
           "line": 15,
-          "message": "load.ts:15: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead. Trailing -- no-mistakes-disable-line is ignored in embedded SQL. If SQL starts on the call line, put // no-mistakes-disable-next-line postgres-no-offset above the call. Otherwise put -- no-mistakes-disable-next-line postgres-no-offset on its own line directly above the reported line inside the template.",
+          "message": "load.ts:15: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead. Trailing -- no-mistakes-disable-line is ignored in embedded SQL. If the reported line is the call line, put // no-mistakes-disable-next-line postgres-no-offset above the call. Otherwise put -- no-mistakes-disable-next-line postgres-no-offset on its own line directly above the reported line inside the template.",
           "rule": "postgres-no-offset",
           "sourceLine": "query(`SELECT id FROM orders OFFSET 4 -- no-mistakes-disable-line postgres-no-offset`);",
           "target": "offset#4"
@@ -91,7 +160,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "load.ts",
           "line": 16,
-          "message": "load.ts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead. Trailing -- no-mistakes-disable-line is ignored in embedded SQL. If SQL starts on the call line, put // no-mistakes-disable-next-line postgres-no-offset above the call. Otherwise put -- no-mistakes-disable-next-line postgres-no-offset on its own line directly above the reported line inside the template.",
+          "message": "load.ts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead. Trailing -- no-mistakes-disable-line is ignored in embedded SQL. If the reported line is the call line, put // no-mistakes-disable-next-line postgres-no-offset above the call. Otherwise put -- no-mistakes-disable-next-line postgres-no-offset on its own line directly above the reported line inside the template.",
           "rule": "postgres-no-offset",
           "sourceLine": "query(`SELECT id FROM orders OFFSET 5 -- no-mistakes-disable-line postgres-no-offset",
           "target": "offset#5"
@@ -99,7 +168,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "load.ts",
           "line": 18,
-          "message": "load.ts:18: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead. Trailing -- no-mistakes-disable-line is ignored in embedded SQL. If SQL starts on the call line, put // no-mistakes-disable-next-line postgres-no-offset above the call. Otherwise put -- no-mistakes-disable-next-line postgres-no-offset on its own line directly above the reported line inside the template.",
+          "message": "load.ts:18: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead. Trailing -- no-mistakes-disable-line is ignored in embedded SQL. If the reported line is the call line, put // no-mistakes-disable-next-line postgres-no-offset above the call. Otherwise put -- no-mistakes-disable-next-line postgres-no-offset on its own line directly above the reported line inside the template.",
           "rule": "postgres-no-offset",
           "sourceLine": "query(\"SELECT id FROM orders OFFSET 6 -- no-mistakes-disable-line postgres-no-offset\");",
           "target": "offset#6"
@@ -107,7 +176,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "load.ts",
           "line": 4,
-          "message": "load.ts:4: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead. Trailing -- no-mistakes-disable-line is ignored in embedded SQL. If SQL starts on the call line, put // no-mistakes-disable-next-line postgres-no-offset above the call. Otherwise put -- no-mistakes-disable-next-line postgres-no-offset on its own line directly above the reported line inside the template.",
+          "message": "load.ts:4: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead. Trailing -- no-mistakes-disable-line is ignored in embedded SQL. If the reported line is the call line, put // no-mistakes-disable-next-line postgres-no-offset above the call. Otherwise put -- no-mistakes-disable-next-line postgres-no-offset on its own line directly above the reported line inside the template.",
           "rule": "postgres-no-offset",
           "sourceLine": "OFFSET 1 -- no-mistakes-disable-line postgres-no-offset",
           "target": "offset"
@@ -139,7 +208,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "load.ts",
           "line": 15,
-          "message": "load.ts:15: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead. Trailing -- no-mistakes-disable-line is ignored in embedded SQL. If SQL starts on the call line, put // no-mistakes-disable-next-line postgres-no-offset above the call. Otherwise put -- no-mistakes-disable-next-line postgres-no-offset on its own line directly above the reported line inside the template.",
+          "message": "load.ts:15: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead. Trailing -- no-mistakes-disable-line is ignored in embedded SQL. If the reported line is the call line, put // no-mistakes-disable-next-line postgres-no-offset above the call. Otherwise put -- no-mistakes-disable-next-line postgres-no-offset on its own line directly above the reported line inside the template.",
           "rule": "postgres-no-offset",
           "sourceLine": "query(`SELECT id FROM orders OFFSET 4 -- no-mistakes-disable-line postgres-no-offset`);",
           "target": "offset#4"
@@ -147,7 +216,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "load.ts",
           "line": 16,
-          "message": "load.ts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead. Trailing -- no-mistakes-disable-line is ignored in embedded SQL. If SQL starts on the call line, put // no-mistakes-disable-next-line postgres-no-offset above the call. Otherwise put -- no-mistakes-disable-next-line postgres-no-offset on its own line directly above the reported line inside the template.",
+          "message": "load.ts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead. Trailing -- no-mistakes-disable-line is ignored in embedded SQL. If the reported line is the call line, put // no-mistakes-disable-next-line postgres-no-offset above the call. Otherwise put -- no-mistakes-disable-next-line postgres-no-offset on its own line directly above the reported line inside the template.",
           "rule": "postgres-no-offset",
           "sourceLine": "query(`SELECT id FROM orders OFFSET 5 -- no-mistakes-disable-line postgres-no-offset",
           "target": "offset#5"
@@ -155,7 +224,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "load.ts",
           "line": 18,
-          "message": "load.ts:18: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead. Trailing -- no-mistakes-disable-line is ignored in embedded SQL. If SQL starts on the call line, put // no-mistakes-disable-next-line postgres-no-offset above the call. Otherwise put -- no-mistakes-disable-next-line postgres-no-offset on its own line directly above the reported line inside the template.",
+          "message": "load.ts:18: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead. Trailing -- no-mistakes-disable-line is ignored in embedded SQL. If the reported line is the call line, put // no-mistakes-disable-next-line postgres-no-offset above the call. Otherwise put -- no-mistakes-disable-next-line postgres-no-offset on its own line directly above the reported line inside the template.",
           "rule": "postgres-no-offset",
           "sourceLine": "query(\"SELECT id FROM orders OFFSET 6 -- no-mistakes-disable-line postgres-no-offset\");",
           "target": "offset#6"
@@ -163,7 +232,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "load.ts",
           "line": 4,
-          "message": "load.ts:4: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead. Trailing -- no-mistakes-disable-line is ignored in embedded SQL. If SQL starts on the call line, put // no-mistakes-disable-next-line postgres-no-offset above the call. Otherwise put -- no-mistakes-disable-next-line postgres-no-offset on its own line directly above the reported line inside the template.",
+          "message": "load.ts:4: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead. Trailing -- no-mistakes-disable-line is ignored in embedded SQL. If the reported line is the call line, put // no-mistakes-disable-next-line postgres-no-offset above the call. Otherwise put -- no-mistakes-disable-next-line postgres-no-offset on its own line directly above the reported line inside the template.",
           "rule": "postgres-no-offset",
           "sourceLine": "OFFSET 1 -- no-mistakes-disable-line postgres-no-offset",
           "target": "offset"

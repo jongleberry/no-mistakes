@@ -92,26 +92,32 @@ during hygiene audits).
 
 ### Executed SQL templates
 
-Inside an executed query template, only `-- no-mistakes-disable-next-line <rule>`
-on its own line directly above the reported line works. A trailing SQL
-`-- no-mistakes-disable-line <rule>` works in a standalone `.sql` file but
-does not suppress a finding inside the template.
+A trailing SQL `-- no-mistakes-disable-line <rule>` works in a standalone
+`.sql` file but is ignored inside an executed query. Use the line the finding
+reports to choose where to put the comment.
 
-```ts
-query(`
-SELECT id FROM orders
--- no-mistakes-disable-next-line postgres-no-offset
-OFFSET 1
-`);
+If the finding is on the call line, put a host comment directly above the
+call. Use `#` in Python and `//` in JavaScript, TypeScript, Rust, C# and Swift.
+This also works for quoted SQL strings.
+
+```python
+# no-mistakes-disable-next-line postgres-no-offset
+cursor.execute("SELECT id FROM orders OFFSET 1")
 ```
-
-If SQL starts on the call line, put a TypeScript comment directly above the
-call. This also works for a quoted SQL string. Alternatively, move the SQL
-onto its own line inside a template and use the SQL comment shown above.
 
 ```ts
 // no-mistakes-disable-next-line postgres-no-offset
 query(`SELECT id FROM orders OFFSET 1`);
+```
+
+If the finding is on a later SQL line, put the SQL comment on its own line
+directly above the reported line inside the template, even when the SQL
+starts on the call line.
+
+```ts
+query(`SELECT id FROM orders
+-- no-mistakes-disable-next-line postgres-no-offset
+OFFSET 1`);
 ```
 
 The unused-directive audit checks next-line comments in recovered executor

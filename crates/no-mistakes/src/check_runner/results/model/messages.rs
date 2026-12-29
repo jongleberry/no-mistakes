@@ -83,9 +83,14 @@ impl CheckResults {
                 finding.rule.clone(),
                 finding.line,
             )) {
+                let marker = if finding.file.ends_with(".py") {
+                    "#"
+                } else {
+                    "//"
+                };
                 finding.message.push_str(&format!(
                     ". Trailing -- no-mistakes-disable-line is ignored in embedded SQL. \
-                     If SQL starts on the call line, put // no-mistakes-disable-next-line {0} above the call. \
+                     If the reported line is the call line, put {marker} no-mistakes-disable-next-line {0} above the call. \
                      Otherwise put -- no-mistakes-disable-next-line {0} on its own line \
                      directly above the reported line inside the template.",
                     finding.rule

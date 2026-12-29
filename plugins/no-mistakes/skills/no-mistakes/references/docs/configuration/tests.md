@@ -17,6 +17,13 @@ For a “matches no visible files” warning, check the indexed project `include
 `changes.categories.<name>.tests` entry against visible repository paths.
 Correct stale entries or leave intentional future paths in place. A complete
 check evaluates positive patterns before exclusions and test filters.
+For nested Vitest tests use `src/**/*.test.ts`. A single `*` stays in one
+directory in test planning even when a rule accepts nested files. If the
+pattern could not be read, check for unclosed groups.
+
+In top-level `projects` and `checks.commands`, move `!**/*.spec.ts` from
+`include` to `exclude` as `**/*.spec.ts`. Use `src/**` to exclude a subtree.
+Here `src/*.ts` includes nested files too.
 
 A leading `./` is ignored, so `./tests/**` matches the same files as `tests/**`,
 in the globs of runner projects and `configs`, `testPlan` environments,

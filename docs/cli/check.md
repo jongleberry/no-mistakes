@@ -47,7 +47,14 @@ Counts and structured reports still reflect each rule's own decision.
 
 A full check warns when an individual test pattern matches no visible files.
 The warning identifies the setting, index and pattern. A match counts even
-when an exclusion or a later test filter removes it.
+when an exclusion or a later test filter removes it. Unreadable patterns
+get a separate syntax warning.
+
+In top-level `projects` and `checks.commands`, a leading `!` is literal and
+a directory exclude like `src/` leaves descendants visible. A full check
+warns about both spellings. A single `*` crosses directory separators here,
+so `src/*.ts` matches `src/nested/a.ts` without a warning. These diagnostics
+leave file selection unchanged.
 
 An explicit file selector can leave a rule with no input. A full check warns
 once per affected application of `complexity`, `crap`, `duplication`,

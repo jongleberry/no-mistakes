@@ -13,10 +13,16 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "rules": [],
       "warnings": [
         "changes.categories.sample.tests[1]: `gone/*.ts` matches no visible files. Check the pattern if you expected a match.",
+        "checks.commands[0].exclude[0]: `src/` does not exclude descendants. End the pattern with `/**` to exclude the subtree.",
+        "checks.commands[0].include[1]: `!**/*.spec.ts` treats `!` literally. Use separate include and exclude patterns.",
+        "projects.app.exclude[0]: `src/` does not exclude descendants. End the pattern with `/**` to exclude the subtree.",
+        "projects.app.include[1]: `!**/*.spec.ts` treats `!` literally. Use separate include and exclude patterns.",
         "tests.dotnet.projects.unit.include[0]: `legacy/*.cs` matches no visible files. Check the pattern if you expected a match.",
         "tests.impact.alwaysIncludeTests[1]: `old/**` matches no visible files. Check the pattern if you expected a match.",
         "tests.playwright.testInclude[1]: `missing/*.spec.ts` matches no visible files. Check the pattern if you expected a match.",
-        "tests.vitest.projects.unit.include[2]: `typo/*.test.ts` matches no visible files. Check the pattern if you expected a match."
+        "tests.vitest.projects.unit.include[2]: `typo/*.test.ts` matches no visible files in Vitest test planning. Check the pattern if you expected a match.",
+        "tests.vitest.projects.unit.include[4]: `src/*.test.ts` matches no visible files in Vitest test planning. Check the pattern if you expected a match.",
+        "tests.vitest.projects.unit.include[5]: `src/**/@(a|b.test.ts` could not be read. Check the pattern syntax."
       ]
     }
   }

@@ -175,7 +175,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
-        "tests.vitest.projects.selected.include[0]: `does-not-exist/**/*.ts` matches no visible files. Check the pattern if you expected a match."
+        "tests.vitest.projects.selected.include[0]: `does-not-exist/**/*.ts` matches no visible files in Vitest test planning. Check the pattern if you expected a match."
       ]
     }
   },
@@ -306,7 +306,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "rules": [],
       "warnings": [
         "tests.playwright.projects.selected.include[0]: `selected/**/*.spec.ts` matches no visible files. Check the pattern if you expected a match.",
-        "tests.vitest.projects.selected.include[0]: `selected/**/*.ts` matches no visible files. Check the pattern if you expected a match."
+        "tests.vitest.projects.selected.include[0]: `selected/**/*.ts` matches no visible files in Vitest test planning. Check the pattern if you expected a match."
       ]
     }
   },

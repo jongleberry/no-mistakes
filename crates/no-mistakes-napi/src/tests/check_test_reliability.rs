@@ -180,7 +180,7 @@ fn bun_rule_selectors_preserve_runner_ownership_and_diagnostics() {
         );
         let mut expected = vec![
             "tests.bun.projects.empty.include[0]: `missing/**` matches no visible files. Check the pattern if you expected a match.",
-            "tests.vitest.projects.empty.include[0]: `missing/**` matches no visible files. Check the pattern if you expected a match.",
+            "tests.vitest.projects.empty.include[0]: `missing/**` matches no visible files in Vitest test planning. Check the pattern if you expected a match.",
         ];
         if case == "unknown" {
             expected.push(

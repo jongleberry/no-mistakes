@@ -1,8 +1,18 @@
+projects:
+  app:
+    include: ["src/*.ts", "!**/*.spec.ts"]
+    exclude: ["src/"]
+checks:
+  commands:
+    - name: verify
+      command: ["verify"]
+      include: ["src/*.ts", "!**/*.spec.ts"]
+      exclude: ["src/"]
 tests:
   vitest:
     projects:
       unit:
-        include: ["./src/**/*.test.ts", "!**/skip.test.ts", "typo/*.test.ts", "src/**/@(a|b).test.ts"]
+        include: ["./src/**/*.test.ts", "!**/skip.test.ts", "typo/*.test.ts", "src/**/@(a|b).test.ts", "src/*.test.ts", "src/**/@(a|b.test.ts"]
         exclude: ["src/**"]
   bun:
     projects:

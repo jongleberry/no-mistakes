@@ -8,57 +8,96 @@ use no_mistakes_rule_kernel::{
 struct Pattern<'a> {
     field: String,
     raw: &'a str,
-    glob: Glob,
-    vitest: bool,
+    matcher: Matcher,
+}
+
+enum Matcher {
+    General(Glob),
+    Vitest(VitestGlobSet),
+    Invalid,
 }
 
 pub(super) fn unmatched(root: &Path, config: &NoMistakesConfig, files: &[PathBuf]) -> Vec<String> {
+    let mut warnings = Vec::new();
+    for (name, project) in &config.projects {
+        warn_dialect(
+            &mut warnings,
+            &format!("projects.{name}"),
+            &project.include,
+            &project.exclude,
+        );
+    }
+    for (index, command) in config.checks.commands.iter().enumerate() {
+        warn_dialect(
+            &mut warnings,
+            &format!("checks.commands[{index}]"),
+            &command.include,
+            &command.exclude,
+        );
+    }
     let patterns = configured(config);
     if patterns.is_empty() {
-        return Vec::new();
+        return warnings;
     }
     let mut builder = GlobSetBuilder::new();
-    for pattern in &patterns {
-        builder.add(pattern.glob.clone());
+    let mut general = Vec::new();
+    let mut vitest = Vec::new();
+    for (index, pattern) in patterns.iter().enumerate() {
+        match &pattern.matcher {
+            Matcher::General(glob) => {
+                builder.add(glob.clone());
+                general.push(index);
+            }
+            Matcher::Vitest(set) => vitest.push((index, set)),
+            Matcher::Invalid => {}
+        }
     }
-    // A diagnostic must never reject an otherwise usable configuration.
-    let Ok(set) = builder.build() else {
-        return Vec::new();
-    };
+    // A combined set can exceed its size limit even for valid patterns.
+    let set = builder.build().ok();
     let mut matched = vec![false; patterns.len()];
     let mut indices = Vec::new();
     for file in files {
-        set.matches_into(relative_slash_path(root, file), &mut indices);
-        for &index in &indices {
-            matched[index] = true;
-        }
-    }
-    patterns
-        .into_iter()
-        .zip(matched)
-        .filter(|(_, matched)| !matched)
-        .filter_map(|(pattern, _)| pattern.warning(root, files))
-        .collect()
-}
-
-impl Pattern<'_> {
-    fn warning(self, root: &Path, files: &[PathBuf]) -> Option<String> {
-        let Pattern {
-            field, raw, vitest, ..
-        } = self;
-        // Vitest discovery also accepts grouped alternatives and brace ranges.
-        if vitest {
-            let matcher = VitestGlobSet::build(&[raw.to_owned()]).ok()?;
-            if files
-                .iter()
-                .any(|file| matcher.is_match(&relative_slash_path(root, file)))
-            {
-                return None;
+        let path = relative_slash_path(root, file);
+        if let Some(set) = &set {
+            set.matches_into(&path, &mut indices);
+            for &index in &indices {
+                matched[general[index]] = true;
             }
         }
-        Some(format!(
-            "{field}: `{raw}` matches no visible files. Check the pattern if you expected a match."
-        ))
+        vitest.retain(|&(index, matcher)| {
+            matched[index] = matcher.is_match(&path);
+            !matched[index]
+        });
+    }
+    for (pattern, found) in patterns.into_iter().zip(matched) {
+        if found {
+            continue;
+        }
+        let Pattern { field, raw, matcher } = pattern;
+        let reason = match matcher {
+            Matcher::Invalid => "could not be read. Check the pattern syntax.",
+            Matcher::Vitest(_) => "matches no visible files in Vitest test planning. Check the pattern if you expected a match.",
+            Matcher::General(_) if set.is_none() => continue,
+            Matcher::General(_) => "matches no visible files. Check the pattern if you expected a match.",
+        };
+        warnings.push(format!("{field}: `{raw}` {reason}"));
+    }
+    warnings
+}
+
+fn warn_dialect(warnings: &mut Vec<String>, field: &str, include: &[String], exclude: &[String]) {
+    for (key, values) in [("include", include), ("exclude", exclude)] {
+        for (index, raw) in values.iter().enumerate() {
+            let path = without_dot_slash(raw);
+            let advice = if path.starts_with('!') {
+                "treats `!` literally. Use separate include and exclude patterns."
+            } else if key == "exclude" && path.ends_with('/') {
+                "does not exclude descendants. End the pattern with `/**` to exclude the subtree."
+            } else {
+                continue;
+            };
+            warnings.push(format!("{field}.{key}[{index}]: `{raw}` {advice}"));
+        }
     }
 }
 
@@ -131,17 +170,17 @@ fn add<'a>(patterns: &mut Vec<Pattern<'a>>, field: String, values: &'a [String],
         if path.starts_with('!') && !path.starts_with("!(") {
             continue;
         }
-        let glob = match dialect {
-            Dialect::Runner | Dialect::Vitest => runner_glob(path),
-            Dialect::Paths => Glob::new(path),
+        let matcher = match dialect {
+            Dialect::Runner => runner_glob(path).map(Matcher::General).ok(),
+            Dialect::Paths => Glob::new(path).map(Matcher::General).ok(),
+            Dialect::Vitest => VitestGlobSet::build(std::slice::from_ref(raw))
+                .map(Matcher::Vitest)
+                .ok(),
         };
-        if let Ok(glob) = glob {
-            patterns.push(Pattern {
-                field: format!("{field}[{index}]"),
-                raw,
-                glob,
-                vitest: matches!(dialect, Dialect::Vitest),
-            });
-        }
+        patterns.push(Pattern {
+            field: format!("{field}[{index}]"),
+            raw,
+            matcher: matcher.unwrap_or(Matcher::Invalid),
+        });
     }
 }

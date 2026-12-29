@@ -9,23 +9,22 @@ pub fn resolve_config_path(root: &Path, raw: &str) -> PathBuf {
     )
 }
 
-/// Only project patterns and setup dependencies move with the runner. Keep
-/// the config path itself for imports and expressions based on __dirname.
-pub(crate) fn project_base<'a>(
-    root: &'a Path,
+/// Keep an explicit mapping even when it names the config's own folder:
+/// its project strings still follow the runner root, including imported lists.
+pub(crate) fn mapped_directory(
+    root: &Path,
     framework: Framework,
-    path: &'a Path,
+    path: &Path,
     vitest_directories: &std::collections::BTreeMap<String, String>,
-) -> std::borrow::Cow<'a, Path> {
+) -> Option<PathBuf> {
     use no_mistakes_invocation::RepoPath;
-    use std::borrow::Cow;
-    if framework == Framework::Vitest && !vitest_directories.is_empty() {
-        let key = RepoPath::relative_os_display(root, path);
-        if let Some(dir) = vitest_directories.get(&key) {
-            return Cow::Owned(RepoPath::resolve_os_path(root, dir));
-        }
+    if framework != Framework::Vitest || vitest_directories.is_empty() {
+        return None;
     }
-    Cow::Borrowed(path.parent().unwrap_or(root))
+    let key = RepoPath::relative_os_display(root, path);
+    vitest_directories
+        .get(&key)
+        .map(|dir| RepoPath::resolve_os_path(root, dir))
 }
 
 #[doc(hidden)]

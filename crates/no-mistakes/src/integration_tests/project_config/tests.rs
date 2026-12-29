@@ -27,6 +27,7 @@ fn load_config_projects(
         },
         None,
         DirectoryPolicy::Strict,
+        None,
     )
 }
 

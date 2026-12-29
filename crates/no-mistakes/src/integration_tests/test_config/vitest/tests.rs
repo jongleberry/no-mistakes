@@ -20,7 +20,7 @@ pub(in crate::integration_tests) fn parse_program(
         Some(visible) => ImportResolver::new(tsconfig).with_visible(visible),
         None => ImportResolver::new(tsconfig),
     };
-    parse_program_with_resolver(program, source, path, config_dir, root, &resolver)
+    parse_program_with_resolver(program, source, path, config_dir, root, &resolver, None)
 }
 
 mod concurrency;

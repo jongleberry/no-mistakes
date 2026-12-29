@@ -429,3 +429,64 @@ fn vitest_mapped_discovery_scopes_roots_and_exclusions() {
         assert_eq!(stdout(&output).trim(), expected, "{config}");
     }
 }
+
+#[test]
+fn vitest_string_cwd_selects_package_projects() {
+    let root = crate::common::fixture("vitest-string-cwd");
+    let both = "pkg/apps/a/count.test.ts\npkg/sub/count.test.ts";
+    for (config, expected) in [
+        ("ts.yml", both),
+        ("js.yml", both),
+        ("json.yml", both),
+        ("rooted.yml", "pkg/apps/a/count.test.ts"),
+        ("local.yml", "pkg/apps/a/count.test.ts"),
+        ("brace.yml", "pkg/sub/count.test.ts"),
+    ] {
+        let output = run(&[
+            "tests",
+            "plan",
+            "vitest",
+            "--root",
+            root.to_str().unwrap(),
+            "--config",
+            root.join(config).to_str().unwrap(),
+            "--full-suite-threshold=off",
+            "--format",
+            "paths",
+            "--changed-file",
+            "sub/count.test.ts",
+            "--changed-file",
+            "apps/a/count.test.ts",
+            "--changed-file",
+            "pkg/sub/count.test.ts",
+            "--changed-file",
+            "pkg/apps/a/count.test.ts",
+            "--changed-file",
+            "pkg/apps/skip/count.test.ts",
+        ]);
+        assert!(output.status.success(), "{output:?}");
+        assert_eq!(stdout(&output).trim(), expected, "{config}");
+    }
+}
+
+#[test]
+fn vitest_string_cwd_root_check_matches_implicit_root() {
+    let root = crate::common::fixture("vitest-string-cwd");
+    let output = run(&[
+        "impacted-checks",
+        "--root",
+        root.to_str().unwrap(),
+        "--config",
+        root.join("root.yml").to_str().unwrap(),
+        "--changed-file",
+        "sub/count.test.ts",
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+    let checks = report["checks"].as_array().unwrap();
+    assert_eq!(checks.len(), 1, "{report}");
+    assert_eq!(checks[0]["cwd"], ".");
+    assert_eq!(checks[0]["kind"], "test");
+}

@@ -1,0 +1,5 @@
+tests:
+  vitest:
+    configs: ["strings.config.ts"]
+    workingDirectories:
+      "strings.config.ts": pkg

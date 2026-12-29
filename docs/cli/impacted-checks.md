@@ -4,7 +4,8 @@ A changed file can require several kinds of validation. The report collects
 applicable checks and explains when a broader fallback was necessary.
 
 Vitest checks keep the working directory of each mapped config. Two packages
-with the same local test path and command run separately. The report keeps
+with the same local test path and command run separately. Identical commands
+at the repository root appear once whether `cwd` is `.` or omitted. The report keeps
 `files` relative to the repository so each command can be traced to its tests.
 
 Generic checks with `entrypoints` follow code and resource dependencies.

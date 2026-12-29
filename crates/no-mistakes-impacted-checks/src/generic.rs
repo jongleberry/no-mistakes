@@ -82,11 +82,13 @@ pub fn merge_generic_checks(
 pub fn dedupe_checks(checks: impl IntoIterator<Item = CheckCommand>) -> Vec<CheckCommand> {
     let mut by_command = BTreeMap::<_, CheckCommand>::new();
     for mut check in checks {
-        let key = (check.command.clone(), check.cwd.clone());
+        let directory = check.cwd.as_deref().filter(|cwd| *cwd != ".");
+        let key = (check.command.clone(), directory.map(str::to_owned));
         match by_command.get_mut(&key) {
             Some(existing) => {
                 if check.kind == CheckKind::Test {
                     existing.kind = CheckKind::Test;
+                    existing.cwd = check.cwd;
                 }
                 existing.files.append(&mut check.files);
             }

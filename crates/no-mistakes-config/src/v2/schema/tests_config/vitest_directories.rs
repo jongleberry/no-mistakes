@@ -27,7 +27,7 @@ impl VitestConfig {
         for (key, value) in std::mem::take(&mut self.working_directories) {
             let field = format!("tests.vitest.workingDirectories[{key:?}]");
             ensure!(
-                !key.contains(['*', '?', '[', '{']),
+                !key.contains(['*', '?', '[']),
                 "{field}: list each explicit config path in tests.vitest.configs and workingDirectories instead of mapping a glob"
             );
             let config = config_path(&key);

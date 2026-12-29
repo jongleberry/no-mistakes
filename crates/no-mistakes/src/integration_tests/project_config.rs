@@ -16,7 +16,7 @@ mod policy_setups;
 mod unread;
 #[doc(hidden)]
 pub use discovery::{config_values_from_visible, resolve_config_path};
-pub(crate) use discovery::{discovered_config_paths, project_base};
+pub(crate) use discovery::{discovered_config_paths, mapped_directory};
 #[doc(hidden)]
 pub use globs::build_globset;
 pub(in crate::integration_tests) use globs::expand_explicit_config_values;
@@ -93,7 +93,7 @@ pub(crate) fn load_with_directory_policy(
                     path.display()
                 )
             })?;
-        let config_dir = project_base(root, framework, &path, vitest_directories);
+        let mapped = mapped_directory(root, framework, &path, vitest_directories);
         listed.load(
             ConfigProjectInput {
                 root,
@@ -101,11 +101,12 @@ pub(crate) fn load_with_directory_policy(
                 raw,
                 path: &path,
                 source: &source,
-                config_dir: &config_dir,
+                config_dir: mapped.as_deref().or_else(|| path.parent()).unwrap_or(root),
                 resolver: &resolver,
             },
             &visible_files,
             policy,
+            mapped.as_deref(),
         )?;
     }
     let mut projects = listed.finish();
@@ -132,6 +133,7 @@ pub(super) fn load_config_projects_inner(
     input: ConfigProjectInput<'_>,
     visible_files: Option<&crate::fx::PathSet>,
     policy: DirectoryPolicy<'_>,
+    mapped: Option<&Path>,
 ) -> Result<Vec<ConfigProject>> {
     let ConfigProjectInput {
         framework,
@@ -159,7 +161,7 @@ pub(super) fn load_config_projects_inner(
         return json::load_vitest_json_projects(input);
     }
     crate::integration_tests::runner_config::with_program(path, source, |program, _| {
-        load_config_projects_from_program(input, program, visible_files, policy)
+        load_config_projects_from_program(input, program, visible_files, policy, mapped)
     })?
 }
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

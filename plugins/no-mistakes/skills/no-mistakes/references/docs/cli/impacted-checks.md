@@ -123,7 +123,7 @@ Changed files may also be passed as positional arguments.
   command runs even when no files changed and must use `fileArgs: none` without
   `include`, `exclude`, or `entrypoints` globs.
 - Identical command arguments in the same working directory produce one check
-  with the union of their files.
+  with the union of their files. An omitted `cwd` and `cwd: "."` both mean the repository root.
   The first configured entry that covers another selected check supplies the
   name. If a framework selected the same command, its kind remains `test`.
   Commands are sorted. If the test-plan engine triggers a fallback

@@ -105,6 +105,7 @@ pub(super) fn imported_function_options<T: Default>(
         let (bindings, functions, reassigned) =
             functions::imported_scope(program, &path, exclude_written_objects);
         let mut scoped = Context {
+            project_base: ctx.project_base.clone(),
             test_scope,
             source,
             bindings,

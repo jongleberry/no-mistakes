@@ -58,12 +58,12 @@ impl PreparedIntegrationRunnerConfigs {
                         raw: &spec.raw,
                         path: &path,
                         source,
-                        config_dir: &project_config::project_base(
+                        config_dir: project_config::mapped_directory(
                             &self.root,
                             spec.framework,
                             &path,
                             &self.vitest_directories,
-                        ),
+                        ).as_deref().unwrap_or(config_dir),
                         resolver: &resolver,
                     })
                     .map_err(CheckInputFailure::from_error)

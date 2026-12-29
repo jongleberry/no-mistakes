@@ -6,7 +6,9 @@ existing folders inside the root. A leading `./` has no effect. Mappings require
 explicit paths because a glob can select configs in different packages.
 For mapped configs, discovery starts in the working directory. A relative
 `test.root` starts there too. An absolute root stays fixed. Test patterns,
-additional suites and setup files follow the resulting project root. Config
+additional suites, setup files and string project entries follow the resulting
+project root. Each discovered project config keeps its own folder as the
+base for its settings. Literal braces in config paths are allowed. Config
 imports still resolve from the config file. Unmapped configs keep their
 existing discovery behavior and run from the repository root.
 Comparisons with earlier revisions do not require old folders to exist today.

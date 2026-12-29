@@ -407,7 +407,10 @@ fn rust_symbol_owner_requires_resolved_paths_for_certainty() {
     let emit = query("emit");
     assert_receiver_lines(&emit[0], "Print::emit", &[47, 53], &[43, 54]);
     assert_eq!(query("Print::emit")[0], emit[0]);
-    assert_receiver_lines(&query("Output")[0], "Print::Output", &[48, 51], &[44, 50]);
+    // A same-named foreign trait remains uncertain for both impl members.
+    let output = query("Output");
+    assert_receiver_lines(&output[0], "Print::Output", &[48, 51], &[44, 50]);
+    assert_eq!(query("Print::Output")[0], output[0]);
     let mut parse = query("parse");
     let reexport = parse[1]["references"]
         .as_array_mut()

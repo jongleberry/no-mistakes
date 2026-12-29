@@ -30,10 +30,16 @@ pub(super) fn targets(
         })
         .map(|(i, _)| i)
         .collect();
-    // A foreign namesake can implement a local trait. Only a resolved
-    // owner can exclude the other candidates on spelling alone.
     let namesake = !exact.is_empty();
-    if namesake && (defs.len() == 1 || exact.iter().any(|&i| same_origin(defs[i], usage))) {
+    // A foreign receiver can implement a local trait. An impl names its
+    // trait directly, so preserve its spelling match when origins are known.
+    if namesake
+        && (defs.len() == 1
+            || exact.iter().any(|&i| same_origin(defs[i], usage))
+            || (matches!(form, Form::Implementation(_))
+                && usage.origin.is_some()
+                && defs.iter().all(|d| !d.trait_member || d.origin.is_some())))
+    {
         let uncertain = exact.len() > 1;
         return (exact, uncertain);
     }

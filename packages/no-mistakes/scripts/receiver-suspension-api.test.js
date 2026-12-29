@@ -1,4 +1,6 @@
 const assert = require("node:assert/strict");
+const { existsSync, readdirSync } = require("node:fs");
+const { join } = require("node:path");
 const { withReceiverEntries } = require("./receiver-entries");
 const test = globalThis.test || require("node:test").test;
 
@@ -35,3 +37,19 @@ test(
     }
   },
 );
+
+test("receiver fixtures isolate selected entries and clean up after rejection", async () => {
+  const entry = "global-before-capture-await.mts";
+  const directory = "src/nested-receiver-containers";
+  let workspace;
+  await assert.rejects(
+    withReceiverEntries([join(directory, entry)], async (root) => {
+      workspace = root;
+      assert.deepEqual(readdirSync(root).sort(), [".no-mistakes.yml", "src"]);
+      assert.deepEqual(readdirSync(join(root, directory)), [entry]);
+      throw new Error("receiver analysis failed");
+    }),
+    /receiver analysis failed/,
+  );
+  assert.equal(existsSync(workspace), false);
+});

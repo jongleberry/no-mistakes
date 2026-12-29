@@ -1,5 +1,6 @@
 //! Reduced extension syntax is only a possible reference. Keep it out of the
 //! confirmed call graph and of other symbol queries.
+mod owners;
 mod shape;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;
@@ -58,12 +59,12 @@ pub(crate) fn extension_callers(
             }) {
                 break;
             }
-            let receiver = known_receiver(invs, call, &locals);
+            let receiver = known_receiver(invs, call, &locals)
+                .and_then(|ty| index.receiver_owner(facts, file, call, ty, allowed));
             if receiver.is_some_and(|ty| {
                 index.candidates(ty).any(|(owner, d)| {
                     owner.project.as_ref().is_some_and(|p| allowed.contains(p))
                         && d.shape.fits(count)
-                        && (d.owner_type.as_deref() != Some(ty) || visible(d, call))
                         && accessible_from(owner.project == file.project, d, call) == Some(true)
                 })
             }) {
@@ -79,15 +80,18 @@ pub(crate) fn extension_callers(
 type Instance<'a> = (&'a DotnetFileFacts, &'a CSharpCallableDecl);
 
 struct Index<'a> {
+    owners: owners::Owners<'a>,
     globals: HashMap<&'a PathBuf, BTreeSet<&'a str>>,
     instances: FxHashMap<&'a str, Vec<Instance<'a>>>,
 }
 
 impl<'a> Index<'a> {
     fn new(facts: &'a DotnetFactMap, name: &str) -> Self {
+        let mut owners = owners::Owners::default();
         let mut globals = HashMap::<_, BTreeSet<&str>>::new();
         let mut instances: FxHashMap<_, Vec<_>> = fx_map();
         for file in facts.files.values() {
+            owners.add(file);
             if let Some(project) = &file.project {
                 globals.entry(project).or_default().extend(
                     file.invocations
@@ -101,19 +105,16 @@ impl<'a> Index<'a> {
                 if decl.name != name || !decl.shape.instance || decl.conditional {
                     continue;
                 }
-                let Some(owner) = decl.owner_type.as_deref() else {
-                    continue;
-                };
-                instances.entry(owner).or_default().push((file, decl));
-                // Store both spellings once. A qualified receiver needs no namespace import.
-                if let Some((qualified, _)) = decl.base_scope.rsplit_once('.') {
-                    if qualified != owner {
-                        instances.entry(qualified).or_default().push((file, decl));
-                    }
+                if let Some((owner, _)) = decl.base_scope.rsplit_once('.') {
+                    instances.entry(owner).or_default().push((file, decl));
                 }
             }
         }
-        Self { globals, instances }
+        Self {
+            owners,
+            globals,
+            instances,
+        }
     }
 
     fn candidates(&self, ty: &str) -> impl Iterator<Item = Instance<'a>> + '_ {

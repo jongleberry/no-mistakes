@@ -171,7 +171,6 @@ impl WalkCtx<'_> {
         let (source_callee, kind) = super::parse_arguments::construction(node, self.source);
         self.push_invocation(node, source_callee, InvocationKind::Construct, 0, kind);
     }
-
     fn push_invocation(
         &mut self,
         node: Node<'_>,
@@ -192,7 +191,8 @@ impl WalkCtx<'_> {
             source_callee,
             invocation_kind,
             type_arity,
-            kind: self.guarded_kind(kind),
+            conditional: self.conditional,
+            kind,
             arguments: super::parse_arguments::arguments(node, self.source),
             in_error_node: node_in_syntax_error(node),
         });

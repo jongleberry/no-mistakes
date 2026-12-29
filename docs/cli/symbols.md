@@ -27,6 +27,12 @@ even without a using directive. For `this.value.Twice()`, the receiver is
 a known accessible instance method with matching name and argument count
 takes precedence. A direct reference in the same file wins over a possible match.
 
+A method on an imported type with the same name cannot hide an extension
+call on a type in the current or an enclosing namespace. If the owner is
+uncertain, the call stays possible. A call guarded by a build symbol such
+as `#if DEBUG` can also be a possible caller. This does not confirm that
+the call runs in every build.
+
 A test that makes a possible call or uses a possible production caller can
 appear in `suggestedTests`. The `possible` flag belongs to callers only.
 A suggestion identifies a test worth running and makes no claim that the

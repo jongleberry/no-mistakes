@@ -71,7 +71,6 @@ pub(crate) enum ArgumentValue {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum CSharpCallKind {
-    Conditional,
     Base {
         owner: String,
         member: String,
@@ -107,6 +106,7 @@ pub(crate) struct CSharpInvocation {
     pub source_callee: String,
     pub invocation_kind: InvocationKind,
     pub type_arity: usize,
+    pub conditional: bool,
     pub kind: CSharpCallKind,
     pub arguments: Vec<Argument>,
     pub in_error_node: bool,

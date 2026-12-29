@@ -71,3 +71,46 @@ fn csharp_extension_callers_preserve_visible_calls_and_suggest_tests() {
         assert!(test.get("possible").is_none());
     }
 }
+
+#[test]
+fn csharp_extension_callers_lookup_precedes_instance_exclusion() {
+    let root = no_mistakes_invocation::RepoPath::resolve_os_path(
+        Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../fixtures/symbols/extension-owner-lookup",
+    );
+    let report = impact_val(&root, "Lib/Extensions.cs", "Read");
+    // Each spelling has a separate file: an unrelated possible call cannot
+    // rescue a missing caller. Qualified and ImportedOnly call real methods.
+    assert_eq!(
+        caller_files(&report["productionCallers"]),
+        [
+            "Lib/Child.cs",
+            "Lib/ConditionalImports.cs",
+            "Lib/Created.cs",
+            "Lib/External.cs",
+            "Lib/Field.cs",
+            "Lib/Local.cs",
+            "Lib/Parameter.cs",
+            "Lib/Property.cs",
+            "Lib/Self.cs",
+        ]
+    );
+    assert!(report["productionCallers"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|row| row["possible"] == true));
+    assert_eq!(
+        caller_files(&report["testCallers"]),
+        ["Tests/ConditionalTests.cs"]
+    );
+    assert_eq!(report["testCallers"][0]["possible"], true);
+    let suggestions = caller_files(&report["suggestedTests"]);
+    for path in [
+        "Tests/ConditionalTests.cs",
+        "Tests/ParameterTests.cs",
+        "Tests/RoutedTests.cs",
+    ] {
+        assert!(suggestions.contains(&path), "{suggestions:?}");
+    }
+}

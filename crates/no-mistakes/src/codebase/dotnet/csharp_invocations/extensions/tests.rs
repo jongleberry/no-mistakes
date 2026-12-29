@@ -13,12 +13,11 @@ fn csharp_extension_callers_index_only_the_requested_owner() {
         facts.files.insert(path, file);
     }
     let index = Index::new(&facts, "Read");
-    for key in ["Sensor", "Meters.Sensor"] {
-        let owners: Vec<_> = index
-            .candidates(key)
-            .map(|(_, d)| d.owner_type.as_deref())
-            .collect();
-        assert_eq!(owners, [Some("Sensor")]);
-    }
+    let owners: Vec<_> = index
+        .candidates("Meters.Sensor")
+        .map(|(_, d)| d.owner_type.as_deref())
+        .collect();
+    assert_eq!(owners, [Some("Sensor")]);
+    assert_eq!(index.candidates("Sensor").count(), 0);
     assert_eq!(index.candidates("Missing").count(), 0);
 }

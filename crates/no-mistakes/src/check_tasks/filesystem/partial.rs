@@ -72,7 +72,9 @@ pub fn run(
                         .collect()
                 });
             let selected = config.scoped_for_rule_execution(consumer, application_ordinals);
-            let files = if PREPARED_EMBEDDED_SQL_RULE_IDS.contains(consumer) {
+            let files = if PREPARED_EMBEDDED_SQL_RULE_IDS.contains(consumer)
+                && !needs_inventory(consumer, &selected)
+            {
                 sql_files.as_ref()
             } else {
                 files
@@ -109,4 +111,21 @@ pub fn run(
     output.findings.sort();
     output.advisories.sort();
     Ok(output)
+}
+
+// These comparisons need failed scans as evidence. Removing a candidate
+// would turn an unknown lock, count or allowance use into a confirmed absence.
+fn needs_inventory(consumer: &str, config: &NoMistakesConfig) -> bool {
+    match consumer {
+        rules::POSTGRES_LOCK_INVENTORY | rules::POSTGRES_CATALOG_COUNTS => true,
+        rules::POSTGRES_BOUNDED_STATEMENTS | rules::POSTGRES_LOCK_WRITTEN_ROWS_ONLY => {
+            config.rule_applications(consumer).iter().any(|rule| {
+                rule.options
+                    .get("allow")
+                    .and_then(serde_yaml::Value::as_sequence)
+                    .is_some_and(|entries| !entries.is_empty())
+            })
+        }
+        _ => false,
+    }
 }

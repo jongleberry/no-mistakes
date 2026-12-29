@@ -1,8 +1,13 @@
 use super::{run, Path};
 
 fn check(config: &str) -> serde_json::Value {
-    let root =
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/check/skipped-sql-sources");
+    report_for("skipped-sql-sources", config)
+}
+
+fn report_for(fixture: &str, config: &str) -> serde_json::Value {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/check")
+        .join(fixture);
     let output = run(
         env!("CARGO_BIN_EXE_no-mistakes"),
         &root,
@@ -16,7 +21,8 @@ fn check(config: &str) -> serde_json::Value {
             "ci",
         ],
     );
-    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    let expected = if config == ".no-mistakes.yml" { 0 } else { 1 };
+    assert_eq!(output.status.code(), Some(expected), "{output:?}");
     serde_json::from_slice(&output.stdout).unwrap()
 }
 
@@ -40,4 +46,65 @@ fn skipped_sql_sources_still_block_dependent_queries() {
     let gap = &report["incomplete"][0];
     assert_eq!(gap["consumer"], "postgres-require-query-annotation");
     assert!(gap["file"].as_str().unwrap().ends_with("paint.ts"));
+}
+
+fn inventory_report(config: &str) -> serde_json::Value {
+    report_for("skipped-lock-sites", config)
+}
+
+#[test]
+fn skipped_sql_sources_do_not_remove_baselined_locks() {
+    let control = inventory_report(".no-mistakes.yml");
+    assert_eq!(control["rules"], serde_json::json!([]), "{control}");
+    let report = inventory_report("skipped.yml");
+    let rules = report["rules"].as_array().unwrap();
+    assert!(
+        !rules.iter().any(|row| row["target"] == "stale-baseline"),
+        "{report}"
+    );
+    assert!(
+        rules.iter().any(|row| row["file"] == "claim.ts"
+            && row["target"] == "unanalyzable"
+            && row["message"]
+                .as_str()
+                .unwrap()
+                .contains("TypeScript source could not be analyzed")),
+        "{report}"
+    );
+    insta::assert_snapshot!(report["rules"].to_string());
+}
+
+#[test]
+fn skipped_sql_sources_only_hide_unproven_executor_names() {
+    let report = inventory_report("names.yml");
+    let rules = report["rules"].as_array().unwrap();
+    assert_eq!(rules.len(), 2, "{report}");
+    assert!(rules.iter().any(|row| row["target"] == "offset"));
+    assert!(rules
+        .iter()
+        .any(|row| row["message"].as_str().unwrap().contains("typo")));
+    insta::assert_snapshot!(report["rules"].to_string());
+}
+
+#[test]
+fn skipped_sql_sources_do_not_prove_counts_or_unused_allowances() {
+    for config in ["counts.yml", "allow.yml"] {
+        let report = inventory_report(config);
+        assert_eq!(report["rules"], serde_json::json!([]), "{report}");
+        assert!(
+            !report["incomplete"].as_array().unwrap().is_empty(),
+            "{report}"
+        );
+    }
+}
+
+#[test]
+fn skipped_sql_sources_do_not_prove_an_exclusion_unused() {
+    let report = inventory_report("exclusions.yml");
+    let warnings = report["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 1, "{report}");
+    assert!(
+        warnings[0].as_str().unwrap().contains("misspelled"),
+        "{report}"
+    );
 }

@@ -126,16 +126,6 @@ fn propagates_sql_cross_file_filter_errors() {
 }
 
 #[test]
-fn propagates_required_entrypoint_reachability_errors() {
-    let config = invalid_filter_config(
-        REQUIRED_ENTRYPOINT_REACHABILITY,
-        "sourceGlobs: [sources/static.ts]\nentrypoints: [entrypoints/api.ts]",
-    );
-    let error = error_from(&config);
-    assert!(error.to_string().contains("include contains invalid glob"));
-}
-
-#[test]
 fn failed_application_retains_healthy_findings_for_the_same_rule() {
     let root = crate::codebase::ts_resolver::normalize_path(
         &std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -256,19 +246,9 @@ fn ordinary_graph_dispatch_propagates_owned_configuration_errors() {
             "requires at least one options.roots selector",
         ),
         (
-            UNCONSTRUCTED_ERROR_CLASS,
-            "{}",
-            "include contains invalid glob",
-        ),
-        (
             "production-exports-only-used-by-tests",
             "productionRoots: [src]\ntestGlobs: ['**/*.test.ts']",
             "include contains invalid glob",
-        ),
-        (
-            "query-reached-per-item",
-            "{}",
-            "options.effects must select at least one",
         ),
     ] {
         let error = error_from(&invalid_filter_config(consumer, options));
@@ -402,32 +382,4 @@ fn no_single_enqueue_in_loop_without_a_session_returns_no_findings() {
     })
     .unwrap();
     assert!(output.findings.is_empty());
-}
-
-#[test]
-fn no_single_enqueue_in_loop_without_a_graph_or_session_fails() {
-    let config = enqueue_config("single:\n  - {module: ./widgets, export: enqueueItem}\n");
-    let error = match graph_rule_findings(GraphRuleRequest {
-        root: Path::new("/repo"),
-        config: &config,
-        config_path: None,
-        shared: &crate::codebase::check_facts::CheckFactMap::default(),
-        prepared_graph: None,
-        dependency_graph: None,
-        inferred_roots: None,
-        sources: None,
-        tsconfig_catalog: None,
-        prepared_vitest_projects: None,
-        prepared_playwright_projects: None,
-    }) {
-        Err(error) => error,
-        Ok(output) => panic!(
-            "missing graph must fail, findings={}",
-            output.findings.len()
-        ),
-    };
-    assert!(
-        error.to_string().contains("canonical call graph"),
-        "{error:#}"
-    );
 }

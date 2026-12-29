@@ -45,6 +45,11 @@ pub(super) fn warn_unaccounted_environment(
             .iter()
             .filter(|path| !source_suffixes.iter().any(|suffix| path.ends_with(suffix)))
         {
+            if crate::tests::lockfile_changes::native_framework(file).is_some()
+                && plan.warnings.iter().any(|w| w.file == *file)
+            {
+                continue;
+            }
             if let Some(in_scope) = &php {
                 if !in_scope(file)? {
                     continue;
@@ -188,4 +193,16 @@ fn php_test_data(
                     )
             }))
     })
+}
+
+// One matched distribution cannot account for the rest of a grouped upgrade.
+pub(super) fn account_lockfile_gaps(plan: &TestPlan, accounted: &mut HashSet<&String>) {
+    for warning in plan.warnings.iter().filter(|w| lockfile_gap(w)) {
+        accounted.remove(&warning.file);
+    }
+}
+
+fn lockfile_gap(warning: &Warning) -> bool {
+    warning.r#type == "package-dependency-untraceable"
+        && crate::tests::lockfile_changes::native_framework(&warning.file).is_some()
 }

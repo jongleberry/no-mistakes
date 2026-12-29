@@ -151,7 +151,7 @@ impl DepGraph {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) enum DefaultRun {
+pub enum DefaultRun {
     Skipped,
     Possible,
     Proven,
@@ -176,14 +176,14 @@ struct FileCallExecution {
 }
 
 impl DepGraph {
-    pub(crate) fn skips_all_binding_calls(&self, site: &ResolvedCallSite) -> bool {
+    pub fn skips_all_binding_calls(&self, site: &ResolvedCallSite) -> bool {
         self.call_execution.get(&site.file).is_some_and(|entries| {
             !entries.skipped_bindings.is_empty() && entries.skipped_bindings.contains(
                 &(site.offset, site.invocation, site.source_callee.clone()))
         })
     }
 
-    pub(crate) fn default_execution(&self, site: &ResolvedCallSite, target: (&Path, CallableId), index: usize) -> DefaultRun {
+    pub fn default_execution(&self, site: &ResolvedCallSite, target: (&Path, CallableId), index: usize) -> DefaultRun {
         self.call_execution.get(&site.file).and_then(|entries| {
             entries.defaults.get(&(site.offset, site.invocation))
                 .and_then(|calls| calls.get(site.source_callee.as_str()))
@@ -194,7 +194,7 @@ impl DepGraph {
 }
 
 impl DepGraph {
-    pub(crate) fn replaced_callers(&self, path: &Path) -> Option<&FxHashSet<CallableId>> {
+    pub fn replaced_callers(&self, path: &Path) -> Option<&FxHashSet<CallableId>> {
         self.call_execution.get(path).map(|entry| &entry.replaced_callers)
     }
 }

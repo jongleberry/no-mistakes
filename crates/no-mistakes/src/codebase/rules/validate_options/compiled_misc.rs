@@ -76,9 +76,7 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
     }),
     (
         rules::entrypoint_effect_barrier::RULE_ID,
-        |rule, context| {
-            rules::entrypoint_effect_barrier::validate(&rule.strict_rule_options()?, context.config)
-        },
+        |rule, context| rules::entrypoint_effect_barrier::validate_rule(rule, context.config),
     ),
     (rules::test_email_domain_policy::RULE_ID, |rule, _| {
         rule.strict_rule_options::<no_mistakes_testing_engine::test_email_domain_policy::Options>()?

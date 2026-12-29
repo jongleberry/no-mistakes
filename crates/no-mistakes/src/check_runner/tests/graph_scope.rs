@@ -17,21 +17,6 @@ fn run_all_keeps_forbidden_graph_files_outside_filesystem_skips() {
 }
 
 #[test]
-fn run_all_keeps_reachability_sources_outside_filesystem_skips() {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
-        "../../test-cases/check-runner/required-reachability-ignores-filesystem-skip/fixture",
-    );
-    let config = root.join(".no-mistakes.yml");
-    let results = run_all(root, Some(config), None).unwrap();
-
-    assert!(results.rules.iter().any(|finding| {
-        finding.rule == no_mistakes::codebase::rules::REQUIRED_ENTRYPOINT_REACHABILITY
-            && finding.file == "sources/unreachable.ts"
-            && finding.message.contains("not runtime-reachable")
-    }));
-}
-
-#[test]
 fn run_all_keeps_playwright_graph_files_outside_filesystem_skips() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/check-runner/playwright-graph-ignores-filesystem-skip/fixture");

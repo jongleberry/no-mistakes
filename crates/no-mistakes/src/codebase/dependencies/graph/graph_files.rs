@@ -16,7 +16,7 @@ pub struct GraphFiles {
 }
 
 impl GraphFiles {
-    pub(crate) fn discover(root: &Path) -> Self {
+    pub fn discover(root: &Path) -> Self {
         // Keep one discovery for the import and resource universes. Visible
         // untracked files participate in both, as an untracked fixture case is
         // ordinary new work; only ignored files stay out of resource edges.
@@ -65,7 +65,7 @@ impl GraphFiles {
         )
     }
 
-    pub(crate) fn from_files_with_resource_candidates_excluding_indexable(
+    pub fn from_files_with_resource_candidates_excluding_indexable(
         mut all: Vec<PathBuf>,
         mut resource_candidates: Vec<PathBuf>,
         excluded_indexable: &HashSet<PathBuf>,

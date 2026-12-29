@@ -9,7 +9,8 @@ pub mod postgres_constraint_validate;
 pub mod postgres_duplicate_function_body;
 pub mod postgres_explain_write_rollback;
 pub mod postgres_explicit_columns;
-mod postgres_findings;
+#[doc(hidden)]
+pub mod postgres_findings;
 pub mod postgres_finite_text_columns;
 pub mod postgres_fk_index;
 pub mod postgres_generated_column_predicates;

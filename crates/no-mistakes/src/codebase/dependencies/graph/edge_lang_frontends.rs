@@ -4,6 +4,7 @@ use crate::codebase::lang_frontends::{
 include!("rust_symbol_edges.rs");
 include!("php_edges.rs");
 mod linked_imports;
+include!("lock_imports.rs");
 struct FrontendEdgeFlags<'a> {
     links: Option<&'a LinkedInputs>,
     resources: &'a [PathBuf],
@@ -44,6 +45,7 @@ fn collect_language_frontend_edges(
         if let Some(links) = links {
             linked_imports::emit(links, &facts, &mut edges, interner);
         }
+        emit_lock_imports(&facts, options, interner, &mut edges);
         let correspondence_facts = correspondence.then(|| facts.correspondence(sources));
         if !facts.python.template_users.is_empty() {
             for path in resources.iter().filter(|path| !path.extension().is_some_and(|ext| ext == "py")) {

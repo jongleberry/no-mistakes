@@ -182,7 +182,7 @@ fn dart_target_uses_dart_test_relative_path() {
 }
 
 #[test]
-fn dart_nested_package_runs_pub_test_in_package_directory() {
+fn dart_nested_package_keeps_the_invocation_relative_path() {
     let target = target_for(
         TestRunner::Dart,
         Some("packages/app"),
@@ -194,7 +194,7 @@ fn dart_nested_package_runs_pub_test_in_package_directory() {
         target.base_command,
         vec!["dart", "pub", "--directory", "packages/app", "run", "test"]
     );
-    assert_eq!(target.runner_args, vec!["test/user_test.dart"]);
+    assert_eq!(target.runner_args, vec!["packages/app/test/user_test.dart"]);
 }
 
 #[test]

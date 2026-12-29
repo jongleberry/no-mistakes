@@ -1,0 +1,6 @@
+generatedSources:
+  - name: json-schema
+    inputs:
+      - schema.json
+    outputs:
+      - types.ts

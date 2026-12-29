@@ -55,7 +55,10 @@ pub fn runner_projects_from_visible_with_catalog(
     }
     if runner.is_language_frontend() {
         return Ok(super::lang_projects::language_projects(
-            root, config, runner,
+            root,
+            config,
+            runner,
+            visible_paths,
         ));
     }
     scopes_with_policy(
@@ -100,7 +103,7 @@ pub(super) fn runner_projects_lossy_with_sources(
         return super::swift_projects::swift_projects_from_visible(root, config, visible_paths);
     }
     if runner.is_language_frontend() {
-        return super::lang_projects::language_projects(root, config, runner);
+        return super::lang_projects::language_projects(root, config, runner, visible_paths);
     }
     known_scopes(
         root,

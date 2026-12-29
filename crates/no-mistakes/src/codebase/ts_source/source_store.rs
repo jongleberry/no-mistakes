@@ -148,7 +148,7 @@ impl SourceStore {
         self.complete_inventory = true;
         self
     }
-    pub(crate) fn inventory_is_complete(&self) -> bool {
+    pub fn inventory_is_complete(&self) -> bool {
         self.complete_inventory
     }
     #[doc(hidden)]

@@ -63,3 +63,26 @@ fn is_declared_package(name: &str, workspace: &IndexedWorkspaceMap) -> bool {
                 .is_some_and(|names| names.iter().any(|dependency| dependency == name))
         })
 }
+
+impl super::MissingArgument {
+    pub(super) fn history_warning(
+        &self,
+        warned: &std::collections::HashMap<std::path::PathBuf, &'static str>,
+    ) -> Option<(&std::path::PathBuf, &'static str)> {
+        use crate::codebase::missing_paths::DELETED_EARLIER_FILE;
+        self.candidates
+            .iter()
+            .find_map(|path| {
+                warned
+                    .get(path)
+                    .filter(|detail| **detail == DELETED_EARLIER_FILE)
+                    .map(|detail| (path, *detail))
+            })
+            .or_else(|| {
+                let root_candidate = self.candidates.first()?;
+                warned
+                    .get(root_candidate)
+                    .map(|detail| (root_candidate, *detail))
+            })
+    }
+}

@@ -149,12 +149,13 @@ fn bun_rule_selectors_preserve_runner_ownership_and_diagnostics() {
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../test-cases/rules/integration-test-no-mocks/bun-selectors"),
     );
-    for (case, findings, warnings) in [
-        ("bun", 8, 0),
-        ("both", 9, 0),
-        ("vitest", 2, 0),
-        ("empty", 0, 2),
-        ("unknown", 0, 1),
+    for (case, findings) in [
+        ("bun", 8),
+        ("both", 9),
+        ("vitest", 2),
+        ("excluded", 0),
+        ("empty", 0),
+        ("unknown", 0),
     ] {
         let config = root.join(format!("{case}.yml"));
         let report: Value = serde_json::from_str(
@@ -178,17 +179,31 @@ fn bun_rule_selectors_preserve_runner_ownership_and_diagnostics() {
             findings,
             "{case}"
         );
-        assert_eq!(
-            report["warnings"].as_array().unwrap().len(),
-            warnings,
-            "{case}"
-        );
+        let mut expected = vec![
+            "tests.bun.projects.empty.include[0]: `missing/**` matches no visible files. Check the pattern if you expected a match.",
+            "tests.vitest.projects.empty.include[0]: `missing/**` matches no visible files in Vitest test planning. Check the pattern if you expected a match.",
+        ];
+        if case == "excluded" {
+            expected.extend([
+                "integration-test-no-mocks: tests.bun project unit matches no files. Check tests.bun.projects.unit.include and exclude.",
+                "integration-test-no-mocks: tests.vitest project unit matches no files. Check tests.vitest.projects.unit.include and exclude.",
+                "test-no-unmocked-dynamic-imports: tests.bun project unit matches no files. Check tests.bun.projects.unit.include and exclude.",
+                "test-no-unmocked-dynamic-imports: tests.vitest project unit matches no files. Check tests.vitest.projects.unit.include and exclude.",
+            ]);
+            expected.sort_unstable();
+        }
         if case == "unknown" {
+            expected.push(
+                "unknown.yml:16: rules[0] (integration-test-no-mocks) names the bun project `missing`, which is not in `tests.bun.projects` or in a bun config that could be read, so it selects no files; fix the name or declare the project",
+            );
             assert_eq!(
                 report["incomplete"][0]["message"],
                 "test-no-unmocked-dynamic-imports references unknown bun project missing"
             );
         }
+        let mut warnings: Vec<String> = serde_json::from_value(report["warnings"].clone()).unwrap();
+        warnings.sort();
+        assert_eq!(warnings, expected, "{case}");
     }
 }
 

@@ -148,7 +148,8 @@ fn may_match_code(pattern: &str) -> bool {
     })
 }
 
-pub(crate) fn glob_may_match_code(glob: &no_mistakes_ts_facts::extract::ComputedGlob) -> bool {
+#[doc(hidden)]
+pub fn glob_may_match_code(glob: &no_mistakes_ts_facts::extract::ComputedGlob) -> bool {
     glob.patterns.is_empty() || glob.patterns.iter().any(|raw| may_match_code(raw))
 }
 

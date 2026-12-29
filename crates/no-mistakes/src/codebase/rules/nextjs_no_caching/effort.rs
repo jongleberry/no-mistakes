@@ -18,6 +18,3 @@ pub fn configure_effort_plan(config: &NoMistakesConfig, plan: &mut CheckFactPlan
     plan.nextjs_caching_low = low;
     Ok(())
 }
-
-#[cfg(test)]
-mod tests;

@@ -79,6 +79,8 @@ For package-local Vitest runs, map each config in [`tests.vitest.workingDirector
   stderr and leave stdout machine-readable; see
   [diagnostics](references/docs/cli/diagnostics.md) and
   [heap profiling](references/docs/development/heap-profiling.md).
+- Check `diagnostics` for `missing-traversal-root` before treating empty
+  traversal results as proof that a file has no consumers.
 - Pass `--root <workspace>` explicitly. For `dependencies`, `dependents`/`related`,
   and `tests plan` in normal monorepos omit `--tsconfig` so each importing file
   uses the nearest valid visible `tsconfig.json`/`jsconfig.json` whose `files`,

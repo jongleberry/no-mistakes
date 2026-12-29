@@ -210,3 +210,36 @@ fn resolved_call_site_sort_moves_only_misplaced_payloads_and_skips_sorted_scratc
     assert_eq!(allocations, 0);
     assert_eq!(CALL_SITE_SWAPS.get(), 0);
 }
+
+#[test]
+fn only_unchanged_runtime_calls_report_a_base_index() {
+    let file = "/repo/component.mts";
+    let site = |name: &str| ResolvedCallSite {
+        caller: Some(name.into()),
+        ..test_call_site(file)
+    };
+    let graph = crate::codebase::dependencies::graph::test_support::from_raw_maps(
+        std::path::PathBuf::from("/repo"),
+        Default::default(),
+        Default::default(),
+    )
+    .with_sorted_call_sites(vec![site("one"), site("cut"), site("via"), site("four")]);
+    let mut runtime = crate::codebase::dependencies::graph::TestRuntimeCalls::default();
+    runtime.sites.insert(1, vec![]);
+    runtime.sites.insert(2, vec![site("two"), site("three")]);
+    let actual = runtime
+        .effective_sites_with_base(&graph)
+        .map(|(index, call)| (index, call.caller.as_deref().unwrap()))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        actual,
+        [(Some(0), "one"), (None, "two"), (None, "three"), (Some(3), "four")]
+    );
+    assert_eq!(
+        runtime
+            .effective_sites(&graph)
+            .map(|call| call.caller.as_deref().unwrap())
+            .collect::<Vec<_>>(),
+        ["one", "two", "three", "four"]
+    );
+}

@@ -55,8 +55,11 @@ fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
                 }),
             );
             let fallback = if lockfile_seeds_injected {
-                if !seed_result.untraceable_dependencies.is_empty() && global_config_fallback {
-                    let dependency = &seed_result.untraceable_dependencies[0];
+                if let Some(dependency) = global_config_fallback.then(|| {
+                    seed_result.untraceable_dependencies.iter().find(|dep| {
+                        crate::tests::lockfile_changes::native_framework(&dep.lockfile).is_none()
+                    })
+                }).flatten() {
                     let changed_file = crate::config::resolve(root, Path::new(&dependency.lockfile));
                     let msg = format!(
                         "`{}` changed transitive dependency `{}`; falling back to full test suite",

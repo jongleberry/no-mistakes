@@ -40,7 +40,14 @@ pub(crate) static RULE: TestNoLiveRepositoryScanRule = TestNoLiveRepositoryScanR
 };
 
 mod check;
-use check::check_with_graph;
+fn check_with_graph(request: LiveScanGraphRequest<'_>) -> Result<AnalysisDiagnostics> {
+    let mut diagnostics = check::collect(request)?;
+    for list in [&mut diagnostics.findings, &mut diagnostics.advisories] {
+        sort_findings(list);
+        list.dedup();
+    }
+    Ok(diagnostics)
+}
 
 #[cfg(test)]
 mod tests;

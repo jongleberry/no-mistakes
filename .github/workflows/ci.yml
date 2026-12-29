@@ -717,7 +717,7 @@ jobs:
         timeout-minutes: 25
         env:
           CARGO_PROFILE_DEV_DEBUG: "0"
-        run: cargo publish --dry-run --locked --workspace
+        run: node .github/scripts/verify-packaged-crates.mts
 
       - name: Check npm packages
         if: ${{ needs.changes.outputs.internal-rust != 'true' }}
@@ -3076,7 +3076,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      CARGO_BUILD_JOBS: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && '2' || '4' }}
+      CARGO_BUILD_JOBS: "4"
       CARGO_TARGET_DIR: ${{ github.workspace }}/target/merge-queue/target
       COVERAGE_PACKAGES: ${{ needs.changes.outputs.rust-coverage-packages }}
       MERGE_QUEUE_GROUP: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'all' || 'lib' }}

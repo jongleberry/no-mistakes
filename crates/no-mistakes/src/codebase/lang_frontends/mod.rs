@@ -43,7 +43,7 @@ pub(crate) mod pytest;
 mod python;
 pub(super) use python::package_initializers;
 mod ruby;
-mod rust_members;
+pub(crate) mod rust_members;
 mod rustlang;
 pub(crate) mod scoped_binding_index;
 #[doc(hidden)]

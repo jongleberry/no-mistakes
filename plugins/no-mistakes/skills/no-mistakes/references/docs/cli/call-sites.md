@@ -83,3 +83,8 @@ the file that `incompleteFiles` names. Otherwise `partial` stays false
 when the configured files were scanned; the missing call shape is a documented
 limit, not a collection gap. There is no `--config` flag; the command reads
 the `.no-mistakes.yml` at `--root`.
+
+For Rust, use `call-sites src/parser.rs Parser::parse` to restrict the result
+to one owner. A bare name can return `ambiguous: true`. Inspect each
+`candidates[].references` list for locations and uncertainty, including
+trait implementations. See [Rust members](../../symbols.md#rust-members).

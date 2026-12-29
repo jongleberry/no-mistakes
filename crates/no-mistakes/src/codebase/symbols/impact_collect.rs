@@ -136,6 +136,7 @@ fn build_report_from_prepared(
     };
 
     Ok(SignatureImpactReport {
+        selection: Default::default(),
         roots: vec![format!("{}#{}", args.files[0].display(), symbol)],
         symbol: symbol.to_string(),
         definition,

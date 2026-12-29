@@ -29,6 +29,8 @@ export interface SignatureImpactWarning {
 }
 
 export interface SignatureImpactResult {
+  ambiguous?: boolean;
+  candidates?: RustSymbolCandidate[];
   roots: string[];
   symbol: string;
   definition: SignatureImpactLocation;
@@ -38,4 +40,17 @@ export interface SignatureImpactResult {
   suggestedTests: SignatureImpactTest[];
   warnings: SignatureImpactWarning[];
   unanalyzed: UnanalyzedFile[];
+}
+
+export interface RustSymbolReference {
+  file: string;
+  line: number;
+  uncertain: boolean;
+}
+
+export interface RustSymbolCandidate {
+  symbol: string;
+  line: number;
+  kind: string;
+  references: RustSymbolReference[];
 }

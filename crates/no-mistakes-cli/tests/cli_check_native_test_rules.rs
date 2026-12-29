@@ -330,3 +330,24 @@ fn python_marked_alias_survives_source_deletion() {
         &[("default", root.clone(), root.join(".no-mistakes.yml"))],
     );
 }
+
+#[test]
+fn django_check_json_snapshot() {
+    let root = rules_path("test-no-skips", "django", "");
+    assert_saved_fixture(
+        "django",
+        &[
+            ("default", root.clone(), root.join(".no-mistakes.yml")),
+            ("extended", root.clone(), root.join("extended.yml")),
+            ("inheritance", root.clone(), root.join("inheritance.yml")),
+            ("collection", root.clone(), root.join("collection.yml")),
+            ("unknown", root.clone(), root.join("unconfigured.yml")),
+            ("invalid_skip", root.clone(), root.join("test-no-skips.yml")),
+            (
+                "invalid_duplicate",
+                root.clone(),
+                root.join("test-no-duplicate-bodies.yml"),
+            ),
+        ],
+    );
+}

@@ -251,7 +251,7 @@ Read it before configuring the rule.
 - [`postgres-sql-shape-policy`](references/rules/postgres-sql-shape-policy.md)
 - [`postgres-no-transformed-uuid-predicates`](references/rules/postgres-no-transformed-uuid-predicates.md)
 - [`postgres-json-relation-ids`](references/rules/postgres-json-relation-ids.md)
-- [`test-no-skips`](references/rules/test-no-skips.md)
+- [`test-no-skips`](references/rules/test-no-skips.md) and `test-no-duplicate-bodies` accept `pythonTestBases` for external unittest classes.
 - [`vitest-timeout-cap`](references/rules/vitest-timeout-cap.md)
 - [`github-actions-max-inline-script-lines`](references/rules/github-actions-max-inline-script-lines.md)
 - [`github-actions-cache-setup-policy`](references/rules/github-actions-cache-setup-policy.md)

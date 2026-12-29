@@ -187,14 +187,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "test-no-duplicate-bodies",
           "sourceLine": "class TestRemote(Mixin):",
           "target": "unanalyzable"
-        },
-        {
-          "file": "test_bases.py",
-          "line": 4,
-          "message": "Cannot resolve the base class. Test bodies in this class were not compared. Check the base declaration.",
-          "rule": "test-no-duplicate-bodies",
-          "sourceLine": "class DjangoCases(TestCase):",
-          "target": "unanalyzable"
         }
       ],
       "codebase": [],
@@ -265,6 +257,13 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "test-no-skips",
           "sourceLine": "@flag",
           "target": "conditional"
+        },
+        {
+          "file": "test_bases.py",
+          "line": 5,
+          "message": "Identical test bodies: \"test_first\" at test_bases.py:5, \"test_second\" at test_bases.py:8. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_first(self):"
         },
         {
           "file": "test_hooks.py",
@@ -393,11 +392,10 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "test_bases.py",
-          "line": 4,
-          "message": "Cannot resolve the base class. Test bodies in this class were not compared. Check the base declaration.",
+          "line": 5,
+          "message": "Identical test bodies: \"test_first\" at test_bases.py:5, \"test_second\" at test_bases.py:8. Merge these cases into one test or make each assert something different.",
           "rule": "test-no-duplicate-bodies",
-          "sourceLine": "class DjangoCases(TestCase):",
-          "target": "unanalyzable"
+          "sourceLine": "def test_first(self):"
         }
       ],
       "skills": [

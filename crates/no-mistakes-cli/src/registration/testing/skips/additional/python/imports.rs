@@ -30,7 +30,7 @@ impl Reader<'_> {
                 for a in &import.names {
                     let local = a.asname.as_ref().unwrap_or(&a.name).as_str();
                     self.imports.remove(local);
-                    if let Some(module) = import.module.as_ref().filter(|_| import.level == 0) {
+                    if let Some(module) = self.import_module(import) {
                         self.imports
                             .insert(local.to_owned(), format!("{module}.{}", a.name));
                     }
@@ -126,5 +126,25 @@ impl Reader<'_> {
         for stmt in body {
             self.bind_global(stmt);
         }
+    }
+}
+
+impl Reader<'_> {
+    fn import_module(&self, import: &ruff_python_ast::StmtImportFrom) -> Option<String> {
+        let module = import.module.as_ref().map(|m| m.as_str());
+        if import.level == 0 {
+            return module.map(str::to_owned);
+        }
+        let mut package = self.package;
+        for _ in 1..import.level {
+            package = package.rsplit_once('.')?.0;
+        }
+        if package.is_empty() {
+            return None;
+        }
+        Some(match module {
+            Some(name) => format!("{package}.{name}"),
+            None => package.to_owned(),
+        })
     }
 }

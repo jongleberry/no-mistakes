@@ -1,4 +1,5 @@
-use super::{BTreeMap, Reader};
+use super::{BTreeMap, Cases, Index, PathBuf, Reader};
+mod imported;
 use ruff_python_ast::StmtClassDef;
 use ruff_text_size::Ranged;
 use std::collections::VecDeque;
@@ -6,7 +7,7 @@ use std::rc::Rc;
 
 pub(super) type Bindings = BTreeMap<String, String>;
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) enum Kind {
     Plain,
     Unknown,
@@ -15,6 +16,7 @@ pub(super) enum Kind {
 }
 
 pub(super) struct Definition<'a> {
+    pub path: PathBuf,
     pub node: &'a StmtClassDef,
     pub decorators: Bindings,
     pub assigned: super::declarations::assigned::Assigned,
@@ -29,11 +31,17 @@ impl Definition<'_> {
 
 pub(super) struct Lineage<'a> {
     pub kind: Kind,
+    pub incomplete: bool,
     pub order: Vec<Rc<Definition<'a>>>,
 }
 
-#[derive(Default)]
-pub(super) struct Classes<'a>(BTreeMap<String, Rc<Lineage<'a>>>);
+pub(super) struct Classes<'a> {
+    index: &'a Index,
+    pub path: PathBuf,
+    local: BTreeMap<String, Rc<Lineage<'a>>>,
+    loaded: BTreeMap<PathBuf, BTreeMap<String, Rc<Lineage<'a>>>>,
+    pub output: Vec<(PathBuf, Cases)>,
+}
 
 impl<'a> Classes<'a> {
     pub(super) fn assigned_class(
@@ -42,7 +50,7 @@ impl<'a> Classes<'a> {
         name: &str,
         unittest: bool,
     ) -> Option<Rc<Lineage<'a>>> {
-        self.0
+        self.local
             .get(&key(class))
             .filter(|lineage| !unittest && lineage.collected(name))
             .cloned()
@@ -55,30 +63,38 @@ impl<'a> Classes<'a> {
         module: Option<&Bindings>,
     ) -> (String, Rc<Lineage<'a>>) {
         let mut parents = Vec::new();
-        let mut kind = Kind::Plain;
+        let key = key(node);
+        let mut kind = self
+            .index
+            .seeds
+            .get(&(self.path.clone(), key.clone()))
+            .copied()
+            .unwrap_or(Kind::Plain);
+        let mut incomplete = false;
         for base in node.bases() {
             let name = reader.name(base);
             let parent = if base.is_call_expr() {
                 Kind::Unknown
-            } else if let Some(local) = self.0.get(&name) {
-                parents.push(local.as_ref());
+            } else if let Some(local) = self.local.get(&name) {
+                parents.push(local.clone());
                 local.kind
-            } else {
-                match name.as_str() {
-                    "unittest.TestCase" => Kind::Unit,
-                    "unittest.IsolatedAsyncioTestCase" => Kind::Async,
-                    "" if base.as_name_expr().is_some_and(|n| n.id == "object") => Kind::Plain,
-                    _ => Kind::Unknown,
+            } else if name.is_empty() && base.as_name_expr().is_some_and(|n| n.id == "object") {
+                Kind::Plain
+            } else if let Some((path, key)) = self.index.definition(&name) {
+                if let Some(parent) = self.loaded.get(path).and_then(|classes| classes.get(key)) {
+                    parents.push(parent.clone());
+                    parent.kind
+                } else {
+                    Kind::Unknown
                 }
+            } else {
+                reader.index.kind(&name)
             };
-            kind = match (kind, parent) {
-                (Kind::Async, _) | (_, Kind::Async) => Kind::Async,
-                (Kind::Unit, _) | (_, Kind::Unit) => Kind::Unit,
-                (Kind::Unknown, _) | (_, Kind::Unknown) => Kind::Unknown,
-                _ => Kind::Plain,
-            };
+            incomplete |= parent == Kind::Unknown;
+            kind = kind.max(parent);
         }
         let mut order = vec![Rc::new(Definition {
+            path: self.path.clone(),
             node,
             decorators: reader.imports.clone(),
             assigned: Default::default(),
@@ -86,16 +102,19 @@ impl<'a> Classes<'a> {
         })];
         merge(&mut order, &parents);
         // Bind by declaration identity so rebinding a name cannot change older bases.
-        let key = key(node);
-        let lineage = Rc::new(Lineage { kind, order });
-        self.0.insert(key.clone(), lineage.clone());
+        let lineage = Rc::new(Lineage {
+            kind,
+            order,
+            incomplete: incomplete || parents.iter().any(|p| p.incomplete),
+        });
+        self.local.insert(key.clone(), lineage.clone());
         (key, lineage)
     }
 }
 
 // Python C3 lookup: choose the first head that is not in another list's tail.
 // A diamond therefore visits a shared ancestor only after both subclasses.
-fn merge<'a>(order: &mut Vec<Rc<Definition<'a>>>, parents: &[&Lineage<'a>]) {
+fn merge<'a>(order: &mut Vec<Rc<Definition<'a>>>, parents: &[Rc<Lineage<'a>>]) {
     let mut lists: Vec<VecDeque<_>> = parents
         .iter()
         .map(|parent| parent.order.iter().collect())

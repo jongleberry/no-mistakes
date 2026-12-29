@@ -1,5 +1,5 @@
-use super::render::{render, resolve_format, to_json, Report};
-use crate::cli::Format;
+use super::render::{render_compact, resolve_compact_format, to_json, Report};
+use crate::cli::CompactJsonFormat;
 use anyhow::Result;
 use is_terminal::IsTerminal;
 use serde::Serialize;
@@ -8,9 +8,11 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 mod batch;
+mod compact;
 pub use batch::BatchResolveCheckReport;
 use batch::{batch_report, compute_many};
 pub use batch::{batch_report_from_prepared_facts, PreparedResolveCheckResolution};
+pub use compact::{run_compact_json, run_compact_json_batch};
 
 /// `resolve-check`: do all imports in one or more files resolve?
 #[derive(clap::Parser, Debug)]
@@ -25,9 +27,9 @@ pub struct ResolveCheckArgs {
     /// If omitted, selects the nearest tsconfig above the file.
     #[arg(long, value_name = "FILE")]
     pub tsconfig: Option<PathBuf>,
-    /// Output format: json, yml, md, paths, human.
+    /// Output format: json, compact-json, yml, md, paths, human.
     #[arg(long, value_name = "FORMAT")]
-    pub format: Option<Format>,
+    pub format: Option<CompactJsonFormat>,
     /// Shorthand for `--format json`.
     #[arg(long, default_value_t = false)]
     pub json: bool,
@@ -152,16 +154,16 @@ impl Report for ResolveCheckReport {
 }
 
 pub fn run(args: ResolveCheckArgs) -> Result<ExitCode> {
-    let format = resolve_format(args.json, args.format, io::stdout().is_terminal());
+    let format = resolve_compact_format(args.json, args.format, io::stdout().is_terminal());
     let stdout = io::stdout();
     let mut out = stdout.lock();
     if args.files.len() == 1 {
         let report = compute(&args)?;
-        render(&report, format, &mut out)?;
+        render_compact(&report, format, &mut out)?;
         Ok(report.exit_code())
     } else {
         let report = batch_report(compute_many(&args)?);
-        render(&report, format, &mut out)?;
+        render_compact(&report, format, &mut out)?;
         Ok(report.exit_code())
     }
 }

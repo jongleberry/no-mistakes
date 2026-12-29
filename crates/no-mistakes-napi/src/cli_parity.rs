@@ -63,6 +63,7 @@ pub(crate) fn resolve_config_json_impl(options: serde_json::Value) -> napi::Resu
 
 pub(crate) fn tests_plan_json_impl(options: serde_json::Value) -> napi::Result<String> {
     let mut options = parse_options_value::<TestsPlanOptions>(options)?;
+    let format = options.format;
     let size = options.report_limit()?;
     let threshold = options
         .full_suite_threshold
@@ -74,8 +75,11 @@ pub(crate) fn tests_plan_json_impl(options: serde_json::Value) -> napi::Result<S
     let args = build_plan_args(options).map_err(to_napi_error)?;
     let plan = no_mistakes::tests::plan::generate_plan_with_report_size(&args, threshold, size)
         .map_err(to_napi_error)?;
-    no_mistakes::perf_trace::trace("tests_plan.render", || {
-        size.node_json(plan).map_err(to_napi_error)
+    no_mistakes::perf_trace::trace("tests_plan.render", || match format {
+        crate::options::JsonOutputFormat::Json => size.node_json(plan).map_err(to_napi_error),
+        crate::options::JsonOutputFormat::CompactJson => {
+            size.node_compact_json(plan).map_err(to_napi_error)
+        }
     })
 }
 
@@ -99,6 +103,7 @@ pub(crate) fn tests_targets_json_impl(options: serde_json::Value) -> napi::Resul
     if options.files.is_empty() {
         return Err(to_napi_error(anyhow::anyhow!("files is required")));
     }
+    let format = options.format;
     let args = no_mistakes::tests::TargetsArgs {
         framework,
         files: options.files.into_iter().map(PathBuf::from).collect(),
@@ -111,7 +116,13 @@ pub(crate) fn tests_targets_json_impl(options: serde_json::Value) -> napi::Resul
         json: true,
     };
     let report = no_mistakes::tests::targets::generate_targets(&args).map_err(to_napi_error)?;
-    to_pretty_json(&report)
+    match format {
+        crate::options::JsonOutputFormat::Json => to_pretty_json(&report),
+        crate::options::JsonOutputFormat::CompactJson => {
+            no_mistakes::cli::to_compact_json_string(&report)
+                .map_err(|err| to_napi_error(err.into()))
+        }
+    }
 }
 
 pub(crate) fn ci_impact_json_impl(options: serde_json::Value) -> napi::Result<String> {

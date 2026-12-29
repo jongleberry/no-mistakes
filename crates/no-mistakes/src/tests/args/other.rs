@@ -82,6 +82,7 @@ pub enum TestFramework {
 #[derive(ValueEnum, Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PlanFormat {
     Json,
+    CompactJson,
     Paths,
     Commands,
     Explain,
@@ -140,6 +141,7 @@ pub struct TargetsArgs {
 #[derive(ValueEnum, Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TargetsFormat {
     Json,
+    CompactJson,
     Commands,
     Paths,
     Human,

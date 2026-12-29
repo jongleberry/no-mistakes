@@ -41,7 +41,8 @@ pub mod data_pw_query;
 pub mod diagnostics;
 #[doc(hidden)]
 pub mod dynamodb;
-pub(crate) mod edge_index;
+#[doc(hidden)]
+pub mod edge_index;
 #[doc(hidden)]
 pub mod effect_provenance;
 mod effects;

@@ -100,4 +100,5 @@ pub(in super::super) static CORE_FALLBACK: GraphPolicyRules = GraphPolicyRules {
     required_entrypoint_reachability_validate: noop_validate,
     required_entrypoint_reachability_check: noop_required_entrypoint_reachability,
     export_dep: super::export_dep::CORE_FALLBACK,
+    policy: super::policy::CORE_FALLBACK,
 };

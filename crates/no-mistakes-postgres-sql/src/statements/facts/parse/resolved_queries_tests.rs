@@ -1,6 +1,10 @@
 use super::*;
+use crate::source::ResolvedQueries;
 use crate::statement_facts::SqlLocationDemand;
 use crate::statements::{SqlStatementFileFacts, StatementPolicySources};
+use sqlparser::ast::Statement;
+use sqlparser::dialect::PostgreSqlDialect;
+use sqlparser::parser::Parser;
 
 fn facts(sql: &str) -> SqlStatementFileFacts {
     extract_sql_statement_facts_with_policy(
@@ -87,4 +91,51 @@ fn contained_query_without_relation_reads_stays_complete() {
     assert_eq!(facts.resolved_queries.len(), 1);
     assert!(facts.resolved_queries[0].complete);
     assert!(facts.resolved_queries[0].relations.is_empty());
+}
+
+#[test]
+fn cursor_without_a_projectable_query_is_incomplete() {
+    let sql = "DECLARE incomplete_cursor CURSOR FOR SELECT 1;";
+    for clear_names in [false, true] {
+        let mut statement = Parser::parse_sql(&PostgreSqlDialect {}, sql)
+            .unwrap()
+            .remove(0);
+        let Statement::Declare { stmts, .. } = &mut statement else {
+            panic!("fixture parses as DECLARE");
+        };
+        stmts[0].for_query = None;
+        if clear_names {
+            stmts[0].names.clear();
+        }
+        let mut resolved = ResolvedQueries::new(sql, true);
+        resolved.collect(&statement, &[], true);
+        assert_eq!(resolved.facts.len(), 1);
+        let query = &resolved.facts[0];
+        assert!(!query.complete, "clear_names={clear_names}: {query:?}");
+        assert!(
+            !query.unsupported.is_empty(),
+            "clear_names={clear_names}: {query:?}"
+        );
+        assert_eq!(
+            query.scopes[0].span.is_some(),
+            !clear_names,
+            "clear_names={clear_names}: {query:?}"
+        );
+    }
+}
+
+#[test]
+fn non_cursor_declarations_have_no_contained_query() {
+    let sql = "DECLARE variable_cursor CURSOR FOR SELECT 1;";
+    let mut statement = Parser::parse_sql(&PostgreSqlDialect {}, sql)
+        .unwrap()
+        .remove(0);
+    let Statement::Declare { stmts, .. } = &mut statement else {
+        panic!("fixture parses as DECLARE");
+    };
+    stmts[0].declare_type = None;
+    stmts[0].for_query = None;
+    let mut resolved = ResolvedQueries::new(sql, true);
+    resolved.collect(&statement, &[], true);
+    assert!(resolved.facts.is_empty());
 }

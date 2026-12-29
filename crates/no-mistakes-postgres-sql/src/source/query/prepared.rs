@@ -3,7 +3,7 @@ use super::{
     QuerySpanBounds, Spanned, TokenWithSpan,
 };
 use crate::source::insert::parsing::CtePredicate;
-use sqlparser::ast::{CopySource, Query, Statement};
+use sqlparser::ast::{CopySource, DeclareType, Query, Statement};
 
 impl<'a, 's> Collector<'a, 's> {
     pub(super) fn new(
@@ -88,8 +88,18 @@ impl<'a> ResolvedQueries<'a> {
             } => Self::query_facts(&mut self.facts, query, tokens, complete, locations),
             Statement::Declare { stmts, .. } => {
                 for declare in stmts {
-                    if let Some(query) = &declare.for_query {
-                        Self::query_facts(&mut self.facts, query, tokens, complete, locations);
+                    match &declare.for_query {
+                        Some(query) => {
+                            Self::query_facts(&mut self.facts, query, tokens, complete, locations);
+                        }
+                        None if matches!(&declare.declare_type, Some(DeclareType::Cursor)) => {
+                            let span = declare
+                                .names
+                                .first()
+                                .map_or_else(|| statement.span(), |name| name.span);
+                            Self::incomplete_contained(&mut self.facts, span, locations);
+                        }
+                        None => {}
                     }
                 }
             }
@@ -139,6 +149,31 @@ impl<'a> ResolvedQueries<'a> {
         collector.root(query);
         let mut query = collector.finish(true);
         query.complete &= complete;
+        facts.push(query);
+    }
+
+    fn incomplete_contained(
+        facts: &mut Vec<PostgresSqlQuery>,
+        span: sqlparser::tokenizer::Span,
+        locations: &Locations<'_>,
+    ) {
+        let mut collector = Collector::new(locations, &[], &[]);
+        collector.read_proofs = true;
+        let scope = collector.scope(
+            None,
+            None,
+            PostgresSqlQueryClause::Root,
+            None,
+            locations.span(span),
+        );
+        collector.unsupported(
+            scope,
+            PostgresSqlQueryClause::Other,
+            "contained query",
+            span,
+        );
+        let mut query = collector.finish(true);
+        query.complete = false;
         facts.push(query);
     }
 }

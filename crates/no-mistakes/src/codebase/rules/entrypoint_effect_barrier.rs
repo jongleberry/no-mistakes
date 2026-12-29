@@ -9,7 +9,7 @@ use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::Path;
 
-pub const RULE_ID: &str = "entrypoint-effect-barrier";
+pub use no_mistakes_rule_kernel::effect_policy::ENTRYPOINT_EFFECT_BARRIER_RULE_ID as RULE_ID;
 
 pub(crate) fn graph_plan(config: &NoMistakesConfig) -> Option<GraphBuildPlan> {
     config.rule_configured(RULE_ID).then(|| GraphBuildPlan {

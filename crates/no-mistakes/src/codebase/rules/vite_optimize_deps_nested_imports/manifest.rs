@@ -49,16 +49,12 @@ pub(super) fn load(
     let workspace = declared::workspace_dependency_names(&value);
     let versioned = declared::versioned_dependency_names(&value);
     let import_aliases = imports_map::parse(&value);
-    match closure::runtime_imports(
-        root,
-        dir,
-        &value,
-        &name,
-        sources,
-        all_files,
-        &declared,
-        &import_aliases,
-    ) {
+    let manifest_facts = closure::ManifestFacts {
+        value: &value,
+        declared: &declared,
+        aliases: &import_aliases,
+    };
+    match closure::runtime_imports(root, dir, &manifest_facts, &name, sources, all_files) {
         Ok(imports) => Ok(PackageFacts {
             name,
             dir: dir.to_path_buf(),

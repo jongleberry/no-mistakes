@@ -19,16 +19,16 @@ pub(super) fn resolve_script(
     }
     let importer = dir.join("package.json");
     let specifier = entry_specifier(target);
-    let Some(resolved) = resolver.resolve(&specifier, &importer) else {
+    let Some(selected) = resolver.resolve(&specifier, &importer) else {
         return if non_script_entry_target_exists(&path) {
             Err(format!("local target {target} does not resolve to a script module"))
         } else {
             Err(format!("local target {target} cannot be resolved"))
         };
     };
-    let resolved = ts_resolver::normalize_path(&resolved);
-    if resolved.starts_with(dir) && is_script_module(&resolved) {
-        Ok(resolved)
+    let target_path = ts_resolver::normalize_path(&selected);
+    if target_path.starts_with(dir) && is_script_module(&target_path) {
+        Ok(target_path)
     } else {
         Err(format!("local target {target} does not resolve to a script module"))
     }

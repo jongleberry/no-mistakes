@@ -11,23 +11,27 @@ use serde_json::Value;
 use std::collections::{BTreeSet, VecDeque};
 use std::path::{Path, PathBuf};
 
+pub(super) struct ManifestFacts<'a> {
+    pub value: &'a Value,
+    pub declared: &'a BTreeSet<String>,
+    pub aliases: &'a ImportAliases,
+}
+
 pub(super) fn runtime_imports(
     root: &Path,
     dir: &Path,
-    manifest_value: &Value,
+    manifest: &ManifestFacts<'_>,
     own_package: &str,
     sources: &SourceStore,
     all_files: &[PathBuf],
-    declared: &BTreeSet<String>,
-    aliases: &ImportAliases,
 ) -> Result<Vec<RuntimeImport>, Box<RuleFinding>> {
     let tsconfig = TsConfig::default();
     let resolver = ImportResolver::new(&tsconfig);
     let mut seeds = BTreeSet::new();
-    if let Some(entry) = published_entry(manifest_value) {
+    if let Some(entry) = published_entry(manifest.value) {
         seed_published_entry(dir, &entry, &resolver, &mut seeds);
     }
-    if let Some(exports) = manifest_value.get("exports") {
+    if let Some(exports) = manifest.value.get("exports") {
         for file in all_files {
             let file = absolute_file(root, file);
             if !file.starts_with(dir) {
@@ -69,7 +73,7 @@ pub(super) fn runtime_imports(
                 &error,
             ))
         })?;
-        let collected = entry_imports::collect(&path, &source, own_package, &file, declared)
+        let collected = entry_imports::collect(&path, &source, own_package, &file, manifest.declared)
             .map_err(|_| {
                 Box::new(manifest::unanalyzable(
                     root,
@@ -98,7 +102,7 @@ pub(super) fn runtime_imports(
                 &resolver,
                 &mut pending,
                 import,
-                aliases,
+                manifest.aliases,
                 own_package,
             )?;
         }

@@ -43,7 +43,7 @@ tempfile = "3"
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
-nix = { version = "0.32", features = ["process", "signal"] }
+nix = { version = "0.32", features = ["event", "process", "signal"] }
 signal-hook = "0.4"
 
 [target.'cfg(windows)'.dependencies]

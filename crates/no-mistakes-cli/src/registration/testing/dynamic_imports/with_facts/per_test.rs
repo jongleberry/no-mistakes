@@ -17,6 +17,7 @@ pub(super) mod helper_mocks;
 mod initializers;
 mod loader_relevance;
 mod loader_uses;
+mod registrations;
 
 pub(super) struct Request<'a> {
     pub(super) audit: &'a super::receivers::ReceiverAudit,
@@ -106,20 +107,12 @@ pub(super) fn analyze(request: Request<'_>, file: PathBuf) -> Result<PerTestResu
     let edges = runtime.map_or_else(|| graph.test_runtime_overlay(), |r| r.0);
     let resolve =
         |names: &[String], path: &Path| resolve_loads(names, path, resolver, graph_files, edges);
-    let possible = super::bun::possible_preloads(shared, setup_files, &mocks, resolve);
-    let coverage = |offsets: &[Vec<u32>]| {
-        if facts.bun.registrations.is_empty() && mocks == possible {
-            return None;
-        }
-        let targets = |names: &[String]| resolve(names, &file);
-        let active = |pos: &[u32], maybe| facts.bun.covered(pos, maybe, targets);
-        super::super::checker::Coverage::for_uses(&mocks, &possible, offsets, active)
-    };
+    let setup = registrations::collect(&request, &file, &mocks, resolve);
+    let coverage =
+        |offsets: &[Vec<u32>]| setup.coverage(facts, offsets, |names| resolve(names, &file));
+    let mut cuts = registrations::Cuts::default();
     let mut direct_findings = Vec::new();
     for import in &facts.dynamic_imports {
-        if !defer_suppression && has_disable_comment(source, import.line as u32, RULE_ID) {
-            continue;
-        }
         let mut check_context = DynamicCheckContext {
             runtime,
             root,
@@ -140,6 +133,12 @@ pub(super) fn analyze(request: Request<'_>, file: PathBuf) -> Result<PerTestResu
                 .map(Vec::as_slice)
                 .unwrap_or(&[vec![import.offset]]),
         );
+        if facts.bun.imported {
+            cuts.record(import, active.as_ref(), |names| resolve(names, &file));
+        }
+        if !defer_suppression && has_disable_comment(source, import.line as u32, RULE_ID) {
+            continue;
+        }
         if active.is_none() {
             check_dynamic_import(&mut check_context, import.clone());
             continue;
@@ -152,19 +151,21 @@ pub(super) fn analyze(request: Request<'_>, file: PathBuf) -> Result<PerTestResu
         );
         check_context.findings.extend(outcome.findings);
     }
-    let delayed = delayed_coverage::prepare(delayed_coverage::Request {
+    let mut delayed = delayed_coverage::prepare(delayed_coverage::Request {
         facts,
         file: &file,
-        runtime,
         graph,
         shared,
         visible_files,
         mocks: &mocks,
-        possible: &possible,
+        setup: &setup,
         gaps: audit.1.clone(),
         loader_uses: &collected.loader_uses,
         resolve: &resolve,
     });
+    delayed.before = setup.before;
+    delayed.preloaded = setup.preloaded;
+    delayed.cuts = cuts.finish();
     let reachable = reachable::collect_with_deferred_suppression(
         reachable::ReachableContext {
             runtime,

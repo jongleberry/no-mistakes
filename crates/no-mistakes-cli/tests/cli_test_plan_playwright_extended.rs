@@ -157,3 +157,72 @@ fn check_route_and_plan(
     }
     plan
 }
+
+#[test]
+fn merge_tests_do_not_reapply_shared_fixture_layers() {
+    let case = "playwright-merge-layer-identity";
+    let check = report_status(case, &["playwright", "check", "--json"], 0);
+    assert!(
+        check["warnings"].as_array().is_none_or(|w| w.is_empty()),
+        "{check}"
+    );
+    for (base, names) in [
+        (
+            "cart",
+            &[
+                "childBeforeParent",
+                "childOnly",
+                "independentPhotoThenCart",
+                "objectChildBeforeParent",
+                "parentBeforeChild",
+            ][..],
+        ),
+        (
+            "photo",
+            &["extendedParentBeforeChild", "independentCartThenPhoto"][..],
+        ),
+    ] {
+        let page = format!("app/{base}/tools/page.tsx");
+        let expected: Vec<_> = names
+            .iter()
+            .map(|name| format!("specs/{name}.spec.ts"))
+            .collect();
+        let route = check["routes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|r| r["file"] == page)
+            .unwrap();
+        assert_eq!(route["tests"], serde_json::json!(expected), "{check}");
+        let plan = report_for(
+            case,
+            &[
+                "tests",
+                "plan",
+                "playwright",
+                "--changed-file",
+                &page,
+                "--json",
+            ],
+        );
+        let actual: Vec<_> = plan["selected_tests"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|test| test["test_file"].as_str().unwrap().to_owned())
+            .collect();
+        assert_eq!(actual, expected, "{plan}");
+        assert_eq!(plan["fallback_triggered"], false, "{plan}");
+        assert!(
+            plan["warnings"].as_array().is_none_or(|warnings| {
+                warnings.iter().all(|warning| {
+                    !warning["message"]
+                        .as_str()
+                        .unwrap()
+                        .contains("Cannot determine whether")
+                })
+            }),
+            "{plan}"
+        );
+    }
+}

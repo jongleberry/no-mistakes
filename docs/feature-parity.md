@@ -8,6 +8,10 @@ JavaScript and TypeScript retain their spelling, argument and runner selectors.
 
 Rust supports live Cargo selection in `tests why` and `testsWhy()`, including Cargo fallback paths.
 
+The async Node [SQL output facts](node-api/postgres-extraction.md#sql-output-facts)
+cover supplied TypeScript and JavaScript sources. The shared embedded SQL
+analysis also supplies the existing executor-only result.
+
 The CLI and Node [PostgreSQL source parser](postgres-source-api.md) share
 statement recovery and typed view, function and DROP facts. PostgreSQL 18
 domain, sequence, composite type, materialized view and privilege commands

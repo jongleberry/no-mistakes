@@ -1,8 +1,10 @@
 use super::path_globs::{field_error, validate_globs};
 use super::NoMistakesConfig;
-use crate::changes::config::{compile_selection_glob, validate_category_name, IdRule};
 use crate::config::source_locations::ConfigPath;
 use anyhow::Result;
+use no_mistakes_rule_kernel::config::changes::{
+    compile_selection_glob, validate_category_name, IdRule,
+};
 
 pub(super) fn validate(config: &NoMistakesConfig) -> Result<()> {
     validate_terraform(config)?;

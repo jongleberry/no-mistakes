@@ -1,4 +1,4 @@
-pub use no_mistakes_playwright::schema::{
+pub use no_mistakes_rule_kernel::config::playwright::{
     RouteCoverageFramework, RouteCoverageHelper, RouteCoverageSource,
 };
 use serde::{Deserialize, Serialize};

@@ -5,7 +5,9 @@ pub use super::test_plan::{
     TestPlanIgnoredChangedTestsFramework, TestPlanJsonAsset, TestPlanLimit, TestPlanPercent,
     TestPlanProjectDependency, TestPlanTargetedProjectDependency, UnresolvedTestConfig,
 };
-pub use crate::changes::config::{ChangeCategory, ChangeRule, ChangesConfig, IdRule, KeysOf};
+pub use no_mistakes_rule_kernel::config::changes::{
+    ChangeCategory, ChangeRule, ChangesConfig, IdRule, KeysOf,
+};
 pub use postgres_catalog::{
     CatalogConflictAllowance, CatalogConflictTreatment, CatalogConflicts,
     PostgresCatalogCheckConfig,
@@ -15,10 +17,6 @@ use std::collections::BTreeMap;
 mod applications;
 mod execution_scope;
 pub use execution_scope::RuleExecutionScope;
-pub use no_mistakes_postgres_rules::column_check_constraints::{
-    PostgresColumnCheckAllowEntry, PostgresColumnCheckConstraintsOptions,
-    PostgresColumnCheckPredicate, PostgresColumnCheckRequirement,
-};
 mod effects;
 mod infra_config;
 pub mod loaded_path;
@@ -102,7 +100,7 @@ pub struct NoMistakesConfig {
     #[serde(skip)]
     pub postgres_lock_inventory_configured_once: bool,
     #[serde(skip)]
-    pub skipped_rules: Vec<crate::codebase::rules::rule_selectors::SkippedRule>,
+    pub skipped_rules: Vec<no_mistakes_rule_kernel::config::rules::SkippedRule>,
     /// Legacy React analyzer root retained for compatibility with the
     /// standalone `react` commands and the aggregate `check` command.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -134,7 +132,7 @@ pub struct NoMistakesConfig {
     #[serde(skip, default)]
     pub config_provenance: ConfigProvenance,
     #[serde(skip)]
-    pub runner_projects: crate::codebase::test_discovery::RunnerProjects,
+    pub runner_projects: no_mistakes_rule_kernel::config::rules::OpaqueRunnerProjects,
     #[doc(hidden)]
     #[serde(skip, default)]
     pub unused_allow_policies: unused_allow_policies::UnusedAllowPolicies,

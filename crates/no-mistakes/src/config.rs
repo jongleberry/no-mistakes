@@ -81,14 +81,14 @@ pub fn find_automatic_config_path_from_visible(
 ) -> Result<Option<PathBuf>> {
     let visible_paths: HashSet<PathBuf> = visible_paths
         .iter()
-        .map(|path| crate::codebase::ts_resolver::normalize_path(path))
+        .map(|path| no_mistakes_rule_kernel::paths::normalize_path(path))
         .collect();
     for stem in stems {
         let mut found_configs = Vec::new();
         for extension in CONFIG_EXTENSIONS {
             let path = RepoPath::resolve_os_path(root, &format!("{stem}.{extension}"));
             if path.exists()
-                && visible_paths.contains(&crate::codebase::ts_resolver::normalize_path(&path))
+                && visible_paths.contains(&no_mistakes_rule_kernel::paths::normalize_path(&path))
             {
                 found_configs.push(path);
             }
@@ -165,7 +165,7 @@ mod tests;
 /// A sibling repository can be analyzed only from a shared root. Check both
 /// lexical parents and existing symlinks, including parents of missing files.
 pub(crate) fn require_in_root(root: &Path, path: &Path, setting: &str) -> Result<()> {
-    use crate::codebase::ts_resolver::normalize_path;
+    use no_mistakes_rule_kernel::paths::normalize_path;
     let root = normalize_path(root);
     let target = normalize_path(&resolve(&root, path));
     let canonical = root.canonicalize().unwrap_or_else(|_| root.clone());

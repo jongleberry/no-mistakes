@@ -4,7 +4,7 @@ use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::check_outcome::{CheckFailure, CheckInputFailure};
 use crate::codebase::dependencies::graph::TsFactLookup;
-use crate::codebase::test_discovery::{NamedProjects, Ownership, TestRunner};
+use crate::codebase::test_discovery::{NamedProjects, Ownership, RunnerProjects, TestRunner};
 use crate::codebase::ts_source::{relative_slash_path, VisiblePathSnapshot};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
@@ -25,7 +25,11 @@ pub fn check_with_files_and_catalog(
     session: Option<&AnalysisSession>,
 ) -> Result<Vec<RuleFinding>> {
     let standalone;
-    let playwright = match config.runner_projects.playwright.as_deref() {
+    let playwright = match config
+        .runner_projects
+        .get::<RunnerProjects>()
+        .and_then(|projects| projects.playwright.as_deref())
+    {
         Some(prepared) => prepared,
         None => {
             standalone =

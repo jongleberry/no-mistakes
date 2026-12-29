@@ -8,7 +8,7 @@ mod tests;
 
 pub(super) fn validate(swift: &SwiftConfig) -> Result<()> {
     if let Some(version) = swift.toolchain_version.as_deref() {
-        crate::codebase::swift::SwiftToolchainVersion::parse(version)
+        no_mistakes_rule_kernel::config::swift::SwiftToolchainVersion::parse(version)
             .map_err(|message| anyhow::anyhow!(message))?;
     }
     validate_xcode(swift)?;

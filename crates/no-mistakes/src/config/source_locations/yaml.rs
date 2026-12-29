@@ -1,6 +1,6 @@
 use super::{ConfigLocations, Kind, Node, Property};
-use crate::fx::FxHashMap;
 use granit_parser::{Event, Parser};
+use rustc_hash::FxHashMap;
 use std::collections::BTreeMap;
 
 // Construction owns each mapping index once. No key scans remain in queries.

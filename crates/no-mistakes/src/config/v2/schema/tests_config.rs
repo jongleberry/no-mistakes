@@ -98,7 +98,7 @@ pub struct PlaywrightAppBinding {
     pub route_coverage_sources: Vec<RouteCoverageSource>,
 }
 
-pub use no_mistakes_playwright::schema::PlaywrightSelectorWrapper;
+pub use no_mistakes_rule_kernel::config::playwright::PlaywrightSelectorWrapper;
 
 #[derive(Debug, Clone, Deserialize, Serialize, Default, PartialEq)]
 #[serde(rename_all = "camelCase", default, deny_unknown_fields)]

@@ -1,15 +1,8 @@
 use super::{fallback, names, CatalogColumn, SchemaCatalog};
 use anyhow::{ensure, Context, Result};
 use no_mistakes_postgres_sql::idents::{is_temporary_schema, parse_relation_identity};
+pub use no_mistakes_rule_kernel::config::postgres::RuntimeTableDeclaration;
 use regex::Regex;
-use serde::{Deserialize, Serialize};
-
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct RuntimeTableDeclaration {
-    pub pattern: String,
-    pub template: String,
-}
 
 #[derive(Debug, Default)]
 pub struct RuntimeTablePatterns(Vec<(Regex, String)>);

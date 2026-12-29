@@ -363,3 +363,30 @@ fn postgres_explain_reexported_objects_check_json_snapshot() {
         assert_eq!(finding["target"], "UPDATE");
     }
 }
+
+#[test]
+fn postgres_deferred_rollback_check_json_snapshot() {
+    let root = no_mistakes::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/postgres/deferred-rollback"),
+    );
+    let reports = assert_saved_fixture_report(
+        "postgres_deferred_rollback",
+        &[("rollback", root.clone(), root.join("checks.yml"))],
+        &[],
+        &[],
+    );
+    let report = &reports["rollback"]["report"];
+    assert!(report["advisories"].as_array().unwrap().is_empty());
+    let findings = report["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 3);
+    for (file, line, reason) in [
+        ("named.ts", 34, "transaction that commits"),
+        ("named.ts", 42, "autocommit enabled"),
+        ("store/src/relative.ts", 14, "autocommit enabled"),
+    ] {
+        assert!(findings.iter().any(|finding| finding["file"] == file
+            && finding["line"] == line
+            && finding["message"].as_str().unwrap().contains(reason)));
+    }
+}

@@ -57,7 +57,7 @@ pub fn with_registrations(
         semantic,
         bindings,
         pending,
-        registration_path: Vec::new(),
+        pending_owner: None,
         status: playwright_tests::TestStatus::Active,
         annotation_status: playwright_tests::TestStatus::Active,
         locators: Vec::new(),
@@ -73,7 +73,7 @@ pub fn with_registrations(
 struct PlaywrightTextLocatorVisitor<'a> {
     bindings: playwright_urls::Receivers,
     pending: std::collections::HashSet<u32>,
-    registration_path: Vec<u32>,
+    pending_owner: Option<u32>,
     semantic: &'a oxc_semantic::Semantic<'a>,
     status: playwright_tests::TestStatus,
     annotation_status: playwright_tests::TestStatus,
@@ -93,7 +93,7 @@ impl<'ast> Visit<'ast> for PlaywrightTextLocatorVisitor<'_> {
     fn visit_call_expression(&mut self, call: &CallExpression<'ast>) {
         if let Some(locator) = extract_text_locator_call(call, self.semantic) {
             self.locators.push(playwright_tests::TestOccurrence {
-                suite_path: self.registration_path.clone(),
+                suite_path: self.pending_owner.into_iter().collect(),
                 value: locator,
                 status: self.status.merge(self.annotation_status),
                 scope: self.current_scope,
@@ -105,10 +105,7 @@ impl<'ast> Visit<'ast> for PlaywrightTextLocatorVisitor<'_> {
 
         let bound = playwright_urls::project_test(call, &self.bindings, self.semantic.scoping());
         let named = playwright_tests::test_callback_traversal(call, self.annotation_status);
-        let pending = !bound
-            && named.is_none()
-            && self.current_scope == playwright_tests::TestOccurrenceScope::File
-            && self.pending.contains(&call.span.start);
+        let pending = !bound && named.is_none() && self.pending.contains(&call.span.start);
         let registration = (bound || pending)
             .then(|| Registration::bound(call))
             .flatten();
@@ -180,13 +177,10 @@ impl PlaywrightTextLocatorVisitor<'_> {
         pending: bool,
         visit: impl FnOnce(&mut Self),
     ) {
-        if pending {
-            self.registration_path.push(call.span.start);
-        }
+        let outer = self.pending_owner;
+        self.pending_owner = pending.then_some(call.span.start);
         visit(self);
-        if pending {
-            self.registration_path.pop();
-        }
+        self.pending_owner = outer;
     }
 }
 

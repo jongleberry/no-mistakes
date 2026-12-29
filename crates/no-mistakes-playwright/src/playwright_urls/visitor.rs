@@ -35,6 +35,7 @@ pub(super) struct UrlVisitor<'a, 'h> {
     pub describe_stack: Vec<String>,
     has_base_override: bool,
     project_page: Option<project_base::ProjectPage>,
+    pending_owner: Option<u32>,
     project_bindings: Receivers,
     fixture_writes: fixture_writes::Writes,
     test_bindings: Receivers,
@@ -65,10 +66,8 @@ impl<'a> Visit<'a> for UrlVisitor<'a, '_> {
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
-        // Imported helpers inside tests and hooks inherit the enclosing page and test.
-        let outer = self.project_page.clone();
-        let pending = self.current_scope == playwright_tests::TestOccurrenceScope::File
-            && self.enter_page(call);
+        let outer = (self.project_page.clone(), self.pending_owner);
+        let pending = self.enter_registration(call);
         let registration = (pending || project_test(call, &self.test_bindings, self.scope))
             .then(|| playwright_tests::registration::Registration::bound(call))
             .flatten();
@@ -86,10 +85,7 @@ impl<'a> Visit<'a> for UrlVisitor<'a, '_> {
         {
             walk::walk_call_expression(self, call);
         }
-        self.project_page = outer;
-        if pending {
-            self.suite_path.pop();
-        }
+        (self.project_page, self.pending_owner) = outer;
         if suite {
             self.suite_path.pop();
             if self.has_base_override {
@@ -183,6 +179,7 @@ pub fn extract_with_static_templates(
         suite_path: Vec::new(),
         has_base_override: false,
         project_page: None,
+        pending_owner: None,
         project_bindings,
         fixture_writes: fixture_writes::collect(program, scope),
         test_bindings,

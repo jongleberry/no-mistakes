@@ -236,3 +236,34 @@ fn playwright_test_flow_uses_the_runtime_target_when_a_type_import_splits_one_sp
         "{report}"
     );
 }
+
+#[test]
+fn wrapped_playwright_registrations_keep_their_route_names_and_relative_url_diagnostics() {
+    let (_, root, _) = c(
+        "local",
+        "playwright-prefer-test-id-locators/local",
+        ".no-mistakes.yml",
+    );
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .current_dir(root)
+        .args(["playwright", "check", "--json", "--profile", "ci"])
+        .output()
+        .unwrap();
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(report["warnings"], serde_json::json!([
+        "tests/e2e/wrapped-relative.spec.ts:4: cannot determine whether test.use changes the project page. Use a statically bound test and literal options."
+    ]), "{report}");
+    let visits = report["routes"][0]["testsDetail"].as_array().unwrap();
+    for (file, name) in [
+        ("tests/e2e/wrapped-fixture.spec.ts", "publish as editor"),
+        ("tests/e2e/titled-wrapper.spec.ts", "publish with fixture"),
+        ("tests/e2e/titled-wrapper.spec.ts", "publish natively"),
+    ] {
+        assert!(
+            visits
+                .iter()
+                .any(|visit| visit["file"] == file && visit["name"] == name),
+            "{report}"
+        );
+    }
+}

@@ -36,7 +36,7 @@ impl<'a> UrlVisitor<'a, '_> {
 
     pub(super) fn insert(&mut self, value: String, byte_offset: u32) {
         self.urls.push(playwright_tests::TestOccurrence {
-            suite_path: self.suite_path.clone(),
+            suite_path: self.occurrence_path(),
             value,
             status: self.status.merge(self.annotation_status),
             scope: self.current_scope,

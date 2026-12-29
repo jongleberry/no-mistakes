@@ -65,6 +65,7 @@ impl Resolved {
         impl_index::filter_pure_reexports(&self.links, facts);
         for (file_path, targets) in self.links {
             if let Some(members) = facts.rust_members.get_mut(&file_path) {
+                facts.rust_origin_traces += targets.origins.traces;
                 targets.origins.apply(&mut members.items);
                 members.mounted = targets.mounted;
                 members.named_items = targets.items;

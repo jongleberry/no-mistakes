@@ -10,18 +10,13 @@ use std::path::Path;
 
 #[derive(Default)]
 pub(super) struct Origins {
-    #[cfg(test)]
-    traces: usize,
+    pub(super) traces: usize,
     definitions: Vec<Option<Origin>>,
     uses: Vec<Option<Origin>>,
 }
 
 impl Origins {
     pub(super) fn apply(self, items: &mut Items) {
-        #[cfg(test)]
-        {
-            items.origin_traces = self.traces;
-        }
         for (def, origin) in items.definitions.iter_mut().zip(self.definitions) {
             def.origin = origin;
         }
@@ -53,9 +48,8 @@ pub(super) fn collect<'a>(
         };
         Some(*node)
     };
-    #[cfg(test)]
-    let traces = std::cell::Cell::new(0);
-    let resolve = |written: &Written| {
+    let mut traces = 0;
+    let mut resolve = |written: &Written| {
         let node = module(written)?;
         let path = ScopedPath {
             scope: written.scope.clone(),
@@ -69,8 +63,7 @@ pub(super) fn collect<'a>(
             macro_call: false,
             use_line: None,
         };
-        #[cfg(test)]
-        traces.set(traces.get() + 1);
+        traces += 1;
         let found = Trace::new(names).resolve(node, file, &path, Kind::Other)?;
         match found.as_slice() {
             [Found::Item(_, name, owner)] => Some((*owner, (*name).to_owned())),
@@ -99,8 +92,7 @@ pub(super) fn collect<'a>(
         .map(|u| resolve(&u.written))
         .collect();
     Origins {
-        #[cfg(test)]
-        traces: traces.get(),
+        traces,
         definitions,
         uses,
     }

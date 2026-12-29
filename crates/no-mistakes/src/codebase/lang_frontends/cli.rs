@@ -1,32 +1,15 @@
-use super::LangFactMap;
+use super::{LangFactMap, LangFrontendConfig};
 use crate::config::v2::NoMistakesConfig;
 use globset::Glob;
 use no_mistakes_rule_kernel::paths::{glob_below_directory, literal_path_glob};
 use std::collections::HashMap;
 use std::path::Path;
 
-#[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
-pub(crate) struct LangFrontendConfig {
-    pub python_packages: Vec<String>,
-    pub go_build: Option<crate::config::v2::schema::GoBuild>,
-    pub go_modules: Vec<String>,
-    pub rust_origins: bool,
-    pub rust_packages: Vec<String>,
-    pub rails_apps: Vec<String>,
-    pub php_apps: Vec<String>,
-    pub php_framework: Option<String>,
-    pub java_packages: Vec<String>,
-    pub kotlin_packages: Vec<String>,
-    pub elixir_apps: Vec<String>,
-    pub dart_packages: Vec<String>,
-}
-
 pub(crate) fn lang_config_from_v2(config: &NoMistakesConfig) -> LangFrontendConfig {
     LangFrontendConfig {
         python_packages: config.tests.python.packages.clone(),
         go_build: config.tests.go.build.clone(),
         go_modules: config.tests.go.modules.clone(),
-        rust_origins: false,
         rust_packages: config.tests.rust.packages.clone(),
         rails_apps: config.tests.rails.apps.clone(),
         php_apps: config.tests.php.apps.clone(),

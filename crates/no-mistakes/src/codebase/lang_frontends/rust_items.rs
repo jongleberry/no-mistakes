@@ -9,8 +9,6 @@ pub(crate) use written::{Origin, Written};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct Items {
-    #[cfg(test)]
-    pub origin_traces: usize,
     pub definitions: Vec<Definition>,
     pub uses: Vec<Usage>,
 }

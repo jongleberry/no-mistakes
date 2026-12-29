@@ -76,7 +76,7 @@ fn reference_view(
     let Some(kind) = load::frontend(file) else {
         return Ok(None);
     };
-    let (mut corpus, abs) = if let Some(ctx) = prepared {
+    let (corpus, abs) = if let Some(ctx) = prepared {
         let corpus = load::Corpus::from_prepared(ctx);
         let abs = super::shared::resolve_input_file_checked(file, &corpus.root)?;
         (corpus, abs)
@@ -84,7 +84,9 @@ fn reference_view(
         let target = super::shared::resolve_target(file, root, None)?;
         (load::open_corpus(&target, config)?, target.abs_file)
     };
-    corpus.rust_origins = kind == kind::Frontend::Rust;
+    if kind == kind::Frontend::Rust {
+        corpus.sources.request_rust_origins();
+    }
     load::prepare_file_in_corpus(&corpus, &abs, kind).map(Some)
 }
 

@@ -57,10 +57,7 @@ fn rust_origin_traces_are_only_run_for_reference_queries() {
         };
         let rust = project(facts);
         assert!(rust.rust_members.values().any(|m| !m.items.uses.is_empty()));
-        rust.rust_members
-            .values()
-            .map(|m| m.items.origin_traces)
-            .sum::<usize>()
+        rust.rust_origin_traces
     };
     let ordinary = prepare_file(file, Some(&root), None).unwrap().unwrap();
     assert_eq!(count(&ordinary), 0);

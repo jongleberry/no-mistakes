@@ -43,13 +43,12 @@ use workspace_edges::{apply_workspace_facts, resolve_file_location, unread_paths
 
 pub(crate) use http::extract_from_file as extract_rust_routes_from_file;
 
-pub(super) fn collect(
+pub(crate) fn collect_rust_facts(
     root: &Path,
     all_files: &[PathBuf],
-    config: &super::LangFrontendConfig,
+    packages: &[String],
     sources: &SourceStore,
 ) -> LangFactMap {
-    let packages = &config.rust_packages;
     let roots = configured_roots(root, packages);
     let workspace = ordinary_workspace(root, all_files, &roots, packages, sources);
     let files: Vec<PathBuf> = files_under(all_files, &roots, "rs")
@@ -79,13 +78,14 @@ pub(super) fn collect(
         }
     }
     let mut facts = super::facts::index_parsed_files(file_facts);
-    facts.rust_origins = config.rust_origins;
+    facts.rust_origins = sources.needs_rust_origins();
     facts.scanned_files = scanned_files;
     facts.include_gaps = include_gaps;
     facts.rust_members = rust_members;
     facts.unread_files = unread_paths(&workspace, &unread_files, sources);
     let (borrowed, unlisted) = find_borrowed(&workspace, all_files, &external_by_file, sources);
     let lost = apply_workspace_facts(&workspace, &external_by_file, &borrowed, &mut facts);
+    sources.record_origin_traces(facts.rust_origin_traces);
     record_borrowed(root, &workspace, (borrowed, lost), &mut facts);
     record_unreadable(&workspace, &unread_files, &mut facts);
     // Saved for Cargo ownership, which must not parse these files again.

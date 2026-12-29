@@ -87,7 +87,7 @@ use std::path::{Path, PathBuf};
 
 pub(crate) use cli::{
     each_lang_map, lang_config_from_v2, lang_config_is_empty, matching_cluster,
-    queue_globs_from_v2, LangFrontendConfig, QueueGlobMatchers,
+    queue_globs_from_v2, QueueGlobMatchers,
 };
 pub(crate) use correspondence_facts::CorrespondenceFacts;
 #[doc(hidden)]
@@ -111,7 +111,24 @@ pub(crate) use kotlin::collect_kotlin_facts;
 pub(crate) use php::collect_php_facts;
 pub(crate) use python::collect_python_facts;
 pub(crate) use ruby::collect_ruby_facts;
-pub(crate) use rustlang::{collect_compiled_files, extract_rust_routes_from_file};
+pub(crate) use rustlang::{
+    collect_compiled_files, collect_rust_facts, extract_rust_routes_from_file,
+};
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
+pub(crate) struct LangFrontendConfig {
+    pub python_packages: Vec<String>,
+    pub go_build: Option<crate::config::v2::schema::GoBuild>,
+    pub go_modules: Vec<String>,
+    pub rust_packages: Vec<String>,
+    pub rails_apps: Vec<String>,
+    pub php_apps: Vec<String>,
+    pub php_framework: Option<String>,
+    pub java_packages: Vec<String>,
+    pub kotlin_packages: Vec<String>,
+    pub elixir_apps: Vec<String>,
+    pub dart_packages: Vec<String>,
+}
 
 #[derive(Default)]
 pub(crate) struct CollectedLangFacts {
@@ -146,7 +163,7 @@ pub(crate) fn collect_all_lang_facts(
             }
             None => collect_go_facts(root, &parts.go, &config.go_modules, sources),
         },
-        rust: rustlang::collect(root, &parts.rs, config, sources),
+        rust: collect_rust_facts(root, &parts.rs, &config.rust_packages, sources),
         ruby: collect_ruby_facts(root, &parts.rb, &config.rails_apps, sources),
         php: collect_php_facts(
             root,
@@ -179,18 +196,4 @@ impl CollectedLangFacts {
         self.correspondence
             .get_or_init(|| CorrespondenceFacts::collect(self, sources))
     }
-}
-
-#[cfg(test)]
-pub(crate) fn collect_rust_facts(
-    root: &Path,
-    files: &[PathBuf],
-    packages: &[String],
-    sources: &crate::codebase::ts_source::SourceStore,
-) -> LangFactMap {
-    let config = LangFrontendConfig {
-        rust_packages: packages.to_vec(),
-        ..Default::default()
-    };
-    rustlang::collect(root, files, &config, sources)
 }

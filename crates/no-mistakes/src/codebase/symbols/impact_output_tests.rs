@@ -127,6 +127,7 @@ fn markdown_report_uses_symbol_title_when_roots_are_empty() {
         },
         exports: vec![],
         production_callers: vec![],
+        affected_imports: Default::default(),
         test_callers: vec![],
         suggested_tests: vec![],
         warnings: vec![],
@@ -165,6 +166,7 @@ fn text_reports_render_callers_and_suggested_tests() {
             depth: 1,
             via: vec!["import"],
         }],
+        affected_imports: Default::default(),
         test_callers: vec![CallerEntry {
             possible: false,
             file: "src/date.test.mts".to_string(),

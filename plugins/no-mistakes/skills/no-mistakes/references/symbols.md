@@ -1,5 +1,10 @@
 # `no-mistakes symbols` — full reference
 
+For a mixed TS/JS list request, read JSON or YAML stdout even on a nonzero
+exit. Use `files` for the usable answers and `unanalyzed[].file` and
+`unanalyzed[].reason` to locate each error. Fix those files and repeat the
+request. If all fail, read stderr instead.
+
 Find every named export and (optionally) named import of one or more TS/JS files.
 
 ## When to use a different tool

@@ -1,0 +1,8 @@
+{
+  "name": "widgets",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "./index.js",
+  "imports": { "#conditional": { "browser": "./src/browser.js", "default": "./src/node.js" } },
+  "dependencies": { "items": "1.0.0" }
+}

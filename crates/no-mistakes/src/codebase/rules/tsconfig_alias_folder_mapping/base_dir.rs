@@ -13,7 +13,7 @@ pub(super) struct OptionFix {
     pub(super) option: String,
     /// What the configured value was relative to instead of the repository root.
     pub(super) written_for: &'static str,
-    /// The mapped folder exists only where the option leads.
+    /// The mapped folder exists only where the option leads, or baseDir is outside the repository.
     pub(super) only_there: bool,
 }
 

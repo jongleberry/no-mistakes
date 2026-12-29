@@ -33,7 +33,7 @@ impl ImportResolver<'_> {
                     kind: crate::ts_resolver::typescript_workspace_load_kind(workspace, importing_file, kind, self.module_resolution),
                     mode: self.module_resolution,
                     conditions: self.custom_conditions(),
-                    runtime: workspace_target.as_deref(),
+                    runtime: workspace_target.as_deref().filter(|_| kind != ImportKind::Type),
                 },
             );
         }

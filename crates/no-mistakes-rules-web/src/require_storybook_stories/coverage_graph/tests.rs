@@ -193,7 +193,7 @@ fn selection_and_transitive_helpers_cover_skip_paths() {
             (
                 root.join("loader.ts"),
                 crate::test_support::file_facts(|f| {
-                    f.dynamic_imports = Some(
+                    f.dynamic_imports = Some(Box::new(
                         no_mistakes_testing_engine::test_no_unmocked_dynamic_imports::dynamic_imports::TestFacts {
                             dynamic_imports: vec![
                                 no_mistakes_testing_engine::test_no_unmocked_dynamic_imports::dynamic_imports::DynamicImport {
@@ -212,13 +212,13 @@ fn selection_and_transitive_helpers_cover_skip_paths() {
                             mock_specifiers: vec!["../OtherProject".to_string()],
                             ..Default::default()
                         },
-                    );
+                    ));
                 }),
             ),
             (
                 root.parent().unwrap().join("loader.ts"),
                 crate::test_support::file_facts(|f| {
-                    f.dynamic_imports = Some(
+                    f.dynamic_imports = Some(Box::new(
                         no_mistakes_testing_engine::test_no_unmocked_dynamic_imports::dynamic_imports::TestFacts {
                             dynamic_imports: vec![
                                 no_mistakes_testing_engine::test_no_unmocked_dynamic_imports::dynamic_imports::DynamicImport {
@@ -231,7 +231,7 @@ fn selection_and_transitive_helpers_cover_skip_paths() {
                             mock_specifiers: Vec::new(),
                             ..Default::default()
                         },
-                    );
+                    ));
                 }),
             ),
         ],

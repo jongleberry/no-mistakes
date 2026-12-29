@@ -18,7 +18,24 @@ runs:
         test -f /usr/share/postgresql/18/extension/citext.control
         test -f /usr/share/postgresql/18/extension/pg_stat_statements.control
         echo "$pg_bin" >> "$GITHUB_PATH"
-        timeout --signal=TERM --kill-after=5s 25s "$pg_bin/initdb" -D "$RUNNER_TEMP/no-mistakes-postgres" --auth=trust --no-locale -E UTF8
-        timeout --signal=TERM --kill-after=5s 30s "$pg_bin/pg_ctl" -D "$RUNNER_TEMP/no-mistakes-postgres" -l "$RUNNER_TEMP/no-mistakes-postgres.log" -o "-k $RUNNER_TEMP -p 56225 -c listen_addresses=" -w -t 20 start
+        # This job discards the cluster. Leave room for fixture databases and
+        # PostgreSQL shared memory, falling back on runners with small tmpfs mounts.
+        data_dir="$RUNNER_TEMP/no-mistakes-postgres"
+        if [[ -w /dev/shm ]] && df -Pk /dev/shm | awk 'NR == 2 { exit ($4 < 1048576) }' &&
+          ram_dir=$(mktemp -d /dev/shm/no-mistakes-postgres.XXXXXXXX); then
+          data_dir=$ram_dir
+        fi
+        log="$RUNNER_TEMP/no-mistakes-postgres.log"
+        timeout --signal=TERM --kill-after=5s 25s "$pg_bin/initdb" -D "$data_dir" --no-sync --auth=trust --no-locale -E UTF8 || {
+          status=$?
+          echo "::error::PostgreSQL initdb failed in $data_dir (exit $status, limit 25s)"
+          exit "$status"
+        }
+        timeout --signal=TERM --kill-after=5s 30s "$pg_bin/pg_ctl" -D "$data_dir" -l "$log" -o "-k $RUNNER_TEMP -p 56225 -c listen_addresses= -c fsync=off" -w -t 20 start || {
+          status=$?
+          echo "::error::PostgreSQL failed to start in $data_dir (exit $status)"
+          if [[ -r "$log" ]]; then tail -n 50 "$log" || true; fi
+          exit "$status"
+        }
         echo "NO_MISTAKES_TEST_POSTGRES_URL=postgresql://$USER@localhost/postgres?host=$RUNNER_TEMP&port=56225" >> "$GITHUB_ENV"
         echo "PGOPTIONS=-cstandard_conforming_strings=off" >> "$GITHUB_ENV"

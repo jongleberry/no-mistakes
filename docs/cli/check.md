@@ -6,7 +6,9 @@ counting declaration-only misses against exercised functions.
 
 A named-file check gives quick local feedback on findings that can be decided
 from one file. Human, Markdown, GitHub, JSON and YAML reports identify partial
-coverage and list skipped rules even when clean. The paths format lists finding
+coverage and list skipped rules even when clean. In JSON, a partial check
+returns `"partial": true` even when `"skippedRules": []`. A full check omits
+`skippedRules` when empty. The paths format lists finding
 paths only, so empty output says nothing about coverage. Discovery must include
 every named file. It uses the full inventory to infer framework roots, then
 limits rule inputs and suppression audits to the named files. A helper change

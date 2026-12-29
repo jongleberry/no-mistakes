@@ -179,7 +179,7 @@ pub struct CheckFileFacts {
     pub react_usages: Option<UsageFileFacts>,
     pub(crate) integration: Option<IntegrationFileAnalysis>,
     pub(crate) integration_runner_config: Option<RunnerConfigFileFacts>,
-    pub dynamic_imports: Option<TestFacts>,
+    pub dynamic_imports: Option<Box<TestFacts>>,
     pub nextjs_caching: Option<Vec<NextjsCachingFinding>>,
     pub nextjs_caching_low: Option<Vec<NextjsCachingFinding>>,
     pub storybook: Option<StorybookFileFacts>,

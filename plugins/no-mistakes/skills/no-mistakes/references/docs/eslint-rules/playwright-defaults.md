@@ -31,7 +31,7 @@ values stay quiet.
 ```tsx
 export function SaveButton({
   testId = "save-button",
-  id,
+  id = "save",
 }: {
   testId?: string;
   id?: string;
@@ -39,7 +39,7 @@ export function SaveButton({
   return (
     <>
       <button data-pw={testId}>Save</button>
-      <button data-pw={id ?? "save"}>Save</button>
+      <button data-pw={id}>Save</button>
     </>
   );
 }

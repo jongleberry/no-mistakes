@@ -3,6 +3,11 @@
 Requires dynamic imports reachable from tests to be mocked.
 
 ```yaml
+tests:
+  vitest:
+    projects:
+      unit:
+        include: ["src/**/*.test.ts"]
 rules:
   - rule: test-no-unmocked-dynamic-imports
     tests:

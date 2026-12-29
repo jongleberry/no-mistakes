@@ -35,9 +35,7 @@ pub(super) fn handle_call(
         let Some(recv) = func.child_by_field_name("operand") else {
             return;
         };
-        let owner = (recv.kind() == "identifier")
-            .then(|| source.get(recv.byte_range()).map(str::to_string))
-            .flatten();
+        let owner = super::constructors::router_owner(recv, source, env).map(str::to_owned);
         if matches!(field, "HandleFunc" | "Handle") {
             // A receiver's struct may be declared in another file. Preserve the
             // net/http registration shape unless a local field type contradicts it.
@@ -109,7 +107,7 @@ pub(super) fn handle_call(
                             &mut Vec::new(),
                             &mut nested,
                         );
-                        owners.resize(out.len() + nested.len(), None);
+                        owners.resize(out.len() + nested.len(), owner);
                         out.extend(nested);
                     }
                 }

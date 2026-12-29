@@ -430,6 +430,7 @@ fn query_row_writes_only_expose_fragments_in_the_selected_field() {
             "src/pairs.mts",
             "src/pairs-tagged.mts",
             "src/method.mts",
+            "src/setters.mts",
             "src/calls.mts",
         ],
     );
@@ -474,4 +475,20 @@ fn generated_binds_and_selected_query_columns_survive_setup_calls() {
         "ticket_bindings",
         &[("calls", fixture("bind-tickets"), ".no-mistakes.yml".into())],
     );
+}
+
+#[test]
+fn query_row_calls_keep_sql_fragments_out_of_bound_ids() {
+    let root = fixture("row-calls");
+    for (config, file) in [
+        ("before.yml", "src/before.mts"),
+        ("after.yml", "src/after.mts"),
+    ] {
+        assert_marked(&root, config, &[file]);
+        let inventory = report(&root, config);
+        insta::assert_snapshot!(
+            format!("row-calls-{config}"),
+            serde_json::to_string_pretty(&inventory).unwrap()
+        );
+    }
 }

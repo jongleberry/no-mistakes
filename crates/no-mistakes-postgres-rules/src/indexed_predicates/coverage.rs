@@ -55,9 +55,17 @@ pub(super) fn coverage(table: &CatalogTable, filter: &IndexFilter, probe: &Probe
         }
         if index.predicate.is_some() {
             let predicate = index.predicate_terms.as_ref().and_then(|terms| {
-                terms.iter().try_fold(true, |all, term| {
-                    Some(all && super::equivalence::matches_any(table, term, &filter.conditions)?)
-                })
+                // A missing conjunct rules out the index even when another
+                // conjunct depends on a parameter. Only a definite miss can stop early.
+                let mut all_terms = Some(true);
+                for term in terms {
+                    match super::equivalence::matches_any(table, term, &filter.conditions) {
+                        Some(false) => return Some(false),
+                        None => all_terms = None,
+                        Some(true) => {}
+                    }
+                }
+                all_terms
             });
             if predicate != Some(true) {
                 if predicate.is_none() {

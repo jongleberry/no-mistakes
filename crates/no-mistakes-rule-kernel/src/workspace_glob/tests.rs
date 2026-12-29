@@ -144,3 +144,43 @@ fn brace_paths_next_to_extglob() {
         assert_eq!(glob.is_match(&case[1..]), case.starts_with('+'), "{case}");
     }
 }
+
+#[test]
+fn vitest_grouped_globs_leave_workspace_parentheses_literal() {
+    let workspace = WorkspaceGlob::compile("src/(tools)/@(a|b).ts").unwrap();
+    assert!(workspace.is_match("src/(tools)/a.ts"));
+    assert!(!workspace.is_match("src/tools/a.ts"));
+    let vitest = super::VitestGlobSet::build(&["src/(tools)/@(a|b).ts".into()]).unwrap();
+    assert!(vitest.is_match("src/tools/a.ts"));
+    assert!(!vitest.is_match("src/(tools)/a.ts"));
+    let too_deep = format!("{}a{}", "(".repeat(33), ")".repeat(33));
+    assert!(super::VitestGlobSet::build(&[too_deep]).is_err());
+    for invalid in ["src/+(a/b)", "src/(a", "src/+(a))"] {
+        assert!(super::VitestGlobSet::build(&[invalid.into()]).is_err());
+    }
+}
+
+#[test]
+fn vitest_grouped_literal_braces_keep_their_delimiters() {
+    let pattern = "src/{unit}/@(a|b).{1..2}.{test,spec}.ts";
+    let filter = super::VitestGlobSet::build(&[pattern.into()]).unwrap();
+    assert!(filter.is_match("src/{unit}/b.2.spec.ts"));
+    assert!(!filter.is_match("src/unit/a.1.test.ts"));
+    assert_eq!(
+        super::grouped_witness(pattern).unwrap(),
+        "src/{unit}/a.1.test.ts"
+    );
+}
+
+#[test]
+fn vitest_grouped_witness_uses_parsed_tokens() {
+    for pattern in [
+        "src/**/!(generated)/[a-c]?.@(spec|test).{ts,js}",
+        "src/**/+(a|@(b|c)).ts",
+        r"packages/\(web\)/**/(*.)+(spec|test).+(ts|js)",
+    ] {
+        let witness = super::grouped_witness(pattern).unwrap();
+        let filter = super::VitestGlobSet::build(&[pattern.to_owned()]).unwrap();
+        assert!(filter.is_match(&witness), "{pattern}: {witness}");
+    }
+}

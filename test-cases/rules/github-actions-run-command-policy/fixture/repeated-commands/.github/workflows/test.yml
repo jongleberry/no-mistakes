@@ -1,0 +1,13 @@
+on: push
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          gh api foo -f a=b
+          gh api bar -f c=d
+
+  other:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo done

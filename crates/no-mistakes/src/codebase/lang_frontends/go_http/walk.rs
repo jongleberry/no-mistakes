@@ -145,7 +145,11 @@ pub(super) fn visit_node(
                     if lhs.kind() == "identifier" {
                         let state = eval_receiver(rhs, source, env);
                         if let Some(name) = source.get(lhs.byte_range()) {
-                            env.insert(name.to_string(), state);
+                            let binding = super::constructors::router_owner(rhs, source, env)
+                                .filter(|owner| *owner != name && rhs.kind() != "identifier")
+                                .filter(|_| matches!(state, RouterState::Prefix(_)))
+                                .map_or(state, |owner| RouterState::Inline(owner.to_owned()));
+                            env.insert(name.to_string(), binding);
                         }
                     }
                 }

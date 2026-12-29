@@ -125,7 +125,7 @@ fn configured_suites_cover_matching_variants() {
         &package_snapshot.paths_for(&package_config_dir),
     )
     .unwrap();
-    let package_projects = project_config::load_projects_from_visible(
+    let package_projects = test_support::load_projects_from_visible(
         &package_root,
         types::Framework::Vitest,
         Some(&crate::config::v2::schema::StringOrList::One(

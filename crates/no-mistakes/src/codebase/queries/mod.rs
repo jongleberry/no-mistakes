@@ -23,9 +23,9 @@ pub mod static_call_properties;
 pub mod string_literals;
 
 mod diagnostics;
+pub use diagnostics::QueryDiagnostics;
 #[doc(hidden)]
 pub use diagnostics::{glob_may_load, may_load};
-pub use diagnostics::QueryDiagnostics;
 mod file_facts;
 mod render;
 mod reverse;

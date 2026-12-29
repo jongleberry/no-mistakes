@@ -140,12 +140,11 @@ impl PreparedTestProjects {
                             &mut setup.resolver_candidate_paths,
                             &mut setup.transitive_trigger_paths,
                         ] {
-                            paths.extend(
-                                paths
-                                    .iter()
-                                    .filter_map(|path| links.descendant(path))
-                                    .collect::<Vec<_>>(),
-                            );
+                            let mut projected = paths
+                                .iter()
+                                .filter_map(|path| links.descendant(path))
+                                .collect();
+                            paths.append(&mut projected);
                         }
                     }
                 }

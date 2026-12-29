@@ -3,21 +3,9 @@ use crate::codebase::rules;
 
 pub(super) const VALIDATORS: &[RuleValidator] = &[
     (
-        rules::postgres_no_generated_column_writes::RULE_ID,
-        |rule, _| {
-            rules::postgres_no_generated_column_writes::compile_options(
-                &rule.strict_rule_options()?,
-            )
-            .map(drop)
-        },
-    ),
-    (
         rules::postgres_no_mutable_sql_registry::RULE_ID,
         cross_file_options,
     ),
-    (rules::postgres_indexed_predicates::RULE_ID, |rule, _| {
-        rules::postgres_indexed_predicates::compile_options(&rule.strict_rule_options()?).map(drop)
-    }),
     (
         rules::postgres_no_transformed_uuid_predicates::RULE_ID,
         |rule, _| {
@@ -34,13 +22,6 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
     (rules::postgres_required_predicates::RULE_ID, |rule, _| {
         rules::postgres_required_predicates::compile_options(&rule.strict_rule_options()?).map(drop)
     }),
-    (
-        rules::postgres_require_query_annotation::RULE_ID,
-        |rule, _| {
-            rules::postgres_require_query_annotation::compile_options(&rule.strict_rule_options()?)
-                .map(drop)
-        },
-    ),
     (rules::postgres_sql_shape_policy::RULE_ID, |rule, _| {
         rules::postgres_sql_shape_policy::compile_options(&rule.strict_rule_options()?).map(drop)
     }),

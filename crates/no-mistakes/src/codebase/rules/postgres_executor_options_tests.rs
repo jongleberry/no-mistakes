@@ -20,13 +20,10 @@ fn every_executor_rule_decodes_extensions_with_its_actual_option_type() {
     }
     check!(postgres_bounded_statements);
     check!(postgres_explicit_columns);
-    check!(postgres_generated_column_predicates);
-    check!(postgres_no_generated_column_writes);
     check!(postgres_required_predicates);
     check!(postgres_sql_shape_policy);
     check!(postgres_no_transformed_uuid_predicates);
     check!(postgres_idempotent_insert);
-    check!(postgres_require_query_annotation);
     check!(postgres_sql_statement_policy);
     rule.rule = "postgres-require-query-annotation".into();
     decode::<super::postgres_unmatched_executors::Options>(&rule);

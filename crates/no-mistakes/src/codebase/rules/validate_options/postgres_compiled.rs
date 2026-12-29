@@ -15,15 +15,6 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
     (rules::postgres_explicit_columns::RULE_ID, |rule, _| {
         rules::postgres_explicit_columns::compile_options(&rule.strict_rule_options()?).map(drop)
     }),
-    (
-        rules::postgres_generated_column_predicates::RULE_ID,
-        |rule, _| {
-            rules::postgres_generated_column_predicates::compile::compile_options(
-                &rule.strict_rule_options()?,
-            )
-            .map(drop)
-        },
-    ),
     (rules::postgres_idempotent_insert::RULE_ID, |rule, _| {
         rules::postgres_idempotent_insert::compile_options(&rule.strict_rule_options()?).map(drop)
     }),

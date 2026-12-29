@@ -23,61 +23,37 @@ fn configuration(rule: &str, options: &str) -> NoMistakesConfig {
 
 #[test]
 fn standalone_and_prepared_dispatch_preserve_real_postgres_findings() {
-    for (rule, location, options, paths, expected_file) in [
-        (
-            POSTGRES_NO_GENERATED_COLUMN_WRITES,
-            "test-cases/rules/postgres-no-generated-column-writes/unit-fixture/do-write-lines",
-            "sqlInclude: [schema.sql]",
-            vec!["schema.sql", "writes.sql"],
-            "writes.sql",
-        ),
-        (
-            POSTGRES_NO_TRANSFORMED_UUID_PREDICATES,
-            "test-cases/rules/postgres-no-transformed-uuid-predicates/fixture",
-            "schemaCatalogPath: schema.json\nimportSpecifier: db\nexecutorNames: [query]",
-            vec!["embedded.ts", "schema.json"],
-            "embedded.ts",
-        ),
-        (
-            POSTGRES_REQUIRE_QUERY_ANNOTATION,
-            "test-cases/rules/postgres-require-query-annotation/fixture/fail",
-            "importSpecifier: '@example/db'",
-            vec!["src/query.ts"],
-            "src/query.ts",
-        ),
-        (
-            POSTGRES_GENERATED_COLUMN_PREDICATES,
-            "test-cases/rules/postgres-generated-column-predicates/fixture/fail",
-            "sqlInclude: ['sql/**/*.sql']",
-            vec!["sql/schema.sql", "sql/where.sql"],
-            "sql/where.sql",
-        ),
-    ] {
-        let root = fixture(location);
-        let files = paths.iter().map(|path| root.join(path)).collect::<Vec<_>>();
-        assert!(files.iter().all(|path| path.is_file()), "{files:?}");
-        let config = configuration(rule, options);
-        let sources = crate::codebase::rules::source_store_for_files(&files);
-        let standalone = run(rule, &root, &config, &files, &sources, None, None)
-            .unwrap()
-            .unwrap();
-        assert!(
-            standalone.iter().any(|finding| finding.rule == rule
-                && finding.file == expected_file
-                && finding.line > 0),
-            "{rule}: {standalone:#?}"
-        );
-        let facts = crate::codebase::postgres::prepare_rule_sql_facts(
-            &root,
-            &files,
-            sources.clone(),
-            &config,
-            &[rule],
-        )
+    let (rule, location, options, paths, expected_file) = (
+        POSTGRES_NO_TRANSFORMED_UUID_PREDICATES,
+        "test-cases/rules/postgres-no-transformed-uuid-predicates/fixture",
+        "schemaCatalogPath: schema.json\nimportSpecifier: db\nexecutorNames: [query]",
+        vec!["embedded.ts", "schema.json"],
+        "embedded.ts",
+    );
+    let root = fixture(location);
+    let files = paths.iter().map(|path| root.join(path)).collect::<Vec<_>>();
+    assert!(files.iter().all(|path| path.is_file()), "{files:?}");
+    let config = configuration(rule, options);
+    let sources = crate::codebase::rules::source_store_for_files(&files);
+    let standalone = run(rule, &root, &config, &files, &sources, None, None)
+        .unwrap()
         .unwrap();
-        let prepared = run(rule, &root, &config, &files, &sources, Some(&facts), None)
-            .unwrap()
-            .unwrap();
-        assert_eq!(prepared, standalone, "{rule}");
-    }
+    assert!(
+        standalone.iter().any(|finding| finding.rule == rule
+            && finding.file == expected_file
+            && finding.line > 0),
+        "{rule}: {standalone:#?}"
+    );
+    let facts = crate::codebase::postgres::prepare_rule_sql_facts(
+        &root,
+        &files,
+        sources.clone(),
+        &config,
+        &[rule],
+    )
+    .unwrap();
+    let prepared = run(rule, &root, &config, &files, &sources, Some(&facts), None)
+        .unwrap()
+        .unwrap();
+    assert_eq!(prepared, standalone, "{rule}");
 }

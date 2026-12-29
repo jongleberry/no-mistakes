@@ -45,6 +45,10 @@ impl PreparedTestProjects {
                         setup
                             .resolved_path
                             .iter()
+                            .flat_map(|path| {
+                                let aliases = self.setup_link_aliases.get(path).into_iter().flatten();
+                                std::iter::once(path).chain(aliases)
+                            })
                             .chain(
                                 (runner != TestRunner::Playwright && setup.resolved_path.is_none())
                                     .then_some(&setup.resolver_candidate_paths)

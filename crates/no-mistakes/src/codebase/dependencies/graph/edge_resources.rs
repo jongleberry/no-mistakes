@@ -135,15 +135,15 @@ fn collect_timed_resource_edges(
     let expansion_cache: HashMap<ResourceResolutionKey, Option<Vec<PathBuf>>> = unique_keys
         .into_par_iter()
         .map(|key| {
-            let linked = resolvers.links.and_then(|links| links.resource(&key));
-            let targets = match linked.as_ref().unwrap_or(&key) {
-                // Never read a page outside the prepared safe inventory.
-                ResourceResolutionKey::HtmlBundle(page) => exact_candidate(page, &candidates)
-                    .first().and_then(|path| html_scripts::targets(path, &candidates, resolvers.session)),
-                // A wildcard can name a link under cwd whose target is outside it.
-                ResourceResolutionKey::Glob { cwd, pattern } if resolvers.links.is_some() =>
-                    glob_targets(candidates.iter(), cwd, pattern, resolvers.links),
-                probe => expand_resource_key(probe, &candidates),
+            let targets = match resolvers.links {
+                Some(links) => links.expand_resource(&key, &candidates, resolvers.session),
+                None => match &key {
+                    // Never read a page outside the prepared safe inventory.
+                    ResourceResolutionKey::HtmlBundle(page) => exact_candidate(page, &candidates)
+                        .first()
+                        .and_then(|path| html_scripts::targets(path, &candidates, resolvers.session)),
+                    probe => expand_resource_key(probe, &candidates),
+                },
             };
             (key, targets)
         })

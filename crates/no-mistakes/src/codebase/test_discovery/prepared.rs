@@ -11,6 +11,7 @@ pub struct PreparedTestProjects {
     reserved_playwright: Option<Vec<ConfigProject>>,
     projects: BTreeMap<TestRunner, std::result::Result<Vec<ConfigProject>, String>>,
     bound_mappers: BTreeMap<(TestRunner, usize), Vec<BoundMapper>>,
+    setup_link_aliases: BTreeMap<PathBuf, Vec<PathBuf>>,
     discovery_files: Vec<PathBuf>,
     graph_facts: crate::codebase::ts_source::facts::TsFactMap,
     graph_route_occurrences: BTreeMap<PathBuf, Vec<crate::codebase::playwright_facts::integration::RouteOccurrence>>,
@@ -177,13 +178,12 @@ fn prepare_projects(
         });
     PreparedTestProjects {
         plain_vitest_json,
-        unresolved_playwright_projects,
-        unresolved_vitest_projects,
+        unresolved_playwright_projects, unresolved_vitest_projects,
         jest_gaps,
         reserved_playwright,
         root: root.to_path_buf(),
         projects,
-        bound_mappers: BTreeMap::new(),
+        bound_mappers: BTreeMap::new(), setup_link_aliases: BTreeMap::new(),
         discovery_files,
         dotnet_facts: prepared_dotnet.map(|(_, facts)| facts),
         swift_facts: prepared_swift,

@@ -114,21 +114,23 @@ fn import_file_pass(
                 },
             ));
             if let Some(kind) = kind {
-                if let Some(edge) =
+                if let Some(raw) = raw_import_path(edge_kind, &classification, imp) {
+                    for target in graph_files.visible_paths(raw) {
+                        if links_target(kind, target) {
+                            edges.push((NodeId::file_in(interner, path), NodeId::file_in(interner, target), kind));
+                        }
+                    }
+                } else if let Some(edge) =
                     import_edge(interner, path, kind, imp, target_path, &classification)
                 {
                     edges.push(edge);
                 }
-                if let Some(target) = classification
-                    .possible_path()
-                    .and_then(|file| graph_files.visible_path(file))
-                    .filter(|file| links_target(kind, file))
-                {
-                    possible_edges.push((
-                        NodeId::file_in(interner, path),
-                        NodeId::file_in(interner, target),
-                        kind,
-                    ));
+                if let Some(raw) = classification.possible_path() {
+                    for target in graph_files.visible_paths(raw) {
+                        if links_target(kind, target) {
+                            possible_edges.push((NodeId::file_in(interner, path), NodeId::file_in(interner, target), kind));
+                        }
+                    }
                 }
             }
         });

@@ -63,32 +63,28 @@ fn specifier_has_drive(specifier: &str) -> bool {
         && (bytes[2] == b'/' || bytes[2] == b'\\')
 }
 
+fn raw_import_path<'a>(
+    kind: EdgeKind,
+    classification: &'a crate::codebase::ts_resolver::ImportClassification,
+    imp: &ExtractedImport,
+) -> Option<&'a Path> {
+    if kind == EdgeKind::RequireResolve {
+        return classification.preferred_path();
+    }
+    classification.resolver_path().or_else(|| {
+        keeps_workspace_target(kind, imp.kind)
+            .then(|| classification.workspace_path())
+            .flatten()
+    })
+}
+
 fn resolved_import_path<'a>(
     kind: EdgeKind,
     classification: &crate::codebase::ts_resolver::ImportClassification,
     imp: &ExtractedImport,
     graph_files: &'a GraphFiles,
 ) -> Option<&'a Path> {
-    if kind == EdgeKind::RequireResolve {
-        return classification
-            .preferred_path()
-            .and_then(|target| graph_files.visible_path(target));
-    }
-    classification
-        .resolver_path()
-        .and_then(|target| graph_files.visible_path(target))
-        // Workspace exports may resolve through an invisible node_modules symlink.
-        // Keep the kind of a dynamic import or a conditional `require()` while using
-        // the prepared visible target.
-        .or_else(|| {
-            keeps_workspace_target(kind, imp.kind)
-                .then(|| {
-                    classification
-                        .workspace_path()
-                        .and_then(|target| graph_files.visible_path(target))
-                })
-                .flatten()
-        })
+    raw_import_path(kind, classification, imp).and_then(|target| graph_files.visible_path(target))
 }
 
 /// `workspace` edges do not say whether the load is proven, so an unproven

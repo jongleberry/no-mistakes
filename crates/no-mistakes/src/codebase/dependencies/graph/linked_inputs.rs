@@ -12,20 +12,46 @@ impl LinkedInputs {
     // Go imports and directory reads name a folder. Resolve that prefix first,
     // then intersect its children with the consumer's prepared inventory.
     pub(crate) fn project(&self, path: &Path) -> Option<PathBuf> {
-        let link = path.ancestors().find(|p| self.links.contains_key(*p))?;
+        self.project_targets(path).pop()
+    }
+
+    pub(crate) fn project_targets(&self, path: &Path) -> Vec<PathBuf> {
+        self.project_walk(path, false)
+    }
+
+    pub(crate) fn route_root_targets(&self, path: &Path) -> Vec<PathBuf> {
+        self.project_walk(path, true)
+    }
+
+    fn project_walk(&self, path: &Path, include_final_dir_link: bool) -> Vec<PathBuf> {
+        let Some(link) = path.ancestors().find(|p| self.links.contains_key(*p)) else {
+            return Vec::new();
+        };
         if crate::codebase::ts_source::is_under_configured_skip_directories(
             &self.root, path, &self.skip,
         ) {
-            return None;
+            return Vec::new();
         }
+        let Ok(rest) = path.strip_prefix(link) else {
+            return Vec::new();
+        };
         let mut target = self.links[link].clone();
-        for part in path.strip_prefix(link).ok()? {
+        let mut out = Vec::new();
+        let mut parts = rest.iter().peekable();
+        while let Some(part) = parts.next() {
             target.push(part);
             if let Some(next) = self.links.get(&target) {
+                let keep_dir = include_final_dir_link && parts.peek().is_none();
+                if (keep_dir || !self.directory_links.contains(&target)) && !out.contains(&target) {
+                    out.push(target.clone());
+                }
                 target.clone_from(next);
             }
         }
-        Some(target)
+        if !out.contains(&target) {
+            out.push(target);
+        }
+        out
     }
 }
 
@@ -102,7 +128,6 @@ impl LinkedInputs {
     fn resource(&self, key: &ResourceResolutionKey) -> Option<ResourceResolutionKey> {
         use ResourceResolutionKey as Key;
         match key {
-            Key::Exact(path) => self.descendant(path).map(Key::Exact),
             Key::Directory(path) => self.project(path).map(Key::Directory),
             Key::Glob { cwd, pattern } => {
                 let prefix = literal_directory(pattern);
@@ -112,25 +137,61 @@ impl LinkedInputs {
                     pattern: pattern[prefix.len()..].to_string(),
                 })
             }
-            Key::Emitted(paths) => {
-                let mut places = paths.clone();
-                for place in &mut places {
-                    if let Some(target) = self.descendant(place) {
-                        *place = target;
-                    }
-                }
-                Some(Key::Emitted(places))
-            }
-            Key::HtmlBundle(path) => self.descendant(path).map(Key::HtmlBundle),
+            _ => None,
         }
     }
-}
 
-impl LinkedInputs {
-    // File links retain their own inventory nodes.
-    pub(crate) fn descendant(&self, path: &Path) -> Option<PathBuf> {
-        if self.links.contains_key(path) { return None; }
-        self.project(path)
+    pub(crate) fn descendant_targets(&self, path: &Path) -> Vec<PathBuf> {
+        if self.links.contains_key(path) { return Vec::new(); }
+        self.project_targets(path)
+    }
+
+    fn expand_resource(
+        &self,
+        key: &ResourceResolutionKey,
+        candidates: &[PathBuf],
+        session: &crate::codebase::analysis_session::AnalysisSession,
+    ) -> Option<Vec<PathBuf>> {
+        use ResourceResolutionKey as Key;
+        let targets_or = |path: &Path| {
+            let found = self.descendant_targets(path);
+            if found.is_empty() { vec![path.to_path_buf()] } else { found }
+        };
+        let sort_dedup = |mut out: Vec<PathBuf>| { out.sort(); out.dedup(); out };
+        match key {
+            Key::Exact(path) => {
+                let out: Vec<_> = targets_or(path).iter()
+                    .flat_map(|p| exact_candidate(p, candidates)).cloned().collect();
+                Some(sort_dedup(out))
+            }
+            Key::Emitted(paths) => {
+                let out = paths.iter().find_map(|place| {
+                    let found: Vec<_> = targets_or(place).iter()
+                        .flat_map(|p| emitted_targets(p, candidates)).collect();
+                    (!found.is_empty()).then(|| sort_dedup(found))
+                });
+                Some(out.unwrap_or_default())
+            }
+            Key::HtmlBundle(page) => {
+                let (mut out, mut ok) = (Vec::new(), false);
+                for p in targets_or(page) {
+                    if let Some(path) = exact_candidate(&p, candidates).first() {
+                        if let Some(mut scripts) = html_scripts::targets(path, candidates, session) {
+                            ok = true;
+                            out.append(&mut scripts);
+                        }
+                    }
+                }
+                ok.then(|| sort_dedup(out))
+            }
+            Key::Glob { .. } | Key::Directory(_) => {
+                let linked = self.resource(key);
+                match linked.as_ref().unwrap_or(key) {
+                    Key::Glob { cwd, pattern } => glob_targets(candidates.iter(), cwd, pattern, Some(self)),
+                    probe => expand_resource_key(probe, candidates),
+                }
+            }
+        }
     }
 }
 

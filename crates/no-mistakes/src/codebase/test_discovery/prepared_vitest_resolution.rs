@@ -131,8 +131,17 @@ impl PreparedTestProjects {
                     );
                     if let Some(links) = &links {
                         if let Some(path) = setup.resolved_path.as_mut() {
-                            if let Some(target) = links.descendant(path) {
-                                *path = target;
+                            let mut targets = links.descendant_targets(path);
+                            if let Some(last) = targets.pop() {
+                                setup.trigger_paths.extend(targets.iter().cloned());
+                                setup.trigger_paths.insert(last.clone());
+                                if !targets.is_empty() {
+                                    self.setup_link_aliases
+                                        .entry(last.clone())
+                                        .or_default()
+                                        .extend(targets);
+                                }
+                                *path = last;
                             }
                         }
                         for paths in [
@@ -142,7 +151,7 @@ impl PreparedTestProjects {
                         ] {
                             let mut projected = paths
                                 .iter()
-                                .filter_map(|path| links.descendant(path))
+                                .flat_map(|path| links.descendant_targets(path))
                                 .collect();
                             paths.append(&mut projected);
                         }

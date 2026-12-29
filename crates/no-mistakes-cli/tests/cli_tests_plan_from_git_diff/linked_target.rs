@@ -137,6 +137,16 @@ fn linked_regression_file_inside_linked_folder() {
         "{plan}"
     );
     assert_eq!(plan["changed_files"], json!(["unrelated.ts"]));
+    let inner = report(
+        root,
+        &["tests", "plan", "vitest"],
+        &["--changed-file", "src/alias.ts"],
+    );
+    assert_eq!(
+        inner["selected_tests"][0]["test_file"], "mixed.test.ts",
+        "{inner}"
+    );
+    assert_eq!(inner["changed_files"], json!(["src/alias.ts"]));
 }
 
 fn parent_link_plan(count: usize, nested: bool) -> Value {
@@ -459,3 +469,5 @@ fn linked_directory_path_parity() {
 
 #[path = "linked_chains.rs"]
 mod linked_chains;
+#[path = "linked_nested_files.rs"]
+mod linked_nested_files;

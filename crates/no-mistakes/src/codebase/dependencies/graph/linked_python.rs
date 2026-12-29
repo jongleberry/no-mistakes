@@ -37,9 +37,11 @@ pub(super) fn emit(
 }
 
 impl LinkedInputs {
-    fn python_file(&self, facts: &LangFactMap, path: &Path) -> Option<PathBuf> {
-        self.project(path)
+    fn python_files(&self, facts: &LangFactMap, path: &Path) -> Vec<PathBuf> {
+        self.project_targets(path)
+            .into_iter()
             .filter(|target| facts.files.contains_key(target))
+            .collect()
     }
 
     // A patch may name attributes below its module. Check the same candidates
@@ -78,8 +80,11 @@ impl LinkedInputs {
                 let base = RepoPath::resolve_os_path(root, &module[..part.len()]);
                 // Walk lexical parents, including ordinary packages above the link.
                 let init = base.join("__init__.py");
-                if let Some(target) = self.python_file(facts, &init) {
-                    emit(part, &target);
+                let init_targets = self.python_files(facts, &init);
+                if !init_targets.is_empty() {
+                    for target in &init_targets {
+                        emit(part, target);
+                    }
                     linked_child = true;
                 } else if facts.files.contains_key(&init) {
                     // An ordinary initializer shadows even a linked sibling module.
@@ -87,8 +92,11 @@ impl LinkedInputs {
                         emit(part, &init);
                     }
                 } else if string_target || part == name {
-                    if let Some(target) = self.python_file(facts, &base.with_extension("py")) {
-                        emit(part, &target);
+                    let mod_targets = self.python_files(facts, &base.with_extension("py"));
+                    if !mod_targets.is_empty() {
+                        for target in &mod_targets {
+                            emit(part, target);
+                        }
                         linked_child = true;
                     }
                 }

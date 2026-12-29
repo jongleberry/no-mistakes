@@ -1,5 +1,5 @@
 use super::files::{DeclaredFile, ModuleFiles};
-use super::{Attachment, Module, Modules, ParsedFile};
+use super::{Attachment, ChildEntry, Module, Modules, ParsedFile};
 use crate::codebase::ts_resolver::normalize_path;
 use crate::fx::FxHashSet;
 use std::path::{Path, PathBuf};
@@ -55,10 +55,22 @@ impl<'a> Modules<'a> {
                     file,
                     inline: declaration.scope.clone(),
                 };
-                for child in files.declared_files(file, declaration, directory_owned, plan_mode) {
-                    self.record_child_link(parent.clone(), &declaration.name, &child);
-                    let owns_directory = self.roots.contains(child.file) || child.by_path;
-                    pending.push((child.file, owns_directory));
+                let declared = files.declared_files(file, declaration, directory_owned, plan_mode);
+                let mut pending_aliases = Vec::new();
+                for child in &declared {
+                    self.record_child_link(parent.clone(), &declaration.name, child);
+                    if child.link_alias {
+                        pending_aliases.push(child.file);
+                    } else {
+                        for alias in pending_aliases.drain(..) {
+                            let list = self.link_aliases.entry(child.file).or_default();
+                            if !list.contains(&alias) {
+                                list.push(alias);
+                            }
+                        }
+                        let owns_directory = self.roots.contains(child.file) || child.by_path;
+                        pending.push((child.file, owns_directory));
+                    }
                 }
             }
             let effective_dir_owned = directory_owned
@@ -77,49 +89,60 @@ impl<'a> Modules<'a> {
                 } else {
                     file.parent().unwrap_or(file)
                 };
-                let Some(child) = files
-                    .get(&normalize_path(&base.join(&inc.path)))
-                    .map(PathBuf::as_path)
-                else {
+                let children = files.get_all(&normalize_path(&base.join(&inc.path)));
+                if children.is_empty() {
                     self.unresolved_includes.insert(file.to_path_buf());
                     continue;
-                };
+                }
                 let parent = Module {
                     file,
                     inline: inc.scope.clone(),
                 };
-                self.include_links.push((parent.clone(), child));
-                if !plan_mode {
-                    continue;
+                if let Some((&last, rest)) = children.split_last() {
+                    let list = self.link_aliases.entry(last.as_path()).or_default();
+                    for alias in rest {
+                        let alias = alias.as_path();
+                        if !list.contains(&alias) {
+                            list.push(alias);
+                        }
+                    }
                 }
-                self.parents
-                    .entry(child.to_path_buf())
-                    .or_default()
-                    .push(Attachment {
-                        module: parent.clone(),
-                        test_only: false,
-                        include_only: true,
-                        expr_include: inc.expr_position,
-                    });
-                self.includes_by_module
-                    .entry(parent)
-                    .or_default()
-                    .push(child);
-                self.includes_by_file.entry(file).or_default().push((
-                    inc.scope.clone(),
-                    child,
-                    inc.test_only,
-                ));
-                pending.push((child, child.parent() == Some(inc_mod_dir.as_path())));
+                for child in children.into_iter().map(PathBuf::as_path) {
+                    self.include_links.push((parent.clone(), child));
+                    if !plan_mode {
+                        continue;
+                    }
+                    self.parents
+                        .entry(child.to_path_buf())
+                        .or_default()
+                        .push(Attachment {
+                            module: parent.clone(),
+                            test_only: false,
+                            include_only: true,
+                            expr_include: inc.expr_position,
+                        });
+                    self.includes_by_module
+                        .entry(parent.clone())
+                        .or_default()
+                        .push(child);
+                    self.includes_by_file.entry(file).or_default().push((
+                        inc.scope.clone(),
+                        child,
+                        inc.test_only,
+                    ));
+                    pending.push((child, child.parent() == Some(inc_mod_dir.as_path())));
+                }
             }
         }
     }
 
     fn record_child_link(&mut self, parent: Module<'a>, name: &'a str, child: &DeclaredFile<'a>) {
-        let nested = self.children.entry(parent.clone()).or_default();
-        let files = nested.entry(name).or_default();
-        files.add(child.file, child.conditional);
         let test_only = child.test_only;
+        if !child.link_alias {
+            let nested = self.children.entry(parent.clone()).or_default();
+            let files = nested.entry(name).or_default();
+            files.add(child.file, child.conditional);
+        }
         let link = (parent.inline.clone(), name, child.file, test_only);
         let links = self.children_by_file.entry(parent.file).or_default();
         if !links.contains(&link) {
@@ -134,5 +157,19 @@ impl<'a> Modules<'a> {
                 include_only: false,
                 expr_include: false,
             });
+    }
+
+    pub(in super::super) fn link_aliases(&self, file: &Path) -> &[&'a Path] {
+        self.link_aliases
+            .get(file)
+            .map(Vec::as_slice)
+            .unwrap_or_default()
+    }
+
+    pub(in super::super) fn child_file_links(&self, file: &Path) -> &[ChildEntry<'a>] {
+        self.children_by_file
+            .get(file)
+            .map(Vec::as_slice)
+            .unwrap_or_default()
     }
 }

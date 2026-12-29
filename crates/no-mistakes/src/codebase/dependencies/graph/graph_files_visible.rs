@@ -91,6 +91,26 @@ impl GraphFiles {
             .map(|index| self.all[index].as_path())
     }
 
+    pub(crate) fn visible_paths(&self, path: &Path) -> Vec<&Path> {
+        let mut out = Vec::new();
+        if let Some(links) = &self.linked_inputs {
+            for target in links.descendant_targets(path) {
+                if let Some(index) = self.visible_index(&target) {
+                    let visible = self.all[index].as_path();
+                    if !out.contains(&visible) {
+                        out.push(visible);
+                    }
+                }
+            }
+        }
+        if let Some(visible) = self.visible_path(path) {
+            if !out.contains(&visible) {
+                out.push(visible);
+            }
+        }
+        out
+    }
+
     pub fn iter_visible(&self) -> impl Iterator<Item = &PathBuf> {
         self.all
             .iter()

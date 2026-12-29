@@ -82,14 +82,10 @@ fn collect_workflow_topology_edges(
             );
             steps.insert((job.id.clone(), step.index as usize), step_node.clone());
             edges.push((job_node.clone(), step_node.clone(), EdgeKind::WorkflowStep));
-            if let Some(target) = step.uses.as_deref().and_then(|target| {
-                resolve_local_action_descriptor(&root, target, &universe, &action_dirs, links)
-            }) {
-                edges.push((
-                    step_node,
-                    NodeId::file_in(interner, target),
-                    EdgeKind::WorkflowUses,
-                ));
+            if let Some(uses) = step.uses.as_deref() {
+                for target in resolve_local_action_descriptors(&root, uses, &universe, &action_dirs, links) {
+                    edges.push((step_node.clone(), NodeId::file_in(interner, target), EdgeKind::WorkflowUses));
+                }
             }
         }
     }
@@ -106,17 +102,13 @@ fn collect_workflow_topology_edges(
                 let Some(target) = edge.to.as_deref() else {
                     continue;
                 };
-                let target = normalized_join(&root, target);
-                let target = links.and_then(|links| links.descendant(&target)).unwrap_or(target);
-                if let Some(from) = jobs
-                    .get(&edge.from)
-                    .filter(|_| workflow_files.contains(&target))
-                {
-                    edges.push((
-                        from.clone(),
-                        NodeId::file_in(interner, target),
-                        EdgeKind::WorkflowUses,
-                    ));
+                let Some(from) = jobs.get(&edge.from) else {
+                    continue;
+                };
+                for target in expand_workflow_targets(normalized_join(&root, target), links) {
+                    if workflow_files.contains(&target) {
+                        edges.push((from.clone(), NodeId::file_in(interner, target), EdgeKind::WorkflowUses));
+                    }
                 }
             }
             WorkflowTopologyEdge::Artifact(edge) => {

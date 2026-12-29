@@ -125,11 +125,20 @@ impl TsFactContext {
         let mut facts =
             extract_spawn_facts_from_program(program, source, path, &self.root, visible);
         if let Some(links) = &self.plan_links {
-            for edge in &mut facts.edges {
-                if let Some(entry) = links.descendant(&edge.entry) {
-                    edge.entry = entry;
+            let mut expanded = Vec::with_capacity(facts.edges.len());
+            for edge in facts.edges.drain(..) {
+                let targets = links.descendant_targets(&edge.entry);
+                if targets.is_empty() {
+                    expanded.push(edge);
+                } else {
+                    for entry in targets {
+                        let mut next = edge.clone();
+                        next.entry = entry;
+                        expanded.push(next);
+                    }
                 }
             }
+            facts.edges = expanded;
         }
         facts
     }

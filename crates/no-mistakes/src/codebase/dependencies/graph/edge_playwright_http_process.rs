@@ -158,18 +158,18 @@ fn collect_process_spawn_edges(
     let links = graph_files.linked_inputs.as_ref();
     let visible_files: &dyn VisiblePathLookup = graph_files;
     let edge = |e: &crate::codebase::ts_process_spawn::SpawnEdge| {
-        let entry = links.and_then(|links| links.descendant(&e.entry));
-        let entry = entry.as_ref().unwrap_or(&e.entry);
-        visible_files.contains_visible(entry).then(|| (
+        let targets = links.map(|links| links.descendant_targets(&e.entry)).unwrap_or_default();
+        let entries = if targets.is_empty() { vec![e.entry.clone()] } else { targets };
+        entries.into_iter().filter(|entry| visible_files.contains_visible(entry)).map(|entry| (
             NodeId::file_in(interner, e.spawner.clone()),
-            NodeId::file_in(interner, entry.clone()),
+            NodeId::file_in(interner, entry),
             EdgeKind::ProcessSpawn,
-        ))
+        )).collect::<Vec<_>>()
     };
     if let Some(facts) = facts {
         return graph_files.indexable().par_iter()
             .filter_map(|path| facts.get_ts_facts(path))
-            .flat_map_iter(|facts| facts.process_spawns.iter().filter_map(edge))
+            .flat_map_iter(|facts| facts.process_spawns.iter().flat_map(edge))
             .collect();
     }
     let linked = links.map(|inputs| LinkedVisible {
@@ -179,7 +179,7 @@ fn collect_process_spawn_edges(
     let lookup = linked.as_ref().map_or(visible_files, |lookup| lookup as _);
     files.par_iter().flat_map_iter(|(spawner, source)| {
         extract_spawn_edges_from_visible(source, spawner, root, lookup)
-            .iter().filter_map(edge).collect::<Vec<_>>()
+            .iter().flat_map(edge).collect::<Vec<_>>()
     }).collect()
 }
 

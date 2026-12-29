@@ -19,11 +19,13 @@ pub(super) fn emit(
     ] {
         for file in language.files.values() {
             let mut probe = |path: &Path| {
-                let Some(target) = links.project(path) else {
-                    return;
-                };
-                if language.files.contains_key(&target) {
-                    push_file_edges(edges, &file.path, [&target], kind, interner);
+                let targets: Vec<_> = links
+                    .project_targets(path)
+                    .into_iter()
+                    .filter(|target| language.files.contains_key(target))
+                    .collect();
+                if !targets.is_empty() {
+                    push_file_edges(edges, &file.path, &targets, kind, interner);
                 }
             };
             if let Some(loads) = language.unresolved_loads.get(&file.path) {

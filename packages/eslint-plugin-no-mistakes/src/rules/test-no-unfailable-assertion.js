@@ -20,7 +20,7 @@ const {
   throwingQueryName,
 } = require("./test-no-unfailable-assertion-queries");
 const { findDefinedThenDeref } = require("./test-no-unfailable-assertion-deref");
-const { createThrowingQueryFix } = require("./test-no-unfailable-assertion-autofix");
+const { createThrowingQuerySuggestion } = require("./test-no-unfailable-assertion-autofix");
 const {
   DEFAULT_SEVERITIES,
   RULE_META,
@@ -50,11 +50,11 @@ function createFileState(context, onMissingTypeServices) {
 
   oxlint.maybeNotifyMissingTypeServices(typeCtx, isEnabled, onMissingTypeServices);
 
-  function report(node, messageId, extra = {}, fix = null) {
+  function report(node, messageId, extra = {}, suggestion = null) {
     if (suppressed(node)) return false;
     const prefix = severities[messageId] === "advisory" ? "[advisory] " : "";
     const descriptor = { node, messageId, data: { prefix, ...extra } };
-    if (fix) descriptor.fix = fix;
+    if (suggestion) descriptor.suggest = [suggestion];
     context.report(descriptor);
     return true;
   }
@@ -152,8 +152,14 @@ function createVisitor(context, state = {}) {
       const query = queryMatcher ? throwingQueryName(assertion.actual, context) : null;
       if (query && assertion.knownExpect && isEnabled("throwing-query")) {
         reportedAssertions.add(node);
-        const fix = createThrowingQueryFix(node, assertion, query, context, jestDomCache);
-        report(node, "throwing-query", { query }, fix);
+        const suggestion = createThrowingQuerySuggestion(
+          node,
+          assertion,
+          query,
+          context,
+          jestDomCache,
+        );
+        report(node, "throwing-query", { query }, suggestion);
         return;
       }
 

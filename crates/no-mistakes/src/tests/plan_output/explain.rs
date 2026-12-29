@@ -4,11 +4,11 @@ use anyhow::Result;
 use std::fmt::Write;
 
 pub(super) fn render(plan: &TestPlan, output: &mut String) -> Result<()> {
-    writeln!(
-        output,
-        "Test plan: {} selected test(s)",
-        plan.selected_tests.len()
-    )?;
+    let detailed = plan.suite_instruction().is_none();
+    if detailed {
+        let count = plan.selected_tests.len();
+        writeln!(output, "Test plan: {count} selected test(s)")?;
+    }
     if plan.fallback_triggered {
         writeln!(output, "Fallback: triggered")?;
         if let Some(reason) = &plan.fallback_reason {
@@ -34,9 +34,10 @@ pub(super) fn render(plan: &TestPlan, output: &mut String) -> Result<()> {
         )?;
     }
     render_changed_files(plan, output)?;
-    render_selected_tests(plan, output)?;
-    render_warnings(plan, output)?;
-    Ok(())
+    if detailed {
+        render_selected_tests(plan, output)?;
+    }
+    render_warnings(plan, output)
 }
 
 fn render_inventory(inventory: &crate::tests::PlanInventory, output: &mut String) -> Result<()> {

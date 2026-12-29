@@ -11,7 +11,7 @@ fn plan_diff_in(framework: &str, root: &std::path::Path, diff: &str, extra: &[&s
     let diff_path = root.join(diff);
     let mut args = vec![
         "tests",
-        "plan",
+        "plan", "--full-suite-threshold=off",
         framework,
         "--root",
         root.to_str().unwrap(),

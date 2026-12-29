@@ -80,7 +80,12 @@ test(
     const api = require("../../index.js");
     const [report, plan] = await Promise.all([
       api.symbols({ root, files: ["src/price.ts"], symbol: "price", mode: "signature-impact" }),
-      api.testsPlan({ root, entrypoints: ["src/price.ts#price"], includeSymbols: true }),
+      api.testsPlan({
+        fullSuiteThreshold: "off",
+        root,
+        entrypoints: ["src/price.ts#price"],
+        includeSymbols: true,
+      }),
     ]);
     const callers = paths(report.productionCallers, "file");
     for (const file of ["src/dynamic/then.ts", "src/dynamic/whole.ts", "src/require/direct.cjs"]) {

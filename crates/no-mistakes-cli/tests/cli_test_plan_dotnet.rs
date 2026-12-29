@@ -71,8 +71,8 @@ fn git_init(root: &Path) {
 fn semantic_plan(root: &Path, changed: &str, global_fallback: bool) -> serde_json::Value {
     let output = run(&[
         "test",
-        "plan",
-        "dotnet",
+        "plan", "dotnet",
+        "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--base",
@@ -249,8 +249,8 @@ fn test_plan_dotnet_falls_back_when_source_graph_is_unconfigured() {
     // suite when the caller explicitly opts in to global fallback behavior.
     let output = run(&[
         "test",
-        "plan",
-        "dotnet",
+        "plan", "dotnet",
+        "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--changed-file",
@@ -331,8 +331,8 @@ fn test_plan_dotnet_deleted_solution_file_triggers_native_fallback() {
     let diff_path = root.join("delete-solution.diff");
     let output = run(&[
         "test",
-        "plan",
-        "dotnet",
+        "plan", "dotnet",
+        "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--diff",
@@ -449,8 +449,8 @@ fn test_plan_dotnet_solution_file_triggers_native_fallback() {
     let root = fixture("dotnet-test-plan");
     let output = run(&[
         "test",
-        "plan",
-        "dotnet",
+        "plan", "dotnet",
+        "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--changed-file",

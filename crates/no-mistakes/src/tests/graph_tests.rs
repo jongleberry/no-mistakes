@@ -133,7 +133,7 @@ fn an_unread_page_is_drawn_as_changed_only_when_it_changed() {
         ("docs/broken.md", "changed"),
     ] {
         let plan = PlanCli::parse_from(["plan", "--root", root, "--changed-file", changed]);
-        let plan = crate::tests::plan::generate_plan(&plan.args).unwrap();
+        let plan = crate::tests::plan::detailed_plan(&plan.args).unwrap();
         let impact = ImpactCli::parse_from(["impact", "--root", root, changed]);
         let impact = crate::tests::impact::generate_impact_plan(&impact.args).unwrap();
         for plan in [plan, impact] {

@@ -36,7 +36,7 @@ fn assert_unowned_snapshot(
             no_mistakes_invocation::RepoPath::resolve_os_path(root, snapshot),
         );
         args.framework = framework;
-        let plan = generate_plan(&args).unwrap();
+        let plan = detailed_plan(&args).unwrap();
         assert!(
             plan.selected_tests.is_empty(),
             "{framework:?} {snapshot}: {:?}",
@@ -79,7 +79,7 @@ fn assert_owned_snapshot_lifecycle(
                 no_mistakes_invocation::RepoPath::resolve_os_path(root, snapshot),
             );
             args.framework = framework;
-            let plan = generate_plan(&args).unwrap();
+            let plan = detailed_plan(&args).unwrap();
             assert_eq!(plan.selected_tests.len(), 1, "{framework:?} {snapshot}");
             assert_eq!(
                 plan.selected_tests[0].test_file, test_file,
@@ -111,7 +111,7 @@ fn assert_owned_snapshot_lifecycle(
     args.head = Some("HEAD".to_owned());
     for &framework in frameworks {
         args.framework = framework;
-        let deleted = generate_plan(&args).unwrap();
+        let deleted = detailed_plan(&args).unwrap();
         assert_eq!(deleted.selected_tests.len(), 1, "deleted {framework:?}");
         assert_eq!(deleted.selected_tests[0].test_file, test_file);
         if framework.is_none() {
@@ -149,7 +149,7 @@ fn unconfigured_generic_vitest_playwright_and_php_never_schedule_snapshots_as_te
             no_mistakes_invocation::RepoPath::resolve_os_path(&root, pw_snapshot),
         );
         args.framework = framework;
-        let plan = generate_plan(&args).unwrap();
+        let plan = detailed_plan(&args).unwrap();
         assert_eq!(plan.selected_tests.len(), 1, "{framework:?}");
         assert_eq!(
             plan.selected_tests[0].test_file, "tests/e2e/harbor.spec.ts",
@@ -165,7 +165,7 @@ fn unconfigured_generic_vitest_playwright_and_php_never_schedule_snapshots_as_te
     fallback.changed_file.push(
         no_mistakes_invocation::RepoPath::resolve_os_path(&root, "other/lantern.test.ts.snap"),
     );
-    let plan = generate_plan(&fallback).unwrap();
+    let plan = detailed_plan(&fallback).unwrap();
     assert!(plan.fallback_triggered);
     assert!(
         plan.selected_tests

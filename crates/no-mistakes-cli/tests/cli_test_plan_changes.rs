@@ -13,7 +13,7 @@ fn fixture() -> tempfile::TempDir {
 
 fn plan(root: &Path, jobs: &str, extra: &[&str]) -> Value {
     let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
-        .args(["tests", "plan", "vitest", "--root"])
+        .args(["tests", "plan", "vitest", "--full-suite-threshold=off", "--root"])
         .arg(root)
         .args(["--format", "json", "--jobs", jobs])
         .args(extra)

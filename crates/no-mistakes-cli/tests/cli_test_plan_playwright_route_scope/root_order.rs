@@ -44,8 +44,8 @@ fn playwright_root_spread_preserves_indirect_project_options() {
         fixture_name,
         &[
             "tests",
-            "plan",
-            "playwright",
+            "plan", "playwright",
+            "--full-suite-threshold=off",
             "--changed-file",
             "desktop/home.spec.ts",
         ],
@@ -95,7 +95,7 @@ fn playwright_nested_matcher_uncertainty_keeps_runner_and_graph_candidates() {
     let file = "desktop/orders.pw.ts";
     let plan = report_for(
         name,
-        &["tests", "plan", "playwright", "--changed-file", file],
+        &["tests", "plan", "playwright", "--full-suite-threshold=off", "--changed-file", file],
     );
     assert_eq!(plan["selected_tests"][0]["test_file"], file, "{plan}");
     assert!(plan["warnings"].to_string().contains("testMatch"), "{plan}");
@@ -108,7 +108,7 @@ fn playwright_matcher_getters_warn_and_keep_candidates() {
     let file = "tests/orders.pw.ts";
     let plan = report_for(
         "playwright-matcher-getters",
-        &["tests", "plan", "playwright", "--changed-file", file],
+        &["tests", "plan", "playwright", "--full-suite-threshold=off", "--changed-file", file],
     );
     assert_eq!(plan["selected_tests"][0]["test_file"], file, "{plan}");
     for key in ["testMatch", "testIgnore"] {
@@ -121,7 +121,7 @@ fn playwright_nested_fallback_keeps_confirmed_owner() {
     let file = "tests/desktop/login.spec.ts";
     let plan = report_for(
         "playwright-nested-owners",
-        &["tests", "plan", "playwright", "--changed-file", file],
+        &["tests", "plan", "playwright", "--full-suite-threshold=off", "--changed-file", file],
     );
     let targets = plan["execution_targets"].as_array().unwrap();
     assert_eq!(targets.len(), 2, "{plan}");

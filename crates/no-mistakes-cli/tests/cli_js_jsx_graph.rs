@@ -74,6 +74,7 @@ fn a_test_plan_reaches_a_test_through_js_files_with_jsx() {
         "tests",
         "plan",
         "vitest",
+        "--full-suite-threshold=off",
         "--changed-file",
         "src/compare.js",
     ]);

@@ -41,7 +41,7 @@ fn assert_setup_selection(plan: &serde_json::Value) {
 fn plan(framework: &str, root: &std::path::Path, changed: &str) -> serde_json::Value {
     let output = run(&[
         "test",
-        "plan",
+        "plan", "--full-suite-threshold=off",
         framework,
         "--root",
         root.to_str().unwrap(),
@@ -193,6 +193,7 @@ fn test_plan_vitest_fields_unchanged_when_language_packages_configured() {
     let output = run(&[
         "test",
         "plan",
+        "--full-suite-threshold=off",
         "vitest",
         "--root",
         root.to_str().unwrap(),
@@ -258,6 +259,7 @@ fn test_plan_vitest_fields_unchanged_when_jest_configs_configured() {
         "test",
         "plan",
         "vitest",
+        "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--config",

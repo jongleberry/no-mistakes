@@ -33,6 +33,7 @@ fn tests_plan_json_direct_group_keeps_same_directory_importer_under_limit() {
 fn tests_plan_json_direct_group_excludes_two_hop_dependents() {
     let output = tests_plan_json_impl(
         crate::options::test_json_arg(json!({
+            "fullSuiteThreshold": "off",
             "root": fixture_root("test-plan-direct-import-limit"),
             "framework": "vitest",
             "changedFiles": ["src/dev-server.mts"],

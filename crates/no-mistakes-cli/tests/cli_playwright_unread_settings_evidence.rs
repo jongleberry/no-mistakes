@@ -16,7 +16,7 @@ fn report(name: &str, config: &str, args: &[&str]) -> Value {
 }
 
 fn plan(name: &str, config: &str, changed_file: &str) -> Value {
-    let args = ["tests", "plan", "playwright", "--changed-file"];
+    let args = ["tests", "plan", "playwright", "--full-suite-threshold=off", "--changed-file"];
     report(name, config, &[args.as_slice(), &[changed_file]].concat())
 }
 

@@ -8,6 +8,9 @@ use std::path::{Path, PathBuf};
 pub(super) mod compiled;
 mod fixtures;
 pub(super) use super::literal_includes::FixtureInventory;
+pub(crate) use fixtures::demand::{
+    materialize_rust_fixture_edges, DeferredFixtureReaders, RustFixtureSeeds,
+};
 mod libtest;
 mod missing_includes;
 mod targets;
@@ -55,6 +58,7 @@ pub(super) fn populate(
     inventory: Option<FixtureInventory<'_>>,
     edges: &mut Vec<Edge>,
     interner: &PathInterner,
+    defer_fixtures: bool,
 ) {
     let parents = &mut facts.include_parents;
     for (p, c) in modules.includes() {
@@ -71,8 +75,14 @@ pub(super) fn populate(
         }
     }
     missing_includes::emit(facts, modules, inventory.files, edges, interner);
-    facts.computed_fixture_readers =
-        fixtures::emit_special_rust_edges(facts, modules, inventory, edges, interner);
+    facts.computed_fixture_readers = fixtures::emit_special_rust_edges(
+        facts,
+        modules,
+        inventory,
+        edges,
+        interner,
+        defer_fixtures,
+    );
 }
 
 fn collect_test_module_targets(

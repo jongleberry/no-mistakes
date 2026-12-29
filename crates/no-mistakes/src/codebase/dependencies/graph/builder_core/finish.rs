@@ -71,13 +71,19 @@
         let call_sites_by_file = index_sorted_call_sites_by_file(&resolved_call_sites);
         let rust_names = rust_test_facts::rust_names(&edge_inputs, &session);
         let rust_test_facts = if plan.rust_test_facts {
-            let sources = graph_edge_sources(&session, &edge_inputs);
-            let (facts, edges) = rust_test_facts::collect(
-                root, graph_files.all(), &sources, &edge_inputs.interner,
-                plan.rust_test_plan || plan.rust_impact,
-            );
-            merge_edges(&mut forward, edges);
-            facts.with_name_links(&edge_inputs, rust_names.as_ref(), &forward)
+            crate::perf_trace::trace("graph.rust_test_facts", || {
+                let sources = graph_edge_sources(&session, &edge_inputs);
+                let (facts, edges) = rust_test_facts::collect_with_deferred_fixtures(
+                    root,
+                    graph_files.all(),
+                    &sources,
+                    &edge_inputs.interner,
+                    plan.rust_test_plan || plan.rust_impact,
+                    rust_fixture_seeds.is_some(),
+                );
+                merge_edges(&mut forward, edges);
+                facts.with_name_links(&edge_inputs, rust_names.as_ref(), &forward)
+            })
         } else {
             Default::default()
         };
@@ -176,6 +182,13 @@
         append_playwright_selector_edges(&mut graph, &edge_inputs, facts, playwright_snapshot)?;
         if let Some(issues) = edge_inputs.playwright_settings.unresolved {
             graph.unresolved_playwright_projects = issues.lock().unwrap().iter().cloned().collect();
+        }
+        if let Some(seeds) = rust_fixture_seeds {
+            crate::perf_trace::trace("graph.rust_fixture_edges", || {
+                rust_test_facts::materialize_rust_fixture_edges(
+                    &mut graph, root, graph_files.all(), seeds, &edge_sources, &edge_inputs.interner,
+                );
+            });
         }
         record_graph_observability(&graph, &session);
         Ok(graph)

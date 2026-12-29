@@ -71,6 +71,54 @@ impl DepGraph {
         Self::build_with_plan_files_prepared_config_facts_and_resolution_cache(input)
     }
 
+    pub(crate) fn build_with_plan_files_prepared_config_all_facts_and_fixture_seeds(
+        input: PreparedGraphBuild<'_>,
+        rust_fixture_seeds: Option<&rust_test_facts::RustFixtureSeeds>,
+    ) -> Result<Self> {
+        let session =
+            crate::codebase::analysis_session::AnalysisSession::new(crate::diagnostics::current());
+        let PreparedGraphBuild {
+            root,
+            tsconfig,
+            tsconfig_catalog,
+            plan,
+            graph_files,
+            config_path,
+            prepared,
+            facts,
+            import_resolution_cache,
+            dotnet_facts,
+            swift_facts,
+            swift_reverse_seeds,
+            visible_paths,
+        } = input;
+        Self::build_with_plan_files_options_facts_and_rust_fixture_seeds(
+            GraphEdgeBuildInputs {
+                route_projection: Default::default(),
+                root,
+                tsconfig,
+                tsconfig_catalog,
+                plan: prepared.effective_plan(plan),
+                graph_files,
+                workspace: Some(prepared.workspace()),
+                config_options: prepared.options.as_ref(),
+                playwright_settings: prepared.playwright_scope(),
+                config_path,
+                dotnet_facts,
+                swift_facts,
+                swift_reverse_seeds,
+                import_resolution_cache,
+                visible_paths,
+                workflow_documents: prepared.workflow_documents(),
+                interner: session.interner_arc(),
+            },
+            facts,
+            SuppliedFactPolicy::RequireComplete,
+            session,
+            rust_fixture_seeds,
+        )
+    }
+
     pub(crate) fn build_with_prepared_check_facts_and_session(
         request: PreparedCheckFactGraphBuildRequest<'_>,
         session: std::sync::Arc<crate::codebase::analysis_session::AnalysisSession>,
@@ -97,7 +145,9 @@ impl DepGraph {
         let workspace = prepared.workspace();
         let import_resolution_cache = playwright
             .and_then(|playwright| playwright.module_resolution())
-            .and_then(|resolver| resolver.graph_classifications(tsconfig_catalog, workspace, graph_files));
+            .and_then(|resolver| {
+                resolver.graph_classifications(tsconfig_catalog, workspace, graph_files)
+            });
         Self::build_with_plan_files_options_and_facts(
             GraphEdgeBuildInputs {
                 route_projection: Default::default(),

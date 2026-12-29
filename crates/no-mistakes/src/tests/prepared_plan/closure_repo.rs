@@ -154,21 +154,25 @@ pub(super) fn build_dep_graph(
                 // saves a second extraction in the whole-graph build.
                 dotnet_facts = Some(scan_facts);
             }
-            DepGraph::build_with_plan_files_prepared_config_and_all_facts(PreparedGraphBuild {
-                root: &request.root,
-                tsconfig: &request.tsconfig,
-                tsconfig_catalog: Some(&request.tsconfig_catalog),
-                plan,
-                graph_files,
-                config_path: request.args.config.as_deref(),
-                prepared: &request.prepared_graph_config,
-                facts: Some(facts),
-                import_resolution_cache,
-                dotnet_facts,
-                swift_facts: request.prepared_test_projects.swift_facts(),
-                swift_reverse_seeds: seeds,
-                visible_paths: Some(graph_visible_paths),
-            })
+            let fixture_seeds = super::rust_fixture_seeds::rust_fixture_seeds(request);
+            DepGraph::build_with_plan_files_prepared_config_all_facts_and_fixture_seeds(
+                PreparedGraphBuild {
+                    root: &request.root,
+                    tsconfig: &request.tsconfig,
+                    tsconfig_catalog: Some(&request.tsconfig_catalog),
+                    plan,
+                    graph_files,
+                    config_path: request.args.config.as_deref(),
+                    prepared: &request.prepared_graph_config,
+                    facts: Some(facts),
+                    import_resolution_cache,
+                    dotnet_facts,
+                    swift_facts: request.prepared_test_projects.swift_facts(),
+                    swift_reverse_seeds: seeds,
+                    visible_paths: Some(graph_visible_paths),
+                },
+                fixture_seeds.as_ref(),
+            )
             .map_err(|error| format!("{error:#}"))
         };
         let mut graph = build(swift_seeds.as_ref())?;

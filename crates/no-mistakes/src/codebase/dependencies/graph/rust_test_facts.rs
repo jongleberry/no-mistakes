@@ -35,6 +35,7 @@ use resolution::Resolver;
 #[doc(hidden)]
 pub use target_roots::{cargo_target_roots, CargoTargetRoots};
 pub use test_modules::RustTestModuleTarget;
+pub(crate) use test_modules::{materialize_rust_fixture_edges, RustFixtureSeeds};
 
 #[derive(Default)]
 pub struct RustTestFacts {
@@ -60,6 +61,7 @@ pub struct RustTestFacts {
     pub unjudgeable_include_files: PathSet,
     pub unjudgeable_test_macro_files: PathSet,
     pub computed_fixture_readers: FxHashMap<PathBuf, PathSet>,
+    pub(crate) deferred_fixture_readers: Option<test_modules::DeferredFixtureReaders>,
     pub harness_containers: PathSet,
     pub test_module_targets: FxHashMap<PathBuf, Vec<RustTestModuleTarget>>,
     compiled: test_modules::compiled::Compiled,
@@ -83,6 +85,17 @@ pub(super) fn collect(
     sources: &SourceStore,
     interner: &PathInterner,
     plan_mode: bool,
+) -> (RustTestFacts, Vec<Edge>) {
+    collect_with_deferred_fixtures(root, files, sources, interner, plan_mode, false)
+}
+
+pub(super) fn collect_with_deferred_fixtures(
+    root: &Path,
+    files: &[PathBuf],
+    sources: &SourceStore,
+    interner: &PathInterner,
+    plan_mode: bool,
+    defer_fixtures: bool,
 ) -> (RustTestFacts, Vec<Edge>) {
     let mut facts = RustTestFacts::default();
     let mut prep = manifest_files::prepare(root, files, sources, plan_mode, &mut facts);
@@ -176,6 +189,7 @@ pub(super) fn collect(
         plan_mode.then_some(inventory),
         &mut edges,
         interner,
+        defer_fixtures,
     );
     facts.crates = prep.crates;
     (facts, edges)

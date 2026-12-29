@@ -34,6 +34,7 @@ mod native_filters;
 mod plan_inputs_guard;
 mod queue_glob_warnings;
 mod request;
+mod rust_fixture_seeds;
 mod scope;
 mod scope_frameworks;
 mod scope_inputs;

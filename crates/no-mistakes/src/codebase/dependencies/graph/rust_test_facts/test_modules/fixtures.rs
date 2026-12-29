@@ -4,12 +4,15 @@ use super::compiled::fixture_path;
 use crate::fx::{fx_map, FxHashMap, PathSet};
 use std::path::{Path, PathBuf};
 
+pub(crate) mod demand;
+
 pub(super) fn emit_special_rust_edges(
     facts: &mut RustTestFacts,
     modules: &Modules<'_>,
     inventory: super::FixtureInventory<'_>,
     edges: &mut Vec<Edge>,
     interner: &PathInterner,
+    defer_fixtures: bool,
 ) -> FxHashMap<PathBuf, PathSet> {
     let harness_containers = &facts.harness_containers;
     for (parent, child) in modules.test_only_attachments() {
@@ -54,6 +57,12 @@ pub(super) fn emit_special_rust_edges(
         .peekable();
     let mut possible: FxHashMap<PathBuf, PathSet> = fx_map();
     if readers.peek().is_none() && !facts.compiled.has_build_readers() {
+        return possible;
+    }
+    if defer_fixtures {
+        facts.deferred_fixture_readers = Some(demand::DeferredFixtureReaders::from_iter(
+            readers.map(|(file, owner, refs)| (file, owner, refs.as_slice())),
+        ));
         return possible;
     }
     let (suffix_index, dir_index) = build_fixture_indexes(root, files);

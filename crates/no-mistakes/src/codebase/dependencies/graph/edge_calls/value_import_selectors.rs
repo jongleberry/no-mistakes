@@ -6,15 +6,46 @@ fn project_value_import_selectors(
     imports: &mut ImportTargetMap,
     export_names: &FxHashMap<std::path::PathBuf, ExportNameEdges>,
 ) -> Vec<Edge> {
-    use rayon::prelude::*;
     let indexes = indexes.for_value_imports();
+    let mut edges = project_export_reads(inputs, facts, resolver, &indexes, imports);
+    project_namespace_value_exports(inputs, facts, resolver, &indexes, export_names, &mut edges);
+    edges
+}
+
+fn project_standalone_export_reads(
+    inputs: &GraphEdgeBuildInputs<'_>,
+    facts: Option<&dyn TsFactLookup>,
+    resolver: &dyn ImportResolution,
+    imports: &mut ImportTargetMap,
+) {
+    // A full call graph already projects these reads with its shared indexes.
+    if inputs.plan.value_import_selectors && !inputs.plan.calls {
+        let facts = facts.expect("export reads require TS facts");
+        project_export_reads(
+            inputs,
+            facts,
+            resolver,
+            &CallableResolutionIndexes::default().for_value_imports(),
+            imports,
+        );
+    }
+}
+
+fn project_export_reads(
+    inputs: &GraphEdgeBuildInputs<'_>,
+    facts: &dyn TsFactLookup,
+    resolver: &dyn ImportResolution,
+    indexes: &CallableResolutionIndexes,
+    imports: &mut ImportTargetMap,
+) -> Vec<Edge> {
+    use rayon::prelude::*;
     let files: Vec<_> = inputs
         .graph_files
         .indexable()
         .par_iter()
         .map(|path| {
             let mut used = Vec::new();
-            let edges = value_imports_in_file(inputs, facts, resolver, &indexes, path, &mut used);
+            let edges = value_imports_in_file(inputs, facts, resolver, indexes, path, &mut used);
             (path, edges, used)
         })
         .collect();
@@ -25,7 +56,6 @@ fn project_value_import_selectors(
             imports.entry(path.clone()).or_default().used_exports = used;
         }
     }
-    project_namespace_value_exports(inputs, facts, resolver, &indexes, export_names, &mut edges);
     edges
 }
 
@@ -38,10 +68,11 @@ fn value_imports_in_file(
     used: &mut Vec<Option<PathBuf>>,
 ) -> Vec<Edge> {
     use crate::codebase::dependencies::extract::{ImportedBinding, ImportedBindingKind};
-    let Some(file) = facts
-        .get_ts_facts(path)
-        .filter(|file| value_import_facts_complete(file))
-    else {
+    let Some(file) = facts.get_ts_facts(path) else {
+        return Vec::new();
+    };
+    if !value_import_facts_complete(file) {
+        used.push(None);
         return Vec::new();
     };
     let projection = ValueImportProjection {

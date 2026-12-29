@@ -26,7 +26,6 @@ pub(crate) fn graph_plan(config: &NoMistakesConfig) -> Option<GraphBuildPlan> {
             Language::Rust => plan.rust_test_facts = true,
             Language::TypeScript if options.checks(Check::Subject) => {
                 plan.include(GraphBuildPlan::imports_and_workspace());
-                plan.calls = true;
                 plan.value_import_selectors = true;
             }
             Language::Csharp => plan.dotnet = true,

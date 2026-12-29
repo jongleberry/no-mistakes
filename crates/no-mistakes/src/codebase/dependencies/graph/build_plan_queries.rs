@@ -44,6 +44,15 @@ impl GraphBuildPlan {
         self.imports && domains == Self::default()
     }
 
+    // Export reads can abstain per file. Other consumers still require
+    // complete value flow across the graph.
+    fn requires_complete_flow(self, mut facts: TsFactPlan) -> bool {
+        if self.value_import_selectors && !self.calls {
+            facts.value_flow = false;
+        }
+        facts.needs_value_flow()
+    }
+
     pub(crate) fn ts_fact_plan(self) -> TsFactPlan {
         TsFactPlan {
             module_bindings: self.symbol_import_selectors || self.mock_boundaries,
@@ -58,6 +67,7 @@ impl GraphBuildPlan {
                 || self.barrel_reexport_selectors
                 || self.playwright_routes,
             function_calls: self.calls
+                || self.value_import_selectors
                 || self.extends
                 || self.mock_boundaries
                 || self.symbol_import_selectors
@@ -69,7 +79,7 @@ impl GraphBuildPlan {
                 || self.symbols,
             call_eligibility: self.assertion_owners,
             builtin_receivers: self.builtin_receivers,
-            value_flow: self.calls,
+            value_flow: self.calls || self.value_import_selectors,
             identifier_provenance: self.identifier_provenance,
             scoped_transaction_handles: self.scoped_transaction_handles,
             held_client_facts: self.held_client_facts,

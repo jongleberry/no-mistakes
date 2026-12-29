@@ -32,12 +32,25 @@ struct PreparedScope {
     >,
 }
 
-fn uses_covering_ownership(request: &AnalyzeReportRequest) -> bool {
+// Reports can share fact collection while using different sets of graph files.
+// Traversal can admit imports into skipped folders even with the same tsconfig.
+#[derive(Clone, Copy, Debug, Default, Eq, Hash, Ord, PartialEq, PartialOrd)]
+struct GraphProjection {
+    covering_ownership: bool,
+    dependency_scope: bool,
+}
+
+fn uses_dependency_scope(request: &AnalyzeReportRequest) -> bool {
     matches!(
         request.report_type.as_str(),
         "dependencies" | "dependents" | "related" | "flow" | "resolveCheckDependencies"
-    ) || (request.report_type == "symbols"
-        && request.options.get("mode").and_then(Value::as_str) == Some("signature-impact"))
+    )
+}
+
+fn uses_covering_ownership(request: &AnalyzeReportRequest) -> bool {
+    uses_dependency_scope(request)
+        || (request.report_type == "symbols"
+            && request.options.get("mode").and_then(Value::as_str) == Some("signature-impact"))
 }
 
 type ReportCell<T> = std::sync::Arc<std::sync::OnceLock<Result<T, std::sync::Arc<str>>>>;

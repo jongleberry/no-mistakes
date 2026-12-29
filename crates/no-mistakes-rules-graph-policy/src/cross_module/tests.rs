@@ -268,3 +268,22 @@ fn mixed_type_imports_and_reexports_use_workspace_type_targets() {
         "runtime target leaked into type resolution: {findings:#?}"
     );
 }
+
+#[test]
+fn component_spreads_follow_workspace_runtime_entries_for_value_imports() {
+    crate::tests::ensure_installed();
+    let root = fixture_root();
+    let findings = no_mistakes_core::codebase::rules::run_check(
+        &root,
+        Some(&root.join("../configs/runtime-package-components.yml")),
+        None,
+    )
+    .unwrap();
+    let [finding] = findings.as_slice() else {
+        panic!("expected one forwarding-component finding, got {findings:#?}");
+    };
+    assert_eq!(finding.rule, COMPONENT_SPREADS);
+    assert_eq!(finding.file, "component-runtime-package-entry.tsx");
+    assert_eq!(finding.line, 7);
+    assert_ne!(finding.target.as_deref(), Some("unanalyzable"));
+}

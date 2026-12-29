@@ -4,6 +4,7 @@ struct BackendRouteVisitor<'s> {
     source: &'s str,
     register_object: &'s str,
     in_scope: bool,
+    express_receivers: std::collections::HashSet<u32>,
     /// `globalThis.Bun` still names Bun only while `globalThis` is not rebound.
     global_this_visible: bool,
     const_strings: Rc<HashMap<String, String>>,
@@ -58,11 +59,12 @@ impl<'a> Visit<'a> for BackendRouteVisitor<'_> {
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
-        if self.in_scope {
+        if self.in_scope || self.express_receivers.contains(&call.span.start) {
             record_registration(
                 call,
                 self.register_object,
                 self.global_this_visible,
+                self.in_scope,
                 self.source,
                 &self.const_strings,
                 &mut self.results,

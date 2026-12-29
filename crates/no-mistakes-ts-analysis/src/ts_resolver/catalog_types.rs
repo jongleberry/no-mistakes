@@ -21,6 +21,7 @@ pub enum TsConfigDiagnosticKind {
     InvalidExtends,
     InvalidReference,
     UnresolvedPlaywrightProjects,
+    SourceParseError,
     UnanalyzableGoSource,
     UnreadableSource,
     UnreadRustInclude,
@@ -37,6 +38,7 @@ pub enum TsConfigDiagnosticKind {
     EmptyQueueGlob,
     UnreadableMarkdown,
     BuildOutputImportsSkipped,
+    IncompleteCheckout,
 }
 
 impl TsConfigDiagnostic {

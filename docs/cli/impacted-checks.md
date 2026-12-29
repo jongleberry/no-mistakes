@@ -1,5 +1,9 @@
 # `no-mistakes impacted-checks`
 
+An unfinished TypeScript or JavaScript edit can hide a path to a test.
+A `source-parse-error` warning names the file even when the selection is empty.
+Recovered imports still select tests. The warning alone never selects a full suite.
+
 A changed file can require several kinds of validation. The report collects
 applicable checks and explains when a broader fallback was necessary.
 

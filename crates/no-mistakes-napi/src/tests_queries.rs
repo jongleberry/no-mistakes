@@ -1,7 +1,8 @@
 use super::queries::{
     call_sites_json_impl, dead_exports_json_impl, exports_of_json_impl, importers_json_impl,
-    resolve_check_json_impl,
+    resolve_check_json_impl, string_literals::string_literals_json_impl,
 };
+use serde_json::Value;
 
 #[test]
 fn importers_json_lists_direct_importers() {
@@ -79,13 +80,21 @@ fn resolve_check_json_files_uses_batch_schema() {
 
 #[test]
 fn resolve_check_json_files_rejects_empty_paths() {
-    let error = resolve_check_json_impl(crate::options::test_json_arg(json!({ "files": [""] }).to_string())).unwrap_err();
-    assert!(error.reason.contains("files must not contain an empty path"));
+    let error = resolve_check_json_impl(crate::options::test_json_arg(
+        json!({ "files": [""] }).to_string(),
+    ))
+    .unwrap_err();
+    assert!(error
+        .reason
+        .contains("files must not contain an empty path"));
 }
 
 #[test]
 fn resolve_check_json_files_rejects_an_empty_list_with_an_agent_friendly_error() {
-    let error = resolve_check_json_impl(crate::options::test_json_arg(json!({ "files": [] }).to_string())).unwrap_err();
+    let error = resolve_check_json_impl(crate::options::test_json_arg(
+        json!({ "files": [] }).to_string(),
+    ))
+    .unwrap_err();
     assert_eq!(error.reason, "files must contain at least one path");
 }
 
@@ -97,24 +106,25 @@ fn pass4b_query_cli_and_napi_reports_share_gitignore_visibility() {
     let root = no_mistakes::codebase::ts_resolver::normalize_path(fixture.path());
     let root_string = root.display().to_string();
 
-    let cli_exports =
-        no_mistakes::codebase::queries::exports_of::run_json(no_mistakes::codebase::queries::ExportsOfArgs {
+    let cli_exports = no_mistakes::codebase::queries::exports_of::run_json(
+        no_mistakes::codebase::queries::ExportsOfArgs {
             file: PathBuf::from("query/source.ts"),
             no_importers: true,
             root: Some(root.clone()),
             tsconfig: None,
             format: Some(no_mistakes::cli::Format::Json),
             json: true,
-        })
-        .unwrap();
-    let napi_exports = exports_of_json_impl(
-        crate::options::test_json_arg(json!({
+        },
+    )
+    .unwrap();
+    let napi_exports = exports_of_json_impl(crate::options::test_json_arg(
+        json!({
             "file": "query/source.ts",
             "noImporters": true,
             "root": root_string,
         })
-        .to_string(),)
-    )
+        .to_string(),
+    ))
     .unwrap();
     let cli_exports: serde_json::Value = serde_json::from_str(&cli_exports).unwrap();
     let napi_exports: serde_json::Value = serde_json::from_str(&napi_exports).unwrap();
@@ -135,9 +145,9 @@ fn pass4b_query_cli_and_napi_reports_share_gitignore_visibility() {
         },
     )
     .unwrap();
-    let napi_resolve = resolve_check_json_impl(
-        crate::options::test_json_arg(json!({ "file": "query/source.ts", "root": root_string }).to_string(),)
-    )
+    let napi_resolve = resolve_check_json_impl(crate::options::test_json_arg(
+        json!({ "file": "query/source.ts", "root": root_string }).to_string(),
+    ))
     .unwrap();
     let cli_resolve: serde_json::Value = serde_json::from_str(&cli_resolve).unwrap();
     let napi_resolve: serde_json::Value = serde_json::from_str(&napi_resolve).unwrap();
@@ -152,16 +162,19 @@ fn pass4b_query_cli_and_napi_reports_share_gitignore_visibility() {
 
 #[test]
 fn query_impls_require_inputs() {
-    let missing_file = importers_json_impl(crate::options::test_json_arg(json!({}).to_string())).unwrap_err();
+    let missing_file =
+        importers_json_impl(crate::options::test_json_arg(json!({}).to_string())).unwrap_err();
     assert!(missing_file.reason.contains("file is required"));
 
-    let missing_export =
-        call_sites_json_impl(crate::options::test_json_arg(json!({ "file": "util.ts" }).to_string())).unwrap_err();
+    let missing_export = call_sites_json_impl(crate::options::test_json_arg(
+        json!({ "file": "util.ts" }).to_string(),
+    ))
+    .unwrap_err();
     assert!(missing_export.reason.contains("exportName is required"));
 
-    let resolve_ambiguous = resolve_check_json_impl(
-        crate::options::test_json_arg(json!({ "file": "consumer.ts", "files": ["consumer.ts"] }).to_string(),)
-    )
+    let resolve_ambiguous = resolve_check_json_impl(crate::options::test_json_arg(
+        json!({ "file": "consumer.ts", "files": ["consumer.ts"] }).to_string(),
+    ))
     .unwrap_err();
     assert!(resolve_ambiguous
         .reason
@@ -174,26 +187,163 @@ fn reverse_collection_diagnostics_match_cli_and_napi() {
     let root = PathBuf::from(fixture_root("queries-incomplete"));
     let options = json!({ "file": "target.ts", "root": root });
     let cli = [
-        importers::run_json(ImportersArgs { file: "target.ts".into(), tests: false, root: Some(root.clone()), tsconfig: None, format: None, json: false }).unwrap(),
-        exports_of::run_json(ExportsOfArgs { file: "target.ts".into(), no_importers: false, root: Some(root.clone()), tsconfig: None, format: None, json: false }).unwrap(),
-        dead_exports::run_json(DeadExportsArgs { file: "target.ts".into(), names: vec![], root: Some(root.clone()), tsconfig: None, format: None, json: false }).unwrap(),
-        call_sites::run_json(CallSitesArgs { file: "target.ts".into(), export_name: "unknown".into(), root: Some(root.clone()), tsconfig: None, format: None, json: false }).unwrap(),
+        importers::run_json(ImportersArgs {
+            file: "target.ts".into(),
+            tests: false,
+            root: Some(root.clone()),
+            tsconfig: None,
+            format: None,
+            json: false,
+        })
+        .unwrap(),
+        exports_of::run_json(ExportsOfArgs {
+            file: "target.ts".into(),
+            no_importers: false,
+            root: Some(root.clone()),
+            tsconfig: None,
+            format: None,
+            json: false,
+        })
+        .unwrap(),
+        dead_exports::run_json(DeadExportsArgs {
+            file: "target.ts".into(),
+            names: vec![],
+            root: Some(root.clone()),
+            tsconfig: None,
+            format: None,
+            json: false,
+        })
+        .unwrap(),
+        call_sites::run_json(CallSitesArgs {
+            file: "target.ts".into(),
+            export_name: "unknown".into(),
+            root: Some(root.clone()),
+            tsconfig: None,
+            format: None,
+            json: false,
+        })
+        .unwrap(),
     ];
-    let bindings = [importers_json_impl, exports_of_json_impl, dead_exports_json_impl, call_sites_json_impl];
+    let bindings = [
+        importers_json_impl,
+        exports_of_json_impl,
+        dead_exports_json_impl,
+        call_sites_json_impl,
+    ];
     for (index, (cli, binding)) in cli.into_iter().zip(bindings).enumerate() {
         let mut options = options.clone();
         if index == 3 {
             options["exportName"] = json!("unknown");
         }
         let cli: serde_json::Value = serde_json::from_str(&cli).unwrap();
-        let napi: serde_json::Value = serde_json::from_str(&binding(crate::options::test_json_arg(options.to_string())).unwrap()).unwrap();
+        let napi: serde_json::Value = serde_json::from_str(
+            &binding(crate::options::test_json_arg(options.to_string())).unwrap(),
+        )
+        .unwrap();
         assert_eq!(napi, cli);
         assert_eq!(napi["partial"], true);
         assert_eq!(napi["incompleteFiles"][0]["file"], "broken.ts");
         assert_eq!(napi["incompleteFiles"][1]["file"], "unrelated.ts");
     }
-    let no_scan = exports_of_json_impl(crate::options::test_json_arg(json!({"file": "target.ts", "root": root, "noImporters": true}).to_string())).unwrap();
+    let no_scan = exports_of_json_impl(crate::options::test_json_arg(
+        json!({"file": "target.ts", "root": root, "noImporters": true}).to_string(),
+    ))
+    .unwrap();
     let no_scan: serde_json::Value = serde_json::from_str(&no_scan).unwrap();
     assert!(no_scan.get("partial").is_none());
     assert!(no_scan.get("incompleteFiles").is_none());
+}
+
+fn compact_fixture(name: &str) -> String {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/compact-json")
+        .join(name)
+        .display()
+        .to_string()
+}
+
+fn call_compact_query(func: fn(Value) -> napi::Result<String>, input: Value) -> Value {
+    let text = func(crate::options::test_json_arg(input.to_string())).unwrap();
+    serde_json::from_str(&text).unwrap()
+}
+
+#[test]
+fn compact_json_napi_matches_v1_contract_and_keeps_defaults() {
+    let basic = compact_fixture("basic");
+    let plan_dir = compact_fixture("plan-warnings");
+
+    let std_lit = call_compact_query(
+        string_literals_json_impl,
+        json!({ "root": basic, "files": ["a.mjs"] }),
+    );
+    let cmp_lit = call_compact_query(
+        string_literals_json_impl,
+        json!({ "root": basic, "files": ["a.mjs"], "format": "compact-json" }),
+    );
+    assert!(std_lit.get("compactVersion").is_none());
+    assert_eq!(cmp_lit["compactVersion"], 1);
+    assert_eq!(cmp_lit["literals"][0]["items"].as_array().unwrap().len(), 3);
+
+    let std_flow = call_compact_query(
+        crate::flow_json_impl,
+        json!({ "root": basic, "target": "c.mjs" }),
+    );
+    let cmp_flow = call_compact_query(
+        crate::flow_json_impl,
+        json!({ "root": basic, "target": "c.mjs", "format": "compact-json" }),
+    );
+    assert!(std_flow.get("compactVersion").is_none());
+    assert_eq!(cmp_flow["compactVersion"], 1);
+    assert!(cmp_flow["edges"][0]["from"].is_u64());
+
+    let cmp_res = call_compact_query(
+        resolve_check_json_impl,
+        json!({ "root": basic, "file": "c.mjs", "format": "compact-json" }),
+    );
+    assert_eq!(cmp_res["compactVersion"], 1);
+    assert!(cmp_res["imports"][0].get("computed").is_none());
+    assert!(cmp_res.get("unresolved").is_none());
+
+    let cmp_res_batch = call_compact_query(
+        resolve_check_json_impl,
+        json!({ "root": basic, "files": ["c.mjs"], "format": "compact-json" }),
+    );
+    assert_eq!(cmp_res_batch["compactVersion"], 1);
+    assert!(cmp_res_batch.get("unresolvedFiles").is_none());
+    assert!(cmp_res_batch["results"][0].get("unresolved").is_none());
+
+    let cmp_tgt = call_compact_query(
+        crate::tests_targets_json_impl,
+        json!({ "root": basic, "framework": "vitest", "files": ["a.mjs", "b.mjs", "c.mjs"], "format": "compact-json" }),
+    );
+    assert_eq!(cmp_tgt["compactVersion"], 1);
+    assert!(cmp_tgt["messages"]["unmatched-test"].is_string());
+
+    let cmp_plan = call_compact_query(
+        crate::cli_parity::tests_plan_json_impl,
+        json!({ "root": plan_dir, "framework": "vitest", "changedFiles": ["dynamic.test.mjs"], "format": "compact-json" }),
+    );
+    assert_eq!(cmp_plan["compactVersion"], 1);
+    assert!(cmp_plan["messages"]["dynamic-resource-path"].is_string());
+
+    let batched = call_compact_query(
+        crate::analyze_project::analyze_project_json_impl,
+        json!({
+            "root": basic,
+            "reports": [
+                { "type": "stringLiterals", "id": "lit", "files": ["a.mjs"], "format": "compact-json" },
+                { "type": "flow", "id": "flow", "target": "c.mjs", "format": "compact-json" }
+            ]
+        }),
+    );
+    assert_eq!(batched["reports"][0]["result"]["compactVersion"], 1);
+    assert_eq!(
+        batched["reports"][0]["result"]["literals"][0]["items"]
+            .as_array()
+            .unwrap()
+            .len(),
+        3
+    );
+    assert_eq!(batched["reports"][1]["result"]["compactVersion"], 1);
+    assert!(batched["reports"][1]["result"]["edges"][0]["from"].is_u64());
 }

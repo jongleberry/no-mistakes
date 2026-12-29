@@ -428,3 +428,78 @@ def handler_rebind():
             page = db.scan(TableName="Archive", ExclusiveStartKey=page["LastEvaluatedKey"])
         except RuntimeError as page:
             print(page)
+
+
+# Report: processing outside the request wrapper still visits every page.
+def process_before_try(items):
+    page = db.scan(TableName="Archive")
+    while "LastEvaluatedKey" in page:
+        items.extend(page["Items"])
+        try:
+            page = db.scan(TableName="Archive", ExclusiveStartKey=page["LastEvaluatedKey"])
+        except RuntimeError:
+            raise
+
+
+def process_after_try(items):
+    page = db.scan(TableName="Archive")
+    while "LastEvaluatedKey" in page:
+        try:
+            page = db.scan(TableName="Archive", ExclusiveStartKey=page["LastEvaluatedKey"])
+        except RuntimeError:
+            raise
+        items.extend(page["Items"])
+
+
+def iterate_after_try(items):
+    page = db.scan(TableName="Archive")
+    while "LastEvaluatedKey" in page:
+        try:
+            page = db.scan(TableName="Archive", ExclusiveStartKey=page["LastEvaluatedKey"])
+        except RuntimeError:
+            raise
+        for item in page["Items"]:
+            items.append(item)
+
+
+def request_with(items, lock):
+    page = db.scan(TableName="Archive")
+    while "LastEvaluatedKey" in page:
+        with lock:
+            page = db.scan(TableName="Archive", ExclusiveStartKey=page["LastEvaluatedKey"])
+        items.extend(page["Items"])
+
+
+# Quiet: these limits still apply when processing sits outside the wrapper.
+def budget_before_try(items):
+    budget = iter(range(1))
+    page = db.scan(TableName="Archive")
+    while "LastEvaluatedKey" in page:
+        items.extend(page["Items"])
+        try:
+            next(budget)
+            page = db.scan(TableName="Archive", ExclusiveStartKey=page["LastEvaluatedKey"])
+        except StopIteration:
+            break
+
+
+def stop_after_try(items):
+    page = db.scan(TableName="Archive")
+    while "LastEvaluatedKey" in page:
+        try:
+            page = db.scan(TableName="Archive", ExclusiveStartKey=page["LastEvaluatedKey"])
+        except RuntimeError:
+            raise
+        items.extend(page["Items"])
+        if len(items) >= 2:
+            return
+
+
+def stop_inside_with(items, lock):
+    page = db.scan(TableName="Archive")
+    while "LastEvaluatedKey" in page:
+        with lock:
+            page = db.scan(TableName="Archive", ExclusiveStartKey=page["LastEvaluatedKey"])
+            if page["Count"]:
+                break
+        items.extend(page["Items"])

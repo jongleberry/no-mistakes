@@ -25,31 +25,24 @@ pub(super) fn continuation(node: &StmtWhile) -> Option<TextSize> {
         blocked: false,
         inner_loops: 0,
     };
-    let body = match node.body.as_slice() {
-        [Stmt::Try(block)] if block.orelse.is_empty() && block.finalbody.is_empty() => {
-            for handler in &block.handlers {
-                effects.visit_except_handler(handler);
-            }
-            block.body.as_slice()
-        }
-        body => body,
-    };
     let mut replacement = None;
-    for stmt in body {
-        if let Some((_, value)) = assignment(stmt).filter(|(target, _)| *target == response) {
-            let Expr::Call(call) = value else { return None };
-            if replacement.is_some()
-                || kwarg(call, "Limit").is_some()
-                || !subset(kwarg(call, "ExclusiveStartKey")?, response, KEY)
-            {
-                return None;
+    for outer in &node.body {
+        for stmt in effects.request_statements(outer) {
+            if let Some((_, value)) = assignment(stmt).filter(|(target, _)| *target == response) {
+                let Expr::Call(call) = value else { return None };
+                if replacement.is_some()
+                    || kwarg(call, "Limit").is_some()
+                    || !subset(kwarg(call, "ExclusiveStartKey")?, response, KEY)
+                {
+                    return None;
+                }
+                replacement = Some(call.start());
+                // Only the assignment target is exempt from the write check.
+                effects.visit_expr(value);
+                continue;
             }
-            replacement = Some(call.start());
-            // Only the assignment target is exempt from the write check.
-            effects.visit_expr(value);
-            continue;
+            effects.visit_stmt(stmt);
         }
-        effects.visit_stmt(stmt);
     }
     replacement.filter(|_| !effects.blocked)
 }
@@ -61,6 +54,26 @@ struct Effects<'a> {
 }
 
 impl Effects<'_> {
+    // Only unwrap a single top-level suite. Keep guards and nested
+    // replacements in the ordinary write check.
+    fn request_statements<'a>(&mut self, stmt: &'a Stmt) -> &'a [Stmt] {
+        match stmt {
+            Stmt::Try(block) if block.orelse.is_empty() && block.finalbody.is_empty() => {
+                for handler in &block.handlers {
+                    self.visit_except_handler(handler);
+                }
+                &block.body
+            }
+            Stmt::With(block) => {
+                for item in &block.items {
+                    self.visit_with_item(item);
+                }
+                &block.body
+            }
+            _ => std::slice::from_ref(stmt),
+        }
+    }
+
     fn on_response(&self, expr: &Expr) -> bool {
         match expr {
             Expr::Attribute(a) => self.on_response(&a.value),

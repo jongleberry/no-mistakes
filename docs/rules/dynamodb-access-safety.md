@@ -31,14 +31,18 @@ page when it replaces `page` with a scan or query using
 `continue` in a per-item exception handler or breaking out of an item loop
 still leaves pagination uncapped. A loop's `else` runs outside that loop,
 so a `break` there can stop pagination. The page loop's own `else` runs
-after traversal.
+after traversal. Processing items before or after a top-level `try` or
+`with` around the request still reads every page. For example, moving
+`items.extend(page["Items"])` below a `try` that only re-raises errors
+does not limit the scan.
 
 The cursor check stays quiet when it cannot establish unconditional
 continuation. Examples include a counter in the condition, an explicit
 `Limit`, a guarded request, a page-loop jump, a return, an assertion,
 an explicit raise, or a write to the response, including in an exception
 handler. A handler that only re-raises preserves the original error.
-The check also skips pattern matching and requests wrapped in a `try`
+The check also skips pattern matching, requests nested under multiple
+wrappers, and requests wrapped in a `try`
 with `else` or `finally`. It examines direct syntax and cannot infer
 arbitrary side effects or exceptions in called functions.
 

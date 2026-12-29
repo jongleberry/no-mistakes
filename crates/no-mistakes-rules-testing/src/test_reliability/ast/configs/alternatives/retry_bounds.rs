@@ -23,7 +23,7 @@ impl<'ast> Collector<'_, 'ast> {
                     });
                     match count {
                         Some(count) => {
-                            self.retry_walk(count, choices, uncertain, &mut budget, &mut bounds)
+                            self.retry_walk(count, choices, uncertain, &mut budget, &mut bounds);
                         }
                         None => bounds.record(None, uncertain.0),
                     }

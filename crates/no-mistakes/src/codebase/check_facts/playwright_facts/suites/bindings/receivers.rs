@@ -1,4 +1,4 @@
-use super::Binding;
+use super::{Binding, Path};
 use no_mistakes_playwright::playwright_urls::computed::{
     factory_options, function_options, KeyStatus, SuiteOptions,
 };
@@ -30,15 +30,23 @@ pub(super) fn is_receiver_factory(function: &Function<'_>) -> bool {
     })
 }
 
-pub(super) fn function_binding(function: &Function<'_>, keys: &KeyStatus<'_>) -> Binding {
+pub(super) fn function_binding(
+    function: &Function<'_>,
+    keys: &KeyStatus<'_>,
+    path: &Path,
+) -> Binding {
     output(function)
-        .and_then(|value| output_binding(value, keys))
+        .and_then(|value| output_binding(value, keys, path))
         .unwrap_or_else(|| Binding::Function(function_options(function, keys)))
 }
 
-pub(super) fn expression_binding(expr: &Expression<'_>, keys: &KeyStatus<'_>) -> Binding {
+pub(super) fn expression_binding(
+    expr: &Expression<'_>,
+    keys: &KeyStatus<'_>,
+    path: &Path,
+) -> Binding {
     expression_output(expr)
-        .and_then(|value| output_binding(value, keys))
+        .and_then(|value| output_binding(value, keys, path))
         .unwrap_or_else(|| {
             Binding::Function(factory_options(expr, keys).unwrap_or(SuiteOptions::Unknown))
         })
@@ -78,10 +86,10 @@ fn returned<'a>(body: &'a FunctionBody<'a>) -> Option<&'a Expression<'a>> {
     statement.argument.as_ref()
 }
 
-fn output_binding(value: &Expression<'_>, keys: &KeyStatus<'_>) -> Option<Binding> {
+fn output_binding(value: &Expression<'_>, keys: &KeyStatus<'_>, path: &Path) -> Option<Binding> {
     match value.get_inner_expression() {
         Expression::Identifier(id) => Some(Binding::Local(id.name.to_string())),
-        Expression::CallExpression(call) => super::calls::binding(call, keys),
+        Expression::CallExpression(call) => super::calls::binding(call, keys, path),
         _ => None,
     }
 }

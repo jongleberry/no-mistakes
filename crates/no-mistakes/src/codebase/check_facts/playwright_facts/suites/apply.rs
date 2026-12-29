@@ -12,14 +12,20 @@ pub(super) fn registration(
     unknown: &mut Vec<SuiteUse>,
 ) {
     match receiver {
-        Some(Value::Test(SuiteOptions::Inherit)) => {}
-        Some(Value::Test(SuiteOptions::UnknownBase)) if overridden => {}
-        Some(Value::Test(SuiteOptions::Base(ref base))) if http_base(base).is_some() => {
-            bases.push(Base::new(usage, http_base(base), false));
-        }
+        Some(Value::Test(resolution)) => match resolution.effective {
+            SuiteOptions::Inherit => {}
+            SuiteOptions::UnknownBase if overridden => {}
+            SuiteOptions::Base(ref base) if http_base(base).is_some() => {
+                bases.push(Base::new(usage, http_base(base), false));
+            }
+            _ => {
+                overrides.push(usage.suite_path.clone());
+                unknown.push(usage.clone());
+            }
+        },
         other => {
             overrides.push(usage.suite_path.clone());
-            if matches!(other, None | Some(Value::Test(_) | Value::UnknownTest)) {
+            if matches!(other, None | Some(Value::UnknownTest)) {
                 unknown.push(usage.clone());
             }
         }
@@ -72,9 +78,10 @@ pub(super) fn conditional(
     unknown: &mut Vec<SuiteUse>,
 ) {
     let inherited = match receiver {
-        Some(Value::Test(SuiteOptions::InitialBase(base) | SuiteOptions::Base(base))) => {
-            http_base(base)
-        }
+        Some(Value::Test(resolution)) => match &resolution.effective {
+            SuiteOptions::InitialBase(base) | SuiteOptions::Base(base) => http_base(base),
+            _ => None,
+        },
         _ => None,
     };
     uncertain(usage, inherited.is_none(), inherited, bases);

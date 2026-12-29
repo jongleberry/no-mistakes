@@ -12,18 +12,20 @@ pub(super) use bindings::{bindings, Bindings};
 use no_mistakes_playwright::playwright_urls::{computed::SuiteOptions, SuiteUse};
 use no_mistakes_playwright::test_calls::TestPolicy;
 
+mod layers;
+
 #[derive(Clone, PartialEq)]
 enum Value {
-    Test(SuiteOptions),
+    Test(layers::TestResolution),
     UnknownTest,
     Function(SuiteOptions),
     Override,
-    Object(SuiteOptions),
+    Object(layers::ObjectBinding),
     Other,
 }
 
 mod resolve;
-use resolve::{inherit, resolve};
+use resolve::{resolve, Lookup};
 mod options;
 use options::linked;
 mod apply;
@@ -60,7 +62,7 @@ pub(super) fn link(
     if test.suite_uses.is_empty() {
         return;
     }
-    let lookup = |name: &str| resolve(files, resolver, spec, name, false);
+    let lookup = |name: &str| resolve(files, resolver, spec, name, Lookup::Options);
     let mut overrides = Vec::new();
     let mut factory_overrides = Vec::new();
     let mut bases = Vec::new();
@@ -70,9 +72,14 @@ pub(super) fn link(
             continue;
         };
         let receiver = if usage.native {
-            Some(Value::Test(SuiteOptions::Inherit))
+            Some(Value::Test(layers::TestResolution::empty()))
         } else {
-            resolve(files, resolver, spec, &usage.receiver, !usage.registration)
+            let lookup = if usage.registration {
+                Lookup::Registration
+            } else {
+                Lookup::Receiver
+            };
+            resolve(files, resolver, spec, &usage.receiver, lookup)
         };
         if usage.factory_receiver && !matches!(receiver, Some(Value::Test(_))) {
             continue;

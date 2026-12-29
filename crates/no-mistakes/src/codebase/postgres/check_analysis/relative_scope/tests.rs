@@ -124,6 +124,7 @@ fn files_without_relative_candidates_are_left_untouched() {
                     options(),
                     Arc::new(EmbeddedSqlFileFacts {
                         forwarded_sql_slots: Default::default(),
+                        sql_outputs: None,
                         lock_helper_summaries: Default::default(),
                         imported_lock_helpers: Default::default(),
                         inventory_helpers: Default::default(),
@@ -331,6 +332,7 @@ fn missing_source_keeps_an_unsuppressed_relative_member() {
 fn embedded_facts(path: &Path, spans: Vec<(u32, u32)>) -> EmbeddedSqlFileFacts {
     EmbeddedSqlFileFacts {
         forwarded_sql_slots: Default::default(),
+        sql_outputs: None,
         lock_helper_summaries: Default::default(),
         imported_lock_helpers: Default::default(),
         inventory_helpers: Default::default(),

@@ -7,7 +7,9 @@ use oxc_ast::ast::{
     BindingPattern, Declaration, Expression, ObjectPropertyKind, Program, Statement,
     VariableDeclaration,
 };
+use std::path::Path;
 
+use super::layers::{LayerId, ObjectBinding};
 mod writes;
 
 pub(in super::super) type Bindings = std::collections::HashMap<String, Binding>;
@@ -15,16 +17,17 @@ pub(in super::super) type Bindings = std::collections::HashMap<String, Binding>;
 pub(in super::super) enum Binding {
     Local(String),
     Override,
-    Object(SuiteOptions),
+    Object(ObjectBinding),
     Factory(String, Option<Vec<String>>),
-    Extended(String, SuiteOptions),
-    ExtendedMember(String, String, SuiteOptions),
+    Extended(String, Vec<super::layers::LayerDefinition>),
+    ExtendedMember(String, String, Vec<super::layers::LayerDefinition>),
     Function(SuiteOptions),
 }
 
 pub(in super::super) fn bindings(
     program: &Program<'_>,
     scope: Option<&oxc_semantic::Scoping>,
+    path: &Path,
 ) -> Bindings {
     let key_values = key_values(program);
     let keys = |value: &Expression<'_>, preset: bool| match value.get_inner_expression() {
@@ -57,7 +60,10 @@ pub(in super::super) fn bindings(
                     oxc_ast::ast::ExportDefaultDeclarationKind::FunctionDeclaration(f) => {
                         if f.id.is_none() || valid_function(f, scope) {
                             let name = f.id.as_ref().map_or("default", |id| id.name.as_str());
-                            result.insert(name.to_owned(), receivers::function_binding(f, &keys));
+                            result.insert(
+                                name.to_owned(),
+                                receivers::function_binding(f, &keys, path),
+                            );
                         }
                     }
                     expr => {
@@ -68,7 +74,7 @@ pub(in super::super) fn bindings(
                         {
                             result.insert(
                                 "default".to_owned(),
-                                receivers::expression_binding(value, &keys),
+                                receivers::expression_binding(value, &keys, path),
                             );
                         }
                     }
@@ -85,7 +91,10 @@ pub(in super::super) fn bindings(
         if let Declaration::FunctionDeclaration(f) = decl {
             if let Some(id) = &f.id {
                 if valid_function(f, scope) {
-                    result.insert(id.name.to_string(), receivers::function_binding(f, &keys));
+                    result.insert(
+                        id.name.to_string(),
+                        receivers::function_binding(f, &keys, path),
+                    );
                 }
             }
         }
@@ -99,7 +108,7 @@ pub(in super::super) fn bindings(
             let (BindingPattern::BindingIdentifier(id), Some(init)) = (&var.id, &var.init) else {
                 continue;
             };
-            if let Some(value) = binding(init.get_inner_expression(), &keys) {
+            if let Some(value) = binding(init.get_inner_expression(), &keys, path) {
                 result.insert(id.name.to_string(), value);
             }
         }
@@ -126,7 +135,7 @@ fn valid_function(
     !scope.symbol_is_mutated(symbol) && scope.symbol_redeclarations(symbol).is_empty()
 }
 
-fn binding(expr: &Expression<'_>, keys: &KeyStatus<'_>) -> Option<Binding> {
+fn binding(expr: &Expression<'_>, keys: &KeyStatus<'_>, path: &Path) -> Option<Binding> {
     match expr {
         Expression::Identifier(id) => Some(Binding::Local(id.name.to_string())),
         Expression::ObjectExpression(object) => {
@@ -150,11 +159,14 @@ fn binding(expr: &Expression<'_>, keys: &KeyStatus<'_>) -> Option<Binding> {
                 }
                 opaque = true;
             }
-            (!opaque).then_some(Binding::Object(options))
+            (!opaque).then_some(Binding::Object(ObjectBinding {
+                options,
+                id: Some(LayerId::new(path, object.span.start)),
+            }))
         }
-        Expression::CallExpression(call) => calls::binding(call, keys),
+        Expression::CallExpression(call) => calls::binding(call, keys, path),
         Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_) => {
-            Some(receivers::expression_binding(expr, keys))
+            Some(receivers::expression_binding(expr, keys, path))
         }
         _ => None,
     }

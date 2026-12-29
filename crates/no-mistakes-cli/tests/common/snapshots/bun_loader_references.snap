@@ -40,15 +40,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "computed.ts",
-          "import": "./dep",
-          "line": 1,
-          "message": "dynamic import dependency `dep.ts` must be mocked",
-          "rule": "test-no-unmocked-dynamic-imports",
-          "sourceLine": "export const load = () => import(\"./dep\");",
-          "target": "dep.ts"
-        },
-        {
-          "file": "computed.ts",
           "line": 2,
           "message": "dynamic import dependency `dynamic import` must be mocked",
           "rule": "test-no-unmocked-dynamic-imports",
@@ -116,33 +107,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "test-no-unmocked-dynamic-imports",
           "sourceLine": "export const load = () => import(\"./dep\");",
           "target": "dep.ts"
-        },
-        {
-          "file": "shared.ts",
-          "import": "./a",
-          "line": 1,
-          "message": "dynamic import dependency `a.ts` must be mocked",
-          "rule": "test-no-unmocked-dynamic-imports",
-          "sourceLine": "export const loadA = () => import(\"./a\");",
-          "target": "a.ts"
-        },
-        {
-          "file": "shared.ts",
-          "import": "./b",
-          "line": 2,
-          "message": "dynamic import dependency `b.ts` must be mocked",
-          "rule": "test-no-unmocked-dynamic-imports",
-          "sourceLine": "export const loadB = () => import(\"./b\");",
-          "target": "b.ts"
-        },
-        {
-          "file": "shared.ts",
-          "import": "./unused",
-          "line": 3,
-          "message": "dynamic import dependency `unused.ts` must be mocked",
-          "rule": "test-no-unmocked-dynamic-imports",
-          "sourceLine": "export const unused = () => import(\"./unused\");",
-          "target": "unused.ts"
         },
         {
           "file": "star.ts",

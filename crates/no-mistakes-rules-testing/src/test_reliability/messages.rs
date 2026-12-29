@@ -22,6 +22,10 @@ pub fn finding_details(
                 ),
             ))
         }
+        Shape::UnreadRetry("Bun retry", Position::Test) if id == TEST_NO_RETRIES => Some((
+            "unanalyzable",
+            format!("Cannot determine Bun retry options. Use an unchanged local object with a numeric retry count at or below {max_retries}."),
+        )),
         Shape::UnreadRetry(target, Position::Configure) if id == TEST_NO_RETRIES => Some((
             "unanalyzable",
             format!(

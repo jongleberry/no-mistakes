@@ -1,6 +1,6 @@
 // Keep process arguments in the same binding environment as file reads.
 pub(super) enum Launch {
-    Module(String),
+    Module(String, PathBuf),
     Script(PathBuf),
     UnknownModule,
 }
@@ -12,9 +12,7 @@ impl Reads<'_, '_> {
             Expr::Tuple(tuple) => tuple.elts.as_slice(),
             _ => return None,
         };
-        let [python, entry, rest @ ..] = args else {
-            return None;
-        };
+        let (python, mut rest) = args.split_first()?;
         if !self.named(python, "sys.executable")
             || ![
                 "subprocess.run",
@@ -28,20 +26,66 @@ impl Reads<'_, '_> {
         {
             return None;
         }
-        let Expr::StringLiteral(flag) = entry else {
-            return self
-                .path(entry)
-                .map(|path| Launch::Script(normalize_path(&path)));
+        let cwd = match call.arguments.find_keyword("cwd").map(|kw| &kw.value) {
+            Some(Expr::StringLiteral(dir)) => PathBuf::from(dir.value.to_str()),
+            _ => PathBuf::new(),
         };
-        match flag.value.to_str() {
-            "-m" => Some(match rest.first() {
-                Some(Expr::StringLiteral(module)) if valid_module(module.value.to_str()) => {
-                    Launch::Module(module.value.to_str().to_owned())
+        while let Some((entry, tail)) = rest.split_first() {
+            rest = tail;
+            let Expr::StringLiteral(arg) = entry else {
+                return self.script(entry, &cwd);
+            };
+            let flag = arg.value.to_str();
+            match flag {
+                "--" => return self.script(rest.first()?, &cwd),
+                "--check-hash-based-pycs" => rest = rest.get(1..)?,
+                "-" => return None,
+                _ if !flag.starts_with('-') => return self.script(entry, &cwd),
+                _ => {
+                    // CPython accepts clustered flags and attached operands.
+                    for (index, option) in flag.char_indices().skip(1) {
+                        match option {
+                            'b' | 'B' | 'd' | 'E' | 'i' | 'I' | 'O' | 'P' | 'q' | 'R' | 's'
+                            | 'S' | 'u' | 'v' | 'x' => {}
+                            'W' | 'X' => {
+                                if index + 1 == flag.len() {
+                                    rest = rest.get(1..)?;
+                                }
+                                break;
+                            }
+                            'm' => {
+                                let name = &flag[index + 1..];
+                                let name = match (name, rest.first()) {
+                                    ("", Some(Expr::StringLiteral(value))) => value.value.to_str(),
+                                    _ => name,
+                                };
+                                return Some(if valid_module(name) {
+                                    Launch::Module(name.to_owned(), cwd)
+                                } else {
+                                    Launch::UnknownModule
+                                });
+                            }
+                            // -c consumes the program. Remaining args belong to it.
+                            _ => return None,
+                        }
+                    }
                 }
-                _ => Launch::UnknownModule,
-            }),
-            script if script.ends_with(".py") => Some(Launch::Script(script.into())),
-            _ => None,
+            }
+        }
+        None
+    }
+
+    fn script(&mut self, entry: &Expr, cwd: &Path) -> Option<Launch> {
+        match entry {
+            Expr::StringLiteral(arg) => {
+                let script = arg.value.to_str();
+                script
+                    .ends_with(".py")
+                    .then(|| Launch::Script(cwd.join(script)))
+            }
+            _ => self
+                .path(entry)
+                .map(|path| Launch::Script(normalize_path(&path))),
         }
     }
 }
@@ -57,6 +101,7 @@ pub(super) fn link_launches(
     packages: &[super::roots::Package],
     gaps: &mut Vec<(PathBuf, String)>,
 ) {
+    let mut missing = BTreeMap::<PathBuf, Vec<(&PathBuf, &str)>>::new();
     for (source, scope) in bindings {
         if scope.launches.is_empty() {
             continue;
@@ -74,17 +119,30 @@ pub(super) fn link_launches(
                         }
                     }
                 }
-                Launch::Module(name) => {
+                Launch::Module(name, cwd) => {
                     // A child may change cwd or PYTHONPATH. Keep every local
                     // match, including namespace packages with an entry point.
                     let main = format!("{name}.__main__");
+                    let mut found = false;
                     for package in packages {
+                        let dir = normalize_path(&package.dir.join(cwd));
                         for import in [name, &main] {
-                            for path in package.find(facts, import, true) {
+                            let mut paths = package.find(facts, import, true);
+                            if !cwd.as_os_str().is_empty() {
+                                paths.extend(super::roots::locate(facts, &dir, import));
+                            }
+                            for path in paths {
+                                found = true;
                                 targets.insert(path.clone());
                                 targets.extend(super::package_initializers(path, import)
                                     .filter(|init| facts.files.contains_key(init)));
                             }
+                        }
+                    }
+                    if !found {
+                        let base: PathBuf = name.split('.').collect();
+                        for suffix in [base.with_extension("py"), base.join("__main__.py"), base.join("__init__.py")] {
+                            missing.entry(suffix).or_default().push((source, name));
                         }
                     }
                 }
@@ -97,5 +155,21 @@ pub(super) fn link_launches(
             .expect("indexed Python launcher");
         targets.extend(std::mem::take(&mut file.resolved_imports));
         file.resolved_imports = targets.into_iter().collect();
+    }
+    // Check all unresolved names in one inventory pass. An unrelated
+    // directory is evidence of a possible local launch, not an import root.
+    if missing.is_empty() {
+        return;
+    }
+    let mut local = std::collections::BTreeSet::new();
+    for path in facts.files.keys() {
+        for parent in path.ancestors().skip(1) {
+            if let Some(matches) = missing.remove(path.strip_prefix(parent).unwrap()) {
+                local.extend(matches);
+            }
+        }
+    }
+    for (source, name) in local {
+        gaps.push((source.clone(), format!("Cannot resolve Python -m {name} from the configured roots. Set a literal cwd or run the package tests.")));
     }
 }

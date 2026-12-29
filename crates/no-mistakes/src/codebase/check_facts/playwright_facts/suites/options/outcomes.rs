@@ -15,7 +15,7 @@ enum Effect {
     Replace,
 }
 
-use Effect::*;
+use Effect::{Base, DynamicBase, False, Inherit, Nullish, Opaque, Replace};
 
 #[derive(Default)]
 pub(super) struct Outcomes(BTreeSet<Effect>);

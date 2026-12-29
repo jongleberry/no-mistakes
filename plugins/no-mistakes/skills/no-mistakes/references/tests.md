@@ -1122,7 +1122,11 @@ To get a narrower plan, change what hides them:
 - `usefixtures` in the pytest configuration, which concerns every `conftest.py`: put
   the mark on the tests.
 - a fixture name that is not a string literal, in `usefixtures`,
-  `getfixturevalue`, `name=` or `autouse=`: write the literal.
+  `getfixturevalue`, `name=` or `autouse=`: write the literal. A module-level
+  test can also start with `value = request.getfixturevalue(key)` after an
+  optional docstring. With `@pytest.mark.parametrize("key", ["a", "b"])`,
+  only providers of the possible names remain uncertain for that lookup.
+  Indirect parameters and computed choices still leave every provider uncertain.
 - `usefixtures` kept in a variable or in `pytest.param`, or a base class whose
   tests take fixtures: put the mark or the parameters on the tests.
 

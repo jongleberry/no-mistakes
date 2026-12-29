@@ -72,6 +72,8 @@ const NATIVE_MARKDOWN_PREFIXES = [
   "test-cases/codebase-analysis/check-configured-only/fixture/",
   "test-cases/codebase-analysis/vitest-twin-directories/",
   "test-cases/codebase-analysis/vitest-working-directory/fixture/",
+  "test-cases/component-gaps/",
+  "test-cases/component-imports/",
   "test-cases/integration-tests/declared-deadlines/fixture/",
   "test-cases/rules/forbidden-dependencies/fixture/dotnet-nuget/",
   "test-cases/rules/github-actions-download-integrity/",

@@ -91,18 +91,18 @@ therefore not reported.
 ## Valid example
 
 ```ts
-// users.ts
+// web/users.ts
 export function getUser() {}
-// teams.ts
+// web/teams.ts
 export function getTeam() {}
 ```
 
 ## Counterexample
 
 ```ts
-// users.ts
+// web/users.ts
 export function getCurrentUser() {}
-// teams.ts
+// web/teams.ts
 export function getCurrentUser() {}
 ```
 

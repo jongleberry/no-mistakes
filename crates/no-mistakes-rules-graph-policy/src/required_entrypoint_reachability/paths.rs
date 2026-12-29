@@ -1,7 +1,5 @@
-use no_mistakes_core::codebase::dependencies::graph::EdgeKind;
 use no_mistakes_core::config::v2::schema::RuleDef;
 use no_mistakes_rule_kernel::validate_options::{globs, invalid, option};
-use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 pub fn validate_rule(rule: &RuleDef) -> anyhow::Result<()> {
@@ -34,18 +32,6 @@ pub(super) fn resolve_entrypoint(root: &Path, configured: &str) -> Option<PathBu
     let path = no_mistakes_core::codebase::ts_resolver::normalize_path(&path);
     use no_mistakes_core::codebase::ts_resolver::is_within;
     is_within(&path, root).then_some(path)
-}
-
-pub(super) fn runtime_edge_kinds() -> HashSet<EdgeKind> {
-    [
-        EdgeKind::Import,
-        EdgeKind::DynamicImport,
-        EdgeKind::Require,
-        EdgeKind::WorkspaceImport,
-        EdgeKind::AssetImport,
-    ]
-    .into_iter()
-    .collect()
 }
 
 pub(super) fn require_sources<'a>(

@@ -1,6 +1,7 @@
 use anyhow::Result;
 use no_mistakes_core::codebase::dependencies::graph::{DepGraph, NodeId};
 use no_mistakes_core::codebase::rules::config_diagnostic::ConfigAnchor;
+use no_mistakes_core::codebase::rules::required_entrypoint_reachability::runtime_edge_kinds;
 use no_mistakes_core::codebase::ts_source::relative_slash_path;
 use no_mistakes_core::config::v2::NoMistakesConfig;
 use no_mistakes_rule_kernel::finding::RuleFinding;
@@ -149,7 +150,7 @@ fn check_rule_application(
     entrypoint_paths.dedup();
 
     if !entrypoint_paths.is_empty() {
-        let allowed = paths::runtime_edge_kinds();
+        let allowed = runtime_edge_kinds();
         let roots = entrypoint_paths
             .iter()
             .cloned()

@@ -366,7 +366,7 @@ fn aggregate_runner_propagates_invalid_common_filters() {
 #[test]
 fn runtime_edge_kinds_exclude_call_and_extends() {
     crate::tests::ensure_installed();
-    let kinds = paths::runtime_edge_kinds();
+    let kinds = runtime_edge_kinds();
     assert!(!kinds.contains(&EdgeKind::Call));
     assert!(!kinds.contains(&EdgeKind::Extends));
     let plan =

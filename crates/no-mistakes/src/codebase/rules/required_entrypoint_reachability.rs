@@ -10,17 +10,22 @@ use std::path::{Path, PathBuf};
 
 pub const RULE_ID: &str = "required-entrypoint-reachability";
 
+#[doc(hidden)]
+pub fn runtime_edge_kinds() -> HashSet<EdgeKind> {
+    [
+        EdgeKind::Import,
+        EdgeKind::DynamicImport,
+        EdgeKind::Require,
+        EdgeKind::WorkspaceImport,
+        EdgeKind::AssetImport,
+    ]
+    .into_iter()
+    .collect()
+}
+
 pub(crate) fn graph_plan(config: &NoMistakesConfig) -> Option<GraphBuildPlan> {
     config.rule_configured(RULE_ID).then(|| {
-        let allowed: HashSet<EdgeKind> = [
-            EdgeKind::Import,
-            EdgeKind::DynamicImport,
-            EdgeKind::Require,
-            EdgeKind::WorkspaceImport,
-            EdgeKind::AssetImport,
-        ]
-        .into_iter()
-        .collect();
+        let allowed = runtime_edge_kinds();
         GraphBuildPlan::from_allowed(Some(&allowed))
     })
 }

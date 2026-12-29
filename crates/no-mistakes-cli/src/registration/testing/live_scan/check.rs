@@ -1,6 +1,10 @@
-use super::*;
+use super::{
+    assets, bun, config, evaluate, findings, links, path_filter, reachable, registry, requires,
+    site_source_node, sources, subprocess, target_roots, trace, AnalysisDiagnostics,
+    InvocationKind, LiveScanGraphRequest, Options, Resolution, Result, SharedRoots, RULE_ID,
+};
 
-pub(super) fn check_with_graph(request: LiveScanGraphRequest<'_>) -> Result<AnalysisDiagnostics> {
+pub(super) fn collect(request: LiveScanGraphRequest<'_>) -> Result<AnalysisDiagnostics> {
     let LiveScanGraphRequest {
         root,
         config,
@@ -166,10 +170,6 @@ pub(super) fn check_with_graph(request: LiveScanGraphRequest<'_>) -> Result<Anal
         }
         findings::unresolved_findings(&mut diagnostics, options.unresolved_root)
             .extend(callers.into_findings());
-    }
-    for list in [&mut diagnostics.findings, &mut diagnostics.advisories] {
-        sort_findings(list);
-        list.dedup();
     }
     Ok(diagnostics)
 }

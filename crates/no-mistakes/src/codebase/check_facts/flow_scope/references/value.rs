@@ -29,6 +29,7 @@ pub(super) fn value(v: &Value, emit: &mut Emit<'_>, callees: &mut Vec<SymbolId>)
             args.iter().for_each(|arg| value(arg, emit, callees));
         }
         Value::Binding(_)
+        | Value::RestItem(..)
         | Value::This
         | Value::Boolean(_)
         | Value::Text(_)

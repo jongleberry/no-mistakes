@@ -72,6 +72,15 @@ an object containing one, or a choice that may return one still needs analysis.
 This includes properties reached through aliases and object spreads. When a
 spread may supply an unknown fragment, the inventory reports a gap instead of
 assuming the property is a bind value.
+
+A caller can pass a fragment to a SQL helper without importing a SQL tag.
+If a conditional assignment or a loop can put an imported lock in
+`options.lock`, the inventory reports a gap at `query(helper(options.lock))`.
+The same uncertainty follows the field through a local variable, destructuring,
+a spread copy or a helper that receives the whole object. A direct read of
+an unchanged `options.page` or a field written with a known number or boolean
+still binds as data.
+
 Fixed reads and writes without locks add nothing. A transaction reaching
 `query(buildStatement())` produces one gap at the query if the builder cannot
 be resolved. Passing it to an opaque method such as `adapter.lock(query)`

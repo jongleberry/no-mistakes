@@ -125,6 +125,19 @@ pub(in crate::embedded::walk) fn contains_mutation(
         }
 
         fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
+            // A namespace export invoked without arguments has no local
+            // receiver or input to mutate. Its return still needs settlement.
+            if call.arguments.is_empty() {
+                if let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee)
+                {
+                    if matches!(unwrap_ts_wrappers(&member.object), Expression::Identifier(id)
+                        if self.visitor.constant_namespaces.contains(id.name.as_str())
+                            && !self.visitor.shadowed_locally(id.name.as_str()))
+                    {
+                        return;
+                    }
+                }
+            }
             self.note_callee(&call.callee, call.span.start);
             walk::walk_call_expression(self, call);
         }

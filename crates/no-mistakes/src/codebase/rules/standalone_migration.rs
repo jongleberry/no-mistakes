@@ -12,7 +12,8 @@ use anyhow::Result;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-pub(super) fn check(
+#[doc(hidden)]
+pub fn check(
     root: &Path,
     config: &NoMistakesConfig,
     files: &[PathBuf],

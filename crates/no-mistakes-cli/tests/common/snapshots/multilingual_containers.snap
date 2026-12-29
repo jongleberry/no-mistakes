@@ -23,30 +23,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "disabled"
         },
         {
-          "file": "test_cases.py",
-          "line": 25,
-          "message": "Cannot resolve the base class. Test bodies in this class were not compared. Check the base declaration.",
-          "rule": "test-no-duplicate-bodies",
-          "sourceLine": "class TestExternal(TestCase):",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "test_cases.py",
-          "line": 26,
-          "message": "Cannot determine whether this skip affects tests because the base class is unresolved. Check the base declaration and test framework.",
-          "rule": "test-no-skips",
-          "sourceLine": "@unittest.skip(\"offline\")",
-          "target": "skip"
-        },
-        {
-          "file": "test_cases.py",
-          "line": 28,
-          "message": "Cannot determine whether this skip affects tests because the base class is unresolved. Check the base declaration and test framework.",
-          "rule": "test-no-skips",
-          "sourceLine": "self.skipTest(\"offline\")",
-          "target": "skip"
-        },
-        {
           "file": "tests/GroupedTest.php",
           "line": 12,
           "message": "Cannot resolve the base class. Test bodies in this class were not compared. Check the base declaration.",
@@ -263,6 +239,22 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "test disabled by `self.skipTest`",
           "rule": "test-no-skips",
           "sourceLine": "self.skipTest(\"later\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_cases.py",
+          "line": 26,
+          "message": "test disabled by `unittest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@unittest.skip(\"offline\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_cases.py",
+          "line": 28,
+          "message": "test disabled by `self.skipTest`",
+          "rule": "test-no-skips",
+          "sourceLine": "self.skipTest(\"offline\")",
           "target": "skip"
         },
         {

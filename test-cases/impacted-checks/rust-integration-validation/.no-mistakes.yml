@@ -38,6 +38,7 @@ checks:
       include:
         - "crates/no-mistakes-cli/tests/**/*.rs"
         - "crates/no-mistakes-cli/src/**/*.rs"
+        - "crates/no-mistakes-register-postgres/**"
         - crates/no-mistakes-cli/Cargo.toml
         - crates/no-mistakes/Cargo.toml
       exclude:

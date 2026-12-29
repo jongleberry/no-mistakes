@@ -1,32 +1,4 @@
 impl ImportResolver<'_> {
-    /// Erased import-equals declarations use require mode with the types
-    /// condition enabled. Keep this distinct from both runtime and ESM loads.
-    pub fn classify_type_require(
-        &self,
-        specifier: &str,
-        file: &Path,
-        conditions: &[String],
-        workspace: &crate::workspace_resolution::IndexedWorkspaceMap,
-        visible: &dyn VisiblePathLookup,
-    ) -> ImportClassification {
-        let local = self.resolve(specifier, file);
-        let workspace_target = self.with_conditions(conditions, |combined| {
-            workspace.classify_workspace_load(
-                specifier, file, visible,
-                crate::workspace_resolution::WorkspaceLoadKind::Require,
-                combined, || local.is_some(),
-            )
-        });
-        let resolver_target = local.or_else(|| self.type_declaration(specifier, file));
-        ImportClassification {
-            possible_target: None,
-            resolver_target,
-            workspace_recognized: workspace.recognizes_specifier_from(specifier, file),
-            workspace_target,
-        }
-        .with_local_target(self, ImportKind::Type)
-    }
-
     /// Return every local path this resolver policy may resolve to, without
     /// checking whether the path currently exists. Callers that need to
     /// account for deleted files can use this instead of reimplementing
@@ -188,3 +160,5 @@ impl ScopedImportResolver<'_> {
             .type_declaration(specifier, importing_file)
     }
 }
+
+include!("resolver_type_require.rs");

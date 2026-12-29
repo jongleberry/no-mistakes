@@ -238,3 +238,38 @@ fn imported_visibility_preserves_namespace_shadowing_and_importer_gaps() {
     assert_eq!(gaps.len(), 1);
     assert_eq!(gaps.get(&world.widgets).unwrap().value(), "./missing");
 }
+
+#[test]
+fn split_workspace_fragment_resolver_follows_main() {
+    use super::super::import_resolution::{FragmentImportResolution, FragmentResolver};
+    use crate::codebase::analysis_session::AnalysisSession;
+    use crate::codebase::ts_resolver::TsConfigCatalog;
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/workspace-main-field/fixture/split")
+        .canonicalize().unwrap();
+    let importer = root.join("app.tsx");
+    let entry = root.join("packages/ui/index.js");
+    let declaration = root.join("packages/ui/index.d.ts");
+    let files = [importer.clone(), entry.clone(), declaration.clone(), root.join("tsconfig.json")];
+    let session = AnalysisSession::new(None);
+    let catalog = TsConfigCatalog::from_visible(&root, std::slice::from_ref(&root), &files);
+    let workspace = session.workspace(&root);
+    let resolver = FragmentImportResolution::new(&session, &catalog, &workspace, &files);
+    assert_eq!(resolver.resolve("ui", &importer, true, ImportKind::Static), Some(Some(entry)));
+    assert_eq!(resolver.resolve("ui", &importer, true, ImportKind::Type), Some(Some(declaration)));
+}
+
+#[test]
+fn split_workspace_fragment_graph_follows_main() {
+    use crate::codebase::dependencies::graph::{DepGraph, GraphBuildPlan};
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/workspace-main-field/fixture/split")
+        .canonicalize().unwrap();
+    let config = crate::codebase::ts_resolver::resolve_tsconfig(None, &root).unwrap();
+    let graph = DepGraph::build_with_plan(&root, &config, GraphBuildPlan::imports_and_workspace()).unwrap();
+    let world = world();
+    assert_eq!(
+        modules::module_lookup(Some(&graph), &catalog(&world), &root.join("app.tsx"), "ui", ImportKind::Static, false),
+        Some(root.join("packages/ui/index.js"))
+    );
+}

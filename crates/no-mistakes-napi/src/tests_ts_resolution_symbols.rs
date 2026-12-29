@@ -131,6 +131,7 @@ fn napi_cjs_symbols_dead_exports_and_workspace_reexport_exports_of() {
     );
 
     let ws_root = fixture_dir("ts-workspace-reexport-exports-of");
+    assert!(!PathBuf::from(&ws_root).join("tsconfig.json").exists());
     let exp = call_json(
         exports_of_json_impl,
         json!({ "file": "packages/app/src/barrel.ts", "root": ws_root }),

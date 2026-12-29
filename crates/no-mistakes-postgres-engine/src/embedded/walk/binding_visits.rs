@@ -90,6 +90,7 @@ impl<'a> ScopeVisitor<'a> {
         self.remember_executor_choice(declaration);
         let executor = forwarded.is_some() || init.is_some_and(|init| self.proven_executor(init));
         let namespace = init.is_some_and(|init| self.namespace_expression(init));
+        self.refresh_query_statement(declaration);
         self.refresh_builder_identity(declaration);
         let (variants, variants_limit) = crate::embedded::forms_limit::capture(|| {
             init.and_then(|init| self.recover_variants(init))
@@ -158,3 +159,5 @@ mod assignment_walk;
 mod benign_reassignment;
 mod member_write;
 mod query_key;
+
+mod query_statement;

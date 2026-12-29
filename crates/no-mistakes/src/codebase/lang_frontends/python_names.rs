@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 
 #[path = "python_bindings.rs"]
 mod bindings;
+pub(in crate::codebase::lang_frontends) use bindings::single_assignments;
 pub(super) use bindings::{may_repeat, populated_iterable, terminates};
 #[path = "python_exports.rs"]
 mod exports;

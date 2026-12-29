@@ -32,7 +32,10 @@ pub fn render<W: WarningRecord + Serialize>(
 
 /// Run a mapped command in a subshell so subsequent commands still start at the root.
 pub fn render_command(cwd: Option<&str>, argv: &[String]) -> String {
-    let command = shell_join(argv);
+    in_directory(cwd, shell_join(argv))
+}
+
+pub fn in_directory(cwd: Option<&str>, command: String) -> String {
     match cwd {
         Some(dir) => format!("(cd {} && {command})", shell_quote(&format!("./{dir}"))),
         None => command,

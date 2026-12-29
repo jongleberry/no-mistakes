@@ -4,11 +4,15 @@ use anyhow::{bail, Context, Result};
 use no_mistakes::codebase::test_discovery::{discover_tests, TestExecutionTarget};
 use no_mistakes::config::v2::load_v2_config;
 use serde::Serialize;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::ExitCode;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;
+
+#[path = "targets/paths.rs"]
+mod paths;
+use paths::{relative_slash, resolve_input_file};
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
@@ -174,20 +178,12 @@ pub fn generate_targets(args: &TargetsArgs) -> Result<TestsTargetsReport> {
 
 mod commands;
 pub(super) mod directory;
+pub(crate) use commands::command_list_size_exceeds;
 pub(super) use commands::fits_cargo_command;
 use commands::render_targets;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 use commands::target_command;
 pub use commands::{commands_for_plan, ensure_plan_commands_available, shell_join};
-
-fn resolve_input_file(root: &Path, raw: &Path) -> PathBuf {
-    crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(root, raw))
-}
-
-fn relative_slash(root: &Path, path: &Path) -> String {
-    let rel = path.strip_prefix(root).unwrap_or(path);
-    no_mistakes_invocation::RepoPath::slash_portable_display(rel)
-}
 
 impl TargetWarning {
     fn advisory(&self) -> bool {

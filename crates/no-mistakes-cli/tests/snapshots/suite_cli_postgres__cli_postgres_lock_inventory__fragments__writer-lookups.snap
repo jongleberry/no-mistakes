@@ -1,0 +1,81 @@
+---
+source: crates/no-mistakes-cli/tests/cli_postgres_lock_inventory_fragments.rs
+expression: "serde_json::to_string_pretty(&inventory).unwrap()"
+---
+{
+  "sites": [
+    {
+      "key": "b85ff713f0536680fbda4e6e4fa5383a#1",
+      "file": "src/use.mts",
+      "line": 21,
+      "category": "for-update"
+    }
+  ],
+  "counts": {
+    "for-update": 1
+  },
+  "unanalyzed": [
+    {
+      "file": "src/risk.mts",
+      "line": 8,
+      "reason": "executor SQL could not be resolved",
+      "key": "ca231f6ff045fac390d97a233c295754#1"
+    },
+    {
+      "file": "src/risk.mts",
+      "line": 14,
+      "reason": "executor SQL could not be resolved",
+      "key": "60be0fefba4c6cd306484c7347fe2d65#1"
+    },
+    {
+      "file": "src/risk.mts",
+      "line": 19,
+      "reason": "executor SQL could not be resolved",
+      "key": "26d16393ebb67b200f1613c3a8a2c480#1"
+    },
+    {
+      "file": "src/risk.mts",
+      "line": 24,
+      "reason": "executor SQL could not be resolved",
+      "key": "26d16393ebb67b200f1613c3a8a2c480#2"
+    },
+    {
+      "file": "src/risk.mts",
+      "line": 29,
+      "reason": "executor SQL could not be resolved",
+      "key": "26d16393ebb67b200f1613c3a8a2c480#3"
+    },
+    {
+      "file": "src/risk.mts",
+      "line": 34,
+      "reason": "executor SQL could not be resolved",
+      "key": "07e8b04a974c6c627e299ecb28e2fb12#1"
+    },
+    {
+      "file": "src/risk.mts",
+      "line": 39,
+      "reason": "executor SQL could not be resolved",
+      "key": "26d16393ebb67b200f1613c3a8a2c480#4"
+    }
+  ],
+  "unanalyzedByReason": {
+    "executor SQL could not be resolved": 7
+  },
+  "unanalyzedByDirectory": {
+    "src": 7
+  },
+  "baselineFile": ".no-mistakes/postgres-locks.json",
+  "baselineUnanalyzed": false,
+  "added": [
+    {
+      "key": "b85ff713f0536680fbda4e6e4fa5383a#1",
+      "file": "src/use.mts",
+      "line": 21,
+      "category": "for-update"
+    }
+  ],
+  "removed": [],
+  "unanalyzedAdded": [],
+  "unanalyzedRemoved": [],
+  "baselineUpdated": false
+}

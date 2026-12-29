@@ -254,7 +254,7 @@ attributed to its entry:
 ```yaml
 # .no-mistakes.yml
 rules:
-  - rule: some-rule
+  - rule: unique-exports
     scope: repository
     exclude: ["src/**", "[bad"]
 ```
@@ -263,7 +263,7 @@ The fatal diagnostic includes the source file, line, rule application, field,
 and parser detail:
 
 ```text
-.no-mistakes.yml:5: rules[0] (some-rule).exclude[1]: contains invalid glob `[bad`: error parsing glob '[bad': unclosed character class; missing ']'
+.no-mistakes.yml:5: rules[0] (unique-exports).exclude[1]: contains invalid glob `[bad`: error parsing glob '[bad': unclosed character class; missing ']'
 ```
 
 A valid glob that matches no files and a missing configured path are rule

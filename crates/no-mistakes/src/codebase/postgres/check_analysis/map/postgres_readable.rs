@@ -4,13 +4,15 @@ use std::path::Path;
 
 impl CheckFactMap {
     // A recorded read/parse failure is tolerated; a missing demand remains an error.
-    pub(crate) fn postgres_readable_schema(
+    #[doc(hidden)]
+    pub fn postgres_readable_schema(
         &self,
         path: &Path,
     ) -> anyhow::Result<Option<&SqlSchemaFileFacts>> {
         self.postgres().readable_schema(path)
     }
-    pub(crate) fn postgres_readable_statements(
+    #[doc(hidden)]
+    pub fn postgres_readable_statements(
         &self,
         path: &Path,
         profile: Option<&EmbeddedSqlOptions>,

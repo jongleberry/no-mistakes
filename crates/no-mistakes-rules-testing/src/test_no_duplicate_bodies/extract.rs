@@ -74,6 +74,7 @@ pub fn collect(semantic: &Semantic<'_>, source: &str, tokens: &[Token]) -> Vec<T
             .map_or(0, |previous| line_ends[previous]);
         let column = source[line_start..call.span.start as usize].chars().count() + 1;
         tests.push(TestBody {
+            collecting_classes: Vec::new(),
             line: line_index + 1,
             column,
             title: call.arguments.first().and_then(|title| match title {

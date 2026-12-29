@@ -45,7 +45,7 @@ fn check(
             (resolver, session.workspace(request.root), visible)
         });
         let result = resolver.classify_import(spec, from, workspace, visible, ImportKind::Static);
-        if let Some(path) = result.preferred_path() {
+        if let Some(path) = result.visible_load_path(ImportKind::Static, visible) {
             ConfiguredModule::File(path.to_owned())
         } else if result.is_unresolved_external()
             && !spec.starts_with(['.', '/', '#'])

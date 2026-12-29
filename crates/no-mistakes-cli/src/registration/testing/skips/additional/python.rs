@@ -6,8 +6,13 @@ mod classes;
 mod declarations;
 mod expressions;
 mod imports;
+mod index;
+pub(super) use index::Index;
 mod lineage;
 mod marks;
+mod projection;
+pub(super) use projection::Projection;
+use std::path::PathBuf;
 mod suite_marks;
 mod tokens;
 use ruff_python_ast::{Expr, ModModule, Stmt, StmtFunctionDef};
@@ -15,6 +20,8 @@ use ruff_text_size::Ranged;
 use std::collections::BTreeMap;
 
 struct Reader<'a> {
+    index: &'a Index,
+    package: &'a str,
     source: &'a str,
     tokens: tokens::Tokens,
     starts: Vec<usize>,
@@ -25,26 +32,38 @@ struct Reader<'a> {
     in_function: bool,
 }
 
-pub(super) fn collect(module: &ModModule, source: &str) -> Cases {
-    if imports::excluded(&module.body) == Some(true) {
-        return Cases::default();
+impl<'a> Reader<'a> {
+    fn new(source: &'a str, index: &'a Index, path: &std::path::Path) -> Self {
+        Self {
+            index,
+            package: index.package(path),
+            source,
+            tokens: tokens::Tokens::new(source),
+            starts: std::iter::once(0)
+                .chain(source.match_indices('\n').map(|(i, _)| i + 1))
+                .collect(),
+            imports: BTreeMap::new(),
+            cases: Cases::default(),
+            guarded: false,
+            unittest: false,
+            in_function: false,
+        }
     }
-    let mut reader = Reader {
-        source,
-        tokens: tokens::Tokens::new(source),
-        starts: std::iter::once(0)
-            .chain(source.match_indices('\n').map(|(i, _)| i + 1))
-            .collect(),
-        imports: BTreeMap::new(),
-        cases: Cases::default(),
-        guarded: false,
-        unittest: false,
-        in_function: false,
-    };
+}
+pub(super) fn collect(
+    module: &ModModule,
+    source: &str,
+    index: &Index,
+    path: &std::path::Path,
+) -> Vec<(PathBuf, Cases)> {
+    if imports::excluded(&module.body) == Some(true) {
+        return Vec::new();
+    }
+    let mut reader = Reader::new(source, index, path);
     // A module mark also applies to tests defined before the assignment.
     let parametrized = reader.suite_marks(&module.body);
     let globals = std::mem::take(&mut reader.imports);
-    let mut classes = lineage::Classes::default();
+    let mut classes = lineage::Classes::new(index, path);
     reader.visit_body(&module.body);
     reader.imports.clear();
     for (_, decl) in reader.declarations(&module.body, &mut classes, None) {
@@ -68,15 +87,27 @@ pub(super) fn collect(module: &ModModule, source: &str) -> Cases {
             _ => {}
         }
     }
-    // Multiple selected subclasses can run the very same source declaration.
-    let mut bodies = std::collections::BTreeSet::new();
-    reader.cases.bodies.retain(|body| bodies.insert(body.line));
-    let mut skips = std::collections::BTreeSet::new();
-    reader
-        .cases
-        .skips
-        .retain(|(line, _, message)| skips.insert((*line, message.clone())));
-    reader.cases
+    classes.output.push((path.to_owned(), reader.cases));
+    classes.output
+}
+
+impl Cases {
+    fn deduplicate(&mut self) {
+        // Multiple selected subclasses can run the very same source declaration.
+        let mut bodies = BTreeMap::new();
+        for mut body in std::mem::take(&mut self.bodies) {
+            let classes = std::mem::take(&mut body.collecting_classes);
+            bodies
+                .entry(body.line)
+                .or_insert(body)
+                .collecting_classes
+                .extend(classes);
+        }
+        self.bodies = bodies.into_values().collect();
+        let mut skips = std::collections::BTreeSet::new();
+        self.skips
+            .retain(|(line, _, message)| skips.insert((*line, message.clone())));
+    }
 }
 
 impl Reader<'_> {
@@ -105,7 +136,7 @@ impl Reader<'_> {
         f: &StmtFunctionDef,
         mut params: bool,
         globals: &BTreeMap<String, String>,
-        suite: Option<u32>,
+        suite: Option<(&std::path::Path, u32)>,
     ) {
         for d in &f.decorator_list {
             params |= self.mark(&d.expression, false);
@@ -126,13 +157,17 @@ impl Reader<'_> {
             .collect::<Vec<_>>();
         if !body.is_empty() {
             let line = self.line(&f.name);
-            self.cases.bodies.push(native::statement_body(
+            let mut test = native::statement_body(
                 line,
                 f.name.start().to_usize() - self.starts[line - 1] + 1,
                 f.name.to_string(),
                 body,
-                suite,
-            ));
+                None,
+            );
+            if let Some((path, offset)) = suite {
+                test.collecting_classes.push((path.to_owned(), offset));
+            }
+            self.cases.bodies.push(test);
         }
     }
 }

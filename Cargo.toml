@@ -13,6 +13,7 @@ members = [
     "crates/no-mistakes-config",
     "crates/no-mistakes-postgres-engine",
     "crates/no-mistakes-postgres-rules",
+    "crates/no-mistakes-register-postgres",
     "crates/no-mistakes-dynamodb-engine",
     "crates/no-mistakes-coverage",
     "crates/no-mistakes-rules-quality",
@@ -59,6 +60,7 @@ no-mistakes-ts-facts = { version = "=0.119.1", path = "crates/no-mistakes-ts-fac
 no-mistakes-ts-analysis = { version = "=0.119.1", path = "crates/no-mistakes-ts-analysis" }
 no-mistakes-postgres-engine = { version = "=0.119.1", path = "crates/no-mistakes-postgres-engine" }
 no-mistakes-postgres-rules = { version = "=0.119.1", path = "crates/no-mistakes-postgres-rules" }
+no-mistakes-register-postgres = { version = "=0.119.1", path = "crates/no-mistakes-register-postgres" }
 no-mistakes-impacted-checks = { version = "=0.119.1", path = "crates/no-mistakes-impacted-checks" }
 no-mistakes-dynamodb-engine = { version = "=0.119.1", path = "crates/no-mistakes-dynamodb-engine" }
 

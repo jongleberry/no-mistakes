@@ -41,6 +41,8 @@ filters. This rule has no local `roots` or `allow` options.
 
 ## Valid example
 
+The example paths are relative to the configured Next.js project root (`web/`).
+
 `app/users/page.tsx` passes because it is a page rather than an API endpoint.
 
 ```tsx

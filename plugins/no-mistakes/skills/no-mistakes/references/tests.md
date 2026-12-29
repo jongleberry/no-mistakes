@@ -41,7 +41,7 @@ above 50% of scoped test files by default. One of one and two of two
 trigger the recommendation. Exactly half keeps the detailed plan.
 
 - Use `--full-suite-threshold 75%` for a share or `--full-suite-threshold 200` for a count.
-- Use `--full-suite-threshold off` to disable the file threshold.
+- Use `--full-suite-threshold off` to disable the file threshold; `--report-size-limit` still applies.
 - For `testsPlan()` or a batched report, set `fullSuiteThreshold` to `"75%"`, `200` or `"off"`.
 
 Use `--report-size-limit 500000` or `reportSizeLimit: 500000` for a smaller
@@ -69,8 +69,8 @@ readers reject a compact plan with the recommendation and regeneration hint.
 
 Compact plans omit `unaccounted_changed_files` and the warnings
 `runner-environment-unaccounted`, `typescript-config-unaccounted` and
-`unaccounted-change`. Use `--full-suite-threshold off` to verify which changes
-the selection accounts for.
+`unaccounted-change`. Use `--full-suite-threshold off --report-size-limit off`
+to verify which changes the selection accounts for.
 
 ## `tests plan`
 
@@ -673,7 +673,7 @@ explanation cannot distinguish a typo from an unselected test.
 
 ```sh
 no-mistakes tests why tests/probe.rs --framework cargo --changed src/lib.rs --format json
-no-mistakes tests plan vitest --changed-file src/api.mts --full-suite-threshold off --format json > plan.json
+no-mistakes tests plan vitest --changed-file src/api.mts --full-suite-threshold off --report-size-limit off --format json > plan.json
 no-mistakes tests why tests/users.test.mts --plan plan.json
 no-mistakes tests why tests/users.test.mts --changed src/api.mts --format json
 ```
@@ -1057,7 +1057,7 @@ that constructs its own loader. A loader can search another configured package
 or the package root itself. Resources below a search directory can select all
 users of that directory, even when they render different template names.
 
-Use `--full-suite-threshold off` to check `unaccounted_changed_files` and inspect selection reasons.
+Use `--full-suite-threshold off --report-size-limit off` to check `unaccounted_changed_files` and inspect selection reasons.
 Runtime configuration, custom loaders, paths outside configured roots,
 cross-module values and complex control flow can leave dependencies unresolved.
 The analysis bounds loops and helper calls and does not execute Python or
@@ -1126,7 +1126,11 @@ To get a narrower plan, change what hides them:
   test can also start with `value = request.getfixturevalue(key)` after an
   optional docstring. With `@pytest.mark.parametrize("key", ["a", "b"])`,
   only providers of the possible names remain uncertain for that lookup.
-  Indirect parameters and computed choices still leave every provider uncertain.
+  The test may carry only `parametrize` and `skipif` decorators. Each
+  `parametrize` must have exactly two positional arguments and no keywords.
+  A `skipif` alias is safe only when its assignment is the sole module binding
+  for that name. Other decorators, indirect parameters and computed choices
+  leave every provider uncertain.
 - `usefixtures` kept in a variable or in `pytest.param`, or a base class whose
   tests take fixtures: put the mark or the parameters on the tests.
 
@@ -1201,11 +1205,18 @@ to cover callers that the graph could miss.
 
 For `subprocess.run`, `call`, `check_call`, `check_output` and `Popen`, pass
 an inline list or tuple such as `[sys.executable, "-m", "shop.price"]`.
-The plan follows all matching configured modules and package entry points
-because a child can change its import path. For a script, use a literal
-`.py` path relative to the configured package or a path anchored at `__file__`.
-A computed `-m` name raises `python-import-unresolved`. Use a literal name
-or run the package tests.
+Interpreter options such as `-u`, `-B`, `-W ignore` and `-X dev` can precede
+the module or script. The plan follows all matching configured modules and
+package entry points because a child can change its import path. A literal
+`cwd` adds a module search directory and sets the base for a literal `.py`
+script. Relative working directories are tried from the repository root and
+each configured package. Without `cwd`, use a script path relative to the
+package. A path anchored at `__file__` stays relative to the source file.
+
+For `python-import-unresolved`, replace a computed `-m` target with a literal
+dotted name. If a local module or script matches only by path suffix, check
+`cwd` and add any folder named in the warning to `tests.python.packages`.
+Run the package tests if the launch cannot be resolved.
 
 `python-import-unresolved` means the graph may miss an import or reference.
 Use the message to choose a fix.

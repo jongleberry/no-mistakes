@@ -1,5 +1,15 @@
 # `no-mistakes dependencies`
 
+A workspace value import can reach two files. The TypeScript target supplies
+the compiler's view of the package, and the runtime entry supplies the code
+that executes. For example, a package with both `main` and `module` can expose
+both paths. A type-only import follows only its type target. Without an owning
+configuration, workspace imports keep their runtime targets.
+
+Node10 ignores `exports` and still uses `typesVersions` for package roots and
+subpaths. In bundler mode TypeScript selects `module-sync` only when listed in
+`customConditions`. The runtime can independently select that branch.
+
 An unresolved Fastify prefix can hide the handler for a client request.
 The `omitted-server-route` diagnostic identifies the registration and the
 candidate files. The graph only shows links to known public paths.

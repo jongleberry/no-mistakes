@@ -73,10 +73,7 @@ fn probe_versioned_file(
         Some("json") => &["d.json.ts"],
         _ => &["ts", "tsx", "d.ts"],
     };
-    let replace = matches!(
-        ext,
-        Some("ts" | "tsx" | "mts" | "cts" | "js" | "jsx" | "mjs" | "cjs" | "json")
-    );
+    let replace = has_typescript_extension(path);
     let mut base = path.to_path_buf();
     if !replace {
         if let Some(suffix) = ext {

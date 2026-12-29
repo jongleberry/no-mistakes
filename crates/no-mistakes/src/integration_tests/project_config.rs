@@ -5,7 +5,6 @@ use crate::codebase::ts_resolver::ImportResolution;
 use crate::config::v2::schema::StringOrList;
 use anyhow::{Context, Result};
 use std::path::Path;
-
 mod bun;
 mod discovery;
 mod globs;
@@ -20,7 +19,7 @@ pub(crate) use discovery::{discovered_config_paths, mapped_directory};
 #[doc(hidden)]
 pub use globs::build_globset;
 pub(in crate::integration_tests) use globs::expand_explicit_config_values;
-pub(crate) use globs::prefix_globs;
+pub(crate) use globs::{is_glob as is_config_glob, prefix_globs};
 pub(super) use json::{load_jest_json_projects, load_vitest_json_projects};
 pub(in crate::integration_tests) use parse::load_config_projects_from_program;
 pub(crate) use policy_setups::dependencies as policy_setup_dependencies;
@@ -128,7 +127,6 @@ pub(crate) fn load_with_directory_policy(
 }
 
 pub(super) use bun::ConfigProjectInput;
-
 pub(super) fn load_config_projects_inner(
     input: ConfigProjectInput<'_>,
     visible_files: Option<&crate::fx::PathSet>,

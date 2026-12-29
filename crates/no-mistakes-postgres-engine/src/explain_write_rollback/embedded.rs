@@ -87,6 +87,46 @@ fn may_explain(call: &EmbeddedSqlCall) -> bool {
         || call.sql_text.as_deref().is_some_and(mentions)
 }
 
+// Transaction boundaries and writes must be evaluated together while the AST
+// is available. Binding ids keep the transaction state local to each executor.
+fn deferred(facts: &EmbeddedSqlFileFacts) -> impl Iterator<Item = ((u32, u32), &EmbeddedSqlCall)> {
+    let pending = &facts.pending_relative;
+    let relative = pending
+        .calls
+        .iter()
+        .filter_map(|call| Some((*pending.call_spans.get(&call.seq)?, &call.call)));
+    let named = pending
+        .typed
+        .named_calls
+        .values()
+        .map(|(span, call)| (*span, call));
+    relative.chain(named)
+}
+
+pub(crate) fn prepare(
+    program: &Program<'_>,
+    facts: &mut EmbeddedSqlFileFacts,
+    options: &crate::EmbeddedSqlOptions,
+) {
+    let results = collect(program, facts, options);
+    let spans: crate::fx::FxHashSet<_> = deferred(facts).map(|(span, _)| span).collect();
+    if spans.is_empty() {
+        facts.explain_write_rollback = results;
+        return;
+    }
+    for result in results {
+        if spans.contains(&result.call_span) {
+            facts
+                .pending_relative
+                .typed
+                .rollback
+                .insert(result.call_span, result);
+        } else {
+            facts.explain_write_rollback.push(result);
+        }
+    }
+}
+
 pub fn collect(
     program: &Program<'_>,
     facts: &EmbeddedSqlFileFacts,
@@ -96,13 +136,14 @@ pub fn collect(
     for (&span, call) in facts.call_spans.iter().zip(&facts.calls) {
         call_map.insert(span, call);
     }
+    call_map.extend(deferred(facts));
     if call_map.is_empty() {
         return Vec::new();
     }
     let mut results = flow::analyze_program(program, &call_map);
     // The handle passes cost two more flow analyses, so run them only when a
     // configured factory could change a verdict.
-    if options.track_explain_factory_handles && facts.calls.iter().any(may_explain) {
+    if options.track_explain_factory_handles && call_map.values().any(|call| may_explain(call)) {
         let dispose = options.track_explain_factory_disposal;
         handle_flow::attach(program, &call_map, &mut results, dispose);
     }

@@ -3,8 +3,20 @@ use crate::codebase::rules::{
 };
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use anyhow::Result;
-use no_mistakes_postgres_rules::sql_statement_policy::{self, RawSqlExemptCall};
+use no_mistakes_postgres_engine::sql_statement_policy::{
+    compile_exempt_calls, RawSqlExemptCall, RULE_ID,
+};
+use serde::Deserialize;
 use std::path::Path;
+
+#[derive(Default, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+struct RawSqlLiteralOptions {
+    include: Vec<String>,
+    exclude: Vec<String>,
+    report_raw_sql_literals: bool,
+    raw_sql_exempt_calls: Vec<RawSqlExemptCall>,
+}
 
 /// One `postgres-sql-statement-policy` application with `reportRawSqlLiterals: true`.
 pub struct RawSqlLiteralScan {
@@ -20,22 +32,17 @@ impl RawSqlLiteralScan {
         config: &NoMistakesConfig,
         rule: &RuleDef,
     ) -> Result<Option<Self>> {
-        let options: sql_statement_policy::Options = rule.try_rule_options()?;
+        let options: RawSqlLiteralOptions = rule.try_rule_options()?;
         if !options.report_raw_sql_literals {
             return Ok(None);
         }
-        let (option_paths, policy) = sql_statement_policy::compile_with_scope(&options, || {
-            RuleGlobFilter::new(
-                sql_statement_policy::RULE_ID,
-                &options.include,
-                &options.exclude,
-            )
-        })?;
+        let exempt_calls = compile_exempt_calls(&options.raw_sql_exempt_calls)?;
+        let option_paths = RuleGlobFilter::new(RULE_ID, &options.include, &options.exclude)?;
         Ok(Some(Self {
             paths: RulePathFilter::new(root, config, rule)?,
             discovery: RuleDiscoveryScope::new(root, config, rule),
             option_paths,
-            exempt_calls: policy.raw_sql_exempt_calls,
+            exempt_calls,
         }))
     }
 

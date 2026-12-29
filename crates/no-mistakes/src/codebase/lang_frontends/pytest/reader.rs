@@ -10,7 +10,8 @@ use std::collections::BTreeSet;
 
 pub(super) struct Reader {
     pub(super) names: Names,
-    /// Offsets of the function names and mark ends whose tests are known.
+    /// Function name starts and the ends of marks and literal `getfixturevalue`
+    /// calls already accounted for by the reader.
     known: BTreeSet<u32>,
     pub(super) facts: Fixtures,
 }

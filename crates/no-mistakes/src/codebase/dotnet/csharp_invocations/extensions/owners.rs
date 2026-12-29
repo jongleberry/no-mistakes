@@ -82,7 +82,9 @@ impl<'a> Index<'a> {
         {
             return None;
         }
-        let mut scope = ns;
+        // Walk the containing type chain first, then its namespace parents.
+        let owner = call.owner_type.as_deref().map(|name| qualified(ns, name));
+        let mut scope = owner.as_deref().or(ns);
         while let Some(prefix) = scope {
             if let Some(owner) = find(&qualified(scope, ty)) {
                 return Some(owner);
@@ -110,10 +112,10 @@ impl<'a> Index<'a> {
                     .get(project)?
                     .usings
                     .iter()
-                    .map(String::as_str),
+                    .map(|name| (name.as_str(), false)),
             );
         let mut resolved = None;
-        for (import, conditional) in local.chain(global.map(|name| (name, false))) {
+        for (import, conditional) in local.chain(global) {
             if let Some(candidate) = find(&qualified(Some(import), ty)) {
                 if conditional || resolved.is_some_and(|other| other != candidate) {
                     return None;

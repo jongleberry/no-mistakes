@@ -5,6 +5,8 @@ use std::collections::HashMap;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Binding {
     HtmlBundle,
+    BunServe,
+    BunFile,
     FsNamespace,
     FsPromisesNamespace,
     FsMethod(ResourceCallKind),
@@ -18,6 +20,8 @@ pub(super) enum Binding {
 
 pub(super) fn import_binding(module: &str, imported: &str) -> Option<Binding> {
     match module {
+        "bun" if imported == "serve" => Some(Binding::BunServe),
+        "bun" if imported == "file" => Some(Binding::BunFile),
         "fs" | "node:fs" => match imported {
             "default" | "*" => Some(Binding::FsNamespace),
             "promises" => Some(Binding::FsPromisesNamespace),

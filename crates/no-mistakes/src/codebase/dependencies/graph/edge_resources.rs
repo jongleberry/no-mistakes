@@ -135,11 +135,12 @@ fn collect_timed_resource_edges(
     let expansion_cache: HashMap<ResourceResolutionKey, Option<Vec<PathBuf>>> = unique_keys
         .into_par_iter()
         .map(|key| {
-            let mut targets = expand_resource_key(&key, &candidates);
-            if let (ResourceResolutionKey::HtmlBundle(_), Some(paths)) = (&key, &mut targets) {
-                // Only read HTML admitted by the same safe inventory as file reads.
-                *paths = paths.iter().flat_map(|path| html_scripts::targets(path, &candidates, resolvers.session)).collect();
-            }
+            let targets = match &key {
+                // Never read a page outside the prepared safe inventory.
+                ResourceResolutionKey::HtmlBundle(page) => exact_candidate(page, &candidates)
+                    .first().and_then(|path| html_scripts::targets(path, &candidates, resolvers.session)),
+                _ => expand_resource_key(&key, &candidates),
+            };
             (key, targets)
         })
         .collect();
@@ -150,11 +151,14 @@ fn collect_timed_resource_edges(
         let targets = expansion_cache
             .get(&call.key)
             .expect("every collected resource key has a cached expansion");
-        // An unparsed glob may match any file, so it is unknown, not empty.
+        // An unreadable page or invalid glob has unknown targets.
         let Some(targets) = targets else {
             diagnostics.push(ResourceGraphDiagnostic {
                 consumer: call.consumer,
-                kind: ResourceDiagnosticKind::UnsupportedPattern,
+                kind: match call.key {
+                    ResourceResolutionKey::HtmlBundle(_) => ResourceDiagnosticKind::UnreadableHtmlBundle,
+                    _ => ResourceDiagnosticKind::UnsupportedPattern,
+                },
                 line: call.site.line,
                 module_closure: call.module_closure,
             });

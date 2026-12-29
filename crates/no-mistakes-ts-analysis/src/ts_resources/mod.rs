@@ -88,6 +88,7 @@ pub enum ResourceDiagnosticKind {
     DynamicCwd,
     /// A literal glob that the glob parser rejects. Found when it is expanded.
     UnsupportedPattern,
+    UnreadableHtmlBundle,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]

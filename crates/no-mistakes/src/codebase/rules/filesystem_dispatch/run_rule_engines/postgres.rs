@@ -7,9 +7,8 @@ use std::{
 };
 mod no_transformed_uuid_predicates;
 mod prepared_schema;
-mod shapes;
 mod statement_policy;
-use prepared_schema::{bounded_statements, explicit_columns, required_predicates};
+use prepared_schema::required_predicates;
 
 pub(super) fn run(
     rule_id: &str,
@@ -70,18 +69,11 @@ fn run_query_rules(
     facts: Option<&CheckFactMap>,
 ) -> Option<Result<Vec<RuleFinding>>> {
     Some(match rule_id {
-        rules::POSTGRES_BOUNDED_STATEMENTS => {
-            bounded_statements(root, config, files, sources, facts)
-        }
-        rules::POSTGRES_EXPLICIT_COLUMNS => explicit_columns(root, config, files, sources, facts),
         rules::POSTGRES_NO_TRANSFORMED_UUID_PREDICATES => {
             no_transformed_uuid_predicates::run(root, config, files, sources, facts)
         }
         rules::POSTGRES_REQUIRED_PREDICATES => {
             required_predicates(root, config, files, sources, facts)
-        }
-        rules::POSTGRES_SQL_SHAPE_POLICY => {
-            shapes::shape_policy(root, config, files, sources, facts)
         }
         rules::POSTGRES_IDEMPOTENT_INSERT => match facts {
             Some(facts) => rules::postgres_idempotent_insert::check_with_files_sources_and_facts(

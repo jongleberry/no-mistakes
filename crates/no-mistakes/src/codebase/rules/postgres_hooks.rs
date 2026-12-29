@@ -3,22 +3,19 @@
 
 use super::rule_set::{
     PostgresCatalogIncompleteWarnings, PostgresFilesystemRequest, PostgresGraphRequest,
-    PostgresLockInventoryHooks, PostgresPathMatcher, PostgresRules,
+    PostgresLockInventoryHooks, PostgresRules, PostgresSqlShapePolicyHooks,
 };
 use super::validate_options::ValidationContext;
-use crate::codebase::check_facts::CheckFactMap;
-use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use anyhow::Result;
-use no_mistakes_postgres_engine::lock_inventory::LockInventoryReport;
-use no_mistakes_postgres_engine::{SchemaCatalog, SchemaProvenance};
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-const MOVED_SCHEMA_RULE_IDS: &[&str] = &[
+const MOVED_RULE_IDS: &[&str] = &[
     super::POSTGRES_ARRAY_COLUMNS,
+    super::POSTGRES_BOUNDED_STATEMENTS,
     super::POSTGRES_CATALOG_COUNTS,
     super::POSTGRES_COLUMN_CHECK_CONSTRAINTS,
     super::POSTGRES_COLUMN_NAMING,
@@ -26,6 +23,7 @@ const MOVED_SCHEMA_RULE_IDS: &[&str] = &[
     super::POSTGRES_CONFLICT_ORDERING,
     super::POSTGRES_CONSTRAINT_VALIDATE,
     super::POSTGRES_DUPLICATE_FUNCTION_BODY,
+    super::POSTGRES_EXPLICIT_COLUMNS,
     super::POSTGRES_FINITE_TEXT_COLUMNS,
     super::POSTGRES_FK_INDEX,
     super::POSTGRES_GENERATED_COLUMN_PREDICATES,
@@ -52,6 +50,7 @@ const MOVED_SCHEMA_RULE_IDS: &[&str] = &[
     super::POSTGRES_REQUIRE_NAMED_CONSTRAINTS,
     super::POSTGRES_REQUIRE_QUERY_ANNOTATION,
     super::POSTGRES_REQUIRED_COMMENTS,
+    super::POSTGRES_SQL_SHAPE_POLICY,
     super::POSTGRES_STATUS_WITH_LIFECYCLE_TIMESTAMPS,
     super::POSTGRES_TABLE_SHAPE,
 ];
@@ -62,18 +61,33 @@ pub static CORE_RULES: PostgresRules = PostgresRules {
     run_diagnostics,
     run_graph,
     catalog_incomplete_warnings: PostgresCatalogIncompleteWarnings {
-        finite_text_first_unknown_type,
-        table_shape_checks_column_types,
-        lifecycle_first_unknown_type,
-        catalog_counts_trigger_functions_unresolved,
+        finite_text_first_unknown_type: |_, _| None,
+        table_shape_checks_column_types: |_| false,
+        lifecycle_first_unknown_type: |_, _, _| None,
+        catalog_counts_trigger_functions_unresolved: |_, _| false,
     },
     lock_inventory: PostgresLockInventoryHooks {
-        require_standalone_application: require_standalone_lock_inventory,
-        collect_inventory: collect_lock_inventory,
+        require_standalone_application: |_| {
+            anyhow::bail!("postgres-lock-inventory requires registered PostgreSQL rules")
+        },
+        collect_inventory: |_, _, _, _, _| {
+            anyhow::bail!("postgres-lock-inventory requires registered PostgreSQL rules")
+        },
     },
-    lock_written_rows_only_requires_catalog,
-    lock_written_rows_only_uses_migration_evidence,
-    test_state_mutation_matcher,
+    sql_shape_policy: PostgresSqlShapePolicyHooks {
+        requires_schema_catalog: super::postgres_sql_shape_policy::requires_schema_catalog,
+        uses_schema_evidence: super::postgres_sql_shape_policy::uses_schema_evidence,
+        catalog_shapes_configured: super::postgres_sql_shape_policy::catalog_shapes_configured,
+        configure_embedded_profile: |_, _| {},
+        run_prepared: |_, _, _, _, _| Ok(Vec::new()),
+    },
+    lock_written_rows_only_requires_catalog:
+        super::postgres_lock_written_rows_only::requires_schema_catalog,
+    lock_written_rows_only_uses_migration_evidence:
+        super::postgres_lock_written_rows_only::uses_migration_evidence,
+    empty_replay_finding: |_, _| Ok(None),
+    test_state_mutation_matcher: |_, _| Ok(Box::new(|_, _| false)),
+    benchmark_bounds: |_, _| 0,
 };
 
 pub(crate) fn registered_fallback(
@@ -89,7 +103,7 @@ fn core_only_validate(
     context: &ValidationContext<'_>,
 ) -> Option<Result<BTreeSet<String>>> {
     validate(rule, context).or_else(|| {
-        MOVED_SCHEMA_RULE_IDS
+        MOVED_RULE_IDS
             .contains(&rule.rule.as_str())
             .then(|| Ok(BTreeSet::new()))
     })
@@ -130,63 +144,4 @@ pub fn run_graph(
     advisories: &mut Vec<RuleFinding>,
 ) -> Result<()> {
     super::run::collect_postgres_graph_rules(request, findings, advisories)
-}
-
-fn finite_text_first_unknown_type<'a>(
-    _catalog: &'a SchemaCatalog,
-    _rule: &RuleDef,
-) -> Option<&'a SchemaProvenance> {
-    None
-}
-
-fn table_shape_checks_column_types(_rule: &RuleDef) -> bool {
-    false
-}
-
-fn lifecycle_first_unknown_type(
-    _catalog: &SchemaCatalog,
-    _rule: &RuleDef,
-    _selected: &dyn Fn(&str) -> bool,
-) -> Option<String> {
-    None
-}
-
-fn catalog_counts_trigger_functions_unresolved(_catalog: &SchemaCatalog, _rule: &RuleDef) -> bool {
-    false
-}
-
-fn require_standalone_lock_inventory(_config: &NoMistakesConfig) -> Result<()> {
-    anyhow::bail!("postgres-lock-inventory requires registered PostgreSQL rules")
-}
-
-fn collect_lock_inventory(
-    _root: &Path,
-    _config: &NoMistakesConfig,
-    _files: &[PathBuf],
-    _sources: &SourceStore,
-    _facts: &CheckFactMap,
-) -> Result<LockInventoryReport> {
-    anyhow::bail!("postgres-lock-inventory requires registered PostgreSQL rules")
-}
-
-fn lock_written_rows_only_requires_catalog(
-    root: &Path,
-    config: &NoMistakesConfig,
-    rule: &RuleDef,
-    files: &[PathBuf],
-) -> Result<bool> {
-    super::postgres_lock_written_rows_only::requires_schema_catalog(root, config, rule, files)
-}
-
-fn lock_written_rows_only_uses_migration_evidence(
-    root: &Path,
-    config: &NoMistakesConfig,
-    rule: &RuleDef,
-    files: &[PathBuf],
-) -> Result<bool> {
-    super::postgres_lock_written_rows_only::uses_migration_evidence(root, config, rule, files)
-}
-
-fn test_state_mutation_matcher(_rule: &RuleDef, _allow_rust: bool) -> Result<PostgresPathMatcher> {
-    Ok(Box::new(|_, _| false))
 }

@@ -41,10 +41,10 @@ impl<'a> LinkedPatterns<'a> {
             .build_many(expressions)?;
         let initial = dfa.start_state_forward(&Input::new(b"").anchored(Anchored::Yes))?;
         let advance = |state, dir: &Path| {
-            RepoPath::slash_portable_display(dir)
+            let directory = RepoPath::slash_portable_display(dir)
                 .bytes()
-                .chain([b'/'])
-                .fold(state, |current, byte| dfa.next_state(current, byte))
+                .fold(state, |current, byte| dfa.next_state(current, byte));
+            dfa.next_state(directory, b'/')
         };
         let initial = if absolute {
             advance(initial, base)

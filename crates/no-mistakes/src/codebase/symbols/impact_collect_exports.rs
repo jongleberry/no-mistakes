@@ -96,14 +96,14 @@ fn local_import_export(facts: &TsFactMap, file: &Path, symbol: &str, current_sym
         .get(file)
         .and_then(|facts| Some((facts.source.as_ref()?, facts.symbols.as_ref()?)))
         .and_then(|(source, symbols)| {
-            let local = symbols.exports.iter().find_map(|export| {
-                if matches!(export.kind, ExportKind::ReExport { .. })
-                    || export_name(&export.kind, &export.name) != symbol
-                {
-                    return None;
-                }
-                Some(export.local.as_deref().unwrap_or(&export.name))
+            let selected = symbols.exports.iter().find(|export| {
+                !matches!(export.kind, ExportKind::ReExport { .. })
+                    && export_name(&export.kind, &export.name) == symbol
             })?;
+            if selected.separate_from_type_import(symbols) {
+                return None;
+            }
+            let local = selected.local.as_deref().unwrap_or(&selected.name);
             let direct_import_export = symbols.imports.iter().any(|import| {
                 import.local == local
                     && (import.imported == current_symbol || import.imported == "*")

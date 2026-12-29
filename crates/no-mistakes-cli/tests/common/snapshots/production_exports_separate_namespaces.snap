@@ -12,6 +12,38 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "src/alias.ts",
+          "line": 3,
+          "message": "production export `Caption` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export { Label as Caption };",
+          "target": "Caption"
+        },
+        {
+          "file": "src/default-function.ts",
+          "line": 2,
+          "message": "production export `Label` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export default function Label(input: Label) { return input.title; }",
+          "target": "Label"
+        },
+        {
+          "file": "src/default-name.ts",
+          "line": 3,
+          "message": "production export `Label` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export default Label;",
+          "target": "Label"
+        },
+        {
+          "file": "src/named.ts",
+          "line": 3,
+          "message": "production export `Label` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export { Label };",
+          "target": "Label"
+        },
+        {
           "file": "src/view.ts",
           "line": 2,
           "message": "production export `Label` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",

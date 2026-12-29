@@ -183,3 +183,44 @@ fn fixture_writes_through_an_imported_helper_remove_original_route_credit() {
         );
     }
 }
+
+#[test]
+fn read_only_and_side_effect_modules_preserve_fixture_write_paths() {
+    let case = "playwright-option-bridge";
+    let edges = report_status(case, &["playwright", "edges", "--json"], 0);
+    assert_eq!(edges["edges"], serde_json::json!([]));
+    let check = report_status(case, &["playwright", "check", "--json"], 1);
+    assert_eq!(check["summary"]["coveredRoutes"], 0);
+    let warnings = check["warnings"].as_array().expect("fixture warnings");
+    let plan = report_status(
+        case,
+        &[
+            "tests",
+            "plan",
+            "playwright",
+            "--changed-file",
+            "app/original/tools/page.tsx",
+            "--format",
+            "json",
+        ],
+        0,
+    );
+    assert_selection(&plan, &["setup", "side"]);
+    for name in ["setup", "side"] {
+        let spec = format!("specs/{name}.spec.ts");
+        assert!(
+            warnings.iter().any(|w| w
+                .as_str()
+                .is_some_and(|text| text.contains(&spec) && text.contains("fixture chain"))),
+            "{check}"
+        );
+        assert!(
+            plan["warnings"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|w| w["file"] == spec && w["type"] == "playwright-navigation-unresolved"),
+            "{plan}"
+        );
+    }
+}

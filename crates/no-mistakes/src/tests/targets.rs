@@ -4,6 +4,7 @@ use anyhow::{bail, Context, Result};
 use no_mistakes::codebase::test_discovery::{discover_tests, TestExecutionTarget};
 use no_mistakes::config::v2::load_v2_config;
 use serde::Serialize;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 use std::path::PathBuf;
 use std::process::ExitCode;
 

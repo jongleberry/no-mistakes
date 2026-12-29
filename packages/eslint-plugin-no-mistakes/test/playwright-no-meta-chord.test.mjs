@@ -89,8 +89,8 @@ it("proves local receiver types for shortcuts and discarded locators", async () 
   });
   expect(result.status, result.stderr).toBe(1);
   const oxlint = oxlintFindings(result.diagnostics);
-  expect(oxlint.map((item) => item.line)).toEqual([9, 11, 12, 16, 17, 19, 25]);
-  expect(eslint.map((item) => item.line)).toEqual([9, 11, 12, 14, 16, 17, 19, 25]);
+  expect(oxlint.map((item) => item.line)).toEqual([9, 11, 12, 16, 17, 19, 25, 40, 41, 42]);
+  expect(eslint.map((item) => item.line)).toEqual([9, 11, 12, 14, 16, 17, 19, 25, 40, 41, 42]);
   await expect(snapshotDocument({ eslint, oxlint })).toMatchFileSnapshot(
     "snapshots/local-receivers.snap",
   );

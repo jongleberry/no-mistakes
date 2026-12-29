@@ -73,7 +73,8 @@ function receiverBindings(site, context, fixtures, modules) {
 function returnsLocator(callee, context, modules, bindings) {
   const fn = signature(callee, context);
   if (!fn || fn.async || fn.generator) return false;
-  if (fn.returnType) return importedType(fn.returnType.typeAnnotation, "Locator", context, modules);
+  if (fn.returnType && importedType(fn.returnType.typeAnnotation, "Locator", context, modules))
+    return true;
   const body = fn.body;
   if (!body) return false;
   let result = unwrapExpression(

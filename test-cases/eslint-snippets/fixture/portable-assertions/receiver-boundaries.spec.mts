@@ -28,3 +28,21 @@ const uncertain = (source: Page) => Math.random() ? source.locator("input") : pa
 uncertain(canvas).press("Meta+X");
 const unknown = (source: Pad) => source.keyboard;
 unknown(pad).press("Meta+X");
+
+type Swatch = Locator;
+function chip(view: Page): Swatch {
+  return view.getByLabel("Amber");
+}
+function sample(view: Page): import("@playwright/test").Locator {
+  return view.locator(".sample");
+}
+const lastChip = (view: Page): Readonly<Locator> => view.getByRole("option").last();
+chip(canvas).press("Meta+A");
+sample(canvas).press("Meta+S");
+lastChip(canvas).press("Meta+L");
+chip(canvas).press("ControlOrMeta+A");
+
+declare function opaque(view: Page): Swatch;
+opaque(canvas).press("Meta+X");
+const keypad = (source: Pad): Pad["keyboard"] => source.keyboard;
+keypad(pad).press("Meta+X");

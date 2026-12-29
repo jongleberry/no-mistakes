@@ -87,6 +87,39 @@
       "messageId": "portable",
       "ruleId": "no-mistakes/playwright-no-meta-chord",
       "severity": 2
+    },
+    {
+      "column": 20,
+      "endColumn": 28,
+      "endLine": 40,
+      "file": "test-cases/eslint-snippets/fixture/portable-assertions/receiver-boundaries.spec.mts",
+      "line": 40,
+      "message": "Use ControlOrMeta instead of Meta in portable Playwright shortcuts.",
+      "messageId": "portable",
+      "ruleId": "no-mistakes/playwright-no-meta-chord",
+      "severity": 2
+    },
+    {
+      "column": 22,
+      "endColumn": 30,
+      "endLine": 41,
+      "file": "test-cases/eslint-snippets/fixture/portable-assertions/receiver-boundaries.spec.mts",
+      "line": 41,
+      "message": "Use ControlOrMeta instead of Meta in portable Playwright shortcuts.",
+      "messageId": "portable",
+      "ruleId": "no-mistakes/playwright-no-meta-chord",
+      "severity": 2
+    },
+    {
+      "column": 24,
+      "endColumn": 32,
+      "endLine": 42,
+      "file": "test-cases/eslint-snippets/fixture/portable-assertions/receiver-boundaries.spec.mts",
+      "line": 42,
+      "message": "Use ControlOrMeta instead of Meta in portable Playwright shortcuts.",
+      "messageId": "portable",
+      "ruleId": "no-mistakes/playwright-no-meta-chord",
+      "severity": 2
     }
   ],
   "oxlint": [
@@ -137,6 +170,27 @@
       "column": 22,
       "file": "test-cases/eslint-snippets/fixture/portable-assertions/receiver-boundaries.spec.mts",
       "line": 25,
+      "message": "Use ControlOrMeta instead of Meta in portable Playwright shortcuts."
+    },
+    {
+      "code": "no-mistakes(playwright-no-meta-chord)",
+      "column": 20,
+      "file": "test-cases/eslint-snippets/fixture/portable-assertions/receiver-boundaries.spec.mts",
+      "line": 40,
+      "message": "Use ControlOrMeta instead of Meta in portable Playwright shortcuts."
+    },
+    {
+      "code": "no-mistakes(playwright-no-meta-chord)",
+      "column": 22,
+      "file": "test-cases/eslint-snippets/fixture/portable-assertions/receiver-boundaries.spec.mts",
+      "line": 41,
+      "message": "Use ControlOrMeta instead of Meta in portable Playwright shortcuts."
+    },
+    {
+      "code": "no-mistakes(playwright-no-meta-chord)",
+      "column": 24,
+      "file": "test-cases/eslint-snippets/fixture/portable-assertions/receiver-boundaries.spec.mts",
+      "line": 42,
       "message": "Use ControlOrMeta instead of Meta in portable Playwright shortcuts."
     }
   ]

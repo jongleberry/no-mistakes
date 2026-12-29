@@ -736,7 +736,9 @@ For Go, use literal `os.ReadFile`, `os.Open` or `os.ReadDir` paths in
 For Python, use a file-relative expression such as
 `(Path(__file__).parent / "data.json").read_bytes()` or
 `open(os.path.join(os.path.dirname(__file__), "data.json"))`.
-In detailed plans, check `unaccounted-change` warnings for inputs that may need a wider run.
+In detailed Go, Python, Java and PHP plans, check `unaccounted-change` warnings
+for inputs that may need a wider run. For example, run the suite if a JUnit
+classpath resource or a file read by PHPUnit appears in these warnings.
 
 In TypeScript and JavaScript, literal runtime filesystem resources (`fs` reads/directories and supported
 static glob calls) are part of ordinary test impact, also when the read is
@@ -1192,6 +1194,14 @@ The app can come from a resolved project import such as `from shop.app import ap
 If a factory with setup steps or a passed-in app prevents proving the receiver,
 the planner warns instead of adding a speculative route. Run the package tests
 to cover callers that the graph could miss.
+
+For `subprocess.run`, `call`, `check_call`, `check_output` and `Popen`, pass
+an inline list or tuple such as `[sys.executable, "-m", "shop.price"]`.
+The plan follows all matching configured modules and package entry points
+because a child can change its import path. For a script, use a literal
+`.py` path relative to the configured package or a path anchored at `__file__`.
+A computed `-m` name raises `python-import-unresolved`. Use a literal name
+or run the package tests.
 
 `python-import-unresolved` means the graph may miss an import or reference.
 Use the message to choose a fix.

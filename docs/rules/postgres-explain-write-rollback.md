@@ -56,6 +56,10 @@ is not read.
 
 ## Valid example
 
+The TypeScript examples use the configured executors from `@acme/db` and a
+`beginTransaction` factory from `src/db.ts` with `rollbackOnDispose: true`.
+They omit the database module implementations.
+
 ```sql
 -- benchmarks/update.sql
 BEGIN;
@@ -64,7 +68,10 @@ ROLLBACK;
 ```
 
 ```ts
-// benchmarks/probe.ts
+// benchmarks/client.ts
+import { getClient } from "@acme/db";
+
+const client = await getClient();
 await client.query("BEGIN");
 try {
   await client.query("EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = $1", [42]);
@@ -74,7 +81,9 @@ try {
 ```
 
 ```ts
-// benchmarks/probe.ts, with beginTransaction configured as a factory with rollbackOnDispose: true
+// benchmarks/factory.ts
+import { beginTransaction } from "../src/db";
+
 await using transaction = await beginTransaction();
 await transaction("EXPLAIN ANALYZE DELETE FROM sample_jobs");
 await transaction.rollback();
@@ -89,6 +98,8 @@ EXPLAIN ANALYZE UPDATE sample_jobs SET status = 'ready' WHERE id = 42;
 
 ```ts
 // benchmarks/probe.ts
+import { write } from "@acme/db";
+
 await write("EXPLAIN ANALYZE DELETE FROM sample_jobs");
 ```
 

@@ -25,11 +25,19 @@ pub struct DiscoveryProjectWarning {
     pub message: String,
 }
 
+#[derive(Debug, Clone)]
+pub(crate) struct AdditionalConfig {
+    pub command: String,
+    pub project: Option<String>,
+    pub path: String,
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct DiscoveredTests {
     pub tests: Vec<PathBuf>,
     pub targets_by_path: BTreeMap<PathBuf, Vec<TestExecutionTarget>>,
     pub used_fallback: bool,
+    pub(crate) additional_configs: BTreeMap<PathBuf, Vec<AdditionalConfig>>,
     /// Files a test glob matched by folder although they hold no tests. They
     /// are not in `tests`: a change to one is planned as a source change.
     #[doc(hidden)]

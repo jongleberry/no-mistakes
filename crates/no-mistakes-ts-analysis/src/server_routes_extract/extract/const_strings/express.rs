@@ -2,18 +2,18 @@ use super::{ConstStringScopes, ExpressPath, Expression, LocalValue};
 use oxc_ast::ast::CallExpression;
 
 impl ConstStringScopes {
-    pub(in crate::server_routes_extract::extract) fn import_router(
+    pub(in crate::server_routes_extract::extract) fn bind_awaited_import(
         &mut self,
         name: &str,
         key: String,
     ) {
-        self.set(name, LocalValue::ImportedRouter(key));
+        self.set(name, LocalValue::AwaitedImport(key));
     }
 
-    pub(in crate::server_routes_extract::extract) fn router_key(&self, name: String) -> String {
-        match self.lookup(&name) {
-            Some(LocalValue::ImportedRouter(key)) => key.clone(),
-            _ => name,
+    pub(in crate::server_routes_extract::extract) fn import_key(&self, name: &str) -> Option<&str> {
+        match self.lookup(name) {
+            Some(LocalValue::AwaitedImport(key)) => Some(key),
+            _ => None,
         }
     }
 
@@ -43,7 +43,7 @@ impl ConstStringScopes {
 
     pub(in crate::server_routes_extract::extract) fn factory_key(&self, name: &str) -> String {
         match self.lookup(name) {
-            Some(LocalValue::Factory(key)) => key.clone(),
+            Some(LocalValue::Factory(key) | LocalValue::AwaitedImport(key)) => key.clone(),
             _ => name.to_owned(),
         }
     }

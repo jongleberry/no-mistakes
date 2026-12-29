@@ -30,6 +30,18 @@ impl Reads<'_, '_> {
         }
     }
 
+    fn read_or_launch(&mut self, call: &ExprCall) {
+        let start = self.links.len();
+        if let Some(launch) = self.launch(call) {
+            self.launches.push(launch);
+        } else if let Some(path) = self.read(call) {
+            self.files.push(normalize_path(&path));
+        } else {
+            // Discard partial paths when an operand was dynamic.
+            self.links.truncate(start);
+        }
+    }
+
     fn read(&mut self, call: &ExprCall) -> Option<PathBuf> {
         let args = &call.arguments;
         if matches!(call.func.as_ref(), Expr::Name(n) if n.id.as_str() == "open" && !self.imports.contains_key("open"))

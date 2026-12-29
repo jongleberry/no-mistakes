@@ -1,0 +1,5 @@
+tests:
+  vitest:
+    configs: [./vitest.config.ts, other.config.ts, vitest.list.ts]
+  jest:
+    configs: [./jest.config.cjs, jest.list.cjs]

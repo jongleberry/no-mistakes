@@ -31,14 +31,13 @@ impl ConstStringScopes {
                         .unwrap_or(LocalValue::Unknown)
                 }
                 Expression::Identifier(id) => match self.lookup(id.name.as_str()) {
-                    Some(LocalValue::Factory(key)) => LocalValue::SavedCall(key.clone()),
                     Some(LocalValue::Function(Callable::Factory(value), _)) => {
                         LocalValue::Function(Callable::Direct(value.clone()), None)
                     }
                     Some(LocalValue::Function(Callable::Direct(HonoExport::PathBuilder(_)), _)) => {
                         LocalValue::DynamicPath
                     }
-                    _ => LocalValue::SavedCall(id.name.to_string()),
+                    _ => LocalValue::SavedCall(self.factory_key(id.name.as_str())),
                 },
                 _ => LocalValue::Unknown,
             },

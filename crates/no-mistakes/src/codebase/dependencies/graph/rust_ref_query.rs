@@ -31,8 +31,20 @@ fn lang_name_files(
     {
         return sources;
     }
+    // A selector or interface member can refer to a receiver method. A
+    // qualified type such as testing.T cannot. Keep package-level uses above.
+    let method = kind == EdgeKind::GoReference
+        && target
+            .go_names
+            .as_ref()
+            .is_some_and(|n| n.go_methods.contains(name));
     for file in linked.iter().filter_map(|path| facts.files.get(path)) {
         if file.path == declaration
+            || (method
+                && file
+                    .go_names
+                    .as_ref()
+                    .is_some_and(|n| !n.go_fields.contains(name)))
             || (kind != EdgeKind::PythonReference
                 && !file.references.iter().any(|item| item == name))
         {

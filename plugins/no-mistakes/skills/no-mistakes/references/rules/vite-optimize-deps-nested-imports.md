@@ -16,6 +16,13 @@ rules:
         - packages/widgets
 ```
 
+A runtime import can be missing both a dependency declaration and an include.
+For example, if `widgets` imports `display-tools/labels` and lists
+`display-tools` only in `devDependencies`, the diagnostic calls for both
+`display-tools` in the package's dependencies and
+`widgets > display-tools/labels` in the Vite include list. An include alone
+leaves the package unavailable on a production-only install.
+
 ## Why and when
 
 Enable this in a workspace that publishes packages and links them into an app

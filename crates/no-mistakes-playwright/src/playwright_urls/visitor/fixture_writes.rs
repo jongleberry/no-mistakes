@@ -23,6 +23,8 @@ struct Visitor<'s> {
     helpers: helpers::Helpers,
     aliases: HashMap<SymbolId, Vec<SymbolId>>,
     written: Writes,
+    base_writes: Writes,
+    imports: collect::ImportWrites,
 }
 
 impl Visitor<'_> {
@@ -76,13 +78,9 @@ impl Visitor<'_> {
                 }
             }
         }
-        if member
-            .static_property_name()
-            .and_then(|key| key.as_str())
-            .is_none_or(|key| self.tracks(key))
-        {
-            self.record_member_path(member.object());
-            self.written.extend(self.sources(member.object()));
+        let key = member.static_property_name().and_then(|key| key.as_str());
+        if key.is_none_or(|key| self.tracks(key)) {
+            self.record_target(member.object(), key == Some("baseURL"));
         }
     }
 }
@@ -141,6 +139,7 @@ impl<'a> Visit<'a> for Visitor<'_> {
                 self.alias(alias, &node.right);
             }
         }
+        self.record_literal(node);
         walk::walk_assignment_expression(self, node);
     }
 
@@ -151,13 +150,16 @@ impl<'a> Visit<'a> for Visitor<'_> {
             }
         }
         let mut mutates = false;
+        let mut base_only = true;
         crate::property_writes::written_keys(call, |key| {
-            mutates |= key.is_none_or(|key| self.tracks(key));
+            if key.is_none_or(|key| self.tracks(key)) {
+                mutates = true;
+                base_only &= key == Some("baseURL");
+            }
         });
         if mutates {
             if let Some(target) = call.arguments.first().and_then(|arg| arg.as_expression()) {
-                self.record_member_path(target);
-                self.written.extend(self.sources(target));
+                self.record_target(target, base_only);
             }
         }
         walk::walk_call_expression(self, call);

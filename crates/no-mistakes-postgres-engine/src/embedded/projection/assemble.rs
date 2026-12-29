@@ -42,6 +42,7 @@ pub(super) fn assemble(
         scoped_bindings::matched_names(program, options);
     collected.typed.module = executors.parameters.module.clone();
     super::objects::settle(program, options, &mut collected);
+    super::super::receiver_types::text::defer(&mut collected);
     EmbeddedSqlFileFacts {
         object_queries: collected.object_queries,
         query_starts: collected.query_starts,

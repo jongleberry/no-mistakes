@@ -26,7 +26,7 @@ fn a_module_url_reaches_the_emitted_file_and_its_source() {
                     |path| no_mistakes_invocation::RepoPath::resolve_os_path(&root, path);
                 let mut args = resource_plan_args(&root, in_root(changed));
                 args.config = Some(in_root(config));
-                let plan = generate_plan(&args).unwrap();
+                let plan = detailed_plan(&args).unwrap();
                 let tests = plan.selected_tests.iter().map(|test| test.test_file.as_str());
                 assert_eq!(
                     tests.collect::<Vec<_>>(),
@@ -57,7 +57,7 @@ fn literal_import_meta_resolve_selects_only_relative_consumers() {
     let changed = no_mistakes_invocation::RepoPath::resolve_os_path(&root, "cli.mts");
     let mut args = resource_plan_args(&root, changed);
     args.framework = Some(crate::tests::TestFramework::Vitest);
-    let plan = generate_plan(&args).unwrap();
+    let plan = detailed_plan(&args).unwrap();
     let selected = plan
         .selected_tests
         .iter()

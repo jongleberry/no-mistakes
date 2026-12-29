@@ -46,8 +46,8 @@ fn selected_files(plan: &serde_json::Value) -> Vec<&str> {
 fn changed_model_args() -> Vec<&'static str> {
     vec![
         "tests",
-        "plan",
-        "swift",
+        "plan", "swift",
+        "--full-suite-threshold=off",
         "--changed-file",
         "swift-packages/isolated/Sources/IsoLib/ModelS.swift",
         "--format",
@@ -100,8 +100,8 @@ fn bounce_fixtures_select_direct_client_dependents() {
             fixture,
             &[
                 "tests",
-                "plan",
-                "swift",
+                "plan", "swift",
+                "--full-suite-threshold=off",
                 "--changed-file",
                 "swift-packages/clients/Sources/Clients/ClientB.swift",
                 "--format",

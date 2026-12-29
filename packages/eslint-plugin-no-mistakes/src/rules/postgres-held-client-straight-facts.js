@@ -2,6 +2,7 @@
 
 const { literalString } = require("./ast-property-name");
 const { resolveRuntimeVariable } = require("./async-target-bindings");
+const { resolveModuleBinding } = require("./postgres-module-binding");
 
 function unwrap(node) {
   let current = node;
@@ -50,7 +51,9 @@ function isPoolNew(node, imports, env, context) {
   const callee = unwrap(value.callee);
   if (callee?.type === "Identifier") {
     const binding = importBinding(callee, imports, context);
-    return Boolean(binding && env.pgModules.has(binding.source) && binding.imported === "Pool");
+    if (binding) return env.pgModules.has(binding.source) && binding.imported === "Pool";
+    const local = resolveModuleBinding(callee, context);
+    return local?.via === "destructure" && local.name === "Pool" && env.pgModules.has(local.source);
   }
   if (callee?.type === "MemberExpression" && propName(callee) === "Pool") {
     const binding = importBinding(callee.object, imports, context);

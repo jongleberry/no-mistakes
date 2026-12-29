@@ -1,5 +1,11 @@
 [
   {
+    "file": "postgres-no-pool-query-while-holding-client/foreign-binding.js",
+    "findings": [],
+    "kind": "valid",
+    "options": null
+  },
+  {
     "file": "postgres-no-pool-query-while-holding-client/client-query.js",
     "findings": [],
     "kind": "valid",
@@ -769,6 +775,24 @@
         ]
       }
     ]
+  },
+  {
+    "file": "postgres-no-pool-query-while-holding-client/pool-binding.js",
+    "findings": [
+      {
+        "column": 9,
+        "endColumn": 31,
+        "endLine": 8,
+        "file": "postgres-no-pool-query-while-holding-client/pool-binding.js",
+        "line": 8,
+        "message": "This call checks out another connection from the same pool while client is still held. Run the query on client instead. A full pool deadlocks when every holder waits for a second connection.",
+        "messageId": "poolCheckout",
+        "ruleId": "no-mistakes/postgres-no-pool-query-while-holding-client",
+        "severity": 2
+      }
+    ],
+    "kind": "invalid",
+    "options": null
   },
   {
     "file": "postgres-no-pool-query-while-holding-client/straight-query.js",

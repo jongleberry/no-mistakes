@@ -1,0 +1,57 @@
+struct ReasonContext<'a> {
+    root: &'a Path,
+    graph: &'a DepGraph,
+    warnings: &'a mut Vec<Warning>,
+    warnings_seen: &'a mut HashSet<WarningKey>,
+}
+fn reason_from_path(
+    rel_changed: &str,
+    test_node: &NodeId,
+    path: &[(NodeId, EdgeKind)],
+    context: &mut ReasonContext<'_>,
+) -> ImpactReason {
+    let ReasonContext {
+        root,
+        graph,
+        warnings,
+        warnings_seen,
+    } = context;
+    let mut node_chain = Vec::new();
+    let mut reverse_details = Vec::new();
+    let mut curr = test_node.clone();
+    node_chain.push(slash_node_name(&curr, root));
+    for (parent, kind) in path {
+        if let Some(file) = curr.as_file() {
+            push_resource_diagnostics(graph, root, file, warnings, warnings_seen);
+        }
+        node_chain.push(slash_node_name(parent, root));
+        reverse_details.push(crate::tests::plan::resource_edge_detail(
+            graph, &curr, parent, *kind, root,
+        ));
+        crate::tests::push_edge_warning(root, &curr, parent, *kind, warnings, warnings_seen);
+        curr = parent.clone();
+    }
+    if let Some(file) = curr.as_file() {
+        push_resource_diagnostics(graph, root, file, warnings, warnings_seen);
+    }
+    node_chain.reverse();
+    reverse_details.reverse();
+    ImpactReason::new(
+        rel_changed.to_string(),
+        node_chain,
+        path.iter()
+            .rev()
+            .map(|(_, kind)| impact_reason_label(*kind).to_string())
+            .collect(),
+        reverse_details,
+    )
+}
+fn path_to_test(test: &NodeId, depth: usize, parents: &PathParents) -> Vec<(NodeId, EdgeKind)> {
+    let mut path = Vec::with_capacity(depth);
+    let mut current = test;
+    while let Some(step) = parents.get(current) {
+        path.push(step.clone());
+        current = &step.0;
+    }
+    path
+}

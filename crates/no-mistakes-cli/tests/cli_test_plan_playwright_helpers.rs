@@ -109,8 +109,8 @@ fn playwright_helper_precision() {
         let dir = root.parent().unwrap().join(name);
         let output = run(&[
             "tests",
-            "plan",
-            "playwright",
+            "plan", "playwright",
+            "--full-suite-threshold=off",
             "--root",
             dir.to_str().unwrap(),
             "--changed-file",
@@ -159,8 +159,8 @@ fn playwright_review_precision() {
         let dir = root.parent().unwrap().join(name);
         let output = run(&[
             "tests",
-            "plan",
-            "playwright",
+            "plan", "playwright",
+            "--full-suite-threshold=off",
             "--root",
             dir.to_str().unwrap(),
             "--changed-file",
@@ -301,7 +301,7 @@ fn configured_navigation_reads_arguments_before_the_package_boundary() {
             ][..],
         ),
     ] {
-        let plan = query(&["tests", "plan", "playwright", "--changed-file", changed]);
+        let plan = query(&["tests", "plan", "playwright", "--full-suite-threshold=off", "--changed-file", changed]);
         let selected: Vec<_> = plan["selected_tests"]
             .as_array()
             .unwrap()
@@ -337,8 +337,8 @@ fn configured_navigation_reads_arguments_before_the_package_boundary() {
 
     let direct = query(&[
         "tests",
-        "plan",
-        "playwright",
+        "plan", "playwright",
+        "--full-suite-threshold=off",
         "--changed-file",
         "tests/pw/dynamic.spec.mts",
     ]);

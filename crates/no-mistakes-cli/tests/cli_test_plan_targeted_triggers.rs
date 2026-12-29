@@ -19,7 +19,7 @@ fn fixture() -> tempfile::TempDir {
 
 fn plan(root: &Path, framework: &str, args: &[&str]) -> Output {
     Command::new(bin())
-        .args(["tests", "plan", framework, "--root"])
+        .args(["tests", "plan", "--full-suite-threshold=off", framework, "--root"])
         .arg(root)
         .args(args)
         .output()

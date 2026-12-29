@@ -132,6 +132,11 @@ impl DepGraph {
                         records.by_kind.keys().map(|kind| targets.emitted_load(kind)),
                         |candidate| known_files.contains(candidate),
                     ) {
+                        // A second file edge would bypass the barrel's symbol selection.
+                        if project.runner == crate::codebase::test_discovery::TestRunner::Vitest
+                            && matches!(targets.get(specifier), Some(ImportTarget::File(path)) if path == &resolved) {
+                            continue;
+                        }
                         follow(&resolved);
                         mappings.push((source.clone(), resolved, EdgeKind::Import));
                     }

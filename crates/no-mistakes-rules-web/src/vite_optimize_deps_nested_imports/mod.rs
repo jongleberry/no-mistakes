@@ -10,13 +10,17 @@ use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
+mod alias_targets;
 mod closure;
+mod closure_aliases;
 mod config_object;
 mod declared;
 mod entry_imports;
+mod imports_map;
 mod include_config;
 mod include_source;
 mod manifest;
+mod mappings;
 mod scan;
 mod specifier;
 
@@ -133,5 +137,11 @@ mod coverage_tests;
 mod include_form_tests;
 
 #[cfg(test)]
+#[path = "closure_aliases_tests.rs"]
+mod closure_aliases_tests;
+#[cfg(test)]
 #[path = "closure_follow_tests.rs"]
 mod closure_follow_tests;
+#[cfg(test)]
+#[path = "closure_tests.rs"]
+mod closure_tests;

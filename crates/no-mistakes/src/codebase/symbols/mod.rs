@@ -24,6 +24,7 @@ use crate::codebase::ts_symbols::{Export, ExportKind, FileSymbols, NamedImport};
 
 include!("types.rs");
 include!("resolve.rs");
+include!("batch.rs");
 include!("pipeline.rs");
 include!("pipeline_output.rs");
 include!("entry.rs");

@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "kind": "advisory:postgres-no-offset",
+      "file": "load.ts",
+      "fingerprint": "0622bb6e626179e98add347fa65b73cd",
+      "count": 1
+    },
+    {
+      "kind": "advisory:postgres-no-offset",
+      "file": "load.ts",
+      "fingerprint": "216fc170a752de20d3aee3b195395ebf",
+      "count": 1
+    },
+    {
+      "kind": "advisory:postgres-no-offset",
+      "file": "load.ts",
+      "fingerprint": "3b577b5de59ba599d144167b1d6fc81e",
+      "count": 1
+    },
+    {
+      "kind": "advisory:postgres-no-offset",
+      "file": "load.ts",
+      "fingerprint": "43b08f22d8620015a830758e28af955c",
+      "count": 1
+    },
+    {
+      "kind": "advisory:postgres-no-offset",
+      "file": "load.ts",
+      "fingerprint": "66455f5d7bc2ff522a2b371ff3875303",
+      "count": 1
+    },
+    {
+      "kind": "advisory:postgres-no-offset",
+      "file": "load.ts",
+      "fingerprint": "66cdde65812ee7693669dafa97ed83a7",
+      "count": 1
+    },
+    {
+      "kind": "advisory:postgres-no-offset",
+      "file": "load.ts",
+      "fingerprint": "750327e6613f0a400dacfb0a16401895",
+      "count": 1
+    },
+    {
+      "kind": "advisory:postgres-no-offset",
+      "file": "load.ts",
+      "fingerprint": "c38c42babadff10e89b673531930a244",
+      "count": 1
+    },
+    {
+      "kind": "advisory:postgres-no-offset",
+      "file": "load.ts",
+      "fingerprint": "f84d2d8eca4adabf0051d41b958ef0fd",
+      "count": 1
+    },
+    {
+      "kind": "advisory:postgres-no-offset",
+      "file": "read.sql",
+      "fingerprint": "750327e6613f0a400dacfb0a16401895",
+      "count": 1
+    }
+  ]
+}

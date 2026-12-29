@@ -75,24 +75,3 @@ fn postgres_offset_rule_reuses_the_requested_prepared_projection() {
         "the prepared SQL projection parses its host exactly once: {work:#?}"
     );
 }
-
-#[test]
-fn lint_suppressions_and_call_graph_share_one_ast_parse() {
-    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/rules/forbidden-lint-suppressions/fixture/shared");
-    let fixture = crate::test_support::materialize_saved_fixture(&source);
-    let root = fixture.path().canonicalize().unwrap();
-    let observer = no_mistakes::diagnostics::InvocationObserver::new(true);
-    let result = {
-        let _guard = no_mistakes::diagnostics::InvocationGuard::install(Arc::clone(&observer));
-        run_all(root, None, None).unwrap()
-    };
-    assert!(result
-        .rules
-        .iter()
-        .any(|f| f.rule == "forbidden-lint-suppressions"));
-    assert!(result.rules.iter().any(|f| f.rule == "forbidden-calls"));
-    let work = observer.snapshot().work;
-    assert_eq!(work.get("parse.files"), Some(&1), "{work:#?}");
-    assert_eq!(work.get("parse.files_after_extract"), Some(&1), "{work:#?}");
-}

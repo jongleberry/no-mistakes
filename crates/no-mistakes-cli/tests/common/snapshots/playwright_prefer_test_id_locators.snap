@@ -2,6 +2,67 @@
 source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
 ---
 {
+  "constants": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "tests/e2e/alias.spec.ts",
+          "line": 5,
+          "message": "Prefer getByTestId('save') over copy-coupled role locator getByRole(button, name: Save); matched app element exposes data-pw=\"save\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByRole(\"button\", { name: \"Save\" }).click();",
+          "target": "data-pw=save"
+        },
+        {
+          "file": "tests/e2e/home.spec.ts",
+          "line": 7,
+          "message": "Prefer getByTestId('save') over copy-coupled role locator getByRole(button, name: Save); matched app element exposes data-pw=\"save\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByRole(\"button\", { name }).click();",
+          "target": "data-pw=save"
+        },
+        {
+          "file": "tests/e2e/home.spec.ts",
+          "line": 9,
+          "message": "Prefer getByTestId('save') over copy-coupled text locator getByText(Save); matched app element exposes data-pw=\"save\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(label).click();",
+          "target": "data-pw=save"
+        },
+        {
+          "file": "tests/e2e/namespace.spec.ts",
+          "line": 5,
+          "message": "Prefer getByTestId('save') over copy-coupled role locator getByRole(button, name: Save); matched app element exposes data-pw=\"save\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByRole(\"button\", { name: \"Save\" }).click();",
+          "target": "data-pw=save"
+        },
+        {
+          "file": "tests/e2e/shared.spec.ts",
+          "line": 5,
+          "message": "Prefer getByTestId('save') over copy-coupled role locator getByRole(button, name: Save); matched app element exposes data-pw=\"save\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByRole(\"button\", { name: \"Save\" }).click();",
+          "target": "data-pw=save"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-prefer-test-id-locators"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "fail": {
     "exitCode": 1,
     "report": {
@@ -50,6 +111,499 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "playwright-prefer-test-id-locators",
           "sourceLine": "await page.getByLabel(\"Email\").fill(\"reader@example.com\");",
           "target": "data-pw=email-input"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-prefer-test-id-locators"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "local": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "tests/e2e/callback-helper.spec.ts",
+          "line": 7,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/callback-helper.spec.ts",
+          "line": 9,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/callback.spec.ts",
+          "line": 6,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await inDialog(async (dialog) => dialog.getByText(\"Publish entry\").click());",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/direct.spec.ts",
+          "line": 12,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/direct.spec.ts",
+          "line": 13,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await inDialog(async (dialog) => dialog.getByText(\"Publish entry\").click());",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/direct.spec.ts",
+          "line": 6,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/direct.spec.ts",
+          "line": 7,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await inDialog(async (dialog) => dialog.getByText(\"Publish entry\").click());",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/extended.spec.ts",
+          "line": 13,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/extended.spec.ts",
+          "line": 8,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/factory.spec.ts",
+          "line": 13,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/factory.spec.ts",
+          "line": 8,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/forwarding.spec.ts",
+          "line": 10,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/forwarding.spec.ts",
+          "line": 5,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/indirect.spec.ts",
+          "line": 11,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/indirect.spec.ts",
+          "line": 6,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/local.spec.ts",
+          "line": 13,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/local.spec.ts",
+          "line": 8,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/named-arrow.spec.ts",
+          "line": 13,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/named-arrow.spec.ts",
+          "line": 18,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/named-arrow.spec.ts",
+          "line": 25,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/named-arrow.spec.ts",
+          "line": 31,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/named-arrow.spec.ts",
+          "line": 36,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/named-arrow.spec.ts",
+          "line": 7,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/named-declaration.spec.ts",
+          "line": 13,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/named-declaration.spec.ts",
+          "line": 18,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/named-declaration.spec.ts",
+          "line": 25,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/named-declaration.spec.ts",
+          "line": 31,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/named-declaration.spec.ts",
+          "line": 36,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/named-declaration.spec.ts",
+          "line": 7,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/named-expression.spec.ts",
+          "line": 13,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/named-expression.spec.ts",
+          "line": 18,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/named-expression.spec.ts",
+          "line": 25,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/named-expression.spec.ts",
+          "line": 31,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/named-expression.spec.ts",
+          "line": 36,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/named-expression.spec.ts",
+          "line": 7,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/named-rest.spec.ts",
+          "line": 11,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/named-rest.spec.ts",
+          "line": 5,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/navigation.spec.ts",
+          "line": 9,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/no-page.spec.ts",
+          "line": 8,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await dialog.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/titled-helper.spec.ts",
+          "line": 12,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/titled-helper.spec.ts",
+          "line": 19,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/titled-helper.spec.ts",
+          "line": 21,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/titled-helper.spec.ts",
+          "line": 8,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/titled-wrapper.spec.ts",
+          "line": 13,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/titled-wrapper.spec.ts",
+          "line": 8,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/unresolved.spec.ts",
+          "line": 13,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/unresolved.spec.ts",
+          "line": 18,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/unresolved.spec.ts",
+          "line": 23,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/unresolved.spec.ts",
+          "line": 28,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/unresolved.spec.ts",
+          "line": 35,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/unresolved.spec.ts",
+          "line": 41,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/unresolved.spec.ts",
+          "line": 46,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await tab.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/unresolved.spec.ts",
+          "line": 50,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await fixtures.page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/unresolved.spec.ts",
+          "line": 62,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await dialog.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/unresolved.spec.ts",
+          "line": 8,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/wrapped-fixture.spec.ts",
+          "line": 12,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/wrapped-fixture.spec.ts",
+          "line": 7,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/wrapped.spec.ts",
+          "line": 12,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
+        },
+        {
+          "file": "tests/e2e/wrapped.spec.ts",
+          "line": 7,
+          "message": "Prefer getByTestId('publish-entry') over copy-coupled text locator getByText(Publish entry); matched app element exposes data-pw=\"publish-entry\"",
+          "rule": "playwright-prefer-test-id-locators",
+          "sourceLine": "await page.getByText(\"Publish entry\").click();",
+          "target": "data-pw=publish-entry"
         }
       ],
       "skills": [

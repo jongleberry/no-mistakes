@@ -5,7 +5,9 @@ use super::{
     FORBIDDEN_DEPENDENCIES, REQUIRED_ENTRYPOINT_REACHABILITY, UNCONSTRUCTED_ERROR_CLASS,
 };
 use crate::codebase::rules::entrypoint_effect_barrier;
-use crate::codebase::rules::rule_set::CorrespondenceBaselines;
+use crate::codebase::rules::rule_set::{
+    self, CorrespondenceBaselines, PostgresGraphProjection, PostgresGraphRequest,
+};
 use crate::codebase::rules::test_correspondence;
 
 mod correspondence;
@@ -17,6 +19,7 @@ mod parallel;
 mod part0;
 mod part1;
 mod part2;
+mod postgres;
 mod postgres_explain_write;
 mod postgres_held_client;
 mod queue_transaction;
@@ -24,9 +27,10 @@ mod rate_limit_delay;
 mod relative_imports;
 mod request;
 
-use crate::codebase::rules::postgres_held_client::project::ProjectedGraph;
 use std::sync::OnceLock;
 
+pub(in crate::codebase::rules) use postgres::collect as collect_postgres_graph_rules;
+use request::collect_diagnostics_rule;
 pub use request::GraphRuleRequest;
 
 pub(crate) fn graph_rule_findings_with_session(
@@ -125,7 +129,7 @@ fn collect_application(
     session: Option<&crate::codebase::analysis_session::AnalysisSession>,
     correspondence_baselines: &mut Option<Box<dyn CorrespondenceBaselines>>,
     output: &mut no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics,
-    projection: &OnceLock<ProjectedGraph>,
+    projection: &PostgresGraphProjection,
 ) -> Result<()> {
     let (findings, advisories) = (&mut output.findings, &mut output.advisories);
     cross_module::collect(request, session, findings, advisories)?;
@@ -145,8 +149,16 @@ fn collect_application(
         &mut output.suppressed,
     )?;
     rate_limit_delay::collect(request, session, findings, advisories)?;
-    postgres_held_client::collect(request, session, findings, advisories, projection)?;
-    postgres_explain_write::collect(request, session, findings, advisories, projection)?;
+    (rule_set::postgres().run_graph)(
+        PostgresGraphRequest {
+            request,
+            prepared_graph: request.prepared_graph,
+            session,
+            projection,
+        },
+        findings,
+        advisories,
+    )?;
     queue_transaction::collect(request, session, findings, advisories)?;
     relative_imports::collect(request, session, findings, advisories)?;
     correspondence::collect(
@@ -159,40 +171,8 @@ fn collect_application(
     coverage::collect(request, session, findings, advisories)
 }
 
-pub(super) fn collect_diagnostics_rule(
-    request: &GraphRuleRequest<'_>,
-    session: Option<&crate::codebase::analysis_session::AnalysisSession>,
-    rule_id: &str,
-    trace_name: &'static str,
-    run: impl FnOnce(&DepGraph) -> Result<crate::codebase::rules::analysis_policy::AnalysisDiagnostics>,
-    findings: &mut Vec<RuleFinding>,
-    advisories: &mut Vec<RuleFinding>,
-) -> Result<()> {
-    if !rule_enabled(request.config, rule_id)
-        || (request.dependency_graph.is_none()
-            && session.is_some_and(|session| !session.check_consumer_ready(rule_id)))
-    {
-        return Ok(());
-    }
-    let graph = request
-        .dependency_graph
-        .expect("graph rule requires canonical graph");
-    let result = crate::perf_trace::rule(trace_name, || run(graph));
-    let output = match session {
-        Some(session) => session.capture_check_result(rule_id, result)?,
-        None => Some(result?),
-    };
-    if let Some(output) = output {
-        findings.extend(output.findings);
-        advisories.extend(output.advisories);
-    }
-    Ok(())
-}
-
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod postgres_identifier_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod prerequisite_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;
 

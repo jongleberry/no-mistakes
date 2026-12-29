@@ -44,6 +44,9 @@ fn non_admitting_reports_match_standalone_when_batched_with_dependents() {
             batch["reports"][1]["result"], dependents_alone,
             "{label}: dependents"
         );
+        let reversed = run(&root, json!([dependents, report]));
+        assert_eq!(reversed["reports"][1]["result"], alone, "{label}: reversed");
+        assert_eq!(reversed["reports"][0]["result"], dependents_alone);
         if label == "rscCallers" {
             assert!(
                 !alone.to_string().contains("src/fixtures/panel.tsx"),

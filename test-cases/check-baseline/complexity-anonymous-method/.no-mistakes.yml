@@ -1,0 +1,8 @@
+version: 2
+baselineRatchet: .baseline.jsonl
+rules:
+  - rule: complexity
+    scope: repository
+    severity: advisory
+    include: ["Outer.java"]
+    options: {max: 1}

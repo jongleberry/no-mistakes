@@ -2,7 +2,7 @@ use serde_json::Value;
 use std::path::Path;
 use std::sync::OnceLock;
 
-pub(super) fn root_variants(root: &Path) -> Vec<String> {
+pub fn root_variants(root: &Path) -> Vec<String> {
     let mut variants = vec![slash(root)];
     if let Ok(canonical) = root.canonicalize() {
         variants.push(slash(&canonical));

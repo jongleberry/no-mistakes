@@ -87,3 +87,17 @@ fn check_preparation_keeps_a_base_and_drops_a_blank_or_absent_one() {
     assert_eq!(prepared_base(json!({"type": "check"})), None);
     assert_eq!(prepared_base(json!({"type": "symbols"})), None);
 }
+
+#[test]
+fn check_only_project_preserves_scoped_export_reads() {
+    let config = no_mistakes::codebase::ts_resolver::normalize_path(
+        &std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/rules/test-correspondence/reexports/scoped.yml"),
+    );
+    let project: serde_json::Value =
+        serde_json::from_str(&analyze(config, json!({"type": "check"})).unwrap()).unwrap();
+    let report = &project["reports"][0]["result"];
+    assert_eq!(report["rules"], json!([]), "{project}");
+    assert!(report.get("incomplete").is_none(), "{project}");
+    assert_eq!(report["warnings"], json!([]), "{project}");
+}

@@ -1,0 +1,18 @@
+{
+  "checks": [
+    {
+      "name": "vitest",
+      "kind": "test",
+      "cwd": "one",
+      "command": ["vitest", "--config", "vite.config.ts", "src/count.test.ts"],
+      "files": ["one/src/count.test.ts"]
+    },
+    {
+      "name": "vitest",
+      "kind": "test",
+      "cwd": "two",
+      "command": ["vitest", "--config", "vite.config.ts", "src/count.test.ts"],
+      "files": ["two/src/count.test.ts"]
+    }
+  ]
+}

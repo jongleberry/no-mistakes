@@ -70,6 +70,52 @@ pub(super) fn unique_export_findings(
     Ok(findings)
 }
 
+fn runtime_sibling(file: &str) -> Option<String> {
+    [(".d.ts", ".js"), (".d.cts", ".cjs"), (".d.mts", ".mjs")]
+        .into_iter()
+        .find_map(|(suffix, extension)| {
+            file.strip_suffix(suffix)
+                .map(|stem| format!("{stem}{extension}"))
+        })
+}
+
+// Within one public name and bucket, either end of a declaration re-export
+// can have a runtime sibling. Always fold the resolved declaration origin so
+// its own occurrence and every barrel that publishes it stay together.
+fn pair_declarations(occurrences: &mut [ExportOccurrence]) {
+    let mut runtime = BTreeMap::new();
+    for occurrence in occurrences.iter() {
+        let origin = &occurrence.origin;
+        let declaration = || (origin.file.clone(), origin.name.clone());
+        if let Some(sibling) = runtime_sibling(&occurrence.file) {
+            runtime.insert(sibling, declaration());
+        }
+        // Only a name-preserving re-export can supply a fallback. The sibling
+        // that publishes the name takes precedence regardless of file order.
+        if origin.file != occurrence.file && origin.name == occurrence.name {
+            if let Some(sibling) = runtime_sibling(&origin.file) {
+                runtime.entry(sibling).or_insert_with(declaration);
+            }
+        }
+    }
+    if runtime.is_empty() {
+        return;
+    }
+    let mut origins = BTreeMap::new();
+    for occurrence in occurrences.iter() {
+        if let Some((file, name)) = runtime.get(&occurrence.file) {
+            origins.insert((file, name), occurrence.origin.clone());
+        }
+    }
+    for occurrence in occurrences {
+        let declaration = (&occurrence.origin.file, &occurrence.origin.name);
+        if let Some(origin) = origins.get(&declaration) {
+            (occurrence.origin.file, occurrence.origin.name) =
+                (origin.file.clone(), origin.name.clone());
+        }
+    }
+}
+
 /// One occurrence for each definition, and the suppressed ones that it stands for. Each
 /// of those needs its own comment: without it, that occurrence would be the reported one.
 /// A suppressed occurrence behind an unsuppressed kept one is dropped instead: nothing
@@ -78,6 +124,7 @@ fn fold_by_origin(
     mut occurrences: Vec<ExportOccurrence>,
 ) -> (Vec<ExportOccurrence>, Vec<ExportOccurrence>) {
     occurrences.sort_by(|a, b| (&a.file, a.line, &a.kind).cmp(&(&b.file, b.line, &b.kind)));
+    pair_declarations(&mut occurrences);
     let declared: BTreeSet<ExportOrigin> = occurrences
         .iter()
         .filter(|occurrence| is_declaration(occurrence))

@@ -55,12 +55,14 @@ fn fixed_text_with_a_placeholder_requires_settled_arguments() {
         SiteArg::Builder,
     ] {
         assert_eq!(
-            frame.resolve_imports(&[wrap(arg)], false)[0],
+            frame.resolve_imports(&[wrap(arg)], false).unwrap()[0],
             SiteArg::Hidden
         );
     }
     assert!(matches!(
-        frame.resolve_imports(&[wrap(SiteArg::Imported("DEFAULT_ID".into()))], false)[0],
+        frame
+            .resolve_imports(&[wrap(SiteArg::Imported("DEFAULT_ID".into()))], false)
+            .unwrap()[0],
         SiteArg::Fragment(_)
     ));
 }

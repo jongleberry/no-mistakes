@@ -6,15 +6,13 @@ use locations::display_config_path;
 use std::collections::BTreeSet;
 use std::path::Path;
 
-pub(crate) use no_mistakes_rule_kernel::validate_options::{finish, format_invalid_option};
+pub use no_mistakes_rule_kernel::validate_options::{finish, format_invalid_option};
 use no_mistakes_rule_kernel::validate_options::{semantic_option_path, NoOptions};
 
 mod allow_shrink;
 pub use allow_shrink::validate as validate_allow_shrink;
 mod applications;
-pub(super) use applications::{
-    collect_config_errors, indexed_rule_applications, push_application_errors,
-};
+pub use applications::{collect_config_errors, indexed_rule_applications, push_application_errors};
 
 mod compiled;
 mod compiled_misc;
@@ -23,6 +21,7 @@ mod message;
 mod no_options;
 mod postgres;
 mod postgres_compiled;
+mod postgres_dispatch;
 mod rule_paths;
 mod selectors;
 mod standard;
@@ -31,6 +30,10 @@ mod workflow;
 
 mod postgres_sql;
 mod session;
+
+pub(in crate::codebase::rules) use postgres_dispatch::validate_postgres_rule;
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+use postgres_dispatch::POSTGRES_VALIDATORS;
 
 pub use session::validate_rule_options_for_session;
 pub use targets::rule_target_errors;
@@ -49,9 +52,6 @@ fn decode<T: for<'de> serde::Deserialize<'de> + Default>(
 }
 
 const VALIDATORS: &[&[RuleValidator]] = &[
-    postgres::VALIDATORS,
-    postgres_compiled::VALIDATORS,
-    postgres_sql::VALIDATORS,
     compiled::VALIDATORS,
     compiled_misc::VALIDATORS,
     selectors::VALIDATORS,
@@ -131,6 +131,10 @@ pub(super) fn application_errors(
     config: &NoMistakesConfig,
     rule: &RuleDef,
 ) -> Result<BTreeSet<String>> {
+    let context = ValidationContext { root, config };
+    if let Some(result) = (super::rule_set::postgres().validate)(rule, &context) {
+        return result;
+    }
     match rule.rule.as_str() {
         super::GITHUB_ACTIONS_ACTION_INPUT_POLICY => {
             super::github_actions_action_input_policy::collect_application_errors(
@@ -148,9 +152,6 @@ pub(super) fn application_errors(
         super::VITEST_DEFAULT_EXCLUDES => {
             super::vitest_default_excludes::collect_application_errors(root, config, rule)
         }
-        super::POSTGRES_LOCK_REASON => {
-            super::postgres_lock_reason::collect_application_errors(root, config, rule)
-        }
         super::QUEUE_RATE_LIMIT_ERROR_DELAY => {
             super::queue_rate_limit_error_delay::collect_application_errors(rule)
         }
@@ -165,24 +166,7 @@ pub(super) fn application_errors(
                         rule.rule
                     )
                 })?;
-            let context = ValidationContext { root, config };
-            if let Err(error) = validate(rule, &context) {
-                if !error.is::<no_mistakes_postgres_engine::catalog::MissingCatalogPath>()
-                    || !crate::codebase::postgres::SCHEMA_CATALOG_RULE_IDS
-                        .contains(&rule.rule.as_str())
-                    || !crate::codebase::postgres::has_migration_scope(config, rule)
-                {
-                    return Err(error);
-                }
-                let mut supplied = rule.clone();
-                supplied.options["schemaCatalogPath"] =
-                    serde_yaml::Value::String("<schema-catalog>".into());
-                validate(&supplied, &context)?;
-            }
-            crate::codebase::postgres::validate_embedded_sql_rule_options(rule)?;
-            if rule.options.get("reportUnmatchedExecutorNames").is_some() {
-                rule.try_rule_options::<super::postgres_unmatched_executors::Options>()?;
-            }
+            validate(rule, &context)?;
             Ok(BTreeSet::new())
         }
     }

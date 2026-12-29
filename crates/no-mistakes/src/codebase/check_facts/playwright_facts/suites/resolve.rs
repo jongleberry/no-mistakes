@@ -3,11 +3,16 @@ use super::{Binding, CheckFileFacts, FileIdMap, Path, PlaywrightModuleResolution
 
 mod factory;
 mod stars;
+pub(super) mod writes;
+use std::ops::ControlFlow::{self, Break, Continue};
+use writes::Scope;
 
 #[derive(Clone, Copy, PartialEq)]
-pub(super) enum Lookup {
+pub(super) enum Lookup<'a> {
     Options,
+    Export,
     Receiver,
+    Owner(Option<&'a str>),
     Registration,
 }
 
@@ -15,7 +20,7 @@ pub(super) enum Lookup {
 // receives. Only a resolved mergeTests chain proves a factory registration.
 fn direct_test(
     name: &str,
-    lookup: Lookup,
+    lookup: Lookup<'_>,
     called: bool,
     outward: Vec<ResolvedLayer>,
 ) -> Option<Value> {
@@ -27,10 +32,10 @@ fn direct_test(
 
 pub(super) fn resolve(
     files: &FileIdMap<CheckFileFacts>,
-    resolver: &PlaywrightModuleResolution,
+    resolver: &Scope<'_>,
     spec: &Path,
     local: &str,
-    lookup: Lookup,
+    lookup: Lookup<'_>,
 ) -> Option<Value> {
     let mut budget = 256;
     follow(files, resolver, spec, local, &mut budget, lookup)
@@ -38,7 +43,7 @@ pub(super) fn resolve(
 
 pub(super) fn resolve_object(
     files: &FileIdMap<CheckFileFacts>,
-    resolver: &PlaywrightModuleResolution,
+    resolver: &Scope<'_>,
     spec: &Path,
     local: &str,
     budget: &mut usize,
@@ -53,30 +58,26 @@ pub(super) fn resolve_object(
 // cyclic barrels and repeated diamonds in fixture definitions.
 fn follow(
     files: &FileIdMap<CheckFileFacts>,
-    resolver: &PlaywrightModuleResolution,
+    resolver: &Scope<'_>,
     spec: &Path,
     local: &str,
     budget: &mut usize,
-    lookup: Lookup,
+    lookup: Lookup<'_>,
 ) -> Option<Value> {
     let mut outward = Vec::new();
     let mut path = spec.to_path_buf();
     let mut name = local.to_owned();
-    let mut exported = false;
+    let mut exported = lookup == Lookup::Export;
     let mut called = false;
     let mut seen = std::collections::HashSet::new();
     while seen.insert((path.clone(), name.clone(), exported)) {
         *budget = budget.checked_sub(1)?;
         let file = files.get(&path).filter(|f| f.parse_error.is_none())?;
         let ts = &file.ts;
-        let import = |id: &str| {
-            ts.imported_bindings
-                .iter()
-                .find(|i| !i.is_type_only && i.local == id)
-        };
+        let import = |id: &str| value_import(file, id);
         let (module, next) = if exported {
             let Some(binding) = ts.exported_bindings.iter().find(|b| b.exported == name) else {
-                match stars::target(files, resolver, &path, &name, budget)? {
+                match stars::target(files, resolver.modules, &path, &name, budget)? {
                     stars::Target::Playwright => {
                         return direct_test(&name, lookup, called, outward);
                     }
@@ -93,21 +94,26 @@ fn follow(
             };
             (module, &binding.local)
         } else if let Some(i) = import(&name) {
-            if let Some(Binding::Object(value)) =
-                file.visits.as_ref().and_then(|v| v.bindings.get(&name))
-            {
-                return (!called).then(|| Value::Object(value.clone()));
+            if let Some(local) = resolver.local_write(file, &name) {
+                return (!called).then(|| {
+                    // Resolve without applying writes until we have the declaration.
+                    let scope = Scope {
+                        modules: resolver.modules,
+                        writes: None,
+                    };
+                    let target = resolve_object(files, &scope, &path, &name, budget);
+                    resolver.written_object(local, target)
+                });
             }
             (&i.specifier, &i.imported)
         } else {
             match file.visits.as_ref()?.bindings.get(&name)? {
-                // Only a proven test can establish a factory receiver.
-                Binding::Function(_) | Binding::Object(_) | Binding::Override if called => {
-                    return None
+                Binding::Local(alias) => {
+                    name.clone_from(alias);
+                    continue;
                 }
-                Binding::Object(options) => return Some(Value::Object(options.clone())),
-                Binding::Function(options) => return Some(Value::Function(options.clone())),
-                Binding::Override => return Some(Value::Override),
+                Binding::Object(object) => return (!called).then(|| resolver.object(object)),
+                _ if resolver.writes.is_none() => return None,
                 Binding::Extended(parent, layers) => {
                     outward.extend(
                         definitions(files, resolver, &path, layers, budget)
@@ -134,29 +140,60 @@ fn follow(
                 Binding::Factory(factory, args) => {
                     let imported =
                         import(factory).map(|i| (i.specifier.as_str(), i.imported.as_str()));
-                    if lookup != Lookup::Options && imported.is_some_and(can_follow_factory) {
+                    if factory::can_follow(lookup, imported) {
                         called = true;
                         name.clone_from(factory);
                         continue;
                     }
                     return factory::value(files, resolver, &path, imported, args, budget, outward);
                 }
-                Binding::Local(alias) => {
-                    name.clone_from(alias);
-                    continue;
-                }
+                binding => match resolve_leaf(binding, lookup, called) {
+                    Break(value) => return value,
+                    Continue(target) => {
+                        name.clone_from(target);
+                        continue;
+                    }
+                },
             }
         };
         if matches!(module.as_str(), "@playwright/test" | "playwright/test") {
             return direct_test(next, lookup, called, outward);
         }
-        path = resolver.support_path(module, &path)?;
+        path = resolver.modules.support_path(module, &path)?;
         name.clone_from(next);
         exported = true;
     }
     None
 }
 
-fn can_follow_factory((module, _): (&str, &str)) -> bool {
-    !matches!(module, "msw/node" | "@playwright/test" | "playwright/test")
+// Forwarded calls stay in the same walk so they share its cycle guard and budget.
+fn resolve_leaf<'a>(
+    binding: &'a Binding,
+    lookup: Lookup<'_>,
+    called: bool,
+) -> ControlFlow<Option<Value>, &'a String> {
+    match binding {
+        Binding::Function { forwards, .. }
+            if lookup == Lookup::Owner(None) && forwards.helper(called) =>
+        {
+            Break(Some(Value::Other))
+        }
+        _ if called => Break(None),
+        Binding::Function { forwards, options } => match lookup {
+            Lookup::Owner(hook) => forwards.target(hook).map_or(Break(None), Continue),
+            _ => Break(Some(Value::Function(options.clone()))),
+        },
+        Binding::Override => Break(Some(Value::Override)),
+        _ => Break(None),
+    }
+}
+
+fn value_import<'a>(
+    file: &'a CheckFileFacts,
+    name: &str,
+) -> Option<&'a no_mistakes_ts_facts::extract::ImportedBinding> {
+    file.ts
+        .imported_bindings
+        .iter()
+        .find(|i| !i.is_type_only && i.local == name)
 }

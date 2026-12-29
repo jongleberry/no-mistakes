@@ -23,6 +23,11 @@ unanalyzed entry. Keep its baseline entry with `baselineUnanalyzed` enabled.
 A tag that binds a string as a parameter does not insert it as SQL. Use
 `.append()` for SQL text when building a statement with that tag.
 
+For TypeScript and JavaScript, `importSpecifier` follows named executor
+re-exports by default, including renames and chains. Use the original export
+name in `executorNames`. If `export *` leaves the configured origin ambiguous,
+the call is unanalyzable. Re-export the name explicitly to disambiguate.
+
 ## Setup
 
 Enable `postgres-lock-inventory` only for explicitly selected executors, helper
@@ -300,7 +305,37 @@ For a gap on `helper(options.lock)`, check local writers that receive the
 object directly. Follow the assigned parameter back to the call and check
 any imported constant at its export. Use a literal or a scalar constant for
 data. Pass SQL explicitly to the helper so the inventory can read it.
-A loop over `[options]` can change the same field through its loop variable.
+Check direct assignments and writes through a loop over `[options]` even
+when only the helper imports a SQL tag. Trace conditional and logical
+assignments and local aliases back to the source. For a destructured value,
+a spread copy or an entire options object, check the original object's writes.
+A scalar export used directly as a page number stays a bind value.
+
+If a gap points to `findMembers(row.ids)`, check which calls can write
+a SQL fragment into `row.ids`. Include methods such as `row.ids.push(lock)`
+and calls below the query in the same loop. They can affect the next pass.
+
+If the query needs the original IDs, keep them separate from the list
+that receives the fragment. Copy the array before the first write and
+outside the loop. Pass the copy to the writer, or call `filters.push(lock)`
+on the copy. Keep binding `row.ids` on every pass.
+
+```ts
+function appendLock(filters) { filters.push(lock) }
+
+export async function loop(again) {
+  const row = await query(selectRow())
+  const filters = [...row.ids]
+  while (again()) {
+    await query(findMembers(row.ids))
+    appendLock(filters)
+  }
+  return filters
+}
+```
+
+`const filters = row.ids` still shares the array. If the query itself
+needs the lock, put the clause in the SQL builder explicitly.
 
 For fixed helpers with imported arguments, `input?.id` follows the same
 checks as `input.id`. Computed reads such as `rows[0]` remain unresolved.
@@ -553,6 +588,8 @@ SQL files whose executor SQL is statically analyzable. Narrow the rule's
 SQL files. Expand the scope as you resolve the remaining sources.
 
 ## Suppression
+
+[Suppress a finding inside an executed SQL template](../docs/configuration/suppressions.md#executed-sql-templates).
 
 Standard file, line, and next-line `no-mistakes-disable` directives suppress
 ordinary rule findings. Inventory counts and baseline membership always include

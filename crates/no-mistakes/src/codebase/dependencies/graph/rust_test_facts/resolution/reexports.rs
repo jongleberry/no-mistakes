@@ -76,10 +76,6 @@ impl<'a> Resolver<'a, '_> {
         let rivals = self.targets.take().into_iter();
         let mut targets: Vec<_> = rivals.map(|rival| rival.file).collect();
         let mut through = self.through.take();
-        if !self.plan_mode {
-            targets.clear();
-            through.clear();
-        }
         targets.extend(target);
         targets.sort_unstable();
         targets.dedup();
@@ -106,7 +102,9 @@ impl<'a> Resolver<'a, '_> {
     }
 
     pub(super) fn pass_through(&self, file: &'a Path) {
-        self.through.borrow_mut().push(file);
+        if self.plan_mode {
+            self.through.borrow_mut().push(file);
+        }
     }
 
     /// Records what the glob imports of `module` bring in under the first of

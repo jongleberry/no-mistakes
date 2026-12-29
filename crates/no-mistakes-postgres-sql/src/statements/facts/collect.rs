@@ -87,5 +87,5 @@ pub(super) fn collect_one(
         out.mutation_column_uses,
         placeholder_positions,
     );
-    super::indirect::mark(statement, &mut out.selects[start..]);
+    super::indirect::mark(statement, placeholder_positions, &mut out.selects[start..]);
 }

@@ -13,6 +13,11 @@ leading key. Equality, IN, bound `= ANY`, ranges, null tests and boolean
 columns can qualify. A partial index needs every part of its AND predicate
 in the query. An expression index needs the matching expression.
 
+PostgreSQL can apply a grouping-key filter before it forms groups. For
+example, `GROUP BY shade HAVING shade = 8 AND count(*) > 1` can use an
+index on `shade`. The count condition alone needs no lookup index. A key
+omitted by a grouping set and a comparison to `random()` stay above the scan.
+
 A saved catalog can spell a string predicate with casts or turn an IN
 list into an array comparison. Matching uses the parsed expressions and
 column types, so these changes in spelling preserve coverage. A range

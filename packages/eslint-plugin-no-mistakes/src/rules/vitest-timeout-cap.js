@@ -1,7 +1,5 @@
 "use strict";
 const { rule, options } = require("../helpers");
-const { isFunction, unwrapExpression } = require("./async-ast");
-const { resolveVariable, isReassigned } = require("./async-target-bindings");
 const { timeoutJustified } = require("./vitest-timeout-reasons");
 const { ruleSuppression } = require("../rule-suppression");
 const {
@@ -60,22 +58,6 @@ module.exports = rule(
     const configs = [];
     const overrides = [];
     const exports = [];
-    function callback(node, seen = new Set()) {
-      if (callbackFunction(node, context)) return true;
-      node = unwrapExpression(node);
-      if (isFunction(node)) return true;
-      if (node?.type !== "Identifier") return false;
-      const variable = resolveVariable(node, context),
-        def = variable?.defs[0];
-      if (
-        seen.has(variable) ||
-        def?.type !== "Variable" ||
-        def.parent.kind !== "const" ||
-        isReassigned(node, context)
-      )
-        return false;
-      return callback(def.node.init, new Set([...seen, variable]));
-    }
     let registration;
     function check(entry, name, max, origin) {
       const node = origin || entry.origin;
@@ -161,7 +143,7 @@ module.exports = rule(
           }
           const args = kind === "hook" ? callArguments.slice(1) : callArguments.slice(1, 3);
           for (const argument of args) {
-            if (callback(argument)) continue;
+            if (callbackFunction(argument, context)) continue;
             const value = evaluate(argument);
             if (value.kind === "object")
               properties(
@@ -182,7 +164,7 @@ module.exports = rule(
           }
           const last = callArguments.at(-1);
           const minimum = kind === "hook" ? 2 : 3;
-          if (!last || callArguments.length < minimum || callback(last)) continue;
+          if (!last || callArguments.length < minimum || callbackFunction(last, context)) continue;
           // An options object followed by a callback is not a trailing timeout.
           if (evaluate(callArguments.at(-2)).kind === "object") continue;
           const value = evaluate(last);

@@ -64,7 +64,20 @@ impl<'a> Bindings<'_, 'a> {
                 newlines,
             });
         }
+        // A literal spelling of the renderer's placeholder could impersonate a slot.
+        let mut members = std::collections::BTreeMap::new();
+        if !quasis
+            .iter()
+            .any(|q| q.to_ascii_lowercase().contains("sql_placeholder_"))
+        {
+            for (index, expr) in quasi.expressions.iter().enumerate() {
+                if let Some(path) = super::dynamic::member_path(expr) {
+                    members.insert(index + 1, (line(source, expr.span().start as usize), path));
+                }
+            }
+        }
         Unit {
+            members,
             line: lines[0],
             end_line: line(source, quasi.span.end as usize),
             start: quasi.span.start,

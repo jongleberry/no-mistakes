@@ -1,0 +1,10 @@
+version: 2
+rules:
+  - rule: test-no-skips
+    scope: repository
+    include: ["inheritance/*.py"]
+    options: {pythonTestBases: [inheritance.bases.Configured]}
+  - rule: test-no-duplicate-bodies
+    scope: repository
+    include: ["inheritance/*.py"]
+    options: {pythonTestBases: [inheritance.bases.Configured]}

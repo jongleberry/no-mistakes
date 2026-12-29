@@ -40,6 +40,8 @@ pub fn audit(
     Ok(PreparedDisableDirectives::prepare(root, config, files, sources)?.findings(suppressed))
 }
 
+type SharedRules = std::sync::Arc<BTreeSet<String>>;
+
 /// Comment metadata owned by the request, prepared before source inputs freeze.
 #[doc(hidden)]
 pub struct PreparedDisableDirectives {
@@ -49,11 +51,12 @@ pub struct PreparedDisableDirectives {
     deferred_javascript: Vec<DeferredJavascriptAudit>,
     read_failures: Vec<RuleFinding>,
     baseline_paths: BTreeSet<PathBuf>,
-    selector_skipped: BTreeMap<PathBuf, BTreeSet<String>>,
+    selector_skipped: BTreeMap<PathBuf, SharedRules>,
 }
 
 #[doc(hidden)]
 pub struct DirectiveAudit {
+    pub template_hints: BTreeSet<(String, String, usize)>,
     pub findings: Vec<RuleFinding>,
     pub incomplete_unused_paths: BTreeSet<PathBuf>,
 }
@@ -112,6 +115,7 @@ impl PreparedDisableDirectives {
         findings.extend(self.read_failures.iter().cloned());
         super::sort_findings(&mut findings);
         DirectiveAudit {
+            template_hints: BTreeSet::new(),
             findings,
             incomplete_unused_paths,
         }
@@ -123,6 +127,9 @@ mod tests;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod scan_tests;
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod scopes_tests;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod catalog_tests;

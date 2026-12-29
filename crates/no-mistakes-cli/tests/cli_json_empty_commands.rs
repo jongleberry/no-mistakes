@@ -167,8 +167,8 @@ fn leaf_commands(scratch: &Path) -> Vec<Vec<String>> {
 }
 
 /// The JSON switch the leaf accepts, probing the binary itself: clap answers
-/// an unknown switch with "unexpected argument", so any other answer means
-/// the switch is accepted. Commands without required arguments run for real;
+/// an unknown switch with "unexpected argument" (or "invalid value"), so any
+/// other answer means the switch is accepted. Commands without required arguments run for real;
 /// against the empty fixture that is harmless.
 fn json_switch(path: &[&str], scratch: &Path) -> Option<&'static str> {
     for (switch, value) in [("--format", Some("json")), ("--json", None)] {

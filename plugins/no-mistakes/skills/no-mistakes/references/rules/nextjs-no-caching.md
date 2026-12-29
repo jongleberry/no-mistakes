@@ -2,6 +2,8 @@
 
 ## Counterexample
 
+The example paths are relative to the configured Next.js project root (`web/`).
+
 ```ts
 // app/page.tsx
 const mode = 'force-cache';

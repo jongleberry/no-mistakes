@@ -197,6 +197,8 @@ Configured [`container-image-policy`](../rules/container-image-policy.md) findin
 
 Configured [`dependency-license-policy`](../rules/dependency-license-policy.md) findings and advisories also appear in the async `check()` and `analyzeProject()` check reports with the same `options.unanalyzable` behavior as CLI `check`. The package exports `DependencyLicensePolicyOptions` and `DependencyLicenseException` for typed configuration.
 
+Configured [`package-json-no-exact-versions`](../rules/package-json-no-exact-versions.md) findings and advisories also appear in the async `check()` and `analyzeProject()` check reports with the same manifest-local file selection and `options.unanalyzable` behavior as CLI `check`. The package exports `PackageJsonNoExactVersionsOptions` and `PackageJsonNoExactVersionsAllowedManifest` for typed configuration.
+
 Configured [`docker-build-secrets`](../rules/docker-build-secrets.md) findings and advisories also appear in `check()` and `analyzeProject()` check reports with the same suppression and `options.unanalyzable` behavior as CLI `check`.
 
 Configured [`github-actions-reusable-workflow-permissions`](../rules/github-actions-reusable-workflow-permissions.md) findings also appear in the `check()` report.
@@ -575,9 +577,12 @@ Requirement selectors match effective configured applications. Migration-backed
 PostgreSQL query and index applications match `requires:schemaCatalogPath` when
 they use a configured saved catalog. Entries reported
 individually include the one-based `applicationIndex` for that rule.
-Unknown selectors reject early. Every configured, enabled rule skipped by
-selectors is reported under `CheckReport.skippedRules` (`SkippedRule[]`,
-omitted when empty), with exported `CheckRuleGroup`, `CheckRuleRequirement`,
+Unknown selectors reject early. Full checks omit `CheckReport.skippedRules`
+(`SkippedRule[]`) when empty. With `files`, the report always includes
+`partial: true` and `skippedRules`, even if no rules were skipped. Rule selectors
+give `matched-skip` or `excluded-by-only`. File selection gives
+`outside-file-selection` or `requires-full-check`.
+The package exports `CheckRuleGroup`, `CheckRuleRequirement`,
 `CheckRuleSelector`, `SkippedRuleReason`, and `SkippedRule` types.
 
 The configured [`bash-empty-array-nounset`](../rules/bash-empty-array-nounset.md)

@@ -79,6 +79,8 @@ pub(super) fn insert_constraint_index(
             domain_casts: Default::default(),
             partition_of: None,
             attachment_unknown: false,
+            renamed_at: None,
+            invalidated_at: None,
             proven: true,
             provenance: provenance.clone(),
         },

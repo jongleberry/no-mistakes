@@ -47,6 +47,18 @@ fn intercepted_route_coverage_matches_snapshot() {
 }
 
 #[test]
+fn selector_coverage_without_next_routes() {
+    assert_saved_fixture(
+        "playwright_selector_only_coverage",
+        &[c(
+            "selector_only",
+            "playwright-coverage/fixture/selector-only",
+            ".no-mistakes.yml",
+        )],
+    );
+}
+
+#[test]
 fn playwright_coverage_json_matches_snapshot() {
     let dir = "playwright-coverage/fixture/effort-low";
     assert_saved_fixture(
@@ -80,6 +92,16 @@ fn playwright_prefer_test_id_locators_json_matches_snapshot() {
     assert_saved_fixture(
         "playwright_prefer_test_id_locators",
         &[
+            c(
+                "local",
+                "playwright-prefer-test-id-locators/local",
+                ".no-mistakes.yml",
+            ),
+            c(
+                "constants",
+                "playwright-prefer-test-id-locators/constants",
+                ".no-mistakes.yml",
+            ),
             c(
                 "fail",
                 "playwright-prefer-test-id-locators/fixture",

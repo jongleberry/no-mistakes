@@ -16,7 +16,8 @@ pub(super) struct Loose<'r> {
     pub(super) names: &'r Names,
     /// pytest is configured to collect functions of any name.
     pub(super) renamed: bool,
-    /// Offsets of the function names and mark ends whose tests are known.
+    /// Function name starts and the ends of marks and literal `getfixturevalue`
+    /// calls already accounted for by the reader.
     pub(super) known: &'r BTreeSet<u32>,
     pub(super) facts: &'r mut Fixtures,
 }

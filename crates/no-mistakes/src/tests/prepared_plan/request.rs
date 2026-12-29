@@ -171,10 +171,10 @@ impl PreparedTestPlanRequest {
                 .clone()
         }
     }
-    pub(in crate::tests) fn unresolved_vitest_projects(&self) -> Vec<(PathBuf, u32)> {
-        self.prepared_test_projects
-            .unresolved_vitest_projects
-            .clone()
+    pub(in crate::tests) fn vitest_plan_gaps(
+        &self,
+    ) -> &no_mistakes::integration_tests::runner_config::VitestPlanGaps {
+        &self.prepared_test_projects.vitest_plan_gaps
     }
     pub(crate) fn playwright_projects(
         &self,

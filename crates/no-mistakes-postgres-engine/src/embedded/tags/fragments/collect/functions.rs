@@ -6,7 +6,7 @@ use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{Expression, Function, ObjectExpression, ObjectPropertyKind};
 use oxc_span::GetSpan;
 
-impl Collector<'_> {
+impl Collector<'_, '_> {
     // Exact fragment dependencies alone cannot describe an object that
     // contains a fragment. Retain every possible holder of the result.
     pub(super) fn record_sources(&mut self, key: &Key, init: &Expression<'_>) {
@@ -81,7 +81,7 @@ impl Collector<'_> {
             if let Some(value) = item.as_expression() {
                 let name = index.to_string();
                 self.record((key.0, key.1.clone().property(&name)), value);
-                fields.push(Field::Named(name));
+                fields.push(Field::Named(name, false));
             } else if matches!(item, oxc_ast::ast::ArrayExpressionElement::SpreadElement(_)) {
                 // The remaining positions depend on the spread length.
                 fields.push(Field::Spread(None));
@@ -117,10 +117,13 @@ impl Collector<'_> {
                     // Evaluating an accessor can produce a fragment. A static
                     // name limits uncertainty to this property.
                     if let Some(name) = property_key_name(&method.key) {
-                        fields.push(Field::Named(name.to_string()));
-                        self.bindings
-                            .opaque
-                            .insert((key.0, key.1.clone().property(&name)));
+                        fields.push(Field::Named(name.to_string(), false));
+                        let field = key.1.clone().property(&name);
+                        if method.kind == oxc_ast::ast::ObjectMethodKind::Method {
+                            self.bindings
+                                .setter_parameters(field.clone(), &method.value.params);
+                        }
+                        self.bindings.opaque.insert((key.0, field));
                     } else {
                         fields.push(Field::Spread(None));
                     }
@@ -141,7 +144,8 @@ impl Collector<'_> {
                 fields.insert(0, Field::Spread(None));
                 continue;
             }
-            fields.push(Field::Named(name.to_string()));
+            let plain = super::super::lexical::plain_initializer(&property.value);
+            fields.push(Field::Named(name.to_string(), plain));
             let key = (key.0, key.1.clone().property(&name));
             let replaceable = replaceable || may_be_replaced(object, index);
             match unwrap_ts_wrappers(&property.value) {

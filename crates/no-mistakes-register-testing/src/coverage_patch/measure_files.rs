@@ -96,6 +96,7 @@ pub(super) fn load_lcovs(
     policy: Unanalyzable,
     coverage: &mut PatchCoverage,
     resolved_lcovs: &[(String, std::path::PathBuf)],
+    reports: &no_mistakes_core::codebase::rules::lcov_reports::Reports<'_>,
     sources: &SourceStore,
     output: &mut AnalysisDiagnostics,
 ) -> anyhow::Result<bool> {
@@ -115,7 +116,9 @@ pub(super) fn load_lcovs(
         .collect();
     for entry in loaded {
         let (file, input) = entry?;
-        for diagnostic in coverage.add_lcov(input.as_bytes()) {
+        for diagnostic in coverage.add_filtered(input.as_bytes(), |path, lines| {
+            reports.reconcile(file, path, lines);
+        }) {
             incomplete = true;
             output.unanalyzable(
                 policy,

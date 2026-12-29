@@ -1,0 +1,10 @@
+tests:
+  vitest:
+    configs: ["root.config.ts"]
+    workingDirectories:
+      "root.config.ts": .
+checks:
+  commands:
+    - name: duplicate
+      entrypoints: ["sub/count.test.ts"]
+      command: ["vitest", "--config", "root.config.ts"]

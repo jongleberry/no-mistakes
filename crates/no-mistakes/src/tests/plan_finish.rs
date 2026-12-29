@@ -15,9 +15,8 @@ pub(super) fn unresolved_cargo_target(file: &str) -> super::Warning {
 }
 
 impl TestPlan {
-    pub(crate) fn finish(&mut self, include_comment: bool, prefixes: &[String]) {
-        for test in &mut self.selected_tests {
-            retain_specific_manifest_reasons(&mut test.reasons);
+    pub(super) fn warn_unresolved_cargo_targets(&mut self) {
+        for test in &self.selected_tests {
             if test.test_file.ends_with(".rs")
                 && test.targets.is_empty()
                 && !self.warnings.iter().any(|warning| {
@@ -26,6 +25,13 @@ impl TestPlan {
             {
                 self.warnings.push(unresolved_cargo_target(&test.test_file));
             }
+        }
+    }
+
+    pub(crate) fn finish(&mut self, include_comment: bool, prefixes: &[String]) {
+        self.warn_unresolved_cargo_targets();
+        for test in &mut self.selected_tests {
+            retain_specific_manifest_reasons(&mut test.reasons);
         }
         self.incomplete = dependency_baseline_incomplete(&self.warnings);
         self.execution_targets = grouped_execution_targets(&self.selected_tests, prefixes);
@@ -92,6 +98,7 @@ fn dependency_baseline_incomplete(warnings: &[super::Warning]) -> Vec<PlanIncomp
 }
 
 type ExecutionGroupKey = (
+    Option<String>,
     String,
     Option<String>,
     Option<String>,
@@ -112,8 +119,14 @@ fn grouped_execution_targets(
             } else {
                 None
             };
-            let (runner_args, _) = split_runner_file_arg(target, &test.test_file);
+            let file = target
+                .cwd
+                .as_ref()
+                .and_then(|_| target.runner_args.last())
+                .unwrap_or(&test.test_file);
+            let (runner_args, _) = split_runner_file_arg(target, file);
             let key = (
+                target.cwd.clone(),
                 target.runner.clone(),
                 target.config.clone(),
                 target.project.clone(),
@@ -122,6 +135,7 @@ fn grouped_execution_targets(
                 runner_args.clone(),
             );
             let group = groups.entry(key).or_insert_with(|| GroupedExecutionTarget {
+                cwd: target.cwd.clone(),
                 runner: target.runner.clone(),
                 config: target.config.clone(),
                 project: target.project.clone(),
@@ -130,8 +144,8 @@ fn grouped_execution_targets(
                 runner_args,
                 test_files: Vec::new(),
             });
-            if !group.test_files.iter().any(|file| file == &test.test_file) {
-                group.test_files.push(test.test_file.clone());
+            if !group.test_files.contains(file) {
+                group.test_files.push(file.clone());
             }
         }
     }

@@ -1,5 +1,10 @@
 # `postgres-no-test-state-mutation`
 
+For TypeScript and JavaScript, `importSpecifier` follows named executor
+re-exports by default, including renames and chains. Use the original export
+name in `executorNames`. If `export *` leaves the configured origin ambiguous,
+the call is unanalyzable. Re-export the name explicitly to disambiguate.
+
 ## Setup
 
 `postgres-no-test-state-mutation` supports `low` for configured test SQL,

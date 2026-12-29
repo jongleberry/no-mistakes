@@ -28,6 +28,7 @@ mod framework;
 mod global_config;
 mod launch_warnings;
 mod run;
+pub mod size;
 pub(crate) mod swift_warnings;
 pub(in crate::tests) mod threshold;
 pub use threshold::FullSuiteThreshold;
@@ -90,7 +91,7 @@ fn generate_plan_with_prepared_inner(
                     graph,
                     test_filter: &test_filter,
                     root,
-                    changed_files: &changed_files,
+                    changed_files: &prepared.selection_roots(graph, &changed_files),
                 },
                 trace_changed::TraceChangedState {
                     selected_map: &mut selected_map,

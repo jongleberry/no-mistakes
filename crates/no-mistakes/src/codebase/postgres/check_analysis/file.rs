@@ -22,20 +22,20 @@ mod sql_identifier;
 pub(crate) use sql_identifier::policy_selected;
 
 #[derive(Default)]
-pub(crate) struct PostgresFileFacts {
+pub struct PostgresFileFacts {
     pub(crate) caller_alias: super::caller_alias::Evidence,
     pub(crate) ratchet_profiles: std::collections::BTreeMap<EmbeddedSqlOptions, (bool, bool)>,
     pub(crate) ratchet_calls: super::super::ratchet::CallFingerprints,
-    pub(crate) embedded_sql: Vec<(EmbeddedSqlOptions, Arc<EmbeddedSqlFileFacts>)>,
-    pub(crate) query_annotation: Vec<(
+    pub embedded_sql: Vec<(EmbeddedSqlOptions, Arc<EmbeddedSqlFileFacts>)>,
+    pub query_annotation: Vec<(
         EmbeddedSqlOptions,
         query_annotation::QueryAnnotationFileFacts,
     )>,
-    pub(crate) query_annotation_heads: Option<Arc<query_annotation::heads::AnnotationHeads>>,
-    pub(crate) lock_reason_syntax: Option<LockReasonSyntax>,
-    pub(crate) sql_identifier_syntax: sql_identifier_syntax::FileFacts,
+    pub query_annotation_heads: Option<Arc<query_annotation::heads::AnnotationHeads>>,
+    pub lock_reason_syntax: Option<LockReasonSyntax>,
+    pub sql_identifier_syntax: sql_identifier_syntax::FileFacts,
     pub(crate) raw_sql_literals: Vec<(
-        Vec<no_mistakes_postgres_rules::sql_statement_policy::RawSqlExemptCall>,
+        Vec<no_mistakes_postgres_engine::sql_statement_policy::RawSqlExemptCall>,
         Vec<super::super::raw_sql_literals::RawSqlLiteralSite>,
     )>,
     /// `None` when the module's program was not read for it.
@@ -83,12 +83,12 @@ impl CheckFileFacts {
             .map(|facts| facts.downcast_ref().expect("Postgres file fact payload"))
     }
 
-    pub(crate) fn postgres(&self) -> &PostgresFileFacts {
+    pub fn postgres(&self) -> &PostgresFileFacts {
         self.postgres_if_present().unwrap_or(&EMPTY)
     }
 
     // A policy may populate lazy caches, so it needs the file-owned payload.
-    pub(crate) fn postgres_for_policy(&self) -> &PostgresFileFacts {
+    pub fn postgres_for_policy(&self) -> &PostgresFileFacts {
         self.postgres_file
             .get_or_init(|| Box::<PostgresFileFacts>::default())
             .downcast_ref()
@@ -110,7 +110,7 @@ impl CheckFileFacts {
             .map(|facts| facts.downcast_mut().expect("Postgres file fact payload"))
     }
 
-    pub(crate) fn postgres_mut(&mut self) -> &mut PostgresFileFacts {
+    pub fn postgres_mut(&mut self) -> &mut PostgresFileFacts {
         self.postgres_file
             .get_or_init(|| Box::<PostgresFileFacts>::default());
         self.postgres_file
@@ -123,12 +123,12 @@ impl CheckFileFacts {
 
 pub(crate) fn needs_import_support(file: &CheckFileFacts) -> bool {
     file.postgres_if_present().is_some_and(|file| {
-        file.embedded_sql.iter().any(|(_, facts)| {
-            !facts.pending_imported.is_empty()
-                || !facts.imported_lock_helpers.is_empty()
-                || !facts.pending_relative.candidates.is_empty()
-                || !facts.pending_relative.typed.requests.is_empty()
-        })
+        !file.sql_identifier_syntax.named_calls.is_empty()
+            || file.embedded_sql.iter().any(|(_, facts)| {
+                !facts.pending_imported.is_empty()
+                    || !facts.imported_lock_helpers.is_empty()
+                    || facts.pending_relative.needs_projection()
+            })
     })
 }
 

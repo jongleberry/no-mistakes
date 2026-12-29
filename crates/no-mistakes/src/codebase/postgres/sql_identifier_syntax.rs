@@ -1,6 +1,6 @@
 //! Low-effort SQL inputs from the request's parsed program and semantic bindings.
-pub(crate) mod literal_projection;
-pub(crate) mod statement_policy;
+pub mod literal_projection;
+pub mod statement_policy;
 use super::EmbeddedSqlOptions;
 use crate::codebase::ts_source::{facts::TsFileFacts, unwrap_ts_wrappers};
 use crate::fx::{FxHashMap, FxHashSet};
@@ -10,7 +10,7 @@ use oxc_ast_visit::{walk, Visit};
 use no_mistakes_postgres_engine::sql_identifier_syntax::{chain, span, Span};
 
 #[derive(Clone, Debug)]
-pub(crate) enum Input {
+pub enum Input {
     Sql {
         text: String,
         source_span: Span,
@@ -23,16 +23,17 @@ pub(crate) enum Input {
     Unknown,
 }
 #[derive(Clone, Debug)]
-pub(crate) struct SqlCall {
+pub struct SqlCall {
     pub span: Span,
     pub line: u32,
     pub input: Input,
 }
-pub(crate) type OffsetLiteral = literal_projection::ProjectedLiteral<super::SqlOffsetFact>;
-pub(crate) type TransformedLiteral =
+pub type OffsetLiteral = literal_projection::ProjectedLiteral<super::SqlOffsetFact>;
+pub type TransformedLiteral =
     literal_projection::ProjectedLiteral<super::statements::SqlTransformedColumnUseFact>;
 #[derive(Default)]
-pub(crate) struct FileFacts {
+pub struct FileFacts {
+    pub named_calls: Vec<(usize, String, SqlCall)>,
     pub low_applications: Vec<(EmbeddedSqlOptions, String, usize)>,
     pub policy_projection: std::sync::OnceLock<statement_policy::Projections>,
     pub policy_direct: std::sync::OnceLock<statement_policy::direct::Literals>,
@@ -44,7 +45,7 @@ pub(crate) struct FileFacts {
     pub literal_member_spans: Vec<Span>,
     pub initializer_members: Vec<(Span, u32)>,
     pub ratchet_call_inits: std::collections::BTreeMap<Span, Vec<Span>>,
-    pub recovery: helper_recovery::FileModels,
+    pub(crate) recovery: helper_recovery::FileModels,
     pub application_calls:
         std::collections::BTreeMap<helper_recovery::ApplicationKey, Vec<SqlCall>>,
     pub transformed_literals: std::sync::OnceLock<
@@ -73,6 +74,7 @@ struct Syntax<'source> {
     template_binds: template_binds::TemplateBinds,
     safe_parameterized: FxHashSet<Span>,
     metadata: metadata::Metadata,
+    named_targets: FxHashSet<Span>,
     targets: FxHashSet<Span>,
     namespace_targets: FxHashMap<Span, FxHashSet<String>>,
     typed_targets: FxHashSet<Span>,
@@ -101,7 +103,7 @@ struct Syntax<'source> {
 }
 mod choice;
 mod constants;
-pub(crate) mod helper_recovery;
+pub mod helper_recovery;
 mod input;
 mod template_binds;
 use input::input;
@@ -128,24 +130,20 @@ pub(crate) mod plan;
 #[cfg(test)]
 pub(crate) mod tests;
 
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod detached_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod escape_site_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+mod low_max_bind_parity_tests;
 #[cfg(test)]
 mod metadata_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod runtime_span_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod template_bind_tests;
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod escape_site_tests;
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-mod low_max_bind_parity_tests;
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod detached_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod typed_computed_parameter_tests;
-
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod typed_transport_policy_tests;
 

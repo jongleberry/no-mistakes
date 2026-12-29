@@ -63,9 +63,10 @@ pub(in super::super) fn textual_require(
         .collect()
 }
 
-/// An equality on a column that must be `IS NULL` selects exactly the
-/// non-NULL rows the requirement excludes, so it never satisfies the
-/// requirement. Explain the right fix instead of weakening the rule.
+/// For `SELECT` queries, an equality on a column that must be `IS NULL` selects
+/// exactly the non-NULL rows the requirement excludes, so it never satisfies the
+/// requirement. Explain the right fix instead of weakening the rule. (For writes,
+/// `contains_predicate` passes whenever `write_names` contains the column.)
 fn equality_hint(predicate_sql: &str, required: &str) -> String {
     let required = normalize(required);
     let Some(column) = required.strip_suffix(" is null") else {

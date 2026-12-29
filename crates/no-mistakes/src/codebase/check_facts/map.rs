@@ -52,7 +52,8 @@ pub struct CheckFactMap {
     pub sql_application: Option<crate::codebase::postgres_analysis::verdict::SqlRuleApplication>,
     pub sql_verdicts:
         Option<Arc<Mutex<Vec<crate::codebase::postgres_analysis::verdict::SqlObligationVerdict>>>>,
-    pub(crate) baseline_sql_gaps: Option<crate::codebase::postgres_analysis::SqlGapSink>,
+    #[doc(hidden)]
+    pub baseline_sql_gaps: Option<crate::codebase::postgres_analysis::SqlGapSink>,
     pub test_body_selection:
         Option<Arc<crate::codebase::rules::test_no_duplicate_bodies::TestBodySelection>>,
     pub duplicate_body_identities:
@@ -67,6 +68,8 @@ pub struct CheckFactMap {
         crate::codebase::playwright_facts::integration::PreparedLinks,
     pub(crate) playwright_resolution: Option<Arc<super::PlaywrightModuleResolution>>,
     pub files: Vec<PathBuf>,
+    pub(crate) export_projection:
+        Option<Arc<crate::codebase::dependencies::graph::ExportProjection>>,
     pub graph_files: Vec<PathBuf>,
     pub graph_files_complete: bool,
     pub queue_paths: Option<super::family_scope::FamilyPathScope>,
@@ -150,7 +153,7 @@ impl CheckFactMap {
 #[derive(Default)]
 pub struct CheckFileFacts {
     pub fact_extraction_panicked: bool,
-    pub(crate) nested_controls: Option<Box<dyn Any + Send + Sync>>,
+    pub nested_controls: Option<Box<dyn Any + Send + Sync>>,
     #[doc(hidden)]
     pub test_reliability: Vec<crate::codebase::testing_analysis::reliability::Location>,
     pub(crate) duplicate_body_directives: Option<Arc<[crate::codebase::ts_source::HostDirective]>>,
@@ -172,18 +175,18 @@ pub struct CheckFileFacts {
     pub source: Option<Arc<str>>,
     pub symbols: Option<Arc<FileSymbols>>,
     pub legacy_symbols: Option<Arc<FileSymbols>>,
-    pub(crate) react: Option<Arc<ReactFileAnalysis>>,
+    pub react: Option<Arc<ReactFileAnalysis>>,
     pub react_usages: Option<UsageFileFacts>,
     pub(crate) integration: Option<IntegrationFileAnalysis>,
     pub(crate) integration_runner_config: Option<RunnerConfigFileFacts>,
-    pub dynamic_imports: Option<TestFacts>,
-    pub(crate) nextjs_caching: Option<Vec<NextjsCachingFinding>>,
-    pub(crate) nextjs_caching_low: Option<Vec<NextjsCachingFinding>>,
-    pub(crate) storybook: Option<StorybookFileFacts>,
+    pub dynamic_imports: Option<Box<TestFacts>>,
+    pub nextjs_caching: Option<Vec<NextjsCachingFinding>>,
+    pub nextjs_caching_low: Option<Vec<NextjsCachingFinding>>,
+    pub storybook: Option<StorybookFileFacts>,
     pub postgres_file: crate::codebase::postgres_analysis::FilePayload,
     pub(crate) server_route_client_boundary: Option<ServerRouteClientBoundaryFacts>,
     pub(crate) server_route_client_boundary_error: Option<String>,
-    pub(crate) playwright: Option<PlaywrightTestFacts>,
+    pub playwright: Option<PlaywrightTestFacts>,
     pub(crate) visits: Option<Box<super::playwright_facts::Visits>>,
     pub(crate) playwright_test_flow: Option<crate::playwright::test_flow::FileFacts>,
     pub(crate) playwright_fetch: Option<crate::fetch::file_facts::ParsedFileFacts>,

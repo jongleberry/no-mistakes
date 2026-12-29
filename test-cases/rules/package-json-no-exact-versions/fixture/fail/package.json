@@ -1,0 +1,31 @@
+{
+  "name": "exact-version-fail-fixture",
+  "version": "1.0.0",
+  "packageManager": "pnpm@10.0.0",
+  "dependencies": {
+    "aa-exact": "1.2.3",
+    "aa-range": "^1.2.3",
+    "aa-spaced": " 1.2.3",
+    "aa-workspace": "workspace:*"
+  },
+  "devDependencies": {
+    "bb-equals": "=1.2.3",
+    "bb-tilde": "~1.2.3"
+  },
+  "optionalDependencies": {
+    "cc-v": "v1.2.3",
+    "cc-file": "file:../cc-local"
+  },
+  "peerDependencies": {
+    "dd-prerelease": "1.2.3-beta.1",
+    "ee-alias": "npm:ee-target@1.2.3",
+    "ee-alias-range": "npm:ee-target@^1.2.3",
+    "ee-alias-spaced": "npm:ee-target@ =1.2.3",
+    "ff-link": "link:../ff-local"
+  },
+  "pnpm": {
+    "overrides": {
+      "zz-override": "1.2.3"
+    }
+  }
+}

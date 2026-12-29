@@ -40,7 +40,7 @@ pub(crate) fn rule_ids_from_source(root: &Path) -> BTreeSet<String> {
                     let line = line.trim();
                     let is_rule_constant = line.starts_with("pub const RULE_ID: &str = \"")
                         || line.starts_with("pub const REQUIRED_DOC_SECTION_RULE_ID: &str = \"")
-                        || line.starts_with("pub(crate) const FORBIDDEN_CALLS_RULE_ID: &str = \"")
+                        || line.starts_with("pub const FORBIDDEN_CALLS_RULE_ID: &str = \"")
                         || line.starts_with(
                             "pub(crate) const TEST_NO_LIVE_REPOSITORY_SCAN_RULE_ID: &str = \"",
                         )
@@ -57,6 +57,8 @@ pub(crate) fn rule_ids_from_source(root: &Path) -> BTreeSet<String> {
         // Preserve the documented-rule inventory as evaluators move out of core.
         .chain(
             [
+                no_mistakes_rules_graph_policy::cross_module::COMPONENT_SPREADS,
+                no_mistakes_rules_graph_policy::cross_module::NEVER_REEXPORTS,
                 quality_rules::csp_allowed_origins::RULE_ID,
                 quality_rules::finite_set_consistency::RULE_ID,
                 quality_rules::markdown_child_links::RULE_ID,

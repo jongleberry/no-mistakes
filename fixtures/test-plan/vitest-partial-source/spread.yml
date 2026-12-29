@@ -1,0 +1,4 @@
+tests: {vitest: {configs: [spread.config.ts]}}
+rules:
+  - rule: vitest-project-mapping
+    scope: repository

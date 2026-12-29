@@ -6,7 +6,7 @@ use oxc_ast::ast::{
 };
 
 mod lookup;
-use lookup::{direct, element, field, resolve};
+use lookup::{direct, element, field, present, resolve};
 
 type Result<T> = std::result::Result<T, &'static str>;
 const REQUIRED: &str = "missing or unsupported property";
@@ -45,6 +45,7 @@ fn collect(collector: &mut Collector<'_, '_>, name: &str, start: u32, root: Opti
             name: wanted,
             property,
             ignore_null,
+            ignore_undefined,
             variant,
         } = target
         else {
@@ -71,12 +72,13 @@ fn collect(collector: &mut Collector<'_, '_>, name: &str, start: u32, root: Opti
                 root,
                 property,
                 variant.as_ref(),
+                *ignore_undefined,
                 &collector.bindings,
                 &mut offset,
             );
             set.line = line_number(collector.source, offset);
             let ty = selected?;
-            literals(ty, *ignore_null, set)?;
+            literals(ty, *ignore_null, *ignore_undefined, set)?;
             if set.values.is_empty() {
                 return Err(REQUIRED);
             }
@@ -94,12 +96,18 @@ fn select<'a>(
     root: Root<'a>,
     path: &str,
     variant: Option<&Variant>,
+    ignore_undefined: bool,
     bindings: &ModuleBindings<'a>,
     offset: &mut u32,
 ) -> Result<&'a TSType<'a>> {
     let mut steps = path.split('.');
     let mut ty = match (root, variant) {
-        (Root::Object(fields), None) => direct(fields, steps.next().ok_or(REQUIRED)?, offset)?,
+        (Root::Object(fields), None) => direct(
+            fields,
+            steps.next().ok_or(REQUIRED)?,
+            ignore_undefined,
+            offset,
+        )?,
         (Root::Object(_), Some(_)) => return Err(VARIANT),
         (Root::Alias(ty), selector) => match selector {
             Some(tag) => branch(ty, tag, bindings)?,
@@ -107,10 +115,13 @@ fn select<'a>(
         },
     };
     for step in steps {
+        if ignore_undefined {
+            ty = present(ty)?;
+        }
         if step == "[]" {
             ty = element(ty, bindings)?;
         } else {
-            ty = field(ty, step, bindings, offset)?;
+            ty = field(ty, step, bindings, ignore_undefined, offset)?;
         }
     }
     Ok(ty)
@@ -126,7 +137,8 @@ fn branch<'a>(
     };
     let mut selected = None;
     for item in &union.types {
-        let discriminator = field(item, &tag.property, bindings, &mut 0).map_err(|_| VARIANT)?;
+        let discriminator =
+            field(item, &tag.property, bindings, false, &mut 0).map_err(|_| VARIANT)?;
         if string(discriminator).ok_or(VARIANT)? == tag.value && selected.replace(item).is_some() {
             return Err(VARIANT);
         }
@@ -144,12 +156,18 @@ fn string<'a>(ty: &'a TSType<'a>) -> Option<&'a str> {
     value.value.as_str()
 }
 
-fn literals(ty: &TSType<'_>, ignore_null: bool, set: &mut LiteralSet) -> Result<()> {
+fn literals(
+    ty: &TSType<'_>,
+    ignore_null: bool,
+    ignore_undefined: bool,
+    set: &mut LiteralSet,
+) -> Result<()> {
     match ty.without_parenthesized() {
         TSType::TSUnionType(union) => union
             .types
             .iter()
-            .try_for_each(|item| literals(item, ignore_null, set)),
+            .try_for_each(|item| literals(item, ignore_null, ignore_undefined, set)),
+        TSType::TSUndefinedKeyword(_) if ignore_undefined => Ok(()),
         TSType::TSNullKeyword(_) if ignore_null => Ok(()),
         TSType::TSArrayType(_) => Err(ARRAY),
         _ => {

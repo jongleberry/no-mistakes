@@ -21,6 +21,12 @@ file's direct static importers, use `no-mistakes importers <file>`; otherwise
 use the graph command below. For non-code text and exact syntax use `rg`
 directly.
 
+## First run
+
+On a clean checkout, [install and run the CLI](references/first-run.md)
+before following the commands below. The guide includes a first rule and a
+CI step that uses the same version.
+
 ## Change lifecycle
 
 For an existing file, plan before editing; for a new file, rerun after it
@@ -51,6 +57,8 @@ For Next.js routes, pages, selectors, or Playwright tests, also run
 `no-mistakes playwright check --json`. See
 [lifecycle recipes](references/lifecycle.md) for package additions, hook
 context, option propagation, and safe command execution.
+
+For package-local Vitest runs, map each config in [`tests.vitest.workingDirectories`](references/docs/configuration/tests.md) using explicit paths (no glob keys). Run target and impacted-check commands from `cwd` relative to the repository root, defaulting to the root.
 
 ## Output and scope contract
 
@@ -121,6 +129,9 @@ almost every CLI command; see
 | Configured language graph                              | `no-mistakes dependents <file> --relationship <lang> --format json`                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | Rules for the code being written or reviewed           | `no-mistakes skill` lists the `*-rules` skills with when to load each; `no-mistakes skill <name>` prints one, e.g. `no-mistakes skill postgresql-rules` ([skill](references/docs/cli/skill.md))                                                                                                                                                                                                                                                                                                    |
 
+Use `--report-size-limit` to cap detailed test plans by character count.
+See [test planning](references/tests.md) for the interaction with file thresholds.
+
 `no-mistakes tests plan` supports `vitest`, `playwright`, `jest`, `dotnet`, `swift`,
 `python`, `go`, `cargo`, `rails`, `php`, `java`, `kotlin`, `elixir`, and `dart`
 when the matching language/test configuration is present. `no-mistakes dependents --test`
@@ -154,7 +165,8 @@ For Go workspace membership and target filtering, see [Go scope](references/docs
   explain output, and runner commands.
 - [Portable shortcuts and async throw assertions](references/portable-assertions.md) for opt-in ESLint and Oxlint settings.
 - [playwright.md](references/playwright.md): selector, route, and assertion
-  coverage commands.
+  coverage commands. For mixed Bun and Vitest V8 reports, configure `lcovProviders` in
+  [coverage-patch](references/rules/coverage-patch.md) and [crap](references/rules/crap.md).
 - [postgres-lock-inventory.md](references/rules/postgres-lock-inventory.md): review
   added lock sites and tighten an opt-in baseline.
 - [postgres-lock-reason.md](references/rules/postgres-lock-reason.md): require
@@ -247,7 +259,7 @@ Read it before configuring the rule.
 - [`postgres-sql-shape-policy`](references/rules/postgres-sql-shape-policy.md)
 - [`postgres-no-transformed-uuid-predicates`](references/rules/postgres-no-transformed-uuid-predicates.md)
 - [`postgres-json-relation-ids`](references/rules/postgres-json-relation-ids.md)
-- [`test-no-skips`](references/rules/test-no-skips.md)
+- [`test-no-skips`](references/rules/test-no-skips.md) and `test-no-duplicate-bodies` accept `pythonTestBases` for external unittest classes.
 - [`vitest-timeout-cap`](references/rules/vitest-timeout-cap.md)
 - [`github-actions-max-inline-script-lines`](references/rules/github-actions-max-inline-script-lines.md)
 - [`github-actions-cache-setup-policy`](references/rules/github-actions-cache-setup-policy.md)

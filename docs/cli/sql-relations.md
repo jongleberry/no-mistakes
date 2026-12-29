@@ -22,4 +22,11 @@ the call site. A missing export fails the request and identifies the file
 and name. Existing exports such as re-exports, aliases of other values and
 call results are ignored.
 
+A trusted builder can append a runtime table name. For example,
+`` sql`delete from `.append(settings.storage.bucket) `` records a write through
+`settings.storage.bucket` in `dynamicRelations`. A select from the same
+expression records a read. This lets callers inventory access without
+guessing the table name. The append stays unresolved. A value in a WHERE
+condition or a fragment of unknown role gives no such evidence.
+
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/sql-relations.md)

@@ -1,4 +1,5 @@
-pub fn run(args: TraverseArgs, direction: Direction) -> Result<()> {
+pub fn run(mut args: TraverseArgs, direction: Direction) -> Result<()> {
+    args.canonicalize_dependents(direction);
     let _diagnostics = crate::diagnostics::LegacyDiagnosticsGuard::new(args.timings, false);
     let cwd_early = std::env::current_dir().context("reading current directory")?;
     let mut timings = crate::codebase::timing::PhaseTimings::start();
@@ -10,6 +11,7 @@ pub fn run(args: TraverseArgs, direction: Direction) -> Result<()> {
     )]
     std::mem::forget(shared);
     let format = resolve_format(args.json, args.format, io::stdout().is_terminal());
+    let mut computed = std::collections::BTreeMap::<_, Vec<String>>::new();
     for diagnostic in &result.diagnostics {
         let kind = diagnostic.kind;
         if matches!(
@@ -82,8 +84,16 @@ pub fn run(args: TraverseArgs, direction: Direction) -> Result<()> {
             continue;
         }
         let suffix = match kind {
+            crate::codebase::ts_resolver::TsConfigDiagnosticKind::ComputedImport => {
+                if let Some(file) = &diagnostic.file {
+                    computed
+                        .entry(&diagnostic.detail)
+                        .or_default()
+                        .push(file.display().to_string());
+                }
+                continue;
+            }
             crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnreadableLaunchFolder
-            | crate::codebase::ts_resolver::TsConfigDiagnosticKind::ComputedImport
             | crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnconfiguredLanguage
             | crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnplacedRustName => "",
             crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnanalyzableGoSource => {
@@ -105,6 +115,16 @@ pub fn run(args: TraverseArgs, direction: Direction) -> Result<()> {
             ));
         }
     }
+    for (detail, files) in computed {
+        if let [file] = files.as_slice() {
+            crate::diagnostics::print_stderr(format_args!("warning: {file}: {detail}."));
+        } else {
+            crate::diagnostics::print_stderr(format_args!(
+                "warning: {detail}.\n  {}",
+                files.join("\n  ")
+            ));
+        }
+    }
     let output_result = output_results(&args, &result, format);
 
     timings.mark("output");
@@ -116,7 +136,8 @@ pub fn run(args: TraverseArgs, direction: Direction) -> Result<()> {
     Ok(())
 }
 
-pub fn run_json(args: TraverseArgs, direction: Direction) -> Result<String> {
+pub fn run_json(mut args: TraverseArgs, direction: Direction) -> Result<String> {
+    args.canonicalize_dependents(direction);
     let cwd_early = std::env::current_dir().context("reading current directory")?;
     let mut timings = crate::codebase::timing::PhaseTimings::start();
     let result = collect_and_filter_entries(&args, direction, &cwd_early, &mut timings)?;

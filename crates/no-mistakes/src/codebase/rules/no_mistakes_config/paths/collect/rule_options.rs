@@ -1,3 +1,5 @@
+use super::rule_option_package_manifests::allowed_package_manifests_at;
+use super::rule_option_repository_globs::dockerfile_globs_at;
 use super::{Field, Kind, Ref, path_kind, push, string_values};
 use crate::config::v2::NoMistakesConfig;
 use serde_yaml::Value;
@@ -61,6 +63,10 @@ fn collect_rule_paths(rule: &str, value: &Value, field: &Field, refs: &mut Vec<R
             paths_at(value, "configPath", field, Kind::File, refs);
             paths_at(value, "appRoot", field, Kind::Directory, refs);
         }
+        "package-json-no-exact-versions" => {
+            allowed_package_manifests_at(value, field, refs);
+            paths_at(value, "excludePaths", field, Kind::Glob, refs);
+        }
         "package-json-registry-only" => {
             paths_at(value, "lockfile", field, Kind::File, refs);
             paths_at(value, "scopes", field, Kind::Directory, refs);
@@ -104,26 +110,6 @@ fn collect_rule_paths(rule: &str, value: &Value, field: &Field, refs: &mut Vec<R
             paths_at(value, "baselineFile", field, Kind::File, refs);
         }
         _ => {}
-    }
-}
-
-fn dockerfile_globs_at(value: &Value, field: &Field, refs: &mut Vec<Ref>) {
-    let Some(globs) = value.get("dockerfileGlobs") else {
-        return;
-    };
-    for (index, (authored, pattern)) in string_values(globs).into_iter().enumerate() {
-        if pattern.is_empty() {
-            continue;
-        }
-        let field = field.key("dockerfileGlobs").index_at(index, authored);
-        refs.push(Ref {
-            field: field.label,
-            origin: field.origin,
-            rule_index: field.rule_index,
-            kind: Kind::RepositoryFileGlob,
-            value: pattern.to_owned(),
-            glob: None,
-        });
     }
 }
 

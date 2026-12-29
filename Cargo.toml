@@ -13,6 +13,8 @@ members = [
     "crates/no-mistakes-config",
     "crates/no-mistakes-postgres-engine",
     "crates/no-mistakes-postgres-rules",
+    "crates/no-mistakes-register-postgres",
+    "crates/no-mistakes-register-ops",
     "crates/no-mistakes-dynamodb-engine",
     "crates/no-mistakes-coverage",
     "crates/no-mistakes-rules-quality",
@@ -26,6 +28,8 @@ members = [
     "crates/no-mistakes-testing-engine",
     "crates/no-mistakes-rules-testing",
     "crates/no-mistakes-register-testing",
+    "crates/no-mistakes-rules-graph-policy",
+    "crates/no-mistakes-rules-web",
     "crates/no-mistakes-playwright",
 ]
 resolver = "2"
@@ -53,6 +57,8 @@ no-mistakes-rules-tsconfig-gate = { version = "=0.119.1", path = "crates/no-mist
 no-mistakes-testing-engine = { version = "=0.119.1", path = "crates/no-mistakes-testing-engine" }
 no-mistakes-rules-testing = { version = "=0.119.1", path = "crates/no-mistakes-rules-testing" }
 no-mistakes-register-testing = { version = "=0.119.1", path = "crates/no-mistakes-register-testing" }
+no-mistakes-rules-graph-policy = { version = "=0.119.1", path = "crates/no-mistakes-rules-graph-policy" }
+no-mistakes-rules-web = { version = "=0.119.1", path = "crates/no-mistakes-rules-web" }
 no-mistakes-playwright = { version = "=0.119.1", path = "crates/no-mistakes-playwright" }
 no-mistakes-invocation = { version = "=0.119.1", path = "crates/no-mistakes-invocation" }
 no-mistakes-lockfile = { version = "=0.119.1", path = "crates/no-mistakes-lockfile" }
@@ -61,6 +67,8 @@ no-mistakes-ts-facts = { version = "=0.119.1", path = "crates/no-mistakes-ts-fac
 no-mistakes-ts-analysis = { version = "=0.119.1", path = "crates/no-mistakes-ts-analysis" }
 no-mistakes-postgres-engine = { version = "=0.119.1", path = "crates/no-mistakes-postgres-engine" }
 no-mistakes-postgres-rules = { version = "=0.119.1", path = "crates/no-mistakes-postgres-rules" }
+no-mistakes-register-postgres = { version = "=0.119.1", path = "crates/no-mistakes-register-postgres" }
+no-mistakes-register-ops = { version = "=0.119.1", path = "crates/no-mistakes-register-ops" }
 no-mistakes-impacted-checks = { version = "=0.119.1", path = "crates/no-mistakes-impacted-checks" }
 no-mistakes-dynamodb-engine = { version = "=0.119.1", path = "crates/no-mistakes-dynamodb-engine" }
 

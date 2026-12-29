@@ -1,0 +1,5 @@
+{
+  "name": "main-fallback",
+  "main": "missing.js",
+  "module": "other.js"
+}

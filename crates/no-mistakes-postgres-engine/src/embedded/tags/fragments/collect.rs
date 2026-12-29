@@ -30,7 +30,8 @@ pub(in crate::embedded::tags) fn collect_fragment_bindings(
             ..Default::default()
         },
         dependents: FxHashMap::default(),
-        helper_names: crate::fx::FxHashMap::default(),
+        helper_names: FxHashMap::default(),
+        arrays: FxHashMap::default(),
         return_targets: Vec::new(),
         iterations: Default::default(),
         writes: Vec::new(),
@@ -41,7 +42,7 @@ pub(in crate::embedded::tags) fn collect_fragment_bindings(
     collector.bindings.module_constants(program, tags);
     collector.visit_program(program);
     collector.bindings.finish_captures();
-    collector.note_iteration_writes();
+    collector.note_field_writes();
     // Build alias edges once, then propagate to closure. A pass cutoff
     // silently reads longer fragment alias chains as bind values.
     let mut pending: Vec<_> = collector.bindings.keys.iter().cloned().collect();
@@ -60,7 +61,8 @@ pub(in crate::embedded::tags) fn collect_fragment_bindings(
     collector.bindings
 }
 
-struct Collector<'t> {
+struct Collector<'t, 'a> {
+    arrays: FxHashMap<u32, &'a oxc_ast::ast::ArrayExpression<'a>>,
     tags: &'t SqlTagNames,
     sql_statement_types: &'t HashSet<String>,
     bindings: FragmentBindings,
@@ -73,7 +75,14 @@ struct Collector<'t> {
     links: Vec<(Binding, Binding)>,
 }
 
-impl<'a> Visit<'a> for Collector<'_> {
+impl<'a> Visit<'a> for Collector<'_, 'a> {
+    fn enter_node(&mut self, kind: oxc_ast::AstKind<'a>) {
+        self.bindings
+            .enter(kind, &self.helper_names, &mut self.arrays);
+    }
+    fn leave_node(&mut self, kind: oxc_ast::AstKind<'a>) {
+        self.bindings.calls.leave(kind);
+    }
     fn visit_for_of_statement(&mut self, stmt: &oxc_ast::ast::ForOfStatement<'a>) {
         self.iteration(stmt);
         walk::walk_for_of_statement(self, stmt);
@@ -168,12 +177,8 @@ impl<'a> Visit<'a> for Collector<'_> {
     }
 
     fn visit_arrow_function_expression(&mut self, arrow: &ArrowFunctionExpression<'a>) {
-        let key = self
-            .helper_names
-            .get(&arrow.span.start)
-            .cloned()
-            .filter(|_| !arrow.r#async)
-            .map(|name| (true, name));
+        let name = self.helper_names.get(&arrow.span.start);
+        let key = name.filter(|_| !arrow.r#async).map(|id| (true, id.clone()));
         if let (Some(key), Some(expression)) = (&key, arrow.body.as_expression()) {
             self.record(key.clone(), expression);
         }

@@ -1,3 +1,5 @@
+import type { Unanalyzable } from "./traversal-types";
+
 /** A reviewed allowance in repository-relative source coordinates. */
 export interface QueryReachedPerItemAllowEntry {
   file: string;
@@ -29,6 +31,7 @@ export interface QueryReachedPerItemAllowEntry {
  * Reading a scalar through a dynamic key preserves the proof. Dots inside a literal key stay part of that key.
  */
 export interface QueryReachedPerItemOptions {
+  unanalyzable?: Unanalyzable;
   /** Effect sinks to check. */
   effects: string[];
   allow?: QueryReachedPerItemAllowEntry[];

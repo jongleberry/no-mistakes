@@ -24,36 +24,18 @@ enum Value {
 }
 
 mod resolve;
+pub(super) use resolve::writes::{imported_writes, Writes};
 use resolve::{resolve, Lookup};
 mod options;
 use options::linked;
 mod apply;
-
-fn affected_usage(test: &super::PlaywrightTestFacts, usage: &SuiteUse) -> Option<SuiteUse> {
-    let mut affected_statuses: Vec<_> = test
-        .variants
-        .values()
-        .flat_map(|variant| variant.urls.iter())
-        .filter(|url| {
-            url.suite_path.starts_with(&usage.suite_path)
-                && no_mistakes_playwright::url::relative_goto(&url.value)
-        })
-        .map(|url| url.status)
-        .collect();
-    affected_statuses.sort_unstable();
-    affected_statuses.dedup();
-    if affected_statuses.is_empty() {
-        return None;
-    }
-    let mut usage = usage.clone();
-    usage.affected_statuses = affected_statuses;
-    Some(usage)
-}
+mod locators;
 
 pub(super) fn link(
     files: &mut FileIdMap<CheckFileFacts>,
     resolver: &PlaywrightModuleResolution,
     spec: &Path,
+    writes: &Writes,
 ) {
     let Some(test) = files.get(spec).and_then(|f| f.playwright.as_ref()) else {
         return;
@@ -61,13 +43,18 @@ pub(super) fn link(
     if test.suite_uses.is_empty() {
         return;
     }
+    let resolver = &resolve::writes::Scope {
+        modules: resolver,
+        writes: Some(writes),
+    };
     let lookup = |name: &str| resolve(files, resolver, spec, name, Lookup::Options);
     let mut overrides = Vec::new();
     let mut factory_overrides = Vec::new();
     let mut bases = Vec::new();
     let mut unknown = Vec::new();
+    let registrations = locators::registrations(test, files, resolver, spec);
     for usage in &test.suite_uses {
-        let Some(usage) = &affected_usage(test, usage) else {
+        let Some(usage) = &apply::affected_usage(test, usage) else {
             continue;
         };
         let receiver = if usage.native {
@@ -168,6 +155,7 @@ pub(super) fn link(
         .get_mut(spec)
         .and_then(|f| f.playwright.as_mut())
         .expect("selected test");
+    test.link_locators(&registrations);
     test.suite_bases = bases;
     test.factory_overrides = factory_overrides;
     test.suite_uses = unknown;
@@ -182,14 +170,7 @@ pub(super) fn link(
             })
             .map(|usage| (usage.line, usage.label())),
     );
-    for variant in test.variants.values_mut() {
-        std::sync::Arc::make_mut(variant).urls.retain(|url| {
-            !no_mistakes_playwright::url::relative_goto(&url.value)
-                || !overrides
-                    .iter()
-                    .any(|scope| url.suite_path.starts_with(scope))
-        });
-    }
+    test.remove_overridden_urls(&overrides);
 }
 
 fn http_base(text: &str) -> Option<url::Url> {

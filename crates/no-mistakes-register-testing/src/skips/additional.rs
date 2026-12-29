@@ -58,6 +58,7 @@ impl Cases {
 
 #[derive(Default)]
 pub(crate) struct Bases {
+    python: python::Projection,
     used_traits: BTreeSet<String>,
     parents: BTreeMap<String, Option<String>>,
     files: BTreeMap<PathBuf, PhpFile>,
@@ -70,8 +71,16 @@ struct PhpFile {
 }
 
 impl Bases {
-    pub(crate) fn new(files: &[PathBuf], sources: &SourceStore) -> Self {
-        let mut bases = Self::default();
+    pub(crate) fn new(
+        root: &Path,
+        files: &[PathBuf],
+        sources: &SourceStore,
+        extra: &[String],
+    ) -> Self {
+        let mut bases = Self {
+            python: python::Index::new(root, files, sources, extra).project(),
+            ..Self::default()
+        };
         let mut uses = Vec::new();
         for path in files
             .iter()
@@ -129,14 +138,14 @@ impl Bases {
 }
 
 pub(crate) fn collect(bases: &Bases, path: &Path, sources: &SourceStore) -> Result<Cases, String> {
+    if path.extension().is_some_and(|e| e == "py") {
+        return bases.python.take(path);
+    }
     let source = no_mistakes_core::codebase::lang_frontends::source_text::read_frontend_source(
         path, sources,
     )
     .map_err(|e| e.to_string())?;
-    if path.extension().is_some_and(|e| e == "py") {
-        let module = sources.python_module(path, &source)?;
-        return Ok(python::collect(&module, &source));
-    }
+
     let tree = sources.queue_tree(path, &source).ok_or("parser stopped")?;
     if tree.root_node().has_error() {
         return Err("incomplete or invalid test syntax".into());

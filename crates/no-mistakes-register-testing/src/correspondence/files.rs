@@ -70,6 +70,39 @@ impl Application<'_> {
         (coverage, findings)
     }
 
+    pub(super) fn check_export_subject(
+        &self,
+        file: &Path,
+        expected: &[&Path],
+        local: &[&Path],
+        findings: &mut Vec<ClassifiedFinding>,
+    ) -> bool {
+        let used = self.graph.used_export_files(file);
+        if expected.iter().any(|source| local.contains(source))
+            || used
+                .iter()
+                .flatten()
+                .any(|path| expected.contains(&path.as_path()))
+        {
+            return true;
+        }
+        if !used.contains(&None)
+            && !self
+                .graph
+                .ambiguous_export_files(file)
+                .iter()
+                .any(|path| expected.contains(&path.as_path()))
+        {
+            return false;
+        }
+        findings.push(self.unanalyzable(
+            file,
+            FindingKind::SubjectParseFailure,
+            "could not determine a unique source for a used export",
+        ));
+        true
+    }
+
     pub(super) fn test_project_source(&self, package: &Path) -> Option<&Path> {
         if self.layout.options.language == Language::Csharp {
             self.dotnet_subjects.get(package).map(PathBuf::as_path)

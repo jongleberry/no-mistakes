@@ -66,7 +66,7 @@ fn classification_filters(runner: TestRunner, project: &ConfigProject) -> Vec<Pr
     let primary = if runner == TestRunner::Jest {
         compile_project_filter(project)
     } else {
-        compile_candidate_filter(project)
+        runner_candidate_filter(runner, project)
     };
     primary.into_iter().chain(project.additional_suites.iter().filter_map(|suite| {
         ProjectTestFilter::from_patterns(&suite.include, &suite.exclude).ok()

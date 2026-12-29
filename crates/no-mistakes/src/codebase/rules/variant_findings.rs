@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 type Identity = (String, usize, String, Option<String>);
 
 #[derive(Default)]
-pub(crate) struct VariantFindingDedup<'a> {
+pub struct VariantFindingDedup<'a> {
     seen: FxHashSet<Identity>,
     merged: FxHashMap<Identity, (usize, FxHashSet<String>)>,
     baseline_owners: FxHashMap<usize, FxHashSet<(PathBuf, usize)>>,
@@ -23,7 +23,7 @@ pub(crate) struct VariantFindingDedup<'a> {
 }
 
 impl<'a> VariantFindingDedup<'a> {
-    pub(crate) fn for_root(root: &Path, sources: &'a SourceStore) -> Self {
+    pub fn for_root(root: &Path, sources: &'a SourceStore) -> Self {
         Self {
             root: Some(root.to_path_buf()),
             sources: Some(sources),
@@ -31,7 +31,7 @@ impl<'a> VariantFindingDedup<'a> {
         }
     }
 
-    pub(crate) fn push(
+    pub fn push(
         &mut self,
         output: &mut PostgresFindings,
         facts: &SqlStatementFileFacts,
@@ -42,7 +42,7 @@ impl<'a> VariantFindingDedup<'a> {
         self.push_and_record(output, facts, site, source, finding, |_| {});
     }
 
-    pub(crate) fn push_and_record(
+    pub fn push_and_record(
         &mut self,
         output: &mut PostgresFindings,
         facts: &SqlStatementFileFacts,
@@ -109,7 +109,7 @@ impl<'a> VariantFindingDedup<'a> {
         output.push(finding);
     }
 
-    pub(crate) fn keep_at(&mut self, finding: &RuleFinding, offset: Option<usize>) -> bool {
+    pub fn keep_at(&mut self, finding: &RuleFinding, offset: Option<usize>) -> bool {
         offset.is_none_or(|offset| self.seen.insert(identity(finding, offset)))
     }
 }
@@ -123,7 +123,7 @@ fn identity(finding: &RuleFinding, offset: usize) -> Identity {
     )
 }
 
-pub(crate) fn index_sql_variants(
+pub fn index_sql_variants(
     statements: &[SqlStatementFileFacts],
 ) -> FxHashMap<(usize, usize), &SqlStatementFileFacts> {
     statements

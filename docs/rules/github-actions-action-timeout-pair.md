@@ -31,6 +31,10 @@ not considered. Both exact-value options (`stepTimeoutMinutes` and
 needed; when set, exact-value findings are always emitted regardless of
 `nestedBelowStepTimeout` and `unanalyzable`.
 
+The check compares workflow values with the configured policy. It does not
+fetch action metadata. For example, `aws-actions/configure-aws-credentials@v4`
+ignores `action-timeout-s`, so a numeric value alone cannot enforce the deadline.
+
 ## Valid example
 
 Every matching caller step has a literal `timeout-minutes`, and the direct
@@ -44,9 +48,10 @@ jobs:
     steps:
       - uses: ./.github/actions/setup-aws
         timeout-minutes: 2
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@v5
         timeout-minutes: 2
         with:
+          aws-region: us-east-1
           action-timeout-s: 90
 ```
 
@@ -61,9 +66,10 @@ jobs:
     runs-on: ubuntu-slim
     steps:
       - uses: ./.github/actions/setup-aws
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@v5
         timeout-minutes: 2
         with:
+          aws-region: us-east-1
           action-timeout-s: "90"
 ```
 
@@ -76,9 +82,10 @@ jobs:
   deploy:
     runs-on: ubuntu-slim
     steps:
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@v5
         timeout-minutes: 2
         with:
+          aws-region: us-east-1
           action-timeout-s: 150
 ```
 

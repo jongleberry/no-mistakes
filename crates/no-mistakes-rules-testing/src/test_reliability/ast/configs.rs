@@ -82,7 +82,12 @@ impl<'ast> Collector<'_, 'ast> {
     fn vitest_retry(&mut self, test: &Config<'ast>) {
         let project = test.project_name(self);
         for retry in self.config_settings(test, "retry") {
-            let shape = self.vitest_value(retry.property.value, &retry.choices, retry.certain);
+            let shape = self.vitest_value(
+                "Vitest test.retry",
+                retry.property.value,
+                &retry.choices,
+                retry.certain,
+            );
             self.record(shape, retry.property.key_span, project.as_deref());
         }
         self.record_unread("Vitest test.retry", test, "retry", project.as_deref());

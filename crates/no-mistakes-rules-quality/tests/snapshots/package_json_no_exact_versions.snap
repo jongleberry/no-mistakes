@@ -1,0 +1,195 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "exception_scope": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "package.json",
+          "line": 6,
+          "message": "package.json: \"bb-not-allowed\": \"1.2.3\" in dependencies is an exact version; use a semver range so compatible updates can be selected",
+          "rule": "package-json-no-exact-versions",
+          "sourceLine": "\"bb-not-allowed\": \"1.2.3\"",
+          "target": "bb-not-allowed"
+        },
+        {
+          "file": "packages/other/package.json",
+          "line": 5,
+          "message": "packages/other/package.json: \"aa-platform-package\": \"1.2.3\" in dependencies is an exact version; use a semver range so compatible updates can be selected",
+          "rule": "package-json-no-exact-versions",
+          "sourceLine": "\"aa-platform-package\": \"1.2.3\"",
+          "target": "aa-platform-package"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "package-json-no-exact-versions"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "exceptions": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "package.json",
+          "line": 12,
+          "message": "package.json: \"bb-equals\": \"=1.2.3\" in devDependencies is an exact version; use a semver range so compatible updates can be selected",
+          "rule": "package-json-no-exact-versions",
+          "sourceLine": "\"bb-equals\": \"=1.2.3\",",
+          "target": "bb-equals"
+        },
+        {
+          "file": "package.json",
+          "line": 16,
+          "message": "package.json: \"cc-v\": \"v1.2.3\" in optionalDependencies is an exact version; use a semver range so compatible updates can be selected",
+          "rule": "package-json-no-exact-versions",
+          "sourceLine": "\"cc-v\": \"v1.2.3\",",
+          "target": "cc-v"
+        },
+        {
+          "file": "package.json",
+          "line": 20,
+          "message": "package.json: \"dd-prerelease\": \"1.2.3-beta.1\" in peerDependencies is an exact version; use a semver range so compatible updates can be selected",
+          "rule": "package-json-no-exact-versions",
+          "sourceLine": "\"dd-prerelease\": \"1.2.3-beta.1\",",
+          "target": "dd-prerelease"
+        },
+        {
+          "file": "package.json",
+          "line": 21,
+          "message": "package.json: \"ee-alias\": \"npm:ee-target@1.2.3\" in peerDependencies is an exact version; use a semver range so compatible updates can be selected",
+          "rule": "package-json-no-exact-versions",
+          "sourceLine": "\"ee-alias\": \"npm:ee-target@1.2.3\",",
+          "target": "ee-alias"
+        },
+        {
+          "file": "package.json",
+          "line": 23,
+          "message": "package.json: \"ee-alias-spaced\": \"npm:ee-target@ =1.2.3\" in peerDependencies is an exact version; use a semver range so compatible updates can be selected",
+          "rule": "package-json-no-exact-versions",
+          "sourceLine": "\"ee-alias-spaced\": \"npm:ee-target@ =1.2.3\",",
+          "target": "ee-alias-spaced"
+        },
+        {
+          "file": "package.json",
+          "line": 6,
+          "message": "package.json: \"aa-exact\": \"1.2.3\" in dependencies is an exact version; use a semver range so compatible updates can be selected",
+          "rule": "package-json-no-exact-versions",
+          "sourceLine": "\"aa-exact\": \"1.2.3\",",
+          "target": "aa-exact"
+        },
+        {
+          "file": "package.json",
+          "line": 8,
+          "message": "package.json: \"aa-spaced\": \" 1.2.3\" in dependencies is an exact version; use a semver range so compatible updates can be selected",
+          "rule": "package-json-no-exact-versions",
+          "sourceLine": "\"aa-spaced\": \" 1.2.3\",",
+          "target": "aa-spaced"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "package-json-no-exact-versions"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "unanalyzable": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "package.json",
+          "line": 1,
+          "message": "package.json: cannot verify dependency policy because this manifest could not be read or parsed: EOF while parsing an object at line 4 column 0. Repair the manifest or restore read access.",
+          "rule": "package-json-no-exact-versions",
+          "sourceLine": "{",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "packages/broken/package.json",
+          "line": 1,
+          "message": "packages/broken/package.json: cannot verify dependency policy because this manifest could not be read or parsed: EOF while parsing an object at line 2 column 0. Repair the manifest or restore read access.",
+          "rule": "package-json-no-exact-versions",
+          "sourceLine": "{",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "packages/invalid-utf8/package.json",
+          "line": 1,
+          "message": "packages/invalid-utf8/package.json: cannot verify dependency policy because this manifest could not be read or parsed: invalid utf-8 sequence of 1 bytes from index 0. Repair the manifest or restore read access.",
+          "rule": "package-json-no-exact-versions",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "packages/valid/package.json",
+          "line": 1,
+          "message": "packages/valid/package.json: \"aa-generic-exact\": \"1.2.3\" in dependencies is an exact version; use a semver range so compatible updates can be selected",
+          "rule": "package-json-no-exact-versions",
+          "sourceLine": "{\"dependencies\":{\"aa-generic-exact\":\"1.2.3\"}}",
+          "target": "aa-generic-exact"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "package-json-no-exact-versions"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

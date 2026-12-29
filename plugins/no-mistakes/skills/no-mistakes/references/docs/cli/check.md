@@ -383,9 +383,18 @@ warning lists the omitted relations by qualified name and includes known
 root-relative migration files and one-based line numbers. For an index-only
 omission, proven keys can still bound queries against other relations.
 
-JSON and YAML output list every configured, enabled rule skipped by selectors under
-`skippedRules` (`{ rule, reason, selector }`, where `reason` is `"matched-skip"` or
-`"excluded-by-only"`), omitted when empty. Human output prints one summary line
+JSON and YAML omit an empty `skippedRules` array on full checks. Partial checks
+always include `partial: true` and `skippedRules`, even when the array is empty.
+Each entry identifies the skipped `rule`, its `reason` and the `selector` that
+explains the omission.
+
+- Rule selectors give `matched-skip` for a match on `--skip` or `excluded-by-only`
+  for a rule outside `--only`.
+- File selection gives `outside-file-selection` when required inputs fall outside
+  the named files or `requires-full-check` when the rule needs a full check.
+
+Human output lists skips individually on partial checks. Full checks summarize
+skips in one line
 (`skipped <N> rule(s) (<selectors>): <rules>`). When applications need individual
 entries, `applicationIndex` gives the one-based position among configured
 applications of that rule. Text formats identify the application as `rule#N`.
@@ -735,6 +744,8 @@ can produce separate rows on one checkout.
 `container-image-policy` checks GitHub Actions workflows, composite actions, and configured Dockerfiles against `options.allowedRegistries` and optional `@sha256` digest pinning (`options.requireDigest`). See [container image policy](../../rules/container-image-policy.md).
 
 `dependency-license-policy` evaluates a local dependency license report file (`options.inputPath`, parsed with `options.inputFormat`: `pnpm`, `npm-query`, `yarn-table`, or `cyclonedx`) against `options.deniedLicenseIds`, `options.deniedLicensePrefixes`, `options.licenseAliases`, and reasoned `options.exceptions`, reporting stale exceptions when enabled. See [dependency license policy](../../rules/dependency-license-policy.md).
+
+`package-json-no-exact-versions` reports exact npm semver versions in package.json dependency fields, including `=x.y.z`, `vx.y.z`, prereleases, and exact npm aliases. Ranges, `workspace:`, `catalog:`, `file:`, and `link:` specifiers pass. See [exact dependency versions](../../rules/package-json-no-exact-versions.md).
 
 `docker-build-secrets` reports configured `options.secretNames` and `${{ secrets.* }}` expressions reaching Docker image layers through `with.build-args`, CLI `--build-arg`, or Dockerfile `ARG`/`ENV`. See [docker build secrets](../../rules/docker-build-secrets.md).
 

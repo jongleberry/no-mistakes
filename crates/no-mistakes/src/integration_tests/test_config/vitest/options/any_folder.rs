@@ -1,3 +1,4 @@
+use super::super::patterns;
 use super::{default_include, Options};
 use crate::integration_tests::types::AnyFolder;
 
@@ -13,7 +14,7 @@ impl Options {
         if self.unread_include || replaced || self.include.is_none() {
             include.extend(default_include());
         }
-        let mut include = include
+        let mut include = patterns::expand(&include)
             .iter()
             .filter_map(|pattern| below_any_folder(pattern))
             .collect::<Vec<_>>();
@@ -25,7 +26,7 @@ impl Options {
         let exclude = exclude.filter(|pattern| pattern.starts_with("**/"));
         AnyFolder {
             include,
-            exclude: exclude.cloned().collect(),
+            exclude: patterns::expand(exclude),
         }
     }
 }

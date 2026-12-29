@@ -8,6 +8,7 @@ import type {
   CheckRuleSelector,
   SkippedRule,
   SkippedRuleReason,
+  WriteCheckBaselineOptions,
 } from "no-mistakes";
 
 export const group: CheckRuleGroup = "postgres";
@@ -35,4 +36,4 @@ export const skipped: SkippedRule = {
   selector: "group:postgres",
 };
 export const checkSkipped = (report: CheckReport): SkippedRule[] | undefined => report.skippedRules;
-export const writeBaseline = (input: CheckOptions) => writeCheckBaseline(input);
+export const writeBaseline = (input: WriteCheckBaselineOptions) => writeCheckBaseline(input);

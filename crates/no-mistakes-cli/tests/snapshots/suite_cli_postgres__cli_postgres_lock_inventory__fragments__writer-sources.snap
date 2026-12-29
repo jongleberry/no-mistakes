@@ -1,0 +1,111 @@
+---
+source: crates/no-mistakes-cli/tests/cli_postgres_lock_inventory_fragments.rs
+expression: "serde_json::to_string_pretty(&inventory).unwrap()"
+---
+{
+  "sites": [
+    {
+      "key": "e3e33443396d2f5c032eee140a203df1#1",
+      "file": "src/use.mts",
+      "line": 29,
+      "category": "for-share"
+    }
+  ],
+  "counts": {
+    "for-share": 1
+  },
+  "unanalyzed": [
+    {
+      "file": "src/use.mts",
+      "line": 12,
+      "reason": "executor SQL could not be resolved",
+      "key": "38d3e5f97a585513626e2c4843258056#1"
+    },
+    {
+      "file": "src/use.mts",
+      "line": 16,
+      "reason": "executor SQL could not be resolved",
+      "key": "35538f06fa8eec854d2982adfb60b805#1"
+    },
+    {
+      "file": "src/use.mts",
+      "line": 25,
+      "reason": "executor SQL could not be resolved",
+      "key": "c5c51f41ded79303110374d0635f0b1d#1"
+    },
+    {
+      "file": "src/use.mts",
+      "line": 28,
+      "reason": "executor SQL could not be resolved",
+      "key": "b2a45ba3adbb11e0a83a170e32e57f43#1"
+    },
+    {
+      "file": "src/use.mts",
+      "line": 40,
+      "reason": "executor SQL could not be resolved",
+      "key": "28a5710f503b9a7317198535e2b44868#1"
+    },
+    {
+      "file": "src/use.mts",
+      "line": 97,
+      "reason": "executor SQL could not be resolved",
+      "key": "9b7c5ef586645060e1dbc4ef714b3727#1"
+    },
+    {
+      "file": "src/use.mts",
+      "line": 100,
+      "reason": "executor SQL could not be resolved",
+      "key": "9d997b3a911ae06155ff9266f719e641#1"
+    },
+    {
+      "file": "src/use.mts",
+      "line": 109,
+      "reason": "executor SQL could not be resolved",
+      "key": "38d3e5f97a585513626e2c4843258056#2"
+    },
+    {
+      "file": "src/use.mts",
+      "line": 112,
+      "reason": "executor SQL could not be resolved",
+      "key": "35538f06fa8eec854d2982adfb60b805#2"
+    },
+    {
+      "file": "src/use.mts",
+      "line": 123,
+      "reason": "executor SQL could not be resolved",
+      "key": "a1168e76992a93796de2104fcfa558b7#1"
+    },
+    {
+      "file": "src/use.mts",
+      "line": 126,
+      "reason": "executor SQL could not be resolved",
+      "key": "5ac9bfb694dcca9c12683a80eeaf66f4#1"
+    },
+    {
+      "file": "src/use.mts",
+      "line": 132,
+      "reason": "executor SQL could not be resolved",
+      "key": "046f7a1d452a93796d80f250be37fbf3#1"
+    }
+  ],
+  "unanalyzedByReason": {
+    "executor SQL could not be resolved": 12
+  },
+  "unanalyzedByDirectory": {
+    "src": 12
+  },
+  "baselineFile": ".no-mistakes/postgres-locks.json",
+  "baselineUnanalyzed": false,
+  "added": [
+    {
+      "key": "e3e33443396d2f5c032eee140a203df1#1",
+      "file": "src/use.mts",
+      "line": 29,
+      "category": "for-share"
+    }
+  ],
+  "removed": [],
+  "unanalyzedAdded": [],
+  "unanalyzedRemoved": [],
+  "baselineUpdated": false
+}

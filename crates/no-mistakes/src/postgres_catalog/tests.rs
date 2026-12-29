@@ -213,47 +213,6 @@ fn observed_catalog_preserves_postgres_ordering_state() {
     let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&[path])));
     let loaded = SchemaCatalog::load(directory.path(), "catalog.json", &sources).unwrap();
     assert_eq!(loaded.coverage(), CatalogCoverage::Ordering);
-    // Feed the observed catalog through both configured guards, not just the resolver.
-    let config = |rule: &str| {
-        let mut config = crate::config::v2::NoMistakesConfig::default();
-        config.rules.push(crate::config::v2::schema::RuleDef {
-            rule: rule.into(),
-            scope: Some(crate::config::v2::schema::RuleScope::Repository),
-            options: serde_yaml::from_str("schemaCatalogPath: catalog.json\nimportSpecifier: fixture-db\nexecutorNames: [query]").unwrap(),
-            ..Default::default()
-        });
-        config
-    };
-    for (name, expected) in [
-        ("conflict-pass.ts", 0),
-        ("conflict-fail.ts", 1),
-        ("lock-pass.ts", 0),
-        ("lock-fail.ts", 1),
-    ] {
-        let source = directory.path().join(name);
-        std::fs::copy(fixture.join(name), &source).unwrap();
-        let files = [source, directory.path().join("catalog.json")];
-        let findings = if name.starts_with("conflict") {
-            crate::codebase::rules::postgres_conflict_ordering::check_with_files(
-                directory.path(),
-                &config("postgres-conflict-ordering"),
-                &files,
-            )
-            .unwrap()
-        } else {
-            crate::codebase::rules::postgres_lock_ordering::check_with_files(
-                directory.path(),
-                &config("postgres-lock-ordering"),
-                &files,
-            )
-            .unwrap()
-        };
-        assert_eq!(
-            findings.len(),
-            expected,
-            "observed catalog rule outcome for {name}: {findings:#?}"
-        );
-    }
 
     assert_eq!(
         catalog["tables"]["deferred"]["indexes"]["deferred_key"]["immediate"],

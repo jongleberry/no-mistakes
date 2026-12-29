@@ -105,29 +105,24 @@ fn selector_target(
     source: &str,
     kind: ImportKind,
 ) -> Option<PathBuf> {
-    let classification =
-        inputs
-            .resolver
-            .classify_import(
-                source,
-                inputs.path,
-                inputs.workspace,
-                inputs.graph_files,
-                kind,
-            );
-    // A visible resolver path wins. Otherwise use the prepared workspace
-    // source, unless a tsconfig paths pattern owns the specifier.
+    let classification = inputs.resolver.classify_import(
+        source,
+        inputs.path,
+        inputs.workspace,
+        inputs.graph_files,
+        kind,
+    );
+    // A visible resolver path wins. Once the TypeScript workspace projection
+    // ran, its negative result is authoritative too: a missed `paths` target
+    // falls through to package resolution in TypeScript, while the runtime
+    // workspace entry belongs only to runner-shaped projections.
     if let Some(path) = visible_selector_path(inputs, classification.resolver_path()) {
         return Some(path);
     }
-    let workspace = visible_selector_path(inputs, classification.workspace_path());
-    if workspace.is_some()
-        && classification.resolver_path().is_none()
-        && paths_alias_owns(inputs, source)
-    {
+    if classification.typescript_workspace_checked() {
         return None;
     }
-    workspace
+    visible_selector_path(inputs, classification.workspace_path())
 }
 
 fn selector_load_kind(is_type_only: bool) -> ImportKind {
@@ -147,10 +142,11 @@ fn symbol_workspace_target(
     visible: &dyn crate::codebase::ts_resolver::VisiblePathLookup,
     kind: ImportKind,
 ) -> Option<PathBuf> {
-    let operation = crate::codebase::ts_resolver::workspace_import_kind(
-        resolver, workspace, path, kind,
-    );
-    resolver.workspace_target(workspace, source, path, visible, operation.into())
+    let classification = resolver.classify_import(source, path, workspace, visible, kind);
+    if classification.typescript_workspace_checked() {
+        return classification.resolver_path().map(Path::to_path_buf);
+    }
+    classification.workspace_path().map(Path::to_path_buf)
 }
 
 fn workspace_import_target(
@@ -160,7 +156,9 @@ fn workspace_import_target(
     visible_files: &dyn crate::codebase::ts_resolver::VisiblePathLookup,
     import: &crate::codebase::ts_symbols::NamedImport,
 ) -> Option<PathBuf> {
-    symbol_workspace_target(resolver, workspace,
+    symbol_workspace_target(
+        resolver,
+        workspace,
         &import.source,
         path,
         visible_files,
@@ -171,13 +169,4 @@ fn workspace_import_target(
 fn visible_selector_path(inputs: &ExportEdgeInputs<'_>, path: Option<&Path>) -> Option<PathBuf> {
     path.and_then(|path| inputs.graph_files.visible_path(path))
         .map(Path::to_path_buf)
-}
-
-/// A tsconfig `paths` pattern owns the specifier. A `baseUrl` join does not,
-/// even when a candidate path happens to contain the specifier text.
-fn paths_alias_owns(inputs: &ExportEdgeInputs<'_>, source: &str) -> bool {
-    if source.starts_with(['.', '/', '#']) {
-        return false;
-    }
-    inputs.resolver.matches_paths_alias(source, inputs.path)
 }

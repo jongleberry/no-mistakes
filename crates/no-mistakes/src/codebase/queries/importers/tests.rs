@@ -145,7 +145,7 @@ fn reverse_query_discovers_and_parses_each_file_once() {
 }
 
 #[test]
-fn reverse_queries_use_type_targets_for_mixed_type_imports_and_reexports() {
+fn reverse_queries_follow_typescript_targets_for_mixed_type_imports() {
     let root = importers_fixture_root("dual-type-target");
     let base = ImportersArgs {
         file: PathBuf::from("packages/api/types.ts"),
@@ -161,7 +161,6 @@ fn reverse_queries_use_type_targets_for_mixed_type_imports_and_reexports() {
         "src/type-import-consumer.ts",
         "src/type-reexport-consumer.ts",
     ];
-    let runtime_expected = ["src/import-consumer.ts", "src/reexport-consumer.ts"];
 
     let type_report = compute(&base).unwrap();
     assert_eq!(type_report.direct_importers, type_expected);
@@ -172,8 +171,8 @@ fn reverse_queries_use_type_targets_for_mixed_type_imports_and_reexports() {
         ..base
     })
     .unwrap();
-    assert_eq!(runtime_report.direct_importers, runtime_expected);
-    assert_eq!(runtime_report.dependents_count, runtime_expected.len());
+    assert!(runtime_report.direct_importers.is_empty());
+    assert_eq!(runtime_report.dependents_count, 0);
 }
 
 #[test]

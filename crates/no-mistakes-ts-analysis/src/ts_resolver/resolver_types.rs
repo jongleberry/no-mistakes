@@ -4,6 +4,7 @@ pub struct ImportClassification {
     resolver_target: Option<PathBuf>,
     workspace_target: Option<PathBuf>,
     workspace_recognized: bool,
+    typescript_workspace_checked: bool,
 }
 
 impl ImportClassification {
@@ -27,6 +28,11 @@ impl ImportClassification {
         self.workspace_target.as_deref()
     }
 
+    #[doc(hidden)]
+    pub fn typescript_workspace_checked(&self) -> bool {
+        self.typescript_workspace_checked
+    }
+
     pub fn is_unresolved_external(&self) -> bool {
         self.resolver_target.is_none()
             && self.workspace_target.is_none()
@@ -40,6 +46,7 @@ impl ImportClassification {
             resolver_target: None,
             workspace_target: None,
             workspace_recognized: false,
+            typescript_workspace_checked: false,
         }
     }
 }

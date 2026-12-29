@@ -447,24 +447,10 @@ fn unresolved_specifiers_name_the_specifier_and_import_line() {
 }
 
 #[test]
-fn paths_alias_blocks_workspace_fallback_and_hash_imports_stay_concrete() {
-    // `paths` names a file that is not in the graph, so `@scope/pkg` stays an
-    // unresolved specifier instead of the workspace export. `#internal` is a
-    // package import the TypeScript resolver does not own.
+fn paths_alias_miss_falls_back_to_workspace_and_hash_imports_stay_concrete() {
+    // `paths` names a missing file, so TypeScript falls through to the
+    // workspace package. `#internal` is a package import the TypeScript
+    // resolver does not own.
     let found = findings("selector-projection");
-    let alias = found
-        .iter()
-        .find(|row| {
-            row.message
-                .contains("unresolved module selector `@scope/pkg`")
-        })
-        .unwrap_or_else(|| panic!("{found:?}"));
-    assert_eq!(alias.file, "app/src/alias.mts");
-    assert_eq!(alias.line, 1, "{alias:?}");
-    assert!(
-        found.iter().all(|row| !row.message.contains("#internal")
-            && row.file != "packages/pkg/src/internal.mts"
-            && row.file != "packages/pkg/src/use-internal.mts"),
-        "{found:?}"
-    );
+    assert!(found.is_empty(), "{found:?}");
 }

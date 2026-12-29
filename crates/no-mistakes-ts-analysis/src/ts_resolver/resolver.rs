@@ -3,6 +3,7 @@ pub struct ImportResolver<'a> {
     visible: Option<ResolverVisible<'a>>,
     alias_order: Vec<usize>,
     bundler: bool,
+    module_resolution: crate::workspace_resolution::TypeScriptResolutionMode,
     custom_conditions: Option<Arc<[String]>>,
     policy: ImportResolutionPolicy<'a>,
     cache_enabled: bool,

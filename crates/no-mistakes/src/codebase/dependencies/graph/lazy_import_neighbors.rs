@@ -127,17 +127,23 @@ fn import_neighbors_from_facts(
                 .resolver_path()
                 .and_then(|target| visibility.visible_path(target));
             let workspace_target =
-                workspace_edge_target(&classification, resolver, &imp.specifier, path, |_| {
+                workspace_edge_target(&classification, resolver, &imp.specifier, path, false, |_| {
                     resolver_target.is_some()
                 })
                 .and_then(|target| visibility.visible_path(target));
-            let target = resolver_target.or_else(|| {
-                (keeps_workspace_target(kind, imp.kind)
-                    || (imp.kind == ImportKind::RequireResolve
-                        && classification.resolver_path().is_none()))
-                .then(|| workspace_target.clone())
-                .flatten()
-            });
+            let target = if classification.typescript_workspace_checked() {
+                (keeps_workspace_target(kind, imp.kind) || imp.kind == ImportKind::RequireResolve)
+                    .then(|| workspace_target.clone())
+                    .flatten()
+            } else {
+                resolver_target.or_else(|| {
+                    (keeps_workspace_target(kind, imp.kind)
+                        || (imp.kind == ImportKind::RequireResolve
+                            && classification.resolver_path().is_none()))
+                    .then(|| workspace_target.clone())
+                    .flatten()
+                })
+            };
             if let Some(target) = target {
                 if links_target(kind, &target) {
                     neighbors.push((NodeId::file_in(interner, &target), kind));

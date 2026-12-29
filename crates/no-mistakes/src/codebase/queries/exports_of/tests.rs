@@ -424,7 +424,7 @@ fn partial_export_consumers_are_qualified_in_human_output() {
 }
 
 #[test]
-fn workspace_source_substitution_preserves_existing_javascript_targets() {
+fn workspace_source_substitution_prefers_typescript_sources() {
     let importers = |file| {
         let mut request = args(file, false);
         request.root = Some(named_fixture("spool-source"));
@@ -432,6 +432,6 @@ fn workspace_source_substitution_preserves_existing_javascript_targets() {
         report.exports.into_iter().next().unwrap().importers
     };
     assert_eq!(importers("packages/spool/loom.ts"), ["app/use.ts"]);
-    assert_eq!(importers("packages/spool/dye.js"), ["app/tint.ts"]);
-    assert!(importers("packages/spool/dye.ts").is_empty());
+    assert!(importers("packages/spool/dye.js").is_empty());
+    assert_eq!(importers("packages/spool/dye.ts"), ["app/tint.ts"]);
 }

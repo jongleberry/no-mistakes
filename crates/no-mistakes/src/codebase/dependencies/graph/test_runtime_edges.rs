@@ -55,10 +55,12 @@ impl DepGraph {
         for (path, file) in &self.import_targets {
             for (specifier, spec) in &file.records {
                 for record in spec.by_kind.values() {
-                    let (Some(entry), ImportTarget::File(mapped)) =
-                        (&record.workspace_entry, &record.target)
-                    else {
+                    let Some(entry) = &record.workspace_entry else {
                         continue;
+                    };
+                    let mapped = match &record.target {
+                        ImportTarget::File(mapped) => mapped.clone(),
+                        _ => entry.as_ref().to_path_buf(),
                     };
                     for kind in [
                         EdgeKind::Import,

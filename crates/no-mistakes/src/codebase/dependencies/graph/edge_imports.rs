@@ -174,7 +174,7 @@ fn collect_workspace_edges(
                     let found =
                         resolver.classify_import(spec, path, workspace, graph_files, imp.kind);
                     let Some(entry) =
-                        workspace_edge_target(&found, resolver, spec, path, |local| {
+                        workspace_edge_target(&found, resolver, spec, path, retain_runtime, |local| {
                             !retain_runtime && graph_files.visible_path(local).is_some()
                         })
                         .and_then(|entry| graph_files.visible_path(entry))

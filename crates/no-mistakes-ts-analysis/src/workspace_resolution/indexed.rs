@@ -12,6 +12,7 @@ pub struct IndexedWorkspaceMap {
     indexes: std::sync::Arc<WorkspaceIndexes>,
     reverse_workspace: Option<std::sync::Arc<WorkspaceMap>>,
     require_entries: std::sync::Arc<std::collections::BTreeMap<PathBuf, PathBuf>>,
+    typescript_entries: std::sync::Arc<TypeScriptEntryMap>,
     root_dependency_names: std::sync::Arc<std::collections::HashSet<String>>,
     manifest_dependency_names: std::sync::Arc<std::collections::BTreeMap<PathBuf, Vec<String>>>,
     package_types: std::sync::Arc<std::collections::BTreeMap<PathBuf, Option<String>>>,
@@ -58,6 +59,7 @@ impl IndexedWorkspaceMap {
             indexes: std::sync::Arc::new(indexes),
             reverse_workspace: None,
             require_entries: std::sync::Arc::new(std::collections::BTreeMap::new()),
+            typescript_entries: std::sync::Arc::new(TypeScriptEntryMap::new()),
             root_dependency_names: std::sync::Arc::new(root_dependency_names),
             manifest_dependency_names: std::sync::Arc::new(manifest_dependency_names),
             package_types: std::sync::Arc::new(std::collections::BTreeMap::new()),
@@ -192,9 +194,4 @@ impl IndexedWorkspaceMap {
     }
 }
 
-include!("indexed_root.rs");
-include!("indexed_candidates.rs");
-include!("indexed_prefix_candidates.rs");
 
-include!("indexed_created_require.rs");
-include!("indexed_package_types.rs");

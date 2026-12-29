@@ -74,8 +74,10 @@ fn import_file_pass(
             let classification =
                 resolver.classify_import(&imp.specifier, path, workspace, graph_files, imp.kind);
             let target_path = resolved_import_path(edge_kind, &classification, imp, graph_files);
+            let record_target_path =
+                record_import_target_path(target_path, &classification, imp, graph_files);
             let recorded = import_target_for(
-                target_path,
+                record_target_path,
                 &classification,
                 resolver,
                 path,
@@ -95,7 +97,11 @@ fn import_file_pass(
                     workspace_entry: classification
                         .workspace_path()
                         .and_then(|entry| graph_files.visible_path(entry))
-                        .filter(|entry| Some(*entry) != target_path && target_path.is_some())
+                        .filter(|entry| {
+                            Some(*entry) != record_target_path
+                                && (record_target_path.is_some()
+                                    || classification.typescript_workspace_checked())
+                        })
                         .map(|entry| FileNode::new(interner.intern_path(entry))),
                     // Deletion checks follow reachable actual helpers, like
                     // the Vitest call pass below, even for unresolved targets.

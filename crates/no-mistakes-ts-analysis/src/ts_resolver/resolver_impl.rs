@@ -65,6 +65,7 @@ impl<'a> ImportResolver<'a> {
             visible: None,
             alias_order,
             bundler: false,
+            module_resolution: crate::workspace_resolution::TypeScriptResolutionMode::Bundler,
             custom_conditions: None,
             policy: ImportResolutionPolicy::Standard,
             cache_enabled: true,
@@ -89,6 +90,7 @@ impl<'a> ImportResolver<'a> {
     pub fn new_with_mode(tsconfig: &'a TsConfig, mode: Option<&str>) -> Self {
         let mut resolver = Self::new(tsconfig);
         resolver.bundler = mode.is_some_and(|m| m.eq_ignore_ascii_case("bundler"));
+        resolver.set_module_resolution(mode);
         resolver
     }
 
@@ -131,6 +133,7 @@ impl<'a> ImportResolver<'a> {
     ) -> Self {
         let mut resolver = Self::new_observed(tsconfig, session.resolver_observer());
         resolver.bundler = mode.is_some_and(|m| m.eq_ignore_ascii_case("bundler"));
+        resolver.set_module_resolution(mode);
         resolver.cache = cache;
         resolver.session_exact_visibility =
             visible.is_some_and(|paths| paths.scope_identity().is_some());
@@ -191,3 +194,5 @@ impl<'a> ImportResolver<'a> {
             .take(match_limit)
     }
 }
+
+include!("resolver_mode.rs");

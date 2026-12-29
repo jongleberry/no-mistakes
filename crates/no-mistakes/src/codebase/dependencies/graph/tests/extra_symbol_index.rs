@@ -234,7 +234,36 @@ fn mixed_type_imports_create_type_and_runtime_dependency_edges() {
         paths_dir: root.clone(),
         base_url: None,
     };
-    let graph = DepGraph::build(&root, &tsconfig).unwrap();
+    let graph_files = GraphFiles::discover(&root);
+    let tsconfig_catalog =
+        TsConfigCatalog::from_visible(&root, std::slice::from_ref(&root), graph_files.all());
+    let session =
+        crate::codebase::analysis_session::AnalysisSession::new(crate::diagnostics::current());
+    let graph = DepGraph::build_with_plan_files_options_and_facts(
+        GraphEdgeBuildInputs {
+            route_projection: Default::default(),
+            root: &root,
+            tsconfig: &tsconfig,
+            tsconfig_catalog: Some(&tsconfig_catalog),
+            plan: GraphBuildPlan::all(),
+            workspace: None,
+            graph_files: &graph_files,
+            config_options: None,
+            playwright_settings: Default::default(),
+            config_path: None,
+            dotnet_facts: None,
+            swift_facts: None,
+            swift_reverse_seeds: None,
+            import_resolution_cache: None,
+            visible_paths: None,
+            workflow_documents: None,
+            interner: session.interner_arc(),
+        },
+        None,
+        SuppliedFactPolicy::FillSparse,
+        std::sync::Arc::clone(&session),
+    )
+    .unwrap();
     let types = root.join("packages/api/types.ts");
     let runtime = root.join("packages/api/runtime.ts");
 
@@ -246,7 +275,7 @@ fn mixed_type_imports_create_type_and_runtime_dependency_edges() {
         );
         assert_eq!(
             graph.resolved_import_file_for_kind(&importer, "@fixture/dual-api", ImportKind::Static),
-            Some(runtime.as_path())
+            Some(types.as_path())
         );
         let node = NodeId::file(importer);
         let edges = graph.dependencies_of_node(&node).unwrap();
@@ -258,13 +287,32 @@ fn mixed_type_imports_create_type_and_runtime_dependency_edges() {
         );
         assert!(
             edges.iter().any(|(target, kind)| {
-                target == &NodeId::file(runtime.clone()) && *kind == EdgeKind::WorkspaceImport
+                target == &NodeId::file(types.clone()) && *kind == EdgeKind::WorkspaceImport
             }),
-            "missing runtime edge for {consumer}: {edges:#?}"
+            "missing TypeScript value edge for {consumer}: {edges:#?}"
         );
     }
 
-    let index = SymbolIndex::build_from_root(&root, &tsconfig).unwrap();
+    let fact_plan = TsFactPlan {
+        module_reads: true,
+        ..TsFactPlan::imports_and_symbols()
+    };
+    let facts = collect_ts_facts(graph_files.indexable(), fact_plan);
+    let dataset = crate::codebase::analysis_dataset::AnalysisDataset::new_observed(
+        &root,
+        session.observer().cloned(),
+    );
+    let workspace = dataset.workspace();
+    let index = SymbolIndex::build_from_facts_workspace_resolution_cache_and_session(
+        GlobMatchInputs::new(&root, &tsconfig, Some(&tsconfig_catalog), &graph_files),
+        &facts,
+        SymbolIndexWorkspaceProjections {
+            workspace: &workspace,
+            created_require: &workspace,
+        },
+        None,
+        &session,
+    );
     let type_importers = index.importers_of(&types, "Draft").unwrap();
     for consumer in [
         "src/import-consumer.ts",
@@ -279,6 +327,15 @@ fn mixed_type_imports_create_type_and_runtime_dependency_edges() {
             "missing reverse type row for {consumer}: {type_importers:#?}"
         );
     }
-    let runtime_importers = index.importers_of(&runtime, "runtime").unwrap();
-    assert_eq!(runtime_importers.len(), 2, "{runtime_importers:#?}");
+    let typescript_runtime_importers = index.importers_of(&types, "runtime").unwrap();
+    assert_eq!(
+        typescript_runtime_importers.len(),
+        2,
+        "{typescript_runtime_importers:#?}"
+    );
+    let runtime_importers = index.importers_of(&runtime, "runtime");
+    assert!(
+        runtime_importers.is_none_or(|rows| rows.is_empty()),
+        "runtime implementation is outside the TypeScript projection: {runtime_importers:#?}"
+    );
 }

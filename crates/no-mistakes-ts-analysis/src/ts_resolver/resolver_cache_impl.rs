@@ -27,29 +27,22 @@ impl ImportResolver<'_> {
         kind: ImportKind,
         cache: Option<&ImportResolutionCache>,
     ) -> ImportClassification {
+        let kind = if kind == ImportKind::Static
+            && matches!(
+                self.module_resolution,
+                crate::workspace_resolution::TypeScriptResolutionMode::Node16
+                    | crate::workspace_resolution::TypeScriptResolutionMode::NodeNext
+            )
+        {
+            crate::ts_resolver::node_static_import_kind(workspace, importing_file)
+        } else {
+            kind
+        };
         let load = crate::workspace_resolution::WorkspaceLoadKind::from(kind);
         let classify = || {
-            let mut resolver_target = self.resolve(specifier, importing_file);
-            let workspace_target = workspace.classify_workspace_load(
-                specifier,
-                importing_file,
-                visible_files,
-                load,
-                self.custom_conditions(),
-                || resolver_target.is_some(),
-            );
-            if kind == ImportKind::Type && resolver_target.is_none() && workspace_target.is_none() {
-                resolver_target = self.type_declaration(specifier, importing_file);
-            }
-            let workspace_recognized = workspace_target.is_some()
-                || workspace.recognizes_specifier_from(specifier, importing_file);
-            ImportClassification {
-                possible_target: None,
-                resolver_target,
-                workspace_target,
-                workspace_recognized,
-            }
-            .with_local_target(self, kind)
+            self.classify_uncached(
+                specifier, importing_file, workspace, visible_files, load, kind,
+            )
         };
 
         let Some(cache) = cache else {
@@ -191,3 +184,5 @@ impl ImportResolver<'_> {
         }
     }
 }
+
+include!("resolver_classify_one.rs");

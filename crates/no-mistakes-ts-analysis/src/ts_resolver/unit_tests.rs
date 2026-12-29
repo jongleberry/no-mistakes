@@ -28,6 +28,7 @@ fn import_resolution_cache_clear_removes_raw_and_classified_entries() {
             resolver_target: Some(target),
             workspace_target: None,
             workspace_recognized: false,
+            typescript_workspace_checked: false,
         },
     );
 

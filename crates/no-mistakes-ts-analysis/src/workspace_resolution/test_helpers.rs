@@ -1,6 +1,7 @@
 use super::{
     normalize_path, package_name_and_subpath, resolve_export_subpath, IndexedWorkspaceMap, Path,
-    PathBuf, VisiblePathLookup, WorkspaceLoadKind, WorkspaceMap, WorkspacePackage,
+    PathBuf, TypeScriptPackageManifest, VisiblePathLookup, WorkspaceLoadKind, WorkspaceMap,
+    WorkspacePackage,
 };
 
 impl WorkspaceMap {
@@ -37,11 +38,29 @@ impl WorkspaceMap {
 
 impl IndexedWorkspaceMap {
     pub fn from_packages(packages: Vec<WorkspacePackage>) -> Self {
+        let typescript_entries = packages
+            .iter()
+            .filter_map(|package| {
+                let entry = package.entry.as_ref()?;
+                let main = entry
+                    .strip_prefix(&package.dir)
+                    .ok()
+                    .map(|path| path.to_string_lossy().replace('\\', "/"))?;
+                Some((
+                    package.dir.clone(),
+                    TypeScriptPackageManifest {
+                        main: Some(main),
+                        types: None,
+                    },
+                ))
+            })
+            .collect();
         Self::new(
             WorkspaceMap::from_packages(packages),
             std::collections::HashSet::new(),
             std::collections::BTreeMap::new(),
         )
+        .with_typescript_entries(typescript_entries)
     }
 
     pub fn with_manifest_dependency_names(mut self, path: PathBuf, mut names: Vec<String>) -> Self {

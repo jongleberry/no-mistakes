@@ -3,7 +3,7 @@ use super::{
 };
 use crate::config::source_locations::ConfigPath;
 use anyhow::Result;
-use no_mistakes_actions_engine::host::ApplicationOrigin;
+use no_mistakes_rule_kernel::config::rules::ApplicationOrigin;
 use std::path::PathBuf;
 
 impl NoMistakesConfig {

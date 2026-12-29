@@ -1,1 +1,1 @@
-pub use no_mistakes_playwright::schema::PlaywrightCoverageConfig;
+pub use no_mistakes_rule_kernel::config::playwright::PlaywrightCoverageConfig;

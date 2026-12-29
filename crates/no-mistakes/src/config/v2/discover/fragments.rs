@@ -35,17 +35,17 @@ pub(crate) fn select_fragments(root: &Path, visible: &[PathBuf]) -> Result<Vec<(
         }
     }
     files.sort_by_cached_key(|(path, _)| {
-        crate::codebase::ts_source::relative_slash_path(root, path)
+        no_mistakes_rule_kernel::paths::relative_slash_path(root, path)
     });
     Ok(files)
 }
 
 pub(crate) fn classify_fragment(root: &Path, path: &Path) -> Result<Option<String>> {
-    let directory = crate::codebase::ts_resolver::normalize_path(&RepoPath::resolve_os_path(
+    let directory = no_mistakes_rule_kernel::paths::normalize_path(&RepoPath::resolve_os_path(
         root,
         ".no-mistakes",
     ));
-    let path = crate::codebase::ts_resolver::normalize_path(path);
+    let path = no_mistakes_rule_kernel::paths::normalize_path(path);
     let Ok(relative) = path.strip_prefix(&directory) else {
         return Ok(None);
     };

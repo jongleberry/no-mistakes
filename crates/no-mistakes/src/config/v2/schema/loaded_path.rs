@@ -1,4 +1,4 @@
-use crate::codebase::ts_resolver::normalize_path;
+use no_mistakes_rule_kernel::paths::{normalize_path, relative_slash_path};
 use std::path::{Path, PathBuf};
 
 /// Path selected by the config loader.
@@ -25,5 +25,5 @@ impl LoadedConfigPath {
 /// `--config a/../b.yml` names the same file as a directive scan of `b.yml`, so a
 /// comment in the config suppresses a finding on it.
 pub(crate) fn config_slash_path(root: &Path, path: &Path) -> String {
-    crate::codebase::ts_source::relative_slash_path(&normalize_path(root), &normalize_path(path))
+    relative_slash_path(&normalize_path(root), &normalize_path(path))
 }

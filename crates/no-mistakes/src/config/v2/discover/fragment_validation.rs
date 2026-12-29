@@ -91,8 +91,8 @@ pub(super) fn finish(
                 config
                     .config_provenance
                     .origin(&key.clone().index(index))
-                    .map(|(path, _)| crate::codebase::ts_resolver::normalize_path(path))
-                    .unwrap_or_else(|| crate::codebase::ts_resolver::normalize_path(path))
+                    .map(|(path, _)| no_mistakes_rule_kernel::paths::normalize_path(path))
+                    .unwrap_or_else(|| no_mistakes_rule_kernel::paths::normalize_path(path))
             })
             .collect();
         if let Some(first) = policy.setup_declaration_paths.first() {

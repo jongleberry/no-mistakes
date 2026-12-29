@@ -42,7 +42,7 @@ pub struct FrontendApp {
 /// - Every `type: nextjs` project becomes one app. An explicit `root:` wins;
 ///   otherwise the root is inferred by searching for a `next.config.*` file,
 ///   which only succeeds when the search is unambiguous (see
-///   [`crate::codebase::config::infer_nextjs_root_from_visible`]) — an
+///   [`no_mistakes_rule_kernel::config::frontend::infer_nextjs_root_from_visible`]) — an
 ///   unresolvable root is an error, not a silent fallback.
 /// - When no `type: nextjs` project is configured at all, a single anonymous
 ///   app is inferred the same way; when inference itself finds nothing, the
@@ -100,8 +100,10 @@ fn configured_nextjs_projects(config: &NoMistakesConfig) -> Vec<(&str, &Project)
 }
 
 fn inferred_anonymous_app(root: &Path, visible_paths: &[PathBuf]) -> Option<FrontendApp> {
-    let package_root =
-        crate::codebase::config::infer_nextjs_root_from_visible(root, visible_paths)?;
+    let package_root = no_mistakes_rule_kernel::config::frontend::infer_nextjs_root_from_visible(
+        root,
+        visible_paths,
+    )?;
     let package_root = relative_string(root, &package_root);
     Some(
         build_app(root, None, package_root, visible_paths, &[])
@@ -119,15 +121,18 @@ fn resolve_named_app(
         Some(configured) => configured.to_string(),
         None => {
             let inferred =
-                crate::codebase::config::infer_nextjs_root_from_visible(root, visible_paths)
-                    .ok_or_else(|| {
-                        anyhow!(
-                            "cannot infer the Next.js app root for project `{name}`: the \
+                no_mistakes_rule_kernel::config::frontend::infer_nextjs_root_from_visible(
+                    root,
+                    visible_paths,
+                )
+                .ok_or_else(|| {
+                    anyhow!(
+                        "cannot infer the Next.js app root for project `{name}`: the \
                              repository has either no `next.config.*` file or more than \
                              one, so a single app root can't be chosen.\n\
                              Set `projects.{name}.root` explicitly."
-                        )
-                    })?;
+                    )
+                })?;
             relative_string(root, &inferred)
         }
     };

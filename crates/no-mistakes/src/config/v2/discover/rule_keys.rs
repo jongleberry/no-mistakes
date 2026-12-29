@@ -74,10 +74,10 @@ impl<'a> Validation<'a> {
         }
         let suggestion = closest_rule_id(id, configurable_rule_ids())
             .map_or_else(String::new, |c| format!(" Did you mean `{c}`?"));
-        let id = crate::text::escape_control_chars(id);
+        let id = no_mistakes_rule_kernel::text::escape_control_chars(id);
         anyhow::bail!(
             "{}:{}: unknown rule ID `{id}`.{suggestion}",
-            crate::codebase::ts_resolver::normalize_path(self.path).display(),
+            no_mistakes_rule_kernel::paths::normalize_path(self.path).display(),
             self.line(origin)
         );
     }

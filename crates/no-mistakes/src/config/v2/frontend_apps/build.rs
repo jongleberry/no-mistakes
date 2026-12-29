@@ -27,13 +27,13 @@ pub(super) fn build_app(
 fn probe_route_root(root: &Path, package_root: &str, visible_paths: &[PathBuf]) -> Option<String> {
     for candidate in ["src/app", "app"] {
         let candidate_root = join_relative(package_root, candidate);
-        let absolute = crate::codebase::ts_resolver::normalize_path(&RepoPath::resolve_os_path(
+        let absolute = no_mistakes_rule_kernel::paths::normalize_path(&RepoPath::resolve_os_path(
             root,
             &candidate_root,
         ));
-        let exists = visible_paths
-            .iter()
-            .any(|path| crate::codebase::ts_resolver::normalize_path(path).starts_with(&absolute));
+        let exists = visible_paths.iter().any(|path| {
+            no_mistakes_rule_kernel::paths::normalize_path(path).starts_with(&absolute)
+        });
         if exists {
             return Some(candidate_root);
         }
@@ -50,5 +50,5 @@ fn join_relative(base: &str, suffix: &str) -> String {
 }
 
 pub(super) fn relative_string(root: &Path, path: &Path) -> String {
-    crate::codebase::ts_source::relative_slash_path(root, path)
+    no_mistakes_rule_kernel::paths::relative_slash_path(root, path)
 }

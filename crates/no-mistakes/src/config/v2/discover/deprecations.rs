@@ -1,6 +1,6 @@
 use super::{NoMistakesConfig, Path};
-use crate::codebase::ts_source::resolve_path_preserving_symlinks;
 use crate::config::v2::schema::TestPlanProjectDependency;
+use no_mistakes_rule_kernel::paths::resolve_path_preserving_symlinks;
 
 pub(super) fn emit_v2_deprecation_warnings(config: &NoMistakesConfig, path: &Path) {
     for warning in deprecation_warnings(config, path) {

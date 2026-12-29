@@ -165,7 +165,7 @@ fn finish_config<'a>(
     config.materialize_analysis_defaults()?;
     for policy in config.tests.vitest.projects.values_mut() {
         if !policy.setup_files.is_empty() {
-            policy.declaration_path = Some(crate::codebase::ts_resolver::normalize_path(path));
+            policy.declaration_path = Some(no_mistakes_rule_kernel::paths::normalize_path(path));
         }
     }
     config.loaded_config_path =

@@ -261,19 +261,23 @@ declared members. Imported string-union aliases share the 64-member identifier
 budget. A filtered list's element type still names every member of the
 source list, but the statement is checked for the members the filter keeps: a
 caller can pass an excluded member and still compile, which the check does not
-model. Filtering or running a guarded `.find` over an imported literal
+model. Filtering, running a guarded `.find`, or indexing through a guarded
+`LIST[position]` with a `number` position over an imported literal
 `as const` list reads another module's runtime value, so it needs the same
 proof that no importer writes it. Numeric literal index reads (`LIST[0]`) on
 string lists and safe local `.find` reads do not count as writes; indexed
 writes, dynamic keys, and escaping `.find` results still do.
 
-An exported list is another module's to write, so inside a function it stays
+When SQL analysis reads an exported list as a runtime value inside a function,
+the list is another module's to write, so it stays
 open unless it is a literal `as const` list and every importer in the checked
-tree only reads it. `as const` alone is a type: a cast, or a row handed to a
-function that takes a mutable type, writes it anyway, so the importers are read
-too. Any use the check cannot follow keeps the list open. This trades some
-recall for not proving a statement safe against names that can change. It
-cannot see code outside the checked tree, or an import it cannot resolve.
+tree only reads it. This importer scan does not run for a type-only
+`(typeof LIST)[number]` expansion. `as const` alone is a type: a cast, or a
+row handed to a function that takes a mutable type, writes it anyway, so the
+importers are read too. Any use the check cannot follow keeps the list open.
+This trades some recall for not proving a statement safe against names that
+can change. It cannot see code outside the checked tree, or an import it
+cannot resolve.
 
 At module scope a call such as `configure()` or an `await` between export
 and projection gives other code time to change the list. The check then

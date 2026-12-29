@@ -294,16 +294,23 @@ alias or one named re-export:
   or of `{ table: CAT.table }` rows, read through a guarded `.find`. Only paste
   or compare the found row's fields.
 
-The statement stays unanalyzable when the value is `let`, written by any module,
-spread or computed, has no `as const` (for string lists and catalogs), is
-missing, sits behind a cycle or `export *`, or is used in a form not listed here.
+For those runtime forms, the statement stays unanalyzable when the value is
+`let`, written by any module, spread or computed, has no `as const` (for
+string lists and catalogs), is missing, sits behind a cycle or `export *`, or
+is used in a form not listed here.
 One write to any export of a module keeps all of that module's lists and catalogs
 unproven, so move a list that code writes into its own module.
 
-`check` follows named re-exports of string lists, object lists and catalogs
-and checks how each importer uses them. This includes both
-`export { bins } from './bins'` and a named import followed by
-`export { bins }`. `export *` still counts as a write.
+`check` follows named re-exports of string lists, object lists and catalogs.
+This includes both `export { bins } from './bins'` and a named import followed
+by `export { bins }`. `export *` still counts as a write.
+
+The importer-use scan runs only when the querying module reads the imported
+runtime value through `.filter`, a guarded `.find`, or guarded
+`NAME[position]` with a `number` position. A `(typeof NAME)[number]`
+annotation is a static type fact and expands without that scan, even when
+another importer uses the same list through a runtime form the scan would
+reject, such as `for await...of` or `join`.
 
 ## SQL built from a closed set of values
 

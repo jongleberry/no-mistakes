@@ -58,7 +58,8 @@ For example, move `const names = [...rows.map(row => row.name)]` above
 Spreading rows shares their objects in either direction. Spreading strings
 before the call preserves the independent string values.
 
-Inside a function, an exported list is expanded only when it is declared
+When SQL analysis reads an exported list as a runtime value inside a
+function, the list is expanded only when it is declared
 `export const NAME = [...] as const` with no type annotation and no spread, its
 elements are string literals or objects whose fields read into the SQL are
 string literals (unused `number`, `boolean`, and `null` fields are allowed),
@@ -94,10 +95,16 @@ value import of `it` from `vitest`. Every value reference to the reader
 must call it or one of its methods directly. Aliasing the reader or mixing
 these calls with other uses of the list in that importer loses this exception.
 
-`check` follows named re-exports of string lists, object lists and catalogs
-and checks how each importer uses them. This includes both
-`export { bins } from './bins'` and a named import followed by
-`export { bins }`. `export *` still counts as a write.
+`check` follows named re-exports of string lists, object lists and catalogs.
+This includes both `export { bins } from './bins'` and a named import followed
+by `export { bins }`. `export *` still counts as a write.
+
+The importer-use scan runs only when the querying module reads the imported
+runtime value through `.filter`, a guarded `.find`, or guarded
+`NAME[position]` with a `number` position. A `(typeof NAME)[number]`
+annotation is a static type fact and expands without that scan, even when
+another importer uses the same list through a runtime form the scan would
+reject, such as `for await...of` or `join`.
 
 A runtime `typeof NAME` expression is not one of these
 reads. A field that is assigned, updated, deleted or called is not a read, even
@@ -121,11 +128,11 @@ the members the filter keeps, not to every member of the source list.
 From another module, `check` resolves a named import of an exported type alias
 (a literal union up to 64 members, or `(typeof X)[number]` over an `as const`
 or filtered list), of an `as const` list used in `typeof`, and follows named
-re-exports (including under `options.include` scoping). When the querying module imports
-the list and uses `.filter` or a guarded `.find`, every importer must follow
-the accepted reads above. For imported strings, `every`, `findIndex`,
-`forEach`, `map` and `some` also accept an inline arrow that reads the
-string directly.
+re-exports (including under `options.include` scoping). When the querying
+module imports the list and uses `.filter`, a guarded `.find`, or guarded
+`NAME[position]` with a `number` position, every importer must follow the
+accepted reads above. For imported strings, `every`, `findIndex`, `forEach`,
+`map` and `some` also accept an inline arrow that reads the string directly.
 To fix an abstention, export the list `as const`,
 re-export by name instead of `export *`, give the type a name no value export
 shares, or remove the write. Default and namespace imports stay open.

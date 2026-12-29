@@ -10,13 +10,14 @@ import time
 
 from native_runtime_archive import (
     DownloadError, HTTP_ERROR, RANGE_UNSUPPORTED, content_range_total, extract,
-    final_response_lines, is_range_rejection, partial_bytes, split_response_headers, validate_resume, verify,
+    is_range_rejection, partial_bytes, split_response_headers, validate_resume, verify,
 )
 
 # Leave time for verification and failure diagnostics within the five-minute step.
 OVERALL_SECONDS = 285
 FIRST_ATTEMPT_SECONDS = 120
-ATTEMPTS = 6
+SPEED_RETRIES = 2
+MAX_RETRY_DELAY_SECONDS = 15
 RETRY_DELAY_SECONDS = 1
 STALL_SECONDS = 15
 MIN_BYTES_PER_SECOND = 512 * 1024
@@ -34,83 +35,26 @@ class Deadline:
         return seconds
 
 
-# Spend at most the two reconnects a continuous slow stream already incurs
-# at 120s and 241s. After that, only curl's stall guard and the deadline apply.
-RATE_RETRIES = 2
-
-
-class SlowTransfer(subprocess.CalledProcessError):
-    pass
-
-
-def behind_schedule(headers, offset, size, elapsed, remaining):
-    lines = final_response_lines(headers)
-    if not lines or size <= offset:
-        return False
-    if offset:
-        pattern = rf"content-range:\s*bytes {offset}-\d+/(\d+)"
-        status = "206"
-    else:
-        pattern = r"content-length:\s*(\d+)"
-        status = "200"
-    if lines[0].split()[1:2] != [status]:
-        return False
-    for line in lines[1:]:
-        match = re.fullmatch(pattern, line.strip(), re.I)
-        if match:
-            return (int(match[1]) - size) * elapsed > (size - offset) * remaining
-    return False
-
-
-def run_curl(args, config, archive, offset, started, deadline, probe):
-    with subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                          text=True, encoding="latin-1") as process:
-        try:
-            timeout = deadline.remaining()
-            sample_rate = probe and timeout > STALL_SECONDS
-            if sample_rate:
-                timeout = STALL_SECONDS
-            try:
-                output, _ = process.communicate(config, timeout=timeout)
-            except subprocess.TimeoutExpired as sample:
-                if not sample_rate:
-                    raise
-                # TimeoutExpired exposes raw bytes even in text mode. Keep
-                # redirect headers in memory, including on a fatal timeout.
-                headers = (sample.output or b"").decode("latin-1")
-                remaining = deadline.remaining()
-                if behind_schedule(headers, offset, partial_bytes(archive),
-                                   time.monotonic() - started, remaining):
-                    process.kill()
-                    output, _ = process.communicate()
-                    raise SlowTransfer(28, "curl", output=output) from None
-                output, _ = process.communicate(timeout=deadline.remaining())
-        except BaseException:
-            if process.poll() is None:
-                process.kill()
-            raise
-        if process.returncode:
-            raise subprocess.CalledProcessError(process.returncode, "curl", output=output)
-        return output
-
-
-def transfer_attempt(url, config, archive, deadline, attempt, resume=True, rate_retries=0):
+def transfer_attempt(url, config, archive, deadline, attempt, resume=True):
     if not resume:
         archive.unlink(missing_ok=True)
     offset = partial_bytes(archive)
     resuming = resume and offset > 0
-    # Curl exit 28 takes the transient retry path before the shared deadline.
-    probe = attempt < ATTEMPTS and rate_retries < RATE_RETRIES
-    limit = ["--max-time", str(FIRST_ATTEMPT_SECONDS)] if probe else []
-    extra = ["--continue-at", "-"] if resuming else []
+    # Reconnects can share the same slow route. After two tries, keep a
+    # moving stream and let curl interrupt only a complete stall.
+    limit = ["--max-time", str(FIRST_ATTEMPT_SECONDS)] if attempt <= SPEED_RETRIES else []
+    minimum = MIN_BYTES_PER_SECOND if attempt <= SPEED_RETRIES else 1
+    extra = ["--continue-at", "-", "--dump-header", "-"] if resuming else []
+    timeout = deadline.remaining()
     started = time.monotonic()
     try:
-        output = run_curl(
+        result = subprocess.run(
             ["curl", "--disable", "--config", "-", "--fail", "--location",
              "--silent", "--show-error", "--connect-timeout", "10", "--no-buffer", *limit,
-             "--speed-limit", str(MIN_BYTES_PER_SECOND), "--speed-time", str(STALL_SECONDS),
-             *extra, "--dump-header", "-", "--write-out", "%{http_code}", "--output", str(archive), url],
-            config, archive, offset, started, deadline, probe,
+             "--speed-limit", str(minimum), "--speed-time", str(STALL_SECONDS),
+             *extra, "--write-out", "%{http_code}", "--output", str(archive), url],
+            input=config, stdout=subprocess.PIPE, text=True, encoding="latin-1",
+            check=True, timeout=timeout,
         )
     except subprocess.CalledProcessError as error:
         headers, status = split_response_headers(error.stdout)
@@ -120,7 +64,7 @@ def transfer_attempt(url, config, archive, deadline, attempt, resume=True, rate_
             validate_resume(headers, offset, None, archive)
         raise
     else:
-        headers, status = split_response_headers(output)
+        headers, status = split_response_headers(result.stdout)
         if resuming:
             if status == "416":
                 return headers, status
@@ -130,7 +74,7 @@ def transfer_attempt(url, config, archive, deadline, attempt, resume=True, rate_
                 raise subprocess.CalledProcessError(RANGE_UNSUPPORTED, "curl", output=status)
         return headers, status
     finally:
-        print(f"Rust test artifact transfer attempt {attempt}/{ATTEMPTS}: "
+        print(f"Rust test artifact transfer attempt {attempt}: "
               f"{partial_bytes(archive)} bytes in {time.monotonic() - started:.3f}s", flush=True)
 
 
@@ -157,13 +101,14 @@ def is_complete_after_416(archive, headers, expected_digest, deadline, curl_succ
 
 def download_archive(url, config, archive, deadline, expected_digest=None):
     resume = True
-    rate_retries = 0
-    attempt = 1
-    while attempt <= ATTEMPTS:
-        resuming = resume and partial_bytes(archive) > 0
+    attempt = 0
+    delay = RETRY_DELAY_SECONDS
+    while True:
+        attempt += 1
+        offset = partial_bytes(archive)
+        resuming = resume and offset > 0
         try:
-            headers, status = transfer_attempt(url, config, archive, deadline, attempt, resume,
-                                               rate_retries)
+            headers, status = transfer_attempt(url, config, archive, deadline, attempt, resume)
             if resuming and status == "416":
                 if is_complete_after_416(archive, headers, expected_digest, deadline, True):
                     print("Rust test artifact already complete after HTTP 416", flush=True)
@@ -172,8 +117,6 @@ def download_archive(url, config, archive, deadline, expected_digest=None):
                       flush=True)
                 archive.unlink(missing_ok=True)
                 resume = False
-                if attempt < ATTEMPTS:
-                    attempt += 1
                 continue
             return
         except subprocess.CalledProcessError as error:
@@ -187,17 +130,18 @@ def download_archive(url, config, archive, deadline, expected_digest=None):
                       flush=True)
                 archive.unlink(missing_ok=True)
                 resume = False
-                if attempt < ATTEMPTS:
-                    attempt += 1
                 continue
-            if attempt == ATTEMPTS or not is_transient(error):
+            if not is_transient(error):
                 raise
-            if isinstance(error, SlowTransfer):
-                rate_retries += 1
             print(f"Retrying Rust test artifact transfer after curl exit {error.returncode} "
                   f"(HTTP {error.stdout or 'unknown'})", flush=True)
-            time.sleep(min(RETRY_DELAY_SECONDS, deadline.remaining()))
-            attempt += 1
+            # Back off repeated failures without progress so fast errors
+            # cannot turn the deadline into a tight loop of API requests.
+            if partial_bytes(archive) > offset:
+                delay = RETRY_DELAY_SECONDS
+            time.sleep(min(delay, deadline.remaining()))
+            deadline.remaining()
+            delay = min(delay * 2, MAX_RETRY_DELAY_SECONDS)
 
 
 def download():

@@ -8,6 +8,8 @@ use oxc_ast::ast::{
 };
 use oxc_ast_visit::{walk, Visit};
 mod builders;
+mod fields;
+pub(super) use fields::Fields;
 mod destructure;
 mod source;
 pub(super) use builders::{append_callee, builder_candidate, builder_local_proof, confirmed_reads};
@@ -28,6 +30,7 @@ pub(super) fn local_result_proof(
         })
         .or_else(|| builder_local_proof(syntax, bindings, call))
         .or_else(|| destructure_local_proof(syntax, bindings, call))
+        .or_else(|| fields::proof(syntax, bindings, call))
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -46,29 +49,31 @@ impl Summary {
     }
     pub(super) fn tag(self) -> Option<Span> {
         match self {
-            Self::Plain(_) | Self::PlainLocal { .. } => None,
             Self::Builder { tag, .. } => Some(tag),
-            Self::ReturnedLocal { .. } => None,
+            Self::Plain(_) | Self::PlainLocal { .. } | Self::ReturnedLocal { .. } => None,
         }
     }
 }
-
-pub(super) fn function(value: &Function<'_>) -> Option<Summary> {
+pub(super) fn function(fields: &mut Fields, id: Span, value: &Function<'_>) -> Option<Summary> {
     if value.r#async || value.generator {
         return None;
     }
-    returned(value.body.as_ref()?)
+    returned(fields, id, value.body.as_ref()?)
 }
-pub(super) fn arrow(value: &ArrowFunctionExpression<'_>) -> Option<Summary> {
+pub(super) fn arrow(
+    fields: &mut Fields,
+    id: Span,
+    value: &ArrowFunctionExpression<'_>,
+) -> Option<Summary> {
     if value.r#async {
         return None;
     }
     let ArrowFunctionBody::FunctionBody(body) = &value.body else {
         return None;
     };
-    returned(body)
+    returned(fields, id, body)
 }
-fn returned(body: &FunctionBody<'_>) -> Option<Summary> {
+fn returned(fields: &mut Fields, id: Span, body: &FunctionBody<'_>) -> Option<Summary> {
     let Statement::ReturnStatement(last) = body.statements.last()? else {
         return None;
     };
@@ -95,6 +100,7 @@ fn returned(body: &FunctionBody<'_>) -> Option<Summary> {
     let Expression::ObjectExpression(object) = value else {
         return None;
     };
+    fields.record(id, object);
     let mut text = None;
     let mut values = false;
     for entry in &object.properties {

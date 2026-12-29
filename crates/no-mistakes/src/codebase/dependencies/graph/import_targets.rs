@@ -6,13 +6,12 @@ pub(crate) enum ImportTarget {
     Unresolved,
     Ambiguous,
 }
-
 pub(crate) type ImportTargetMap = FxHashMap<PathBuf, FileImportTargets>;
-
 include!("import_targets_dynamic.rs");
 
 #[derive(Default)]
 pub(crate) struct FileImportTargets {
+    used_exports: Vec<Option<PathBuf>>,
     runtime_callbacks: FxHashMap<(u32, NodeId), RuntimeBodyCallbacks>,
     runtime_members: FxHashMap<String, FxHashMap<String, NodeId>>,
     // Lazy runner mappings need the emitted load after the resolver is gone.

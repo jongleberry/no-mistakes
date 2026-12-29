@@ -150,3 +150,15 @@ pub(super) fn capture_line(facts: &Facts, path: &Path, target: &Path, name: &str
     }
     map.files.get(path)?.capture_lines.get(name).copied()
 }
+
+pub(super) fn jvm_symbols(
+    view: &super::view::View,
+) -> Option<&crate::codebase::lang_frontends::CorrespondenceFacts> {
+    use super::kind::Frontend;
+    match (&view.facts, view.frontend()) {
+        (Facts::Lang(all, ..), Frontend::Java | Frontend::Kotlin) => {
+            Some(all.correspondence(&view.sources))
+        }
+        _ => None,
+    }
+}

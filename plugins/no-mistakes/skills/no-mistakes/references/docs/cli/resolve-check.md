@@ -150,6 +150,13 @@ form produces a `type` row. If only a declaration is available and an exported
 alias could be a type or a value, the row is `unknown`. Use TypeScript to
 check whether the export needs runtime code.
 
+For `execFileSync('node', [entry])` and `spawnSync('node', [entry])`, look for
+`kind: "url"` when the first script argument is a static path relative to the
+module. For example, `join(import.meta.dirname, 'cli.mts')` gives `./cli.mts`.
+The row shows the same target as the dependency graph, including TypeScript
+sources for emitted files. A missing target stays `unknown` and does not fail
+the check. Node does not search TypeScript aliases or workspace packages here.
+
 A literal `new URL("./file", import.meta.url)` has a row with `kind: "url"`. Its
 `specifier` is the decoded path without a query or hash. It is `resolved` when the
 file, or the TypeScript source of a `.js` path, is in the project. A missing script is

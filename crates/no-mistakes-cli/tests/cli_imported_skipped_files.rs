@@ -497,3 +497,6 @@ fn source_policy_listed_files_are_quiet() {
 
 #[path = "cli_imported_skipped_files/build_tests.rs"]
 mod build_tests;
+
+#[path = "cli_imported_skipped_files/sql_tests.rs"]
+mod sql_tests;

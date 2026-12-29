@@ -1,0 +1,11 @@
+import { query as direct } from "@synthetic/store";
+import { query as indirect } from "./index";
+import { query as uncertain } from "./ambiguous";
+direct({ text: "INSERT INTO orders (details) VALUES (jsonb_build_object('accountId', $1))", values: [id] });
+indirect({ text: "INSERT INTO orders (details) VALUES (jsonb_build_object('accountId', $1))", values: [id] });
+direct(`UPDATE orders SET account_id = ${value(id)} WHERE id = $1`);
+indirect(`UPDATE orders SET account_id = ${value(id)} WHERE id = $1`);
+const sql = active ? `SELECT id FROM orders WHERE ${filter(id)}` : `SELECT id FROM orders ORDER BY ${sort(id)}`;
+direct(sql);
+indirect(sql);
+uncertain({ text: "INSERT INTO orders (details) VALUES (jsonb_build_object('accountId', $1))", values: [id] });

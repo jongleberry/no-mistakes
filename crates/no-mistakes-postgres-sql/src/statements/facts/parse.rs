@@ -191,4 +191,6 @@ pub use bind_values::extract_with_bound_values;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod grouping_recovery_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+mod resolved_queries_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod variant_metadata_tests;

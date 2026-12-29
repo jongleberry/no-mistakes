@@ -53,6 +53,29 @@ alias in retained source. Imports or re-exports of these names through an opaque
 also fail conservatively, even when that module's link to the target is unknown.
 Failures without retained source also fail conservatively: missing import edges
 cannot establish independence when the file could not be read.
+For a C# extension method, check callers marked `possible: true` in JSON
+or `(possible)` in text. Keep them in the review set. The method name and
+argument count match a visible extension overload through a namespace import,
+global using, or the same or an enclosing namespace. Check the receiver
+before editing. Only a known accessible instance method suppresses a match.
+Check the receiver’s own namespace and its parents before imports. A method
+on another type with the same name does not suppress the call. For a
+possible call in an `#if` branch, verify the build symbols for the target.
+Confirmed callers omit the flag. Run `suggestedTests` even when a test is
+reachable only through a possible caller. Suggestions have no `possible` field.
+
+Reproduce the C# example from the no-mistakes checkout with this command.
+
+```sh
+no-mistakes symbols Lib/Measure.cs --root fixtures/symbols/extension-visibility --mode signature-impact --symbol Read --format json | jq -c .suggestedTests
+```
+
+Before the visibility fix, this printed `[]`. After the fix it prints:
+
+```json
+[{"file":"Tests/ReadingTests.cs","depth":1,"via":["dotnet-ref"]},{"file":"Tests/WrapperTests.cs","depth":2,"via":["dotnet-ref"]}]
+```
+
 The default `symbols` output is unchanged unless `--mode signature-impact` is set.
 Unrelated failures return exit 0; potentially relevant failures return exit 2.
 Use JSON or YAML to inspect completeness before consuming `--format paths`.

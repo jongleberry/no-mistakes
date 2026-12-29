@@ -582,6 +582,11 @@ test("SQL executor profiles expose rule-local identifier and raw tag contracts",
   assert.match(report, /rawSqlTags\?: PostgresRawSqlTag\[\];/);
 });
 
+test("signature impact marks possible extension callers", () => {
+  const impact = readFileSync(join(packageRoot, "signature-impact-types.d.ts"), "utf8");
+  assert.match(impact, /export interface SignatureImpactCaller \{[^}]*possible\?: true;/);
+});
+
 test("signature impact exposes scoped unanalyzed files", () => {
   const impact = readFileSync(join(packageRoot, "signature-impact-types.d.ts"), "utf8");
   assert.match(impact, /export interface UnanalyzedFile \{\s*file: string;\s*reason: string;/);

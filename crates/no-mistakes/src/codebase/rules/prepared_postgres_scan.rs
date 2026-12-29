@@ -90,3 +90,22 @@ pub(crate) fn ts_and_rust_sql_files(
         .filter(|path| crate::codebase::dependencies::extract::is_indexable(path) || rust(path))
         .collect()
 }
+
+/// Allow audits need the original selection, but skipped JS/TS files are
+/// neither query sites nor direct source demands. Imported dependencies are
+/// added separately, so a skipped helper can still block a dependent query.
+pub(super) fn readable_sites(
+    files: &[PathBuf],
+    sources: &crate::codebase::ts_source::SourceStore,
+) -> Option<Vec<PathBuf>> {
+    let skipped = |path: &PathBuf| {
+        crate::codebase::dependencies::extract::is_indexable(path) && sources.skipped_source(path)
+    };
+    files.iter().any(skipped).then(|| {
+        files
+            .iter()
+            .filter(|path| !skipped(path))
+            .cloned()
+            .collect()
+    })
+}

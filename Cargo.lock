@@ -2100,6 +2100,7 @@ dependencies = [
  "no-mistakes-ts-analysis",
  "no-mistakes-ts-facts",
  "no-mistakes-workflow-topology",
+ "nodejs-semver",
  "oxc_allocator",
  "oxc_ast",
  "oxc_ast_visit",

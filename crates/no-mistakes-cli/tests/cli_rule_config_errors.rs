@@ -56,6 +56,11 @@ fn unknown_nested_keys_stop_the_run() {
             "options.abbreviations.enable",
         ),
         (
+            "exact-versions-unknown-nested.yml",
+            7,
+            "options.allowedPackages[0].package: unknown field `package`",
+        ),
+        (
             "naming-denied-token.yml",
             6,
             "options.deniedTokens[0].reason",
@@ -149,6 +154,34 @@ fn values_that_disable_an_assertion_stop_the_run() {
         ("storybook-two-projects.yml", 5, STORYBOOK),
     ] {
         assert_rejected(config, &[], line, detail);
+    }
+}
+
+#[test]
+fn exact_version_exceptions_are_validated_before_the_run() {
+    for (config, detail) in [
+        (
+            "exact-versions-not-package.yml",
+            "options.allowedPackages manifest `packages/app/manifest.json` must name a package.json file",
+        ),
+        (
+            "exact-versions-duplicate-manifest.yml",
+            "duplicates another entry after normalization",
+        ),
+        (
+            "exact-versions-empty-exclude.yml",
+            "options.excludePaths must not contain an empty pattern",
+        ),
+        (
+            "exact-versions-empty-packages.yml",
+            "must contain non-empty package names",
+        ),
+        (
+            "exact-versions-invalid-glob.yml",
+            "options.excludePaths",
+        ),
+    ] {
+        assert_rejected(config, &[], 5, detail);
     }
 }
 

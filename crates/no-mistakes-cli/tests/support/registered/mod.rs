@@ -36,6 +36,7 @@ mod markdown_reachability;
 mod markdown_structure_budget;
 mod navigation_helper;
 mod package_json_nested_workspace_coverage;
+mod package_json_no_exact_versions;
 mod package_json_registry_only;
 mod package_json_required_fields;
 mod package_json_workspace_coverage;

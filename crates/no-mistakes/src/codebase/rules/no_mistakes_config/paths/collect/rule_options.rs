@@ -61,6 +61,10 @@ fn collect_rule_paths(rule: &str, value: &Value, field: &Field, refs: &mut Vec<R
             paths_at(value, "configPath", field, Kind::File, refs);
             paths_at(value, "appRoot", field, Kind::Directory, refs);
         }
+        "package-json-no-exact-versions" => {
+            object_paths_at(value, "allowedPackages", "manifest", field, Kind::File, refs);
+            paths_at(value, "excludePaths", field, Kind::Glob, refs);
+        }
         "package-json-registry-only" => {
             paths_at(value, "lockfile", field, Kind::File, refs);
             paths_at(value, "scopes", field, Kind::Directory, refs);

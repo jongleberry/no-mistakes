@@ -19,8 +19,8 @@ type SiteKey = (Option<PathBuf>, Option<usize>, Occurrence);
 pub(super) struct Seen {
     count: usize,
     reason: Option<Option<Reason>>,
-    /// Whether the site is in inserted text, its first line included, where
-    /// findings need its place to stay apart.
+    /// Whether the site is in inserted text (for a hole, usually lines after
+    /// the first), where findings need its place to stay apart.
     later_line: bool,
 }
 

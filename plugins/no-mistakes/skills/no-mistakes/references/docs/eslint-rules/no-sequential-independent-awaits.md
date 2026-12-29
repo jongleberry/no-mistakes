@@ -26,6 +26,12 @@ async function load() {
 }
 ```
 
+In a direct `@playwright/test` callback, navigation and user actions change the
+page that subsequent steps observe. When the Playwright flow analysis recognizes
+the whole callback and finds either, the rule leaves its steps in order,
+including steps inside awaited `expect(async () => { … }).toPass()` callbacks.
+Running a click and its assertion together could check the page before the click.
+
 ## Options
 
 Enable this rule explicitly. The optional integer `minRun` defaults to `3` and accepts values of at least `2`. It counts qualifying awaits in expression statements, single variable declarations initialized by an await, and direct assignments to local bindings. A different statement form or a write inside an await operand ends a run. The rule leaves a run alone if a statement uses an earlier result binding or a non-leading await has a conditional or short-circuit expression.

@@ -4,6 +4,8 @@ use std::path::PathBuf;
 
 #[path = "ruby_zeitwerk_ancestors.rs"]
 mod ancestors;
+#[path = "ruby_inherited_workers.rs"]
+mod workers;
 use ancestors::Hierarchy;
 
 #[path = "ruby_constant_reads.rs"]
@@ -71,6 +73,7 @@ pub(super) fn attach_zeitwerk_refs(facts: &mut LangFactMap, reads: Vec<(PathBuf,
                 .push(&file.path);
         }
     }
+    let inherited = workers::inherited(facts, &reads, &index);
     let mut inputs = BTreeMap::<_, Vec<_>>::new();
     for (path, info) in &reads {
         let file = &facts.files[path];
@@ -121,6 +124,15 @@ pub(super) fn attach_zeitwerk_refs(facts: &mut LangFactMap, reads: Vec<(PathBuf,
                 }
             }
         }
+    }
+    for (path, name) in inherited {
+        let file = facts
+            .files
+            .get_mut(&path)
+            .expect("worker came from the same fact map");
+        file.queue_workers.push(name);
+        file.queue_workers.sort();
+        file.queue_workers.dedup();
     }
 }
 

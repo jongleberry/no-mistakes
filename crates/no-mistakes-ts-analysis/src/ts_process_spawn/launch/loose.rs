@@ -34,9 +34,7 @@ pub(in super::super) fn shell_launch(
 
 /// The first word naming a file that a runtime would run, with only the flags
 /// of a package runner, wrapper or known runtime interpreted. A folder, `outer`
-/// or one a flag names, ends at the first shell operator. A `cd` or `pushd`
-/// counts until its enclosing `(...)` group closes: any launchable script in a
-/// later command is reported as unreadable.
+/// or one a flag names, ends at the first shell operator.
 pub(super) fn loose_launch(
     elements: &[Element],
     current: Option<Runtime>,

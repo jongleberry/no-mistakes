@@ -120,6 +120,7 @@ fn body_return_object_options<T>(
         bindings.extend(body_bindings);
         reassigned.extend(local_written);
         let mut scoped = Context {
+            project_base: ctx.project_base.clone(),
             test_scope: ctx.test_scope,
             source: ctx.source,
             bindings,

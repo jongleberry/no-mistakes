@@ -28,8 +28,16 @@ pub fn compile_project_filter(project: &ConfigProject) -> anyhow::Result<Project
     Ok(filter)
 }
 
-/// Like `compile_project_filter`, with the tests that an unread config can also own.
-/// Only the tests it certainly owns are confirmed. For plans, which may be too broad.
+pub(super) fn runner_project_filter(
+    runner: TestRunner,
+    project: &ConfigProject,
+) -> anyhow::Result<ProjectTestFilter> {
+    if runner == TestRunner::Vitest {
+        return ProjectTestFilter::vitest(&project.include, &project.exclude, &[]);
+    }
+    compile_project_filter(project)
+}
+
 pub(crate) fn compile_candidate_filter(
     project: &ConfigProject,
 ) -> anyhow::Result<ProjectTestFilter> {
@@ -50,7 +58,7 @@ pub(crate) fn compile_any_folder_filter(
 ) -> anyhow::Result<Option<ProjectTestFilter>> {
     let patterns = &project.any_folder;
     (!patterns.include.is_empty())
-        .then(|| ProjectTestFilter::from_patterns(&patterns.include, &patterns.exclude))
+        .then(|| ProjectTestFilter::vitest(&patterns.include, &patterns.exclude, &[]))
         .transpose()
 }
 

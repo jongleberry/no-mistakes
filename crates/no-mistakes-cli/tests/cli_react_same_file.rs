@@ -24,7 +24,7 @@ fn named_barrel_and_helper_fetches() {
     insta::assert_snapshot!(serde_json::to_string_pretty(&rows).unwrap());
 }
 
-/// The exit code, the findings (null when there are none) and stderr.
+/// The exit code, the findings (`[]` when there are none) and stderr.
 fn check(page: &str) -> (Option<i32>, serde_json::Value, String) {
     let root = no_mistakes::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))

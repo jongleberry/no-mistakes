@@ -400,3 +400,7 @@ fn from_git_diff_bare_base_traces_lockfile_from_head_not_working_tree() {
          not the working tree: {selected:?}"
     );
 }
+
+#[cfg(unix)]
+#[path = "cli_tests_plan_from_git_diff/linked_target.rs"]
+mod linked_target;

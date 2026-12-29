@@ -83,7 +83,7 @@ fn is_module(import: &str, path: &Path) -> bool {
     !import.contains('.') && !path.ends_with("__init__.py")
 }
 
-fn locate<'a>(facts: &'a LangFactMap, dir: &Path, import: &str) -> Option<&'a PathBuf> {
+pub(super) fn locate<'a>(facts: &'a LangFactMap, dir: &Path, import: &str) -> Option<&'a PathBuf> {
     let base = import.split('.').fold(dir.to_path_buf(), |mut path, part| {
         path.push(part);
         path

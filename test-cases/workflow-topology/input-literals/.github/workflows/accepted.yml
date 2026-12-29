@@ -1,0 +1,20 @@
+on: push
+jobs:
+  numeric:
+    uses: ./.github/workflows/task.yml
+    with: {label: 8.6, enabled: true, count: 2}
+  flag:
+    uses: ./.github/workflows/task.yml
+    with: {label: false}
+  text:
+    uses: ./.github/workflows/task.yml
+    with: {label: "3.10"}
+  small:
+    uses: ./.github/workflows/task.yml
+    with: {label: 0.0001}
+  exponent:
+    uses: ./.github/workflows/task.yml
+    with: {label: 1E-05}
+  integer:
+    uses: ./.github/workflows/task.yml
+    with: {label: 100000000000000}

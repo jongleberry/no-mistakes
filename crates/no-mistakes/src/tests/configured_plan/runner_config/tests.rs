@@ -36,7 +36,7 @@ fn changed_runner_config_selects_its_tests_without_setup_files() {
             TestFramework::Jest,
             "jest.list.cjs",
             "child/total.test.js",
-            "child/jest.config.cjs",
+            "jest.list.cjs",
         ),
         (
             TestFramework::Jest,
@@ -83,4 +83,33 @@ fn absolute_runner_config_reports_relative_identity() {
     let reason = &selected[0].reasons[0];
     assert_eq!(reason.changed_file, "vitest.config.ts");
     assert_eq!(reason.path[0].as_str(), "vitest.config.ts");
+}
+
+#[test]
+fn changed_jest_list_launches_once_even_with_child_and_test_edits() {
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/jest-list-global-setup");
+    let fixture = crate::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    let mut args = vitest_setup_args(root.clone(), vec![root.join("jest.list.cjs")]);
+    args.framework = Some(TestFramework::Jest);
+    for mixed in [false, true] {
+        if mixed {
+            args.changed_file.push(root.join("child/jest.config.cjs"));
+            args.changed_file.push(root.join("child/total.test.js"));
+        }
+        let plan = crate::tests::plan::detailed_plan(&args).unwrap();
+        let [test] = plan.selected_tests.as_slice() else {
+            panic!("{plan:#?}")
+        };
+        let [target] = test.targets.as_slice() else {
+            panic!("{test:#?}")
+        };
+        assert_eq!(target.base_command, ["jest"]);
+        assert_eq!(target.config.as_deref(), Some("./jest.list.cjs"));
+        assert_eq!(
+            target.runner_args,
+            ["--config", "./jest.list.cjs", "child/total.test.js"]
+        );
+    }
 }

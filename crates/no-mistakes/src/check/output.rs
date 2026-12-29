@@ -1,5 +1,6 @@
 use crate::check_runner::CheckResults;
 use no_mistakes::cli::Format;
+use std::io::Write as _;
 
 mod human;
 mod markdown;
@@ -78,9 +79,9 @@ impl std::fmt::Display for SafeText<'_> {
 
 pub(super) mod github;
 mod text;
-use text::{diagnostic_line, site_location, skipped_rule_label};
+use text::{diagnostic_line, site_location};
 
-pub(super) fn print(results: &CheckResults, format: Format) {
+pub(super) fn print(results: &CheckResults, format: Format) -> std::io::Result<()> {
     match format {
         Format::Json => structured::print_check_json(results),
         Format::Yml => structured::print_check_yml(results),
@@ -90,8 +91,8 @@ pub(super) fn print(results: &CheckResults, format: Format) {
     }
 }
 
-fn print_check_md(results: &CheckResults) {
-    markdown::print_heading(results.partial);
+fn print_check_md(results: &CheckResults) -> std::io::Result<()> {
+    markdown::print_heading(results.partial)?;
     diagnostic_line!("## react");
     for v in &results.react {
         diagnostic_line!("- `{}` `{}`: {}", v.file, v.component, v.rule);
@@ -102,7 +103,7 @@ fn print_check_md(results: &CheckResults) {
     }
     diagnostic_line!("## rules");
     for f in &results.rules {
-        markdown::print_rule(f);
+        markdown::print_rule(f)?;
     }
     diagnostic_line!("## integration");
     for f in &results.integration {
@@ -120,27 +121,23 @@ fn print_check_md(results: &CheckResults) {
     }
     diagnostic_line!("## advisories");
     for f in &results.advisories {
-        markdown::print_rule(f);
+        markdown::print_rule(f)?;
     }
-    if !results.skipped_rules.is_empty() {
-        println!("## skippedRules");
-        for entry in &results.skipped_rules {
-            println!("- `{}` ({})", skipped_rule_label(entry), entry.selector);
-        }
-    }
+    markdown::print_skipped(results)?;
     if let Some(report) = &results.baseline_ratchet {
         diagnostic_line!("## Baseline ratchet");
-        markdown::print_baseline(report);
+        markdown::print_baseline(report)?;
     }
+    Ok(())
 }
 
 macro_rules! path_line {
     ($($args:tt)*) => {
-        println!("{}", text::usable_path(&format!($($args)*)))
+        writeln!(std::io::stdout(), "{}", text::usable_path(&format!($($args)*)))?
     };
 }
 
-fn print_check_paths(results: &CheckResults) {
+fn print_check_paths(results: &CheckResults) -> std::io::Result<()> {
     for v in &results.react {
         path_line!("{}", v.file);
     }
@@ -164,6 +161,7 @@ fn print_check_paths(results: &CheckResults) {
             path_line!("{}", BaselineField(&entry.kind, &entry.file));
         }
     }
+    Ok(())
 }
 
 pub(super) fn print_incomplete(results: &CheckResults) {

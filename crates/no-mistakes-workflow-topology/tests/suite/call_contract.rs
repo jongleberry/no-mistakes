@@ -177,3 +177,48 @@ fn call_contract_diagnostics_cover_type_inherit_optional_and_output_duplicates()
     assert!(codes.contains(&DiagnosticCode::UnknownWorkflowCallOutput));
     assert!(!codes.contains(&DiagnosticCode::MissingWorkflowCallSecret));
 }
+
+#[test]
+fn workflow_input_literals_follow_runner_coercion() {
+    let root = super::fixture("input-literals");
+    let accepted =
+        super::load_workflow_topology(&root, &Default::default(), &["accepted.yml".into()]);
+    assert!(
+        accepted.diagnostics.is_empty(),
+        "{:?}",
+        accepted.diagnostics
+    );
+
+    let topology = super::load_workflow_topology(&root, &Default::default(), &[]);
+    let expected = [
+        ("crossed", "count as boolean", "declares number"),
+        ("crossed", "enabled as number", "declares boolean"),
+        ("strings", "count as string", "declares number"),
+        ("strings", "enabled as string", "declares boolean"),
+        ("minor", "label as 3.10", r#"receives "3.1""#),
+        ("upper", "label as TRUE", r#"receives "true""#),
+        (
+            "large",
+            "label as 1234567890123456",
+            r#"receives "1.23456789012346E+15""#,
+        ),
+    ];
+    assert_eq!(
+        topology.diagnostics.len(),
+        expected.len(),
+        "{:?}",
+        topology.diagnostics
+    );
+    for (job, input, outcome) in expected {
+        assert!(
+            topology.diagnostics.iter().any(|diagnostic| {
+                diagnostic.code == DiagnosticCode::WorkflowCallInputTypeMismatch
+                    && diagnostic
+                        .message
+                        .contains(&format!("#{job} provides input {input},"))
+                    && diagnostic.message.contains(outcome)
+            }),
+            "{job}: {input} should report {outcome}"
+        );
+    }
+}

@@ -69,8 +69,8 @@ impl PreparedTestPlanInputs {
     pub(crate) fn root_visible_paths(&self) -> &[PathBuf] {
         &self.root_visible_paths
     }
-    pub(crate) fn finish(self) -> Result<PreparedTestPlanRequest> {
-        let deps = crate::perf_trace::trace("tests_plan.dependencies", || -> Result<_> {
+    pub(crate) fn finish(mut self) -> Result<PreparedTestPlanRequest> {
+        let mut deps = crate::perf_trace::trace("tests_plan.dependencies", || -> Result<_> {
             let Self {
                 args,
                 root,
@@ -137,6 +137,7 @@ impl PreparedTestPlanInputs {
                 lockfile_changed_packages,
             })
         })?;
+        let linked_targets = self.expand_links(&mut deps);
         let GraphInputs {
             tsconfig_catalog,
             discovery_files,
@@ -153,7 +154,6 @@ impl PreparedTestPlanInputs {
             &deps.workspace_map,
             &deps.json_assets,
         )?;
-        // `PreparedTestPlanRequest::python_warnings` returns them.
         deps.sources.report_python_import_gaps();
         Ok(PreparedTestPlanRequest {
             output: Default::default(),
@@ -169,6 +169,7 @@ impl PreparedTestPlanInputs {
             tsconfig_catalog,
             collected: self.collected,
             changed_files: deps.changed_files,
+            linked_targets,
             json_assets: deps.json_assets,
             package_manifest_analysis: deps.package_manifest_analysis,
             lockfile_analysis: deps.lockfile_analysis,

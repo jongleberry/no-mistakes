@@ -3,6 +3,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 mod coverage;
+mod vitest_directories;
 pub use coverage::PlaywrightCoverageConfig;
 mod route_coverage;
 pub use route_coverage::{
@@ -112,6 +113,8 @@ pub struct PlaywrightSelectors {
 #[derive(Debug, Clone, Deserialize, Serialize, Default, PartialEq)]
 #[serde(rename_all = "camelCase", default, deny_unknown_fields)]
 pub struct VitestConfig {
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub working_directories: BTreeMap<String, String>,
     pub configs: Option<StringOrList>,
     pub projects: BTreeMap<String, TestProjectPolicy>,
 }

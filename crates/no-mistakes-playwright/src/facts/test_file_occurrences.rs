@@ -3,7 +3,7 @@ use super::selectors::{PlaywrightHelperReference, PlaywrightSelector};
 use super::text::PlaywrightTextLocator;
 use std::sync::Arc;
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct CommonOccurrences {
     pub text_locators: Vec<TestOccurrence<PlaywrightTextLocator>>,
 }

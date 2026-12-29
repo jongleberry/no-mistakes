@@ -29,6 +29,10 @@ CI step that uses the same version.
 
 ## Change lifecycle
 
+Check graph diagnostics and plan warnings for `source-parse-error`. Repair the
+named TS/JS files and rerun before relying on an empty result. For partial
+`symbols` output, inspect `unanalyzed` even when valid files are present.
+
 For an existing file, plan before editing; for a new file, rerun after it
 exists. Recheck changed files after editing, then validate before handoff.
 
@@ -57,6 +61,8 @@ For Next.js routes, pages, selectors, or Playwright tests, also run
 `no-mistakes playwright check --json`. See
 [lifecycle recipes](references/lifecycle.md) for package additions, hook
 context, option propagation, and safe command execution.
+
+For package-local Vitest runs, map each config in [`tests.vitest.workingDirectories`](references/docs/configuration/tests.md) using explicit paths (no glob keys). Run target and impacted-check commands from `cwd` relative to the repository root, defaulting to the root.
 
 ## Output and scope contract
 

@@ -21,6 +21,7 @@ pub enum TsConfigDiagnosticKind {
     InvalidExtends,
     InvalidReference,
     UnresolvedPlaywrightProjects,
+    SourceParseError,
     UnanalyzableGoSource,
     UnreadableSource,
     UnreadRustInclude,
@@ -183,6 +184,5 @@ struct ConfigMatcher {
 struct GlobRule {
     base: PathBuf,
     matcher: globset::GlobMatcher,
-    allow_parent: bool,
     absolute: bool,
 }

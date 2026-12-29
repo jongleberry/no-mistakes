@@ -3,9 +3,11 @@ pub(crate) mod callee;
 pub(crate) mod constants;
 mod literals;
 mod normalize;
+mod owners;
 mod regex_sample;
 mod statics;
 mod visitor;
+pub use owners::RegistrationOwners;
 pub(crate) use visitor::{project_test, test_bindings, Receivers};
 pub mod visits;
 

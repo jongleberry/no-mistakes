@@ -15,27 +15,15 @@ fn visible_real_paths(
         .collect()
 }
 
-fn relative_path(base: &Path, path: &Path) -> Option<PathBuf> {
-    let base = normalize_path(base);
-    let path = normalize_path(path);
-    if base.is_absolute() != path.is_absolute() {
-        return None;
+// Resolve literal parent steps before glob matching. Otherwise a recursive
+// wildcard can consume extra ".." components and leave the selected tree.
+fn glob_base<'a>(base: &Path, mut pattern: &'a str) -> (PathBuf, &'a str) {
+    let mut root = normalize_path(base);
+    while let Some(rest) = pattern.strip_prefix("../") {
+        root.pop();
+        pattern = rest.trim_start_matches("./");
     }
-    let base_components = base.components().collect::<Vec<_>>();
-    let path_components = path.components().collect::<Vec<_>>();
-    let common = base_components
-        .iter()
-        .zip(&path_components)
-        .take_while(|(left, right)| left == right)
-        .count();
-    let mut relative = PathBuf::new();
-    for _ in common..base_components.len() {
-        relative.push("..");
-    }
-    for component in &path_components[common..] {
-        relative.push(component.as_os_str());
-    }
-    Some(relative)
+    (root, pattern)
 }
 
 fn is_config_source(path: &Path, allow_js: bool) -> bool {

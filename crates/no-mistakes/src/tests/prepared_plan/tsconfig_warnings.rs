@@ -93,7 +93,7 @@ impl PreparedTestPlanRequest {
         };
         let mut warnings = self.warnings_for(diagnostics);
         if let Some(prepared) = prepared.filter(|_| javascript_dependency_framework(framework)) {
-            warnings.extend(super::super::impact::version_warnings(
+            warnings.extend(super::super::impact::script_graph_warnings(
                 &self.root,
                 &prepared.graph,
             ));

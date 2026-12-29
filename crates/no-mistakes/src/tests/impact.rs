@@ -45,8 +45,18 @@ pub fn run(args: ImpactArgs) -> Result<ExitCode> {
 
 const _: fn(ImpactArgs) -> Result<ExitCode> = run;
 
-pub(super) fn version_warnings(root: &Path, graph: &DepGraph) -> Vec<super::Warning> {
+pub(super) fn script_graph_warnings(root: &Path, graph: &DepGraph) -> Vec<super::Warning> {
     let mut warnings = Vec::new();
+    for (path, error) in graph.script_parse_errors() {
+        warnings.push(super::Warning {
+            r#type: "source-parse-error".into(),
+            file: no_mistakes_invocation::RepoPath::slash_os_display(
+                path.strip_prefix(root).unwrap_or(path),
+            ),
+            line: None,
+            message: format!("{error}. Test selection may be incomplete."),
+        });
+    }
     for gap in graph.version_gaps() {
         warnings.push(super::Warning {
             r#type: "unknown-types-version".into(),
@@ -54,7 +64,7 @@ pub(super) fn version_warnings(root: &Path, graph: &DepGraph) -> Vec<super::Warn
                 gap.reader.strip_prefix(root).unwrap_or(&gap.reader),
             ),
             line: None,
-            message: format!("The compiler version is unknown. The plan includes possible typesVersions targets of '{}'.", gap.specifier),
+            message: format!("The compiler version is unknown. The plan includes possible targets from typesVersions or types@ conditions of '{}'.", gap.specifier),
         });
     }
     warnings

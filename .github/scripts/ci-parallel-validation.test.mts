@@ -1,6 +1,6 @@
+import { runAggregateCase } from "./fixtures/run-tests-gate.mts";
 import { workflowJob as readWorkflowJob, workflowGateCommand } from "./workflow-contract.mts";
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
@@ -264,16 +264,18 @@ test("every required aggregate rejects failed, cancelled and skipped dependencie
       .filter(Boolean);
     const successful = Object.fromEntries(needs.map((name) => [name, { result: "success" }]));
     const [command, args] = workflowGateCommand(body);
-    const runGate = (results, event = "push") =>
-      spawnSync(command, args, {
-        encoding: "utf8",
-        env: {
+    const runGate = (results, event = "push", firstDependency = true) =>
+      runAggregateCase(
+        command,
+        args,
+        {
           ...process.env,
           MACOS_REQUIRED: "",
           MACOS_EVENT: event,
           RESULTS: JSON.stringify(results),
         },
-      });
+        firstDependency,
+      );
     assert.equal(runGate(successful).status, 0);
     for (const dependency of needs)
       for (const result of ["failure", "cancelled", "skipped"]) {
@@ -284,6 +286,7 @@ test("every required aggregate rejects failed, cancelled and skipped dependencie
             : dependency.startsWith("rust-tests-merge-group")
               ? "merge_group"
               : "push",
+          dependency === needs[0],
         );
         assert.equal(output.status, 1, `${name} must reject ${dependency}: ${result}`);
         assert.ok(output.stderr.includes(`${dependency}: ${result}`));

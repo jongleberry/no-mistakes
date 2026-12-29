@@ -64,10 +64,7 @@ impl PreparedScope {
             &self.symbol_facts,
             &session,
         );
-        let (entries, roots) = collected?;
-        let mut output = Vec::new();
-        no_mistakes::codebase::symbols::output::write_json(&roots, &entries, &mut output)?;
-        json_raw_text(String::from_utf8(output)?)
+        json_raw_text(collected?.json()?)
     }
 
     pub(super) fn flow_report(

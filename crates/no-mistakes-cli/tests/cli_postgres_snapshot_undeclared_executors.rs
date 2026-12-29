@@ -1,4 +1,4 @@
-use super::check_json_snapshot::{assert_saved_fixture_with_env_and_args, rules_path};
+use super::check_json_snapshot::{assert_saved_fixture, rules_path};
 use std::path::PathBuf;
 
 fn embedded() -> PathBuf {
@@ -12,13 +12,23 @@ fn embedded() -> PathBuf {
 #[test]
 fn postgres_undeclared_executors_check_json_snapshot() {
     let rule = "postgres-require-query-annotation";
-    let root = embedded();
+    // The rule's include filters findings, but the CLI parses the entire root
+    // and reports unproven query sites even outside the selected file.
+    let fixture = tempfile::tempdir().unwrap();
+    let root = fixture.path().to_path_buf();
+    let source = embedded();
+    for file in [
+        "undeclared-executor-types.ts",
+        "undeclared-constructor-alias.ts",
+    ] {
+        std::fs::copy(source.join(file), root.join(file)).unwrap();
+    }
     let config = |name: &str| rules_path(rule, "configs", name);
     // include is only the file the unit check passed. The annotation rule can
     // add findings beside undeclared-executor messages, so an isolated
     // findings.len() is not rules.length. SQL verdict ledger fields are absent
     // from check --format json.
-    assert_saved_fixture_with_env_and_args(
+    assert_saved_fixture(
         "postgres_undeclared_executors",
         &[
             // Nine undeclared-executor messages must remain in rules: PoolClient,
@@ -59,8 +69,5 @@ fn postgres_undeclared_executors_check_json_snapshot() {
                 config("empty-specifier.yml"),
             ),
         ],
-        &[],
-        // Coverage builds parse the entire embedded corpus even for a single included file.
-        &["--timeout", "120"],
     );
 }

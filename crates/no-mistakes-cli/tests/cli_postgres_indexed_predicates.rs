@@ -96,3 +96,27 @@ fn postgres_indexed_predicates_matrix() {
         },
     );
 }
+
+#[test]
+fn partial_index_term_order_preserves_missing_and_uncertain_verdicts() {
+    let root = rules_path("postgres-indexed-predicates", "fixture", "term-order");
+    let reports = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_indexed_predicates_term_order",
+        &[("order", root.clone(), root.join("check.yml"))],
+        &[],
+        &[],
+    );
+    let mut outcomes = reports["order"]["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|rule| {
+            (
+                rule["line"].as_u64().unwrap(),
+                rule["target"] == "unanalyzable",
+            )
+        })
+        .collect::<Vec<_>>();
+    outcomes.sort_unstable();
+    assert_eq!(outcomes, [(1, false), (2, false), (5, true), (6, true)]);
+}

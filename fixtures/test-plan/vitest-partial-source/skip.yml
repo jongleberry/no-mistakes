@@ -1,0 +1,2 @@
+filesystem: {skipFiles: ["src/first.ts"]}
+tests: {vitest: {configs: [static.config.ts]}}

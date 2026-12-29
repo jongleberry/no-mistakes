@@ -163,3 +163,38 @@ fn swift_resource_exclusions_changed_file_tracks_missing_input() {
 fn swift_resource_exclusions_changed_files_tracks_missing_input() {
     assert_manual_resource_deletion(true);
 }
+
+#[test]
+fn swift_direct_owner_tracks_deleted_resource_from_changed_file() {
+    assert_direct_resource_owner(false);
+}
+
+#[test]
+fn swift_direct_owner_tracks_deleted_resource_from_changed_files_list() {
+    assert_direct_resource_owner(true);
+}
+
+fn assert_direct_resource_owner(from_list: bool) {
+    let source =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/test-plan/swift-resources");
+    let fixture = materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    crate::test_support::git_init(&root);
+    crate::test_support::git_commit_all(&root, "Track copied SwiftPM resource");
+    let input = "Tests/InkTests/shade.txt";
+    std::fs::remove_file(root.join(input)).unwrap();
+    let mut args = plan_args(&root, input);
+    args.direct_test_owner = true;
+    args.global_config_fallback = None;
+    if from_list {
+        args.changed_file.clear();
+        args.changed_files = Some(root.join("changed-files.txt"));
+    }
+    let result = crate::tests::plan::generate_plan(&args).unwrap();
+    assert_eq!(result.changed_files, [input]);
+    assert_eq!(result.selected_tests.len(), 1);
+    assert_eq!(
+        result.selected_tests[0].test_file,
+        "Tests/InkTests/ShadeTests.swift"
+    );
+}

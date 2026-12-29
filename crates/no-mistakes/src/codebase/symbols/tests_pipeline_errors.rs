@@ -102,7 +102,7 @@ fn collect_entries_reports_an_explicit_missing_tsconfig() {
 fn collect_entries_falls_back_when_the_default_tsconfig_is_invalid() {
     let root = pipeline_error_fixture("invalid-default-tsconfig");
     let args = args_for(&root, vec!["src.ts"], Format::Json);
-    let (entries, _) = collect_entries(&args).expect("invalid default tsconfig falls back");
+    let SymbolBatch { entries, .. } = collect_entries(&args).expect("invalid default tsconfig falls back");
     assert_eq!(entries.len(), 1);
 }
 
@@ -111,6 +111,6 @@ fn collect_entries_accepts_a_relative_tsconfig_path() {
     let root = pipeline_error_fixture("relative-tsconfig");
     let mut args = args_for(&root, vec!["src.ts"], Format::Json);
     args.tsconfig = Some(PathBuf::from("tsconfig.json"));
-    let (entries, _) = collect_entries(&args).expect("relative tsconfig is joined to root");
+    let SymbolBatch { entries, .. } = collect_entries(&args).expect("relative tsconfig is joined to root");
     assert_eq!(entries.len(), 1);
 }

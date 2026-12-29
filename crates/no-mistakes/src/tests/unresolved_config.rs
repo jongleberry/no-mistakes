@@ -12,6 +12,7 @@ pub(super) fn warning_type(kind: TsConfigDiagnosticKind) -> &'static str {
         TsConfigDiagnosticKind::InvalidReference => "tsconfig-invalid-reference",
         TsConfigDiagnosticKind::UnresolvedPlaywrightProjects => WARNING_TYPE,
         TsConfigDiagnosticKind::DotnetMsbuildFallback => "dotnet-msbuild-fallback",
+        TsConfigDiagnosticKind::SourceParseError => "source-parse-error",
         TsConfigDiagnosticKind::UnanalyzableGoSource => "unanalyzable-go-source",
         TsConfigDiagnosticKind::UnreadableSource => "unreadable-source",
         TsConfigDiagnosticKind::UnreadRustInclude => "unread-rust-include",
@@ -102,7 +103,7 @@ pub(super) fn apply(
         }
     }
     if matches!(args.framework, None | Some(TestFramework::Vitest)) {
-        apply_vitest_project_warnings(&prepared.root, &prepared.unresolved_vitest_projects(), plan);
+        apply_vitest_project_warnings(&prepared.root, prepared.vitest_plan_gaps(), plan);
     }
     if args
         .unresolved_config

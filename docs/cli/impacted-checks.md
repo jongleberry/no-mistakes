@@ -1,7 +1,16 @@
 # `no-mistakes impacted-checks`
 
+An unfinished TypeScript or JavaScript edit can hide a path to a test.
+A `source-parse-error` warning names the file even when the selection is empty.
+Recovered imports still select tests. The warning alone never selects a full suite.
+
 A changed file can require several kinds of validation. The report collects
 applicable checks and explains when a broader fallback was necessary.
+
+Vitest checks keep the working directory of each mapped config. Two packages
+with the same local test path and command run separately. Identical commands
+at the repository root appear once whether `cwd` is `.` or omitted. The report keeps
+`files` relative to the repository so each command can be traced to its tests.
 
 Generic checks with `entrypoints` follow code and resource dependencies.
 They skip `vitest-setup`, `playwright-project-dependency`, and workflow edges.

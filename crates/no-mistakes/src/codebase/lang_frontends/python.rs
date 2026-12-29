@@ -165,7 +165,13 @@ fn parse_python_file(
     let (declarations, declaration_lines) = declaration_lines.into_iter().unzip();
     let file = LangFileFacts {
         path: path.to_path_buf(),
-        python_symbols: tree.map(|tree| Box::new(super::python_symbols::read(tree, source))),
+        python_symbols: tree.map(|tree| {
+            Box::new(super::python_symbols::read(
+                tree,
+                source,
+                scope.as_ref().map(|scope| &scope.relative_modules),
+            ))
+        }),
         package,
         module,
         imports,

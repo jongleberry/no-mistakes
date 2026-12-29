@@ -220,6 +220,15 @@ fn python_receiver_edge_cases_are_proven_or_uncertain() {
         ]
     );
 
+    let relative = root.join("reltest/cart.py");
+    let target =
+        python_method_target(&facts, &relative, "Cart.total").expect("relative Cart.total");
+    let matches = python_method_matches(&facts, &target);
+    assert_eq!(
+        rows(&matches.certain, &root),
+        vec![("reltest/use.py".into(), 5)]
+    );
+
     let object = root.join("object_base.py");
     let target = python_method_target(&facts, &object, "Cart.total").expect("object Cart.total");
     let matches = python_method_matches(&facts, &target);

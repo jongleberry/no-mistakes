@@ -27,6 +27,7 @@ struct Reader<'a> {
     definition_path: Vec<String>,
     nonlocal_names: BTreeSet<String>,
     prepare: bool,
+    relative_modules: BTreeMap<u32, String>,
     newlines: &'a [usize],
 }
 
@@ -72,7 +73,11 @@ impl Reader<'_> {
 
 include!("python_symbols_visitor.rs");
 
-pub(crate) fn read(tree: &ruff_python_ast::ModModule, source: &str) -> PythonSymbols {
+pub(crate) fn read(
+    tree: &ruff_python_ast::ModModule,
+    source: &str,
+    relative_modules: Option<&BTreeMap<u32, String>>,
+) -> PythonSymbols {
     let newlines: Vec<_> = source.match_indices('\n').map(|(at, _)| at).collect();
     let mut reader = Reader {
         symbols: PythonSymbols::default(),
@@ -81,6 +86,7 @@ pub(crate) fn read(tree: &ruff_python_ast::ModModule, source: &str) -> PythonSym
         definition_path: Vec::new(),
         nonlocal_names: BTreeSet::new(),
         prepare: false,
+        relative_modules: relative_modules.cloned().unwrap_or_default(),
         newlines: &newlines,
     };
     let scan = BindingScan::read(tree);

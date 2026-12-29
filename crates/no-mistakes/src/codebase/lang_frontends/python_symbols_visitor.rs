@@ -85,12 +85,19 @@ impl<'a> Visitor<'a> for Reader<'_> {
                                 format!("{module}.{}", alias.name)
                             }
                         } else {
-                            format!(
-                                "{}{}.{}",
-                                ".".repeat(import.level as usize),
-                                module,
-                                alias.name
-                            )
+                            let relative = format!("{}{}", ".".repeat(import.level as usize), module);
+                            self.relative_modules
+                                .get(&import.start().to_u32())
+                                .map_or_else(
+                                    || format!("{}.{}", relative, alias.name),
+                                    |resolved| {
+                                        if resolved.is_empty() {
+                                            alias.name.to_string()
+                                        } else {
+                                            format!("{}.{}", resolved, alias.name)
+                                        }
+                                    },
+                                )
                         };
                         self.bind_import(local, target, stmt.start().to_u32());
                     }

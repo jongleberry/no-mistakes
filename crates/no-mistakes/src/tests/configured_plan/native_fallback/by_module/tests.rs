@@ -160,10 +160,10 @@ fn unowned_linked_targets_cache_by_alias_owners() {
     assert!(tests.of(&root.join("aaa_unowned.py"), &empty).is_empty());
     assert_eq!(
         tests.of(&target_a.join("a.py"), &empty).as_ref(),
-        &[api_test.clone()]
+        std::slice::from_ref(&api_test)
     );
     assert_eq!(
         tests.of(&target_b.join("b.py"), &empty).as_ref(),
-        &[web_test.clone()]
+        std::slice::from_ref(&web_test)
     );
 }

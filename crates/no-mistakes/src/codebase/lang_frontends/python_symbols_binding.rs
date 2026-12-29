@@ -1,38 +1,64 @@
 impl Reader<'_> {
     fn bind(&mut self, name: &str, owner: Option<PythonTypeRef>, _offset: u32) {
-        let scope = self.scopes.last_mut().expect("module scope");
-        scope
-            .writes
-            .entry(name.to_owned())
-            .or_default()
-            .push(Write {
+        let index = self.write_scope_index(name, self.scopes.len() - 1);
+        self.write_at(
+            index,
+            name,
+            Write {
                 owner,
                 constructor: PythonBinding::Invalid,
-            });
+            },
+        );
     }
 
-    fn bind_root(&mut self, name: &str, owner: Option<PythonTypeRef>, _offset: u32) {
-        self.scopes[0]
+    fn write_at(&mut self, index: usize, name: &str, write: Write) {
+        self.scopes[index]
             .writes
             .entry(name.to_owned())
             .or_default()
-            .push(Write {
-                owner,
-                constructor: PythonBinding::Invalid,
-            });
+            .push(write);
+    }
+
+    fn write_scope_index(&self, name: &str, fallback: usize) -> usize {
+        let declaration_scope = self
+            .scopes
+            .iter()
+            .rposition(|scope| !scope.comprehension)
+            .unwrap_or(0);
+        let declarations = &self.scopes[declaration_scope];
+        if declarations.global_names.contains(name) {
+            return 0;
+        }
+        if declarations.nonlocal_names.contains(name) {
+            return self.nonlocal_scope_index(name, declaration_scope);
+        }
+        fallback
+    }
+
+    fn nonlocal_scope_index(&self, name: &str, declaration_scope: usize) -> usize {
+        for index in (1..declaration_scope).rev() {
+            if self.scopes[index].function && self.scopes[index].writes.contains_key(name) {
+                return index;
+            }
+        }
+        for index in (1..declaration_scope).rev() {
+            if self.scopes[index].function {
+                return index;
+            }
+        }
+        0
     }
 
     fn bind_import(&mut self, name: &str, target: String, _offset: u32) {
-        self.scopes
-            .last_mut()
-            .expect("module scope")
-            .writes
-            .entry(name.to_owned())
-            .or_default()
-            .push(Write {
+        let index = self.write_scope_index(name, self.scopes.len() - 1);
+        self.write_at(
+            index,
+            name,
+            Write {
                 owner: None,
                 constructor: PythonBinding::Import(target),
-            });
+            },
+        );
     }
 
     fn bind_wildcard_import(&mut self) {
@@ -42,16 +68,15 @@ impl Reader<'_> {
     }
 
     fn bind_class(&mut self, name: &str, path: String, _offset: u32) {
-        self.scopes
-            .last_mut()
-            .expect("module scope")
-            .writes
-            .entry(name.to_owned())
-            .or_default()
-            .push(Write {
+        let index = self.write_scope_index(name, self.scopes.len() - 1);
+        self.write_at(
+            index,
+            name,
+            Write {
                 owner: None,
                 constructor: PythonBinding::Class(path),
-            });
+            },
+        );
     }
 
     fn writes(&self, name: &str) -> Option<&Vec<Write>> {
@@ -85,16 +110,48 @@ impl Reader<'_> {
         let mut owners = BTreeSet::new();
         if writes.iter().all(|write| {
             if let Some(owner) = &write.owner {
-                owners.insert(owner.clone());
+                owners.insert(type_identity(owner).clone());
                 true
             } else {
                 false
             }
         }) && owners.len() == 1
         {
-            return owners.into_iter().next();
+            let owner = owners.into_iter().next()?;
+            if writes
+                .iter()
+                .all(|write| matches!(write.owner, Some(PythonTypeRef::Constructed(_))))
+            {
+                return Some(PythonTypeRef::Constructed(Box::new(owner)));
+            }
+            return Some(owner);
         }
         None
+    }
+
+    fn bind_walrus(&mut self, name: &str, owner: Option<PythonTypeRef>, _offset: u32) {
+        let index = self
+            .scopes
+            .iter()
+            .rposition(|scope| !scope.comprehension)
+            .unwrap_or(0);
+        let index = self.write_scope_index(name, index);
+        self.write_at(
+            index,
+            name,
+            Write {
+                owner,
+                constructor: PythonBinding::Invalid,
+            },
+        );
+    }
+
+    fn bind_walrus_target(&mut self, target: &Expr, offset: u32) {
+        if let Expr::Name(name) = target {
+            self.bind_walrus(name.id.as_str(), None, offset);
+        } else {
+            self.bind_target(target, None, offset);
+        }
     }
 
     fn bind_target(&mut self, target: &Expr, owner: Option<PythonTypeRef>, offset: u32) {
@@ -111,54 +168,15 @@ impl Reader<'_> {
                 }
             }
             Expr::Starred(star) => self.bind_target(&star.value, None, offset),
+            Expr::Attribute(attr) => self.bind_member_write(attr, offset),
             _ => {}
         }
     }
+}
 
-    fn bind_pattern(&mut self, pattern: &ruff_python_ast::Pattern, offset: u32) {
-        use ruff_python_ast::{MappingPatternItem, Pattern};
-        match pattern {
-            Pattern::MatchAs(as_) => {
-                if let Some(pattern) = &as_.pattern {
-                    self.bind_pattern(pattern, offset);
-                }
-                if let Some(name) = &as_.name {
-                    self.bind(name.as_str(), None, offset);
-                }
-            }
-            Pattern::MatchStar(star) => {
-                if let Some(name) = &star.name {
-                    self.bind(name.as_str(), None, offset);
-                }
-            }
-            Pattern::MatchSequence(sequence) => {
-                for pattern in &sequence.patterns {
-                    self.bind_pattern(pattern, offset);
-                }
-            }
-            Pattern::MatchMapping(mapping) => {
-                for item in &mapping.items {
-                    match item {
-                        MappingPatternItem::KeyPatternPair { pattern, .. } => {
-                            self.bind_pattern(pattern, offset);
-                        }
-                        MappingPatternItem::Rest(name) => {
-                            self.bind(name.as_str(), None, offset);
-                        }
-                    }
-                }
-            }
-            Pattern::MatchClass(class) => {
-                for item in &class.arguments.items {
-                    self.bind_pattern(item.pattern(), offset);
-                }
-            }
-            Pattern::MatchOr(or) => {
-                for pattern in &or.patterns {
-                    self.bind_pattern(pattern, offset);
-                }
-            }
-            Pattern::MatchValue(_) | Pattern::MatchSingleton(_) => {}
-        }
+fn type_identity(owner: &PythonTypeRef) -> &PythonTypeRef {
+    match owner {
+        PythonTypeRef::Constructed(inner) => type_identity(inner),
+        _ => owner,
     }
 }

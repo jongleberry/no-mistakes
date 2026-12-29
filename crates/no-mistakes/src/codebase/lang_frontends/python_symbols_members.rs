@@ -1,9 +1,27 @@
 fn collect_class_members(info: &mut PythonClass, body: &[Stmt], conditional: bool) {
     for stmt in body {
         collect_statement_writes(info, stmt);
+        if let Stmt::FunctionDef(method) = stmt {
+            collect_self_attribute_writes(info, method);
+        }
         match stmt {
             Stmt::FunctionDef(method) if !conditional => {
                 info.methods.insert(method.name.to_string());
+                if method.name.as_str() == "__class_getitem__" {
+                    if identity_subscript_method(method) {
+                        info.identity_subscript = true;
+                    } else {
+                        info.unknown_methods.insert(method.name.to_string());
+                    }
+                }
+                let proven_descriptor = !method.decorator_list.is_empty()
+                    && method.decorator_list.iter().all(|decorator| {
+                        dotted(&decorator.expression)
+                            .is_some_and(|name| name == "staticmethod" || name == "classmethod")
+                    });
+                if !method.decorator_list.is_empty() && !proven_descriptor {
+                    info.unknown_methods.insert(method.name.to_string());
+                }
             }
             Stmt::FunctionDef(method) => {
                 info.unknown_methods.insert(method.name.to_string());
@@ -17,18 +35,18 @@ fn collect_class_members(info: &mut PythonClass, body: &[Stmt], conditional: boo
             Stmt::Delete(delete) => unknown_target_methods(info, &delete.targets),
             Stmt::Import(import) => {
                 for alias in &import.names {
-                    let local = alias
-                        .asname
-                        .as_ref()
-                        .map_or_else(|| alias.name.split('.').next().unwrap(), |name| name.as_str());
-                    info.unknown_methods.insert(local.to_owned());
+                    let local = alias.asname.as_ref().map_or_else(
+                        || alias.name.split('.').next().unwrap(),
+                        |name| name.as_str(),
+                    );
+                    mark_rebound(info, local);
                 }
             }
             Stmt::ImportFrom(import) => {
                 for alias in &import.names {
                     if alias.name.as_str() != "*" {
                         let local = alias.asname.as_ref().unwrap_or(&alias.name).as_str();
-                        info.unknown_methods.insert(local.to_owned());
+                        mark_rebound(info, local);
                     }
                 }
             }
@@ -60,7 +78,7 @@ fn collect_class_members(info: &mut PythonClass, body: &[Stmt], conditional: boo
                 for handler in &try_.handlers {
                     let ruff_python_ast::ExceptHandler::ExceptHandler(handler) = handler;
                     if let Some(name) = &handler.name {
-                        info.unknown_methods.insert(name.to_string());
+                        mark_rebound(info, name.as_str());
                     }
                     collect_class_members(info, &handler.body, true);
                 }
@@ -78,36 +96,38 @@ fn collect_class_members(info: &mut PythonClass, body: &[Stmt], conditional: boo
     }
 }
 
+fn identity_subscript_method(method: &StmtFunctionDef) -> bool {
+    if !method.decorator_list.is_empty() || method.body.len() != 1 {
+        return false;
+    }
+    let Some(parameter) = method
+        .parameters
+        .posonlyargs
+        .iter()
+        .chain(&method.parameters.args)
+        .next()
+    else {
+        return false;
+    };
+    matches!(
+        method.body.first(),
+        Some(Stmt::Return(return_)) if matches!(
+            return_.value.as_deref(),
+            Some(Expr::Name(name)) if name.id.as_str() == parameter.parameter.name.as_str()
+        )
+    )
+}
+
+fn mark_rebound(info: &mut PythonClass, name: &str) {
+    info.unknown_methods.insert(name.to_owned());
+    info.rebound_members.insert(name.to_owned());
+}
+
 fn collect_statement_writes(info: &mut PythonClass, stmt: &Stmt) {
     let mut scan = NamedWriteScan::default();
     scan.visit_stmt(stmt);
-    info.unknown_methods.extend(scan.names);
-}
-
-#[derive(Default)]
-struct NamedWriteScan {
-    names: BTreeSet<String>,
-}
-
-impl<'a> Visitor<'a> for NamedWriteScan {
-    fn visit_stmt(&mut self, stmt: &'a Stmt) {
-        if matches!(stmt, Stmt::FunctionDef(_) | Stmt::ClassDef(_)) {
-            return;
-        }
-        walk_stmt(self, stmt);
-    }
-
-    fn visit_expr(&mut self, expr: &'a Expr) {
-        match expr {
-            Expr::Named(named) => {
-                if let Expr::Name(name) = named.target.as_ref() {
-                    self.names.insert(name.id.to_string());
-                }
-                walk_expr(self, expr);
-            }
-            Expr::Lambda(_) => {}
-            _ => walk_expr(self, expr),
-        }
+    for name in scan.names {
+        mark_rebound(info, &name);
     }
 }
 
@@ -119,12 +139,12 @@ fn unknown_pattern_methods(info: &mut PythonClass, pattern: &ruff_python_ast::Pa
                 unknown_pattern_methods(info, pattern);
             }
             if let Some(name) = &as_.name {
-                info.unknown_methods.insert(name.to_string());
+                mark_rebound(info, name.as_str());
             }
         }
         Pattern::MatchStar(star) => {
             if let Some(name) = &star.name {
-                info.unknown_methods.insert(name.to_string());
+                mark_rebound(info, name.as_str());
             }
         }
         Pattern::MatchSequence(sequence) => {
@@ -138,9 +158,7 @@ fn unknown_pattern_methods(info: &mut PythonClass, pattern: &ruff_python_ast::Pa
                     MappingPatternItem::KeyPatternPair { pattern, .. } => {
                         unknown_pattern_methods(info, pattern);
                     }
-                    MappingPatternItem::Rest(name) => {
-                        info.unknown_methods.insert(name.to_string());
-                    }
+                    MappingPatternItem::Rest(name) => mark_rebound(info, name.as_str()),
                 }
             }
         }
@@ -166,9 +184,7 @@ fn unknown_target_methods(info: &mut PythonClass, targets: &[Expr]) {
 
 fn unknown_target_method(info: &mut PythonClass, target: &Expr) {
     match target {
-        Expr::Name(name) => {
-            info.unknown_methods.insert(name.id.to_string());
-        }
+        Expr::Name(name) => mark_rebound(info, name.id.as_str()),
         Expr::Tuple(tuple) => unknown_target_methods(info, &tuple.elts),
         Expr::List(list) => unknown_target_methods(info, &list.elts),
         Expr::Starred(star) => unknown_target_method(info, &star.value),

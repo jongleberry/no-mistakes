@@ -26,6 +26,8 @@ struct PythonReceiverCall {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct PythonMethodIndex {
     classes: BTreeMap<PythonClassId, PythonClass>,
+    ambiguous_classes: BTreeSet<PythonClassId>,
+    ambiguous_methods: BTreeMap<PythonClassId, BTreeSet<String>>,
     module_bindings: BTreeMap<PathBuf, BTreeMap<String, Vec<PythonBinding>>>,
     calls_by_method: BTreeMap<String, Vec<PythonReceiverCall>>,
 }
@@ -39,6 +41,14 @@ impl PythonMethodIndex {
                 file: file.to_path_buf(),
                 name: class.name.clone(),
             };
+            if let Some(existing) = self.classes.get(&id) {
+                self.ambiguous_classes.insert(id.clone());
+                let methods = self
+                    .ambiguous_methods
+                    .entry(id.clone())
+                    .or_insert_with(|| existing.methods.clone());
+                methods.extend(class.methods.clone());
+            }
             self.classes.insert(id, class);
         }
         for call in symbols.member_calls {
@@ -85,15 +95,24 @@ pub(crate) fn python_method_target(
             name: owner.to_owned(),
         };
         let class = index.classes.get(&id)?;
-        class
-            .methods
-            .contains(method)
-            .then(|| (method.to_owned(), BTreeSet::from([id])))?
+        (class.methods.contains(method)
+            || index
+                .ambiguous_methods
+                .get(&id)
+                .is_some_and(|methods| methods.contains(method)))
+        .then(|| (method.to_owned(), BTreeSet::from([id])))?
     } else {
         let owners: BTreeSet<_> = index
             .classes
             .iter()
-            .filter(|(id, class)| id.file == declaration && class.methods.contains(symbol))
+            .filter(|(id, class)| {
+                id.file == declaration
+                    && (class.methods.contains(symbol)
+                        || index
+                            .ambiguous_methods
+                            .get(*id)
+                            .is_some_and(|methods| methods.contains(symbol)))
+            })
             .map(|(id, _)| id.clone())
             .collect();
         (!owners.is_empty()).then(|| (symbol.to_owned(), owners))?

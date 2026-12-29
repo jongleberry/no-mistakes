@@ -8,11 +8,12 @@ impl Reader<'_> {
 
     fn constructor_type(&self, call: &ruff_python_ast::ExprCall) -> Option<PythonTypeRef> {
         let raw = dotted(&call.func)?;
-        match call.func.as_ref() {
+        let type_ref = match call.func.as_ref() {
             Expr::Name(name) => self.constructor_name(name.id.as_str()),
             Expr::Attribute(_) => self.qualified_type_in_scope(&raw),
             _ => None,
-        }
+        }?;
+        Some(PythonTypeRef::Constructed(Box::new(type_ref)))
     }
 
     fn constructor_name(&self, name: &str) -> Option<PythonTypeRef> {
@@ -111,8 +112,29 @@ impl Reader<'_> {
             )));
         }
         if classes.len() == 1 && imported.is_empty() {
-            return Some(PythonTypeRef::Local(raw.to_owned()));
+            let class_path = classes.into_iter().next()?;
+            if self.nested_path_rebound(&class_path, rest) {
+                return None;
+            }
+            return Some(PythonTypeRef::Local(format!("{class_path}.{rest}")));
         }
         None
+    }
+
+    fn nested_path_rebound(&self, class_path: &str, rest: &str) -> bool {
+        let mut parent = class_path.to_owned();
+        for segment in rest.split('.') {
+            if self
+                .symbols
+                .classes
+                .iter()
+                .find(|class| class.name == parent)
+                .is_some_and(|class| class.rebound_members.contains(segment))
+            {
+                return true;
+            }
+            parent = format!("{parent}.{segment}");
+        }
+        false
     }
 }

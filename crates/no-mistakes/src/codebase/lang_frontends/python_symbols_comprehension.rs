@@ -1,13 +1,12 @@
 impl Reader<'_> {
-    fn comprehension(
-        &mut self,
-        generators: &[ruff_python_ast::Comprehension],
-        expr: &Expr,
-    ) {
+    fn comprehension(&mut self, generators: &[ruff_python_ast::Comprehension], expr: &Expr) {
         if let Some(first) = generators.first() {
             self.visit_expr(&first.iter);
         }
-        self.scopes.push(Scope::default());
+        self.scopes.push(Scope {
+            comprehension: true,
+            ..Scope::default()
+        });
         for generator in generators {
             self.bind_target(&generator.target, None, generator.start().to_u32());
         }
@@ -32,4 +31,5 @@ impl Reader<'_> {
             self.visit_expr(&generator.iter);
         }
         self.scopes.pop();
-    }}
+    }
+}

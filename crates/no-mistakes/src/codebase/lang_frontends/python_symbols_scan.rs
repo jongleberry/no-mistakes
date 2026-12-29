@@ -1,18 +1,20 @@
 #[derive(Default)]
-struct BindingScan {
+struct DeclarationScan {
     globals: BTreeSet<String>,
     nonlocals: BTreeSet<String>,
 }
 
-impl BindingScan {
-    fn read(tree: &ruff_python_ast::ModModule) -> Self {
+impl DeclarationScan {
+    fn read(body: &[Stmt]) -> Self {
         let mut scan = Self::default();
-        scan.visit_body(&tree.body);
+        for stmt in body {
+            scan.visit_stmt(stmt);
+        }
         scan
     }
 }
 
-impl<'a> Visitor<'a> for BindingScan {
+impl<'a> Visitor<'a> for DeclarationScan {
     fn visit_stmt(&mut self, stmt: &'a Stmt) {
         match stmt {
             Stmt::Global(global) => {
@@ -23,9 +25,8 @@ impl<'a> Visitor<'a> for BindingScan {
                 self.nonlocals
                     .extend(nonlocal.names.iter().map(|name| name.to_string()));
             }
-            _ => {}
+            Stmt::FunctionDef(_) | Stmt::ClassDef(_) => {}
+            _ => walk_stmt(self, stmt),
         }
-        walk_stmt(self, stmt);
     }
 }
-

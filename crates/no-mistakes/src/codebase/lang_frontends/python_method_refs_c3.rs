@@ -50,6 +50,9 @@ fn c3_linearization(
     if active.contains(class_id) {
         return None;
     }
+    if facts.python_methods.ambiguous_classes.contains(class_id) {
+        return None;
+    }
     let class = facts.python_methods.classes.get(class_id)?;
     if class.unknown_bases {
         return None;
@@ -63,7 +66,10 @@ fn c3_linearization(
     let mut base_ids = Vec::new();
     let mut sequences = Vec::new();
     for base in &class.bases {
-        let base_id = resolve_type(facts, &class_id.file, base)?;
+        if is_typing_generic(base) {
+            continue;
+        }
+        let base_id = resolve_base_type(facts, &class_id.file, base, active, cache)?;
         let linearization = c3_linearization(facts, &base_id, active, cache)?;
         base_ids.push(base_id);
         sequences.push(linearization);
@@ -74,6 +80,60 @@ fn c3_linearization(
     result.extend(merge_c3(sequences)?);
     cache.insert(class_id.clone(), result.clone());
     Some(result)
+}
+
+fn resolve_base_type(
+    facts: &LangFactMap,
+    file: &Path,
+    base: &PythonTypeRef,
+    active: &mut Vec<PythonClassId>,
+    cache: &mut C3Cache,
+) -> Option<PythonClassId> {
+    let PythonTypeRef::Subscripted(inner) = base else {
+        return resolve_type(facts, file, base);
+    };
+    let base_id = resolve_type(facts, file, inner)?;
+    subscript_identity_proven(facts, &base_id, active, cache).then_some(base_id)
+}
+
+fn subscript_identity_proven(
+    facts: &LangFactMap,
+    class_id: &PythonClassId,
+    active: &mut Vec<PythonClassId>,
+    cache: &mut C3Cache,
+) -> bool {
+    let Some(order) = c3_linearization(facts, class_id, active, cache) else {
+        return false;
+    };
+    let mut generic = false;
+    let mut identity = false;
+    for id in order {
+        if is_object(&id) {
+            continue;
+        }
+        let Some(class) = facts.python_methods.classes.get(&id) else {
+            return false;
+        };
+        if class.unknown_methods.contains("__class_getitem__") {
+            return false;
+        }
+        generic |= class.generic;
+        if class.methods.contains("__class_getitem__") {
+            if !class.identity_subscript {
+                return false;
+            }
+            identity = true;
+        }
+    }
+    generic || identity
+}
+
+fn is_typing_generic(base: &PythonTypeRef) -> bool {
+    match base {
+        PythonTypeRef::Module(module) => module == "typing.Generic",
+        PythonTypeRef::Subscripted(inner) => is_typing_generic(inner),
+        _ => false,
+    }
 }
 
 fn merge_c3(sequences: Vec<Vec<PythonClassId>>) -> Option<Vec<PythonClassId>> {

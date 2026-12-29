@@ -94,4 +94,5 @@ Receiver calls count only when both the receiver class and the method owner are
 statically proven; an inherited method with a computed or unresolved base is
 unproven. A same-named call with an unproven receiver or owner is not a row; it
 makes the result partial with reason `unproven-python-receiver` and the call's
-file and line.
+file and line. These rows and diagnostics cover calls outside the queried file;
+calls in the queried file itself remain excluded.

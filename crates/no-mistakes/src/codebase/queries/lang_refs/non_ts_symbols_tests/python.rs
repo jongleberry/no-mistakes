@@ -92,3 +92,19 @@ fn python_receiver_call_sites_are_partial_without_a_proven_receiver() {
     assert_eq!(gaps[0]["file"], "loose.py");
     assert_eq!(gaps[0]["line"], 11);
 }
+
+#[test]
+fn python_unqualified_receiver_lines_keep_earlier_export_reference() {
+    let root = RepoPath::resolve_os_path(
+        Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../fixtures/symbols/python-unqualified-lines",
+    );
+    let report = call_val(&root, "cart.py", "total");
+    let rows: Vec<_> = report["callSites"]
+        .as_array()
+        .expect("callSites")
+        .iter()
+        .map(|row| (row["file"].as_str().unwrap(), row["line"].as_u64().unwrap()))
+        .collect();
+    assert_eq!(rows, vec![("use.py", 1)], "{report}");
+}

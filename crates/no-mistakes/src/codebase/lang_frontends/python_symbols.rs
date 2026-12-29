@@ -17,7 +17,11 @@ struct Write {
 struct Scope {
     writes: BTreeMap<String, Vec<Write>>,
     class: bool,
+    function: bool,
     wildcard: bool,
+    comprehension: bool,
+    global_names: BTreeSet<String>,
+    nonlocal_names: BTreeSet<String>,
 }
 
 struct Reader<'a> {
@@ -25,17 +29,23 @@ struct Reader<'a> {
     scopes: Vec<Scope>,
     classes: Vec<String>,
     definition_path: Vec<String>,
-    nonlocal_names: BTreeSet<String>,
     prepare: bool,
+    member_writes: BTreeSet<(PythonTypeRef, String)>,
+    unknown_member_writes: BTreeSet<String>,
     relative_modules: BTreeMap<u32, String>,
     newlines: &'a [usize],
 }
 
 include!("python_symbols_binding.rs");
+include!("python_symbols_member_binding.rs");
+include!("python_symbols_patterns.rs");
 include!("python_symbols_scan.rs");
 include!("python_symbols_comprehension.rs");
+include!("python_symbols_class_definitions.rs");
 include!("python_symbols_definitions.rs");
+include!("python_symbols_type_names.rs");
 include!("python_symbols_members.rs");
+include!("python_symbols_member_scan.rs");
 include!("python_symbols_constructors.rs");
 
 impl Reader<'_> {
@@ -59,10 +69,17 @@ impl Reader<'_> {
             return;
         }
         let offset = call.start().to_u32();
+        let mut owner = self.receiver_type(&attr.value, offset);
+        if owner
+            .as_ref()
+            .is_some_and(|owner| self.member_write_shadows(owner, attr.attr.as_str()))
+        {
+            owner = None;
+        }
         self.symbols.member_calls.push(PythonMemberCall {
             member: attr.attr.to_string(),
             line: self.line(offset),
-            owner: self.receiver_type(&attr.value, offset),
+            owner,
             self_receiver: matches!(
                 attr.value.as_ref(),
                 Expr::Name(name) if name.id.as_str() == "self"
@@ -84,16 +101,12 @@ pub(crate) fn read(
         scopes: vec![Scope::default()],
         classes: Vec::new(),
         definition_path: Vec::new(),
-        nonlocal_names: BTreeSet::new(),
         prepare: false,
+        member_writes: BTreeSet::new(),
+        unknown_member_writes: BTreeSet::new(),
         relative_modules: relative_modules.cloned().unwrap_or_default(),
         newlines: &newlines,
     };
-    let scan = BindingScan::read(tree);
-    for name in scan.globals {
-        reader.bind_root(&name, None, 0);
-    }
-    reader.nonlocal_names = scan.nonlocals;
     reader.prepare = true;
     reader.visit_body(&tree.body);
     reader.prepare = false;

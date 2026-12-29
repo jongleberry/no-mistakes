@@ -53,5 +53,7 @@ or unresolved base leaves the owner unproven. A call to the same method
 name whose receiver class or method owner cannot be proven is not a reference;
 the answer is partial with `unproven-python-receiver`, naming that call's file
 and line. If no code calls that method name, no such diagnostic appears.
+Receiver rows and receiver-gap diagnostics cover calls outside the queried
+file; calls in the queried file itself remain excluded from `call-sites`.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/call-sites.md)

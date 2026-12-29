@@ -11,9 +11,12 @@ impl<'a> Visitor<'a> for Reader<'_> {
                 walk_stmt(self, stmt);
             }
             Stmt::AnnAssign(assign) => {
-                let owner = self
-                    .annotation_type(&assign.annotation)
-                    .or_else(|| assign.value.as_deref().and_then(|value| self.constructor_value(value)));
+                let owner = self.annotation_type(&assign.annotation).or_else(|| {
+                    assign
+                        .value
+                        .as_deref()
+                        .and_then(|value| self.constructor_value(value))
+                });
                 self.bind_target(&assign.target, owner, stmt.start().to_u32());
                 walk_stmt(self, stmt);
             }
@@ -72,7 +75,11 @@ impl<'a> Visitor<'a> for Reader<'_> {
                 walk_stmt(self, stmt);
             }
             Stmt::ImportFrom(import) => {
-                let module = import.module.as_ref().map(|name| name.as_str()).unwrap_or("");
+                let module = import
+                    .module
+                    .as_ref()
+                    .map(|name| name.as_str())
+                    .unwrap_or("");
                 for alias in &import.names {
                     if alias.name.as_str() == "*" {
                         self.bind_wildcard_import();
@@ -85,7 +92,8 @@ impl<'a> Visitor<'a> for Reader<'_> {
                                 format!("{module}.{}", alias.name)
                             }
                         } else {
-                            let relative = format!("{}{}", ".".repeat(import.level as usize), module);
+                            let relative =
+                                format!("{}{}", ".".repeat(import.level as usize), module);
                             self.relative_modules
                                 .get(&import.start().to_u32())
                                 .map_or_else(
@@ -109,7 +117,7 @@ impl<'a> Visitor<'a> for Reader<'_> {
                 walk_expr(self, expr);
             }
             Expr::Named(named) => {
-                self.bind_target(&named.target, None, expr.start().to_u32());
+                self.bind_walrus_target(&named.target, expr.start().to_u32());
                 walk_expr(self, expr);
             }
             Expr::Lambda(lambda) => {
@@ -120,7 +128,10 @@ impl<'a> Visitor<'a> for Reader<'_> {
                         }
                     }
                 }
-                self.scopes.push(Scope::default());
+                self.scopes.push(Scope {
+                    function: true,
+                    ..Scope::default()
+                });
                 if let Some(parameters) = &lambda.parameters {
                     for parameter in parameters {
                         self.bind(parameter.name().as_str(), None, parameter.start().to_u32());
@@ -137,4 +148,3 @@ impl<'a> Visitor<'a> for Reader<'_> {
         }
     }
 }
-

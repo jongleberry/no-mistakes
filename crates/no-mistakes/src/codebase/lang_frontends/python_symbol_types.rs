@@ -18,6 +18,8 @@ pub(crate) enum PythonBinding {
 pub(crate) enum PythonTypeRef {
     Local(String),
     Module(String),
+    Constructed(Box<PythonTypeRef>),
+    Subscripted(Box<PythonTypeRef>),
     Object,
 }
 
@@ -27,7 +29,10 @@ pub(crate) struct PythonClass {
     pub bases: Vec<PythonTypeRef>,
     pub unknown_bases: bool,
     pub methods: BTreeSet<String>,
+    pub generic: bool,
+    pub identity_subscript: bool,
     pub unknown_methods: BTreeSet<String>,
+    pub rebound_members: BTreeSet<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -34,21 +34,33 @@ pub(super) fn build_call_rows(view: &view::View, export_name: &str) -> Result<Ca
         &mut selection,
         &mut unread,
         |path, current_file, current_name, selection| {
-            let found_line = receiver_lines
-                .get(path)
-                .copied()
-                .or_else(|| selection.paths.get(path).copied())
-                .or_else(|| {
-                    view_meta::capture_line(&view.facts, path, current_file, current_name).or_else(
-                        || {
-                            if view.frontend() == kind::Frontend::Rust {
-                                lines::first_name_line(&view.sources, path, current_name)
-                            } else {
-                                Some(lines::reference_line(&view.sources, path, current_name))
-                            }
-                        },
-                    )
-                });
+            let receiver_line = receiver_lines.get(path).copied();
+            let reference_line = if view.frontend() == kind::Frontend::Python {
+                view_meta::capture_line(&view.facts, path, current_file, current_name)
+            } else {
+                selection.paths.get(path).copied()
+            };
+            let proven_line =
+                if view.frontend() == kind::Frontend::Python && export_name.contains('.') {
+                    receiver_line
+                } else {
+                    match (receiver_line, reference_line) {
+                        (Some(left), Some(right)) => Some(left.min(right)),
+                        (Some(line), None) | (None, Some(line)) => Some(line),
+                        (None, None) => None,
+                    }
+                };
+            let found_line = proven_line.or_else(|| {
+                view_meta::capture_line(&view.facts, path, current_file, current_name).or_else(
+                    || {
+                        if view.frontend() == kind::Frontend::Rust {
+                            lines::first_name_line(&view.sources, path, current_name)
+                        } else {
+                            Some(lines::reference_line(&view.sources, path, current_name))
+                        }
+                    },
+                )
+            });
             site_lines
                 .entry(path.to_owned())
                 .and_modify(|prev| {

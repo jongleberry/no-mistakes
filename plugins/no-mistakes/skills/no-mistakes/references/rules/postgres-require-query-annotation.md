@@ -1,5 +1,12 @@
 # `postgres-require-query-annotation`
 
+At low effort, a local builder can return a statement alongside metadata.
+For example, after `` const stmt = sql`/* ledger */ SELECT amount FROM ledger` ``,
+a single `return { stmt, size }` preserves the annotation through
+`const { stmt } = ledger(size)` and `read(stmt)`. Omitting the comment
+produces a finding. Duplicate fields and spreads leave the call unresolved
+because they can replace the statement.
+
 At maximum effort, `trustedSqlTags: [{ module: pg, name: sql.unsafe }]`
 lets the rule check the leading comment on `tag.unsafe` when the file imports
 `{ sql as tag }` from `pg`. Listing `sql` alone leaves that member unresolved.

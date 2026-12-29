@@ -1,0 +1,94 @@
+//! One field of a fresh record, read once at a confirmed executor.
+use super::{destructure::single_read, Bindings, Span, Summary, Syntax};
+use crate::fx::{FxHashMap, FxHashSet};
+use no_mistakes_ts_facts::{ast::property_key_name, syntax_helpers::unwrap_ts_wrappers};
+use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind};
+
+#[derive(Default)]
+pub(in crate::query_annotation::heads) struct Fields {
+    pub reads: FxHashMap<Span, (String, Span, Span)>,
+    returns: FxHashMap<Span, Vec<(String, Span)>>,
+}
+
+impl Fields {
+    pub(in crate::query_annotation::heads) fn references(&self) -> impl Iterator<Item = Span> + '_ {
+        self.reads
+            .values()
+            .map(|read| read.1)
+            .chain(self.returns.values().flatten().map(|field| field.1))
+    }
+
+    pub(super) fn record(
+        &mut self,
+        declaration: Span,
+        object: &ObjectExpression<'_>,
+    ) -> Option<()> {
+        let mut names = FxHashSet::default();
+        let mut fields = Vec::new();
+        for entry in &object.properties {
+            let ObjectPropertyKind::ObjectProperty(property) = entry else {
+                return None;
+            };
+            if property.key.is_computed() {
+                return None;
+            }
+            let name = property_key_name(&property.key)?;
+            if name == "__proto__" || !names.insert(name.clone()) {
+                return None;
+            }
+            if let Expression::Identifier(id) = unwrap_ts_wrappers(&property.value) {
+                fields.push((name.to_string(), (id.span.start, id.span.end)));
+            }
+        }
+        if !fields.is_empty() {
+            self.returns.insert(declaration, fields);
+        }
+        Some(())
+    }
+}
+
+pub(super) fn proof(
+    syntax: &Syntax,
+    bindings: &Bindings<'_>,
+    call: &super::super::syntax::Call,
+) -> Option<Summary> {
+    let super::super::syntax::Head::Reference(reference) = call.head else {
+        return None;
+    };
+    if !syntax.confirmed_builder_reads.contains(&reference) || !syntax.dynamic_refs.is_empty() {
+        return None;
+    }
+    let result = bindings.owner(reference)?;
+    let declaration = (result.span.start, result.span.end);
+    let (key, callee, init) = syntax.fields.reads.get(&declaration)?;
+    if init.1 >= call.span.0
+        || syntax.repeated_calls.contains(init)
+        || !bindings.declaration_safe(declaration)
+        || bindings.exported(result)
+        || !single_read(syntax, result, reference)
+    {
+        return None;
+    }
+    let helper = bindings.owner(*callee).filter(|owner| !owner.imported)?;
+    let helper_span = super::source::stable_declaration(syntax, bindings, helper)?;
+    let (_, field) = syntax
+        .fields
+        .returns
+        .get(&helper_span)?
+        .iter()
+        .find(|(name, _)| name == key)?;
+    let local = bindings.owner(*field).filter(|owner| !owner.imported)?;
+    let root = (local.span.start, local.span.end);
+    if root.1 >= field.0 || !bindings.declaration_safe(root) || !single_read(syntax, local, *field)
+    {
+        return None;
+    }
+    let head = *syntax.constants.get(&root)?;
+    let proof = head.proof(false);
+    if !head.tagged() || head.appended() || proof == super::HeadProof::Unproven {
+        return None;
+    }
+    let tag = *syntax.append_tags.get(&root)?;
+    let owner = bindings.owner(tag)?;
+    (owner.imported && bindings.trusted_import(owner.id)).then_some(Summary::Builder { proof, tag })
+}

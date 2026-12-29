@@ -29,7 +29,11 @@ pub(in crate::query_annotation::heads) fn candidate<'a>(
     bindings.owner(source.callee)
 }
 
-fn single_read(syntax: &Syntax, owner: &ModuleBinding, wanted: super::super::Span) -> bool {
+pub(super) fn single_read(
+    syntax: &Syntax,
+    owner: &ModuleBinding,
+    wanted: super::super::Span,
+) -> bool {
     let [usage] = owner.references.as_slice() else {
         return false;
     };

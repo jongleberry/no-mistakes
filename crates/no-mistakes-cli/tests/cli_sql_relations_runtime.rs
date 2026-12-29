@@ -21,6 +21,7 @@ fn runtime_relations_keep_diagnostics_and_only_identify_table_slots() {
             "positions.ts",
             "interpolations.ts",
             "continued.ts",
+            "boundaries.ts",
         ])
         .output()
         .unwrap();
@@ -32,6 +33,9 @@ fn runtime_relations_keep_diagnostics_and_only_identify_table_slots() {
             &["file", "line", "memberPath", "access"]
         ),
         [
+            "boundaries.ts 4 config.table write",
+            "boundaries.ts 15 config.target write",
+            "boundaries.ts 18 config.source read",
             "interpolations.ts 5 options.source read",
             "interpolations.ts 6 options.source read",
             "interpolations.ts 7 options.source read",

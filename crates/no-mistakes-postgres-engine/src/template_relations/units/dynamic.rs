@@ -16,13 +16,13 @@ use std::collections::{BTreeSet, HashSet};
 pub(super) struct Candidates {
     inner: HashSet<u32>,
     continued: HashSet<u32>,
-    rows: BTreeSet<(u32, u32, String, SqlAccess)>,
+    rows: BTreeSet<(Option<u32>, u32, String, SqlAccess)>,
 }
 
 impl Candidates {
     pub(super) fn publish(self, facts: &mut TemplateRelationFacts) {
         for (base, line, path, access) in self.rows {
-            if !self.continued.contains(&base) {
+            if base.is_none_or(|id| !self.continued.contains(&id)) {
                 facts.dynamic_relations.insert((line, path, access));
             }
         }
@@ -91,9 +91,13 @@ impl Candidates {
                 }
                 Expression::TaggedTemplateExpression(tag) => return Some((tag, links)),
                 receiver => {
-                    // A later append through a binding can complete an earlier
-                    // identifier. Follow aliases even if visited before the initializer.
-                    bindings.pieces(receiver, &mut self.continued, &mut HashSet::new());
+                    // Follow aliases even if visited before the initializer.
+                    if !argument(current)
+                        .and_then(|expr| bindings.literal(expr))
+                        .is_some_and(|(text, _)| text.starts_with(delimiter))
+                    {
+                        bindings.pieces(receiver, &mut self.continued, &mut HashSet::new());
+                    }
                     return None;
                 }
             }
@@ -110,6 +114,8 @@ impl Candidates {
             if folded.matches(&marker).count() != 1 {
                 continue;
             }
+            // Only a trailing marker can grow through a separate append.
+            let base = folded.ends_with(&marker).then_some(base);
             for row in &found.relations {
                 if row.name == marker && row.access != SqlAccess::Unknown {
                     self.rows.insert((base, start, path.clone(), row.access));
@@ -160,6 +166,10 @@ impl Chain {
             }
         }
     }
+}
+
+fn delimiter(c: char) -> bool {
+    c.is_ascii() && !c.is_ascii_alphanumeric() && !matches!(c, '.' | '_' | '$')
 }
 
 fn argument<'a>(call: &'a CallExpression<'a>) -> Option<&'a Expression<'a>> {

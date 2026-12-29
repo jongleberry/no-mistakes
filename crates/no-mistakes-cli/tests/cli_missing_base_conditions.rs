@@ -49,7 +49,7 @@ fn lumora_conditions_unconfirmed_in_check_exports_and_graph_until_settled() {
         assert!(exports["exports"][0]["resolved"].is_null(), "{config:?}");
         assert_eq!(
             exports["exports"][1]["resolved"], "fallback.ts",
-            "{config:?}"
+            "{config:?}: {exports}"
         );
 
         assert_eq!(
@@ -116,8 +116,8 @@ fn lumora_conditions_plans_keep_possible_targets_until_settled() {
         for changed in ["alpha.ts", "fallback.ts"] {
             let mut args = vec![
                 "tests",
-                "plan",
-                "vitest",
+                "plan", "vitest",
+                "--full-suite-threshold=off",
                 "--changed-file",
                 changed,
                 "--format",
@@ -163,8 +163,8 @@ fn lumora_conditions_plans_keep_possible_targets_until_settled() {
             "conditions",
             &[
                 "tests",
-                "plan",
-                "vitest",
+                "plan", "vitest",
+                "--full-suite-threshold=off",
                 "--changed-file",
                 "alpha.ts",
                 "--tsconfig",
@@ -187,7 +187,7 @@ fn lumora_deleted_conditioned_target_reaches_importing_test() {
     let plan = fixture_report(
         "conditions-deleted",
         &[
-            "tests", "plan", "vitest", "--diff", diff, "--format", "json",
+            "tests", "plan", "vitest", "--full-suite-threshold=off", "--diff", diff, "--format", "json",
         ],
         0,
     );
@@ -213,8 +213,8 @@ fn lumora_computed_paths_keep_unconfirmed_conditions_only_in_plans() {
     ] {
         let mut args = vec![
             "tests",
-            "plan",
-            "vitest",
+            "plan", "vitest",
+            "--full-suite-threshold=off",
             "--changed-file",
             changed,
             "--format",
@@ -266,8 +266,8 @@ fn lumora_conditioned_template_matches_emitted_sources_only_in_plans() {
             fixture,
             &[
                 "tests",
-                "plan",
-                "vitest",
+                "plan", "vitest",
+                "--full-suite-threshold=off",
                 "--changed-file",
                 changed,
                 "--tsconfig",

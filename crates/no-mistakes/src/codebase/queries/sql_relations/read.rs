@@ -2,13 +2,11 @@ use super::{PreparedSqlRelations, QualifierRow, RelationRow, SqlRelationsReport,
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::dependencies::extract::is_indexable;
 use crate::codebase::dependencies::graph::TsFactLookup;
-use crate::codebase::ts_source::facts::sql_relations::add_target;
+use crate::codebase::ts_source::facts::sql_relations::{add_target, selected_relations, Selection};
 use crate::codebase::ts_source::facts::SqlRelationTargets;
 use crate::codebase::ts_source::relative_slash_path;
 use anyhow::Result;
-use no_mistakes_postgres_engine::template_relations::{
-    template_relations_with_options, ParseFailure, TemplateRelationFacts,
-};
+use no_mistakes_postgres_engine::template_relations::{ParseFailure, TemplateRelationFacts};
 use no_mistakes_postgres_sql::idents::relation_part_key;
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
@@ -49,7 +47,10 @@ impl PreparedSqlRelations {
         let mut report = SqlRelationsReport::default();
         for (file, read) in read {
             match read {
-                Ok(facts) => self.rows(&mut report, &file, facts),
+                Ok(Err(names)) => {
+                    anyhow::bail!("invalid sql constant: {file} has no export named {names}")
+                }
+                Ok(Ok(facts)) => self.rows(&mut report, &file, facts),
                 Err((reason, message)) => report.unresolved.push(UnresolvedRow {
                     file,
                     line: 1,
@@ -58,6 +59,7 @@ impl PreparedSqlRelations {
                 }),
             }
         }
+        report.dynamic_relations.sort();
         report.relations.sort();
         report.relations.dedup();
         report.qualifiers.sort();
@@ -65,11 +67,7 @@ impl PreparedSqlRelations {
         Ok(report)
     }
 
-    fn collected(
-        &self,
-        facts: Option<&dyn TsFactLookup>,
-        path: &Path,
-    ) -> Option<TemplateRelationFacts> {
+    fn collected(&self, facts: Option<&dyn TsFactLookup>, path: &Path) -> Option<Selection> {
         let found = facts?.get_ts_facts(path)?.sql_relations.as_ref()?;
         let fact = found.iter().find(|fact| fact.target == self.target)?;
         Some(fact.facts.clone())
@@ -79,7 +77,7 @@ impl PreparedSqlRelations {
         &self,
         session: &AnalysisSession,
         path: &Path,
-    ) -> Result<TemplateRelationFacts, (&'static str, Option<String>)> {
+    ) -> Result<Selection, (&'static str, Option<String>)> {
         if !is_indexable(path) {
             return Err(("unsupported-file", None));
         }
@@ -96,13 +94,26 @@ impl PreparedSqlRelations {
                 let failure = parse_error.map(|_| ParseFailure {
                     offset: no_mistakes_ts_facts::ast::current_diagnostic_offset(),
                 });
-                template_relations_with_options(path, program, parsed, &self.target, failure)
+                selected_relations(path, program, parsed, &self.target, failure)
             })
             .map_err(|_| ("unsupported-file", None))
     }
 
     fn rows(&self, report: &mut SqlRelationsReport, file: &str, facts: TemplateRelationFacts) {
         let file = || file.to_string();
+        report
+            .dynamic_relations
+            .extend(
+                facts
+                    .dynamic_relations
+                    .into_iter()
+                    .map(|(line, member_path, access)| super::DynamicRelationRow {
+                        file: file(),
+                        line,
+                        member_path,
+                        access,
+                    }),
+            );
         report.relations.extend(
             facts
                 .relations

@@ -154,7 +154,11 @@ impl Definition {
                 anyhow::bail!("ambiguous parent {id}");
             };
             current = parent;
-            class = class.or(current.class.as_deref());
+            // Preserve the nearest explicit class even if a later lookup fails.
+            if class.is_none() {
+                class = current.class.as_deref();
+                *resolved = class.and_then(class_name);
+            }
             factory |= current.factory;
         }
         let name = class.unwrap_or(&current.id);

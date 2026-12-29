@@ -1,0 +1,4 @@
+{
+  "name": "module-only",
+  "module": "other.js"
+}

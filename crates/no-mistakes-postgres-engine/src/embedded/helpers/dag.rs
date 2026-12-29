@@ -11,6 +11,7 @@ pub(in crate::embedded) enum Node {
     Choice(*const ()),
     Call(*const ()),
     Read(*const ()),
+    Results(*const ()),
     Writes(*const ()),
 }
 
@@ -63,6 +64,7 @@ impl Container for SiteArg {
         match self {
             Self::Object(props) => Some(Node::Object(props.as_ptr().cast(), false)),
             Self::OpenObject(props) => Some(Node::Object(props.as_ptr().cast(), true)),
+            Self::CallResults(names) => Some(Node::Results(names.as_ptr().cast())),
             Self::WrittenImports(names) => Some(Node::Writes(names.as_ptr().cast())),
             Self::Choice(items) => Some(Node::Choice(items.as_ptr().cast())),
             Self::AfterRead(read) => Some(Node::Read(std::sync::Arc::as_ptr(read).cast())),
@@ -108,10 +110,6 @@ impl SiteArg {
         })
     }
 
-    pub fn has_imported(&self) -> bool {
-        self.holds_imported()
-    }
-
     pub fn resolve_imports(args: &[Self], mut resolve: impl FnMut(&str) -> Self) -> Vec<Self> {
         Self::resolve_imports_with(args, false, |arg, _| match arg {
             Self::Imported(name) => resolve(name),
@@ -132,7 +130,9 @@ impl SiteArg {
             seen: &mut Memo<SiteArg>,
         ) -> SiteArg {
             arg.memo(seen, |seen| match arg {
-                SiteArg::Imported(_) | SiteArg::WrittenImports(_) => resolve(arg, &[]),
+                SiteArg::Imported(_) | SiteArg::CallResults(_) | SiteArg::WrittenImports(_) => {
+                    resolve(arg, &[])
+                }
                 SiteArg::AfterRead(read) => {
                     let value = visit(&read.1, collapse, resolve, seen);
                     resolve(arg, &[value])

@@ -11,7 +11,7 @@ fn selected_files(plan: &serde_json::Value) -> Vec<&str> {
 }
 
 fn plan(framework: Option<&str>, root: &std::path::Path, changed: &str) -> serde_json::Value {
-    let mut args = vec!["tests", "plan"];
+    let mut args = vec!["tests", "plan", "--full-suite-threshold=off"];
     if let Some(framework) = framework {
         args.push(framework);
     }
@@ -37,7 +37,7 @@ fn plan_diff(
     diff_file: &str,
 ) -> serde_json::Value {
     let mut command = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"));
-    command.args(["--lock-timeout", "0", "tests", "plan"]);
+    command.args(["--lock-timeout", "0", "tests", "plan", "--full-suite-threshold=off"]);
     if let Some(framework) = framework {
         command.arg(framework);
     }
@@ -190,4 +190,84 @@ fn custom_conditions_null_clears_inherited_conditions_and_keeps_paths() {
         dependent_files(&root, "cleared/helper.ts"),
         ["cleared/main.ts"]
     );
+}
+
+#[test]
+fn bun_resources_include_native_file_reads_and_exclude_unrelated_tests() {
+    let root = fixture("bun-file-resource");
+    let report = plan(Some("bun"), &root, "data.txt");
+    assert_eq!(
+        selected_files(&report),
+        ["control.test.ts", "native.test.ts"]
+    );
+    for test in report["selected_tests"].as_array().unwrap() {
+        assert_eq!(test["reasons"][0]["via"], serde_json::json!(["resource"]));
+    }
+    assert_eq!(report["fallback_triggered"], false);
+}
+
+#[test]
+fn bun_resources_track_html_scripts_only_for_bundled_routes() {
+    let root = fixture("bun-html-resource");
+    assert!(selected_files(&plan(Some("bun"), &root, "ignored.ts")).is_empty());
+    let report = plan(Some("bun"), &root, "client.ts");
+    assert_eq!(selected_files(&report), ["site.test.ts"]);
+    assert_eq!(
+        report["selected_tests"][0]["reasons"][0]["via"][0],
+        "resource"
+    );
+    assert_eq!(report["fallback_triggered"], false);
+    assert_eq!(
+        selected_files(&plan(Some("bun"), &root, "index.html")),
+        ["raw.test.ts", "site.test.ts"]
+    );
+}
+
+#[test]
+fn bun_resources_use_imported_apis_and_local_script_url_paths() {
+    let root = fixture("bun-resource-forms");
+    for (changed, expected) in [
+        ("data.txt", "file.test.ts"),
+        ("client.ts", "imported.test.ts"),
+        ("query.ts", "urls.test.ts"),
+        ("fragment.ts", "urls.test.ts"),
+    ] {
+        let report = plan(Some("bun"), &root, changed);
+        assert_eq!(selected_files(&report), [expected], "{changed}");
+        assert_eq!(
+            report["selected_tests"][0]["reasons"][0]["via"][0],
+            "resource"
+        );
+        assert_eq!(report["warnings"], serde_json::json!([]));
+    }
+    assert!(selected_files(&plan(Some("bun"), &root, "remote.ts")).is_empty());
+    for file in ["dynamic.test.ts", "node.test.ts"] {
+        let report = plan(Some("bun"), &root, file);
+        assert_eq!(report["warnings"][0]["type"], "dynamic-resource-path");
+        assert_eq!(report["warnings"][0]["file"], file);
+    }
+}
+
+#[test]
+fn bun_resources_report_unavailable_html_in_plans_and_queries() {
+    let root = fixture("bun-unavailable-page");
+    let report = plan(Some("bun"), &root, "query.ts");
+    assert_eq!(report["warnings"][0]["type"], "unreadable-html-bundle");
+    assert_eq!(report["warnings"][0]["file"], "urls.test.ts");
+    for (query, file) in [("dependencies", "urls.test.ts"), ("dependents", "query.ts")] {
+        let output = run(&[
+            query,
+            "--root",
+            root.to_str().unwrap(),
+            file,
+            "--relationship",
+            "resource",
+            "--format",
+            "json",
+        ]);
+        assert!(output.status.success(), "{output:?}");
+        let graph: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        assert_eq!(graph["diagnostics"][0]["kind"], "unreadable-source");
+        assert_eq!(graph["diagnostics"][0]["file"], "urls.test.ts");
+    }
 }

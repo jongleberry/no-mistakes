@@ -1,0 +1,26 @@
+rules:
+  - name: Parcel states
+    rule: finite-set-consistency
+    scope: repository
+    options:
+      sets:
+        - {name: Missing, file: types.mts, kind: ts-literal-union, target: Missing, property: state, ignoreUndefined: true, minSize: 2}
+        - {name: Broad, file: types.mts, kind: ts-literal-union, target: Broad, property: state, ignoreUndefined: true, minSize: 2}
+        - {name: Unknown, file: types.mts, kind: ts-literal-union, target: Unknown, property: state, ignoreUndefined: true, minSize: 2}
+        - {name: Empty, file: types.mts, kind: ts-literal-union, target: Empty, property: state, ignoreUndefined: true, minSize: 2}
+        - {name: Nullable, file: types.mts, kind: ts-literal-union, target: Nullable, property: state, ignoreUndefined: true, minSize: 2}
+        - {name: Parcel, file: types.mts, kind: ts-literal-union, target: Parcel, property: state, ignoreUndefined: true, minSize: 2}
+        - {name: Strict, file: types.mts, kind: ts-literal-union, target: Parcel, property: state, minSize: 2}
+        - {name: Ambiguous, file: types.mts, kind: ts-literal-union, target: Ambiguous, property: "states.[]", ignoreUndefined: true, minSize: 2}
+        - {name: Tagged, file: types.mts, kind: ts-literal-union, target: Tagged, property: state, variant: {property: kind, value: box}, ignoreUndefined: true, minSize: 2}
+        - {name: reference, file: types.mts, kind: ts-literal-union, target: Expected, minSize: 2}
+      comparisons:
+        - {left: Missing, right: reference}
+        - {left: Broad, right: reference}
+        - {left: Unknown, right: reference}
+        - {left: Empty, right: reference}
+        - {left: Nullable, right: reference}
+        - {left: Parcel, right: reference}
+        - {left: Strict, right: reference}
+        - {left: Ambiguous, right: reference}
+        - {left: Tagged, right: reference}

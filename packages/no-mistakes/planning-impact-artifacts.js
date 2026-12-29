@@ -17,7 +17,7 @@ const {
   invocationOptions,
   rejectUnknownOptions,
 } = require("./planning-impact-artifacts-inputs");
-const { basename, isAbsolute, posix, resolve, win32 } = require("node:path");
+const { basename, resolve, win32 } = require("node:path");
 const { TextDecoder } = require("node:util");
 
 const REPORTS = ["dependencies", "dependents", "symbols", "plan"];
@@ -127,8 +127,7 @@ function parseChangedFiles(source) {
   if (!files.length) throw new Error("changed-files manifest is empty");
   for (const file of files) {
     if (
-      isAbsolute(file) ||
-      posix.isAbsolute(file) ||
+      // Node's Windows path check also accepts a leading POSIX slash.
       win32.isAbsolute(file) ||
       /^[A-Za-z]:/u.test(file) ||
       file.split(/[\\/]/u).includes("..")

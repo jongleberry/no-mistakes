@@ -90,13 +90,43 @@ outside the checkout is skipped without reading and produces no
 (broken or missing guarded symlinks still emit the read-failure diagnostic
 during hygiene audits).
 
-PostgreSQL statement rules also audit next-line comments inside statically
-recovered executor SQL. For example, after an indexed LIMIT-bounded probe is
-accepted by `postgres-required-predicates`, remove its in-template
-`-- no-mistakes-disable-next-line postgres-required-predicates` comment.
-The audit reuses prepared executor projections and physical source mappings;
-unexecuted SQL strings are not added to the audit. Only directives that the
-existing statement suppression matcher can consume are included.
+### Executed SQL templates
+
+A trailing SQL `-- no-mistakes-disable-line <rule>` works in a standalone
+`.sql` file but is ignored inside an executed query. Use the line the finding
+reports to choose where to put the comment.
+
+Put the directive on its own line directly above the reported line. If the
+new line is in host code, use `#` in Python and `//` in JavaScript, TypeScript,
+Rust, C# and Swift. When a quoted argument starts on its own line, put the
+comment above the opening quote.
+
+```python
+cursor.execute(
+    # no-mistakes-disable-next-line postgres-no-offset
+    "SELECT id FROM orders OFFSET 1"
+)
+```
+
+```ts
+// no-mistakes-disable-next-line postgres-no-offset
+query(`SELECT id FROM orders OFFSET 1`);
+```
+
+Use `--` only if the new line falls inside the SQL string. Here the opening
+backtick comes before the new line, so the directive is part of the SQL.
+
+```ts
+query(`SELECT id FROM orders
+-- no-mistakes-disable-next-line postgres-no-offset
+OFFSET 1`);
+```
+
+The unused-directive audit checks next-line comments in recovered executor
+SQL at their physical source locations. It skips trailing SQL comments and
+unexecuted strings.
+
+### Naming rules
 
 Each directive names one rule ID. Put separate directives on separate lines
 when a file needs exceptions for multiple rules:

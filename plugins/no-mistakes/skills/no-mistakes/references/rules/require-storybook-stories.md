@@ -125,6 +125,19 @@ pattern, or use a reasoned `allowFiles` entry.
 
 ## Options and defaults
 
+The following aliases have the same defaults as their camelCase names.
+Use one spelling per option.
+
+| Option | Alias |
+| --- | --- |
+| `includeAllReactNamedExports` | `include_all_react_named_exports` |
+| `includeAllReactDefaultExports` | `include_all_react_default_exports` |
+| `requiredProps` | `required_props` |
+| `allowComponents` | `allow_components` |
+| `allowFiles` | `allow_files` |
+| `allowColocatedTests` | `allow_colocated_tests` |
+| `ignoreIndexAndPrivateFiles` | `ignore_index_and_private_files` |
+
 Each rule application requires exactly one project target. To check multiple
 projects, repeat the application with the same generic include and a different
 project; a single `projects: [web, admin]` application is a configuration error:

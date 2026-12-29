@@ -1,7 +1,10 @@
 use super::modules::ResolvedModules;
 use super::options::Targets;
-use crate::codebase::dependencies::graph::{DepGraph, KnownCallTargetRef, ResolvedCallSite};
+use crate::codebase::dependencies::graph::{
+    DepGraph, ImportTarget, KnownCallTargetRef, ResolvedCallSite,
+};
 use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
 
 pub(super) fn matching_target(
     graph: &DepGraph,
@@ -51,7 +54,7 @@ fn matching_pattern(
                 exact_import(candidate.target, module, export)
                     || match resolved.local_files(&site.file, module) {
                         Some(files) => {
-                            super::modules::matches_enqueue_export(
+                            matches_enqueue_export(
                                 graph,
                                 &site.file,
                                 files,
@@ -109,7 +112,7 @@ fn target_matches(
             && site.targets().all(|candidate| {
                 exact_import(candidate.target, module, export)
                     || graph.candidate_matches_file_export(files.iter(), export, candidate)
-                    || super::modules::matches_enqueue_export(
+                    || matches_enqueue_export(
                         graph,
                         &site.file,
                         files,
@@ -124,4 +127,47 @@ fn target_matches(
 fn exact_import(target: KnownCallTargetRef<'_>, module: &str, export: &str) -> bool {
     matches!(target, KnownCallTargetRef::ModuleExport { specifier, export_path, .. }
         if specifier == module && export_path == export)
+}
+
+// An inherited method's owner can differ from its receiver. Compare both
+// exported receiver bindings without changing the graph's call target.
+fn matches_enqueue_export(
+    graph: &DepGraph,
+    caller: &Path,
+    files: &BTreeSet<PathBuf>,
+    export: &str,
+    target: KnownCallTargetRef<'_>,
+    known_callable: bool,
+) -> bool {
+    if !known_callable {
+        return super::modules::matches_resolved_candidate(files, export, target);
+    }
+    let KnownCallTargetRef::ModuleExport {
+        specifier,
+        export_path,
+        ..
+    } = target
+    else {
+        return false;
+    };
+    let (Some((class, method)), Some((receiver, member))) =
+        (export.rsplit_once('.'), export_path.rsplit_once('.'))
+    else {
+        return false;
+    };
+    let Some(ImportTarget::File(import)) = graph
+        .import_targets
+        .get(caller)
+        .and_then(|m| m.get(specifier))
+    else {
+        return false;
+    };
+    method == member
+        && graph
+            .file_export_binding(import, receiver)
+            .is_some_and(|binding| {
+                files
+                    .iter()
+                    .any(|path| graph.file_export_binding(path, class) == Some(binding))
+            })
 }

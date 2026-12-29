@@ -8,7 +8,8 @@ use no_mistakes_rule_kernel::run::PreparedRuleFindings;
 
 mod configured;
 pub use configured::{queues_configured, rule_configured, unique_exports_configured};
-mod filesystem;
+#[doc(hidden)]
+pub mod filesystem;
 mod queues;
 mod react;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

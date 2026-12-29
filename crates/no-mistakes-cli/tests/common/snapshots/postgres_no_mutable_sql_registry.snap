@@ -392,6 +392,36 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "fail_query_constant": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/query.ts",
+          "import": "tables",
+          "line": 7,
+          "message": "Cross-file write to exported registry `tables` in src/tables.ts (src/mutate.ts) reaches SQL identifier interpolation in this executor call. Member assignment after export is not a declared literal map. Consolidate the literal registry in src/tables.ts and import it; const does not freeze members.",
+          "rule": "postgres-no-mutable-sql-registry",
+          "sourceLine": "return query(text, [id]);",
+          "target": "src/tables.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-mutable-sql-registry"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "fail_reexport_alias": {
     "exitCode": 1,
     "report": {

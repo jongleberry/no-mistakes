@@ -310,3 +310,25 @@ test(
     assert.deepEqual(batch.reports[0].result, standalone);
   },
 );
+
+test("Rust symbol owners agree across async queries", { skip: !compiled }, async () => {
+  const api = require("../index.js");
+  const root = join(__dirname, "../../../fixtures/rust-symbol-owners");
+  const file = "src/parser.rs";
+  for (const symbol of ["parse", "emit", "Printer::emit", "flush", "Reader::open", "unique"]) {
+    const impact = await api.symbols({ root, files: [file], mode: "signature-impact", symbol });
+    const calls = await api.callSites({ root, file, exportName: symbol });
+    assert.deepEqual(impact.candidates, calls.candidates);
+    assert.equal(impact.ambiguous, calls.ambiguous);
+    if (symbol === "unique") {
+      assert.equal(impact.candidates, undefined);
+      continue;
+    }
+    assert.equal(impact.candidates.length, ["parse", "emit"].includes(symbol) ? 2 : 1);
+    if (symbol === "Printer::emit") {
+      assert.deepEqual(calls.candidates[0].references, [
+        { file: "src/client.rs", line: 12, uncertain: false },
+      ]);
+    }
+  }
+});

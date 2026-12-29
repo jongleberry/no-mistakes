@@ -787,9 +787,11 @@ tracks resolved public declarations without falling back to raw name-only hits:
   globs in the same scope match (such as `#[cfg(unix)]` and `#[cfg(windows)]`
   alternatives), every matching declaration is credited. For an explicit `use` whose target is outside the
   workspace (`std`, `core`, or an external crate — plain, renamed, block-level, or
-  `pub use` in a barrel), the target's namespace is unknown, so to avoid false test-only
-  reports it shadows globs in test references and does not shadow globs in production
-  references.
+  `pub use` in a barrel), the import shadows globs in test references.
+  In production, a floating-point constant such as `std::f64::consts::PI` occupies
+  the value namespace, so a module of the same name remains visible. A recognized
+  standard type such as `std::primitive::u32` hides the module. For other external
+  imports, a competing declaration makes the reference unanalyzable.
 - **C#**: namespace-scoped `public` and `internal` types (`class`, `struct`, `interface`,
   `enum`, `record`, `delegate`), scoped by `.csproj` `ProjectReference` and
   `InternalsVisibleTo` boundaries (`<InternalsVisibleTo>` or `[assembly: InternalsVisibleTo]`;

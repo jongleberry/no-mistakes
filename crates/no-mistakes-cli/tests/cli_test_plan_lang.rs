@@ -1,3 +1,5 @@
+#[path = "cli_test_plan_lang/elixir_startup.rs"]
+mod elixir_startup;
 #[path = "cli_test_plan_lang/encodings.rs"]
 mod encodings;
 #[path = "cli_test_plan_lang/pytest.rs"]
@@ -39,7 +41,7 @@ fn assert_setup_selection(plan: &serde_json::Value) {
 fn plan(framework: &str, root: &std::path::Path, changed: &str) -> serde_json::Value {
     let output = run(&[
         "test",
-        "plan",
+        "plan", "--full-suite-threshold=off",
         framework,
         "--root",
         root.to_str().unwrap(),
@@ -191,6 +193,7 @@ fn test_plan_vitest_fields_unchanged_when_language_packages_configured() {
     let output = run(&[
         "test",
         "plan",
+        "--full-suite-threshold=off",
         "vitest",
         "--root",
         root.to_str().unwrap(),
@@ -256,6 +259,7 @@ fn test_plan_vitest_fields_unchanged_when_jest_configs_configured() {
         "test",
         "plan",
         "vitest",
+        "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--config",
@@ -485,26 +489,5 @@ fn same_runner_nested_vitest_setup_dominates_root_setup() {
         selected_files(&report),
         ["unit/nested/shared.test.ts"],
         "{report}"
-    );
-}
-
-#[test]
-fn elixir_startup_reaches_only_tests_in_the_loading_app() {
-    let root = fixture("elixir-startup");
-    let startup = plan("elixir", &root, "test/support/tint.exs");
-    assert_eq!(startup["fallback_triggered"], false);
-    assert_eq!(
-        selected_files(&startup),
-        [
-            "test/doc_test.exs",
-            "test/normal_test.exs",
-            "test/one_test.exs",
-            "test/two_test.exs"
-        ]
-    );
-    let docs = plan("elixir", &root, "lib/blue.ex");
-    assert_eq!(
-        selected_files(&docs),
-        ["test/doc_test.exs", "test/normal_test.exs"]
     );
 }

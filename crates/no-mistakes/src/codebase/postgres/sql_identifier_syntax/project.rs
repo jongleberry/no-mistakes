@@ -101,6 +101,7 @@ fn collect_prepared(
     aliases::detached::collect(program, module, profiles, &mut selections, &mut syntax);
     aliases::collect(program, module, &mut selections, &mut syntax);
     super::choice::prepare(program, module, &mut selections, &mut syntax);
+    calls::named::targets(&mut syntax, module, profiles);
     syntax.visit_program(program);
     syntax.safe_parameterized = template_binds::safe_constants(module, &syntax.calls);
     // A const object may change or escape through other runtime references.
@@ -151,6 +152,7 @@ fn collect_prepared(
         );
         let (calls, trusted) = calls::project(profile, selection, module, &syntax, &owners, source);
         syntax.recovery.sinks.insert(profile.clone(), trusted);
+        calls::named::collect(&mut output, profile, &syntax, &owners, source);
         output.profiles.push((profile.clone(), calls));
     }
     output.ratchet_call_inits = calls::ratchet_call_inits(&syntax, &owners);

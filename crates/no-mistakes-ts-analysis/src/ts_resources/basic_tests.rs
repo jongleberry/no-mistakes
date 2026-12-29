@@ -100,3 +100,25 @@ fn parenthesized_default_functions_keep_the_default_scope() {
         assert_eq!(facts.calls[0].function_scope.as_deref(), Some("default"));
     }
 }
+
+#[test]
+fn node_scripts_require_a_bound_launcher_and_static_first_argument() {
+    let facts = facts(include_str!(
+        "../../../../fixtures/test-plan/node-script-bindings.ts"
+    ));
+    let paths = facts.calls.iter().map(|call| call.path.value.as_str());
+    assert_eq!(
+        paths.collect::<Vec<_>>(),
+        ["./tools/run.mts", "./second.js"]
+    );
+    assert!(facts.diagnostics.is_empty());
+}
+
+#[test]
+fn node_scripts_use_bound_directory_helpers_for_exported_constants() {
+    let facts = facts(include_str!(
+        "../../../../test-cases/codebase-analysis/launch-scope/fixture/exported.mts"
+    ));
+    let paths = facts.calls.iter().map(|call| call.path.value.as_str());
+    assert_eq!(paths.collect::<Vec<_>>(), ["./direct.mts"]);
+}

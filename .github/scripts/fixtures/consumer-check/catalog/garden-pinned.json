@@ -1,0 +1,43 @@
+{
+  "rules": [],
+  "sqlVerdicts": [
+    {
+      "file": "garden.mts",
+      "span": [
+        122,
+        133
+      ],
+      "rule": "postgres-catalog-counts",
+      "subcheck": "sql-counts",
+      "status": "abstain",
+      "advisory": true,
+      "residualReasons": [
+        "executed SQL is not statically recoverable, so configured SQL count shapes cannot be counted completely"
+      ],
+      "profile": {
+        "executorNames": [
+          "query"
+        ]
+      }
+    },
+    {
+      "file": "garden.mts",
+      "span": [
+        164,
+        178
+      ],
+      "rule": "postgres-catalog-counts",
+      "subcheck": "sql-counts",
+      "status": "abstain",
+      "advisory": true,
+      "residualReasons": [
+        "executed SQL is not statically recoverable, so configured SQL count shapes cannot be counted completely"
+      ],
+      "profile": {
+        "executorNames": [
+          "query"
+        ]
+      }
+    }
+  ]
+}

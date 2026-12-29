@@ -8,6 +8,7 @@ fn static_plan(fixture: &str, args: &[&str]) -> serde_json::Value {
         .env("PATH", &root)
         .arg("tests")
         .args(args)
+        .args((args[0] == "plan").then_some("--full-suite-threshold=off"))
         .arg("--root")
         .arg(root)
         .args(["--format", "json"])

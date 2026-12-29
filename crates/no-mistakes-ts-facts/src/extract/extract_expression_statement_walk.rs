@@ -14,7 +14,15 @@ fn visit_statement_with_type_binding(
     };
     record_statement_type_binding(collector, statement);
     let previous_cutoff = collector.unreachable_value_binding_after;
+    let scoped = collector.value_flow.scoped_handles.enabled;
+    if scoped {
+        let owner = collector.current_function_id();
+        collector.value_flow.scoped_handles.enter_statement(statement, owner);
+    }
     walk::walk_statement(collector, statement);
+    if scoped {
+        collector.value_flow.scoped_handles.leave_statement();
+    }
     if let Some(previous) = previous {
         collector.replacement_statement_call = previous;
     }

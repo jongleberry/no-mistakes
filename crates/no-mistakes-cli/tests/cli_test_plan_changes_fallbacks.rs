@@ -4,7 +4,7 @@ use std::process::Command;
 
 fn plan_vitest(root: &Path, extra: &[&str]) -> Value {
     let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
-        .args(["tests", "plan", "vitest", "--root"])
+        .args(["tests", "plan", "vitest", "--full-suite-threshold=off", "--root"])
         .arg(root)
         .args(["--format", "json", "--jobs", "1"])
         .args(extra)
@@ -170,7 +170,7 @@ fn changes_report_changed_files_fallback_for_deleted_config_and_invalid_paths() 
         );
     }
     let generic = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
-        .args(["tests", "plan", "--root"])
+        .args(["tests", "plan", "--full-suite-threshold=off", "--root"])
         .arg(&head)
         .args([
             "--format",

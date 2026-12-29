@@ -145,7 +145,7 @@ fn installer_call(file: &Path, graph: &DepGraph, facts: &CheckFactMap) -> Option
     calls
         .iter()
         .filter_map(|(specifier, name, offset)| {
-            let dep = graph.resolved_import_file_for_kind(file, specifier, ImportKind::Dynamic)?;
+            let dep = graph.resolved_runtime_import_file_for_kind(file, specifier, ImportKind::Dynamic)?;
             let ExportLookup::Target(target, local) =
                 lookup_exported_binding(graph, facts, dep, name, 0)
             else {

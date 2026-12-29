@@ -6,6 +6,13 @@ Reports explicit test retries above a configured cap and retry settings whose
 count cannot be determined. Retries can hide the first failing result and let
 timing or shared-state bugs persist.
 
+## NUnit
+
+NUnit counts the first attempt in `[Retry(N)]`. With the default cap of zero
+retries, `[Retry(3)]` exceeds the cap by two and `[Retry(1)]` runs once.
+`[Retry(0)]` can prevent the test from running. Remove the attribute to
+run the test once and keep failures visible.
+
 ## Bun
 
 Bun tests can enable retries in the last argument, for example
@@ -120,7 +127,9 @@ as `retry: process.env.RETRY` still produces an unverified count. So does
 `Number({ count: 0, valueOf: () => 2 })`, because numeric conversion can
 ignore the object's `count`. A later spread or computed key can replace a
 count, so the rule does not claim that number is proven. This also applies
-to Vitest and Bun test options and Playwright config and configure calls.
+to Vitest test options and Playwright config and configure calls.
+Bun follows unchanged local options. An opaque options variable or an
+unreadable retry count in that variable follows the `unanalyzable` policy.
 A write to a different setting leaves the count intact when the rule can
 identify which property changed.
 

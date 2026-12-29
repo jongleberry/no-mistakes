@@ -1,0 +1,59 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "queries": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "choice.ts",
+          "line": 7,
+          "message": "choice.ts:7: cannot verify postgres-explain-write-rollback (EXPLAIN SQL text could not be statically resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await direct(known ? { text: \"EXPLAIN ANALYZE DELETE FROM orders\" } : { text: sql });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "choice.ts",
+          "line": 8,
+          "message": "choice.ts:8: cannot verify postgres-explain-write-rollback (EXPLAIN SQL text could not be statically resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await indirect(known ? { text: \"EXPLAIN ANALYZE DELETE FROM orders\" } : { text: sql });",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "choice.ts",
+          "line": 10,
+          "message": "choice.ts:10: EXPLAIN ANALYZE executes DELETE with autocommit enabled. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await direct(known ? { text: \"EXPLAIN ANALYZE DELETE FROM orders\" } : { text: sql });",
+          "target": "DELETE"
+        },
+        {
+          "file": "choice.ts",
+          "line": 11,
+          "message": "choice.ts:11: EXPLAIN ANALYZE executes DELETE with autocommit enabled. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await indirect(known ? { text: \"EXPLAIN ANALYZE DELETE FROM orders\" } : { text: sql });",
+          "target": "DELETE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explain-write-rollback"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

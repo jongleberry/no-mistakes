@@ -1,0 +1,1 @@
+{"formatVersion":2,"coverage":"complete","tables":{"orders":{"columns":{"details":{"dataType":"jsonb"},"account_id":{"dataType":"uuid"}}}}}

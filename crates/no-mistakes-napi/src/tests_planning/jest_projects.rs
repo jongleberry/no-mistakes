@@ -6,6 +6,7 @@ fn tests_plan_napi_models_jest_projects_setups_ignores_and_mappers() {
     let run = |changed: &str| -> serde_json::Value {
         let output = tests_plan_json_impl(crate::options::test_json_arg(
             json!({
+                "fullSuiteThreshold": "off",
                 "framework": "jest",
                 "root": root,
                 "changedFiles": [changed],
@@ -62,7 +63,7 @@ fn tests_plan_napi_models_jest_projects_setups_ignores_and_mappers() {
             .join("../../fixtures/test-plan/jest-project-forms")
             .join(case);
         let output = tests_plan_json_impl(crate::options::test_json_arg(
-            json!({ "framework": "jest", "root": forms, "changedFiles": [changed] }).to_string(),
+            json!({ "fullSuiteThreshold": "off", "framework": "jest", "root": forms, "changedFiles": [changed] }).to_string(),
         ))
         .unwrap();
         let plan: serde_json::Value = serde_json::from_str(&output).unwrap();
@@ -75,6 +76,7 @@ fn tests_plan_napi_models_jest_projects_setups_ignores_and_mappers() {
         .join("../../fixtures/test-plan/jest-projects-dynamic");
     let dynamic_output = tests_plan_json_impl(crate::options::test_json_arg(
         json!({
+            "fullSuiteThreshold": "off",
             "framework": "jest",
             "root": dynamic_root,
             "changedFiles": ["jest.config.js"],

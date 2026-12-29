@@ -37,18 +37,18 @@ test-instrumentation = [
 anyhow = "1"
 dashmap = "6.2.1"
 globset = "0.4"
-jsonc-parser = { version = "0.34", features = ["serde", "serde_json"] }
+jsonc-parser = { version = "0.34", features = ["serde_json"] }
 no-mistakes-invocation.workspace = true
 no-mistakes-postgres-sql.workspace = true
 no-mistakes-rule-kernel.workspace = true
 no-mistakes-ts-analysis.workspace = true
 no-mistakes-ts-facts.workspace = true
-oxc_allocator = "0.163.0"
-oxc_ast = "0.163.0"
-oxc_ast_visit = "0.163.0"
-oxc_semantic = "0.163.0"
-oxc_span = "0.163.0"
-oxc_syntax = { version = "0.163.0", features = ["to_js_string"] }
+oxc_allocator = "0.164.0"
+oxc_ast = "0.164.0"
+oxc_ast_visit = "0.164.0"
+oxc_semantic = "0.164.0"
+oxc_span = "0.164.0"
+oxc_syntax = { version = "0.164.0", features = ["to_js_string"] }
 proc-macro2 = { version = "1", default-features = false, features = ["span-locations"] }
 rayon = "1.10"
 regex = "1"
@@ -66,4 +66,4 @@ tree-sitter-swift = "=0.7.4"
 
 [dev-dependencies]
 insta = "1.49.0"
-oxc_parser = "0.163.0"
+oxc_parser = "0.164.0"

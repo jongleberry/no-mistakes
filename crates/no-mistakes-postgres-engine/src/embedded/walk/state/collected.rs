@@ -22,7 +22,8 @@ pub(crate) struct CollectedCalls {
     pub(crate) exported_programs:
         crate::fx::FxHashMap<String, std::sync::Arc<helpers::program::Program>>,
     pub(crate) silent_functions: crate::fx::FxHashSet<String>,
-    pub(crate) function_return_fragments: crate::fx::FxHashMap<String, bool>,
+    pub(crate) function_return_fragments:
+        crate::fx::FxHashMap<String, crate::embedded::helpers::ReturnKind>,
     pub(crate) exported_constants: crate::fx::FxHashMap<String, helpers::ExportedConstant>,
     pub(crate) exported_const_records: crate::fx::FxHashMap<String, helpers::ExportedConstRecord>,
     pub(crate) imported_record_escapes: Vec<helpers::ImportedRecordEscape>,
@@ -34,6 +35,7 @@ pub(crate) struct CollectedCalls {
     pub(crate) call_fragments:
         crate::fx::FxHashMap<(u32, u32), Vec<crate::embedded::CallSqlFragment>>,
     pub(crate) runtime_loop_appends: Vec<crate::embedded::CallSqlFragment>,
+    pub(crate) sql_outputs: Option<Box<super::super::outputs::Facts>>,
     pub(crate) composed_builders: Vec<super::super::composed_builders::ComposedBuilder>,
     pub(crate) param_append_fragments: Vec<crate::embedded::CallSqlFragment>,
     pub(crate) pending_calls: Vec<PendingRelativeCall>,

@@ -814,6 +814,8 @@ exceptions. `options.allowDeprecatedLicenseIds` accepts deprecated SPDX IDs
 and legacy GNU `+` syntax. Both default to `false`. Missing, unreadable, or
 malformed JSON input follows `options.unanalyzable`.
 
+Use [`package-json-no-exact-versions`](../../rules/package-json-no-exact-versions.md) to report exact npm semver versions in `dependencies`, `devDependencies`, `optionalDependencies`, and `peerDependencies`. `options.allowedPackages` exempts exact package names in one repository-relative manifest, and `options.excludePaths` excludes fixture or eval trees. Ranges, ranged npm aliases, `workspace:`, `catalog:`, `file:`, and `link:` specifiers pass; malformed manifests follow `options.unanalyzable`.
+
 Use [`docker-build-secrets`](../../rules/docker-build-secrets.md) to report secrets
 matching `options.secretNames` or `${{ secrets.* }}` expressions (controlled by
 `options.reportSecretExpressions`) reaching Docker image layers via
@@ -1174,7 +1176,7 @@ values as incomplete. Config is never executed.
 [`test-no-retries`](../../rules/test-no-retries.md) caps retries in Bun, Vitest,
 Playwright, Jest, and supported GitHub Actions steps. Set `options.maxRetries`
 to set the cap, `options.testCommands` to identify test command prefixes in
-workflow scripts, and `options.files` to select Playwright config factory
+workflow scripts, and `options.files` to select Playwright and Vitest config
 modules. [`playwright-no-serial`](../../rules/playwright-no-serial.md)
 checks literal Playwright settings that force serial execution. Each rule
 accepts `options.fixtures` entries (`{ module, export }`) naming repository
@@ -1695,3 +1697,11 @@ inline `options.schema`), scoped `options.allowScans`, `options.tenantKey`,
 Enable [`dynamodb-access-budgets`](../../rules/dynamodb-access-budgets.md) with
 `scope: repository` or `projects:` and point `options.metricsPaths` at sanitized
 JSON/YAML metrics files alongside `options.budgets` or `options.defaultBudget`.
+
+## PostgreSQL predicate indexes
+
+For [`postgres-indexed-predicates`](../../rules/postgres-indexed-predicates.md),
+set `options.tables` to the large tables that require indexed lookups.
+Supply migrations through `postgresCatalog.sqlInclude` and use
+`options.sqlInclude` for standalone queries. An external catalog can supply
+the schema through `options.schemaCatalogPath`.

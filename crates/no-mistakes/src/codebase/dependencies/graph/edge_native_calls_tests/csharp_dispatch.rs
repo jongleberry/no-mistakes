@@ -140,3 +140,38 @@ fn syntax_recovery_uses_exact_caller() {
         }
     }
 }
+
+#[test]
+fn syntax_recovery_distinguishes_generic_and_numbered_overloads() {
+    let root = fixture_dir("dotnet");
+    let file = rel(&root, "src/App/OverloadGaps.cs");
+    let graph = build_native_graph(&root, native_plan());
+    for (broken, healthy) in [
+        (".ctor(int)", ".ctor(string)"),
+        ("Map<1>", "Map<2>"),
+        // Passing by reference changes the overload but leaves the type text identical.
+        ("Update(int)#2", "Update(int)"),
+    ] {
+        for method in [broken, healthy] {
+            let scope = format!("Demo.App.Api.{method}");
+            let mark = sites_in_caller(&graph, &file, &scope)
+                .into_iter()
+                .find(|site| site.source_callee == "Mark")
+                .unwrap_or_else(|| panic!("missing Mark call in {scope}"));
+            let offset = mark.offset as usize;
+            let gaps = graph.relevant_native_syntax_gaps(&file, Some(&scope), offset);
+            if method == healthy {
+                assert!(gaps.is_empty(), "{scope}: {gaps:?}");
+                continue;
+            }
+            assert!(
+                gaps.iter().any(|gap| {
+                    gap.enclosing_scope.as_deref() == Some(scope.as_str())
+                        && !gap.affects_file_scope
+                        && !(gap.start_byte..=gap.end_byte).contains(&offset)
+                }),
+                "{scope}: {gaps:?}"
+            );
+        }
+    }
+}

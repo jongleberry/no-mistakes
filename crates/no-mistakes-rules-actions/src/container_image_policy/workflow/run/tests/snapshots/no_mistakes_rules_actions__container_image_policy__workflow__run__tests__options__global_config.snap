@@ -1,0 +1,6 @@
+---
+source: crates/no-mistakes-rules-actions/src/container_image_policy/workflow/run/tests/options.rs
+expression: targets
+---
+8 redis:7
+9 unanalyzable

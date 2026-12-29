@@ -57,6 +57,7 @@ Use the client's batch API or a suitable concurrent operation when ordering and 
 ## Suppression
 
 ```ts
+import { cache as client } from "@app/cache";
 await client.get("a");
 // no-mistakes-disable-next-line no-consecutive-unbatched-reads -- ordering required
 await client.ttl("b");

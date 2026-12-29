@@ -55,5 +55,5 @@ pub(super) fn generated(language: DuplicationLanguage, source: &str) -> bool {
         DuplicationLanguage::Php => &PHP,
         _ => &SLASH,
     };
-    MARKER.is_match(header.find(source).unwrap().as_str())
+    (language == DuplicationLanguage::Python && crate::codebase::ts_source::django_generated(source)) || MARKER.is_match(header.find(source).unwrap().as_str())
 }

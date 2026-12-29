@@ -7,7 +7,7 @@ mod arguments;
 pub(super) use arguments::ExpandedArgs;
 mod bind;
 mod construct;
-pub(in crate::test_flow::evaluate) use bind::{bind, bind_target, eval_record, with_records};
+pub(super) use bind::{bind, bind_target, eval_record, rest_item, with_records};
 pub(in crate::test_flow::evaluate) use construct::resolve_object;
 
 pub(super) const MAX_DEPTH: u8 = 16;

@@ -1,3 +1,6 @@
+mod integration;
+mod package;
+
 use super::{
     finding::subject_edge, messages, Application, ClassifiedFinding, EdgeKind, FindingKind,
     FxHashMap, Language, NodeId, Path, PathBuf, TestLocation,
@@ -107,6 +110,19 @@ impl Application<'_> {
             });
         let (local, mut foreign): (Vec<_>, Vec<_>) =
             targets.partition(|path| self.same_subject_package(file, path));
+        if self.layout.options.language == Language::TypeScript
+            && !expected.is_empty()
+            && self.check_export_subject(file, expected, &local, findings)
+        {
+            return;
+        }
+        if self.layout.options.language == Language::Rust
+            && test.integration
+            && (local.is_empty() || !expected.is_empty())
+            && self.integration_uses_local_source(file, node, expected)
+        {
+            return;
+        }
         // The first target is a key in saved baselines, so it must not change
         // when more names resolve. The other links already prove the finding.
         foreign.retain(|target| !self.graph.rust_test_facts.only_by_name(file, target));
@@ -166,26 +182,5 @@ impl Application<'_> {
             }
         }
         false
-    }
-
-    pub(super) fn same_subject_package(&self, file: &Path, target: &Path) -> bool {
-        self.package(file)
-            .zip(self.package(target))
-            .is_some_and(|(left, right)| {
-                self.subject_package(left, file) == self.subject_package(right, target)
-                    || (self.layout.options.language == Language::Csharp
-                        && self
-                            .dotnet_subjects
-                            .get(left)
-                            .is_some_and(|source| source == right))
-            })
-    }
-
-    fn subject_package<'a>(&self, root: &'a Path, file: &'a Path) -> &'a Path {
-        if self.layout.options.language == Language::Go {
-            file.parent().unwrap_or(root)
-        } else {
-            root
-        }
     }
 }

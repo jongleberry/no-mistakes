@@ -44,6 +44,7 @@ fn exhaust(report: &SignatureImpactReport, format: Format) {
 #[test]
 fn impact_report_writers_surface_io_errors() {
     let populated = SignatureImpactReport {
+        selection: Default::default(),
         roots: vec!["src/date.mts".to_string()],
         symbol: "parseDate".to_string(),
         definition: SymbolLocation {
@@ -59,12 +60,14 @@ fn impact_report_writers_surface_io_errors() {
             kind: "const",
         }],
         production_callers: vec![CallerEntry {
+            possible: false,
             file: "src/app.mts".to_string(),
             symbol: Some("run".to_string()),
             depth: 1,
             via: vec!["import"],
         }],
         test_callers: vec![CallerEntry {
+            possible: false,
             file: "src/date.test.mts".to_string(),
             symbol: None,
             depth: 1,
@@ -85,6 +88,7 @@ fn impact_report_writers_surface_io_errors() {
         }],
     };
     let empty = SignatureImpactReport {
+        selection: Default::default(),
         roots: vec![],
         symbol: "parseDate".to_string(),
         definition: populated.definition.clone(),

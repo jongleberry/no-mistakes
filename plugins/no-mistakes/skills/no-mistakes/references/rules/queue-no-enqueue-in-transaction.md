@@ -189,6 +189,11 @@ prove, such as a conditional commit or a commit without `await`. A `break`,
 `continue`, or `throw` that can skip the close makes it conditional. Unresolved publisher targets
 while a handle is live follow the same policy.
 
+If the handle escapes after a proven publish, address both diagnostics.
+Moving the publish after the escape still leaves its timing uncertain. Move it
+after a proven commit or use an outbox. A loop may pass the handle to unknown
+code on an earlier iteration even when the publish comes first in the body.
+
 ### Unanalyzable calls
 
 Shapes the rule cannot soundly prove are recorded as `unanalyzable` (never
@@ -201,8 +206,11 @@ by default, or `advise` / `ignore`):
 - Outside a transaction, an `export *` chain that reaches a configured
   transaction module, a missing local file or a cycle can leave the transaction
   target unresolved. Check the configured module from the caller’s project,
-  including relative paths, tsconfig aliases and workspace packages. A named
-  wrapper around an unrelated local star export stays clean.
+  including relative paths, tsconfig aliases and workspace packages. For a directly declared
+  transaction, a named wrapper around an unrelated local star export stays clean.
+  If the configured transaction is an object member or the result of a
+  factory call, the rule can report even an unrelated call through `export *`
+  as an unresolved transaction target.
   External packages and Node builtins follow the same rule as direct imports.
   Conflicting local exports alone do not imply a transaction.
 - Unprovable, spread, or generator callbacks passed to built-in methods inside

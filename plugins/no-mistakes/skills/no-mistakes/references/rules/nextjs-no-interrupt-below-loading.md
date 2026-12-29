@@ -62,7 +62,7 @@ The default list is empty.
 projects:
   web:
     type: nextjs
-    root: web
+    root: .
 rules:
   - rule: nextjs-no-interrupt-below-loading
     projects: [web]

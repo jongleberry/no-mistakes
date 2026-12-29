@@ -4,24 +4,35 @@ use oxc_span::GetSpan;
 use oxc_syntax::operator::LogicalOperator;
 
 /// Only value arms can supply the processor. The condition isn't a callback.
-pub(crate) fn arms<'b, 'a>(expr: &'b Expression<'a>) -> Option<[&'b Expression<'a>; 2]> {
-    match expr.get_inner_expression() {
-        Expression::ConditionalExpression(branch) => Some([&branch.consequent, &branch.alternate]),
+pub(crate) fn arms<'b, 'a>(
+    expr: &'b Expression<'a>,
+) -> Option<impl Iterator<Item = &'b Expression<'a>>> {
+    let (first, second) = match expr.get_inner_expression() {
+        Expression::ConditionalExpression(branch) => (&branch.consequent, Some(&branch.alternate)),
         Expression::LogicalExpression(branch)
             if matches!(
                 branch.operator,
                 LogicalOperator::Or | LogicalOperator::Coalesce
             ) =>
         {
-            Some([&branch.left, &branch.right])
+            (
+                &branch.left,
+                (!branch.left.get_inner_expression().is_function()).then_some(&branch.right),
+            )
         }
-        _ => None,
-    }
+        _ => return None,
+    };
+    Some(std::iter::once(first).chain(second))
 }
 
 impl QueueVisitor<'_> {
     pub(super) fn note_alternatives(&mut self, expr: &Expression<'_>, worker: u32) -> bool {
         let Some(pair) = arms(expr) else { return false };
+        if let Expression::LogicalExpression(branch) = expr.get_inner_expression() {
+            if branch.left.get_inner_expression().is_function() {
+                self.workers.dead.push(branch.right.span());
+            }
+        }
         for arm in pair {
             let arm = arm.get_inner_expression();
             if self.note_alternatives(arm, worker) {

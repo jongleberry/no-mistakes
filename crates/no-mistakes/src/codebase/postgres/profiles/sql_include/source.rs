@@ -6,7 +6,18 @@ pub(crate) fn source_matcher(
     config: &NoMistakesConfig,
     rule: &RuleDef,
 ) -> Result<impl Fn(&Path, &str) -> bool> {
+    use crate::codebase::rules::postgres_no_test_state_mutation as mutation;
     use crate::codebase::{dependencies::extract::is_indexable, postgres};
+    let mutation_scope = if rule.rule == mutation::RULE_ID {
+        let allow_rust =
+            config.effective_rule_analysis(rule)?.effort != crate::config::v2::Effort::Low;
+        Some((
+            mutation::CompiledOptions::new(&rule.try_rule_options()?)?,
+            allow_rust,
+        ))
+    } else {
+        None
+    };
     let options = rule.try_rule_options()?;
     let profile = collect::embedded_profile(&rule.rule, &options);
     let js = reads_js(rule, &options, &profile);
@@ -29,6 +40,9 @@ pub(crate) fn source_matcher(
         .transpose()?;
     let writes = rule.rule == "postgres-no-generated-column-writes";
     Ok(move |path: &Path, relative: &str| {
+        if let Some((scope, allow_rust)) = &mutation_scope {
+            return scope.includes_relative(path, relative, *allow_rust);
+        }
         (js && is_indexable(path))
             || (non_ts && postgres::supports_non_ts_sql(path, &profile))
             || (writes && path.extension().is_some_and(|ext| ext == "sql"))

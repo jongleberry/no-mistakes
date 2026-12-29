@@ -6,7 +6,7 @@ use rayon::prelude::*;
 use serde::de::DeserializeOwned;
 use std::path::PathBuf;
 
-pub(crate) struct FileRuleInputs<'a> {
+pub struct FileRuleInputs<'a> {
     pub root: &'a Path,
     pub config: &'a NoMistakesConfig,
     pub files: &'a [PathBuf],
@@ -14,7 +14,7 @@ pub(crate) struct FileRuleInputs<'a> {
     pub defer_suppression: bool,
 }
 
-pub(crate) fn classified_applications<O: DeserializeOwned + Default>(
+pub fn classified_applications<O: DeserializeOwned + Default>(
     inputs: FileRuleInputs<'_>,
     rule_id: &str,
     scan: impl Fn(&O, &[PathBuf], &[PathBuf], &[PathBuf]) -> Result<ClassifiedInputFindings> + Sync,

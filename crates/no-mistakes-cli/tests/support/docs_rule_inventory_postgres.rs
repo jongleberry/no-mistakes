@@ -118,3 +118,18 @@ fn postgres_no_duplicate_keyed_lookups_is_documented() {
         assert!(read(&root.join(path)).contains(rule), "{path}");
     }
 }
+
+#[test]
+fn postgres_indexed_predicates_inventory() {
+    let root = repo_root();
+    let rule = no_mistakes::codebase::rules::POSTGRES_INDEXED_PREDICATES;
+    assert!(rule_ids_from_source(&root).contains(rule));
+    let body = postgres_reference(&root, rule);
+    for phrase in [
+        "tables",
+        "schemaCatalogPath",
+        "no-mistakes-disable-next-line",
+    ] {
+        assert!(body.contains(phrase));
+    }
+}

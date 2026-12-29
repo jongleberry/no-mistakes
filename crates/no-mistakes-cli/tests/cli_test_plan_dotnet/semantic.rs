@@ -5,8 +5,8 @@ fn test_plan_dotnet_deleted_native_source_triggers_fallback() {
     let root = fixture("dotnet-scoped-fallback");
     let output = run(&[
         "test",
-        "plan",
-        "dotnet",
+        "plan", "dotnet",
+        "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--diff",
@@ -258,8 +258,8 @@ fn test_plan_dotnet_semantic_dependency_diagnostics_follow_global_fallback_polic
             } else {
                 let output = run(&[
                     "test",
-                    "plan",
-                    "dotnet",
+                    "plan", "dotnet",
+                    "--full-suite-threshold=off",
                     "--root",
                     root.to_str().unwrap(),
                     "--changed-file",
@@ -325,7 +325,7 @@ fn plain_plan_dotnet_untraceable_semantic_dependency_obeys_global_fallback_polic
         replace_from_change(root, "orphan-project.csproj", "orphan/Orphan.csproj");
         let output = run(&[
             "test",
-            "plan",
+            "plan", "--full-suite-threshold=off",
             "--root",
             root.to_str().unwrap(),
             "--base",
@@ -363,7 +363,7 @@ fn plain_plan_central_package_change_uses_only_semantic_dependency_seeds() {
     replace_from_change(root, "app-central.props", "app/Directory.Packages.props");
     let output = run(&[
         "test",
-        "plan",
+        "plan", "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--base",
@@ -476,7 +476,7 @@ fn assert_deleted_owner(diff: &str) {
     let root = fixture("dotnet-scoped-fallback");
     let path = root.join(diff);
     let output = run(&[
-        "tests", "plan", "dotnet", "--root", root.to_str().unwrap(),
+        "tests", "plan", "dotnet", "--full-suite-threshold=off", "--root", root.to_str().unwrap(),
         "--diff",
         path.to_str().unwrap(),
         "--format",

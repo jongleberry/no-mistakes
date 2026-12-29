@@ -164,6 +164,7 @@ fn flow_and_graph_share_the_prepared_selection_and_limit_semantics_to_its_depend
             settings,
             Some(&facts),
             &visible,
+            Default::default(),
         )
         .unwrap();
     assert!(Arc::ptr_eq(cached, &for_graph));
@@ -179,6 +180,7 @@ fn flow_and_graph_share_the_prepared_selection_and_limit_semantics_to_its_depend
             settings,
             Some(&by_project),
             &visible,
+            Default::default(),
         )
         .unwrap();
     assert!(Arc::ptr_eq(cached, &fallback));

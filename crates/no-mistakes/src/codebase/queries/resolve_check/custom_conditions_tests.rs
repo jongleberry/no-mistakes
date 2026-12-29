@@ -141,7 +141,7 @@ fn resolve_check_batch_keeps_distinct_custom_conditions_isolated() {
         by_file("mode-node10/entry.ts").imports[0]
             .resolved
             .as_deref(),
-        Some("fallback.ts")
+        None
     );
 }
 
@@ -199,7 +199,7 @@ fn exports_of_and_dependencies_apply_gated_custom_conditions() {
             .collect()
     };
 
-    assert_eq!(deps_for("mode-node10/entry.ts"), ["fallback.ts"]);
+    assert_eq!(deps_for("mode-node10/entry.ts"), Vec::<String>::new());
     assert_eq!(
         deps_for("order/entry.ts"),
         ["alpha.ts", "beta.ts", "fallback.ts"]

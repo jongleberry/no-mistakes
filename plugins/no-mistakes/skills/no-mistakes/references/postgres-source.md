@@ -6,6 +6,23 @@ view storage and function attributes without a dedicated field remain in
 `statement.sql`. An `other` statement records syntax and location only.
 Check `diagnostics` per source before treating a batch as complete.
 
+For a query stored next to its TypeScript module, use repository `check`
+with a configured executor. Keep the load in the module that calls it.
+
+```ts
+import { readFileSync } from 'node:fs';
+import { query } from '@example/db';
+
+const orders = readFileSync(new URL('./orders.sql', import.meta.url), 'utf8');
+export function ordersFor(userId: string) {
+  return query(orders, [userId]);
+}
+```
+
+Use a named import from `node:fs` or `fs`, a literal sibling path, and
+`'utf8'` or `'utf-8'`. Keep the annotation and positional parameters such as
+`$1` in the SQL file. You don't need `sqlInclude` to follow this read.
+
 For executed TypeScript SQL, use `check` with configured
 `postgres-require-query-annotation` instead. At default `effort: max`, it traces straight-line local/imported
 helpers and callback forwarding, and reports unknown leading SQL by default.
@@ -460,3 +477,33 @@ When replay cannot resolve a column type, the affected checks report a warning
 and skip the decisions that need that type. A catalog supplement can supply
 the missing type. Trigger-body counts likewise require enough evidence to
 resolve the trigger functions.
+
+## Trace SQL outputs in supplied TS/JS
+
+Call `await extractExecutedPostgresSql({ sources, importSpecifier, executorNames,
+trustedSqlTags, sqlOutputs: { helpers } })`. Use the executor module for
+`importSpecifier` and its export names for `executorNames`. Both
+`trustedSqlTags` and `helpers` take arrays of `{ module, name }` with the original
+export name before local aliasing. Use `sqlOutputs: {}` for trusted templates
+without helper matching. Empty helper names and modules are invalid.
+
+Read `report.sqlOutputs` for `returned`, `exported`, `pushed` and `executed`
+facts. Slice the UTF-8 source bytes from `start` to `end` (exclusive) for the
+value expression or executor call. Check `helpers` for contributing imports
+and `complete` before using `sqlText`. Inspect `incompleteReason` for unresolved
+composition. Keep using `report.statements` for execution alone.
+
+Treat helpers on an unresolved fact as possible contributors. Branches join
+their alternatives, including the unchanged value when an assignment can be
+skipped. An uncalled nested function cannot overwrite the enclosing binding.
+Inline `forEach` callbacks can run zero times. Appends follow builder aliases.
+Named exports read the binding at module exit. A default expression captures
+its value at the export and can still receive later appends.
+
+Tagged executors inspect interpolation holes. Helper matching includes static
+namespace members. Conditional and logical alternatives, addition, await,
+template holes and arguments of opaque wrappers can give incomplete facts.
+Only the last expression of a sequence supplies its value. Tracing is local
+and bounded to 32 levels. Computed member names, arbitrary object properties
+and calls through other functions can hide contributions. A missing fact
+does not prove absence, and an incomplete fact can lack helper identities.

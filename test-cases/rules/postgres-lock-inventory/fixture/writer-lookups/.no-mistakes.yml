@@ -1,0 +1,11 @@
+version: 2
+rules:
+  - rule: postgres-lock-inventory
+    scope: repository
+    include: ["src/**/*.mts"]
+    options:
+      importSpecifier: "@demo/database"
+      executorFactoryNames: [beginTransaction]
+      executorNames: [query, read, write]
+      executorTypeNames: [TransactionQuery]
+      trustedSqlTags: [{ module: "@demo/database", name: sql }]

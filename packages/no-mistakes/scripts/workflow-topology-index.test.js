@@ -150,3 +150,24 @@ test("directCallerJobIdsForUses and stepOrderIndexes query steps", () => {
   assert.deepEqual(index.stepOrderIndexes(build, [{ name: "missing" }]), [-1]);
   assert.throws(() => index.stepOrderIndexes("nope", []), /unknown workflow job: nope/);
 });
+
+test("artifact queries connect an exact download to its producer in both directions", () => {
+  const index = createWorkflowTopologyIndex(fixtureTopology("artifact-basic"));
+  const producer = ".github/workflows/main.yml#first";
+  const consumer = ".github/workflows/main.yml#exact";
+  const edge = {
+    kind: "artifact",
+    from: producer,
+    to: consumer,
+    name: "build-linux",
+    producerStep: 0,
+    consumerStep: 0,
+    match: "exact",
+  };
+
+  assert.deepEqual(index.artifactProducersForConsumerJob(consumer), [edge]);
+  assert.deepEqual(
+    index.artifactConsumersForProducerJob(producer).filter((item) => item.to === consumer),
+    [edge],
+  );
+});

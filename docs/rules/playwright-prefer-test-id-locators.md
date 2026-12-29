@@ -5,6 +5,10 @@ Flags Playwright text locators that could use an existing configured test ID.
 Counterexample: a spec clicks `page.getByRole("button", { name: "Save" })`
 when the matched app element exposes `data-pw="save-button"`.
 
+A local fixture such as `const it = base.extend({})` or
+`const scenario = mergeTests(a, b)` keeps the locator in the same test as
+its navigation. An unrelated function named `it` does not register a test.
+
 This rule is graph-backed. It only reports when Playwright route or adjacent
 selector analysis can connect the locator to an app element with a configured
 test ID.

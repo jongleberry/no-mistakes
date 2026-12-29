@@ -32,7 +32,7 @@ impl ServerRouteVisitor<'_> {
         if let Some(path) = self.literal_arg(arg) {
             self.push_route(call, &binding, method, &path);
         } else if self.framework_for(&binding) == Framework::Express {
-            self.defer_express_path(call, &binding, method, arg);
+            self.record_express_paths(call, &binding, method, self.express_paths(Some(arg)));
         }
         true
     }

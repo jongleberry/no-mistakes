@@ -1,0 +1,76 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "calls": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/risk.mts",
+          "line": 13,
+          "message": "src/risk.mts:13: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await dispatch(label(\"postmark\", new Date())) // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/risk.mts",
+          "line": 8,
+          "message": "src/risk.mts:8: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await dispatch(label(sealed.seal)) // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/risk.mts",
+          "line": 9,
+          "message": "src/risk.mts:9: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await dispatch(label(changed.seal)) // GAP",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/risk.mts",
+          "line": 13,
+          "message": "src/risk.mts:13: cannot verify postgres-explain-write-rollback (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await dispatch(label(\"postmark\", new Date())) // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/risk.mts",
+          "line": 8,
+          "message": "src/risk.mts:8: cannot verify postgres-explain-write-rollback (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await dispatch(label(sealed.seal)) // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/risk.mts",
+          "line": 9,
+          "message": "src/risk.mts:9: cannot verify postgres-explain-write-rollback (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await dispatch(label(changed.seal)) // GAP",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explain-write-rollback",
+            "postgres-json-relation-ids"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

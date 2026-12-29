@@ -7,8 +7,8 @@ fn duplicate_import_positions_preserve_intervening_members() {
         .env("PATH", root.path())
         .args([
             "tests",
-            "plan",
-            "dotnet",
+            "plan", "dotnet",
+            "--full-suite-threshold=off",
             "--root",
             root.path().to_str().unwrap(),
             "--changed-file",

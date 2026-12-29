@@ -6,7 +6,6 @@ use crate::config::v2::{
 };
 use std::path::{Path, PathBuf};
 
-include!("navigation_helper_tests.rs");
 include!("path_collection_tests.rs");
 
 pub(super) fn fixture(name: &str) -> PathBuf {
@@ -389,4 +388,20 @@ rules:
             .contains("rules[1] (package-json-nested-workspace-coverage).options.roots[1]")),
         "the tracked web/src/index.ts satisfies the directory glob: {messages:?}"
     );
+}
+
+#[test]
+fn runner_config_globs_warn_only_when_unmatched() {
+    let root = fixture("runner-globs");
+    let config = crate::config::v2::load_v2_config(&root, None).unwrap();
+    let files = [
+        root.join(".no-mistakes.yml"),
+        root.join("packages/web/vitest.config.ts"),
+    ];
+    assert!(check_with_files(&root, &config, &files).unwrap().is_empty());
+    let warnings = paths::runner_warnings(&root, &config, &files).unwrap();
+    insta::assert_snapshot!("runner_config_globs", warnings.join("\n"));
+    let refs = paths::references(&config, true);
+    assert_eq!(refs.len(), 2);
+    assert!(refs.iter().all(|item| item.kind == paths::Kind::Glob));
 }

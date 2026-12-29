@@ -1,6 +1,6 @@
+import { runAggregateCase } from "./fixtures/run-tests-gate.mts";
 import { workflowJob as readWorkflowJob, workflowGateCommand } from "./workflow-contract.mts";
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
@@ -161,7 +161,7 @@ test("coverage compilation and execution shards have separate failure-aware jobs
   assert.ok(build.includes(groupExpr));
   assert.ok(shards.includes(groupExpr));
   assert.match(shards, /shard: .*rust-coverage-core == 'true' && '\[1, 2, 3\]' \|\| '\[1, 2\]'/);
-  assert.match(shardsIntegration, /shard: \[1, 2, 3, 4\]/);
+  assert.match(shardsIntegration, /shard: \[1, 2, 3, 4, 5, 6\]/);
   assert.match(workflowJob("tests"), /rust-coverage-shards\.mts restore-split/);
   assert.match(shards, /rust-coverage-shards\.mts shard/);
   assert.match(shardsIntegration, /rust-coverage-shards\.mts shard/);
@@ -241,7 +241,7 @@ test("parallel Rust quality retains all-feature, default-feature and no-default 
 test("package verification remains independent and required", () => {
   const packages = workflowJob("packages");
   assert.equal(jobBudgetSeconds(packages), current.packageJob);
-  assert.match(packages, /run: cargo publish --dry-run --locked --workspace\n/);
+  assert.match(packages, /run: node \.github\/scripts\/verify-packaged-crates\.mts\n/);
   assert.match(packages, /run: pnpm run pack:check\n/);
   assert.doesNotMatch(workflowJob("quality"), /cargo publish|pnpm run pack:check/);
   assert.match(workflowJob("tests-gate"), /needs:\s*\[[^\]]*packages/);
@@ -264,16 +264,18 @@ test("every required aggregate rejects failed, cancelled and skipped dependencie
       .filter(Boolean);
     const successful = Object.fromEntries(needs.map((name) => [name, { result: "success" }]));
     const [command, args] = workflowGateCommand(body);
-    const runGate = (results, event = "push") =>
-      spawnSync(command, args, {
-        encoding: "utf8",
-        env: {
+    const runGate = (results, event = "push", firstDependency = true) =>
+      runAggregateCase(
+        command,
+        args,
+        {
           ...process.env,
           MACOS_REQUIRED: "",
           MACOS_EVENT: event,
           RESULTS: JSON.stringify(results),
         },
-      });
+        firstDependency,
+      );
     assert.equal(runGate(successful).status, 0);
     for (const dependency of needs)
       for (const result of ["failure", "cancelled", "skipped"]) {
@@ -284,6 +286,7 @@ test("every required aggregate rejects failed, cancelled and skipped dependencie
             : dependency.startsWith("rust-tests-merge-group")
               ? "merge_group"
               : "push",
+          dependency === needs[0],
         );
         assert.equal(output.status, 1, `${name} must reject ${dependency}: ${result}`);
         assert.ok(output.stderr.includes(`${dependency}: ${result}`));

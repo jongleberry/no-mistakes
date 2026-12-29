@@ -3,6 +3,10 @@
 use no_mistakes::postgres_lock_inventory;
 
 include!("cli_postgres_part1.rs");
+#[path = "cli_postgres_snapshot_required_predicates/contained_reads.rs"]
+mod contained_reads;
+#[path = "cli_postgres_snapshot_required_predicates/key_matches.rs"]
+mod key_matches;
 
 #[test]
 fn grouping_parameters_check_json_snapshot() {
@@ -488,3 +492,9 @@ fn postgres_poisoned_member_parse_boundary_snapshot() {
 
 #[path = "cli_postgres_conditional_execute.rs"]
 mod conditional_execute;
+
+#[path = "cli_postgres_fragment_members.rs"]
+mod fragment_members;
+
+#[path = "cli_postgres_indexed_predicates.rs"]
+mod cli_postgres_indexed_predicates;

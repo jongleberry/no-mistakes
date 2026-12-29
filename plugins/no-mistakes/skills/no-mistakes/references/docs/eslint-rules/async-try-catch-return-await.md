@@ -74,8 +74,17 @@ aliases one. Review the error-boundary intent before applying it.
 ## Suppression
 
 ```ts
-// eslint-disable-next-line no-mistakes/async-try-catch-return-await -- rejection is handled by the caller
-return enqueueEmail(user.id);
+import { enqueueEmail } from "@app/jobs";
+import { handleRateLimit } from "@app/rate-limit";
+
+async function sendEmail(user) {
+  try {
+    // eslint-disable-next-line no-mistakes/async-try-catch-return-await -- rejection is handled by the caller
+    return enqueueEmail(user.id);
+  } catch (error) {
+    handleRateLimit(error);
+  }
+}
 ```
 
 `no-mistakes-disable-line`, `no-mistakes-disable-next-line`, and

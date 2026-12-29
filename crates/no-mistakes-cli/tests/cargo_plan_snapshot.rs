@@ -20,7 +20,7 @@ fn changed_files(dir: &Path, files: &mut Vec<PathBuf>) {
 fn plan(root: &Path, changed: &str) -> String {
     let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
         .env("CARGO_HOME", root.join(".no-cargo-home"))
-        .args(["tests", "plan", "cargo", "--format", "json", "--root"])
+        .args(["tests", "plan", "cargo", "--full-suite-threshold=off", "--format", "json", "--root"])
         .arg(root)
         .args(["--changed-file", changed])
         .output()

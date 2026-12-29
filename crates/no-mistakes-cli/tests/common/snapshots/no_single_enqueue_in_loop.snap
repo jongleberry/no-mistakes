@@ -197,6 +197,36 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "relative-only": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/publish.ts",
+          "import": "enqueueItem",
+          "line": 6,
+          "message": "single enqueue `enqueueItem` (`./src/widgets#enqueueItem`) inside for-of; call the configured bulk API once with the collection",
+          "rule": "no-single-enqueue-in-loop",
+          "sourceLine": "enqueueItem(item);",
+          "target": "./src/widgets#enqueueItem"
+        }
+      ],
+      "skills": [
+        {
+          "name": "queue-rules",
+          "rules": [
+            "no-single-enqueue-in-loop"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "same-export": {
     "exitCode": 1,
     "report": {

@@ -14,7 +14,7 @@ pub(in crate::schema_state::replay) fn mark_index_removal_gap(
         .indexes
         .get_mut(index)
         .expect("resolved index")
-        .proven = false;
+        .invalidate(at);
     relation.coverage.mark_possible_index_removal(reason, at);
     state.sync_relation_namespace(&key);
     record_gap(

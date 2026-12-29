@@ -13,7 +13,7 @@ pub enum TestsCommand {
     // Boxed: `PlanArgs` is by far the largest variant here (it carries every
     // changed-file/diff/git-ref input `tests plan` accepts), so an unboxed
     // field trips clippy::large_enum_variant.
-    Plan(Box<PlanArgs>),
+    Plan(Box<PlanCommand>),
     /// Look up executable runner targets for test files.
     Targets(TargetsArgs),
     /// Find impacted tests from file#symbol entrypoints.
@@ -26,6 +26,18 @@ pub enum TestsCommand {
     Graph(GraphArgs),
     /// Compare a targeted plan with full-suite per-test-file execution observations.
     Audit(AuditArgs),
+}
+
+#[derive(Args, Debug, Clone)]
+pub struct PlanCommand {
+    #[command(flatten)]
+    pub args: PlanArgs,
+    /// Recommend the full suite above this count or percentage (default 50% of scoped test files). Use off to disable the file threshold; --report-size-limit still applies.
+    #[arg(long)]
+    pub full_suite_threshold: Option<super::plan::FullSuiteThreshold>,
+    /// Recommend the full suite above this many UTF-16 units (default 536870888, or off).
+    #[arg(long)]
+    pub report_size_limit: Option<super::plan::size::ReportSizeLimit>,
 }
 
 #[derive(Args, Debug, Clone)]

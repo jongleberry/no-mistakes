@@ -130,6 +130,7 @@ struct IndexExpect<'a> {
 fn index(expect: IndexExpect<'_>) -> CatalogIndexInfo {
     CatalogIndexInfo {
         state_unobserved: false,
+        migration_lookup_proof: false,
         static_uniqueness: false,
         attached_partition: None,
         immediate: true,
@@ -142,6 +143,9 @@ fn index(expect: IndexExpect<'_>) -> CatalogIndexInfo {
         constraint_backed: expect.constraint_backed,
         access_method: expect.access_method.to_string(),
         keys: vec![CatalogIndexKey {
+            expression_ast: None,
+            lookup_collation: Some(true),
+            lookup_ordering: expect.access_method == "btree",
             ordering_supported: expect.access_method == "btree",
             collation: None,
             opclass: None,
@@ -149,6 +153,9 @@ fn index(expect: IndexExpect<'_>) -> CatalogIndexInfo {
             expression: expect.column.to_string(),
         }],
         predicate: expect.predicate.map(str::to_string),
+        predicate_terms: expect
+            .predicate
+            .map(|p| vec![no_mistakes_postgres_sql::parse_postgres_expression(p).unwrap()]),
         definition: expect.definition.to_string(),
     }
 }

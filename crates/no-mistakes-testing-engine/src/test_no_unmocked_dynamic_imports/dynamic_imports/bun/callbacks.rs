@@ -16,12 +16,12 @@ pub(super) struct Hook {
     pub uncertain: bool,
 }
 
-fn callback(semantic: &Semantic<'_>, arg: &Argument<'_>, hook: bool) -> Option<(Span, bool)> {
+fn callback(semantic: &Semantic<'_>, arg: &Argument<'_>, named: bool) -> Option<(Span, bool)> {
     match arg {
         Argument::ArrowFunctionExpression(_) | Argument::FunctionExpression(_) => {
             Some((arg.span(), false))
         }
-        Argument::Identifier(id) if hook => {
+        Argument::Identifier(id) if named => {
             let scopes = semantic.scoping();
             let symbol = scopes.get_reference(id.reference_id.get()?).symbol_id()?;
             let decl = semantic.nodes().kind(scopes.symbol_declaration(symbol));
@@ -69,7 +69,7 @@ impl Bun {
         }
         let hook = matches!(name, "beforeEach" | "beforeAll");
         for arg in &outer.arguments {
-            let Some((span, ambiguous)) = callback(semantic, arg, hook) else {
+            let Some((span, ambiguous)) = callback(semantic, arg, name != "describe") else {
                 continue;
             };
             let body = span.start..span.end;
@@ -93,8 +93,8 @@ impl Bun {
                     }
                     self.suites.push(body);
                 }
-            } else {
-                self.tests.push(body);
+            } else if !ambiguous {
+                self.tests.push((body, outer.span.start));
             }
         }
     }
@@ -149,7 +149,7 @@ impl super::Registration {
     pub(super) fn active(
         &self,
         position: &[u32],
-        test: bool,
+        test: Option<u32>,
         hook: Option<&Hook>,
         collection: bool,
         suites: &[std::ops::Range<u32>],
@@ -157,11 +157,13 @@ impl super::Registration {
         let offset = position[0];
         // Bun drains describe callbacks after the test module, before hooks and tests.
         if self.collection {
-            return test || hook.is_some() || (collection && position >= self.after.as_slice());
+            return test.is_some()
+                || hook.is_some()
+                || (collection && position >= self.after.as_slice());
         }
         if let Some((suite, each, order)) = &self.hook {
-            if suite.contains(&hook.map_or(offset, |h| h.order[0])) {
-                if test {
+            if suite.contains(&hook.map_or(test.unwrap_or(offset), |h| h.order[0])) {
+                if test.is_some() {
                     return true;
                 }
                 if let Some(target) = hook {
@@ -181,7 +183,9 @@ impl super::Registration {
         }
         match &self.scope {
             Some(range) => range.contains(&offset) && position >= self.after.as_slice(),
-            None => test || hook.is_some() || collection || position >= self.after.as_slice(),
+            None => {
+                test.is_some() || hook.is_some() || collection || position >= self.after.as_slice()
+            }
         }
     }
 }

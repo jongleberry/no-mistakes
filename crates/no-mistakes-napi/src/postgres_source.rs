@@ -37,9 +37,13 @@ json_binding!(
     pure
 );
 
+mod sql_outputs;
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct ExecutedSqlRequest {
+    #[serde(default, deserialize_with = "sql_outputs::parse")]
+    sql_outputs: Option<Vec<TrustedSqlTag>>,
     sources: Vec<ExecutedPostgresSource>,
     import_specifier: String,
     #[serde(default)]
@@ -73,7 +77,7 @@ pub(crate) fn extract_executed_postgres_sql_json_impl(
         ));
     }
     let request = super::options::parse_options_value::<ExecutedSqlRequest>(value)?;
-    let options =
+    let mut options =
         EmbeddedSqlOptions::configured(&request.import_specifier, &request.executor_names)
             .with_extra_executor_names(request.extra_executor_names.as_deref())
             .with_exclude_executor_names(&request.exclude_executor_names)
@@ -83,6 +87,7 @@ pub(crate) fn extract_executed_postgres_sql_json_impl(
                 &request.executor_type_names,
             )
             .with_trusted_sql_tags(&request.trusted_sql_tags);
+    options.sql_output_helpers = request.sql_outputs;
     let session = AnalysisSession::disabled();
     if !request.resolve_imports && !request.resolved_imports.is_empty() {
         return Err(napi::Error::from_reason(
@@ -100,7 +105,7 @@ pub(crate) fn extract_executed_postgres_sql_json_impl(
         extract_executed_postgres_sql_with_session(&request.sources, &options, &session)
     }
     .map_err(|error| napi::Error::from_reason(error.to_string()))?;
-    let serialized = if request.include_diagnostics {
+    let serialized = if request.include_diagnostics || report.sql_outputs.is_some() {
         serde_json::to_string(&report)
     } else {
         serde_json::to_string(&report.statements)

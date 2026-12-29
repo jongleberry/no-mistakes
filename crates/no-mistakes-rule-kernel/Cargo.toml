@@ -25,12 +25,13 @@ test-instrumentation = []
 
 [dependencies]
 anyhow = "1"
-jsonc-parser = { version = "0.34", features = ["serde", "serde_json"] }
+jsonc-parser = { version = "0.34", features = ["serde"] }
 clap = { version = "4", features = ["derive"], optional = true }
 dashmap = "6.2.1"
 globset = "0.4"
 no-mistakes-invocation.workspace = true
 no-mistakes-ts-facts.workspace = true
+pulldown-cmark = { version = "0.13", default-features = false }
 regex = "1"
 regex-syntax = "0.8"
 rustc-hash = "2.1.3"

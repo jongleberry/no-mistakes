@@ -8,6 +8,44 @@ links from configured clients so their tests remain eligible. The
 The plan identifies tests relevant to a change. It records selection reasons and
 fallback decisions so reviewers can judge the scope of the proposed run.
 
+A Jest or Vitest configuration change can break tests without changing any
+import, for example when the runner stops providing globals. The plan selects
+tests that run with the changed configuration, even if it declares no setup
+files. When a configuration lists project files, changes to the list and
+changes to a listed file both reach the tests they affect. Changing just one
+child leaves tests owned only by its siblings out of the selection.
+
+A wide plan recommends running the full suite when it selects more than
+half of the scoped test files, regardless of suite size. Selecting one of
+one or two of two files recommends the full suite. Selecting one of two
+keeps the detailed list. Selecting three of five produces a recommendation
+with the counts and threshold in `fallback_reason` and `fallback_triggered`
+set to true. `--full-suite-threshold off` disables only this file threshold;
+the report size limit still applies. The empty `selected_tests` array in that
+response means the runner should run the suite. Omitting paths and reasons keeps
+the report small even when many dependencies reach the same tests. The planner still
+collects edge and resource warnings for every selected path, including
+paths from later changed files. Markdown and explain output keep the warnings
+and the incomplete dependency coverage notice.
+
+A few selected tests can still produce a large report when many changes
+reach each one. After the file threshold, the planner checks the requested
+format, including the final newline. The report size limit defaults to
+536,870,888 UTF-16 code units, the longest string Node can hold. A report
+exactly at the limit stays intact. At the first unit over, counting stops
+and the full-suite recommendation gives the minimum observed size and the
+limit. The recommendation itself can exceed a small limit. Paths and
+commands fail without printing a partial list.
+
+Compact plans keep warnings about unresolved Kotlin tasks and Cargo targets.
+They omit `unaccounted_changed_files` and the
+`runner-environment-unaccounted`, `typescript-config-unaccounted` and
+`unaccounted-change` warnings. Determining which changes lack a matching
+test requires the reasons the planner stopped collecting. A missing list
+on a compact plan leaves that question open. Use both
+`--full-suite-threshold off` and `--report-size-limit off` when checking
+unaccounted changes.
+
 In a Python plan, assigning a request URL to a variable preserves the
 HTTP reason for selecting a test. For example, `url = "/health"` followed
 by `requests.get(url)` can select the test when the health route changes.
@@ -94,6 +132,15 @@ its path, because a test connected through that file can be missing. Vitest,
 Playwright, Jest, Bun, Node, Swift, and .NET plans also warn when an unreadable
 backend or queue source could connect a changed file to an unselected test.
 
+A literal `Bun.file("data.txt")` read selects the consuming test when the file
+changes. A page imported as a Bun route also depends on local module scripts
+referenced by its HTML. Importing the same document as text only depends on
+the HTML itself. Named imports of `file` and `serve` from `bun` work the same
+way as the global APIs. Local script paths can carry a query or fragment.
+Plans warn when a bundled page is unavailable because any of its scripts
+could have changed. Dynamic file paths follow the same warning rules as
+Node filesystem reads.
+
 Configured Bun and Node projects use the same dependency graph. A shared
 helper can select both runners, while a Bun preload affects the tests owned
 by its configuration. The selected runner determines the command even when
@@ -102,8 +149,19 @@ a Bun test imports Vitest.
 A change in a Go package's `testdata/` directory selects its tests even
 when code computes the file name. This selection is a precaution. Only
 literal reads add dependencies. A changed non-source file that no test accounts for
-in a Go or Python plan gets an `unaccounted-change` warning when fallback
-for unaccounted changes is off.
+in a detailed Go, Python, Java or PHP plan gets an `unaccounted-change` warning when
+fallback for unaccounted changes is off. Symfony treats YAML as a source input
+with its own service diagnostics. Rails plans give the same warning for an
+unaccounted `Gemfile.lock` or `.gemspec` change because a gem can expose a
+different name to `require`. Compact plans omit this warning.
+
+JUnit Jupiter can run an extension before a test that never imports it.
+If any module or test task under a configured Java root enables automatic
+discovery, the plan warns when a registered provider or a file it directly
+imports changes. Nested providers are matched to their enclosing source file.
+This warning does not follow static imports. It names the service descriptor
+and leaves test selection unchanged because the descriptor alone cannot
+establish which test runtimes load the extension.
 
 A Go command names the folder of its module, or the package's path from the root
 when a `go.work` there lists the module. It then runs from the root as printed,
@@ -137,6 +195,14 @@ variable does not create a module-local runtime binding, so it does not shadow
 the star export either. A runtime, merged, or unresolved local name still
 shadows it; when that runtime factory cannot be read statically, the plan
 remains incomplete instead of using the star candidate.
+
+When a .NET project names a file in a literal `None`, `Content`, or
+`EmbeddedResource` item with `CopyToOutputDirectory` set to `Always`,
+`PreserveNewest`, or `IfDifferent`, dependency planning selects the project’s
+tests when that file changes. `tests plan dotnet` without `--direct-test-owner`
+and `impacted-checks` emit the copied-file warning (`unaccounted-change`).
+The copy identifies the project but leaves individual runtime readers unknown.
+A JSON file’s location alone does not trigger this warning.
 
 A .NET test file can belong to several projects. Editing the file runs every
 owner. When only a referenced library changes, the plan runs the owners that
@@ -191,6 +257,16 @@ even when several targets share a directory. An Xcode app is a consumer of each
 local package it links, so a change in the package also selects the tests of the
 app. This holds when the project and the package are only side by side in one
 workspace and the project file stores nothing but the product name.
+
+SwiftPM bundles a declared resource for the entire target. Changing a file
+named by a literal `.copy`, `.process` or `.embedInCode` path, including a
+file inside a declared directory, selects tests through the owning target.
+A target's `exclude` entries remove files and subdirectories from a
+`.process` directory. SwiftPM copies a `.copy` directory whole, so exclusions
+inside it do not remove individual files. These rules also apply to tracked
+deletions named individually or in a changed-file list. If one target alternative
+excludes a directory and another excludes a file inside it, both leave that file
+out of the bundle.
 
 A `Package.swift` is a program, and many packages build their targets with a
 small helper function. The plan reads such calls, so these modules select their
@@ -398,14 +474,15 @@ When a Vitest or Bun plan leaves a root `.env`, `.env.local`, `.env.test`, or
 `.env.test.local` file in `unaccounted_changed_files`, it emits a
 `runner-environment-unaccounted` warning because the runner can load that file
 before tests start. The warning is omitted when fallback for unaccounted
-changes is enabled, `--direct-test-owner` is set, or a test accounts for the
-file.
+changes is enabled, `--direct-test-owner` is set, the plan is compact, or a
+test accounts for the file.
 
 JavaScript, TypeScript, and all-framework plans emit
 `typescript-config-unaccounted` when no test accounts for a compiler config.
 Compiler options can change emitted code and module resolution. The warning
 covers catalog entries, including inherited files such as `tsconfig.base`.
-Fallback for unaccounted changes and `--direct-test-owner` suppress it.
+Compact plans, fallback for unaccounted changes and `--direct-test-owner`
+suppress it.
 
 For deletions outside the catalog, the planner recognizes `tsconfig.json`,
 `jsconfig.json`, `tsconfig.*.json`, and `jsconfig.*.json` by name. For other

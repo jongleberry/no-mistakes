@@ -182,7 +182,7 @@ pub(super) fn finish(
             vitest_projects,
             jest_projects,
             jest_gaps: projects.jest_gaps,
-            unresolved_vitest_projects: projects.unresolved_vitest_projects,
+            vitest_plan_gaps: projects.vitest_plan_gaps,
             cargo_discovered,
             vitest_discovered,
             jest_discovered,

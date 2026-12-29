@@ -7,6 +7,7 @@ use serde_json::Value;
 use std::path::{Path, PathBuf};
 
 mod errors_and_prepared;
+mod extensions;
 mod rust;
 mod swift_dotnet;
 
@@ -121,6 +122,20 @@ fn caller_files(list: &Value) -> Vec<&str> {
 }
 
 #[test]
+fn go_qualified_type_call_sites() {
+    let root = no_mistakes_invocation::RepoPath::resolve_os_path(
+        Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../fixtures/symbols/go-qualified-type",
+    );
+    let report = call_val(&root, "cart.go", "T");
+    assert_eq!(
+        caller_files(&report["callSites"]),
+        ["use_test.go"],
+        "{report}"
+    );
+}
+
+#[test]
 fn rust_parent_glob_uses_the_recorded_import_line() {
     let root = no_mistakes_invocation::RepoPath::resolve_os_path(
         Path::new(env!("CARGO_MANIFEST_DIR")),
@@ -137,5 +152,40 @@ fn rust_parent_glob_uses_the_recorded_import_line() {
         assert_eq!(imports.len(), 1);
         assert_eq!(imports[0]["source"], "outer");
         assert_eq!(imports[0]["line"], line);
+    }
+}
+
+#[test]
+fn jvm_sibling_types_call_sites() {
+    let root = no_mistakes_invocation::RepoPath::resolve_os_path(
+        Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../fixtures/symbols/jvm-sibling-types",
+    );
+    for (file, name, caller) in [
+        ("Seed.java", "Seed", "Bed.java"),
+        ("Bud.kt", "Bud", "Stem.kt"),
+    ] {
+        let report = call_val(&root, file, name);
+        assert_eq!(caller_files(&report["callSites"]), [caller], "{report}");
+    }
+}
+
+#[test]
+fn jvm_cross_language_siblings() {
+    let root = no_mistakes_invocation::RepoPath::resolve_os_path(
+        Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../fixtures/symbols/jvm-cross-language-siblings",
+    );
+    for (file, name, caller) in [
+        ("Seed.java", "Seed", "Stem.kt"),
+        ("Stem.kt", "Stem", "Bed.java"),
+    ] {
+        let calls = call_val(&root, file, name);
+        assert_eq!(caller_files(&calls["callSites"]), [caller], "{calls}");
+        let report = dead_val(&root, file, &[name]);
+        let row = dead_row(&report, name);
+        assert_eq!(row["referenced"], true);
+        assert_eq!(row["importerCount"], 1);
+        assert_eq!(report["anyDead"], false);
     }
 }

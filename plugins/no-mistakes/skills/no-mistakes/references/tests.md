@@ -34,6 +34,44 @@ setup adds tests to a plan or impact report. The diagnostic identifies the
 expression and suggests a static rewrite. In generic plans, `--include-glob`
 limits this diagnostic to setup fallbacks that contribute a matching test.
 
+## Wide plans
+
+All frameworks and the combined plan recommend running the full suite
+above 50% of scoped test files by default. One of one and two of two
+trigger the recommendation. Exactly half keeps the detailed plan.
+
+- Use `--full-suite-threshold 75%` for a share or `--full-suite-threshold 200` for a count.
+- Use `--full-suite-threshold off` to disable the file threshold; `--report-size-limit` still applies.
+- For `testsPlan()` or a batched report, set `fullSuiteThreshold` to `"75%"`, `200` or `"off"`.
+
+Use `--report-size-limit 500000` or `reportSizeLimit: 500000` for a smaller
+report budget. The file threshold applies first. The size check counts UTF-16
+units in the requested CLI format including its final newline, or in each
+native JSON plan before Node converts keys. The default is Node’s maximum
+string length (536,870,888). Equality keeps the details. Counting stops on
+overflow, so the recommendation reports a lower bound and can itself exceed
+the budget. Disable both limits with `--full-suite-threshold off --report-size-limit off`
+or `fullSuiteThreshold: "off", reportSizeLimit: "off"` to require details.
+
+For scripts using Node’s `execFile` or `execFileSync`, the default
+`maxBuffer` is 1,048,576 bytes. Raise it or leave room for multibyte text.
+For `--format commands` and paths passed to runners, check `getconf ARG_MAX`
+(typically 1,048,576 bytes on macOS or 2,097,152 on Linux). Allow for the
+environment, other arguments and per-argument limits.
+
+Check `fallback_triggered` and `fallback_reason` (Node uses camel case) before
+reading the test list. Run the full suite when instructed, even though the
+list is empty. Paths and commands exit with an error for this result.
+Selection limits still apply before the output threshold. Edge and resource
+warnings remain available after compaction. Generate plans for `tests audit`,
+`tests why --plan` and `tests graph` with both limits off. These
+readers reject a compact plan with the recommendation and regeneration hint.
+
+Compact plans omit `unaccounted_changed_files` and the warnings
+`runner-environment-unaccounted`, `typescript-config-unaccounted` and
+`unaccounted-change`. Use `--full-suite-threshold off --report-size-limit off`
+to verify which changes the selection accounts for.
+
 ## `tests plan`
 
 Select tests to run from changed files, diffs, and configured environments.
@@ -145,7 +183,7 @@ Key flags:
   also names them, and memberships preserved for uncertain removals still
   contribute their project reference scopes. Swift uses the manifest target
   path.
-- Check `unaccounted_changed_files` (Node `unaccountedChangedFiles`) for
+- In detailed plans, check `unaccounted_changed_files` (Node `unaccountedChangedFiles`) for
   changes with no selected test or reason. For a disk read, map the asset
   under `testPlan.dotnet.fullSuiteTriggers` with an entry such as
   `{ name: pages, paths: ["src/*.xaml"], targets: [Views] }`.
@@ -367,7 +405,8 @@ imports select the owning tests through `vitest-setup`. A project with
 A built-in environment replaces an inherited custom one. Runner names
 such as `vitest`, `test`, `benchmark` and `default` resolve as packages.
 If a conditional spread could set a module option, the plan warns and
-selects the owner. Put a literal after the spread to settle that option.
+keeps literal module paths from the spread as possible dependencies, even
+when they point outside the project root. Put a literal after the spread to settle that option.
 
 For supported inline objects, nested `test` owns `setupFiles` and
 `globalSetup`; same-named outer fields are ignored regardless of direct or
@@ -570,6 +609,14 @@ Resolved setup edges use `via: ["vitest-setup"]`; optional aligned
 "globalSetup" | "runner" | "environment" | "snapshotEnvironment" }`. `tests why` and `tests graph` expose the same structured
 `detail`.
 
+### Rails mixins
+
+`ruby-mixin-unresolved` points to the first computed `include` or `prepend`
+argument in each file, such as `include helper_for(:x)`. The plan keeps known
+dependencies and does not widen selection for this warning. It can miss tests
+that use constants supplied by the unknown module. Pass a module constant
+directly or run the affected app's tests.
+
 ### Symfony services
 
 With `tests.php.framework: symfony`, run
@@ -626,6 +673,7 @@ explanation cannot distinguish a typo from an unselected test.
 
 ```sh
 no-mistakes tests why tests/probe.rs --framework cargo --changed src/lib.rs --format json
+no-mistakes tests plan vitest --changed-file src/api.mts --full-suite-threshold off --report-size-limit off --format json > plan.json
 no-mistakes tests why tests/users.test.mts --plan plan.json
 no-mistakes tests why tests/users.test.mts --changed src/api.mts --format json
 ```
@@ -688,7 +736,20 @@ For Go, use literal `os.ReadFile`, `os.Open` or `os.ReadDir` paths in
 For Python, use a file-relative expression such as
 `(Path(__file__).parent / "data.json").read_bytes()` or
 `open(os.path.join(os.path.dirname(__file__), "data.json"))`.
-Check `unaccounted-change` warnings for inputs that may need a wider run.
+In detailed Go, Python, Java and PHP plans, check `unaccounted-change` warnings
+for inputs that may need a wider run. For example, run the suite if a JUnit
+classpath resource or a file read by PHPUnit appears in these warnings.
+
+For `tests plan java`, a `junit-extension-autodetection` warning names the
+service descriptor for a changed provider (including a nested class) or a
+changed direct import. This warning does not follow `import static`. The
+`paths` and `commands` formats print it to stderr.
+Run the suites that load that descriptor. The planner checks configured Java
+roots for `junit.jupiter.extensions.autodetection.enabled=true` in
+`junit-platform.properties`, literal Gradle `systemProperty` calls and Maven
+`systemPropertyVariables`. Any enabled setting in a configured root counts,
+even if a sibling module or another task disables discovery. The planner
+cannot evaluate dynamic build logic.
 
 In TypeScript and JavaScript, literal runtime filesystem resources (`fs` reads/directories and supported
 static glob calls) are part of ordinary test impact, also when the read is
@@ -1007,7 +1068,7 @@ that constructs its own loader. A loader can search another configured package
 or the package root itself. Resources below a search directory can select all
 users of that directory, even when they render different template names.
 
-Check `unaccounted_changed_files` and inspect the reasons for selected tests.
+Use `--full-suite-threshold off --report-size-limit off` to check `unaccounted_changed_files` and inspect selection reasons.
 Runtime configuration, custom loaders, paths outside configured roots,
 cross-module values and complex control flow can leave dependencies unresolved.
 The analysis bounds loops and helper calls and does not execute Python or
@@ -1031,8 +1092,9 @@ A setup-only `unittest.TestCase` counts as a helper. Plan a change to its
 module to find the subclasses that use it. A `test*` method, a `runTest` method
 or a base that may supply tests keeps the file in the plan. A case can define,
 assign or inherit `runTest`. If a helper only defines a plain zero-argument
-`runTest` or directly imports that function, `tests targets python --format
-commands` exits 2. Use `tests plan python --changed-file <helper>` to find
+`runTest` or directly imports that function, pass its path to
+`tests targets python <helper> --format commands`. It exits 2 and reports
+that the file holds no tests. Use `tests plan python --changed-file <helper>` to find
 tests that use it. Uncertain imports keep their command. Use a direct import
 for a shared base. If the project import is ambiguous or unreadable, the
 planner keeps the subclass as a possible test.
@@ -1071,7 +1133,15 @@ To get a narrower plan, change what hides them:
 - `usefixtures` in the pytest configuration, which concerns every `conftest.py`: put
   the mark on the tests.
 - a fixture name that is not a string literal, in `usefixtures`,
-  `getfixturevalue`, `name=` or `autouse=`: write the literal.
+  `getfixturevalue`, `name=` or `autouse=`: write the literal. A module-level
+  test can also start with `value = request.getfixturevalue(key)` after an
+  optional docstring. With `@pytest.mark.parametrize("key", ["a", "b"])`,
+  only providers of the possible names remain uncertain for that lookup.
+  The test may carry only `parametrize` and `skipif` decorators. Each
+  `parametrize` must have exactly two positional arguments and no keywords.
+  A `skipif` alias is safe only when its assignment is the sole module binding
+  for that name. Other decorators, indirect parameters and computed choices
+  leave every provider uncertain.
 - `usefixtures` kept in a variable or in `pytest.param`, or a base class whose
   tests take fixtures: put the mark or the parameters on the tests.
 
@@ -1143,6 +1213,21 @@ The app can come from a resolved project import such as `from shop.app import ap
 If a factory with setup steps or a passed-in app prevents proving the receiver,
 the planner warns instead of adding a speculative route. Run the package tests
 to cover callers that the graph could miss.
+
+For `subprocess.run`, `call`, `check_call`, `check_output` and `Popen`, pass
+an inline list or tuple such as `[sys.executable, "-m", "shop.price"]`.
+Interpreter options such as `-u`, `-B`, `-W ignore` and `-X dev` can precede
+the module or script. The plan follows all matching configured modules and
+package entry points because a child can change its import path. A literal
+`cwd` adds a module search directory and sets the base for a literal `.py`
+script. Relative working directories are tried from the repository root and
+each configured package. Without `cwd`, use a script path relative to the
+package. A path anchored at `__file__` stays relative to the source file.
+
+For `python-import-unresolved`, replace a computed `-m` target with a literal
+dotted name. If a local module or script matches only by path suffix, check
+`cwd` and add any folder named in the warning to `tests.python.packages`.
+Run the package tests if the launch cannot be resolved.
 
 `python-import-unresolved` means the graph may miss an import or reference.
 Use the message to choose a fix.

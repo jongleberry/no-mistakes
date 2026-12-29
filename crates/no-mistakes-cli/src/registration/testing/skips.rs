@@ -80,7 +80,7 @@ fn diagnostics_prepared(
                 &mut loader(),
             );
         }
-        let bases = additional::Bases::new(&selected, sources);
+        let bases = additional::Bases::new(root, &selected, sources, &options.python_test_bases);
         let swift = swift::judge(root, &selected, sources, &options);
         let per_file: Vec<Result<JudgedSkips>> = selected
             .par_iter()

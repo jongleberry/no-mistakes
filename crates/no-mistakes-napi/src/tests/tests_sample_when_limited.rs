@@ -57,7 +57,7 @@ fn tests_plan_native_support_keeps_direct_helpers_and_recognizes_test_declaratio
             "clock/Tests/QuartzChecks/MockTests.swift",
         ),
     ] {
-        let options = json!({"root": root, "framework": framework, "changedFiles": files});
+        let options = json!({"fullSuiteThreshold": "off", "root": root, "framework": framework, "changedFiles": files});
         let output =
             crate::tests_plan_json_impl(crate::options::test_json_arg(options.to_string()))
                 .unwrap();

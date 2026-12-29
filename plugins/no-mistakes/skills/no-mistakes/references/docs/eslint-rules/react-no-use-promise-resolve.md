@@ -27,7 +27,7 @@ const user = React.use(P.resolve(initialUser));
 ```tsx
 import React from "react";
 
-const user = initialUser;
+renderUser(initialUser);
 const userFromServer = React.use(userPromise);
 ```
 
@@ -35,7 +35,7 @@ For an alias finding, use a plain value directly when no suspension is needed,
 or pass an existing asynchronous promise directly to `React.use`:
 
 ```tsx
-const value = initialUser;
+renderUser(initialUser);
 const userFromServer = React.use(userPromise);
 ```
 
@@ -83,6 +83,7 @@ use(Promise.resolve(value));
 ## Suppression
 
 ```tsx
+import React from "react";
 // eslint-disable-next-line no-mistakes/react-no-use-promise-resolve -- framework compatibility probe
 const value = React.use(Promise.resolve(initialValue));
 ```

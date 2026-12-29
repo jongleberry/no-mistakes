@@ -105,6 +105,7 @@ fn invalidate_relation_marks_generated_constraints_and_indexes_unknown() {
         name: "gen".into(),
         data_type: "bigint".into(),
         catalog_array: None,
+        collation: None,
         catalog_text: false,
         catalog_builtin: false,
         row_type: None,
@@ -186,6 +187,8 @@ fn invalidate_relation_marks_generated_constraints_and_indexes_unknown() {
             attachment_unknown: false,
             comment: None,
             comment_provenance: None,
+            renamed_at: None,
+            invalidated_at: None,
             proven: true,
             provenance: prov.clone(),
         },
@@ -194,4 +197,10 @@ fn invalidate_relation_marks_generated_constraints_and_indexes_unknown() {
     assert!(!rel.coverage.category(Cat::Columns).is_proven());
     assert!(!rel.coverage.category(Cat::Constraints).is_proven());
     assert!(!rel.coverage.category(Cat::Indexes).is_proven());
+    rel.mark_unknown(
+        Cat::Indexes,
+        "later change",
+        &SchemaProvenance::new("02.sql", 3),
+    );
+    assert_eq!(rel.indexes["idx"].invalidated_at.as_deref(), Some(&prov));
 }

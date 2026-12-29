@@ -8,15 +8,15 @@ fn changed_playwright_setup_direct_seed_reaches_an_importer_in_another_config() 
     let seed = "sand/seed/wing.spec.ts";
     for (mut args, config) in [
         (
-            vec!["tests", "plan", "playwright", "--changed-file"],
+            vec!["tests", "plan", "playwright", "--full-suite-threshold=off", "--changed-file"],
             ".no-mistakes.yml",
         ),
         (
-            vec!["tests", "plan", "playwright", "--changed-file"],
+            vec!["tests", "plan", "playwright", "--full-suite-threshold=off", "--changed-file"],
             "import-only.yml",
         ),
-        (vec!["tests", "plan", "--changed-file"], "import-only.yml"),
-        (vec!["tests", "plan", "--entrypoint"], "import-only.yml"),
+        (vec!["tests", "plan", "--full-suite-threshold=off", "--changed-file"], "import-only.yml"),
+        (vec!["tests", "plan", "--full-suite-threshold=off", "--entrypoint"], "import-only.yml"),
         (vec!["tests", "impact"], "import-only.yml"),
     ] {
         let configured = args.contains(&"playwright");
@@ -127,8 +127,8 @@ fn changed_playwright_setup_wrapped_arrays_preserve_proven_edges() {
     let root = fixture("grebe-projects");
     for changed in ["start/seed.spec.ts", "title.ts"] {
         for mut args in [
-            vec!["tests", "plan", "--changed-file"],
-            vec!["tests", "plan", "--entrypoint"],
+            vec!["tests", "plan", "--full-suite-threshold=off", "--changed-file"],
+            vec!["tests", "plan", "--full-suite-threshold=off", "--entrypoint"],
             vec!["tests", "impact"],
         ] {
             args.extend([
@@ -171,9 +171,9 @@ fn changed_playwright_setup_inferred_consumer_reseeds_shared_owners() {
 fn check_relay(case: &str, config: &str, bridge: &str) {
     let root = fixture(case);
     for mut args in [
-        vec!["tests", "plan", "playwright", "--changed-file"],
-        vec!["tests", "plan", "--changed-file"],
-        vec!["tests", "plan", "--entrypoint"],
+        vec!["tests", "plan", "playwright", "--full-suite-threshold=off", "--changed-file"],
+        vec!["tests", "plan", "--full-suite-threshold=off", "--changed-file"],
+        vec!["tests", "plan", "--full-suite-threshold=off", "--entrypoint"],
         vec!["tests", "impact"],
     ] {
         args.extend([
@@ -208,15 +208,15 @@ fn changed_playwright_setup_shared_reader_and_uncertain_middle() {
         ("partial.yml", "title.ts"),
     ] {
         let mut commands = vec![
-            vec!["tests", "plan", "--changed-file", changed],
-            vec!["tests", "plan", "--entrypoint", changed],
+            vec!["tests", "plan", "--full-suite-threshold=off", "--changed-file", changed],
+            vec!["tests", "plan", "--full-suite-threshold=off", "--entrypoint", changed],
             vec!["tests", "impact", changed],
         ];
         if config == "shared.yml" {
             commands.push(vec![
                 "tests",
-                "plan",
-                "playwright",
+                "plan", "playwright",
+                "--full-suite-threshold=off",
                 "--changed-file",
                 changed,
             ]);
@@ -262,8 +262,8 @@ fn changed_playwright_storage_state_traces_direct_readers_across_configs() {
         for scoped in [false, true] {
             let mut args = vec![
                 "tests",
-                "plan",
-                "playwright",
+                "plan", "playwright",
+                "--full-suite-threshold=off",
                 "--root",
                 root.to_str().unwrap(),
                 "--config",
@@ -326,8 +326,8 @@ fn changed_playwright_setup_configured_consumers_keep_their_owner_and_scope() {
     ] {
         let output = run(&[
             "tests",
-            "plan",
-            "playwright",
+            "plan", "playwright",
+            "--full-suite-threshold=off",
             "--root",
             root.to_str().unwrap(),
             "--config",
@@ -373,8 +373,8 @@ fn changed_playwright_setup_parent_remains_a_configured_prerequisite() {
     let root = fixture("grebe-projects");
     let output = run(&[
         "tests",
-        "plan",
-        "playwright",
+        "plan", "playwright",
+        "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--config",
@@ -398,8 +398,8 @@ fn changed_playwright_setup_parent_remains_a_configured_prerequisite() {
 fn changed_playwright_setup_inferred_bridge_reaches_another_configs_leaf() {
     let root = fixture("grebe-projects");
     for mut args in [
-        vec!["tests", "plan", "--changed-file", "state.json"],
-        vec!["tests", "plan", "--entrypoint", "state.json"],
+        vec!["tests", "plan", "--full-suite-threshold=off", "--changed-file", "state.json"],
+        vec!["tests", "plan", "--full-suite-threshold=off", "--entrypoint", "state.json"],
         vec!["tests", "impact", "state.json"],
     ] {
         args.extend([
@@ -457,8 +457,8 @@ fn check_consumers(config: &str, path: &str, confidence: &str) {
 fn check_reader(case: &str, config: &str, path: &str, confidence: &str) {
     let root = fixture(case);
     for mut args in [
-        vec!["tests", "plan", "--changed-file", path],
-        vec!["tests", "plan", "--entrypoint", path],
+        vec!["tests", "plan", "--full-suite-threshold=off", "--changed-file", path],
+        vec!["tests", "plan", "--full-suite-threshold=off", "--entrypoint", path],
         vec!["tests", "impact", path],
     ] {
         args.extend([

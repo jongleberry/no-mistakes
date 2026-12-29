@@ -43,7 +43,9 @@ pub fn extract_with_scopes(
 
 #[doc(hidden)]
 #[derive(Clone, Copy, Default)]
-pub struct SqlProjectionDemand {
+pub struct SqlProjectionDemand<'a> {
+    /// Module-level UTF-8 reads keyed by the initializer's start offset.
+    pub file_queries: Option<&'a std::collections::HashMap<u32, std::sync::Arc<str>>>,
     pub head_calls_only: bool,
     pub exact_sql_origins: bool,
     pub ratchet_member_sql: bool,
@@ -57,7 +59,7 @@ pub fn extract_with_scope_demand(
     program: &Program<'_>,
     source: &str,
     options: &EmbeddedSqlOptions,
-    demand: SqlProjectionDemand,
+    demand: SqlProjectionDemand<'_>,
     scoped: &mut scoped_bindings::ScopedCollection,
 ) -> EmbeddedSqlFileFacts {
     record_embedded_collection!();
@@ -127,8 +129,12 @@ pub fn extract_with_scope_demand(
     facts.pending_relative.candidates = candidates;
     facts.pending_relative.spans = spans;
     if options.track_explain_write_rollback && !demand.head_calls_only {
-        facts.explain_write_rollback =
-            crate::explain_write_rollback::embedded::collect(program, &facts, options);
+        // Importer checks may replace the entire file after the AST is gone.
+        // Each projection needs flow evidence for its own recovered statements.
+        crate::explain_write_rollback::embedded::prepare(program, &mut facts, options);
+        if let Some(trust) = &mut facts.pending_relative.export_trust {
+            crate::explain_write_rollback::embedded::prepare(program, &mut trust.facts, options);
+        }
     }
     facts
 }

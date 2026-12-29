@@ -5,6 +5,9 @@ fn resource_resolution_key(
     module_urls: &ModuleUrlCandidates<'_>,
 ) -> ResourceResolutionKey {
     match call.kind {
+        ResourceCallKind::HtmlBundle => {
+            ResourceResolutionKey::HtmlBundle(resolve_resource_path(root, consumer, &call.path))
+        }
         ResourceCallKind::ReadFile | ResourceCallKind::ReadFileSync => {
             ResourceResolutionKey::Exact(resolve_resource_path(root, consumer, &call.path))
         }
@@ -77,7 +80,7 @@ fn expand_resource_key(
 /// The range of byte-ordered `candidates` that holds every target of `key`.
 fn key_candidates<'a>(key: &ResourceResolutionKey, candidates: &'a [PathBuf]) -> &'a [PathBuf] {
     match key {
-        ResourceResolutionKey::Exact(path) => exact_candidate(path, candidates),
+        ResourceResolutionKey::HtmlBundle(path) | ResourceResolutionKey::Exact(path) => exact_candidate(path, candidates),
         // Each name is looked up on its own in `matching_targets`.
         ResourceResolutionKey::Emitted(_) => candidates,
         ResourceResolutionKey::Directory(directory) => paths_with_prefix(candidates, directory),
@@ -114,7 +117,7 @@ fn literal_directory(pattern: &str) -> &str {
 fn matching_targets(key: &ResourceResolutionKey, all: &[PathBuf]) -> Option<Vec<PathBuf>> {
     let candidates = all.iter();
     let mut targets: Vec<_> = match key {
-        ResourceResolutionKey::Exact(path) => {
+        ResourceResolutionKey::HtmlBundle(path) | ResourceResolutionKey::Exact(path) => {
             candidates.filter(|candidate| *candidate == path).cloned().collect()
         }
         ResourceResolutionKey::Emitted(paths) => paths

@@ -40,7 +40,7 @@ pub(super) struct RuleRunInputs<'a> {
     config_path: Option<&'a Path>,
     all_files: &'a [PathBuf],
     candidates: &'a candidate_index::RuleCandidateIndex,
-    markdown_facts: &'a super::super::markdown_facts::MarkdownFactMap,
+    markdown_facts: Option<&'a (dyn std::any::Any + Send + Sync)>,
     acc: &'a ResultAccumulator,
 }
 #[doc(hidden)]
@@ -136,7 +136,7 @@ fn run_prepared_filesystem_rules(
             config_path,
             all_files: files,
             candidates: &candidates,
-            markdown_facts: &markdown_facts,
+            markdown_facts: markdown_facts.as_deref(),
             acc: &acc,
         },
         session,

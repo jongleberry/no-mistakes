@@ -120,6 +120,7 @@ pub fn configure_prepared_postgres_plan(
         "postgres-lock-inventory",
         "postgres-lock-reason",
         "postgres-no-offset",
+        "postgres-indexed-predicates",
         "postgres-no-transformed-uuid-predicates",
         "postgres-generated-column-predicates",
         "postgres-explicit-columns",
@@ -136,6 +137,7 @@ pub fn configure_prepared_postgres_plan(
         || !configured_embedded_sql_options(config, &["postgres-sql-statement-policy"])?.is_empty();
     projections::configure(config, plan)?;
     let schema_rules = [
+        "postgres-indexed-predicates",
         "postgres-no-transformed-uuid-predicates",
         "postgres-grouping-not-aggregation",
         "postgres-idempotent-insert",

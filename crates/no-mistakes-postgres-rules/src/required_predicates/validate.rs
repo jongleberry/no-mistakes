@@ -9,6 +9,11 @@ use no_mistakes_postgres_sql::idents::{
 use std::collections::BTreeSet;
 
 pub(super) fn check(opts: &Options) -> Result<()> {
+    if opts.executor_option_properties.is_some() {
+        bail!(
+            "{RULE_ID} option executorOptionProperties: unsupported; transaction routing does not change required-predicate analysis, remove the option"
+        );
+    }
     match opts.partition_keys.as_str() {
         "" | "off" | "require" => {}
         _ => bail!("{RULE_ID} option partitionKeys: expected require or off"),

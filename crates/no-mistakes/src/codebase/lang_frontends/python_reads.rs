@@ -17,12 +17,13 @@ pub(super) use clients::project;
 pub(super) fn extract(
     file: &Path,
     tree: &ModModule,
-    scope: Option<&super::Names>,
+    scope: Option<&mut super::Names>,
     inventory: &FileInventory,
 ) -> (Vec<PathBuf>, Vec<PathBuf>, clients::Clients) {
     let mut reads = Reads {
         clients: Default::default(),
-        scope,
+        scope: scope.as_deref(),
+        launches: Vec::new(),
         file,
         inventory,
         imports: BTreeMap::new(),
@@ -31,18 +32,28 @@ pub(super) fn extract(
         deferred: Vec::new(),
         function_scope: false,
         exceptional: false,
+        protected: Vec::new(),
+        loops: Default::default(),
     };
     reads.scope(&tree.body);
     reads.clients.finish(reads.imports);
-    (reads.files, reads.links, reads.clients)
+    let launches = reads.launches;
+    let result = (reads.files, reads.links, reads.clients);
+    if let Some(scope) = scope {
+        scope.launches = launches;
+    }
+    result
 }
 
 struct Reads<'a, 'ast> {
     clients: clients::Clients,
+    launches: Vec<Launch>,
     scope: Option<&'a super::Names>,
     deferred: Vec<&'ast StmtFunctionDef>,
     function_scope: bool,
     exceptional: bool,
+    protected: Vec<Bindings>,
+    loops: LoopExits,
     file: &'a Path,
     inventory: &'a FileInventory,
     imports: BTreeMap<String, String>,
@@ -71,6 +82,10 @@ impl<'a> Reads<'_, 'a> {
 }
 
 impl<'a> Visitor<'a> for Reads<'_, 'a> {
+    fn visit_body(&mut self, body: &'a [Stmt]) {
+        self.statements(body);
+    }
+
     fn visit_decorator(&mut self, decorator: &'a ruff_python_ast::Decorator) {
         // A route decorator registers a handler. Its arguments can still make requests.
         walk_expr(self, &decorator.expression);
@@ -78,6 +93,7 @@ impl<'a> Visitor<'a> for Reads<'_, 'a> {
 
     fn visit_stmt(&mut self, stmt: &'a Stmt) {
         match stmt {
+            Stmt::Break(_) | Stmt::Continue(_) => self.record_jump(stmt.is_break_stmt()),
             Stmt::Assign(_) | Stmt::AnnAssign(_) => self.assignment(stmt),
             Stmt::If(branch) => self.conditional(branch),
             Stmt::With(branch) => self.with_branches(branch),
@@ -171,17 +187,13 @@ impl<'a> Visitor<'a> for Reads<'_, 'a> {
         }
         if let Expr::Call(call) = expr {
             self.client_call(call);
-            let start = self.links.len();
-            if let Some(path) = self.read(call) {
-                self.files.push(normalize_path(&path));
-            } else {
-                // Discard partial paths when an operand was dynamic.
-                self.links.truncate(start);
-            }
+            self.read_or_launch(call);
         }
         walk_expr(self, expr);
     }
 }
 
+include!("python_launches.rs");
 include!("python_read_paths.rs");
 include!("python_read_branches.rs");
+include!("python_read_exits.rs");

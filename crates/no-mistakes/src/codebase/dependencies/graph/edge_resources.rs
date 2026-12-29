@@ -8,7 +8,7 @@ fn collect_timed_resource_edges(
     resource_candidates: &[PathBuf],
     interner: &PathInterner,
     trace_initialization: bool,
-    module_urls: &ModuleUrlCandidates<'_>,
+    resolvers: ResourceResolvers<'_>,
 ) -> ResourceEdgeBatch {
     // Parsing already happened when collecting TS facts.  Each consumer can be
     // filtered independently, so keep this collection parallel and sort below
@@ -75,9 +75,10 @@ fn collect_timed_resource_edges(
                                 .contains(&id)
                         }),
                     module_closure,
-                    key: resource_resolution_key(root, consumer, call, module_urls),
+                    key: resource_resolution_key(root, consumer, call, resolvers.module_urls),
                     site: ResourceCallSite {
                         call_kind: match call.kind {
+                            ResourceCallKind::HtmlBundle => "html-module-script",
                             ResourceCallKind::ReadFile => "read-file",
                             ResourceCallKind::ReadFileSync => "read-file-sync",
                             ResourceCallKind::ReadDirectory => "read-directory",
@@ -134,7 +135,12 @@ fn collect_timed_resource_edges(
     let expansion_cache: HashMap<ResourceResolutionKey, Option<Vec<PathBuf>>> = unique_keys
         .into_par_iter()
         .map(|key| {
-            let targets = expand_resource_key(&key, &candidates);
+            let targets = match &key {
+                // Never read a page outside the prepared safe inventory.
+                ResourceResolutionKey::HtmlBundle(page) => exact_candidate(page, &candidates)
+                    .first().and_then(|path| html_scripts::targets(path, &candidates, resolvers.session)),
+                _ => expand_resource_key(&key, &candidates),
+            };
             (key, targets)
         })
         .collect();
@@ -145,11 +151,14 @@ fn collect_timed_resource_edges(
         let targets = expansion_cache
             .get(&call.key)
             .expect("every collected resource key has a cached expansion");
-        // An unparsed glob may match any file, so it is unknown, not empty.
+        // An unreadable page or invalid glob has unknown targets.
         let Some(targets) = targets else {
             diagnostics.push(ResourceGraphDiagnostic {
                 consumer: call.consumer,
-                kind: ResourceDiagnosticKind::UnsupportedPattern,
+                kind: match call.key {
+                    ResourceResolutionKey::HtmlBundle(_) => ResourceDiagnosticKind::UnreadableHtmlBundle,
+                    _ => ResourceDiagnosticKind::UnsupportedPattern,
+                },
                 line: call.site.line,
                 module_closure: call.module_closure,
             });

@@ -54,3 +54,97 @@ test(
     }
   },
 );
+
+test("SQL output facts preserve the executor-only response", { skip: !compiled }, async () => {
+  const source = readFileSync(join(repository, "fixtures/node-api/sql-outputs/source.ts"), "utf8");
+  const options = {
+    sources: [{ fileName: "source.ts", source }],
+    importSpecifier: "db",
+    executorNames: ["run"],
+    trustedSqlTags: [{ module: "db", name: "tag" }],
+  };
+  const helpers = [{ module: "lib", name: "a" }];
+  for (const api of [require("../index.js"), await import("../index.mjs")]) {
+    const defaults = await api.extractExecutedPostgresSql(options);
+    assert.deepEqual(defaults, [
+      {
+        fileName: "source.ts",
+        line: 7,
+        annotation: null,
+        sqlText: "SELECT 3sql_placeholder_1",
+        complete: false,
+        onlyValuePlaceholders: false,
+        kind: "dynamic",
+        incompleteReason: "unresolved-sql-fragment",
+        access: "read",
+      },
+    ]);
+    const pending = api.extractExecutedPostgresSql({ ...options, sqlOutputs: { helpers } });
+    assert.equal(typeof pending.then, "function");
+    const { statements, sqlOutputs } = await pending;
+    assert.deepEqual(statements, defaults);
+    assert.deepEqual(
+      sqlOutputs.slice(0, 4).map((row) => row.helpers),
+      [helpers, [], helpers, helpers],
+    );
+    assert.equal(sqlOutputs[3].sqlText, defaults[0].sqlText);
+    assert.equal(sqlOutputs[4].kind, "exported");
+    assert.equal(sqlOutputs[4].complete, true);
+    assert.equal(sqlOutputs[4].sqlText, "SELECT 4");
+    await assert.rejects(
+      api.extractExecutedPostgresSql({
+        ...options,
+        sqlOutputs: { helpers: [{ module: "", name: "a" }] },
+      }),
+      /sqlOutputs.helpers requires nonempty module and name/,
+    );
+  }
+});
+
+test(
+  "SQL outputs keep helpers across sequences, calls and throws",
+  { skip: !compiled },
+  async () => {
+    const { extractExecutedPostgresSql } = require("../index.js");
+    const source = readFileSync(join(repository, "fixtures/node-api/sql-outputs/order.ts"), "utf8");
+    const options = {
+      sources: [{ fileName: "order.ts", source }],
+      importSpecifier: "db",
+      executorNames: ["run"],
+      trustedSqlTags: [{ module: "db", name: "tag" }],
+    };
+    const a = { module: "lib", name: "a" };
+    const b = { module: "lib", name: "b" };
+    const defaults = await extractExecutedPostgresSql(options);
+    assert.deepEqual(defaults, [
+      {
+        fileName: "order.ts",
+        line: 10,
+        annotation: null,
+        sqlText: "SELECT 7",
+        complete: true,
+        onlyValuePlaceholders: false,
+        kind: "inline",
+        incompleteReason: null,
+        access: "read",
+      },
+    ]);
+    const { statements, sqlOutputs } = await extractExecutedPostgresSql({
+      ...options,
+      sqlOutputs: { helpers: [a, b] },
+    });
+    assert.deepEqual(statements, defaults);
+    assert.deepEqual(
+      sqlOutputs.map(({ kind, complete, helpers }) => [kind, complete, helpers]),
+      [
+        ["returned", false, [a]],
+        ["returned", false, [a]],
+        ["pushed", false, [a]],
+        ["returned", false, [a, b]],
+        ["returned", false, [a]],
+        ["exported", false, [a]],
+        ["executed", true, []],
+      ],
+    );
+  },
+);

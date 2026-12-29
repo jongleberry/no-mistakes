@@ -132,6 +132,9 @@ impl<'a> ScopeVisitor<'a> {
             self.record_opened_destructured_sql(call);
         } else if before.0 == self.calls.len() && self.inventory_helpers.queries.contains_key(&span)
         {
+            if let Some(argument) = crate::embedded::first_call_argument(call) {
+                self.execution_output(call, argument);
+            }
             let mut query = self.helper_query(call);
             query.execution_range = span;
             self.inventory_helpers.queries.insert(span, query);

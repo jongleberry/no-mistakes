@@ -1,0 +1,43 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "default": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "test_deleted.py",
+          "line": 12,
+          "message": "Cannot resolve the assigned test body. Apply the decorator directly.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_b = wrap(helper)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_deleted.py",
+          "line": 12,
+          "message": "Cannot resolve the assigned test mark. Apply the decorator directly.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_b = wrap(helper)",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-duplicate-bodies",
+            "test-no-skips"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

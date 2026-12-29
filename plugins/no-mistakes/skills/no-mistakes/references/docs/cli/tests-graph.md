@@ -3,6 +3,7 @@
 Render a test plan relationship graph.
 
 ```sh
+no-mistakes tests plan vitest --changed-file src/api.mts --full-suite-threshold off --report-size-limit off --format json > plan.json
 no-mistakes tests graph plan.json --format mermaid
 no-mistakes tests graph plan.json --format json --out graph.json
 ```

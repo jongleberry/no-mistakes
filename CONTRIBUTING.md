@@ -99,22 +99,21 @@ Cover error diagnostics with saved invalid fixtures. Wait for the
 
 ### Testing before a push
 
-Run only the tests you add or change, to prove the fix works. The pre-push hook
-runs the format and lint checks. CI does coverage and the rest: a pull request
-runs everything in about 16 minutes, and the merge queue tests the combined
-result, so local runs of the same work only slow the push down.
+Run only the tests you add or change. The pre-push hook checks formatting
+and lint. CI selects checks from the diff and measures patch coverage on
+pull requests. The merge queue tests the combined change.
 
 ### Local patch coverage
 
 CI runs the `Enforce patch coverage` step inside the `Rust tests and coverage`
-job after every test and coverage shard. When it reports a gap, you can run the
+job after the selected coverage producers finish. When it reports a gap, you can run the
 same gate locally to close it: it is the repository's own
 [`coverage-patch`](docs/rules/coverage-patch.md) and [`crap`](docs/rules/crap.md)
 rules, configured in `.github/coverage-patch.yml`, which read the diff from
 `refs/no-mistakes/coverage-base` and LCOV from `.coverage-patch/merged.lcov`.
 
 ```sh
-# Diff base: CI uses the pull request's base commit.
+# CI compares the synthetic merge with its first parent. Use the local merge base here.
 git update-ref refs/no-mistakes/coverage-base "$(git merge-base HEAD origin/main)"
 mkdir -p .coverage-patch
 
@@ -169,15 +168,9 @@ the same smoke check with `bash .github/scripts/rust-lint-policy.sh`.
 It uses an isolated temporary target and requires Clippy, without adding that
 requirement to ordinary Rust test or coverage jobs.
 
-Run `pnpm run lint:duplicates` to check for copied blocks of at least 30 lines
-and functions with at least 80% structural similarity. CI runs the same jscpd
-check and fails on any reported clone. See the [duplication guide](docs/development/code-duplication.md)
-for its scope and how to fix findings.
-
-CI retries pnpm/Node.js setup on every operating system and the coverage-shard
-build-artifact download once after a five-second backoff. Each attempt has a
-two-minute deadline; an exhausted retry fails the job. These retries cover
-transport failures during setup, never failing tests or entire CI runs.
+Run `pnpm run lint:duplicates` to reproduce the duplication check in
+`Source policy and tooling tests`. See the [duplication guide](docs/development/code-duplication.md)
+for thresholds, scope and fixes.
 
 CI and release builds use workspace profiles with Rust debug metadata disabled;
 debug assertions stay enabled. Native Rust and real-addon tests run on Windows
@@ -195,31 +188,10 @@ built and archived once, then distributed to coverage shards. Release resumes us
 validation tooling from the running workflow while retaining the tagged Rust
 source; see the [CI build guide](docs/development/ci-builds.md).
 
-CI keeps the full validation scope while running independent compiler profiles,
-JavaScript policies, and test shards in parallel. Test binaries and the Linux
-CLI/N-API runtime are built by producer jobs and passed to consumers as
-artifacts; report jobs merge sharded coverage before applying the PR patch
-gate. See the [parallel CI layout and measured baseline](docs/development/ci-builds.md#parallel-ci-layout-and-measured-baseline)
-for the job graph, the historical completed-run timings, and the current status
-of the 10-minute PR-wall target. The historical run predates this layout and
-does not establish its runtime.
-
-Rust target caches are published only by successful main producers. pnpm store
-snapshots also save on main only. Compatible
-Linux jobs share dependency keys; native and coverage producers
-share source-only registry caches instead of duplicating compiled dependencies.
-Test shards download producer artifacts rather than saving private target
-directories. Cold and restored builds both disable incremental compilation. Bounded retention prunes obsolete main
-and closed-PR entries, deduplicates compatible pnpm stores, then evicts the
-oldest-accessed main workspace snapshots to fit 8 GiB. Open PRs and unknown
-cache families remain protected; their excess is reported. Workspace fallback
-keys require the same Cargo configuration to avoid accumulating obsolete
-outputs after manifest changes. See [cache capacity and cold-build validation](docs/development/ci-builds.md#cache-capacity-and-cold-build-validation)
-for cold/warm measurement inputs and archive provenance checks. Warm validation
-still runs every selected test and collects fresh coverage profiles.
-Native compilation diagnostics retain Cargo unit freshness, features, and
-profiles. The opt-in shared-target experiment measures runtime-first reuse while
-preserving each build graph; see [Cargo unit overlap profiling](docs/development/ci-builds.md#cargo-unit-overlap-profiling).
+See the [CI build guide](docs/development/ci-builds.md) for job selection,
+[cache retention](docs/development/ci-builds.md#cache-budget) and
+[Cargo unit overlap profiling](docs/development/ci-builds.md#cargo-unit-overlap-profiling).
+A warm build still runs the selected tests and collects fresh coverage.
 
 The coverage test step shares nine raw profiles per instrumented binary through
 LLVM's online merge pool. This preserves concurrent subprocess counts without a
@@ -227,18 +199,9 @@ full raw profile for every CLI invocation. Patch LCOV continues to
 consume all collected counts. Run `node --test .github/scripts/rust-profile-pooling.test.mts`
 with `llvm-tools-preview` installed to compare pooled and per-process reports.
 
-The pre-push hook and CI run the AST invariant checks with ast-grep 0.44.1. The
-repository `check` command does not run these guards;
-for example, direct clock calls must go through the optional observer even when
-their caller already checks whether diagnostics are enabled. To run them by
-hand:
-
-```sh
-ast-grep test --skip-snapshot-tests
-ast-grep scan --off=no-inline-test-fixture-write --off=no-inline-test-fixture-write-cfg
-analysis_base_ref=$(git merge-base HEAD origin/main)
-python3 .ast-grep/check-inline-fixture-writes.py --base "$analysis_base_ref"
-```
+The pre-push hook and CI run [ast-grep and the baseline checks](docs/ast-grep-rules.md#project-layout)
+separately from `no-mistakes check`. Run both baseline scripts when checking
+by hand. The scan excludes the rules they enforce.
 
 For mixed Rust/Node changes, run `pnpm run fmt:js:check` after integrating runtime,
 declaration and test edits so the aggregate formatter covers every contributor's files.
@@ -277,14 +240,26 @@ Clippy and all-feature validation retain the Mermaid fixture and snapshot tests.
 
 ### Checkout-built validation
 
+If you download the x64 `linux-runtime-cli` and `linux-runtime-addon` artifacts
+from CI, use glibc 2.39 or newer, for example Debian 13. The
+[CI builds](docs/development/ci-builds.md) need a newer runtime than the
+published Linux packages (glibc 2.35 or newer).
+
 Use the checkout-built CLI to plan and check this repository. The root configuration uses `supersedes`, which requires parser
-support newer than the released v0.109.129 CLI. Cargo builds the current
-CLI as needed:
+support newer than the released v0.109.129 CLI. Start with a small fixture,
+then run root-wide probes one at a time. Raise your caller's deadline to
+cover the build, the machine-wide lock wait and the probe itself.
+
+Pass `--profile ci` after Cargo's `--` to disable the CLI's lock and execution
+timeouts. To wait indefinitely for the lock but keep the 30-second execution
+limit, use `--lock-timeout 0` instead.
 
 ```sh
 cargo run --locked -p no-mistakes --bin no-mistakes -- \
-  impacted-checks <changed-file> --root . --format json
-cargo run --locked -p no-mistakes --bin no-mistakes -- check --root . --format json
+  dependents barrel.mts --root fixtures/graph/symbol-import-selectors --format paths
+cargo run --locked -p no-mistakes --bin no-mistakes -- \
+  --profile ci impacted-checks <changed-file> --root . --format json
+cargo run --locked -p no-mistakes --bin no-mistakes -- --profile ci check --root . --format json
 ```
 
 The Cargo test planner derives integration target names from source filenames.
@@ -441,71 +416,22 @@ Production Rust changes under `crates/no-mistakes/src/` also select
 `cargo test --locked -p no-mistakes-core --lib architecture` to validate prepared
 analysis ownership and canonical graph reuse, even when only a source file changes.
 
-CI runs Rust tests under nextest with `.config/nextest.toml`: a test running
-past 60s is named in the log and killed after 10 minutes, so a hang fails fast
-and identifies the test instead of exhausting the job timeout.
+Check the [nextest profile](.config/nextest.toml) when diagnosing a hang.
+The default profile allows ten one-minute periods. The [merge queue](.github/scripts/rust-merge-queue-shards.mts)
+uses `ci` and stops a test after three.
 
-CI checks links to this repository's `main` documentation against the checked-out
-`docs/` files, including new pages in a pull request. Missing targets still fail;
-links outside that documentation prefix continue to be checked over the network.
+The [link selector](.github/scripts/lychee-inputs.mts) scopes PR checks to changed
+pages and checks incoming links after deletions. CI maps links to this repository's
+`main` documentation to the checkout so new pages can link to one another.
 
-Every native release target uses ThinLTO and 16 code generation units so LLVM
-can optimize the combined CLI and N-API build in parallel on a cold runner.
-The workflow sets these Cargo profile overrides before restoring its build
-cache. A local `cargo build --release` still follows the Cargo.toml release
-profile, which is full LTO and one code generation unit, unless those
-environment variables are set. Compile-time and runtime differences require
-measurements on the same platform.
+For release optimization settings, see [native distributions](docs/development/release.md#native-release-profiles).
+Local `cargo build --release` uses the [workspace profile](Cargo.toml).
 
-Linux real-addon cases use isolated jobs and retain serial files within each
-job so native thread pools do not compete. The shared file catalog and case
-partitioning script keep umbrella imports visible; see the
-[Linux API measurements](docs/development/ci-builds.md#linux-real-addon-aggregate-budget-measurement).
-Real-addon API tests run in six Windows shards and two macOS shards. Platform
-Rust tests run in six Windows shards and four macOS shards. The macOS Rust plan
-uses observed outlier weights to balance cases; unknown cases remain included with a default weight. The per-test
-timing checks and diagnostic reports
-remain in force. The prior serial-test and aggregate timeout measurements are
-historical; the [CI build guide](docs/development/ci-builds.md#parallel-ci-layout-and-measured-baseline)
-records the earlier baseline, completed parallel measurements, and the cache
-and runner-capacity limits that still prevent the ten-minute target.
-
-When the only Rust inputs on a PR are eligible docs pages or their generated
-whole-file skill copies, `Docs tests` runs the `suite_contracts` docs modules,
-including executable examples. This replaces Rust quality checks, doctests,
-crate tests and instrumented coverage builds and shards. Pages read by other
-tests and hand-written plugin files keep full Rust tests. See the
-[selection rules](docs/development/ci-builds.md#rust-markdown-inputs).
-
-Native macOS and
-Windows build, compile, Rust test, and API test jobs run on a pull request only
-when a changed path matches `isNativeInput` in
-[`.github/scripts/rust-input-scope.mts`](.github/scripts/rust-input-scope.mts)
-(platform/invocation, N-API, native fixtures and JS suites, platform
-packages, Cargo/toolchain/build scripts, or native CI/release wiring). A
-docs-only, postgres-rule-only, or non-platform Rust pull request skips those
-native jobs on `pull_request`. Linux Rust coverage follows the Rust input
-allowlist with the docs exception above. [Internal Rust source
-PRs](docs/development/ci-builds.md#internal-rust-source-pull-requests) keep
-Linux runtime and Cargo package verification but skip JS and Linux API checks.
-Merge-queue runs, pushes to `main`, and manual dispatches
-still select the native jobs for any Rust change. The pull request diff starts at
-the merge base with the base branch, so a workflow edit that exists only on the
-base does not count. `Tests with coverage` treats intentional skips as success.
-Pushes to `main` select the native jobs for any Rust change, and the release
-workflow always runs its native jobs. Markdown under
-`crates/`, `packages/`, `plugins/`, `fixtures/`, `test-cases/`, `tests/`,
-`evals/`, `.ast-grep/`, and `docs/eslint-rules/`, plus pages read by unit and
-package tests, remains test input; update the docs-only detector tests when
-adding new test-read pages.
-
-Pull requests run Rust, coverage and native validation only for paths on the
-[Rust input allowlist](docs/development/ci-builds.md#rust-input-allowlist),
-and skip it for every other path. Merge-queue runs always use the full scope, so
-a path missing from the allowlist can eject a pull request from the queue but
-cannot land untested code. When a Rust test starts reading a new repository
-path, add it to `.github/scripts/rust-input-scope.mts` and to the
-`no-unscoped-repository-input-read` AST rule; `AST analysis` fails until both agree.
+Pull requests and merge groups both [select Rust and native jobs](docs/development/ci-builds.md#rust-input-allowlist)
+from changed paths. A missing input can escape both checks. When a test reads a
+new repository path, update the selector and its AST guard together. Check the
+[Markdown rules](docs/development/ci-builds.md#rust-markdown-inputs) for docs and
+generated skill copies.
 
 ## Embedded skills
 

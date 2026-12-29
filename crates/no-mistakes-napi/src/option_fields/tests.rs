@@ -256,8 +256,8 @@ fn an_option_that_has_no_effect_is_rejected_by_name() {
         (
             "check",
             crate::check_json_impl,
-            json!({"files": ["a.ts"]}),
-            "files",
+            json!({"targets": ["a.ts"]}),
+            "targets",
         ),
         (
             "playwrightCheck",
@@ -333,7 +333,7 @@ fn options_of_a_whole_run_are_rejected_in_a_report() {
         "{error}"
     );
     assert!(alone(crate::check_json_impl, &json!({"timings": true})).is_ok());
-    for field in ["timings", "allowGrowth"] {
+    for field in ["timings", "allowGrowth", "files"] {
         let error = batched("check", &json!({field: true}), &json!({})).unwrap_err();
         assert!(
             error.contains(&format!("unknown field `{field}` for `check`")),

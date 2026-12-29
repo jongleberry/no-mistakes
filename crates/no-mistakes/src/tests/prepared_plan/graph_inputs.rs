@@ -125,7 +125,7 @@ impl PreparedTestPlanInputs {
                 playwright_fact_plan,
             })
         })?;
-        let prepared_test_projects = crate::perf_trace::trace("tests_plan.test_projects", || {
+        let mut projects = crate::perf_trace::trace("tests_plan.test_projects", || {
             no_mistakes::codebase::test_discovery::prepare_test_projects_from_visible_with_sources_and_plan(
                 root,
                 config,
@@ -145,6 +145,7 @@ impl PreparedTestPlanInputs {
                 },
             )
         });
+        projects.launch_changed_jest_lists(&collected.files);
         let (tsconfig_catalog, prepared_test_projects, test_filter, prepared_graph_config) =
             crate::perf_trace::trace("tests_plan.resolver", || {
                 super::graph_inputs_finalize::finalize_resolver_and_config(
@@ -159,7 +160,7 @@ impl PreparedTestPlanInputs {
                         preliminary_tsconfig_roots: &prelim.preliminary_tsconfig_roots,
                         preliminary_tsconfig_catalog: prelim.preliminary_tsconfig_catalog,
                         tsconfig_candidate_roots: prelim.tsconfig_candidate_roots,
-                        prepared_test_projects,
+                        prepared_test_projects: projects,
                         graph_plan: prelim.graph_plan,
                         codebase_config: &prelim.codebase_config,
                     },
@@ -183,7 +184,6 @@ impl PreparedTestPlanInputs {
                 collected,
             })
         })?;
-
         Ok(GraphInputs {
             tsconfig_catalog,
             discovery_files: prelim.discovery_files,

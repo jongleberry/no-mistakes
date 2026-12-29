@@ -17,14 +17,9 @@ pub(in crate::codebase::postgres::catalog_checks) fn report_incomplete(
     reports: &mut super::super::Reports,
 ) {
     let needed = consumed_categories(rule);
+    let warnings = &crate::codebase::rules::rule_set::postgres().catalog_incomplete_warnings;
     let unresolved_column = match rule.rule.as_str() {
-        "postgres-finite-text-columns" => {
-            use no_mistakes_postgres_rules::finite_text_columns::{compile, first_unknown_type};
-            rule.try_rule_options()
-                .and_then(|options| compile(&options, None))
-                .ok()
-                .and_then(|compiled| first_unknown_type(catalog, &compiled))
-        }
+        "postgres-finite-text-columns" => (warnings.finite_text_first_unknown_type)(catalog, rule),
         "postgres-column-check-constraints"
         | "postgres-column-naming"
         | "postgres-relational-storage"
@@ -38,9 +33,7 @@ pub(in crate::codebase::postgres::catalog_checks) fn report_incomplete(
         ));
     }
     let unresolved_trigger_functions = rule.rule == "postgres-catalog-counts"
-        && crate::codebase::rules::postgres_catalog_counts::trigger_functions_unresolved(
-            catalog, rule,
-        );
+        && (warnings.catalog_counts_trigger_functions_unresolved)(catalog, rule);
     if unresolved_trigger_functions {
         reports.warnings.insert(format!(
             "{} skipped trigger-body counts because a function declaration is unresolved. Include its SQL declaration in postgresCatalog.sqlInclude and omit postgresCatalog.schema if the function is in another schema",
@@ -88,9 +81,9 @@ fn uncertain_type_checks(
             true
         }
         "postgres-table-shape"
-            if rule
-                .try_rule_options::<no_mistakes_postgres_rules::table_shape::Options>()
-                .is_ok_and(|options| options.checks_column_types()) =>
+            if (crate::codebase::rules::rule_set::postgres()
+                .catalog_incomplete_warnings
+                .table_shape_checks_column_types)(rule) =>
         {
             false
         }

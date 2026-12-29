@@ -65,6 +65,18 @@ pub(super) fn files(
             })
             .map(|plan| plan.import_paths.clone())
             .unwrap_or_default(),
+        super::rules::POSTGRES_BOUNDED_STATEMENTS
+        | super::rules::POSTGRES_LOCK_WRITTEN_ROWS_ONLY => {
+            let readable =
+                crate::codebase::rules::prepared_postgres_scan::readable_sites(candidates, sources);
+            super::sql_demand::files(
+                root,
+                config,
+                consumer,
+                readable.as_deref().unwrap_or(candidates),
+                facts,
+            )?
+        }
         _ if crate::codebase::postgres::PREPARED_EMBEDDED_SQL_RULE_IDS.contains(&consumer) => {
             super::sql_demand::files(root, config, consumer, candidates, facts)?
         }

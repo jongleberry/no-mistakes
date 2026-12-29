@@ -1,0 +1,5 @@
+---
+source: crates/no-mistakes-cli/tests/cli_imported_skipped_files/sql_tests.rs
+expression: "report[\"rules\"].to_string()"
+---
+[{"file":"claim.ts","line":1,"message":"incomplete PostgreSQL lock inventory (TypeScript source could not be analyzed). Make the configured SQL or helper call statically analyzable","rule":"postgres-lock-inventory","target":"unanalyzable"}]

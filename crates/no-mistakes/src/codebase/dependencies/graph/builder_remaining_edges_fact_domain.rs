@@ -7,7 +7,8 @@ struct FactDomainRemainingEdges {
     resources: Option<ResourceEdgeBatch>,
 }
 
-/// Route, queue, HTTP/process, React, and resource collectors only read facts.
+/// Collectors share prepared facts. Resource expansion also reads bundled
+/// HTML from the session source store.
 /// Collect their edges in parallel and merge on the caller thread.
 fn collect_fact_domain_remaining_edges(
     edge_inputs: &GraphEdgeBuildInputs<'_>,
@@ -75,7 +76,7 @@ fn collect_fact_domain_remaining_edges(
                                     with_observer_and_timing(observer.clone(), timing_kind, || {
                                         collect_unless_timed_out_or(Ok(None), || {
                                             crate::perf_trace::trace("graph.resources", || {
-                                                collect_resource_edges_for_plan(edge_inputs, facts, resolver)
+                                                collect_resource_edges_for_plan(edge_inputs, facts, resolver, session)
                                             })
                                         })
                                     })

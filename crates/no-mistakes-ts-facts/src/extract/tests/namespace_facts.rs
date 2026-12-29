@@ -472,6 +472,7 @@ fn import_equals_ignores_qualified_type_names_rooted_at_this() {
         )]
     );
 
+    let builder = AstBuilder::from_program(&allocator, &parsed.program);
     let Statement::TSImportEqualsDeclaration(alias) = &mut parsed.program.body[1] else {
         panic!("expected an import-equals declaration");
     };
@@ -482,7 +483,7 @@ fn import_equals_ignores_qualified_type_names_rooted_at_this() {
         panic!("expected a nested qualified name");
     };
     // OXC's parser disallows `this` in import-equals but its AST can represent it.
-    inner.left = TSTypeName::new_this_expression(inner.left.span(), &AstBuilder::new(&allocator));
+    inner.left = TSTypeName::new_this_expression(inner.left.span(), &builder);
     let facts = extract_import_facts_from_program_with_source(&parsed.program, source).namespaces;
     assert!(facts.import_equals_members.is_empty());
     assert!(facts.member_uses.is_empty());

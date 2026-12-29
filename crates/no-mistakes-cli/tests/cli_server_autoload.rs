@@ -203,7 +203,14 @@ fn autoload_graph_reports_missing_links_and_plans_possible_clients() {
     }
     let (unrelated, _) = query(&["dependencies", "src/api.ts"]);
     assert_eq!(unrelated["diagnostics"], serde_json::json!([]));
-    let (plan, _) = query(&["tests", "plan", "vitest", "--changed-file", handler]);
+    let (plan, _) = query(&[
+        "tests",
+        "plan",
+        "vitest",
+        "--full-suite-threshold=off",
+        "--changed-file",
+        handler,
+    ]);
     assert_eq!(
         plan["selected_tests"][0]["test_file"], "src/client.test.ts",
         "{plan}"
@@ -320,6 +327,7 @@ fn fastify_omissions_reach_url_graph_and_test_queries() {
             "tests",
             "plan",
             "vitest",
+            "--full-suite-threshold=off",
             "--changed-file",
             handler,
             "--format",
@@ -443,7 +451,14 @@ fn registration_warnings_distinguish_external_plugins_from_possible_local_routes
                 serde_json::json!(candidates)
             );
         }
-        let (plan, _) = query(&["tests", "plan", "vitest", "--changed-file", changed]);
+        let (plan, _) = query(&[
+            "tests",
+            "plan",
+            "vitest",
+            "--full-suite-threshold=off",
+            "--changed-file",
+            changed,
+        ]);
         assert_eq!(
             plan["selected_tests"].as_array().unwrap().len(),
             usize::from(selected),
@@ -457,41 +472,4 @@ fn registration_warnings_distinguish_external_plugins_from_possible_local_routes
     }
 }
 
-#[test]
-fn unknown_autoload_warns_for_url_without_candidates() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/codebase-analysis/fastify-registration-runtime-outside/fixture");
-    for filters in [
-        vec!["/harbor/boats"],
-        vec!["/harbor/boats", "src/client.ts"],
-    ] {
-        let mut args = vec![
-            "server",
-            "--root",
-            root.to_str().unwrap(),
-            "--json",
-            "routes",
-        ];
-        args.extend(filters);
-        let result = run(&args);
-        assert!(result.status.success());
-        assert_eq!(stdout(&result).trim(), "[]");
-        assert!(String::from_utf8_lossy(&result.stderr).contains("Cannot resolve Fastify autoload"));
-    }
-    let result = run(&[
-        "dependents",
-        "backend/routes/harbor/index.ts",
-        "--relationship",
-        "route",
-        "--root",
-        root.to_str().unwrap(),
-        "--format",
-        "json",
-    ]);
-    assert!(result.status.success());
-    let report: serde_json::Value = serde_json::from_slice(&result.stdout).unwrap();
-    assert_eq!(report["files"], serde_json::json!([]));
-    let gap = &report["diagnostics"][0];
-    assert_eq!(gap["kind"], "omitted-server-route");
-    assert_eq!(gap["candidates"], serde_json::json!([]));
-}
+include!("cli_server_autoload/unknown_urls.rs");

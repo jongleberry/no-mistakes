@@ -4,6 +4,9 @@ use std::process::{Command, Output};
 #[path = "cli_tests_impact/vitest_setup.rs"]
 mod vitest_setup;
 
+#[path = "cli_tests_impact/vitest_partial_source.rs"]
+mod vitest_partial_source;
+
 #[path = "cli_tests_impact/vitest_commonjs_projects.rs"]
 mod vitest_commonjs_projects;
 
@@ -43,7 +46,7 @@ fn stdout(output: &Output) -> String {
 fn plan_for(root: &std::path::Path, changed_file: &str) -> serde_json::Value {
     let output = run(&[
         "tests",
-        "plan",
+        "plan", "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--changed-file",
@@ -76,7 +79,7 @@ fn tests_plan_json_outputs_impacted_tests() {
     let root = fixture("tests-impact");
     let output = run(&[
         "tests",
-        "plan",
+        "plan", "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--changed-file",
@@ -117,7 +120,7 @@ fn tests_plan_explain_renders_confidence_and_dependency_paths() {
     let root = fixture("tests-impact");
     let output = run(&[
         "tests",
-        "plan",
+        "plan", "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--changed-file",
@@ -171,7 +174,7 @@ fn tests_plan_commands_format_requires_execution_targets() {
     let root = fixture("tests-impact");
     let output = run(&[
         "tests",
-        "plan",
+        "plan", "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--changed-file",
@@ -233,7 +236,7 @@ fn tests_plan_ignores_deleted_changed_files() {
     let root = fixture("tests-impact");
     let output = run(&[
         "tests",
-        "plan",
+        "plan", "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--changed-file",
@@ -380,7 +383,7 @@ fn tests_plan_paths_outputs_newline_separated_paths() {
     let root = fixture("tests-impact");
     let output = run(&[
         "tests",
-        "plan",
+        "plan", "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--changed-file",
@@ -401,7 +404,7 @@ fn tests_plan_md_outputs_markdown_table() {
     let root = fixture("tests-impact");
     let output = run(&[
         "tests",
-        "plan",
+        "plan", "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--changed-file",

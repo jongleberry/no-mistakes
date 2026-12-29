@@ -11,35 +11,20 @@ mod helpers;
 
 pub(super) type Writes = HashSet<SymbolId>;
 
-// The fixture binding stays stable when code replaces its page property.
-// Collect writes before crediting visits, including through a local alias.
-pub(super) fn collect(program: &Program<'_>, scope: &Scoping) -> Writes {
-    let mut visitor = Visitor {
-        scope,
-        helpers: helpers::Helpers::default(),
-        aliases: HashMap::new(),
-        written: Writes::new(),
-    };
-    visitor.visit_program(program);
-    visitor
-        .helpers
-        .connect(&mut visitor.aliases, &mut visitor.written);
-    let mut pending: Vec<_> = visitor.written.iter().copied().collect();
-    while let Some(id) = pending.pop() {
-        for &parent in visitor.aliases.get(&id).into_iter().flatten() {
-            if visitor.written.insert(parent) {
-                pending.push(parent);
-            }
-        }
-    }
-    visitor.written
-}
+mod collect;
+pub(super) use collect::collect;
+pub use collect::option_writes;
 
 struct Visitor<'s> {
     scope: &'s Scoping,
+    options: bool,
+    keys: no_mistakes_ts_facts::fx::FxHashMap<SymbolId, bool>,
+    mergers: HashSet<SymbolId>,
     helpers: helpers::Helpers,
     aliases: HashMap<SymbolId, Vec<SymbolId>>,
     written: Writes,
+    base_writes: Writes,
+    imports: collect::ImportWrites,
 }
 
 impl Visitor<'_> {
@@ -84,18 +69,31 @@ impl Visitor<'_> {
     }
 
     fn record(&mut self, member: &MemberExpression<'_>) {
-        if member
-            .static_property_name()
-            .and_then(|key| key.as_str())
-            .is_none_or(|key| key == "page")
-        {
-            self.record_member_path(member.object());
-            self.written.extend(self.sources(member.object()));
+        if self.options {
+            if let MemberExpression::ComputedMemberExpression(key) = member {
+                if super::computed::keys::status(&self.keys, &key.expression, self.scope)
+                    == Some(true)
+                {
+                    return;
+                }
+            }
+        }
+        let key = member.static_property_name().and_then(|key| key.as_str());
+        if key.is_none_or(|key| self.tracks(key)) {
+            self.record_target(member.object(), key == Some("baseURL"));
         }
     }
 }
 
 impl<'a> Visit<'a> for Visitor<'_> {
+    fn visit_statements(
+        &mut self,
+        statements: &oxc_allocator::Vec<'a, oxc_ast::ast::Statement<'a>>,
+    ) {
+        self.declare_keys(statements);
+        walk::walk_statements(self, statements);
+    }
+
     fn visit_function(
         &mut self,
         function: &oxc_ast::ast::Function<'a>,
@@ -141,6 +139,7 @@ impl<'a> Visit<'a> for Visitor<'_> {
                 self.alias(alias, &node.right);
             }
         }
+        self.record_literal(node);
         walk::walk_assignment_expression(self, node);
     }
 
@@ -150,10 +149,17 @@ impl<'a> Visit<'a> for Visitor<'_> {
                 self.link_arguments(callee, call);
             }
         }
-        if crate::property_writes::mutates(call, "page") {
+        let mut mutates = false;
+        let mut base_only = true;
+        crate::property_writes::written_keys(call, |key| {
+            if key.is_none_or(|key| self.tracks(key)) {
+                mutates = true;
+                base_only &= key == Some("baseURL");
+            }
+        });
+        if mutates {
             if let Some(target) = call.arguments.first().and_then(|arg| arg.as_expression()) {
-                self.record_member_path(target);
-                self.written.extend(self.sources(target));
+                self.record_target(target, base_only);
             }
         }
         walk::walk_call_expression(self, call);

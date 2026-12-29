@@ -30,7 +30,12 @@ Use a fixed path prefix such as `f"/users/{uid}"`. An opaque f-string such
 as `f"{base}/{path}"` produces a `python-http-unresolved` warning.
 Use a local variable, module constant or a literal template imported with
 `from .constants import EDIT`. The planner follows straight-line `+=` and
-retains paths from both sides of an `if`. Check `python-http-unresolved`
+keeps values from each `if` or `match` arm that reaches the request.
+Check the URL before each call that could raise into an `except` or a
+suppressing `with`. For a loop’s `else`, follow any pending `continue`
+through `finally`. A write there changes the URL and a `break` skips `else`.
+The planner also scans requests and file reads written after an exit,
+so disabled code can still select a test. Check `python-http-unresolved`
 for loop updates, opaque helpers, fixture parameters and attributes set
 in another method. An unknown prefix may override an external base.
 On an unverified receiver only URL-like templates warn. A leading slash,
@@ -62,8 +67,22 @@ that can carry the request or response.
 Mount the router module directly to make the prefix visible.
 For `Cannot resolve CommonJS mount source`, pass a literal local module
 path to `require`, including when it follows middleware.
-Both routers inherit the first argument. A local function passed first as
+A dynamic source can still affect a selected exported router without a
+known parent. A known parent limits these warnings to traceable mounts.
+Follow warnings through ancestor mounts and the specific named export
+used by a wrapper. For `app.use(require("./goods"), require("./tools"))`,
+both children mount at the root when the first export is a known router.
+For a required path prefix, use a string literal instead. An unverified
+first export leaves a prefix warning on the selected child. Check arrays
+in the first argument too. A runtime path inside an array can change the
+public URL of a later required router. Check nested entries for calls
+such as `process.env.PREFIX.trim()`, `String(value)` and `config.get("prefix")`.
+On an Express receiver, use `app.use("/api", [require("./goods"), tools])`
+for inline or named requires, including nested arrays. For `app.use(log)`,
+inspect the required module. An opaque factory result such as
+`module.exports = morgan("dev")` can produce a router export warning.
+A local function passed first as
 middleware adds no prefix. Use `server routes --filter goods.js` to check
-one child, including same-file ancestors mounted by name. If the parent reports
+one child, including imported ancestors mounted by name. If the parent reports
 `Cannot resolve CommonJS mount prefix`, check the runtime prefix before
 using the local path. Use a literal or a constant string for a static path.

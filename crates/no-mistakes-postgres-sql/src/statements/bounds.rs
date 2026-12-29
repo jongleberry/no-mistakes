@@ -149,3 +149,6 @@ fn start(span: sqlparser::tokenizer::Span) -> (usize, usize) {
 pub fn lookup_query(query: &Query) -> SqlBoundQuery {
     query::bound_query(query, &Scope::default(), None)
 }
+
+mod empty_input;
+pub(crate) use empty_input::may_emit_empty_group;

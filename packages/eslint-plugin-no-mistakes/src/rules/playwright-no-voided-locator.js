@@ -3,7 +3,7 @@
 const { registrationModules, registrationSchema } = require("./playwright-registration");
 const { rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
-const { findContainingFunction } = require("./async-ast");
+const { receiverBindings } = require("./playwright-local-receivers");
 const { createBrowserBindings } = require("./playwright-browser-bindings");
 const { fixtureBindings } = require("./playwright-navigation-bindings");
 const { locatorValue } = require("./playwright-no-voided-locator-value");
@@ -22,7 +22,8 @@ module.exports = rule(
   (context) => {
     const suppressed = ruleSuppression(context, RULE_ID);
     if (suppressed.file) return {};
-    const { extractCallTarget } = createBrowserBindings(context, registrationModules(context), {
+    const modules = registrationModules(context);
+    const { extractCallTarget } = createBrowserBindings(context, modules, {
       navigation: true,
     });
     const fixtures = new Map();
@@ -42,10 +43,7 @@ module.exports = rule(
       "Program:exit"() {
         for (const [site, expression] of candidates) {
           if (suppressed(site)) continue;
-          const bindings = new Map();
-          for (let fn = findContainingFunction(site); fn; fn = findContainingFunction(fn)) {
-            for (const [variable, value] of fixtures.get(fn) ?? []) bindings.set(variable, value);
-          }
+          const bindings = receiverBindings(site, context, fixtures, modules);
           if (locatorValue(expression, context, bindings)?.kind === "locator") {
             context.report({ node: site, messageId: "discarded" });
           }

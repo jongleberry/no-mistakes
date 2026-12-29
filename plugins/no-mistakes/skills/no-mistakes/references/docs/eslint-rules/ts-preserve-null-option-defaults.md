@@ -98,8 +98,10 @@ so it is evaluated only for `undefined`. There is no automatic fix.
 ## Suppression
 
 ```ts
-// no-mistakes-disable-next-line ts-preserve-null-option-defaults -- API contract deliberately treats null as omission
-return options.label ?? "Untitled";
+function render(options: { label?: string | null }) {
+  // no-mistakes-disable-next-line ts-preserve-null-option-defaults -- API contract deliberately treats null as omission
+  return options.label ?? "Untitled";
+}
 ```
 
 The rule also supports `no-mistakes-disable-line` and a leading

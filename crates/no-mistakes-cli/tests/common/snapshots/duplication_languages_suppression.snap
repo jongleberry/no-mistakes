@@ -2,6 +2,33 @@
 source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
 ---
 {
+  "php": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "suppressed": [
+        {
+          "directive": {
+            "kind": "file",
+            "line": 2
+          },
+          "domain": "filesystem",
+          "file": "suppressed/a_visible.php",
+          "line": 1,
+          "reason": "duplicated code also appears at suppressed/b_suppressed.php:1–10 (40 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceFile": "suppressed/b_suppressed.php",
+          "sourceLine": "<?php"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "ruby": {
     "exitCode": 0,
     "report": {

@@ -80,6 +80,7 @@ fn collect(
             collect_json_writes: plan.postgres_json_writes,
             collect_duplicate_keyed_lookups: plan.postgres_duplicate_keyed_lookups,
             collect_view_uses: plan.postgres_view_uses,
+            collect_resolved_queries: plan.postgres_resolved_queries,
             collect_index_probes: plan.postgres_index_probes,
             collect_body_bounds: request.bounds && plan.postgres_body_bounds,
             collect_lookup_steps: request.lookup_steps,

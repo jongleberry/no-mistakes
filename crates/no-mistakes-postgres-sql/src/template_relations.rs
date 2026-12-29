@@ -34,6 +34,8 @@ pub struct SqlTemplateRelations {
     pub qualifiers: Vec<(String, u32, u32)>,
     /// Lines and columns where a relation name is partly an unread value.
     pub dynamic_names: Vec<(u32, u32)>,
+    /// One-based interpolation slots occupying the entire table identifier.
+    pub dynamic_slots: Vec<(usize, SqlAccess)>,
     /// Lines and columns where a stand-in is, or ends, a relation name.
     pub stand_ins: Vec<(u32, u32)>,
     /// A statement that may name relations this cannot see, such as `GRANT`.

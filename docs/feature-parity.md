@@ -2,11 +2,21 @@
 
 # Feature Parity
 
+The CLI and Node API use the consuming TypeScript version for workspace
+`types@` conditions in package exports and internal imports.
+
+Rust signature impact and call sites expose the same declaration candidates,
+uncertain references and qualified member selection in the CLI and Node API.
+
 [`forbidden-calls`](rules/forbidden-calls.md) supports direct and transitive
 Rust, C# and Swift function targets in the CLI and async Node checks.
 JavaScript and TypeScript retain their spelling, argument and runner selectors.
 
 Rust supports live Cargo selection in `tests why` and `testsWhy()`, including Cargo fallback paths.
+
+The async Node [SQL output facts](node-api/postgres-extraction.md#sql-output-facts)
+cover supplied TypeScript and JavaScript sources. The shared embedded SQL
+analysis also supplies the existing executor-only result.
 
 The CLI and Node [PostgreSQL source parser](postgres-source-api.md) share
 statement recovery and typed view, function and DROP facts. PostgreSQL 18
@@ -17,7 +27,8 @@ for the individual inputs and earlier diagnostics.
 
 TS/JS graph queries and test planning follow direct literal
 [`import.meta.glob` loads](graph-edges.md) in Vite and Bun projects through
-the same graph in CLI and Node requests.
+the same graph in CLI and Node requests. Bun tests also follow literal
+`Bun.file` reads and local module scripts in HTML pages imported as routes.
 
 The opt-in [`complexity`](rules/complexity.md) rule computes per-function
 McCabe cyclomatic complexity for TS/JS (`oxc`, reusing the single shared parse),
@@ -132,6 +143,13 @@ evaluates local dependency license reports (`pnpm licenses list --json`,
 `inputFormat`) against denied SPDX license IDs/prefixes, aliases, and reasoned
 exceptions across Rust, CLI `check`, async Node `check()`, and
 `analyzeProject()` check reports with no network lookups.
+
+The opt-in [`package-json-no-exact-versions`](rules/package-json-no-exact-versions.md)
+reports exact dependency versions across Rust, CLI `check`, async Node `check()`,
+and `analyzeProject()` check reports. Its evaluation is manifest-local, but
+`package.json` remains a repository configuration input, so named-file checks
+cannot select it.
+
 [`package-json-registry-only`](rules/package-json-registry-only.md) and
 [`forbidden-workspace-closure`](rules/forbidden-workspace-closure.md) also
 support configured `pnpm`, `npm`, `yarn`, and text `bun.lock` lockfiles
@@ -330,7 +348,8 @@ finds identical test bodies and same-suite statement prefixes in selected
 JavaScript, TypeScript, Rust, C#, Swift, Go, Python, PHP, Ruby, Java, and Kotlin test files. It recognizes direct
 registrations from Vitest, Jest, Playwright, Node’s test runner, Rust `#[test]`,
 xUnit/NUnit/MSTest, Swift Testing/XCTest, Go `testing.T`, pytest, unittest, PHPUnit,
-RSpec, and JUnit.
+RSpec, and JUnit. Both Python test checks trace Django and Django REST Framework
+bases through selected modules and recognize configured external test classes.
 
 Portable native test lint checks also run through CLI `check`, async Node
 `check()`, and `analyzeProject()`:
@@ -969,6 +988,10 @@ are configured domain extractors on top of it.
 | Queues           | BullMQ / glide-mq         | Celery `@shared_task` / `@app.task`, `.delay(` / `.apply_async(`          |
 | Lockfile         | pnpm / npm / yarn / bun   | `poetry.lock`, `uv.lock`, and `Pipfile.lock` (`lockfile diff`)            |
 
+Python plans follow scripts and modules launched by Python subprocesses.
+A change to a module, a package’s `__main__.py`, or one of their imports
+selects the launching test even when another test imports the changed file directly.
+
 Python plans follow literal module names in dynamic imports and mock targets.
 A change to a patched module can select tests that never import it directly.
 Python plans follow pytest-mock and `monkeypatch` through helper parameters,
@@ -1458,21 +1481,28 @@ globs.
 
 Kotlin support is a language frontend for configured `tests.kotlin.packages`.
 Empty lists disable the extractor; Gradle does not determine package ownership and the list
-is not folded into `tests.java`. Exact `import com.example.User` statements
-emit `kotlin-import`. A star import creates no import edge and does not resolve
-type references. A call to a top-level function resolved through a star
-import creates a `kotlin-ref` edge. Optional `as` aliases still
-record the original fully-qualified class name. Without an import, `tests plan kotlin` follows
+is not folded into `tests.java`. Exact type imports such as `import com.example.User`
+emit `kotlin-import`. Optional `as` aliases still record the original
+fully-qualified class name. A star import creates no import edge and does
+not resolve type references. For calls to top-level functions resolved
+through exact or star imports, `tests plan kotlin` adds `kotlin-ref` edges.
+Without an import, `tests plan kotlin` follows
 parsed references to types and calls to top-level functions in the same
 package through `kotlin-ref` edges. Those edges alone do not cancel the
-scoped fallback.
+scoped fallback. Ordinary `dependencies` and `dependents` queries omit
+these unimported references, and also omit dependencies through imported
+top-level functions, by exact or star import. For example, in the
+[local Kotlin package](../fixtures/feature-parity/kotlin-local/src/main/kotlin/demo/Account.kt),
+`Account.kt` uses both `User` and `label()` from `User.kt` without an import.
+The planner can select `AccountTest.kt` for a change to `User.kt` even though
+the ordinary graph shows no dependency from `Account.kt` to `User.kt`.
 
 Spring HTTP v1 reuses the Java mapping literals on `.kt` files, matching
 `fun listUsers()` handlers after `@GetMapping("/users")`.
 
 | Feature          | TS/JS reference     | Kotlin equivalent                                                                                  |
 | ---------------- | ------------------- | -------------------------------------------------------------------------------------------------- |
-| Module graph     | `import`            | exact imports, same-package type references and top-level function calls                           |
+| Module graph     | `import`            | exact type imports and references through them                                                    |
 | Package identity | workspace packages  | configured `tests.kotlin.packages`                                                                 |
 | Tests            | `tests plan vitest` | `tests plan kotlin` over `*Test.kt` / `*Tests.kt` / `*IT.kt`; `gradle [-p <package>] TASK --tests` |
 | HTTP routes      | `server routes`     | Spring `@RequestMapping` + `@GetMapping` literals on `.kt`                                         |
@@ -2100,3 +2130,14 @@ loop whose only statement fetches the next page. Other loops and wrappers
 do not establish safety. Other native SDKs remain unsupported.
 
 The opt-in [`dynamodb-access-budgets`](rules/dynamodb-access-budgets.md) rule, [`dynamodb budgets`](cli/dynamodb-budgets.md), and async `dynamodbBudgets()` evaluate sanitized synthetic and runtime metrics against cost, amplification, capacity, and fault-resilience budgets without live AWS credentials.
+
+## PostgreSQL predicate indexes
+
+[`postgres-indexed-predicates`](rules/postgres-indexed-predicates.md)
+The CLI and Node check API share PostgreSQL migration and external catalog evidence.
+
+## Bun test projects
+
+Both the CLI and Node checks can target named Bun and Vitest projects for
+[`integration-test-no-mocks`](rules/integration-test-no-mocks.md) and
+[`test-no-unmocked-dynamic-imports`](rules/test-no-unmocked-dynamic-imports.md).

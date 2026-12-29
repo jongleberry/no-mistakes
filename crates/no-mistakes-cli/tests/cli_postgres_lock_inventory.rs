@@ -4,6 +4,8 @@ use no_mistakes::config::v2::{load_v2_config, Effort};
 mod after_helper;
 #[path = "cli_postgres_lock_inventory_catalog.rs"]
 mod catalog;
+#[path = "cli_postgres_lock_inventory_fragment_forms.rs"]
+mod fragment_forms;
 #[path = "cli_postgres_lock_inventory_fragments.rs"]
 mod fragments;
 #[path = "common/git_tracked_rule.rs"]

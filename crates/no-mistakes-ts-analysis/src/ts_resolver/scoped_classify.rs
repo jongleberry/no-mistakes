@@ -33,6 +33,28 @@ pub fn node_static_import_kind(
     }
 }
 
+/// TypeScript package resolution follows the resolution mode of the importing
+/// file for static and type-only imports. Runtime workspace projections keep
+/// their separate type-load operation, so this helper is used only for the
+/// TypeScript target.
+fn typescript_workspace_load_kind(
+    workspace: &crate::workspace_resolution::IndexedWorkspaceMap,
+    importer: &Path,
+    kind: ImportKind,
+    mode: crate::workspace_resolution::TypeScriptResolutionMode,
+) -> crate::workspace_resolution::WorkspaceLoadKind {
+    if matches!(kind, ImportKind::Static | ImportKind::Type)
+        && matches!(
+            mode,
+            crate::workspace_resolution::TypeScriptResolutionMode::Node16
+                | crate::workspace_resolution::TypeScriptResolutionMode::NodeNext
+        )
+    {
+        return node_static_import_kind(workspace, importer).into();
+    }
+    kind.into()
+}
+
 impl ScopedImportResolver<'_> {
     fn conditions_for(&self, importer: &ScopedPath) -> &[String] {
         if !self.has_custom_conditions {
@@ -104,7 +126,7 @@ impl ScopedImportResolver<'_> {
                     specifier,
                     importing_file,
                     visible_files,
-                    load,
+                    (load, self.typescript_resolution_mode_for(importing_file)),
                     possible,
                     || false,
                 );
@@ -118,66 +140,22 @@ impl ScopedImportResolver<'_> {
         result
     }
 
+    fn typescript_resolution_mode_for(
+        &self,
+        importer: &ScopedPath,
+    ) -> crate::workspace_resolution::TypeScriptResolutionMode {
+        let (_, mode, _) = self
+            .catalog
+            .resolver_scope_at(self.importer_selection(importer));
+        crate::workspace_resolution::TypeScriptResolutionMode::from_config(mode)
+    }
+
     fn possible_bundler(&self, importer: &ScopedPath) -> Option<PossibleBundler> {
         self.importer_selection(importer)
             .and_then(|i| self.catalog.configs[i].possible_bundler)
     }
-
-    fn classify_target(
-        &self,
-        specifier: &str,
-        importing_file: &ScopedPath,
-        workspace: &crate::workspace_resolution::IndexedWorkspaceMap,
-        visible_files: &dyn VisiblePathLookup,
-        kind: ImportKind,
-    ) -> ImportClassification {
-        let mut kind = kind;
-        if !specifier.starts_with('.') {
-            kind = workspace_import_kind(self, workspace, importing_file, kind);
-            let conditions = self.conditions_for(importing_file);
-            if !conditions.is_empty() {
-                let resolver_target = self.resolve(specifier, importing_file);
-                let workspace_target = workspace.classify_workspace_load(
-                    specifier,
-                    importing_file,
-                    visible_files,
-                    kind.into(),
-                    conditions,
-                    || resolver_target.is_some(),
-                );
-                let resolver_target = resolver_target.or_else(|| {
-                    (kind == ImportKind::Type && workspace_target.is_none())
-                        .then(|| self.type_declaration(specifier, importing_file))
-                        .flatten()
-                });
-                return ImportClassification {
-                    possible_target: None,
-                    resolver_target,
-                    workspace_recognized: workspace_target.is_some()
-                        || workspace.recognizes_specifier_from(specifier, importing_file),
-                    workspace_target,
-                }
-                .with_local_target(self, kind);
-            }
-        }
-        if let Some(resolver) = self.fixed_resolver_for(importing_file) {
-            return resolver.classify_import(
-                specifier,
-                importing_file,
-                workspace,
-                visible_files,
-                kind,
-            );
-        }
-        self.resolver_for(importing_file).classify_import(
-            specifier,
-            importing_file,
-            workspace,
-            visible_files,
-            kind,
-        )
-    }
 }
+include!("scoped_classify_target.rs");
 
 /// The declaration file TypeScript reads for a module file: `x.d.mts` beside
 /// `x.mts` or `x.mjs`, `x.d.cts` beside `x.cts` or `x.cjs`, otherwise `x.d.ts`.

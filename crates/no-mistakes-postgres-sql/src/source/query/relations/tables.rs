@@ -1,16 +1,10 @@
+use super::positional;
 use super::{
     identifier, name, Collector, CteEnvironment, PostgresSqlQueryClause, PostgresSqlQueryRelation,
     PostgresSqlQueryRelationKind, Spanned,
 };
 use crate::statements::table_function::catalog_function;
-use sqlparser::ast::{Expr, FunctionArg, FunctionArgExpr, TableFactor, TableFunctionArgs};
-
-fn positional(arg: &FunctionArg) -> Option<&Expr> {
-    match arg {
-        FunctionArg::Unnamed(FunctionArgExpr::Expr(expr)) => Some(expr),
-        _ => None,
-    }
-}
+use sqlparser::ast::{TableFactor, TableFunctionArgs};
 
 impl Collector<'_, '_> {
     pub(in super::super) fn relation(
@@ -65,6 +59,24 @@ impl Collector<'_, '_> {
                     env,
                 );
                 relation.name = Some(name(function));
+                alias.as_ref()
+            }
+            TableFactor::Function {
+                name: function,
+                alias,
+                ..
+            }
+            | TableFactor::Table {
+                name: function,
+                args: Some(_),
+                alias,
+                sample: None,
+                ..
+            } if self.read_proofs => {
+                self.nested_reads(table, scope, PostgresSqlQueryClause::From, env);
+                relation.id = self.facts.relations.len();
+                relation.name = Some(name(function));
+                relation.lateral = true;
                 alias.as_ref()
             }
             TableFactor::Table {
@@ -126,7 +138,6 @@ impl Collector<'_, '_> {
                     env,
                     self.facts.scopes[scope].cte_definition_id,
                 ));
-                // Child relations have consumed IDs before this containing relation.
                 relation.id = self.facts.relations.len();
                 if sample.is_some() {
                     self.unsupported(

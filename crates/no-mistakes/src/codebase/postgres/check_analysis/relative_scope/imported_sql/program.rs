@@ -135,6 +135,28 @@ impl<'a, R: FnMut(&str, &Path) -> Option<PathBuf>> Shared<'a, R> {
         from: &Path,
         site: &ImportedSite,
     ) -> Option<Filled> {
+        // A fixed summary may be the only representation of a helper with
+        // defaults. Settle lookup results before choosing that representation.
+        // Leave other imports to the program, which knows where SQL is spliced.
+        let mut settled;
+        let site = if site
+            .args
+            .iter()
+            .any(|arg| matches!(arg, SiteArg::CallResults(_)))
+        {
+            settled = site.clone();
+            let mut frame = Frame::new(self, profile, options, from);
+            for arg in &mut settled.args {
+                if matches!(arg, SiteArg::CallResults(_)) {
+                    *arg = frame
+                        .resolve_imports(std::slice::from_ref(arg), false)?
+                        .pop()?;
+                }
+            }
+            &settled
+        } else {
+            site
+        };
         if let Some(text) = self.summary_text(options, from, site) {
             return Some(Filled {
                 texts: vec![text],

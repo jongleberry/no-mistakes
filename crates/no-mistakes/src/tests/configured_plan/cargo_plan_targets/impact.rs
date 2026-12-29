@@ -34,6 +34,7 @@ impl CargoPlanView {
         let (changed_files, deleted_files) = (changed.as_slice(), deleted.as_slice());
         let view = project(root, config, graph, base, changed_files, |_| true, true);
         let context = CandidateContext {
+            reason_limit: usize::MAX,
             root,
             changed_files,
             graph,

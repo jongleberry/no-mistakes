@@ -1,0 +1,50 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "rollback": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "named.ts",
+          "line": 34,
+          "message": "named.ts:34: EXPLAIN ANALYZE executes DELETE inside a transaction that commits. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await indirect(\"EXPLAIN ANALYZE DELETE FROM orders\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "named.ts",
+          "line": 42,
+          "message": "named.ts:42: EXPLAIN ANALYZE executes DELETE with autocommit enabled. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await indirect(\"EXPLAIN ANALYZE DELETE FROM orders\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "store/src/relative.ts",
+          "line": 14,
+          "message": "store/src/relative.ts:14: EXPLAIN ANALYZE executes UPDATE with autocommit enabled. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await run({ text: \"EXPLAIN ANALYZE UPDATE orders SET active = true\" });",
+          "target": "UPDATE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explain-write-rollback"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

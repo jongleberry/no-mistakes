@@ -13,9 +13,16 @@ use rayon::prelude::*;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
+// Setup summaries can be shared, but only Bun replays preload registrations in order.
+#[derive(Eq, PartialEq)]
+pub(super) struct Run {
+    pub(super) execution: Execution,
+    pub(super) bun: bool,
+}
+
 pub(super) struct PreparedTest {
     pub(super) file: PathBuf,
-    pub(super) contexts: Vec<Execution>,
+    pub(super) contexts: Vec<Run>,
     pub(super) setup_needed: bool,
 }
 
@@ -31,7 +38,7 @@ pub(super) struct Request<'a> {
     pub(super) root: &'a Path,
     pub(super) bun: &'a [super::bun::Project],
     pub(super) test_files: Vec<PathBuf>,
-    pub(super) setup_data: &'a [config::ConfigSetupData],
+    pub(super) prepared: &'a config::PreparedConfig,
     pub(super) selected: config::SelectedRunners,
     pub(super) resolver: &'a ScopedImportResolver<'a>,
     pub(super) graph: &'a DepGraph,
@@ -50,9 +57,36 @@ pub(super) fn prepare(request: Request<'_>) -> Result<Prepared> {
         .map(|file| {
             let rel_path =
                 no_mistakes_core::codebase::ts_source::relative_slash_path(request.root, &file);
-            let mut contexts = config::executions(&rel_path, request.setup_data, request.selected);
-            if super::bun::imports_runner(request.shared, &file) {
+            let (bun, other) = request.prepared.runner_ownership(&rel_path);
+            let bun_owned = bun || request.prepared.separate_bun_run(&file, &rel_path);
+            let mut contexts = if other || !bun_owned {
+                config::executions(&rel_path, request.prepared.setup_data(), request.selected)
+            } else {
+                Vec::new()
+            };
+            let imported = super::bun::imports_runner(request.shared, &file);
+            if !bun_owned && imported {
                 super::bun::preloads(request.bun, &rel_path, &mut contexts);
+            }
+            let mut contexts = contexts
+                .into_iter()
+                .map(|execution| Run {
+                    execution,
+                    bun: imported,
+                })
+                .collect::<Vec<_>>();
+            if bun {
+                let mut bun_contexts = vec![Execution::default()];
+                super::bun::preloads(request.bun, &rel_path, &mut bun_contexts);
+                for execution in bun_contexts {
+                    let run = Run {
+                        execution,
+                        bun: true,
+                    };
+                    if !contexts.contains(&run) {
+                        contexts.push(run);
+                    }
+                }
             }
             PreparedTest {
                 contexts,
@@ -64,7 +98,7 @@ pub(super) fn prepare(request: Request<'_>) -> Result<Prepared> {
     let mut unique = tests
         .iter()
         .filter(|test| test.setup_needed)
-        .flat_map(|test| test.contexts.iter().cloned())
+        .flat_map(|test| test.contexts.iter().map(|run| run.execution.clone()))
         .collect::<Vec<_>>();
     unique.sort();
     unique.dedup();
@@ -75,7 +109,7 @@ pub(super) fn prepare(request: Request<'_>) -> Result<Prepared> {
         .map(|execution| {
             let projection = request.projections.select(
                 request.graph,
-                request.setup_data,
+                request.prepared.setup_data(),
                 execution.project,
                 request.resolver,
             );
@@ -123,7 +157,8 @@ pub(super) fn prepare(request: Request<'_>) -> Result<Prepared> {
     // An unread setup helper may register mocks for any import in this execution.
     for test in &mut tests {
         if test.setup_needed {
-            test.contexts.retain(|context| !uncertain.contains(context));
+            test.contexts
+                .retain(|context| !uncertain.contains(&context.execution));
         }
     }
     Ok(Prepared {

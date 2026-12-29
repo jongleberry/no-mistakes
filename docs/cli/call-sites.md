@@ -1,5 +1,14 @@
 # `no-mistakes call-sites`
 
+A Rust file can define both a free function and a method named `parse`.
+An ambiguous result groups references by declaration. A call through a
+receiver of unknown type can appear under several methods, marked uncertain.
+A trait implementation also counts as a reference to its member.
+
+Each Rust candidate lists a file and line once. If a line contains both a
+confirmed reference and a possible one to the same item, the confirmed
+reference wins. The line can still be uncertain for another candidate.
+
 A signature change can break callers even when imports stay the same. Each
 matching call identifies its location and, where known, the enclosing caller,
 argument count, spreads and coarse argument shapes.

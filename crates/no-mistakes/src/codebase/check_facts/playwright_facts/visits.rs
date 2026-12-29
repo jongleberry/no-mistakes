@@ -27,7 +27,8 @@ impl Visits {
     ) -> Option<Box<Self>> {
         let plan = plan?;
         let (semantic, candidates) = prepared;
-        let bindings = super::suites::bindings(program);
+        let bindings =
+            super::suites::bindings(program, semantic.map(|s| s.semantic.scoping()), path);
         let Some(built) = semantic.map(|s| &s.semantic) else {
             return (!bindings.is_empty()).then(|| {
                 Box::new(Self {
@@ -114,9 +115,11 @@ impl Visits {
                 }
             }
         }
+        let writes = super::suites::imported_writes(files, resolver);
+        let empty = super::suites::Writes::default();
         // Classify even specs with no helper calls, after all linked URLs exist.
         for spec in plan.paths() {
-            super::suites::link(files, resolver, spec);
+            super::suites::link(files, resolver, spec, writes.get(spec).unwrap_or(&empty));
         }
     }
 }

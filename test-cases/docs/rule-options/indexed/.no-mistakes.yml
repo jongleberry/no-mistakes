@@ -1,0 +1,12 @@
+version: 2
+rules:
+  - rule: postgres-indexed-predicates
+    scope: repository
+    options:
+      tables: [uploads]
+      schemaCatalogPath: schema.json
+      importSpecifier: db
+      extraExecutorNames: [readPool]
+      excludeExecutorNames: [query]
+      executorFactoryNames: [connect]
+      executorTypeNames: [Client]

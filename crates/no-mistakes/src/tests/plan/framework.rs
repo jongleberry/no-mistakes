@@ -1,6 +1,7 @@
 use super::{
     changes, global_config, warning_key, HashSet, Path, PlanArgs, Result, TestPlan, WarningKey,
 };
+mod junit;
 pub(super) fn generate_framework_plan(
     args: &PlanArgs,
     prepared: &crate::tests::prepared_plan::PreparedTestPlanRequest,
@@ -17,9 +18,7 @@ pub(super) fn generate_framework_plan(
             framework, prepared,
         );
     }
-    // Parseable lockfile diffs feed the configured dependencies group.
-    // fallback_triggered means binary / invalid-ref / diff-only — no parseable diff available.
-    // Full-suite selection still requires the effective global fallback opt-in.
+    // Configuration triggers still require the effective global fallback opt-in.
     let javascript_dependencies =
         crate::tests::prepared_plan::javascript_dependency_framework(Some(framework));
     let forced_fallback = crate::perf_trace::trace("tests_plan.fallback", || {
@@ -104,7 +103,7 @@ pub(super) fn generate_framework_plan(
                     })
             })
     });
-    let discovered_tests = crate::perf_trace::trace("tests_plan.discovery", || {
+    let tests = crate::perf_trace::trace("tests_plan.discovery", || {
         crate::tests::configured_plan::discover_framework_tests_from_prepared(
             args, framework, prepared,
         )
@@ -128,16 +127,24 @@ pub(super) fn generate_framework_plan(
             },
             workspace_map: &prepared.workspace_map,
             forced_fallback,
-            discovered_tests: &discovered_tests,
+            discovered_tests: &tests,
             prepared,
             timing,
         },
         cargo_view,
     )?;
+    junit::warn(
+        prepared,
+        framework,
+        &changed_files,
+        &tests,
+        &mut plan.warnings,
+    )?;
     if let Some(facts) = prepared
         .dotnet_facts()
         .filter(|_| framework == crate::tests::TestFramework::Dotnet)
     {
+        super::dotnet_warnings::copied_inputs(&mut plan.warnings, root, facts, &changed_files);
         super::dotnet_warnings::extend(&mut plan.warnings, root, facts);
         plan.warnings.extend(super::dotnet_warnings::evaluation(
             root,
@@ -188,13 +195,7 @@ pub(super) fn generate_framework_plan(
         }
     });
     if let Some(input) = prepared.changes_input().filter(|input| input.has_work()) {
-        changes::apply(
-            prepared,
-            input,
-            Some(framework),
-            discovered_tests,
-            &mut plan,
-        );
+        changes::apply(prepared, input, Some(framework), tests, &mut plan);
     }
     Ok(plan)
 }

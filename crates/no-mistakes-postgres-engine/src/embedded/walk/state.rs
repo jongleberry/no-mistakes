@@ -43,6 +43,8 @@ pub(crate) struct BindingState {
 }
 
 pub(crate) struct ScopeVisitor<'a> {
+    pub(super) file_queries: Option<&'a HashMap<u32, std::sync::Arc<str>>>,
+    pub(super) outputs: Option<Box<super::outputs::State>>,
     pub(super) composed_builders: Vec<super::composed_builders::ComposedBuilder>,
     /// Branch and loop depth of each declaration, by its scope and name.
     pub(super) builder_depths: FxHashMap<(usize, String), (usize, usize)>,
@@ -111,6 +113,8 @@ pub(crate) struct ScopeVisitor<'a> {
     pub(crate) calls: Vec<EmbeddedSqlCall>,
     pub(super) object_queries: BTreeMap<(u32, u32), crate::embedded::ObjectQuery>,
     pub(super) query_starts: super::call_fragments::starts::QueryStarts,
+    pub(super) confirmed_executors: FxHashSet<(u32, u32)>,
+    pub(super) query_results: FxHashSet<u32>,
     pub(crate) call_spans: Vec<(u32, u32)>,
     /// Local names bound by value imports; a call to one is an imported helper.
     pub(crate) imported_names: FxHashSet<String>,
@@ -132,6 +136,8 @@ pub(crate) struct ScopeVisitor<'a> {
     pub(crate) variant_paths: Vec<Vec<(u64, u32)>>,
     pub(super) append_decision_offs: RefCell<FxHashMap<u64, (u32, u32)>>,
     pub(super) variant_guard_owner: Option<usize>,
+    /// RHS of the single optional write whose two outcomes are exhaustive.
+    pub(super) optional_write: Option<oxc_span::Span>,
     pub(crate) control_depth: usize,
     pub(super) caught_effect_depth: usize,
     pub(super) caught_try: Option<(u32, usize)>,
@@ -158,7 +164,7 @@ pub(crate) struct ScopeVisitor<'a> {
     pub(super) declaring_var: bool,
     pub(super) clause_unions: FxHashSet<(usize, String)>,
     pub(crate) exported_constants: FxHashMap<String, super::super::helpers::ExportedConstant>,
-    pub(crate) function_return_fragments: FxHashMap<String, bool>,
+    pub(crate) function_return_fragments: FxHashMap<String, crate::embedded::helpers::ReturnKind>,
     pub(crate) exported_const_records:
         FxHashMap<String, super::super::helpers::ExportedConstRecord>,
     pub(super) imported_record_escapes: FxHashSet<super::super::helpers::ImportedRecordEscape>,
@@ -167,4 +173,14 @@ pub(crate) struct ScopeVisitor<'a> {
     pub(super) frozen_aliases: Vec<FrozenAlias>,
     pub(super) arrays: super::local_arrays::LocalArrays,
     pub(super) site_groups: RefCell<FxHashMap<usize, u32>>,
+}
+
+impl ScopeVisitor<'_> {
+    pub(super) fn note_confirmed_span(&mut self, span: (u32, u32)) {
+        self.call_spans.push(span);
+        self.confirmed_executors.insert(span);
+        if let Some(result) = self.functions.imported_sql_tags().awaited_result(span) {
+            self.query_results.insert(result);
+        }
+    }
 }

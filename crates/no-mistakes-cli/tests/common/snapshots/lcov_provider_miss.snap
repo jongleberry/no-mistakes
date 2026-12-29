@@ -1,0 +1,37 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "miss": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/card.ts",
+          "line": 11,
+          "message": "test line 11: 3/4 instrumented changed lines are covered; at least 100% required",
+          "rule": "coverage-patch",
+          "sourceLine": "State ${mode} count ${count < 0 ? Math.abs(count) : count}",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            11
+          ]
+        },
+        {
+          "file": "src/card.ts",
+          "line": 5,
+          "message": "function `card` has CRAP score 3.33 (complexity 3, 66.7% line coverage), above limit 2; add tests or simplify branching",
+          "rule": "crap",
+          "sourceLine": "export function card(",
+          "target": "card"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

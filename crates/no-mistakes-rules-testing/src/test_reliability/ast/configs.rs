@@ -1,10 +1,10 @@
 use super::{bindings::Runner, Collector, Shape, SourceDemand};
 use crate::test_reliability::Position;
-use no_mistakes_ts_facts::{ast::js_literal, syntax_helpers::unwrap_ts_wrappers};
 use oxc_ast::ast::{Argument, Expression, Program};
 use oxc_span::GetSpan;
 
 mod alternatives;
+use alternatives::literal_name;
 mod arguments;
 mod changes;
 mod choices;
@@ -82,7 +82,12 @@ impl<'ast> Collector<'_, 'ast> {
     fn vitest_retry(&mut self, test: &Config<'ast>) {
         let project = test.project_name(self);
         for retry in self.config_settings(test, "retry") {
-            let shape = self.vitest_value(retry.property.value, &retry.choices, retry.certain);
+            let shape = self.vitest_value(
+                "Vitest test.retry",
+                retry.property.value,
+                &retry.choices,
+                retry.certain,
+            );
             self.record(shape, retry.property.key_span, project.as_deref());
         }
         self.record_unread("Vitest test.retry", test, "retry", project.as_deref());
@@ -106,14 +111,14 @@ impl<'ast> Collector<'_, 'ast> {
             "workers",
             "Playwright workers: 1",
             project,
-            |value| matches!(value, Expression::NumericLiteral(number) if number.value == 1.0),
+            alternatives::workers,
         );
         self.serial_setting(
             config,
             "fullyParallel",
             "Playwright fullyParallel: false",
             project,
-            |value| matches!(value, Expression::BooleanLiteral(boolean) if !boolean.value),
+            |value| Some(matches!(value, Expression::BooleanLiteral(boolean) if !boolean.value)),
         );
     }
 
@@ -134,7 +139,7 @@ impl<'ast> Collector<'_, 'ast> {
                 "mode",
                 "Playwright describe serial mode",
                 None,
-                |value| literal_name(value).as_deref() == Some("serial"),
+                |value| Some(literal_name(value).as_deref() == Some("serial")),
             );
         }
     }
@@ -166,14 +171,14 @@ impl<'ast> Collector<'_, 'ast> {
         self.record(shape, setting.property.key_span, project);
     }
 
-    /// Records each value of `name` that has a branch for which `serial` holds.
+    /// Records each value of `name` with a branch where `serial` holds or is unknown.
     fn serial_setting(
         &mut self,
         config: &Config<'ast>,
         name: &str,
         target: &'static str,
         project: Option<&str>,
-        serial: impl Fn(&Expression<'_>) -> bool,
+        serial: impl Fn(&Expression<'_>) -> Option<bool>,
     ) {
         for setting in self.config_settings(config, name) {
             let Some(value) = setting.property.value else {
@@ -183,16 +188,10 @@ impl<'ast> Collector<'_, 'ast> {
                 SerialMatch::Clean => continue,
                 SerialMatch::Serial if setting.certain => Shape::Serial(target),
                 SerialMatch::Serial => Shape::ReplaceableSerial(target),
+                SerialMatch::UnknownWorkers => Shape::UnreadSerial("Playwright workers"),
                 SerialMatch::Unanalyzable => Shape::UnreadSerial(target),
             };
             self.record(shape, setting.property.key_span, project);
         }
-    }
-}
-
-fn literal_name<'a>(value: &'a Expression<'a>) -> Option<std::borrow::Cow<'a, str>> {
-    match unwrap_ts_wrappers(value) {
-        Expression::StringLiteral(name) => Some(js_literal(name)),
-        _ => None,
     }
 }

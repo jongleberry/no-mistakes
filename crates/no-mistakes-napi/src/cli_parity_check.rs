@@ -12,6 +12,7 @@ fn run_check(options: serde_json::Value, write_baseline: bool) -> napi::Result<S
         false => crate::option_fields::SharedOptionsFunction::Check,
     };
     crate::option_fields::reject_unread(function, &options)?;
+    let has_files = options.get("files").is_some();
     let options = parse_options_value::<ProjectOptions>(options)?;
     if !write_baseline && options.allow_growth {
         return Err(napi::Error::from_reason(
@@ -40,6 +41,7 @@ fn run_check(options: serde_json::Value, write_baseline: bool) -> napi::Result<S
         no_mistakes::check_runner::AnalysisOptions {
             effort: options.effort,
             include_sql_verdicts: options.include_sql_verdicts,
+            files: has_files.then_some(options.files),
             only: options.only,
             skip: options.skip,
             connection_env: options.connection_env,

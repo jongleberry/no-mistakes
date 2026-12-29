@@ -1,1 +1,9 @@
-{"include":["**/*.mts"]}
+{
+  "include": ["**/*.mts"],
+  "compilerOptions": {
+    "paths": {
+      "vitest-environment-custom": ["./custom.mts"],
+      "jsdom": ["./builtin.mts"]
+    }
+  }
+}

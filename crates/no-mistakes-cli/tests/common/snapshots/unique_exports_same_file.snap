@@ -2,6 +2,106 @@
 source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
 ---
 {
+  "alias-only": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [
+        {
+          "exportKind": "value",
+          "exportName": "next",
+          "file": "z.d.ts",
+          "line": 1,
+          "message": "value export `next` is already exported from x.js:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export { b as next } from './x.d.ts';"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "aliases": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [
+        {
+          "exportKind": "value",
+          "exportName": "next",
+          "file": "second.d.ts",
+          "line": 1,
+          "message": "value export `next` is already exported from first.d.ts:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export { b as next } from './types.d.ts';"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "barrels": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [
+        {
+          "exportKind": "value",
+          "exportName": "next",
+          "file": "other.js",
+          "line": 1,
+          "message": "value export `next` is already exported from implementation.js:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const next = 42;"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "clean": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "declarations": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [
+        {
+          "exportKind": "value",
+          "exportName": "next",
+          "file": "other.js",
+          "line": 1,
+          "message": "value export `next` is already exported from index.d.ts:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const next = 42;"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "default": {
     "exitCode": 1,
     "report": {
@@ -15,6 +115,72 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "value export `format` is already exported from src/dates.ts:1; rename or consolidate this exported API",
           "rule": "unique-exports",
           "sourceLine": "export function format(value: Date): string;"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "duplicate": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [
+        {
+          "exportKind": "value",
+          "exportName": "next",
+          "file": "other.js",
+          "line": 1,
+          "message": "value export `next` is already exported from implementation.js:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const next = 42;"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "late-barrel": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [
+        {
+          "exportKind": "value",
+          "exportName": "next",
+          "file": "z.d.ts",
+          "line": 1,
+          "message": "value export `next` is already exported from x.d.ts:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export { b as next } from './x.d.ts';"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "late-barrel-mts": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [
+        {
+          "exportKind": "value",
+          "exportName": "next",
+          "file": "z.d.mts",
+          "line": 1,
+          "message": "value export `next` is already exported from x.d.mts:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export { b as next } from './x.d.mts';"
         }
       ],
       "integration": [],

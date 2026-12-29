@@ -4,15 +4,14 @@
 - `no-mistakes-core` in `no-mistakes/` — graph, analysis and check runner ([public API policy](../docs/development/change-classes.md#breaking)).
 - `no-mistakes-napi` — unpublished N-API `cdylib`.
 - `no-mistakes-invocation` — locks, deadlines, trees, `platform`, `RepoPath`, `macos_invocation` (`hooks.rs`).
-- `no-mistakes-lockfile` — lockfile parsers, `pnpm_lock`, `swift_resolved`, validation, `keyed_diff` (`no-mistakes-invocation` dep).
-- `no-mistakes-postgres-sql` — PostgreSQL SQL parsing, statement/DML/lock/bound facts, identifiers (standalone).
-- `no-mistakes-postgres-engine` — embedded SQL, catalog, conflict/view/lock/verdict (`SourceAccess`, `hooks`).
-- `no-mistakes-rule-kernel` — rule findings, context, suppression, paths.
-- `no-mistakes-ts-facts` — OXC TS AST & value-flow (standalone; `hooks`).
-- `no-mistakes-ts-analysis` — TS/JS graph & facts (`SourceAccess`, `hooks`).
-- `no-mistakes-postgres-rules` — SQL. `no-mistakes-queue-engine` — facts and graph. `no-mistakes-rules-queues`. `no-mistakes-rules-tsconfig-gate`. `no-mistakes-testing-engine` — test facts, filters, projects. `no-mistakes-rules-testing`.
-- `no-mistakes-playwright` — Playwright/Next.js. `no-mistakes-workflow-topology` — CI (`workflow_topology`). `no-mistakes-dynamodb-engine`.
-- `no-mistakes-coverage` — LCOV. `no-mistakes-actions-engine` — workflow, Dockerfile and shell parsing. `no-mistakes-rules-actions`. `no-mistakes-metrics`. `no-mistakes-rules-quality`.
+- `no-mistakes-lockfile` — lockfiles, `pnpm_lock`, `swift_resolved`, `keyed_diff`.
+- `no-mistakes-postgres-sql` — PostgreSQL SQL parsing, statement/lock/bound facts, idents.
+- `no-mistakes-postgres-engine` — embedded SQL, catalog, conflict/lock/verdict (`SourceAccess`, `hooks`).
+- `no-mistakes-rule-kernel` — findings, context, suppression, paths. `no-mistakes-config` — config (`ConfigValidationHooks`).
+- `no-mistakes-ts-facts` — OXC TS AST & value-flow (`hooks`). `no-mistakes-ts-analysis` — TS/JS graph & facts (`SourceAccess`, `hooks`).
+- `no-mistakes-postgres-rules`, `no-mistakes-register-postgres` (above core). `no-mistakes-queue-engine`, `no-mistakes-rules-queues`, `no-mistakes-rules-tsconfig-gate`. `no-mistakes-testing-engine`, `no-mistakes-rules-testing`.
+- `no-mistakes-playwright` — Playwright/Next.js. `no-mistakes-workflow-topology` — CI. `no-mistakes-dynamodb-engine`.
+- `no-mistakes-coverage` — LCOV. `no-mistakes-actions-engine` — workflows, Dockerfiles, shell. `no-mistakes-rules-actions`. `no-mistakes-metrics`. `no-mistakes-rules-quality`.
 ## Performance Guidelines
 [Core rules](no-mistakes/AGENTS.md). [Rust Markdown inputs](../docs/development/ci-builds.md#rust-markdown-inputs).
 ### Core architecture invariants

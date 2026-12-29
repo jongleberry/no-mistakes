@@ -47,6 +47,7 @@ fn to_report(rows: CallSiteRows, export_name: &str) -> CallSitesReport {
         .collect();
     CallSitesReport {
         file: rows.file,
+        selection: rows.selection,
         export: export_name.to_string(),
         call_sites,
         diagnostics: std::sync::Arc::new(rows.diagnostics),

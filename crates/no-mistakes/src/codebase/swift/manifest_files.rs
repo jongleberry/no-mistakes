@@ -1,76 +1,14 @@
+pub use no_mistakes_rule_kernel::config::swift::SwiftToolchainVersion;
 use std::path::{Path, PathBuf};
 
-/// Parsed Swift toolchain version (`MAJOR`, `MAJOR.MINOR`, or `MAJOR.MINOR.PATCH`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub(crate) struct SwiftToolchainVersion {
-    pub major: u64,
-    pub minor: u64,
-    pub patch: u64,
-}
-
-impl SwiftToolchainVersion {
-    pub(crate) fn parse(raw: &str) -> Result<Self, String> {
-        let mut parts = raw.split('.');
-        let major = parse_component(parts.next(), raw)?;
-        let minor = match parts.next() {
-            Some(part) => parse_component(Some(part), raw)?,
-            None => 0,
-        };
-        let patch = match parts.next() {
-            Some(part) => parse_component(Some(part), raw)?,
-            None => 0,
-        };
-        if parts.next().is_some() {
-            return Err(invalid_version_message(raw));
-        }
-        Ok(Self {
-            major,
-            minor,
-            patch,
-        })
-    }
-
-    /// SwiftPM version-specific manifest lookup order for this toolchain:
-    /// `Package@swift-M.m.p.swift`, `Package@swift-M.m.swift`, `Package@swift-M.swift`,
-    /// then `Package.swift`.
-    pub(crate) fn manifest_candidates(self, package_root: &Path) -> [PathBuf; 4] {
-        [
-            package_root.join(format!(
-                "Package@swift-{}.{}.{}.swift",
-                self.major, self.minor, self.patch
-            )),
-            package_root.join(format!("Package@swift-{}.{}.swift", self.major, self.minor)),
-            package_root.join(format!("Package@swift-{}.swift", self.major)),
-            package_root.join("Package.swift"),
-        ]
-    }
-}
-
-fn parse_component(part: Option<&str>, raw: &str) -> Result<u64, String> {
-    let Some(part) = part else {
-        return Err(invalid_version_message(raw));
-    };
-    if part.is_empty() || !part.bytes().all(|b| b.is_ascii_digit()) {
-        return Err(invalid_version_message(raw));
-    }
-    part.parse::<u64>()
-        .map_err(|_| invalid_version_message(raw))
-}
-
-fn invalid_version_message(raw: &str) -> String {
-    format!(
-        "tests.swift.toolchainVersion must be a Swift version like \"5.10\", \"6.0\", or \"6.0.1\" (got \"{raw}\")"
-    )
-}
-
 /// Returns true for `Package.swift` and SwiftPM versioned manifests (`Package@swift-*.swift`).
-pub(crate) fn is_swift_manifest_file(path: &Path) -> bool {
+pub fn is_swift_manifest_file(path: &Path) -> bool {
     path.file_name()
         .and_then(|name| name.to_str())
         .is_some_and(is_swift_manifest_name)
 }
 
-pub(crate) fn is_swift_manifest_name(name: &str) -> bool {
+pub fn is_swift_manifest_name(name: &str) -> bool {
     name == "Package.swift"
         || name
             .strip_prefix("Package@swift-")
@@ -78,7 +16,7 @@ pub(crate) fn is_swift_manifest_name(name: &str) -> bool {
             .is_some_and(|version| !version.is_empty())
 }
 
-pub(crate) fn is_versioned_swift_manifest(path: &Path) -> bool {
+pub fn is_versioned_swift_manifest(path: &Path) -> bool {
     path.file_name()
         .and_then(|name| name.to_str())
         .is_some_and(|name| name != "Package.swift" && is_swift_manifest_name(name))
@@ -115,7 +53,7 @@ pub(crate) fn discover_manifest_paths(package_root: &Path, all_files: &[PathBuf]
 /// (`Package@swift-M.m.p.swift` -> `Package@swift-M.m.swift` -> `Package@swift-M.swift`
 /// -> `Package.swift`). Without a configured toolchain version, picks `Package.swift`
 /// when present, otherwise falls back to the highest-versioned `Package@swift-*.swift`.
-pub(crate) fn select_primary_manifest(
+pub fn select_primary_manifest(
     package_root: &Path,
     manifests: &[PathBuf],
     toolchain_version: Option<SwiftToolchainVersion>,
@@ -158,7 +96,7 @@ pub(super) fn resolve_package_manifest(
 /// Selects the active manifest under `package_root` using visible-path discovery
 /// when no pre-discovered file inventory is available (for example, resolving a
 /// `Package.resolved` seed).
-pub(crate) fn select_primary_manifest_on_disk(
+pub fn select_primary_manifest_on_disk(
     package_root: &Path,
     toolchain_version: Option<&str>,
 ) -> PathBuf {

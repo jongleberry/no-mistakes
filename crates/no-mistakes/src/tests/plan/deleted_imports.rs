@@ -99,7 +99,7 @@ pub(in crate::tests) fn deleted_import_tests(
 pub(in crate::tests) fn import_deletions(prepared: &PreparedTestPlanRequest) -> Vec<PathBuf> {
     let collected = &prepared.collected;
     let mut deleted = collected.deleted.clone();
-    if collected.manual_files.is_empty() || collected.files.len() == prepared.changed_files.len() {
+    if collected.manual_files.is_empty() {
         return deleted;
     }
     let live: HashSet<_> = prepared.changed_files.iter().collect();

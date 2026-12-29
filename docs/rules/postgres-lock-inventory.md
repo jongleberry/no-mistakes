@@ -61,12 +61,48 @@ If the query has no direct inventory entry (for example, an untyped parameter
 or an excluded helper file), each resolved call can contribute a lock.
 Helper queries use the ordinary executor SQL reader, including for tagged
 templates, local statement variables, imported constants and appended SQL.
+A complete exported constant fragment read inside the helper's own template,
+including through a namespace member, contributes its SQL. A variable or object
+whose alternatives are all provably fragments keeps that choice bounded: a lock
+in any alternative counts. When one alternative is not a readable fragment, the
+cautious merge applies, so unresolved SQL leaves a gap.
 When a helper imports a property from a configuration object, a fragment in
 a sibling property does not make a plain value unresolved. A selected fragment,
 an object containing one, or a choice that may return one still needs analysis.
 This includes properties reached through aliases and object spreads. When a
 spread may supply an unknown fragment, the inventory reports a gap instead of
 assuming the property is a bind value.
+
+A caller can pass a fragment to a SQL helper without importing a SQL tag.
+If a conditional assignment or a loop can put an imported lock in
+`options.lock`, the inventory reports a gap at `query(helper(options.lock))`.
+The same uncertainty follows the field through a local variable, destructuring,
+a spread copy or a helper that receives the whole object. A direct read of
+an unchanged `options.page` or a field written with a known number or boolean
+still binds as data.
+
+A query result starts as data. Passing a field to a call can change what a
+later SQL helper receives. Here `appendLock` pushes a `FOR UPDATE` fragment
+into the same array that `findMembers` binds as IDs. The inventory can no
+longer prove that the array contains only data, so it records a gap in
+`unanalyzed` at the query that reads it.
+
+```ts
+function appendLock(filters) { filters.push(lock) }
+
+export async function earlier() {
+  const row = await query(selectRow())
+  appendLock(row.ids)
+  await query(findMembers(row.ids)) // GAP
+  return row.ids
+}
+```
+
+Calling `row.ids.push(lock)` directly has the same effect. Even a call
+below the query in a loop can run first on the previous iteration when
+the row is shared across iterations. Passing `row.id` to two read-only
+builders in succession leaves it analyzable.
+
 Fixed reads and writes without locks add nothing. A transaction reaching
 `query(buildStatement())` produces one gap at the query if the builder cannot
 be resolved. Passing it to an opaque method such as `adapter.lock(query)`

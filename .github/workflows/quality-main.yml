@@ -285,7 +285,7 @@ jobs:
           cache-workspace-crates: false
           save-if: "false"
       - name: Install nextest
-        timeout-minutes: 3
+        timeout-minutes: 5
         uses: ./.github/actions/install-cargo-tools
         with:
           tool: cargo-nextest@0.9.151

@@ -1,11 +1,14 @@
 mod api;
 pub(crate) mod callee;
-mod constants;
+pub(crate) mod constants;
 mod literals;
 mod normalize;
+mod owners;
 mod regex_sample;
 mod statics;
 mod visitor;
+pub use owners::RegistrationOwners;
+pub(crate) use visitor::{project_test, test_bindings, Receivers};
 pub mod visits;
 
 /// Both direct extraction and fixture evaluation need a proven project page.
@@ -33,4 +36,4 @@ pub fn extract_playwright_urls(source: &str) -> Vec<String> {
 }
 
 pub use constants::static_templates_from_semantic;
-pub use visitor::{computed, extract_with_static_templates, SuiteUse};
+pub use visitor::{computed, extract_with_static_templates, option_writes, SuiteUse};

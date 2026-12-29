@@ -4,6 +4,7 @@ use oxc_ast_visit::{walk, Visit};
 use oxc_syntax::scope::ScopeFlags;
 impl<'a> Visit<'a> for ScopeVisitor<'a> {
     fn enter_node(&mut self, kind: oxc_ast::AstKind<'a>) {
+        self.output_node(kind);
         self.note_choice_read(kind);
         self.note_plain_member(kind);
     }
@@ -55,13 +56,11 @@ impl<'a> Visit<'a> for ScopeVisitor<'a> {
         self.note_exported_forwarded(decl);
         self.poison_exported_const_objects(decl);
     }
-    fn visit_arrow_function_expression(
-        &mut self,
-        arrow: &oxc_ast::ast::ArrowFunctionExpression<'a>,
-    ) {
+    fn visit_arrow_function_expression(&mut self, arrow: &ast::ArrowFunctionExpression<'a>) {
         self.walk_arrow_scope(arrow);
     }
     fn visit_variable_declarator(&mut self, declaration: &ast::VariableDeclarator<'a>) {
+        self.bind_output(declaration);
         self.walk_variable_declarator_bindings(declaration);
         self.note_builder_depth(declaration);
         self.bind_object_text(declaration, true);
@@ -75,6 +74,7 @@ impl<'a> Visit<'a> for ScopeVisitor<'a> {
     }
     fn visit_assignment_expression(&mut self, assign: &ast::AssignmentExpression<'a>) {
         self.walk_assignment_expression_bindings(assign);
+        self.assign_output(assign);
     }
     fn visit_expression_statement(&mut self, statement: &oxc_ast::ast::ExpressionStatement<'a>) {
         self.note_statement_call(statement);
@@ -84,6 +84,7 @@ impl<'a> Visit<'a> for ScopeVisitor<'a> {
         self.walk_closed_await(awaited);
     }
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
+        self.output_call(call);
         self.record_opaque_callback(call.span.start);
         if let Some(text) = self.closed_join(call) {
             self.functions
@@ -112,6 +113,7 @@ impl<'a> Visit<'a> for ScopeVisitor<'a> {
         self.walk_executor_identifier(id);
     }
     fn visit_expression(&mut self, expression: &ast::Expression<'a>) {
+        self.pending_output(expression);
         self.walk_executor_expression(expression);
     }
     fn visit_static_member_expression(&mut self, member: &ast::StaticMemberExpression<'a>) {
@@ -161,7 +163,6 @@ impl<'a> Visit<'a> for ScopeVisitor<'a> {
     fn visit_for_of_statement(&mut self, statement: &oxc_ast::ast::ForOfStatement<'a>) {
         self.walk_for_of_scope(statement);
     }
-
     fn visit_while_statement(&mut self, statement: &oxc_ast::ast::WhileStatement<'a>) {
         let tainted = self.expr_references_domain(&statement.test);
         self.with_append_loop(statement.span.start, |visitor| {
@@ -170,7 +171,6 @@ impl<'a> Visit<'a> for ScopeVisitor<'a> {
             });
         });
     }
-
     fn visit_do_while_statement(&mut self, statement: &oxc_ast::ast::DoWhileStatement<'a>) {
         let tainted = self.expr_references_domain(&statement.test);
         self.with_append_loop(statement.span.start, |visitor| {
@@ -179,7 +179,6 @@ impl<'a> Visit<'a> for ScopeVisitor<'a> {
             });
         });
     }
-
     fn visit_switch_statement(&mut self, statement: &oxc_ast::ast::SwitchStatement<'a>) {
         self.walk_switch(statement);
     }

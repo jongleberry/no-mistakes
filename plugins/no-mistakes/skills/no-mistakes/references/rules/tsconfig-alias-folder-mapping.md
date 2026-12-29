@@ -39,19 +39,14 @@ remain findings. Missing targets are findings when `checkExists` is enabled.
 An existing tsconfig that cannot be loaded is a finding, because its alias
 mappings were not checked. A missing tsconfig path is not.
 
-An `extends` that names an npm package (`@scope/tsconfig`) is followed when the
-package is installed, also when it links into the repository. Its `paths` and
-`baseUrl` are checked like those of a base file, and a finding for such an alias
-points into the package's config. When the config has no `paths` from itself or
-from any base, the rule reports each package in the chain that is not installed,
-or that is installed but cannot be loaded, and each base that starts with
-`${configDir}` (which TypeScript does not expand in `extends`). Install the
-dependencies before the check, set `tsconfig` to the config that holds the
-`paths`, write a `${configDir}` base relative to the config (such as
-`./base.json`), or choose another
-[`options.unanalyzable`](#unanalyzable-inputs) policy. A package without
-`paths` (such as `@tsconfig/node20`) gives no finding once installed. A
-package's `exports` map is followed with the conditions of `require`; when it
+The rule follows an `extends` package such as `@scope/tsconfig` when it finds
+the package in an ancestor `node_modules`, including a link into the repository.
+It cannot read Yarn Plug'n'Play archives. The rule checks the package's `paths`
+and `baseUrl` like those of a base file and points alias findings at the
+package's config. A readable package without `paths` (such as
+`@tsconfig/node20`) gives no finding. See
+[unanalyzable inputs](#unanalyzable-inputs) for missing or unreadable bases.
+A package's `exports` map is followed with the conditions of `require`; when it
 gives no file, the package's files are searched.
 
 ## Options and defaults
@@ -129,10 +124,10 @@ With `baseDir: .` the finding says `set baseDir: web`: change the rule entry and
 keep the target. The folders on disk decide this for each mapping, here for one
 with `root: api`:
 
-| Folders on disk | The finding proposes |
-| --- | --- |
-| only `web/api` | to keep the target and set the option |
-| only `api` | only another target, because the alias leads nowhere |
+| Folders on disk  | The finding proposes                                          |
+| ---------------- | ------------------------------------------------------------- |
+| only `web/api`   | to keep the target and set the option                         |
+| only `api`       | only another target, because the alias leads nowhere          |
 | both, or neither | both ways out; pick the one that leads to the folder you mean |
 
 The option is `baseDir` when the whole entry moves with it. When another mapping
@@ -162,7 +157,7 @@ the finding proposes only another target.
 
 ```json
 // tsconfig.json
-{"compilerOptions":{"paths":{"@api/*":["./src/services/*"]}}}
+{ "compilerOptions": { "paths": { "@api/*": ["./src/services/*"] } } }
 ```
 
 ## Fix
@@ -181,11 +176,13 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 
 ### Unanalyzable inputs
 
-When no config in the `extends` chain defines `paths`, a package in the chain
-that is not installed, or that is installed but cannot be loaded, and a base
-that starts with `${configDir}` (which TypeScript does not expand in `extends`),
-are unanalyzable: they may hold the `paths`, so the alias mappings were not
-checked. For a `${configDir}` base, write the path relative to the config, such
+When no config in the `extends` chain defines `paths`, the rule cannot check
+aliases if a base might supply them but cannot be read. If the rule cannot
+find a package in an ancestor `node_modules` or load its config, make the
+package readable there or set `tsconfig` to a readable config containing the
+`paths`. This also applies to packages in Yarn Plug'n'Play archives, which the
+resolver cannot read. TypeScript does not expand `${configDir}` in `extends`.
+For a `${configDir}` base, write the path relative to the config, such
 as `./base.json`. `options.unanalyzable` decides what happens in each case:
 
 - `report` (default): a finding, so `check` exits 1.

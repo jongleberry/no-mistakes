@@ -1,0 +1,12 @@
+import "main-only";
+import "module-only";
+import "both";
+import "types";
+import "types-only";
+import "exports-both";
+import "exports-conditional";
+import "main-fallback";
+import "exact-extensionless";
+import "types-versions";
+import "typings";
+import type { Mode } from "exports-mode";

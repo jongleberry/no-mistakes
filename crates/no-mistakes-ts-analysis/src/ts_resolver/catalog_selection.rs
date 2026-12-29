@@ -164,7 +164,6 @@ impl GlobRule {
         let value = RepoPath::slash_portable_display(Path::new(value));
         let value = value.trim_start_matches("./");
         let absolute = Path::new(value).is_absolute();
-        let allow_parent = value.split('/').any(|component| component == "..");
         // TypeScript treats `include: ["."]` as the configuration directory,
         // not as a literal entry that excludes every descendant source file.
         let value = if value.is_empty() || value == "." {
@@ -172,25 +171,26 @@ impl GlobRule {
         } else {
             value.to_string()
         };
-        let value = if !value.contains('*')
-            && !value.contains('?')
-            && !value.contains('[')
+        // TypeScript infers a directory from the last component. A wildcard
+        // in a parent selects directories without limiting their descendants.
+        let last = value.trim_end_matches('/').rsplit('/').next().unwrap_or_default();
+        let value = if !last.contains(['*', '?', '['])
             && Path::new(&value).extension().is_none()
         {
             format!("{}/**", value.trim_end_matches('/'))
         } else {
             value
         };
-        let glob = GlobBuilder::new(&value).literal_separator(true).build().ok()?;
-        Some(Self { base: base.to_path_buf(), matcher: glob.compile_matcher(), allow_parent, absolute })
+        let (base, pattern) = glob_base(base, &value);
+        let glob = GlobBuilder::new(pattern).literal_separator(true).build().ok()?;
+        Some(Self { base, matcher: glob.compile_matcher(), absolute })
     }
 
     fn matches(&self, path: &Path) -> bool {
         if self.absolute {
             return self.matcher.is_match(normalize_path(path));
         }
-        relative_path(&self.base, path).is_some_and(|relative| {
-            (self.allow_parent || !relative.starts_with("..")) && self.matcher.is_match(relative)
-        })
+        normalize_path(path).strip_prefix(&self.base)
+            .is_ok_and(|relative| self.matcher.is_match(relative))
     }
 }

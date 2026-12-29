@@ -46,3 +46,23 @@ fn multiple_declarations_reuse_the_view_reference_sources() {
         view.linked_sources.get().expect("reused sources")
     ));
 }
+
+#[test]
+fn rust_origin_traces_are_only_run_for_reference_queries() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/rust-binding-paths");
+    let file = Path::new("src/parser.rs");
+    let count = |view: &super::View| {
+        let super::Facts::Lang(facts, project, _) = &view.facts else {
+            unreachable!()
+        };
+        let rust = project(facts);
+        assert!(rust.rust_members.values().any(|m| !m.items.uses.is_empty()));
+        rust.rust_origin_traces
+    };
+    let ordinary = prepare_file(file, Some(&root), None).unwrap().unwrap();
+    assert_eq!(count(&ordinary), 0);
+    let references = super::super::reference_view(file, Some(&root), None, None)
+        .unwrap()
+        .unwrap();
+    assert!(count(&references) > 0);
+}

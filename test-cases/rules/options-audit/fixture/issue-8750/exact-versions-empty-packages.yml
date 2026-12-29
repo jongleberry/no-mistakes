@@ -1,0 +1,7 @@
+rules:
+  - rule: package-json-no-exact-versions
+    scope: repository
+    options:
+      allowedPackages:
+        - manifest: packages/app/package.json
+          packages: []

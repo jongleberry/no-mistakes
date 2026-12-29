@@ -54,7 +54,7 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         },
     ),
     (rules::markdown_child_links::RULE_ID, |rule, _| {
-        rules::markdown_child_links::compile_groups(&rule.strict_rule_options()?).map(drop)
+        (rules::rule_set::quality().validate_markdown_child_links)(rule)
     }),
     (rules::no_raw_ephemeral_port::RULE_ID, |rule, _| {
         rules::no_raw_ephemeral_port::compile_options(rule.strict_rule_options()?).map(drop)
@@ -68,25 +68,25 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
     (rules::no_test_git_sha::RULE_ID, |rule, _| {
         rules::no_test_git_sha::compile_options(rule.strict_rule_options()?).map(drop)
     }),
-    (rules::postgres_held_client::RULE_ID, |rule, _| {
-        rules::postgres_held_client::validate_options(rule)
-    }),
     (
         rules::queue_no_enqueue_in_transaction::RULE_ID,
         |rule, _| rules::queue_no_enqueue_in_transaction::validate_options(rule),
     ),
     (rules::swift_no_raw_print::RULE_ID, |rule, _| {
-        rules::swift_no_raw_print::compile_options(rule.strict_rule_options()?).map(drop)
+        (rules::rule_set::quality().swift.validate_no_raw_print)(rule)
     }),
     (
         rules::swift_no_unguarded_darwin_import::RULE_ID,
         |rule, _| {
-            rules::swift_no_unguarded_darwin_import::compile_options(rule.strict_rule_options()?)
-                .map(drop)
+            (rules::rule_set::quality()
+                .swift
+                .validate_no_unguarded_darwin_import)(rule)
         },
     ),
     (rules::swift_viewmodel_main_actor::RULE_ID, |rule, _| {
-        rules::swift_viewmodel_main_actor::compile_options(rule.strict_rule_options()?).map(drop)
+        (rules::rule_set::quality()
+            .swift
+            .validate_viewmodel_main_actor)(rule)
     }),
     (
         rules::github_actions_max_inline_script_lines::RULE_ID,
@@ -95,6 +95,6 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         },
     ),
     (rules::markdown_reachability::RULE_ID, |rule, _| {
-        rules::markdown_reachability::validate_options(&rule.strict_rule_options()?).map(drop)
+        (rules::rule_set::quality().validate_markdown_reachability)(rule)
     }),
 ];

@@ -23,7 +23,7 @@ fn selected_files(plan: &crate::tests::TestPlan) -> Vec<String> {
 
 fn plan_for(name: &str, changed: &str) -> crate::tests::TestPlan {
     let (_fixture, root) = fixture(name);
-    crate::tests::plan::generate_plan(&vitest_setup_args(root.clone(), vec![root.join(changed)]))
+    crate::tests::plan::detailed_plan(&vitest_setup_args(root.clone(), vec![root.join(changed)]))
         .unwrap()
 }
 
@@ -223,4 +223,21 @@ fn conditional_module_writes_keep_local_and_possible_inherited_values() {
 fn conditional_runner_keeps_the_config_relative_candidate_outside_the_project() {
     let plan = plan_for("vitest-spread-root", "root.mts");
     assert_eq!(selected_files(&plan), ["pkg/parent.test.mts"], "{plan:#?}");
+}
+
+#[test]
+fn conditional_spread_tracks_module_literals_outside_the_project() {
+    assert!(selected_files(&plan_for("vitest-spread-root", "builtin.mts")).is_empty());
+    for module in [
+        "guard.mts",
+        "env.mts",
+        "snapshot.mts",
+        "custom.mts",
+        "asserted.mts",
+        "nested-ci.mts",
+        "nested-local.mts",
+    ] {
+        let plan = plan_for("vitest-spread-root", module);
+        assert_eq!(selected_files(&plan), ["pkg/parent.test.mts"], "{plan:#?}");
+    }
 }

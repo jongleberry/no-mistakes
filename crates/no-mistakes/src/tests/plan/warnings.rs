@@ -23,18 +23,36 @@ pub(super) fn extend_analysis_warnings(
     }
 }
 
-pub(super) fn warn_unaccounted_environment(framework: TestFramework, plan: &mut TestPlan) {
-    let source_suffix = match framework {
-        TestFramework::Go => Some(".go"),
-        TestFramework::Python => Some(".py"),
-        _ => None,
+pub(super) fn warn_unaccounted_environment(
+    framework: TestFramework,
+    prepared: &PreparedTestPlanRequest,
+    plan: &mut TestPlan,
+) {
+    let source_suffixes: &[&str] = match framework {
+        TestFramework::Go => &[".go"],
+        TestFramework::Python => &[".py"],
+        TestFramework::Java => &[".java"],
+        // Symfony loads YAML as PHP language input with its own service diagnostics.
+        TestFramework::Php
+            if prepared
+                .config
+                .tests
+                .php
+                .framework
+                .as_deref()
+                .is_some_and(|name| name.eq_ignore_ascii_case("symfony")) =>
+        {
+            &[".php", ".yaml", ".yml"]
+        }
+        TestFramework::Php => &[".php"],
+        _ => &[],
     };
-    if let Some(suffix) = source_suffix {
+    if !source_suffixes.is_empty() {
         // Language inputs already have import and deletion diagnostics.
         for file in plan
             .unaccounted_changed_files
             .iter()
-            .filter(|path| !path.ends_with(suffix))
+            .filter(|path| !source_suffixes.iter().any(|suffix| path.ends_with(suffix)))
         {
             plan.warnings.push(Warning {
                 r#type: "unaccounted-change".into(),
@@ -42,6 +60,20 @@ pub(super) fn warn_unaccounted_environment(framework: TestFramework, plan: &mut 
                 line: None,
                 message: format!("No test accounts for `{file}`. Dynamic file reads may be missing. Run the affected suite or enable fallback for unaccounted changes."),
             });
+        }
+    }
+    if framework == TestFramework::Rails {
+        // A gem can expose a different require path, so an empty plan cannot
+        // rule out readers of a changed Bundler dependency.
+        for file in &plan.unaccounted_changed_files {
+            if std::path::Path::new(file).ends_with("Gemfile.lock") || file.ends_with(".gemspec") {
+                plan.warnings.push(Warning {
+                    r#type: "unaccounted-change".into(),
+                    file: file.clone(),
+                    line: None,
+                    message: format!("No test accounts for `{file}`. Tests that load a changed gem may be missing. Run the affected suite or enable fallback for unaccounted changes."),
+                });
+            }
         }
     }
     if !matches!(framework, TestFramework::Vitest | TestFramework::Bun) {

@@ -45,7 +45,12 @@ test(
       );
     }
     for (const framework of ["vitest", "jest"]) {
-      const plan = await api.testsPlan({ root, framework, changedFiles: ["package.json"] });
+      const plan = await api.testsPlan({
+        fullSuiteThreshold: "off",
+        root,
+        framework,
+        changedFiles: ["package.json"],
+      });
       assert.equal(plan.fallbackTriggered, false);
       assert.ok(plan.warnings.some((warning) => warning.type === "package-manifest-no-baseline"));
       assert.deepEqual(

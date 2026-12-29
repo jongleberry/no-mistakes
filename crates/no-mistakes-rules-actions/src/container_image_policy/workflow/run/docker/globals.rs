@@ -3,7 +3,7 @@
 use super::super::env::resolve_shell;
 use super::super::target_env::docker_target_unknown;
 use super::{inline_value, DockerTarget};
-use crate::shell_commands::Word;
+use crate::shell_commands::{MaskedGitHubExpressions, Word};
 use rustc_hash::FxHashMap;
 use std::borrow::Cow;
 
@@ -36,7 +36,7 @@ pub(super) fn target_from_environment(process_env: &FxHashMap<String, String>) -
 pub(super) fn scan(
     words: &[Word],
     mut index: usize,
-    script: &str,
+    script: &MaskedGitHubExpressions<'_>,
     env: &FxHashMap<String, String>,
     process_env: &FxHashMap<String, String>,
 ) -> Result<GlobalOptions, usize> {
@@ -45,9 +45,7 @@ pub(super) fn scan(
     while let Some(word) = words.get(index) {
         let scanned = match scan_word(word, script, env).map_err(|_| index)? {
             Some(scanned) => scanned,
-            None if !word.may_split() => {
-                Cow::Owned(word.value.restore_masked_github_expressions(script))
-            }
+            None if !word.may_split() => Cow::Owned(script.restore(&word.value)),
             None => return Err(index),
         };
         let text = scanned.as_ref();
@@ -97,7 +95,7 @@ fn selector_value(
     index: usize,
     word: &Word,
     inline: Option<&str>,
-    script: &str,
+    script: &MaskedGitHubExpressions<'_>,
     env: &FxHashMap<String, String>,
 ) -> Option<String> {
     if inline.is_some() && scan_word(word, script, env).ok().flatten().is_none() {
@@ -110,7 +108,7 @@ fn option_value(
     words: &[Word],
     index: usize,
     inline: Option<&str>,
-    script: &str,
+    script: &MaskedGitHubExpressions<'_>,
     env: &FxHashMap<String, String>,
 ) -> Option<String> {
     if let Some(value) = inline {
@@ -124,10 +122,10 @@ fn option_value(
 
 fn scan_word<'a>(
     word: &'a Word,
-    script: &str,
+    script: &MaskedGitHubExpressions<'_>,
     env: &FxHashMap<String, String>,
 ) -> Result<Option<Cow<'a, str>>, ()> {
-    let restored = word.value.restore_masked_github_expressions(script);
+    let restored = script.restore(&word.value);
     if word.literal {
         return Ok(Some(Cow::Owned(restored)));
     }

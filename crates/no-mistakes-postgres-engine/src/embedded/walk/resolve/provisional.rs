@@ -129,7 +129,12 @@ pub(in crate::embedded::walk) fn record_executor_call(
         return;
     };
     let owners = visitor.relative_executor_owners(&call.callee);
-    push_pending(visitor, call, ident.name.as_str(), owners, None);
+    let name = ident.name.as_str();
+    if owners.is_empty() && visitor.pending_named_executor(name) {
+        dynamic::defer_named(visitor, call, name);
+        return;
+    }
+    push_pending(visitor, call, name, owners, None);
 }
 
 fn push_pending(
@@ -139,13 +144,8 @@ fn push_pending(
     owners: Vec<u32>,
     receiver: Option<&Expression<'_>>,
 ) {
-    if owners.is_empty()
-        && !visitor
-            .member_query_proof
-            .typed
-            .requests
-            .contains_key(&visitor.next_seq)
-    {
+    let requests = &visitor.member_query_proof.typed.requests;
+    if owners.is_empty() && !requests.contains_key(&visitor.next_seq) {
         return;
     }
     let seq = visitor.next_seq;
@@ -192,7 +192,7 @@ pub(in crate::embedded::walk) fn push_confirmed_at(
     super::super::transaction::annotate(visitor, call, &mut recovered, false);
     visitor.record_query_text(call, &recovered, sql_index);
     visitor.calls.push(recovered);
-    visitor.call_spans.push((call.span.start, call.span.end));
+    visitor.note_confirmed_span((call.span.start, call.span.end));
     visitor.note_executor_call(call);
     seq
 }

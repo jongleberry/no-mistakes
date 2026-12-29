@@ -29,12 +29,14 @@ pub(super) fn try_statement<'a>(visitor: &mut ScopeVisitor<'a>, statement: &TryS
     if visitor.executor_options.track_transaction_helpers {
         visitor.transaction_options.suspended += 1;
     }
+
     let mut before = visitor.scopes.clone();
     visitor.try_leaving_given.push(Vec::new());
     if statement.handler.is_some() {
         let outer_try = visitor
             .caught_try
             .replace((statement.block.span.start, visitor.control_depth));
+        visitor.begin_output_try();
         visitor.with_caught_effects(|visitor| visitor.visit_block_statement(&statement.block));
         visitor.caught_try = outer_try;
     } else {
@@ -53,7 +55,10 @@ pub(super) fn try_statement<'a>(visitor: &mut ScopeVisitor<'a>, statement: &TryS
         let catch_in = visitor.given_texts();
         before = visitor.scopes.clone();
         visitor.try_leaving_given.push(Vec::new());
+        let normal = visitor.output_snapshot();
+        visitor.enter_output_catch();
         visitor.visit_catch_clause(handler);
+        visitor.join_outputs(&normal, &visitor.output_snapshot());
         catch_leaving = visitor.take_try_leaving_given();
         visitor.propagate_try_leaving(&catch_leaving, false);
         invalidate_exception_state(visitor, &before);
@@ -140,6 +145,7 @@ fn invalidate_exception_state(
 }
 pub(super) fn returned<'a>(visitor: &mut ScopeVisitor<'a>, statement: &ReturnStatement<'a>) {
     if let Some(argument) = &statement.argument {
+        visitor.return_output(argument);
         visitor.note_returned_callback_call(argument);
         // A returned executor can be mutated outside this lexical scope.
         visitor.revoke_query_receiver(argument);

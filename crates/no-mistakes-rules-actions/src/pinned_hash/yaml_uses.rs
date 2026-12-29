@@ -157,6 +157,7 @@ fn append_uses_slice(context: &UsesContext<'_>, findings: &mut Vec<RuleFinding>)
 
 pub(super) fn exempt(uses_value: &str) -> bool {
     uses_value.starts_with("./")
+        || (uses_value.starts_with("$/") && !uses_value.contains('@'))
         || uses_value.starts_with("../")
         || uses_value.starts_with("docker://")
 }

@@ -3,6 +3,11 @@
 Unresolved imports can make downstream impact reports incomplete. The result
 identifies imports whose targets could not be resolved.
 
+A Node launch such as `spawnSync('node', [join(import.meta.dirname, 'cli.mts')])`
+can also explain a dependency. Its `url` row shows whether the script beside
+the module was found. A missing script may be built later, so it does not
+fail the check.
+
 TypeScript `import lamp = require("./lamp")` declarations can hide broken
 paths. The report includes these references and their type-only forms. A
 local alias such as `import light = lamp.light` names no additional file.

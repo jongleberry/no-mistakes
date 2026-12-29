@@ -42,13 +42,13 @@ export function Input(props: React.ComponentProps<"input">) {
 }
 
 export function RestInput({ className, ...rest }: React.ComponentProps<"input">) {
-  return <input data-pw="input" className={className} {...rest} />;
+  return <input data-pw="rest-input" className={className} {...rest} />;
 }
 
 const examples = (
   <>
     <button data-pw="save">Save</button>
-    <button {...{ className: "save" }}>Save</button>
+    <button data-pw="save-copy" {...{ className: "save" }}>Save copy</button>
   </>
 );
 ```

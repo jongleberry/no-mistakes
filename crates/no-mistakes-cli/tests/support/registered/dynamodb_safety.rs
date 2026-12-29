@@ -1,12 +1,12 @@
-use no_mistakes_core::codebase::analysis_session::AnalysisSession;
-use no_mistakes_core::codebase::check_facts::{
+use crate::codebase::analysis_session::AnalysisSession;
+use crate::codebase::check_facts::{
     collect_check_facts_with_graph_files_playwright_sources_and_session, CheckFactPlan,
 };
-use no_mistakes_core::codebase::rules::complexity;
-use no_mistakes_core::codebase::ts_resolver::normalize_path;
-use no_mistakes_core::codebase::ts_source::discover_files_from_visible;
-use no_mistakes_core::config::v2::load_v2_config_from_source_store;
-use no_mistakes_core::diagnostics::InvocationObserver;
+use crate::codebase::rules::complexity;
+use crate::codebase::ts_resolver::normalize_path;
+use crate::codebase::ts_source::discover_files_from_visible;
+use crate::config::v2::load_v2_config_from_source_store;
+use no_mistakes::diagnostics::InvocationObserver;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -119,7 +119,7 @@ fn unreadable_imported_provider_is_reported_without_aborting_other_files() {
 
     let base = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/dynamodb-access-safety/fixture/unreadable-provider");
-    let copy = no_mistakes_core::test_support::materialize_saved_fixture(&base.join("fixture"));
+    let copy = crate::test_support::materialize_saved_fixture(&base.join("fixture"));
     let root = normalize_path(copy.path());
     let provider = root.join("provider.ts");
     std::fs::set_permissions(&provider, std::fs::Permissions::from_mode(0o000)).unwrap();

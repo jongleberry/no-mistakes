@@ -32,6 +32,15 @@ fn separate_namespaces_keep_annotations_and_calls_on_their_declarations() {
         .unwrap();
     assert_eq!(function.span.start, value_span.start);
     assert!(!function.imported);
-    assert_eq!(function.references.len(), 1);
-    assert!(function.references[0].runtime);
+    assert_eq!(function.references.len(), 3);
+    for reference in &function.references {
+        let prefix = &source[..reference.span.start as usize];
+        let query = prefix.ends_with("typeof ");
+        assert_eq!(reference.type_only, query);
+        assert_eq!(reference.runtime, !query);
+    }
+    assert_eq!(
+        function.references.iter().filter(|r| r.type_only).count(),
+        2
+    );
 }

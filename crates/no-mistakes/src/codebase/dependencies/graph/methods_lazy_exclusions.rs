@@ -32,25 +32,6 @@ impl DepGraph {
             max_depth,
             allowed,
             excluded,
-            &mut |_, _, _| true,
-        )
-    }
-
-    /// A shared symbol node can publish an imported type and a different
-    /// local function. Do not traverse runtime callers of that function.
-    pub(crate) fn signature_dependents(
-        &self,
-        roots: &[NodeId],
-        allowed: &HashSet<EdgeKind>,
-        follow: &mut dyn FnMut(&NodeId, &NodeId, EdgeKind) -> bool,
-    ) -> Vec<NodeEntry> {
-        bfs_skipping_symbol_owner_files_excluding_files(
-            &normalize_nodes(roots),
-            self.traversal_edges().reverse_view(),
-            None,
-            Some(allowed),
-            &HashSet::new(),
-            follow,
         )
     }
 

@@ -17,6 +17,9 @@ pub(super) fn check(
     symbols: &FileSymbols,
 ) {
     for export in &symbols.exports {
+        if export.separate_from_type_import(symbols) {
+            continue;
+        }
         if let Some(source) = star_source(export) {
             if export.is_type_only {
                 check_star(modules, reporter, output, export.line, source);

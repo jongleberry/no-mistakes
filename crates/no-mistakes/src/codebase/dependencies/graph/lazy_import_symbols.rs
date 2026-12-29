@@ -15,7 +15,7 @@ fn bfs_skipping_symbol_owner_files(
     max_depth: Option<usize>,
     allowed: Option<&HashSet<EdgeKind>>,
 ) -> Vec<NodeEntry> {
-    bfs_skipping_symbol_owner_files_excluding_files(starts, edges, max_depth, allowed, &HashSet::new(), &mut |_, _, _| true)
+    bfs_skipping_symbol_owner_files_excluding_files(starts, edges, max_depth, allowed, &HashSet::new())
 }
 
 fn bfs_skipping_symbol_owner_files_excluding_files(
@@ -24,7 +24,6 @@ fn bfs_skipping_symbol_owner_files_excluding_files(
     max_depth: Option<usize>,
     allowed: Option<&HashSet<EdgeKind>>,
     excluded: &HashSet<PathBuf>,
-    follow: &mut dyn FnMut(&NodeId, &NodeId, EdgeKind) -> bool,
 ) -> Vec<NodeEntry> {
     let mut visited: FxHashSet<(NodeId, Option<Arc<Path>>)> = fx_set();
     let mut queue: VecDeque<(NodeId, usize, Option<Arc<Path>>)> = VecDeque::new();
@@ -90,7 +89,7 @@ fn bfs_skipping_symbol_owner_files_excluding_files(
                 if !allowed.is_none_or(|a| a.contains(kind)) {
                     continue;
                 }
-                if excluded_node(neighbor, excluded) || !follow(&node, neighbor, *kind) {
+                if excluded_node(neighbor, excluded) {
                     continue;
                 }
 

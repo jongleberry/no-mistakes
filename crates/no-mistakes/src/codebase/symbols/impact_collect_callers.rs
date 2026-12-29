@@ -65,7 +65,7 @@ fn local_caller_entries(
         }
     }
     let callers = callers.into_values().collect();
-    with_module_read_callers(callers, context, context.type_targets.unwrap_or(target_symbols), root, resolver, |file| {
+    with_module_read_callers(callers, context, target_symbols, root, resolver, |file| {
         caller_side(root, file, test_filter, want_tests)
     })
 }

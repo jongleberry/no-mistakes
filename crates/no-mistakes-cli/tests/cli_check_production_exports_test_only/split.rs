@@ -15,7 +15,7 @@ fn query(args: &[&str]) -> Value {
 }
 
 #[test]
-fn split_exports_forward_only_type_consumers() {
+fn split_exports_keep_function_and_type_consumers() {
     let report = query(&[
         "symbols",
         "src/types.ts",
@@ -53,7 +53,7 @@ fn split_exports_forward_only_type_consumers() {
         "calls",
     ] {
         let file = format!("tests/{name}.ts");
-        assert!(!callers.iter().any(|row| row["file"] == file), "{report}");
+        assert!(callers.iter().any(|row| row["file"] == file), "{report}");
     }
     assert_eq!(report["testCallers"], serde_json::json!([]), "{report}");
 }
@@ -76,7 +76,11 @@ fn split_exports_have_one_row_per_specifier() {
 }
 
 fn impact(file: &str, symbol: &str) -> Value {
-    let root = fixture("split-impact");
+    impact_in("split-impact", file, symbol)
+}
+
+fn impact_in(name: &str, file: &str, symbol: &str) -> Value {
+    let root = fixture(name);
     let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
         .args([
             "symbols",
@@ -132,12 +136,23 @@ fn split_review_type_usage_matrix() {
             let file = format!("{name}-{mode}-use.ts");
             assert!(has(&file), "{file}: {report}");
         }
-        assert!(!has(&format!("{name}-call-use.ts")), "{report}");
+        assert!(has(&format!("{name}-call-use.ts")), "{report}");
         assert!(has(&format!("{name}-downstream.ts")), "{report}");
         assert!(
             contains(&report, "exports", &format!("{name}-value-barrel.ts")),
             "{report}"
         );
+    }
+    for form in ["direct", "default-function"] {
+        assert!(has(&format!("{form}-reader.ts")), "{report}");
+        assert!(
+            !contains(&report, "unanalyzed", &format!("{form}-barrel.ts")),
+            "{report}"
+        );
+    }
+    assert!(has("caller.ts"), "{report}");
+    for section in ["testCallers", "suggestedTests"] {
+        assert!(contains(&report, section, "caller.test.ts"), "{report}");
     }
     assert!(has("local-annotation.ts"), "{report}");
     assert!(has("unknown.ts"), "{report}");
@@ -155,5 +170,60 @@ fn split_review_unique_exports_reports_a_distinct_type_origin() {
     crate::check_json_snapshot::assert_saved_fixture(
         "unique_exports_split_clash",
         &[("aliased_type", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}
+
+#[test]
+fn split_review_signature_parity_keeps_callers_and_suggested_tests() {
+    let split = impact_in("split-parity", "types.ts", "Label");
+    let distinct = impact_in("distinct-parity", "types.ts", "Label");
+    for (section, file) in [
+        ("productionCallers", "caller.ts"),
+        ("testCallers", "view.test.ts"),
+        ("suggestedTests", "view.test.ts"),
+    ] {
+        let paths = |report: &Value| {
+            report[section]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|row| row["file"].as_str().unwrap().to_owned())
+                .collect::<std::collections::BTreeSet<_>>()
+        };
+        assert!(contains(&split, section, file), "{split}");
+        assert_eq!(
+            paths(&split),
+            paths(&distinct),
+            "{section}: {split} vs {distinct}"
+        );
+    }
+}
+
+#[test]
+fn split_review_declarations_share_origins_and_type_queries_count_as_local_use() {
+    for root in [
+        fixture("split-origins"),
+        crate::check_json_snapshot::rules_path(RULE, "fixture", "split-query"),
+    ] {
+        let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .args(["check", "--root"])
+            .arg(root)
+            .args(["--format", "json"])
+            .output()
+            .unwrap();
+        let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+        assert!(output.status.success(), "{report}");
+        for section in ["rules", "codebase"] {
+            assert_eq!(report[section], serde_json::json!([]), "{report}");
+        }
+    }
+}
+
+#[test]
+fn split_review_only_the_specifier_reexports_never() {
+    let root = fixture("split-never");
+    crate::check_json_snapshot::assert_saved_fixture(
+        "split_never",
+        &[("split_never", root.clone(), root.join(".no-mistakes.yml"))],
     );
 }

@@ -116,7 +116,8 @@ impl<'a> Modules<'a> {
             .exports
             .iter()
             .filter(eligible)
-            .find(|item| export_name(item) == name)
+            .filter(|item| export_name(item) == name)
+            .min_by_key(|item| type_lookup && item.separate_from_type_import(symbols))
         {
             return self.explicit_binding(file, export, symbols, type_lookup, seen);
         }
@@ -153,6 +154,9 @@ impl<'a> Modules<'a> {
             );
         }
         let local = export.local.as_deref().unwrap_or(&export.name);
+        if export.separate_from_type_import(symbols) {
+            return Binding::Local(file, local);
+        }
         if type_lookup
             && self
                 .types(file)

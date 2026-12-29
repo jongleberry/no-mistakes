@@ -56,6 +56,13 @@ impl<R: ImportResolverFacade> OriginSearch<'_, R> {
             return None;
         }
 
+        // A declaration alone is still the shared origin of type-only
+        // barrels. Prefer the imported type only if it is published too.
+        let has_type = type_only
+            && file.symbols.exports.iter().any(|export| {
+                export.is_type_only
+                    && crate::codebase::ts_symbols::export_public_name(export) == imported
+            });
         let found = file
             .symbols
             .exports
@@ -64,7 +71,7 @@ impl<R: ImportResolverFacade> OriginSearch<'_, R> {
             // for ordinary checks. The caller suppresses that re-export
             // consistently with audit mode; only file-disabled sources stay
             // absent through the early return above.
-            .filter(|export| !type_only || !export.separate_from_type_import(&file.symbols))
+            .filter(|export| !has_type || !export.separate_from_type_import(&file.symbols))
             .find_map(|export| self.find_export(file, export, imported, type_only));
         self.visiting.remove(&target);
         found

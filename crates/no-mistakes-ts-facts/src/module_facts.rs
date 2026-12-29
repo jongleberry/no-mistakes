@@ -95,7 +95,11 @@ pub fn extract_selected(
                     read: flags.is_read(),
                     type_only: flags.is_type() || flags.is_value_as_type(),
                 };
-                if origins.is_some() && flags.is_type() && !flags.is_value_as_type() {
+                if origins.is_some()
+                    && flags.is_type()
+                    && !flags.is_value_as_type()
+                    && !separate::in_type_query(semantic, reference.node_id())
+                {
                     types.push(usage);
                     None
                 } else {

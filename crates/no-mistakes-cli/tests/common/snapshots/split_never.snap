@@ -1,0 +1,26 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "split_never": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "paired.ts",
+          "line": 3,
+          "message": "Type re-export `Label` exposes the `never` placeholder `Label` in types.ts. Define the real type or remove the re-export.",
+          "rule": "no-placeholder-never-type-reexports",
+          "sourceLine": "export { Label };",
+          "target": "Label"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

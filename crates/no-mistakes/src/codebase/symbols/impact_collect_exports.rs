@@ -46,7 +46,7 @@ fn export_paths(
     root: &Path,
     definition: &SymbolLocation,
     interner: &crate::codebase::analysis_session::PathInterner,
-    type_paths: &mut BTreeSet<NodeId>,
+    split_paths: &mut BTreeSet<NodeId>,
 ) -> (Vec<SymbolLocation>, BTreeSet<NodeId>, Vec<NodeId>) {
     let PreparedReportContext { graph, facts, .. } = imports.context;
     let mut exports = binding_exports(facts, target_file, definition);
@@ -60,11 +60,19 @@ fn export_paths(
             frontier.push((file.clone(), export.symbol.clone(), false));
         }
     }
-    let targets = export_nodes.iter().cloned().collect();
-    while let Some((node, current_symbol, typed)) = frontier.pop() {
+    let mut targets: Vec<_> = export_nodes.iter().cloned().collect();
+    while let Some((node, current_symbol, split)) = frontier.pop() {
         if let Some(neighbors) = graph.dependents_of_node(&node) {
             for (neighbor, _) in neighbors {
                 let NodeId::Symbol { file, symbol, .. } = neighbor else {
+                    for (function, name) in imports.split_functions(neighbor, &node, &current_symbol, interner) {
+                        if export_nodes.insert(function.clone()) {
+                            split_paths.insert(function.clone());
+                            targets.push(function.clone());
+                            frontier.push((function, name.clone(), true));
+                            frontier.push((neighbor.clone(), name, true));
+                        }
+                    }
                     continue;
                 };
                 // An import rejected for one name may re-export another alias.
@@ -75,22 +83,23 @@ fn export_paths(
                     {
                         let local_import_export =
                             local_import_export(imports, file, symbol, &current_symbol, &node);
-                        if local_import_export == Some(Relay::LocalFunction) {
-                            type_paths.insert(neighbor.clone());
-                            continue;
-                        }
                         if location.kind == "re-export" || local_import_export.is_some() {
-                            let typed = typed || local_import_export == Some(Relay::TypeOnly);
-                            if typed {
-                                type_paths.insert(neighbor.clone());
+                            let declaration = local_import_export == Some(Relay::LocalFunction);
+                            let split = split || declaration || local_import_export == Some(Relay::SplitSpecifier);
+                            if split {
+                                split_paths.insert(neighbor.clone());
                             }
-                            frontier.push((neighbor.clone(), symbol.to_string(), typed));
+                            frontier.push((neighbor.clone(), symbol.to_string(), split));
                             frontier.push((
                                 NodeId::file_in(interner, file.clone()),
                                 symbol.to_string(),
-                                typed,
+                                split,
                             ));
-                            exports.insert(location);
+                            // A declaration is a caller target but does not
+                            // itself publish the imported type.
+                            if !declaration {
+                                exports.insert(location);
+                            }
                             export_nodes.insert(neighbor.clone());
                         }
                     }
@@ -105,11 +114,11 @@ fn export_paths(
 enum Relay {
     LocalFunction,
     Ordinary,
-    TypeOnly,
+    SplitSpecifier,
 }
 
-// Follow the type side of a split specifier through later barrels without
-// claiming that the local function forwards the imported type.
+// The declaration and its barrels can carry the impact of a type change
+// even when the declaration exports only the function.
 fn local_import_export(
     imports: &SplitImports<'_>,
     file: &Path,
@@ -147,7 +156,7 @@ fn local_import_export(
         import.local == *local && (import.imported == current_symbol || import.imported == "*")
     });
     if direct && selected.is_type_only && symbols.functions_beside_type_imports.contains(local) {
-        return Some(Relay::TypeOnly);
+        return Some(Relay::SplitSpecifier);
     }
     (direct || value_alias_export(facts.source.as_ref()?, &symbols.imports, symbol, current_symbol))
         .then_some(Relay::Ordinary)

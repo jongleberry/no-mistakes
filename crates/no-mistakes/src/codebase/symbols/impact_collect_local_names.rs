@@ -147,23 +147,15 @@ fn caller_names(
         context.workspace,
         context.remapper,
     );
-    let mut types = imported_target_local_names(
+    let types = imported_target_local_names(
         symbols,
         file,
-        context.type_targets.unwrap_or(targets),
+        targets,
         resolver,
         context.workspace,
         context.remapper,
         true,
     );
-    // A plain import can name a type in an annotation. Only erased
-    // references to these extra names count, never calls.
-    if let Some(all) = context.type_targets {
-        let plain = imported_target_local_names(
-            symbols, file, all, resolver, context.workspace, context.remapper, false,
-        );
-        types.extend(plain.difference(&values).cloned());
-    }
     (values, types)
 }
 

@@ -6,6 +6,15 @@ use oxc_ast::AstKind;
 use oxc_semantic::Semantic;
 use oxc_syntax::symbol::SymbolId;
 
+// Oxc may normalize a resolved value-as-type reference to Type. The
+// syntax still identifies the function in `typeof fn` and `typeof fn.member`.
+pub(super) fn in_type_query(semantic: &Semantic<'_>, node: oxc_syntax::node::NodeId) -> bool {
+    semantic
+        .nodes()
+        .ancestor_kinds(node)
+        .any(|kind| matches!(kind, AstKind::TSTypeQuery(_)))
+}
+
 pub(super) fn origins(
     semantic: &Semantic<'_>,
     id: SymbolId,

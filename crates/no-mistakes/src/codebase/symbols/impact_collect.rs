@@ -60,20 +60,21 @@ fn build_report_from_prepared(
         tsconfig_catalog, &visible_files, Some(session),
     );
     let imports = SplitImports { context, resolver: &resolver, remapper: &remapper };
-    let mut type_paths = BTreeSet::new();
+    let mut split_paths = BTreeSet::new();
     let (exports, export_nodes, targets) =
-        export_paths(&imports, target_file, root, &definition, interner, &mut type_paths);
+        export_paths(&imports, target_file, root, &definition, interner, &mut split_paths);
     let mut unanalyzed = signature_impact_unanalyzed(context, target_file, &exports)?;
-    let mut entries = signature_entries(&imports, &targets, &type_paths, &mut unanalyzed);
-    let mut target_symbols =
+    // Callers can depend on the imported type via parameters or an inferred
+    // return. Use the same traversal as for any other function.
+    note_uncertain_readers(&imports, &split_paths, &mut unanalyzed);
+    let mut entries = graph.dependents_of_symbol_nodes(&targets, None, Some(&signature_impact_edges()));
+    let target_symbols =
         signature_target_symbols(target_file, symbol, &export_nodes, &visible_files, facts);
-    let type_targets = split_type_targets(&mut target_symbols, type_paths);
     let file_entry_target_symbols = add_file_imports(
-        context, &export_nodes, target_file, type_targets.as_ref().unwrap_or(&target_symbols), &mut entries,
+        context, &export_nodes, target_file, &target_symbols, &mut entries,
     );
-    let mut local_caller_context =
+    let local_caller_context =
         prepare_local_caller_context(facts, workspace, &visible_files, &remapper);
-    local_caller_context.type_targets = type_targets.as_ref();
     let mut affected_imports = BTreeSet::new();
     let production_extra_callers = local_caller_entries(
         &local_caller_context,
@@ -142,7 +143,6 @@ include!("impact_collect_failures.rs");
 
 /// Shared inputs for both caller passes.
 struct LocalCallerContext<'a> {
-    type_targets: Option<&'a BTreeMap<PathBuf, BTreeSet<String>>>,
     facts: &'a TsFactMap,
     workspace: &'a crate::codebase::workspace_resolution::IndexedWorkspaceMap,
     visible_files: &'a dyn crate::codebase::ts_resolver::VisiblePathLookup,
@@ -157,7 +157,6 @@ fn prepare_local_caller_context<'a>(
     remapper: &'a crate::codebase::ts_source::FrozenPathRemapper,
 ) -> LocalCallerContext<'a> {
     LocalCallerContext {
-        type_targets: None,
         facts,
         workspace,
         visible_files,

@@ -78,25 +78,6 @@ fn signature_target_symbols(
     target_symbols
 }
 
-/// Keep the full target set for erased references and uncertain module reads.
-fn split_type_targets(
-    targets: &mut BTreeMap<PathBuf, BTreeSet<String>>,
-    type_paths: BTreeSet<NodeId>,
-) -> Option<BTreeMap<PathBuf, BTreeSet<String>>> {
-    if type_paths.is_empty() {
-        return None;
-    }
-    let all = targets.clone();
-    for node in type_paths {
-        if let NodeId::Symbol { file, symbol, .. } = node {
-            if let Some(names) = targets.get_mut(file.as_ref()) {
-                names.remove(symbol.as_ref());
-            }
-        }
-    }
-    Some(all)
-}
-
 fn interned_file_root_paths(export_nodes: &BTreeSet<NodeId>, target_file: &Path) -> Vec<PathBuf> {
     let mut file_roots: Vec<PathBuf> = export_nodes
         .iter()

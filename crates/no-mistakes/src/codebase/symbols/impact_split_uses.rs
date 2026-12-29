@@ -5,6 +5,27 @@ struct SplitImports<'a> {
 }
 
 impl SplitImports<'_> {
+    // An unused type import has a file edge but no reference in the
+    // function body. Include the function without inventing a graph edge.
+    fn split_functions(
+        &self,
+        reader: &NodeId,
+        owner: &NodeId,
+        name: &str,
+        interner: &crate::codebase::analysis_session::PathInterner,
+    ) -> Vec<(NodeId, String)> {
+        reader.as_file().into_iter().flat_map(|file| {
+            self.context.facts.get(file)
+                .and_then(|facts| facts.symbols.as_ref())
+                .into_iter()
+                .flat_map(|symbols| symbols.exports.iter()
+                    .filter(|export| export.separate_from_type_import(symbols)))
+                .map(|export| export_name(&export.kind, &export.name))
+                .filter(move |symbol| local_import_export(self, file, symbol, name, owner) == Some(Relay::LocalFunction))
+                .map(move |symbol| (NodeId::symbol_in(interner, file, symbol), symbol.to_string()))
+        }).collect()
+    }
+
     fn resolves_to(
         &self,
         reader: &Path,
@@ -24,81 +45,37 @@ impl SplitImports<'_> {
     }
 }
 
-// Import edges describe syntax. Outside a split export a plain import may
-// still read the type, or a barrel may pass on both meanings.
-fn signature_entries(
+// A whole-namespace read can select either meaning of a split name. Keep
+// it in the ordinary caller traversal and tell the agent what to inspect.
+fn note_uncertain_readers(
     imports: &SplitImports<'_>,
-    targets: &[NodeId],
-    type_paths: &BTreeSet<NodeId>,
+    split_paths: &BTreeSet<NodeId>,
     unanalyzed: &mut Vec<UnanalyzedFile>,
-) -> Vec<NodeEntry> {
+) {
     let context = imports.context;
     let mut uncertain = BTreeSet::new();
-    let entries = context.graph.signature_dependents(
-        targets,
-        &signature_impact_edges(),
-        &mut |from, to, kind| {
-            if !type_paths.contains(from)
-                || type_paths.contains(to)
-                || matches!(kind, EdgeKind::TypeImport | EdgeKind::WorkspaceTypeImport)
-            {
-                return true;
+    for (node, owner) in split_paths.iter().filter_map(|node| Some((node, node.as_file()?))) {
+        let readers = context.graph.dependents_of_node(node).into_iter().flatten();
+        for (file, facts, symbols) in readers.filter_map(|(reader, _)| {
+            let file = reader.as_file()?;
+            let facts = context.facts.get(file)?;
+            Some((file, facts, facts.symbols.as_ref()?))
+        }) {
+            let unresolved = crate::codebase::dependencies::graph::symbol_module_reads(facts)
+                .filter(|read| read.names.is_none() && !read.unused_namespace)
+                .any(|read| {
+                    symbols.imports.iter().any(|import| {
+                        import.source == read.specifier && imports.resolves_to(file, import, owner)
+                    })
+                });
+            if unresolved {
+                uncertain.insert(relative_slash_path(context.root, file));
             }
-            let (NodeId::Symbol { file, symbol, .. }, Some(reader)) = (from, to.as_file()) else {
-                return true;
-            };
-            if reader == file.as_ref() && matches!(to, NodeId::File(_)) {
-                return false;
-            }
-            match split_reader(imports, reader, file.as_ref(), symbol) {
-                Some(uses_type) => uses_type,
-                None => {
-                    uncertain.insert(relative_slash_path(context.root, reader));
-                    true
-                }
-            }
-        },
-    );
+        }
+    }
     unanalyzed.extend(uncertain.into_iter().map(|file| UnanalyzedFile {
         file,
         reason:
             "Cannot determine whether this import reads the type or the same-named function".into(),
     }));
-    entries
-}
-
-// Only prune a reader with a resolved value use and no erased use. A
-// namespace passed on whole, for example, does not prove a value-only read.
-fn split_reader(
-    imports: &SplitImports<'_>,
-    reader: &Path,
-    owner: &Path,
-    symbol: &str,
-) -> Option<bool> {
-    let facts = imports.context.facts.get(reader)?;
-    let symbols = facts.symbols.as_ref()?;
-    let names: BTreeSet<_> = symbols
-        .imports
-        .iter()
-        .filter(|import| imports.resolves_to(reader, import, owner))
-        .filter_map(|import| {
-            if import.imported == "*" {
-                Some(format!("{}.{symbol}", import.local))
-            } else {
-                (import.imported == symbol).then(|| import.local.clone())
-            }
-        })
-        .collect();
-    if imported_type_references(facts, &names).next().is_some() {
-        return Some(true);
-    }
-    let called = facts.function_calls().iter().any(|call| {
-        impact_collect_caller_helpers::matches_module_binding(call, facts)
-            && legacy_call_matches_local_target(call, &names, facts)
-    });
-    let read = facts.symbol_references().iter().any(|reference| {
-        impact_collect_caller_helpers::matches_module_binding(reference, facts)
-            && matches_local_callee(&reference.callee, &names)
-    });
-    (called || read).then_some(false)
 }

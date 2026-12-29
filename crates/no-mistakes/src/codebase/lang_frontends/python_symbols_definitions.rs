@@ -81,6 +81,11 @@ impl Reader<'_> {
             return;
         }
         let direct_method = self.scopes.last().is_some_and(|scope| scope.class);
+        let descriptor_method = function.decorator_list.iter().any(|decorator| {
+            dotted(&decorator.expression)
+                .is_some_and(|name| name == "staticmethod" || name == "classmethod")
+        });
+        let instance_method = direct_method && !descriptor_method;
         let implicit_class = self.classes.last().cloned();
         let parameter_owners: Vec<_> = function
             .parameters
@@ -99,7 +104,7 @@ impl Reader<'_> {
             .push(format!("{}.<locals>", function.name));
         for (index, parameter) in function.parameters.iter().enumerate() {
             let mut owner = parameter_owners.get(index).cloned().flatten();
-            if direct_method
+            if instance_method
                 && index == 0
                 && parameter.name().as_str() == "self"
                 && parameter.annotation().is_none()

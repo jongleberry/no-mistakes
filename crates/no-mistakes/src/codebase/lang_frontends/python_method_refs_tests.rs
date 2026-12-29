@@ -212,6 +212,8 @@ fn python_receiver_edge_cases_are_proven_or_uncertain() {
             ("reexport_alias.py".into(), 10),
             ("reexport_shadow.py".into(), 5),
             ("self_rebind.py".into(), 7),
+            ("self_rebind.py".into(), 19),
+            ("self_rebind.py".into(), 25),
             ("wildcard_use.py".into(), 10),
         ]
     );
@@ -240,7 +242,11 @@ fn python_receiver_edge_cases_are_proven_or_uncertain() {
             .into_iter()
             .filter(|(file, _)| file == "self_rebind.py")
             .collect::<Vec<_>>(),
-        vec![("self_rebind.py".into(), 7)]
+        vec![
+            ("self_rebind.py".into(), 7),
+            ("self_rebind.py".into(), 19),
+            ("self_rebind.py".into(), 25),
+        ]
     );
 
     let overwritten = root.join("class_overwrite.py");

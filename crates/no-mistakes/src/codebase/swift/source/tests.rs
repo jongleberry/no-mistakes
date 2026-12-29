@@ -111,8 +111,8 @@ fn export_facts_come_from_the_tree_the_frontend_already_parsed() {
 
 #[test]
 fn swift_aliases_and_qualified_references_keep_their_owners() {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/lang-frontends/name-resolution/Labels.swift");
+    let path =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/name-resolution/Labels.swift");
     let facts = parse_swift_file_with_sources(&path, None, None, false)
         .unwrap()
         .exports;

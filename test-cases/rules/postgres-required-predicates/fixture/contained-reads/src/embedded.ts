@@ -23,7 +23,9 @@ export function untaggedControl() {
 }
 
 export function taggedMaterializedControl() {
-  return query(sql`CREATE MATERIALIZED VIEW embedded_materialized_control AS SELECT r.id FROM records r JOIN visibility v ON v.record_id = r.id`);
+  return query(
+    sql`CREATE MATERIALIZED VIEW embedded_materialized_control AS SELECT r.id FROM records r JOIN visibility v ON v.record_id = r.id`,
+  );
 }
 
 export function untaggedCopyControl() {
@@ -33,5 +35,7 @@ export function untaggedCopyControl() {
 }
 
 export function taggedCursorControl() {
-  return query(sql`DECLARE embedded_control_cursor CURSOR FOR SELECT r.id FROM records r JOIN visibility v ON v.record_id = r.id`);
+  return query(
+    sql`DECLARE embedded_control_cursor CURSOR FOR SELECT r.id FROM records r JOIN visibility v ON v.record_id = r.id`,
+  );
 }

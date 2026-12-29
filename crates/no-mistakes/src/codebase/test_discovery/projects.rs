@@ -31,7 +31,8 @@ pub(super) fn runner_projects_from_visible(
     runner_projects_from_visible_with_catalog(root, config, runner, visible_paths, &catalog)
 }
 
-pub(super) fn runner_projects_from_visible_with_catalog(
+#[doc(hidden)]
+pub fn runner_projects_from_visible_with_catalog(
     root: &Path,
     config: &NoMistakesConfig,
     runner: TestRunner,

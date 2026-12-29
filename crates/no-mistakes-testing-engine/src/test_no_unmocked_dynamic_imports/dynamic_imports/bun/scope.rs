@@ -13,26 +13,7 @@ impl Bun {
         self.classify_callbacks();
         let nodes = semantic.nodes();
         let scopes = semantic.scoping();
-        for node in nodes.iter() {
-            if let AstKind::ImportExpression(import) = node.kind() {
-                if let Some(name) = super::references::isolated_export(semantic, node.id()) {
-                    self.isolated_exports.insert(import.span.start, name);
-                }
-                let starts: Vec<_> = sites(semantic, node.id(), import.span.start)
-                    .into_iter()
-                    .filter(|s| !s.expanded)
-                    .collect();
-                if starts.iter().any(|s| s.scope.is_none()) {
-                    self.eager.insert(import.span.start);
-                }
-                if !self.registrations.is_empty() && !starts.is_empty() {
-                    self.direct.insert(
-                        import.span.start,
-                        starts.into_iter().map(|s| s.position).collect(),
-                    );
-                }
-            }
-        }
+        self.collect_loads(semantic);
         let record_uses = self.imported;
         for id in scopes.symbol_ids() {
             let decl = scopes.symbol_declaration(id);

@@ -1,0 +1,345 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "bun-gap": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "direct.test.ts",
+          "import": "readdirSync",
+          "line": 3,
+          "message": "live repository scan: `readdirSync` enumerates a path under process.cwd(), and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "test(\"direct\", () => readdirSync(process.cwd()));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "logged.test.ts",
+          "import": "readdirSync",
+          "line": 6,
+          "message": "live repository scan: `readdirSync` enumerates a path under process.cwd(), and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(process.cwd());",
+          "target": "live repository scan"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-live-repository-scan"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "bun-gap-batch": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "direct.test.ts",
+          "line": 1,
+          "message": "Cannot determine which repository scans run because a Bun preload, mock factory or registration order is unresolved. Use a literal preload path and an unconditional mock.module with a literal replacement before calling the import.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "import { test } from \"bun:test\";",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "other.test.ts",
+          "line": 1,
+          "message": "Cannot determine which repository scans run because a Bun preload, mock factory or registration order is unresolved. Use a literal preload path and an unconditional mock.module with a literal replacement before calling the import.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "import { test } from \"bun:test\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "direct.test.ts",
+          "import": "readdirSync",
+          "line": 3,
+          "message": "live repository scan: `readdirSync` enumerates a path under process.cwd(), and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "test(\"direct\", () => readdirSync(process.cwd()));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "other.test.ts",
+          "import": "readdirSync",
+          "line": 3,
+          "message": "live repository scan: `readdirSync` enumerates a path under process.cwd(), and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "test(\"other\", () => readdirSync(process.cwd()));",
+          "target": "live repository scan"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-live-repository-scan"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "bun-gap-local": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "direct.test.ts",
+          "line": 1,
+          "message": "Cannot determine which repository scans run because a Bun preload, mock factory or registration order is unresolved. Use a literal preload path and an unconditional mock.module with a literal replacement before calling the import.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "import { mock, test } from \"bun:test\";",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "helper.test.ts",
+          "line": 1,
+          "message": "Cannot determine which repository scans run because a Bun preload, mock factory or registration order is unresolved. Use a literal preload path and an unconditional mock.module with a literal replacement before calling the import.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "import { mock, test } from \"bun:test\";",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "missing.test.ts",
+          "line": 1,
+          "message": "Cannot determine which repository scans run because a Bun preload, mock factory or registration order is unresolved. Use a literal preload path and an unconditional mock.module with a literal replacement before calling the import.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "import { mock, test } from \"bun:test\";",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "nonliteral.test.ts",
+          "line": 1,
+          "message": "Cannot determine which repository scans run because a Bun preload, mock factory or registration order is unresolved. Use a literal preload path and an unconditional mock.module with a literal replacement before calling the import.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "import { mock, test } from \"bun:test\";",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "opaque.test.ts",
+          "line": 1,
+          "message": "Cannot determine which repository scans run because a Bun preload, mock factory or registration order is unresolved. Use a literal preload path and an unconditional mock.module with a literal replacement before calling the import.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "import { mock, test } from \"bun:test\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "direct.test.ts",
+          "import": "readdirSync",
+          "line": 7,
+          "message": "live repository scan: `readdirSync` enumerates a path under process.cwd(), and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(process.cwd());",
+          "target": "live repository scan"
+        },
+        {
+          "file": "helper.test.ts",
+          "import": "readdirSync",
+          "line": 7,
+          "message": "live repository scan: `readdirSync` enumerates a path under process.cwd(), and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(process.cwd());",
+          "target": "live repository scan"
+        },
+        {
+          "file": "missing.test.ts",
+          "import": "readdirSync",
+          "line": 7,
+          "message": "live repository scan: `readdirSync` enumerates a path under process.cwd(), and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(process.cwd());",
+          "target": "live repository scan"
+        },
+        {
+          "file": "nonliteral.test.ts",
+          "import": "readdirSync",
+          "line": 7,
+          "message": "live repository scan: `readdirSync` enumerates a path under process.cwd(), and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(process.cwd());",
+          "target": "live repository scan"
+        },
+        {
+          "file": "opaque.test.ts",
+          "import": "readdirSync",
+          "line": 4,
+          "message": "live repository scan: `readdirSync` enumerates a path under process.cwd(), and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "test(\"direct\", () => readdirSync(process.cwd()));",
+          "target": "live repository scan"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-live-repository-scan"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "bun-gap-missing": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "direct.test.ts",
+          "line": 1,
+          "message": "Cannot determine which repository scans run because a Bun preload, mock factory or registration order is unresolved. Use a literal preload path and an unconditional mock.module with a literal replacement before calling the import.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "import { test } from \"bun:test\";",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "other.test.ts",
+          "line": 1,
+          "message": "Cannot determine which repository scans run because a Bun preload, mock factory or registration order is unresolved. Use a literal preload path and an unconditional mock.module with a literal replacement before calling the import.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "import { test } from \"bun:test\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "direct.test.ts",
+          "import": "readdirSync",
+          "line": 3,
+          "message": "live repository scan: `readdirSync` enumerates a path under process.cwd(), and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "test(\"direct\", () => readdirSync(process.cwd()));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "other.test.ts",
+          "import": "readdirSync",
+          "line": 3,
+          "message": "live repository scan: `readdirSync` enumerates a path under process.cwd(), and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "test(\"other\", () => readdirSync(process.cwd()));",
+          "target": "live repository scan"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-live-repository-scan"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "bun-gap-preload": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "helper.test.ts",
+          "line": 1,
+          "message": "Cannot determine which repository scans run because a Bun preload, mock factory or registration order is unresolved. Use a literal preload path and an unconditional mock.module with a literal replacement before calling the import.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "import { test } from \"bun:test\";",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "initializer.test.ts",
+          "line": 1,
+          "message": "Cannot determine which repository scans run because a Bun preload, mock factory or registration order is unresolved. Use a literal preload path and an unconditional mock.module with a literal replacement before calling the import.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "import { test } from \"bun:test\";",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "mixed.test.ts",
+          "line": 1,
+          "message": "Cannot determine which repository scans run because a Bun preload, mock factory or registration order is unresolved. Use a literal preload path and an unconditional mock.module with a literal replacement before calling the import.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "import { test } from \"bun:test\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "direct.test.ts",
+          "import": "readdirSync",
+          "line": 3,
+          "message": "live repository scan: `readdirSync` enumerates a path under process.cwd(), and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "test(\"direct\", () => readdirSync(process.cwd()));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "helper.test.ts",
+          "import": "readdirSync",
+          "line": 6,
+          "message": "live repository scan: `readdirSync` enumerates a path under process.cwd(), and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(process.cwd());",
+          "target": "live repository scan"
+        },
+        {
+          "file": "initializer.test.ts",
+          "import": "readdirSync",
+          "line": 4,
+          "message": "live repository scan: `readdirSync` enumerates a path under process.cwd(), and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "test(\"mixed\", () => readdirSync(process.cwd()));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "mixed.test.ts",
+          "import": "readdirSync",
+          "line": 6,
+          "message": "live repository scan: `readdirSync` enumerates a path under process.cwd(), and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(process.cwd());",
+          "target": "live repository scan"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-live-repository-scan"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

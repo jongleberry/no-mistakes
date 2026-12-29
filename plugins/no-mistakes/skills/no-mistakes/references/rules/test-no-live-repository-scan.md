@@ -2,7 +2,7 @@
 
 <!-- cspell:ignore fdir subshells -->
 
-Rejects directory enumeration of the live repository that a Vitest root runs.
+Rejects directory enumeration of the live repository that a Vitest or Bun test runs.
 A test that lists `.github/workflows` at module load and then reads and parses
 every file it found checks the repository, not the code under test. The result
 changes whenever an unrelated file is added, and the work repeats on every test
@@ -18,7 +18,11 @@ rules:
         - file: tests/policy.test.ts
 ```
 
-Without `roots`, the default `[{ vitest: true }]` selector uses projects from
+Without `roots`, the rule includes Bun tests that import `bun:test` and match
+a Bun project. It uses `tests.bun.configs` or declared projects when configured,
+otherwise visible `bunfig.toml` files. The runner’s test root, include, exclude
+and preload settings apply. Set `options.roots: [{ vitest: true }]` for Vitest
+only. Both forms use projects from
 Vitest config files discovered at the repository root (`vitest.config.*`,
 `vitest.workspace.*`, and `vitest.projects.*`). A root workspace or projects
 file takes precedence over sibling `vitest.config.*` files. Explicit
@@ -32,14 +36,34 @@ repository is clean.
 
 Use this rule when tests read policy from the repository itself (workflow
 policy, lint-config shape, file-layout invariants). Run that check once in a
-dedicated static CI command and keep the Vitest test for bounded fixtures that
+dedicated static CI command and keep the test for bounded fixtures that
 exercise the evaluator. The rule does not ban filesystem access: reading a
 fixture, or a directory the test created, is fine.
 
+## Bun mock timing
+
+A static import runs the imported module before the test file registers
+`mock.module`. For example, if the module calls `readdirSync(process.cwd())`
+at the top level, the rule still reports that call. If only its exported
+`scan` function reads the directory, a replacement such as
+`mock.module("./scan", () => ({ scan: () => [] }))` prevents a later
+`test("scan", () => scan())` from reaching the original body. A Bun preload
+can register the replacement before the test imports the module. Calls made
+by the preload before registration still reach the original function, including
+calls made while the preload’s static imports initialize.
+The same timing applies when an imported helper calls `scan()`. If the test
+calls that helper both before and after registration, the first call still
+reaches the original body. If uncertain registration order or a replacement
+could change which scans run, the rule uses the configured `unanalyzable`
+policy for that uncertainty. It still reports independent scans. For example,
+an unclear mock of a logger that never scans the repository leaves a direct
+`readdirSync(process.cwd())` finding unchanged. A selected Bun test that
+fails to read or parse makes the check incomplete.
+
 ## What it catches
 
-Starting from the configured roots (every discovered or configured Vitest
-project by default), the rule
+Starting from the configured roots (Vitest projects and Bun tests that import
+`bun:test` by default), the rule
 follows the canonical call graph: the root files' own calls, their module scope,
 every function they reach, and the module scope of every module they import.
 At each reached call it reports a directory enumeration whose root is not
@@ -1293,8 +1317,10 @@ rules:
 ```
 
 - `roots` uses the [`forbidden-calls` root selectors](forbidden-calls.md#options-and-roots)
-  (`vitest`, `glob`, `file`, `module`, `function`). Default: `[{ vitest: true }]`,
-  which uses discovered Vitest configs; `tests.vitest` configuration is optional.
+  (`vitest`, `glob`, `file`, `module`, `function`). Omitting `roots` includes discovered
+  Vitest projects and Bun tests that import `bun:test`. Set `roots` to
+  `[{ vitest: true }]` to select only Vitest projects. The `tests.vitest`
+  configuration is optional.
 - `excludeRoots` removes matching files from the root set, as in `forbidden-calls`.
 - `fixtureDirs` lists path segments that mark bounded fixture input. It replaces
   the defaults. Entries are single segments without separators.
@@ -1451,12 +1477,12 @@ const entries = readdirSync(workflows).map((name) => readFileSync(join(workflows
 ```
 
 Reported at the `readdirSync` call: it enumerates a path under the test
-module's directory and a Vitest root reaches it.
+module's directory and a Bun or Vitest root reaches it.
 
 ## Fix
 
 Move the repository-wide check into a released command that runs once in static
-CI, and keep the Vitest test for small supplied fixtures that exercise that
+CI, and keep the test for small supplied fixtures that exercise that
 check's evaluator. For an unresolved root that is not a parameter, build a
 `const` fixture path or owned `mkdtemp` root inside the enumerating function,
 or supply it through every statically resolved test caller (`vi.stubEnv` for

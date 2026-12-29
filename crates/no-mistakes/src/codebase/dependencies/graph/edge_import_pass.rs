@@ -121,13 +121,11 @@ fn import_file_pass(
                 },
             ));
             if let Some(kind) = kind {
-                let raw_targets = raw_import_path(edge_kind, &classification, imp);
-                let extra = classification.additional_runtime_path(imp.kind);
-                if raw_targets.is_some() || extra.is_some() {
-                    for raw in raw_targets.into_iter().chain(extra) {
-                        for target in graph_files.visible_paths(raw).into_iter().filter(|t| links_target(kind, t)) {
-                            edges.push((NodeId::file_in(interner, path), NodeId::file_in(interner, target), kind));
-                        }
+                if let Some(raw_targets) =
+                    resolved_import_edge_targets(edge_kind, &classification, imp, graph_files)
+                {
+                    for target in raw_targets.into_iter().filter(|t| links_target(kind, t)) {
+                        edges.push((NodeId::file_in(interner, path), NodeId::file_in(interner, target), kind));
                     }
                 } else {
                     edges.extend(import_edge(interner, path, kind, imp, target_path, &classification));

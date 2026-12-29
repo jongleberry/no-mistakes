@@ -39,8 +39,7 @@ fn insert_glob_readers(
     file: &crate::codebase::ts_source::facts::TsFileFacts,
 ) {
     for glob in &file.namespaces.import_meta_globs {
-        let Some(rules) = glob_rules(inputs, importer, &glob.patterns, glob.base.as_deref())
-        else {
+        let Some(rules) = glob_rules(inputs, importer, &glob.patterns, glob.base.as_deref()) else {
             continue;
         };
         let names = glob.import_name.as_deref().filter(|name| *name != "*");
@@ -50,10 +49,7 @@ fn insert_glob_readers(
         } else {
             EdgeKind::ConditionalDynamicImport
         };
-        for target in inputs.graph_files.iter_visible() {
-            if target == importer.as_ref() || !glob_includes(&rules, target, glob.exhaustive) {
-                continue;
-            }
+        for target in glob_matched_targets(inputs.graph_files, &rules, glob.exhaustive, importer) {
             let reader = ModuleReader {
                 file: importer.clone(),
                 kind,
@@ -61,7 +57,7 @@ fn insert_glob_readers(
                 mocked: false,
             };
             buckets
-                .entry(intern.path(target))
+                .entry(intern.path(&target))
                 .or_default()
                 .push(SourceBucketEntry::Reader(reader));
         }

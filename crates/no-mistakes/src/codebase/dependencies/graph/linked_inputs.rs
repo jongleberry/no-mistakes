@@ -92,7 +92,7 @@ impl GraphFiles {
         cache: Option<&'a ImportResolutionCache>,
         session: &'a crate::codebase::analysis_session::AnalysisSession,
     ) -> ProjectImportResolver<'a> {
-        let Some(inputs) = &self.linked_inputs else {
+        let Some(inputs) = self.linked_inputs.as_ref().filter(|i| !i.directory_links.is_empty()) else {
             return ProjectImportResolver::new(tsconfig, catalog, visible, cache, session);
         };
         let lookup = LinkedVisible {

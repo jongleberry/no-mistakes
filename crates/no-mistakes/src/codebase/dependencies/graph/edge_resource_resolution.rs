@@ -154,16 +154,18 @@ fn glob_targets(
         path.is_some_and(|p| matcher.is_match(no_mistakes_invocation::RepoPath::slash_portable_display(p)))
     };
     let mut found = Vec::new();
-    let mut push = |slice: &[PathBuf]| found.extend(slice.iter().filter(|c| accepts(c) || aliases.as_ref().is_some_and(|p| p.any(c, accepts))).cloned());
-    if let Some(paths) = &aliases {
+    let mut push = |slice: &[PathBuf]| found.extend(slice.iter().filter(|c| accepts(c)).cloned());
+    if let (Some(paths), Some(inputs)) = (&aliases, links) {
         let key = ResourceResolutionKey::Glob { cwd: cwd.to_path_buf(), pattern: pattern.to_string() };
         push(key_candidates(&key, candidates));
-        for target in paths.target_dirs() { push(paths_with_prefix(candidates, target)); }
-        found.sort();
-        found.dedup();
-    } else {
-        push(candidates);
-    }
+        for (target_dir, prefix) in paths.prefixes() {
+            for candidate in paths_with_prefix(candidates, target_dir) {
+                let Some(alias) = candidate.strip_prefix(target_dir).ok().map(|r| prefix.join(r)).filter(|a| accepts(a)) else { continue; };
+                for node in inputs.project_targets(&alias) { found.extend(exact_candidate(&node, candidates).iter().cloned()); }
+            }
+        }
+        found.sort(); found.dedup();
+    } else { push(candidates); }
     Some(found)
 }
 

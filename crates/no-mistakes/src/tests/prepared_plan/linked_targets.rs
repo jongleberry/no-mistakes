@@ -24,12 +24,14 @@ impl PreparedTestPlanInputs {
                 .manual_aliases
                 .get(&relative_slash_path(&self.root, link))
                 .map(|target| self.root.join(target))
-                .or_else(|| link.canonicalize().ok());
+                .or_else(|| link.canonicalize().ok())
+                .or_else(|| resolve_dangling_link(link));
             if let Some(target) = resolved.filter(|path| path.starts_with(&self.root)) {
                 links.insert(link.to_path_buf(), target);
             }
         }
-        if links.is_empty() || deps.changed_files.is_empty() {
+        if links.is_empty() || (deps.changed_files.is_empty() && self.collected.deleted.is_empty())
+        {
             return LinkedTargets::default();
         }
         // File links are inventory nodes with their own reverse edges. Directory
@@ -72,6 +74,21 @@ impl PreparedTestPlanInputs {
             inputs: Some(inputs.clone()),
         }
     }
+}
+
+fn resolve_dangling_link(link: &Path) -> Option<PathBuf> {
+    let raw = std::fs::read_link(link).ok()?;
+    let joined = if raw.is_absolute() {
+        raw
+    } else {
+        link.parent()?.join(raw)
+    };
+    let normalized = no_mistakes::codebase::ts_resolver::normalize_path(&joined);
+    let ancestor = normalized.ancestors().find(|p| p.exists())?;
+    let rest = normalized.strip_prefix(ancestor).ok()?;
+    Some(no_mistakes::codebase::ts_resolver::normalize_path(
+        &ancestor.canonicalize().ok()?.join(rest),
+    ))
 }
 
 impl PreparedTestPlanRequest {

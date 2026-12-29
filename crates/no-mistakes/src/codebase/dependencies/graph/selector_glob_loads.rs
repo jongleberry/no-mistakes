@@ -91,11 +91,8 @@ fn collect_glob_selectors(
         let Some(rules) = glob_rules(inputs, importer, &patterns, glob.base.as_deref()) else {
             continue;
         };
-        for target in input.graph_files.iter_visible() {
-            if target == importer || !glob_includes(&rules, target, glob.exhaustive) {
-                continue;
-            }
-            let file = FileNode::new(input.interner.intern_path(target));
+        for target in glob_matched_targets(input.graph_files, &rules, glob.exhaustive, importer) {
+            let file = FileNode::new(input.interner.intern_path(&target));
             let Some(runtime) = exported.runtime.get(&file) else {
                 continue;
             };
@@ -106,7 +103,7 @@ fn collect_glob_selectors(
                 }
                 continue;
             };
-            let export = NodeId::symbol_in(&input.interner, target, name);
+            let export = NodeId::symbol_in(&input.interner, &target, name);
             if runtime.contains(&export) {
                 let from = NodeId::file_in(&input.interner, importer);
                 edges.push((from, export, EdgeKind::SymbolImport));

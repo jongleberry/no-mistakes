@@ -45,6 +45,23 @@ pub(super) fn is_linked_language_native_change(
     })
 }
 
+pub(super) fn owning_roots(
+    framework: TestFramework,
+    root: &Path,
+    config: &NoMistakesConfig,
+    trigger_file: &Path,
+    links: Option<&no_mistakes::codebase::dependencies::graph::LinkedInputs>,
+) -> std::collections::BTreeSet<String> {
+    let mut owners = std::collections::BTreeSet::new();
+    owners.extend(owning_root(framework, root, config, trigger_file));
+    if let Some(inputs) = links {
+        for alias in inputs.directory_aliases(trigger_file) {
+            owners.extend(owning_root(framework, root, config, &alias));
+        }
+    }
+    owners
+}
+
 pub(super) fn language_fallback_tests(
     framework: TestFramework,
     root: &Path,
@@ -54,13 +71,7 @@ pub(super) fn language_fallback_tests(
     all_tests: &[PathBuf],
     discovered: &DiscoveredTests,
 ) -> Vec<PathBuf> {
-    let mut owners = std::collections::BTreeSet::new();
-    owners.extend(owning_root(framework, root, config, trigger_file));
-    if let Some(inputs) = links {
-        for alias in inputs.directory_aliases(trigger_file) {
-            owners.extend(owning_root(framework, root, config, &alias));
-        }
-    }
+    let owners = owning_roots(framework, root, config, trigger_file, links);
     if owners.is_empty() {
         return Vec::new();
     }

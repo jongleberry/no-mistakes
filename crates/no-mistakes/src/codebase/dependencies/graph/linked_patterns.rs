@@ -2,14 +2,16 @@ use super::LinkedInputs;
 use crate::fx::FxHashSet;
 use no_mistakes_invocation::RepoPath;
 use regex_automata::dfa::{dense, Automaton, StartKind};
+use regex_automata::util::primitives::StateID;
 use regex_automata::{Anchored, Input, MatchKind};
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 
-/// One representative prefix per reachable (directory, matcher state).
+/// One representative prefix per reachable (directory, matcher state tuple).
 /// States include exclusions, so two ways into a folder coalesce only when
-/// the same suffixes can match. Repeating a link is useful for back/back/*
-/// but a globstar at the same directory cannot grow the queue forever.
+/// every expression agrees on which suffixes can match. Repeating a link is
+/// useful for back/back/*, while a globstar at the same directory cannot grow
+/// the queue forever.
 pub(crate) struct LinkedPatterns<'a> {
     links: &'a LinkedInputs,
     prefixes: Vec<(&'a Path, PathBuf)>,
@@ -35,50 +37,66 @@ impl<'a> LinkedPatterns<'a> {
             .filter(|(link, _)| links.directory_links.contains(*link))
             .collect();
         directories.sort_unstable();
-        let mut seen_prefixes = FxHashSet::default();
         // Build one DFA per expression so independent **/<name>/** patterns
-        // never multiply into one oversized automaton.
+        // never multiply into one oversized automaton, then walk their state
+        // tuple together so exclusions distinguish links to the same target.
+        let mut dfas = Vec::with_capacity(expressions.len());
         for expression in expressions {
-            let dfa = dense::Builder::new()
-                .configure(
-                    dense::Config::new()
-                        .start_kind(StartKind::Anchored)
-                        .match_kind(MatchKind::All)
-                        .dfa_size_limit(Some(8 * 1024 * 1024)),
-                )
-                .syntax(regex_automata::util::syntax::Config::new().utf8(false))
-                .build(expression)?;
-            let initial = dfa.start_state_forward(&Input::new(b"").anchored(Anchored::Yes))?;
-            let advance = |state, dir: &Path| {
-                let directory = RepoPath::slash_portable_display(dir)
-                    .bytes()
-                    .fold(state, |current, byte| dfa.next_state(current, byte));
-                dfa.next_state(directory, b'/')
-            };
-            let initial = if absolute {
-                advance(initial, base)
+            dfas.push(
+                dense::Builder::new()
+                    .configure(
+                        dense::Config::new()
+                            .start_kind(StartKind::Anchored)
+                            .match_kind(MatchKind::All)
+                            .dfa_size_limit(Some(8 * 1024 * 1024)),
+                    )
+                    .syntax(regex_automata::util::syntax::Config::new().utf8(false))
+                    .build(expression)?,
+            );
+        }
+        let advance = |dfa: &dense::DFA<Vec<u32>>, state: StateID, dir: &Path| {
+            if dfa.is_dead_state(state) {
+                return state;
+            }
+            let directory = RepoPath::slash_portable_display(dir)
+                .bytes()
+                .fold(state, |current, byte| dfa.next_state(current, byte));
+            dfa.next_state(directory, b'/')
+        };
+        let mut initial = Vec::with_capacity(dfas.len());
+        for dfa in &dfas {
+            let start = dfa.start_state_forward(&Input::new(b"").anchored(Anchored::Yes))?;
+            initial.push(if absolute {
+                advance(dfa, start, base)
             } else {
-                initial
-            };
-            let mut pending = VecDeque::from([(base, base.to_path_buf(), initial)]);
-            let mut seen = FxHashSet::default();
-            while let Some((directory, prefix, state)) = pending.pop_front() {
-                for &(link, target) in &directories {
-                    let Ok(rest) = link.strip_prefix(directory) else {
-                        continue;
-                    };
-                    let next = advance(state, rest);
-                    if dfa.is_dead_state(next) || seen.contains(&(target, next)) {
-                        continue;
-                    }
-                    let alias = prefix.join(rest);
-                    if links.project(&alias).as_ref() == Some(target) {
-                        seen.insert((target, next));
-                        pending.push_back((target, alias.clone(), next));
-                        if seen_prefixes.insert((target.as_path(), alias.clone())) {
-                            result.prefixes.push((target, alias));
-                        }
-                    }
+                start
+            });
+        }
+        let mut pending = VecDeque::from([(base, base.to_path_buf(), initial.into_boxed_slice())]);
+        let mut seen = FxHashSet::default();
+        while let Some((directory, prefix, states)) = pending.pop_front() {
+            for &(link, target) in &directories {
+                let Ok(rest) = link.strip_prefix(directory) else {
+                    continue;
+                };
+                let next: Box<[StateID]> = dfas
+                    .iter()
+                    .zip(states.iter())
+                    .map(|(dfa, &state)| advance(dfa, state, rest))
+                    .collect();
+                if dfas
+                    .iter()
+                    .zip(next.iter())
+                    .all(|(dfa, &state)| dfa.is_dead_state(state))
+                {
+                    continue;
+                }
+                let alias = prefix.join(rest);
+                if links.project(&alias).as_ref() == Some(target)
+                    && seen.insert((target.as_path(), next.clone()))
+                {
+                    pending.push_back((target.as_path(), alias.clone(), next));
+                    result.prefixes.push((target.as_path(), alias));
                 }
             }
         }
@@ -89,11 +107,8 @@ impl<'a> LinkedPatterns<'a> {
         &self.links.root
     }
 
-    pub(crate) fn target_dirs(&self) -> Vec<&'a Path> {
-        let mut dirs: Vec<_> = self.prefixes.iter().map(|(target, _)| *target).collect();
-        dirs.sort_unstable();
-        dirs.dedup();
-        dirs
+    pub(crate) fn prefixes(&self) -> &[(&'a Path, PathBuf)] {
+        &self.prefixes
     }
 
     pub(crate) fn any(&self, path: &Path, accepts: impl Fn(&Path) -> bool) -> bool {
@@ -106,6 +121,10 @@ impl<'a> LinkedPatterns<'a> {
         })
     }
 }
+
+#[cfg(test)]
+#[path = "linked_patterns_tests.rs"]
+mod tests;
 
 impl LinkedInputs {
     pub(crate) fn descendant_targets(&self, path: &Path) -> Vec<PathBuf> {

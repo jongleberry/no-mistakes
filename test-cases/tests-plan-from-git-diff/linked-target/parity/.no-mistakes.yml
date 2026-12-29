@@ -1,0 +1,12 @@
+version: 2
+testPlan:
+  vitest:
+    fullSuiteTriggers:
+      triggers:
+        - name: app-config
+          paths: ['apps/**/*.json', '!apps/a/**']
+tests:
+  python:
+    packages:
+      - services/api
+      - services/web

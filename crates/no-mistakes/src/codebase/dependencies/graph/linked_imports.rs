@@ -58,7 +58,9 @@ fn probe_import(
         ))
     };
     match kind {
-        EdgeKind::RubyRequire => probe(&package_path().join(name).with_extension("rb")),
+        EdgeKind::RubyRequire => {
+            probe(&package_path().join(format!("{}.rb", name.trim_end_matches(".rb"))));
+        }
         EdgeKind::DartImport => {
             if let Some((owner, path)) = name
                 .strip_prefix("package:")

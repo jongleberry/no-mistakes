@@ -36,6 +36,7 @@ pub(super) fn resolve_args(args: &PlanArgs) -> Result<PlanArgs> {
 pub(super) fn lockfile_packages(
     root: &Path,
     analysis: &LockfileAnalysis,
+    package_manifest_analysis: &super::PackageManifestAnalysis,
 ) -> Vec<super::LockfileChangedPackage> {
     let mut packages = Vec::new();
     for (lockfile, diff) in &analysis.diff_by_lockfile {
@@ -70,6 +71,15 @@ pub(super) fn lockfile_packages(
             });
         }
     }
+    packages.extend(package_manifest_analysis.changed_packages.iter().map(
+        |(package, changed_file, manifest)| super::LockfileChangedPackage {
+            package_name: package.clone(),
+            lockfile_rel: changed_file.clone(),
+            manifest_scope: vec![manifest.clone()],
+            resolution_change: super::ResolutionChange::None,
+            warn_if_untraceable: true,
+        },
+    ));
     packages
 }
 

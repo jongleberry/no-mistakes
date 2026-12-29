@@ -29,6 +29,13 @@ links from configured clients so their tests remain eligible. The
 The plan identifies tests relevant to a change. It records selection reasons and
 fallback decisions so reviewers can judge the scope of the proposed run.
 
+A Vitest project with `test.typecheck.enabled: true` runs type tests during
+a plain run. Changing an exported type can therefore select a file such as
+`count.test-d.ts` even when the runtime test patterns exclude it. Each suite
+applies its own include and exclude patterns within the project. Project
+policy exclusions apply to both suites. Inline projects inherit root type
+checking by default in Vitest 5 and opt in with `extends: true` in Vitest 4.
+
 A test path can be a pattern to a runner. For example, Node can interpret
 `[id].test.js` as a glob and pass after running only `i.test.js`. Plans protect
 literal paths and narrow ambiguous filters where the runner supports it.
@@ -211,6 +218,25 @@ their own diagnostics. Other YAML follows the same rules as other test data.
 Rails plans give the same warning for an
 unaccounted `Gemfile.lock` or `.gemspec` change because a gem can expose a
 different name to `require`. Compact plans omit this warning.
+
+With a baseline, Python and PHP plans trace package upgrades through the
+same import graph as JavaScript lockfiles, including shared setup. Composer
+provides PSR-4 and PSR-0 namespaces in either revision and traces class,
+function, and constant imports (`use`, `use function`, `use const`, grouped
+forms) as well as qualified function calls and constant reads. PSR-0 prefixes
+match underscore-separated class names with or without a trailing `_` (for
+example `Legacy_` matches `Legacy_Client` and `Ember` matches `Ember_Config`)
+while staying separate from PSR-4 so PSR-4 prefixes never widen across `_`.
+For uv and Poetry, distribution names are only a hint. A change to `quill-box`
+selects tests that import `quill_box` or `quill.box` and their submodules. An
+unrelated import name can still escape detection. Each package without a path
+to a test gets a warning, even when another package in the lock selected
+tests. Unmatched packages, missing baselines, and malformed revisions for these
+lockfiles do not trigger `globalConfigFallback`; they remain unaccounted for
+opt-in `unaccountedChangedFilesFallback`. Non-owning runners still emit
+`unaccounted-change` for these lockfiles unless the owning runner is
+configured and planned in the same request or the plan already warns for the
+file.
 
 JUnit Jupiter can run an extension before a test that never imports it.
 If any module or test task under a configured Java root enables automatic

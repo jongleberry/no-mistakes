@@ -99,12 +99,17 @@ fn warning_trigger(
 ) -> Option<(String, PathBuf)> {
     triggered
         .then(|| {
-            warnings.first().map(|warning| {
-                (
-                    warning.message.clone(),
-                    crate::config::resolve(root, Path::new(&warning.file)),
-                )
-            })
+            warnings
+                .iter()
+                .find(|warning| {
+                    crate::tests::lockfile_changes::native_framework(&warning.file).is_none()
+                })
+                .map(|warning| {
+                    (
+                        warning.message.clone(),
+                        crate::config::resolve(root, Path::new(&warning.file)),
+                    )
+                })
         })
         .flatten()
 }

@@ -2,6 +2,7 @@ use super::{
     deadlines::declaration, pattern_arrays::resolve_pattern_array, setup_dependencies, shared, Ctx,
     Extends, Options, VitestSetupField,
 };
+use crate::codebase::ts_source::unwrap_ts_wrappers;
 use crate::integration_tests::test_config::shared_project_arrays::TestScope;
 use anyhow::Result;
 use no_mistakes_testing_engine::vitest_project_merge::RuntimeAliases;
@@ -37,7 +38,7 @@ pub(super) fn merge_property(
             options.root = root.unwrap_or_default();
         }
         Some("extends") => {
-            options.extends = match crate::codebase::ts_source::unwrap_ts_wrappers(resolved) {
+            options.extends = match unwrap_ts_wrappers(resolved) {
                 Expression::BooleanLiteral(boolean) => Some(if boolean.value {
                     Extends::True
                 } else {
@@ -57,8 +58,10 @@ pub(super) fn merge_property(
             }
         }
         Some("enabled") => {
-            if let Expression::BooleanLiteral(flag) = resolved {
+            if let Expression::BooleanLiteral(flag) = unwrap_ts_wrappers(resolved) {
                 options.enabled = Some(flag.value);
+            } else if ctx.test_scope == TestScope::Suite {
+                options.incomplete_projects = true;
             }
         }
         Some(key @ ("include" | "exclude")) => {
@@ -157,8 +160,6 @@ fn merge_suite(options: &mut Options, key: &str, value: &Expression<'_>, ctx: &m
     let previous = std::mem::replace(&mut ctx.test_scope, TestScope::Suite);
     let parsed = super::expression_object_options(value, ctx);
     ctx.test_scope = previous;
-    // Suite uncertainty belongs to generic test classification. The ordinary
-    // Vitest project and its execution targets do not depend on these patterns.
     let nested = parsed.ok().flatten().unwrap_or_else(|| Options {
         incomplete_projects: true,
         ..Options::default()
@@ -177,9 +178,7 @@ fn merge_suite(options: &mut Options, key: &str, value: &Expression<'_>, ctx: &m
 
 fn static_project_name(value: &Expression<'_>, source: &str) -> Option<String> {
     shared::optional_string(value, source).or_else(|| {
-        let Expression::ObjectExpression(object) =
-            crate::codebase::ts_source::unwrap_ts_wrappers(value)
-        else {
+        let Expression::ObjectExpression(object) = unwrap_ts_wrappers(value) else {
             return None;
         };
         object

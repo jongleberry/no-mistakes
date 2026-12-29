@@ -3,6 +3,7 @@ use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::dependencies::graph::{DepGraph, GraphBuildPlan};
 use crate::codebase::rules::nextjs_redirect_destinations::PreparedConfigResolver;
+use crate::codebase::rules::require_storybook_stories::PreparedStorybookCheck;
 use crate::codebase::rules::rule_set;
 use crate::codebase::ts_resolver::{TsConfig, TsConfigCatalog};
 use crate::codebase::ts_source::{FileInventory, SourceStore};
@@ -27,10 +28,50 @@ fn core_fallback_web_hooks_are_safe_without_registered_facade() {
     let graph =
         DepGraph::build_with_plan(root, &TsConfig::default(), GraphBuildPlan::default()).unwrap();
 
+    (web.storybook_validate_options)(&rule, &config).unwrap();
     (web.vite_validate_options)(&rule).unwrap();
     (web.nextjs_interrupt_validate_options)(&rule).unwrap();
     (web.nextjs_redirect_validate_options)(&rule).unwrap();
 
+    let alloc = oxc_allocator::Allocator::default();
+    let parsed = oxc_parser::Parser::new(&alloc, "", oxc_span::SourceType::tsx()).parse();
+    let opaque = (web.nested_controls_collect_program)("", &parsed.program, None);
+    assert!(opaque.downcast_ref::<()>().is_some());
+    assert!((web.nested_controls_diagnostics_with_graph)(
+        root,
+        &config,
+        &[],
+        (Some(&facts), Some(&graph)),
+        &sources,
+        Some(&session),
+        false,
+    )
+    .unwrap()
+    .findings
+    .is_empty());
+
+    assert!(
+        (web.storybook_configured_story_files)(root, &[], &config, &sources)
+            .unwrap()
+            .is_empty()
+    );
+    (web.storybook_authorize_configured_sources)(root, &config, &[], &sources);
+    assert!((web.storybook_check_prepared)(PreparedStorybookCheck {
+        root,
+        config: &config,
+        prepared_tsconfig_catalog: &catalog,
+        shared: &facts,
+        inferred_roots: None,
+        session: &session,
+        defer_suppression: false,
+        sources: &sources,
+    })
+    .unwrap()
+    .findings
+    .is_empty());
+    assert!((web.storybook_check_standalone)(root, &config, None)
+        .unwrap()
+        .is_empty());
     assert!(
         (web.vite_check_prepared)(root, &config, &[], &sources, false)
             .unwrap()

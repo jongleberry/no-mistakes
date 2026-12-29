@@ -28,6 +28,8 @@ pub fn ts_fact_plan_and_context_for_plan_with_config(
 
 #[derive(Clone, Default)]
 struct GraphConfigOptions {
+    python_lock: bool,
+    composer_lock: bool,
     route: crate::codebase::config::RouteOptions,
     queue: crate::codebase::config::QueueOptions,
     http_route: crate::codebase::config::HttpRouteOptions,
@@ -117,6 +119,8 @@ fn graph_config_options_from_loaded_with_test_filter(
         &v2_config.tests.dotnet,
     );
     GraphConfigOptions {
+        python_lock: false,
+        composer_lock: false,
         route: config.rule_options("route-consistency"),
         queue: config.rule_options("queue-dashboard-reachability"),
         http_route: config.rule_options("http-route-static-paths"),

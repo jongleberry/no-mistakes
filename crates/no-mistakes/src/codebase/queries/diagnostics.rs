@@ -175,7 +175,8 @@ const INCOMPLETE_CJS_EXPORTS_MESSAGE: &str =
 mod computed;
 mod jsdoc;
 mod versioned;
-pub(crate) use computed::{glob_may_load, may_load};
+pub use computed::glob_may_load;
+pub(crate) use computed::may_load;
 pub(crate) use jsdoc::jsdoc_gap_may_name_target;
 mod reason;
 pub(crate) use reason::Reason;

@@ -1,3 +1,4 @@
+// no-mistakes-disable-file test-correspondence: child module of dead_exports/tests.rs
 use super::*;
 
 #[test]

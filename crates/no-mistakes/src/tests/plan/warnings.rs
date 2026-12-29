@@ -98,7 +98,14 @@ fn php_test_data(
     use crate::tests::configured_plan::{compile_globset, environment::configured_environment};
 
     let php = &prepared.config.tests.php;
-
+    // PHP also discovers *Test.php beside production code. A sibling data
+    // file may be read dynamically, but proximity cannot identify its reader.
+    let test_dirs: HashSet<_> = prepared
+        .discover_tests(TestFramework::Php)?
+        .tests
+        .iter()
+        .filter_map(|test| test.parent().map(ToOwned::to_owned))
+        .collect();
     let roots = crate::codebase::lang_frontends::configured_roots(&prepared.root, &php.apps);
     let env = configured_environment(prepared.args(), TestFramework::Php, &prepared.config)?;
     let include = compile_globset(&env.include)?;
@@ -112,7 +119,10 @@ fn php_test_data(
                     .components()
                     .any(|part| part.as_os_str() == "tests")
             });
-        if !in_tests && !include.as_ref().is_some_and(|set| set.is_match(file)) {
+        if !in_tests
+            && !path.parent().is_some_and(|dir| test_dirs.contains(dir))
+            && !include.as_ref().is_some_and(|set| set.is_match(file))
+        {
             return Ok(false);
         }
         if !php

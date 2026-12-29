@@ -278,26 +278,47 @@ fn junit_discovery_nested_provider_uses_outer_source_file() {
 
 #[test]
 fn symfony_warns_only_for_unaccounted_test_data() {
-    let root = fixture("php-symfony-test-data");
-    let output = run(&[
+    assert_php_data_warnings(
+        "php-symfony-test-data",
+        &[
+            "tests/value.yaml",
+            "tests/services.yml",
+            "config/services.yaml",
+            "docs/example.yml",
+            "data/extra.yml",
+        ],
+        &["data/extra.yml", "tests/value.yaml"],
+    );
+}
+
+#[test]
+fn warns_for_data_beside_discovered_php_tests() {
+    assert_php_data_warnings(
+        "php-discovered-test-data",
+        &[
+            "Tests/value.yaml",
+            "src/Foo/data.json",
+            "src/Other/data.json",
+        ],
+        &["Tests/value.yaml", "src/Foo/data.json"],
+    );
+}
+
+fn assert_php_data_warnings(project: &str, changes: &[&str], expected: &[&str]) {
+    let root = fixture(project);
+    let mut args = vec![
         "test",
         "plan",
         "--full-suite-threshold=off",
         "php",
         "--root",
         root.to_str().unwrap(),
-        "--changed-file",
-        "tests/value.yaml",
-        "--changed-file",
-        "tests/services.yml",
-        "--changed-file",
-        "config/services.yaml",
-        "--changed-file",
-        "docs/example.yml",
-        "--changed-file",
-        "data/extra.yml",
         "--json",
-    ]);
+    ];
+    for file in changes {
+        args.extend(["--changed-file", *file]);
+    }
+    let output = run(&args);
     assert!(output.status.success(), "{output:?}");
     let report: Value = serde_json::from_str(&stdout(&output)).unwrap();
     assert_eq!(report["selected_tests"], serde_json::json!([]));
@@ -310,5 +331,5 @@ fn symfony_warns_only_for_unaccounted_test_data() {
             warning["file"].as_str().unwrap()
         })
         .collect();
-    assert_eq!(files, ["data/extra.yml", "tests/value.yaml"], "{report}");
+    assert_eq!(files, expected, "{report}");
 }

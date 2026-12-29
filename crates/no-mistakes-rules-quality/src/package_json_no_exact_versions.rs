@@ -49,8 +49,10 @@ pub fn check_package_json_value(
 }
 
 fn is_exact_specifier(spec: &str) -> bool {
-    let version = spec.strip_prefix("npm:").map_or(spec, alias_version);
-    is_exact_version(version)
+    if let Some(alias) = spec.strip_prefix("npm:") {
+        return is_exact_version(alias_version(alias));
+    }
+    is_exact_version(spec)
 }
 
 fn alias_version(alias: &str) -> &str {
@@ -64,6 +66,7 @@ fn alias_version(alias: &str) -> &str {
 }
 
 fn is_exact_version(spec: &str) -> bool {
+    let spec = spec.trim();
     let version = spec.strip_prefix('=').unwrap_or(spec);
     nodejs_semver::Version::parse(version).is_ok()
 }

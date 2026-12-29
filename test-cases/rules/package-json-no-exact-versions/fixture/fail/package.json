@@ -5,6 +5,7 @@
   "dependencies": {
     "aa-exact": "1.2.3",
     "aa-range": "^1.2.3",
+    "aa-spaced": " 1.2.3",
     "aa-workspace": "workspace:*"
   },
   "devDependencies": {
@@ -19,6 +20,7 @@
     "dd-prerelease": "1.2.3-beta.1",
     "ee-alias": "npm:ee-target@1.2.3",
     "ee-alias-range": "npm:ee-target@^1.2.3",
+    "ee-alias-spaced": "npm:ee-target@ =1.2.3",
     "ff-link": "link:../ff-local"
   },
   "pnpm": {

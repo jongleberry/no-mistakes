@@ -8,6 +8,24 @@ fn exact_versions_are_reported() {
 }
 
 #[test]
+fn whitespace_padded_exact_versions_are_reported() {
+    for spec in [
+        " 1.2.3",
+        "1.2.3 ",
+        " =1.2.3",
+        "npm:alias-target@ =1.2.3",
+        "npm:alias-target@1.2.3 ",
+    ] {
+        assert!(is_exact_specifier(spec), "{spec}");
+    }
+}
+
+#[test]
+fn whitespace_before_the_alias_protocol_passes() {
+    assert!(!is_exact_specifier(" npm:alias-target@1.2.3"));
+}
+
+#[test]
 fn ranges_and_non_registry_specifiers_pass() {
     for spec in [
         "^1.2.3",

@@ -62,7 +62,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "package.json",
-          "line": 11,
+          "line": 12,
           "message": "package.json: \"bb-equals\": \"=1.2.3\" in devDependencies is an exact version; use a semver range so compatible updates can be selected",
           "rule": "package-json-no-exact-versions",
           "sourceLine": "\"bb-equals\": \"=1.2.3\",",
@@ -70,7 +70,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "package.json",
-          "line": 15,
+          "line": 16,
           "message": "package.json: \"cc-v\": \"v1.2.3\" in optionalDependencies is an exact version; use a semver range so compatible updates can be selected",
           "rule": "package-json-no-exact-versions",
           "sourceLine": "\"cc-v\": \"v1.2.3\",",
@@ -78,7 +78,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "package.json",
-          "line": 19,
+          "line": 20,
           "message": "package.json: \"dd-prerelease\": \"1.2.3-beta.1\" in peerDependencies is an exact version; use a semver range so compatible updates can be selected",
           "rule": "package-json-no-exact-versions",
           "sourceLine": "\"dd-prerelease\": \"1.2.3-beta.1\",",
@@ -86,11 +86,19 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "package.json",
-          "line": 20,
+          "line": 21,
           "message": "package.json: \"ee-alias\": \"npm:ee-target@1.2.3\" in peerDependencies is an exact version; use a semver range so compatible updates can be selected",
           "rule": "package-json-no-exact-versions",
           "sourceLine": "\"ee-alias\": \"npm:ee-target@1.2.3\",",
           "target": "ee-alias"
+        },
+        {
+          "file": "package.json",
+          "line": 23,
+          "message": "package.json: \"ee-alias-spaced\": \"npm:ee-target@ =1.2.3\" in peerDependencies is an exact version; use a semver range so compatible updates can be selected",
+          "rule": "package-json-no-exact-versions",
+          "sourceLine": "\"ee-alias-spaced\": \"npm:ee-target@ =1.2.3\",",
+          "target": "ee-alias-spaced"
         },
         {
           "file": "package.json",
@@ -99,6 +107,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "package-json-no-exact-versions",
           "sourceLine": "\"aa-exact\": \"1.2.3\",",
           "target": "aa-exact"
+        },
+        {
+          "file": "package.json",
+          "line": 8,
+          "message": "package.json: \"aa-spaced\": \" 1.2.3\" in dependencies is an exact version; use a semver range so compatible updates can be selected",
+          "rule": "package-json-no-exact-versions",
+          "sourceLine": "\"aa-spaced\": \" 1.2.3\",",
+          "target": "aa-spaced"
         }
       ],
       "skills": [

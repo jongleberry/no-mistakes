@@ -161,7 +161,7 @@ impl<'f, R: ImportResolverFacade> ReadSearch<'_, 'f, R> {
             return;
         }
         #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-        tests::record_traversal();
+        names::tests::record_traversal();
         let index = self.indexes.entry(&file.path);
         let index = index.or_insert_with(|| Rc::new(ExportIndex::new(&file.symbols.exports)));
         let index = Rc::clone(index);
@@ -189,6 +189,3 @@ impl<'f, R: ImportResolverFacade> ReadSearch<'_, 'f, R> {
         }
     }
 }
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-mod tests;

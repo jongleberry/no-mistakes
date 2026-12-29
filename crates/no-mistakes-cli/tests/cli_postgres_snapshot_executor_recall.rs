@@ -343,3 +343,23 @@ fn postgres_reexport_query_text_check_json_snapshot() {
         }
     }
 }
+
+#[test]
+fn postgres_explain_reexported_objects_check_json_snapshot() {
+    let root = no_mistakes::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/postgres/reexport-query-text"),
+    );
+    let reports = assert_saved_fixture_report(
+        "postgres_explain_reexported_objects",
+        &[("explain", root.clone(), root.join("explain.yml"))],
+        &[],
+        &[],
+    );
+    let findings = reports["explain"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 2);
+    for (finding, line) in findings.iter().zip([3, 4]) {
+        assert_eq!(finding["line"], line);
+        assert_eq!(finding["target"], "UPDATE");
+    }
+}

@@ -123,6 +123,74 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "inheritance": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "inheritance/bases.py",
+          "line": 5,
+          "message": "test disabled by `unittest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@disabled(\"offline\")",
+          "target": "skip"
+        },
+        {
+          "file": "inheritance/bases.py",
+          "line": 6,
+          "message": "Identical test bodies: \"test_inherited\" at inheritance/bases.py:6, \"test_peer\" at inheritance/bases.py:9. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_inherited(self):"
+        },
+        {
+          "file": "inheritance/test_children.py",
+          "line": 28,
+          "message": "test disabled by `unittest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@skip(\"configured\")",
+          "target": "skip"
+        },
+        {
+          "file": "inheritance/test_children.py",
+          "line": 29,
+          "message": "Identical test bodies: \"test_first\" at inheritance/test_children.py:29, \"test_second\" at inheritance/test_children.py:32. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_first(self):"
+        },
+        {
+          "file": "inheritance/test_children.py",
+          "line": 37,
+          "message": "test disabled by `unittest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@skip(\"sync\")",
+          "target": "skip"
+        },
+        {
+          "file": "inheritance/test_children.py",
+          "line": 43,
+          "message": "test disabled by `unittest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@skip(\"async\")",
+          "target": "skip"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-duplicate-bodies",
+            "test-no-skips"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "invalid_duplicate": {
     "exitCode": 2,
     "stderr": "error: test-no-duplicate-bodies.yml:6: invalid options for rule `test-no-duplicate-bodies` at options.pythonTestBases: pythonTestBases expects qualified Python class names like framework.tests.Base, got \"TestCase\"\n"

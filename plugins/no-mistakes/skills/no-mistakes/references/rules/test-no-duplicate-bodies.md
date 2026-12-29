@@ -83,7 +83,8 @@ analysis gap. Several subclasses sharing one method do not duplicate its source 
 the same collection checks, so an excluded parent hides its descendants.
 When an unresolved Python or PHP base leaves comparable methods out, the
 rule reports one analysis gap per class even without a skip. This includes
-Django and Laravel test bases and imported pytest mixins. Selected PHPUnit
+unresolved Laravel bases and pytest mixins outside the selected modules.
+Selected PHPUnit
 traits used directly by a test class get one gap per trait with comparable
 bodies because method selection can change at the use site.
 Use `exclude` to omit files from the comparison.

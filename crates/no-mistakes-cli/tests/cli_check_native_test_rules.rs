@@ -339,6 +339,7 @@ fn django_check_json_snapshot() {
         &[
             ("default", root.clone(), root.join(".no-mistakes.yml")),
             ("extended", root.clone(), root.join("extended.yml")),
+            ("inheritance", root.clone(), root.join("inheritance.yml")),
             ("unknown", root.clone(), root.join("unconfigured.yml")),
             ("invalid_skip", root.clone(), root.join("test-no-skips.yml")),
             (

@@ -10,6 +10,9 @@ mod index;
 pub(super) use index::Index;
 mod lineage;
 mod marks;
+mod projection;
+pub(super) use projection::Projection;
+use std::path::PathBuf;
 mod suite_marks;
 mod tokens;
 use ruff_python_ast::{Expr, ModModule, Stmt, StmtFunctionDef};
@@ -52,15 +55,15 @@ pub(super) fn collect(
     source: &str,
     index: &Index,
     path: &std::path::Path,
-) -> Cases {
+) -> Vec<(PathBuf, Cases)> {
     if imports::excluded(&module.body) == Some(true) {
-        return Cases::default();
+        return Vec::new();
     }
     let mut reader = Reader::new(source, index, path);
     // A module mark also applies to tests defined before the assignment.
     let parametrized = reader.suite_marks(&module.body);
     let globals = std::mem::take(&mut reader.imports);
-    let mut classes = lineage::Classes::default();
+    let mut classes = lineage::Classes::new(index, path);
     reader.visit_body(&module.body);
     reader.imports.clear();
     for (_, decl) in reader.declarations(&module.body, &mut classes, None) {
@@ -84,15 +87,19 @@ pub(super) fn collect(
             _ => {}
         }
     }
-    // Multiple selected subclasses can run the very same source declaration.
-    let mut bodies = std::collections::BTreeSet::new();
-    reader.cases.bodies.retain(|body| bodies.insert(body.line));
-    let mut skips = std::collections::BTreeSet::new();
-    reader
-        .cases
-        .skips
-        .retain(|(line, _, message)| skips.insert((*line, message.clone())));
-    reader.cases
+    classes.output.push((path.to_owned(), reader.cases));
+    classes.output
+}
+
+impl Cases {
+    fn deduplicate(&mut self) {
+        // Multiple selected subclasses can run the very same source declaration.
+        let mut bodies = std::collections::BTreeSet::new();
+        self.bodies.retain(|body| bodies.insert(body.line));
+        let mut skips = std::collections::BTreeSet::new();
+        self.skips
+            .retain(|(line, _, message)| skips.insert((*line, message.clone())));
+    }
 }
 
 impl Reader<'_> {

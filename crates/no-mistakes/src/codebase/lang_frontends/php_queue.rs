@@ -1,6 +1,6 @@
-use super::{extract_named, extract_php_uses, php_namespace_re};
+use super::{extract_named, php_namespace_re, PhpUse};
 use regex::Regex;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::OnceLock;
 
@@ -25,22 +25,11 @@ fn php_require_re() -> &'static Regex {
     })
 }
 
-pub(super) fn extract_laravel_dispatches(source: &str) -> Vec<String> {
-    let uses = extract_php_uses(source);
-    // The shared import list contains both the target and its alias.
-    let aliased: BTreeSet<_> = uses
-        .iter()
-        .filter_map(|import| import.split_once('=').map(|(_, target)| target))
-        .collect();
+pub(super) fn extract_laravel_dispatches(source: &str, uses: &[PhpUse<'_>]) -> Vec<String> {
     let mut bindings = BTreeMap::new();
-    for import in uses
-        .iter()
-        .filter(|value| !aliased.contains(value.as_str()))
-    {
-        let (alias, target) = import
-            .split_once('=')
-            .unwrap_or_else(|| (import.rsplit('.').next().unwrap_or_default(), import));
-        bindings.insert(alias.to_ascii_lowercase(), target.trim_start_matches('.'));
+    for (alias, target) in uses {
+        let local = alias.unwrap_or_else(|| target.rsplit('.').next().unwrap_or_default());
+        bindings.insert(local.to_ascii_lowercase(), target.trim_start_matches('.'));
     }
     let namespace = php_namespace_re()
         .captures(source)
@@ -93,7 +82,7 @@ pub(super) fn laravel_queue_identities(classes: &[String]) -> Vec<String> {
 fn laravel_dispatch_re() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| {
-        Regex::new(r"(?:^|[^\w\\])([A-Za-z_\\][A-Za-z0-9_\\]*)::dispatch\s*\(").expect("dispatch")
+        Regex::new(r"((?:\\|\b)[A-Za-z_\\][A-Za-z0-9_\\]*)::dispatch\s*\(").expect("dispatch")
     })
 }
 

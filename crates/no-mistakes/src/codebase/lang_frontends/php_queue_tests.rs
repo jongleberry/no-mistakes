@@ -15,12 +15,17 @@ fn laravel_dispatches_resolve_aliases_and_namespaces() {
         "../../../../../fixtures/server-queues-lang/laravel-job-identity/src/aliases.php"
     );
     assert_eq!(
-        extract_laravel_dispatches(source),
+        extract_laravel_dispatches(source, &super::super::php_use_bindings(source)),
         [
+            "App.Jobs.InnerJob",
+            "App.Jobs.OuterJob",
             "App.Jobs.SendMail",
             "App.Ledger.Refresh",
             "App.Mail.SendMail",
-            "GlobalJob"
+            "App.Tasks.Index",
+            "App.Tasks.Record",
+            "GlobalJob",
+            "RootJob"
         ]
     );
 }

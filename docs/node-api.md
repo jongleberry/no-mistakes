@@ -1,8 +1,8 @@
 # Node/N-API Guide
 
-`testsPlan()` follows [component imports](graph-edges.md#component-imports) and
-Angular template and style assets. `deadExports()` counts script imports even
-when the binding appears only in markup.
+`testsPlan()` follows [component imports](graph-edges.md#component-imports) (including
+MDX ESM imports) and Angular template and style assets. `deadExports()` counts
+script imports even when the binding appears only in markup.
 
 The async `testsPlan()` and `testsTargets()` APIs expose the same optional
 Vitest `cwd` as `tests plan` and `tests targets`. See [test selection](node-api/test-selection.md).

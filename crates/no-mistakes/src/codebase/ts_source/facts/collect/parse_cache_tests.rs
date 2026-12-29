@@ -256,3 +256,150 @@ fn angular_resources_cover_decorator_variants() {
         assert!(facts.parse_error.is_some(), "expected gap for: {bad}");
     }
 }
+
+#[test]
+fn mdx_script_extracts_only_top_level_esm_imports_and_reexports() {
+    let source = concat!(
+        "---\ntitle: Guide\n---\n\n",
+        "import { Note } from \"./note.jsx\"\n",
+        "import * as Icons from \"./icons.jsx\"\n",
+        "import {\n  Card,\n  Panel,\n} from \"./layout.jsx\"\n",
+        "export { Note } from \"./note.jsx\"\n",
+        "export * from \"./shared.jsx\"\n\n",
+        "import { Inline } from \"./inline.jsx\"\n<Inline />\n\n",
+        "import statements in prose must not become edges.\n\n",
+        "Use `import { CodeSpan } from \"./span.jsx\"` in prose.\n\n",
+        "```jsx\nimport { Fenced } from \"./fenced.jsx\"\n```\n\n",
+        "    import { Indented } from \"./indented.jsx\"\n\n",
+        "> import { Quoted } from \"./quoted.jsx\"\n\n",
+        "- import { Listed } from \"./listed.jsx\"\n",
+    );
+    let (projected, err) =
+        super::components::script(Path::new("page.mdx"), source).expect("mdx script projection");
+    assert!(err.is_none());
+    assert_eq!(
+        projected.len(),
+        source.len(),
+        "byte offsets must be preserved"
+    );
+    assert!(projected.contains("import { Note } from \"./note.jsx\""));
+    assert!(projected.contains("import * as Icons from \"./icons.jsx\""));
+    assert!(projected.contains("import {\n  Card,\n  Panel,\n} from \"./layout.jsx\""));
+    assert!(projected.contains("export { Note } from \"./note.jsx\""));
+    assert!(projected.contains("export * from \"./shared.jsx\""));
+    assert!(projected.contains("import { Inline } from \"./inline.jsx\""));
+    assert!(!projected.contains("<Inline />"));
+    assert!(!projected.contains("prose"));
+    assert!(!projected.contains("CodeSpan"));
+    assert!(!projected.contains("Fenced"));
+    assert!(!projected.contains("Indented"));
+    assert!(!projected.contains("Quoted"));
+    assert!(!projected.contains("Listed"));
+}
+
+#[test]
+fn mdx_imports_build_graph_and_count_dead_exports() {
+    use crate::codebase::dependencies::graph::{DepGraph, EdgeKind, GraphBuildPlan, NodeId};
+    use crate::codebase::queries::dead_exports::{run_json, DeadExportsArgs};
+    use crate::codebase::ts_resolver::load_tsconfig;
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test-cases/mdx-imports"),
+    );
+    let tsconfig =
+        load_tsconfig(&root.join("tsconfig.json")).expect("load tsconfig for mdx-imports");
+    let graph = DepGraph::build_with_plan(&root, &tsconfig, GraphBuildPlan::all())
+        .expect("build DepGraph for mdx-imports");
+    let page = NodeId::file(root.join("page.mdx"));
+    let note = NodeId::file(root.join("note.jsx"));
+    let badge = NodeId::file(root.join("src/components/badge.astro"));
+    let has_dep = |target: &NodeId| {
+        graph
+            .dependencies_of_node(&page)
+            .into_iter()
+            .flatten()
+            .any(|(to, kind)| {
+                to == target && matches!(*kind, EdgeKind::Import | EdgeKind::AssetImport)
+            })
+    };
+    assert!(has_dep(&note), "page.mdx should depend on note.jsx");
+    assert!(
+        has_dep(&badge),
+        "page.mdx should depend on src/components/badge.astro via ~/ alias"
+    );
+    for ignored in ["fenced.jsx", "indented.jsx", "quoted.jsx"] {
+        assert!(
+            !has_dep(&NodeId::file(root.join(ignored))),
+            "page.mdx must not depend on {ignored}"
+        );
+    }
+
+    let note_json = run_json(DeadExportsArgs {
+        file: PathBuf::from("note.jsx"),
+        names: vec![],
+        root: Some(root.clone()),
+        json: true,
+        format: None,
+        tsconfig: None,
+    })
+    .expect("dead-exports on note.jsx");
+    let note_report: serde_json::Value = serde_json::from_str(&note_json).unwrap();
+    assert_eq!(note_report["partial"], false);
+    assert_eq!(note_report["results"][0]["name"], "Note");
+    assert_eq!(note_report["results"][0]["importerCount"], 1);
+
+    let fenced_json = run_json(DeadExportsArgs {
+        file: PathBuf::from("fenced.jsx"),
+        names: vec![],
+        root: Some(root),
+        json: true,
+        format: None,
+        tsconfig: None,
+    })
+    .expect("dead-exports on fenced.jsx");
+    let fenced_report: serde_json::Value = serde_json::from_str(&fenced_json).unwrap();
+    assert_eq!(fenced_report["partial"], false);
+    assert_eq!(fenced_report["results"][0]["name"], "Fenced");
+    assert_eq!(fenced_report["results"][0]["importerCount"], 0);
+}
+
+#[test]
+fn mdx_imports_select_impacted_checks() {
+    use crate::tests::impacted_checks::{generate_impacted_checks, ImpactedChecksArgs};
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test-cases/mdx-imports"),
+    );
+    let run = |file: &str| {
+        generate_impacted_checks(&ImpactedChecksArgs {
+            files: vec![PathBuf::from(file)],
+            root: root.clone(),
+            config: None,
+            tsconfig: None,
+            base: None,
+            head: None,
+            changed_file: Vec::new(),
+            changed_files: None,
+            diff: None,
+            diff_stdin: false,
+            diff_command: None,
+            diff_content: None,
+            format: None,
+            json: false,
+            environment: "pre-push".to_string(),
+            generic_only: false,
+            skip_always: false,
+            timings: false,
+            diagnose_empty: false,
+        })
+        .expect("generate impacted-checks")
+    };
+    for file in ["note.jsx", "src/components/badge.astro"] {
+        let report = run(file);
+        let names: Vec<_> = report.checks.iter().map(|c| c.name.as_str()).collect();
+        assert_eq!(names, vec!["render"], "expected render check for {file}");
+    }
+    let fenced = run("fenced.jsx");
+    assert!(
+        fenced.checks.is_empty(),
+        "fenced.jsx should not select render"
+    );
+}

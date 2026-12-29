@@ -54,6 +54,13 @@ pub(super) fn build_repository_graph(
         .map_err(|error| format!("{error:#}"))?;
     let facts: Box<dyn TsFactLookup> = crate::perf_trace::trace("tests_plan.facts", || {
         if let Some(playwright) = playwright {
+            let mut precollected_ts = request.prepared_test_projects.graph_facts().clone();
+            precollected_ts.extend(collect_ts_facts_with_context_and_sources(
+                &[],
+                fact_plan,
+                &fact_context,
+                &request.sources,
+            ));
             Box::new(
                 collect_check_facts_with_precollected_graph_facts_and_sources(
                     &request.root,
@@ -64,7 +71,7 @@ pub(super) fn build_repository_graph(
                         ..Default::default()
                     },
                     playwright,
-                    request.prepared_test_projects.graph_facts().clone(),
+                    precollected_ts,
                     request
                         .prepared_test_projects
                         .graph_route_occurrences()

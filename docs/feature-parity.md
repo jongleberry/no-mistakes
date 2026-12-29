@@ -3,7 +3,8 @@
 # Feature Parity
 
 The CLI and Node API follow [component imports](graph-edges.md#component-imports)
-in test plans and count imports from reachable component scripts in dead-export reports.
+(including MDX ESM imports) in test plans, `dependents`, and `impacted-checks`,
+and count imports from reachable component scripts in dead-export reports.
 
 The CLI and Node API use the consuming TypeScript version for workspace
 `types@` conditions in package exports and internal imports.

@@ -119,7 +119,7 @@ impl GraphFiles {
         let mut paths = std::borrow::Cow::Borrowed(self.indexable());
         if let Some(facts) = facts {
             for path in self.all() {
-                if matches!(path.extension().and_then(|e| e.to_str()), Some("vue" | "astro" | "svelte")) && facts.get_ts_facts(path).is_some() {
+                if matches!(path.extension().and_then(|e| e.to_str()), Some("vue" | "astro" | "svelte" | "mdx")) && facts.get_ts_facts(path).is_some() {
                     paths.to_mut().push(path.clone());
                 }
             }

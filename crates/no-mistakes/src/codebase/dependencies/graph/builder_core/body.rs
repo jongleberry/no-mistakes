@@ -18,7 +18,7 @@
         };
         let owned_facts = if !fact_plan.is_empty() && facts.is_none() {
             Some(collect_ts_facts_with_session_and_context(&session,
-                if config_only { &config_paths } else { graph_files.indexable() },
+                if config_only { &config_paths } else { graph_files.all() },
                 fact_plan, &fact_context(),
             ))
         } else {
@@ -56,7 +56,7 @@
                     SuppliedFactPolicy::RequireComplete | SuppliedFactPolicy::ScopedExports => None,
                     SuppliedFactPolicy::FillSparse => {
                         let fallback_paths = if !covers_plan || universe_mismatch {
-                            graph_files.indexable().to_vec()
+                            graph_files.all().to_vec()
                         } else {
                             missing
                         };

@@ -38,7 +38,14 @@ impl SharedTraversalContext {
             })
             .cloned()
             .collect::<Vec<_>>();
-        if remaining.is_empty() {
+        let has_missing_mdx = self.graph_files.all().iter().any(|path| {
+            path.extension().and_then(|e| e.to_str()) == Some("mdx")
+                && self
+                    .facts
+                    .as_ref()
+                    .is_none_or(|facts| !facts.contains_key(path))
+        });
+        if remaining.is_empty() && !has_missing_mdx {
             self.facts.get_or_insert_with(|| {
                 crate::codebase::ts_source::facts::TsFactMap::from_iter_with_plan(
                     std::iter::empty(),
@@ -49,7 +56,7 @@ impl SharedTraversalContext {
         }
         let sources = self.dataset.sources_for(&self.root);
         self.collect_playwright_navigation_closure(&mut remaining, &sources);
-        if remaining.is_empty() {
+        if remaining.is_empty() && !has_missing_mdx {
             return;
         }
         let collected =

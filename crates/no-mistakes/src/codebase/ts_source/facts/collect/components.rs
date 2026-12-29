@@ -7,6 +7,8 @@ use swc_next_markup_parser::{
     parse, span_text, Dialect, EventKind, ParseOptions, SyntaxKind, TokenKind,
 };
 
+mod mdx;
+
 fn dialect(path: &Path) -> Option<Dialect> {
     match path.extension()?.to_str()? {
         "vue" => Some(Dialect::Vue),
@@ -14,6 +16,10 @@ fn dialect(path: &Path) -> Option<Dialect> {
         "svelte" => Some(Dialect::Svelte),
         _ => None,
     }
+}
+
+fn is_mdx(path: &Path) -> bool {
+    path.extension().and_then(|ext| ext.to_str()) == Some("mdx")
 }
 
 // Follow only imports of discovered files. Inserting before expanding the next
@@ -32,13 +38,20 @@ pub(super) fn expand(
     let enqueue = |path: &Path, file: &super::super::TsFileFacts, pending: &mut Vec<_>| {
         for import in &file.imports {
             let spec = Path::new(&import.specifier);
-            if dialect(spec).is_some() && (spec.starts_with(".") || spec.starts_with("..")) {
+            if (dialect(spec).is_some() || is_mdx(spec))
+                && (spec.starts_with(".") || spec.starts_with(".."))
+            {
                 if let Some(parent) = path.parent() {
                     pending.push(normalize_path(&parent.join(spec)));
                 }
             }
         }
     };
+    for path in sources.inventory().paths().iter() {
+        if is_mdx(path) {
+            pending.push(path.clone());
+        }
+    }
     for (path, file) in facts.iter() {
         enqueue(path, file, &mut pending);
     }
@@ -63,6 +76,9 @@ pub(super) fn expand(
 // Preserve byte offsets and line breaks for OXC and all downstream consumers.
 // Only script bodies and Astro frontmatter survive, never markup or CSS.
 pub(super) fn script(path: &Path, source: &str) -> Option<(String, Option<String>)> {
+    if is_mdx(path) {
+        return mdx::script(source);
+    }
     let dialect = dialect(path)?;
     let mut bytes: Vec<_> = source
         .bytes()

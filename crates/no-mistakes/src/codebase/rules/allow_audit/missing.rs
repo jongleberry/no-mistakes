@@ -138,7 +138,8 @@ pub fn findings(
     findings_with_inferred(root, config, rule, sources, option, entries, None)
 }
 
-pub(crate) fn findings_with_inferred(
+#[doc(hidden)]
+pub fn findings_with_inferred(
     root: &Path,
     config: &NoMistakesConfig,
     rule: &RuleDef,

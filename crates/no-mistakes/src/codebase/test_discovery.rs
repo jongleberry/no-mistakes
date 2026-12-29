@@ -109,3 +109,25 @@ pub(crate) fn omitted_test_matches(
     }
     applicable.any(|(_, filter)| filter.is_match(rel))
 }
+
+pub(crate) fn omitted_runner_configs(
+    root: &Path,
+    config: &NoMistakesConfig,
+    runners: &[TestRunner],
+    missing: &[PathBuf],
+) -> crate::fx::PathSet {
+    use crate::integration_tests::project_config::{
+        config_values_from_visible, resolve_config_path,
+    };
+
+    runners
+        .iter()
+        .copied()
+        .filter(|runner| runner.has_js_runner_config())
+        .flat_map(|runner| {
+            let (configured, _) = projects::runner_config(config, runner);
+            config_values_from_visible(root, runner, configured, missing)
+        })
+        .map(|name| resolve_config_path(root, &name))
+        .collect()
+}

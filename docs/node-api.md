@@ -152,6 +152,8 @@ Playwright project selectors for `integration-test-no-mocks` and
 
 Async `check()` and `analyzeProject()` use the same `playwright-test-flow` registrationPackages configuration as CLI `check` for wrapped fixture registrars.
 
+Full `check()` and `analyzeProject()` check reports list unmatched and unreadable test patterns in `warnings`. Vitest includes use test planning semantics. The same reports flag leading bangs that test discovery, project rule scopes and check commands read literally. They skip project includes inherited by full-suite triggers, where a leading bang subtracts files. Directory warnings account for command glob normalization. Pattern warnings identify the setting before exclusions and test filters apply. They also flag literal leading bangs in impact, category and Playwright test paths. A rule warning identifies a selected Bun or Vitest project when exclusions remove every match.
+
 Async `check()` and `analyzeProject()` apply configured `forbidden-calls` callback roots. The package exports `ForbiddenCallCallbackRoot` and `ForbiddenCallCallbackSelector` for configuration authors.
 
 Configured `lint-rule-enforcement` and `forbidden-lint-suppressions` share Biome, legacy ESLint and TypeScript findings across asynchronous `check()` and `analyzeProject()` check reports. The latter rule also checks Python and Go suppression comments in selected files.

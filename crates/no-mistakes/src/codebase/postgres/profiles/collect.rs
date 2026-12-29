@@ -82,10 +82,9 @@ pub(super) fn embedded_profile(
 ) -> EmbeddedSqlOptions {
     let mut profile = no_mistakes_postgres_engine::profiles::base_profile(options);
     if rule_id == "postgres-sql-shape-policy" {
-        crate::codebase::rules::postgres_sql_shape_policy::configure_embedded_profile(
-            &mut profile,
-            &options.banned_shapes,
-        );
+        (crate::codebase::rules::rule_set::postgres()
+            .sql_shape_policy
+            .configure_embedded_profile)(&mut profile, &options.banned_shapes);
     }
     if rule_id == "postgres-require-query-annotation" {
         profile = profile.with_sql_literal_helpers(&options.sql_literal_helpers);

@@ -135,7 +135,7 @@ jobs:
       # main pushes save, so a dispatch never overwrites or evicts main's cache.
       - name: Restore consumer-check Rust cache
         timeout-minutes: 3
-        uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
+        uses: Swatinem/rust-cache@40880b8e0c0c94957362ab1608d2c2b424e2f026 # v2
         with:
           shared-key: consumer-check-v1
           cache-workspace-crates: false

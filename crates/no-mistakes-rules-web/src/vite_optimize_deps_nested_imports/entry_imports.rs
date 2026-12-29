@@ -13,8 +13,12 @@ use std::collections::BTreeSet;
 
 pub(super) struct RuntimeImport {
     pub package: String,
-    /// Exact specifier, or the package name when the specifier is a Node built-in.
+    /// Canonical coverage specifier: the exact specifier (rewritten to the
+    /// resolved package target for `imports` package aliases), or the package
+    /// name when the specifier is a Node built-in.
     pub specifier: String,
+    /// Specifier as written in source (retains the `#...` alias when
+    /// `specifier` is rewritten to a package target).
     pub text: String,
     pub line: usize,
     pub file: String,

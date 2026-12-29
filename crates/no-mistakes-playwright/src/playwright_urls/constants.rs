@@ -83,7 +83,7 @@ fn route_builder(semantic: &Semantic<'_>, call: &CallExpression<'_>) -> Option<S
     fold_template(semantic, template, &values)
 }
 
-fn const_string(semantic: &Semantic<'_>, symbol: SymbolId) -> Option<(u32, String)> {
+pub(crate) fn const_string(semantic: &Semantic<'_>, symbol: SymbolId) -> Option<(u32, String)> {
     let scoping = semantic.scoping();
     if !scoping.symbol_flags(symbol).is_const_variable()
         || !scoping.symbol_redeclarations(symbol).is_empty()

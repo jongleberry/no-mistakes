@@ -34,6 +34,29 @@ setup adds tests to a plan or impact report. The diagnostic identifies the
 expression and suggests a static rewrite. In generic plans, `--include-glob`
 limits this diagnostic to setup fallbacks that contribute a matching test.
 
+## Wide plans
+
+All frameworks and the combined plan recommend running the full suite
+above 50% of scoped test files by default. One of one and two of two
+trigger the recommendation. Exactly half keeps the detailed plan.
+
+- Use `--full-suite-threshold 75%` for a share or `--full-suite-threshold 200` for a count.
+- Use `--full-suite-threshold off` to keep every selected test and reason.
+- For `testsPlan()` or a batched report, set `fullSuiteThreshold` to `"75%"`, `200` or `"off"`.
+
+Check `fallback_triggered` and `fallback_reason` (Node uses camel case) before
+reading the test list. Run the full suite when instructed, even though the
+list is empty. Paths and commands exit with an error for this result.
+Selection limits still apply before the output threshold. Edge and resource
+warnings remain available after compaction. Generate plans for `tests audit`,
+`tests why --plan` and `tests graph` with `--full-suite-threshold off`. These
+readers reject a compact plan with the recommendation and regeneration hint.
+
+Compact plans omit `unaccounted_changed_files` and the warnings
+`runner-environment-unaccounted`, `typescript-config-unaccounted` and
+`unaccounted-change`. Use `--full-suite-threshold off` to verify which changes
+the selection accounts for.
+
 ## `tests plan`
 
 Select tests to run from changed files, diffs, and configured environments.
@@ -145,7 +168,7 @@ Key flags:
   also names them, and memberships preserved for uncertain removals still
   contribute their project reference scopes. Swift uses the manifest target
   path.
-- Check `unaccounted_changed_files` (Node `unaccountedChangedFiles`) for
+- In detailed plans, check `unaccounted_changed_files` (Node `unaccountedChangedFiles`) for
   changes with no selected test or reason. For a disk read, map the asset
   under `testPlan.dotnet.fullSuiteTriggers` with an entry such as
   `{ name: pages, paths: ["src/*.xaml"], targets: [Views] }`.
@@ -635,6 +658,7 @@ explanation cannot distinguish a typo from an unselected test.
 
 ```sh
 no-mistakes tests why tests/probe.rs --framework cargo --changed src/lib.rs --format json
+no-mistakes tests plan vitest --changed-file src/api.mts --full-suite-threshold off --format json > plan.json
 no-mistakes tests why tests/users.test.mts --plan plan.json
 no-mistakes tests why tests/users.test.mts --changed src/api.mts --format json
 ```
@@ -697,7 +721,7 @@ For Go, use literal `os.ReadFile`, `os.Open` or `os.ReadDir` paths in
 For Python, use a file-relative expression such as
 `(Path(__file__).parent / "data.json").read_bytes()` or
 `open(os.path.join(os.path.dirname(__file__), "data.json"))`.
-Check `unaccounted-change` warnings for inputs that may need a wider run.
+In detailed plans, check `unaccounted-change` warnings for inputs that may need a wider run.
 
 In TypeScript and JavaScript, literal runtime filesystem resources (`fs` reads/directories and supported
 static glob calls) are part of ordinary test impact, also when the read is
@@ -1016,7 +1040,7 @@ that constructs its own loader. A loader can search another configured package
 or the package root itself. Resources below a search directory can select all
 users of that directory, even when they render different template names.
 
-Check `unaccounted_changed_files` and inspect the reasons for selected tests.
+Use `--full-suite-threshold off` to check `unaccounted_changed_files` and inspect selection reasons.
 Runtime configuration, custom loaders, paths outside configured roots,
 cross-module values and complex control flow can leave dependencies unresolved.
 The analysis bounds loops and helper calls and does not execute Python or

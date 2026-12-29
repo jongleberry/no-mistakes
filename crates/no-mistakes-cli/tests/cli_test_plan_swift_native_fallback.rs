@@ -11,8 +11,8 @@ fn test_plan_swift_falls_back_when_source_graph_is_unconfigured() {
     // suite when the caller explicitly opts in to global fallback behavior.
     let output = run(&[
         "test",
-        "plan",
-        "swift",
+        "plan", "swift",
+        "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--changed-file",
@@ -135,8 +135,8 @@ fn swift_inherited_alias_preserves_xctest_class_candidates() {
     let ordinary = "Plain/Tests/PlainTests/Ordinary.swift";
     let output = run(&[
         "tests",
-        "plan",
-        "swift",
+        "plan", "swift",
+        "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--changed-file",
@@ -183,8 +183,8 @@ fn secondary_swift_owner_reaches_the_whole_consumer_target() {
         .join("../../fixtures/test-plan/swift-secondary-owner");
     let output = run(&[
         "tests",
-        "plan",
-        "swift",
+        "plan", "swift",
+        "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--changed-file",
@@ -224,8 +224,8 @@ fn unit_value_plan(case: &str) -> (bool, String) {
         .join(case);
     let output = run(&[
         "tests",
-        "plan",
-        "swift",
+        "plan", "swift",
+        "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--changed-file",

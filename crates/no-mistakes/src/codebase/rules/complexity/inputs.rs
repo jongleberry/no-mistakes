@@ -94,7 +94,7 @@ fn collect_single_file(
         });
     }
     let ext = path.extension().and_then(|e| e.to_str());
-    let read = if matches!(ext, Some("py" | "php" | "rb" | "java" | "kt" | "kts")) {
+    let read = if matches!(ext, Some("cs" | "py" | "php" | "rb" | "java" | "kt" | "kts")) {
         crate::codebase::lang_frontends::source_text::read_frontend_source(path, sources)
     } else {
         sources.read_path(path)

@@ -9,6 +9,7 @@ async function main() {
     reports: [
       {
         type: "testsPlan",
+        fullSuiteThreshold: "off",
         framework: "dotnet",
         environment: "all",
         changedFiles:

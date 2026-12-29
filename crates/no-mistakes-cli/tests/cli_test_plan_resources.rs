@@ -24,7 +24,7 @@ fn assert_resource_plan(changed_file: &str, line: usize) {
     let fixture = gitignore_fixture::materialize_saved("../test-plan/resource-impact");
     let root = fixture.path();
     let output = Command::new(bin())
-        .args(["test", "plan", "--root"])
+        .args(["test", "plan", "--full-suite-threshold=off", "--root"])
         .arg(root)
         .args(["--changed-file", changed_file, "--json"])
         .output()
@@ -101,7 +101,7 @@ fn direct_test_owner_plan_reports_changed_resource_diagnostics() {
 fn unsupported_glob_plan(changed_file: &str) -> serde_json::Value {
     let fixture = gitignore_fixture::materialize_saved("../test-plan/resource-unsupported-glob");
     let output = Command::new(bin())
-        .args(["tests", "plan", "vitest", "--root"])
+        .args(["tests", "plan", "vitest", "--full-suite-threshold=off", "--root"])
         .arg(fixture.path())
         .args(["--changed-file", changed_file, "--json"])
         .output()
@@ -188,7 +188,7 @@ fn body_resources() -> tempfile::TempDir {
 fn plan_change(root: &Path, framework: &str, changed: &str) -> Value {
     run(
         root,
-        &["tests", "plan", framework, "--changed-file", changed],
+        &["tests", "plan", "--full-suite-threshold=off", framework, "--changed-file", changed],
     )
 }
 
@@ -337,7 +337,7 @@ fn a_catalog_read_in_a_test_body_is_not_narrowed_by_key() {
     let plan_diff = |name: &str| {
         let diff = fixture.path().join(name);
         let diff = diff.to_str().unwrap();
-        run(fixture.path(), &["tests", "plan", "vitest", "--diff", diff])
+        run(fixture.path(), &["tests", "plan", "vitest", "--full-suite-threshold=off", "--diff", diff])
     };
 
     let read = plan_diff("edit-read.diff");
@@ -381,8 +381,8 @@ fn a_page_with_unknown_links_selects_the_tests_that_read_it() {
         "file": "docs/broken.md",
     }]);
     for args in [
-        &["tests", "plan", "vitest", "--changed-file", "docs/setup.md"][..],
-        &["tests", "plan", "--changed-file", "docs/setup.md"],
+        &["tests", "plan", "vitest", "--full-suite-threshold=off", "--changed-file", "docs/setup.md"][..],
+        &["tests", "plan", "--full-suite-threshold=off", "--changed-file", "docs/setup.md"],
         &["tests", "impact", "docs/setup.md"],
     ] {
         let plan = run(args);
@@ -401,7 +401,7 @@ fn a_page_with_unknown_links_selects_the_tests_that_read_it() {
         );
     }
 
-    let other = run(&["tests", "plan", "vitest", "--changed-file", "docs/index.md"]);
+    let other = run(&["tests", "plan", "vitest", "--full-suite-threshold=off", "--changed-file", "docs/index.md"]);
     assert_eq!(selected(&other), ["src/broken.test.ts"], "{other:#}");
     assert_eq!(
         other["unaccounted_changed_files"],
@@ -451,8 +451,8 @@ fn plain_output_names_the_gap_on_stderr() {
     let page = "../../test-cases/codebase-analysis/markdown-unread/fixture";
     let warning = "warning: docs/broken.md: cannot read this Markdown page";
     for args in [
-        "tests plan vitest --changed-file docs/setup.md --format paths",
-        "tests plan vitest --changed-file docs/setup.md --format commands",
+        "tests plan --full-suite-threshold=off vitest --changed-file docs/setup.md --format paths",
+        "tests plan --full-suite-threshold=off vitest --changed-file docs/setup.md --format commands",
         "tests impact docs/setup.md --format paths",
         "impacted-checks docs/setup.md --format paths",
     ] {
@@ -465,7 +465,7 @@ fn plain_output_names_the_gap_on_stderr() {
     // These plans have no run targets, so the format fails after the warning. For
     // docs/index.md, the test behind the page is the only selected one.
     for args in [
-        "tests plan --changed-file docs/index.md --format commands",
+        "tests plan --full-suite-threshold=off --changed-file docs/index.md --format commands",
         "tests impact docs/index.md --format commands",
         "tests impact docs/setup.md --format commands",
     ] {
@@ -477,7 +477,7 @@ fn plain_output_names_the_gap_on_stderr() {
 
     let (code, stdout, stderr) = run(
         "../../fixtures/unreadable-launch-plan",
-        "tests plan --changed-file launched.mjs --format paths",
+        "tests plan --full-suite-threshold=off --changed-file launched.mjs --format paths",
     );
     assert_eq!(code, Some(0), "{stderr}");
     assert!(stderr.contains("guessed for this test plan"), "{stderr}");

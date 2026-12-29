@@ -72,11 +72,13 @@ pub(super) fn collect_boundaries<'a, H: TransactionRuleHost>(
             }
             Some(Boundary::Begin) => {
                 let direct = call.filter(|call| is_direct_import(site, call, imports));
-                match scoped::lifetime(flow, direct, &synchronous_callbacks) {
-                    Ok(lifetime) => boundaries.handles.push(lifetime),
-                    Err(reason) => {
-                        diagnostics.unanalyzable(ctx.policy, unanalyzable(ctx, site, reason));
-                    }
+                if let Err(reason) = scoped::collect_lifetimes(
+                    &mut boundaries.handles,
+                    flow,
+                    direct,
+                    &synchronous_callbacks,
+                ) {
+                    diagnostics.unanalyzable(ctx.policy, unanalyzable(ctx, site, reason));
                 }
             }
             Some(Boundary::Unanalyzable)

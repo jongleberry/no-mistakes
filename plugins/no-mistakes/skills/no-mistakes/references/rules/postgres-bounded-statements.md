@@ -71,13 +71,20 @@ inline one-parameter `.find` on a string list), call `every`, `findIndex`,
 read as `row.field`, and name its type with a TypeScript type query such as
 `(typeof NAME)[number]`. For string lists, an importer can also call
 `NAME.includes(value)` or `NAME.indexOf(value)` directly, or copy strings into
-an array literal such as `[...NAME]`.
+an array literal such as `[...NAME]`. A call like `NAME.flatMap(bin => [bin])`
+also reads a string list.
+
+`check` follows named re-exports of string lists, object lists and catalogs
+and checks how each importer uses them. This includes both
+`export { bins } from './bins'` and a named import followed by
+`export { bins }`. `export *` still counts as a write.
+
 A runtime `typeof NAME` expression is not one of these
 reads. A field that is assigned, updated, deleted or called is not a read, even
 through a cast. Anything else keeps the list open: `for...of`, `filter` (except
 on string lists), escaping `.find` results, indexed writes or dynamic keys,
 destructuring the list, passing or returning a row, a cast, a default or
-namespace import, a re-export, `import()`, `require`, or any module in the
+namespace import, `export *`, `import()`, `require`, or any module in the
 checked tree that does not parse. One failing importer refuses every such list
 in the exporting file, and `check` is the only entry point that reads
 importers. To fix an abstention, import the type only, move the list into the
@@ -93,8 +100,8 @@ re-exports (including under `options.include` scoping). A list you `.filter`
 or query with a guarded `.find` after importing also needs every importer to
 only read it: `.length`, safe `.find`, or an inline callback for `every`,
 `filter`, `findIndex`, `forEach`, `map` or `some`. String lists also allow
-numeric reads like `NAME[0]`, direct calls to `includes` and `indexOf`, and
-spreads into array literals such as `[...NAME]`.
+`flatMap` with an inline callback, numeric reads like `NAME[0]`, direct calls
+to `includes` and `indexOf`, and spreads into array literals such as `[...NAME]`.
 To fix an abstention, export the list `as const`,
 re-export by name instead of `export *`, give the type a name no value export
 shares, or remove the write. Default and namespace imports stay open.

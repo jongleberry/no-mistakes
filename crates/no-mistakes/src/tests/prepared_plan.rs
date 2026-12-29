@@ -1,5 +1,6 @@
 use super::changed_files::ChangedFiles;
 use super::dotnet_dependency_changes::DotnetDependencyAnalysis;
+use super::json_assets::{JsonAssetChanges, JsonAssetSelection};
 use super::lockfile_changes::LockfileAnalysis;
 use super::package_manifest_changes::PackageManifestAnalysis;
 use super::swift_manifest_changes::SwiftManifestAnalysis;
@@ -16,8 +17,6 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicUsize;
 use std::sync::{Arc, Mutex, OnceLock};
-
-use super::json_assets::{JsonAssetChanges, JsonAssetSelection};
 
 mod closure;
 mod closure_edges;
@@ -132,6 +131,7 @@ pub(crate) struct LockfileChangedPackage {
 }
 
 pub(crate) struct PreparedTestPlanRequest {
+    pub(in crate::tests) output: super::plan::threshold::PlanOutput,
     args: PlanArgs,
     pub(crate) root: PathBuf,
     pub(crate) visible_paths: Arc<VisiblePathSnapshot>,

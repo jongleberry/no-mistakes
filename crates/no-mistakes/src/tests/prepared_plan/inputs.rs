@@ -12,7 +12,6 @@ use crate::tests::package_manifest_changes::analyze_package_manifest_changes;
 use crate::tests::swift_manifest_changes::analyze_swift_manifest_changes;
 use crate::tests::swift_resolved_changes::analyze_swift_resolved_changes;
 use anyhow::Context;
-
 impl PreparedTestPlanInputs {
     pub(crate) fn prepare(args: &PlanArgs) -> Result<Self> {
         crate::perf_trace::trace("tests_plan.inventory", || {
@@ -157,6 +156,7 @@ impl PreparedTestPlanInputs {
         // `PreparedTestPlanRequest::python_warnings` returns them.
         deps.sources.report_python_import_gaps();
         Ok(PreparedTestPlanRequest {
+            output: Default::default(),
             args: self.args,
             root: self.root,
             visible_paths: self.visible_paths,

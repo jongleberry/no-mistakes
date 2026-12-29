@@ -52,7 +52,7 @@ fn workspace_plan_for(
 ) -> crate::tests::TestPlan {
     let mut args = workspace_plan_args(framework, root, fallback);
     args.from_git_diff = Some(from_git_diff.to_string());
-    crate::tests::plan::generate_plan(&args).unwrap()
+    crate::tests::plan::detailed_plan(&args).unwrap()
 }
 
 fn workspace_plan_with(
@@ -70,7 +70,7 @@ fn workspace_plan_with(
     args.from_git_diff = from_git_diff.map(str::to_string);
     args.changed_file = changed_file;
     args.diff = diff;
-    crate::tests::plan::generate_plan(&args).unwrap()
+    crate::tests::plan::detailed_plan(&args).unwrap()
 }
 
 fn workspace_plan(
@@ -287,7 +287,7 @@ fn deleted_and_added_workspace_manifests_do_not_warn_missing_baseline() {
     let mut changes_args = workspace_plan_args(Some(TestFramework::Vitest), &added_root, false);
     changes_args.from_git_diff = Some("HEAD~1...HEAD".to_string());
     changes_args.changes = Some(added_root.join("changes/changes-report.json"));
-    let changes_plan = crate::tests::plan::generate_plan(&changes_args).unwrap();
+    let changes_plan = crate::tests::plan::detailed_plan(&changes_args).unwrap();
     assert!(!changes_plan.fallback_triggered, "{changes_plan:#?}");
     assert!(changes_plan.selected_tests.is_empty(), "{changes_plan:#?}");
     assert!(

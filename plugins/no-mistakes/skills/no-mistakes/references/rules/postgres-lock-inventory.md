@@ -433,6 +433,12 @@ leaves the query unresolved.
 
 ## Options and defaults
 
+To keep the default executors (`query`, `read`, `write`) and add a pool,
+use `extraExecutorNames: [readPool]`. To replace the defaults, use
+`executorNames` instead. Choose only one. `excludeExecutorNames: [query]`
+removes a name from the resulting selection. By default there are no
+additions or exclusions.
+
 `baselineFile` selects the JSON Lines baseline and defaults to
 `.no-mistakes/postgres-locks.json`; `baseline` is its alias. Automatic
 configuration discovery reserves that default path for the baseline. Place a

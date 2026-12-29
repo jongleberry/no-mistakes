@@ -22,7 +22,7 @@ fn upgraded_fixture() -> (tempfile::TempDir, PathBuf) {
 }
 
 fn plan(root: &Path, base: Option<&str>) -> crate::tests::TestPlan {
-    crate::tests::plan::generate_plan(&PlanArgs {
+    crate::tests::plan::detailed_plan(&PlanArgs {
         framework: Some(TestFramework::Vitest),
         root: root.to_path_buf(),
         config: None,

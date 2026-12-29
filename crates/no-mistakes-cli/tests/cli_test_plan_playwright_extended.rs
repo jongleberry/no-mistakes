@@ -129,8 +129,8 @@ fn check_route_and_plan(
         case,
         &[
             "tests",
-            "plan",
-            "playwright",
+            "plan", "playwright",
+            "--full-suite-threshold=off",
             "--changed-file",
             &page,
             "--json",
@@ -218,8 +218,8 @@ fn merge_tests_do_not_reapply_shared_fixture_layers() {
             case,
             &[
                 "tests",
-                "plan",
-                "playwright",
+                "plan", "playwright",
+                "--full-suite-threshold=off",
                 "--changed-file",
                 &page,
                 "--json",

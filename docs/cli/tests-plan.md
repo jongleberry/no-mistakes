@@ -1,8 +1,16 @@
 # `no-mistakes tests plan`
 
 An `incomplete-checkout` warning counts missing tracked JavaScript and
-TypeScript sources in the plan's scope. The plan counts them as skipped.
-An empty selection can mean that Git left out a test or an intermediate import.
+TypeScript sources in the plan's ordinary discovery scope. The plan counts
+them as skipped. An empty selection can mean that Git left out a test or an
+intermediate import.
+
+In project mode the warning covers project seeds and matching runner tests.
+It can miss a shared module outside all project roots that only enters the
+plan through imports. The count also omits files under built-in exclusions
+such as `fixtures/` and build output, even with `filesystem.followBuildOutput`
+enabled. Directory membership alone cannot establish which omitted files the
+import graph would reach.
 
 When a Fastify prefix hides a changed handler, the plan follows possible
 links from configured clients so their tests remain eligible. The

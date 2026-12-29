@@ -114,30 +114,9 @@ fn apply_filters(
     root: &Path,
     config: &crate::config::v2::NoMistakesConfig,
     tsconfig: &TsConfig,
-    visible: &crate::codebase::ts_source::VisiblePathSnapshot,
-    projects: Option<&dyn PreparedProjects>,
-) -> Result<Vec<graph::NodeEntry>> {
-    let filter = traversal_filter(args, root, config, tsconfig, visible, projects)?;
-    let entries = graph::apply_filter(entries, filter.as_ref(), root);
-    let entries = if filter.is_some() && args.target_modules.is_empty() {
-        entries
-            .into_iter()
-            .filter(|entry| !matches!(entry.node, graph::NodeId::Module(_)))
-            .collect()
-    } else {
-        entries
-    };
-    apply_target_module_filters(entries, &args.target_modules)
-}
-
-fn traversal_filter(
-    args: &TraverseArgs,
-    root: &Path,
-    config: &crate::config::v2::NoMistakesConfig,
-    tsconfig: &TsConfig,
     visible_paths: &crate::codebase::ts_source::VisiblePathSnapshot,
     prepared_test_projects: Option<&dyn PreparedProjects>,
-) -> Result<Option<graph::FilterSpec>> {
+) -> Result<Vec<graph::NodeEntry>> {
     // Build combined filter from --filter and --test globs.
     let mut all_filters = args.filters.clone();
     for framework in &args.tests {
@@ -150,7 +129,17 @@ fn traversal_filter(
             prepared_test_projects,
         ));
     }
-    graph::build_filter(&all_filters)
+    let filter = graph::build_filter(&all_filters)?;
+    let entries = graph::apply_filter(entries, filter.as_ref(), root);
+    let entries = if !all_filters.is_empty() && args.target_modules.is_empty() {
+        entries
+            .into_iter()
+            .filter(|entry| !matches!(entry.node, graph::NodeId::Module(_)))
+            .collect()
+    } else {
+        entries
+    };
+    apply_target_module_filters(entries, &args.target_modules)
 }
 
 fn test_filters_from_prepared(

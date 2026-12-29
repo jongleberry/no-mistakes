@@ -157,3 +157,84 @@ fn partial_checkout_respects_project_and_directory_scope() {
     let plan = plan_json(&output);
     assert!(!plan.to_string().contains("incomplete-checkout"), "{plan}");
 }
+
+fn sparse_readers(root: &std::path::Path, file: &str, args: &[&str], count: usize) {
+    let output = Command::new(bin())
+        .arg("dependents")
+        .arg(file)
+        .args(["--depth", "1", "--root"])
+        .arg(root)
+        .args(args)
+        .arg("--json")
+        .output()
+        .unwrap();
+    let report = plan_json(&output);
+    let gaps: Vec<_> = report["diagnostics"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|entry| entry["kind"] == "incomplete-checkout")
+        .collect();
+    assert_eq!(gaps.len(), usize::from(count > 0), "{args:?} {report}");
+    if let Some(gap) = gaps.first() {
+        assert!(
+            gap["detail"]
+                .as_str()
+                .unwrap()
+                .contains(&format!("Missing tracked source files: {count} ")),
+            "{report}"
+        );
+    }
+}
+
+#[test]
+fn partial_checkout_direct_test_reader_with_another_test_present() {
+    let dir = crate::saved_fixture::materialize_path(&fixture_dir("readers"));
+    let root = dir.path();
+    setup_git_repo(root);
+    let vitest = ["--test", "vitest"];
+    sparse_readers(root, "helper.mts", &vitest, 0);
+    assert!(git(&["sparse-checkout", "set", "--cone", "present"], root)
+        .status
+        .success());
+    assert!(root.join("present/other.test.mts").exists());
+    assert!(!root.join("missing/reader.test.mts").exists());
+    sparse_readers(root, "helper.mts", &vitest, 1);
+    sparse_readers(root, "helper.mts", &["--test", "playwright"], 0);
+    sparse_readers(
+        root,
+        "helper.mts",
+        &["--test", "vitest", "--filter", "missing/other.mts"],
+        2,
+    );
+    assert!(git(&["mv", "custom.mts", "vitest.config.mts"], root)
+        .status
+        .success());
+    sparse_readers(root, "helper.mts", &vitest, 1);
+    sparse_readers(
+        root,
+        "helper.mts",
+        &["--test", "vitest", "--filter", "missing/other.mts"],
+        1,
+    );
+}
+
+#[test]
+fn partial_checkout_asset_importers_respect_relationships() {
+    let dir = crate::saved_fixture::materialize_path(&fixture_dir("readers"));
+    let root = dir.path();
+    setup_git_repo(root);
+    assert!(git(&["sparse-checkout", "set", "--cone", "present"], root)
+        .status
+        .success());
+    for file in ["data.json", "style.css"] {
+        sparse_readers(root, file, &[], 2);
+        sparse_readers(
+            root,
+            file,
+            &["--relationship", "asset", "--test", "vitest"],
+            1,
+        );
+    }
+    sparse_readers(root, "helper.mts", &["--relationship", "asset"], 0);
+}

@@ -86,11 +86,16 @@ fn checkout_diagnostic(
     roots: &[NodeId],
 ) -> Option<crate::codebase::ts_resolver::TsConfigDiagnostic> {
     use crate::codebase::ts_resolver::{TsConfigDiagnostic, TsConfigDiagnosticKind};
+    let plan = graph::GraphBuildPlan::from_allowed(allowed);
     if !matches!(direction, Direction::Dependents)
         || args.depth == Some(0)
-        || !graph::GraphBuildPlan::from_allowed(allowed).imports
         || !roots.iter().any(|root| {
-            matches!(root, NodeId::Module(_)) || root.as_file().is_some_and(extract::is_indexable)
+            if let Some(path) = root.as_file() {
+                return (plan.imports && extract::is_indexable(path))
+                    || ((plan.assets || plan.imports)
+                        && crate::codebase::ts_resolver::has_explicit_non_source_extension(path));
+            }
+            plan.imports && matches!(root, NodeId::Module(_))
         })
     {
         return None;
@@ -104,27 +109,11 @@ fn checkout_diagnostic(
     }
     // A filtered-out intermediary can still connect a transitive reader.
     // At depth one, only files the output admits could change the answer.
-    let filter = if args.depth == Some(1) {
-        traversal_filter(
-            args,
-            &shared.root,
-            &shared.config,
-            &shared.tsconfig,
-            shared.dataset.visible_paths(),
-            shared.prepared_test_projects.as_deref(),
-        )
-        .ok()?
+    let count = if args.depth == Some(1) && (!args.filters.is_empty() || !args.tests.is_empty()) {
+        direct_missing_readers(args, shared, &missing)?
     } else {
-        None
+        missing.len()
     };
-    let count = missing
-        .iter()
-        .filter(|path| {
-            filter.as_ref().is_none_or(|spec| {
-                spec.matches_path(path.strip_prefix(&shared.root).unwrap_or(path))
-            })
-        })
-        .count();
     (count > 0).then(|| TsConfigDiagnostic {
         kind: TsConfigDiagnosticKind::IncompleteCheckout,
         config: None,
@@ -133,4 +122,42 @@ fn checkout_diagnostic(
         detail: crate::codebase::ts_source::checkout_warning(count),
         candidates: Vec::new(),
     })
+}
+
+fn direct_missing_readers(
+    args: &TraverseArgs,
+    shared: &SharedTraversalContext,
+    missing: &[PathBuf],
+) -> Option<usize> {
+    use crate::codebase::test_discovery::{omitted_test_matches, TestRunner};
+    let paths = graph::build_filter(&args.filters).ok()?;
+    let runners: Vec<_> = args
+        .tests
+        .iter()
+        .filter_map(|name| TestRunner::from_name(name))
+        .collect();
+    let projects = shared
+        .prepared_test_projects
+        .as_ref()
+        .filter(|_| !runners.is_empty())
+        .map(|prepared| prepared.project_filters())
+        .unwrap_or_default();
+    // --filter and --test form a union. The visible traversal's literal
+    // test paths cannot name a test omitted from this checkout.
+    Some(
+        missing
+            .iter()
+            .filter(|path| {
+                if paths.as_ref().is_some_and(|spec| {
+                    spec.matches_path(path.strip_prefix(&shared.root).unwrap_or(path))
+                }) {
+                    return true;
+                }
+                let rel = crate::codebase::ts_source::relative_slash_path(&shared.root, path);
+                runners
+                    .iter()
+                    .any(|runner| omitted_test_matches(&projects, Some(*runner), &rel))
+            })
+            .count(),
+    )
 }

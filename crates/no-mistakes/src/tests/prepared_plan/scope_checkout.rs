@@ -2,7 +2,7 @@ use super::{
     collect_project_seeds, PathSet, ProjectSeedScope, Result, SeedInventory, SeedScopeRequest,
     ServerRouteProjects, Warning,
 };
-use crate::codebase::test_discovery::{fallback_runner_match, fallback_test_path};
+use crate::codebase::test_discovery::omitted_test_matches;
 use crate::codebase::ts_source::{checkout_warning, relative_slash_path};
 
 pub(super) fn warn(request: &SeedScopeRequest<'_>, result: &mut SeedInventory) -> Result<()> {
@@ -44,17 +44,7 @@ pub(super) fn warn(request: &SeedScopeRequest<'_>, result: &mut SeedInventory) -
                     return true;
                 }
                 let rel = relative_slash_path(request.root, path);
-                let mut applicable = filters
-                    .iter()
-                    .filter(|(kind, _)| runner.is_none_or(|requested| requested == *kind))
-                    .peekable();
-                if applicable.peek().is_none() {
-                    return runner.map_or_else(
-                        || fallback_test_path(&rel),
-                        |kind| fallback_runner_match(kind, &rel),
-                    );
-                }
-                applicable.any(|(_, filter)| filter.is_match(&rel))
+                omitted_test_matches(&filters, runner, &rel)
             })
             .count()
     };

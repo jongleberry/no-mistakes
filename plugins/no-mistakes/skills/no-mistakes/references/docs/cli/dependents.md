@@ -1,8 +1,15 @@
 # `no-mistakes dependents`
 
 An `incomplete-checkout` diagnostic counts missing tracked JavaScript and
-TypeScript files that could import the queried source. An empty list then
-cannot rule out consumers.
+TypeScript files that could import the queried source or an asset such as
+JSON or CSS. For direct readers, `--test` checks missing paths against runner
+patterns even when other tests are present. An empty result with this
+diagnostic cannot rule out consumers.
+
+The count omits files under built-in exclusions such as `fixtures/` and
+build output, even with `filesystem.followBuildOutput` enabled. A missing
+importer there may have been reachable through another import. Counting
+every file in those directories would also flag unrelated sparse paths.
 
 Run `git sparse-checkout disable` to restore the full tree. For paths marked
 manually, inspect `git ls-files -t` for `S` entries. For each absent path,

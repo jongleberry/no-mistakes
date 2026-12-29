@@ -734,7 +734,9 @@ test("ci.yml wires crate outputs and tests-gate accepts only explicit crate skip
         );
       } else {
         assert.ok(
-          rulesCratesStep.if.includes(`${mergeGroupGuard}needs.changes.outputs.${output} == 'true'`),
+          rulesCratesStep.if.includes(
+            `${mergeGroupGuard}needs.changes.outputs.${output} == 'true'`,
+          ),
           `rules-crates if must check ${output}`,
         );
         assert.equal(
@@ -978,7 +980,7 @@ test("main and measurement pushes select all Rust jobs", (t) => {
     );
     assert.match(
       intRun.run,
-      /rust-merge-queue-shards\.mts shard target\/merge-queue-bundle \$\{\{ matrix\.shard \}\} 5/,
+      /rust-merge-queue-shards\.mts shard target\/merge-queue-bundle \$\{\{ matrix\.shard \}\} 6/,
     );
     const shardsScript = readFileSync(
       path.join(import.meta.dirname, "rust-merge-queue-shards.mts"),
@@ -1002,7 +1004,7 @@ test("main and measurement pushes select all Rust jobs", (t) => {
         "rust-tests-build-integration",
         "rust-tests-integration",
         "rust-tests-merge-group-integration",
-        5,
+        6,
       ],
     ]) {
       const build = backstop.jobs[buildId];
@@ -1416,7 +1418,7 @@ test("pruned shared containers still attribute child fixtures loaded via contain
   );
 
   // Nested helper arguments stay scoped to the subdirectory instead of leaking to sibling fixtures.
-  // The queues crate owns the rule ID, while the CLI still runs its snapshots.
+  // The queues crate owns the rule ID, while core still reads absent-edge-cases.ts directly.
   assert.deepEqual(ownersForPath(siblingCoreFixture, graph), [
     "no-mistakes",
     "no-mistakes-core",
@@ -1440,6 +1442,35 @@ test("pruned shared containers still attribute child fixtures loaded via contain
   assert.match(targetedOutput(siblingCoreFixture), /^rust-ts-facts=false$/m);
   assert.match(targetedOutput(siblingCoreFixture), /^rust-queues-rules=true$/m);
   assert.match(targetedOutput(nestedCoverageFixture), /^rust-ts-facts=true$/m);
+});
+
+test("host-stub RULE_ID declarations and non-loader strings in core do not pull core for extracted rule fixtures", () => {
+  const qualityFixture = "test-cases/rules/rust-max-lines-per-file/README.md";
+  assert.deepEqual(ownersForPath(qualityFixture, graph), ["no-mistakes-rules-quality"]);
+  assert.deepEqual([...select([qualityFixture]).selectedCrates].sort(), [
+    "no-mistakes",
+    "no-mistakes-napi",
+    "no-mistakes-rules-quality",
+  ]);
+
+  const duplicationFixture = "test-cases/rules/duplication/README.md";
+  assert.ok(!ownersForPath(duplicationFixture, graph).includes("no-mistakes-core"));
+  assert.ok(!select([duplicationFixture]).selectedCrates.has("no-mistakes-core"));
+
+  const queueFixture = "test-cases/rules/queue-no-enqueue-in-transaction/configs/default.yml";
+  assert.ok(!ownersForPath(queueFixture, graph).includes("no-mistakes-core"));
+  assert.ok(ownersForPath(queueFixture, graph).includes("no-mistakes-rules-queues"));
+
+  const tsconfigGateFixture = "test-cases/rules/tsconfig-gate-coverage/README.md";
+  assert.deepEqual(ownersForPath(tsconfigGateFixture, graph), ["no-mistakes-rules-tsconfig-gate"]);
+  assert.ok(!select([tsconfigGateFixture]).selectedCrates.has("no-mistakes-core"));
+
+  // Core tests that genuinely read a rule fixture still match fixture-string and retain no-mistakes-core.
+  const coreReadRuleFixture =
+    "test-cases/rules/query-reached-per-item/plain-alternatives-fixture/.no-mistakes.yml";
+  assert.ok(ownersForPath(coreReadRuleFixture, graph).includes("no-mistakes-core"));
+  assert.ok(select([coreReadRuleFixture]).selectedCrates.has("no-mistakes-core"));
+  assert.ok(ownersForPath(siblingCoreFixture, graph).includes("no-mistakes-core"));
 });
 
 test("deleting the sole fixture under a dynamic helper directory still selects its owning crate", () => {

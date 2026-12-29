@@ -457,22 +457,46 @@ function selectDynamicScanTargets(repoRoot, byCrate, graph, candidateFiles) {
   const memberByName = new Map(graph.members.map((member) => [member.name, member]));
   const dirs = [];
   const crateSet = new Set();
-  const segments = new Set();
+  const generalSegments = new Set();
+  const ruleSegments = new Set();
   for (const [crate, segMap] of byCrate) {
     const member = memberByName.get(crate);
     if (!member || !fs.existsSync(path.join(repoRoot, member.dir))) continue;
     dirs.push(member.dir);
     crateSet.add(crate);
-    for (const seg of segMap.keys()) segments.add(seg);
+    for (const [seg, bases] of segMap) {
+      for (const base of bases) {
+        if (base === "test-cases/rules/") ruleSegments.add(seg);
+        else generalSegments.add(seg);
+      }
+    }
   }
-  if (candidateFiles) {
-    const filtered = candidateFiles.filter((file) => {
-      const member = memberForFile(file, graph.members);
-      return member && crateSet.has(member.name);
-    });
-    return { targets: filtered, segments };
+  const targets = candidateFiles
+    ? candidateFiles.filter((file) => {
+        const member = memberForFile(file, graph.members);
+        return member && crateSet.has(member.name);
+      })
+    : dirs;
+  return { targets, generalSegments, ruleSegments };
+}
+
+function buildDynamicScanRules(generalSegments, ruleSegments) {
+  const rules = [];
+  if (generalSegments.size > 0) {
+    const pattern = `^"(?:${[...generalSegments].sort().map(escapeRegex).join("|")})(?:/|")`;
+    rules.push(
+      `id: dynamic-fixture-child\nlanguage: rust\nrule:\n  kind: string_literal\n  regex: '${pattern}'`,
+    );
   }
-  return { targets: dirs, segments };
+  if (ruleSegments.size > 0) {
+    // Rule IDs appear as plain config/assertion strings in core unit tests; only
+    // attribute `test-cases/rules/` children when passed to a fixture/path loader.
+    const pattern = `^"(?:${[...ruleSegments].sort().map(escapeRegex).join("|")})(?:/|")`;
+    rules.push(
+      `id: dynamic-rule-fixture-child\nlanguage: rust\nrule:\n  kind: string_literal\n  regex: '${pattern}'\n  inside:\n    kind: arguments\n    inside:\n      kind: call_expression\n      has:\n        field: function\n        regex: '(?i)(?:fixture|join|rules_path|test_cases)'`,
+    );
+  }
+  return rules.join("\n---\n");
 }
 
 const TEST_FILE_PATH_RE = /(?:^|\/)(?:tests\.rs|.*_tests\.rs|tests\/)/;
@@ -505,16 +529,15 @@ function attributeDynamicContainerChildren(index) {
   );
   if (byCrate.size === 0) return;
 
-  const { targets, segments } = selectDynamicScanTargets(
+  const { targets, generalSegments, ruleSegments } = selectDynamicScanTargets(
     repoRoot,
     byCrate,
     graph,
     index.candidateFiles,
   );
-  if (targets.length === 0 || segments.size === 0) return;
+  if (targets.length === 0 || (generalSegments.size === 0 && ruleSegments.size === 0)) return;
 
-  const pattern = `^"(?:${[...segments].sort().map(escapeRegex).join("|")})(?:/|")`;
-  const rule = `id: dynamic-fixture-child\nlanguage: rust\nrule:\n  kind: string_literal\n  regex: '${pattern}'\n`;
+  const rule = buildDynamicScanRules(generalSegments, ruleSegments);
   const stdout = execFileSync(
     "ast-grep",
     ["scan", "--inline-rules", rule, "--json=compact", ...targets],
@@ -538,7 +561,9 @@ function attributeDynamicContainerChildren(index) {
     const segment = val?.split("/")[0];
     const bases = segment && segMap.get(segment);
     if (!bases) continue;
+    const isRuleOnly = match.ruleId === "dynamic-rule-fixture-child";
     for (const base of bases) {
+      if (isRuleOnly !== (base === "test-cases/rules/")) continue;
       const resolved = resolveRepoRelative(base, val);
       if (resolved && resolved.startsWith(base)) {
         recordDynamicChildPath(repoRoot, exactOwners, prefixOwners, resolved, member.name);
@@ -940,7 +965,11 @@ function enqueueChildren(ctx, entry, items) {
         }
         for (const file of attr ? [base] : [`${base}.rs`, `${base}/mod.rs`]) {
           recordOwnerPath(ctx, file, entry.owner, { compile: true });
-          ctx.modules.push({ file, dir: attr ? path.posix.dirname(file) : base, owner: entry.owner });
+          ctx.modules.push({
+            file,
+            dir: attr ? path.posix.dirname(file) : base,
+            owner: entry.owner,
+          });
         }
       }
     }
@@ -973,12 +1002,25 @@ function handleAstMatch(ctx, match) {
     if (val && /^[a-z0-9-]+$/.test(val)) {
       // The engine declares these IDs, but the rule crate runs their fixtures.
       const owner = match.ruleId === "actions-rule-id" ? "no-mistakes-rules-actions" : member.name;
-      addOwner(ctx.prefixOwners, `test-cases/rules/${val}/`, owner);
+      addOwner(ctx.ruleIdOwners, val, owner);
     }
   } else if (match.ruleId === "fixture-string") {
     recordFixtureString(ctx, file, member, match.text);
   } else if (match.ruleId === "bare-fixture-root") {
     recordBareFixtureRoot(ctx, file, member, match.text);
+  }
+}
+
+function recordRuleIdOwners(ctx) {
+  for (const [val, owners] of ctx.ruleIdOwners) {
+    // Host stubs in `no-mistakes-core` redeclare `RULE_ID` for rules owned by a
+    // dedicated `no-mistakes-rules-*` crate. Core tests that genuinely read a
+    // rule fixture still match `fixture-string` and retain `no-mistakes-core`.
+    const hasRuleCrate = [...owners].some((owner) => owner.startsWith("no-mistakes-rules-"));
+    for (const owner of owners) {
+      if (hasRuleCrate && owner === "no-mistakes-core") continue;
+      addOwner(ctx.prefixOwners, `test-cases/rules/${val}/`, owner);
+    }
   }
 }
 
@@ -1012,6 +1054,7 @@ function derivePathOwners(repoRoot, graph, expandReverseDeps, { targetPaths } = 
     members: graph.members,
     exactOwners,
     prefixOwners,
+    ruleIdOwners: new Map(),
     modules: [],
     bareRootFiles: new Map(),
     candidateFiles,
@@ -1019,6 +1062,7 @@ function derivePathOwners(repoRoot, graph, expandReverseDeps, { targetPaths } = 
     deferredBareOwners: new Map(),
   };
   for (const match of matches) handleAstMatch(ctx, match);
+  recordRuleIdOwners(ctx);
   recordNestedModules(ctx);
   resolveBareFixtureRoots(ctx);
   collectInstaSnapshots(matches, graph.members, snapshotOwners);

@@ -1,4 +1,3 @@
-use super::RULE_ID;
 use crate::codebase::ts_source::facts::{collect_ts_facts, TsFactPlan};
 use crate::codebase::ts_source::module_facts::arguments::{
     InstancePropertyEvidence, InstancePropertyValue, PathProvenance,
@@ -8,8 +7,7 @@ use std::sync::Arc;
 
 fn provenance_for(rel: &str) -> (PathBuf, Arc<PathProvenance>) {
     let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/rules")
-        .join(RULE_ID)
+        .join("../../test-cases/rules/queue-rate-limit-error-delay")
         .join(rel);
     let plan = TsFactPlan {
         module_bindings: true,

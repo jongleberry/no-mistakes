@@ -153,9 +153,26 @@ impl ImportCollector {
         if !self.collect_identifier_provenance {
             return;
         }
-        if let Some(Expression::ComputedMemberExpression(member)) =
-            expression.map(crate::syntax_helpers::unwrap_ts_wrappers)
-        {
+        let raw = expression.map(crate::syntax_helpers::unwrap_ts_wrappers);
+        if let Some(Expression::TemplateLiteral(template)) = raw {
+            if !template.expressions.is_empty()
+                && template
+                    .quasis
+                    .iter()
+                    .all(|part| part.value.cooked.is_some())
+            {
+                let parts = template
+                    .quasis
+                    .iter()
+                    .map(|part| crate::ast::template_quasi_text(part).into_owned())
+                    .collect();
+                self.value_flow
+                    .identifiers
+                    .template_returns
+                    .insert(self.value_flow.returns.len(), parts);
+            }
+        }
+        if let Some(Expression::ComputedMemberExpression(member)) = raw {
             if let Expression::Identifier(root) =
                 crate::syntax_helpers::unwrap_ts_wrappers(&member.object)
             {

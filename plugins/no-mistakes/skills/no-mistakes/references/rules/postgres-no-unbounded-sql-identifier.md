@@ -8,6 +8,13 @@ Use a runtime membership check for input names. A literal union helps statement
 checks enumerate possible SQL, but cannot validate external input. Avoid
 unchecked keyed record access, which can return inherited properties.
 
+At maximum effort, the rule follows a direct call to a local synchronous
+helper with one proven template return. For example, if `inventory()` returns
+`` `SELECT sku FROM ${process.env.WAREHOUSE}.stock` ``, then
+`query(inventory())` reports `process.env.WAREHOUSE`. A substitution in
+`WHERE units > ${count}` alone does not name a relation. When the schema is
+a plain parameter, the rule checks the argument supplied at that call.
+
 At maximum effort, a helper in an identifier position can return a finite
 set of names. For example, a switch returning only `"id"` or `"email"` passes.
 An awaited async switch and a helper that returns a module constant such as

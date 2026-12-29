@@ -160,3 +160,16 @@ fn postgres_identifier_aliased_bind_pairing_check_json_snapshot() {
         );
     }
 }
+
+#[test]
+fn postgres_identifier_helper_returns() {
+    let root = rules_path(
+        "postgres-no-unbounded-sql-identifier",
+        "fixture",
+        "whole-query-helper-returns",
+    );
+    assert_saved_fixture(
+        "postgres_identifier_whole_query_returns",
+        &[("helpers", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}

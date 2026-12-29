@@ -95,6 +95,7 @@ pub fn run(mut args: TraverseArgs, direction: Direction) -> Result<()> {
                 continue;
             }
             crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnreadableLaunchFolder
+            | crate::codebase::ts_resolver::TsConfigDiagnosticKind::SourceParseError
             | crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnconfiguredLanguage
             | crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnplacedRustName => "",
             crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnanalyzableGoSource => {

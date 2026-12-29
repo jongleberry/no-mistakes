@@ -29,6 +29,10 @@ CI step that uses the same version.
 
 ## Change lifecycle
 
+Check graph diagnostics and plan warnings for `source-parse-error`. Repair the
+named TS/JS files and rerun before relying on an empty result. For partial
+`symbols` output, inspect `unanalyzed` even when valid files are present.
+
 For an existing file, plan before editing; for a new file, rerun after it
 exists. Recheck changed files after editing, then validate before handoff.
 

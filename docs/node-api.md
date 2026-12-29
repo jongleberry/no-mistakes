@@ -4,6 +4,13 @@
 Angular template and style assets. `deadExports()` counts script imports even
 when the binding appears only in markup.
 
+For TypeScript and JavaScript, `symbols()` and the corresponding `analyzeProject()`
+report return usable files alongside optional `unanalyzed` entries with a
+`file` and `reason`. The request still fails when no file has an answer.
+The ordinary import graph keeps recovered imports. Route-import traversal
+skips files with syntax errors. Look for `source-parse-error` in traversal
+diagnostics and test plan or impacted check warnings before trusting an empty result.
+
 The async `testsPlan()` and `testsTargets()` APIs expose the same optional
 Vitest `cwd` as `tests plan` and `tests targets`. See [test selection](node-api/test-selection.md).
 

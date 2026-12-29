@@ -1,5 +1,9 @@
 # `no-mistakes tests plan`
 
+An unfinished TypeScript or JavaScript edit can hide a path to a test.
+A `source-parse-error` warning names the file even when the selection is empty.
+Recovered imports still select tests. The warning alone never selects a full suite.
+
 An `incomplete-checkout` warning counts missing tracked JavaScript and
 TypeScript sources in the plan's ordinary discovery scope. The plan counts
 them as skipped. An empty selection can mean that Git left out a test or an

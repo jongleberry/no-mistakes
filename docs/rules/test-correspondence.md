@@ -21,9 +21,14 @@ doesn't count. A read of a re-exported mutable binding counts for the file
 that declares it, even when its value can change.
 
 If two star exports supply the same name and neither comes from the expected
-source, the subject check still reports the mismatch. An unresolved read
-makes the result unanalyzable only when the expected source remains possible
-or the graph cannot list the candidates and no other read proves a match.
+source, the subject check still reports the mismatch. Even a conflict between
+two external packages matters when a parent index also exports the expected
+source under that name. The expected source is then only a possible match.
+
+When two star exports supply a namespace, its member may come from another
+file through a re-export. The check leaves the read unresolved. Unless another
+read proves a match, the result is unanalyzable when the expected source
+remains possible or the graph cannot list the candidates.
 
 For Rust, Cargo's crate-root `tests/` directory contains integration tests.
 A production module like `src/tests/format.rs` remains eligible for the

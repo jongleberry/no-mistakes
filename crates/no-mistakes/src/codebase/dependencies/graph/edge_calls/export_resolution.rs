@@ -1,6 +1,7 @@
-/// Follows explicit local exports and named re-exports.  The visited key keeps
-/// malformed barrel cycles finite. `export *` resolves only if exactly one
-/// canonical target supplies the requested export; ambiguity is unknown.
+/// Follow local and re-exported bindings, using the visited key to stop cycles.
+/// A star export resolves only with one canonical target. For value imports,
+/// known conflicts return `Ambiguous` with the possible project origins (empty
+/// for external-only conflicts). Incomplete origins and other conflicts are `Unknown`.
 fn resolve_exported_callable(
     edge_inputs: &GraphEdgeBuildInputs<'_>,
     facts: &dyn TsFactLookup,

@@ -20,11 +20,6 @@ pub(super) fn test_interner() -> PathInterner {
 }
 
 impl DepGraph {
-    pub(crate) fn without_class_ancestry_metadata(mut self) -> Self {
-        self.class_ancestry = Default::default();
-        self
-    }
-
     pub(crate) fn vitest_setup_edges_materialized(&self) -> bool {
         self.effective_edges.get().is_some()
     }

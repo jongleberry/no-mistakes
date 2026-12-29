@@ -53,7 +53,7 @@ impl DepGraph {
             .map(|(path, error)| (path.as_path(), error.as_str()))
     }
 
-    pub(crate) fn contains_file(&self, path: &Path) -> bool {
+    pub fn contains_file(&self, path: &Path) -> bool {
         self.traversal_edges().contains_forward(&NodeId::file(
             crate::codebase::ts_resolver::normalize_path(path),
         ))
@@ -84,7 +84,7 @@ impl DepGraph {
         bfs(&roots, self.traversal_edges(), max_depth, allowed)
     }
 
-    pub(crate) fn deps_of_in_file_universe(
+    pub fn deps_of_in_file_universe(
         &self,
         roots: &[NodeId],
         max_depth: Option<usize>,

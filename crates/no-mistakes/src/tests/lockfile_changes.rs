@@ -4,9 +4,13 @@ use no_mistakes::codebase::lockfile;
 use std::path::{Path, PathBuf};
 
 mod helpers;
+mod native;
 pub(super) use helpers::find_git_root;
 pub(crate) use helpers::LockfileAnalysis;
-use helpers::{push_validation_warning, record_lockfile_diff};
+use helpers::{
+    push_no_baseline_warning, push_validation_warning, record_lockfile_diff, ComposerNamespace,
+};
+pub(crate) use native::{applies, native_framework, native_manager};
 
 pub(crate) fn analyze_lockfile_changes(
     root: &Path,
@@ -35,21 +39,24 @@ pub(crate) fn analyze_lockfile_changes(
             continue;
         }
 
-        let Some(manager) = lockfile::detect_planning_manager(basename) else {
+        let native = native_manager(basename);
+        let Some(manager) = lockfile::detect_planning_manager(basename).or(native) else {
             continue;
         };
+        let is_native = native.is_some();
 
         if revisions.base_name().is_none() && !revisions.is_diff_only() {
-            let rel = crate::tests::plan::relative_path(root, file);
-            warnings.push(Warning {
-                r#type: "lockfile-no-baseline".to_string(),
-                message: format!(
-                    "Could not determine old content of `{rel}`. Provide `--base` to enable targeted lockfile analysis; full-suite selection requires global fallback opt-in."
-                ),
-                file: rel,
-                line: None,
-            });
-            fallback_triggered = true;
+            push_no_baseline_warning(
+                root,
+                file,
+                is_native,
+                true,
+                &mut warnings,
+                &mut fallback_triggered,
+                |rel| {
+                    format!("Could not determine old content of `{rel}`. Provide `--base` to enable targeted lockfile analysis")
+                },
+            );
             continue;
         }
 
@@ -57,18 +64,16 @@ pub(crate) fn analyze_lockfile_changes(
             match revisions.read_after(file) {
                 Some(content) => content,
                 None => {
-                    let rel = crate::tests::plan::relative_path(root, file);
                     if !revisions.head_ref_exists() {
-                        warnings.push(Warning {
-                            r#type: "lockfile-no-baseline".to_string(),
-                            message: format!(
-                                "Could not read `{}` at head ref `{}`; full-suite selection requires global fallback opt-in",
-                                rel, head
-                            ),
-                            file: rel,
-                            line: None,
-                        });
-                        fallback_triggered = true;
+                        push_no_baseline_warning(
+                            root,
+                            file,
+                            is_native,
+                            false,
+                            &mut warnings,
+                            &mut fallback_triggered,
+                            |rel| format!("Could not read `{rel}` at head ref `{head}`"),
+                        );
                         continue;
                     }
                     // Valid head ref but file deleted at head — treat new content as empty
@@ -76,36 +81,49 @@ pub(crate) fn analyze_lockfile_changes(
                 }
             }
         } else if revisions.is_diff_only() {
-            let rel = crate::tests::plan::relative_path(root, file);
-            warnings.push(Warning {
-                r#type: "lockfile-no-baseline".to_string(),
-                message: format!(
-                    "Could not determine new content of `{}` in diff-only mode. Provide `--head` to enable targeted lockfile analysis; full-suite selection requires global fallback opt-in.",
-                    rel
-                ),
-                file: rel,
-                line: None,
-            });
-            fallback_triggered = true;
+            push_no_baseline_warning(
+                root,
+                file,
+                is_native,
+                true,
+                &mut warnings,
+                &mut fallback_triggered,
+                |rel| {
+                    format!("Could not determine new content of `{rel}` in diff-only mode. Provide `--head` to enable targeted lockfile analysis")
+                },
+            );
             continue;
         } else {
             revisions.read_after_or_empty(file)
         };
-        if let Err(error) = lockfile::validate::validate_for_planning(manager, &new_content) {
-            push_validation_warning(root, file, error, &mut warnings);
-            fallback_triggered = true;
+        let mut parse = |content: &str| {
+            lockfile::validate::planning_packages(manager, content, |package, kind, namespace| {
+                analysis
+                    .namespaces
+                    .entry(file.to_owned())
+                    .or_default()
+                    .entry(package.to_owned())
+                    .or_default()
+                    .push(ComposerNamespace {
+                        kind,
+                        prefix: namespace.replace('\\', ".").to_ascii_lowercase(),
+                    });
+            })
+            .map_err(|error| {
+                push_validation_warning(root, file, error, is_native, &mut warnings);
+                fallback_triggered |= !is_native;
+            })
+        };
+        let Ok(new_packages) = parse(&new_content) else {
             continue;
-        }
-        let new_packages = lockfile::parse_lockfile(manager, &new_content);
+        };
 
         match revisions.base_name() {
             Some(base) => match revisions.read_base(file) {
                 Some(old) => {
-                    if let Err(error) = lockfile::validate::validate_for_planning(manager, &old) {
-                        push_validation_warning(root, file, error, &mut warnings);
-                        fallback_triggered = true;
+                    let Ok(old_packages) = parse(&old) else {
                         continue;
-                    }
+                    };
                     if manager == lockfile::PackageManager::Pnpm {
                         let sections = lockfile::pnpm::changed_unmodeled_installation_sections(
                             &old,
@@ -131,47 +149,45 @@ pub(crate) fn analyze_lockfile_changes(
                         manager,
                         &old,
                         &new_content,
-                        &new_packages,
+                        (&old_packages, &new_packages),
                         &mut analysis,
                     );
                 }
                 None => {
                     if !revisions.base_ref_exists() {
-                        let rel = crate::tests::plan::relative_path(root, file);
-                        warnings.push(Warning {
-                            r#type: "lockfile-no-baseline".to_string(),
-                            message: format!(
-                                "Could not read `{}` at base ref `{}`; full-suite selection requires global fallback opt-in",
-                                rel, base
-                            ),
-                            file: rel,
-                            line: None,
-                        });
-                        fallback_triggered = true;
+                        push_no_baseline_warning(
+                            root,
+                            file,
+                            is_native,
+                            false,
+                            &mut warnings,
+                            &mut fallback_triggered,
+                            |rel| format!("Could not read `{rel}` at base ref `{base}`"),
+                        );
                     } else {
                         record_lockfile_diff(
                             file,
                             manager,
                             "",
                             &new_content,
-                            &new_packages,
+                            (&[], &new_packages),
                             &mut analysis,
                         );
                     }
                 }
             },
             None => {
-                let rel = crate::tests::plan::relative_path(root, file);
-                warnings.push(Warning {
-                    r#type: "lockfile-no-baseline".to_string(),
-                    message: format!(
-                        "Could not determine old content of `{}`. Provide `--base` to enable targeted lockfile analysis; full-suite selection requires global fallback opt-in.",
-                        rel
-                    ),
-                    file: rel,
-                    line: None,
-                });
-                fallback_triggered = true;
+                push_no_baseline_warning(
+                    root,
+                    file,
+                    is_native,
+                    true,
+                    &mut warnings,
+                    &mut fallback_triggered,
+                    |rel| {
+                        format!("Could not determine old content of `{rel}`. Provide `--base` to enable targeted lockfile analysis")
+                    },
+                );
             }
         }
     }

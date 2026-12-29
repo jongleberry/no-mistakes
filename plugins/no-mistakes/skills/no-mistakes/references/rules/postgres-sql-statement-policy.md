@@ -305,10 +305,14 @@ unproven, so move a list that code writes into its own module.
 This includes both `export { bins } from './bins'` and a named import followed
 by `export { bins }`. `export *` still counts as a write.
 
-The importer-use scan runs only when the querying module reads the imported
-runtime value through `.filter`, a guarded `.find`, or guarded
-`NAME[position]` with a `number` position. A `(typeof NAME)[number]`
-annotation is a static type fact and expands without that scan, even when
+Any runtime read of an imported list or catalog in the querying module
+triggers the importer-use scan. Examples include
+`.filter`, `.map().join()` over an imported tuple, `for...of` over an imported
+list, a guarded `.find`, guarded `NAME[position]` with a `number` position,
+and `catalog[key]`.
+
+A `(typeof NAME)[number]` annotation expands statically without that scan,
+even when
 another importer uses the same list through a runtime form the scan would
 reject, such as `for await...of` or `join`.
 

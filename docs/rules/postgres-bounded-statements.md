@@ -261,10 +261,12 @@ declared members. Imported string-union aliases share the 64-member identifier
 budget. A filtered list's element type still names every member of the
 source list, but the statement is checked for the members the filter keeps: a
 caller can pass an excluded member and still compile, which the check does not
-model. Filtering, running a guarded `.find`, or indexing through a guarded
-`LIST[position]` with a `number` position over an imported literal
-`as const` list reads another module's runtime value, so it needs the same
-proof that no importer writes it. Numeric literal index reads (`LIST[0]`) on
+model. Any runtime read of an imported list or catalog in the querying
+module requires proof that no importer writes to it. Examples include
+`.filter`, `.map().join()` over an imported tuple, `for...of` over an imported
+list, a guarded `.find`, guarded `NAME[position]` with a `number` position,
+and `catalog[key]`.
+Numeric literal index reads (`LIST[0]`) on
 string lists and safe local `.find` reads do not count as writes; indexed
 writes, dynamic keys, and escaping `.find` results still do.
 

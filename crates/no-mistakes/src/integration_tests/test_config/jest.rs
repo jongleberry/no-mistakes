@@ -106,7 +106,8 @@ fn projects_from_options(
     with_matchers: bool,
 ) -> Result<Vec<ConfigProject>> {
     // `--config` on a project file that has `projects` would run those instead of it.
-    let mut run_config = None;
+    use no_mistakes_testing_engine::vitest_project_merge::RunConfig;
+    let mut run_config = parent.map(|p| RunConfig::AlsoReads(p.raw.to_string()));
     if let Some(parent) = parent {
         materialize::inherit_root_options(
             &mut options,
@@ -115,7 +116,7 @@ fn projects_from_options(
             parent.root_dir,
         );
         if let Some(own) = options.projects.as_deref().filter(|own| !own.is_empty()) {
-            run_config = Some(parent.raw);
+            run_config = Some(RunConfig::LaunchWith(parent.raw.to_string()));
             let root_dir = options.root_dir.as_deref();
             if !projects::names_only_itself(input, root_dir, own, visible_files) {
                 record_jest_gap(input.path, JestGap::IgnoredProjects);
@@ -141,9 +142,7 @@ fn projects_from_options(
         },
         options,
     )?;
-    if let Some(raw) = run_config {
-        project.run_config = Some(raw.to_string());
-    }
+    project.run_config = run_config;
     Ok(vec![project])
 }
 

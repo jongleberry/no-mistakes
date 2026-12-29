@@ -6,11 +6,9 @@ pub(super) type TextId = u32;
 /// An expression, function or class of one file.
 pub(super) type Site = (FileId, ExprId);
 
-/// The module id of Playwright's own test package.
 pub(super) const PLAYWRIGHT: FileId = FileId::MAX;
 
-/// One thing a value can be. An object and an array stand for every value their
-/// source creates, and an instance for every one its `new` expression creates.
+/// Objects, arrays and instances represent all creations at the same site.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub(super) enum Value {
     Unknown,
@@ -78,12 +76,10 @@ pub(super) enum Cell {
     Option(TextId),
 }
 
-/// The rest become unknown. It is far above what a suite writes down, such as
-/// the paths of a smoke test: `TEXTS` is what stops a path that builds on itself.
+/// Excess values become unknown. `TEXTS` separately bounds recursive paths.
 const LIMIT: usize = 4096;
 
-/// A sorted set of possible values. Empty means that nothing was found yet.
-/// Most sets hold one value, which needs no allocation.
+/// A sorted set with allocation-free empty and singleton cases.
 #[derive(Clone, Debug, Default)]
 pub(super) enum Values {
     #[default]
@@ -112,9 +108,11 @@ impl Values {
         match self {
             Self::Empty => *self = Self::One(value),
             Self::One(first) => {
-                let mut values = vec![*first];
-                values.insert(index, value);
-                *self = Self::Many(values);
+                *self = Self::Many(if index == 0 {
+                    vec![value, *first]
+                } else {
+                    vec![*first, value]
+                });
             }
             Self::Many(values) if values.len() < LIMIT || value == Value::Unknown => {
                 values.insert(index, value);
@@ -125,7 +123,10 @@ impl Values {
     }
 
     pub(super) fn extend(&mut self, other: &Self) -> bool {
-        if self.is_empty() && !other.is_empty() {
+        if other.is_empty() || self.as_slice() == other.as_slice() {
+            return false;
+        }
+        if self.is_empty() {
             self.clone_from(other);
             return true;
         }

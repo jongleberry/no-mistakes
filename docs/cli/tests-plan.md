@@ -8,6 +8,13 @@ links from configured clients so their tests remain eligible. The
 The plan identifies tests relevant to a change. It records selection reasons and
 fallback decisions so reviewers can judge the scope of the proposed run.
 
+A Jest or Vitest configuration change can break tests without changing any
+import, for example when the runner stops providing globals. The plan selects
+tests that run with the changed configuration, even if it declares no setup
+files. When a configuration lists project files, changes to the list and
+changes to a listed file both reach the tests they affect. Changing just one
+child leaves tests owned only by its siblings out of the selection.
+
 A wide plan recommends running the full suite when it selects more than
 half of the scoped test files, regardless of suite size. Selecting one of
 one or two of two files recommends the full suite. Selecting one of two
@@ -139,8 +146,9 @@ a Bun test imports Vitest.
 A change in a Go package's `testdata/` directory selects its tests even
 when code computes the file name. This selection is a precaution. Only
 literal reads add dependencies. A changed non-source file that no test accounts for
-in a detailed Go or Python plan gets an `unaccounted-change` warning when
-fallback for unaccounted changes is off. Compact plans omit this warning.
+in a detailed Go, Python, Java or PHP plan gets an `unaccounted-change` warning when
+fallback for unaccounted changes is off. Symfony treats YAML as a source input
+with its own service diagnostics. Compact plans omit this warning.
 
 A Go command names the folder of its module, or the package's path from the root
 when a `go.work` there lists the module. It then runs from the root as printed,

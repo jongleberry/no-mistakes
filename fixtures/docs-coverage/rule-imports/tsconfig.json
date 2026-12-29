@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "paths": { "@app/*": ["./src/*"] },
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "types": [],
+    "target": "ESNext"
+  }
+}

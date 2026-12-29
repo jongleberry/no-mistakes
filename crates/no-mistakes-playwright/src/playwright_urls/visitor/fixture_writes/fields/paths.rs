@@ -1,6 +1,4 @@
-use super::{
-    BindingPattern, Expression, Fields, HashMap, HashSet, Path, Selected, SymbolId, Visitor,
-};
+use super::{BindingPattern, Expression, Fields, Path, Selected, SymbolId, Visitor};
 
 impl Visitor<'_> {
     pub(in super::super) fn member_paths(&self, value: &Expression<'_>) -> Selected {
@@ -133,63 +131,5 @@ impl Fields {
             }
         }
         bindings
-    }
-
-    /// Follow writes backwards through both whole-object aliases and
-    /// selections, retaining the suffix when an alias points into a field.
-    pub(super) fn propagate(
-        &mut self,
-        aliases: &HashMap<SymbolId, Vec<SymbolId>>,
-        written: &mut HashSet<SymbolId>,
-    ) {
-        let mut pending: Selected = written.iter().map(|id| (Path::new(), *id)).collect();
-        for (id, paths) in self.writes.drain() {
-            pending.extend(paths.into_iter().map(|path| (path, id)));
-        }
-        // Self-selections can double the number of paths at each depth.
-        // Budget each symbol separately so traversal order cannot exhaust
-        // the budget of an unrelated fixture.
-        let mut seen = HashMap::<_, HashSet<Path>>::new();
-        while let Some((path, id)) = pending.pop() {
-            let paths = seen.entry(id).or_default();
-            if paths.len() >= 4096 {
-                written.insert(id);
-                continue;
-            }
-            if !paths.insert(path.clone()) {
-                continue;
-            }
-            // Translate the first selection back to the original array,
-            // counting holes as well as bound elements before the rest.
-            let mut path = path;
-            if let (Some(offset), Some(Some(key))) = (self.offsets.get(&id), path.first_mut()) {
-                let Some(index) = key
-                    .parse::<usize>()
-                    .ok()
-                    .and_then(|i| i.checked_add(*offset))
-                else {
-                    continue;
-                };
-                *key = index.to_string();
-            }
-            if !path.is_empty() {
-                self.writes.entry(id).or_default().push(path.clone());
-            }
-            if let Some(parents) = aliases.get(&id) {
-                pending.extend(parents.iter().map(|parent| (path.clone(), *parent)));
-            }
-            if path.is_empty() && self.rest.contains(&id) {
-                continue;
-            }
-            if let Some(parents) = self.paths.get(&id) {
-                for (prefix, parent) in parents {
-                    if prefix.len() + path.len() <= 32 {
-                        let mut full = prefix.clone();
-                        full.extend_from_slice(&path);
-                        pending.push((full, *parent));
-                    }
-                }
-            }
-        }
     }
 }

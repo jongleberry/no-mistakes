@@ -11,6 +11,7 @@ mod exports;
 
 #[derive(Default)]
 pub(super) struct Names {
+    pub(super) launches: Vec<super::reads::Launch>,
     pub(super) targets: BTreeSet<StringTarget>,
     pub(super) routes: Vec<super::super::http_evidence::NativeRouteFact>,
     flow: PatchFlow,

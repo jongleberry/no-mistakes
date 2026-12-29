@@ -1,0 +1,82 @@
+use super::{bin, copy_dir_all, fixture_dir, git_commit_all, setup_git_repo};
+use serde_json::{json, Value};
+use std::os::unix::fs::symlink;
+use std::path::Path;
+use std::process::Command;
+
+fn report(root: &Path, args: &[&str], change: &[&str]) -> Value {
+    let output = Command::new(bin())
+        .current_dir(root)
+        .args(args)
+        .args(change)
+        .args(["--root", ".", "--json"])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    serde_json::from_slice(&output.stdout).unwrap()
+}
+
+#[test]
+fn linked_target_selects_only_in_root_importers() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("repo");
+    let fixture = fixture_dir("linked-target");
+    copy_dir_all(&fixture.join("initial"), &root);
+    std::fs::copy(fixture.join("external.ts"), dir.path().join("external.ts")).unwrap();
+    for (target, name) in [
+        ("src/price.ts", "file.ts"),
+        ("file.ts", "chain.ts"),
+        ("src", "folder"),
+        ("../external.ts", "external.ts"),
+        ("loop.ts", "loop.ts"),
+    ] {
+        symlink(target, root.join(name)).unwrap();
+    }
+    setup_git_repo(&root);
+    std::fs::copy(fixture.join("after.ts"), root.join("src/price.ts")).unwrap();
+    git_commit_all(&root, "edit the shared target");
+
+    for (change, input) in [
+        (["--changed-file", "src/price.ts"], "src/price.ts"),
+        (["--base", "HEAD~1"], "src/price.ts"),
+        (["--changed-file", "chain.ts"], "chain.ts"),
+    ] {
+        let plan = report(&root, &["tests", "plan", "vitest"], &change);
+        assert_eq!(plan["changed_files"], json!([input]));
+        assert_eq!(plan["fallback_triggered"], false, "{plan}");
+        let selected: Vec<_> = plan["selected_tests"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|test| test["test_file"].as_str().unwrap())
+            .collect();
+        assert_eq!(
+            selected,
+            ["chain.test.ts", "file.test.ts", "folder.test.ts"],
+            "{plan}"
+        );
+        assert!(plan.get("unaccounted_changed_files").is_none(), "{plan}");
+        let impact = report(&root, &["impacted-checks"], &change);
+        assert_eq!(impact["changed_files"], json!([input]));
+        assert_eq!(impact["fallback_triggered"], false, "{impact}");
+        assert_eq!(impact["checks"][0]["files"], json!(selected), "{impact}");
+    }
+    let generic = report(
+        &root,
+        &["impacted-checks", "--generic-only"],
+        &["--changed-file", "file.ts"],
+    );
+    assert_eq!(generic["changed_files"], json!(["file.ts"]));
+    let reverse = report(&root, &["dependents"], &["src/price.ts"]);
+    assert_eq!(reverse["files"], json!([]));
+    let forward = report(&root, &["dependencies"], &["file.test.ts"]);
+    let files = forward["files"].as_array().unwrap();
+    assert!(
+        files.iter().any(|file| file["path"] == "file.ts"),
+        "{forward}"
+    );
+    assert!(
+        files.iter().all(|file| file["path"] != "src/price.ts"),
+        "{forward}"
+    );
+}

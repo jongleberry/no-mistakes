@@ -56,6 +56,7 @@ pub(crate) fn generate_plan_with_prepared(
         if !matcher.is_empty() {
             retain_include_glob(&mut plan, &matcher);
         }
+        prepared.attribute_links(&mut plan);
         let total = prepared.output.total(prepared, &plan, cargo_view.as_ref());
         if !prepared.output.exceeded(plan.selected_tests.len(), total) {
             super::unaccounted::apply(args, prepared, &mut plan, cargo_view)?;

@@ -69,11 +69,16 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
     ),
     (
         rules::package_json_nested_workspace_coverage::RULE_ID,
-        decode::<rules::package_json_nested_workspace_coverage::Options>,
+        |rule, _| {
+            (rules::rule_set::quality()
+                .package_config
+                .validate_nested_workspace_coverage)(rule)
+        },
     ),
     (rules::package_json_registry_only::RULE_ID, |rule, _| {
-        let options: rules::package_json_registry_only::Options = rule.strict_rule_options()?;
-        options.validate()
+        (rules::rule_set::quality()
+            .package_config
+            .validate_registry_only)(rule)
     }),
     (rules::package_json_required_fields::RULE_ID, |rule, _| {
         (rules::rule_set::quality()
@@ -82,11 +87,16 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
     }),
     (
         rules::package_json_workspace_coverage::RULE_ID,
-        decode::<rules::package_json_workspace_coverage::Options>,
+        |rule, _| {
+            (rules::rule_set::quality()
+                .package_config
+                .validate_workspace_coverage)(rule)
+        },
     ),
     (rules::pnpm_release_age_policy::RULE_ID, |rule, _| {
-        let options: rules::pnpm_release_age_policy::Options = rule.strict_rule_options()?;
-        options.validate()
+        (rules::rule_set::quality()
+            .package_config
+            .validate_pnpm_release_age_policy)(rule)
     }),
     (rules::require_files_in_subdirs::RULE_ID, |rule, _| {
         (rules::rule_set::quality()

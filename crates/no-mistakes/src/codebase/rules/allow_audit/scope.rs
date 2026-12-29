@@ -8,7 +8,7 @@ pub struct CheckedScope {
 }
 
 impl CheckedScope {
-    pub(crate) fn new(root: &Path, sources: Option<&SourceStore>, checked: &[PathBuf]) -> Self {
+    pub fn new(root: &Path, sources: Option<&SourceStore>, checked: &[PathBuf]) -> Self {
         let root = crate::codebase::ts_resolver::normalize_path(root);
         let relative = |path: &PathBuf| {
             relative_slash_path(&root, &crate::codebase::ts_resolver::normalize_path(path))

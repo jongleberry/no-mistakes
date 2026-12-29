@@ -54,13 +54,15 @@ pub use super::vitest_project_catalog::{
     prepare_vitest_project_catalog, PreparedVitestProjectCatalog, UNRESOLVED_VITEST_PROJECTS,
 };
 
-pub(crate) use super::file_matching::matching_files;
+#[doc(hidden)]
+pub use super::file_matching::matching_files;
 #[doc(hidden)]
 pub use super::selected_files::{
     coverage_scope, select_with_scope, selected_rule_files,
     selected_rule_files_matching_with_sources, selected_rule_files_with_sources,
 };
-pub(crate) use super::source_access::read_language_source;
+#[doc(hidden)]
+pub use super::source_access::read_language_source;
 #[doc(hidden)]
 pub use super::source_access::source_store_for_files;
 #[doc(hidden)]
@@ -80,8 +82,9 @@ pub use no_mistakes_rule_kernel::finding::{FindingCause, RuleFinding};
 
 pub(crate) use super::entrypoints::{
     borrowed_source_rule_entrypoints, diagnostic_source_rule_entrypoints,
-    prepared_rule_entrypoints, prepared_source_rule_entrypoints, schema_rule_with_config_entries,
-    source_rule_entrypoints,
+    prepared_rule_entrypoints, prepared_source_rule_entrypoints,
+    registered_borrowed_source_rule_entrypoints, registered_prepared_check_entrypoints,
+    schema_rule_with_config_entries, source_rule_entrypoints,
 };
 pub(crate) use super::masked_source::{scan_masked_file, scan_masked_files, MaskedFileContext};
 pub(crate) use super::postgres_findings::{LocatedRuleFinding, PostgresFindings};

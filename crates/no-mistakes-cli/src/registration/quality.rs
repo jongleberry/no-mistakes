@@ -1,4 +1,5 @@
 pub(crate) mod markdown;
+pub(crate) mod package_config;
 pub(crate) mod path_layout;
 pub(crate) mod rust_manifest;
 pub(crate) mod swift;
@@ -6,6 +7,7 @@ pub(crate) mod swift;
 use no_mistakes_core::codebase::rules::rule_set::QualityRules;
 
 pub(crate) static RULES: QualityRules = QualityRules {
+    package_config: &package_config::RULES,
     path_layout: &path_layout::RULES,
     rust_manifest: &rust_manifest::RULES,
     swift: &swift::RULES,

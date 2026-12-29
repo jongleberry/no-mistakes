@@ -27,45 +27,44 @@ struct Phantom {
     listed: Vec<String>,
 }
 
-pub(crate) enum PackageGlobs {
+pub enum PackageGlobs {
     DefaultStar,
     List(Vec<String>),
     Conflict,
 }
 
-pub(crate) enum ReleaseAgeExclude {
+pub enum ReleaseAgeExclude {
     FromRoot,
     Included(Vec<serde_yaml::Value>),
     Conflict,
 }
 
-pub(crate) struct IncludeLoadError {
+pub struct IncludeLoadError {
     pub message: String,
     pub settings: Vec<String>,
 }
 
 impl IncludeLoadError {
-    pub(crate) fn affects(&self, setting: &str) -> bool {
+    pub fn affects(&self, setting: &str) -> bool {
         self.settings
             .iter()
             .any(|item| item == setting || item == "*")
     }
 }
 
-pub(crate) struct CatalogHit {
+pub struct CatalogHit {
     pub specifier: String,
     pub base_dir: PathBuf,
 }
 
 #[derive(Default)]
-pub(crate) struct CatalogIndex {
-    pub(crate) default_entries: std::collections::BTreeMap<String, CatalogHit>,
-    pub(crate) named:
-        std::collections::BTreeMap<String, std::collections::BTreeMap<String, CatalogHit>>,
+pub struct CatalogIndex {
+    pub default_entries: std::collections::BTreeMap<String, CatalogHit>,
+    pub named: std::collections::BTreeMap<String, std::collections::BTreeMap<String, CatalogHit>>,
 }
 
 impl CatalogIndex {
-    pub(crate) fn get(&self, catalog: &str, package: &str) -> Option<&CatalogHit> {
+    pub fn get(&self, catalog: &str, package: &str) -> Option<&CatalogHit> {
         if catalog.is_empty() || catalog == "default" {
             self.default_entries.get(package)
         } else {
@@ -74,7 +73,7 @@ impl CatalogIndex {
     }
 }
 
-pub(crate) struct PnpmInclude {
+pub struct PnpmInclude {
     pub packages: PackageGlobs,
     /// The root file's own `packages` list. A conflict still reports both
     /// claimants; this list is not a chosen winner.
@@ -87,7 +86,7 @@ pub(crate) struct PnpmInclude {
     pub load_errors: Vec<IncludeLoadError>,
 }
 
-pub(crate) fn resolve_pnpm_include_at_root(
+pub fn resolve_pnpm_include_at_root(
     root: &Path,
     sources: &crate::codebase::ts_source::SourceStore,
 ) -> Result<Option<PnpmInclude>> {
@@ -106,7 +105,7 @@ pub(crate) fn resolve_pnpm_include_at_root(
     resolve_pnpm_include(root, &content, |path| sources.read_path(path).ok()).map(Some)
 }
 
-pub(crate) fn resolve_pnpm_include(
+pub fn resolve_pnpm_include(
     root: &Path,
     yaml: &str,
     mut read: impl FnMut(&Path) -> Option<std::sync::Arc<str>>,

@@ -80,7 +80,7 @@ impl AllowAudit {
         }
     }
 
-    pub(crate) fn new_files(
+    pub fn new_files(
         root: &Path,
         config: &NoMistakesConfig,
         rule: &RuleDef,

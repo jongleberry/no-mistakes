@@ -12,6 +12,7 @@ use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use anyhow::Result;
 use no_mistakes_postgres_engine::lock_inventory::LockInventoryReport;
 use no_mistakes_postgres_engine::{SchemaCatalog, SchemaProvenance};
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -28,6 +29,9 @@ const MOVED_SCHEMA_RULE_IDS: &[&str] = &[
     super::POSTGRES_FK_INDEX,
     super::POSTGRES_IDENTIFIER_LENGTH,
     super::POSTGRES_KEY_COLUMN_TYPES,
+    super::POSTGRES_LOCK_INVENTORY,
+    super::POSTGRES_LOCK_REASON,
+    super::POSTGRES_LOCK_WRITTEN_ROWS_ONLY,
     super::POSTGRES_MATERIALIZED_VIEW_SHAPE,
     super::POSTGRES_NO_ADD_COLUMN,
     super::POSTGRES_OBJECT_NAMING,
@@ -44,6 +48,7 @@ const MOVED_SCHEMA_RULE_IDS: &[&str] = &[
 pub static CORE_RULES: PostgresRules = PostgresRules {
     validate: core_only_validate,
     run_filesystem,
+    run_diagnostics,
     run_graph,
     catalog_incomplete_warnings: PostgresCatalogIncompleteWarnings {
         finite_text_first_unknown_type,
@@ -55,6 +60,8 @@ pub static CORE_RULES: PostgresRules = PostgresRules {
         require_standalone_application: require_standalone_lock_inventory,
         collect_inventory: collect_lock_inventory,
     },
+    lock_written_rows_only_requires_catalog,
+    lock_written_rows_only_uses_migration_evidence,
 };
 
 pub(crate) fn registered_fallback(
@@ -85,6 +92,24 @@ pub fn validate(
 
 pub fn run_filesystem(request: PostgresFilesystemRequest<'_>) -> Option<Result<Vec<RuleFinding>>> {
     super::filesystem_dispatch::run_postgres(request)
+}
+
+pub fn run_diagnostics(
+    request: PostgresFilesystemRequest<'_>,
+) -> Option<Result<AnalysisDiagnostics>> {
+    if request.rule_id == super::POSTGRES_EXPLAIN_WRITE_ROLLBACK {
+        return Some(
+            super::postgres_explain_write_rollback::diagnostics_with_files_sources_and_facts(
+                request.root,
+                request.config,
+                request.files,
+                request.sources,
+                request.facts,
+                request.defer_suppression,
+            ),
+        );
+    }
+    None
 }
 
 pub fn run_graph(
@@ -118,18 +143,34 @@ fn catalog_counts_trigger_functions_unresolved(_catalog: &SchemaCatalog, _rule: 
     false
 }
 
-pub fn require_standalone_lock_inventory(config: &NoMistakesConfig) -> Result<()> {
-    super::postgres_lock_inventory::standalone_application(config).map(drop)
+fn require_standalone_lock_inventory(_config: &NoMistakesConfig) -> Result<()> {
+    anyhow::bail!("postgres-lock-inventory requires registered PostgreSQL rules")
 }
 
-pub fn collect_lock_inventory(
+fn collect_lock_inventory(
+    _root: &Path,
+    _config: &NoMistakesConfig,
+    _files: &[PathBuf],
+    _sources: &SourceStore,
+    _facts: &CheckFactMap,
+) -> Result<LockInventoryReport> {
+    anyhow::bail!("postgres-lock-inventory requires registered PostgreSQL rules")
+}
+
+fn lock_written_rows_only_requires_catalog(
     root: &Path,
     config: &NoMistakesConfig,
+    rule: &RuleDef,
     files: &[PathBuf],
-    sources: &SourceStore,
-    facts: &CheckFactMap,
-) -> Result<LockInventoryReport> {
-    super::postgres_lock_inventory::inventory_with_files_sources_and_facts(
-        root, config, files, sources, facts,
-    )
+) -> Result<bool> {
+    super::postgres_lock_written_rows_only::requires_schema_catalog(root, config, rule, files)
+}
+
+fn lock_written_rows_only_uses_migration_evidence(
+    root: &Path,
+    config: &NoMistakesConfig,
+    rule: &RuleDef,
+    files: &[PathBuf],
+) -> Result<bool> {
+    super::postgres_lock_written_rows_only::uses_migration_evidence(root, config, rule, files)
 }

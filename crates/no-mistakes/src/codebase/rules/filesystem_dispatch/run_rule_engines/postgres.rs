@@ -9,7 +9,6 @@ mod duplicate_keyed_lookups;
 mod generated_predicates;
 mod grouping;
 mod indexed_predicates;
-mod lock_inventory;
 mod no_offset;
 mod no_transformed_uuid_predicates;
 mod prepared_schema;
@@ -73,17 +72,6 @@ fn run_embedded_rules(
                 root, config, files, sources,
             ),
         },
-        rules::POSTGRES_LOCK_WRITTEN_ROWS_ONLY => match facts {
-            Some(facts) => {
-                rules::postgres_lock_written_rows_only::check_with_files_sources_and_facts(
-                    root, config, files, sources, facts,
-                )
-            }
-            None => rules::postgres_lock_written_rows_only::check_with_files_and_sources(
-                root, config, files, sources,
-            ),
-        },
-        rules::POSTGRES_LOCK_INVENTORY => lock_inventory::run(root, config, files, sources, facts),
         rules::POSTGRES_NO_TEST_STATE_MUTATION => match facts {
             Some(facts) => {
                 rules::postgres_no_test_state_mutation::check_with_files_sources_and_facts(

@@ -45,11 +45,10 @@ pub(super) fn warn_unaccounted_environment(
             .iter()
             .filter(|path| !source_suffixes.iter().any(|suffix| path.ends_with(suffix)))
         {
-            if let Some(owner) = crate::tests::lockfile_changes::native_framework(file) {
-                // In aggregate plans the owning runner already diagnoses the lock.
-                if owner != framework || plan.warnings.iter().any(|w| w.file == *file) {
-                    continue;
-                }
+            if crate::tests::lockfile_changes::native_framework(file).is_some()
+                && plan.warnings.iter().any(|w| w.file == *file)
+            {
+                continue;
             }
             if let Some(in_scope) = &php {
                 if !in_scope(file)? {

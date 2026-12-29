@@ -135,9 +135,16 @@ Key flags:
 - For `uv.lock`, `poetry.lock` and `composer.lock`, inspect each
   `package-dependency-untraceable` warning even if tests were selected.
   Python matches normalized distribution names against dotted import prefixes.
-  Composer uses declared autoload namespaces. Neither reads installed packages.
-  Run the affected suite or set `unaccountedChangedFilesFallback: true`
-  in the runner's test plan environment to cover unmatched packages.
+  Composer uses declared autoload namespaces (PSR-4 and PSR-0, including
+  function/constant imports and qualified calls/constant reads; PSR-0 prefixes
+  match underscore-separated classes with or without a trailing `_`). Neither
+  reads installed packages. Gaps for these lockfiles (unmatched packages,
+  missing baselines, malformed revisions) do not trigger
+  `globalConfigFallback`; run the affected suite or set
+  `unaccountedChangedFilesFallback: true` in the runner's test plan
+  environment to cover them. Non-owning runners still emit
+  `unaccounted-change` unless the owning runner is configured and planned in
+  the same request (or the plan already warns for the file).
   `dotnet-dependency-no-baseline` uses that same kind for `.csproj`,
   `Directory.Packages.props`, and NuGet lockfiles.
   `swift-manifest-no-baseline` and `swift-resolved-no-baseline` use it for

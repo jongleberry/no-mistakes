@@ -57,12 +57,16 @@ pub(crate) fn first_untraceable_lockfile_dependency(
             .then_some(discovered),
         usize::MAX,
     );
-    result.untraceable_dependencies.into_iter().next().map(|dep| {
-        format!(
-            "`{}` changed a dependency without a causal path to a configured test; full-suite selection requires global fallback opt-in",
-            dep.lockfile
-        )
-    })
+    result
+        .untraceable_dependencies
+        .into_iter()
+        .find(|dep| crate::tests::lockfile_changes::native_framework(&dep.lockfile).is_none())
+        .map(|dep| {
+            format!(
+                "`{}` changed a dependency without a causal path to a configured test; full-suite selection requires global fallback opt-in",
+                dep.lockfile
+            )
+        })
 }
 
 pub(super) fn lockfile_seed_candidates(

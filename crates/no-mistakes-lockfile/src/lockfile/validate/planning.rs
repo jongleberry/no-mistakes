@@ -1,3 +1,4 @@
+pub use super::ecosystem::composer::ComposerAutoloadKind;
 use super::{
     checked, ecosystem, packages_for_diff, validate_for_planning, LockfileValidationError,
     PackageManager, ResolvedPackage,
@@ -7,7 +8,7 @@ use super::{
 pub fn planning_packages(
     manager: PackageManager,
     content: &str,
-    namespace: impl FnMut(&str, &str),
+    namespace: impl FnMut(&str, ComposerAutoloadKind, &str),
 ) -> Result<Vec<ResolvedPackage>, LockfileValidationError> {
     if content.trim().is_empty() {
         return Ok(Vec::new());

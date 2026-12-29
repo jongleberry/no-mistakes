@@ -40,16 +40,21 @@ pub(super) fn unplanned_changed_file_reason(
                 return (Some(reason), false);
             }
             if let Some(reason) = plan.warnings.iter().find_map(|warning| {
+                let is_native =
+                    crate::tests::lockfile_changes::native_framework(&warning.file).is_some();
                 matches!(
                     warning.r#type.as_str(),
                     "fallback-warning"
                         | "deleted-file"
                         | crate::tests::configured_plan::UNTRACED_DELETED_FILE_WARNING
-                        | "package-dependency-untraceable"
                         | "swift-dependency-untraceable"
                         | "dotnet-dependency-untraceable"
                 )
-                .then(|| warning.message.clone())
+                .then_some(())
+                .or_else(|| {
+                    (warning.r#type == "package-dependency-untraceable" && !is_native).then_some(())
+                })
+                .map(|()| warning.message.clone())
             }) {
                 return (Some(reason), false);
             }
@@ -60,7 +65,8 @@ pub(super) fn unplanned_changed_file_reason(
                     .iter()
                     .any(|group| group.r#type == "dependencies")
                 && prepared.lockfile_changed_packages.iter().any(|change| {
-                    crate::tests::lockfile_changes::applies(&change.lockfile_rel, framework)
+                    crate::tests::lockfile_changes::native_framework(&change.lockfile_rel).is_none()
+                        && crate::tests::lockfile_changes::applies(&change.lockfile_rel, framework)
                 });
             (None, check_lockfile_seeds)
         });
@@ -87,12 +93,10 @@ fn dependency_fallback_reason(
     let js = crate::tests::prepared_plan::javascript_dependency_framework(framework);
     let swift = matches!(framework, None | Some(TestFramework::Swift));
     let dotnet = matches!(framework, None | Some(TestFramework::Dotnet));
-    if let Some(warning) = prepared
-        .lockfile_analysis
-        .warnings
-        .iter()
-        .find(|w| crate::tests::lockfile_changes::applies(&w.file, framework))
-    {
+    if let Some(warning) = prepared.lockfile_analysis.warnings.iter().find(|w| {
+        crate::tests::lockfile_changes::native_framework(&w.file).is_none()
+            && crate::tests::lockfile_changes::applies(&w.file, framework)
+    }) {
         return Some(warning.message.clone());
     }
     [

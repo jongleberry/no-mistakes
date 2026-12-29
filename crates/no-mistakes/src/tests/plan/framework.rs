@@ -34,10 +34,10 @@ pub(super) fn generate_framework_plan(
                 )
             })
             .or_else(|| {
-                let warning = lockfile_analysis
-                    .warnings
-                    .iter()
-                    .find(|w| accepts(&w.file))?;
+                let warning = lockfile_analysis.warnings.iter().find(|w| {
+                    crate::tests::lockfile_changes::native_framework(&w.file).is_none()
+                        && accepts(&w.file)
+                })?;
                 Some((
                     warning.message.clone(),
                     crate::config::resolve(root, Path::new(&warning.file)),

@@ -4,6 +4,7 @@ use tree_sitter::Node;
 
 mod events;
 mod phpunit;
+mod values;
 pub use phpunit::phpunit_classes;
 
 pub(crate) fn php(source: &str) -> Option<SubjectSymbols> {
@@ -54,9 +55,13 @@ fn collect_namespace(
     let mut imported = BTreeMap::new();
     for &node in nodes {
         if node.kind() == "namespace_use_declaration" {
-            imports(node, source, |alias, full| {
-                symbols.php_imports.insert(full.clone());
-                imported.insert(alias, full);
+            values::imports(node, source, |is_value, alias, full| {
+                if is_value {
+                    symbols.php_value_imports.insert(full);
+                } else {
+                    symbols.php_imports.insert(full.clone());
+                    imported.insert(alias, full);
+                }
             });
             continue;
         }
@@ -67,6 +72,13 @@ fn collect_namespace(
         }
         walk(node, |node| {
             events.record(node, source, namespace, &imported);
+            values::record_reference(
+                node,
+                source,
+                namespace,
+                &imported,
+                &mut symbols.php_value_references,
+            );
             if matches!(
                 node.kind(),
                 "class_declaration"
@@ -152,29 +164,4 @@ fn qualified(namespace: &str, name: &str) -> String {
     } else {
         format!("{namespace}.{name}").to_ascii_lowercase()
     }
-}
-
-fn imports(node: Node<'_>, source: &str, mut visit: impl FnMut(String, String)) {
-    if node.child_by_field_name("type").is_some() {
-        return;
-    }
-    let declaration = node;
-    walk(declaration, |node| {
-        if node.kind() != "namespace_use_clause" || node.child_by_field_name("type").is_some() {
-            return;
-        }
-        let Some(target) = children(node).next() else {
-            return;
-        };
-        let path = text(target, source).trim_start_matches('\\');
-        let alias = node.child_by_field_name("alias").map_or_else(
-            || path.rsplit('\\').next().unwrap_or(path),
-            |alias| text(alias, source),
-        );
-        let prefix = children(declaration)
-            .find(|part| part.kind() == "namespace_name")
-            .map_or("", |part| text(part, source).trim_start_matches('\\'));
-        let full = qualified(prefix, path);
-        visit(alias.to_ascii_lowercase(), full);
-    });
 }

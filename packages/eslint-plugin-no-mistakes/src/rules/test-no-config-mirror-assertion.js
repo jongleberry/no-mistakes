@@ -1,6 +1,6 @@
 "use strict";
 
-const { rule } = require("../helpers");
+const { isTestFile, rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
 const { isFunction, unwrapExpression, unwrapTransparentParent } = require("./async-ast");
 const {
@@ -29,7 +29,6 @@ const { collectSources, isReadCall } = require("./test-no-config-mirror-sources"
 const { analyzeSourceUsage } = require("./test-no-config-mirror-flow");
 
 const RULE_NAME = "test-no-config-mirror-assertion";
-const TEST_FILE_PATTERN = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
 
 const EXTRA_MODULES = ["fs-extra", "yaml", "js-yaml", "url", "util", "process"];
 const MOCK_EXTRA_MODULES = new Set(["fs-extra"]);
@@ -79,7 +78,7 @@ module.exports = rule(
     },
   },
   (context) => {
-    if (!TEST_FILE_PATTERN.test(context.filename)) return {};
+    if (!isTestFile(context.filename)) return {};
     const option = context.options[0] ?? {};
     const fixtureDirs = normalizeFixtureDirs(option.fixtureDirs);
     const { extraModules, parserBindings } = buildConfiguredParsers(option.parsers);

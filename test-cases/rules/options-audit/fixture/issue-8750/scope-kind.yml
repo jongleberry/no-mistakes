@@ -1,0 +1,5 @@
+rules:
+  - rule: crap
+    scope: repository
+    options:
+      scope: { knid: file, paths: [src/jobs.ts] }

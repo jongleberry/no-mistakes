@@ -33,6 +33,8 @@ it("snapshots metadata export forms", async () => {
         languageOptions,
         {
           valid: [
+            row("app/global-not-found.jsx", "app/global-not-found.jsx"),
+            row("app/global-not-found.jsx", "src/app/global-not-found.tsx", true),
             row("app/not-found.js", "app/not-found.js"),
             row("app/not-found.js", "app/not-found.ts", true),
             row("app/not-found.jsx", "app/not-found.jsx"),
@@ -45,6 +47,7 @@ it("snapshots metadata export forms", async () => {
             row("card-dynamic-page.js", "app/cards/page.js"),
           ],
           invalid: [
+            row("app/global-not-found.jsx", "app/shop/global-not-found.jsx"),
             row("card-import-equals.tsx", "app/components/Card.tsx", true),
             row("card-import-equals-generate.tsx", "app/components/Generate.tsx", true),
             row("card-reexport.ts", "app/components/reexport.ts", true),

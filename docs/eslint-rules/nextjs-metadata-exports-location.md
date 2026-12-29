@@ -3,7 +3,9 @@
 ## Why
 
 Next.js reads `metadata` and `generateMetadata` from App Router `page`,
-`layout`, and `not-found` files. A missing page can set its own title.
+`layout`, and `not-found` files. With `globalNotFound` enabled, the root
+`app/global-not-found.tsx` can also set the title for unmatched URLs.
+A nested `app/shop/global-not-found.tsx` has no such role.
 Exporting metadata from ordinary components implies behavior
 Next.js will not use.
 

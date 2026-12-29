@@ -1,0 +1,1 @@
+{"formatVersion":2,"coverage":"complete","tables":{"parcels":{"columns":{"code":{"dataType":"text"},"parcel_id":{"dataType":"uuid"}}}}}

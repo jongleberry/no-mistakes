@@ -192,7 +192,7 @@ pub(in crate::embedded::walk) fn push_confirmed_at(
     super::super::transaction::annotate(visitor, call, &mut recovered, false);
     visitor.record_query_text(call, &recovered, sql_index);
     visitor.calls.push(recovered);
-    visitor.call_spans.push((call.span.start, call.span.end));
+    visitor.note_confirmed_span((call.span.start, call.span.end));
     visitor.note_executor_call(call);
     seq
 }

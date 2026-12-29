@@ -1,0 +1,11 @@
+on: push
+jobs:
+  minor:
+    uses: ./.github/workflows/task.yml
+    with: {label: 3.10}
+  upper:
+    uses: ./.github/workflows/task.yml
+    with: {label: TRUE}
+  large:
+    uses: ./.github/workflows/task.yml
+    with: {label: 1234567890123456}

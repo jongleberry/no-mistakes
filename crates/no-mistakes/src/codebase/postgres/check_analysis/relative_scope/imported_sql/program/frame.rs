@@ -48,7 +48,10 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Callees for Frame<'_, '_, '_, R> 
         };
         let resolved;
         let args = if args.iter().any(SiteArg::holds_imported) {
-            resolved = self.resolve_imports(args, false);
+            let Some(values) = self.resolve_imports(args, false) else {
+                return Callee::Failed;
+            };
+            resolved = values;
             &resolved
         } else {
             args

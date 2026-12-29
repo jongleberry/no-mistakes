@@ -1,7 +1,7 @@
 // Keep process arguments in the same binding environment as file reads.
 pub(super) enum Launch {
     Module(String, PathBuf),
-    Script(PathBuf),
+    Script(PathBuf, PathBuf),
     UnknownModule,
 }
 
@@ -81,11 +81,11 @@ impl Reads<'_, '_> {
                 let script = arg.value.to_str();
                 script
                     .ends_with(".py")
-                    .then(|| Launch::Script(cwd.join(script)))
+                    .then(|| Launch::Script(script.into(), cwd.into()))
             }
             _ => self
                 .path(entry)
-                .map(|path| Launch::Script(normalize_path(&path))),
+                .map(|path| Launch::Script(normalize_path(&path), PathBuf::new())),
         }
     }
 }
@@ -95,81 +95,4 @@ fn valid_module(name: &str) -> bool {
         .all(|part| !part.is_empty() && !part.contains(['/', '\\', '\0', ':']))
 }
 
-pub(super) fn link_launches(
-    facts: &mut super::LangFactMap,
-    bindings: &BTreeMap<PathBuf, super::Names>,
-    packages: &[super::roots::Package],
-    gaps: &mut Vec<(PathBuf, String)>,
-) {
-    let mut missing = BTreeMap::<PathBuf, Vec<(&PathBuf, &str)>>::new();
-    for (source, scope) in bindings {
-        if scope.launches.is_empty() {
-            continue;
-        }
-        let mut targets = std::collections::BTreeSet::new();
-        for launch in &scope.launches {
-            match launch {
-                Launch::UnknownModule => gaps.push((source.clone(),
-                    "Cannot resolve Python -m target. Use a literal dotted module name or run the package tests.".into())),
-                Launch::Script(path) => {
-                    for package in packages {
-                        let candidate = normalize_path(&package.dir.join(path));
-                        if facts.files.contains_key(&candidate) {
-                            targets.insert(candidate);
-                        }
-                    }
-                }
-                Launch::Module(name, cwd) => {
-                    // A child may change cwd or PYTHONPATH. Keep every local
-                    // match, including namespace packages with an entry point.
-                    let main = format!("{name}.__main__");
-                    let mut found = false;
-                    for package in packages {
-                        let dir = normalize_path(&package.dir.join(cwd));
-                        for import in [name, &main] {
-                            let mut paths = package.find(facts, import, true);
-                            if !cwd.as_os_str().is_empty() {
-                                paths.extend(super::roots::locate(facts, &dir, import));
-                            }
-                            for path in paths {
-                                found = true;
-                                targets.insert(path.clone());
-                                targets.extend(super::package_initializers(path, import)
-                                    .filter(|init| facts.files.contains_key(init)));
-                            }
-                        }
-                    }
-                    if !found {
-                        let base: PathBuf = name.split('.').collect();
-                        for suffix in [base.with_extension("py"), base.join("__main__.py"), base.join("__init__.py")] {
-                            missing.entry(suffix).or_default().push((source, name));
-                        }
-                    }
-                }
-            }
-        }
-        targets.remove(source);
-        let file = facts
-            .files
-            .get_mut(source)
-            .expect("indexed Python launcher");
-        targets.extend(std::mem::take(&mut file.resolved_imports));
-        file.resolved_imports = targets.into_iter().collect();
-    }
-    // Check all unresolved names in one inventory pass. An unrelated
-    // directory is evidence of a possible local launch, not an import root.
-    if missing.is_empty() {
-        return;
-    }
-    let mut local = std::collections::BTreeSet::new();
-    for path in facts.files.keys() {
-        for parent in path.ancestors().skip(1) {
-            if let Some(matches) = missing.remove(path.strip_prefix(parent).unwrap()) {
-                local.extend(matches);
-            }
-        }
-    }
-    for (source, name) in local {
-        gaps.push((source.clone(), format!("Cannot resolve Python -m {name} from the configured roots. Set a literal cwd or run the package tests.")));
-    }
-}
+include!("python_launch_links.rs");

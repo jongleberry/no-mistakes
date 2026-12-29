@@ -175,3 +175,44 @@ fn python_launchers_follow_literal_cwd_and_warn_only_for_local_misses() {
         "{report}"
     );
 }
+
+#[test]
+fn python_narrow_launch_resolves_repository_cwd() {
+    let report = python_plan(&fixture("python-narrow-launch"), "service/shop/price.py");
+    assert_eq!(
+        selected(&report),
+        ["service/test_cwd_script.py", "service/test_unit.py"],
+        "{report}"
+    );
+}
+
+#[test]
+fn python_narrow_launch_warns_for_local_misses() {
+    let report = python_plan(&fixture("python-narrow-launch"), "service/shop/price.py");
+    let warnings = report["warnings"].as_array().unwrap();
+    for (file, target, advice) in [
+        (
+            "service/test_module.py",
+            "jobs.total",
+            "Add `tools` to `tests.python.packages`",
+        ),
+        (
+            "service/test_script.py",
+            "jobs/total.py",
+            "Add `tools` to `tests.python.packages`",
+        ),
+        ("service/test_suffix.py", "shop/price.py", "cwd"),
+    ] {
+        assert!(
+            warnings.iter().any(|warning| {
+                let message = warning["message"].as_str().unwrap();
+                warning["type"] == "python-import-unresolved"
+                    && warning["file"] == file
+                    && message.contains(target)
+                    && message.contains(advice)
+            }),
+            "{report}"
+        );
+    }
+    assert_eq!(warnings.len(), 3);
+}

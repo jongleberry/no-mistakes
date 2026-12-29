@@ -116,6 +116,22 @@ fn exported_symbol_for_local(
     })
 }
 
+// Namespace and member matches produce qualified names, never a local binding
+// for the selected export. Reuse the resolved names from the caller pass.
+fn has_matching_binding(
+    symbols: &crate::codebase::ts_symbols::FileSymbols,
+    values: &BTreeSet<String>,
+    types: &BTreeSet<String>,
+) -> bool {
+    if values.is_empty() && types.is_empty() {
+        return false;
+    }
+    symbols.imports.iter().any(|import| {
+        let names = if import.is_type_only { types } else { values };
+        !import.is_require && import.imported != "*" && names.contains(&import.local)
+    })
+}
+
 fn caller_names(
     context: &LocalCallerContext,
     symbols: &crate::codebase::ts_symbols::FileSymbols,

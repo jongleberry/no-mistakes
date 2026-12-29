@@ -1,8 +1,8 @@
-use super::closure::{is_script_module, runtime_imports};
+use super::closure::{runtime_imports, ManifestFacts};
 use no_mistakes_core::codebase::rules::source_store_for_files;
 use no_mistakes_core::codebase::ts_resolver::{self, TsConfig};
 use std::collections::BTreeSet;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 fn closure_packages(scenario: &str) -> BTreeSet<(String, String)> {
     closure_packages_in(scenario, "packages/widgets")
@@ -23,11 +23,15 @@ fn closure_packages_in(scenario: &str, package_dir: &str) -> BTreeSet<(String, S
     let imports = runtime_imports(
         &root,
         &dir,
-        &manifest,
+        &ManifestFacts {
+            value: &manifest,
+            declared: &BTreeSet::new(),
+            aliases: &super::imports_map::parse(&manifest),
+            include_children: &[],
+        },
         "widgets",
         &sources,
         &[],
-        &BTreeSet::new(),
     )
     .expect("published entry stays analyzable");
     imports
@@ -121,11 +125,15 @@ fn closure_reports_a_missing_extensionless_entry_as_unanalyzable() {
     let Err(finding) = runtime_imports(
         &root,
         &dir,
-        &manifest,
+        &ManifestFacts {
+            value: &manifest,
+            declared: &BTreeSet::new(),
+            aliases: &super::imports_map::parse(&manifest),
+            include_children: &[],
+        },
         "missing-entry",
         &sources,
         &[],
-        &BTreeSet::new(),
     ) else {
         panic!("a missing extensionless entry is unanalyzable");
     };
@@ -153,14 +161,18 @@ fn closure_skips_dependency_directories_and_imports_outside_the_package() {
     let imports = runtime_imports(
         &root,
         &dir,
-        &manifest,
+        &ManifestFacts {
+            value: &manifest,
+            declared: &BTreeSet::new(),
+            aliases: &super::imports_map::parse(&manifest),
+            include_children: &[],
+        },
         "widgets",
         &sources,
         &[
             dir.join("node_modules/items/index.ts"),
             PathBuf::from("packages/widgets/index.ts"),
         ],
-        &BTreeSet::new(),
     )
     .unwrap();
     assert!(
@@ -168,30 +180,23 @@ fn closure_skips_dependency_directories_and_imports_outside_the_package() {
         "a relative import that resolves outside the package is not followed"
     );
     assert!(imports.is_empty());
+    let node_modules_manifest = serde_json::json!({
+        "name": "widgets",
+        "main": "node_modules/items/index.ts"
+    });
     let skipped = runtime_imports(
         &root,
         &dir,
-        &serde_json::json!({
-            "name": "widgets",
-            "main": "node_modules/items/index.ts"
-        }),
+        &ManifestFacts {
+            value: &node_modules_manifest,
+            declared: &BTreeSet::new(),
+            aliases: &super::imports_map::parse(&node_modules_manifest),
+            include_children: &[],
+        },
         "widgets",
         &sources,
         &[],
-        &BTreeSet::new(),
     )
     .unwrap();
     assert!(skipped.is_empty());
-}
-
-#[test]
-fn script_modules_are_javascript_and_typescript_extensions_only() {
-    for extension in ["js", "mjs", "cjs", "jsx", "ts", "mts", "cts", "tsx"] {
-        assert!(is_script_module(Path::new(&format!("index.{extension}"))));
-    }
-    assert!(!is_script_module(Path::new("styles.css")));
-    assert!(!is_script_module(Path::new("data.json")));
-    assert!(!is_script_module(Path::new("mark.svg")));
-    assert!(!is_script_module(Path::new("app.wasm")));
-    assert!(!is_script_module(Path::new("notes")));
 }

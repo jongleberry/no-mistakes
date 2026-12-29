@@ -7,6 +7,7 @@ struct DiscoveredPathViews {
     visible: Vec<DiscoveredPath>,
     tracked: Vec<PathBuf>,
     git_index_paths: Vec<PathBuf>,
+    skip_worktree: Vec<PathBuf>,
 }
 
 fn git_ls_paths(root: &Path) -> Option<Vec<PathBuf>> {
@@ -45,6 +46,7 @@ fn parse_git_tagged_paths(output: &[u8]) -> DiscoveredPathViews {
     let mut visible = Vec::new();
     let mut tracked = Vec::new();
     let mut git_index_paths = Vec::new();
+    let mut skip_worktree = Vec::new();
     let mut deleted = HashSet::new();
     for record in output
         .split(|byte| *byte == 0)
@@ -65,6 +67,9 @@ fn parse_git_tagged_paths(output: &[u8]) -> DiscoveredPathViews {
         {
             // Gitlinks are repository directories, even if their names look
             // like source files; sparse regular files remain index members.
+            if *tag == b'S' {
+                skip_worktree.push(path.clone());
+            }
             git_index_paths.push(path.clone());
         }
         if *tag == b'R' {
@@ -86,7 +91,7 @@ fn parse_git_tagged_paths(output: &[u8]) -> DiscoveredPathViews {
     tracked.dedup();
     git_index_paths.sort();
     git_index_paths.dedup();
-    DiscoveredPathViews { visible, tracked, git_index_paths }
+    DiscoveredPathViews { visible, tracked, git_index_paths, skip_worktree }
 }
 
 fn parse_git_listed_rest(tag: u8, rest: &[u8]) -> (PathBuf, Option<file_inventory::GitIndexKind>) {

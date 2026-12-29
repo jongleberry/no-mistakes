@@ -30,7 +30,7 @@ pub(crate) fn generate_impact_plan_with_prepared(
     )?;
     crate::tests::push_unique_warnings(&mut warnings, inputs);
     let mut warnings_seen: HashSet<WarningKey> = HashSet::new();
-    warnings.extend(super::version_warnings(root, graph));
+    warnings.extend(super::script_graph_warnings(root, graph));
     let mut registry_seen: HashSet<(String, String)> = HashSet::new();
     let mut inputs = finish::Inputs::default();
 

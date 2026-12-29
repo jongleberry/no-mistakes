@@ -1,0 +1,6 @@
+version: 2
+filesystem:
+  skipDirectories: [ignored]
+projects:
+  app:
+    root: app

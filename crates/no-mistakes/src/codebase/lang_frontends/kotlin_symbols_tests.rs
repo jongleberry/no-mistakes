@@ -213,7 +213,7 @@ fn do_while_bindings_cover_condition_but_not_nested_or_outer_scopes() {
 
 #[test]
 fn kotlin_package_and_import_paths_keep_their_segments() {
-    let source = include_str!("../../../../../fixtures/lang-frontends/name-resolution/Labels.kt");
+    let source = include_str!("../../../../../fixtures/name-resolution/Labels.kt");
     let symbols = collect(source).unwrap();
     insta::assert_debug_snapshot!((symbols.namespace, symbols.imports, symbols.star_imports));
 }

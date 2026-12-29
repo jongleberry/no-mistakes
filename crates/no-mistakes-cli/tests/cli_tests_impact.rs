@@ -4,6 +4,9 @@ use std::process::{Command, Output};
 #[path = "cli_tests_impact/vitest_setup.rs"]
 mod vitest_setup;
 
+#[path = "cli_tests_impact/vitest_typecheck.rs"]
+mod vitest_typecheck;
+
 #[path = "cli_tests_impact/vitest_partial_source.rs"]
 mod vitest_partial_source;
 

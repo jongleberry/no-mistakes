@@ -8,6 +8,11 @@ links from configured clients so their tests remain eligible. The
 The plan identifies tests relevant to a change. It records selection reasons and
 fallback decisions so reviewers can judge the scope of the proposed run.
 
+A Vitest project with `test.typecheck.enabled: true` runs type tests during
+a plain run. Changing an exported type can therefore select a file such as
+`count.test-d.ts` even when the runtime test patterns exclude it. Each suite
+applies its own include and exclude patterns within the project.
+
 A Jest or Vitest configuration change can break tests without changing any
 import, for example when the runner stops providing globals. The plan selects
 tests that run with the changed configuration, even if it declares no setup

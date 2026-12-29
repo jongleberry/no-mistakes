@@ -94,6 +94,9 @@ impl Suites {
                 .exclude
                 .unwrap_or_else(|| vec!["**/node_modules/**".into(), "**/.git/**".into()]);
             Some(SuitePatterns {
+                runs_by_default: name == "typecheck"
+                    && suite.enabled == Some(true)
+                    && suite.unresolved.is_none(),
                 unresolved: suite.unresolved.map(|path| {
                     (
                         crate::codebase::ts_source::relative_slash_path(root, &path),

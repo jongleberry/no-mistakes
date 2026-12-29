@@ -2,6 +2,10 @@
 
 # Feature Parity
 
+Vitest plans in the CLI and Node API include type tests enabled by the
+project configuration. Type tests that require a command-line flag and
+benchmarks stay outside plain runs.
+
 The CLI and Node API use the consuming TypeScript version for workspace
 `types@` conditions in package exports and internal imports.
 

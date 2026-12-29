@@ -33,6 +33,21 @@ pub fn compile_project_filter(project: &ConfigProject) -> anyhow::Result<Project
 pub(crate) fn compile_candidate_filter(
     project: &ConfigProject,
 ) -> anyhow::Result<ProjectTestFilter> {
+    let filter = compile_primary_filter(project)?;
+    let Some(suite) = project
+        .additional_suites
+        .iter()
+        .find(|suite| suite.runs_by_default)
+    else {
+        return Ok(filter);
+    };
+    Ok(filter.with_typecheck(ProjectTestFilter::from_patterns(
+        &suite.include,
+        &suite.exclude,
+    )?))
+}
+
+pub(super) fn compile_primary_filter(project: &ConfigProject) -> anyhow::Result<ProjectTestFilter> {
     use crate::integration_tests::project_config::build_globset;
     let filter = compile_project_filter(project)?;
     if project.unproven_include.is_empty() {

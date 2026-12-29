@@ -293,9 +293,11 @@ spread or computed, has no `as const` (for string lists and catalogs), is
 missing, sits behind a cycle or `export *`, or is used in a form not listed here.
 One write to any export of a module keeps all of that module's lists and catalogs
 unproven, so move a list that code writes into its own module.
-For string lists, `check` follows named re-exports to their readers. This
-includes a named import followed by `export { bins }`. `export *` still
-counts as a write.
+
+`check` follows named re-exports of string lists, object lists and catalogs
+and checks how each importer uses them. This includes both
+`export { bins } from './bins'` and a named import followed by
+`export { bins }`. `export *` still counts as a write.
 
 ## SQL built from a closed set of values
 

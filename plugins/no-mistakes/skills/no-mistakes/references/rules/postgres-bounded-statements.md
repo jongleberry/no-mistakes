@@ -72,8 +72,13 @@ read as `row.field`, and name its type with a TypeScript type query such as
 `(typeof NAME)[number]`. For string lists, an importer can also call
 `NAME.includes(value)` or `NAME.indexOf(value)` directly, or copy strings into
 an array literal such as `[...NAME]`. A call like `NAME.flatMap(bin => [bin])`
-also reads a string list. `check` follows named re-exports of string lists
-and checks how each importer uses the list.
+also reads a string list.
+
+`check` follows named re-exports of string lists, object lists and catalogs
+and checks how each importer uses them. This includes both
+`export { bins } from './bins'` and a named import followed by
+`export { bins }`. `export *` still counts as a write.
+
 A runtime `typeof NAME` expression is not one of these
 reads. A field that is assigned, updated, deleted or called is not a read, even
 through a cast. Anything else keeps the list open: `for...of`, `filter` (except

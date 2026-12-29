@@ -4,11 +4,11 @@ use crate::codebase::postgres::SqlStatementFileFacts;
 use std::{collections::BTreeMap, sync::Arc};
 
 type Key = (super::super::helper_recovery::ApplicationKey, Span);
-pub(crate) type RecoveredStatements = BTreeMap<Key, Vec<Result<Arc<SqlStatementFileFacts>, ()>>>;
-pub(crate) type RawStatements = BTreeMap<Key, Vec<Arc<SqlStatementFileFacts>>>;
+pub type RecoveredStatements = BTreeMap<Key, Vec<Result<Arc<SqlStatementFileFacts>, ()>>>;
+pub type RawStatements = BTreeMap<Key, Vec<Arc<SqlStatementFileFacts>>>;
 
 /// Preserve partial facts for policy findings; invalid SQL never becomes a clear proof.
-pub(crate) fn raw_statements(file: &CheckFileFacts) -> &RawStatements {
+pub fn raw_statements(file: &CheckFileFacts) -> &RawStatements {
     file.postgres_for_policy().sql_identifier_syntax.recovered_raw.get_or_init(|| {
         let mut recovered = BTreeMap::new();
         let mut parsed = BTreeMap::<String, Arc<SqlStatementFileFacts>>::new();
@@ -35,7 +35,7 @@ pub(crate) fn raw_statements(file: &CheckFileFacts) -> &RawStatements {
 }
 
 /// The older specialized policies retain their invalid-input contract.
-pub(crate) fn recovered_statements(file: &CheckFileFacts) -> &RecoveredStatements {
+pub fn recovered_statements(file: &CheckFileFacts) -> &RecoveredStatements {
     file.postgres_for_policy()
         .sql_identifier_syntax
         .recovered_statements

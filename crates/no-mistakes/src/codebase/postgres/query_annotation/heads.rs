@@ -1,6 +1,6 @@
 use crate::codebase::check_facts::{sql_source_prerequisites::source_error, CheckFileFacts};
 use crate::codebase::ts_source::{facts::TsFileFacts, FileIdMap};
-pub(crate) use no_mistakes_postgres_engine::query_annotation::heads::{
+pub use no_mistakes_postgres_engine::query_annotation::heads::{
     has_builtin_import, prepare_loop_heads, AnnotationHeads, HeadCallSpans, HeadProof,
 };
 use no_mistakes_postgres_engine::query_annotation::heads::{

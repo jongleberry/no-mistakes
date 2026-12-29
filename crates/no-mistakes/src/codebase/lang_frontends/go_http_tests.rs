@@ -158,3 +158,31 @@ func Register() {
         "{routes:?}"
     );
 }
+
+#[test]
+fn empty_child_path_keeps_group_root() {
+    let routes = extract_http_routes(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/server-routes/group-root/go/routes.go"
+    )));
+    assert_eq!(
+        routes,
+        [
+            "/items/:id",
+            "/public/available",
+            "/stock/bins",
+            "/v1/items/recent",
+            "/v1/private/available",
+        ]
+        .map(|path| (path.to_owned(), "ListBins".into()))
+    );
+}
+
+#[test]
+fn gin_interface_parameters_and_fields_have_unknown_mounts() {
+    let routes = extract_http_routes(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/server-routes/group-root/go/fields.go"
+    )));
+    assert_eq!(routes, [("/search".into(), "Show".into())]);
+}

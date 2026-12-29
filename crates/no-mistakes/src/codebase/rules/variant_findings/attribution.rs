@@ -6,7 +6,7 @@ use crate::codebase::postgres::SqlStatementFileFacts;
 use crate::codebase::rules::RuleFinding;
 
 impl VariantFindingDedup<'_> {
-    pub(crate) fn push_attributed(
+    pub fn push_attributed(
         &mut self,
         output: &mut super::PostgresFindings,
         facts: &SqlStatementFileFacts,
@@ -34,7 +34,8 @@ impl VariantFindingDedup<'_> {
         Some((file, line as usize))
     }
 
-    pub(in crate::codebase::rules) fn attributed_advice_source(
+    #[doc(hidden)]
+    pub fn attributed_advice_source(
         &self,
         facts: &SqlStatementFileFacts,
         site: crate::codebase::postgres::statements::SqlFactSite,

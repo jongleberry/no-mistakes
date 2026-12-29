@@ -35,7 +35,8 @@ pub mod postgres;
 pub mod postgres_analysis;
 pub mod queries;
 pub(crate) mod relative_path;
-pub(crate) mod rule_analysis_hooks;
+#[doc(hidden)]
+pub mod rule_analysis_hooks;
 pub mod rules;
 #[doc(hidden)]
 pub mod storybook;

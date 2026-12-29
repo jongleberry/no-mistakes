@@ -1,7 +1,7 @@
 "use strict";
 const { VI_MODULES } = require("./test-modules");
 
-const { rule } = require("../helpers");
+const { isTestFile, rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
 const { unwrapSequence: unwrap } = require("./async-ast");
 const { requireResolution, requireSource } = require("./async-target-sources");
@@ -28,9 +28,6 @@ const { forwardedCallee, rejectedRunner } = require("./no-vitest-sequential-requ
 const { resolveVariable } = require("./test-no-shared-state-aliases");
 
 const TEST_NAMES = new Set(["test", "it", "describe"]);
-const TEST_FILE_PATTERN = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
-
-const isTestFile = (filename) => TEST_FILE_PATTERN.test(filename.replace(/\\/g, "/"));
 
 function unresolvedRegistration(node, context, namespaces) {
   const sequential =

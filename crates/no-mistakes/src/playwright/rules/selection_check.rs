@@ -40,7 +40,7 @@ pub(super) fn check_selection_with_facts(
         unique_ids.low,
         html_ids.low,
     );
-    let analysis = if selection.coverage {
+    let analysis = if selection.coverage && selection.cover_routes {
         analyze_with_policy_and_facts_from_snapshot(
             root,
             settings,

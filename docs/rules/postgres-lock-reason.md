@@ -278,9 +278,6 @@ What is still not seen:
   object, a property value, `null` and a template literal are judged where the
   object is built.
 - A plain object built by a `const` put inside another object.
-- A plain object built by a `const` that is returned by one of its members
-  (`return next.query`) or given to the transaction function through a namespace
-  (`db.transaction(next, runClaim)`).
 - A callback given to a library function is judged by what it runs, not by text
   it returns.
 - A rest parameter, `arguments` or `this` used other than by spread.

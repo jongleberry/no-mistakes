@@ -41,7 +41,7 @@ above 50% of scoped test files by default. One of one and two of two
 trigger the recommendation. Exactly half keeps the detailed plan.
 
 - Use `--full-suite-threshold 75%` for a share or `--full-suite-threshold 200` for a count.
-- Use `--full-suite-threshold off` to disable the file threshold.
+- Use `--full-suite-threshold off` to disable the file threshold; `--report-size-limit` still applies.
 - For `testsPlan()` or a batched report, set `fullSuiteThreshold` to `"75%"`, `200` or `"off"`.
 
 Use `--report-size-limit 500000` or `reportSizeLimit: 500000` for a smaller
@@ -69,8 +69,8 @@ readers reject a compact plan with the recommendation and regeneration hint.
 
 Compact plans omit `unaccounted_changed_files` and the warnings
 `runner-environment-unaccounted`, `typescript-config-unaccounted` and
-`unaccounted-change`. Use `--full-suite-threshold off` to verify which changes
-the selection accounts for.
+`unaccounted-change`. Use `--full-suite-threshold off --report-size-limit off`
+to verify which changes the selection accounts for.
 
 ## `tests plan`
 
@@ -673,7 +673,7 @@ explanation cannot distinguish a typo from an unselected test.
 
 ```sh
 no-mistakes tests why tests/probe.rs --framework cargo --changed src/lib.rs --format json
-no-mistakes tests plan vitest --changed-file src/api.mts --full-suite-threshold off --format json > plan.json
+no-mistakes tests plan vitest --changed-file src/api.mts --full-suite-threshold off --report-size-limit off --format json > plan.json
 no-mistakes tests why tests/users.test.mts --plan plan.json
 no-mistakes tests why tests/users.test.mts --changed src/api.mts --format json
 ```
@@ -738,7 +738,26 @@ For Python, use a file-relative expression such as
 `open(os.path.join(os.path.dirname(__file__), "data.json"))`.
 In detailed Go, Python, Java and PHP plans, check `unaccounted-change` warnings
 for inputs that may need a wider run. For example, run the suite if a JUnit
-classpath resource or a file read by PHPUnit appears in these warnings.
+classpath resource appears in these warnings.
+
+With unaccounted fallback off, detailed PHP plans warn about unaccounted
+non-PHP files under a `tests/` directory in a configured app, in the same
+directory as a discovered test (such as `Tests/FixtureTest.php` or
+`src/Foo/FooTest.php`), or matched by the active `testPlan.php` environment's
+`include` patterns. Symfony service containers and their YAML imports use
+service diagnostics instead. If PHPUnit reads data dynamically outside those
+locations, run the affected suite even when the plan is quiet.
+
+For `tests plan java`, a `junit-extension-autodetection` warning names the
+service descriptor for a changed provider (including a nested class) or a
+changed direct import. This warning does not follow `import static`. The
+`paths` and `commands` formats print it to stderr.
+Run the suites that load that descriptor. The planner checks configured Java
+roots for `junit.jupiter.extensions.autodetection.enabled=true` in
+`junit-platform.properties`, literal Gradle `systemProperty` calls and Maven
+`systemPropertyVariables`. Any enabled setting in a configured root counts,
+even if a sibling module or another task disables discovery. The planner
+cannot evaluate dynamic build logic.
 
 In TypeScript and JavaScript, literal runtime filesystem resources (`fs` reads/directories and supported
 static glob calls) are part of ordinary test impact, also when the read is
@@ -1057,7 +1076,7 @@ that constructs its own loader. A loader can search another configured package
 or the package root itself. Resources below a search directory can select all
 users of that directory, even when they render different template names.
 
-Use `--full-suite-threshold off` to check `unaccounted_changed_files` and inspect selection reasons.
+Use `--full-suite-threshold off --report-size-limit off` to check `unaccounted_changed_files` and inspect selection reasons.
 Runtime configuration, custom loaders, paths outside configured roots,
 cross-module values and complex control flow can leave dependencies unresolved.
 The analysis bounds loops and helper calls and does not execute Python or

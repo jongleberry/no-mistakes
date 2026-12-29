@@ -1,4 +1,4 @@
-use super::{GraphRuleRequest, OnceLock, ProjectedGraph, Result, RuleFinding};
+use super::{GraphRuleRequest, PostgresGraphProjection, Result, RuleFinding};
 use crate::codebase::rules::postgres_held_client::{check, RULE_ID};
 
 pub(super) fn collect(
@@ -6,7 +6,7 @@ pub(super) fn collect(
     session: Option<&crate::codebase::analysis_session::AnalysisSession>,
     findings: &mut Vec<RuleFinding>,
     advisories: &mut Vec<RuleFinding>,
-    projection: &OnceLock<ProjectedGraph>,
+    projection: &PostgresGraphProjection,
 ) -> Result<()> {
     super::collect_diagnostics_rule(
         request,

@@ -8,7 +8,6 @@ use oxc_ast::ast::{
 };
 use oxc_span::GetSpan;
 use std::{collections::BTreeSet, path::Path};
-
 mod calls {
     use super::{body_return_options, helper_expression_options, imported_options, Ctx, Options};
     use anyhow::Result;
@@ -79,6 +78,7 @@ fn project_options_inner(
     );
     let reassigned = written_binding_names(program, &shared::top_level_object_bindings(program));
     let mut ctx = Ctx {
+        project_base: None,
         test_scope: Default::default(),
         source,
         bindings,

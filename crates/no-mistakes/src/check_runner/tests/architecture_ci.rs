@@ -60,12 +60,9 @@ fn aggregate_vitest_ci_coverage_reuses_the_request_snapshot() {
         1
     );
     assert!(prepared.contains("TSCONFIG_GATE_COVERAGE"));
-    assert_eq!(
-        catalog
-            .matches("load_projects_from_visible_with_catalog(")
-            .count(),
-        1
-    );
+    assert_eq!(catalog.matches("load_with_directory_policy(").count(), 1);
+    assert!(catalog.contains("&root_visible_paths,"));
+    assert!(catalog.contains("&config.tests.vitest.working_directories,"));
     assert!(!mapping.contains("VisiblePathSnapshot::new"));
     assert!(!coverage.contains("VisiblePathSnapshot::new"));
     let aggregate_mapping = mapping
@@ -77,13 +74,13 @@ fn aggregate_vitest_ci_coverage_reuses_the_request_snapshot() {
         aggregate_mapping.contains("catalog.merged_projects()"),
         "mapping must reuse the prepared catalog merge"
     );
-    assert!(!aggregate_mapping.contains("load_projects("));
+    assert!(!aggregate_mapping.contains("load_projects"));
     let aggregate_coverage = coverage
         .split("Some(catalog) => catalog.config_projects()?")
         .nth(1)
         .and_then(|source| source.split("None =>").next())
         .expect("coverage prepared-catalog branch");
-    assert!(!aggregate_coverage.contains("load_projects("));
+    assert!(!aggregate_coverage.contains("load_projects"));
     assert!(workflows.contains("ParsedWorkflowSet::load_from_snapshot_and_sources("));
     assert!(!workflows.contains("discover_workflow_files(root"));
 }

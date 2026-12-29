@@ -2,6 +2,9 @@
 
 # Feature Parity
 
+The CLI and Node API use the consuming TypeScript version for workspace
+`types@` conditions in package exports and internal imports.
+
 Rust signature impact and call sites expose the same declaration candidates,
 uncertain references and qualified member selection in the CLI and Node API.
 
@@ -317,6 +320,8 @@ non-Error class ancestry is skipped; unresolved or opaque ancestry follows the
 shared unanalyzable policy. CLI `check`, async `check()` and `analyzeProject()`
 check reports share this behavior without widening ordinary import/call queries.
 
+Vitest plans and direct targets honor per-config working directories in both the CLI and Node API.
+
 Explicit Vitest and Playwright configurations expose optional declared
 case/hook/fixture deadline evidence through Rust, CLI
 `check --include-runner-config-deadlines`, async Node `check()` and
@@ -345,7 +350,8 @@ finds identical test bodies and same-suite statement prefixes in selected
 JavaScript, TypeScript, Rust, C#, Swift, Go, Python, PHP, Ruby, Java, and Kotlin test files. It recognizes direct
 registrations from Vitest, Jest, Playwright, Node’s test runner, Rust `#[test]`,
 xUnit/NUnit/MSTest, Swift Testing/XCTest, Go `testing.T`, pytest, unittest, PHPUnit,
-RSpec, and JUnit.
+RSpec, and JUnit. Both Python test checks trace Django and Django REST Framework
+bases through selected modules and recognize configured external test classes.
 
 Portable native test lint checks also run through CLI `check`, async Node
 `check()`, and `analyzeProject()`:

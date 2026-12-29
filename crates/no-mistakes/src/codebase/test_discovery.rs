@@ -48,6 +48,19 @@ pub use python_layout::is_python_test_name;
 pub use python_support::split_python_support;
 pub use targets::TestExecutionTarget;
 pub use types::{DiscoveredTests, PreparedRunnerProject, TestRunner};
+/// Like `compile_project_filter`, with the tests that an unread config can also own.
+/// Only the tests it certainly owns are confirmed. For plans, which may be too broad.
+pub(crate) fn runner_candidate_filter(
+    runner: TestRunner,
+    project: &ConfigProject,
+) -> anyhow::Result<ProjectTestFilter> {
+    if runner == TestRunner::Vitest {
+        let possible = &project.unproven_include;
+        return ProjectTestFilter::vitest(&project.proven_include(), &project.exclude, possible);
+    }
+    compile_candidate_filter(project)
+}
+
 pub(crate) fn playwright_fallback_target(
     config: Option<&str>,
     project: Option<&str>,
@@ -75,4 +88,24 @@ pub(crate) fn resolve_tsconfig_lossy(
             paths_dir: root.to_path_buf(),
             base_url: None,
         })
+}
+
+/// Absent tests cannot occur in the list of discovered test files. Use the
+/// prepared runner patterns, falling back to names only for unconfigured runners.
+pub(crate) fn omitted_test_matches(
+    filters: &[(TestRunner, ProjectTestFilter)],
+    runner: Option<TestRunner>,
+    rel: &str,
+) -> bool {
+    let mut applicable = filters
+        .iter()
+        .filter(|(kind, _)| runner.is_none_or(|requested| requested == *kind))
+        .peekable();
+    if applicable.peek().is_none() {
+        return runner.map_or_else(
+            || fallback_test_path(rel),
+            |kind| fallback_runner_match(kind, rel),
+        );
+    }
+    applicable.any(|(_, filter)| filter.is_match(rel))
 }

@@ -65,8 +65,9 @@ function retriedCallback({ expression, callee }, page, context) {
 }
 
 // Adds the statements to `flow`. False when one of them hides what the test does.
-function scanStatements(statements, page, context, flow) {
-  return statements.every((statement) => {
+function scanBlock(block, page, context, flow) {
+  flow.blocks.push(block);
+  return block.body.every((statement) => {
     if (statement.type !== "ExpressionStatement") return false;
     const awaited = statement.expression.type === "AwaitExpression";
     const expression = awaited ? statement.expression.argument : statement.expression;
@@ -94,7 +95,7 @@ function scanRetried(callback, page, context, flow) {
   const inside = { ...flow, retried: true };
   const known =
     body.type === "BlockStatement"
-      ? scanStatements(body.body, page, context, inside)
+      ? scanBlock(body, page, context, inside)
       : // `toPass` awaits the promise that an expression body returns.
         scanCall(
           body.type === "AwaitExpression" ? body.argument : body,
@@ -174,8 +175,8 @@ function directTestFlow(node, context) {
   if (!page || page.references.some((reference) => reference.isWrite() && !reference.init))
     return null;
 
-  const flow = { unchecked: [], pending: undefined, navigates: false, acts: false };
-  if (!scanStatements(callback.body.body, page, context, flow)) return null;
+  const flow = { blocks: [], unchecked: [], pending: undefined, navigates: false, acts: false };
+  if (!scanBlock(callback.body, page, context, flow)) return null;
   if (flow.pending) flow.unchecked.push(flow.pending);
   return flow;
 }

@@ -90,7 +90,6 @@ fn collect_http_process_edges(
     }
     (edges, supplemental)
 }
-
 fn collect_swift_edges_for_plan(
     inputs: &GraphEdgeBuildInputs<'_>,
     ts_facts: Option<&dyn TsFactLookup>,
@@ -107,6 +106,7 @@ fn collect_swift_edges_for_plan(
             tsconfig: inputs.tsconfig,
             tsconfig_catalog: inputs.tsconfig_catalog,
             all_files: inputs.graph_files.all(),
+            resource_candidates: inputs.graph_files.resource_candidates(),
             config_options: inputs.config_options,
             ts_facts,
             prepared_facts: inputs.swift_facts,

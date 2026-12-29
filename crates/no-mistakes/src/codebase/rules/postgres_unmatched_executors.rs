@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
-pub(super) struct Options {
+pub struct Options {
     include: Vec<String>,
     test_globs: Vec<String>,
     helper_roots: Vec<String>,
@@ -33,7 +33,7 @@ pub(crate) fn is_requested(config: &NoMistakesConfig, rule_id: &str) -> Result<b
 }
 /// Report configured names absent from all selected imports and from the
 /// call targets and type names of every selected C# and Swift file.
-pub(crate) fn check(
+pub fn check(
     root: &Path,
     config: &NoMistakesConfig,
     rule_id: &str,

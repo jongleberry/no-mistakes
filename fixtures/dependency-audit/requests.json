@@ -1,0 +1,13 @@
+{
+  "no-mistakes-core": ["unicode-id-start", "jsonc-parser/serde_json"],
+  "no-mistakes-playwright": ["memchr", "serde_yaml"],
+  "no-mistakes-queue-engine": ["rayon"],
+  "no-mistakes-register-postgres": ["serde_json", "tempfile"],
+  "no-mistakes-rules-tsconfig-gate": ["no-mistakes-invocation", "jsonc-parser/serde_json"],
+  "no-mistakes-config": ["jsonc-parser/serde_json"],
+  "no-mistakes-lockfile": ["jsonc-parser/serde_json"],
+  "no-mistakes-rule-kernel": ["jsonc-parser/serde_json"],
+  "no-mistakes-rules-testing": ["jsonc-parser/serde_json"],
+  "no-mistakes-workflow-topology": ["jsonc-parser/serde_json"],
+  "no-mistakes-postgres-engine": ["jsonc-parser/serde"]
+}

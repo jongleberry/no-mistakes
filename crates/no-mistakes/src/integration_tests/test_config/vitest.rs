@@ -30,21 +30,22 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
     config_dir: &Path,
     root: &Path,
     resolver: &dyn ImportResolution,
+    mapped: Option<&Path>,
 ) -> Result<Vec<ConfigProject>> {
     use super::super::runner_config::record_unresolved_vitest_projects;
-    let config = project_arrays::root_config(program, source, path, resolver)?;
+    let config = project_arrays::root_config(program, source, path, mapped, resolver)?;
     let config = match config {
         Some(config) if config.read => config,
         _ if is_vitest_project_array_path(path) => {
             let (options, complete) =
-                project_arrays::workspace_options(program, source, path, resolver)?;
+                project_arrays::workspace_options(program, source, path, mapped, resolver)?;
             if !complete {
                 let line = project_arrays::workspace_project_line(program, source);
                 record_unresolved_vitest_projects(path, line);
             }
             return Ok(options
                 .into_iter()
-                .map(|options| to_project(config_dir, root, options, resolver))
+                .map(|options| to_project(config_dir, root, options.validated(path), resolver))
                 .collect());
         }
         Some(config) => config,
@@ -80,12 +81,11 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
     };
     Ok(options
         .into_iter()
-        .map(|options| to_project(config_dir, root, options, resolver))
+        .map(|options| to_project(config_dir, root, options.validated(path), resolver))
         .collect())
 }
 
-/// A listed config that was not read. Its `root` is unknown, so tests in any folder that
-/// no project matches can be its own.
+/// An unread config can own unmatched tests in any folder because its root is unknown.
 pub(in crate::integration_tests) fn unread_project(input: ConfigProjectInput<'_>) -> ConfigProject {
     let options = project_arrays::unread_config();
     let mut project = to_project(input.config_dir, input.root, options, input.resolver);
@@ -94,16 +94,7 @@ pub(in crate::integration_tests) fn unread_project(input: ConfigProjectInput<'_>
     project
 }
 
-pub(crate) fn is_vitest_project_array_path(path: &Path) -> bool {
-    const EXTENSIONS: &[&str] = &["mts", "ts", "mjs", "js", "cjs", "cts", "json"];
-    let Some(extension) = path.extension().and_then(|extension| extension.to_str()) else {
-        return false;
-    };
-    EXTENSIONS.contains(&extension)
-        && path.file_stem().is_some_and(|stem| {
-            matches!(stem.to_str(), Some("vitest.workspace" | "vitest.projects"))
-        })
-}
+pub(crate) use patterns::is_vitest_project_array_path;
 
 pub(in crate::integration_tests) fn parse_json_with_resolver(
     source: &str,
@@ -162,6 +153,13 @@ fn to_project(
     let exclude = options
         .exclude
         .unwrap_or_else(|| defaults::exclude(config_dir));
+    patterns::include_source(
+        &mut include,
+        &options.suites.in_source,
+        &exclude,
+        &project_root,
+        resolver,
+    );
     ConfigProject {
         config: None,
         run_config: options.standalone_config_path.map(|path| {

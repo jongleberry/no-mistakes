@@ -3,7 +3,7 @@ use crate::codebase::check_facts::CheckFactPlan;
 use crate::codebase::postgres_analysis::scans::RawSqlLiteralScan;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
-use no_mistakes_postgres_rules::sql_statement_policy::{self, RawSqlExemptCall};
+use no_mistakes_postgres_engine::sql_statement_policy::{self, RawSqlExemptCall};
 use oxc_ast::ast::Program;
 use oxc_semantic::SemanticBuilder;
 use std::path::Path;

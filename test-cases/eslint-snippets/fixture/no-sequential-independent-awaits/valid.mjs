@@ -65,3 +65,19 @@ async function member(route) {
   await route.params;
   await second();
 }
+
+import { expect, test } from "@playwright/test";
+
+test("filters invoices", async ({ page }) => {
+  await page.goto("/invoices");
+  await page.getByRole("button", { name: "Overdue" }).click();
+  await expect(page.getByRole("heading", { name: "Overdue invoices" })).toBeVisible();
+});
+
+test("opens the Juniper ledger", async ({ page }) => {
+  await expect(async () => {
+    await page.goto("/juniper");
+    await page.getByRole("button", { name: "Open ledger" }).click();
+    await expect(page.getByRole("heading", { name: "Juniper ledger" })).toBeVisible();
+  }).toPass();
+});

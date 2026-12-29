@@ -74,8 +74,10 @@ fn import_file_pass(
             let classification =
                 resolver.classify_import(&imp.specifier, path, workspace, graph_files, imp.kind);
             let target_path = resolved_import_path(edge_kind, &classification, imp, graph_files);
+            let record_target_path =
+                record_import_target_path(target_path, &classification, imp, graph_files);
             let recorded = import_target_for(
-                target_path,
+                record_target_path,
                 &classification,
                 resolver,
                 path,
@@ -92,10 +94,15 @@ fn import_file_pass(
                         && literal_require_export(workspace, &imp.specifier, &recorded),
                     target: recorded,
                     graph_edges: kind.map_or(0, import_edge_bit),
+                    runtime_preference: RuntimePreference::for_import(&classification),
                     workspace_entry: classification
                         .workspace_path()
                         .and_then(|entry| graph_files.visible_path(entry))
-                        .filter(|entry| Some(*entry) != target_path && target_path.is_some())
+                        .filter(|entry| {
+                            Some(*entry) != record_target_path
+                                && (record_target_path.is_some()
+                                    || classification.typescript_workspace_checked())
+                        })
                         .map(|entry| FileNode::new(interner.intern_path(entry))),
                     // Deletion checks follow reachable actual helpers, like
                     // the Vitest call pass below, even for unresolved targets.
@@ -114,22 +121,20 @@ fn import_file_pass(
                 },
             ));
             if let Some(kind) = kind {
-                if let Some(raw) = raw_import_path(edge_kind, &classification, imp) {
-                    for target in graph_files.visible_paths(raw) {
-                        if links_target(kind, target) {
+                let raw_targets = raw_import_path(edge_kind, &classification, imp);
+                let extra = classification.additional_runtime_path(imp.kind);
+                if raw_targets.is_some() || extra.is_some() {
+                    for raw in raw_targets.into_iter().chain(extra) {
+                        for target in graph_files.visible_paths(raw).into_iter().filter(|t| links_target(kind, t)) {
                             edges.push((NodeId::file_in(interner, path), NodeId::file_in(interner, target), kind));
                         }
                     }
-                } else if let Some(edge) =
-                    import_edge(interner, path, kind, imp, target_path, &classification)
-                {
-                    edges.push(edge);
+                } else {
+                    edges.extend(import_edge(interner, path, kind, imp, target_path, &classification));
                 }
                 if let Some(raw) = classification.possible_path() {
-                    for target in graph_files.visible_paths(raw) {
-                        if links_target(kind, target) {
-                            possible_edges.push((NodeId::file_in(interner, path), NodeId::file_in(interner, target), kind));
-                        }
+                    for target in graph_files.visible_paths(raw).into_iter().filter(|t| links_target(kind, t)) {
+                        possible_edges.push((NodeId::file_in(interner, path), NodeId::file_in(interner, target), kind));
                     }
                 }
             }
@@ -170,6 +175,7 @@ fn import_file_pass(
             ImportTargetRecord {
                 target: recorded,
                 workspace_entry: None,
+                runtime_preference: RuntimePreference::Resolved,
                 literal_require_export: false,
                 graph_edges: 0,
                 dependency_eligible: import_scope_is_reachable(

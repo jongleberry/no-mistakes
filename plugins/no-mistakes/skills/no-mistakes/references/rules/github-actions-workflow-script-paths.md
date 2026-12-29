@@ -48,6 +48,7 @@ configured `scriptDirs`:
   With `cd scripts || exit 1`, later commands can run only from `scripts`,
   so the check uses that directory. Substitutions used
   as directory operands run in the directory in effect before the change.
+  A relative path after a call to a directory-changing function is unanalyzable.
   A literal folder given to `env -C`, `env --chdir`, `sudo -D`, or
   `sudo --chdir` applies to the command that option starts. A folder known only
   at run time makes its script path unanalyzable.
@@ -55,7 +56,7 @@ configured `scriptDirs`:
   `ksh`, `source`, `.`, `node`, `tsx`, `ts-node`, `bun`, `deno`, `python`,
   `python3`, `ruby`, `perl`, `pwsh`, `npx`, `pnpx`, `pnpm exec`, `npm exec`,
   `yarn exec`, and `uv run`), plus nested `bash -c` / `sh -c` / `zsh -c` literal
-  scripts and `$(...)` / backtick command substitutions. The step's `shell`
+  scripts and `$(...)` / backtick command substitutions (and `<(...)` / `>(...)` process substitutions). The step's `shell`
   takes precedence over the job and workflow defaults. A `-c` script in `"…"`
   whose every expansion sits between escaped quotes, as in
   `sh -c "echo \"$X\" && bash scripts/a.sh"`, counts as literal.
@@ -304,7 +305,7 @@ steps:
   `--flag=value`) or between a build entry and another word, a supported Bun option missing its value
   (such as `--cwd=` or a trailing `--config`), or a dynamic or glob Bun
   `--cwd`, unquoted shell filename patterns such as `scripts/*.sh`,
-  a `cd` inside `if` / `while` / `for` / `case`, a `run` step whose `shell`
+  a `cd` inside `if` / `while` / `for` / `case`, a relative path after a call to a directory-changing function, a `run` step whose `shell`
   this check cannot parse, embedded `**` such as `pre**post`, unterminated
   shell syntax, composite or shell nesting past four
   levels, unreadable or malformed local composite actions, jobs that call a

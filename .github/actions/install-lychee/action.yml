@@ -1,0 +1,13 @@
+name: Install Lychee
+description: Install a pinned Lychee release with checksum verification and bounded download retries
+inputs:
+  version:
+    description: Exact Lychee version
+    default: v0.25.0
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        LYCHEE_VERSION: ${{ inputs.version }}
+      run: bash "$GITHUB_ACTION_PATH/install.sh"

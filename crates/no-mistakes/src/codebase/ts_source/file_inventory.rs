@@ -36,6 +36,7 @@ pub struct FileInventory {
     path_slots: Box<[FileId]>,
     classifications: Arc<Vec<FileClassification>>,
     metadata_stats: usize,
+    pub(super) omitted: Vec<PathBuf>,
     checkout_candidates: std::sync::OnceLock<std::collections::HashSet<PathBuf>>,
 }
 
@@ -70,6 +71,7 @@ impl FileInventory {
             paths: Arc::new(paths),
             classifications: Arc::new(classifications),
             metadata_stats,
+            omitted: Vec::new(),
             checkout_candidates: Default::default(),
         }
     }

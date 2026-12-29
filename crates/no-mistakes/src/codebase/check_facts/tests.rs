@@ -414,6 +414,10 @@ fn collect_check_facts_parses_once_for_overlapping_fact_categories() {
     assert!(file_facts.integration.is_some());
     assert!(file_facts.nextjs_caching.is_some());
     assert!(file_facts.dynamic_imports.is_some());
+    assert_eq!(
+        std::mem::size_of_val(&file_facts.dynamic_imports),
+        std::mem::size_of::<usize>()
+    );
     assert!(file_facts.source.is_some());
 }
 

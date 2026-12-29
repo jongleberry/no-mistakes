@@ -43,3 +43,10 @@ fn merged_resolution(
     layers.extend(TestResolution::outward(outward).layers);
     Some(Value::Test(TestResolution::forward(layers)))
 }
+
+pub(super) fn can_follow(lookup: Lookup<'_>, imported: Option<(&str, &str)>) -> bool {
+    lookup != Lookup::Options
+        && imported.is_some_and(|(module, _)| {
+            !matches!(module, "msw/node" | "@playwright/test" | "playwright/test")
+        })
+}

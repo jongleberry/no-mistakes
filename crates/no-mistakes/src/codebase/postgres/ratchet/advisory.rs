@@ -10,7 +10,8 @@ use crate::codebase::rules::RuleFinding;
 use std::{collections::BTreeSet, path::Path};
 
 impl CheckFactMap {
-    pub(crate) fn baseline_native_statement(
+    #[doc(hidden)]
+    pub fn baseline_native_statement(
         &self,
         path: &Path,
         position: (usize, usize),
@@ -19,7 +20,7 @@ impl CheckFactMap {
             .map(|(_, digest)| digest.clone())
     }
 
-    pub(crate) fn record_baseline_offset(&self, finding: &RuleFinding, sql: &str) {
+    pub fn record_baseline_offset(&self, finding: &RuleFinding, sql: &str) {
         self.record_baseline_offset_digest(finding, fingerprint::sql_fingerprint(sql));
     }
 
@@ -32,7 +33,7 @@ impl CheckFactMap {
         }
     }
 
-    pub(crate) fn record_baseline_advisory_owner(
+    pub fn record_baseline_advisory_owner(
         &self,
         verdict: &SqlObligationVerdict,
         owner: SqlAdvisoryOwner,
@@ -61,7 +62,8 @@ impl CheckFactMap {
             .unwrap_or_default()
     }
 
-    pub(crate) fn record_baseline_native_finding(
+    #[doc(hidden)]
+    pub fn record_baseline_native_finding(
         &self,
         finding: &RuleFinding,
         path: &Path,
@@ -136,7 +138,8 @@ pub(crate) fn advisory_digest(
     )
 }
 
-pub(crate) fn call_digest(
+#[doc(hidden)]
+pub fn call_digest(
     path: &Path,
     facts: &CheckFactMap,
     span: super::Span,

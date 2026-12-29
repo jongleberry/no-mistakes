@@ -26,8 +26,13 @@ untracked files do not satisfy a reference. Outside Git, the rule uses the
 ignore-aware visible inventory. Preset configs under those skip directories are
 not scanned.
 
-`pnpm --filter ./apps/web` is one such path. pnpm prints "No projects matched the
-filters" and exits 0 when the folder was renamed, so the CI step passes without
+The `no-mistakes` preset requires literal runner config files. Vitest, Jest,
+Bun and Playwright can also discover configs through patterns such as
+`packages/[ab]/vitest.config.ts`. A complete check warns once when a pattern
+matches nothing. The preset leaves that warning to runner discovery.
+
+The pnpm preset checks paths such as `pnpm --filter ./apps/web`. pnpm
+prints "No projects matched the filters" and exits 0 when the folder was renamed, so the CI step passes without
 building or testing anything. A selector such as `./apps/${{ matrix.app }}` names a
 folder that only the run knows. It gives an advisory, because a silent skip would
 look like a passed check. The same holds for a missing folder after `cd apps` or

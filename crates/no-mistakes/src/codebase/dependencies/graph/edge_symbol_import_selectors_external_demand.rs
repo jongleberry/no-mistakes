@@ -31,7 +31,7 @@ impl ExternalStarProjection<'_> {
                     {
                         return false;
                     }
-                    if let Some(target) = classification.preferred_path() {
+                    if let Some(target) = classification.typescript_preferred_path() {
                         return self
                             .input
                             .graph_files
@@ -106,7 +106,7 @@ impl ExternalStarProjection<'_> {
         {
             return None;
         }
-        if let Some(path) = classification.preferred_path() {
+        if let Some(path) = classification.typescript_preferred_path() {
             return self
                 .input
                 .graph_files

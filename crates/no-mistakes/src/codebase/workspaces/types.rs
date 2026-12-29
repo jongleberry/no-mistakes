@@ -15,6 +15,7 @@ struct PackageJson {
     exports: Option<serde_json::Value>,
     imports: Option<serde_json::Value>,
     types: Option<String>,
+    typings: Option<String>,
     #[serde(rename = "type", default, deserialize_with = "optional_string")]
     package_type: Option<String>,
     dependencies: Option<serde_json::Value>,

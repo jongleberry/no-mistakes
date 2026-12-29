@@ -73,7 +73,7 @@ impl Collector<'_, '_> {
                 .and_then(|name| name.as_str());
             if let Some(read) = read.or_else(|| Read::base(member.object())) {
                 let key = self.bindings.key(&read);
-                if name.is_none() {
+                if name.is_none() && !self.bindings.plain_source(self.write_source.as_ref()) {
                     self.bindings
                         .calls
                         .dynamic_write(key.clone(), target.span().end);

@@ -21,7 +21,8 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         decode::<NoOptions>,
     ),
     (rules::test_no_duplicate_bodies::RULE_ID, |rule, context| {
-        rule.strict_rule_options::<NoOptions>()?;
+        rule.strict_rule_options::<no_mistakes_testing_engine::test_no_duplicate_bodies::Options>(
+        )?;
         if context.config.rule_has_effective_target(rule) {
             rules::test_no_duplicate_bodies::selection::validate_include(rule)?;
         }

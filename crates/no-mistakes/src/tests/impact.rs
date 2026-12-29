@@ -10,7 +10,7 @@ use anyhow::{Context, Result};
 use globset::{Glob, GlobSet, GlobSetBuilder};
 use no_mistakes::codebase::dependencies::graph::{DepGraph, EdgeKind, NodeId};
 use no_mistakes::codebase::dependencies::parse_entrypoint;
-use no_mistakes::config::v2::{load_v2_config, NoMistakesConfig};
+use no_mistakes::config::v2::NoMistakesConfig;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -54,7 +54,7 @@ pub(super) fn version_warnings(root: &Path, graph: &DepGraph) -> Vec<super::Warn
                 gap.reader.strip_prefix(root).unwrap_or(&gap.reader),
             ),
             line: None,
-            message: format!("The compiler version is unknown. The plan includes possible typesVersions targets of '{}'.", gap.specifier),
+            message: format!("The compiler version is unknown. The plan includes possible targets from typesVersions or types@ conditions of '{}'.", gap.specifier),
         });
     }
     warnings
@@ -66,11 +66,9 @@ pub fn generate_impact_plan(args: &ImpactArgs) -> Result<TestPlan> {
     let root = no_mistakes::codebase::ts_resolver::normalize_path(&root);
     let root = root.canonicalize().unwrap_or(root);
 
-    let config = load_v2_config(&root, args.config.as_deref())?;
-    let impact_graph = crate::tests::build_test_impact_graph(
+    let (config, impact_graph) = crate::tests::build_test_impact_graph(
         root.as_path(),
         args.tsconfig.as_deref(),
-        &config,
         args.config.as_deref(),
         args.include_symbols,
     )?;

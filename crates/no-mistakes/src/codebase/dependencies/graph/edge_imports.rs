@@ -164,12 +164,20 @@ fn collect_workspace_edges(
                     }
                     let found =
                         resolver.classify_import(spec, path, workspace, graph_files, imp.kind);
-                    let Some(entry) = workspace_edge_target(&found, resolver, spec, path, |local| {
+                    let entries = workspace_edge_targets(&found, resolver, imp, path, retain_runtime, |local| {
                         !retain_runtime && graph_files.visible_path(local).is_some()
-                    }) else { return; };
-                    let kind = if imp.kind == ImportKind::Type { EdgeKind::WorkspaceTypeImport } else { EdgeKind::WorkspaceImport };
-                    for target in graph_files.visible_paths(entry) {
-                        edges.push((NodeId::file_in(interner, *path), NodeId::file_in(interner, target), kind));
+                    });
+                    let kind = if imp.kind == ImportKind::Type {
+                        EdgeKind::WorkspaceTypeImport
+                    } else {
+                        EdgeKind::WorkspaceImport
+                    };
+                    for entry in entries.into_iter().flatten().flat_map(|p| graph_files.visible_paths(p)) {
+                        edges.push((
+                            NodeId::file_in(interner, *path),
+                            NodeId::file_in(interner, entry),
+                            kind,
+                        ));
                     }
                 });
             }

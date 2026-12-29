@@ -10,13 +10,16 @@ fn import_target_for(
     if let Some(target) = resolved {
         return ImportTarget::File(target.to_path_buf());
     }
-    // Static workspace imports keep their visible package file here. The import
-    // edge for that path is recorded by the workspace pass.
-    if let Some(target) = classification
-        .workspace_path()
-        .and_then(|target| graph_files.visible_path(target))
-    {
-        return ImportTarget::File(target.to_path_buf());
+    // Legacy workspace classifications keep their visible package file here.
+    // Once the TypeScript package projection ran, the runtime entry stays in
+    // `workspace_entry` instead of becoming the ordinary target.
+    if !classification.typescript_workspace_checked() {
+        if let Some(target) = classification
+            .workspace_path()
+            .and_then(|target| graph_files.visible_path(target))
+        {
+            return ImportTarget::File(target.to_path_buf());
+        }
     }
     if let Some(asset) = existing_relative_asset(importer, specifier) {
         return ImportTarget::File(asset);
@@ -68,6 +71,16 @@ fn raw_import_path<'a>(
     classification: &'a crate::codebase::ts_resolver::ImportClassification,
     imp: &ExtractedImport,
 ) -> Option<&'a Path> {
+    if classification.typescript_workspace_checked() {
+        // Split entries are emitted together by the import pass.
+        if classification.additional_runtime_path(imp.kind).is_some() {
+            return classification.resolver_path();
+        }
+        if kind == EdgeKind::RequireResolve || keeps_workspace_target(kind, imp.kind) {
+            return classification.workspace_path();
+        }
+        return None;
+    }
     if kind == EdgeKind::RequireResolve {
         return classification.preferred_path();
     }
@@ -104,30 +117,6 @@ fn links_target(kind: EdgeKind, target: &Path) -> bool {
                 | EdgeKind::ConditionalRequire
                 | EdgeKind::ConditionalDynamicImport
         )
-}
-
-fn import_edge(
-    interner: &PathInterner,
-    path: &Path,
-    kind: EdgeKind,
-    imp: &ExtractedImport,
-    resolved: Option<&Path>,
-    classification: &crate::codebase::ts_resolver::ImportClassification,
-) -> Option<Edge> {
-    if let Some(target) = resolved {
-        return links_target(kind, target).then(|| {
-            (
-                NodeId::file_in(interner, path),
-                NodeId::file_in(interner, target),
-                kind,
-            )
-        });
-    }
-    if classification.is_unresolved_external() {
-        return bare_module_node_in(interner, &imp.specifier)
-            .map(|module| (NodeId::file_in(interner, path), module, kind));
-    }
-    None
 }
 
 struct FileImportPass {
@@ -177,20 +166,5 @@ fn literal_require_export(
         })
 }
 
-// Keep the runtime entry on the classification for initialization analysis.
-// Ordinary graph edges follow a successful paths mapping instead of both files.
-fn workspace_edge_target<'a>(
-    found: &'a crate::codebase::ts_resolver::ImportClassification,
-    resolver: &dyn ImportResolution,
-    specifier: &str,
-    importer: &Path,
-    visible: impl FnOnce(&Path) -> bool,
-) -> Option<&'a Path> {
-    let entry = found.workspace_path()?;
-    if found.resolver_path().is_some_and(|local| {
-        local != entry && resolver.matches_paths_alias(specifier, importer) && visible(local)
-    }) {
-        return None;
-    }
-    Some(entry)
-}
+include!("edge_workspace_target.rs");
+include!("edge_record_target.rs");

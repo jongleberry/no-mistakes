@@ -26,6 +26,7 @@ pub(super) fn warning_type(kind: TsConfigDiagnosticKind) -> &'static str {
         TsConfigDiagnosticKind::SwiftXcodeIncomplete => "swift-xcode-incomplete",
         TsConfigDiagnosticKind::EmptyQueueGlob => super::queue_globs::WARNING_TYPE,
         TsConfigDiagnosticKind::UnreadableMarkdown => "unreadable-markdown",
+        TsConfigDiagnosticKind::IncompleteCheckout => "incomplete-checkout",
         TsConfigDiagnosticKind::BuildOutputImportsSkipped => "build-output-imports-skipped",
     }
 }
@@ -101,7 +102,7 @@ pub(super) fn apply(
         }
     }
     if matches!(args.framework, None | Some(TestFramework::Vitest)) {
-        apply_vitest_project_warnings(&prepared.root, &prepared.unresolved_vitest_projects(), plan);
+        apply_vitest_project_warnings(&prepared.root, prepared.vitest_plan_gaps(), plan);
     }
     if args
         .unresolved_config

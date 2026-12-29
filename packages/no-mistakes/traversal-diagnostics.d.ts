@@ -21,7 +21,8 @@ export type TsConfigDiagnosticKind =
   /** A `projects.<name>.queues` glob selects no file. `config` names its file. */
   | "empty-queue-glob"
   | "unreadable-markdown"
-  | "build-output-imports-skipped";
+  | "build-output-imports-skipped"
+  | "incomplete-checkout";
 
 export interface TsConfigDiagnostic {
   kind: TsConfigDiagnosticKind;

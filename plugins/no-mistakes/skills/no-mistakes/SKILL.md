@@ -21,6 +21,12 @@ file's direct static importers, use `no-mistakes importers <file>`; otherwise
 use the graph command below. For non-code text and exact syntax use `rg`
 directly.
 
+## First run
+
+On a clean checkout, [install and run the CLI](references/first-run.md)
+before following the commands below. The guide includes a first rule and a
+CI step that uses the same version.
+
 ## Change lifecycle
 
 For an existing file, plan before editing; for a new file, rerun after it
@@ -52,6 +58,8 @@ For Next.js routes, pages, selectors, or Playwright tests, also run
 [lifecycle recipes](references/lifecycle.md) for package additions, hook
 context, option propagation, and safe command execution.
 
+For package-local Vitest runs, map each config in [`tests.vitest.workingDirectories`](references/docs/configuration/tests.md) using explicit paths (no glob keys). Run target and impacted-check commands from `cwd` relative to the repository root, defaulting to the root.
+
 ## Output and scope contract
 
 - Use `--format json` for parsing when the command accepts it. `no-mistakes playwright`
@@ -74,8 +82,10 @@ context, option propagation, and safe command execution.
   valid ancestor config is used. Other analyses keep their command-specific
   resolver scope. Pass a package tsconfig only to force one resolver for
   debugging or a deliberately scoped request.
-- On `not a file: <path>` or an `unknown-changed-file` warning, correct the path;
-  see [paths that do not exist](references/docs/cli/README.md#paths-that-do-not-exist).
+- On `not a file: <path>` or an `unknown-changed-file` warning, check the spelling.
+  For a committed rename, pass the new path to `tests plan --changed-file` or
+  supply the rename with `--base <revision-before-rename>` or `--diff <file>`.
+  Treat an empty plan with this warning as incomplete. See [paths that do not exist](references/docs/cli/README.md#paths-that-do-not-exist).
 - Static literals produce the strongest results. `no-mistakes resolve-check` reports computed
   `import()` / `require()` specifiers as unresolved; graph traversal still skips
   them. Route paths, selectors, queue names, fetch URLs, and process commands
@@ -157,7 +167,8 @@ For Go workspace membership and target filtering, see [Go scope](references/docs
   explain output, and runner commands.
 - [Portable shortcuts and async throw assertions](references/portable-assertions.md) for opt-in ESLint and Oxlint settings.
 - [playwright.md](references/playwright.md): selector, route, and assertion
-  coverage commands.
+  coverage commands. For mixed Bun and Vitest V8 reports, configure `lcovProviders` in
+  [coverage-patch](references/rules/coverage-patch.md) and [crap](references/rules/crap.md).
 - [postgres-lock-inventory.md](references/rules/postgres-lock-inventory.md): review
   added lock sites and tighten an opt-in baseline.
 - [postgres-lock-reason.md](references/rules/postgres-lock-reason.md): require
@@ -250,7 +261,7 @@ Read it before configuring the rule.
 - [`postgres-sql-shape-policy`](references/rules/postgres-sql-shape-policy.md)
 - [`postgres-no-transformed-uuid-predicates`](references/rules/postgres-no-transformed-uuid-predicates.md)
 - [`postgres-json-relation-ids`](references/rules/postgres-json-relation-ids.md)
-- [`test-no-skips`](references/rules/test-no-skips.md)
+- [`test-no-skips`](references/rules/test-no-skips.md) and `test-no-duplicate-bodies` accept `pythonTestBases` for external unittest classes.
 - [`vitest-timeout-cap`](references/rules/vitest-timeout-cap.md)
 - [`github-actions-max-inline-script-lines`](references/rules/github-actions-max-inline-script-lines.md)
 - [`github-actions-cache-setup-policy`](references/rules/github-actions-cache-setup-policy.md)

@@ -59,7 +59,7 @@ fn boundary_waits_for_claimed_watchdog_output_completion() {
     assert!(output.report(&deadline()).is_some());
     // Keep the boundary from spending its grace period before the parent is
     // scheduled to observe it. Production never holds this mutex during I/O.
-    let mut pending = output.0.as_ref().unwrap().state.lock().unwrap();
+    let mut pending = output.json.as_ref().unwrap().state.lock().unwrap();
     let (started, starting) = mpsc::channel();
     let (finished, finishing) = mpsc::channel();
     std::thread::scope(|scope| {
@@ -99,7 +99,7 @@ fn missing_writer_completion_only_receives_a_bounded_grace_period() {
 fn unrelated_errors_and_disabled_output_do_not_wait_on_completion() {
     let output = CliErrorOutput::new(true);
     assert!(output.report_or_wait(&deadline()).is_some());
-    let claim = output.0.as_ref().unwrap();
+    let claim = output.json.as_ref().unwrap();
     let _pending = claim.state.lock().unwrap();
     // Non-invocation errors and disabled JSON must never wait for a writer.
     assert!(output
@@ -127,7 +127,7 @@ fn failed_spawn_release_never_reopens_a_completed_or_unclaimed_request() {
 fn failed_spawn_release_wakes_a_ready_boundary_for_retry() {
     let output = CliErrorOutput::new(true);
     assert!(output.report(&deadline()).is_some());
-    let pending = output.0.as_ref().unwrap().state.lock().unwrap();
+    let pending = output.json.as_ref().unwrap().state.lock().unwrap();
     let ready = std::sync::Barrier::new(3);
     std::thread::scope(|scope| {
         let boundary_output = output.clone();
@@ -153,4 +153,32 @@ fn failed_spawn_release_wakes_a_ready_boundary_for_retry() {
         retry.join().unwrap();
     });
     assert!(output.report_or_wait(&deadline()).is_none());
+}
+
+#[test]
+fn watchdog_and_boundary_share_one_stderr_delivery_with_or_without_json() {
+    for json in [false, true] {
+        let output = CliErrorOutput::new(json);
+        let deliveries = std::sync::atomic::AtomicUsize::new(0);
+        let start = std::sync::Barrier::new(2);
+        std::thread::scope(|scope| {
+            for _ in 0..2 {
+                let writer = output.clone();
+                let (deliveries, start) = (&deliveries, &start);
+                scope.spawn(move || {
+                    let error =
+                        InvocationError::new(InvocationErrorKind::CommandTimeout, "expired")
+                            .with_phase("invocation.lock")
+                            .into();
+                    start.wait();
+                    writer.emit_stderr(&error, || {
+                        deliveries.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    });
+                });
+            }
+        });
+        assert_eq!(deliveries.into_inner(), 1);
+        assert_eq!(output.report(&deadline()).is_some(), json);
+        output.emit_stderr(&anyhow::anyhow!("unrelated"), || {});
+    }
 }

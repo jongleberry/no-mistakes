@@ -12,6 +12,7 @@ impl ImportClassification {
             resolver_target,
             workspace_target,
             workspace_recognized,
+            typescript_workspace_checked: false,
         }
     }
 }

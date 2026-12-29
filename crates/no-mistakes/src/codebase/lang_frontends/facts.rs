@@ -57,6 +57,7 @@ pub(crate) struct SubjectSymbols {
     pub go_fields: BTreeSet<String>,
     pub go_possible_keys: BTreeSet<String>, // Possible fields stay out of test correspondence.
     pub go_selectors: BTreeMap<String, BTreeSet<String>>,
+    pub php_dispatches: BTreeSet<String>,
     pub php_imports: BTreeSet<String>,
     pub php_classes: Vec<PhpClass>,
     pub namespace: String,
@@ -88,7 +89,7 @@ pub(crate) struct LangFactMap {
     pub files_by_module: HashMap<String, BTreeSet<PathBuf>>,
     /// Without `go.mod`, imports reach each matching folder suffix.
     pub suffix_modules: BTreeSet<String>,
-    /// Vendored Go imports keyed by the folder containing `vendor/`.
+    /// Vendored Go imports keyed by import path, then by the folder containing `vendor/`.
     pub vendored_modules: BTreeMap<String, BTreeMap<PathBuf, String>>,
     pub files_by_package: HashMap<String, BTreeSet<PathBuf>>,
     pub import_roots: BTreeMap<String, BTreeSet<PathBuf>>,

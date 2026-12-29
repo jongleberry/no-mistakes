@@ -159,7 +159,7 @@ fn apply(op: &mut Op, key: &str, value: Node<'_>, source: &str) {
     }
 }
 
-/// Whether a C# expression is `null` or `default`, however it is wrapped.
+/// Whether a C# expression is `null` or `default`, also in parentheses, a cast or with `!`.
 fn is_cs_null(value: Node<'_>, source: &str) -> bool {
     let inner = match value.kind() {
         "null_literal" | "default_expression" => return true,

@@ -82,6 +82,8 @@ See [queue configuration](../docs/configuration/queues.md#test-file-scope).
 ## Valid example
 
 ```ts
+import { Queue } from "bullmq";
+
 const ordersQueue = new Queue("orders");
 
 export async function enqueuePendingOrders(db: Database) {
@@ -94,6 +96,8 @@ export async function enqueuePendingOrders(db: Database) {
 ## Counterexample
 
 ```ts
+import { Queue } from "bullmq";
+
 const ordersQueue = new Queue("orders");
 
 export async function retryOrder(id: string) {

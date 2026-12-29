@@ -1021,6 +1021,36 @@ expression: "serde_json::to_string_pretty(&inventory).unwrap()"
       "key": "a551e9474fc12fb52534c79dd899440e#20"
     },
     {
+      "file": "src/setters.mts",
+      "line": 14,
+      "reason": "executor SQL could not be resolved",
+      "key": "413f59cf3a5da8a3e9773e01fe760231#1"
+    },
+    {
+      "file": "src/setters.mts",
+      "line": 16,
+      "reason": "executor SQL could not be resolved",
+      "key": "ae3482df6b5d5db9695394e4479c0d57#1"
+    },
+    {
+      "file": "src/setters.mts",
+      "line": 18,
+      "reason": "executor SQL could not be resolved",
+      "key": "0e94fe79309e82051790fe1b7bf283e9#1"
+    },
+    {
+      "file": "src/setters.mts",
+      "line": 20,
+      "reason": "executor SQL could not be resolved",
+      "key": "2a8e5cfd3cebac8f139d33773da28a9a#1"
+    },
+    {
+      "file": "src/setters.mts",
+      "line": 29,
+      "reason": "executor SQL could not be resolved",
+      "key": "9c0bbc6b9aebac80c182264104613ee3#1"
+    },
+    {
       "file": "src/tagged.mts",
       "line": 45,
       "reason": "executor SQL could not be resolved",
@@ -1046,10 +1076,10 @@ expression: "serde_json::to_string_pretty(&inventory).unwrap()"
     }
   ],
   "unanalyzedByReason": {
-    "executor SQL could not be resolved": 173
+    "executor SQL could not be resolved": 178
   },
   "unanalyzedByDirectory": {
-    "src": 173
+    "src": 178
   },
   "baselineFile": ".no-mistakes/postgres-locks.json",
   "baselineUnanalyzed": false,

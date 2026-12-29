@@ -28,11 +28,10 @@ mod tests;
 mod verdicts;
 
 pub use compile::compile_with_scope;
+pub use no_mistakes_postgres_engine::sql_statement_policy::RULE_ID;
 pub use raw_sql::{raw_sql_literal_finding, RawSqlExemptCall};
 pub use scan::{schema_findings, statement_findings, unanalyzable};
 pub use verdicts::{checks, classify_plan_evidence, judge, PlanEvidenceCheck};
-
-pub const RULE_ID: &str = "postgres-sql-statement-policy";
 
 const DEFAULT_BANNED: &[&str] = &[
     "CREATE TABLE",

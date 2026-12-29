@@ -109,7 +109,7 @@ fn check_consts(
     }
 }
 
-fn record((programs, silent): &mut Found, name: &str, mut lowered: HelperProgram) {
+pub(super) fn record((programs, silent): &mut Found, name: &str, mut lowered: HelperProgram) {
     if lowered.keeps_builders() {
         silent.insert(name.to_string());
     } else if lowered.keeps_builders_when_plain() {

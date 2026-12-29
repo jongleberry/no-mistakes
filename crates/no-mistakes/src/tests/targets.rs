@@ -1,15 +1,19 @@
 use super::prepared_plan::{javascript_dependency_framework, test_runner as runner_for};
 use crate::tests::{TargetsArgs, TargetsFormat, TestFramework};
 use anyhow::{bail, Context, Result};
-use no_mistakes::codebase::test_discovery::{discover_tests, TestExecutionTarget};
-use no_mistakes::config::v2::load_v2_config;
+use no_mistakes::codebase::analysis_session::AnalysisSession;
+use no_mistakes::codebase::test_discovery::{discover_tests_with_snapshot, TestExecutionTarget};
 use serde::Serialize;
-use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+use std::path::PathBuf;
 use std::process::ExitCode;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;
+
+#[path = "targets/paths.rs"]
+mod paths;
+use paths::{relative_slash, resolve_input_file};
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
@@ -71,11 +75,14 @@ pub fn generate_targets(args: &TargetsArgs) -> Result<TestsTargetsReport> {
     let root = no_mistakes::cli::resolve_optional_root(Some(&args.root), &cwd);
     let root = no_mistakes::codebase::ts_resolver::normalize_path(&root);
     let root = root.canonicalize().unwrap_or(root);
-    let config = load_v2_config(&root, args.config.as_deref())?;
-    let discovered = discover_tests(&root, &config, runner_for(args.framework))?;
-
-    let by_path: BTreeMap<PathBuf, Vec<TestExecutionTarget>> =
-        discovered.targets_by_path.into_iter().collect();
+    let session = AnalysisSession::new(crate::diagnostics::current());
+    // Keep runner metadata and support files readable regardless of filesystem limits.
+    let dataset = session.dataset(&root);
+    let config = dataset.source_config(args.config.as_deref())?;
+    let runner = runner_for(args.framework);
+    let snapshot = session.visible_paths(&root);
+    let discovered = discover_tests_with_snapshot(&root, &config, runner, &snapshot)?;
+    let by_path = discovered.targets_by_path;
     let mut tests = Vec::new();
     let mut warnings: Vec<TargetWarning> = discovered
         .warnings
@@ -128,7 +135,7 @@ pub fn generate_targets(args: &TargetsArgs) -> Result<TestsTargetsReport> {
         } else if !discovered.failed_projects.is_empty() {
             unowned.push(rel);
         } else {
-            let framework = framework_name(args.framework);
+            let framework = runner.as_str();
             let message = if discovered.support.contains(&abs) {
                 format!("`{rel}` holds no tests. Run the tests that `tests plan {framework} --changed-file {rel}` selects")
             } else {
@@ -157,38 +164,31 @@ pub fn generate_targets(args: &TargetsArgs) -> Result<TestsTargetsReport> {
             .join("; ");
         bail!(
             "cannot resolve {} test targets for {files} because configured project(s) failed to load: {failed}",
-            framework_name(args.framework)
+            runner.as_str()
         );
+    }
+    let directories = &config.tests.vitest.working_directories;
+    for row in &mut tests {
+        directory::apply_directory(&root, &mut row.targets, directories);
     }
     tests.sort_by(|a, b| a.test_file.cmp(&b.test_file));
     warnings
         .sort_by(|a, b| (&a.file, &a.r#type, &a.message).cmp(&(&b.file, &b.r#type, &b.message)));
     Ok(TestsTargetsReport {
-        framework: framework_name(args.framework).to_string(),
+        framework: runner.as_str().to_string(),
         tests,
         warnings,
     })
 }
 
 mod commands;
+pub(super) mod directory;
+pub(crate) use commands::command_list_size_exceeds;
 pub(super) use commands::fits_cargo_command;
 use commands::render_targets;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 use commands::target_command;
 pub use commands::{commands_for_plan, ensure_plan_commands_available, shell_join};
-
-fn resolve_input_file(root: &Path, raw: &Path) -> PathBuf {
-    crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(root, raw))
-}
-
-fn relative_slash(root: &Path, path: &Path) -> String {
-    let rel = path.strip_prefix(root).unwrap_or(path);
-    no_mistakes_invocation::RepoPath::slash_portable_display(rel)
-}
-
-fn framework_name(framework: TestFramework) -> &'static str {
-    runner_for(framework).as_str()
-}
 
 impl TargetWarning {
     fn advisory(&self) -> bool {

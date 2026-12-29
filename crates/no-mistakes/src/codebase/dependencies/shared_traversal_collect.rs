@@ -154,6 +154,7 @@ pub fn collect_and_filter_entries_prepared(
     runtime_diagnostics.extend(computed_import_diagnostics(
         args, shared, allowed.as_ref(), direction, &roots, &entries,
     ));
+    runtime_diagnostics.extend(checkout_diagnostic(args, shared, allowed.as_ref(), direction, &roots));
     runtime_diagnostics.extend(build_output_skip_diagnostics(
         args, shared, allowed.as_ref(), direction, &roots, &entries,
     ));

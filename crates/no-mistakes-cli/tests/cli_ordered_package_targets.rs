@@ -27,6 +27,7 @@ fn json_asset_ordered_alias_failures_and_reverse_patterns() {
         );
         serde_json::from_slice::<Value>(&output.stdout).unwrap()
     };
+    assert!(!root.join("tsconfig.json").exists());
     let mut reports = serde_json::Map::new();
     for op in ["import", "require"] {
         let file = format!("catalog/{op}.ts");

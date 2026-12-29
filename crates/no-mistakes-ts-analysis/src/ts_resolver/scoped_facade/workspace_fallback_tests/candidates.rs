@@ -154,7 +154,7 @@ fn commonjs_declaration_alias_keeps_local_types_and_workspace_require() {
         "../../test-cases/codebase-analysis/declared-box/fixture",
     ));
     let file = |name| RepoPath::resolve_os_path(&root, name);
-    let importer = file("alias.d.ts");
+    let importer = file("mixed.d.ts");
     let types = file("unit.d.ts");
     let runtime = file("unit.js");
     let paths = [
@@ -183,6 +183,10 @@ fn commonjs_declaration_alias_keeps_local_types_and_workspace_require() {
         let classify = |name| {
             resolver.classify_import(name, &importer, &workspace, &files, ImportKind::Static)
         };
+        let explicit = resolver.classify_import(
+            "@local/unit", &importer, &workspace, &files, ImportKind::Require,
+        );
+        assert_eq!(explicit.resolver_path(), Some(runtime.as_path()));
         assert_eq!(
             classify("@fixture/core").workspace_path(),
             Some(runtime.as_path())

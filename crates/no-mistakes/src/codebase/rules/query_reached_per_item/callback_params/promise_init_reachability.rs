@@ -73,7 +73,7 @@ fn imports<'a>(
                     ImportKind::Static | ImportKind::Dynamic | ImportKind::Require
                 )
         })
-        .filter_map(move |imp| graph.resolved_import_file_for_kind(file, &imp.specifier, imp.kind))
+        .filter_map(move |imp| graph.resolved_runtime_import_file_for_kind(file, &imp.specifier, imp.kind))
 }
 
 pub(super) fn collect_ancestors(

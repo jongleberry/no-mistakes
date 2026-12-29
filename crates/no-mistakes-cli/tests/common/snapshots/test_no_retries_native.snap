@@ -29,6 +29,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "RetryTests.cs",
+          "line": 20,
+          "message": "Cannot determine the NUnit attempt count. NUnit counts the first attempt. Remove the Retry attribute to run the test once.",
+          "rule": "test-no-retries",
+          "sourceLine": "[Test, Retry(Attempts)]",
+          "target": "nunit.Retry"
+        },
+        {
+          "file": "RetryTests.cs",
           "line": 6,
           "message": "[Retry(3)] allows 2 retries, above the limit of 0. NUnit counts the first attempt. Remove the Retry attribute to run the test once.",
           "rule": "test-no-retries",

@@ -15,6 +15,11 @@ public class RetryTests
     [Test]
     public void WithoutRetry() {}
 
+    private const int Attempts = 2;
+
+    [Test, Retry(Attempts)]
+    public void NamedAttemptCount() {}
+
     [FakeAttr]
     [MyLib.Retry(3)]
     public void NonNunitIgnored() {}

@@ -1956,6 +1956,69 @@ jobs:
           cat entries.md >> notes.md
           gh release create "$TAG" --verify-tag --latest=false --title "$TAG" --notes-file notes.md
 
+  pin-marketplace-plugin:
+    name: Pin marketplace plugin
+    needs:
+      - prepare
+      - verify-npm-root-linux-x64
+      - verify-npm-root-linux-arm
+      - verify-npm-root-windows
+      - verify-npm-root-darwin
+      - publish-github-release
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Checkout release plugin manifests
+        timeout-minutes: 2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          ref: ${{ needs.prepare.outputs.release-sha }}
+          sparse-checkout: plugins/no-mistakes
+
+      - name: Checkout publish tooling
+        timeout-minutes: 2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: publish-tools
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: .github/scripts
+
+      - name: Isolate publish tooling
+        timeout-minutes: 1
+        run: mv -- publish-tools "$RUNNER_TEMP/publish-tools"
+
+      - name: Install Node.js
+        timeout-minutes: 2
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      - name: Create marketplace dispatch token
+        id: marketplace-token
+        timeout-minutes: 2
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ secrets.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          owner: jongleberry
+          repositories: ratchet-stack
+          permission-contents: write
+
+      - name: Dispatch marketplace plugin pin
+        timeout-minutes: 2
+        shell: bash
+        env:
+          RELEASE_VERSION: ${{ needs.prepare.outputs.version }}
+          RELEASE_SHA: ${{ needs.prepare.outputs.release-sha }}
+          MARKETPLACE_DISPATCH_TOKEN: ${{ steps.marketplace-token.outputs.token }}
+        run: node "$RUNNER_TEMP/publish-tools/.github/scripts/dispatch-marketplace-pin.mts"
+
   release-complete:
     name: Release complete
     needs:
@@ -1965,6 +2028,7 @@ jobs:
       - verify-npm-root-darwin
       - publish-cargo
       - publish-github-release
+      - pin-marketplace-plugin
     if: ${{ always() && inputs.package == 'rust' }}
     runs-on: ubuntu-slim
     timeout-minutes: 2
@@ -1979,6 +2043,7 @@ jobs:
           MACOS_RESULT: ${{ needs.verify-npm-root-darwin.result }}
           CARGO_RESULT: ${{ needs.publish-cargo.result }}
           GITHUB_RELEASE_RESULT: ${{ needs.publish-github-release.result }}
+          MARKETPLACE_PIN_RESULT: ${{ needs.pin-marketplace-plugin.result }}
         run: |
           test "$X64" = success
           test "$ARM" = success
@@ -1986,3 +2051,4 @@ jobs:
           test "$MACOS_RESULT" = success
           test "$CARGO_RESULT" = success
           test "$GITHUB_RELEASE_RESULT" = success
+          test "$MARKETPLACE_PIN_RESULT" = success

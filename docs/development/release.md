@@ -73,8 +73,19 @@ fifteen-minute job. Upload conflicts and other publish errors stop immediately.
 The root npm package waits until all four platform packages have been installed
 and have loaded their addons. That keeps `latest` off a version whose platform
 packages are unverified. The release requires all four root
-verifications, Cargo and the GitHub release. If any channel fails after a
-partial publication, resume the same tagged version.
+verifications, Cargo, the GitHub release, and the marketplace plugin pin. If any
+channel fails after a partial publication, resume the same tagged version.
+
+After all four root verifications and the GitHub release succeed, the
+`Pin marketplace plugin` job verifies the `no-mistakes` Claude Code and Codex
+plugin manifests on the release commit, checks npm `dist-tags.latest` so older
+backfill or prerelease tags are skipped, and dispatches
+`no-mistakes-plugin-release` (with `plugin`, `repository`, `version`, `tag`,
+and `sha`) to `jongleberry/ratchet-stack`. The Release GitHub App must be
+installed on `jongleberry/ratchet-stack` with `Contents: write` permission, and
+that repository must have a receiver workflow on its default branch to update
+the `no-mistakes` entries in `.claude-plugin/marketplace.json` and
+`.agents/plugins/marketplace.json`.
 
 ## Consumer check
 

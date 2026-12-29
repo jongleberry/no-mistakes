@@ -43,7 +43,7 @@ pub(super) fn findings(
         };
         let label = step_label(step, index);
         // The lookup parses the workflow again, so only a finding pays for it.
-        // Steps behind an alias have no line of their own; use the job.
+        // Aliased `steps:` sequences have no step lines of their own; use the job.
         let line = first_key_line(source, job_id, index, &["timeout-minutes"]).max(job_line);
         findings.push(finding(
             rel,

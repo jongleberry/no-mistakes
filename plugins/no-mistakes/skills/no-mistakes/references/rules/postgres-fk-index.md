@@ -16,7 +16,7 @@ now reports a missing index if its only covering index is created in Down.
 
 A `projects: [<name>]` entry inherits [`projects.<name>.postgres`](../docs/configuration/projects.md#postgresql-scope) when that block is set. Do not restate `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, `trustedSqlTags`, `schemaCatalogPath`, or `unanalyzableSql` on the rule. `include`, `exclude`, and `sqlInclude` may only narrow the project scope.
 
-A foreign key that never had an index is a finding on its own column or clause in
+A foreign key that never had an index is a finding on its `REFERENCES` line or `FOREIGN KEY`/`CONSTRAINT` clause in
 `CREATE TABLE`, and on the first line of the statement in `ALTER TABLE`,
 including when earlier statements reuse its column names. When a later statement
 drops the last index, the finding is on that statement instead.
@@ -255,7 +255,7 @@ policy.
 
 Both comments belong to the line the finding names:
 
-- In `CREATE TABLE`, the line of the column or of the `FOREIGN KEY` or
+- In `CREATE TABLE`, the `REFERENCES` line of a column, or the `FOREIGN KEY` or
   `CONSTRAINT` clause. `fk-index-allow` on the `CREATE TABLE` line also covers
   the table's `FOREIGN KEY` clauses, but not a column's `REFERENCES`.
 - In `ALTER TABLE`, the first line of the statement, for every key it adds.

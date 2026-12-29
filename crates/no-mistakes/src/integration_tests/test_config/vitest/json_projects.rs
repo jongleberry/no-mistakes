@@ -30,10 +30,10 @@ pub(super) fn parse(
                 None => (specifier, &mut included_paths, &mut included_roots),
             };
             paths.extend(project_arrays::string_project_paths_with_resolver(
-                specifier, path, resolver,
+                specifier, path, config_dir, resolver,
             ));
             roots.extend(project_arrays::string_project_roots_with_resolver(
-                specifier, path, resolver,
+                specifier, config_dir, resolver,
             ));
             continue;
         }
@@ -85,7 +85,7 @@ pub(super) fn parse(
     let (projects, _) = project_arrays::finish_project_options(projects);
     Ok(projects
         .into_iter()
-        .map(|options| to_project(config_dir, root, options, resolver))
+        .map(|options| to_project(config_dir, root, options.validated(path), resolver))
         .collect())
 }
 

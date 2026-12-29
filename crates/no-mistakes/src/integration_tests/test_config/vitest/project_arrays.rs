@@ -70,6 +70,7 @@ fn with_program_ctx<'a, T>(
     let mut local_seen = BTreeSet::new();
     let mut object_seen = BTreeSet::new();
     let mut ctx = Ctx {
+        project_base: None,
         test_scope: Default::default(),
         source,
         bindings: shared::top_level_object_bindings(program),
@@ -93,9 +94,11 @@ pub(super) fn workspace_options(
     program: &Program<'_>,
     source: &str,
     path: &Path,
+    mapped: Option<&Path>,
     resolver: &dyn ImportResolution,
 ) -> Result<(Vec<Options>, bool)> {
     with_program_ctx(program, source, path, resolver, |ctx| {
+        ctx.project_base = mapped.map(Into::into);
         let mut projects = exports::workspace_default_options(program, ctx)?;
         config_module::settle_workspace(program, &mut projects, ctx);
         Ok(finish_project_options(projects))

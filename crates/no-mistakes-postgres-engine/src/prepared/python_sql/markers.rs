@@ -17,7 +17,7 @@ static MARKER: LazyLock<Regex> = LazyLock::new(|| {
 });
 
 /// Turn markers into PostgreSQL parameters and `%%` into `%`.
-/// `None` when the driver would raise instead of sending the query.
+/// `None` when the driver would raise instead of sending the query, or when a `%(name)s` name spans lines.
 pub(super) fn translate(sql: &mut LiteralSql, driver: Driver) -> Option<()> {
     sql.replace(&replacements(&sql.text, driver)?);
     if driver == Driver::Psycopg2 {

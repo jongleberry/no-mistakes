@@ -30,21 +30,22 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
     config_dir: &Path,
     root: &Path,
     resolver: &dyn ImportResolution,
+    mapped: Option<&Path>,
 ) -> Result<Vec<ConfigProject>> {
     use super::super::runner_config::record_unresolved_vitest_projects;
-    let config = project_arrays::root_config(program, source, path, resolver)?;
+    let config = project_arrays::root_config(program, source, path, mapped, resolver)?;
     let config = match config {
         Some(config) if config.read => config,
         _ if is_vitest_project_array_path(path) => {
             let (options, complete) =
-                project_arrays::workspace_options(program, source, path, resolver)?;
+                project_arrays::workspace_options(program, source, path, mapped, resolver)?;
             if !complete {
                 let line = project_arrays::workspace_project_line(program, source);
                 record_unresolved_vitest_projects(path, line);
             }
             return Ok(options
                 .into_iter()
-                .map(|options| to_project(config_dir, root, options, resolver))
+                .map(|options| to_project(config_dir, root, options.validated(path), resolver))
                 .collect());
         }
         Some(config) => config,
@@ -80,12 +81,11 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
     };
     Ok(options
         .into_iter()
-        .map(|options| to_project(config_dir, root, options, resolver))
+        .map(|options| to_project(config_dir, root, options.validated(path), resolver))
         .collect())
 }
 
-/// A listed config that was not read. Its `root` is unknown, so tests in any folder that
-/// no project matches can be its own.
+/// An unread config can own unmatched tests in any folder because its root is unknown.
 pub(in crate::integration_tests) fn unread_project(input: ConfigProjectInput<'_>) -> ConfigProject {
     let options = project_arrays::unread_config();
     let mut project = to_project(input.config_dir, input.root, options, input.resolver);

@@ -127,7 +127,9 @@ fn end_re() -> &'static Regex {
 
 fn sidekiq_include_re() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| Regex::new(r"\binclude Sidekiq::(?:Worker|Job)\b").expect("sidekiq"))
+    RE.get_or_init(|| {
+        Regex::new(r"\binclude Sidekiq::(?:Worker|Job|IterableJob)\b").expect("sidekiq")
+    })
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

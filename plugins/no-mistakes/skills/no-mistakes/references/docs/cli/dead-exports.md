@@ -122,7 +122,7 @@ file, references are kept only while a declaration exists, so a removed
 declaration has no explicit importer evidence.
 
 For a Rust file whose export index is complete — item-level declarations (`fn`,
-`struct`, `enum`, `trait`, `type`, `const`, `static`, `mod`, `macro_rules!`),
+`struct`, `enum`, `trait`, `type`, `const`, `static`, `mod`),
 `pub` inherent `impl` members, `doc` attributes, and strictly private `use`
 items, with no non-doc attributes, macros, `pub use`, trait `impl`s, or public
 enum variants or trait items — an undeclared or removed name exits 2 with

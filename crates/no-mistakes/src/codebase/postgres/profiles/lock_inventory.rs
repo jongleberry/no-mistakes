@@ -11,7 +11,7 @@ struct Options {
     exclude: Vec<String>,
 }
 
-pub(crate) fn helper_call_site_files(
+pub fn helper_call_site_files(
     root: &Path,
     config: &NoMistakesConfig,
     files: &[PathBuf],

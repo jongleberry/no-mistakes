@@ -1,0 +1,1 @@
+INSERT INTO items (id) VALUES (2), (1) ON CONFLICT (id) DO NOTHING;

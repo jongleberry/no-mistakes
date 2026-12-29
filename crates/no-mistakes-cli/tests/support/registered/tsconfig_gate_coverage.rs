@@ -9,5 +9,5 @@ fn check_with_prepared(
     config: &crate::config::v2::NoMistakesConfig,
     prepared: PreparedInputs<'_>,
 ) -> anyhow::Result<Vec<RuleFinding>> {
-    crate::registration::tsconfig_gate::RULE.check_with_prepared(root, config, prepared)
+    no_mistakes_register_ops::tsconfig_gate::RULE.check_with_prepared(root, config, prepared)
 }

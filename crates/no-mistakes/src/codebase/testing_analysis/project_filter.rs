@@ -1,23 +1,59 @@
 use anyhow::Result;
-use globset::{Glob, GlobSet, GlobSetBuilder};
-use no_mistakes_rule_kernel::paths::without_dot_slash;
+use globset::{GlobSet, GlobSetBuilder};
+use no_mistakes_rule_kernel::paths::{runner_glob, without_dot_slash};
+
+use no_mistakes_rule_kernel::workspace_glob::VitestGlobSet;
+
+#[derive(Clone)]
+enum Patterns {
+    Standard(GlobSet),
+    Vitest(VitestGlobSet),
+}
+
+impl Patterns {
+    fn is_match(&self, path: &str) -> bool {
+        match self {
+            Self::Standard(set) => set.is_match(path),
+            Self::Vitest(set) => set.is_match(path),
+        }
+    }
+}
 
 #[derive(Clone)]
 pub struct ProjectTestFilter {
-    include: GlobSet,
+    include: Patterns,
     /// Tests that an unread config can also own.
-    possible: Option<GlobSet>,
-    exclude: Option<GlobSet>,
-    confirmed_include: Option<GlobSet>,
+    possible: Option<Patterns>,
+    exclude: Option<Patterns>,
+    confirmed_include: Option<Patterns>,
 }
 
 impl ProjectTestFilter {
     pub(crate) fn from_patterns(include: &[String], exclude: &[String]) -> Result<Self> {
         Ok(Self {
-            include: compile_globset(include)?,
+            include: Patterns::Standard(compile_globset(include)?),
             possible: None,
             confirmed_include: None,
-            exclude: compile_optional_globset(exclude)?,
+            exclude: compile_optional_globset(exclude)?.map(Patterns::Standard),
+        })
+    }
+
+    pub(crate) fn vitest(
+        include: &[String],
+        exclude: &[String],
+        possible: &[String],
+    ) -> Result<Self> {
+        let include = Patterns::Vitest(VitestGlobSet::build(include)?);
+        let optional = |patterns: &[String]| {
+            (!patterns.is_empty())
+                .then(|| VitestGlobSet::build(patterns).map(Patterns::Vitest))
+                .transpose()
+        };
+        Ok(Self {
+            confirmed_include: (!possible.is_empty()).then(|| include.clone()),
+            include,
+            possible: optional(possible)?,
+            exclude: optional(exclude)?,
         })
     }
 
@@ -50,12 +86,12 @@ impl ProjectTestFilter {
     }
 
     pub(crate) fn with_possible(mut self, patterns: GlobSet) -> Self {
-        self.possible = Some(patterns);
+        self.possible = Some(Patterns::Standard(patterns));
         self
     }
 
     pub(crate) fn with_confirmed_include(mut self, patterns: GlobSet) -> Self {
-        self.confirmed_include = Some(patterns);
+        self.confirmed_include = Some(Patterns::Standard(patterns));
         self
     }
 
@@ -88,7 +124,7 @@ pub fn fallback_test_path(rel_path: &str) -> bool {
 fn compile_globset(patterns: &[String]) -> Result<GlobSet> {
     let mut builder = GlobSetBuilder::new();
     for pattern in patterns {
-        builder.add(Glob::new(without_dot_slash(pattern))?);
+        builder.add(runner_glob(without_dot_slash(pattern))?);
     }
     Ok(builder.build()?)
 }

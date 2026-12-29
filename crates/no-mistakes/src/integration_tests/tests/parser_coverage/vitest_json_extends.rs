@@ -15,7 +15,7 @@ fn json_workspace_projects_accept_boolean_extends() {
     let root = crate::codebase::ts_resolver::normalize_path(fixture.path());
     let visible = crate::codebase::ts_source::discover_visible_paths(&root);
     let tsconfig = test_support::tsconfig_without_config(&root);
-    let projects = crate::integration_tests::project_config::load_projects_from_visible(
+    let projects = crate::integration_tests::test_support::load_projects_from_visible(
         &root,
         Framework::Vitest,
         None,

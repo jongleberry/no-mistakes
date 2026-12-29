@@ -26,6 +26,10 @@ async function load() {
 }
 ```
 
+In a direct `@playwright/test` callback, navigation and user actions change the
+page that subsequent steps observe. When the Playwright flow analysis recognizes
+the whole callback and finds either, the rule leaves its steps in order.
+
 ## Related rules
 
 - [no-consecutive-unbatched-reads](no-consecutive-unbatched-reads.md)

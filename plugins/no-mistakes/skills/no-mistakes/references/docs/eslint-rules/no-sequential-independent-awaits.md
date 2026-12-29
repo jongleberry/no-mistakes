@@ -41,6 +41,8 @@ Use `ignoreCallees` (default `[]`) to end a run before an awaited gate and resum
 
 ## Fix
 
+Keep browser actions in order. A direct `@playwright/test` callback whose entire flow is recognized and includes navigation or a user action is exempt.
+
 Use `Promise.all` when the operations can safely run concurrently. Use a helper or one query when the underlying operation supports batching. Check any ordering requirements that depend on side effects, since this rule only checks local bindings.
 
 ## Suppression

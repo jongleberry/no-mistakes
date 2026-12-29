@@ -36,7 +36,6 @@ use no_mistakes_core::codebase::dependencies::extract::InvocationKind;
 use no_mistakes_core::codebase::dependencies::graph::{
     DepGraph, NodeId, ResolvedCallSite, TsFactLookup,
 };
-use no_mistakes_core::codebase::rules::call_policy::site_source_node;
 use no_mistakes_core::codebase::ts_source::facts::TsFileFacts;
 use no_mistakes_core::codebase::ts_source::module_facts::arguments::PathProvenance;
 use no_mistakes_core::fx::{FxHashMap, FxHashSet};
@@ -102,29 +101,13 @@ impl<'g> Owners<'g> {
         let mut callers: FxHashMap<NodeId, Vec<&ResolvedCallSite>> = FxHashMap::default();
         let mut nodes: FxHashMap<PathBuf, FxHashMap<u32, NodeId>> = FxHashMap::default();
         for (index, site) in graph.resolved_call_sites().iter().enumerate() {
-            for node in std::iter::once(site_source_node(site)).chain(
-                scope
-                    .calls
-                    .callers(index, site)
-                    .map(|(target, _)| target.clone()),
-            ) {
-                if let NodeId::Symbol {
-                    file,
-                    callable_id: Some(id),
-                    ..
-                } = &node
-                {
-                    nodes
-                        .entry(file.to_path_buf())
-                        .or_default()
-                        .insert(id.0, node);
-                }
-            }
-            if site.invocation == InvocationKind::Call
-                && scope.sources.contains(&site_source_node(site))
-            {
-                for (target, site) in scope.calls.callers(index, site) {
-                    callers.entry(target.clone()).or_default().push(site);
+            super::sources::record(&mut nodes, environment.active.node(index));
+            let reached =
+                environment.active.reachable(index) && site.invocation == InvocationKind::Call;
+            for (target, effective) in scope.calls.callers(index, site) {
+                super::sources::record(&mut nodes, target);
+                if reached {
+                    callers.entry(target.clone()).or_default().push(effective);
                 }
             }
         }
@@ -193,6 +176,7 @@ impl<'g> Owners<'g> {
 }
 
 pub(super) struct Environment<'a> {
+    pub(super) active: &'a super::sources::Active<'a>,
     pub(super) root: &'a std::path::Path,
     pub(super) config: &'a no_mistakes_core::config::v2::NoMistakesConfig,
     pub(super) fixture_dirs: Vec<String>,

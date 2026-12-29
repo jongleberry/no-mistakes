@@ -54,12 +54,17 @@ must not give the same answer, so a query fails on a path that is neither on
 disk nor known to Git when full Git history is available. A file deleted in an
 earlier commit does not stop `dependents`, `dependencies`, `related`, or
 `import-usages`: those commands warn and keep the results of the other files.
-When Git history is shallow or Git cannot read the repository, they emit the
-neutral warning (`not on disk and not known to Git: deleted earlier or
-misspelled`) and keep the results of the other files. Changed-file lists
-(`ci impact`, `impacted-checks`, `tests plan`) always warn and keep the results
-of the other files. A deleted file that Git still knows is valid input for all
-of them.
+When Git history is shallow or Git cannot read the repository, those commands
+warn that the path is `not on disk and not known to Git: deleted earlier or
+misspelled`. `ci impact` and `tests plan --entrypoint` use the same warning for
+unknown paths.
+
+For `tests plan --changed-file` and `impacted-checks`, a path missing from
+both disk and the Git inputs triggers a warning that results may be incomplete.
+Both commands keep the results for other files. Check the spelling first.
+If the file was deleted before `HEAD`, pass a `--base` revision that still
+contains it. A deletion visible in the index, `HEAD`, or the comparison base
+is valid input.
 
 After a committed rename, the old path alone can leave a test plan empty.
 The warning flags incomplete results because the old name cannot identify

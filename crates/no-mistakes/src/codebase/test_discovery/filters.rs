@@ -38,9 +38,7 @@ pub(super) fn runner_project_filter(
     compile_project_filter(project)
 }
 
-pub(crate) fn compile_candidate_filter(
-    project: &ConfigProject,
-) -> anyhow::Result<ProjectTestFilter> {
+pub(super) fn compile_primary_filter(project: &ConfigProject) -> anyhow::Result<ProjectTestFilter> {
     use crate::integration_tests::project_config::build_globset;
     let filter = compile_project_filter(project)?;
     if project.unproven_include.is_empty() {
@@ -122,7 +120,9 @@ pub(crate) fn fallback_runner_match(runner: TestRunner, rel: &str) -> bool {
         TestRunner::Python => is_python_test_path(rel),
         TestRunner::Go => rel.ends_with("_test.go"),
         TestRunner::Cargo => is_cargo_test_path(rel),
-        TestRunner::Rails => rel.ends_with("_spec.rb") || rel.ends_with("_test.rb"),
+        TestRunner::Rails => {
+            rel.ends_with("_spec.rb") || rel.ends_with("_test.rb") || minitest_prefix(rel)
+        }
         TestRunner::Php => rel.ends_with("Test.php") || rel.contains("/tests/"),
         TestRunner::Java => is_java_test_path(rel),
         TestRunner::Kotlin => is_kotlin_test_path(rel),
@@ -131,6 +131,16 @@ pub(crate) fn fallback_runner_match(runner: TestRunner, rel: &str) -> bool {
         TestRunner::Bun | TestRunner::Node => false,
         TestRunner::Jest => fallback_test_path(rel),
     }
+}
+
+pub(super) fn minitest_prefix(rel: &str) -> bool {
+    let Some((dir, name)) = rel.rsplit_once('/') else {
+        return false;
+    };
+    name.starts_with("test_")
+        && name.ends_with(".rb")
+        && name != "test_helper.rb"
+        && dir.split('/').any(|part| part == "test")
 }
 
 fn is_python_test_path(rel: &str) -> bool {

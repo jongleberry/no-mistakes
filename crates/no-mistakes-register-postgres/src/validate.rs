@@ -132,7 +132,18 @@ pub(crate) fn validate(
     rule: &RuleDef,
     context: &ValidationContext<'_, NoMistakesConfig>,
 ) -> Option<Result<BTreeSet<String>>> {
-    if let Some((_, validate)) = SCHEMA_VALIDATORS.iter().find(|(id, _)| *id == rule.rule) {
+    if rule.rule == crate::postgres_lock_reason::RULE_ID {
+        return Some(crate::postgres_lock_reason::collect_application_errors(
+            context.root,
+            context.config,
+            rule,
+        ));
+    }
+    let validator = SCHEMA_VALIDATORS
+        .iter()
+        .chain(crate::validate_embedded::EMBEDDED_VALIDATORS.iter())
+        .find_map(|(id, validate)| (*id == rule.rule).then_some(*validate));
+    if let Some(validate) = validator {
         return Some((|| {
             if let Err(error) = validate(rule, context) {
                 if !error.is::<no_mistakes_postgres_engine::catalog::MissingCatalogPath>()

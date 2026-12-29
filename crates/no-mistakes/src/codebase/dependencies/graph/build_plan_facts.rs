@@ -40,6 +40,7 @@ fn graph_plan_needs_config(plan: GraphBuildPlan) -> bool {
         || plan.http
         || plan.tests
         || plan.resources
+        || plan.generated_sources
         || plan.dotnet
         || plan.swift
         || plan.terraform

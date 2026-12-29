@@ -238,3 +238,50 @@ fn partial_checkout_asset_importers_respect_relationships() {
     }
     sparse_readers(root, "helper.mts", &["--relationship", "asset"], 0);
 }
+
+#[test]
+fn sparse_hidden_workspace_and_route_imports() {
+    let dir = crate::saved_fixture::materialize_path(&fixture_dir("hidden-readers"));
+    let root = dir.path();
+    setup_git_repo(root);
+    assert!(git(
+        &[
+            "sparse-checkout",
+            "set",
+            "--no-cone",
+            "/*",
+            "!/consumer/arithmetic.mts"
+        ],
+        root
+    )
+    .status
+    .success());
+    for relationship in ["workspace", "route-import"] {
+        sparse_readers(root, "lib/index.mts", &["--relationship", relationship], 1);
+    }
+}
+
+#[test]
+fn sparse_hidden_runner_config_can_select_a_custom_test_name() {
+    let dir = crate::saved_fixture::materialize_path(&fixture_dir("hidden-readers"));
+    let root = dir.path();
+    setup_git_repo(root);
+    let vitest = ["--test", "vitest"];
+    sparse_readers(root, "lib/index.mts", &vitest, 0);
+    assert!(git(
+        &[
+            "sparse-checkout",
+            "set",
+            "--no-cone",
+            "/*",
+            "!/consumer/arithmetic.mts",
+            "!/vitest.config.mts"
+        ],
+        root
+    )
+    .status
+    .success());
+    // Only the config is identifiable without its include patterns.
+    sparse_readers(root, "lib/index.mts", &vitest, 1);
+    sparse_readers(root, "lib/index.mts", &["--test", "playwright"], 0);
+}

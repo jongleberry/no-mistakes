@@ -70,7 +70,8 @@ pub mod suppression;
 #[doc(hidden)]
 pub mod target_roots;
 mod target_warnings;
-mod validate_options;
+#[doc(hidden)]
+pub mod validate_options;
 mod variant_findings;
 #[doc(hidden)]
 pub mod vitest_project_catalog;

@@ -50,6 +50,13 @@ impl Suites {
         self.benchmark = next.benchmark.or(self.benchmark.take());
     }
 
+    pub fn merged_project(mut self, next: Self, may_inherit: bool) -> Self {
+        if !may_inherit {
+            self.typecheck = None;
+        }
+        self.merged(next)
+    }
+
     pub fn merged(mut self, next: Self) -> Self {
         self.in_source.extend(next.in_source);
         for (base, next) in [
@@ -94,6 +101,9 @@ impl Suites {
                 .exclude
                 .unwrap_or_else(|| vec!["**/node_modules/**".into(), "**/.git/**".into()]);
             Some(SuitePatterns {
+                runs_by_default: name == "typecheck"
+                    && suite.enabled == Some(true)
+                    && suite.unresolved.is_none(),
                 unresolved: suite.unresolved.map(|path| {
                     (
                         crate::codebase::ts_source::relative_slash_path(root, &path),

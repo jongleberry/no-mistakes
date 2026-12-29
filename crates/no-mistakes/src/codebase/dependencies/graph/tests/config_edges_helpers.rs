@@ -62,6 +62,7 @@ fn graph_config_helpers_require_explicit_prefixes_and_valid_globs() {
 
     let missing_register_options = GraphConfigOptions {
         assertion_owners: Vec::new(),
+        generated_sources: Vec::new(),
         queue_file_scope: Default::default(),
         route: crate::codebase::config::RouteOptions::default(),
         queue: crate::codebase::config::QueueOptions::default(),
@@ -105,6 +106,7 @@ fn graph_config_helpers_require_explicit_prefixes_and_valid_globs() {
     };
     let invalid_glob_options = GraphConfigOptions {
         assertion_owners: Vec::new(),
+        generated_sources: Vec::new(),
         queue_file_scope: Default::default(),
         route: crate::codebase::config::RouteOptions::default(),
         queue: crate::codebase::config::QueueOptions::default(),
@@ -175,6 +177,7 @@ fn graph_config_helpers_require_explicit_prefixes_and_valid_globs() {
 
     let queue_options = GraphConfigOptions {
         assertion_owners: Vec::new(),
+        generated_sources: Vec::new(),
         queue_file_scope: Default::default(),
         route: crate::codebase::config::RouteOptions::default(),
         queue: crate::codebase::config::QueueOptions {

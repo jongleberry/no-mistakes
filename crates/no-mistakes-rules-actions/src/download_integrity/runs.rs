@@ -1,5 +1,5 @@
 use super::judge::{self, Hit};
-use super::words::Dialect;
+use super::words::{self, Dialect};
 use super::{SkipAnnotationScope, RULE_ID};
 use crate::runner_policy::matrix::commands::{expand, Variant};
 use crate::script_expressions::{step_run_lines, StepRun};
@@ -86,6 +86,15 @@ pub fn check_workflow(
                 || line_scope_attributable(&lines, place, body.script)
         });
         let mut seen = std::collections::BTreeSet::new();
+        // Expansion splits adjacent commands across rendered lines. Read the
+        // original shell comments once so every piece shares its source skip.
+        let source_skips = std::cell::LazyCell::new(|| {
+            words::parse_step(body.script, body.dialect, policy.strict, true)
+                .skip_lines
+                .into_iter()
+                .filter_map(|line| place?.lines.get(line - 1).map(|(number, _)| *number))
+                .collect::<std::collections::BTreeSet<_>>()
+        });
         let mut scan = |script: &str, variant: Variant| {
             let remapped = variant.remap(place, script);
             let location = remapped.as_ref().or(place);
@@ -93,7 +102,8 @@ pub fn check_workflow(
             for hit in policy.hits(script, body.env, skip_scope, body.dialect) {
                 let line = workflow_line(location, hit.line);
                 if skip_scope == Some(SkipAnnotationScope::Line)
-                    && yaml_line_skipped(&lines, place, line)
+                    && (yaml_line_skipped(&lines, place, line)
+                        || (remapped.is_some() && source_skips.contains(&line)))
                 {
                     continue;
                 }

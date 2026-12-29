@@ -17,7 +17,6 @@ use crate::fx::PathSet;
 use no_mistakes::codebase::dependencies::graph::SwiftReverseSeeds;
 use std::path::PathBuf;
 use std::sync::Arc;
-
 pub(super) struct ScopedFacts {
     pub(super) graph_files: GraphFiles,
     pub(super) visible_paths: Option<VisiblePathSnapshot>,
@@ -128,6 +127,7 @@ pub(super) fn build_final_graph_files(
     for path in &request.seed_inventory.explicit_inputs {
         graph_files.add_explicit_root(path);
     }
+    graph_files.linked_inputs = request.linked_targets.inputs.clone();
     graph_files
 }
 

@@ -1,19 +1,20 @@
 use super::{PreparedDependencies, PreparedTestPlanInputs, PreparedTestPlanRequest};
 use crate::tests::TestPlan;
-use no_mistakes::codebase::dependencies::graph::{DepGraph, EdgeKind, NodeId};
+use no_mistakes::codebase::dependencies::graph::{DepGraph, EdgeKind, LinkedInputs, NodeId};
 use no_mistakes::codebase::ts_source::{is_under_configured_skip_directories, relative_slash_path};
 use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 
+#[derive(Default)]
+pub(super) struct LinkedTargets {
+    pub(super) inputs: Option<std::sync::Arc<LinkedInputs>>,
+    aliases: HashMap<String, String>,
+}
+
 impl PreparedTestPlanInputs {
-    /// Project only changed paths through visible links. Directory links have
-    /// no children in the inventory, so reconstruct the suffix without walking.
-    pub(super) fn expand_links(
-        &mut self,
-        deps: &mut PreparedDependencies,
-    ) -> HashMap<String, String> {
-        let mut by_target: HashMap<_, Vec<_>> = HashMap::new();
+    pub(super) fn expand_links(&mut self, deps: &mut PreparedDependencies) -> LinkedTargets {
+        let mut links = HashMap::new();
         let inventory = deps.sources.inventory();
         for link in inventory.symlink_paths() {
             // Manual inputs already resolved their target during validation.
@@ -25,64 +26,46 @@ impl PreparedTestPlanInputs {
                 .map(|target| self.root.join(target))
                 .or_else(|| link.canonicalize().ok());
             if let Some(target) = resolved.filter(|path| path.starts_with(&self.root)) {
-                by_target.entry(target).or_default().push(link);
+                links.insert(link.to_path_buf(), target);
             }
         }
-        if by_target.is_empty() {
-            return HashMap::new();
+        if links.is_empty() || deps.changed_files.is_empty() {
+            return LinkedTargets::default();
         }
+        // File links are inventory nodes with their own reverse edges. Directory
+        // descendants are resolved only when an import names them.
+        let changed: std::collections::HashSet<_> = deps.changed_files.iter().cloned().collect();
         let mut aliases = BTreeMap::new();
-        for changed in &deps.changed_files {
-            let mut pending = vec![(changed.clone(), Vec::new())];
-            while let Some((path, used)) = pending.pop() {
-                for ancestor in path.ancestors() {
-                    let Some(links) = by_target.get(ancestor) else {
-                        continue;
-                    };
-                    for &link in links {
-                        // A link to an ancestor can produce a fresh path forever.
-                        // Each chain may project through a given link only once.
-                        if used.contains(&link) {
-                            continue;
-                        }
-                        let alias = if ancestor == path {
-                            link.to_path_buf()
-                        } else {
-                            link.join(
-                                path.strip_prefix(ancestor)
-                                    .expect("ancestor of changed file"),
-                            )
-                        };
-                        if aliases.contains_key(&alias)
-                            || is_under_configured_skip_directories(
-                                &self.root,
-                                &alias,
-                                &self.config.filesystem.skip_directories,
-                            )
-                        {
-                            continue;
-                        }
-                        aliases.insert(alias.clone(), relative_slash_path(&self.root, changed));
-                        let mut chain = used.clone();
-                        chain.push(link);
-                        pending.push((alias, chain));
-                    }
-                }
+        for (link, target) in &links {
+            if changed.contains(target)
+                && !changed.contains(link)
+                && !is_under_configured_skip_directories(
+                    &self.root,
+                    link,
+                    &self.config.filesystem.skip_directories,
+                )
+            {
+                aliases.insert(link.clone(), relative_slash_path(&self.root, target));
             }
-        }
-        // A commit may change both a link and its target.
-        for input in &deps.changed_files {
-            aliases.remove(input);
         }
         // Keep Git provenance and the public change inventory untouched.
         self.collected
             .authoritative_files
             .extend(aliases.keys().cloned());
         deps.changed_files.extend(aliases.keys().cloned());
-        aliases
+        let aliases = aliases
             .into_iter()
             .map(|(path, target)| (relative_slash_path(&self.root, &path), target))
-            .collect()
+            .collect();
+        LinkedTargets {
+            aliases,
+            inputs: Some(std::sync::Arc::new(LinkedInputs {
+                root: self.root.clone(),
+                links,
+                changed,
+                skip: self.config.filesystem.skip_directories.clone(),
+            })),
+        }
     }
 }
 
@@ -95,7 +78,7 @@ impl PreparedTestPlanRequest {
         graph: &DepGraph,
         changed: &'a [PathBuf],
     ) -> Cow<'a, [PathBuf]> {
-        if self.linked_targets.is_empty() {
+        if self.linked_targets.aliases.is_empty() {
             return Cow::Borrowed(changed);
         }
         let roots = changed
@@ -108,7 +91,7 @@ impl PreparedTestPlanRequest {
 
     fn only_python_reads(&self, graph: &DepGraph, path: &Path) -> bool {
         let name = relative_slash_path(&self.root, path);
-        if !self.linked_targets.contains_key(&name)
+        if !self.linked_targets.aliases.contains_key(&name)
             || self.collected.manual_aliases.contains_key(&name)
         {
             return false;
@@ -124,12 +107,12 @@ impl PreparedTestPlanRequest {
     /// Keep the lexical import walk as evidence but credit the input that
     /// triggered it, including when no test imports the target directly.
     pub(in crate::tests) fn attribute_links(&self, plan: &mut TestPlan) {
-        if self.linked_targets.is_empty() {
+        if self.linked_targets.aliases.is_empty() {
             return;
         }
         for test in &mut plan.selected_tests {
             for reason in &mut test.reasons {
-                if let Some(target) = self.linked_targets.get(&reason.changed_file) {
+                if let Some(target) = self.linked_targets.aliases.get(&reason.changed_file) {
                     reason.changed_file.clone_from(target);
                 }
             }

@@ -1,4 +1,7 @@
+include!("linked_inputs.rs");
+
 pub struct GraphFiles {
+    pub(crate) linked_inputs: Option<std::sync::Arc<LinkedInputs>>,
     all: std::sync::Arc<Vec<PathBuf>>,
     indexable: std::sync::Arc<Vec<PathBuf>>,
     /// 1 if `all[i]` is visible. Kept parallel to `all` so lookup can binary
@@ -89,6 +92,7 @@ impl GraphFiles {
             all,
             indexable: std::sync::Arc::new(indexable),
             visible,
+            linked_inputs: None,
             canonical_visible: CanonicalVisible::empty(),
             scoped_visible: std::sync::OnceLock::new(),
             resource_candidates,
@@ -102,7 +106,8 @@ impl GraphFiles {
 
     /// Exact universe equality for the one sibling-scope cache sharing check.
     pub(crate) fn same_universe_content(&self, other: &Self) -> bool {
-        self.all.as_slice() == other.all.as_slice()
+        self.linked_inputs == other.linked_inputs
+            && self.all.as_slice() == other.all.as_slice()
             && self.visible == other.visible
             && self.indexable.as_slice() == other.indexable.as_slice()
             && self.resource_candidates.as_slice() == other.resource_candidates.as_slice()
@@ -148,6 +153,7 @@ impl GraphFiles {
             .cloned()
             .collect();
         let mut subset = Self::from_files_with_resource_candidates(paths, resource_candidates);
+        subset.linked_inputs = self.linked_inputs.clone();
         subset.skipped.root = self.skipped.root.clone();
         subset.skipped.source = self.skipped.source.clone();
         subset.skipped.candidate_dir_mask = self.skipped.candidate_dir_mask;

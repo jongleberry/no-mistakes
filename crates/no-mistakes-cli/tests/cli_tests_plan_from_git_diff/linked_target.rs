@@ -138,3 +138,40 @@ fn linked_regression_file_inside_linked_folder() {
     );
     assert_eq!(plan["changed_files"], json!(["unrelated.ts"]));
 }
+
+fn parent_link_plan(count: usize, nested: bool) -> Value {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let fixture = fixture_dir("linked-target");
+    copy_dir_all(&fixture.join("parents"), root);
+    if nested {
+        std::fs::copy(fixture.join("nested.test.ts"), root.join("nested.test.ts")).unwrap();
+    }
+    for index in 0..count {
+        symlink(".", root.join(format!("link{index}"))).unwrap();
+    }
+    report(
+        root,
+        &["tests", "plan", "vitest"],
+        &["--changed-file", "src/price.ts"],
+    )
+}
+
+#[test]
+fn parent_links_do_not_expand_unimported_paths() {
+    let plan = parent_link_plan(3, false);
+    assert_eq!(plan["selected_tests"], json!([]), "{plan}");
+    assert_eq!(plan["inventory"]["sources"]["explicit_inputs"], 0, "{plan}");
+    assert_eq!(plan["unaccounted_changed_files"], json!(["src/price.ts"]));
+}
+
+#[test]
+fn parent_links_select_import_through_two_links() {
+    let plan = parent_link_plan(2, true);
+    assert_eq!(plan["changed_files"], json!(["src/price.ts"]));
+    let tests = plan["selected_tests"].as_array().unwrap();
+    assert_eq!(tests.len(), 1, "{plan}");
+    assert_eq!(tests[0]["test_file"], "nested.test.ts");
+    assert_eq!(tests[0]["reasons"][0]["changed_file"], "src/price.ts");
+    assert_eq!(plan["fallback_triggered"], false);
+}

@@ -27,6 +27,7 @@ pub(super) fn discovery_lookup(request: &PreparedTestPlanRequest) -> GraphFiles 
         Vec::new(),
         &request.excluded_configs,
     );
+    files.linked_inputs = request.linked_targets.inputs.clone();
     configure(request, &mut files);
     files
 }

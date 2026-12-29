@@ -26,13 +26,14 @@ impl Barriers {
         facts: &mut crate::SqlSchemaFileFacts,
     ) {
         let out = &mut facts.definition_events;
-        let mut crossed = false;
+        let mut first = None;
         while let Some(span) = self.pending.next_if(|span| span.start <= position) {
             self.active_end = Some(span.end);
-            crossed = true;
+            first.get_or_insert(span.start.line.max(1) as usize);
         }
-        if crossed {
+        if let Some(line) = first {
             out.push(Event::OpaqueExecution {
+                line,
                 can_end_transaction: true,
             });
         }
@@ -59,8 +60,10 @@ impl Barriers {
     }
 
     pub(in crate::migration) fn finish(mut self, out: &mut Vec<Event>) {
-        if self.pending.next().is_some() {
+        if let Some(span) = self.pending.next() {
+            let line = span.start.line.max(1) as usize;
             out.push(Event::OpaqueExecution {
+                line,
                 can_end_transaction: true,
             });
         }

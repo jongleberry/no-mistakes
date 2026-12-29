@@ -95,6 +95,7 @@ pub(in crate::codebase::check_facts) fn project_sql(
 ) -> u32 {
     let mut support = FileIdMap::default();
     let evidence = CheckFactPlan {
+        imports: plan.needs_executor_exports(),
         postgres_importer_evidence: true,
         ..Default::default()
     };

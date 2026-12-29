@@ -10,6 +10,7 @@ fn opaque_events(sql: &str) -> Vec<bool> {
         .filter_map(|event| match event {
             Event::OpaqueExecution {
                 can_end_transaction,
+                ..
             } => Some(can_end_transaction),
             _ => None,
         })

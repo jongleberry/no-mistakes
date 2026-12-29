@@ -2,7 +2,7 @@ import type { PoolClient } from 'pg'
 import type { Cache, MaybeClient, Nothing } from './types'
 interface Context { client: PoolClient | null }
 
-// The other member can run the call, so nothing proves an executor.
+// The other member can run the call or is an alias that is not read as nullish, so nothing proves an executor.
 export async function orText(client: PoolClient | string | null) {
   await client.query('TRUNCATE or_text')
 }

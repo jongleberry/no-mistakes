@@ -256,6 +256,11 @@ Use `no-mistakes-disable-next-line postgres-require-query-annotation` or
 `no-mistakes-disable-line` for a one-off, or `no-mistakes-disable-file`
 when a whole file is an intentional exception.
 
+For TypeScript and JavaScript, `importSpecifier` follows named executor
+re-exports by default, including renames and chains. Use the original export
+name in `executorNames`. If `export *` leaves the configured origin ambiguous,
+the call is unanalyzable. Re-export the name explicitly to disambiguate.
+
 ## Why and when
 
 Use this rule when query logs, slow-query reports, and `EXPLAIN ANALYZE` output

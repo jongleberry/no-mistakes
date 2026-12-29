@@ -1,0 +1,8 @@
+rules:
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      columnBounds:
+        tasks.owner_id:
+          reason: Limit active tasks per owner.
+          proof: { knid: trigger-cap, name: task_limit }

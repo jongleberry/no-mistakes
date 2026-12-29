@@ -160,6 +160,8 @@ pub(super) fn create_index(
             domain_casts,
             partition_of: None,
             attachment_unknown: false,
+            renamed_at: None,
+            invalidated_at: None,
             proven: (index.name.is_some() && !conditional) || schema_indexes_proven,
             provenance: provenance.clone(),
         },

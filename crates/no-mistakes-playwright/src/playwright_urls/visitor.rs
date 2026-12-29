@@ -18,8 +18,9 @@ mod fixture_writes;
 pub use fixture_writes::option_writes;
 mod project_base;
 pub use bindings::SuiteUse;
-use bindings::{test_bindings, Receivers};
+pub(crate) use bindings::{test_bindings, Receivers};
 use project_base::may_override_base;
+pub(crate) use project_base::project_test;
 
 pub(super) struct UrlVisitor<'a, 'h> {
     pub source: &'a str,

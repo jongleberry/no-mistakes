@@ -96,7 +96,9 @@ fn rails_sidekiq_fixture_projects_queue_edges() {
 
 #[test]
 fn sidekiq_iterable_and_inherited_workers_keep_their_own_classes() {
-    let report = analyze_project(&lang_fixture("rails-worker-subclasses"), None, &[]).unwrap();
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/server-queues-lang/rails-worker-subclasses");
+    let report = analyze_project(&root, None, &[]).unwrap();
     assert_eq!(report.edges.len(), 8);
     for (job, file) in [
         ("Sweep", "sweep"),

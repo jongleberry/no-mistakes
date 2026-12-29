@@ -1,0 +1,34 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "python-cursor": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "page.py",
+          "line": 13,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "page = db.scan(TableName=\"Archive\", ExclusiveStartKey=page[\"LastEvaluatedKey\"])",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "page.py",
+          "line": 5,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "page = db.scan(TableName=\"Archive\", ExclusiveStartKey=page[\"LastEvaluatedKey\"])",
+          "target": "unbounded-paginator"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

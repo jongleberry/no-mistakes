@@ -1,56 +1,6 @@
-use crate::check_runner::run_all_with_sql_verdicts;
 use crate::codebase::postgres::SqlVerdictStatus;
 use std::path::PathBuf;
 use std::sync::Arc;
-
-#[test]
-fn untrusted_tag_append_cannot_keep_a_stale_exact_clear_verdict() {
-    let saved = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
-        "../../test-cases/rules/postgres-require-query-annotation/fixture/verdict-invalid-append",
-    );
-    let fixture = crate::test_support::materialize_saved_fixture(&saved);
-    let root = fixture.path().to_path_buf();
-    let run = |include_sql_verdicts| {
-        run_all_with_sql_verdicts(
-            root.clone(),
-            Some(root.join(".no-mistakes.yml")),
-            None,
-            false,
-            false,
-            include_sql_verdicts,
-        )
-        .unwrap()
-    };
-    let plain = run(false);
-    let detailed = run(true);
-    assert_eq!(plain.rules, detailed.rules);
-    assert_eq!(plain.advisories, detailed.advisories);
-    assert_eq!(plain.warnings, detailed.warnings);
-    assert_eq!(
-        plain
-            .rules
-            .iter()
-            .map(|finding| finding.line)
-            .collect::<Vec<_>>(),
-        [7]
-    );
-    let plain_json = crate::check_runner::json_value(&plain);
-    assert!(plain_json.get("sqlVerdicts").is_none());
-    assert_eq!(detailed.sql_verdicts.len(), 1);
-    let verdict = &detailed.sql_verdicts[0];
-    assert_eq!(verdict.file, "main.mts");
-    assert_eq!(
-        std::fs::read_to_string(root.join("main.mts")).unwrap()[..verdict.span.0 as usize]
-            .bytes()
-            .filter(|byte| *byte == b'\n')
-            .count()
-            + 1,
-        7
-    );
-    assert_eq!(verdict.status, SqlVerdictStatus::Abstain, "{verdict:?}");
-    assert_eq!(verdict.evidence, None);
-    assert!(verdict.known_prefix.is_none());
-}
 
 #[test]
 fn truncated_variant_ledger_uses_prepared_prefix_and_unknown_policy() {

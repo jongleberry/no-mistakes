@@ -63,7 +63,8 @@ fn write_caller_section(heading: &str, callers: &[CallerEntry], out: &mut dyn Wr
             if let Some(symbol) = &caller.symbol {
                 writeln!(out, "- `{}#{}`", caller.file, symbol)?;
             } else {
-                writeln!(out, "- `{}`", caller.file)?;
+                let suffix = if caller.possible { " (possible)" } else { "" };
+                writeln!(out, "- `{}`{suffix}", caller.file)?;
             }
         }
     }

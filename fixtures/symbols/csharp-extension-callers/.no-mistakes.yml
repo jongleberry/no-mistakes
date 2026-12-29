@@ -1,0 +1,10 @@
+tests:
+  dotnet:
+    projects:
+      lib:
+        project: Lib/Lib.csproj
+      tests:
+        project: Tests/Tests.csproj
+        test: true
+      other:
+        project: Other/Other.csproj

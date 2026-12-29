@@ -41,7 +41,7 @@ impl SourceStore {
     }
 
     /// Parse JSON through a prepared store, or a one-file store when tests omit a session.
-    pub(crate) fn parse_json_optional(
+    pub fn parse_json_optional(
         sources: Option<&Self>,
         path: &Path,
     ) -> Option<Arc<serde_json::Value>> {

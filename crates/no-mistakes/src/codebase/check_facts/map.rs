@@ -186,7 +186,7 @@ pub struct CheckFileFacts {
     pub postgres_file: crate::codebase::postgres_analysis::FilePayload,
     pub(crate) server_route_client_boundary: Option<ServerRouteClientBoundaryFacts>,
     pub(crate) server_route_client_boundary_error: Option<String>,
-    pub(crate) playwright: Option<PlaywrightTestFacts>,
+    pub playwright: Option<PlaywrightTestFacts>,
     pub(crate) visits: Option<Box<super::playwright_facts::Visits>>,
     pub(crate) playwright_test_flow: Option<crate::playwright::test_flow::FileFacts>,
     pub(crate) playwright_fetch: Option<crate::fetch::file_facts::ParsedFileFacts>,

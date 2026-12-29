@@ -4,7 +4,7 @@ pub mod analysis_session;
 pub mod check_facts;
 pub mod ci_graph;
 pub mod ci_workflows;
-pub(crate) mod command_lex;
+pub mod command_lex;
 pub mod comment_only;
 pub mod config;
 pub mod dependencies;

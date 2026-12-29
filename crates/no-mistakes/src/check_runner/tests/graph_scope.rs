@@ -1,22 +1,6 @@
 use super::*;
 
 #[test]
-fn run_all_keeps_forbidden_graph_files_outside_filesystem_skips() {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/check-runner/forbidden-deps-ignores-filesystem-skip/fixture");
-    let config = root.join(".no-mistakes.yml");
-    let results = run_all(root, Some(config), None).unwrap();
-
-    assert!(
-        results
-            .rules
-            .iter()
-            .any(|f| f.rule == no_mistakes::codebase::rules::FORBIDDEN_DEPENDENCIES),
-        "expected forbidden-dependencies finding for file under filesystem skip"
-    );
-}
-
-#[test]
 fn run_all_keeps_playwright_graph_files_outside_filesystem_skips() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/check-runner/playwright-graph-ignores-filesystem-skip/fixture");

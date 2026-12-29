@@ -60,9 +60,9 @@ include!("builder.rs");
 include!("import_targets.rs");
 #[path = "import_targets_lookup.rs"]
 mod import_targets_lookup;
-pub(crate) use import_targets_lookup::SupplementalImportKind;
-mod vitest_import_calls;
-pub(crate) use vitest_import_calls::{vitest_import_calls, VitestReceiver};
+pub use import_targets_lookup::SupplementalImportKind;
+pub mod vitest_import_calls;
+pub use vitest_import_calls::{vitest_import_calls, VitestReceiver};
 include!("builder_class_ancestry.rs");
 include!("builder_session.rs");
 include!("builder_check_facts.rs");

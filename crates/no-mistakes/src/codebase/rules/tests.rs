@@ -132,68 +132,6 @@ fn run_check_with_facts_executes_storybook_rule() {
 }
 
 #[test]
-fn run_check_with_facts_uses_the_caller_tsconfig_universe() {
-    let source = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/check/prepared-facts-tsconfig-universe");
-    let fixture = crate::test_support::materialize_saved_fixture(&source);
-    let root = fixture.path().to_path_buf();
-    let generated_tsconfig = root.join("packages/app/tsconfig.json");
-
-    // The generated config is ignored by live discovery, but the caller
-    // deliberately included it in the frozen prepared-facts universe.
-    let mut caller_files = crate::codebase::ts_source::discover_files(&root, &[]);
-    assert!(!caller_files.contains(&generated_tsconfig));
-    caller_files.push(generated_tsconfig);
-    caller_files.sort();
-
-    let config = crate::config::v2::load_v2_config(&root, None).unwrap();
-    let graph_plan = try_canonical_graph_plan(&config).unwrap().unwrap();
-    let (graph, graph_context) =
-        crate::codebase::dependencies::graph::ts_fact_plan_and_context_for_plan_with_config(
-            &root, graph_plan, None,
-        );
-    let facts = crate::codebase::check_facts::collect_check_facts(
-        &root,
-        caller_files,
-        crate::codebase::check_facts::CheckFactPlan {
-            imports: true,
-            graph,
-            graph_context,
-            ..Default::default()
-        },
-    );
-
-    let findings = run_check_with_facts(&root, None, None, &facts).unwrap();
-    assert!(findings.iter().any(|finding| {
-        finding.rule == FORBIDDEN_DEPENDENCIES
-            && finding.file == "packages/app/src/api.ts"
-            && finding.target.as_deref() == Some("sharp")
-    }));
-}
-
-#[test]
-fn run_check_executes_forbidden_dependencies_rule() {
-    let root = fixture("codebase-analysis/forbidden-dependencies-basic");
-    let findings = run_check(&root, None, None).unwrap();
-    assert!(findings.iter().any(|f| f.rule == FORBIDDEN_DEPENDENCIES));
-}
-
-#[test]
-fn prepared_run_check_matches_the_individual_forbidden_dependency_api() {
-    let root = fixture("codebase-analysis/forbidden-dependencies-basic");
-    let config = crate::config::v2::load_v2_config(&root, None).unwrap();
-    let tsconfig = root.join("tsconfig.json");
-    let prepared = run_check(&root, None, Some(&tsconfig))
-        .unwrap()
-        .into_iter()
-        .filter(|finding| finding.rule == FORBIDDEN_DEPENDENCIES)
-        .collect::<Vec<_>>();
-    let individual =
-        forbidden_dependencies::check_with_config(&root, &config, None, Some(&tsconfig)).unwrap();
-    assert_eq!(prepared, individual);
-}
-
-#[test]
 fn standalone_rules_prepare_one_request_without_nested_rule_discovery() {
     let source = include_str!("run/standalone.rs");
     for call in [
@@ -244,67 +182,6 @@ fn run_check_propagates_forbidden_dependencies_filter_error() {
             .contains(":4: rules[0] (forbidden-dependencies).include[0]: contains invalid glob"),
         "unexpected error: {error:#}"
     );
-}
-
-#[test]
-fn run_check_with_facts_executes_forbidden_dependencies_rule() {
-    let root = fixture("codebase-analysis/forbidden-dependencies-basic");
-    let tsconfig = root.join("tsconfig.json");
-    let config = crate::config::v2::load_v2_config(&root, None).unwrap();
-    let graph_plan = forbidden_dependencies::graph_plan(&config).unwrap();
-    let (graph, graph_context) =
-        crate::codebase::dependencies::graph::ts_fact_plan_and_context_for_plan(&root, graph_plan);
-    let shared = crate::codebase::check_facts::collect_check_facts(
-        &root,
-        crate::codebase::ts_source::discover_files(&root, &[]),
-        crate::codebase::check_facts::CheckFactPlan {
-            graph,
-            graph_context,
-            ..Default::default()
-        },
-    );
-    let findings = run_check_with_facts(&root, None, Some(&tsconfig), &shared).unwrap();
-    assert!(findings.iter().any(|f| f.rule == FORBIDDEN_DEPENDENCIES));
-}
-
-#[test]
-fn run_check_with_facts_executes_forbidden_calls_with_prepared_vitest_catalog() {
-    let root = crate::codebase::ts_resolver::normalize_path(
-        &std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../test-cases/rules/forbidden-calls/coverage/fixture"),
-    );
-    let config_path = root.join(".no-mistakes.yml");
-    let config = crate::config::v2::load_v2_config(&root, Some(&config_path)).unwrap();
-    let graph_plan = try_canonical_graph_plan(&config)
-        .unwrap()
-        .expect("forbidden-calls requires a graph");
-    assert!(graph_plan.calls);
-    let (graph, graph_context) =
-        crate::codebase::dependencies::graph::ts_fact_plan_and_context_for_plan(&root, graph_plan);
-    let shared = crate::codebase::check_facts::collect_check_facts(
-        &root,
-        crate::codebase::ts_source::discover_files(&root, &[]),
-        crate::codebase::check_facts::CheckFactPlan {
-            graph,
-            graph_context,
-            ..Default::default()
-        },
-    );
-
-    let findings = run_check_with_facts(&root, Some(&config_path), None, &shared).unwrap();
-    assert!(findings.iter().any(|finding| {
-        finding.rule == FORBIDDEN_CALLS
-            && finding.file == "src/entry.mts"
-            && finding.target.as_deref() == Some("global `setTimeout`")
-    }));
-}
-
-#[test]
-fn run_check_with_facts_reports_missing_forbidden_dependency_graph_facts() {
-    let root = fixture("codebase-analysis/forbidden-dependencies-basic");
-    let shared = crate::codebase::check_facts::CheckFactMap::default();
-    let error = run_check_with_facts(&root, None, None, &shared).unwrap_err();
-    assert!(format!("{error:#}").contains("missing graph facts"));
 }
 
 #[test]

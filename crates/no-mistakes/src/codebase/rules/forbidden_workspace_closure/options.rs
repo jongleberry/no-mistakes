@@ -19,6 +19,30 @@ impl Options {
     }
 }
 
+pub(in crate::codebase::rules) fn validate_rule(
+    rule: &crate::config::v2::schema::RuleDef,
+) -> anyhow::Result<()> {
+    let options = rule.strict_rule_options::<Options>()?;
+    let path = crate::config::source_locations::ConfigPath::default().key("options");
+    if options.lockfile_format.is_some() && (options.lockfile.is_none() || options.has_cargo()) {
+        return Err(crate::config::v2::schema::invalid_option(
+            rule,
+            path.key("lockfileFormat"),
+            format_args!("requires options.lockfile and cannot be used with options.cargo"),
+        ));
+    }
+    for (index, pattern) in options.forbidden.iter().enumerate() {
+        globset::Glob::new(pattern).map_err(|error| {
+            crate::config::v2::schema::invalid_option(
+                rule,
+                path.clone().key("forbidden").index(index),
+                format_args!("invalid glob: {error}"),
+            )
+        })?;
+    }
+    Ok(())
+}
+
 pub(super) fn dependency_types(opts: &Options) -> std::result::Result<Vec<&str>, String> {
     if opts.dependency_types.is_empty() {
         return Ok(package_deps::PRODUCTION_DEPENDENCY_FIELDS.to_vec());

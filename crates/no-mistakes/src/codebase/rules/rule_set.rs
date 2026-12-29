@@ -10,7 +10,7 @@ use std::collections::BTreeSet;
 use std::sync::OnceLock;
 mod actions;
 mod dynamodb;
-mod graph_policy;
+pub mod graph_policy;
 mod postgres;
 mod quality;
 mod testing;

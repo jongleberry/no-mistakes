@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 
 #[path = "import_targets_supplemental.rs"]
 mod supplemental;
-pub(crate) use supplemental::SupplementalImportKind;
+pub use supplemental::SupplementalImportKind;
 
 impl DepGraph {
     pub(crate) fn injected_targets(&self, file: &Path) -> &[PathBuf] {
@@ -30,7 +30,7 @@ impl DepGraph {
     /// `import.meta.glob` alias patterns or bases in `importer`, with the call's
     /// line, that no tsconfig path names: the unknown imports of a glob whose
     /// alias does not resolve.
-    pub(crate) fn unresolved_glob_aliases(&self, importer: &Path) -> &[(String, u32)] {
+    pub fn unresolved_glob_aliases(&self, importer: &Path) -> &[(String, u32)] {
         self.import_targets
             .get(importer)
             .map_or(&[], |targets| targets.unresolved_glob_aliases.as_slice())
@@ -128,7 +128,7 @@ impl DepGraph {
     }
 
     /// True when this import makes an edge of an allowed kind.
-    pub(crate) fn follows_import(
+    pub fn follows_import(
         &self,
         importer: &Path,
         specifier: &str,

@@ -26,12 +26,6 @@ pub(crate) fn collect_file_facts(
 #[path = "tests/patch_coverage.rs"]
 mod patch_coverage;
 
-impl CheckFactMap {
-    pub(crate) fn graph_file_universe_is_complete(&self) -> bool {
-        self.graph_files_complete
-    }
-}
-
 fn fixture_path(name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/codebase-analysis/shared-facts/fixture")

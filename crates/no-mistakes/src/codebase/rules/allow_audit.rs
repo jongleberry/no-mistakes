@@ -3,7 +3,7 @@ use super::RuleFinding;
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::schema::unused_allow_policies::UnusedAllowPolicies;
 use crate::config::v2::{schema::RuleDef, DisableDirectivePolicy, NoMistakesConfig};
-pub(crate) use no_mistakes_rule_kernel::allow_usage::AllowUsage;
+pub use no_mistakes_rule_kernel::allow_usage::AllowUsage;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -16,7 +16,7 @@ mod exceptions;
 mod exclusions;
 pub use exclusions::findings as unused_exclusions;
 mod finding;
-pub(crate) use finding::stale_finding;
+pub use finding::stale_finding;
 mod missing;
 pub(crate) mod queues;
 pub use queues::QueueAuditResult;
@@ -24,9 +24,7 @@ mod scope;
 pub use exceptions::ExceptionAudit;
 #[doc(hidden)]
 pub use missing::{findings as missing_file_findings, is_literal_file};
-pub(crate) use missing::{
-    findings_with_inferred as missing_file_findings_with_inferred, MissingFiles,
-};
+pub use missing::{findings_with_inferred as missing_file_findings_with_inferred, MissingFiles};
 #[doc(hidden)]
 pub use scope::CheckedScope;
 

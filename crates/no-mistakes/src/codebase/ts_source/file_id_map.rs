@@ -71,7 +71,7 @@ impl<T> FileIdMap<T> {
         self.overflow.get(path)
     }
 
-    pub(crate) fn get_mut(&mut self, path: &Path) -> Option<&mut T> {
+    pub fn get_mut(&mut self, path: &Path) -> Option<&mut T> {
         if let Some(index) = self.slot_index(path) {
             if let Some(value) = self.slots[index].as_mut() {
                 return Some(value);

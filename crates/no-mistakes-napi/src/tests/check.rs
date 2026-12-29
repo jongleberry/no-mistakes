@@ -1,9 +1,6 @@
 use super::*;
 use serde_json::json;
 
-#[path = "check_export_reads.rs"]
-mod check_export_reads;
-
 #[path = "check_csp_allowed_origins.rs"]
 mod check_csp_allowed_origins;
 

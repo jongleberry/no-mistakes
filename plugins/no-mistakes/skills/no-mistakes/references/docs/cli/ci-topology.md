@@ -63,6 +63,14 @@ A YAML `<<` key whose source location cannot be determined produces
   levels, malformed YAML, and missing/ambiguous same-run artifact producers
   or an over-limit reusable-workflow expansion (see below).
 
+### Reusable workflow literals
+
+For a string input, `8.6` and `false` reach the callee as `"8.6"` and
+`"false"`. If conversion changes the text, `workflow-call-input-type-mismatch`
+shows the received value. Quote a version like `"3.10"` to keep the trailing
+zero. For number and boolean inputs, pass the matching YAML type directly.
+Quoted `"1"` and `"true"` are strings.
+
 ### Same-run artifact dataflow
 
 A step using `actions/upload-artifact@*` / `actions/download-artifact@*` is

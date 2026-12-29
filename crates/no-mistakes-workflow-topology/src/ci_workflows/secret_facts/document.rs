@@ -14,14 +14,14 @@ pub(super) struct Node {
     pub(super) raw: String,
 }
 
-pub(super) struct Document {
+pub(crate) struct Document {
     pub(super) nodes: Vec<Node>,
 }
 
 impl Document {
     // Supplemental markers locate authored values; serde_yaml remains the
     // authority for their types. This projection is retained by the request.
-    pub(super) fn parse(source: &str) -> Option<Self> {
+    pub(crate) fn parse(source: &str) -> Option<Self> {
         let mut result = Self { nodes: Vec::new() };
         let mut anchors = BTreeMap::new();
         let mut stack = Vec::<usize>::new();
@@ -86,6 +86,16 @@ impl Document {
             matches!(&self.resolved(pair[0]).kind, Kind::Scalar(text) if text == key)
                 .then_some(pair[1])
         })
+    }
+
+    pub(crate) fn scalar_at(&self, path: &[&str]) -> Option<&str> {
+        let id = path
+            .iter()
+            .try_fold(0, |id, key| self.mapping_value(id, key))?;
+        match &self.resolved(id).kind {
+            Kind::Scalar(text) => Some(text),
+            _ => None,
+        }
     }
 
     pub(super) fn line(&self, id: Option<usize>) -> usize {

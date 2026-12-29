@@ -61,7 +61,8 @@ pub fn load_workflow_topology_from_parsed(
         &mut diagnostics,
     ));
     topology_graph::diagnose_calls(&workflow_by_path, &edges, &mut diagnostics);
-    call_contract_diagnostics::diagnose_workflow_call_contracts(
+    call_contract_diagnostics::diagnose_with_documents(
+        &parsed.documents,
         &workflows,
         &jobs,
         &edges,

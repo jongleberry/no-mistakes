@@ -27,7 +27,7 @@ pub(super) fn static_new_module_url(new: &NewExpression<'_>) -> Option<ResourceP
         })
 }
 
-fn is_import_meta_url(argument: &Argument<'_>) -> bool {
+pub(super) fn is_import_meta_url(argument: &Argument<'_>) -> bool {
     matches!(argument, Argument::StaticMemberExpression(member)
         if member.property.name == "url"
             && matches!(&member.object, Expression::ImportMeta(_)))

@@ -121,6 +121,9 @@ almost every CLI command; see
 | Configured language graph                              | `no-mistakes dependents <file> --relationship <lang> --format json`                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | Rules for the code being written or reviewed           | `no-mistakes skill` lists the `*-rules` skills with when to load each; `no-mistakes skill <name>` prints one, e.g. `no-mistakes skill postgresql-rules` ([skill](references/docs/cli/skill.md))                                                                                                                                                                                                                                                                                                    |
 
+Use `--report-size-limit` to cap detailed test plans by character count.
+See [test planning](references/tests.md) for the interaction with file thresholds.
+
 `no-mistakes tests plan` supports `vitest`, `playwright`, `jest`, `dotnet`, `swift`,
 `python`, `go`, `cargo`, `rails`, `php`, `java`, `kotlin`, `elixir`, and `dart`
 when the matching language/test configuration is present. `no-mistakes dependents --test`

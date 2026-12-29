@@ -140,3 +140,18 @@ fn rust_parent_glob_uses_the_recorded_import_line() {
         assert_eq!(imports[0]["line"], line);
     }
 }
+
+#[test]
+fn jvm_sibling_types_call_sites() {
+    let root = no_mistakes_invocation::RepoPath::resolve_os_path(
+        Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../fixtures/symbols/jvm-sibling-types",
+    );
+    for (file, name, caller) in [
+        ("Seed.java", "Seed", "Bed.java"),
+        ("Bud.kt", "Bud", "Stem.kt"),
+    ] {
+        let report = call_val(&root, file, name);
+        assert_eq!(caller_files(&report["callSites"]), [caller], "{report}");
+    }
+}

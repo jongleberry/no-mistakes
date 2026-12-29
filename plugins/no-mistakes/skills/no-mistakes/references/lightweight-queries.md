@@ -189,6 +189,13 @@ TypeScript `import x = require("./x")` produces a `require` row and
 and only a declaration is available, check the symbol with TypeScript before
 relying on the `unknown` row.
 
+For `execFileSync('node', [entry])` and `spawnSync('node', [entry])`, look for
+`kind: "url"` when the first script argument is a static path relative to the
+module. For example, `join(import.meta.dirname, 'cli.mts')` gives `./cli.mts`.
+The row shows the same target as the dependency graph, including TypeScript
+sources for emitted files. A missing target stays `unknown` and does not fail
+the check. Node does not search TypeScript aliases or workspace packages here.
+
 Each import
 is `resolved`, `external` (third-party/builtin/unknown package), `ignored` (a
 git-ignored target with rule provenance under `ignoredBy`, which does not fail),

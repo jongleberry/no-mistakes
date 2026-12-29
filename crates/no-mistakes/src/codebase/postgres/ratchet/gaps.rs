@@ -11,7 +11,7 @@ impl CheckFactMap {
         self.baseline_sql_gaps = Some(Arc::default());
     }
 
-    pub(crate) fn record_baseline_sql_gap<'a>(
+    pub fn record_baseline_sql_gap<'a>(
         &self,
         path: &Path,
         span: (u32, u32),
@@ -22,7 +22,7 @@ impl CheckFactMap {
         self.record_baseline_sql_gap_with_exemption(path, span, line, profile, sql, None);
     }
 
-    pub(crate) fn record_baseline_sql_gap_with_exemption<'a>(
+    pub fn record_baseline_sql_gap_with_exemption<'a>(
         &self,
         path: &Path,
         span: (u32, u32),
@@ -41,7 +41,8 @@ impl CheckFactMap {
         );
     }
 
-    pub(crate) fn record_annotation_head_gap<'a>(
+    #[doc(hidden)]
+    pub fn record_annotation_head_gap<'a>(
         &self,
         path: &Path,
         span: (u32, u32),
@@ -93,12 +94,7 @@ impl CheckFactMap {
         }
     }
 
-    pub(crate) fn record_low_sql_gap(
-        &self,
-        path: &Path,
-        call: &SqlCall,
-        profile: &EmbeddedSqlOptions,
-    ) {
+    pub fn record_low_sql_gap(&self, path: &Path, call: &SqlCall, profile: &EmbeddedSqlOptions) {
         match &call.input {
             Input::Sql { text, .. } => self.record_baseline_sql_gap(
                 path,

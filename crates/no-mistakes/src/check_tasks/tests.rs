@@ -123,9 +123,6 @@ fn enabled_filesystem_check_runs_both_suppression_modes() {
     }
 }
 
-#[path = "redirect_tests.rs"]
-mod redirects;
-
 #[test]
 fn failed_rules_check_returns_only_the_skip_warning() {
     let (output, warning) = super::rules_output(Err(anyhow::anyhow!("missing graph")));

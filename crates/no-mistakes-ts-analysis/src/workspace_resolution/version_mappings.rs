@@ -124,7 +124,7 @@ fn mapped_paths(paths: &serde_json::Value, key: &str) -> Option<Vec<(String, boo
 
 impl IndexedWorkspaceMap {
     pub fn has_type_versions(&self) -> bool {
-        !self.type_versions.packages.is_empty()
+        !self.type_versions.packages.is_empty() || !self.type_versions.conditions.is_empty()
     }
 
     pub fn with_type_versions(mut self, versions: TypeVersions) -> Self {

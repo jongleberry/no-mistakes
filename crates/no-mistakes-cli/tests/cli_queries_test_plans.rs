@@ -10,6 +10,8 @@ mod cli_test_plan_vitest_barrel;
 mod cli_test_plan_barrel_components;
 #[path = "cli_test_plan_threshold.rs"]
 mod cli_test_plan_threshold;
+#[path = "cli_test_plan_filtered_threshold.rs"]
+mod cli_test_plan_filtered_threshold;
 #[path = "cli_test_plan_changes.rs"]
 mod cli_test_plan_changes;
 #[path = "cli_test_plan_changes_fallbacks.rs"]

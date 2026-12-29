@@ -2,7 +2,8 @@
 use super::super::{EmbeddedSqlOptions, FileFacts, SqlCall};
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub(crate) struct ApplicationKey {
+#[doc(hidden)]
+pub struct ApplicationKey {
     pub profile: EmbeddedSqlOptions,
     pub rule: String,
     pub index: usize,

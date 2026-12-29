@@ -16,6 +16,8 @@ Some children are not followed, so a clean result does not show that the tree ma
 - `export default Body` where `const Body = Loader`, and such a `Body` imported by another file
 - another loader for `lazy` or `dynamic`, such as a computed `import()` path
 - a helper imported from another file or called indirectly
+- elements rendered by a called helper function
+- helper calls inside a nested function such as an effect or `.map(...)`
 
 Named re-exports such as `export { Leaf as Tea } from "./Leaf"` preserve the
 child's fetch facts. A direct call to a module-level function in the same

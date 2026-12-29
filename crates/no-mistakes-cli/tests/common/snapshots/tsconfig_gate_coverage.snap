@@ -1493,6 +1493,64 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "step_exit": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "example/tsconfig.json",
+          "line": 1,
+          "message": "example/tsconfig.json: tsconfig has no local typecheck registration; add an `always: true` `checks.commands` entry with `fileArgs: none` that statically runs `tsc --noEmit --project example/tsconfig.json`, or add a reasoned `allowProjects` entry",
+          "rule": "tsconfig-gate-coverage",
+          "sourceLine": "{\"compilerOptions\":{\"noEmit\":true}}",
+          "target": "local-typecheck"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "step_exit_controls": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "conditional/tsconfig.json",
+          "line": 1,
+          "message": "conditional/tsconfig.json: tsconfig has no local typecheck registration; add an `always: true` `checks.commands` entry with `fileArgs: none` that statically runs `tsc --noEmit --project conditional/tsconfig.json`, or add a reasoned `allowProjects` entry",
+          "rule": "tsconfig-gate-coverage",
+          "sourceLine": "{\"compilerOptions\":{\"noEmit\":true}}",
+          "target": "local-typecheck"
+        },
+        {
+          "file": "same-shell/tsconfig.json",
+          "line": 1,
+          "message": "same-shell/tsconfig.json: tsconfig has no CI typecheck registration; add a static `tsc --noEmit --project same-shell/tsconfig.json` command to a configured workflow, or add a reasoned `allowProjects` entry",
+          "rule": "tsconfig-gate-coverage",
+          "sourceLine": "{\"compilerOptions\":{\"noEmit\":true}}",
+          "target": "ci-typecheck"
+        },
+        {
+          "file": "same-shell/tsconfig.json",
+          "line": 1,
+          "message": "same-shell/tsconfig.json: tsconfig has no local typecheck registration; add an `always: true` `checks.commands` entry with `fileArgs: none` that statically runs `tsc --noEmit --project same-shell/tsconfig.json`, or add a reasoned `allowProjects` entry",
+          "rule": "tsconfig-gate-coverage",
+          "sourceLine": "{\"compilerOptions\":{\"noEmit\":true}}",
+          "target": "local-typecheck"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "tolerated_after_install": {
     "exitCode": 1,
     "report": {

@@ -9,6 +9,24 @@ pub fn resolve_config_path(root: &Path, raw: &str) -> PathBuf {
     )
 }
 
+/// Keep an explicit mapping even when it names the config's own folder:
+/// its project strings still follow the runner root, including imported lists.
+pub(crate) fn mapped_directory(
+    root: &Path,
+    framework: Framework,
+    path: &Path,
+    vitest_directories: &std::collections::BTreeMap<String, String>,
+) -> Option<PathBuf> {
+    use no_mistakes_invocation::RepoPath;
+    if framework != Framework::Vitest || vitest_directories.is_empty() {
+        return None;
+    }
+    let key = RepoPath::relative_os_display(root, path);
+    vitest_directories
+        .get(&key)
+        .map(|dir| RepoPath::resolve_os_path(root, dir))
+}
+
 #[doc(hidden)]
 pub fn config_values_from_visible(
     root: &Path,

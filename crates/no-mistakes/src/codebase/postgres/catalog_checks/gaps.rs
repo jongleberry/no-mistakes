@@ -81,23 +81,39 @@ pub(super) fn collect(
 
 /// These options check the catalog independently of any query scan.
 fn audits_schema(rule: &RuleDef) -> Result<bool> {
+    #[derive(Default, serde::Deserialize)]
+    #[serde(default, rename_all = "camelCase")]
+    struct GeneratedWriteOptions {
+        extra_generated_columns: Vec<serde_yaml::Value>,
+        trigger_maintained_columns: Vec<serde_yaml::Value>,
+    }
+    #[derive(Default, serde::Deserialize)]
+    #[serde(default, rename_all = "camelCase")]
+    struct RequiredPredicateOptions {
+        partition_keys: String,
+    }
+    #[derive(Default, serde::Deserialize)]
+    #[serde(default, rename_all = "camelCase")]
+    struct JsonRelationOptions {
+        fingerprint_name_pattern: Option<String>,
+    }
     use crate::codebase::rules::{
         postgres_json_relation_ids as json, postgres_no_generated_column_writes as writes,
         postgres_required_predicates as predicates,
     };
     Ok(match rule.rule.as_str() {
         writes::RULE_ID => {
-            let options: writes::Options = rule.try_rule_options()?;
+            let options: GeneratedWriteOptions = rule.try_rule_options()?;
             !options.extra_generated_columns.is_empty()
                 || !options.trigger_maintained_columns.is_empty()
         }
         predicates::RULE_ID => {
-            rule.try_rule_options::<predicates::Options>()?
+            rule.try_rule_options::<RequiredPredicateOptions>()?
                 .partition_keys
                 == "require"
         }
         json::RULE_ID => rule
-            .try_rule_options::<json::Options>()?
+            .try_rule_options::<JsonRelationOptions>()?
             .fingerprint_name_pattern
             .is_some(),
         _ => false,

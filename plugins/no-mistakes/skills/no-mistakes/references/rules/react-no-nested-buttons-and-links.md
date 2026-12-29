@@ -164,6 +164,7 @@ the button or link it renders, then:
 ## Valid example
 
 ```tsx
+// web/ItemActions.tsx
 export function ItemActions({ count }: { count: number }) {
   return (
     <div>
@@ -177,6 +178,7 @@ export function ItemActions({ count }: { count: number }) {
 ## Counterexample
 
 ```tsx
+// web/ItemActions.tsx
 export function ItemActions() {
   return <a href="/items"><span><button type="button">Save</button></span></a>;
 }

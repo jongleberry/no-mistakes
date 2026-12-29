@@ -1,6 +1,8 @@
 use super::{generate_plan_with_prepared_inner, PlanArgs, Result, TestPlan};
 use crate::codebase::rules::path_filter::GlobMatcher;
-use crate::tests::{push_unique_warnings, SelectedTest, Warning};
+use crate::tests::{
+    push_unique_warnings, targets::directory, SelectedTest, TestFramework, Warning,
+};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
@@ -21,8 +23,7 @@ pub(crate) fn generate_plan_with_prepared(
     crate::perf_trace::trace("tests_plan.assemble", || {
         // Union and direct-owner plans bypass grouped framework warnings.
         if args.framework.is_none()
-            || (args.direct_test_owner
-                && args.framework == Some(crate::tests::TestFramework::Dotnet))
+            || (args.direct_test_owner && args.framework == Some(TestFramework::Dotnet))
         {
             if let Some(facts) = prepared.dotnet_facts() {
                 plan.warnings.extend(super::dotnet_warnings::evaluation(
@@ -93,14 +94,13 @@ pub(crate) fn generate_plan_with_prepared(
             append_unique_warnings(&mut plan.warnings, &warnings);
         }
         // Last, because the steps above can be the first to build the graph.
-        append_unique_warnings(
-            &mut plan.warnings,
-            &prepared.python_warnings(args.framework),
-        );
+        let python_warnings = prepared.python_warnings(args.framework);
+        append_unique_warnings(&mut plan.warnings, &python_warnings);
         let unread = super::unread_sources::for_plan(args, prepared, &plan);
         plan.warnings.extend(unread);
         resolve_kotlin_tasks(prepared, &mut plan);
         prepared.output.compact(&mut plan, total);
+        directory::apply_plan(prepared, &mut plan);
         prepared.output.finish_prepared(prepared, &mut plan, args)?;
         Ok(())
     })?;
@@ -137,7 +137,7 @@ fn retain_include_glob(plan: &mut TestPlan, matcher: &GlobMatcher) {
 }
 
 // Include the framework because impacted-checks deduplicates warnings across plans.
-fn warn_about_truncation(plan: &mut TestPlan, framework: crate::tests::TestFramework) {
+fn warn_about_truncation(plan: &mut TestPlan, framework: TestFramework) {
     let name = crate::tests::configured_plan::framework_name(framework);
     for (index, group) in plan.groups.iter().enumerate() {
         if let Some(cut) = &group.truncation {

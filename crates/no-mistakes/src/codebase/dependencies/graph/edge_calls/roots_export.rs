@@ -25,7 +25,7 @@ impl DepGraph {
         }
     }
 
-    pub(crate) fn resolve_exported_value_binding(
+    pub fn resolve_exported_value_binding(
         &self,
         file: &std::path::Path,
         symbol: &str,

@@ -118,7 +118,7 @@ fn analyze_project_with_prepared_inner<T>(
                 let mut failed = FileFacts::default();
                 failed.diagnostics.push((1, message.clone()));
                 facts.insert(path.clone(), failed);
-            } else if let Some(routes) = &source.server_routes {
+            } else if let Some(routes) = source.server_routes.as_deref() {
                 if matches_cli {
                     facts.insert(path.clone(), routes.clone());
                 } else if autoload::is_index(path) || super::model::has_mount_evidence(routes) {

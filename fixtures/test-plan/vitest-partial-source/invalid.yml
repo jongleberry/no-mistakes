@@ -1,0 +1,4 @@
+tests: {vitest: {configs: [invalid.config.ts]}}
+rules:
+  - rule: vitest-project-mapping
+    scope: repository

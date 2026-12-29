@@ -261,8 +261,8 @@ declared members. Imported string-union aliases share the 64-member identifier
 budget. A filtered list's element type still names every member of the
 source list, but the statement is checked for the members the filter keeps: a
 caller can pass an excluded member and still compile, which the check does not
-model. Any runtime read of an imported list or catalog in the querying
-module requires proof that no importer writes to it. Examples include
+model. When SQL depends on the runtime contents of an imported list or
+catalog, the check needs proof that no importer writes to it. Examples include
 `.filter`, `.map().join()` over an imported tuple, `for...of` over an imported
 list, a guarded `.find`, guarded `NAME[position]` with a `number` position,
 and `catalog[key]`.

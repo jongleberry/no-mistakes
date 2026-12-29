@@ -13,8 +13,8 @@ pub fn resolve_tsconfig(
     resolve_tsconfig_from_visible(arg, root, &visible_paths)
 }
 
-#[path = "ts_resolver/declarations.rs"]
 #[doc(hidden)]
+#[path = "ts_resolver/declarations.rs"]
 pub mod declarations;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

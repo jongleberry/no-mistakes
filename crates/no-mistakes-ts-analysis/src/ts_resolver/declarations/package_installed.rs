@@ -14,7 +14,7 @@ use std::path::Path;
 /// What the `node_modules` folders above a file hold for a specifier.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum InstalledPackage {
-    /// The package is installed and has the path.
+    /// The package is installed and has the path, or cannot be judged (such as unreadable metadata or `typesVersions`).
     Found,
     /// The package is installed, but has no such path.
     MissingPath,

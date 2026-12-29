@@ -7,7 +7,6 @@ use anyhow::Result;
 use no_mistakes_testing_engine::vitest_project_merge::RuntimeAliases;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
-
 mod deadline_inheritance;
 mod helpers;
 use crate::integration_tests::test_config::vitest::merge::combine_excludes;
@@ -43,6 +42,7 @@ pub(super) fn resolve_config_extends(options: &mut Options, ctx: &mut Ctx<'_, '_
                 let mut local_seen = BTreeSet::new();
                 let mut object_seen = BTreeSet::new();
                 let mut inherited_ctx = Ctx {
+                    project_base: None,
                     test_scope: ctx.test_scope,
                     source,
                     bindings,

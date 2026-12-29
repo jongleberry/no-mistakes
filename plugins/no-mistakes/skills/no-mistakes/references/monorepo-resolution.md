@@ -18,7 +18,7 @@ When a `tsconfig.json` is present, the binaries load `compilerOptions.paths` and
 ```
 
 **Automatic workspace resolution:** for `dependencies`, `dependents`/`related`,
-and `tests plan` with `--tsconfig` omitted, every valid git-visible `tsconfig.json`
+`symbols --mode signature-impact`, and `tests plan` with `--tsconfig` omitted, every valid git-visible `tsconfig.json`
 joins the catalog. A `jsconfig.json` joins when no visible `tsconfig.json`
 shares its directory, and project references add their referenced configs.
 These commands select the nearest valid visible config whose `files`, `include`,

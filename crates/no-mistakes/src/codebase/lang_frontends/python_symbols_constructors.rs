@@ -17,34 +17,18 @@ impl Reader<'_> {
     }
 
     fn constructor_name(&self, name: &str) -> Option<PythonTypeRef> {
-        let writes = self.writes(name)?;
-        let mut imported = BTreeSet::new();
-        let mut classes = BTreeSet::new();
-        for write in writes {
-            match &write.constructor {
-                PythonBinding::Import(target) => {
-                    imported.insert(target.clone());
-                }
-                PythonBinding::Class(path) => {
-                    classes.insert(path.clone());
-                }
-                PythonBinding::Invalid => return None,
-            }
-        }
-        if imported.len() == 1 && classes.is_empty() {
-            return imported.into_iter().next().map(PythonTypeRef::Module);
-        }
-        if classes.len() == 1 && imported.is_empty() {
-            return classes.into_iter().next().map(PythonTypeRef::Local);
-        }
-        None
+        self.binding_type(name)
     }
 
     fn type_in_scope(&self, raw: &str) -> Option<PythonTypeRef> {
         if raw.contains('.') {
             return self.qualified_type_in_scope(raw);
         }
-        let writes = self.writes(raw)?;
+        self.binding_type(raw)
+    }
+
+    fn binding_type(&self, name: &str) -> Option<PythonTypeRef> {
+        let writes = self.writes(name)?;
         let mut imported = BTreeSet::new();
         let mut classes = BTreeSet::new();
         for write in writes {

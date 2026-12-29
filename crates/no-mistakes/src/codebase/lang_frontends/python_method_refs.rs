@@ -127,3 +127,11 @@ include!("python_method_refs_modules.rs");
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "python_method_refs_tests.rs"]
 mod tests;
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "python_method_refs_edge_tests.rs"]
+mod edge_tests;
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "python_method_refs_edge_owner_tests.rs"]
+mod edge_owner_tests;

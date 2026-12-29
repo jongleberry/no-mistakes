@@ -6,33 +6,7 @@ struct NamedWriteScan {
 impl<'a> Visitor<'a> for NamedWriteScan {
     fn visit_stmt(&mut self, stmt: &'a Stmt) {
         match stmt {
-            Stmt::FunctionDef(function) => {
-                for decorator in &function.decorator_list {
-                    self.visit_expr(&decorator.expression);
-                }
-                if let Some(type_params) = &function.type_params {
-                    self.visit_type_params(type_params);
-                }
-                for parameter in function.parameters.iter_non_variadic_params() {
-                    if let Some(default) = parameter.default() {
-                        self.visit_expr(default);
-                    }
-                    if let Some(annotation) = parameter.annotation() {
-                        self.visit_expr(annotation);
-                    }
-                }
-                for parameter in [&function.parameters.vararg, &function.parameters.kwarg]
-                    .into_iter()
-                    .flatten()
-                {
-                    if let Some(annotation) = parameter.annotation() {
-                        self.visit_expr(annotation);
-                    }
-                }
-                if let Some(returns) = &function.returns {
-                    self.visit_expr(returns);
-                }
-            }
+            Stmt::FunctionDef(function) => visit_function_header(self, function),
             Stmt::ClassDef(class) => {
                 for decorator in &class.decorator_list {
                     self.visit_expr(&decorator.expression);

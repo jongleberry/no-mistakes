@@ -1,30 +1,6 @@
 impl Reader<'_> {
     fn function(&mut self, function: &StmtFunctionDef) {
-        for decorator in &function.decorator_list {
-            self.visit_expr(&decorator.expression);
-        }
-        if let Some(type_params) = &function.type_params {
-            self.visit_type_params(type_params);
-        }
-        for parameter in function.parameters.iter_non_variadic_params() {
-            if let Some(default) = parameter.default() {
-                self.visit_expr(default);
-            }
-            if let Some(annotation) = parameter.annotation() {
-                self.visit_expr(annotation);
-            }
-        }
-        for parameter in [&function.parameters.vararg, &function.parameters.kwarg]
-            .into_iter()
-            .flatten()
-        {
-            if let Some(annotation) = parameter.annotation() {
-                self.visit_expr(annotation);
-            }
-        }
-        if let Some(returns) = &function.returns {
-            self.visit_expr(returns);
-        }
+        visit_function_header(self, function);
         let outer_prepare = self.prepare;
         if outer_prepare {
             self.bind(function.name.as_str(), None, function.start().to_u32());

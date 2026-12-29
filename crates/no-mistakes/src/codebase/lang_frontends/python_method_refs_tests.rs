@@ -5,13 +5,28 @@ use crate::codebase::lang_frontends::collect_python_facts;
 use std::path::{Path, PathBuf};
 
 fn root() -> PathBuf {
+    fixture_root("python-method-receivers")
+}
+
+pub(super) fn fixture_root(fixture: &str) -> PathBuf {
     crate::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../fixtures/symbols/python-method-receivers"),
+            .join(format!("../../fixtures/symbols/{fixture}")),
     )
 }
 
-fn rows(uses: &[PythonMethodUse], root: &Path) -> Vec<(String, u32)> {
+pub(super) fn python_facts(root: &Path) -> crate::codebase::lang_frontends::LangFactMap {
+    let files: Vec<_> = crate::codebase::ts_source::discover_visible_paths(root)
+        .into_iter()
+        .map(|path| root.join(path))
+        .collect();
+    let store = crate::codebase::ts_source::SourceStore::new(std::sync::Arc::new(
+        crate::codebase::ts_source::FileInventory::from_paths(&files),
+    ));
+    collect_python_facts(root, &files, &[".".into()], &store)
+}
+
+pub(super) fn rows(uses: &[PythonMethodUse], root: &Path) -> Vec<(String, u32)> {
     uses.iter()
         .map(|use_| {
             (
@@ -29,14 +44,7 @@ fn rows(uses: &[PythonMethodUse], root: &Path) -> Vec<(String, u32)> {
 #[test]
 fn python_receiver_method_matches_are_certain_only_when_owner_proven() {
     let root = root();
-    let files: Vec<_> = crate::codebase::ts_source::discover_visible_paths(&root)
-        .into_iter()
-        .map(|path| root.join(path))
-        .collect();
-    let store = crate::codebase::ts_source::SourceStore::new(std::sync::Arc::new(
-        crate::codebase::ts_source::FileInventory::from_paths(&files),
-    ));
-    let facts = collect_python_facts(&root, &files, &[".".into()], &store);
+    let facts = python_facts(&root);
     let cart = root.join("cart.py");
 
     let diamond = PythonClassId {
@@ -168,224 +176,4 @@ fn python_receiver_method_matches_are_certain_only_when_owner_proven() {
     let matches = python_method_matches(&facts, &target);
     assert!(matches.certain.is_empty());
     assert!(matches.uncertain.is_empty());
-}
-
-#[test]
-fn python_receiver_edge_cases_are_proven_or_uncertain() {
-    let root = crate::codebase::ts_resolver::normalize_path(
-        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../fixtures/symbols/python-method-receivers-edge"),
-    );
-    let files: Vec<_> = crate::codebase::ts_source::discover_visible_paths(&root)
-        .into_iter()
-        .map(|path| root.join(path))
-        .collect();
-    let store = crate::codebase::ts_source::SourceStore::new(std::sync::Arc::new(
-        crate::codebase::ts_source::FileInventory::from_paths(&files),
-    ));
-    let facts = collect_python_facts(&root, &files, &[".".into()], &store);
-    let cart = root.join("cart.py");
-
-    let target = python_method_target(&facts, &cart, "Cart.total").expect("edge Cart.total");
-    let matches = python_method_matches(&facts, &target);
-    assert_eq!(
-        rows(&matches.certain, &root),
-        vec![
-            ("comprehension_outer.py".into(), 6),
-            ("module_alias_use.py".into(), 5),
-            ("module_collision.py".into(), 10),
-            ("reexport_alias.py".into(), 6),
-            ("scope_declarations.py".into(), 8),
-            ("scope_declarations.py".into(), 16),
-            ("scope_semantics.py".into(), 27),
-            ("scoped_annassign.py".into(), 10),
-            ("scoped_annotation.py".into(), 10),
-            ("scoped_base.py".into(), 12),
-        ]
-    );
-    assert_eq!(
-        rows(&matches.uncertain, &root),
-        vec![
-            ("class_overwrite.py".into(), 9),
-            ("class_overwrite.py".into(), 20),
-            ("class_overwrite.py".into(), 30),
-            ("class_overwrite.py".into(), 41),
-            ("class_overwrite.py".into(), 52),
-            ("class_overwrite.py".into(), 65),
-            ("class_overwrite.py".into(), 77),
-            ("conflicting_aliases.py".into(), 6),
-            ("member_write_alias.py".into(), 8),
-            ("member_writes.py".into(), 7),
-            ("object_annotation.py".into(), 2),
-            ("reexport_alias.py".into(), 10),
-            ("reexport_shadow.py".into(), 5),
-            ("scope_semantics.py".into(), 12),
-            ("scope_semantics.py".into(), 16),
-            ("scope_semantics.py".into(), 20),
-            ("scope_semantics.py".into(), 24),
-            ("self_rebind.py".into(), 7),
-            ("self_rebind.py".into(), 19),
-            ("self_rebind.py".into(), 25),
-            ("wildcard_use.py".into(), 10),
-        ]
-    );
-
-    let relative = root.join("reltest/cart.py");
-    let target =
-        python_method_target(&facts, &relative, "Cart.total").expect("relative Cart.total");
-    let matches = python_method_matches(&facts, &target);
-    assert_eq!(
-        rows(&matches.certain, &root),
-        vec![
-            ("reltest/use.py".into(), 5),
-            ("reltest/use_pkg.py".into(), 5)
-        ]
-    );
-
-    let object = root.join("object_base.py");
-    let target = python_method_target(&facts, &object, "Cart.total").expect("object Cart.total");
-    let matches = python_method_matches(&facts, &target);
-    assert_eq!(
-        rows(&matches.certain, &root),
-        vec![("object_base.py".into(), 11)]
-    );
-    assert!(!rows(&matches.uncertain, &root)
-        .iter()
-        .any(|(file, line)| file == "object_base.py" && *line == 11));
-
-    let self_rebind = root.join("self_rebind.py");
-    let target =
-        python_method_target(&facts, &self_rebind, "SelfRebind.total").expect("SelfRebind.total");
-    let matches = python_method_matches(&facts, &target);
-    assert_eq!(
-        rows(&matches.certain, &root),
-        vec![("self_rebind.py".into(), 10)]
-    );
-    assert_eq!(
-        rows(&matches.uncertain, &root)
-            .into_iter()
-            .filter(|(file, _)| file == "self_rebind.py")
-            .collect::<Vec<_>>(),
-        vec![
-            ("self_rebind.py".into(), 7),
-            ("self_rebind.py".into(), 19),
-            ("self_rebind.py".into(), 25),
-        ]
-    );
-
-    let overwritten = root.join("class_overwrite.py");
-    for (class, line) in [
-        ("NestedOverwrite", 9),
-        ("WalrusOverwrite", 20),
-        ("ImportOverwrite", 30),
-        ("LoopOverwrite", 41),
-        ("WithOverwrite", 52),
-        ("ExceptOverwrite", 65),
-        ("MatchOverwrite", 77),
-    ] {
-        let target = python_method_target(&facts, &overwritten, &format!("{class}.total"))
-            .expect("overwritten total");
-        let matches = python_method_matches(&facts, &target);
-        assert!(
-            rows(&matches.uncertain, &root).contains(&("class_overwrite.py".into(), line)),
-            "{class} matches: {matches:?}"
-        );
-    }
-
-    for (class, line) in [("DecoratedCart", 16), ("MethodDecorated", 30)] {
-        let decorated = root.join("decorated.py");
-        let target = python_method_target(&facts, &decorated, &format!("{class}.decorated_total"))
-            .expect("decorated total");
-        let matches = python_method_matches(&facts, &target);
-        assert!(
-            rows(&matches.uncertain, &root).contains(&("decorated.py".into(), line)),
-            "{class} matches: {matches:?}"
-        );
-    }
-
-    let nested_rebind = root.join("nested_rebind.py");
-    let target = python_method_target(&facts, &nested_rebind, "Outer.Cart.nested_total")
-        .expect("rebound nested total");
-    let matches = python_method_matches(&facts, &target);
-    assert!(rows(&matches.uncertain, &root).contains(&("nested_rebind.py".into(), 15)));
-    assert!(matches.certain.is_empty());
-
-    let local_nested = root.join("local_nested.py");
-    let target = python_method_target(
-        &facts,
-        &local_nested,
-        "outer_factory.<locals>.Outer.Cart.local_total",
-    )
-    .expect("local nested total");
-    let matches = python_method_matches(&facts, &target);
-    assert_eq!(
-        rows(&matches.certain, &root),
-        vec![("local_nested.py".into(), 7)]
-    );
-
-    let duplicate = root.join("duplicate_choice.py");
-    let target = python_method_target(&facts, &duplicate, "Choice.choice_total")
-        .expect("duplicate choice total");
-    let matches = python_method_matches(&facts, &target);
-    assert!(rows(&matches.uncertain, &root).contains(&("duplicate_choice.py".into(), 15)));
-    assert!(matches.certain.is_empty());
-
-    let unicode = root.join("unicode_types.py");
-    let target =
-        python_method_target(&facts, &unicode, "Café.unicode_total").expect("unicode total");
-    let matches = python_method_matches(&facts, &target);
-    assert_eq!(
-        rows(&matches.certain, &root),
-        vec![("unicode_types.py".into(), 7)]
-    );
-
-    let subscript = root.join("computed_subscript.py");
-    let target =
-        python_method_target(&facts, &subscript, "Cart.subscript_total").expect("subscript total");
-    let matches = python_method_matches(&facts, &target);
-    for line in [32, 36] {
-        assert!(
-            rows(&matches.uncertain, &root).contains(&("computed_subscript.py".into(), line)),
-            "computed subscript line {line}: {matches:?}"
-        );
-    }
-
-    let generic = root.join("generic_subscript.py");
-    for (class, method, line) in [
-        ("Pep695Cart", "generic_total", 25),
-        ("TypingCart", "typing_generic_total", 29),
-    ] {
-        let target = python_method_target(&facts, &generic, &format!("{class}.{method}"))
-            .expect("generic subscript total");
-        let matches = python_method_matches(&facts, &target);
-        assert_eq!(
-            rows(&matches.certain, &root),
-            vec![("generic_subscript.py".into(), line)],
-            "{class} matches: {matches:?}"
-        );
-    }
-
-    let new_override = root.join("new_override.py");
-    let target = python_method_target(&facts, &new_override, "NewCart.new_total")
-        .expect("new override total");
-    let matches = python_method_matches(&facts, &target);
-    for line in [15, 23] {
-        assert!(
-            rows(&matches.uncertain, &root).contains(&("new_override.py".into(), line)),
-            "new override line {line}: {matches:?}"
-        );
-    }
-    assert!(matches.certain.is_empty());
-
-    let walrus_default = root.join("class_scope_walrus.py");
-    let target = python_method_target(&facts, &walrus_default, "WalrusDefault.default_total")
-        .expect("walrus default total");
-    let matches = python_method_matches(&facts, &target);
-    assert!(rows(&matches.uncertain, &root).contains(&("class_scope_walrus.py".into(), 9)));
-
-    let self_write = root.join("self_member_write.py");
-    let target = python_method_target(&facts, &self_write, "SelfWrite.selfwrite_total")
-        .expect("self write total");
-    let matches = python_method_matches(&facts, &target);
-    assert!(rows(&matches.uncertain, &root).contains(&("self_member_write.py".into(), 10)));
 }

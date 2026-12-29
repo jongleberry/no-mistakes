@@ -20,8 +20,6 @@ pub(in crate::integration_tests) use jest_gaps::{
 };
 pub(in crate::integration_tests) use playwright_projects::record_unresolved_projects;
 pub(crate) use playwright_projects::take_unresolved_projects;
-#[cfg(test)]
-pub(crate) use vitest_json::take_unresolved_vitest_projects;
 pub use vitest_json::VitestPlanGaps;
 pub(in crate::integration_tests) use vitest_json::{
     record_plain_config, record_unresolved_vitest_projects, record_vitest_source_gap,

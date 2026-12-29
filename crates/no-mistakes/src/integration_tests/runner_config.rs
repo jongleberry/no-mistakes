@@ -9,8 +9,6 @@ use std::collections::{BTreeMap, HashSet};
 use std::path::PathBuf;
 
 mod cache;
-#[cfg(test)]
-pub(crate) use cache::take_unresolved_vitest_projects;
 pub use cache::VitestPlanGaps;
 pub(crate) mod deadline_evidence;
 mod prepared;

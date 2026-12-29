@@ -25,15 +25,18 @@ pub(in crate::integration_tests) fn record_vitest_source_gap(path: &Path, line: 
 }
 
 pub(crate) fn take_vitest_plan_gaps() -> VitestPlanGaps {
-    let projects = take_unresolved_vitest_projects();
-    let sources = REQUEST_CACHES.with(|caches| {
+    REQUEST_CACHES.with(|caches| {
         let mut caches = caches.borrow_mut();
         let cache = caches
             .last_mut()
             .expect("runner discovery owns a request cache");
-        std::mem::take(&mut cache.vitest_source_gaps)
-    });
-    VitestPlanGaps { projects, sources }
+        VitestPlanGaps {
+            projects: std::mem::take(&mut cache.unresolved_vitest_projects)
+                .into_iter()
+                .collect(),
+            sources: std::mem::take(&mut cache.vitest_source_gaps),
+        }
+    })
 }
 
 thread_local! {
@@ -75,18 +78,6 @@ pub(in crate::integration_tests) fn record_unresolved_vitest_projects(path: &Pat
                 .insert(path.to_owned(), line);
         }
     });
-}
-
-pub(crate) fn take_unresolved_vitest_projects() -> Vec<(std::path::PathBuf, u32)> {
-    REQUEST_CACHES.with(|caches| {
-        let mut caches = caches.borrow_mut();
-        let cache = caches
-            .last_mut()
-            .expect("runner discovery owns a request cache");
-        std::mem::take(&mut cache.unresolved_vitest_projects)
-            .into_iter()
-            .collect()
-    })
 }
 
 impl PreparedIntegrationRunnerConfigs {

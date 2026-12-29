@@ -1,0 +1,27 @@
+---
+source: crates/no-mistakes/src/codebase/swift/source/tests.rs
+expression: "(facts.typealiases, facts.qualified_refs, facts.bare_refs)"
+---
+(
+    [
+        SwiftTypeAlias {
+            name: "Stamp",
+            line: 3,
+            target: "Foundation.Date",
+        },
+    ],
+    {
+        (
+            "Foundation",
+            "Date",
+        ),
+        (
+            "date",
+            "description",
+        ),
+    },
+    {
+        "Foundation",
+        "String",
+    },
+)

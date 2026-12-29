@@ -25,7 +25,7 @@ fn tsconfig(root: &Path) -> TsConfig {
 fn dynamic_facts(path: &Path, source: &str) -> std::sync::Arc<CheckFileFacts> {
     let mut facts = CheckFileFacts::default();
     facts.source = Some(source.into());
-    facts.dynamic_imports = Some(super::super::ast::extract(path, source).unwrap());
+    facts.dynamic_imports = Some(Box::new(super::super::ast::extract(path, source).unwrap()));
     facts.into()
 }
 

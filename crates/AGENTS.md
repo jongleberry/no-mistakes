@@ -1,26 +1,31 @@
 <!-- cspell:ignore rustc -->
+
 ## Workspace crates
-- `no-mistakes` in `no-mistakes-cli/` — CLI, public library, rule registration and integration suites.
-- `no-mistakes-core` in `no-mistakes/` — graph, analysis and check runner ([public API policy](../docs/development/change-classes.md#breaking)).
+
+- `no-mistakes` in `no-mistakes-cli/` — CLI, public lib, rule registration, integration suites.
+- `no-mistakes-core` in `no-mistakes/` — graph, analysis, check runner ([public API policy](../docs/development/change-classes.md#breaking)).
 - `no-mistakes-napi` — unpublished N-API `cdylib`.
 - `no-mistakes-invocation` — locks, deadlines, trees, `platform`, `RepoPath`, `macos_invocation` (`hooks.rs`).
 - `no-mistakes-lockfile` — lockfiles, `pnpm_lock`, `swift_resolved`, `keyed_diff`.
 - `no-mistakes-postgres-sql` — PostgreSQL SQL parsing, statement/lock/bound facts, idents.
 - `no-mistakes-postgres-engine` — embedded SQL, catalog, conflict/lock/verdict (`SourceAccess`, `hooks`).
-- `no-mistakes-rule-kernel` — findings, context, suppression, paths. `no-mistakes-config` — config (`ConfigValidationHooks`).
-- `no-mistakes-ts-facts` — OXC TS AST & value-flow (`hooks`). `no-mistakes-ts-analysis` — TS/JS graph & facts (`SourceAccess`, `hooks`).
-- `no-mistakes-postgres-rules`, `no-mistakes-register-postgres` (above core). `no-mistakes-queue-engine`, `no-mistakes-rules-queues`, `no-mistakes-rules-tsconfig-gate`. `no-mistakes-testing-engine`, `no-mistakes-rules-testing`.
-- `no-mistakes-playwright` — Playwright/Next.js. `no-mistakes-workflow-topology` — CI. `no-mistakes-dynamodb-engine`.
-- `no-mistakes-coverage` — LCOV. `no-mistakes-actions-engine` — workflows, Dockerfiles, shell. `no-mistakes-rules-actions`. `no-mistakes-metrics`. `no-mistakes-rules-quality`. `no-mistakes-rules-graph-policy` — graph/policy rules.
+- `no-mistakes-rule-kernel` — findings, context, suppression, paths. `no-mistakes-config` (`ConfigValidationHooks`).
+- `no-mistakes-ts-facts` — OXC TS AST/value-flow (`hooks`). `no-mistakes-ts-analysis` — TS/JS graph/facts (`SourceAccess`, `hooks`).
+- `no-mistakes-postgres-rules`, `no-mistakes-register-postgres` (above core), `no-mistakes-queue-engine`, `no-mistakes-rules-queues`, `no-mistakes-rules-tsconfig-gate`, `no-mistakes-testing-engine`, `no-mistakes-rules-testing`.
+- `no-mistakes-playwright` (Playwright/Next.js), `no-mistakes-workflow-topology` (CI), `no-mistakes-dynamodb-engine`, `no-mistakes-register-ops` (above core).
+- `no-mistakes-coverage` (LCOV), `no-mistakes-actions-engine` (workflows/Dockerfiles/shell), `no-mistakes-rules-actions`, `no-mistakes-metrics`, `no-mistakes-rules-quality`, `no-mistakes-rules-web` (React/Next.js/Vite/Storybook), `no-mistakes-rules-graph-policy` (graph/policy).
+
 ## Performance Guidelines
+
 [Core rules](no-mistakes/AGENTS.md). [Rust Markdown inputs](../docs/development/ci-builds.md#rust-markdown-inputs).
+
 ### Core architecture invariants
-- Discover files once per invocation, parse TS/JS once for the requested `TsFactPlan`, and share `TsFactMap`.
+
+- Discover files once per invocation, parse TS/JS once for the `TsFactPlan`, and share `TsFactMap`.
 - In-memory only: use invocation-scoped fact maps, resolver/traversal caches, and dependency maps. No disk caches, daemons, databases, or cross-run state.
 - Canonical graph: project-level relationships belong in `DepGraph` as typed `EdgeKind` edges unless purely file-local.
-- Fully parallel: per-file extraction and independent checks run through rayon or concurrent maps, with deterministic sorting before output.
-- No hardcoded domain defaults: route roots, HTTP prefixes, queue factories, and
-  worker locations must be configured instead of inferred from repo conventions.
+- Parallel: per-file extraction and independent checks use rayon or concurrent maps, sorted deterministically before output.
+- No hardcoded domain defaults: route roots, HTTP prefixes, queue factories, and worker locations must be configured, never inferred from repo conventions.
 - Max workers: pools size `jobs` > `RAYON_NUM_THREADS` > all logical CPUs, and
   secondary pools honor `jobs`. Never duplicate immutable per-root data per
   worker (share via `Arc`/copy-on-write); measure RSS at `--jobs 1`/`4`/default.
@@ -28,6 +33,7 @@
   after copy/clone PRs, demand-prune inputs (recall-safe), compute shared
   summaries once bottom-up, or make restores cost writes, not state size.
   [Perf milestones](https://github.com/jongleberry/no-mistakes/milestones).
+
 ### Prepared analysis, source-session ownership, and relationship projection
 
 The public check, query, N-API, or integration runner owns one request-scoped
@@ -159,6 +165,7 @@ once per test file (or per any other O(N) entity). Instead, compute the
 invariant data once before the loop and pass it in.
 
 Common violations to watch for:
+
 - Calling `discover_files` (which runs `git ls-files`) per test file
 - Reading and parsing config files per test file
 - Building `GlobSet`/`Regex` per test file
@@ -177,6 +184,7 @@ awareness beyond hardcoded denylists, so it can visit huge generated trees
 (`node_modules`, `.next`) that `git ls-files` would skip.
 
 Prefer, in order:
+
 1. Derive candidate paths from the already-discovered git-visible file list (tracked
    files plus untracked files not excluded by `.gitignore`) instead of walking the
    filesystem at all — a candidate only matters if it can contain a file that discovery
@@ -192,4 +200,5 @@ once, memoize per `(base, pattern)`, and early-return when nothing to expand.
 `.gitignore`-blind walk and a git-aware one disagree (gitignored nested match).
 
 ### Pre-compute BFS before per-entity loops
+
 Cache shared BFS results up front in one `par_iter()` before per-entity work.

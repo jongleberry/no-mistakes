@@ -25,8 +25,8 @@ impl DashboardQueueRelationship {
 struct QueueDefinitions<'f> {
     /// The definition files of each queue name. Several files can name the same
     /// queue.
-    files_by_name: HashMap<&'f str, Vec<&'f Path>>,
-    by_file: HashMap<&'f Path, &'f [crate::codebase::ts_queues::factory::QueueDefinition]>,
+    files_by_name: FxHashMap<&'f str, Vec<&'f Path>>,
+    by_file: FxHashMap<&'f Path, &'f [crate::codebase::ts_queues::factory::QueueDefinition]>,
 }
 
 impl<'f> QueueDefinitions<'f> {

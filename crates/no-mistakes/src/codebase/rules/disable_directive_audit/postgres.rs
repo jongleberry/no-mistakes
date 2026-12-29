@@ -133,6 +133,9 @@ impl PreparedDisableDirectives {
             }
         }
         if config.report_unused_disable_directives == DisableDirectivePolicy::Ignore {
+            comments.retain(|comment| matches!(comment.status, DirectiveStatus::Unknown));
+        }
+        if comments.is_empty() {
             return Ok(audit);
         }
         let sql = Self {

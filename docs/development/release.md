@@ -12,8 +12,7 @@ group. Both use npm trusted publishing through `release.yml`.
 
 ## ESLint plugin
 
-Choose `eslint` and a patch, minor or major bump. The first release continues
-from the last shared version, currently `v0.118.0`. Preparation compares the
+Choose `eslint` and a patch, minor or major bump. Preparation compares the
 files npm would pack and runtime metadata, including peer dependencies, with
 the last tag. Test files and development dependency updates alone do not
 qualify. The workflow checks formatting, lint, plugin tests and packing,
@@ -204,6 +203,8 @@ differ for that version. No recovery dispatch is triggered automatically.
 See [the Rust resource budget](ci-builds.md#release-rust-resource-budget) for the
 compilation and test worker limits and memory-pressure diagnostics.
 
+## Native release profiles
+
 Native distributions use the optimized Cargo release profile. Windows uses
 crate-local ThinLTO. On macOS and Linux the CLI uses cross-crate ThinLTO. The
 N-API addon does not: it is built as `cdylib` and `rlib`, and Cargo passes no LTO
@@ -212,8 +213,8 @@ Linux and gained nothing measurable
 ([#8608](https://github.com/jongleberry/no-mistakes/issues/8608#issuecomment-7978275617)).
 The workflow sets the profile overrides before restoring the target cache so Cargo
 and the cache action use the same profile. Local `cargo build --release` uses the
-manifest defaults. See [Windows release build timings](ci-builds.md#windows-release-build-timings)
-for the measurement behind the Windows override.
+manifest defaults. Windows sets [`CARGO_PROFILE_RELEASE_LTO=false`](https://doc.rust-lang.org/cargo/reference/profiles.html#lto)
+to reduce cross-crate optimization work in the serial compiler units.
 
 Paired measurements at `6f9eb1dbc8` (#8002) compared fat LTO with one codegen
 unit (`lto = true`, `codegen-units = 1`) against the shipped cross-crate
@@ -305,68 +306,19 @@ publishes; an external publisher must coordinate separately to avoid racing the
 registry read and write. Resume the original tag to repair a partial release;
 this does not promote a backfill to latest.
 
-## Timing evidence
-
-In release run `48188207002` (version `0.109.134`), the former serial Cargo
-publish loop spent 605.8 seconds from its first crate packaging line to the
-last publish confirmation and timed out at its 600-second step bound. Summed
-per-crate phases were 3.2 seconds of packaging, 569.2 seconds of verification
-compilation, 13.5 seconds of uploads, and 14.8 seconds of sparse-index
-confirmation waits. `no-mistakes` alone accounted for 281.9 seconds of
-verification compilation. In the same run's `Validate Cargo packages` job,
-`cargo publish --dry-run --locked --workspace` ran for 298.9 seconds because
-multi-package verification reused the shared package target tree. The publish
-job does not repeat that verification: the same prepared source had already
-passed the verified workspace dry run required by the `Validate` gate.
-
-In release run 38311606218 (since expired from GitHub Actions; release source `df841544b515984395cb5f349ae5fc5cb1f84d97`, version `0.87.3`),
-validation finished at
-21:58:18 UTC, the final native build at 22:07:00 UTC, and the Publish job ran
-from 22:07:03 to 22:16:05 UTC. Its Cargo publishing step alone took 211 seconds
-before any npm upload began. These are one-run observations, not tail bounds.
-
-The independent Cargo job removes those 211 seconds, plus its Rust setup, from
-the serial npm path. Replaying that run's observed durations predicts roughly
-3.5 minutes less elapsed time because Cargo fits in the existing native-build
-window. This is an estimate from the previous job graph, not a measured release
-with the new graph; runner queues and registry propagation can change the gain.
-No additional release is published merely to benchmark workflow changes.
-
-In release run `38330395062`
-(version `0.88.0`), Cargo publication took 209 seconds. Native builds and
-validation were already parallel; both Linux builds and validation finished
-within about one minute of each other. The platform npm publication stage then
-took almost nine minutes, mostly waiting for registry propagation. All platform
-packages were uploaded before those waits began, so parallelizing only the
-waits would not remove the slowest package's availability deadline.
-
-The root npm tarball became fetchable at 01:43:30 UTC, but the same job waited
-until 01:46:54 UTC for the unrelated ESLint tarball before starting root
-installation checks. The earlier independent ESLint publication moved that upload
-and registry wait ahead of root publication. In the previous `0.87.3` run the gap was only ten
-seconds. Publication now prioritizes peer availability: ESLint waits for root
-verification. These historical observations do not establish the end-to-end
-duration of the current release graph.
 
 ## Parallel validation
 
-Rust and JavaScript validation consume the same prepared source archive in
-independent jobs. The Rust job retains formatting, Rust linting, the full Rust suite
-with PostgreSQL 18 fixtures. Cargo package verification runs in a separate
-parallel job on a clean checkout with default Cargo parallelism, because it
-verify-builds every published crate from scratch and used to exhaust a step
-deadline behind the Rust job's single-worker cap. The Rust job still installs
-and builds the JavaScript fixtures used by Rust tests. The JavaScript job retains
-formatting, lint, spelling, Chromium browser tests, the full JavaScript test
-suite, and npm package dry runs. Like CI, release runs `pnpm run test:ci --coverage.enabled=false` with
-a five minute step deadline, followed by `pnpm run --if-present test:timeout-policy-browser`
-under its own five minute deadline. Together these cover the full JavaScript
-suite without adding the browser suites to the test step's deadline. Coverage
-reporting and checks run only on pull requests, so release runs `test:ci` with
-`--coverage.enabled=false`, which also skips any coverage floor a resumed older
-tag's own Vitest config defines. A resumed
-older tag whose manifest has no browser-test script skips only that absent
-script. When the script exists, its test failures still fail validation.
+The [release workflow](../../.github/workflows/release.yml) validates Rust,
+JavaScript and Cargo packages in parallel. Rust and JavaScript use the same
+prepared archive. Cargo verifies the published crates on a clean checkout
+with its own compiler budget.
+
+`validate-js` gives `pnpm run test:ci --coverage.enabled=false` ten minutes
+and `pnpm run --if-present test:timeout-policy-browser` five minutes.
+The first command excludes browser cases and skips coverage gates on resumed
+tags. The second skips older tags without the browser script. A failure in
+an existing script still fails validation.
 
 The Rust execution budget is split into four steps of 15 minutes each: unit
 targets (`--lib --bins`), then three integration phases for the PostgreSQL
@@ -382,83 +334,3 @@ once and the two dedicated suites to keep their names. Unit execution resets a
 job-local snapshot reference inventory, each integration phase appends to it,
 and the last phase audits the whole inventory. A test failure or an orphan
 snapshot still fails validation.
-
-In release run `44170204235`,
-workflow source `4122bc4fa5b81feb2ad4c935e3883c06e3987de3` validated prepared
-version `0.109.76` (`780878045e4e369309b0817108d9d25c65379dcc`) on
-`ubuntu-latest`, Rust 1.100.0, with those worker caps. The warmed Cargo invocation
-took 0.63 seconds before execution; compilation had already completed in 822
-seconds. Per-harness test results identify the serial execution cost:
-
-| Target                                 |           Observed seconds |
-| -------------------------------------- | -------------------------: |
-| Library unit tests                     |                     398.40 |
-| Binary unit tests                      |                      15.49 |
-| PostgreSQL integration tests           |                     275.37 |
-| Other completed integration harnesses  |                      50.39 |
-| Rules integration harness              | At least 171.57; cancelled |
-| Test plans, contracts, Windows harness |                Not started |
-
-The combined step reached its 900-second deadline while tests were still
-progressing. Logs span 912.52 seconds including cancellation grace. Unit targets
-account for 413.89 seconds; integration execution is a censored lower bound of
-497.63 seconds. The 61 periodic test resource samples show no OOM kills, at least
-13,108 MiB available, and a largest sampled process RSS of 1,577 MiB. These
-cancelled-run samples diagnose pressure; they do not establish a completed-run
-memory maximum or a runtime p95. The split isolates the integration budget from
-the already measured unit cost while retaining both worker caps and every test.
-A completed local integration run at base source
-`3c8cf3c97b2c39efec4c9deabdf8302abd64186c`, plus the CI contract edits in this
-change, used four pinned CPUs with a four-CPU quota, four test threads, one Rayon worker,
-real PostgreSQL 18, and a 12 GiB memory limit. All eight integration harnesses
-completed: 2,263 tests passed in 226.96 seconds, with no filtered or
-ignored cases. Peak memory for the entire cgroup was
-1,772,384,256 bytes (1.65 GiB), with no OOM events. The
-Windows-only harness has no cases on Linux. The source is newer than the hosted
-tag and includes five additional PostgreSQL cases; hardware also differs.
-This single completed local sample covers the previously unobserved tail but
-does not establish a hosted runtime p95 or a guaranteed upper bound. See
-[the local timing fixture](../../.github/scripts/fixtures/release-rust-local-timing.json)
-for per-harness results and measurement limits.
-
-Raw result lines, timestamps, provenance and censoring are saved in
-[the release timing fixture](../../.github/scripts/fixtures/release-rust-timing.json).
-
-Integration targets ran in one step until release run `51465959130` (prepared
-version `0.117.0`), where it reached its 15-minute limit while tests were still
-passing on a runner about 30% slower than usual. The step had taken 12.0 and
-13.4 minutes in the two earlier releases. The longer deadline was not an option,
-so the step was split in three. Each phase must use at most 60% of its limit at
-the slow runner's speed:
-
-| Phase      | Seconds on that runner | Share of 15 minutes |
-| ---------- | ---------------------: | ------------------: |
-| PostgreSQL |                    412 |                 46% |
-| Rules      |            301 or more |                 33% |
-| Rest       |       about 259 (part) |                 29% |
-
-The rules suite was cut off with one test unreported, and the contract suite and
-other crates were not reached, so those two rows are a lower bound and a partial
-estimate. The release timing fixture records each number and its source.
-
-The `Validate` join succeeds only when both jobs succeed. A failed, cancelled,
-or skipped suite blocks all publication channels. Native compilation continues
-to overlap validation. The Rust cache keeps its previous `validate` shared key
-so splitting the job does not deliberately discard the existing dependency cache.
-
-In release run `38330395062`, Chromium installation took 22 seconds and the
-JavaScript tests took 79 seconds, in sequence with Rust validation. Moving these
-and the smaller JavaScript checks to a concurrent runner removes about 101
-seconds from that observed Rust validation path. This is a replay estimate:
-native builds can remain the bottleneck, runner queues add overhead, and this
-change does not establish a shorter end-to-end release on its own.
-
-The isolated JavaScript job was exercised twice on `ubuntu-latest`, Node 24,
-with source `bd1181f41583d83cca847110c8c073c54fe903b4` in
-run `38338859408`.
-Both jobs passed without any Rust toolchain or build, in 120 and 121 seconds
-including setup and post steps. The configured suite passed 1,197 tests with 264
-configured skips, and retained its coverage gates. Chromium installation took
-20–23 seconds and the test steps took 76–79 seconds. The experiment used a
-checkout of that source rather than the release archive; both production jobs
-continue to use the same prepared archive.

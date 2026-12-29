@@ -58,6 +58,7 @@ fn renders_every_format_and_empty_classification() {
     let report: ImpactedChecksReport<RenderWarning> = ImpactedChecksReport {
         changed_files: vec!["src/foo.ts".into()],
         checks: vec![CheckCommand {
+            cwd: None,
             name: "eslint".into(),
             kind: CheckKind::Generic,
             command: vec![

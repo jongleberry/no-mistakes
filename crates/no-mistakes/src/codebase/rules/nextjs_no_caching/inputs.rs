@@ -1,15 +1,17 @@
-use super::{is_indexable, NoMistakesConfig, Path, PathBuf, Result};
 use crate::codebase::config::InferredRoots;
+use crate::codebase::dependencies::extract::is_indexable;
 use crate::codebase::rules::path_filter::RulePathFilter;
-use crate::config::v2::schema::RuleDef;
+use crate::config::v2::schema::{NoMistakesConfig, RuleDef};
+use anyhow::Result;
+use std::path::{Path, PathBuf};
 
-pub(crate) struct SourceInputs {
+pub struct SourceInputs {
     roots: Vec<PathBuf>,
     filter: RulePathFilter,
 }
 
 impl SourceInputs {
-    pub(crate) fn new(
+    pub fn new(
         root: &Path,
         config: &NoMistakesConfig,
         rule: &RuleDef,
@@ -20,7 +22,7 @@ impl SourceInputs {
         Ok(Self { roots, filter })
     }
 
-    pub(crate) fn contains(&self, path: &Path) -> bool {
+    pub fn contains(&self, path: &Path) -> bool {
         is_indexable(path)
             && self.roots.iter().any(|root| path.starts_with(root))
             && self.filter.is_match(path)

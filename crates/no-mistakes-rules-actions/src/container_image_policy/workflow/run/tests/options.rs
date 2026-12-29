@@ -42,3 +42,18 @@ fn splitting_pull_option_values_make_the_operand_boundary_unanalyzable() {
         .iter()
         .all(|finding| finding.message.contains("cannot be read")));
 }
+
+#[test]
+fn quoting_preserves_a_docker_config_path_with_spaces() {
+    let report = scan(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/fixtures/container-image-policy/global-config.yml"
+    )));
+    let targets = report
+        .findings
+        .iter()
+        .map(|finding| format!("{} {}", finding.line, finding.target.as_deref().unwrap()))
+        .collect::<Vec<_>>()
+        .join("\n");
+    insta::assert_snapshot!("global_config", targets);
+}

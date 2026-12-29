@@ -1,0 +1,13 @@
+name: Test
+on: push
+jobs:
+  example:
+    runs-on: ubuntu-latest
+    steps:
+      - id: build
+        continue-on-error: true
+        run: echo build
+      - if: steps.build.outcome != 'success'
+        run: echo retry
+      - run: curl -fsS https://example.org || exit 0
+      - run: bun check -p example/tsconfig.json

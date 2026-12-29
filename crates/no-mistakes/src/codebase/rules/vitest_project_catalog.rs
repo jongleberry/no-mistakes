@@ -54,12 +54,14 @@ pub fn prepare_vitest_project_catalog(
         let root_visible_paths = visible_paths.paths_for(root);
         let (projects, unresolved) = with_unresolved_vitest_projects(|| {
             with_request_sources(visible_paths.source_store_for(root), || {
-                project_config::load_projects_from_visible_with_catalog(
+                project_config::load_with_directory_policy(
                     root,
                     Framework::Vitest,
                     config.tests.vitest.configs.as_ref(),
                     &root_visible_paths,
                     tsconfig_catalog,
+                    project_config::DirectoryPolicy::Strict,
+                    &config.tests.vitest.working_directories,
                 )
             })
         });

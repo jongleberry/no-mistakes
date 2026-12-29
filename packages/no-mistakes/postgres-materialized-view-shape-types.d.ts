@@ -1,3 +1,5 @@
+import type { Unanalyzable } from "./traversal-types";
+
 /** A base table whose size is bounded by its application contract. */
 export interface PostgresMaterializedViewBaseTableAllowance {
   table: string;
@@ -14,6 +16,7 @@ export interface PostgresMaterializedViewShapeAllowEntry {
 
 /** Options for the `postgres-materialized-view-shape` schema rule. */
 export interface PostgresMaterializedViewShapeOptions {
+  unanalyzable?: Unanalyzable;
   /** Root-relative migration globs. */
   sqlInclude?: string[];
   /** Optional root-relative catalog supplement. */

@@ -107,16 +107,20 @@ test("library tests do not activate a second dependency configuration", () => {
     );
   const core = manifest("no-mistakes");
   const cli = manifest("no-mistakes-cli");
+  const registerOps = manifest("no-mistakes-register-ops");
   const registeredRules = [
     "no-mistakes-rules-actions",
     "no-mistakes-rules-queues",
     "no-mistakes-rules-tsconfig-gate",
   ];
-  // Only the facade links the registered rules, including in test builds.
+  // Only the registration layer above core links the registered rules, including in test builds.
+  assert.equal(core.dependencies["no-mistakes-register-ops"], undefined);
+  assert.equal(core["dev-dependencies"]["no-mistakes-register-ops"], undefined);
+  assert.deepEqual(cli.dependencies["no-mistakes-register-ops"], { workspace: true });
   for (const name of registeredRules) {
     assert.equal(core.dependencies[name], undefined);
     assert.equal(core["dev-dependencies"][name], undefined);
-    assert.deepEqual(cli.dependencies[name], { workspace: true });
+    assert.deepEqual(registerOps.dependencies[name], { workspace: true });
   }
   const dependencies = Object.keys(core["dev-dependencies"]);
   assert.deepEqual(dependencies.filter((name) => name.startsWith("no-mistakes-")).sort(), []);

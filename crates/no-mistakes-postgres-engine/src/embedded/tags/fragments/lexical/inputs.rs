@@ -91,7 +91,8 @@ impl crate::embedded::tags::SqlTagNames {
             return None;
         }
         // Only carry a property to the exact call that supplied its receiver.
-        // Other calls in the input chain need their own whole-result proof.
+        // Other calls need whole-result proof only when the selected field
+        // has not been proven independent of them.
         let selection = facts
             .projections((read.called, root.clone()), false)
             .and_then(|paths| {

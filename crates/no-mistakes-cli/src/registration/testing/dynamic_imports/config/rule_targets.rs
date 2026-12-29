@@ -81,6 +81,7 @@ pub(super) fn prepare(
         Framework::Vitest,
         config.tests.vitest.configs.as_ref(),
         &config.tests.vitest.projects,
+        &config.tests.vitest.working_directories,
         &vitest_project_names,
         prepared,
     )?;
@@ -99,6 +100,7 @@ pub(super) fn prepare(
                 Framework::Playwright,
                 config.tests.playwright.configs.as_ref(),
                 &config.tests.playwright.projects,
+                &config.tests.vitest.working_directories,
                 &playwright_project_names,
                 prepared,
             )

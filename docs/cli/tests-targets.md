@@ -1,5 +1,10 @@
 # `no-mistakes tests targets`
 
+Vitest commands run in a subshell when a config declares a working directory.
+The JSON target records that root-relative directory in `cwd`. Its config and
+test arguments are relative to that directory. Test identities stay relative
+to the repository so they still match changed files.
+
 The result maps known test files to their runner and project commands, removing
 ambiguity when several projects share a test framework.
 

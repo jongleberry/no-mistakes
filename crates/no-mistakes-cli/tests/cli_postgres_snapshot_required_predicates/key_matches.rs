@@ -54,3 +54,24 @@ fn postgres_required_predicates_key_matches_check_json_snapshot() {
         old.iter().collect::<Vec<_>>()
     );
 }
+
+#[test]
+fn postgres_required_predicates_using_match_check_json_snapshot() {
+    let root = rules_path(RULE, "fixture", "using-match");
+    let reports = assert_saved_fixture_report(
+        "postgres_required_predicates_using_match",
+        &[("on", root.clone(), root.join("on.yml"))],
+        &[],
+        &["--include-sql-verdicts"],
+    );
+    let report = &reports["on"]["report"];
+    let mut lines = report["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|rule| rule["line"].as_u64().unwrap())
+        .collect::<Vec<_>>();
+    lines.sort_unstable();
+    assert_eq!(lines, [3, 4, 5, 8]);
+    assert_eq!(report["advisories"][0]["line"], 6);
+}

@@ -512,34 +512,38 @@ jobs:
           if [[ -s "$RUNNER_TEMP/lychee-offline-inputs.txt" ]]; then
             echo "has-offline-inputs=true" >> "$GITHUB_OUTPUT"
           fi
+      - name: Install Lychee
+        id: install-lychee
+        if: ${{ !cancelled() && !(github.event_name == 'push' && github.ref == 'refs/heads/main') && (steps.link-inputs.outputs.has-inputs == 'true' || steps.link-inputs.outputs.has-offline-inputs == 'true') }}
+        timeout-minutes: 5
+        uses: ./.github/actions/install-lychee
       - name: Run Lychee (internal links)
         id: internal-links
-        if: ${{ !cancelled() && !(github.event_name == 'push' && github.ref == 'refs/heads/main') && steps.link-inputs.outputs.has-offline-inputs == 'true' }}
+        if: ${{ !cancelled() && steps.install-lychee.outcome == 'success' && !(github.event_name == 'push' && github.ref == 'refs/heads/main') && steps.link-inputs.outputs.has-offline-inputs == 'true' }}
         timeout-minutes: 2
-        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
-        with:
-          args: >-
+        shell: bash
+        env:
+          LYCHEE_REPORT: lychee/internal-out.md
+          LYCHEE_FAIL_IF_EMPTY: "true"
+          LYCHEE_ARGS: >-
             --offline
             --no-progress
             --remap '^https://github\.com/jongleberry/no-mistakes/blob/main/docs/ file://${{ github.workspace }}/docs/'
             --exclude-path ^fixtures/
             --exclude-path 'docs/performance/2238/39488578982/(README|tables)\.md$'
             --files-from "$RUNNER_TEMP/lychee-offline-inputs.txt"
-          fail: true
-          failIfEmpty: true
-          output: lychee/internal-out.md
+        run: bash .github/scripts/run-lychee.sh
       - name: Run Lychee
         id: links
-        if: ${{ !cancelled() && !(github.event_name == 'push' && github.ref == 'refs/heads/main') && steps.link-inputs.outputs.has-inputs == 'true' }}
+        if: ${{ !cancelled() && steps.install-lychee.outcome == 'success' && !(github.event_name == 'push' && github.ref == 'refs/heads/main') && steps.link-inputs.outputs.has-inputs == 'true' }}
         continue-on-error: true
         timeout-minutes: 5
-        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
-        with:
-          args: ${{ env.LYCHEE_ARGS }}
-          fail: true
-          failIfEmpty: ${{ github.event_name != 'pull_request' }}
-          token: ${{ github.token }}
-          output: lychee/out.md
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          LYCHEE_ARGS: ${{ env.LYCHEE_ARGS }}
+          LYCHEE_FAIL_IF_EMPTY: ${{ github.event_name != 'pull_request' }}
+        run: bash .github/scripts/run-lychee.sh
       - name: Retry transient gateway errors
         if: ${{ !cancelled() && steps.links.outcome == 'failure' }}
         timeout-minutes: 5
@@ -592,7 +596,7 @@ jobs:
           NM_CI_RUST_CACHE_PROFILE: ${{ matrix.name == 'validation' && 'validation' || 'clippy-check' }}
       - name: Install nextest
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && matrix.name == 'validation' }}
-        timeout-minutes: 3
+        timeout-minutes: 5
         uses: ./.github/actions/install-cargo-tools
         with:
           tool: cargo-nextest@0.9.151
@@ -2376,7 +2380,7 @@ jobs:
         run: node .github/scripts/discard-coverage-cache.mts
       - name: Install Rust coverage tools
         if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
-        timeout-minutes: 5
+        timeout-minutes: 10
         uses: ./.github/actions/install-cargo-tools
         with: &coverage-tools
           tool: *coverage-tool-versions
@@ -2568,7 +2572,7 @@ jobs:
       - *discard-unusable-coverage-cache
       - name: Install Rust coverage tools
         if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
-        timeout-minutes: 5
+        timeout-minutes: 10
         uses: ./.github/actions/install-cargo-tools
         with: *coverage-tools
       # no-mistakes-disable-next-line github-actions-step-timeouts -- #3514 measured cold compilation reserve; bounded by rust-build-deadlines.test.mts.
@@ -2805,7 +2809,7 @@ jobs:
           components: llvm-tools-preview
       - name: Install coverage tools
         if: ${{ needs.changes.outputs.rust == 'true' }}
-        timeout-minutes: 5
+        timeout-minutes: 10
         uses: ./.github/actions/install-cargo-tools
         with:
           tool: *coverage-tool-versions
@@ -3466,26 +3470,7 @@ jobs:
         timeout-minutes: 5
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          dir="$RUNNER_TEMP/ast-grep-zip"
-          zip="$dir/ast-grep.zip"
-          if [ ! -f "$zip" ]; then
-            mkdir -p "$dir"
-            for attempt in 1 2; do
-              timeout 60 gh release download 0.44.1 -R ast-grep/ast-grep -p app-x86_64-unknown-linux-gnu.zip -O "$zip" --clobber 2>"$dir/err" && break
-              cat "$dir/err" >&2
-              if grep -qE 'release not found|no assets match|HTTP (401|403|404)' "$dir/err"; then
-                echo "ast-grep release download failed permanently; check the tag and asset name" >&2
-                exit 1
-              fi
-              [ "$attempt" -lt 2 ] || { echo "ast-grep release download failed after $attempt attempts" >&2; exit 1; }
-              sleep 3
-            done
-            rm -f "$dir/err"
-          fi
-          echo "611f9e5e76f2611ecea1a35dd3468ceedf600641a11224b80341d79c6ee7b9dd  $zip" | sha256sum -c -
-          unzip -o "$zip" ast-grep -d "$RUNNER_TEMP/ast-grep-bin"
-          sudo install -m 0755 "$RUNNER_TEMP/ast-grep-bin/ast-grep" /usr/local/bin/ast-grep
+        run: bash .github/actions/install-ast-grep/install.sh
 
       - name: Save ast-grep release zip
         if: ${{ success() && github.ref == 'refs/heads/main' && steps.ast-grep-cache.outputs.cache-hit != 'true' }}

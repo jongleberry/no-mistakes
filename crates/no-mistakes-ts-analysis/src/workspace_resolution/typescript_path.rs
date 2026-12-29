@@ -90,15 +90,12 @@ fn typescript_directory_index(
     None
 }
 
-// A typesVersions redirect target is exact when it names a real file: only a
-// missing one falls back to source substitution probing.
+// The typesVersions machinery probes every substitution candidate itself and
+// keeps only exact matches, so its resolution closure confirms exact files.
 fn resolve_typescript_version_target(
     path: &Path,
     visible: &dyn VisiblePathLookup,
 ) -> Option<PathBuf> {
     let path = normalize_path(path);
-    if path.extension().is_some() && typescript_file_exists(&path, visible) {
-        return Some(path);
-    }
-    resolve_typescript_workspace_path(&path, visible)
+    typescript_file_exists(&path, visible).then_some(path)
 }

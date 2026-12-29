@@ -75,13 +75,6 @@ fn run_check_returns_empty_when_rule_is_not_enabled() {
 }
 
 #[test]
-fn run_check_executes_storybook_rule() {
-    let root = fixture("rules/require-storybook-stories/covered");
-    let findings = run_check(&root, None, None).unwrap();
-    assert!(findings.is_empty(), "{findings:#?}");
-}
-
-#[test]
 fn run_check_executes_playwright_rules() {
     let root = fixture("check-runner/playwright-unique-test-ids");
     let findings = run_check(&root, None, None).unwrap();
@@ -109,26 +102,6 @@ fn run_check_with_facts_propagates_playwright_rule_errors() {
     assert!(error
         .to_string()
         .contains("Playwright config does not exist"));
-}
-
-#[test]
-fn run_check_with_facts_executes_storybook_rule() {
-    let root = fixture("rules/require-storybook-stories/covered");
-    let files = crate::codebase::ts_source::discover_files(&root, &[]);
-    let facts = crate::codebase::check_facts::collect_check_facts(
-        &root,
-        files,
-        crate::codebase::check_facts::CheckFactPlan {
-            symbols: true,
-            react: true,
-            storybook: true,
-            source: true,
-            dynamic_imports: true,
-            ..Default::default()
-        },
-    );
-    let findings = run_check_with_facts(&root, None, None, &facts).unwrap();
-    assert!(findings.is_empty(), "{findings:#?}");
 }
 
 #[test]

@@ -7,7 +7,7 @@ use crate::codebase::ts_resolver::normalize_path;
 use std::path::Path;
 
 /// Without patterns, only the text of the call can narrow the matches.
-pub(crate) fn may_load_glob(importer: &Path, glob: &ComputedGlob, target: &Path) -> bool {
+pub fn may_load_glob(importer: &Path, glob: &ComputedGlob, target: &Path) -> bool {
     if glob.patterns.is_empty() {
         may_load(importer, &glob.specifier, target)
     } else {

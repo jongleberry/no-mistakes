@@ -17,7 +17,6 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicUsize;
 use std::sync::{Arc, Mutex, OnceLock};
-
 mod closure;
 mod closure_edges;
 #[path = "../prepared_plan/closure_facts.rs"]
@@ -30,6 +29,7 @@ mod graph_inputs_finalize;
 mod helpers;
 mod ignored_runners;
 mod inputs;
+mod linked_targets;
 mod native_filters;
 mod plan_inputs_guard;
 mod queue_glob_warnings;
@@ -144,6 +144,7 @@ pub(crate) struct PreparedTestPlanRequest {
     pub(in crate::tests) tsconfig_catalog: Arc<no_mistakes::codebase::ts_resolver::TsConfigCatalog>,
     pub(crate) collected: ChangedFiles,
     pub(crate) changed_files: Vec<PathBuf>,
+    linked_targets: HashMap<String, String>,
     json_assets: JsonAssetChanges,
     pub(crate) package_manifest_analysis: PackageManifestAnalysis,
     pub(crate) lockfile_analysis: LockfileAnalysis,

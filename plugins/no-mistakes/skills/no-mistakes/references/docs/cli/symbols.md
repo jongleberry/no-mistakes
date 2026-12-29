@@ -58,7 +58,9 @@ or `(possible)` in text. Keep them in the review set. The method name and
 argument count match a visible extension overload through a namespace import,
 global using, or the same or an enclosing namespace. Check the receiver
 before editing. Only a known accessible instance method suppresses a match.
-Check the receiver’s own namespace and its parents before imports. A method
+Check enclosing types, then namespaces and their parents before imports.
+Check conditional global imports in other files and argument types too.
+An instance overload with the same argument count may be inapplicable. A method
 on another type with the same name does not suppress the call. For a
 possible call in an `#if` branch, verify the build symbols for the target.
 Confirmed callers omit the flag. Run `suggestedTests` even when a test is

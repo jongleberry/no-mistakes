@@ -1,0 +1,12 @@
+[package]
+name = "totals"
+version = "0.1.0"
+edition = "2021"
+autotests = false
+[[test]]
+name = "suite"
+path = "tests/suite.rs"
+
+[[test]]
+name = "unrelated"
+path = "tests/unrelated.rs"

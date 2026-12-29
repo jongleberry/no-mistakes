@@ -1,0 +1,55 @@
+use super::*;
+use no_mistakes_core::config::v2::{
+    schema::{RuleDef, RuleScope},
+    NoMistakesConfig,
+};
+use std::path::PathBuf;
+
+// Output cases moved to cli_postgres_snapshot_fk_on_delete. Keep the private
+// read-error and pre-suppression invariants below.
+
+fn fixture(name: &str) -> PathBuf {
+    no_mistakes_core::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/rules/postgres-require-fk-on-delete/fixture")
+            .join(name),
+    )
+}
+
+fn config() -> NoMistakesConfig {
+    NoMistakesConfig {
+        rules: vec![RuleDef {
+            rule: RULE_ID.to_string(),
+            scope: Some(RuleScope::Repository),
+            options: serde_yaml::from_str("sqlInclude: [\"migrations/**/*.sql\"]").unwrap(),
+            ..Default::default()
+        }],
+        ..Default::default()
+    }
+}
+
+#[test]
+fn missing_source_file_errors() {
+    let root = fixture("fail");
+    let missing = root.join("migrations/does-not-exist.sql");
+    let error = check_with_files(&root, &config(), &[missing]).expect_err("read");
+    assert!(
+        error.to_string().contains("failed to collect PostgreSQL"),
+        "{error}"
+    );
+}
+
+#[test]
+fn honors_disable_comments() {
+    let root = fixture("fail");
+    let file = root.join("migrations/disabled.sql");
+    let mut findings = check_with_files(&root, &config(), std::slice::from_ref(&file)).unwrap();
+    assert_eq!(findings.len(), 1, "{findings:#?}");
+    let sources = super::super::source_store_for_files(std::slice::from_ref(&file));
+    no_mistakes_core::codebase::rules::suppress_rule_findings_with_sources(
+        &root,
+        &mut findings,
+        &sources,
+    );
+    assert!(findings.is_empty(), "{findings:#?}");
+}

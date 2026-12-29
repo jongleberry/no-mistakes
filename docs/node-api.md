@@ -1,7 +1,7 @@
 # Node/N-API Guide
 
 `testsPlan()` and each `testsPlan` report in `analyzeProject()` accept
-`reportSizeLimit` (a nonnegative integer or `"off"`). After the file
+`reportSizeLimit` (a finite nonnegative integer or `"off"`). After the file
 threshold, the default allows 536,870,888 UTF-16 units of native JSON per
 plan, before key conversion and without a CLI newline. Larger reports
 recommend the full suite in `fallbackReason` with `fallbackTriggered` set.
@@ -46,7 +46,9 @@ For C# signature impact, async `symbols()` marks a `SignatureImpactCaller`
 with `possible: true` when only a possible extension call connects the file
 to the declaration. This applies to both `productionCallers` and `testCallers`.
 Other callers omit the field. Calls behind unresolved C# build conditions
-and calls with ambiguous receiver types can be possible callers.
+and calls with uncertain receiver or argument types can be possible callers.
+An instance overload with the right argument count alone cannot rule out
+an extension call.
 A possible caller can add a test to
 `suggestedTests` directly or through a production file that the test uses.
 Suggestions carry no `possible` flag. They identify tests worth running,
@@ -129,7 +131,7 @@ Async `check()` and `analyzeProject()` apply configured `forbidden-calls` callba
 
 Configured `lint-rule-enforcement` and `forbidden-lint-suppressions` share Biome, legacy ESLint and TypeScript findings across asynchronous `check()` and `analyzeProject()` check reports. The latter rule also checks Python and Go suppression comments in selected files.
 
-`complexity()` returns per-function McCabe scores for JavaScript, TypeScript, Rust, C#, Swift, PHP, Ruby, Java, Kotlin, Go and Python. The CLI and async `check()` and `analyzeProject()` check reports use the same scores for `complexity` and coverage-based `crap` findings.
+`complexity()` returns per-function McCabe scores for JavaScript, TypeScript, Rust, C#, Swift, PHP, Ruby, Java, Kotlin, Go and Python. The CLI and async `check()` and `analyzeProject()` check reports use the same scores for `complexity` and coverage-based `crap` findings. Both `CrapRuleOptions` and `CoveragePatchRuleOptions` accept `lcovProviders?: LcovProviders`, a mapping from report globs to `LcovProvider` (Bun or Vitest V8).
 
 `postgresLockInventory()` returns the same report as `postgres lock-inventory`.
 With reason tracking enabled, optional `reasonCounts` summarizes declared

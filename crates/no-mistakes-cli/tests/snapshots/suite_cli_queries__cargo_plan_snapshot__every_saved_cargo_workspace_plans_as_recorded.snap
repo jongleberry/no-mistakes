@@ -3490,6 +3490,14 @@ output-writer tests/render.rs
   --manifest-path Cargo.toml -p subject --test exact
   --manifest-path Cargo.toml -p subject --test render
   reason: `tests/render.rs` contains a macro invocation Cargo cannot judge statically at line 3
+package-origin Cargo.toml
+  --manifest-path Cargo.toml -p sample --test check
+  reason: `Cargo.toml` manifest changed
+package-origin src/lib.rs
+  --manifest-path Cargo.toml -p sample --test check
+  reason: `src/lib.rs` did not trace to any specific Cargo test
+package-origin tests/check.rs
+  --manifest-path Cargo.toml -p sample --test check
 patched Cargo.toml
   --manifest-path consumer/Cargo.toml -p consumer --bench custom
   --manifest-path consumer/Cargo.toml -p consumer --bench fast

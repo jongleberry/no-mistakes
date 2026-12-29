@@ -93,8 +93,8 @@ impl Candidates {
                 }
                 Expression::TaggedTemplateExpression(tag) => return Some((tag, links)),
                 receiver => {
-                    self.continued.record(bindings, receiver, &links);
-                    return None;
+                    let base = self.continued.record(bindings, receiver, &links)?;
+                    return Some((base, Vec::new()));
                 }
             }
         }
@@ -107,11 +107,15 @@ impl Candidates {
         let folded = sql.to_ascii_lowercase();
         for (marker, start, path) in members {
             // Reject collisions with user text, including quoted identifiers.
-            if folded.matches(&marker).count() != 1 {
+            let Some((_, suffix)) = folded.split_once(&marker) else {
+                continue;
+            };
+            if suffix.contains(&marker) {
                 continue;
             }
-            // Only a trailing marker can grow through a separate append.
-            let base = folded.ends_with(&marker).then_some(base);
+            // A dot can still qualify the name across SQL spacing or comments.
+            let base =
+                (suffix.is_empty() || super::edges::closes(suffix).is_none()).then_some(base);
             for row in &found.relations {
                 if row.name == marker && row.access != SqlAccess::Unknown {
                     self.rows.insert((base, start, path.clone(), row.access));

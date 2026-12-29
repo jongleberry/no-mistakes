@@ -126,6 +126,7 @@ impl<'a> ScopedImportResolver<'a> {
         };
         let mut resolver = ImportResolver::new_observed(config, observer);
         resolver.bundler = module_resolution.is_some_and(|m| m.eq_ignore_ascii_case("bundler"));
+        resolver.set_module_resolution(module_resolution);
         if let Some(visible) = self.visible.as_ref() {
             resolver.visible = Some(visible.clone());
         }

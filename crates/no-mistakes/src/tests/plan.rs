@@ -91,7 +91,7 @@ fn generate_plan_with_prepared_inner(
                     graph,
                     test_filter: &test_filter,
                     root,
-                    changed_files: &changed_files,
+                    changed_files: &prepared.selection_roots(graph, &changed_files),
                 },
                 trace_changed::TraceChangedState {
                     selected_map: &mut selected_map,

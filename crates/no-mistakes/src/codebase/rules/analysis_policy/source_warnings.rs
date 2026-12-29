@@ -23,6 +23,9 @@ pub(crate) fn source_warnings(
     if !snapshot.has_complete_request_inventory() {
         return Ok(warnings);
     }
+    warnings.extend(rules::no_mistakes_config::paths::runner_warnings(
+        root, config, files,
+    )?);
     for rule in &config.rules {
         if !rule.enabled || !config.rule_has_effective_target(rule) {
             continue;

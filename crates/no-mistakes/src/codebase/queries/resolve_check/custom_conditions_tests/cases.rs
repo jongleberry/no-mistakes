@@ -154,7 +154,7 @@ fn resolve_check_applies_custom_conditions_across_modes_and_overrides() {
             None,
             false,
             &[
-                ("reef/order-ab", "static", "resolved", Some("fallback.ts")),
+                ("reef/order-ab", "static", "unresolved", None),
                 ("reef/only-alpha", "static", "unresolved", None),
             ],
         ),

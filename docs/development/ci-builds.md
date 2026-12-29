@@ -1241,6 +1241,18 @@ other CodSpeed profiles, paths, query variants, and the badge endpoint remain
 checked. The narrow exception is locked by
 [`lychee-codspeed-challenge.json`](../../test-cases/rust-validation/fixture/lychee-codspeed-challenge.json).
 
+The merge-queue link checks install Lychee once and share that binary between the
+internal and external passes. `lychee-action` always downloads its own copy, so
+[`.github/actions/install-lychee`](../../.github/actions/install-lychee/action.yml)
+owns the bounded, checksum-verified download and
+[`.github/scripts/run-lychee.sh`](../../.github/scripts/run-lychee.sh) preserves the
+checker report and empty-input behavior. Keeping installation outside the link pass
+means a persistent release-download failure stops before validation as a download
+failure rather than being read as a broken-link report. The gateway retry pass treats
+HTTP 429 as inconclusive rather than broken: it retries with the existing waits, warns
+that link validity is unknown when only rate limits remain, and still fails when any
+other error accompanies them.
+
 <!-- cspell:ignore citext -->
 
 Linux catalog tests and release validation share the PostgreSQL setup action.

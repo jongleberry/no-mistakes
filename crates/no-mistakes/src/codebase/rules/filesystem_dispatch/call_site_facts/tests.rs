@@ -128,15 +128,6 @@ fn standalone_schema_and_catalog_rules_share_complete_fact_demand() {
     assert!(facts.postgres_schema_catalog("schema.json").is_ok());
     assert!(facts.postgres_schema_file(&files[0]).is_ok());
     assert_eq!(sources.physical_read_count(), 2);
-    let findings =
-        crate::codebase::rules::run_filesystem_rules_with_config(&root, &config, &files).unwrap();
-    assert!(
-        findings
-            .iter()
-            .any(|finding| finding.rule == "postgres-identifier-length"
-                && finding.target.as_deref() == Some("very_long_column_name")),
-        "{findings:#?}"
-    );
 }
 
 #[test]

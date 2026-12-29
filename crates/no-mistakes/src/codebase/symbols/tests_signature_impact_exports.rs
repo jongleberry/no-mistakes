@@ -49,3 +49,13 @@ fn value_alias_exports_ignore_unrelated_imports() {
         "parseDate"
     ));
 }
+
+#[test]
+fn signature_impact_prefers_named_reexport_over_earlier_star() {
+    let args = impact_file_args("mixed-barrel/port.ts", "Port", Format::Json);
+    let report: serde_json::Value = serde_json::from_str(&run_capture(args)).unwrap();
+    let exports = report["exports"].as_array().unwrap();
+    assert!(exports.iter().any(|entry| {
+        entry["file"] == "mixed-barrel/index.ts" && entry["symbol"] == "Port" && entry["line"] == 2
+    }));
+}

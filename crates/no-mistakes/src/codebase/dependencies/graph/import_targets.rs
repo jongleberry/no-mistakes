@@ -1,6 +1,6 @@
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub enum ImportTarget {
-    File(PathBuf),
+pub enum ImportTarget<P = PathBuf> {
+    File(P),
     /// A node builtin or external package. It cannot import a project module.
     External,
     Unresolved,
@@ -44,6 +44,7 @@ pub(crate) struct ImportTargetRecord {
     target: ImportTarget,
     // A paths alias can shadow a distinct runtime workspace entry.
     workspace_entry: Option<FileNode>,
+    runtime_preference: RuntimePreference,
     dependency_eligible: bool,
     literal_require_export: bool,
     graph_edges: u8,
@@ -140,6 +141,9 @@ impl FileImportTargets {
 }
 
 fn merge_record(current: &mut ImportTargetRecord, next: ImportTargetRecord) {
+    if current.runtime_preference != next.runtime_preference {
+        current.runtime_preference = RuntimePreference::Resolved;
+    }
     current.literal_require_export &= next.literal_require_export;
     current.workspace_entry = current.workspace_entry.take().or(next.workspace_entry);
     current.graph_edges |= next.graph_edges;
@@ -150,33 +154,14 @@ fn merge_record(current: &mut ImportTargetRecord, next: ImportTargetRecord) {
     }
 }
 
-pub(crate) struct ImportPass {
-    pub(crate) edges: Vec<Edge>,
-    pub(crate) targets: ImportTargetMap,
-}
-
-impl Default for ImportPass {
-    fn default() -> Self {
-        Self {
-            edges: Vec::new(),
-            targets: fx_map(),
-        }
-    }
-}
-
-impl std::ops::Deref for ImportPass {
-    type Target = Vec<Edge>;
-
-    fn deref(&self) -> &Self::Target {
-        &self.edges
-    }
-}
+include!("import_pass.rs");
 
 impl From<ImportTarget> for ImportTargetRecord {
     fn from(target: ImportTarget) -> Self {
         Self {
             target,
             workspace_entry: None,
+            runtime_preference: RuntimePreference::Resolved,
             dependency_eligible: true,
             literal_require_export: false,
             graph_edges: 0,

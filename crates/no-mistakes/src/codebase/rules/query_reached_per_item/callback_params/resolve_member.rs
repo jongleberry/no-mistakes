@@ -38,8 +38,8 @@ pub(super) fn static_import_file<'a>(
     file: &Path,
     specifier: &str,
 ) -> Option<&'a Path> {
-    match graph.import_target_for_kind(file, specifier, ImportKind::Static) {
-        Some(ImportTarget::File(path)) => Some(path.as_path()),
+    match graph.runtime_import_target(file, specifier, ImportKind::Static) {
+        Some(ImportTarget::File(path)) => Some(path),
         _ => None,
     }
 }
@@ -124,7 +124,7 @@ pub(super) fn collect_mutated_exports(
                 continue;
             }
             let Some(ImportTarget::File(target)) =
-                graph.import_target_for_kind(file, spec, kind)
+                graph.runtime_import_target(file, spec, kind)
             else {
                 continue;
             };

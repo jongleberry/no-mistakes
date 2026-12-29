@@ -67,13 +67,18 @@ pub(super) fn lookups(
     known: &mut BTreeSet<u32>,
     loose: &mut BTreeSet<String>,
 ) {
+    let mut single = None;
     let mut skips = BTreeSet::new();
     for statement in body {
         match statement {
             Stmt::Assign(assign) => {
                 if let [Expr::Name(name)] = assign.targets.as_slice() {
-                    skips.remove(name.id.as_str());
-                    if names.mark(".skipif", &assign.value).is_some() {
+                    if names.mark(".skipif", &assign.value).is_some()
+                        && !names.star
+                        && single
+                            .get_or_insert_with(|| super::super::python::single_assignments(body))
+                            .contains(name.id.as_str())
+                    {
                         skips.insert(name.id.as_str());
                     }
                 }

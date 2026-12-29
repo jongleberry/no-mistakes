@@ -390,3 +390,30 @@ fn postgres_deferred_rollback_check_json_snapshot() {
             && finding["message"].as_str().unwrap().contains(reason)));
     }
 }
+
+#[test]
+fn postgres_exported_array_rollback_check_json_snapshot() {
+    let root = no_mistakes::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/postgres/exported-array-rollback"),
+    );
+    let reports = assert_saved_fixture_report(
+        "postgres_exported_array_rollback",
+        &[("queries", root.clone(), root.join("checks.yml"))],
+        &[],
+        &[],
+    );
+    let report = &reports["queries"]["report"];
+    for (category, target, lines) in [
+        ("advisories", "unanalyzable", [7, 8]),
+        ("rules", "DELETE", [10, 11]),
+    ] {
+        let findings = report[category].as_array().unwrap();
+        assert_eq!(findings.len(), 2);
+        for (finding, line) in findings.iter().zip(lines) {
+            assert_eq!(finding["file"], "choice.ts");
+            assert_eq!(finding["line"], line);
+            assert_eq!(finding["target"], target);
+        }
+    }
+}

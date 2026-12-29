@@ -25,7 +25,7 @@ pub(super) fn selection_changes<'a>(
     changed: &'a [std::path::PathBuf],
 ) -> std::borrow::Cow<'a, [std::path::PathBuf]> {
     use no_mistakes::codebase::dependencies::graph::{EdgeKind, NodeId};
-    let mut files = std::borrow::Cow::Borrowed(changed);
+    let mut files = prepared.selection_roots(graph, changed);
     if super::super::prepared_plan::javascript_dependency_framework(Some(framework)) {
         for path in &prepared.changed_files {
             if prepared.package_manifest_analysis.handles(path)

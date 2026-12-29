@@ -249,7 +249,7 @@ fn type_imports_preserve_conditional_types_targets_in_symbol_resolution() {
     assert_eq!(
         target_node(imported.get("runtimeValue").unwrap(), &interner),
         (
-            NodeId::symbol(runtime_target.clone(), "runtimeValue"),
+            NodeId::symbol(type_target.clone(), "runtimeValue"),
             EdgeKind::WorkspaceImport
         )
     );
@@ -304,7 +304,7 @@ fn type_imports_preserve_conditional_types_targets_in_symbol_resolution() {
     };
     assert_eq!(
         selector_target(&export_inputs, "@fixture/core", ImportKind::Static),
-        Some(runtime_target)
+        Some(type_target.clone())
     );
     assert_eq!(
         selector_target(&export_inputs, "@fixture/core", ImportKind::Type),

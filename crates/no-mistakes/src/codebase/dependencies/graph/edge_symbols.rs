@@ -1,3 +1,5 @@
+mod symbol_projections;
+
 fn collect_symbol_edges(
     root: &Path,
     graph_files: SymbolGraphFiles<'_>,
@@ -17,16 +19,23 @@ fn collect_symbol_edges(
     let (by_file, members): (Vec<Vec<Edge>>, Vec<NamespaceMembers>) = files
         .par_iter()
         .map(|path| {
-            collect_symbol_edges_for_file(SymbolFileEdgeInputs {
-                path,
-                facts,
-                resolver,
-                workspace,
-                visible_files,
-                graph_files,
-                http_route_defs: &http_route_defs,
-                interner,
-            })
+            let mut edges = Vec::new();
+            let mut members = fx_map();
+            symbol_projections::for_symbol_projections(resolver, |resolver| {
+                let (found, uses) = collect_symbol_edges_for_file(SymbolFileEdgeInputs {
+                    path,
+                    facts,
+                    resolver,
+                    workspace,
+                    visible_files,
+                    graph_files,
+                    http_route_defs: &http_route_defs,
+                    interner,
+                });
+                edges.extend(found);
+                members.extend(uses);
+            });
+            (edges, members)
         })
         .unzip();
     let mut edges = Vec::with_capacity(by_file.iter().map(Vec::len).sum());

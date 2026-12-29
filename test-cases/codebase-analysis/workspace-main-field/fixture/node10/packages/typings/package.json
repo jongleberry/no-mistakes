@@ -1,0 +1,7 @@
+{
+  "name": "typings",
+  "main": "index.js",
+  "module": "other.js",
+  "types": "types.d.ts",
+  "typings": "typings.d.ts"
+}

@@ -55,7 +55,10 @@ fn diagnostics_prepared(
             .collect();
         let project_paths = project_paths::ProjectPaths::for_applications(root, config, [rule]);
         let policy = unanalyzable_or_advise(config, rule)?;
+        let options: no_mistakes_rules_testing::test_no_duplicate_bodies::Options =
+            rule.try_rule_options()?;
         let native = native::collect_files(
+            &options.python_test_bases,
             root,
             &files_vec,
             sources,

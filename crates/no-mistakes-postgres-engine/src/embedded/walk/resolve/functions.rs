@@ -70,6 +70,7 @@ impl LocalFunctions {
                 trusted,
                 raw,
                 &super::super::super::bindings::sql_statement_type_bindings(program),
+                false,
             ),
             programs: Default::default(),
             silent: Default::default(),

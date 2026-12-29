@@ -1,0 +1,12 @@
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "module": "preserve",
+    "moduleResolution": "bundler"
+  },
+  "include": [
+    "main.ts",
+    "packages/**/*.js",
+    "packages/**/*.ts"
+  ]
+}

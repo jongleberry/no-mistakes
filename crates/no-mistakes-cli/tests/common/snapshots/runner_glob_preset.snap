@@ -1,0 +1,28 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "mixed_paths": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes.yml",
+          "line": 6,
+          "message": ".no-mistakes.yml: config path `missing/vitest.config.ts` from `tests.vitest.configs[2]` does not exist; correct the path, or remove the entry if the file is gone for good",
+          "rule": "config-path-references",
+          "sourceLine": "- missing/vitest.config.ts",
+          "target": "missing/vitest.config.ts"
+        }
+      ],
+      "warnings": [
+        "tests.vitest.configs[1]: `future/*/vitest.config.ts` matches no visible runner configs. Check the pattern if you expected a match."
+      ]
+    }
+  }
+}

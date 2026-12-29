@@ -107,6 +107,10 @@ selector is accepted when the folder exists below that folder or below the
 repository root, because pnpm 11 and pnpm 12 differ in which one they use.
 Otherwise it is an [unanalyzable input](#unanalyzable-inputs).
 
+For Vitest, Jest, Bun and Playwright, the `no-mistakes` preset requires
+literal `configs` paths. Entries containing `*`, `?` or `[` are runner globs.
+A complete check warns on an empty match and fails on malformed syntax.
+
 The `no-mistakes` preset validates repository paths that the no-mistakes schema
 defines as required. It includes project roots, test runner configs, Playwright
 roots, TestPlan project and named-trigger paths, plus these

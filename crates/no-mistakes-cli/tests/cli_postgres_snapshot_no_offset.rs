@@ -490,6 +490,3 @@ fn postgres_finite_const_records_check_json_snapshot() {
         &["--include-sql-verdicts"],
     );
 }
-
-#[path = "postgres_template_suppression.rs"]
-mod template_suppression;

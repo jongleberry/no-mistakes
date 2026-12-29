@@ -4,12 +4,15 @@ use crate::codebase::check_facts::{CheckFactMap, CheckFileFacts};
 use crate::codebase::postgres::{EmbeddedSqlOptions, SqlStatementFileFacts};
 use std::{collections::BTreeMap, path::Path, sync::Arc};
 
-pub(crate) struct Literal {
+#[doc(hidden)]
+pub struct Literal {
     pub facts: Arc<SqlStatementFileFacts>,
     pub mapped: bool,
 }
-pub(crate) type Literals = BTreeMap<(EmbeddedSqlOptions, Span), Option<Literal>>;
-pub(crate) fn selected(file: &CheckFileFacts, profile: &EmbeddedSqlOptions) -> bool {
+#[doc(hidden)]
+pub type Literals = BTreeMap<(EmbeddedSqlOptions, Span), Option<Literal>>;
+#[doc(hidden)]
+pub fn selected(file: &CheckFileFacts, profile: &EmbeddedSqlOptions) -> bool {
     file.postgres()
         .sql_identifier_syntax
         .low_applications
@@ -17,7 +20,8 @@ pub(crate) fn selected(file: &CheckFileFacts, profile: &EmbeddedSqlOptions) -> b
         .any(|(candidate, rule, _)| candidate == profile && super::supports(rule))
 }
 
-pub(crate) fn literals<'a>(
+#[doc(hidden)]
+pub fn literals<'a>(
     file: &'a CheckFileFacts,
     facts: &CheckFactMap,
     path: &Path,

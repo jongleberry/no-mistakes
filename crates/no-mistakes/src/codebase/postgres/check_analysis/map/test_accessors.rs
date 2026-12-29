@@ -1,11 +1,13 @@
-use super::*;
+use super::{Arc, BTreeMap, CheckFactMap, PostgresMapFacts, PreparedPostgresFacts, SchemaCatalog};
 
 impl CheckFactMap {
-    pub(crate) fn postgres_mut(&mut self) -> &mut PreparedPostgresFacts {
+    #[doc(hidden)]
+    pub fn postgres_mut(&mut self) -> &mut PreparedPostgresFacts {
         &mut self.postgres_map_mut().prepared
     }
 
-    pub(crate) fn postgres_catalogs_mut(
+    #[doc(hidden)]
+    pub fn postgres_catalogs_mut(
         &mut self,
     ) -> &mut BTreeMap<String, Result<Arc<SchemaCatalog>, Arc<anyhow::Error>>> {
         &mut self.postgres_map_mut().catalogs

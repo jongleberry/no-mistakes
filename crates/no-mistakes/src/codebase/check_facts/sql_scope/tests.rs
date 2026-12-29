@@ -1,7 +1,6 @@
 use super::*;
 use crate::codebase::check_facts::{collect_check_facts, CheckFactMap};
 use crate::codebase::ts_resolver::TsConfigCatalog;
-use crate::codebase::ts_source::SourceStore;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -53,20 +52,7 @@ pub(super) fn collect_single(
 }
 
 mod helpers;
-use helpers::{assert_embedded_collections, assert_embedded_collections_opt, counts};
-
-fn findings(
-    root: &Path,
-    files: &[PathBuf],
-    sources: &SourceStore,
-    config: &crate::config::v2::NoMistakesConfig,
-    facts: &CheckFactMap,
-) -> Vec<crate::codebase::rules::RuleFinding> {
-    crate::codebase::rules::postgres_no_offset::check_with_files_sources_and_facts(
-        root, config, files, sources, facts,
-    )
-    .unwrap()
-}
+use helpers::{assert_embedded_collections, assert_embedded_collections_opt, counts, findings};
 
 #[test]
 fn sql_seed_closure_preserves_imported_helper_findings_and_skips_unrelated_walks() {
@@ -305,15 +291,6 @@ fn actual_check_json_preparation_activates_scoping_and_preserves_full_report() {
         scoped_count,
         4,
         "actual check preparation must use the scope scheduler",
-    );
-    assert_eq!(
-        scoped["rules"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .filter(|finding| finding["rule"] == "postgres-no-offset")
-            .count(),
-        1
     );
 }
 

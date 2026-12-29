@@ -25,10 +25,20 @@ pub fn load_selection(
         return Ok(NoMistakesConfig::default());
     }
     let mut config = parse_sources_quiet(root, &documents)?;
-    super::project_roots::validate(root, &config, &documents)?;
+    validate_checkout(root, &mut config, &documents)?;
     super::workspace::expand(root, &mut config.tests.go, read)?;
     emit_v2_deprecation_warnings(&config, selection.primary.as_deref().unwrap_or(root));
     Ok(config)
+}
+
+// Compared revisions can refer to directories removed from the active checkout.
+pub(super) fn validate_checkout(
+    root: &Path,
+    config: &mut NoMistakesConfig,
+    documents: &[ConfigDocument],
+) -> Result<()> {
+    config.tests.vitest.validate_directories(root)?;
+    super::project_roots::validate(root, config, documents)
 }
 
 pub fn select_config_from_visible(

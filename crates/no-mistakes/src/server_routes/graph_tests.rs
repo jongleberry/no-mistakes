@@ -58,7 +58,7 @@ fn hono_willow_indexes_imports_once_across_local_and_repeated_mounts() {
         .source_files
         .iter()
         .filter_map(|path| {
-            let file = prepared.facts.get(path)?.server_routes.as_ref()?;
+            let file = prepared.facts.get(path)?.server_routes.as_deref()?;
             Some((path.clone(), file.clone()))
         })
         .collect();

@@ -1,4 +1,5 @@
 use super::compile_patterns;
+mod copied_files;
 mod dependencies;
 mod directory_build;
 mod import_condition;
@@ -17,6 +18,7 @@ use std::path::{Path, PathBuf};
 
 #[derive(Default)]
 pub(super) struct Metadata {
+    pub(super) copied_files: BTreeSet<PathBuf>,
     pub(super) speculative: BTreeSet<PathBuf>,
     pub(super) widened: BTreeSet<PathBuf>,
     pub(super) uncertain_removed: BTreeSet<PathBuf>,
@@ -118,6 +120,7 @@ pub(super) fn apply<'a>(
     let Some(project) = project else {
         return;
     };
+    items.metadata.copied_files = copied_files::collect(&project, directory);
     let root = project.root_element();
     let implicit = attribute(root, "Sdk").is_some()
         || !root.children().any(|node| {

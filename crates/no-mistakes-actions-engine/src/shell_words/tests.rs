@@ -94,3 +94,12 @@ fn process_and_command_substitutions_stay_as_written() {
         assert_eq!(words(script), [expected], "{script:?}");
     }
 }
+
+#[test]
+fn collapse_substitutions_borrows_single_quoted_command_substitutions() {
+    let quoted = "pnpm --filter 'foo $(a b)'";
+    assert!(matches!(
+        super::bash_bounds::collapse_substitutions(quoted).text,
+        std::borrow::Cow::Borrowed(s) if s == quoted
+    ));
+}

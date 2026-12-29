@@ -65,7 +65,7 @@ impl<'ast> Collector<'_, 'ast> {
         }
     }
 
-    /// `undefined`, `null` and `false`, as in `ci ? { retry: 2 } : undefined`.
+    /// `undefined`, `null`, `true`, and `false`, as in `ci ? { retry: 2 } : undefined`.
     pub(super) fn sets_nothing(&self, value: &Expression<'ast>) -> bool {
         match value {
             Expression::NullLiteral(_) | Expression::BooleanLiteral(_) => true,

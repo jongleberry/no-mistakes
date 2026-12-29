@@ -90,7 +90,7 @@ impl MovedIndexes {
         self.skippable.contains(&at) && self.moves.iter().any(renamed)
     }
 
-    /// A rename of an index that no migration creates to the name of the index that was
+    /// A later rename of an index that no migration creates to the name of the index that was
     /// dropped at `at`.
     pub(super) fn may_have_replaced(
         &self,
@@ -110,7 +110,7 @@ impl MovedIndexes {
         self.unread.contains(&self.place(file, line))
     }
 
-    /// A drop of an unknown name, or of a parent index, that may have removed `index`.
+    /// A drop of an unknown name, parent index, or table constraint that may have removed `index`.
     pub(super) fn may_have_dropped(
         &self,
         relation: &SchemaRelation,

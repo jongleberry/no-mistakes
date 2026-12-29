@@ -1,9 +1,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-pub(crate) type Identity = (Vec<u32>, usize);
-pub(crate) type Colors<K> = BTreeMap<K, BTreeMap<Identity, usize>>;
+pub type Identity = (Vec<u32>, usize);
+pub type Colors<K> = BTreeMap<K, BTreeMap<Identity, usize>>;
 
-pub(crate) struct SiteIdentities<K> {
+pub struct SiteIdentities<K> {
     scopes: BTreeMap<K, BTreeMap<usize, BTreeSet<Identity>>>,
 }
 
@@ -22,7 +22,7 @@ struct Used {
 }
 
 impl<K: Ord> SiteIdentities<K> {
-    pub(crate) fn record(&mut self, scope: K, projection: usize, identity: Identity) {
+    pub fn record(&mut self, scope: K, projection: usize, identity: Identity) {
         self.scopes
             .entry(scope)
             .or_default()
@@ -31,7 +31,7 @@ impl<K: Ord> SiteIdentities<K> {
             .insert(identity);
     }
 
-    pub(crate) fn finish(self) -> Colors<K> {
+    pub fn finish(self) -> Colors<K> {
         self.finish_with(|| {})
     }
 

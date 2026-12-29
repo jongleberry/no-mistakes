@@ -3,7 +3,7 @@
 use super::super::{inline_value, reference, Reference};
 use super::exporter::{boolean, Exporters};
 use super::names::{build_bool, build_value};
-use crate::shell_commands::Word;
+use crate::shell_commands::{MaskedGitHubExpressions, Word};
 use rustc_hash::FxHashMap;
 
 mod values;
@@ -24,7 +24,7 @@ pub(super) fn long_width(
     text: &str,
     words: &[Word],
     index: usize,
-    script: &str,
+    script: &MaskedGitHubExpressions<'_>,
     env: &FxHashMap<String, String>,
     scan: &mut ScanState,
 ) -> usize {
@@ -115,7 +115,7 @@ pub(super) fn short_width(
     text: &str,
     words: &[Word],
     index: usize,
-    script: &str,
+    script: &MaskedGitHubExpressions<'_>,
     env: &FxHashMap<String, String>,
     scan: &mut ScanState,
 ) -> usize {

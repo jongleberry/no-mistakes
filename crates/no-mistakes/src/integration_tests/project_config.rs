@@ -29,19 +29,6 @@ pub use load::{
     load_projects, load_projects_from_visible_with_catalog, load_projects_with_directories,
 };
 
-#[cfg(test)]
-pub(crate) fn load_projects_from_visible(
-    root: &Path,
-    framework: Framework,
-    configs: Option<&StringOrList>,
-    visible_paths: &[std::path::PathBuf],
-    tsconfig: &crate::codebase::ts_resolver::TsConfig,
-) -> Result<Vec<ConfigProject>> {
-    let catalog =
-        crate::codebase::ts_resolver::TsConfigCatalog::forced(root, tsconfig.clone(), None);
-    load_projects_from_visible_with_catalog(root, framework, configs, visible_paths, &catalog)
-}
-
 #[derive(Clone, Copy)]
 pub(crate) enum DirectoryPolicy<'a> {
     Strict,

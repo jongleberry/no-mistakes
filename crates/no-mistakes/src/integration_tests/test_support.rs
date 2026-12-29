@@ -94,3 +94,21 @@ pub(super) fn parse_vitest_from_visible(
         )
     })?
 }
+
+pub(super) fn load_projects_from_visible(
+    root: &Path,
+    framework: super::types::Framework,
+    configs: Option<&crate::config::v2::schema::StringOrList>,
+    visible_paths: &[std::path::PathBuf],
+    tsconfig: &crate::codebase::ts_resolver::TsConfig,
+) -> Result<Vec<ConfigProject>> {
+    let catalog =
+        crate::codebase::ts_resolver::TsConfigCatalog::forced(root, tsconfig.clone(), None);
+    super::project_config::load_projects_from_visible_with_catalog(
+        root,
+        framework,
+        configs,
+        visible_paths,
+        &catalog,
+    )
+}

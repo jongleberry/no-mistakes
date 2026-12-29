@@ -202,8 +202,10 @@ fn a_framework_without_configs_builds_no_resolver() {
     // The resolver normalizes every visible path when it is built.
     let load = |framework| {
         WORK.with(|work| work.set((0, 0)));
-        let projects =
-            load_projects_from_visible(&root, framework, None, &visible, &tsconfig).unwrap();
+        let projects = crate::integration_tests::test_support::load_projects_from_visible(
+            &root, framework, None, &visible, &tsconfig,
+        )
+        .unwrap();
         (projects.len(), WORK.with(|work| work.get().0))
     };
     assert_eq!(load(Framework::Playwright), (0, 0));

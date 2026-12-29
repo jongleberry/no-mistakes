@@ -1,13 +1,20 @@
 # First run
 
-Start at the repository root with Node.js and npm on PATH. For a one-off run,
+Start at the repository root. The npm packages support Apple silicon Macs,
+Windows x64, and Linux x64 or arm64 with glibc 2.35 or newer. Elsewhere,
+install with `cargo install no-mistakes` and run the commands starting at
+`no-mistakes`, omitting the npm prefix.
+
+With Node.js and npm on PATH, for a one-off run,
 including in Python and Rust repositories, npm can install the CLI in its
 cache without adding a project dependency. Use the same pinned version locally
 and in CI. This example uses 0.119.1. If npm reports no matching version
 before a date, choose a release old enough for the project's minimum release
 age or wait for the pinned version to qualify.
 
-Create `.no-mistakes.yaml` with a rule you want to enforce. For example, this
+If the repository has no [configuration](docs/configuration/README.md), create
+`.no-mistakes.yaml`. Otherwise add the rule to the existing configuration.
+For example, this
 [workflow policy](rules/workflow-forbidden-events.md) reports workflows that
 run on `pull_request_target`. A repository without that trigger should pass.
 
@@ -24,8 +31,9 @@ npm exec --yes --package=no-mistakes@0.119.1 -- no-mistakes check --format json
 ```
 
 Keep the prefix through `--` for other commands in the skill. If the project
-tracks dev dependencies, install with `npm install --save-dev no-mistakes` or
-`pnpm add -Dw no-mistakes` at a pnpm workspace root. Commit the manifest and
+tracks dev dependencies, install the selected version with
+`npm install --save-dev --save-exact no-mistakes@0.119.1` or
+`pnpm add -DwE no-mistakes@0.119.1` at a pnpm workspace root. Commit the manifest and
 lockfile. Use `npm exec -- no-mistakes` or `pnpm exec no-mistakes` after
 installing dependencies.
 

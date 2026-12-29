@@ -1,35 +1,35 @@
 use super::analysis::{is_declaration_file, unconstructed};
 use super::config::Options;
 use super::RULE_ID;
-use crate::codebase::dependencies::graph::{ClassDeclaration, DepGraph, GraphBuildPlan};
-use crate::codebase::rules::path_filter::RulePathFilter;
+use anyhow::{bail, Result};
+use no_mistakes_core::codebase::dependencies::graph::{ClassDeclaration, DepGraph};
+use no_mistakes_core::codebase::rules::path_filter::RulePathFilter;
+use no_mistakes_core::codebase::ts_source::{is_test_file, relative_slash_path};
+use no_mistakes_core::config::v2::schema::RuleDef;
+use no_mistakes_core::config::v2::NoMistakesConfig;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use crate::codebase::ts_source::{is_test_file, relative_slash_path};
-use crate::config::v2::schema::RuleDef;
-use crate::config::v2::NoMistakesConfig;
-use anyhow::{bail, Result};
 use std::path::Path;
 
-pub(crate) fn graph_plan(config: &NoMistakesConfig) -> Option<GraphBuildPlan> {
-    config.rule_configured(RULE_ID).then(|| GraphBuildPlan {
-        calls: true,
-        extends: true,
-        ..Default::default()
-    })
+pub fn validate_rule(rule: &RuleDef) -> Result<()> {
+    rule.strict_rule_options::<Options>()?
+        .test_file_matcher()
+        .map(drop)
 }
 
-pub(crate) fn check_with_graph(
+pub fn check_with_graph(
     root: &Path,
     config: &NoMistakesConfig,
     graph: &DepGraph,
 ) -> Result<AnalysisDiagnostics> {
-    let root = crate::codebase::ts_resolver::normalize_path(root);
+    let root = no_mistakes_core::codebase::ts_resolver::normalize_path(root);
     let mut diagnostics = AnalysisDiagnostics::default();
     for application in config.rule_applications(RULE_ID) {
         let policy = config.effective_rule_analysis(application)?.unanalyzable;
         let target_policy = match policy {
-            crate::config::v2::Unanalyzable::Report => crate::config::v2::Unanalyzable::Advise,
+            no_mistakes_core::config::v2::Unanalyzable::Report => {
+                no_mistakes_core::config::v2::Unanalyzable::Advise
+            }
             other => other,
         };
         let options: Options = application.try_rule_options()?;
@@ -134,7 +134,9 @@ fn finding(root: &Path, application: &RuleDef, class: &ClassDeclaration) -> Rule
     } else {
         format!("exported error class `{name}`")
     };
-    let message = application.with_message(format!("{subject} is never constructed or subclassed in non-test source"));
+    let message = application.with_message(format!(
+        "{subject} is never constructed or subclassed in non-test source"
+    ));
     RuleFinding {
         causes: Vec::new(),
         uncovered_lines: Vec::new(),

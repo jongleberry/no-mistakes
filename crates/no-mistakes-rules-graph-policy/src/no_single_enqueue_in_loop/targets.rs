@@ -1,6 +1,6 @@
 use super::modules::ResolvedModules;
 use super::options::Targets;
-use crate::codebase::dependencies::graph::{
+use no_mistakes_core::codebase::dependencies::graph::{
     DepGraph, ImportTarget, KnownCallTargetRef, ResolvedCallSite,
 };
 use std::collections::BTreeSet;
@@ -155,11 +155,7 @@ fn matches_enqueue_export(
     else {
         return false;
     };
-    let Some(ImportTarget::File(import)) = graph
-        .import_targets
-        .get(caller)
-        .and_then(|m| m.get(specifier))
-    else {
+    let Some(ImportTarget::File(import)) = graph.import_target(caller, specifier) else {
         return false;
     };
     method == member

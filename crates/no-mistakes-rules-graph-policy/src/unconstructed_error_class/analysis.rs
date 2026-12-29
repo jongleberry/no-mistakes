@@ -1,9 +1,9 @@
 use super::ancestry::{bases, error_kinds, ClassKey, ErrorKind};
-use crate::codebase::dependencies::extract::InvocationKind;
-use crate::codebase::dependencies::graph::{
+use no_mistakes_core::codebase::dependencies::extract::InvocationKind;
+use no_mistakes_core::codebase::dependencies::graph::{
     ClassDeclaration, DepGraph, KnownCallTargetRef, NodeId, ResolvedCallSite, ResolvedCallTarget,
 };
-use crate::fx::{fx_map, fx_set, FxHashMap};
+use no_mistakes_core::fx::{fx_map, fx_set, FxHashMap};
 use std::path::Path;
 
 /// Declaration files describe code that lives outside the analyzed source, so

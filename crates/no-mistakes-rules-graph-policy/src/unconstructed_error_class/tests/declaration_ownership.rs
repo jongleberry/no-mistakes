@@ -1,13 +1,13 @@
 use super::*;
-use crate::codebase::analysis_session::AnalysisSession;
-use crate::codebase::dependencies::graph::{DepGraph, GraphBuildPlan, GraphFiles, NodeId};
-use crate::codebase::ts_resolver::TsConfig;
-use crate::codebase::ts_source::facts::{collect_ts_facts_with_session_and_context, TsFactContext};
+use no_mistakes_core::codebase::analysis_session::AnalysisSession;
+use no_mistakes_core::codebase::dependencies::graph::{DepGraph, GraphBuildPlan, GraphFiles, NodeId};
+use no_mistakes_core::codebase::ts_resolver::TsConfig;
+use no_mistakes_core::codebase::ts_source::facts::{collect_ts_facts_with_session_and_context};
 
 #[test]
 fn ancestry_reuses_sources_and_facts_without_widening_calls_or_imports() {
     let root = fixture().parent().unwrap().join("declarations/fixture");
-    let observer = crate::diagnostics::InvocationObserver::new(true);
+    let observer = no_mistakes_core::diagnostics::InvocationObserver::new(true);
     let session = AnalysisSession::new(Some(observer));
     session.visible_paths(&root);
     let path = root.join("src/classes.ts");
@@ -22,10 +22,7 @@ fn ancestry_reuses_sources_and_facts_without_widening_calls_or_imports() {
         &session,
         files.indexable(),
         plan.ts_fact_plan(),
-        &TsFactContext {
-            root: root.clone(),
-            ..Default::default()
-        },
+        &crate::tests::fact_context(root.clone()),
     );
     let config = TsConfig {
         dir: root.clone(),

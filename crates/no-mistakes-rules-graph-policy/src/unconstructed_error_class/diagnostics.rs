@@ -2,11 +2,11 @@ use super::{
     analysis::{is_declaration_file, unresolved_constructor},
     RULE_ID,
 };
-use crate::codebase::dependencies::extract::InvocationKind;
-use crate::codebase::dependencies::graph::DepGraph;
+use no_mistakes_core::codebase::dependencies::extract::InvocationKind;
+use no_mistakes_core::codebase::dependencies::graph::DepGraph;
+use no_mistakes_core::codebase::ts_source::relative_slash_path;
+use no_mistakes_core::config::v2::schema::RuleDef;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use crate::codebase::ts_source::relative_slash_path;
-use crate::config::v2::schema::RuleDef;
 use std::path::Path;
 
 pub(super) fn uncertain_class(

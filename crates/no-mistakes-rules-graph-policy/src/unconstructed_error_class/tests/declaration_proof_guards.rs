@@ -1,7 +1,7 @@
 use super::*;
-use crate::codebase::analysis_session::AnalysisSession;
-use crate::codebase::dependencies::graph::GraphBuildPlan;
-use crate::codebase::ts_source::facts::{collect_ts_facts_with_session_and_context, TsFactContext};
+use no_mistakes_core::codebase::analysis_session::AnalysisSession;
+use no_mistakes_core::codebase::dependencies::graph::GraphBuildPlan;
+use no_mistakes_core::codebase::ts_source::facts::{collect_ts_facts_with_session_and_context};
 
 // Output cases moved to cli_rra_snapshot_unconstructed_error_class.
 
@@ -26,10 +26,7 @@ fn declaration_alias_facts_require_a_required_typeof_class_reference() {
             ..Default::default()
         }
         .ts_fact_plan(),
-        &TsFactContext {
-            root,
-            ..Default::default()
-        },
+        &crate::tests::fact_context(root),
     );
     let file = facts.get(&declaration).unwrap();
     assert!(file.parse_error.is_none(), "{:?}", file.parse_error);

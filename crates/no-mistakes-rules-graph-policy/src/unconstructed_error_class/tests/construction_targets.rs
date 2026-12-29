@@ -17,9 +17,9 @@ fn report(config: &str, effort: Option<&str>) -> serde_json::Value {
     if let Some(effort) = effort {
         options["effort"] = effort.into();
     }
-    crate::test_support::without_hygiene_advisory_json(
+    no_mistakes_core::test_support::without_hygiene_advisory_json(
         serde_json::from_str(
-            &crate::test_support::check_json(
+            &no_mistakes_core::test_support::check_json(
                 options.to_string(),
             )
             .unwrap(),
@@ -30,6 +30,7 @@ fn report(config: &str, effort: Option<&str>) -> serde_json::Value {
 
 #[test]
 fn construction_target_audit_preserves_suppressed_channel() {
+    crate::tests::ensure_installed();
     for config in [".no-mistakes.yml", "report.yml", "advise.yml", "ignore.yml"] {
         for effort in [None, Some("low"), Some("max")] {
             let value = report(config, effort);
@@ -44,11 +45,12 @@ fn construction_target_audit_preserves_suppressed_channel() {
 
 #[test]
 fn prepared_unknown_alternatives_are_not_erased_by_constructor_metadata() {
-    use crate::codebase::dependencies::graph::{
+    crate::tests::ensure_installed();
+    use no_mistakes_core::codebase::dependencies::graph::{
         DepGraph, GraphBuildPlan, KnownCallTarget, ResolvedCallAlternatives, ResolvedCallCandidate,
         ResolvedCallTarget,
     };
-    use crate::codebase::ts_resolver::TsConfig;
+    use no_mistakes_core::codebase::ts_resolver::TsConfig;
     let root = root();
     let graph = DepGraph::build_with_plan(
         &root,
@@ -124,8 +126,9 @@ fn prepared_unknown_alternatives_are_not_erased_by_constructor_metadata() {
 
 #[test]
 fn prepared_checker_rejects_invalid_config_instead_of_reclassifying_it_as_advisory() {
+    crate::tests::ensure_installed();
     let root = root();
-    let graph = crate::codebase::dependencies::graph::test_support::from_typed_maps(
+    let graph = no_mistakes_core::codebase::dependencies::graph::from_typed_maps(
         root.clone(),
         Default::default(),
         Default::default(),
@@ -139,7 +142,7 @@ fn prepared_checker_rejects_invalid_config_instead_of_reclassifying_it_as_adviso
         // Prepared Rust inputs can bypass the public loader's validation.
         // These are saved malformed configurations, not fabricated TS facts.
         let source = std::fs::read_to_string(root.join(name)).unwrap();
-        let config: crate::config::v2::NoMistakesConfig = serde_yaml::from_str(&source).unwrap();
+        let config: no_mistakes_core::config::v2::NoMistakesConfig = serde_yaml::from_str(&source).unwrap();
         let error = super::super::check::check_with_graph(&root, &config, &graph)
             .err()
             .expect("invalid prepared configuration must fail")
@@ -150,6 +153,7 @@ fn prepared_checker_rejects_invalid_config_instead_of_reclassifying_it_as_adviso
 
 #[test]
 fn multiple_unseen_sources_keep_failing_with_precise_additional_file_counts() {
+    crate::tests::ensure_installed();
     let root = fixture().parent().unwrap().join("parse-counts/fixture");
     for (config, detail) in [
         ("two.yml", "and 1 other file"),

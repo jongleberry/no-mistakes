@@ -1,9 +1,9 @@
 use super::*;
-use crate::codebase::analysis_session::AnalysisSession;
-use crate::codebase::dependencies::extract::InvocationKind;
-use crate::codebase::dependencies::graph::{DepGraph, GraphBuildPlan, GraphFiles};
-use crate::codebase::ts_resolver::TsConfig;
-use crate::codebase::ts_source::facts::{collect_ts_facts_with_session_and_context, TsFactContext};
+use no_mistakes_core::codebase::analysis_session::AnalysisSession;
+use no_mistakes_core::codebase::dependencies::extract::InvocationKind;
+use no_mistakes_core::codebase::dependencies::graph::{DepGraph, GraphBuildPlan, GraphFiles};
+use no_mistakes_core::codebase::ts_resolver::TsConfig;
+use no_mistakes_core::codebase::ts_source::facts::{collect_ts_facts_with_session_and_context};
 
 #[test]
 fn deferred_local_declarations_and_mixed_callback_facts_keep_one_class_base() {
@@ -20,7 +20,7 @@ fn deferred_local_declarations_and_mixed_callback_facts_keep_one_class_base() {
         paths,
         &std::collections::HashSet::from([declaration.clone()]),
     );
-    let session = AnalysisSession::new(Some(crate::diagnostics::InvocationObserver::new(true)));
+    let session = AnalysisSession::new(Some(no_mistakes_core::diagnostics::InvocationObserver::new(true)));
     session.visible_paths(&root);
     let plan = GraphBuildPlan {
         calls: true,
@@ -33,10 +33,7 @@ fn deferred_local_declarations_and_mixed_callback_facts_keep_one_class_base() {
         &session,
         files.indexable(),
         fact_plan,
-        &TsFactContext {
-            root: root.clone(),
-            ..Default::default()
-        },
+        &crate::tests::fact_context(root.clone()),
     );
     let file = facts.get(&source).unwrap();
     let id = file
@@ -104,10 +101,7 @@ fn recovered_primary_class_syntax_cannot_supply_import_ancestry_proof() {
         &session,
         std::slice::from_ref(&path),
         plan.ts_fact_plan(),
-        &TsFactContext {
-            root: root.clone(),
-            ..Default::default()
-        },
+        &crate::tests::fact_context(root.clone()),
     );
     let file = facts.get(&path).unwrap();
     assert!(file.parse_error.is_some());
@@ -164,10 +158,7 @@ fn remapped_supplemental_targets_do_not_reuse_lexical_dependency_choices() {
             &session,
             files.indexable(),
             plan.ts_fact_plan(),
-            &TsFactContext {
-                root: root.clone(),
-                ..Default::default()
-            },
+            &crate::tests::fact_context(root.clone()),
         );
         let config = TsConfig {
             dir: root.clone(),

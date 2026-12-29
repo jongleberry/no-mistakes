@@ -1,13 +1,14 @@
-use std::path::Path;
+use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
 
 use super::super::{modules::ResolvedModules, options, targets::matching_target};
-use super::{call_site, check, configured};
-use crate::codebase::check_facts::CheckFactMap;
-use crate::codebase::dependencies::graph::{
-    test_support::from_raw_maps, KnownCallTarget, ResolvedCallAlternatives, ResolvedCallCandidate,
+use super::{call_site, check, configured, module_call};
+use crate::no_single_enqueue_in_loop;
+use no_mistakes_core::codebase::check_facts::CheckFactMap;
+use no_mistakes_core::codebase::dependencies::graph::{
+    from_raw_maps, KnownCallTarget, ResolvedCallAlternatives, ResolvedCallCandidate,
     ResolvedCallTarget,
 };
-use crate::codebase::rules::no_single_enqueue_in_loop;
 
 #[test]
 fn a_single_export_pattern_requests_the_call_graph() {
@@ -84,4 +85,42 @@ fn imported_export(module: &str, export: &str) -> ResolvedCallCandidate {
         },
         node: None,
     }
+}
+
+#[test]
+fn a_resolved_file_matches_only_that_export() {
+    let files = BTreeSet::from([PathBuf::from("/repo/src/widgets.ts")]);
+    let unknown = call_site(ResolvedCallTarget::Unknown);
+    assert!(!super::super::modules::matches_resolved(
+        &files,
+        "enqueueItem",
+        &unknown
+    ));
+    assert!(!super::super::modules::matches_resolved(
+        &BTreeSet::new(),
+        "enqueueItem",
+        &module_call("/repo/src/widgets.ts", "../widgets", "enqueueItem"),
+    ));
+    assert!(!super::super::modules::matches_resolved(
+        &files,
+        "enqueueItem",
+        &module_call("/repo/src/orders.ts", "../orders", "enqueueItem"),
+    ));
+    assert!(!super::super::modules::matches_resolved(
+        &files,
+        "enqueueItem",
+        &module_call("/repo/src/widgets.ts", "../widgets", "enqueueItems"),
+    ));
+    assert!(!super::super::modules::matches_resolved(
+        &files,
+        "enqueueItem",
+        &call_site(ResolvedCallTarget::Global {
+            name: "enqueueItem".into(),
+        }),
+    ));
+    assert!(super::super::modules::matches_resolved(
+        &files,
+        "enqueueItem",
+        &module_call("/repo/src/widgets.ts", "../widgets", "enqueueItem"),
+    ));
 }

@@ -1,6 +1,6 @@
 use super::*;
-use crate::codebase::dependencies::graph::{DepGraph, GraphBuildPlan, NodeId};
-use crate::codebase::ts_resolver::TsConfig;
+use no_mistakes_core::codebase::dependencies::graph::{DepGraph, GraphBuildPlan, NodeId};
+use no_mistakes_core::codebase::ts_resolver::TsConfig;
 
 // Output cases moved to cli_rra_snapshot_unconstructed_error_class.
 

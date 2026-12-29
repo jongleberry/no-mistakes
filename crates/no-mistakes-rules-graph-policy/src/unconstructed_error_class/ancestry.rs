@@ -1,6 +1,8 @@
-use crate::codebase::dependencies::extract::CallableId;
-use crate::codebase::dependencies::graph::{ClassDeclaration, DepGraph, EdgeKind, NodeId};
-use crate::fx::{fx_map, FxHashMap};
+use no_mistakes_core::codebase::dependencies::extract::CallableId;
+use no_mistakes_core::codebase::dependencies::graph::{
+    ClassDeclaration, DepGraph, EdgeKind, NodeId,
+};
+use no_mistakes_core::fx::{fx_map, FxHashMap};
 use std::path::Path;
 
 /// A class identified by declaration file and display scope. Namespaces add no

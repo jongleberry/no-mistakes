@@ -1,7 +1,7 @@
 use super::super::ancestry::{error_kinds, ErrorKind};
 use super::*;
-use crate::codebase::dependencies::graph::{DepGraph, EdgeKind, GraphBuildPlan, NodeId};
-use crate::codebase::ts_resolver::TsConfig;
+use no_mistakes_core::codebase::dependencies::graph::{DepGraph, EdgeKind, GraphBuildPlan, NodeId};
+use no_mistakes_core::codebase::ts_resolver::TsConfig;
 
 fn graph() -> (PathBuf, DepGraph) {
     let root = fixture().parent().unwrap().join("uncertain/fixture");
@@ -50,7 +50,7 @@ fn scope_only_base_symbols_preserve_ancestry_without_inventing_root_class_proof(
             (class.node(), edges)
         })
         .collect();
-    let projected = crate::codebase::dependencies::graph::test_support::from_typed_maps(
+    let projected = no_mistakes_core::codebase::dependencies::graph::from_typed_maps(
         root,
         forward,
         Default::default(),
@@ -96,7 +96,7 @@ fn malformed_file_base_edges_leave_ancestry_unknown_without_crediting_a_class() 
     )]
     .into_iter()
     .collect();
-    let malformed = crate::codebase::dependencies::graph::test_support::from_typed_maps(
+    let malformed = no_mistakes_core::codebase::dependencies::graph::from_typed_maps(
         root,
         forward,
         Default::default(),

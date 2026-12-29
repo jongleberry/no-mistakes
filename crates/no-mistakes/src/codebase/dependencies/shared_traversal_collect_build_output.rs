@@ -77,3 +77,60 @@ fn build_output_skip_diagnostics(
         candidates: Vec::new(),
     })
 }
+
+fn checkout_diagnostic(
+    args: &TraverseArgs,
+    shared: &SharedTraversalContext,
+    allowed: Option<&std::collections::HashSet<EdgeKind>>,
+    direction: Direction,
+    roots: &[NodeId],
+) -> Option<crate::codebase::ts_resolver::TsConfigDiagnostic> {
+    use crate::codebase::ts_resolver::{TsConfigDiagnostic, TsConfigDiagnosticKind};
+    if !matches!(direction, Direction::Dependents)
+        || args.depth == Some(0)
+        || !graph::GraphBuildPlan::from_allowed(allowed).imports
+        || !roots.iter().any(|root| {
+            matches!(root, NodeId::Module(_)) || root.as_file().is_some_and(extract::is_indexable)
+        })
+    {
+        return None;
+    }
+    let sources = shared.dataset.sources_for(&shared.root);
+    let missing = sources
+        .inventory()
+        .omitted_sources(&shared.root, &shared.config.filesystem.skip_directories);
+    if missing.is_empty() {
+        return None;
+    }
+    // A filtered-out intermediary can still connect a transitive reader.
+    // At depth one, only files the output admits could change the answer.
+    let filter = if args.depth == Some(1) {
+        traversal_filter(
+            args,
+            &shared.root,
+            &shared.config,
+            &shared.tsconfig,
+            shared.dataset.visible_paths(),
+            shared.prepared_test_projects.as_deref(),
+        )
+        .ok()?
+    } else {
+        None
+    };
+    let count = missing
+        .iter()
+        .filter(|path| {
+            filter.as_ref().is_none_or(|spec| {
+                spec.matches_path(path.strip_prefix(&shared.root).unwrap_or(path))
+            })
+        })
+        .count();
+    (count > 0).then(|| TsConfigDiagnostic {
+        kind: TsConfigDiagnosticKind::IncompleteCheckout,
+        config: None,
+        file: None,
+        line: None,
+        detail: crate::codebase::ts_source::checkout_warning(count),
+        candidates: Vec::new(),
+    })
+}

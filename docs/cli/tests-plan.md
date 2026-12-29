@@ -1,5 +1,9 @@
 # `no-mistakes tests plan`
 
+An `incomplete-checkout` warning counts missing tracked JavaScript and
+TypeScript sources in the plan's scope. The plan counts them as skipped.
+An empty selection can mean that Git left out a test or an intermediate import.
+
 When a Fastify prefix hides a changed handler, the plan follows possible
 links from configured clients so their tests remain eligible. The
 `omitted-server-route` warning explains why the plan includes these links.

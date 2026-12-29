@@ -1,5 +1,9 @@
 # `no-mistakes dependents`
 
+An `incomplete-checkout` diagnostic counts missing tracked JavaScript and
+TypeScript files that could import the queried source. An empty list then
+cannot rule out consumers.
+
 When a Fastify prefix is unknown, `omitted-server-route` identifies the
 registration that prevented matching callers to a handler. An empty result
 then cannot rule out clients of that handler.

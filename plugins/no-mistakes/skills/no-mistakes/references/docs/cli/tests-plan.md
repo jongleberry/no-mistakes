@@ -1,5 +1,15 @@
 # `no-mistakes tests plan`
 
+An `incomplete-checkout` warning counts missing tracked JavaScript and
+TypeScript sources in the plan's scope. The plan counts them as skipped.
+An empty selection can mean that Git left out a test or an intermediate import.
+
+Run `git sparse-checkout disable` to restore the full tree. For paths marked
+manually, inspect `git ls-files -t` for `S` entries. For each absent path,
+run `git update-index --no-skip-worktree -- <path>` and `git restore -- <path>`.
+Repeat the query. If a base commit is missing in a shallow clone,
+run `git fetch --unshallow` and retry.
+
 When a Fastify prefix hides a changed handler, the plan follows possible
 links from configured clients so their tests remain eligible. The
 `omitted-server-route` warning explains why the plan includes these links.

@@ -71,7 +71,7 @@ fn apply_route(
     let (Some(path), Some(arg)) = (mc.args.first().and_then(lit_str), mc.args.get(1)) else {
         return;
     };
-    if !path.starts_with('/') {
+    if !(path.starts_with('/') || path.is_empty() && active_scope.is_some()) {
         return;
     }
     let parsed = if active_scope.is_some() {

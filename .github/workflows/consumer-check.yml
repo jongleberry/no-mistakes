@@ -111,6 +111,9 @@ jobs:
       - name: Checkout
         timeout-minutes: 5
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        env:
+          GIT_HTTP_LOW_SPEED_LIMIT: "170000"
+          GIT_HTTP_LOW_SPEED_TIME: "60"
         with:
           ref: ${{ needs.setup.outputs.sha }}
           persist-credentials: false
@@ -372,6 +375,9 @@ jobs:
       - name: Checkout no-mistakes
         timeout-minutes: 5
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        env:
+          GIT_HTTP_LOW_SPEED_LIMIT: "170000"
+          GIT_HTTP_LOW_SPEED_TIME: "60"
         with:
           ref: ${{ needs.setup.outputs.sha }}
           path: no-mistakes

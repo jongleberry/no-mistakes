@@ -6,6 +6,16 @@ use std::path::Path;
 
 pub(super) fn validate_v2_config(config: &NoMistakesConfig, path: &Path) -> Result<()> {
     validate_projects(config)?;
+    path_globs::validate_globs(
+        &config.postgres_catalog.sql_include,
+        "postgresCatalog.sqlInclude",
+        |index| {
+            ConfigPath::default()
+                .key("postgresCatalog")
+                .key("sqlInclude")
+                .index(index)
+        },
+    )?;
     path_globs::validate_globs(&config.filesystem.skip_files, "filesystem.skipFiles", |i| {
         ConfigPath::default()
             .key("filesystem")
@@ -87,6 +97,13 @@ fn validate_projects(config: &NoMistakesConfig) -> Result<()> {
             &format!("projects.{name}.trpc.routers"),
             |index| path.clone().key("trpc").key("routers").index(index),
         )?;
+        if let Some(postgres) = &project.postgres {
+            path_globs::validate_globs(
+                &postgres.sql_include,
+                &format!("projects.{name}.postgres.sqlInclude"),
+                |index| path.clone().key("postgres").key("sqlInclude").index(index),
+            )?;
+        }
         if let Some(policy) = project
             .postgres
             .as_ref()

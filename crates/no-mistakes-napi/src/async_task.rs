@@ -93,7 +93,10 @@ fn utf8_json(options_json: &Buffer) -> napi::Result<&str> {
 /// the message. The JS facade strips it and exposes `error.code` / `error.details`.
 pub(crate) const ERROR_JSON_MARKER: &str = "\nno-mistakes-error-json: ";
 
-pub(super) fn to_invocation_napi_error(error: anyhow::Error) -> napi::Error {
+pub(super) fn to_invocation_napi_error(mut error: anyhow::Error) -> napi::Error {
+    if let Some(failure) = error.downcast_mut::<no_mistakes::invocation::InvocationError>() {
+        failure.use_node_options();
+    }
     let mut reason = format!("{error:#}");
     if let Some(report) = no_mistakes::invocation::error_report(&error) {
         reason.push_str(ERROR_JSON_MARKER);

@@ -199,7 +199,7 @@ fn production_exports_native_check_json_snapshot() {
         "fixture/native/edge-cases/rust-glob-cfg-and-fn-mod",
         ".",
     );
-    assert_saved_fixture(
+    super::check_json_snapshot::assert_saved_fixture_checked(
         "production_exports_native",
         &[
             (
@@ -378,7 +378,32 @@ fn production_exports_native_check_json_snapshot() {
                 edge_rust_glob_cfg_and_fn_mod.join("default.yml"),
             ),
         ],
+        &[("DOTNET_CLI_UI_LANGUAGE", "en-US")],
+        false,
+        &[],
+        &mut normalize_msbuild_location,
     );
+}
+
+// Some SDKs put the project and XML location before MSB4025. Keep the
+// snapshot's trailing project spelling and compare the full diagnostic.
+fn normalize_msbuild_location(document: &mut serde_json::Value) {
+    for case in ["broken_report", "broken_advise"] {
+        let message = &mut document[case]["report"]["incomplete"][0]["message"];
+        let text = message.as_str().unwrap();
+        if text.contains("./csharp-bad-xml/Bad.csproj(4,1): error MSB4025:") {
+            *message = text
+                .replace(
+                    "./csharp-bad-xml/Bad.csproj(4,1): error MSB4025:",
+                    "MSBUILD : error MSB4025:",
+                )
+                .replace(
+                    "; using static project analysis",
+                    "  ./csharp-bad-xml/Bad.csproj; using static project analysis",
+                )
+                .into();
+        }
+    }
 }
 
 #[test]

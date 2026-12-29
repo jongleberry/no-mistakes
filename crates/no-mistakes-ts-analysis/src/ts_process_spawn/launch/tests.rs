@@ -110,7 +110,7 @@ const OPERATORS: &[&str] = &[
     ";",
     " 2>&1 && ",
 ];
-/// Folders written so that one is read and two are not.
+/// Folders written so that one is read and three are not.
 const FOLDERS: &[&str] = &["app", "$DIR", "$(cd x && pwd)", "\"`pwd; true`\""];
 
 #[test]

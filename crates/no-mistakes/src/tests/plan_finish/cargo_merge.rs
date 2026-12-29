@@ -50,6 +50,7 @@ pub(super) fn merge_cargo_execution_targets(
         let combined_args = combine_cargo_bucket(&base_command, &base_args, &bucket);
         if let Some(runner_args) = combined_args {
             out.push(GroupedExecutionTarget {
+                cwd: None,
                 runner: "cargo".into(),
                 config,
                 project,

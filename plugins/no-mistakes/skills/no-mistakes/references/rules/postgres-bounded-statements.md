@@ -65,12 +65,13 @@ string literals (unused `number`, `boolean`, and `null` fields are allowed),
 and no file in the checked tree can write it.
 
 An importer may read `NAME.length` or name the type with a TypeScript type
-query such as `(typeof NAME)[number]`. For object lists, it may read
-`NAME[i].field`, use a local non-exported `const row = NAME.find(...)`
-whose row is only read via `!row`, `row.field` or plain destructuring, or call
-`every`, `findIndex`, `forEach`, `map` or `some` with one inline arrow whose
-single parameter is only read as `row.field`. For `filter`, keep the result
-in a local `const` and use only safe reads because it shares the original rows.
+query such as `(typeof NAME)[number]`. For object lists, an importer may read
+`NAME[i].field` or call `every`, `findIndex`, `forEach`, `map`, `some`, `find`
+or `filter` with one inline arrow that reads the row only through fields.
+A named predicate such as `NAME.find(isEnabled)` keeps the list open.
+Bind a found row to a local non-exported `const` and use it only through
+`!row`, `row.field` or plain destructuring. Keep a filtered list in a local
+`const` and use only safe reads because it shares the original rows.
 
 **When the querying module imports a string list**, another importer may
 use `for (const name of NAME)`, call `NAME.includes(value)` or
@@ -85,6 +86,13 @@ An importer's `for...of`, direct `includes` or `indexOf`, array spread, or
 the `filter`, `find`, `flatMap` and `NAME[0]` examples above keep the list open.
 A `for...of` over objects always exposes the original rows and keeps the
 list open. So does `for await...of` over either kind of list.
+
+In either query location, a named import of a literal string list also
+passes if every value use of that binding is a direct argument to
+`console.log(NAME)` or `it.each(NAME)`. Use the global `console` or a named
+value import of `it` from `vitest`. Every value reference to the reader
+must call it or one of its methods directly. Aliasing the reader or mixing
+these calls with other uses of the list in that importer loses this exception.
 
 `check` follows named re-exports of string lists, object lists and catalogs
 and checks how each importer uses them. This includes both

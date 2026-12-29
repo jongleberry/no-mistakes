@@ -57,27 +57,34 @@ impl NativeImports {
         if self.is_empty() {
             return false;
         }
-        let python = specifier.strip_prefix("python:");
-        if python.is_none() && !specifier.starts_with("php:") {
+        if specifier.starts_with("php:") {
+            // PSR-0 class prefixes include the separator, e.g. Legacy_ in Legacy_Client.
+            for (offset, _) in specifier.match_indices('_') {
+                self.record_prefix(node, &specifier[..=offset]);
+            }
+        } else if !specifier.starts_with("python:") {
             return false;
         }
-        // Match complete dotted prefixes, never a substring of an identifier.
         let mut prefix = specifier;
         loop {
             let key = prefix
                 .strip_prefix("python:")
                 .map(|name| format!("python:{}", normalized(name)));
-            if let Some(indices) = self.prefixes.get(key.as_deref().unwrap_or(prefix)) {
-                for &index in indices {
-                    self.matches[index].insert(node.clone());
-                }
-            }
+            self.record_prefix(node, key.as_deref().unwrap_or(prefix));
             let Some((parent, _)) = prefix.rsplit_once('.') else {
                 break;
             };
             prefix = parent;
         }
         true
+    }
+
+    fn record_prefix(&mut self, node: &NodeId, prefix: &str) {
+        if let Some(indices) = self.prefixes.get(prefix) {
+            for &index in indices {
+                self.matches[index].insert(node.clone());
+            }
+        }
     }
 
     pub(in crate::tests) fn nodes(

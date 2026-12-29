@@ -110,7 +110,11 @@ fn composer_imports_through_setup() {
     let plan = upgrade("php", "composer.lock", false);
     assert_eq!(
         selected(&plan),
-        ["tests/LitTest.php", "tests/WickTest.php"],
+        [
+            "tests/LegacyTest.php",
+            "tests/LitTest.php",
+            "tests/WickTest.php"
+        ],
         "{plan}"
     );
 }

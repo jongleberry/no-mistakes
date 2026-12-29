@@ -3,7 +3,10 @@
     {
       "name": "fable/lantern",
       "version": "2.0.0",
-      "autoload": { "psr-4": { "Glint\\Flame\\": "lib/" } }
+      "autoload": {
+        "psr-4": { "Glint\\Flame\\": "lib/" },
+        "psr-0": { "Legacy_": "src/" }
+      }
     }
   ]
 }

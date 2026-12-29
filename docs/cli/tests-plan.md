@@ -169,7 +169,8 @@ different name to `require`. Compact plans omit this warning.
 
 With a baseline, Python and PHP plans trace package upgrades through the
 same import graph as JavaScript lockfiles, including shared setup. Composer
-provides PSR-4 and PSR-0 namespaces in either revision. For uv and Poetry,
+provides PSR-4 and PSR-0 namespaces in either revision. A PSR-0 class
+prefix such as `Legacy_` also matches `Legacy_Client`. For uv and Poetry,
 distribution names are only a hint. A change to `quill-box` selects tests
 that import `quill_box` or `quill.box` and their submodules. An unrelated
 import name can still escape detection. Each package without a path to a

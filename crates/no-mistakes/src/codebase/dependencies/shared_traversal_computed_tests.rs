@@ -147,3 +147,49 @@ fn computed_import_filters_warn_for_created_require_and_stay_silent_when_unrelat
         );
     }
 }
+
+#[test]
+fn jsdoc_imports_dependents_and_gaps_diagnostics() {
+    let base = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/jsdoc-imports");
+    let fixture = crate::codebase::ts_resolver::normalize_path(&base.join("fixture"));
+    let gaps = crate::codebase::ts_resolver::normalize_path(&base.join("gaps"));
+    let run = |root: &PathBuf, file: &str, dir: Dir, rels: &[Rel]| -> Value {
+        let args = TraverseArgs {
+            files: vec![file.into()],
+            root: Some(root.clone()),
+            relationships: rels.to_vec(),
+            ..Default::default()
+        };
+        serde_json::from_str(&run_json(args, dir).unwrap()).unwrap()
+    };
+    let jsdoc_diags = |value: &Value| -> Vec<String> {
+        let mut out: Vec<_> = value["diagnostics"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|d| d["kind"] == "jsdoc-import")
+            .map(|d| d["file"].as_str().unwrap().replace('\\', "/"))
+            .collect();
+        out.sort();
+        out
+    };
+
+    let typed = run(&fixture, "ledger.ts", Dir::Dependents, &[Rel::ImportType]);
+    assert_eq!(sorted_paths(&typed), ["inline.cjs", "named.js"]);
+    assert_eq!(jsdoc_diags(&typed), Vec::<String>::new());
+    let runtime = run(
+        &fixture,
+        "ledger.ts",
+        Dir::Dependents,
+        &[Rel::ImportStatic, Rel::ImportDynamic, Rel::ImportRequire],
+    );
+    assert!(sorted_paths(&runtime).is_empty());
+
+    let forward = run(&gaps, "missing.js", Dir::Deps, &[Rel::ImportType]);
+    assert_eq!(jsdoc_diags(&forward), ["missing.js"]);
+    let rev = run(&gaps, "types.ts", Dir::Dependents, &[Rel::ImportType]);
+    assert_eq!(jsdoc_diags(&rev), ["missing.js", "unsupported.jsx"]);
+    let rev_runtime = run(&gaps, "types.ts", Dir::Dependents, &[Rel::ImportStatic]);
+    assert_eq!(jsdoc_diags(&rev_runtime), Vec::<String>::new());
+}

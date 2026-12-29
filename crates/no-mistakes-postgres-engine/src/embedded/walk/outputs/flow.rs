@@ -46,6 +46,36 @@ fn join(left: &Bindings, right: &Bindings) -> Bindings {
 }
 
 impl ScopeVisitor<'_> {
+    pub(in crate::embedded::walk) fn begin_output_try(&mut self) {
+        if let Some(state) = &mut self.outputs {
+            state
+                .caught
+                .push((state.frames.len(), state.bindings.clone()));
+        }
+    }
+
+    pub(super) fn note_output_throw(&mut self) {
+        let Some(state) = &mut self.outputs else {
+            return;
+        };
+        // Deferred function bodies cannot throw into the enclosing try.
+        if let Some((depth, caught)) = state.caught.last_mut() {
+            if state.frames[*depth..]
+                .iter()
+                .all(|(saved, _)| saved.is_none())
+            {
+                *caught = join(caught, &state.bindings);
+            }
+        }
+    }
+
+    pub(in crate::embedded::walk) fn enter_output_catch(&mut self) {
+        if let Some(state) = &mut self.outputs {
+            let (_, caught) = state.caught.pop().expect("matching try");
+            state.bindings = join(&caught, &state.bindings);
+        }
+    }
+
     pub(in crate::embedded::walk) fn output_snapshot(&self) -> Option<Bindings> {
         self.outputs.as_ref().map(|state| state.bindings.clone())
     }

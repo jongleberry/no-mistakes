@@ -371,6 +371,7 @@ fn writer_reports_preserve_lock_categories_and_gap_reasons() {
         "writer-untagged",
         "writer-reads",
         "writer-rows",
+        "writer-values",
         "shared-writers",
     ] {
         let inventory = report(&fixture(name), ".no-mistakes.yml");
@@ -413,5 +414,14 @@ fn query_row_writes_only_expose_fragments_in_the_selected_field() {
             "src/method.mts",
             "src/calls.mts",
         ],
+    );
+}
+
+#[test]
+fn imported_data_binds_but_fragment_alternatives_stay_visible() {
+    assert_marked(
+        &fixture("writer-values"),
+        ".no-mistakes.yml",
+        &["src/use.mts", "src/fragments.mts"],
     );
 }

@@ -21,9 +21,6 @@ pub(in crate::embedded::walk) fn import_referenced(visitor: &ScopeVisitor<'_>, n
     visitor.imported_names.contains(name) && !visitor.shadowed_locally(name)
 }
 
-/// The holder entry for a `const` object or array initializer, when something
-/// in the value looks like a fragment. Plain values stay unrecorded, so an
-/// options bag of numbers keeps reaching helpers as the scalar it is.
 pub(in crate::embedded::walk) fn const_holder(
     visitor: &ScopeVisitor<'_>,
     init: &Expression<'_>,
@@ -123,6 +120,9 @@ pub(super) fn member(
         if let Some(plain) = tags.query_data(read, &visitor.query_results) {
             return plain.then_some(SiteArg::Scalar);
         }
+        if let Some(names) = tags.data_calls(read, &visitor.query_results) {
+            return Some(SiteArg::CallResults(names));
+        }
     }
     match super::value(visitor, &member.object, false) {
         Some(object) => match selected(object, member.property.name.as_str()) {
@@ -134,9 +134,6 @@ pub(super) fn member(
             // Only a lexical read can recover a plain sibling after the parent
             // failed. An unsupported inline expression has no binding to check.
             let read = read?;
-            // An earlier use can invalidate the whole holder even when the
-            // selected sibling is unchanged. The lexical check below rejects
-            // writes to the selected path through the holder or its aliases.
             let name = read.root.name.as_str();
             if read.called
                 || visitor
@@ -173,6 +170,9 @@ pub(super) fn identifier_arg(
     let read = crate::embedded::tags::fragments::Read::of(expression)?;
     if let Some(plain) = tags.query_data(&read, &visitor.query_results) {
         return plain.then_some(SiteArg::Scalar);
+    }
+    if let Some(names) = tags.data_calls(&read, &visitor.query_results) {
+        return Some(SiteArg::CallResults(names));
     }
     if !tags.writes_fragments() {
         return (!tags.reads_written_fragment(expression)).then_some(SiteArg::Scalar);

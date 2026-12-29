@@ -29,7 +29,7 @@ impl FragmentBindings {
 // Source order is meaningful only inside one function. With effects in two
 // functions at least one is unordered relative to any particular read.
 #[derive(Clone, Copy)]
-struct Effects {
+pub(super) struct Effects {
     function: Option<Span>,
     first: u32,
 }
@@ -51,7 +51,7 @@ impl Effects {
 #[derive(Default)]
 pub(in crate::embedded::tags::fragments) struct WritePaths {
     direct: crate::fx::FxHashMap<Binding, Effects>,
-    subtree: crate::fx::FxHashMap<Binding, Effects>,
+    pub(super) subtree: crate::fx::FxHashMap<Binding, Effects>,
 }
 
 impl WritePaths {

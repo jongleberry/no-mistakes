@@ -45,6 +45,7 @@ impl FragmentBindings {
                 }
             }
         }
+        self.inputs.index(&edges, &self.keys, &self.written);
         let mut pending: Vec<_> = self.keys.iter().map(|key| key.1.root().clone()).collect();
         pending.extend(self.imported.iter().cloned());
         propagate(&edges, pending, &mut self.related);

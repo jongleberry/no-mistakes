@@ -7,8 +7,13 @@ use crate::codebase::postgres::SiteArg;
 use std::path::{Path, PathBuf};
 
 impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Frame<'_, '_, '_, R> {
-    pub(super) fn resolve_imports(&mut self, args: &[SiteArg], collapse: bool) -> Vec<SiteArg> {
-        SiteArg::resolve_imports_with(args, collapse, |arg, resolved| match arg {
+    pub(super) fn resolve_imports(
+        &mut self,
+        args: &[SiteArg],
+        collapse: bool,
+    ) -> Option<Vec<SiteArg>> {
+        let mut valid = true;
+        let args = SiteArg::resolve_imports_with(args, collapse, |arg, resolved| match arg {
             SiteArg::AfterRead(read) => {
                 let file = self.file.clone();
                 let reader =
@@ -25,6 +30,21 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Frame<'_, '_, '_, R> {
                     SiteArg::Hidden
                 }
             }
+            SiteArg::CallResults(names) => {
+                if names.iter().all(|name| {
+                    matches!(
+                        self.settle_imported_call(name, &[], &[]),
+                        SiteArg::ProvenScalar
+                    )
+                }) {
+                    SiteArg::ProvenScalar
+                } else {
+                    // An unresolved return may be SQL even if a helper
+                    // could bind a hidden argument without reading it.
+                    valid = false;
+                    SiteArg::Hidden
+                }
+            }
             SiteArg::WrittenImports(names) => {
                 if names
                     .iter()
@@ -38,7 +58,8 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Frame<'_, '_, '_, R> {
             SiteArg::Imported(name) => self.settle_import(name),
             SiteArg::ImportedCall(call) => self.settle_imported_call(&call.0, &call.1, resolved),
             _ => unreachable!("only imports require a module lookup"),
-        })
+        });
+        valid.then_some(args)
     }
 
     fn settle_import(&mut self, name: &str) -> SiteArg {

@@ -49,7 +49,10 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Callees for Frame<'_, '_, '_, R> 
         let collapse = origin != self.file && args.iter().any(SiteArg::holds_choice);
         let resolved;
         let args = if collapse || args.iter().any(SiteArg::holds_imported) {
-            resolved = self.resolve_imports(args, collapse);
+            let Some(values) = self.resolve_imports(args, collapse) else {
+                return Callee::Failed;
+            };
+            resolved = values;
             &resolved
         } else {
             args

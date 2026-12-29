@@ -55,7 +55,7 @@ fn note_function(
     let (Some(id), Some(body)) = (&function.id, &function.body) else {
         return;
     };
-    if function.r#async || function.generator {
+    if function.generator {
         return;
     }
     let fragment = reassigned.contains(id.name.as_str())
@@ -80,15 +80,11 @@ fn note_variables(
             continue;
         };
         let body = match unwrap_ts_wrappers(init) {
-            Expression::FunctionExpression(function)
-                if !function.r#async && !function.generator =>
-            {
-                function
-                    .body
-                    .as_ref()
-                    .map(|body| Body::Statements(body, &function.params))
-            }
-            Expression::ArrowFunctionExpression(arrow) if !arrow.r#async => match &arrow.body {
+            Expression::FunctionExpression(function) if !function.generator => function
+                .body
+                .as_ref()
+                .map(|body| Body::Statements(body, &function.params)),
+            Expression::ArrowFunctionExpression(arrow) => match &arrow.body {
                 ArrowFunctionBody::FunctionBody(body) => {
                     Some(Body::Statements(body, &arrow.params))
                 }
@@ -108,7 +104,7 @@ fn note_variables(
                     body,
                 ),
                 Body::Expression(expression, params) => {
-                    !Scalar::new(&visitor.stable_primitives, reassigned, params).proven(expression)
+                    !Scalar::new(&visitor.stable_primitives, reassigned, params).data(expression)
                 }
             };
         visitor
@@ -123,6 +119,17 @@ enum Body<'a> {
 }
 
 fn body_fragment(scalar: Scalar<'_, '_>, body: &FunctionBody<'_>) -> bool {
+    // A direct projection from checked arguments has no intervening
+    // statement that could replace a parameter or mutate its fields.
+    if let [Statement::ReturnStatement(statement)] = body.statements.as_slice() {
+        if statement
+            .argument
+            .as_ref()
+            .is_some_and(|value| scalar.data(value))
+        {
+            return false;
+        }
+    }
     struct Scan<'v, 's> {
         scalar: Scalar<'v, 's>,
         fragment: bool,

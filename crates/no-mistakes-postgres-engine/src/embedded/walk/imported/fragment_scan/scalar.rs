@@ -23,6 +23,22 @@ impl<'v, 'a> Scalar<'v, 'a> {
         }
     }
 
+    // This proof is conditional on the call site excluding fragment inputs.
+    pub(super) fn data(&self, expression: &Expression<'_>) -> bool {
+        use oxc_ast::ast::ObjectPropertyKind;
+        match unwrap_ts_wrappers(expression) {
+            Expression::Identifier(id) => self.params.items.iter().any(|p| {
+                p.initializer.is_none() && matches!(&p.pattern, BindingPattern::BindingIdentifier(param) if param.name == id.name)
+            }),
+            Expression::StaticMemberExpression(field) => self.data(&field.object),
+            Expression::ObjectExpression(object) => object.properties.iter().all(|prop| {
+                matches!(prop, ObjectPropertyKind::ObjectProperty(field) if !field.key.is_computed() && self.data(&field.value))
+            }),
+            Expression::ConditionalExpression(choice) => self.data(&choice.consequent) && self.data(&choice.alternate),
+            _ => self.proven(expression),
+        }
+    }
+
     // Unknown calls, identifiers and containers can forward fragments from
     // another module even when this file has no SQL tag binding.
     pub(super) fn proven(&self, expression: &Expression<'_>) -> bool {

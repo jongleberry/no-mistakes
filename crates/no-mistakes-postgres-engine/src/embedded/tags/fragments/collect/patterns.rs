@@ -31,14 +31,20 @@ impl Collector<'_, '_> {
         let arguments = match value {
             Expression::CallExpression(call) => {
                 if let Some(read) = Read::base(&call.callee) {
-                    self.links
-                        .push((self.bindings.key(&read).1, target.1.clone()));
+                    let callee = self.bindings.key(&read).1;
+                    if self.bindings.imported.contains(&callee) {
+                        self.bindings
+                            .inputs
+                            .call(&target.1, &callee, read.root.name.as_str());
+                    }
+                    self.links.push((callee, target.1.clone()));
                 }
                 &call.arguments
             }
             Expression::NewExpression(new) => &new.arguments,
             Expression::AwaitExpression(awaited) => {
-                return self.possible_source(target, &awaited.argument)
+                self.bindings.inputs.awaited(&target.1);
+                return self.possible_source(target, &awaited.argument);
             }
             _ => return,
         };

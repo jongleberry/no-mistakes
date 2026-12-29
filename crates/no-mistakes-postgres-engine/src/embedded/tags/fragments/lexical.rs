@@ -7,6 +7,7 @@ use oxc_ast::ast::{
 };
 mod calls;
 mod evidence;
+mod inputs;
 mod plain;
 mod writes;
 pub(in crate::embedded) use writes::Source;
@@ -87,6 +88,7 @@ pub(in crate::embedded::tags) struct FragmentBindings {
     pub(super) offsets: FxHashMap<u32, u32>,
     pub(super) aliases: FxHashMap<Key, Vec<Key>>,
     pub(super) objects: FxHashMap<Key, Vec<Field>>,
+    pub(super) inputs: inputs::Inputs,
     pub(super) related: FxHashSet<Binding>,
     pub(super) written_related: FxHashSet<Binding>,
     pub(super) non_plain_subtrees: results::WritePaths,

@@ -33,6 +33,11 @@ fn signature_target_symbols(
         for node in export_nodes {
             match node {
                 NodeId::Symbol { file, symbol, .. } => {
+                    // The query already names this export. Qualifying it through
+                    // itself would narrow a namespace N to the member N.N.
+                    if file.as_ref() == target_file && symbol.as_ref() == target_symbol {
+                        continue;
+                    }
                     let symbol_name = known_symbols
                         .iter()
                         .filter_map(|candidate| {

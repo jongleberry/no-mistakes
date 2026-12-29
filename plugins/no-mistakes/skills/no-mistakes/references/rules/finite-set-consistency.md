@@ -16,7 +16,7 @@ non-static members according to the selected comparison mode.
 ## Options and defaults
 
 `sets` entries require `name` and `kind` plus that extractor's documented
-fields (`file`, `target`, `key`, `pattern`, `property`, `variant`, `ignoreNull`, `minSize`,
+fields (`file`, `target`, `key`, `pattern`, `property`, `variant`, `ignoreNull`, `ignoreUndefined`, `minSize`,
 `stripPrefix`, `excludeValues`, or `excludePrefix`). `comparisons` entries require `left` and
 `right` and default `mode` to `equal-set`. Optional `message` replaces the
 generated finding text. Supported modes are documented below.
@@ -110,13 +110,20 @@ rules:
         - {left: states, right: expected}
 ```
 
-Use required identifier fields on a module-level object alias or simple
+Use identifier fields on a module-level object alias or simple
 interface. Omit `property` to read a whole alias. The following selectors
 apply only to `ts-literal-union` with a property.
 
 - For `state: 'new' | 'ready' | null`, set `ignoreNull: true` to compare
   only the two strings. The default rejects null. Write at least one inline
-  string literal. Broad strings, unresolved members and optional fields fail.
+  string literal. Broad strings and unresolved members fail.
+- Set `ignoreUndefined: true` on an individual set to allow optional fields
+  along its property path and skip explicit `undefined`. The default is
+  `false`. Use `property: state` for `state?: 'new' | 'ready' | undefined`
+  or `property: "states.[]"` for `states?: ('new' | 'ready')[]`.
+  Each field must be declared and at least one string literal must remain.
+  Add `ignoreNull: true` separately for nullable string unions. Variant
+  tags must still be required.
 - For `Metadata & { state: 'new' | 'ready' }`, use `property: state`.
   Declare the field exactly once. Keep object aliases in the same file and
   non-generic so every member can be checked.
@@ -285,7 +292,7 @@ named by `target` from the parsed file:
 | Kind | Declaration | Members |
 | --- | --- | --- |
 | `ts-literal-union` | module-level type alias | every union member |
-| `ts-literal-union` with `property: state` | module-level object type alias or interface | only the required identifier field `state` |
+| `ts-literal-union` with `property: state` | module-level object type alias or interface | the identifier field `state` (required by default) |
 | `ts-string-union` | type alias | string members; `null`, `undefined` and other non-string literals are ignored |
 | `ts-const-object-values` | module-level `const` object | every value |
 | `ts-const-object-keys` | `const` object | every key, with shorthand properties and methods |

@@ -1,5 +1,9 @@
 //! PostgreSQL rule evaluation over borrowed, request-scoped SQL facts.
 
+fn replay_cause(file: &str, line: usize) -> String {
+    format!(" because {file}:{line} may change the schema")
+}
+
 pub mod array_columns;
 mod deferred;
 pub use deferred::Deferred;

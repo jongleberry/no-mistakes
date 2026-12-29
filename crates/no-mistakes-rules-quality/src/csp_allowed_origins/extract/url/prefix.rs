@@ -98,7 +98,7 @@ pub(in crate::csp_allowed_origins) fn is_guaranteed_non_third_party_prefix(prefi
 pub(in super::super) fn is_global_or_bare(callee: &Expression<'_>, names: &[&str]) -> bool {
     match unwrap_ts_wrappers(callee) {
         Expression::Identifier(id) => names.contains(&id.name.as_str()),
-        Expression::StaticMemberExpression(member) if !member.optional => {
+        Expression::StaticMemberExpression(member) => {
             names.contains(&member.property.name.as_str())
                 && matches!(
                     unwrap_ts_wrappers(&member.object),

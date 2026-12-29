@@ -1,4 +1,4 @@
-use super::prefix_globs;
+use super::patterns::prefix_globs;
 use no_mistakes_testing_engine::vitest_project_merge::SuitePatterns;
 use std::path::Path;
 

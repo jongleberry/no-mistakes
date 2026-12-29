@@ -94,6 +94,8 @@ pub struct Pending {
     pub module: std::sync::Arc<Module>,
     pub factory_wrappers: std::collections::BTreeSet<String>,
     pub choices: BTreeMap<u32, Choice>,
+    /// Call sequences that require a named value export proof.
+    pub named_calls: BTreeMap<u32, ((u32, u32), super::EmbeddedSqlCall)>,
     pub forwarded_factories: std::collections::BTreeSet<u32>,
     pub requests: BTreeMap<u32, Request>,
     pub proven: std::collections::BTreeSet<u32>,

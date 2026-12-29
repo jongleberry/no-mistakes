@@ -1,0 +1,19 @@
+rules:
+  - rule: postgres-lock-inventory
+    scope: repository
+    include: ['calls.ts']
+    options:
+      importSpecifier: '@synthetic/store'
+      executorNames: [query]
+  - rule: postgres-lock-ordering
+    scope: repository
+    include: ['calls.ts']
+    options:
+      importSpecifier: '@synthetic/store'
+      executorNames: [query]
+  - rule: postgres-lock-reason
+    scope: repository
+    include: ['calls.ts']
+    options:
+      importSpecifier: '@synthetic/store'
+      executorNames: [query]

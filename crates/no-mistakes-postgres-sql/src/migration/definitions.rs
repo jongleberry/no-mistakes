@@ -22,6 +22,7 @@ pub(super) fn record(statement: &Statement, line: usize, ordinal: usize, out: &m
     }
     if opaque::calls_opaque_function(statement) {
         out.push(Event::OpaqueExecution {
+            line,
             can_end_transaction: false,
         });
         return;
@@ -84,9 +85,11 @@ pub(super) fn record(statement: &Statement, line: usize, ordinal: usize, out: &m
         }
         Statement::AlterSchema(_) => out.push(Event::Reset),
         Statement::Execute { .. } => out.push(Event::OpaqueExecution {
+            line,
             can_end_transaction: false,
         }),
         Statement::Call(_) => out.push(Event::OpaqueExecution {
+            line,
             can_end_transaction: true,
         }),
         _ => {}

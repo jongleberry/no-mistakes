@@ -2812,6 +2812,34 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "optional-fetch": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/orders.ts",
+          "line": 2,
+          "message": "Origin 'https://outside.example' used for connect-src is not allowed by CSP in src/csp.ts. Add 'https://outside.example' to connect-src in src/csp.ts or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "return window?.fetch(\"https://outside.example/orders\");"
+        }
+      ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "parse-error-target-advise": {
     "exitCode": 0,
     "report": {

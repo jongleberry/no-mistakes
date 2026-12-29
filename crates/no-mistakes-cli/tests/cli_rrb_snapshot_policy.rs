@@ -214,6 +214,22 @@ fn finite_set_consistency_readonly_and_field_suppressions() {
 }
 
 #[test]
+fn finite_set_consistency_optional_json_matches_snapshot() {
+    let dir = "finite-set-consistency/optional";
+    assert_saved_fixture(
+        "finite_set_consistency_optional",
+        &[
+            rule("default", dir, "default.yml"),
+            rule("optional", dir, ".no-mistakes.yml"),
+            rule("matching", dir, "matching.yml"),
+            rule("drift", dir, "drift.yml"),
+            rule("unsupported", dir, "unsupported.yml"),
+            rule("invalid", dir, "invalid.yml"),
+        ],
+    );
+}
+
+#[test]
 fn finite_set_consistency_selection_json_matches_snapshot() {
     let dir = "finite-set-consistency/selection";
     assert_saved_fixture(

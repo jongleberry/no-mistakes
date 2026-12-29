@@ -105,6 +105,25 @@ pub struct PostgresEmptyReplayRequest<'a> {
 pub type PostgresLockCatalogPredicate =
     fn(&Path, &NoMistakesConfig, &RuleDef, &[PathBuf]) -> Result<bool>;
 
+pub type PostgresUndeclaredExecutorsCheck =
+    fn(&Path, &NoMistakesConfig, &str, &[PathBuf], &CheckFactMap) -> Result<Vec<RuleFinding>>;
+
+pub type PostgresUnanalyzableSchemaDiagnostics =
+    fn(&Path, &NoMistakesConfig, &[PathBuf], &CheckFactMap) -> Result<AnalysisDiagnostics>;
+
+pub type PostgresUnanalyzableSchemaDiagnosticsForRule =
+    fn(&Path, &NoMistakesConfig, &[PathBuf], &CheckFactMap, &str) -> Result<AnalysisDiagnostics>;
+
+pub type PostgresExplainWriteRequiredFiles =
+    fn(&Path, &NoMistakesConfig, &[PathBuf], &SourceStore) -> Result<Arc<BTreeSet<PathBuf>>>;
+
+pub type PostgresFactoryEndGroups = Arc<[Arc<[String]>]>;
+
+pub struct PostgresHeldClientHooks {
+    pub checkout_methods: fn(&NoMistakesConfig) -> Arc<[String]>,
+    pub factory_end_groups: fn(&NoMistakesConfig) -> PostgresFactoryEndGroups,
+}
+
 pub struct PostgresRules {
     pub validate: PostgresValidateRule,
     pub run_filesystem: PostgresRunFilesystemRule,
@@ -119,4 +138,9 @@ pub struct PostgresRules {
         fn(&PostgresEmptyReplayRequest<'_>, &[String]) -> Result<Option<RuleFinding>>,
     pub test_state_mutation_matcher: fn(&RuleDef, bool) -> Result<PostgresPathMatcher>,
     pub benchmark_bounds: fn(&SqlStatementFileFacts, &SchemaCatalog) -> usize,
+    pub unanalyzable_schema_diagnostics: PostgresUnanalyzableSchemaDiagnostics,
+    pub unanalyzable_schema_diagnostics_for_rule: PostgresUnanalyzableSchemaDiagnosticsForRule,
+    pub undeclared_executors_check: PostgresUndeclaredExecutorsCheck,
+    pub explain_write_rollback_required_files: PostgresExplainWriteRequiredFiles,
+    pub held_client: PostgresHeldClientHooks,
 }

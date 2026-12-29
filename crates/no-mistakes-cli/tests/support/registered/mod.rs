@@ -48,6 +48,7 @@ mod pnpm_overrides_ban;
 mod pnpm_release_age_policy;
 mod postgres_check_runner;
 mod postgres_embedded_rules;
+mod postgres_graph_rules;
 mod postgres_lock_inventory;
 mod postgres_projection_scope;
 mod postgres_schema_rules;

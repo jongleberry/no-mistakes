@@ -11,7 +11,8 @@ mod swift;
 mod try_body;
 
 pub(crate) use go_dirs::collect_go;
-pub(crate) use model::{NativeLang, Site, SiteKind};
+#[doc(hidden)]
+pub use model::{NativeLang, Site, SiteKind};
 
 /// Go is missing here: [`collect_go`] reads a whole package at a time.
 pub(crate) fn lang_for_extension(ext: &str) -> Option<NativeLang> {

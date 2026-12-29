@@ -31,7 +31,8 @@ impl DepGraph {
     }
 
     /// Canonical live const binding selected by one retained runtime import.
-    pub(crate) fn imported_value(
+    #[doc(hidden)]
+    pub fn imported_value(
         &self,
         file: &std::path::Path,
         selector: &str,
@@ -63,7 +64,8 @@ impl DepGraph {
         }
     }
 
-    pub(crate) fn imported_namespace(
+    #[doc(hidden)]
+    pub fn imported_namespace(
         &self,
         file: &std::path::Path,
         selector: &str,
@@ -74,7 +76,8 @@ impl DepGraph {
         }
     }
 
-    pub(crate) fn namespace_exports_value(
+    #[doc(hidden)]
+    pub fn namespace_exports_value(
         &self,
         namespace: &std::path::Path,
         producer: &std::path::Path,

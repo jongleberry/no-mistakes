@@ -1,5 +1,6 @@
 impl DepGraph {
-    pub(crate) fn matches_module_export(
+    #[doc(hidden)]
+    pub fn matches_module_export(
         &self,
         module: &str,
         export: &str,

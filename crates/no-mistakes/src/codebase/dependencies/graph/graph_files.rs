@@ -41,7 +41,8 @@ impl GraphFiles {
         Self::from_files(all)
     }
 
-    pub(crate) fn from_files(all: Vec<PathBuf>) -> Self {
+    #[doc(hidden)]
+    pub fn from_files(all: Vec<PathBuf>) -> Self {
         let resource_candidates = all.clone();
         Self::from_files_with_resource_candidates_excluding_indexable(
             all,

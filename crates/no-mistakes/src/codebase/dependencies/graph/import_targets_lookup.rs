@@ -16,7 +16,8 @@ impl DepGraph {
         self.import_targets.get(importer)?.get(specifier)
     }
 
-    pub(crate) fn import_target_for_kind(
+    #[doc(hidden)]
+    pub fn import_target_for_kind(
         &self,
         importer: &Path,
         specifier: &str,

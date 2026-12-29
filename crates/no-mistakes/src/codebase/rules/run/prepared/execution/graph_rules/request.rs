@@ -49,7 +49,7 @@ pub struct GraphRuleRequest<'a> {
         Option<&'a crate::codebase::rules::PreparedPlaywrightProjectCatalog>,
 }
 
-#[cfg(feature = "test-support")]
+#[cfg(any(test, feature = "test-support"))]
 impl<'a> GraphRuleRequest<'a> {
     pub fn for_test(
         root: &'a Path,

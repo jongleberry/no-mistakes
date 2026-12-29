@@ -48,7 +48,7 @@ impl DepGraph {
 
 impl DepGraph {
     /// Canonical repository callables exposed by a configured import selector.
-    pub(crate) fn module_export_nodes(&self, module: &str, export: &str) -> Vec<NodeId> {
+    pub fn module_export_nodes(&self, module: &str, export: &str) -> Vec<NodeId> {
         self.module_files.get(module).into_iter().flatten().filter_map(|file| {
             match self.callable_export_resolutions.get(&(file.clone(), export.to_string()))? {
                 ExportedCallableResolution::Callable(file, scope, Some(id)) => Some(NodeId::callable(file, scope.clone(), *id)),
@@ -68,7 +68,7 @@ impl DepGraph {
         self.call_prerequisites.calls.get(file).and_then(|sites| sites.get(&offset)).into_iter().flatten()
     }
 
-    pub(crate) fn failed_call_sources(&self, site: &ResolvedCallSite) -> impl Iterator<Item = &std::path::PathBuf> {
+    pub fn failed_call_sources(&self, site: &ResolvedCallSite) -> impl Iterator<Item = &std::path::PathBuf> {
         self.failed_call_sources_at(&site.file, site.offset)
     }
 

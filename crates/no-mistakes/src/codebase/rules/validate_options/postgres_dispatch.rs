@@ -13,15 +13,6 @@ pub(in crate::codebase::rules) fn validate_postgres_rule(
     rule: &RuleDef,
     context: &ValidationContext<'_>,
 ) -> Option<Result<BTreeSet<String>>> {
-    if rule.rule == crate::codebase::rules::POSTGRES_LOCK_REASON {
-        return Some(
-            crate::codebase::rules::postgres_lock_reason::collect_application_errors(
-                context.root,
-                context.config,
-                rule,
-            ),
-        );
-    }
     let validate = POSTGRES_VALIDATORS
         .iter()
         .flat_map(|group| group.iter())

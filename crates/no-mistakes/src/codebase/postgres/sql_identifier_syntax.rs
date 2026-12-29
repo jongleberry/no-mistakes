@@ -60,6 +60,22 @@ pub struct FileFacts {
     /// One SQL parse per recovered alternative, shared by low policy projections.
     pub recovered_statements: std::sync::OnceLock<literal_projection::RecoveredStatements>,
 }
+impl FileFacts {
+    pub fn has_recovery_sink(&self, profile: &EmbeddedSqlOptions, span: Span) -> bool {
+        self.recovery
+            .sinks
+            .get(profile)
+            .is_some_and(|sinks| sinks.contains(&span))
+    }
+    #[cfg(feature = "test-support")]
+    pub fn has_recovery_calls(&self) -> bool {
+        !self.recovery.calls.is_empty()
+    }
+    #[cfg(feature = "test-support")]
+    pub fn has_recovery_functions(&self) -> bool {
+        !self.recovery.functions.is_empty()
+    }
+}
 struct Call {
     span: Span,
     callee: Option<(Span, Vec<String>)>,
@@ -134,18 +150,8 @@ pub(crate) mod tests;
 mod detached_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod escape_site_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-mod low_max_bind_parity_tests;
-#[cfg(test)]
-mod metadata_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-mod runtime_span_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod template_bind_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-mod typed_computed_parameter_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod typed_transport_policy_tests;
 
 /// Read only module-level constants from the shared AST. The import locator
 /// decides which bindings are reachable from a selected member call.

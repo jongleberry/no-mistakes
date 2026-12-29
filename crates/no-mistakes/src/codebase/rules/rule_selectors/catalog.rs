@@ -34,12 +34,11 @@ pub(super) fn application_requires_schema_catalog(
                 && options.get("useSchemaCatalog").and_then(Value::as_bool) == Some(true)
         }
         "postgres-column-check-constraints" => !path.is_empty(),
-        "postgres-lock-written-rows-only" => {
-            super::super::postgres_lock_written_rows_only::requires_schema_catalog(
-                root, config, rule, files,
-            )
-            .unwrap_or(false)
-        }
+        "postgres-lock-written-rows-only" => (crate::codebase::rules::rule_set::postgres()
+            .lock_written_rows_only_requires_catalog)(
+            root, config, rule, files
+        )
+        .unwrap_or(false),
         "postgres-generated-column-predicates" => {
             !path.trim().is_empty()
                 || options

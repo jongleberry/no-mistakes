@@ -161,10 +161,17 @@ Language test plans follow the same native shape. Configure
 `tests.python.packages`, `tests.go.modules`, `tests.rust.packages`,
 `tests.rails.apps`, `tests.php.apps`, `tests.java.packages`, `tests.kotlin.packages`, `tests.elixir.apps`, or `tests.dart.packages`. Empty lists disable that frontend.
 `tests plan python|go|cargo|rails|php|java|kotlin|elixir|dart` then emits `pytest` /
-`python -m unittest`, `go [-C <module>] test`, `cargo test -p`, `bin/rails test` / `rspec`,
+`python -m unittest`, `go [-C <module>] test`, `cargo test -p`, `bin/rails test` / `rspec` / `ruby -I<dir>lib -I<dir>test -e 'ARGV.shift(ARGV.length).each { |path| require File.expand_path(path) }' --`,
 `phpunit` / `php artisan test`, `mvn test [-f <package>/pom.xml] -Dtest=`,
 `gradle [-p <package>] test --tests`, `mix test <path>`, or `dart test` / `dart pub --directory <package> run test` targets. Untraceable source under those
 roots falls back to discovered tests in the owning package, module, or app.
+For `tests.rails.apps`, a directory containing `bin/rails`, `config/application.rb`, or
+`config/routes.rb` (or a subdirectory inside one) is treated as a Rails app: it uses
+suffix-only discovery (`*_spec.rb` under `spec/`, `*_test.rb` under `test/`) and runs
+Minitest files with `bin/rails test`. Without those markers, it is a standalone Minitest
+suite: discovery also matches `test/**/test_*.rb` (excluding `test_helper.rb`) and runs
+Minitest files with `ruby -I<dir>lib -I<dir>test -e 'ARGV.shift(ARGV.length).each { |path| require File.expand_path(path) }' --`
+so batched files all execute; `*_spec.rb` files stay on `rspec`.
 Each `tests.python.packages` entry also sets where absolute imports resolve; see
 [Python import roots](../../tests.md#python-import-roots).
 

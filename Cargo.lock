@@ -1747,6 +1747,7 @@ dependencies = [
 name = "no-mistakes-core"
 version = "0.119.1"
 dependencies = [
+ "aho-corasick",
  "anyhow",
  "apple-plist",
  "clap",
@@ -2136,13 +2137,18 @@ name = "no-mistakes-register-postgres"
 version = "0.119.1"
 dependencies = [
  "anyhow",
+ "dashmap",
+ "globset",
  "no-mistakes-core",
  "no-mistakes-invocation",
  "no-mistakes-postgres-engine",
  "no-mistakes-postgres-rules",
  "no-mistakes-postgres-sql",
  "no-mistakes-rule-kernel",
+ "rayon",
  "serde",
+ "serde_json",
+ "tempfile",
  "yaml_serde",
 ]
 

@@ -420,3 +420,16 @@ test("bundler queries use the nearest or forced resolution mode", { skip: !compi
 });
 
 require("./api-tests/dotnet-plan-reports");
+
+test("local Express installers supply HTTP and route edges", { skip: !compiled }, async () => {
+  const api = require("../index.js");
+  const root = fixture("codebase-analysis", "express-parameters");
+  for (const [file, relationship] of [
+    ["call.ts", "http"],
+    ["client.ts", "route"],
+  ]) {
+    const report = await api.dependencies({ root, files: [file], relationships: [relationship] });
+    assert.deepEqual(report.files, [{ path: "routes.ts", depth: 1, via: [relationship] }]);
+    assert.deepEqual(report.diagnostics, []);
+  }
+});

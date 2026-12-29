@@ -1,7 +1,14 @@
+<!-- cspell:ignore Dispatchable -->
+
 # `no-mistakes queues`
 
 Queue analysis follows the path from a producer to a worker through the job they
 share. This exposes cross-project effects of changes to job contracts.
+
+In Laravel, a job implementing `ShouldQueueAfterCommit` still has a worker.
+Waiting for a commit changes when the job runs. A class using
+`Illuminate\Foundation\Events\Dispatchable` sends an event, so its
+`::dispatch()` calls need no queue worker.
 
 When a TypeScript or JavaScript file has a syntax error, queue queries name
 the skipped file and keep results from the other files. A missing edge may

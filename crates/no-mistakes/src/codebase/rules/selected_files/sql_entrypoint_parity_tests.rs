@@ -10,14 +10,6 @@ const CHECKS: &[(&str, Check)] = &[
         rules::postgres_generated_column_predicates::check_with_files,
     ),
     (
-        "postgres-lock-ordering",
-        rules::postgres_lock_ordering::check_with_files,
-    ),
-    (
-        "postgres-no-offset",
-        rules::postgres_no_offset::check_with_files,
-    ),
-    (
         "postgres-required-predicates",
         rules::postgres_required_predicates::check_with_files,
     ),

@@ -11,6 +11,8 @@ pub(crate) mod builtin_receivers;
 
 mod file_id_map;
 mod file_inventory;
+mod omissions;
+pub(crate) use omissions::checkout_warning;
 mod fixture_read_index;
 #[doc(hidden)]
 pub mod json_key_uses;

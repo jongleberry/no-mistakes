@@ -20,7 +20,10 @@ impl ImportResolver<'_> {
         let workspace_recognized = workspace.recognizes_specifier_from(specifier, file);
         let mut typescript_workspace_checked = false;
         let mut resolver_target = local;
-        if resolver_target.is_none() && workspace_recognized {
+        if resolver_target.is_none()
+            && workspace_recognized
+            && self.module_resolution != crate::workspace_resolution::TypeScriptResolutionMode::Unconfigured
+        {
             typescript_workspace_checked = true;
             resolver_target = self.with_conditions(conditions, |combined| {
                 workspace.typescript_workspace_target(

@@ -10,6 +10,7 @@ pub type TypeScriptEntryMap = std::collections::BTreeMap<PathBuf, TypeScriptPack
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TypeScriptResolutionMode {
+    Unconfigured,
     Bundler,
     Node16,
     NodeNext,
@@ -19,7 +20,10 @@ pub enum TypeScriptResolutionMode {
 
 impl TypeScriptResolutionMode {
     pub fn from_config(mode: Option<&str>) -> Self {
-        match mode.unwrap_or("bundler").to_ascii_lowercase().as_str() {
+        let Some(mode) = mode else {
+            return Self::Unconfigured;
+        };
+        match mode.to_ascii_lowercase().as_str() {
             "node" | "node10" => Self::Node10,
             "node16" | "node18" | "node20" => Self::Node16,
             "nodenext" => Self::NodeNext,

@@ -1,7 +1,8 @@
 # `no-mistakes dependencies`
 
 For static workspace imports, the graph follows the importing file’s TypeScript
-configuration. A package with both `main` and `module` can therefore point to
+configuration. Without an owning configuration, workspace imports keep their
+runtime targets. A package with both `main` and `module` can therefore point to
 `main` in the graph while a test runner loads `module`. A declaration or
 TypeScript source can also take precedence over JavaScript. In bundler mode,
 `module-sync` only participates when listed in `customConditions`. Runtime

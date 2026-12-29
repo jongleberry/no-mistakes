@@ -144,3 +144,18 @@ fn catalog_matcher_matches_absolute_config_dir_include_and_exclude_globs() {
     assert!(!matcher.owns(&excluded));
     assert!(!matcher.owns(&root.join("outside.ts")));
 }
+
+#[test]
+fn catalog_matcher_expands_directory_after_wildcard_parent() {
+    let root = normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/tsconfig/wildcard-parent"),
+    );
+    let config = root.join("tsconfig.json");
+    let entry = root.join("modules/ui/src/a.ts");
+    let visible = [config.clone(), entry.clone()];
+    let mut builder = CatalogBuilder::new(&root, std::slice::from_ref(&root), &visible, None, None);
+    let matcher = builder.load_effective(&config).unwrap().matcher();
+
+    assert!(matcher.owns(&entry));
+    assert!(!GlobRule::new(&root, "modules/*").unwrap().matches(&entry));
+}

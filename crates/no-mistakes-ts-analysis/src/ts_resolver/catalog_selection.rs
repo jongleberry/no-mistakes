@@ -172,9 +172,10 @@ impl GlobRule {
         } else {
             value.to_string()
         };
-        let value = if !value.contains('*')
-            && !value.contains('?')
-            && !value.contains('[')
+        // TypeScript infers a directory from the last component. A wildcard
+        // in a parent selects directories without limiting their descendants.
+        let last = value.trim_end_matches('/').rsplit('/').next().unwrap_or_default();
+        let value = if !last.contains(['*', '?', '['])
             && Path::new(&value).extension().is_none()
         {
             format!("{}/**", value.trim_end_matches('/'))

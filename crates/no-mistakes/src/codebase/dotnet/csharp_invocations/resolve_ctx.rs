@@ -39,6 +39,7 @@ impl FileResolveCtx<'_> {
                 receiver_created_type,
                 is_this,
                 member,
+                ..
             } => self.resolve_member(
                 inv,
                 receiver_chain,

@@ -105,23 +105,6 @@ fn a_query_rejects_a_path_that_never_existed() {
 }
 
 #[test]
-fn a_query_accepts_new_and_deleted_files() {
-    let fixture = repository();
-    let root = fixture.path();
-    for command in ["dependents", "dependencies", "flow", "import-usages"] {
-        for path in ["src/new.ts", "src/staged.ts", "src/unstaged.ts"] {
-            report(root, &[command, path, "--json"]);
-        }
-    }
-    // The working directory is the second place a path can start from.
-    let cwd = root.join("src");
-    for file in ["staged.ts", "../src/staged.ts"] {
-        let nested = report(&cwd, &["dependents", file, "--root", "..", "--json"]);
-        assert_eq!(nested["files"], json!([]));
-    }
-}
-
-#[test]
 fn a_query_accepts_package_names_that_look_like_files() {
     let fixture = repository();
     let root = fixture.path();
@@ -384,59 +367,8 @@ fn a_query_rejects_an_export_that_the_file_does_not_have() {
     report(root, &[&["dependents"], &private[..]].concat());
 }
 
-#[test]
-fn a_changed_file_that_never_existed_is_a_warning() {
-    let fixture = repository();
-    let root = fixture.path();
-    let known = ["src/b.ts", "src/new.ts", "src/staged.ts", "src/unstaged.ts"];
-    let unknown = json!([{
-        "type": "unknown-changed-file",
-        "message": UNKNOWN,
-        "file": "scr/b.ts",
-    }]);
-
-    let ci = |files: &[&str]| {
-        let args = [&["ci", "impact", "--json"], files].concat();
-        report(root, &args)["warnings"].clone()
-    };
-    assert_eq!(ci(&known), json!([]));
-    assert_eq!(
-        ci(&["src/b.ts", "scr/b.ts", "scr/b.ts"]),
-        json!([{ "path": "scr/b.ts", "message": UNKNOWN }])
-    );
-
-    let checks = |files: &[&str]| {
-        let args = [&["impacted-checks", "--json"], files].concat();
-        report(root, &args)["warnings"].clone()
-    };
-    assert_eq!(checks(&known), json!([]));
-    assert_eq!(checks(&["src/b.ts", "scr/b.ts"]), unknown);
-
-    let plan = |files: &[&str]| {
-        let mut args = vec!["tests", "plan", "vitest", "--json"];
-        args.extend(files.iter().flat_map(|file| ["--changed-file", *file]));
-        report(root, &args)["warnings"].clone()
-    };
-    assert_eq!(plan(&known), json!([]));
-    assert_eq!(plan(&["src/b.ts", "scr/b.ts"]), unknown);
-}
-
-#[test]
-fn the_paths_format_prints_the_warning_to_stderr() {
-    let fixture = repository();
-    for command in [
-        &["ci", "impact", "scr/b.ts"][..],
-        &["impacted-checks", "scr/b.ts"],
-        &["tests", "plan", "vitest", "--changed-file", "scr/b.ts"],
-    ] {
-        let output = run(fixture.path(), &[command, &["--format", "paths"]].concat());
-        assert_eq!(output.status.code(), Some(0), "{command:?}: {output:?}");
-        assert!(output.stdout.is_empty(), "{command:?}: {output:?}");
-        let stderr = String::from_utf8(output.stderr).unwrap();
-        let expected = format!("warning: scr/b.ts: {UNKNOWN}");
-        assert!(stderr.lines().any(|line| line == expected), "{stderr}");
-    }
-}
+#[path = "cli_missing_paths/changed.rs"]
+mod changed;
 
 #[test]
 fn only_the_disk_answers_outside_a_git_repository() {
@@ -497,3 +429,6 @@ fn shared_queue_job_names_and_qualified_names_are_accepted() {
 
 #[path = "cli_missing_paths/rest_and_alias.rs"]
 mod rest_and_alias;
+
+#[path = "cli_missing_paths/traversal_root.rs"]
+mod traversal_root;

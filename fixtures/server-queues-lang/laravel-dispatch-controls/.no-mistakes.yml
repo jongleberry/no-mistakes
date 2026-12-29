@@ -1,0 +1,7 @@
+tests:
+  php: {framework: laravel, apps: ["."]}
+projects:
+  api:
+    type: server
+    root: .
+    queues: {enqueues: ["app/**/*.php"], workers: ["app/**/*.php"]}

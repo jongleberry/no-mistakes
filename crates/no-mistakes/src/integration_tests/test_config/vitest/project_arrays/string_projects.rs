@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 
 mod config_paths;
 mod folder_configs;
+mod nested;
 mod roots;
 use config_paths::is_runtime_project_source;
 pub(super) use config_paths::is_vitest_project_config;
@@ -20,9 +21,11 @@ pub(super) fn string_project_options_for_paths(
     paths: impl IntoIterator<Item = PathBuf>,
     ctx: &mut Ctx<'_, '_>,
 ) -> Result<Vec<Options>> {
+    let modern =
+        super::super::defaults::modern_projects(ctx.path.parent().unwrap_or(Path::new(".")));
     paths
         .into_iter()
-        .map(|path| parse_string_project(&path, ctx))
+        .map(|path| parse_projects(&path, ctx.resolver, ctx.seen, modern))
         .collect::<Result<Vec<_>>>()
         .map(|options| options.into_iter().flatten().collect())
 }
@@ -89,26 +92,31 @@ fn slash_path(path: &Path) -> String {
     no_mistakes_invocation::RepoPath::slash_portable_display(path)
 }
 
-fn parse_string_project(path: &Path, ctx: &mut Ctx<'_, '_>) -> Result<Option<Options>> {
-    parse_string_project_with_resolver(path, ctx.resolver, ctx.seen)
-}
-
 pub(in crate::integration_tests::test_config::vitest) fn parse_string_project_with_resolver(
     path: &Path,
     resolver: &dyn crate::codebase::ts_resolver::ImportResolution,
     seen: &mut BTreeSet<PathBuf>,
 ) -> Result<Option<Options>> {
+    Ok(parse_projects(path, resolver, seen, false)?.pop())
+}
+
+fn parse_projects(
+    path: &Path,
+    resolver: &dyn crate::codebase::ts_resolver::ImportResolution,
+    seen: &mut BTreeSet<PathBuf>,
+    modern: bool,
+) -> Result<Vec<Options>> {
     if !seen.insert(path.to_path_buf()) {
-        return Ok(None);
+        return Ok(Vec::new());
     }
     let result = match crate::integration_tests::runner_config::read_request_source(path) {
-        Err(_) => Ok(None),
+        Err(_) => Ok(Vec::new()),
         Ok(source) if is_runtime_project_source(path) => {
             crate::integration_tests::runner_config::with_program(
                 path,
                 &source,
                 |program, source| {
-                    parse_string_project_program(program, source, path, resolver, seen)
+                    parse_string_project_program(program, source, path, resolver, seen, modern)
                 },
             )
             .and_then(|options| options)
@@ -119,7 +127,7 @@ pub(in crate::integration_tests::test_config::vitest) fn parse_string_project_wi
             || {},
             |program, source, diagnostic| {
                 diagnostic.map_or_else(
-                    || parse_string_project_program(program, source, path, resolver, seen),
+                    || parse_string_project_program(program, source, path, resolver, seen, modern),
                     |diagnostic| Err(anyhow::anyhow!(diagnostic)),
                 )
             },
@@ -136,7 +144,8 @@ fn parse_string_project_program(
     path: &Path,
     resolver: &dyn crate::codebase::ts_resolver::ImportResolution,
     seen: &mut BTreeSet<PathBuf>,
-) -> Result<Option<Options>> {
+    modern: bool,
+) -> Result<Vec<Options>> {
     let mut local_seen = BTreeSet::new();
     let mut object_seen = BTreeSet::new();
     let mut project_ctx = Ctx {
@@ -157,11 +166,18 @@ fn parse_string_project_program(
         ),
     };
     let Some(config) = config_module::exported_config(program, &mut project_ctx)? else {
-        return Ok(None);
+        return Ok(Vec::new());
     };
     if let Some(offset) = config.gap {
         let line = line_for_offset(source, offset);
         crate::integration_tests::runner_config::record_unresolved_vitest_projects(path, line);
+    }
+    if modern && config.read && !config.projects.options.is_empty() {
+        return Ok(nested::expand(
+            path,
+            config.options,
+            config.projects.options,
+        ));
     }
     let mut options = if config.read {
         config.options
@@ -171,7 +187,7 @@ fn parse_string_project_program(
     options.standalone_config = true;
     options.config_base = path.parent().map(Path::to_path_buf);
     options.standalone_config_path = Some(path.to_path_buf());
-    Ok(Some(options))
+    Ok(vec![options])
 }
 
 #[cfg(test)]

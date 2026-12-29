@@ -153,6 +153,7 @@ fn build_report(file: &Path, symbol: &str, view: &View) -> Result<SignatureImpac
         definition,
         exports,
         production_callers,
+        affected_imports: Default::default(),
         test_callers,
         suggested_tests,
         warnings,

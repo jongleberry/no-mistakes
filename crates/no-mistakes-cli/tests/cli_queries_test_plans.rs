@@ -32,6 +32,8 @@ mod cli_test_plan_json_assets;
 mod cli_test_plan_bun_followups;
 #[path = "cli_test_plan_lang.rs"]
 mod cli_test_plan_lang;
+#[path = "cli_test_plan_symfony_yaml.rs"]
+mod cli_test_plan_symfony_yaml;
 #[path = "cli_test_plan_deleted_helpers.rs"]
 mod cli_test_plan_deleted_helpers;
 #[path = "cli_test_plan_namespace_peers.rs"]
@@ -169,3 +171,8 @@ mod cli_native_plan_tsconfig;
 mod cli_missing_base;
 #[path = "cli_missing_base_conditions.rs"]
 mod cli_missing_base_conditions;
+#[path = "cli_runnable_commands.rs"]
+mod cli_runnable_commands;
+
+#[path = "cli_newest_tool_versions.rs"]
+mod cli_newest_tool_versions;

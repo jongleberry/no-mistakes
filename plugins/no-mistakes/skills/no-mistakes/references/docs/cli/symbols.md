@@ -42,6 +42,13 @@ Use signature-impact mode before changing a function export signature:
 no-mistakes symbols src/api.mts --mode signature-impact --symbol handler --format json
 ```
 
+For a TS/JS export rename, check `affectedImports ?? []` for additional
+sorted, unique file paths with a matching import, including unused aliases
+and type imports through re-exports. Caller and export files are excluded.
+A stable barrel alias may shield a consumer. For wider type propagation,
+intersect `dependents` with the owning TypeScript project's file list and
+confirm new diagnostics with the compiler.
+
 This report groups the symbol definition, export/re-export paths, production
 callers, test callers, and suggested focused tests. Signature-impact results
 include `unanalyzed`, an array of `{ file, reason }` records. Unrelated failures

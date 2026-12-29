@@ -35,10 +35,12 @@ pub(crate) fn jsdoc_gap_may_name_target(
 }
 
 fn strip_ts_js_ext(path: &Path) -> std::path::PathBuf {
-    let text = path.to_string_lossy();
+    let Some(name) = path.file_name().and_then(std::ffi::OsStr::to_str) else {
+        return path.to_path_buf();
+    };
     for ext in EXTENSIONS {
-        if let Some(stem) = text.strip_suffix(ext) {
-            return std::path::PathBuf::from(stem);
+        if let Some(stem) = name.strip_suffix(ext) {
+            return path.with_file_name(stem);
         }
     }
     path.to_path_buf()

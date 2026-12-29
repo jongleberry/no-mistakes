@@ -12,6 +12,17 @@ files with syntax errors, even when the parser recovered an import. A
 `source-parse-error` diagnostic names the affected file when the selected
 relationships rely on its source.
 
+An `incomplete-checkout` diagnostic counts missing tracked JavaScript and
+TypeScript files that could import the queried source or an asset such as
+JSON or CSS. For direct readers, `--test` checks missing paths against runner
+patterns even when other tests are present. An empty result with this
+diagnostic cannot rule out consumers.
+
+The count omits files under built-in exclusions such as `fixtures/` and
+build output, even with `filesystem.followBuildOutput` enabled. A missing
+importer there may have been reachable through another import. Counting
+every file in those directories would also flag unrelated sparse paths.
+
 When a Fastify prefix is unknown, `omitted-server-route` identifies the
 registration that prevented matching callers to a handler. An empty result
 then cannot rule out clients of that handler.

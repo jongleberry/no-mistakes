@@ -79,7 +79,7 @@ pub(super) fn apply(
         return Ok(());
     };
     if !enabled && !args.direct_test_owner {
-        super::warnings::warn_unaccounted_environment(framework, prepared, plan);
+        super::warnings::warn_unaccounted_environment(framework, prepared, plan)?;
     }
     if !enabled || plan.unaccounted_changed_files.is_empty() {
         return Ok(());

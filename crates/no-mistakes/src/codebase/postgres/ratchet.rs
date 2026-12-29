@@ -7,13 +7,15 @@ use rayon::prelude::*;
 use std::{collections::BTreeSet, path::Path};
 
 mod advisory;
-pub(crate) use advisory::{advisory_digest, call_digest, line_digest};
+pub use advisory::call_digest;
+pub(crate) use advisory::{advisory_digest, line_digest};
 mod fingerprint;
 mod gaps;
 pub(crate) mod native;
 pub(crate) use native::input_failures;
 mod non_ts;
-pub(crate) use fingerprint::{fingerprints, sql_fingerprint, CallFingerprints};
+pub use fingerprint::sql_fingerprint;
+pub(crate) use fingerprint::{fingerprints, CallFingerprints};
 
 type Span = (u32, u32);
 

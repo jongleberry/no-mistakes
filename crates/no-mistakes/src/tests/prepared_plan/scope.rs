@@ -43,7 +43,16 @@ pub(super) struct SeedScopeRequest<'a> {
     pub(super) collected: &'a ChangedFiles,
 }
 
+#[path = "scope_checkout.rs"]
+mod checkout;
+
 pub(super) fn build_seed_inventory(request: SeedScopeRequest<'_>) -> Result<SeedInventory> {
+    let mut result = visible_seed_inventory(&request)?;
+    checkout::warn(&request, &mut result)?;
+    Ok(result)
+}
+
+fn visible_seed_inventory(request: &SeedScopeRequest<'_>) -> Result<SeedInventory> {
     let server_route_projects = if request.config.projects.is_empty()
         || !matches!(request.args.framework, Some(TestFramework::Playwright))
     {
@@ -77,7 +86,7 @@ pub(super) fn build_seed_inventory(request: SeedScopeRequest<'_>) -> Result<Seed
             && super::javascript_dependency_framework(request.args.framework)
         {
             source_counts.runner_tests =
-                extend_unique(&mut seen, &mut seed_files, runner_tests(&request)?);
+                extend_unique(&mut seen, &mut seed_files, runner_tests(request)?);
         }
         source_counts.explicit_inputs =
             extend_unique(&mut seen, &mut seed_files, explicit_inputs.iter().cloned());
@@ -130,7 +139,7 @@ pub(super) fn build_seed_inventory(request: SeedScopeRequest<'_>) -> Result<Seed
     }
     source_counts.projects = project_seeds.added_count;
 
-    let runner_tests = runner_tests(&request)?;
+    let runner_tests = runner_tests(request)?;
     source_counts.runner_tests = extend_unique(&mut seen, &mut seed_files, runner_tests);
 
     if matches!(
@@ -160,7 +169,7 @@ pub(super) fn build_seed_inventory(request: SeedScopeRequest<'_>) -> Result<Seed
         source_counts.runner_setups = extend_unique(&mut seen, &mut seed_files, setups);
     }
 
-    let framework_scope = collect_framework_scope(&request)?;
+    let framework_scope = collect_framework_scope(request)?;
     source_counts.framework_scope = extend_unique(&mut seen, &mut seed_files, framework_scope);
     source_counts.explicit_inputs =
         extend_unique(&mut seen, &mut seed_files, explicit_inputs.iter().cloned());
@@ -181,17 +190,4 @@ pub(super) fn build_seed_inventory(request: SeedScopeRequest<'_>) -> Result<Seed
     })
 }
 
-pub(super) fn extend_unique(
-    seen: &mut PathSet,
-    target: &mut Vec<PathBuf>,
-    paths: impl IntoIterator<Item = PathBuf>,
-) -> usize {
-    let mut added = 0usize;
-    for path in paths {
-        if seen.insert(path.clone()) {
-            target.push(path);
-            added += 1;
-        }
-    }
-    added
-}
+include!("scope_extend.rs");

@@ -1,4 +1,3 @@
-use super::calls::join_if;
 use super::env::{eval_receiver, string_literal, GoHelper, RouterState};
 use super::walk::visit_node;
 use crate::codebase::lang_frontends::http_evidence::{join_route_prefix, NativeRouteFact};
@@ -21,7 +20,7 @@ pub(super) fn handle_mount(
     owners: &mut Vec<Option<String>>,
     out: &mut Vec<NativeRouteFact>,
 ) {
-    let (RouterState::Prefix(base), Some(prefix), Some(sub)) = (
+    let (parent, Some(prefix), Some(sub)) = (
         eval_receiver(recv, source, env),
         args.first().and_then(|a| string_literal(*a, source)),
         args.get(1),
@@ -31,18 +30,18 @@ pub(super) fn handle_mount(
     if !prefix.starts_with('/') {
         return;
     }
-    let full_prefix = join_if(&base, &prefix);
+    let child = parent.nested(&prefix);
+    let (RouterState::Prefix(full_prefix) | RouterState::PartialGroup(full_prefix)) = &child else {
+        return;
+    };
     if sub.kind() == "identifier" {
         let Some(sub_name) = source.get(sub.byte_range()) else {
             return;
         };
-        env.insert(
-            sub_name.to_owned(),
-            RouterState::Prefix(full_prefix.clone()),
-        );
+        env.insert(sub_name.to_owned(), child.clone());
         for (route, route_owner) in out.iter_mut().zip(owners.iter_mut()) {
             if route_owner.as_deref() == Some(sub_name) {
-                route.path = join_route_prefix(&full_prefix, &route.path);
+                route.path = join_route_prefix(full_prefix, &route.path);
                 *route_owner = owner.clone();
             }
         }
@@ -71,7 +70,7 @@ pub(super) fn handle_mount(
         &mut sub_out,
     );
     for mut r in sub_out {
-        r.path = join_route_prefix(&full_prefix, &r.path);
+        r.path = join_route_prefix(full_prefix, &r.path);
         out.push(r);
         owners.push(owner.clone());
     }

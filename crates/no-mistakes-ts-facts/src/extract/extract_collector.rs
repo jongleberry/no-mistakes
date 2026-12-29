@@ -120,7 +120,7 @@ struct ImportCollector {
     private_constructor_classes: Vec<CallableId>,
     class_declaration_lines: Vec<(CallableId, u32)>,
     erased_references: Vec<usize>,
-    /// The object of the member expression whose reference was recorded last.
+    /// Span of a name announced as no use of its own: a member or dotted-name head, or a name that is only exported again.
     reference_object: Option<oxc_span::Span>,
     namespace: NamespaceState,
     /// Balanced depth inside TS `namespace` / `declare module` / `declare global`.

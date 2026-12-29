@@ -14,6 +14,7 @@ pub(super) struct UnreadUses<'a> {
     by_name: FilesByName<'a>,
     restricted: Option<RestrictedUses<'a>>,
     found: BTreeSet<(PathBuf, Option<usize>, String)>,
+    python_receivers: BTreeSet<(PathBuf, u32, String)>,
 }
 
 impl<'a> UnreadUses<'a> {
@@ -31,6 +32,7 @@ impl<'a> UnreadUses<'a> {
             restricted: None,
             facts,
             found,
+            python_receivers: BTreeSet::new(),
         }
     }
 
@@ -45,10 +47,26 @@ impl<'a> UnreadUses<'a> {
         let possible = self
             .facts
             .possible_uses(file, name, known, &self.by_name, restricted);
+        let has_possible = !possible.is_empty();
         let entries = possible.iter();
         let entries = entries.map(|one| (one.file.clone(), one.line, one.message()));
         self.found.extend(entries);
-        !possible.is_empty() || !self.python_gaps().is_empty()
+        let receiver_gap = self.collect_python_receivers(file, name);
+        has_possible || receiver_gap || !self.python_gaps().is_empty()
+    }
+
+    fn collect_python_receivers(&mut self, file: &Path, name: &str) -> bool {
+        let Some((target, matches)) = super::python_receivers::method_matches(self.view, name)
+        else {
+            return false;
+        };
+        let mut any = false;
+        for use_ in matches.uncertain.iter().filter(|use_| use_.file != file) {
+            any = true;
+            self.python_receivers
+                .insert((use_.file.clone(), use_.line, target.method.clone()));
+        }
+        any
     }
 
     fn python_gaps(&self) -> &[(PathBuf, String)] {
@@ -125,6 +143,9 @@ impl<'a> UnreadUses<'a> {
         }
         for (file, message) in self.python_gaps() {
             gaps.record_gap(file, &view.root, Reason::MissingFacts, message.clone());
+        }
+        for (file, line, method) in &self.python_receivers {
+            gaps.record_python_receiver(file, &view.root, *line, method);
         }
         for (file, message) in self.iter() {
             gaps.record_unread_include(file, &view.root, message.to_string());

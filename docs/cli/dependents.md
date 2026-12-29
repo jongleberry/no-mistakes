@@ -88,6 +88,12 @@ even for unexported names. These candidates add no file-level edges.
 
 Python re-exports count as direct uses. Transitive results include all
 importers of the re-exporting file, even those that import only another name.
+For a method root such as `cart.py#Cart.total`, a receiver call counts when
+the receiver's class is written as a parameter annotation, a constructor call,
+or `self` in the queried class or a subclass. A call to the same method name
+whose receiver class cannot be proven adds no dependent. It is reported as
+`unproven-python-receiver` with the call's file and line, so an empty or short
+list is not read as exhaustive.
 
 <!-- cspell:ignore unconfigured -->
 

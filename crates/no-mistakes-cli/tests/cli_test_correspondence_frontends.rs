@@ -363,3 +363,6 @@ fn test_correspondence_export_reads_follow_out_of_scope_barrels() {
         );
     }
 }
+
+#[path = "cli_test_correspondence_origins.rs"]
+mod origins;

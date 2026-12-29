@@ -290,9 +290,11 @@ repository `unanalyzable` policies override these defaults.
 
 ## Suppression
 
+[Suppress a finding inside an executed SQL template](../docs/configuration/suppressions.md#executed-sql-templates).
+
 Use `-- no-mistakes-disable-next-line postgres-generated-column-predicates` in SQL
 or `// no-mistakes-disable-next-line postgres-generated-column-predicates` in TypeScript.
-Use the same comment syntax for `no-mistakes-disable-line` on the finding
+Outside query templates, use the same syntax for `no-mistakes-disable-line` on the finding
 or `no-mistakes-disable-file` at the start of the file.
 
 SQL recovered from an imported helper is reported in the helper's module at the helper's line. A directive in the helper's file suppresses it, and so does a directive in the calling file (file-level, on the executor call, or on the imported-helper call).

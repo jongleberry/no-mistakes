@@ -1,0 +1,34 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "namespace": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "velka.test.mts",
+          "line": 1,
+          "message": "velka.test.mts: could not determine a unique source for a used export",
+          "rule": "test-correspondence",
+          "sourceLine": "import { jora } from './index.mts'",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-correspondence"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

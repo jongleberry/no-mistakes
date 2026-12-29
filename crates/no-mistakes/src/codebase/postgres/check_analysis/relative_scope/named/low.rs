@@ -42,3 +42,6 @@ pub(in super::super) fn project(
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

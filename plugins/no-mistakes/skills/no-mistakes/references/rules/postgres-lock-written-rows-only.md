@@ -724,6 +724,8 @@ A function declaration or explicitly named function expression supplies its own 
 
 ## Suppression
 
+[Suppress a finding inside an executed SQL template](../docs/configuration/suppressions.md#executed-sql-templates).
+
 Use `no-mistakes-disable-next-line postgres-lock-written-rows-only` immediately
 before the executor call, `no-mistakes-disable-line` on that line, or
 `no-mistakes-disable-file` for a justified file exception. Add a reason:

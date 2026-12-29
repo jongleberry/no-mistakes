@@ -176,22 +176,6 @@ impl<'a> Modules<'a> {
         }
         Binding::Local(file, local)
     }
-
-    fn follow(
-        &self,
-        file: &Path,
-        specifier: &str,
-        name: &'a str,
-        type_lookup: bool,
-        kind: ImportKind,
-        seen: &mut FxHashSet<ExportKey<'a>>,
-    ) -> Binding<'a> {
-        match self.target(file, specifier, kind) {
-            Some(ImportTarget::File(target)) => self.resolve(target, name, type_lookup, seen),
-            Some(ImportTarget::External) => Binding::External,
-            _ => Binding::Unknown,
-        }
-    }
 }
 
 include!("exports_helpers.rs");

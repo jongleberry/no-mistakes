@@ -1,0 +1,13 @@
+{
+  "name": "@demo/ui",
+  "private": true,
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./types.d.ts"
+      },
+      "default": "./runtime.tsx",
+      "require": "./runtime.tsx"
+    }
+  }
+}

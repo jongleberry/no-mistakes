@@ -17,6 +17,7 @@ mod visitor_calls;
 mod visitor_node;
 mod visitor_paths;
 mod visitor_scopes;
+mod visitor_scripts;
 mod visitor_urls;
 mod visitor_vars;
 mod visitor_visit;

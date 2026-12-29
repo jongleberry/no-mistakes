@@ -120,6 +120,7 @@ impl ResourceVisitor<'_> {
                 _ => {}
             }
         }
+        self.predeclare_scripts(statements);
     }
 
     fn predeclare_variable_declaration(&mut self, declaration: &VariableDeclaration<'_>) {
@@ -152,6 +153,23 @@ impl ResourceVisitor<'_> {
             Declaration::FunctionDeclaration(function) => self.predeclare_function(function),
             Declaration::ClassDeclaration(class) => self.predeclare_class(class),
             _ => {}
+        }
+    }
+}
+
+impl ResourceVisitor<'_> {
+    pub(super) fn push_loop_lexical_scope(
+        &mut self,
+        declaration: Option<&VariableDeclaration<'_>>,
+    ) {
+        self.push_lexical_scope();
+        let Some(declaration) = declaration else {
+            return;
+        };
+        if declaration.kind != VariableDeclarationKind::Var {
+            for declarator in &declaration.declarations {
+                self.shadow_pattern(&declarator.id);
+            }
         }
     }
 }

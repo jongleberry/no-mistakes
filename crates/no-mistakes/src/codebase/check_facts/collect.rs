@@ -93,8 +93,13 @@ fn collect_check_facts_inner(
         if graph_files_complete && playwright.is_none() {
             if let Some(scope) = plan.export_scope.take().filter(|s| s.matches(plan.graph)) {
                 export_projection = Some(exports::collect(
-                    session, root, &sources, (&graph_files, &graph_only_files),
-                    (&plan, &graph_plan), &mut ts, &scope,
+                    session,
+                    root,
+                    &sources,
+                    (&graph_files, &graph_only_files),
+                    (&plan, &graph_plan),
+                    &mut ts,
+                    &scope,
                 ));
                 scope.reduce(&mut plan.graph);
                 scope.reduce(&mut graph_plan.graph);

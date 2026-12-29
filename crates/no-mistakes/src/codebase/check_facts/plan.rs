@@ -176,8 +176,8 @@ pub struct CheckFactPlan {
     pub graph: crate::codebase::ts_source::facts::TsFactPlan,
     pub graph_context: crate::codebase::ts_source::facts::TsFactContext,
 }
-mod merge;
 mod head_calls_only;
+mod merge;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;
 

@@ -187,3 +187,244 @@ def bind_item(items):
         if len(items) >= 10:
             for page in page["Items"]:
                 items.append(page)
+
+
+# Report: these exits only affect item processing.
+def item_continue(items):
+    page = db.scan(TableName="Archive")
+    while "LastEvaluatedKey" in page:
+        page = db.scan(TableName="Archive", ExclusiveStartKey=page["LastEvaluatedKey"])
+        for item in page["Items"]:
+            if not item:
+                continue
+            items.append(item)
+
+
+def item_break(items):
+    page = db.scan(TableName="Archive")
+    while "LastEvaluatedKey" in page:
+        for item in page["Items"]:
+            if not item:
+                break
+            items.append(item)
+        page = db.scan(TableName="Archive", ExclusiveStartKey=page["LastEvaluatedKey"])
+
+
+def inner_while(items):
+    page = db.scan(TableName="Archive")
+    while "LastEvaluatedKey" in page:
+        try:
+            pending = list(page["Items"])
+            while pending:
+                item = pending.pop()
+                if not item:
+                    continue
+                items.append(item)
+                break
+            page = db.scan(TableName="Archive", ExclusiveStartKey=page["LastEvaluatedKey"])
+        except RuntimeError:
+            raise
+
+
+def item_handler(items):
+    page = db.scan(TableName="Archive")
+    while "LastEvaluatedKey" in page:
+        try:
+            page = db.scan(TableName="Archive", ExclusiveStartKey=page["LastEvaluatedKey"])
+            for item in page["Items"]:
+                try:
+                    items.append(item["id"])
+                except KeyError:
+                    continue
+        except RuntimeError:
+            raise
+
+
+def deep_else(items):
+    page = db.scan(TableName="Archive")
+    while "LastEvaluatedKey" in page:
+        for item in page["Items"]:
+            for field in item:
+                if field:
+                    break
+            else:
+                continue
+            items.append(item)
+        page = db.scan(TableName="Archive", ExclusiveStartKey=page["LastEvaluatedKey"])
+
+
+def page_else(items):
+    page = db.scan(TableName="Archive")
+    while "LastEvaluatedKey" in page:
+        page = db.scan(TableName="Archive", ExclusiveStartKey=page["LastEvaluatedKey"])
+    else:
+        return items
+
+
+# Quiet: page exits, changes to the response, or uncertain control flow.
+def for_else():
+    page = db.scan(TableName="Archive")
+    while "LastEvaluatedKey" in page:
+        page = db.scan(TableName="Archive", ExclusiveStartKey=page["LastEvaluatedKey"])
+        for item in page["Items"]:
+            if item:
+                break
+        else:
+            break
+
+
+def while_else(pending):
+    page = db.scan(TableName="Archive")
+    while "LastEvaluatedKey" in page:
+        while pending:
+            pending.pop()
+        else:
+            continue
+        page = db.scan(TableName="Archive", ExclusiveStartKey=page["LastEvaluatedKey"])
+
+
+def nested_return():
+    page = db.scan(TableName="Archive")
+    while "LastEvaluatedKey" in page:
+        page = db.scan(TableName="Archive", ExclusiveStartKey=page["LastEvaluatedKey"])
+        for item in page["Items"]:
+            if item:
+                return item
+
+
+def nested_raise():
+    page = db.scan(TableName="Archive")
+    while "LastEvaluatedKey" in page:
+        page = db.scan(TableName="Archive", ExclusiveStartKey=page["LastEvaluatedKey"])
+        for item in page["Items"]:
+            if item:
+                raise RuntimeError()
+
+
+def with_exit(lock):
+    page = db.scan(TableName="Archive")
+    while "LastEvaluatedKey" in page:
+        page = db.scan(TableName="Archive", ExclusiveStartKey=page["LastEvaluatedKey"])
+        with lock:
+            if page["Count"]:
+                break
+
+
+def match_exit():
+    page = db.scan(TableName="Archive")
+    while "LastEvaluatedKey" in page:
+        page = db.scan(TableName="Archive", ExclusiveStartKey=page["LastEvaluatedKey"])
+        match page["Count"]:
+            case 0:
+                break
+
+
+def handler_break():
+    budget = iter(range(3))
+    page = db.scan(TableName="Archive")
+    while "LastEvaluatedKey" in page:
+        try:
+            page = db.scan(TableName="Archive", ExclusiveStartKey=page["LastEvaluatedKey"])
+            next(budget)
+        except StopIteration:
+            break
+
+
+def handler_return(budget):
+    page = db.scan(TableName="Archive")
+    while "LastEvaluatedKey" in page:
+        try:
+            page = db.scan(TableName="Archive", ExclusiveStartKey=page["LastEvaluatedKey"])
+            next(budget)
+        except RuntimeError:
+            raise
+        except StopIteration:
+            return page
+
+
+def handler_write(budget):
+    page = db.scan(TableName="Archive")
+    while "LastEvaluatedKey" in page:
+        try:
+            page = db.scan(TableName="Archive", ExclusiveStartKey=page["LastEvaluatedKey"])
+            next(budget)
+        except StopIteration:
+            page.clear()
+
+
+def handler_binding():
+    page = db.scan(TableName="Archive")
+    while "LastEvaluatedKey" in page:
+        try:
+            page = db.scan(TableName="Archive", ExclusiveStartKey=page["LastEvaluatedKey"])
+        except RuntimeError as page:
+            continue
+
+
+def handler_raise(budget):
+    page = db.scan(TableName="Archive")
+    while "LastEvaluatedKey" in page:
+        try:
+            page = db.scan(TableName="Archive", ExclusiveStartKey=page["LastEvaluatedKey"])
+            next(budget)
+        except StopIteration:
+            raise RuntimeError()
+
+
+def item_handler_return():
+    page = db.scan(TableName="Archive")
+    while "LastEvaluatedKey" in page:
+        page = db.scan(TableName="Archive", ExclusiveStartKey=page["LastEvaluatedKey"])
+        for item in page["Items"]:
+            try:
+                print(item["id"])
+            except KeyError:
+                return
+
+
+def try_else():
+    page = db.scan(TableName="Archive")
+    while "LastEvaluatedKey" in page:
+        try:
+            page = db.scan(TableName="Archive", ExclusiveStartKey=page["LastEvaluatedKey"])
+        except RuntimeError:
+            raise
+        else:
+            break
+
+
+def try_finally():
+    page = db.scan(TableName="Archive")
+    while "LastEvaluatedKey" in page:
+        try:
+            page = db.scan(TableName="Archive", ExclusiveStartKey=page["LastEvaluatedKey"])
+        finally:
+            break
+
+
+def asserted_budget():
+    remaining = 3
+    page = db.scan(TableName="Archive")
+    while "LastEvaluatedKey" in page:
+        assert remaining
+        remaining -= 1
+        page = db.scan(TableName="Archive", ExclusiveStartKey=page["LastEvaluatedKey"])
+
+
+def handler_continue(budget):
+    page = db.scan(TableName="Archive")
+    while "LastEvaluatedKey" in page:
+        try:
+            next(budget)
+            page = db.scan(TableName="Archive", ExclusiveStartKey=page["LastEvaluatedKey"])
+        except StopIteration:
+            continue
+
+
+def handler_rebind():
+    page = db.scan(TableName="Archive")
+    while "LastEvaluatedKey" in page:
+        try:
+            page = db.scan(TableName="Archive", ExclusiveStartKey=page["LastEvaluatedKey"])
+        except RuntimeError as page:
+            print(page)

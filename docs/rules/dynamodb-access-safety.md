@@ -25,6 +25,23 @@ dynamic `get_paginator` names, untraced receivers using DynamoDB keyword
 arguments, and receivers conditionally rebound across branches are reported as
 unanalyzable.
 
+A Python loop such as `while "LastEvaluatedKey" in page` can read every
+page when it replaces `page` with a scan or query using
+`ExclusiveStartKey=page["LastEvaluatedKey"]`. Skipping an invalid item with
+`continue` in a per-item exception handler or breaking out of an item loop
+still leaves pagination uncapped. A loop's `else` runs outside that loop,
+so a `break` there can stop pagination. The page loop's own `else` runs
+after traversal.
+
+The cursor check stays quiet when it cannot establish unconditional
+continuation. Examples include a counter in the condition, an explicit
+`Limit`, a guarded request, a page-loop jump, a return, an assertion,
+an explicit raise, or a write to the response, including in an exception
+handler. A handler that only re-raises preserves the original error.
+The check also skips pattern matching and requests wrapped in a `try`
+with `else` or `finally`. It examines direct syntax and cannot infer
+arbitrary side effects or exceptions in called functions.
+
 Go SDK v2 writes, batches and transactions use inline request literals.
 Both Go and Python distinguish resending an entire batch from passing only
 `UnprocessedKeys` (get) or `UnprocessedItems` (write) into the next request.

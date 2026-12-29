@@ -2,7 +2,7 @@ use super::retry::{assignment, name, subset};
 use super::syntax::{kwarg, str_literal};
 use crate::facts::{DynamoOpKind, DynamoOperationFact, DynamoPaginationState};
 use ruff_python_ast::visitor::{self, Visitor};
-use ruff_python_ast::{CmpOp, Expr, ExprCall, ExprContext, Stmt, StmtWhile};
+use ruff_python_ast::{CmpOp, ExceptHandler, Expr, ExprCall, ExprContext, Stmt, StmtWhile};
 use ruff_text_size::{Ranged, TextSize};
 
 const KEY: &str = "LastEvaluatedKey";
@@ -20,15 +20,19 @@ pub(super) fn continuation(node: &StmtWhile) -> Option<TextSize> {
         return None;
     }
     let response = name(response)?;
-    let body = match node.body.as_slice() {
-        [Stmt::Try(block)] if block.orelse.is_empty() && block.finalbody.is_empty() => {
-            block.body.as_slice()
-        }
-        body => body,
-    };
     let mut effects = Effects {
         response,
         blocked: false,
+        inner_loops: 0,
+    };
+    let body = match node.body.as_slice() {
+        [Stmt::Try(block)] if block.orelse.is_empty() && block.finalbody.is_empty() => {
+            for handler in &block.handlers {
+                effects.visit_except_handler(handler);
+            }
+            block.body.as_slice()
+        }
+        body => body,
     };
     let mut replacement = None;
     for stmt in body {
@@ -53,6 +57,7 @@ pub(super) fn continuation(node: &StmtWhile) -> Option<TextSize> {
 struct Effects<'a> {
     response: &'a str,
     blocked: bool,
+    inner_loops: usize,
 }
 
 impl Effects<'_> {
@@ -66,20 +71,54 @@ impl Effects<'_> {
 }
 
 impl<'ast> Visitor<'ast> for Effects<'_> {
+    fn visit_except_handler(&mut self, handler: &'ast ExceptHandler) {
+        let ExceptHandler::ExceptHandler(h) = handler;
+        self.blocked |= h
+            .name
+            .as_ref()
+            .is_some_and(|id| id.as_str() == self.response);
+        if let Some(ty) = &h.type_ {
+            self.visit_expr(ty);
+        }
+        // Propagating the original error alone adds no page stop.
+        if !matches!(h.body.as_slice(), [Stmt::Raise(r)] if r.exc.is_none()) {
+            self.visit_body(&h.body);
+        }
+    }
+
     fn visit_stmt(&mut self, stmt: &'ast Stmt) {
-        // Bindings in imports, definitions, patterns and exception handlers
-        // are not ordinary Store expressions. Leave those scopes unproven.
+        // Loop headers can bind or mutate the response. An else suite
+        // targets the enclosing loop, so only the body adds a level.
+        let nested = match stmt {
+            Stmt::For(f) => {
+                self.visit_expr(&f.iter);
+                self.visit_expr(&f.target);
+                Some((&f.body, &f.orelse))
+            }
+            Stmt::While(w) => {
+                self.visit_expr(&w.test);
+                Some((&w.body, &w.orelse))
+            }
+            _ => None,
+        };
+        if let Some((body, otherwise)) = nested {
+            self.inner_loops += 1;
+            self.visit_body(body);
+            self.inner_loops -= 1;
+            self.visit_body(otherwise);
+            return;
+        }
         match stmt {
-            Stmt::Break(_)
-            | Stmt::Continue(_)
+            Stmt::Break(_) | Stmt::Continue(_) => self.blocked |= self.inner_loops == 0,
+            // Stop on potential exits or bindings that lack Store expressions.
+            Stmt::Assert(_)
             | Stmt::Return(_)
             | Stmt::Raise(_)
             | Stmt::Import(_)
             | Stmt::ImportFrom(_)
             | Stmt::FunctionDef(_)
             | Stmt::ClassDef(_)
-            | Stmt::Match(_)
-            | Stmt::Try(_) => self.blocked = true,
+            | Stmt::Match(_) => self.blocked = true,
             _ => visitor::walk_stmt(self, stmt),
         }
     }

@@ -34,7 +34,8 @@ pub(crate) fn push_application_errors(
     }
 }
 
-pub(in crate::codebase::rules) fn collect_config_errors(
+#[doc(hidden)]
+pub fn collect_config_errors(
     root: &Path,
     config_path: Option<&Path>,
     config: &NoMistakesConfig,

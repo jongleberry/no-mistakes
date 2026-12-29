@@ -24,6 +24,7 @@ impl Warning {
         matches!(
             self.r#type.as_str(),
             "dotnet-msbuild-fallback"
+                | "source-parse-error"
                 | crate::tests::configured_plan::UNTRACED_DELETED_FILE_WARNING
                 | "go-module-not-in-go-work"
                 | "go-work-unreadable"
@@ -37,6 +38,7 @@ impl Warning {
                 | "unreadable-launch-folder"
                 | "unknown-types-version"
                 | "unplaced-rust-name"
+                | "vitest-substring-filter"
                 | crate::tests::queue_globs::WARNING_TYPE
                 | crate::tests::unread_markdown::WARNING_TYPE
         ) || self.is_unknown_changed_file()

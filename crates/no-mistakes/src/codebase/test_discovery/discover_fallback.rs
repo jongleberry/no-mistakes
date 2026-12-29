@@ -51,7 +51,52 @@ fn discover_with_fallback(
                 .insert(targets::target_for(request.runner, None, false, None, &rel));
         }
     }
+    if request.runner == TestRunner::Rails {
+        let roots = lang_projects::rails_roots(request.visible_paths);
+        used_fallback = false;
+        targets_by_path.retain(|path, targets| {
+            let rel = crate::codebase::ts_source::relative_slash_path(request.root, path);
+            let normalized = crate::codebase::ts_resolver::normalize_path(path);
+            let rails = normalized.ancestors().any(|dir| roots.contains(dir));
+            if !rel.ends_with("_spec.rb") {
+                if !rel.ends_with("_test.rb") && (rails || !filters::minitest_prefix(&rel)) {
+                    return false;
+                }
+                if !rails {
+                    minitest_commands(&rel, targets);
+                }
+            }
+            used_fallback |= targets.iter().any(|target| target.config.is_none());
+            true
+        });
+    }
     to_discovered(targets_by_path, used_fallback)
+}
+
+fn minitest_commands(rel: &str, targets: &mut BTreeSet<TestExecutionTarget>) {
+    let Some(base) = rel
+        .strip_prefix("test/")
+        .map(|_| String::new())
+        .or_else(|| rel.split_once("/test/").map(|(dir, _)| format!("{dir}/")))
+    else {
+        return;
+    };
+    *targets = std::mem::take(targets)
+        .into_iter()
+        .map(|mut target| {
+            // Plans batch files. Ruby otherwise treats every path after the first
+            // as an argument to the first script.
+            target.base_command = vec![
+                "ruby".into(),
+                format!("-I{base}lib"),
+                format!("-I{base}test"),
+                "-e".into(),
+                "ARGV.shift(ARGV.length).each { |path| require File.expand_path(path) }".into(),
+                "--".into(),
+            ];
+            target
+        })
+        .collect();
 }
 
 fn to_discovered(
@@ -67,4 +112,48 @@ fn to_discovered(
         used_fallback,
         ..Default::default()
     }
+}
+
+fn compile_discovery_projects(
+    runner: TestRunner,
+    projects: &[ConfigProject],
+) -> Result<Vec<(&ConfigProject, Vec<ProjectTestFilter>)>> {
+    projects
+        .iter()
+        .map(|project| {
+            let mut project_filters = vec![runner_candidate_filter(runner, project)?];
+            if runner == TestRunner::Rails {
+                for suite in &project.additional_suites {
+                    project_filters
+                        .push(ProjectTestFilter::from_patterns(&suite.include, &suite.exclude)?);
+                }
+            }
+            Ok((project, project_filters))
+        })
+        .collect()
+}
+
+fn match_compiled_project(
+    runner: TestRunner,
+    project: &ConfigProject,
+    project_filters: &[ProjectTestFilter],
+    rel: &str,
+) -> (bool, bool, bool) {
+    let mut scoped = false;
+    for filter in project_filters {
+        if !filter.includes(rel) {
+            if runner == TestRunner::Swift && filters::swift_target_covers(project, filter, rel) {
+                scoped = true;
+            }
+            continue;
+        }
+        scoped = true;
+        if !filter.excludes(rel) {
+            let confirmed = runner == TestRunner::Jest
+                || (project.matcher_warnings.is_empty() && project.unproven_include.is_empty())
+                || filter.matches_after_fallback(rel);
+            return (true, true, confirmed);
+        }
+    }
+    (scoped, false, false)
 }

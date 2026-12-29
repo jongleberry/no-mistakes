@@ -9,6 +9,7 @@ impl<'a> Classes<'a> {
             local: BTreeMap::new(),
             loaded: BTreeMap::new(),
             output: Vec::new(),
+            lexed: 0,
         };
         // Visit dependencies before subclasses without recursing on import chains.
         let mut seen = std::collections::BTreeSet::from([path]);
@@ -17,7 +18,7 @@ impl<'a> Classes<'a> {
             if ready {
                 classes.path = current.to_owned();
                 let (source, module) = &index.modules[current];
-                let mut reader = Reader::new(source, index, current);
+                let mut reader = Reader::new(source, index, current, false);
                 reader.declarations(&module.body, &mut classes, None);
                 classes
                     .loaded

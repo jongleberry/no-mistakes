@@ -29,6 +29,10 @@ CI step that uses the same version.
 
 ## Change lifecycle
 
+Check graph diagnostics and plan warnings for `source-parse-error`. Repair the
+named TS/JS files and rerun before relying on an empty result. For partial
+`symbols` output, inspect `unanalyzed` even when valid files are present.
+
 For an existing file, plan before editing; for a new file, rerun after it
 exists. Recheck changed files after editing, then validate before handoff.
 
@@ -75,6 +79,8 @@ For package-local Vitest runs, map each config in [`tests.vitest.workingDirector
   stderr and leave stdout machine-readable; see
   [diagnostics](references/docs/cli/diagnostics.md) and
   [heap profiling](references/docs/development/heap-profiling.md).
+- Check `diagnostics` for `missing-traversal-root` before treating empty
+  traversal results as proof that a file has no consumers.
 - Pass `--root <workspace>` explicitly. For `dependencies`, `dependents`/`related`,
   and `tests plan` in normal monorepos omit `--tsconfig` so each importing file
   uses the nearest valid visible `tsconfig.json`/`jsconfig.json` whose `files`,

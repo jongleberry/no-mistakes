@@ -53,6 +53,12 @@ overflow, so the recommendation reports a lower bound and can itself exceed
 the budget. Disable both limits with `--full-suite-threshold off --report-size-limit off`
 or `fullSuiteThreshold: "off", reportSizeLimit: "off"` to require details.
 
+Pass the generated runner arguments through unchanged. A file in
+`checks[].files` can have a different spelling in `command` because a runner
+interprets its argument as a glob or regular expression. Check warnings for
+`vitest-substring-filter` (stderr with `--format commands`). Vitest can run
+additional files whose paths contain the selected path.
+
 For scripts using Node’s `execFile` or `execFileSync`, the default
 `maxBuffer` is 1,048,576 bytes. Raise it or leave room for multibyte text.
 For `--format commands` and paths passed to runners, check `getconf ARG_MAX`
@@ -103,6 +109,16 @@ For Go modules configured in `tests.go.modules`, pass the embedded file to
 `tests plan go --changed-file store/queries/Get.sql`. To see which source
 or test files embed it, run
 `no-mistakes dependents store/queries/Get.sql --root . --relationship resource`.
+
+For Vitest 4 and 5, `test.typecheck.enabled: true` adds the project's
+`typecheck.include` matches to ordinary targets after `typecheck.exclude`.
+The defaults match `**/*.{test,spec}-d.?(c|m)[jt]s?(x)` and exclude
+`**/node_modules/**` and `**/.git/**`. Specifying patterns alone leaves
+type checking opt-in. Inline projects inherit root type checking with
+`extends: true` or by default in Vitest 5. Set `extends: false` to opt out.
+Policy `include` replaces runtime patterns only. Policy `exclude` also filters
+type tests. Use a literal boolean for `typecheck.enabled` to avoid a
+`vitest-suite-unresolved` warning.
 
 Runner selection is applied to test endpoints before impact traversal:
 Vitest plans terminate only at Vitest-owned tests and Playwright plans only at
@@ -250,6 +266,13 @@ fallback. Environment filters and limits run afterward. Legacy `true` and path
 list entries remain broad fallbacks. Trigger paths are ordered: later `!`
 patterns exclude earlier matches and later positive patterns can re-include.
 
+For an `unaccounted-change` warning about a Prisma schema, SQL migration or
+package test script, add the relevant paths to the owning project's trigger.
+For example, use `paths: ["db/**/*.prisma", "db/migrations/**/*.sql", "package.json"]`
+only if that project uses all three inputs. Supply `--base HEAD` for a working
+tree edit to compare `scripts.test`. The trigger matches the manifest path,
+so it can also select tests for other manifest edits.
+
 If the matching changed file is a discovered test, a structured target trigger
 does not expand by default. The changed test and tests that depend on it still
 run through normal graph selection. Add `includeChangedTests: true` only to a
@@ -389,8 +412,10 @@ and the plan is less precise.
 `tests plan vitest` and `testsPlan()` statically trace each project's effective
 `setupFiles` and `globalSetup`, including their ordinary import/re-export
 closure. A changed setup dependency selects only tests owned by that Vitest
-project. Inline projects inherit root setup with `extends: true`.
-Omitting `extends` or setting it to `false` keeps the project independent.
+project. Inline projects inherit root setup by default on Vitest 5 and later.
+The planner also assumes inheritance when it cannot determine the version.
+On Vitest 4 and earlier, set `extends: true` to inherit root setup.
+Set `extends: false` to keep setup independent on any version.
 If the value is unknown, the planner keeps possible root setup and module
 dependencies so a change to one still selects the project. A string config
 in `test.projects` is likewise independent of its referencing config. A static

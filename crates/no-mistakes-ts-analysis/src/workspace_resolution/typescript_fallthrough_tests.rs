@@ -136,3 +136,37 @@ fn a_javascript_exports_target_rewrites_to_typescript_sources() {
         Some(file("src/feature.ts"))
     );
 }
+
+#[test]
+fn node_conditions_depend_on_the_compiler_mode_and_custom_conditions() {
+    use TypeScriptResolutionMode::{Bundler, Node16, NodeNext};
+    let matches = |key, mode, custom: &[String]| {
+        typescript_condition_matches(key, WorkspaceLoadKind::Import, mode, custom)
+    };
+    assert!(!matches("node", Bundler, &[]));
+    for mode in [Node16, NodeNext] {
+        assert!(matches("node", mode, &[]));
+    }
+    for mode in [Bundler, Node16, NodeNext] {
+        for key in ["module-sync", "node-addons"] {
+            assert!(!matches(key, mode, &[]));
+            assert!(matches(key, mode, &[key.to_owned()]));
+        }
+    }
+}
+
+#[test]
+fn unmatched_array_conditions_do_not_hide_a_later_import() {
+    let exports = serde_json::json!({
+        ".": [{"require": "./require.ts"}, {"import": "./import.ts"}]
+    });
+    assert_eq!(
+        resolve(
+            exports,
+            &["require.ts", "import.ts"],
+            WorkspaceLoadKind::Import,
+            TypeScriptResolutionMode::Bundler,
+        ),
+        Some(file("import.ts"))
+    );
+}

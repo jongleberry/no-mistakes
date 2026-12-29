@@ -62,6 +62,22 @@ fn map_typescript_targets(
     }
 }
 
+fn typescript_condition_matches(
+    key: &str,
+    load: WorkspaceLoadKind,
+    mode: TypeScriptResolutionMode,
+    conditions: &[String],
+) -> bool {
+    let operation = match load {
+        WorkspaceLoadKind::Require => "require",
+        WorkspaceLoadKind::Import | WorkspaceLoadKind::Type => "import",
+    };
+    matches!(key, "types" | "default")
+        || key == operation
+        || (key == "node" && mode.node_condition())
+        || conditions.iter().any(|condition| condition == key)
+}
+
 fn typescript_conditional_candidates(
     value: &serde_json::Value,
     internal: bool,
@@ -97,16 +113,7 @@ fn typescript_conditional_candidates(
         serde_json::Value::Object(map) => {
             let mut candidates = Vec::new();
             for (key, item) in map {
-                let operation = match load {
-                    WorkspaceLoadKind::Require => key == "require",
-                    WorkspaceLoadKind::Import | WorkspaceLoadKind::Type => key == "import",
-                };
-                let applies = key == "types"
-                    || key == "default"
-                    || operation
-                    || (key == "node" && mode.node_condition())
-                    || conditions.contains(key);
-                if applies {
+                if typescript_condition_matches(key, load, mode, conditions) {
                     match typescript_conditional_candidates(
                         item, internal, load, mode, conditions,
                     ) {

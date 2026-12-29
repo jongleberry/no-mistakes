@@ -9,20 +9,6 @@ use oxc_ast::ast::{
 };
 use oxc_ast_visit::{walk, Visit};
 
-impl ResourceVisitor<'_> {
-    fn push_loop_lexical_scope(&mut self, declaration: Option<&VariableDeclaration<'_>>) {
-        self.push_lexical_scope();
-        let Some(declaration) = declaration else {
-            return;
-        };
-        if declaration.kind != VariableDeclarationKind::Var {
-            for declarator in &declaration.declarations {
-                self.shadow_pattern(&declarator.id);
-            }
-        }
-    }
-}
-
 impl<'a> Visit<'a> for ResourceVisitor<'a> {
     fn visit_import_declaration(&mut self, import: &ImportDeclaration<'a>) {
         self.register_import(import);
@@ -33,6 +19,7 @@ impl<'a> Visit<'a> for ResourceVisitor<'a> {
         for declarator in &declaration.declarations {
             self.visit_variable_declarator(declarator);
             if declaration.kind == VariableDeclarationKind::Const {
+                self.bind_module_directory(declarator);
                 self.bind_script_path(declarator);
             }
         }
@@ -97,6 +84,11 @@ impl<'a> Visit<'a> for ResourceVisitor<'a> {
 
     fn visit_export_default_declaration(&mut self, export: &ExportDefaultDeclaration<'a>) {
         self.visit_export_default_declaration_impl(export);
+    }
+
+    fn visit_function_body(&mut self, body: &oxc_ast::ast::FunctionBody<'a>) {
+        self.predeclare_statement_bindings(&body.statements);
+        walk::walk_function_body(self, body);
     }
 
     fn visit_block_statement(&mut self, block: &BlockStatement<'a>) {

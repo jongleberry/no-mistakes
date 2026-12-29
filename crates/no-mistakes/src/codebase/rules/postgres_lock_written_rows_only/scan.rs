@@ -38,6 +38,12 @@ pub(super) fn scan(
         .par_iter()
         .filter_map(|path| {
             if crate::codebase::dependencies::extract::is_indexable(path) {
+                if sources.skipped_source(path) {
+                    options
+                        .incomplete_files
+                        .insert(relative_slash_path(root, path));
+                    return None;
+                }
                 if embedded_enabled {
                     Some(file::scan_file(
                         root, options, path, sources, facts, &triggers, catalog,
@@ -49,7 +55,10 @@ pub(super) fn scan(
                     None
                 }
             } else if embedded_enabled
-                && no_mistakes_postgres_engine::prepared::rust_sql::supports(path, &options.embedded)
+                && no_mistakes_postgres_engine::prepared::rust_sql::supports(
+                    path,
+                    &options.embedded,
+                )
             {
                 Some(file::scan_file(
                     root, options, path, sources, facts, &triggers, catalog,

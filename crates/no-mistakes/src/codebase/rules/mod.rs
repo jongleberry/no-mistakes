@@ -11,7 +11,6 @@ pub mod config_diagnostic;
 pub mod configured_root;
 #[doc(hidden)]
 pub mod disable_directive_audit;
-pub(in crate::codebase) mod empty_replay;
 mod entrypoints;
 #[doc(hidden)]
 pub mod file_diagnostics;
@@ -36,7 +35,6 @@ pub mod entry_messages;
 pub mod manifest_analysis;
 #[doc(hidden)]
 pub mod masked_source;
-mod native_sql_advice;
 pub mod path_filter;
 #[doc(hidden)]
 pub mod playwright_project_catalog;
@@ -44,7 +42,8 @@ pub mod playwright_project_catalog;
 pub mod postgres_hooks;
 #[doc(hidden)]
 pub mod prepared_facts;
-mod prepared_postgres_scan;
+#[doc(hidden)]
+pub mod prepared_postgres_scan;
 mod reexports;
 mod rule_context;
 pub mod rule_groups;
@@ -65,7 +64,6 @@ pub mod selected_files;
 pub mod sort_findings;
 #[doc(hidden)]
 pub mod source_access;
-mod sql_glob_rules;
 #[doc(hidden)]
 pub mod standalone_migration;
 #[doc(hidden)]
@@ -75,7 +73,8 @@ pub mod target_roots;
 mod target_warnings;
 #[doc(hidden)]
 pub mod validate_options;
-mod variant_findings;
+#[doc(hidden)]
+pub mod variant_findings;
 #[doc(hidden)]
 pub mod vitest_project_catalog;
 

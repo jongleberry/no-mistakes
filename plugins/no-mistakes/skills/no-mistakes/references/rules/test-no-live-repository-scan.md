@@ -51,6 +51,10 @@ at the top level, the rule still reports that call. If only its exported
 can register the replacement before the test imports the module. Calls made
 by the preload before registration still reach the original function, including
 calls made while the preload’s static imports initialize.
+Replace the exact export the test calls. If a preload imports the module
+and mocks only `count`, the original `scan` still runs. Use a function such as
+`scan: () => Promise.resolve([])` when replacing an async scanner. A getter
+that returns the original scanner leaves the call uncertain.
 The same timing applies when an imported helper calls `scan()`. If the test
 calls that helper both before and after registration, the first call still
 reaches the original body. If uncertain registration order or a replacement

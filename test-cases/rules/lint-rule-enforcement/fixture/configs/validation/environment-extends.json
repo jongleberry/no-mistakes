@@ -1,0 +1,1 @@
+{"extends":["./environment.json"],"rules":{"no-eval":"warn"}}

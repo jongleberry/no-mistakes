@@ -63,14 +63,15 @@ impl View {
     }
 
     pub(super) fn reference_files_from(&self, decl_file: &Path, name: &str) -> BTreeSet<PathBuf> {
+        let symbols = super::view_meta::jvm_symbols(self);
         let facts = self.as_ref_facts();
         let undecided = self.undecided.get_or_init(|| facts.undecided_sources());
         let by_target = self
             .linked_sources
-            .get_or_init(|| facts.linked_sources_map(undecided));
+            .get_or_init(|| facts.linked_sources_map(undecided, symbols));
         let empty = BTreeSet::new();
         let linked = by_target.get(decl_file).unwrap_or(&empty);
-        facts.reference_files(decl_file, name, linked)
+        facts.reference_files(decl_file, name, linked, symbols)
     }
 
     pub(super) fn reverse_adjacency(&self) -> HashMap<PathBuf, BTreeSet<PathBuf>> {

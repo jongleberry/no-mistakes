@@ -115,9 +115,11 @@ impl Visits {
                 }
             }
         }
+        let writes = super::suites::imported_writes(files, resolver);
+        let empty = super::suites::Writes::default();
         // Classify even specs with no helper calls, after all linked URLs exist.
         for spec in plan.paths() {
-            super::suites::link(files, resolver, spec);
+            super::suites::link(files, resolver, spec, writes.get(spec).unwrap_or(&empty));
         }
     }
 }

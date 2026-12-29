@@ -11,6 +11,8 @@ const CASES = [
   ["package-json-registry-only", "fixture/yarn-berry-fail", "configs/yarn-lockfile.yml", 1],
   ["package-json-registry-only", "fixture/bun-fail", "configs/bun-lockfile.yml", 1],
   ["package-json-registry-only", "fixture/bun-lockb", "configs/bun-lockb.yml", 1],
+  ["package-json-no-exact-versions", "fixture/pass", "configs/empty.yml", 0],
+  ["package-json-no-exact-versions", "fixture/fail", "configs/empty.yml", 1],
   ["forbidden-workspace-closure", "npm-clean", "configs/npm-lock.yml", 0],
   ["forbidden-workspace-closure", "npm-transitive-fail", "configs/npm-lock.yml", 1],
   ["forbidden-workspace-closure", "yarn-berry-transitive-fail", "configs/yarn-lock.yml", 1],

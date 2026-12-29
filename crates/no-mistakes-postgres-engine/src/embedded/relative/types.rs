@@ -46,6 +46,14 @@ pub struct PendingRelativeScope {
     pub export_trust: Option<Box<ExportTrust>>,
 }
 
+impl PendingRelativeScope {
+    pub fn needs_projection(&self) -> bool {
+        !self.candidates.is_empty()
+            || !self.typed.requests.is_empty()
+            || !self.typed.named_calls.is_empty()
+    }
+}
+
 /// An alternative projection, applied only after every importer is read-only.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ExportTrust {

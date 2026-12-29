@@ -177,3 +177,42 @@ fn a_partially_unreadable_build_output_stays_uncertain() {
         Some("unanalyzable")
     );
 }
+
+#[test]
+fn shared_expression_metadata_restores_across_many_docker_commands() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: |\n",
+        "          docker build --label \"build_id=${{ github.run_id }}\" -t local_app:1 .\n",
+        "          docker --log-level \"${{ vars.LOG_LEVEL }}\" run --label \"env_name=${{ vars.ENV }}\" local_app:1\n",
+        "          docker pull --platform \"${{ vars.PLATFORM }}\" redis:shared_pull_tag\n",
+        "          docker run --pull=\"${{ vars.PULL_POLICY }}\" redis:pull_policy_tag\n",
+        "          docker rmi \"${{ vars.REMOVE_TAG }}_$SUFFIX\"\n",
+        "          sh -c 'docker run --name \"worker_1\" redis:nested_shared_tag'\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 4, "{:?}", diagnostics.findings);
+    for expected in ["redis:shared_pull_tag", "redis:nested_shared_tag"] {
+        assert!(
+            diagnostics
+                .findings
+                .iter()
+                .any(|finding| finding.target.as_deref() == Some(expected)),
+            "missing finding for {expected}: {:?}",
+            diagnostics.findings
+        );
+    }
+    for restored in [
+        "--pull=${{ vars.PULL_POLICY }}",
+        "${{ vars.REMOVE_TAG }}_$SUFFIX",
+    ] {
+        assert!(
+            diagnostics.findings.iter().any(|finding| {
+                finding.target.as_deref() == Some("unanalyzable")
+                    && finding.message.contains(restored)
+            }),
+            "expected restored expression `{restored}` in diagnostics: {:?}",
+            diagnostics.findings
+        );
+    }
+}

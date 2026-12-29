@@ -1,7 +1,7 @@
 //! Persistent `docker context use` mutations in execution order.
 
 use super::super::docker;
-use crate::shell_commands::Command;
+use crate::shell_commands::{Command, MaskedGitHubExpressions};
 use rustc_hash::FxHashMap;
 
 #[derive(Default)]
@@ -21,7 +21,7 @@ impl ContextUse {
 
 pub(super) fn mutation(
     command: &Command,
-    script: &str,
+    script: &MaskedGitHubExpressions<'_>,
     env: &FxHashMap<String, String>,
     executable: bool,
     remote: bool,

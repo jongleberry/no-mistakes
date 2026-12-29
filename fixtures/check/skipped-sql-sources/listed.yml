@@ -1,0 +1,9 @@
+filesystem:
+  skipFiles: ["paint.ts"]
+rules:
+  - rule: postgres-idempotent-insert
+    scope: repository
+    options: { sqlInclude: ["db/*.sql"], executorNames: [] }
+  - rule: postgres-no-offset
+    scope: repository
+    options: { sqlInclude: ["db/*.sql"], executorNames: [] }

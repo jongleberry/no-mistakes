@@ -1,5 +1,12 @@
 # `postgres-require-query-annotation`
 
+At low effort, a local builder can return a statement alongside metadata.
+For example, after `` const stmt = sql`/* ledger */ SELECT amount FROM ledger` ``,
+a single `return { stmt, size }` preserves the annotation through
+`const { stmt } = ledger(size)` and `read(stmt)`. Omitting the comment
+produces a finding. Duplicate fields and spreads leave the call unresolved
+because they can replace the statement.
+
 At maximum effort, `trustedSqlTags: [{ module: pg, name: sql.unsafe }]`
 lets the rule check the leading comment on `tag.unsafe` when the file imports
 `{ sql as tag }` from `pg`. Listing `sql` alone leaves that member unresolved.
@@ -255,6 +262,11 @@ query(`/* posts/list */ SELECT id FROM posts ORDER BY id DESC`);
 Use `no-mistakes-disable-next-line postgres-require-query-annotation` or
 `no-mistakes-disable-line` for a one-off, or `no-mistakes-disable-file`
 when a whole file is an intentional exception.
+
+For TypeScript and JavaScript, `importSpecifier` follows named executor
+re-exports by default, including renames and chains. Use the original export
+name in `executorNames`. If `export *` leaves the configured origin ambiguous,
+the call is unanalyzable. Re-export the name explicitly to disambiguate.
 
 ## Why and when
 

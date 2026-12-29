@@ -1,4 +1,15 @@
 #[test]
+fn signature_impact_tracks_a_namespace_export_used_as_a_type_qualifier() {
+    let out = run_capture(impact_file_args("shipping.ts", "Shipping", Format::Json));
+    let report: serde_json::Value = serde_json::from_str(&out).unwrap();
+    assert!(report["productionCallers"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|entry| entry["file"] == "order.ts"));
+}
+
+#[test]
 fn signature_impact_recovers_namespace_reexport_private_callers() {
     let out = run_capture(impact_args("parseDate", Format::Json));
     let v: serde_json::Value = serde_json::from_str(&out).unwrap();

@@ -5,6 +5,11 @@ target relation more than once on the same normalized key expression within a
 single query — whether through repeated joins, repeated correlated scalar
 subqueries, or a mix of both.
 
+For TypeScript and JavaScript, `importSpecifier` follows named executor
+re-exports by default, including renames and chains. Use the original export
+name in `executorNames`. If `export *` leaves the configured origin ambiguous,
+the call is unanalyzable. Re-export the name explicitly to disambiguate.
+
 ## Why and when
 
 Repeated joins and independently evaluated correlated scalar subqueries can

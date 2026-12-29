@@ -66,8 +66,14 @@ pub(crate) fn command_scripts(
                 .get("jobs")
                 .and_then(|jobs| jobs.get(&body.job))
                 .and_then(Value::as_mapping);
-            let complete =
-                !body.composite && job.is_some_and(|job| expand(job, &body, &mut variants));
+            let complete = !body.composite
+                && job.is_some_and(|job| {
+                    expand(job, &body.script, |script, variant| {
+                        let mut rendered = body.clone();
+                        rendered.script = script;
+                        variants.push((rendered, variant));
+                    })
+                });
             if !complete {
                 // Let each policy apply its existing unanalyzable setting to unresolved commands.
                 variants.push((body, Variant::default()));
@@ -85,8 +91,8 @@ mod segments;
 pub(crate) use segments::has_matrix_command;
 use segments::{segments, Segment};
 
-fn expand(job: &Mapping, body: &RunScript, out: &mut Vec<(RunScript, Variant)>) -> bool {
-    let Some(parts) = segments(&body.script) else {
+pub(crate) fn expand(job: &Mapping, source: &str, mut emit: impl FnMut(String, Variant)) -> bool {
+    let Some(parts) = segments(source) else {
         return false;
     };
     let paths: Vec<_> = parts
@@ -175,18 +181,15 @@ fn expand(job: &Mapping, body: &RunScript, out: &mut Vec<(RunScript, Variant)>) 
                 &mut inserted,
                 &mut consumed,
             );
-            out.push((
-                RunScript {
-                    script,
-                    ..body.clone()
-                },
+            emit(
+                script,
                 Variant {
                     multiple: false,
                     labels,
                     inserted,
                     consumed,
                 },
-            ));
+            );
         }
     }
     complete

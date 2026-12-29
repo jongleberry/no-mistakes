@@ -91,19 +91,19 @@ impl Cuts {
                 });
                 let unused = factory.exports.is_some() && !may_use(&paths);
                 for path in paths {
-                    let replacement = self.replacements.entry(path).or_default();
-                    if !has_calls {
-                        replacement
-                            .exports
-                            .extend(factory.exports.iter().flatten().cloned());
+                    for export in factory.exports.iter().flatten() {
+                        self.replacements
+                            .entry((path.clone(), Some(export.clone())))
+                            .or_default();
                     }
+                    self.replacements.entry((path, None)).or_default();
                 }
                 if unused || has_calls {
                     bodies.push((body.clone(), !unused));
                 }
             } else {
                 for path in paths {
-                    self.replacements.entry(path).or_default();
+                    self.replacements.entry((path, None)).or_default();
                 }
             }
         }

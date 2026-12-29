@@ -161,7 +161,7 @@ test("coverage compilation and execution shards have separate failure-aware jobs
   assert.ok(build.includes(groupExpr));
   assert.ok(shards.includes(groupExpr));
   assert.match(shards, /shard: .*rust-coverage-core == 'true' && '\[1, 2, 3\]' \|\| '\[1, 2\]'/);
-  assert.match(shardsIntegration, /shard: \[1, 2, 3, 4\]/);
+  assert.match(shardsIntegration, /shard: \[1, 2, 3, 4, 5, 6\]/);
   assert.match(workflowJob("tests"), /rust-coverage-shards\.mts restore-split/);
   assert.match(shards, /rust-coverage-shards\.mts shard/);
   assert.match(shardsIntegration, /rust-coverage-shards\.mts shard/);
@@ -241,7 +241,7 @@ test("parallel Rust quality retains all-feature, default-feature and no-default 
 test("package verification remains independent and required", () => {
   const packages = workflowJob("packages");
   assert.equal(jobBudgetSeconds(packages), current.packageJob);
-  assert.match(packages, /run: cargo publish --dry-run --locked --workspace\n/);
+  assert.match(packages, /run: node \.github\/scripts\/verify-packaged-crates\.mts\n/);
   assert.match(packages, /run: pnpm run pack:check\n/);
   assert.doesNotMatch(workflowJob("quality"), /cargo publish|pnpm run pack:check/);
   assert.match(workflowJob("tests-gate"), /needs:\s*\[[^\]]*packages/);

@@ -11,6 +11,12 @@ units, including the final newline. The default is 536,870,888. See
 Select tests to run from changed files, diffs, configured environments, and
 dependency graph analysis.
 
+For Jest and Vitest, use `--full-suite-threshold off --report-size-limit off`
+to inspect each `runner-config` reason. Its `changed_file` and first path entry
+give the normalized config path relative to the root. A project list and a listed
+config can each select the same test. The target's `config` keeps the
+spelling needed by the runner command.
+
 For Python route changes, inspect `selected_tests`, `warnings` and
 `fallback_triggered` with `--format json`. A full-package fallback can
 include a test with no HTTP edge. Check `python-http-unresolved` even

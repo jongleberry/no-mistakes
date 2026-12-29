@@ -467,3 +467,11 @@ fn executor_rows_bind_in_registered_callbacks() {
         &[("calls", fixture("bind-crates"), ".no-mistakes.yml".into())],
     );
 }
+
+#[test]
+fn generated_binds_and_selected_query_columns_survive_setup_calls() {
+    assert_saved_fixture(
+        "ticket_bindings",
+        &[("calls", fixture("bind-tickets"), ".no-mistakes.yml".into())],
+    );
+}

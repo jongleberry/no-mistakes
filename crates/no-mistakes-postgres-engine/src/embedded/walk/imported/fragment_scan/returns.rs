@@ -14,6 +14,8 @@ use oxc_ast_visit::Visit;
 use scalar::Scalar;
 #[path = "lookup.rs"]
 mod lookup;
+#[path = "outputs.rs"]
+mod outputs;
 
 /// Only a proven scalar is safe without following additional return dependencies.
 pub(super) fn note_fragment_returns(
@@ -65,13 +67,23 @@ fn note_function(
     }
     let kind = if reassigned.contains(id.name.as_str()) {
         ReturnKind::Unknown
-    } else if body_fragment(
-        Scalar::new(&visitor.stable_primitives, reassigned, &function.params),
-        body,
-    ) {
-        lookup::classify(visitor, body, &function.params, records)
     } else {
-        ReturnKind::Scalar
+        let scalar = Scalar::new(&visitor.stable_primitives, reassigned, &function.params);
+        let tags = visitor.functions.imported_sql_tags();
+        if !body_fragment(&scalar, body, |expr| {
+            matches!(expr, Expression::CallExpression(call)
+                if matches!(unwrap_ts_wrappers(&call.callee), Expression::Identifier(id)
+                if !reassigned.contains(id.name.as_str()) && tags.returns_template(id.span.start)))
+        }) {
+            ReturnKind::Primitive
+        } else if scalar.returns_data(body) {
+            ReturnKind::Scalar
+        } else {
+            match lookup::classify(visitor, body, &function.params, records) {
+                ReturnKind::Unknown => outputs::classify(visitor, body),
+                known => known,
+            }
+        }
     };
     visitor
         .function_return_fragments
@@ -109,10 +121,10 @@ fn note_variables(
         };
         let fragment = reassigned.contains(ident.name.as_str())
             || match body {
-                Body::Statements(body, params) => body_fragment(
-                    Scalar::new(&visitor.stable_primitives, reassigned, params),
-                    body,
-                ),
+                Body::Statements(body, params) => {
+                    let scalar = Scalar::new(&visitor.stable_primitives, reassigned, params);
+                    !scalar.returns_data(body) && body_fragment(&scalar, body, |_| false)
+                }
                 Body::Expression(expression, params) => {
                     !Scalar::new(&visitor.stable_primitives, reassigned, params).data(expression)
                 }
@@ -133,21 +145,22 @@ enum Body<'a> {
     Expression(&'a Expression<'a>, &'a oxc_ast::ast::FormalParameters<'a>),
 }
 
-fn body_fragment(scalar: Scalar<'_, '_>, body: &FunctionBody<'_>) -> bool {
-    if scalar.returns_data(body) {
-        return false;
-    }
-    struct Scan<'v, 's> {
-        scalar: Scalar<'v, 's>,
+fn body_fragment(
+    scalar: &Scalar<'_, '_>,
+    body: &FunctionBody<'_>,
+    local: impl Fn(&Expression<'_>) -> bool,
+) -> bool {
+    struct Scan<'v> {
+        proven: &'v dyn Fn(&Expression<'_>) -> bool,
         fragment: bool,
     }
 
-    impl<'a> Visit<'a> for Scan<'_, '_> {
+    impl<'a> Visit<'a> for Scan<'_> {
         fn visit_return_statement(&mut self, statement: &oxc_ast::ast::ReturnStatement<'a>) {
             if statement
                 .argument
                 .as_ref()
-                .is_some_and(|argument| !self.scalar.proven(argument))
+                .is_some_and(|argument| !(self.proven)(argument))
             {
                 self.fragment = true;
             }
@@ -163,7 +176,7 @@ fn body_fragment(scalar: Scalar<'_, '_>, body: &FunctionBody<'_>) -> bool {
     }
 
     let mut scan = Scan {
-        scalar,
+        proven: &|expr| scalar.proven(expr) || local(unwrap_ts_wrappers(expr)),
         fragment: false,
     };
     scan.visit_function_body(body);

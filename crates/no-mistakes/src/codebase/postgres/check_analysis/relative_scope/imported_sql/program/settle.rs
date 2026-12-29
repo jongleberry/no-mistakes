@@ -33,9 +33,10 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Frame<'_, '_, '_, R> {
             }
             SiteArg::CallResults(names) => {
                 let file = self.file.clone();
-                if names
-                    .iter()
-                    .all(|(name, member)| self.lookup_data(&file, name, member.as_deref(), 0))
+                if names.iter().any(|call| self.independent_field(&file, call))
+                    || names
+                        .iter()
+                        .all(|call| self.lookup_data(&file, &call.name, call.member.as_deref(), 0))
                 {
                     SiteArg::ProvenScalar
                 } else {

@@ -108,6 +108,7 @@ impl Collector<'_, '_> {
         };
         let start = pattern.span().start;
         if let Some(Expression::CallExpression(call)) = awaited {
+            self.bindings.inputs.direct.insert(start, call.span.start);
             self.bindings
                 .awaited
                 .insert((call.span.start, call.span.end), start);

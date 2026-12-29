@@ -37,6 +37,12 @@ pub use summary::{
 /// any function to which the lookup delegates its return.
 #[derive(Clone, PartialEq, Eq)]
 pub enum ReturnKind {
+    /// Every explicit return is a primitive, regardless of the arguments.
+    Primitive,
+    /// A const initialized by an imported function that must return a primitive.
+    Generated(String),
+    /// Selected fields of a fresh record. None denotes confirmed query data.
+    Fields(crate::fx::FxHashMap<String, Option<String>>),
     Scalar,
     Lookup {
         delegate: Option<String>,
@@ -45,7 +51,12 @@ pub enum ReturnKind {
     Unknown,
 }
 
-pub type LookupCall = (String, Option<String>);
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct LookupCall {
+    pub name: String,
+    pub member: Option<String>,
+    pub field: Option<String>,
+}
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;

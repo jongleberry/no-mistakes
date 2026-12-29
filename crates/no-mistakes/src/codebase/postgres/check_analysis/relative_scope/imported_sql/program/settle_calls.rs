@@ -2,7 +2,7 @@
 
 use super::frame::{embedded, Frame};
 use crate::codebase::postgres::embedded::helpers::{
-    split::with_origin_entry, FragmentArg, HelperSummary,
+    split::with_origin_entry, FragmentArg, HelperSummary, LookupCall, ReturnKind,
 };
 use crate::codebase::postgres::SiteArg;
 use std::path::{Path, PathBuf};
@@ -36,9 +36,10 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Frame<'_, '_, '_, R> {
             let sql = with_origin_entry(sql.clone()).with_source_file(&origin);
             return SiteArg::Fragment(FragmentArg(Box::new(sql)));
         }
-        if embedded.function_return_fragments.get(&local)
-            == Some(&crate::codebase::postgres::embedded::helpers::ReturnKind::Scalar)
-            && !Self::may_forward_fragment(args, resolved)
+        if matches!(
+            embedded.function_return_fragments.get(&local),
+            Some(ReturnKind::Primitive | ReturnKind::Scalar)
+        ) && !Self::may_forward_fragment(args, resolved)
         {
             SiteArg::ProvenScalar
         } else {
@@ -62,7 +63,6 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Frame<'_, '_, '_, R> {
         member: Option<&str>,
         depth: u8,
     ) -> bool {
-        use crate::codebase::postgres::embedded::helpers::ReturnKind;
         if depth >= crate::codebase::postgres::MAX_CALL_DEPTH {
             return false;
         }
@@ -73,7 +73,8 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Frame<'_, '_, '_, R> {
             return false;
         };
         match facts.function_return_fragments.get(&local) {
-            Some(ReturnKind::Scalar) => true,
+            Some(ReturnKind::Scalar | ReturnKind::Primitive) => true,
+            Some(ReturnKind::Generated(name)) => self.primitive_return(&origin, name),
             Some(ReturnKind::Lookup { delegate, inputs }) => {
                 inputs.iter().all(|input| {
                     matches!(self.external_call(&origin, input), SiteArg::ProvenScalar)
@@ -83,6 +84,41 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Frame<'_, '_, '_, R> {
             }
             _ => false,
         }
+    }
+
+    // A query column or generated primitive in a fresh return literal
+    // cannot forward the caller's other inputs, such as a transaction.
+    pub(super) fn independent_field(&mut self, file: &Path, call: &LookupCall) -> bool {
+        let Some(field) = &call.field else {
+            return false;
+        };
+        let Some((origin, local)) = self.shared.find(file, &call.name, call.member.as_deref())
+        else {
+            return false;
+        };
+        let Some(ReturnKind::Fields(fields)) = embedded(self.shared, self.options, &origin)
+            .and_then(|facts| facts.function_return_fragments.get(&local))
+        else {
+            return false;
+        };
+        match fields.get(field) {
+            Some(None) => true,
+            Some(Some(name)) => self.primitive_return(&origin, name),
+            None => false,
+        }
+    }
+
+    // A local const can outlive other calls. Only a primitive result
+    // rules out later property mutation through an alias.
+    fn primitive_return(&mut self, from: &Path, name: &str) -> bool {
+        let Some((origin, local)) = self.shared.find(from, name, None) else {
+            return false;
+        };
+        matches!(
+            embedded(self.shared, self.options, &origin)
+                .and_then(|facts| facts.function_return_fragments.get(&local)),
+            Some(ReturnKind::Primitive)
+        )
     }
 
     pub(super) fn external_call(&mut self, file: &Path, name: &str) -> SiteArg {

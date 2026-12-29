@@ -100,6 +100,7 @@ pub(in crate::embedded::tags) struct FragmentBindings {
     pub(super) awaited: FxHashMap<(u32, u32), u32>,
     pub(super) keys: FxHashSet<Key>,
     pub(super) plain_writes: FxHashSet<Binding>,
+    pub(super) template_helpers: FxHashSet<u32>,
     pub(super) scalar_helpers: FxHashSet<u32>,
     pub(super) arrays: FxHashSet<u32>,
     pub(super) defaults: FxHashMap<Binding, Source>,

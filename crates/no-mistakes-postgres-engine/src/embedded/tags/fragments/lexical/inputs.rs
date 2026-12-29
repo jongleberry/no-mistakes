@@ -9,6 +9,7 @@ use oxc_ast::ast::Expression;
 #[derive(Default)]
 pub(in crate::embedded::tags::fragments) struct Inputs {
     awaited: FxHashSet<Binding>,
+    pub(in crate::embedded::tags::fragments) direct: FxHashMap<u32, u32>,
     calls: FxHashMap<Binding, FxHashMap<Binding, Vec<LookupCall>>>,
     sources: FxHashMap<Binding, Vec<Binding>>,
     pub(in crate::embedded::tags::fragments) selections: FxHashSet<Binding>,
@@ -32,10 +33,11 @@ impl Inputs {
         if read.called || read.path.len() > 1 {
             return;
         }
-        let name = (
-            read.root.name.to_string(),
-            read.path.first().map(ToString::to_string),
-        );
+        let name = LookupCall {
+            name: read.root.name.to_string(),
+            member: read.path.first().map(ToString::to_string),
+            field: None,
+        };
         self.calls
             .entry(target.root().clone())
             .or_default()
@@ -70,6 +72,13 @@ impl Inputs {
 }
 
 impl crate::embedded::tags::SqlTagNames {
+    pub(in crate::embedded) fn returns_template(&self, at: u32) -> bool {
+        self.fragments
+            .offsets
+            .get(&at)
+            .is_some_and(|id| self.fragments.template_helpers.contains(id))
+    }
+
     pub(in crate::embedded) fn data_calls(
         &self,
         read: &super::Read<'_, '_>,
@@ -81,6 +90,19 @@ impl crate::embedded::tags::SqlTagNames {
         if inputs.awaited.is_empty() || !facts.written_related.contains(root.root()) {
             return None;
         }
+        // Only carry a property to the exact call that supplied its receiver.
+        // Other calls in the input chain need their own whole-result proof.
+        let selection = facts
+            .projections((read.called, root.clone()), false)
+            .and_then(|paths| {
+                let [Binding::Property(owner, field)] = paths.as_slice() else {
+                    return None;
+                };
+                let Binding::Literal(at) = owner.as_ref() else {
+                    return None;
+                };
+                Some((Binding::Literal(*inputs.direct.get(at)?), field.clone()))
+            });
         let mut pending = vec![root.root()];
         let mut seen = FxHashSet::default();
         let mut calls = std::collections::BTreeSet::new();
@@ -108,7 +130,14 @@ impl crate::embedded::tags::SqlTagNames {
             for source in inputs.sources.get(target).into_iter().flatten() {
                 if let Some(lookups) = inputs.calls.get(target).and_then(|names| names.get(source))
                 {
-                    calls.extend(lookups.iter().cloned());
+                    for mut call in lookups.iter().cloned() {
+                        if let Some((_, field)) =
+                            selection.as_ref().filter(|(source, _)| source == target)
+                        {
+                            call.field = Some(field.clone());
+                        }
+                        calls.insert(call);
+                    }
                 } else if facts.imported.contains(source) {
                     return None;
                 } else {

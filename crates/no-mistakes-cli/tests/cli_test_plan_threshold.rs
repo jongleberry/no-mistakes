@@ -245,3 +245,66 @@ fn threshold_help_describes_a_recommendation() {
         .unwrap()
         .contains("Recommend the full suite"));
 }
+
+#[test]
+fn compact_renderers_keep_all_warnings_and_incomplete_coverage() {
+    let cases = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test-cases/test-plan");
+    let root = cases.join("wide-diagnostics");
+    let saved = cases.join("wide-diagnostics-plan.json");
+    let render = |extra: &[&str]| {
+        let mut args = vec![
+            "tests",
+            "plan",
+            "vitest",
+            "--root",
+            root.to_str().unwrap(),
+            "--changed-file",
+            "a.ts",
+            "--changed-file",
+            "b.ts",
+            "--changed-file",
+            "package.json",
+            "--full-suite-threshold",
+            "0",
+        ];
+        args.extend_from_slice(extra);
+        let out = run(&args);
+        assert!(out.status.success(), "{out:?}");
+        String::from_utf8(out.stdout).unwrap()
+    };
+    let json: Value = serde_json::from_str(&render(&["--include-comment"])).unwrap();
+    let markdown = json["comment"].as_str().unwrap();
+    let comment = run(&["tests", "comment", saved.to_str().unwrap()]);
+    assert!(comment.status.success(), "{comment:?}");
+    assert_eq!(
+        String::from_utf8(comment.stdout).unwrap().trim_end(),
+        markdown.trim_end()
+    );
+    for format in ["md", "markdown"] {
+        assert_eq!(
+            render(&["--format", format]).trim_end(),
+            markdown.trim_end()
+        );
+    }
+    let explain = render(&["--format", "explain"]);
+    let warnings = json["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 4);
+    for text in [markdown, &explain] {
+        assert!(
+            text.contains("Run the full suite. Selected 2 of 2"),
+            "{text}"
+        );
+        assert!(text.contains("Incomplete dependency coverage"), "{text}");
+        assert!(text.contains("dependency-baseline-missing"), "{text}");
+        assert!(text.contains("--base"), "{text}");
+        for warning in warnings {
+            assert!(
+                text.contains(warning["message"].as_str().unwrap()),
+                "{text}"
+            );
+        }
+        assert!(!text.contains("No tests selected"), "{text}");
+        assert!(!text.contains("Selected Tests"), "{text}");
+        assert!(!text.contains("0 selected test(s)"), "{text}");
+    }
+}

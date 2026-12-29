@@ -1,12 +1,8 @@
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import {
-  discoverVitestFiles,
-  globToRegExp,
-  loadVitestConfig,
-} from "../../scripts/vitest-inventory.mts";
-import { buildSummary, renderMarkdown } from "../../scripts/test-plan-summary.mts";
+import { discoverVitestFiles, globToRegExp, loadVitestConfig } from "./vitest-inventory.mts";
+import { buildSummary, renderMarkdown } from "./test-plan-summary.mts";
 
 const DEFAULT_CLI_BIN = "target/debug/no-mistakes";
 const DEFAULT_OUT_DIR = "target/shadow-test-plan";

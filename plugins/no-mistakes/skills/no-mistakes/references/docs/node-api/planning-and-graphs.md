@@ -163,10 +163,9 @@ targets, and normally returns a `direct-test-owner` group. Above the output
 threshold, `fallbackTriggered` is true and `fallbackReason` recommends the full
 suite. The compact plan has an empty `selectedTests` list and omits the group
 and targets. Set `fullSuiteThreshold` to `"off"` for individual owners.
-`limitPercent`, `limitFiles`, and `globalConfigFallback` conflict with
-this option. `entrypoints` also conflicts with it: direct-owner selection is
-bounded to changed files and one reverse canonical graph edge, so use
-`testsImpact()` for explicit entrypoint traversal. The returned warnings retain
+`directTestOwner` conflicts with `limitPercent`, `limitFiles`,
+`globalConfigFallback` and `entrypoints`. Use `testsImpact()` for explicit
+entrypoint traversal. The returned warnings retain
 canonical graph diagnostics for dynamic resource calls and globs that cannot be
 parsed in changed files, so
 incomplete reverse ownership is visible to API consumers.

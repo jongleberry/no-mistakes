@@ -193,7 +193,9 @@ const capture = () => {
 const sameProvenance = (left, right) => ['checkoutRevision', 'sourceDigest', 'scopeDigest']
   .every(key => left?.[key] === right[key]);
 const provenance = capture();
-const plan = await testsPlan({ root, framework: 'vitest', changedFiles: ['src/api.mts'] });
+const plan = await testsPlan({
+  root, framework: 'vitest', changedFiles: ['src/api.mts'], fullSuiteThreshold: 'off',
+});
 const planJson = { schemaVersion: 1, provenance, plan,
   changedFiles: plan.changedFiles, changedSymbols: [] };
 const run = JSON.parse(await readFile('/tmp/full-suite-coverage.json', 'utf8'));

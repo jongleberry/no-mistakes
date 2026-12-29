@@ -63,9 +63,26 @@ pub fn render_markdown_plan(plan: &TestPlan) -> String {
         );
     }
 
-    if plan.suite_instruction().is_some() {
-        return out;
+    if plan.suite_instruction().is_none() {
+        render_selected_tests(plan, &mut out);
     }
+
+    if !plan.warnings.is_empty() {
+        out.push_str(&format!("## Warnings (Total: {})\n\n", plan.warnings.len()));
+        for w in &plan.warnings {
+            let line = w.line.map(|line| format!(":{line}")).unwrap_or_default();
+            out.push_str(&format!(
+                "- ⚠️ **{}**: {} (`{}{line}`)\n",
+                w.r#type, w.message, w.file
+            ));
+        }
+        out.push('\n');
+    }
+
+    out
+}
+
+fn render_selected_tests(plan: &TestPlan, out: &mut String) {
     out.push_str(&format!(
         "## Selected Tests (Total: {})\n\n",
         plan.selected_tests.len()
@@ -94,18 +111,4 @@ pub fn render_markdown_plan(plan: &TestPlan) -> String {
         }
         out.push('\n');
     }
-
-    if !plan.warnings.is_empty() {
-        out.push_str(&format!("## Warnings (Total: {})\n\n", plan.warnings.len()));
-        for w in &plan.warnings {
-            let line = w.line.map(|line| format!(":{line}")).unwrap_or_default();
-            out.push_str(&format!(
-                "- ⚠️ **{}**: {} (`{}{line}`)\n",
-                w.r#type, w.message, w.file
-            ));
-        }
-        out.push('\n');
-    }
-
-    out
 }

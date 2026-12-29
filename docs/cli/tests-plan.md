@@ -17,7 +17,14 @@ set to true. The empty `selected_tests` array in that response means the
 runner should run the suite. Omitting paths and reasons keeps the report
 small even when many dependencies reach the same tests. The planner still
 collects edge and resource warnings for every selected path, including
-paths from later changed files.
+paths from later changed files. Markdown and explain output keep the warnings
+and the incomplete dependency coverage notice.
+
+Compact plans omit `unaccounted_changed_files` and the
+`runner-environment-unaccounted`, `typescript-config-unaccounted` and
+`unaccounted-change` warnings. Determining which changes lack a matching
+test requires the reasons the planner stopped collecting. A missing list
+on a compact plan leaves that question open.
 
 In a Python plan, assigning a request URL to a variable preserves the
 HTTP reason for selecting a test. For example, `url = "/health"` followed
@@ -118,8 +125,8 @@ a Bun test imports Vitest.
 A change in a Go package's `testdata/` directory selects its tests even
 when code computes the file name. This selection is a precaution. Only
 literal reads add dependencies. A changed non-source file that no test accounts for
-in a Go or Python plan gets an `unaccounted-change` warning when fallback
-for unaccounted changes is off.
+in a detailed Go or Python plan gets an `unaccounted-change` warning when
+fallback for unaccounted changes is off. Compact plans omit this warning.
 
 A Go command names the folder of its module, or the package's path from the root
 when a `go.work` there lists the module. It then runs from the root as printed,
@@ -414,14 +421,15 @@ When a Vitest or Bun plan leaves a root `.env`, `.env.local`, `.env.test`, or
 `.env.test.local` file in `unaccounted_changed_files`, it emits a
 `runner-environment-unaccounted` warning because the runner can load that file
 before tests start. The warning is omitted when fallback for unaccounted
-changes is enabled, `--direct-test-owner` is set, or a test accounts for the
-file.
+changes is enabled, `--direct-test-owner` is set, the plan is compact, or a
+test accounts for the file.
 
 JavaScript, TypeScript, and all-framework plans emit
 `typescript-config-unaccounted` when no test accounts for a compiler config.
 Compiler options can change emitted code and module resolution. The warning
 covers catalog entries, including inherited files such as `tsconfig.base`.
-Fallback for unaccounted changes and `--direct-test-owner` suppress it.
+Compact plans, fallback for unaccounted changes and `--direct-test-owner`
+suppress it.
 
 For deletions outside the catalog, the planner recognizes `tsconfig.json`,
 `jsconfig.json`, `tsconfig.*.json`, and `jsconfig.*.json` by name. For other

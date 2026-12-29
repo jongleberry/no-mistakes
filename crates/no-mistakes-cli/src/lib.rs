@@ -4,6 +4,11 @@
 //! ```compile_fail
 //! use no_mistakes::codebase::rules::rule_set::RuleSet;
 //! ```
+//!
+//! JSONC parser options stay internal to config loading.
+//! ```compile_fail
+//! use no_mistakes::config::jsonc_parse_options;
+//! ```
 
 #[cfg(feature = "test-instrumentation")]
 pub use no_mistakes_core::benchmark_support;

@@ -79,7 +79,12 @@ fn reads_trace_to_tests_through_imports_and_literal_directories() {
 
 #[test]
 fn computed_inputs_are_unaccounted() {
-    for (framework, file) in [("go", "a/unknown.txt"), ("python", "tests/unused.txt")] {
+    for (framework, file) in [
+        ("go", "a/unknown.txt"),
+        ("python", "tests/unused.txt"),
+        ("java", "src/test/resources/value.txt"),
+        ("php", "tests/value.txt"),
+    ] {
         let report = plan(framework, file, &[]);
         assert_eq!(
             report["warnings"][0]["type"], "unaccounted-change",

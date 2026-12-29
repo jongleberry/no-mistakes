@@ -129,8 +129,7 @@ pub fn extract_with_scope_demand(
     facts.pending_relative.candidates = candidates;
     facts.pending_relative.spans = spans;
     if options.track_explain_write_rollback && !demand.head_calls_only {
-        facts.explain_write_rollback =
-            crate::explain_write_rollback::embedded::collect(program, &facts, options);
+        crate::explain_write_rollback::embedded::prepare(program, &mut facts, options);
     }
     facts
 }

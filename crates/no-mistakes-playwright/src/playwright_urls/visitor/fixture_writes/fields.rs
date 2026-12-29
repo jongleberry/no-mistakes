@@ -2,6 +2,7 @@ use super::{BindingPattern, Expression, HashMap, HashSet, SymbolId, Visitor};
 use oxc_ast::ast::ObjectPropertyKind;
 
 mod paths;
+mod propagation;
 type Path = Vec<Option<String>>;
 pub(super) type Selected = Vec<(Path, SymbolId)>;
 
@@ -19,6 +20,10 @@ pub(super) struct Fields {
 }
 
 impl Fields {
+    pub(super) fn seed_base(&mut self, id: SymbolId) {
+        self.writes.entry(id).or_default().push(Path::new());
+    }
+
     pub(super) fn parameter(&mut self, id: SymbolId, index: usize, pattern: &BindingPattern<'_>) {
         let bindings = self.bindings(pattern);
         self.parameters
@@ -54,16 +59,12 @@ impl Fields {
                 }
             }
         }
-        self.propagate(aliases, written);
+        let writes = self.propagate(aliases, written);
         // A rest parameter is a fresh array of the original arguments.
         // Match slots after aliases and forwarded selections have propagated.
         for (array, slot, source) in self.rest_arguments {
             let key = [Some(slot.to_string())];
-            if self
-                .writes
-                .get(&array)
-                .is_some_and(|paths| paths.iter().any(|path| matches_path(path, &key)))
-            {
+            if writes.matches(array, &key) {
                 written.insert(source);
             }
         }
@@ -85,9 +86,7 @@ impl Fields {
                             let suffix = &actual[path.len()..];
                             if suffix.is_empty() && !self.rest.contains(param) {
                                 aliases.entry(*param).or_default().push(*source);
-                            } else if self.writes.get(param).is_some_and(|paths| {
-                                paths.iter().any(|write| matches_path(write, suffix))
-                            }) {
+                            } else if writes.matches(*param, suffix) {
                                 written.insert(*source);
                             }
                         }

@@ -1,0 +1,11 @@
+version: 2
+rules:
+  - rule: postgres-explain-write-rollback
+    scope: repository
+    options:
+      importSpecifier: "@synthetic/store"
+      executorTypeNames: [TxExecutor]
+      rollbackHelpers:
+        - module: "@synthetic/testing"
+          export: rolledBack
+          callbackArgument: 0

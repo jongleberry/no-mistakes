@@ -79,7 +79,13 @@ pub(super) fn catalogs(
     ] {
         for rule in config.rule_applications(id) {
             if id == postgres_redundant_index::RULE_ID {
-                let options: postgres_redundant_index::Options = rule.try_rule_options()?;
+                #[derive(Default, serde::Deserialize)]
+                #[serde(default, rename_all = "camelCase")]
+                struct RedundantIndexScopeOptions {
+                    use_schema_catalog: bool,
+                    advise_narrower_partial_twins: bool,
+                }
+                let options: RedundantIndexScopeOptions = rule.try_rule_options()?;
                 if !options.use_schema_catalog || !options.advise_narrower_partial_twins {
                     continue;
                 }

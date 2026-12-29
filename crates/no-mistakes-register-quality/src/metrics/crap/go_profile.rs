@@ -7,18 +7,23 @@ pub(super) fn load(
     inventory: &[PathBuf],
     sources: &SourceStore,
     inputs: &[String],
+    reports: &no_mistakes_core::codebase::rules::lcov_reports::Reports<'_>,
 ) -> LineCoverage {
     let files = std::cell::OnceCell::new();
     let mut unusable = BTreeSet::new();
-    let mut coverage = LineCoverage::from_lcov_inputs(
+    let mut coverage = LineCoverage::from_reports(
         &no_mistakes_invocation::RepoPath::slash_os_display(root),
         inputs.iter().map(|input| {
-            read_lcov(root, input, sources, |file| {
-                files
-                    .get_or_init(|| Paths::index(root, inventory, sources))
-                    .resolve(file, &mut unusable)
-            })
+            (
+                input.as_str(),
+                read_lcov(root, input, sources, |file| {
+                    files
+                        .get_or_init(|| Paths::index(root, inventory, sources))
+                        .resolve(file, &mut unusable)
+                }),
+            )
         }),
+        |name, file, lines| reports.reconcile(name, file, lines),
     );
     coverage.mark_unusable(unusable);
     coverage

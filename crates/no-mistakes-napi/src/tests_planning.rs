@@ -4,6 +4,7 @@ include!("tests_planning/json_asset_keys.rs");
 include!("tests_planning/jest_projects.rs");
 include!("tests_planning/vitest_config_extends.rs");
 include!("tests_planning/changed_files.rs");
+include!("tests_planning/report_size_limit.rs");
 include!("tests_planning/changes_report.rs");
 include!("tests_planning/direct_test_owner.rs");
 include!("tests_planning/direct_import_limit.rs");

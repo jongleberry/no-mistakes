@@ -14,6 +14,14 @@ Route edges are collected only when at least one of these is true: the project h
 
 `http-route-static-paths` and `http-call-static-paths` do not replace these fields for `route` edges. They override the same names only while HTTP edges are built.
 
+The configured name also selects a parameter when a same-file call to a
+function declaration or a method on `this` passes an Express app in that
+position. For example, with a default import from `express`,
+`const api = express(); install(api)` makes `app.get("/items", handler)` in
+`function install(app)` count. Passing the factory result directly also works.
+A type annotation alone, an imported installer or a nested parameter that
+shadows `app` supplies no such evidence.
+
 ## Options and defaults
 
 Every field defaults to empty. Unknown option keys fail configuration validation. An empty string or empty list leaves that input out. An invalid glob is ignored.

@@ -1,0 +1,21 @@
+version: 2
+rules:
+  - rule: postgres-explain-write-rollback
+    scope: repository
+    options:
+      importSpecifier: "parcel-store"
+      executorNames: [inspectParcel, dispatch]
+      executorFactoryNames: [openLedger]
+      executorTypeNames: [Ledger]
+      unanalyzable: report
+  - rule: postgres-json-relation-ids
+    scope: repository
+    options:
+      importSpecifier: "parcel-store"
+      executorNames: [inspectParcel, dispatch]
+      executorFactoryNames: [openLedger]
+      executorTypeNames: [Ledger]
+      schemaCatalogPath: schema.json
+      idKeyPattern: '_id$'
+      keyColumnMap: {parcel_id: parcel_id}
+      unanalyzable: report

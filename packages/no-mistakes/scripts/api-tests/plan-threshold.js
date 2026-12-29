@@ -84,3 +84,37 @@ test("planning artifacts reject a compact result before publishing it", () => {
     /Run the full suite.*fullSuiteThreshold/,
   );
 });
+
+test("report size limits apply per native JSON plan", { skip: !compiled }, async () => {
+  const api = require("../../index.js");
+  const root = join(repositoryRoot, "test-cases/test-plan/report-size");
+  const options = { framework: "vitest", changedFiles: ["shared.ts"], fullSuiteThreshold: "off" };
+  const full = await api.testsPlan({ root, ...options, reportSizeLimit: "off" });
+  assert.equal(full.selectedTests.length, 1);
+  const limited = { ...options, reportSizeLimit: 100 };
+  const compact = await api.testsPlan({ root, ...limited });
+  assert.match(compact.fallbackReason, /at least 101 characters.*limit of 100/);
+  assert.deepEqual(compact.selectedTests, []);
+  assert.equal(compact.executionTargets, undefined);
+  const batch = await api.analyzeProject({
+    root,
+    reports: [
+      { type: "testsPlan", ...limited },
+      { type: "testsPlan", ...options },
+    ],
+  });
+  assert.deepEqual(
+    batch.reports.map((r) => r.result),
+    [compact, full],
+  );
+  for (const reportSizeLimit of [-1, 1.5, "1%", null, NaN, Infinity]) {
+    await assert.rejects(api.testsPlan({ root, ...options, reportSizeLimit }), /reportSizeLimit/);
+    await assert.rejects(
+      api.analyzeProject({
+        root,
+        reports: [{ type: "testsPlan", ...options, reportSizeLimit }],
+      }),
+      /reportSizeLimit/,
+    );
+  }
+});

@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 
 mod config_paths;
 mod folder_configs;
+mod nested;
 mod roots;
 use config_paths::is_runtime_project_source;
 pub(super) use config_paths::is_vitest_project_config;
@@ -20,26 +21,36 @@ pub(super) fn string_project_options_for_paths(
     paths: impl IntoIterator<Item = PathBuf>,
     ctx: &mut Ctx<'_, '_>,
 ) -> Result<Vec<Options>> {
+    let modern =
+        super::super::defaults::modern_projects(ctx.path.parent().unwrap_or(Path::new(".")));
     paths
         .into_iter()
-        .map(|path| parse_string_project(&path, ctx))
+        .map(|path| parse_projects(&path, ctx.resolver, ctx.seen, modern))
         .collect::<Result<Vec<_>>>()
         .map(|options| options.into_iter().flatten().collect())
 }
 
 pub(super) fn string_project_paths(specifier: &str, ctx: &Ctx<'_, '_>) -> Vec<PathBuf> {
-    string_project_paths_with_resolver(specifier, ctx.path, ctx.resolver)
+    string_project_paths_with_resolver(specifier, ctx.path, project_base(ctx), ctx.resolver)
+}
+
+fn project_base<'a>(ctx: &'a Ctx<'_, '_>) -> &'a Path {
+    ctx.project_base
+        .as_deref()
+        .unwrap_or_else(|| ctx.path.parent().unwrap_or(Path::new(".")))
 }
 
 pub(in crate::integration_tests::test_config::vitest) fn string_project_paths_with_resolver(
     specifier: &str,
     declaration_path: &Path,
+    base: &Path,
     resolver: &dyn crate::codebase::ts_resolver::ImportResolution,
 ) -> Vec<PathBuf> {
     let mut paths = BTreeSet::new();
     let Some(visible) = resolver.visible_files() else {
         if is_file_like_project_specifier(specifier) {
-            if let Some(path) = resolver.resolve(specifier, declaration_path) {
+            let importer = base.join(declaration_path.file_name().unwrap_or_default());
+            if let Some(path) = resolver.resolve(specifier, &importer) {
                 if is_runtime_project_source(&path) {
                     paths.insert(path);
                 }
@@ -47,7 +58,6 @@ pub(in crate::integration_tests::test_config::vitest) fn string_project_paths_wi
         }
         return paths.into_iter().collect();
     };
-    let base = declaration_path.parent().unwrap_or(Path::new("."));
     let pattern = crate::codebase::ts_resolver::normalize_path(
         &base.join(specifier.trim_start_matches("./")),
     );
@@ -69,11 +79,7 @@ pub(in crate::integration_tests::test_config::vitest) fn string_project_paths_wi
             paths.insert(path.clone());
         }
     }
-    paths.extend(folder_config_paths(
-        specifier,
-        declaration_path,
-        &visible_paths,
-    ));
+    paths.extend(folder_config_paths(specifier, base, &visible_paths));
     paths.into_iter().collect()
 }
 
@@ -86,26 +92,31 @@ fn slash_path(path: &Path) -> String {
     no_mistakes_invocation::RepoPath::slash_portable_display(path)
 }
 
-fn parse_string_project(path: &Path, ctx: &mut Ctx<'_, '_>) -> Result<Option<Options>> {
-    parse_string_project_with_resolver(path, ctx.resolver, ctx.seen)
-}
-
 pub(in crate::integration_tests::test_config::vitest) fn parse_string_project_with_resolver(
     path: &Path,
     resolver: &dyn crate::codebase::ts_resolver::ImportResolution,
     seen: &mut BTreeSet<PathBuf>,
 ) -> Result<Option<Options>> {
+    Ok(parse_projects(path, resolver, seen, false)?.pop())
+}
+
+fn parse_projects(
+    path: &Path,
+    resolver: &dyn crate::codebase::ts_resolver::ImportResolution,
+    seen: &mut BTreeSet<PathBuf>,
+    modern: bool,
+) -> Result<Vec<Options>> {
     if !seen.insert(path.to_path_buf()) {
-        return Ok(None);
+        return Ok(Vec::new());
     }
     let result = match crate::integration_tests::runner_config::read_request_source(path) {
-        Err(_) => Ok(None),
+        Err(_) => Ok(Vec::new()),
         Ok(source) if is_runtime_project_source(path) => {
             crate::integration_tests::runner_config::with_program(
                 path,
                 &source,
                 |program, source| {
-                    parse_string_project_program(program, source, path, resolver, seen)
+                    parse_string_project_program(program, source, path, resolver, seen, modern)
                 },
             )
             .and_then(|options| options)
@@ -116,7 +127,7 @@ pub(in crate::integration_tests::test_config::vitest) fn parse_string_project_wi
             || {},
             |program, source, diagnostic| {
                 diagnostic.map_or_else(
-                    || parse_string_project_program(program, source, path, resolver, seen),
+                    || parse_string_project_program(program, source, path, resolver, seen, modern),
                     |diagnostic| Err(anyhow::anyhow!(diagnostic)),
                 )
             },
@@ -133,10 +144,12 @@ fn parse_string_project_program(
     path: &Path,
     resolver: &dyn crate::codebase::ts_resolver::ImportResolution,
     seen: &mut BTreeSet<PathBuf>,
-) -> Result<Option<Options>> {
+    modern: bool,
+) -> Result<Vec<Options>> {
     let mut local_seen = BTreeSet::new();
     let mut object_seen = BTreeSet::new();
     let mut project_ctx = Ctx {
+        project_base: None,
         test_scope: Default::default(),
         source,
         bindings: shared::top_level_object_bindings(program),
@@ -153,11 +166,18 @@ fn parse_string_project_program(
         ),
     };
     let Some(config) = config_module::exported_config(program, &mut project_ctx)? else {
-        return Ok(None);
+        return Ok(Vec::new());
     };
     if let Some(offset) = config.gap {
         let line = line_for_offset(source, offset);
         crate::integration_tests::runner_config::record_unresolved_vitest_projects(path, line);
+    }
+    if modern && config.read && !config.projects.options.is_empty() {
+        return Ok(nested::expand(
+            path,
+            config.options,
+            config.projects.options,
+        ));
     }
     let mut options = if config.read {
         config.options
@@ -167,7 +187,7 @@ fn parse_string_project_program(
     options.standalone_config = true;
     options.config_base = path.parent().map(Path::to_path_buf);
     options.standalone_config_path = Some(path.to_path_buf());
-    Ok(Some(options))
+    Ok(vec![options])
 }
 
 #[cfg(test)]

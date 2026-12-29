@@ -1,4 +1,5 @@
-use crate::tests::comment::render_markdown_plan;
+use super::plan::size::ReportSizeLimit;
+use crate::tests::comment::write_markdown_plan;
 use crate::tests::{PlanFormat, TestPlan};
 use anyhow::Result;
 use std::fmt::Write;
@@ -37,8 +38,21 @@ pub(super) fn prepare<'a>(
         }
     }
     let mut output = String::new();
+    if format == PlanFormat::Json {
+        return Ok(Output::Json(plan));
+    }
+    render_text(plan, format, command_name, &mut output)?;
+    Ok(Output::Text(output))
+}
+
+fn render_text(
+    plan: &TestPlan,
+    format: PlanFormat,
+    command_name: &str,
+    output: &mut impl Write,
+) -> Result<()> {
     match format {
-        PlanFormat::Json => return Ok(Output::Json(plan)),
+        PlanFormat::Json => unreachable!(),
         PlanFormat::Paths => {
             for test in &plan.selected_tests {
                 writeln!(output, "{}", test.test_file)?;
@@ -50,12 +64,13 @@ pub(super) fn prepare<'a>(
                 writeln!(output, "{command}")?;
             }
         }
-        PlanFormat::Explain => explain::render(plan, &mut output)?,
+        PlanFormat::Explain => explain::render(plan, output)?,
         PlanFormat::Markdown | PlanFormat::Md => {
-            writeln!(output, "{}", render_markdown_plan(plan))?;
+            write_markdown_plan(plan, output)?;
+            writeln!(output)?;
         }
     }
-    Ok(Output::Text(output))
+    Ok(())
 }
 
 #[cfg(test)]
@@ -63,4 +78,71 @@ pub(crate) fn render(plan: &TestPlan, format: PlanFormat, command_name: &str) ->
     let mut out = Vec::new();
     prepare(plan, format, command_name)?.write(&mut out)?;
     Ok(String::from_utf8(out)?)
+}
+
+struct Text {
+    output: String,
+    remaining: usize,
+    exceeded: bool,
+}
+
+impl Write for Text {
+    fn write_str(&mut self, text: &str) -> std::fmt::Result {
+        let units = if text.is_ascii() {
+            text.len()
+        } else {
+            text.encode_utf16().count()
+        };
+        let Some(left) = self.remaining.checked_sub(units) else {
+            self.exceeded = true;
+            return Err(std::fmt::Error);
+        };
+        self.remaining = left;
+        self.output.push_str(text);
+        Ok(())
+    }
+}
+
+pub(super) fn limited(
+    plan: &mut TestPlan,
+    format: PlanFormat,
+    limit: ReportSizeLimit,
+) -> Result<Option<String>> {
+    if matches!(format, PlanFormat::Json) {
+        limit.check_cli_json(plan)?;
+        return Ok(None);
+    }
+    if matches!(format, PlanFormat::Commands)
+        && plan.suite_instruction().is_none()
+        && limit.0 != usize::MAX
+    {
+        super::targets::ensure_plan_commands_available(plan, "tests plan")?;
+        if super::targets::command_list_size_exceeds(plan, limit.0) {
+            limit.compact(plan);
+            anyhow::bail!(
+                "{} Use --report-size-limit off for individual tests.",
+                plan.fallback_reason.as_deref().unwrap_or_default()
+            );
+        }
+    }
+    if plan.suite_instruction().is_none() && limit.0 != usize::MAX {
+        let mut text = Text {
+            output: String::new(),
+            remaining: limit.0,
+            exceeded: false,
+        };
+        let result = render_text(plan, format, "tests plan", &mut text);
+        if !text.exceeded {
+            result?;
+            return Ok(Some(text.output));
+        }
+        limit.compact(plan);
+        if matches!(format, PlanFormat::Paths | PlanFormat::Commands) {
+            anyhow::bail!(
+                "{} Use --report-size-limit off for individual tests.",
+                plan.fallback_reason.as_deref().unwrap_or_default()
+            );
+        }
+    }
+    Ok(None)
 }

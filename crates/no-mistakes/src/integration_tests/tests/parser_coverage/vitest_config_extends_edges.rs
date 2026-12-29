@@ -62,7 +62,7 @@ fn unreadable_static_vitest_config_extends_keeps_owner_fallback() {
     let projects =
         crate::integration_tests::runner_config::with_program(&path, &source, |program, source| {
             crate::integration_tests::test_config::vitest::parse_program_with_resolver(
-                program, source, &path, &root, &root, &resolver,
+                program, source, &path, &root, &root, &resolver, None,
             )
         })
         .unwrap()

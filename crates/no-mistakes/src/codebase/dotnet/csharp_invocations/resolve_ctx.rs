@@ -30,7 +30,6 @@ impl FileResolveCtx<'_> {
             return Err("dynamic argument requires runtime overload resolution");
         }
         match &inv.kind {
-            CSharpCallKind::Conditional => Err("call depends on build symbols"),
             CSharpCallKind::Base { owner, member } => {
                 self.resolve_member(inv, &[], Some(owner), false, member)
             }
@@ -40,6 +39,7 @@ impl FileResolveCtx<'_> {
                 receiver_created_type,
                 is_this,
                 member,
+                ..
             } => self.resolve_member(
                 inv,
                 receiver_chain,

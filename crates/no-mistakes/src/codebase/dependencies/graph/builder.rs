@@ -6,8 +6,7 @@ pub struct DepGraph {
     pub dotnet_configured_projects: Vec<(PathBuf, bool)>,
     dotnet_solution_errors: Vec<crate::codebase::dotnet::DotnetSolutionDiagnostic>,
     dotnet_project_diagnostics: Vec<crate::codebase::dotnet::DotnetSolutionDiagnostic>,
-    /// Edges whose only evidence is a parsed correspondence reference.
-    supplemental_references: FxHashSet<Edge>,
+    supplemental_references: FxHashSet<Edge>, // Only evidenced by parsed correspondence references.
     /// Base canonical graph; Vitest setup edges stay compact until requested.
     edges: EdgeIndex<NodeId, EdgeKind>,
     /// Per-file callable roots avoid rescanning the full catalog per root.
@@ -41,13 +40,14 @@ pub struct DepGraph {
     version_gaps: Vec<crate::codebase::workspace_resolution::VersionGap>,
     native_unknowns: NativeUnknowns,
     /// SwiftPM target members, excluding Xcode-only and unassigned sources.
-    pub(crate) swift_package_files: FxHashSet<PathBuf>,
-    pub(crate) csharp_files: FxHashMap<PathBuf, Option<PathBuf>>,
+    pub swift_package_files: FxHashSet<PathBuf>,
+    pub csharp_files: FxHashMap<PathBuf, Option<PathBuf>>,
     native_syntax_gaps: FxHashMap<PathBuf, Vec<crate::codebase::lang_frontends::native_syntax_gaps::NativeSyntaxGap>>,
     parse_errors: HashMap<PathBuf, String>,
     resource_edge_details: ResourceEdgeDetails,
     selector_import_sites: SelectorImportSites,
     resource_diagnostics: Vec<ResourceGraphDiagnostic>,
+    plan_diagnostics: OnceLock<plan_resources::DiagnosticIndex>,
     playwright_navigations: crate::codebase::playwright_hooks::PlaywrightNavigations,
     unresolved_playwright_projects:
         Vec<crate::codebase::playwright_hooks::UnresolvedPlaywrightProject>,
@@ -154,7 +154,7 @@ impl DepGraph {
 
     /// Standalone/lazy graph build. Check, analyzeProject, and prepared-rule
     /// builders require complete supplied facts instead of filling sparse gaps.
-    pub(crate) fn build_with_plan_files_config_and_facts(
+    pub fn build_with_plan_files_config_and_facts(
         root: &Path,
         tsconfig: &TsConfig,
         plan: GraphBuildPlan,

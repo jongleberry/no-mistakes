@@ -60,11 +60,10 @@ fn collect_and_merge_all_edges(
         edge_inputs, facts, resolution.resolver, workspace, &import_targets,
         forward, selector_import_sites,
     );
-    // Call targets, class bases and Playwright page objects follow workspace
-    // package names exactly like import edges; every consumer of them reads
-    // through this one resolver.
+    // All projections share workspace package resolution with import edges.
     let package_resolver =
         WorkspaceFallbackResolver::new(resolution.resolver, workspace, edge_inputs.graph_files);
+    project_standalone_export_reads(edge_inputs, facts, &package_resolver, &mut import_targets);
     if edge_inputs.plan.calls || edge_inputs.plan.extends {
         let pass = collect_call_edges_for_core(
             edge_inputs,

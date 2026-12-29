@@ -22,7 +22,7 @@ impl NativeSyntaxGap {
             || self.affects_scope(caller_scope)
     }
 
-    pub(crate) fn affects_scope(&self, caller_scope: Option<&str>) -> bool {
+    pub fn affects_scope(&self, caller_scope: Option<&str>) -> bool {
         self.affects_file_scope
             || match (self.enclosing_scope.as_deref(), caller_scope) {
                 (None, _) => true,

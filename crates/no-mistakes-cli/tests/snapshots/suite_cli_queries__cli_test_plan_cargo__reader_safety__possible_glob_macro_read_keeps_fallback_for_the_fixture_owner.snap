@@ -12,9 +12,9 @@ expression: "serde_json::to_string_pretty(&plan).unwrap()"
       "confidence": "high",
       "reasons": [
         {
-          "changed_file": "caller",
+          "changed_file": "owner/fixtures/data.txt",
           "path": [
-            "caller",
+            "owner/fixtures/data.txt",
             "caller/tests/possible.rs"
           ],
           "via": [
@@ -57,9 +57,9 @@ expression: "serde_json::to_string_pretty(&plan).unwrap()"
       "confidence": "high",
       "reasons": [
         {
-          "changed_file": "owner",
+          "changed_file": "owner/fixtures/data.txt",
           "path": [
-            "owner",
+            "owner/fixtures/data.txt",
             "owner/tests/indirect.rs"
           ],
           "via": [

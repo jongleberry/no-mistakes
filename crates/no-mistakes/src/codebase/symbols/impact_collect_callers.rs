@@ -5,19 +5,24 @@ fn local_caller_entries(
     resolver: &dyn crate::codebase::ts_resolver::ImportResolution,
     test_filter: &TestFileFilter,
     want_tests: bool,
+    affected_imports: &mut BTreeSet<String>,
 ) -> Vec<CallerEntry> {
     let mut callers = BTreeMap::new();
     for (file, facts) in context.facts {
-        let file = file.clone();
-        if !caller_side(root, &file, test_filter, want_tests) {
+        if test_filter.is_match(root, file) != want_tests {
             continue;
         }
         let Some(symbols) = facts.symbols.as_ref() else {
             continue;
         };
         let (local_names, type_names) =
-            caller_names(context, symbols, &file, target_symbols, resolver);
-        if local_names.is_empty() && type_names.is_empty() {
+            caller_names(context, symbols, file, target_symbols, resolver);
+        if !target_symbols.contains_key(file)
+            && has_matching_binding(symbols, &local_names, &type_names)
+        {
+            affected_imports.insert(relative_slash_path(root, file));
+        }
+        if (local_names.is_empty() && type_names.is_empty()) || (!want_tests && is_test_like_file(file)) {
             continue;
         }
         let target_calls = facts
@@ -34,11 +39,11 @@ fn local_caller_entries(
                 return false;
             }
             let Some(caller) = call.caller.as_deref() else {
-                return !target_symbols.contains_key(&file);
+                return !target_symbols.contains_key(file);
             };
-            !target_symbols.contains_key(&file)
+            !target_symbols.contains_key(file)
                 || target_function_call_callers.contains(caller)
-                || !caller_is_target_export(symbols, &file, target_symbols, caller)
+                || !caller_is_target_export(symbols, file, target_symbols, caller)
         });
         let references = references.filter(|call| matches_local_callee(&call.callee, &local_names));
         let types = imported_type_references(facts, &type_names);
@@ -50,7 +55,8 @@ fn local_caller_entries(
             merge_caller_entry(
                 &mut callers,
                 CallerEntry {
-                    file: relative_slash_path(root, &file),
+                    possible: false,
+                    file: relative_slash_path(root, file),
                     symbol,
                     depth: 1,
                     via: vec!["symbol"],
@@ -178,6 +184,7 @@ fn insert_caller(
             merge_via(&mut existing.via, &via);
         })
         .or_insert(CallerEntry {
+            possible: false,
             file,
             symbol,
             depth: entry.depth,

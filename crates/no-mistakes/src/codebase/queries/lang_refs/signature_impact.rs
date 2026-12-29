@@ -42,8 +42,14 @@ fn collect_signature_impact(
             kind.label()
         );
     }
-    let view = super::reference_view(file, args.root.as_deref(), args.config.as_deref(), prepared)?
-        .expect("checked language above");
+    let view = super::reference_view_with_options(
+        file,
+        args.root.as_deref(),
+        args.config.as_deref(),
+        prepared,
+        true,
+    )?
+    .expect("checked language above");
     if let Some(first) = view.unread_files().first() {
         bail!(
             "signature-impact could not analyze `{}`: could not read source file",
@@ -77,8 +83,21 @@ fn build_report(file: &Path, symbol: &str, view: &View) -> Result<SignatureImpac
     let via = vec![view.frontend().ref_edge_label()];
     let mut exports = vec![definition.clone()];
     let mut unread = UnreadUses::new(view);
-    let (caller_depths, aliases) =
+    let (mut caller_depths, aliases) =
         super::walk::references(view, symbol, &mut selection, &mut unread, |_, _, _, _| {});
+    let mut possible = std::collections::BTreeSet::new();
+    if let super::view::Facts::Dotnet(facts) = &view.facts {
+        for path in crate::codebase::dotnet::csharp_invocations::extension_callers(
+            facts,
+            &view.abs_file,
+            symbol,
+        ) {
+            if let std::collections::btree_map::Entry::Vacant(entry) = caller_depths.entry(path) {
+                possible.insert(entry.key().clone());
+                entry.insert(1);
+            }
+        }
+    }
     exports.extend(aliases);
     exports.sort();
     exports.dedup();
@@ -87,6 +106,7 @@ fn build_report(file: &Path, symbol: &str, view: &View) -> Result<SignatureImpac
     let mut test_callers = Vec::new();
     for (path, depth) in &caller_depths {
         let entry = CallerEntry {
+            possible: possible.contains(path),
             file: load::rel(path, &view.root),
             symbol: None,
             depth: *depth,
@@ -133,6 +153,7 @@ fn build_report(file: &Path, symbol: &str, view: &View) -> Result<SignatureImpac
         definition,
         exports,
         production_callers,
+        affected_imports: Default::default(),
         test_callers,
         suggested_tests,
         warnings,

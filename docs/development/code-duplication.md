@@ -1,7 +1,8 @@
 # Code duplication
 
-Run `pnpm run lint:duplicates` from the repository root. The lint job in
-`.github/workflows/ci.yml` runs the same command using the locked jscpd version.
+Run `pnpm run lint:duplicates` from the repository root. The
+[Source policy and tooling tests job](../../.github/workflows/ci.yml) runs
+the same command using the locked jscpd version.
 Any reported clone fails the command; a scan that analyzes no files also fails.
 There is no baseline or overall duplication-percentage allowance.
 

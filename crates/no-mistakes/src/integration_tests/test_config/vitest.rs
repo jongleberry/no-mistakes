@@ -1,15 +1,16 @@
 use super::shared;
 use crate::codebase::ts_resolver::ImportResolution;
+use crate::codebase::ts_source::relative_slash_path;
 use crate::integration_tests::project_config::ConfigProjectInput;
 use crate::integration_tests::types::ConfigProject;
 use anyhow::Result;
 use oxc_ast::ast::Program;
 use std::path::Path;
-
 #[cfg(test)]
 mod conditional_spread_tests;
 pub(crate) mod defaults;
 mod json_projects;
+mod mappings;
 mod merge;
 mod modules;
 mod options;
@@ -19,8 +20,7 @@ pub(crate) mod setup_resolution;
 mod suites;
 #[cfg(test)]
 pub(in crate::integration_tests) mod tests;
-
-use merge::{default_include, merge_options};
+use merge::default_include;
 pub(super) use options::{Extends, ListSource, Options};
 use setup_resolution::resolve_setup_dependencies;
 
@@ -31,21 +31,22 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
     config_dir: &Path,
     root: &Path,
     resolver: &dyn ImportResolution,
+    mapped: Option<&Path>,
 ) -> Result<Vec<ConfigProject>> {
     use super::super::runner_config::record_unresolved_vitest_projects;
-    let config = project_arrays::root_config(program, source, path, resolver)?;
+    let config = project_arrays::root_config(program, source, path, mapped, resolver)?;
     let config = match config {
         Some(config) if config.read => config,
         _ if is_vitest_project_array_path(path) => {
             let (options, complete) =
-                project_arrays::workspace_options(program, source, path, resolver)?;
+                project_arrays::workspace_options(program, source, path, mapped, resolver)?;
             if !complete {
                 let line = project_arrays::workspace_project_line(program, source);
                 record_unresolved_vitest_projects(path, line);
             }
             return Ok(options
                 .into_iter()
-                .map(|options| to_project(config_dir, root, options, resolver))
+                .map(|options| to_project(config_dir, root, options.validated(path), resolver))
                 .collect());
         }
         Some(config) => config,
@@ -70,23 +71,16 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
         }
         vec![root_options]
     } else {
-        let merged = config.projects.into_iter().map(|project| {
-            if project.standalone_config {
-                project
-            } else {
-                merge_options(&root_options, project)
-            }
-        });
-        merged.collect()
+        let modern = defaults::modern_projects(config_dir);
+        merge::projects(&root_options, config.projects, modern)
     };
     Ok(options
         .into_iter()
-        .map(|options| to_project(config_dir, root, options, resolver))
+        .map(|options| to_project(config_dir, root, options.validated(path), resolver))
         .collect())
 }
 
-/// A listed config that was not read. Its `root` is unknown, so tests in any folder that
-/// no project matches can be its own.
+/// An unread config can own unmatched tests in any folder because its root is unknown.
 pub(in crate::integration_tests) fn unread_project(input: ConfigProjectInput<'_>) -> ConfigProject {
     let options = project_arrays::unread_config();
     let mut project = to_project(input.config_dir, input.root, options, input.resolver);
@@ -95,16 +89,7 @@ pub(in crate::integration_tests) fn unread_project(input: ConfigProjectInput<'_>
     project
 }
 
-pub(crate) fn is_vitest_project_array_path(path: &Path) -> bool {
-    const EXTENSIONS: &[&str] = &["mts", "ts", "mjs", "js", "cjs", "cts", "json"];
-    let Some(extension) = path.extension().and_then(|extension| extension.to_str()) else {
-        return false;
-    };
-    EXTENSIONS.contains(&extension)
-        && path.file_stem().is_some_and(|stem| {
-            matches!(stem.to_str(), Some("vitest.workspace" | "vitest.projects"))
-        })
-}
+pub(crate) use patterns::is_vitest_project_array_path;
 
 pub(in crate::integration_tests) fn parse_json_with_resolver(
     source: &str,
@@ -163,16 +148,25 @@ fn to_project(
     let exclude = options
         .exclude
         .unwrap_or_else(|| defaults::exclude(config_dir));
+    patterns::include_source(
+        &mut include,
+        &options.suites.in_source,
+        &exclude,
+        &project_root,
+        resolver,
+    );
+    let runtime_aliases = options::combined_aliases(options.test_aliases, options.aliases);
     ConfigProject {
         config: None,
-        run_config: None,
+        run_config: options.standalone_config_path.map(|path| {
+            no_mistakes_testing_engine::vitest_project_merge::RunConfig::AlsoReads(
+                relative_slash_path(root, &path),
+            )
+        }),
         workspace: false,
         policy_name: options.name.clone(),
         runner_project_arg: options.name,
-        scope: Some(crate::codebase::ts_source::relative_slash_path(
-            root,
-            &project_root,
-        )),
+        scope: Some(relative_slash_path(root, &project_root)),
         include: patterns::prefix_globs(root, &project_root, &include),
         exclude: patterns::prefix_globs(root, &project_root, &exclude),
         jest: None,
@@ -181,10 +175,10 @@ fn to_project(
         unproven_include: patterns::prefix_globs(root, &project_root, &unproven_include),
         any_folder,
         matcher_warnings: Vec::new(),
-        runtime_aliases: options::combined_aliases(options.test_aliases, options.aliases),
+        module_name_mapper: mappings::for_project(&runtime_aliases, &project_root),
+        runtime_aliases,
         additional_suites: options.suites.patterns(root, &project_root),
         vitest_concurrent: options.concurrent.unwrap_or(false),
-        module_name_mapper: Vec::new(),
         playwright_storage_state: None,
         playwright_patterns: None,
         playwright_dependencies: Vec::new(),

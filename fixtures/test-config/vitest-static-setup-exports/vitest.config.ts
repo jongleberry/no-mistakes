@@ -11,6 +11,8 @@ export default {
         },
       },
       {
+        // The root also imports inner-setup. Isolate the cyclic export.
+        extends: false,
         test: {
           name: 'cycle-exported',
           setupFiles: cycle,

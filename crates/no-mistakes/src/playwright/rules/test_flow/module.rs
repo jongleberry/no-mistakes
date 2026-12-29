@@ -119,8 +119,10 @@ impl<'a> Modules<'a> {
         if is_other_runner(specifier) {
             return Ok(ImportedExport::Runner(Some(Export::OtherRunner)));
         }
+        // The rule models test execution, so bare workspace specifiers resolve
+        // to the runner's runtime entry rather than the TypeScript projection.
         self.graph
-            .resolved_import_file_for_kind(importer, specifier, ImportKind::Static)
+            .resolved_runtime_import_file_for_kind(importer, specifier, ImportKind::Static)
             .map(ImportedExport::File)
             .ok_or("the imported module could not be resolved")
     }

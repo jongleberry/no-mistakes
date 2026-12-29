@@ -60,12 +60,15 @@ fn impact_report_writers_surface_io_errors() {
             kind: "const",
         }],
         production_callers: vec![CallerEntry {
+            possible: false,
             file: "src/app.mts".to_string(),
             symbol: Some("run".to_string()),
             depth: 1,
             via: vec!["import"],
         }],
+        affected_imports: BTreeSet::from(["unused.ts".to_string()]),
         test_callers: vec![CallerEntry {
+            possible: false,
             file: "src/date.test.mts".to_string(),
             symbol: None,
             depth: 1,
@@ -92,6 +95,7 @@ fn impact_report_writers_surface_io_errors() {
         definition: populated.definition.clone(),
         exports: vec![],
         production_callers: vec![],
+        affected_imports: Default::default(),
         test_callers: vec![],
         suggested_tests: vec![],
         warnings: vec![],

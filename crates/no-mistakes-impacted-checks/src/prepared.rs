@@ -113,6 +113,7 @@ impl<'a> PreparedGenericChecks<'a> {
                 matched
             };
             out.push(CheckCommand {
+                cwd: None,
                 name: def.name.clone(),
                 kind: CheckKind::Generic,
                 command,

@@ -36,6 +36,9 @@ pub(crate) fn collect_php_facts(
     });
     let declarations = imports::declarations(&facts);
     imports::link(&mut facts, &declarations);
+    if laravel {
+        queue::link_laravel(&mut facts);
+    }
     if symfony {
         services::link(&mut facts, &roots, apps, sources, &declarations);
     }
@@ -52,26 +55,22 @@ fn parse_php_file(
     symfony: bool,
     source: &str,
 ) -> LangFileFacts {
-    let ext = path
-        .extension()
-        .and_then(|name| name.to_str())
-        .unwrap_or("");
-    if matches!(ext, "yaml" | "yml") {
+    let ext = path.extension().and_then(|ext| ext.to_str());
+    if matches!(ext, Some("yaml" | "yml")) {
         return http::yaml_route_facts(path, roots, apps, source);
     }
     let text = strip_comments_keep_strings(source);
+    let php_names = imports::parse(path, source);
     let declaration_lines = php_classes(&super::syntax_mask::php(source));
     let (classes, declaration_lines): (Vec<_>, _) = declaration_lines.into_iter().unzip();
-    let queue_workers = if laravel && queue::php_should_queue_re().is_match(&text) {
-        queue::laravel_queue_identities(&classes)
-    } else if symfony {
+    let queue_workers = if symfony {
         queue::extract_messenger_workers(&text)
     } else {
         Vec::new()
     };
+    let uses = php_use_bindings(&text);
     let requires = queue::extract_php_requires(&text);
     LangFileFacts {
-        php_names: imports::parse(path, source),
         path_modules: requires.clone(),
         path: path.to_path_buf(),
         package: owning_package(path, roots, apps),
@@ -80,7 +79,7 @@ fn parse_php_file(
                 .map(|name| no_mistakes_invocation::RepoPath::slash_os_display(Path::new(name)))
         }),
         imports: {
-            let mut imports = extract_php_uses(&text);
+            let mut imports = extract_php_uses(&text, &uses);
             imports.extend(requires);
             imports
         },
@@ -92,12 +91,13 @@ fn parse_php_file(
         http_calls: super::http_clients::extract_php(&text),
         http_call_facts: Vec::new(),
         queue_enqueues: if laravel {
-            queue::extract_laravel_dispatches(&text)
+            queue::extract_laravel_dispatches(&text, &uses)
         } else if symfony {
-            queue::extract_messenger_dispatches(&text)
+            queue::messenger_jobs(php_names.as_deref())
         } else {
             Vec::new()
         },
+        php_names,
         queue_workers,
         mods: Vec::new(),
         ..Default::default()
@@ -131,40 +131,37 @@ fn php_namespace_re() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| Regex::new(r"(?m)^\s*namespace\s+([A-Za-z_\\][A-Za-z0-9_\\]*)").expect("ns"))
 }
-pub(super) fn extract_php_uses(source: &str) -> Vec<String> {
-    let mut imports = extract_named(source, php_use_re());
-    for cap in php_alias_use_re().captures_iter(source) {
-        let path = cap
-            .get(1)
-            .map(|m| m.as_str().replace('\\', "."))
-            .unwrap_or_default();
-        if let Some(alias) = cap.get(2).map(|m| m.as_str()) {
-            imports.push(format!("{alias}={path}"));
+type PhpUse<'a> = (Option<&'a str>, String);
+
+fn php_use_bindings(source: &str) -> Vec<PhpUse<'_>> {
+    let mut uses = Vec::new();
+    for cap in php_use_re().captures_iter(source) {
+        // A group prefix isn't a binding. Its members are expanded below.
+        if !cap[1].ends_with('\\') {
+            uses.push((cap.get(2).map(|m| m.as_str()), cap[1].replace('\\', ".")));
         }
     }
     for cap in php_group_use_re().captures_iter(source) {
-        let prefix = cap
-            .get(1)
-            .map(|m| m.as_str().replace('\\', "."))
-            .unwrap_or_default();
-        for member in cap.get(2).map(|m| m.as_str()).unwrap_or("").split(',') {
-            let ident = member
-                .split_whitespace()
-                .take_while(|token| !token.eq_ignore_ascii_case("as"))
-                .next()
-                .unwrap_or("")
-                .trim();
-            if !ident.is_empty() {
-                let qualified = format!("{prefix}.{ident}");
-                imports.push(qualified.clone());
-                if let Some(alias) = member
-                    .split_whitespace()
-                    .skip_while(|token| !token.eq_ignore_ascii_case("as"))
-                    .nth(1)
-                {
-                    imports.push(format!("{alias}={qualified}"));
-                }
+        let prefix = cap[1].replace('\\', ".");
+        for member in cap.get(2).map_or("", |m| m.as_str()).split(',') {
+            let mut tokens = member.split_whitespace();
+            if let Some(name) = tokens.next() {
+                let alias = tokens
+                    .find(|word| word.eq_ignore_ascii_case("as"))
+                    .and_then(|_| tokens.next());
+                uses.push((alias, format!("{prefix}.{name}")));
             }
+        }
+    }
+    uses
+}
+
+fn extract_php_uses(source: &str, uses: &[PhpUse<'_>]) -> Vec<String> {
+    let mut imports = extract_named(source, php_use_re());
+    for (alias, target) in uses {
+        imports.push(target.clone());
+        if let Some(alias) = alias {
+            imports.push(format!("{alias}={target}"));
         }
     }
     imports.sort();
@@ -177,16 +174,14 @@ fn php_group_use_re() -> &'static Regex {
         Regex::new(r"(?m)^\s*use\s+([A-Za-z_\\][A-Za-z0-9_\\]*)\\\{([^}]+)\}").expect("group use")
     })
 }
-fn php_alias_use_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(r"(?m)^\s*use\s+([A-Za-z_\\][A-Za-z0-9_\\]*)\s+as\s+([A-Za-z_][A-Za-z0-9_]*)")
-            .expect("alias use")
-    })
-}
 fn php_use_re() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| Regex::new(r"(?m)^\s*use\s+([A-Za-z_\\][A-Za-z0-9_\\]*)").expect("use"))
+    RE.get_or_init(|| {
+        Regex::new(
+            r"(?m)^\s*use\s+([A-Za-z_\\][A-Za-z0-9_\\]*)(?:\s+as\s+([A-Za-z_][A-Za-z0-9_]*))?",
+        )
+        .expect("use")
+    })
 }
 
 fn php_class_re() -> &'static Regex {

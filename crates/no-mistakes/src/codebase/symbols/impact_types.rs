@@ -9,6 +9,8 @@ pub struct SignatureImpactReport {
     pub(crate) exports: Vec<SymbolLocation>,
     pub(crate) production_callers: Vec<CallerEntry>,
     pub(crate) test_callers: Vec<CallerEntry>,
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
+    pub(crate) affected_imports: BTreeSet<String>,
     pub(crate) suggested_tests: Vec<TestSuggestion>,
     pub(crate) warnings: Vec<ImpactWarning>,
     pub(crate) unanalyzed: Vec<UnanalyzedFile>,
@@ -26,6 +28,8 @@ pub(crate) struct SymbolLocation {
 #[derive(Debug, Clone, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct CallerEntry {
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) possible: bool,
     pub(crate) file: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) symbol: Option<String>,

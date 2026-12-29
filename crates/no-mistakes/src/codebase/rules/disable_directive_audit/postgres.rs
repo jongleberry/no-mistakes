@@ -19,7 +19,7 @@ struct AuditScope<'a> {
     rule: &'a str,
     selected: &'a BTreeSet<PathBuf>,
     sources: &'a SourceStore,
-    selector_skipped: &'a BTreeMap<PathBuf, BTreeSet<String>>,
+    selector_skipped: &'a BTreeMap<PathBuf, super::SharedRules>,
 }
 
 impl PreparedDisableDirectives {
@@ -48,9 +48,6 @@ impl PreparedDisableDirectives {
             }
         }
         let mut audit = self.audit_consumed(&consumed, &gaps);
-        if config.report_unused_disable_directives == DisableDirectivePolicy::Ignore {
-            return Ok(audit);
-        }
         let mut comments = Vec::new();
         for rule_id in crate::codebase::postgres::PREPARED_EMBEDDED_SQL_RULE_IDS {
             for (ordinal, rule) in config.rule_applications(rule_id).into_iter().enumerate() {
@@ -120,8 +117,26 @@ impl PreparedDisableDirectives {
                         comments
                     })
                     .collect();
-                comments.extend(extra);
+                for comment in extra {
+                    if comment.directive.kind
+                        == no_mistakes_rule_kernel::suppression::SuppressionDirectiveKind::Line
+                    {
+                        audit.template_hints.insert((
+                            comment.file,
+                            comment.rule,
+                            comment.directive.line,
+                        ));
+                    } else {
+                        comments.push(comment);
+                    }
+                }
             }
+        }
+        if config.report_unused_disable_directives == DisableDirectivePolicy::Ignore {
+            comments.retain(|comment| matches!(comment.status, DirectiveStatus::Unknown));
+        }
+        if comments.is_empty() {
+            return Ok(audit);
         }
         let sql = Self {
             deferred_duplicate_bodies: Vec::new(),

@@ -23,6 +23,37 @@ fn report_at_root(root: &std::path::Path, args: &[&str]) -> Value {
     serde_json::from_str(&stdout(&output)).unwrap()
 }
 
+fn plan_for_src_app_page(fixture_name: &str) -> Value {
+    report_for(
+        fixture_name,
+        &[
+            "tests",
+            "plan",
+            "playwright",
+            "--changed-file",
+            "src/app/page.tsx",
+            "--full-suite-threshold=off",
+        ],
+    )
+}
+
+#[test]
+fn discovered_playwright_config_tracks_src_app_selectors_without_a_visit() {
+    let plan = plan_for_src_app_page("playwright-inferred-src-selector");
+    let spec = &plan["selected_tests"][0];
+    assert_eq!(spec["test_file"], "e2e/inbox.spec.ts", "{plan}");
+    assert_eq!(spec["reasons"][0]["via"], json!(["selector"]), "{plan}");
+}
+
+#[test]
+fn discovered_playwright_config_tracks_the_next_src_app_page() {
+    let plan = plan_for_src_app_page("playwright-inferred-src-app");
+    assert_eq!(
+        plan["selected_tests"][0]["test_file"], "e2e/home.spec.ts",
+        "{plan}"
+    );
+}
+
 fn changed_backend_files(config: Option<&str>) -> Value {
     let mut args = vec!["tests", "plan", "playwright", "--full-suite-threshold=off"];
     if let Some(config) = config {

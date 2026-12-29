@@ -6,6 +6,20 @@ Reports explicit test retries above a configured cap and retry settings whose
 count cannot be determined. Retries can hide the first failing result and let
 timing or shared-state bugs persist.
 
+## Playwright conditional retries
+
+With a cap of one, `retries: [{ count: 1, condition: /timeout/ }]` passes.
+A second entry with `count: 3` exceeds the cap even if its condition rarely
+matches. An unknown count still needs verification. This includes lists and
+entries that may have changed since their declaration.
+
+## NUnit
+
+NUnit counts the first attempt in `[Retry(N)]`. With the default cap of zero
+retries, `[Retry(3)]` exceeds the cap by two and `[Retry(1)]` runs once.
+`[Retry(0)]` can prevent the test from running. Remove the attribute to
+run the test once and keep failures visible.
+
 ## Bun
 
 Bun tests can enable retries in the last argument, for example

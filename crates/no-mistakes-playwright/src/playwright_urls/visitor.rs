@@ -1,7 +1,7 @@
 use crate::playwright_tests;
 use oxc_ast::ast::{
     CallExpression, ConditionalExpression, IfStatement, LogicalExpression, Program,
-    SimpleAssignmentTarget,
+    SimpleAssignmentTarget, VariableDeclarator,
 };
 use oxc_ast_visit::{walk, Visit};
 use std::collections::HashMap;
@@ -10,11 +10,9 @@ mod bindings;
 mod calls;
 pub mod computed;
 mod context;
-mod pending_test;
+mod fixture_writes;
 mod registration;
 mod variables;
-
-mod fixture_writes;
 pub use fixture_writes::option_writes;
 mod project_base;
 pub use bindings::SuiteUse;
@@ -36,7 +34,7 @@ pub(super) struct UrlVisitor<'a, 'h> {
     suite_path: Vec<u32>,
     pub describe_stack: Vec<String>,
     has_base_override: bool,
-    project_page: Option<project_base::ProjectPage>,
+    callbacks: Vec<registration::Callback>,
     project_bindings: Receivers,
     fixture_writes: fixture_writes::Writes,
     test_bindings: Receivers,
@@ -53,9 +51,10 @@ impl<'a> Visit<'a> for UrlVisitor<'a, '_> {
         walk::walk_statements(self, statements);
     }
 
-    fn visit_variable_declarator(&mut self, declaration: &oxc_ast::ast::VariableDeclarator<'a>) {
-        self.remember_declaration(declaration);
-        walk::walk_variable_declarator(self, declaration);
+    fn visit_variable_declarator(&mut self, node: &VariableDeclarator<'a>) {
+        self.test_bindings
+            .remember_declaration(node, self.scope, Some(&mut self.project_bindings));
+        walk::walk_variable_declarator(self, node);
     }
 
     fn visit_simple_assignment_target(&mut self, target: &SimpleAssignmentTarget<'a>) {
@@ -66,7 +65,11 @@ impl<'a> Visit<'a> for UrlVisitor<'a, '_> {
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
-        let registration = pending_test::registration(self, call);
+        let depth = self.callbacks.len();
+        let pending = self.enter_registration(call);
+        let registration = (pending || project_test(call, &self.test_bindings, self.scope))
+            .then(|| playwright_tests::registration::Registration::bound(call))
+            .flatten();
         let suite = registration.as_ref().is_some_and(|reg| reg.suite())
             || project_base::imported_suite(call, &self.test_bindings, self.scope);
         if suite {
@@ -74,10 +77,6 @@ impl<'a> Visit<'a> for UrlVisitor<'a, '_> {
         }
         let start = self.urls.len();
         let inherited = self.has_base_override;
-        // An imported fixture may register the callback under any local name.
-        // Establish the receiver before the status visitor looks for "test".
-        let outer = self.project_page.clone();
-        let pending = self.enter_page(call);
         self.collect_call_urls(call);
         if !self.visit_test_callback_call(call, registration.as_ref())
             && !self.visit_hook_callback_call(call, registration.as_ref())
@@ -85,10 +84,7 @@ impl<'a> Visit<'a> for UrlVisitor<'a, '_> {
         {
             walk::walk_call_expression(self, call);
         }
-        self.project_page = outer;
-        if pending {
-            self.suite_path.pop();
-        }
+        self.callbacks.truncate(depth);
         if suite {
             self.suite_path.pop();
             if self.has_base_override {
@@ -154,6 +150,10 @@ pub fn extract_playwright_url_occurrences_from_program(
                 .iter()
                 .any(|u| u.withheld && url.suite_path.starts_with(&u.suite_path))
     });
+    let owners = super::RegistrationOwners::new(&uses, |_| None);
+    for url in &mut urls {
+        owners.apply(url);
+    }
     urls
 }
 
@@ -181,7 +181,7 @@ pub fn extract_with_static_templates(
         describe_stack: Vec::new(),
         suite_path: Vec::new(),
         has_base_override: false,
-        project_page: None,
+        callbacks: Vec::new(),
         project_bindings,
         fixture_writes: fixture_writes::collect(program, scope),
         test_bindings,

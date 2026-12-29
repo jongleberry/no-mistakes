@@ -16,6 +16,33 @@ fn vite_optimize_deps_nested_imports_json_matches_snapshot() {
     let cases = vec![
         case("reported", "reported"),
         case("covered", "covered"),
+        case("development_only", "development-only"),
+        case("import_alias", "import-alias"),
+        case("import_alias_covered", "import-alias-covered"),
+        case("import_alias_local_gap", "import-alias-local-gap"),
+        case(
+            "import_alias_include_closure",
+            "import-alias-include-closure",
+        ),
+        case(
+            "import_alias_conditional_browser",
+            "import-alias-conditional-browser",
+        ),
+        case(
+            "import_alias_conditional_order",
+            "import-alias-conditional-order",
+        ),
+        case(
+            "import_alias_conditional_types",
+            "import-alias-conditional-types",
+        ),
+        case("import_alias_package_dev", "import-alias-package-dev"),
+        case(
+            "import_alias_package_uncovered",
+            "import-alias-package-uncovered",
+        ),
+        case("import_alias_undefined", "import-alias-undefined"),
+        case("import_alias_unresolvable", "import-alias-unresolvable"),
         case("builtins", "builtins"),
         case("unanalyzable_configs", "unanalyzable-configs"),
         case("manifest_gaps", "manifest-gaps"),

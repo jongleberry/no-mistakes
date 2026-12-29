@@ -72,6 +72,7 @@ fn load_from_files_with_sources(
     let mut packages = Vec::new();
     let mut reverse_packages = Vec::new();
     let mut require_entries = std::collections::BTreeMap::new();
+    let mut typescript_entries = super::workspace_resolution::TypeScriptEntryMap::new();
     let mut manifest_dependency_names = std::collections::BTreeMap::new();
     let mut package_types = std::collections::BTreeMap::new();
     let mut versions = super::workspace_resolution::TypeVersions::default();
@@ -111,9 +112,15 @@ fn load_from_files_with_sources(
             sorted_dependency_names(&package.dependency_names()),
         );
         if is_workspace {
-            if package.exports.is_none() {
-                versions.add_package(&dir, &value);
-            }
+            typescript_entries.insert(
+                dir.clone(),
+                super::workspace_resolution::TypeScriptPackageManifest {
+                    main: package.main.clone(),
+                    types: package.typings.clone().or_else(|| package.types.clone()),
+                },
+            );
+            // Node10 consumers can use typesVersions even on a modern package.
+            versions.add_package(&dir, &value);
             let require_entry = package
                 .exports
                 .is_none()
@@ -148,6 +155,9 @@ fn load_from_files_with_sources(
     let (root_package, reverse_root_package) =
         root_package_pair(root, metadata.root_package, &visible);
 
+    for package in packages.iter().chain(&root_package) {
+        versions.observe_conditions(package);
+    }
     if let WorkspaceSources::Store(store) = sources {
         let directories = visible
             .iter()
@@ -167,31 +177,9 @@ fn load_from_files_with_sources(
     .with_reverse_packages(reverse_packages)
     .with_reverse_root_package(reverse_root_package)
     .with_require_entries(require_entries)
+    .with_typescript_entries(typescript_entries)
     .with_type_versions(versions)
     .with_package_types(package_types))
 }
 
-fn sorted_dependency_names(names: &std::collections::HashSet<String>) -> Vec<String> {
-    let mut names = names.iter().cloned().collect::<Vec<_>>();
-    names.sort();
-    names
-}
-
-// Reverse symbol queries have a separate compatibility contract. Project
-// unsupported targets as an unmatched object, so a later default still wins.
-fn reverse_target(value: &serde_json::Value) -> serde_json::Value {
-    use serde_json::Value;
-    match value {
-        Value::Object(map) => Value::Object(
-            map.iter()
-                .filter(|(key, _)| !matches!(key.as_str(), "node" | "module-sync" | "node-addons"))
-                .map(|(key, value)| (key.clone(), reverse_target(value)))
-                // The ordinary index tried broader patterns after a miss.
-                // An exact key still shadows any matching wildcard.
-                .filter(|(key, target)| !key.contains('*') || has_pattern_target(key, target))
-                .collect(),
-        ),
-        Value::String(_) => value.clone(),
-        _ => Value::Object(Default::default()),
-    }
-}
+include!("loading_reverse.rs");

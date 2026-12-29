@@ -39,6 +39,7 @@ export type UnresolvedTestConfig = "warn" | "error";
 
 /** Whole percentage, absolute test file count, or opt out of compact plans. */
 export type FullSuiteThreshold = `${number}%` | number | "off";
+export type ReportSizeLimit = number | "off";
 
 /** Shared option bag for `testsPlan()`. Direct-owner plans omit incompatible fields via `TestsPlanOptions`. */
 export interface TestsPlanOptionsBase {
@@ -76,8 +77,10 @@ export interface TestsPlanOptionsBase {
   includeSymbols?: boolean;
   /** Playwright run-all plans reject effective testDir accessors and unresolved dynamic directories. */
   environment?: string;
-  /** Recommend the full suite above this threshold. Defaults to 50% of scoped test files. */
+  /** Recommend the full suite above this threshold. Defaults to 50% of scoped test files. "off" disables only the file threshold; reportSizeLimit still applies. */
   fullSuiteThreshold?: FullSuiteThreshold;
+  /** Maximum UTF-16 units of native plan JSON, as a finite nonnegative integer or "off". Defaults to 536870888. */
+  reportSizeLimit?: ReportSizeLimit;
   limitPercent?: number;
   limitFiles?: number;
   /** Override testPlan.unresolvedConfig, which defaults to "warn". */

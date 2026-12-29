@@ -1,0 +1,1 @@
+Tests/InkTests/Samples/deleted.txt

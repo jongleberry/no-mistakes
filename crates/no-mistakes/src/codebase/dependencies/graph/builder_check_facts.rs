@@ -8,16 +8,16 @@ pub(crate) struct PreparedGraphBuildRequest<'a> {
     pub(crate) facts: Option<&'a dyn TsFactLookup>,
 }
 
-pub(crate) struct PreparedCheckFactGraphBuildRequest<'a> {
-    pub(crate) root: &'a Path,
-    pub(crate) tsconfig: &'a TsConfig,
-    pub(crate) tsconfig_catalog: &'a crate::codebase::ts_resolver::TsConfigCatalog,
-    pub(crate) plan: GraphBuildPlan,
-    pub(crate) files: Vec<PathBuf>,
-    pub(crate) config_path: Option<&'a Path>,
-    pub(crate) facts: &'a crate::codebase::check_facts::CheckFactMap,
-    pub(crate) playwright: Option<&'a crate::playwright::rules::PreparedPlaywrightRules>,
-    pub(crate) prepared: &'a PreparedGraphConfig,
+pub struct PreparedCheckFactGraphBuildRequest<'a> {
+    pub root: &'a Path,
+    pub tsconfig: &'a TsConfig,
+    pub tsconfig_catalog: &'a crate::codebase::ts_resolver::TsConfigCatalog,
+    pub plan: GraphBuildPlan,
+    pub files: Vec<PathBuf>,
+    pub config_path: Option<&'a Path>,
+    pub facts: &'a crate::codebase::check_facts::CheckFactMap,
+    pub playwright: Option<&'a crate::playwright::rules::PreparedPlaywrightRules>,
+    pub prepared: &'a PreparedGraphConfig,
 }
 
 #[doc(hidden)]
@@ -71,7 +71,7 @@ impl DepGraph {
         Self::build_with_plan_files_prepared_config_facts_and_resolution_cache(input)
     }
 
-    pub(crate) fn build_with_prepared_check_facts_and_session(
+    pub fn build_with_prepared_check_facts_and_session(
         request: PreparedCheckFactGraphBuildRequest<'_>,
         session: std::sync::Arc<crate::codebase::analysis_session::AnalysisSession>,
     ) -> Result<Self> {
@@ -86,11 +86,18 @@ impl DepGraph {
             playwright,
             prepared,
         } = request;
-        let graph_files = GraphFiles::from_files(files);
+        let owned;
+        let (graph_files, policy) = if let Some(projection) = &facts.export_projection {
+            projection.validate(prepared, plan, &files, tsconfig_catalog)?;
+            (&projection.files, SuppliedFactPolicy::ScopedExports)
+        } else {
+            owned = GraphFiles::from_files(files);
+            (&owned, SuppliedFactPolicy::RequireComplete)
+        };
         let workspace = prepared.workspace();
         let import_resolution_cache = playwright
             .and_then(|playwright| playwright.module_resolution())
-            .and_then(|resolver| resolver.graph_classifications(tsconfig_catalog, workspace, &graph_files));
+            .and_then(|resolver| resolver.graph_classifications(tsconfig_catalog, workspace, graph_files));
         Self::build_with_plan_files_options_and_facts(
             GraphEdgeBuildInputs {
                 route_projection: Default::default(),
@@ -98,7 +105,7 @@ impl DepGraph {
                 tsconfig,
                 tsconfig_catalog: Some(tsconfig_catalog),
                 plan: prepared.effective_plan(plan),
-                graph_files: &graph_files,
+                graph_files,
                 workspace: Some(workspace),
                 config_options: prepared.options.as_ref(),
                 playwright_settings: prepared.playwright_scope(),
@@ -112,7 +119,7 @@ impl DepGraph {
                 interner: session.interner_arc(),
             },
             Some(facts as &dyn TsFactLookup),
-            SuppliedFactPolicy::RequireComplete,
+            policy,
             session,
         )
     }

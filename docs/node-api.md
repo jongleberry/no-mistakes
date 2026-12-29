@@ -1,5 +1,27 @@
 # Node/N-API Guide
 
+For `dependents()`, `dependencies()`, `related()` and their `analyzeProject()` reports,
+a root still listed in the Git index or `HEAD` but absent from the working
+tree gets a `missing-traversal-root` diagnostic. This can happen after a
+deletion, a staged rename or a sparse checkout. Only resolved edges count,
+so an empty `files` list cannot rule out consumers of the missing file.
+
+For TypeScript and JavaScript, `symbols()` and the corresponding `analyzeProject()`
+report return usable files alongside optional `unanalyzed` entries with a
+`file` and `reason`. The request still fails when no file has an answer.
+The ordinary import graph keeps recovered imports. Route-import traversal
+skips files with syntax errors. Look for `source-parse-error` in traversal
+diagnostics and test plan or impacted check warnings before trusting an empty result.
+
+The async `testsPlan()` and `testsTargets()` APIs expose the same optional
+Vitest `cwd` as `tests plan` and `tests targets`. See [test selection](node-api/test-selection.md).
+
+`testsPlan()` and each `testsPlan` report in `analyzeProject()` accept
+`reportSizeLimit` (a finite nonnegative integer or `"off"`). After the file
+threshold, the default allows 536,870,888 UTF-16 units of native JSON per
+plan, before key conversion and without a CLI newline. Larger reports
+recommend the full suite in `fallbackReason` with `fallbackTriggered` set.
+
 [Selected TS/JS modules](node-api/typescript-modules.md) are available through
 `analyzeTypeScriptModules({ root, files, sources, sourceFacts })` in both Node
 entry points. This Node-only analysis can inspect unsaved edits and distinguish
@@ -36,6 +58,23 @@ The async [`fetches()`](cli/fetches.md) report includes calls behind rendered
 React lazy components with fixed imports. For a proven string constant, the
 call keeps the argument in `rawPath` and the resolved URL in `path`.
 
+For TypeScript and JavaScript signature impact, `symbols()` and the matching
+`analyzeProject()` report return `affectedImports` when additional files
+import the selected binding. These sorted paths identify potential rename
+impact separately from caller and export records.
+
+For C# signature impact, async `symbols()` marks a `SignatureImpactCaller`
+with `possible: true` when only a possible extension call connects the file
+to the declaration. This applies to both `productionCallers` and `testCallers`.
+Other callers omit the field. Calls behind unresolved C# build conditions
+and calls with uncertain receiver or argument types can be possible callers.
+An instance overload with the right argument count alone cannot rule out
+an extension call.
+A possible caller can add a test to
+`suggestedTests` directly or through a production file that the test uses.
+Suggestions carry no `possible` flag. They identify tests worth running,
+even when the call binding is uncertain. See the [C# example](cli/symbols.md#c-extension-callers).
+
 Async [`symbols()`](cli/symbols.md) in signature-impact mode and
 [`callSites()`](cli/call-sites.md) accept Rust member names such as
 `Parser::parse`. When a bare name is ambiguous, both return `ambiguous: true`
@@ -48,6 +87,10 @@ The corresponding `dependencies()` and `dependents()` traversals identify
 uncertain callers with a `computed-import` diagnostic. An
 `omitted-server-route` diagnostic identifies a registration whose public
 path is unknown. Its `candidates` list names the affected handler files.
+
+`deadExports()` and its `analyzeProject()` report expose the same optional
+`reason` as [dead-exports](cli/dead-exports.md). A retained or uncertain
+result can have zero importers without setting `anyDead`.
 
 `importers()`, `exportsOf()`, `deadExports()` and `callSites()` resolve callers
 with the nested project's `baseUrl` and effective `paths`. Mapped files can
@@ -113,7 +156,7 @@ Async `check()` and `analyzeProject()` apply configured `forbidden-calls` callba
 
 Configured `lint-rule-enforcement` and `forbidden-lint-suppressions` share Biome, legacy ESLint and TypeScript findings across asynchronous `check()` and `analyzeProject()` check reports. The latter rule also checks Python and Go suppression comments in selected files.
 
-`complexity()` returns per-function McCabe scores for JavaScript, TypeScript, Rust, C#, Swift, PHP, Ruby, Java, Kotlin, Go and Python. The CLI and async `check()` and `analyzeProject()` check reports use the same scores for `complexity` and coverage-based `crap` findings.
+`complexity()` returns per-function McCabe scores for JavaScript, TypeScript, Rust, C#, Swift, PHP, Ruby, Java, Kotlin, Go and Python. The CLI and async `check()` and `analyzeProject()` check reports use the same scores for `complexity` and coverage-based `crap` findings. Both `CrapRuleOptions` and `CoveragePatchRuleOptions` accept `lcovProviders?: LcovProviders`, a mapping from report globs to `LcovProvider` (Bun or Vitest V8).
 
 `postgresLockInventory()` returns the same report as `postgres lock-inventory`.
 With reason tracking enabled, optional `reasonCounts` summarizes declared

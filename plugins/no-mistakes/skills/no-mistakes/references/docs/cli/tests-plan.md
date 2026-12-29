@@ -1,11 +1,39 @@
 # `no-mistakes tests plan`
 
+An `incomplete-checkout` warning counts missing tracked JavaScript and
+TypeScript sources in the plan's ordinary discovery scope. The plan counts
+them as skipped. An empty selection can mean that Git left out a test or an
+intermediate import.
+
+In project mode the warning covers project seeds and matching runner tests.
+It can miss a shared module outside all project roots that only enters the
+plan through imports. The count also omits files under built-in exclusions
+such as `fixtures/` and build output, even with `filesystem.followBuildOutput`
+enabled. Directory membership alone cannot establish which omitted files the
+import graph would reach.
+
+Run `git sparse-checkout disable` to restore the full tree. For paths marked
+manually, inspect `git ls-files -t` for `S` entries. For each absent path,
+run `git update-index --no-skip-worktree -- <path>` and `git restore -- <path>`.
+Repeat the query. If a base commit is missing in a shallow clone,
+run `git fetch --unshallow` and retry.
+
 When a Fastify prefix hides a changed handler, the plan follows possible
 links from configured clients so their tests remain eligible. The
 `omitted-server-route` warning explains why the plan includes these links.
 
+Use `--report-size-limit 500000` to bound a detailed report by UTF-16
+units, including the final newline. The default is 536,870,888. See
+[test planning](../../tests.md) for file thresholds and process limits.
+
 Select tests to run from changed files, diffs, configured environments, and
 dependency graph analysis.
+
+For Jest and Vitest, use `--full-suite-threshold off --report-size-limit off`
+to inspect each `runner-config` reason. Its `changed_file` and first path entry
+give the normalized config path relative to the root. A project list and a listed
+config can each select the same test. The target's `config` keeps the
+spelling needed by the runner command.
 
 For Python route changes, inspect `selected_tests`, `warnings` and
 `fallback_triggered` with `--format json`. A full-package fallback can
@@ -109,8 +137,9 @@ copies.
 
 ## Unaccounted changes
 
-Use `--full-suite-threshold off` or `fullSuiteThreshold: "off"` to check for
-unaccounted changes. Compact plans omit `unaccounted_changed_files` and the
+Use `--full-suite-threshold off --report-size-limit off` or
+`fullSuiteThreshold: "off", reportSizeLimit: "off"` to check for unaccounted
+changes. Compact plans omit `unaccounted_changed_files` and the
 `runner-environment-unaccounted`, `typescript-config-unaccounted` and
 `unaccounted-change` warnings because they lack the complete set of reasons.
 An absent field on a compact plan cannot establish that all changes are covered.
@@ -131,9 +160,21 @@ By default the gap leaves selection unchanged. An environment can opt into
 gaps remain visible so callers can tell why selection expanded. Playwright
 matcher validation covers projects added by this fallback.
 
+`tests plan dotnet` without `--direct-test-owner` and `impacted-checks`
+emit the `unaccounted-change` warning for files copied to output by a project.
+A literal `Include` or `Update` on `None`, `Content`, or
+`EmbeddedResource` with `CopyToOutputDirectory` as an attribute or child
+element selects the project’s tests through dependencies. Run that suite
+because individual readers are unknown. Check glob and computed paths
+separately.
+
 Detailed plans highlight high-impact unaccounted changes when fallback for
 unaccounted changes is disabled and `--direct-test-owner` is not set.
 
+- `unaccounted-change` in a Rails plan names a `Gemfile.lock` or `.gemspec`
+  that no selected test accounts for. A changed gem may expose a different
+  name to `require`. Run the affected suite or enable
+  `unaccountedChangedFilesFallback`.
 - `runner-environment-unaccounted` — Vitest and Bun plans warn when a root
   `.env`, `.env.local`, `.env.test`, or `.env.test.local` file is unaccounted.
   Run the affected suite or enable `unaccountedChangedFilesFallback`.
@@ -226,7 +267,8 @@ verify what the planner analyzed without inspecting `--verbose-timings`:
 
 - `scope`: `"projects"` or `"repository"`
 - `total_files`: total files included in the planner universe
-- `skipped_files`: discovered files excluded by `filesystem.skipDirectories`
+- `skipped_files` counts discovered files excluded by `filesystem.skipDirectories`
+  plus missing tracked sources counted by `incomplete-checkout`.
 - `sources`: disjoint per-source counts (`repository`, `projects`, `runner_tests`,
   `runner_setups`, `framework_scope`, `imports`, `explicit_inputs`)
 - `projects`: per-project `{ name, files }` counts of non-skipped files matching
@@ -505,7 +547,7 @@ use `no-mistakes tests impact <FILE>` for explicit entrypoint
 traversal. Detailed results contain one `direct-test-owner` group. Above the
 output threshold, `fallback_triggered` is true and `fallback_reason` recommends
 the full suite. The compact result omits the group and targets and leaves
-`selected_tests` empty. Use `--full-suite-threshold off` to list individual
+`selected_tests` empty. Use `--full-suite-threshold off --report-size-limit off` to list individual
 owners. Both forms report canonical graph warnings for dynamic resource calls
 and globs that cannot be parsed in changed files, because they can make reverse owner selection incomplete.
 
@@ -860,9 +902,12 @@ precedence over a project-relative fallback. A change to either configured modul
 import/re-export reachable from one, selects only the tests owned by that
 Vitest project. Explicit `tests.vitest.projects.<name>.setup_files` declarations
 also add setup dependencies from repository-relative paths, scoped to the
-policy's include/exclude patterns. Inline projects inherit root setup fields only with
-`extends: true`; otherwise (including the default and `extends: false`) their
-own value applies, and `[]` clears it. A static string `extends` value on an
+policy's include/exclude patterns. Vitest 5 inline projects inherit setup files
+and aliases by default. Set `extends: false` to opt out or use `[]` to clear
+a setup list. With a local dependency range limited to Vitest 4 or earlier,
+set `extends: true` to inherit. A referenced config can register its own
+projects starting in Vitest 5. The plan uses the qualified project name,
+for example `pkg (unit)`. A static string `extends` value on an
 inline project (for example `extends: './vite.config.js'`) inherits that
 config's `setupFiles` and `globalSetup`; local values are appended. A config
 referenced as a string in `test.projects` is parsed as an independent config

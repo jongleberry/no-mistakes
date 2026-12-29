@@ -74,7 +74,7 @@ impl ConfigAnchor {
         }
     }
 
-    pub(crate) fn fallback() -> Self {
+    pub fn fallback() -> Self {
         Self {
             file: FALLBACK_FILE.to_string(),
             locations: None,
@@ -101,11 +101,11 @@ impl ConfigAnchor {
         self.located(key, None)
     }
 
-    pub(crate) fn option_item_line(&self, key: &str, item: usize) -> usize {
+    pub fn option_item_line(&self, key: &str, item: usize) -> usize {
         self.located(key, Some(item))
     }
 
-    pub(crate) fn option_key_line(&self, option: &str, key: &str) -> usize {
+    pub fn option_key_line(&self, option: &str, key: &str) -> usize {
         self.rule_path
             .clone()
             .and_then(|rule| {
@@ -116,7 +116,7 @@ impl ConfigAnchor {
             .unwrap_or_else(|| self.option_line(option))
     }
 
-    pub(crate) fn nested_option_item_line(
+    pub fn nested_option_item_line(
         &self,
         key: &str,
         index: usize,
@@ -138,14 +138,14 @@ impl ConfigAnchor {
             .unwrap_or_else(|| self.option_item_line(key, index))
     }
 
-    pub(crate) fn listed_line(&self, key: &str, values: &[String], value: &str) -> usize {
+    pub fn listed_line(&self, key: &str, values: &[String], value: &str) -> usize {
         match values.iter().position(|item| item == value) {
             Some(index) => self.option_item_line(key, index),
             None => self.option_line(key),
         }
     }
 
-    pub(crate) fn invalid_glob_line(&self, key: &str, patterns: &[String]) -> usize {
+    pub fn invalid_glob_line(&self, key: &str, patterns: &[String]) -> usize {
         match patterns
             .iter()
             .position(|pattern| globset::Glob::new(pattern).is_err())
@@ -155,7 +155,7 @@ impl ConfigAnchor {
         }
     }
 
-    pub(crate) fn emit(
+    pub fn emit(
         &self,
         rule_id: &str,
         line: usize,

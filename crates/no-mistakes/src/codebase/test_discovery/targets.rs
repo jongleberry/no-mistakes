@@ -1,10 +1,11 @@
 use super::swift_projects::xcode::XcodeTargetArgs;
 use super::types::TestRunner;
-
+use no_mistakes_impacted_checks::test_checks::selector_boundary;
+mod collisions;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;
-
 pub use crate::codebase::testing_analysis::discovered_tests::TestExecutionTarget;
+pub(super) use collisions::narrow_filters;
 
 pub(super) fn target_for(
     runner: TestRunner,
@@ -76,14 +77,13 @@ pub(super) fn target_for_with_options(
         } else {
             "--project"
         };
-        runner_args.push(flag.to_string());
-        runner_args.push(project.to_string());
-        if runner == TestRunner::Jest {
-            runner_args.push("--runTestsByPath".into());
-        }
+        runner_args.extend([flag.to_string(), project.to_string()]);
     }
-    runner_args.push(test_file_arg(runner, test_file));
-
+    if runner == TestRunner::Jest && (project.is_some() || test_file.contains(has_regex_syntax)) {
+        runner_args.push("--runTestsByPath".into());
+    }
+    let index = selector_boundary(runner.as_str(), &runner_args);
+    runner_args.insert(index, test_file_arg(runner, test_file));
     let base_command = match runner {
         TestRunner::Playwright => vec!["playwright".to_string(), "test".to_string()],
         TestRunner::Bun => vec!["bun".into(), "test".into()],
@@ -93,6 +93,7 @@ pub(super) fn target_for_with_options(
     };
 
     TestExecutionTarget {
+        cwd: None,
         runner: runner.as_str().to_string(),
         config: config.map(str::to_string),
         workspace,
@@ -114,6 +115,7 @@ fn dotnet_target_for(
     runner_args.push("--no-restore".to_string());
 
     TestExecutionTarget {
+        cwd: None,
         runner: TestRunner::Dotnet.as_str().to_string(),
         config: project_path.map(str::to_string),
         workspace: false,
@@ -151,6 +153,7 @@ fn swift_target_for(
     );
 
     TestExecutionTarget {
+        cwd: None,
         runner: TestRunner::Swift.as_str().to_string(),
         config: package.map(str::to_string),
         workspace: false,
@@ -172,31 +175,23 @@ fn swift_filter_from_path(test_file: &str) -> &str {
 
 fn test_file_arg(runner: TestRunner, test_file: &str) -> String {
     match runner {
-        TestRunner::Dotnet => test_file.to_string(),
         TestRunner::Playwright => regex_escape(test_file),
-        TestRunner::Vitest | TestRunner::Jest | TestRunner::Bun | TestRunner::Node => {
-            test_file.to_string()
-        }
-        TestRunner::Swift
-        | TestRunner::Python
-        | TestRunner::Go
-        | TestRunner::Cargo
-        | TestRunner::Rails
-        | TestRunner::Php
-        | TestRunner::Java
-        | TestRunner::Kotlin
-        | TestRunner::Elixir => test_file.to_string(),
-        TestRunner::Dart => test_file.to_string(),
+        TestRunner::Node => globset::escape(test_file),
+        _ => test_file.to_string(),
     }
+}
+
+fn has_regex_syntax(ch: char) -> bool {
+    [
+        '\\', '+', '*', '?', '(', ')', '|', '[', ']', '{', '}', '^', '$',
+    ]
+    .contains(&ch)
 }
 
 fn regex_escape(value: &str) -> String {
     let mut escaped = String::with_capacity(value.len());
     for ch in value.chars() {
-        if matches!(
-            ch,
-            '\\' | '.' | '+' | '*' | '?' | '(' | ')' | '|' | '[' | ']' | '{' | '}' | '^' | '$'
-        ) {
+        if ch == '.' || has_regex_syntax(ch) {
             escaped.push('\\');
         }
         escaped.push(ch);

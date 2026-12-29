@@ -350,6 +350,11 @@ fn local_writes_keep_unknown_fields_unresolved_and_plain_binds_quiet() {
         assert_marked(&fixture(name), ".no-mistakes.yml", &["src/use.mts"]);
     }
     assert_marked(
+        &fixture("writer-untagged"),
+        ".no-mistakes.yml",
+        &["src/use.mts", "src/inline.mts"],
+    );
+    assert_marked(
         &fixture("writer-binds"),
         ".no-mistakes.yml",
         &["src/uses.mts"],
@@ -372,4 +377,118 @@ fn shared_writer_arguments_keep_the_control_lock() {
         ".no-mistakes.yml",
         &["src/use.mts"],
     );
+}
+
+#[test]
+fn writer_reports_preserve_lock_categories_and_gap_reasons() {
+    for name in [
+        "writer-loop",
+        "writer-sources",
+        "writer-binds",
+        "writer-untagged",
+        "writer-reads",
+        "writer-rows",
+        "writer-values",
+        "writer-lookups",
+        "shared-writers",
+    ] {
+        let inventory = report(&fixture(name), ".no-mistakes.yml");
+        insta::assert_snapshot!(name, serde_json::to_string_pretty(&inventory).unwrap());
+    }
+}
+
+#[test]
+fn written_imports_reach_indirect_helper_arguments_with_or_without_a_tag() {
+    assert_marked(
+        &fixture("writer-reads"),
+        ".no-mistakes.yml",
+        &[
+            "src/tagged.mts",
+            "src/untagged.mts",
+            "src/isolated.mts",
+            "src/order.mts",
+            "src/receivers.mts",
+        ],
+    );
+}
+
+#[test]
+fn query_row_writes_only_expose_fragments_in_the_selected_field() {
+    assert_marked(
+        &fixture("writer-rows"),
+        ".no-mistakes.yml",
+        &[
+            "src/write_after.mts",
+            "src/tagged.mts",
+            "src/untagged.mts",
+            "src/nested.mts",
+            "src/nested-tagged.mts",
+            "src/aliases.mts",
+            "src/aliases-tagged.mts",
+            "src/ordinary.mts",
+            "src/ordinary-tagged.mts",
+            "src/pairs.mts",
+            "src/pairs-tagged.mts",
+            "src/method.mts",
+            "src/setters.mts",
+            "src/calls.mts",
+        ],
+    );
+}
+
+#[test]
+fn imported_data_binds_but_fragment_alternatives_stay_visible() {
+    assert_marked(
+        &fixture("writer-values"),
+        ".no-mistakes.yml",
+        &["src/use.mts", "src/fragments.mts"],
+    );
+}
+
+#[test]
+fn imported_lookups_bind_data_and_keep_returned_fragments_visible() {
+    assert_marked(
+        &fixture("writer-lookups"),
+        ".no-mistakes.yml",
+        &["src/use.mts", "src/risk.mts"],
+    );
+}
+
+#[test]
+fn imported_local_data_survives_callbacks_and_iteration() {
+    let root = fixture("bind-parcels");
+    assert_marked(&root, ".no-mistakes.yml", &["src/risk.mts"]);
+    assert_saved_fixture("parcel_bindings", &[("calls", root, "rules.yml".into())]);
+}
+
+#[test]
+fn executor_rows_bind_in_registered_callbacks() {
+    assert_saved_fixture(
+        "crate_bindings",
+        &[("calls", fixture("bind-crates"), ".no-mistakes.yml".into())],
+    );
+}
+
+#[test]
+fn generated_binds_and_selected_query_columns_survive_setup_calls() {
+    assert_saved_fixture(
+        "ticket_bindings",
+        &[("calls", fixture("bind-tickets"), ".no-mistakes.yml".into())],
+    );
+}
+
+#[test]
+fn query_row_calls_keep_sql_fragments_out_of_bound_ids() {
+    let root = fixture("row-calls");
+    for (config, file) in [
+        ("before.yml", "src/before.mts"),
+        ("after.yml", "src/after.mts"),
+    ] {
+        assert_marked(&root, config, &[file]);
+        let inventory = report(&root, config);
+        insta::assert_snapshot!(
+            format!("row-calls-{config}"),
+            serde_json::to_string_pretty(&inventory).unwrap()
+        );
+    }
 }

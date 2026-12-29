@@ -191,3 +191,42 @@ mod controls;
 
 #[path = "value_import_namespaces.rs"]
 mod namespaces;
+
+#[test]
+fn workspace_value_selectors_reach_both_entry_files() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/workspace-main-field/fixture/value-runtime")
+        .canonicalize()
+        .unwrap();
+    let config = crate::codebase::ts_resolver::resolve_tsconfig(None, &root).unwrap();
+    let graph = DepGraph::build_with_plan(
+        &root,
+        &config,
+        GraphBuildPlan {
+            symbols: true,
+            symbol_import_selectors: true,
+            ..GraphBuildPlan::imports_and_workspace()
+        },
+    )
+    .unwrap();
+    let importer = NodeId::file(root.join("app/main.ts"));
+    let edges = graph.dependencies_of_node(&importer).unwrap();
+    for package in ["plain", "conditional"] {
+        for entry in ["index.d.ts", "index.js"] {
+            let file = root.join("packages").join(package).join(entry);
+            let symbol = NodeId::symbol(file.clone(), "render");
+            for (node, kind) in [
+                (symbol, EdgeKind::SymbolImport),
+                (NodeId::file(&file), EdgeKind::WorkspaceImport),
+                (NodeId::file(&file), EdgeKind::Import),
+            ] {
+                assert!(
+                    edges
+                        .iter()
+                        .any(|(target, edge)| target == &node && *edge == kind),
+                    "{node:?} {kind:?}: {edges:?}"
+                );
+            }
+        }
+    }
+}

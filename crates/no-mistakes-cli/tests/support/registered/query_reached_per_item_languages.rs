@@ -1,6 +1,5 @@
 use crate::codebase::rules::allow_audit::AllowAudit;
 use crate::codebase::rules::path_filter::RulePathFilter;
-use crate::codebase::rules::query_reached_per_item::config::validate;
 use crate::codebase::rules::query_reached_per_item::languages::{collect, root_entries};
 use crate::config::v2::schema::{
     DotnetProjectConfig, EffectKindConfig, EffectTargetConfig, RuleDef, RuleScope,
@@ -11,6 +10,7 @@ use no_mistakes_register_quality::ts_graph::query_reached_per_item_languages::se
 };
 use no_mistakes_register_quality::ts_graph::query_reached_per_item_languages::sink_list;
 use no_mistakes_rule_kernel::effect_policy::{known, QueryReachedPerItemOptions as Options};
+use no_mistakes_rules_graph_policy::query_reached_per_item::config::validate;
 use no_mistakes_rules_quality::query_reached_per_item::{Ctx, Sink};
 use std::path::{Path, PathBuf};
 

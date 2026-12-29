@@ -1,6 +1,4 @@
 use super::*;
-use no_mistakes_actions_engine::shell_words::bash_bounds::collapse_substitutions;
-use std::borrow::Cow;
 
 fn run_push(rel_files: &[String], script: &str) -> (Vec<RuleFinding>, Vec<RuleFinding>) {
     let yaml = format!("jobs:\n  check:\n    steps:\n      - run: |\n          {script}\n");
@@ -130,8 +128,6 @@ fn substitutions_in_option_values_and_single_quotes() {
             "{script}"
         );
     }
-    let quoted = "pnpm --filter 'foo $(a b)'";
-    assert!(matches!(collapse_substitutions(quoted).text, Cow::Borrowed(s) if s == quoted));
 }
 
 #[test]

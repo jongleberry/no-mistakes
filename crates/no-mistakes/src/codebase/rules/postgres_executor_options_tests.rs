@@ -18,23 +18,16 @@ fn every_executor_rule_decodes_extensions_with_its_actual_option_type() {
             decode::<super::$module::Options>(&rule);
         }};
     }
-    check!(postgres_no_test_state_mutation);
     check!(postgres_bounded_statements);
     check!(postgres_explicit_columns);
     check!(postgres_generated_column_predicates);
     check!(postgres_no_generated_column_writes);
     check!(postgres_required_predicates);
     check!(postgres_sql_shape_policy);
-    check!(postgres_no_offset);
-    check!(postgres_no_duplicate_keyed_lookups);
     check!(postgres_no_transformed_uuid_predicates);
-    check!(postgres_conflict_ordering);
-    check!(postgres_lock_ordering);
     check!(postgres_idempotent_insert);
     check!(postgres_require_query_annotation);
     check!(postgres_sql_statement_policy);
-    check!(postgres_json_relation_ids);
-    check!(postgres_grouping_not_aggregation);
     rule.rule = "postgres-require-query-annotation".into();
     decode::<super::postgres_unmatched_executors::Options>(&rule);
     decode::<super::postgres_undeclared_executors::Options>(&rule);

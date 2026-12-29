@@ -130,6 +130,7 @@ impl<'a> ScopedImportResolver<'a> {
         let mut resolver = ImportResolver::new_observed(config, observer);
         let mode = catalog.configs[0].resolution_mode();
         resolver.bundler = mode.is_some_and(|m| m.eq_ignore_ascii_case("bundler"));
+        resolver.set_module_resolution(mode);
         resolver.visible = visible.cloned();
         if let Some(session) = session {
             let lookup = visible.map(ResolverVisible::lookup);

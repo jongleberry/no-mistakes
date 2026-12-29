@@ -9,7 +9,7 @@ use nodejs_semver::{Range, Version};
 /// `linkWorkspacePackages` links the workspace package. `*` accepts every
 /// version, also a prerelease or a short one such as `1.0`, as workspace
 /// linking does. Tags, URLs and other text that is not a range never match.
-pub(super) fn version_satisfies(range: &str, version: &str) -> bool {
+pub fn version_satisfies(range: &str, version: &str) -> bool {
     let (range, version) = (range.trim(), version.trim());
     if range == version || matches!(range, "*" | "x" | "X") {
         return true;

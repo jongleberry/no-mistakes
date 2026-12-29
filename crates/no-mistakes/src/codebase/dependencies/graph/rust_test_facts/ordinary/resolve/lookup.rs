@@ -16,7 +16,7 @@ impl Kind {
         match self {
             Self::Any => true,
             Self::Macro => is_macro,
-            Self::Other => !is_macro,
+            Self::Other | Self::Prefix => !is_macro,
         }
     }
 }
@@ -60,7 +60,11 @@ impl<'a> Trace<'_, 'a> {
             .flat_map(|(k, entries)| entries.iter().map(move |e| (*k, e)))
         {
             match *entry {
-                Entry::Module(visible) if visible_here(visible) && kind.fits(false) => {
+                // A module can be imported or qualify a path, but cannot
+                // shadow a glob-imported function at the end of a call.
+                Entry::Module(visible)
+                    if matches!(kind, Kind::Any | Kind::Prefix) && visible_here(visible) =>
+                {
                     let children = module.children.get(key).into_iter().flatten();
                     let before = found.len();
                     found.extend(children.map(|&child| Found::Module(child)));
@@ -68,7 +72,10 @@ impl<'a> Trace<'_, 'a> {
                         self.hops.push((module.file, key.to_owned()));
                     }
                 }
-                Entry::Item(file, visible) if visible_here(visible) && kind.fits(false) => {
+                Entry::Value(..) if kind == Kind::Prefix => continue,
+                Entry::Item(file, visible) | Entry::Value(file, visible)
+                    if visible_here(visible) && kind.fits(false) =>
+                {
                     self.files.push(file);
                     found.push(Found::Item(file, key, node));
                 }

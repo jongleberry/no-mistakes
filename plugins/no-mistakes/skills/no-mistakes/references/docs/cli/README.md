@@ -64,7 +64,9 @@ an error or a warning instead:
 | A missing literal file such as `scr/b.ts` for `react analyze`, `react check`, `react usages`, `swift importers`, `swift test-targets`, `playwright related` or `playwright tests` | Exit 2 with the missing path |
 | A changed file for `ci impact`, `impacted-checks`, `tests impact` or `tests plan` | a warning that names the file, exit 0 |
 
-- A deleted file is valid while the Git index or `HEAD` has it. In `dependents`,
+- A deleted file is valid while the Git index or `HEAD` has it. For such
+  missing roots, `dependents`, `dependencies` and `related` emit
+  `missing-traversal-root` and a stderr warning. In `dependents`,
   `dependencies`, `related` and `import-usages`, a file deleted in an earlier
   commit does not stop the list: the command answers for the remaining files and
   emits a warning (`deleted-entrypoint` diagnostic in graph queries, `warnings`
@@ -83,12 +85,16 @@ an error or a warning instead:
 - The certain warning (`not on disk; deleted in an earlier commit`) means that
   Git history confirmed an earlier deletion; omit the path if you want a clean
   run. The neutral warning (`not on disk and not known to Git: deleted earlier
-  or misspelled`), emitted by `ci impact`, `impacted-checks`, `tests impact`, `tests plan`, and
+  or misspelled`), emitted by `ci impact`, `tests impact`, and
   by the four list queries in a shallow or unreadable Git repository, means the
   file was deleted earlier or its path is misspelled. Correct the path if it is
   a typo. If an earlier commit deleted the file, ignore the warning, or pass
   the `--base` that still has it (which also includes the diff from that
   revision in the plan). `ci impact` has no `--base`.
+- For manual paths, `tests plan` and `impacted-checks` warn that results may
+  be incomplete. Check the spelling. After a committed rename, pass the new
+  path or use `--base <revision-before-rename>` to include the whole comparison.
+  An empty result with this warning does not prove that no tests are affected.
 - `dependents`, `dependencies` and `related` also take package names. `flow` and
   `import-usages` take only files and reject package names. A missing name is a
   path if it starts with `.` or `/`, contains `/` and an extension (except

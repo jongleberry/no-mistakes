@@ -1,7 +1,7 @@
 use no_mistakes_invocation::RepoPath;
 use std::path::Path;
 
-/// Split a trailing file-selector argument away from shared runner flags.
+/// Split a file-selector argument away from shared runner flags.
 pub fn split_runner_file_arg(
     runner: &str,
     runner_args: &[String],
@@ -10,6 +10,16 @@ pub fn split_runner_file_arg(
     let mut args = runner_args.to_vec();
     if matches!(runner, "dotnet" | "swift" | "cargo" | "java" | "kotlin") {
         return (args, None);
+    }
+    // Group encoded selectors without interpreting the runner's syntax.
+    if matches!(runner, "node" | "jest" | "bun" | "vitest" | "playwright") {
+        // Older Playwright targets put the filter after the project pairs.
+        let end = match args.as_slice() {
+            [.., flag, _] if flag == "--project" => selector_boundary(runner, &args),
+            _ => args.len(),
+        };
+        let selector = end.checked_sub(1).map(|index| args.remove(index));
+        return (args, selector);
     }
     let file_arg = if args
         .last()
@@ -22,9 +32,19 @@ pub fn split_runner_file_arg(
     (args, file_arg)
 }
 
+// Playwright consumes every positional argument after --project as a project.
+pub fn selector_boundary(runner: &str, args: &[String]) -> usize {
+    if runner == "playwright" {
+        if let Some(index) = args.iter().position(|arg| arg == "--project") {
+            return index;
+        }
+    }
+    args.len()
+}
+
 fn last_arg_selects_test_file(last: &str, test_file: &str) -> bool {
     let file = RepoPath::slash_portable_display(Path::new(test_file));
-    if last == file || last == regex_escape(&file) {
+    if last == file {
         return true;
     }
     let last = RepoPath::slash_portable_display(Path::new(last));
@@ -44,18 +64,4 @@ fn last_arg_selects_test_file(last: &str, test_file: &str) -> bool {
         }
     }
     false
-}
-
-fn regex_escape(value: &str) -> String {
-    let mut escaped = String::with_capacity(value.len());
-    for ch in value.chars() {
-        if matches!(
-            ch,
-            '\\' | '.' | '+' | '*' | '?' | '(' | ')' | '|' | '[' | ']' | '{' | '}' | '^' | '$'
-        ) {
-            escaped.push('\\');
-        }
-        escaped.push(ch);
-    }
-    escaped
 }

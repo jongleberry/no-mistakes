@@ -51,8 +51,9 @@ pub fn add_demands(
     let root = normalize_path(root);
     for rule in config.rule_applications(RULE_ID) {
         let options = validate_options(rule.try_rule_options()?)?;
-        let demand =
+        let mut demand =
             ComplexityDemand::for_optional_chaining(options.limits.count_optional_chaining);
+        demand.structural_lines = !options.lcov_providers.is_empty();
         let filter = RulePathFilter::new(&root, config, rule)?;
         let paths = eligible_paths(files, &filter);
         if !paths.iter().any(|path| is_ts_js_source(path)) {
@@ -105,9 +106,15 @@ pub fn run_application(
     limits.config = config_entries(root, config, sources, rule);
     limits.baseline_rows = super::baseline_rows(root, limits.baseline_file.as_deref(), sources);
     let filter = RulePathFilter::new(root, config, rule)?;
-    // A module outside the rule's scope can claim the same profile key.
-    // Resolve against the inventory, then score only the selected inputs.
-    let mut coverage = go_profile::load(root, files, sources, &options.lcov_files);
+    let reports = no_mistakes_core::codebase::rules::lcov_reports::Reports::new(
+        root,
+        facts,
+        RULE_ID,
+        &options.lcov_providers,
+        options.lcov_files.iter().map(String::as_str),
+    )?;
+    // Resolve Go profile keys against the full inventory before selecting inputs.
+    let mut coverage = go_profile::load(root, files, sources, &options.lcov_files, &reports);
     let mut paths = eligible_paths(files, &filter);
     let selection = Selection::prepare(root, &options.scope, &paths, session)?;
     paths.retain(|path| selection.includes_file(&relative_slash_path(root, path)));

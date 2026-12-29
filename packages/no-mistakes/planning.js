@@ -142,7 +142,7 @@ async function testsGraph(options) {
   return camelizeValue(await jsonApis.testsGraph(await decamelizePlanOptions(options)));
 }
 
-function createArtifactWriter(analyzeProject, binding) {
+function createArtifactWriter(analyzeProject, binding = native) {
   const acquire = createPlanningArtifactLock(binding);
   async function rename(from, to) {
     if (await binding.renameNoReplace(from, to)) return true;
@@ -153,7 +153,9 @@ function createArtifactWriter(analyzeProject, binding) {
   function analyzeDetailed(request) {
     // Artifact consumers run the listed files and need every selected test.
     const reports = request.reports.map((report) =>
-      report.type === "testsPlan" ? { ...report, fullSuiteThreshold: "off" } : report,
+      report.type === "testsPlan"
+        ? { ...report, fullSuiteThreshold: "off", reportSizeLimit: "off" }
+        : report,
     );
     return analyzeProject({ ...request, reports });
   }

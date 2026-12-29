@@ -321,3 +321,188 @@ fn compact_renderers_keep_all_warnings_and_incomplete_coverage() {
         assert!(!text.contains("0 selected test(s)"), "{text}");
     }
 }
+
+#[test]
+fn report_size_counts_the_requested_format_in_utf16() {
+    assert_eq!(
+        no_mistakes::tests::plan::size::ReportSizeLimit::default().0,
+        536_870_888
+    );
+    let root =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test-cases/test-plan/report-size");
+    for format in ["json", "paths", "commands", "explain", "markdown", "md"] {
+        let render = |limit: &str| {
+            run(&[
+                "tests",
+                "plan",
+                "vitest",
+                "--root",
+                root.to_str().unwrap(),
+                "--changed-file",
+                "shared.ts",
+                "--format",
+                format,
+                "--full-suite-threshold",
+                "1",
+                "--report-size-limit",
+                limit,
+            ])
+        };
+        let full = render("off");
+        assert!(full.status.success(), "{full:?}");
+        let text = std::str::from_utf8(&full.stdout).unwrap();
+        assert!(text.contains("🧪.test.ts"), "{text}");
+        let length = text.encode_utf16().count();
+        for limit in [length, length + 1] {
+            assert_eq!(render(&limit.to_string()).stdout, full.stdout);
+        }
+        let small = render(&(length - 1).to_string());
+        let message = format!(
+            "at least {length} characters, exceeding the report size limit of {}",
+            length - 1
+        );
+        if matches!(format, "paths" | "commands") {
+            assert!(!small.status.success());
+            assert!(small.stdout.is_empty());
+            assert!(
+                String::from_utf8_lossy(&small.stderr).contains(&message),
+                "{small:?}"
+            );
+        } else {
+            assert!(small.status.success(), "{small:?}");
+            let text = String::from_utf8(small.stdout).unwrap();
+            assert!(
+                text.contains(&message) && !text.contains("🧪.test.ts"),
+                "{text}"
+            );
+        }
+    }
+}
+
+#[test]
+fn report_size_preserves_prior_threshold_and_compacts_comments() {
+    let detailed = plan(&["vitest"], "subset.ts", &["--include-comment"]);
+    let detailed_units = std::str::from_utf8(&detailed)
+        .unwrap()
+        .encode_utf16()
+        .count();
+    assert_eq!(
+        plan(
+            &["vitest"],
+            "subset.ts",
+            &[
+                "--include-comment",
+                "--report-size-limit",
+                &detailed_units.to_string(),
+            ],
+        ),
+        detailed
+    );
+    let commands = plan(
+        &["vitest"],
+        "subset.ts",
+        &["--format", "commands", "--report-size-limit", "off"],
+    );
+    let command_units = std::str::from_utf8(&commands)
+        .unwrap()
+        .encode_utf16()
+        .count();
+    assert_eq!(
+        plan(
+            &["vitest"],
+            "subset.ts",
+            &[
+                "--format",
+                "commands",
+                "--report-size-limit",
+                &command_units.to_string(),
+            ],
+        ),
+        commands
+    );
+    let partial = invoke(
+        &["vitest"],
+        "subset.ts",
+        &[
+            "--format",
+            "commands",
+            "--report-size-limit",
+            &(command_units - 1).to_string(),
+        ],
+    );
+    assert!(!partial.status.success());
+    assert!(partial.stdout.is_empty());
+    let wide = plan(&["vitest"], "shared.ts", &["--report-size-limit", "1"]);
+    assert_eq!(wide, plan(&["vitest"], "shared.ts", &[]));
+    let compact = plan(
+        &["vitest"],
+        "subset.ts",
+        &["--report-size-limit", "100", "--include-comment"],
+    );
+    let report: Value = serde_json::from_slice(&compact).unwrap();
+    assert_eq!(report["fallback_triggered"], true);
+    assert_eq!(report["selected_tests"], serde_json::json!([]));
+    assert!(report.get("execution_targets").is_none() && report.get("groups").is_none());
+    assert!(report["comment"]
+        .as_str()
+        .unwrap()
+        .contains("at least 101 characters"));
+    let invalid = invoke(&["vitest"], "subset.ts", &["--report-size-limit", "10%"]);
+    assert!(!invalid.status.success());
+    assert!(String::from_utf8_lossy(&invalid.stderr).contains("--report-size-limit"));
+}
+
+#[test]
+fn compact_preserves_unresolved_runner_warnings() {
+    for (framework, fixture, changed, kind) in [
+        (
+            "kotlin",
+            "fixtures/napi/kotlin-orchard",
+            "shed/src/commonTest/kotlin/PearTest.kt",
+            "kotlin-task-unresolved",
+        ),
+        (
+            "cargo",
+            "fixtures/test-plan/cargo-target-ownership",
+            "crates/engine/src/tests.rs",
+            "cargo-target-unresolved",
+        ),
+    ] {
+        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../..")
+            .join(fixture);
+        let render = |threshold: &str, size: &str| {
+            let output = run(&[
+                "tests",
+                "plan",
+                framework,
+                "--root",
+                root.to_str().unwrap(),
+                "--changed-file",
+                changed,
+                "--full-suite-threshold",
+                threshold,
+                "--report-size-limit",
+                size,
+                "--include-comment",
+            ]);
+            assert!(output.status.success(), "{output:?}");
+            serde_json::from_slice::<Value>(&output.stdout).unwrap()
+        };
+        let full = render("off", "off");
+        assert!(
+            full["warnings"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|w| w["type"] == kind && w["file"] == changed),
+            "{full}"
+        );
+        for compact in [render("0", "off"), render("off", "1")] {
+            assert_eq!(compact["warnings"], full["warnings"]);
+            assert_eq!(compact["selected_tests"], serde_json::json!([]));
+            assert!(compact.get("execution_targets").is_none());
+            assert!(compact["comment"].as_str().unwrap().contains(kind));
+        }
+    }
+}

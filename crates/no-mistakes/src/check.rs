@@ -116,6 +116,7 @@ pub(crate) fn run(args: CheckArgs) -> Result<ExitCode> {
         Some(shared) => output::print(&results, shared),
         None => output::github::print(&results),
     }
+    .context("writing check report to stdout")?;
 
     Ok(if has_failures {
         ExitCode::from(1)
@@ -184,6 +185,3 @@ fn timing_metadata(
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod analysis_policy_tests;

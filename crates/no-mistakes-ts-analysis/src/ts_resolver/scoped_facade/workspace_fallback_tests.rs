@@ -180,4 +180,7 @@ fn type_import_classification_is_cached_separately_and_uses_types_conditions() {
     assert_eq!(cache.classification_count(), 2);
 }
 
+#[path = "workspace_fallback_tests/declaration_imports.rs"]
+mod declaration_imports;
+
 include!("workspace_fallback_tests/candidates.rs");

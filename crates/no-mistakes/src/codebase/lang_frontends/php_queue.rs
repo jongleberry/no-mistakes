@@ -1,5 +1,6 @@
-use super::{extract_named, extract_php_uses, php_namespace_re};
+use super::{extract_named, php_namespace_re, PhpUse};
 use regex::Regex;
+use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::OnceLock;
 
@@ -24,74 +25,83 @@ fn php_require_re() -> &'static Regex {
     })
 }
 
-pub(super) fn extract_laravel_dispatches(source: &str) -> Vec<String> {
-    let uses = extract_php_uses(source);
+pub(super) fn extract_laravel_dispatches(source: &str, uses: &[PhpUse<'_>]) -> Vec<String> {
+    let mut bindings = BTreeMap::new();
+    for (alias, target) in uses {
+        let local = alias.unwrap_or_else(|| target.rsplit('.').next().unwrap_or_default());
+        bindings.insert(local.to_ascii_lowercase(), target.trim_start_matches('.'));
+    }
     let namespace = php_namespace_re()
         .captures(source)
         .and_then(|cap| cap.get(1))
         .map(|m| m.as_str().replace('\\', "."));
     let mut names = Vec::new();
-    for raw in extract_named(source, laravel_dispatch_re()) {
-        names.extend(resolve_php_queue_name(&raw, &uses, namespace.as_deref()));
+    for call in laravel_dispatch_re().captures_iter(source) {
+        let raw = call[1].replace('\\', ".");
+        names.push(resolve_php_queue_name(
+            &raw,
+            &bindings,
+            namespace.as_deref(),
+        ));
     }
     names.sort();
     names.dedup();
     names
 }
 
-fn resolve_php_queue_name(name: &str, uses: &[String], namespace: Option<&str>) -> Vec<String> {
-    let mut names = vec![name.to_string()];
-    if let Some((_, short)) = name.rsplit_once('.') {
-        names.push(short.to_string());
+fn resolve_php_queue_name(
+    name: &str,
+    bindings: &BTreeMap<String, &str>,
+    namespace: Option<&str>,
+) -> String {
+    // PHP resolves a class once. Emitting its short name too would invent a
+    // second job, potentially connecting an unrelated global worker.
+    if let Some(absolute) = name.strip_prefix('.') {
+        return absolute.to_owned();
     }
-    for import in uses {
-        let target = import
-            .split_once('=')
-            .map_or(import.as_str(), |(_, target)| target);
-        let alias = import.split_once('=').map(|(alias, _)| alias);
-        if alias == Some(name)
-            || target == name
-            || target.ends_with(&format!(".{name}"))
-            || target.rsplit('.').next() == Some(name)
-        {
-            names.push(target.to_string());
-        }
+    let first = name.split_once('.').map_or(name, |(first, _)| first);
+    if let Some(target) = bindings.get(&first.to_ascii_lowercase()) {
+        return format!("{target}{}", &name[first.len()..]);
     }
-    if !name.contains('.') {
-        if let Some(namespace) = namespace {
-            names.push(format!("{namespace}.{name}"));
-        }
-    }
-    names
+    namespace.map_or_else(|| name.to_owned(), |ns| format!("{ns}.{name}"))
 }
 
-pub(super) fn laravel_queue_identities(classes: &[String]) -> Vec<String> {
-    let qualified: Vec<String> = classes
-        .iter()
-        .filter(|name| name.contains('.'))
-        .cloned()
-        .collect();
-    if qualified.is_empty() {
-        classes.to_vec()
-    } else {
-        qualified
+pub(super) fn link_laravel(facts: &mut super::LangFactMap) {
+    // Only a declared Events trait use proves that a dispatch is not a job.
+    // Keep unresolved dispatches visible to the unmatched-producer check.
+    let mut events = BTreeMap::new();
+    for file in facts.files.values_mut() {
+        if let Some(names) = &mut file.php_names {
+            file.queue_workers = std::mem::take(&mut names.laravel_workers);
+            if !names.laravel_events.is_empty() {
+                events
+                    .entry(file.package.clone())
+                    .or_insert_with(std::collections::BTreeSet::new)
+                    .append(&mut names.laravel_events);
+            }
+        }
+    }
+    for file in facts.files.values_mut() {
+        if let Some(local) = events.get(&file.package) {
+            file.queue_enqueues
+                .retain(|job| !local.contains(&job.to_ascii_lowercase()));
+        }
     }
 }
 
 fn laravel_dispatch_re() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| {
-        Regex::new(r"\b([A-Za-z_\\][A-Za-z0-9_\\]*)::dispatch\s*\(").expect("dispatch")
+        Regex::new(r"((?:\\|\b)[A-Za-z_\\][A-Za-z0-9_\\]*)::dispatch\s*\(").expect("dispatch")
     })
 }
 
-pub(super) fn php_should_queue_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| Regex::new(r"\bimplements\s+[^{;]*\bShouldQueue\b").expect("shouldqueue"))
-}
-
-pub(super) fn extract_messenger_dispatches(source: &str) -> Vec<String> {
-    extract_named(source, messenger_dispatch_re())
+pub(super) fn messenger_jobs(names: Option<&super::super::facts::SubjectSymbols>) -> Vec<String> {
+    names
+        .into_iter()
+        .flat_map(|names| &names.php_dispatches)
+        .cloned()
+        .collect()
 }
 
 pub(super) fn extract_messenger_workers(source: &str) -> Vec<String> {
@@ -101,14 +111,6 @@ pub(super) fn extract_messenger_workers(source: &str) -> Vec<String> {
     names.sort();
     names.dedup();
     names
-}
-
-fn messenger_dispatch_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(r"\bdispatch\(\s*new\s+([A-Za-z_\\][A-Za-z0-9_\\]*)")
-            .expect("messenger dispatch")
-    })
 }
 
 fn messenger_as_handler_re() -> &'static Regex {

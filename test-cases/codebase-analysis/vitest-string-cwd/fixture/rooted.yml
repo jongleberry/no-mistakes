@@ -1,0 +1,5 @@
+tests:
+  vitest:
+    configs: ["rooted.config.ts"]
+    workingDirectories:
+      "rooted.config.ts": pkg

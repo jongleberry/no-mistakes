@@ -58,7 +58,7 @@ pub(super) fn scan(
                 findings.extend(repeated);
             }
         }
-        file_analysis::FileAnalysis::finish(file, &mut session);
+        file_analysis::FileAnalysis::finish(rel, file, &mut session);
         session.finish_file(opts.migration_runner);
     }
     if projected {

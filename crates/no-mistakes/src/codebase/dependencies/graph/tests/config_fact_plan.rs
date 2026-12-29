@@ -48,6 +48,7 @@ fn effective_fact_plan_skips_config_dependent_domains_without_required_config() 
         swift_toolchain_version: None,
         swift_xcode: Default::default(),
         python_packages: vec![],
+        export_readers: None,
         python_correspondence_source_directories: Vec::new(),
         go_build: None,
         go_modules: vec![],

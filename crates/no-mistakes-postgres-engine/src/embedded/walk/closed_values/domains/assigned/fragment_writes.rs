@@ -14,6 +14,7 @@ pub(super) struct Writes {
     parameters: FxHashMap<(usize, String), Vec<Option<u32>>>,
     pub(super) arguments: FxHashMap<u32, Vec<Source>>,
     fields: FxHashMap<u32, FieldWrites>,
+    pub(super) straight_line: FxHashMap<u32, usize>,
 }
 
 impl Writes {
@@ -92,7 +93,13 @@ impl ScopeVisitor<'_> {
         let mut imports = self
             .functions
             .imported_sql_tags()
-            .loop_imports(object, field);
+            .field_imports(object, field, |at| {
+                // A later write can still precede a captured read or a later
+                // loop iteration. Discard only same-scope, non-loop writes.
+                at <= position
+                    || site != owner
+                    || assigned.fragments.straight_line.get(&at) != Some(&site)
+            });
         let writes = assigned
             .fragments
             .fields

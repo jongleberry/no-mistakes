@@ -115,7 +115,10 @@ ROLLBACK;
 ```
 
 ```ts
-// benchmarks/probe.ts
+// benchmarks/client.ts
+import { getClient } from "@acme/db";
+
+const client = await getClient();
 await client.query("BEGIN");
 try {
   await client.query("EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = $1", [42]);
@@ -133,6 +136,8 @@ EXPLAIN ANALYZE UPDATE sample_jobs SET status = 'ready' WHERE id = 42;
 
 ```ts
 // benchmarks/probe.ts
+import { write } from "@acme/db";
+
 await write("EXPLAIN ANALYZE DELETE FROM sample_jobs");
 ```
 
@@ -170,6 +175,8 @@ same executor, or a configured `rollbackHelpers` helper), or remove `ANALYZE`
 to inspect the plan without executing the write.
 
 ## Suppression
+
+[Suppress a finding inside an executed SQL template](../docs/configuration/suppressions.md#executed-sql-templates).
 
 - Standalone SQL: `-- no-mistakes-disable-file postgres-explain-write-rollback`,
   `-- no-mistakes-disable-line postgres-explain-write-rollback`, or

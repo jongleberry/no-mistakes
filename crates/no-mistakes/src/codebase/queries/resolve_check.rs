@@ -83,7 +83,7 @@ impl ResolveCheckReport {
 
     fn warn_versioned_imports(&self) {
         for row in self.unknown_version_imports() {
-            eprintln!("warning: {}: The installed TypeScript version is unknown. typesVersions for '{}' may select different declarations.", self.file, row.specifier);
+            eprintln!("warning: {}: The installed TypeScript version is unknown. typesVersions or types@ conditions for '{}' may select different declarations.", self.file, row.specifier);
         }
     }
 

@@ -426,6 +426,11 @@ under its folder or in its compile items): the path carries it in
 `fallbackReason`, and the call rejects only when there is no path. With
 `framework: "cargo"`, it treats each `unreadable-source` warning the same way.
 
+For a root listed in the index or `HEAD` but absent from the working tree,
+check `diagnostics` for `missing-traversal-root`. Its `file` identifies the
+missing path. Restore it, include it in the sparse checkout or query the new
+name after a rename. An empty `files` list cannot rule out consumers.
+
 For `dependencies()`, `dependents()`, `related()`, and their batched
 `analyzeProject()` reports, a file deleted in an earlier Git commit (or a
 missing file in a shallow or unreadable Git repository) produces a
@@ -577,9 +582,12 @@ Requirement selectors match effective configured applications. Migration-backed
 PostgreSQL query and index applications match `requires:schemaCatalogPath` when
 they use a configured saved catalog. Entries reported
 individually include the one-based `applicationIndex` for that rule.
-Unknown selectors reject early. Every configured, enabled rule skipped by
-selectors is reported under `CheckReport.skippedRules` (`SkippedRule[]`,
-omitted when empty), with exported `CheckRuleGroup`, `CheckRuleRequirement`,
+Unknown selectors reject early. Full checks omit `CheckReport.skippedRules`
+(`SkippedRule[]`) when empty. With `files`, the report always includes
+`partial: true` and `skippedRules`, even if no rules were skipped. Rule selectors
+give `matched-skip` or `excluded-by-only`. File selection gives
+`outside-file-selection` or `requires-full-check`.
+The package exports `CheckRuleGroup`, `CheckRuleRequirement`,
 `CheckRuleSelector`, `SkippedRuleReason`, and `SkippedRule` types.
 
 The configured [`bash-empty-array-nounset`](../rules/bash-empty-array-nounset.md)
@@ -815,6 +823,9 @@ Python f-strings such as `requests.get(f"/users/{uid}")` also link when the
 client and local path are known. Calls using `.format()`, `%` or `+` retain possible local routes. URLs on external
 hosts produce no edge. Both entrypoints are the async functions the CLI JSON commands
 call.
+Read `DeadExportResult.reason` alongside `uncertain` for [implicit consumers](cli/dead-exports.md).
+Use `anyDead` for the gate in both direct and batched reports.
+
 `symbols`, `deadExports`, and `callSites` return the same JSON rows as the
 CLI for a configured Swift, .NET, Python, Go, Rust, Rails, PHP, Java, Kotlin,
 Elixir, or Dart file. Language symbols report the recorded declaration line.
@@ -1048,6 +1059,10 @@ contains a project-relative `file` and diagnostic `reason`; a nonempty array add
 an `unanalyzed-files` warning. A failed file that could affect the target rejects
 the request. Files without retained source also reject the request because their
 imports cannot establish independence.
+
+For TS/JS export changes, read `result.affectedImports ?? []` in standalone
+or batched reports for matching import paths outside exports and callers.
+Check these candidates with TypeScript before treating them as failures.
 
 ## PostgreSQL catalog generation
 

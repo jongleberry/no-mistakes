@@ -1,5 +1,9 @@
 # `no-mistakes symbols`
 
+When a TypeScript or JavaScript file cannot be parsed, a list request still
+shows symbols from the other files. The command exits nonzero because the
+answer is incomplete. A request with no usable file still fails without a list.
+
 When Rust declarations share a name, signature impact reports the ambiguity
 and groups references by declaration. The summary covers all matching items.
 For example, a change to `Printer::emit` can break an implementation even
@@ -12,7 +16,62 @@ reference wins. The line can still be uncertain for another candidate.
 Named imports and exports reveal which declarations connect modules.
 Symbol-level results narrow the scope of a change within a file.
 
+Renaming an export can break a named import even if its only use is a
+documentation link. TypeScript and JavaScript signature impact lists these
+files separately in `affectedImports` when present. It follows resolved
+aliases and re-exports and excludes files already listed as exports or
+callers. A barrel can keep its public name, so an importer on this list
+may still compile. Consumers of a different type that embeds the changed
+type can also break without importing it.
+
+A TypeScript caller can import a shared function through an alias defined
+only in its own nested project. Signature impact uses the same covering
+configuration as dependency traversal, so the report includes that caller
+even when the repository root has no matching alias.
+
 The signature impact of a Rust item warns about code that compiles a file whose
 path cannot be read, when that file could hold another caller.
+
+## C# extension callers
+
+C# extension methods can be called without naming their declaring class.
+For example, changing `Twice(this int n)` can affect `n.Twice()`. Signature
+impact marks such caller files as possible when the namespace is visible
+and an overload accepts the argument count. It does not infer receiver
+compatibility. An enclosing namespace is visible in a child namespace,
+even without a using directive. For `this.value.Twice()`, the receiver is
+`value`, so a method on the enclosing class does not hide the call. An
+accessible instance method takes precedence when the receiver and argument
+match are clear. For example, an instance method `Read(string)` cannot hide
+a possible call to `Read(this Widget, int)` through `widget.Read(1)`.
+Unknown argument types keep the call possible. A direct reference in the
+same file wins over a possible match.
+
+A method on an imported type with the same name cannot hide an extension
+call on a type in the current or an enclosing namespace. Lookup checks
+nested types in each enclosing class before namespace types. A conditional
+`global using` in another file can leave the receiver uncertain, so the call
+stays possible. Calls guarded by a build symbol such as `#if DEBUG` can
+also appear as possible callers even if some builds omit them.
+
+A test that makes a possible call or uses a possible production caller can
+appear in `suggestedTests`. The `possible` flag belongs to callers only.
+A suggestion identifies a test worth running and makes no claim that the
+compiler bound the call to the extension.
+
+In the [saved example](../../fixtures/symbols/extension-visibility),
+the query for `Measure.Read` previously returned `"suggestedTests":[]`.
+After accounting for the enclosing namespace and the wrapper's field,
+the same query suggests the direct test at depth one and the test that
+uses the wrapper at depth two.
+
+```json
+{
+  "suggestedTests": [
+    {"file":"Tests/ReadingTests.cs","depth":1,"via":["dotnet-ref"]},
+    {"file":"Tests/WrapperTests.cs","depth":2,"via":["dotnet-ref"]}
+  ]
+}
+```
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/symbols.md)

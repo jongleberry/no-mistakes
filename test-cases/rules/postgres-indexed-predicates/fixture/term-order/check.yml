@@ -1,0 +1,11 @@
+version: 2
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql]
+rules:
+  - rule: postgres-indexed-predicates
+    scope: repository
+    options:
+      tables: [tickets, orders]
+      sqlInclude: [query.sql]
+      executorNames: []

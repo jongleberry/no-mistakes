@@ -29,7 +29,7 @@ pub(crate) struct ImpactGraph {
     pub(crate) jest_projects: Vec<no_mistakes::integration_tests::types::ConfigProject>,
     pub(crate) jest_gaps:
         std::collections::BTreeMap<(PathBuf, no_mistakes::integration_tests::types::JestGap), u32>,
-    pub(crate) unresolved_vitest_projects: Vec<(PathBuf, u32)>,
+    pub(crate) vitest_plan_gaps: no_mistakes::integration_tests::runner_config::VitestPlanGaps,
     pub(crate) cargo_discovered: Option<DiscoveredTests>,
     pub(crate) vitest_discovered: DiscoveredTests,
     pub(crate) jest_discovered: DiscoveredTests,
@@ -86,30 +86,30 @@ struct PreparedImpactGraphRequest<'a> {
 pub(crate) fn build_test_impact_graph(
     root: &Path,
     tsconfig_path: Option<&Path>,
-    config: &NoMistakesConfig,
     config_path: Option<&Path>,
     include_symbols: bool,
-) -> Result<ImpactGraph> {
+) -> Result<(Arc<NoMistakesConfig>, ImpactGraph)> {
     let session = no_mistakes::codebase::analysis_session::AnalysisSession::new(
         crate::diagnostics::current(),
     );
+    // Impact needs imports even through files excluded from ordinary source reads.
+    let dataset = session.dataset(root);
+    let config = dataset.source_config(config_path)?;
     let visible = session.visible_paths(root);
-    let sources = session.dataset(root).sources_for(root);
-    Ok(
-        build_test_impact_graph_for_request(PreparedImpactGraphRequest {
-            root,
-            tsconfig_path,
-            config,
-            config_path,
-            visible: &visible,
-            sources: &sources,
-            session: &session,
-            include_symbols,
-            additional_indexable: &[],
-            additional_fact_plan: Default::default(),
-        })?
-        .impact,
-    )
+    let sources = dataset.sources_for(root);
+    let prepared = build_test_impact_graph_for_request(PreparedImpactGraphRequest {
+        root,
+        tsconfig_path,
+        config: &config,
+        config_path,
+        visible: &visible,
+        sources: &sources,
+        session: &session,
+        include_symbols,
+        additional_indexable: &[],
+        additional_fact_plan: Default::default(),
+    })?;
+    Ok((config, prepared.impact))
 }
 
 /// Build test impact and the union TS facts needed by an enclosing reverse

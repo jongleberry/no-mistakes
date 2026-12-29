@@ -17,7 +17,7 @@ pub(super) struct InferredRootCache {
 pub(super) type InferredRootSlots = OnceLock<InferredRootCache>;
 
 impl SourceStore {
-    pub(crate) fn inferred_roots_for_projects<'a>(
+    pub fn inferred_roots_for_projects<'a>(
         &self,
         root: &Path,
         projects: impl Iterator<Item = &'a Project>,

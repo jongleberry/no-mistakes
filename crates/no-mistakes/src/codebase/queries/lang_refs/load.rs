@@ -71,7 +71,7 @@ pub(super) fn prepare_file(
     };
     let target = resolve_target(file, root, None)?;
     let corpus = open_corpus(&target, config)?;
-    prepare_file_in_corpus(&corpus, &target.abs_file, kind).map(Some)
+    dead_export_view(&corpus, &target.abs_file, kind).map(Some)
 }
 
 pub(super) fn prepare_file_with_prepared(
@@ -83,7 +83,15 @@ pub(super) fn prepare_file_with_prepared(
     };
     let corpus = Corpus::from_prepared(prepared);
     let abs_file = super::super::shared::resolve_input_file_checked(file, corpus.root.as_path())?;
-    prepare_file_in_corpus(&corpus, &abs_file, kind).map(Some)
+    dead_export_view(&corpus, &abs_file, kind).map(Some)
+}
+
+// Reduced C# calls need invocation facts in both standalone and batched queries.
+fn dead_export_view(corpus: &Corpus, file: &Path, kind: Frontend) -> Result<View> {
+    if kind == Frontend::Dotnet && native::configured(&corpus.config, kind) {
+        return native::dotnet_view(corpus, file, true);
+    }
+    prepare_file_in_corpus(corpus, file, kind)
 }
 
 pub(super) fn prepare_file_in_corpus(
@@ -100,7 +108,7 @@ pub(super) fn prepare_file_in_corpus(
     }
     match kind {
         Frontend::Swift => native::swift_view(corpus, abs_file),
-        Frontend::Dotnet => native::dotnet_view(corpus, abs_file),
+        Frontend::Dotnet => native::dotnet_view(corpus, abs_file, false),
         other => lang_view(corpus, abs_file, other),
     }
 }

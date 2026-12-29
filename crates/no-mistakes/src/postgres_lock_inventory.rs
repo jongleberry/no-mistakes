@@ -1,16 +1,15 @@
-use crate::codebase::{analysis_session::AnalysisSession, rules::postgres_lock_inventory as rule};
+use crate::codebase::analysis_session::AnalysisSession;
+use crate::codebase::rules::rule_set;
 use anyhow::{Context, Result};
 use no_mistakes_invocation::RepoPath;
 use serde::Deserialize;
 use std::path::PathBuf;
 
-pub use rule::{
+use crate::baseline_file_io as write;
+pub use no_mistakes_postgres_engine::lock_inventory::{
     LockInventoryBaseline, LockInventoryBaselineSite, LockInventoryBaselineUnanalyzed,
     LockInventoryReport, LockInventorySite, LockInventoryUnanalyzedDelta, UnanalyzedLockSite,
 };
-#[cfg(test)]
-mod tests;
-use crate::baseline_file_io as write;
 
 #[derive(Debug, Deserialize)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
@@ -37,7 +36,8 @@ pub fn run(options: &PostgresLockInventoryOptions) -> Result<LockInventoryReport
     let visible = session.visible_paths(&root);
     let files = visible.paths_for(&root);
     let config = session.config(&root, options.config.as_deref())?;
-    rule::standalone_application(&config)?;
+    let lock_inventory = &rule_set::postgres().lock_inventory;
+    (lock_inventory.require_standalone_application)(&config)?;
     let sources = session
         .existing_sources_for(&root)
         .expect("discovered inventory owns sources");
@@ -46,10 +46,9 @@ pub fn run(options: &PostgresLockInventoryOptions) -> Result<LockInventoryReport
         &files,
         std::sync::Arc::clone(&sources),
         &config,
-        &[rule::RULE_ID],
+        &[crate::codebase::rules::POSTGRES_LOCK_INVENTORY],
     )?;
-    let mut report =
-        rule::inventory_with_files_sources_and_facts(&root, &config, &files, &sources, &facts)?;
+    let mut report = (lock_inventory.collect_inventory)(&root, &config, &files, &sources, &facts)?;
     if options.write_baseline {
         anyhow::ensure!(
             !report.baseline_unanalyzed || report.failed_scans.is_empty(),

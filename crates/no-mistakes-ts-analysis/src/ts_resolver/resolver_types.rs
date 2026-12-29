@@ -4,6 +4,7 @@ pub struct ImportClassification {
     resolver_target: Option<PathBuf>,
     workspace_target: Option<PathBuf>,
     workspace_recognized: bool,
+    typescript_workspace_checked: bool,
 }
 
 impl ImportClassification {
@@ -19,12 +20,79 @@ impl ImportClassification {
             .or(self.workspace_target.as_deref())
     }
 
+    /// A configured workspace miss is final for TypeScript symbol queries.
+    pub fn typescript_preferred_path(&self) -> Option<&Path> {
+        if self.typescript_workspace_checked {
+            self.resolver_path()
+        } else {
+            self.preferred_path()
+        }
+    }
+
+    /// A value load can have both a compiler target and a distinct package
+    /// entry. Neither a paths alias nor a rejected package is a second load.
+    pub fn additional_runtime_path(&self, kind: ImportKind) -> Option<&Path> {
+        if !self.typescript_workspace_checked || matches!(kind, ImportKind::Type | ImportKind::RequireResolve) {
+            return None;
+        }
+        let target = self.resolver_path()?;
+        self.workspace_path().filter(|entry| *entry != target)
+    }
+
+    #[doc(hidden)]
+    pub fn into_runtime_projection(mut self) -> Self {
+        self.resolver_target.clone_from(&self.workspace_target);
+        self
+    }
+
+    /// Runtime consumers follow the package implementation when visible.
+    /// A type-only operation still uses the compiler projection.
+    #[doc(hidden)]
+    pub fn visible_load_path(&self, kind: ImportKind, files: &dyn VisiblePathLookup) -> Option<&Path> {
+        if kind == ImportKind::Type {
+            return self.typescript_preferred_path();
+        }
+        self.runtime_preferred_path()
+            .filter(|path| files.contains_visible(path))
+            .or_else(|| self.resolver_path())
+    }
+
+    /// Playwright loads a resolved source alias directly. A declaration or
+    /// TypeScript package projection still needs the runtime package entry.
+    pub fn runtime_preferred_path(&self) -> Option<&Path> {
+        if self.prefers_workspace_runtime() {
+            self.workspace_path()
+        } else {
+            self.resolver_path()
+        }
+    }
+
+    #[doc(hidden)]
+    pub fn prefers_workspace_runtime(&self) -> bool {
+        self.workspace_path().is_some()
+            && (self.typescript_workspace_checked || self.resolver_path().is_none_or(is_declaration_path))
+    }
+
     pub fn resolver_path(&self) -> Option<&Path> {
         self.resolver_target.as_deref()
     }
 
     pub fn workspace_path(&self) -> Option<&Path> {
         self.workspace_target.as_deref()
+    }
+
+    #[doc(hidden)]
+    pub fn typescript_workspace_checked(&self) -> bool {
+        self.typescript_workspace_checked
+    }
+
+    /// True when the importer's own tsconfig resolution produced no target:
+    /// either nothing resolved at all, or only the TypeScript workspace
+    /// fallback filled `resolver_target` after that resolution missed. A
+    /// tsconfig `paths` pattern that owns the specifier decides the outcome
+    /// in that case; the workspace package must not claim it instead.
+    pub fn bare_resolver_missed(&self) -> bool {
+        self.typescript_workspace_checked || self.resolver_target.is_none()
     }
 
     pub fn is_unresolved_external(&self) -> bool {
@@ -40,6 +108,7 @@ impl ImportClassification {
             resolver_target: None,
             workspace_target: None,
             workspace_recognized: false,
+            typescript_workspace_checked: false,
         }
     }
 }

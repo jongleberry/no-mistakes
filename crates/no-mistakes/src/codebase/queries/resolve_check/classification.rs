@@ -59,7 +59,11 @@ pub(super) fn classify(
     };
     let types = (equals && erased).then(|| "types".to_owned());
     let conditions = types.as_slice();
-    let classification = if types.is_some() {
+    // Static imports in CommonJS declarations still read local types.
+    let declaration_require = operation == ImportKind::Require
+        && imp.kind == ImportKind::Static
+        && is_declaration_file(importer.file);
+    let classification = if types.is_some() || declaration_require {
         resolver.classify_type_require(specifier, importer.file, conditions, workspace, visible)
     } else {
         resolver.classify_import(specifier, importer.file, workspace, visible, operation)
@@ -67,10 +71,20 @@ pub(super) fn classify(
     // An alias with a file comes before a workspace package of the same name.
     // Workspace targets use the graph's visible projection.
     let answers = |path: &&Path| !is_declaration_file(path) || erased;
-    let target_path = classification
-        .resolver_path()
-        .filter(answers)
-        .or_else(|| classification.workspace_path().filter(answers));
+    // A declaration file answers only an erased import, so a value load whose
+    // TypeScript target is a declaration still needs the runtime entry that
+    // carries the implementation. The fallback cannot leak a mode-inconsistent
+    // answer: it fires only when TypeScript resolution did select the package.
+    let typescript_owned = erased || matches!(imp.kind, ImportKind::Static | ImportKind::Type);
+    let selected = classification.resolver_path();
+    let runtime = classification.workspace_path().filter(answers);
+    let target_path = if !classification.typescript_workspace_checked() {
+        selected.filter(answers).or(runtime)
+    } else if typescript_owned {
+        selected.and_then(|path| Some(path).filter(answers).or(runtime))
+    } else {
+        runtime
+    };
     let ambiguous_export = erased
         && !ambient
         && imp.kind != ImportKind::Type

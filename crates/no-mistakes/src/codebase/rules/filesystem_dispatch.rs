@@ -26,25 +26,14 @@ use super::{
     package_json_export_target_prefix, package_json_nested_workspace_coverage,
     package_json_no_exact_versions, package_json_registry_only, package_json_required_fields,
     package_json_workspace_coverage, pnpm_overrides_ban, pnpm_release_age_policy,
-    postgres_array_columns, postgres_bounded_statements, postgres_catalog_counts,
-    postgres_column_check_constraints, postgres_column_naming, postgres_column_requires_trigger,
-    postgres_conflict_ordering, postgres_constraint_validate, postgres_duplicate_function_body,
-    postgres_explain_write_rollback, postgres_explicit_columns, postgres_finite_text_columns,
-    postgres_fk_index, postgres_generated_column_predicates, postgres_grouping_not_aggregation,
-    postgres_idempotent_insert, postgres_identifier_length, postgres_indexed_predicates,
-    postgres_json_relation_ids, postgres_key_column_types, postgres_lock_inventory,
-    postgres_lock_ordering, postgres_lock_reason, postgres_lock_written_rows_only,
-    postgres_materialized_view_shape, postgres_no_add_column, postgres_no_duplicate_keyed_lookups,
-    postgres_no_generated_column_writes, postgres_no_offset, postgres_no_test_state_mutation,
-    postgres_no_transformed_uuid_predicates, postgres_object_naming, postgres_polymorphic_target,
-    postgres_redundant_index, postgres_relational_storage, postgres_require_fk_on_delete,
-    postgres_require_named_constraints, postgres_require_query_annotation,
-    postgres_required_comments, postgres_required_predicates, postgres_sql_shape_policy,
-    postgres_sql_statement_policy, postgres_status_with_lifecycle_timestamps, postgres_table_shape,
-    production_dependency_declarations, require_files_in_subdirs, require_test_per_subdir,
-    required_companion_imports, required_local_docs, rust_rules_combined, shellcheck_runner,
-    strict_package_layout, structured_config_policy, swift_max_lines_per_file, swift_no_raw_print,
-    swift_no_unguarded_darwin_import, swift_viewmodel_main_actor,
+    postgres_bounded_statements, postgres_explain_write_rollback, postgres_explicit_columns,
+    postgres_generated_column_predicates, postgres_idempotent_insert, postgres_indexed_predicates,
+    postgres_no_generated_column_writes, postgres_no_transformed_uuid_predicates,
+    postgres_require_query_annotation, postgres_required_predicates, postgres_sql_shape_policy,
+    postgres_sql_statement_policy, production_dependency_declarations, require_files_in_subdirs,
+    require_test_per_subdir, required_companion_imports, required_local_docs, rust_rules_combined,
+    shellcheck_runner, strict_package_layout, structured_config_policy, swift_max_lines_per_file,
+    swift_no_raw_print, swift_no_unguarded_darwin_import, swift_viewmodel_main_actor,
     terraform_iam_no_undocumented_wildcards, test_email_domain_policy, test_fixture_size_cap,
     test_no_dependency_pins, test_reliability, tsconfig_alias_folder_mapping,
     tsconfig_file_coverage, tsconfig_gate_coverage, version_pin_consistency,
@@ -188,5 +177,6 @@ pub fn filesystem_rule_ids() -> &'static [&'static str] {
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;
 
+pub(in crate::codebase::rules) use run_rule_engines::run_postgres;
 #[cfg(feature = "test-support")]
 pub use run_rule_engines::run_sourced;

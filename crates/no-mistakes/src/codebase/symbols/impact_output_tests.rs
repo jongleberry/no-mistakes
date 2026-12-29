@@ -61,6 +61,7 @@ fn suggested_tests_merges_duplicate_test_files() {
     ];
 
     let extra = vec![CallerEntry {
+        possible: false,
         file: "src/date.test.mts".to_string(),
         symbol: None,
         depth: 2,
@@ -126,6 +127,7 @@ fn markdown_report_uses_symbol_title_when_roots_are_empty() {
         },
         exports: vec![],
         production_callers: vec![],
+        affected_imports: Default::default(),
         test_callers: vec![],
         suggested_tests: vec![],
         warnings: vec![],
@@ -158,12 +160,15 @@ fn text_reports_render_callers_and_suggested_tests() {
             kind: "const",
         }],
         production_callers: vec![CallerEntry {
+            possible: false,
             file: "src/app.mts".to_string(),
             symbol: Some("run".to_string()),
             depth: 1,
             via: vec!["import"],
         }],
+        affected_imports: Default::default(),
         test_callers: vec![CallerEntry {
+            possible: false,
             file: "src/date.test.mts".to_string(),
             symbol: None,
             depth: 1,

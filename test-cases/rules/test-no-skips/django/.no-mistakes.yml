@@ -1,0 +1,16 @@
+version: 2
+rules:
+  - rule: test-no-skips
+    scope: repository
+    include: ['test_probe.py']
+  - rule: test-no-duplicate-bodies
+    scope: repository
+    include: ['test_probe.py']
+  - rule: duplication
+    scope: repository
+    include: ['[ab].py']
+    options: {minLines: 4, minTokens: 20}
+  - rule: complexity
+    scope: repository
+    include: ['[ab].py']
+    options: {max: 1}

@@ -67,7 +67,7 @@ pub fn print_violations(violations: &[Violation]) {
 
 const NO_FETCH_FIX: &str = "components here must not fetch while they render, so load the data in a route or loader and pass it as props";
 
-fn render_violations(violations: &[Violation]) -> String {
+pub(crate) fn render_violations(violations: &[Violation]) -> String {
     let mut out = String::new();
     for violation in violations {
         let _ = write!(

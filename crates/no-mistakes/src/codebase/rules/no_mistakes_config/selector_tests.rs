@@ -13,14 +13,6 @@ fn run(config: &str) -> Vec<RuleFinding> {
 }
 
 #[test]
-fn forbidden_selectors_preserve_existing_literal_bracket_files_and_directories() {
-    let findings = run("literal-roots.yml");
-    assert_eq!(findings.len(), 1, "{findings:?}");
-    assert_eq!(findings[0].rule, "unused-allow-entry");
-    assert_eq!(findings[0].target.as_deref(), Some("shared/testing/**"));
-}
-
-#[test]
 fn forbidden_selector_fallback_still_reports_a_missing_bracket_glob() {
     let findings = run("missing-selector.yml");
     assert_eq!(findings.len(), 1, "{findings:?}");

@@ -1,0 +1,13 @@
+{
+  "name": "conditional",
+  "exports": {
+    ".": { "import": "./run.js", "types": "./api.d.ts" },
+    "./sub": { "import": "./run.js", "types": "./api.d.ts" },
+    "./js": { "import": "./run.js", "types": "./missing.d.ts" },
+    "./exact": "./user.service"
+  },
+  "imports": {
+    "#redirect": { "import": "./run.js", "types": "conditional/sub" },
+    "#local": { "import": "./run.js", "types": "./api.d.ts" }
+  }
+}

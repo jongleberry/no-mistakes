@@ -1,5 +1,26 @@
 # `no-mistakes tests plan`
 
+An unfinished TypeScript or JavaScript edit can hide a path to a test.
+A `source-parse-error` warning names the file even when the selection is empty.
+Recovered imports still select tests. The warning alone never selects a full suite.
+
+An `incomplete-checkout` warning counts missing tracked JavaScript and
+TypeScript sources in the plan's ordinary discovery scope. The plan counts
+them as skipped. An empty selection can mean that Git left out a test or an
+intermediate import.
+
+In project mode the warning covers project seeds and matching runner tests.
+It can miss a shared module outside all project roots that only enters the
+plan through imports. The count also omits files under built-in exclusions
+such as `fixtures/` and build output, even with `filesystem.followBuildOutput`
+enabled. Directory membership alone cannot establish which omitted files the
+import graph would reach.
+
+Vitest commands run in a subshell when a config declares a working directory.
+The JSON target records that root-relative directory in `cwd`. Its config and
+test arguments are relative to that directory. Test identities stay relative
+to the repository so they still match changed files.
+
 When a Fastify prefix hides a changed handler, the plan follows possible
 links from configured clients so their tests remain eligible. The
 `omitted-server-route` warning explains why the plan includes these links.
@@ -8,23 +29,50 @@ links from configured clients so their tests remain eligible. The
 The plan identifies tests relevant to a change. It records selection reasons and
 fallback decisions so reviewers can judge the scope of the proposed run.
 
+A test path can be a pattern to a runner. For example, Node can interpret
+`[id].test.js` as a glob and pass after running only `i.test.js`. Plans protect
+literal paths and narrow ambiguous filters where the runner supports it.
+Vitest matches substrings, so a filter for `auth.test.js` can also run
+`oauth.test.js`. The `vitest-substring-filter` warning identifies an extra
+match while keeping the selected test in the command.
+
+A Jest or Vitest configuration change can break tests without changing any
+import, for example when the runner stops providing globals. The plan selects
+tests that run with the changed configuration, even if it declares no setup
+files. When a configuration lists project files, changes to the list and
+changes to a listed file both reach the tests they affect. Changing just one
+child leaves tests owned only by its siblings out of the selection.
+
 A wide plan recommends running the full suite when it selects more than
 half of the scoped test files, regardless of suite size. Selecting one of
 one or two of two files recommends the full suite. Selecting one of two
 keeps the detailed list. Selecting three of five produces a recommendation
 with the counts and threshold in `fallback_reason` and `fallback_triggered`
-set to true. The empty `selected_tests` array in that response means the
-runner should run the suite. Omitting paths and reasons keeps the report
-small even when many dependencies reach the same tests. The planner still
+set to true. `--full-suite-threshold off` disables only this file threshold;
+the report size limit still applies. The empty `selected_tests` array in that
+response means the runner should run the suite. Omitting paths and reasons keeps
+the report small even when many dependencies reach the same tests. The planner still
 collects edge and resource warnings for every selected path, including
 paths from later changed files. Markdown and explain output keep the warnings
 and the incomplete dependency coverage notice.
 
-Compact plans omit `unaccounted_changed_files` and the
+A few selected tests can still produce a large report when many changes
+reach each one. After the file threshold, the planner checks the requested
+format, including the final newline. The report size limit defaults to
+536,870,888 UTF-16 code units, the longest string Node can hold. A report
+exactly at the limit stays intact. At the first unit over, counting stops
+and the full-suite recommendation gives the minimum observed size and the
+limit. The recommendation itself can exceed a small limit. Paths and
+commands fail without printing a partial list.
+
+Compact plans keep warnings about unresolved Kotlin tasks and Cargo targets.
+They omit `unaccounted_changed_files` and the
 `runner-environment-unaccounted`, `typescript-config-unaccounted` and
 `unaccounted-change` warnings. Determining which changes lack a matching
 test requires the reasons the planner stopped collecting. A missing list
-on a compact plan leaves that question open.
+on a compact plan leaves that question open. Use both
+`--full-suite-threshold off` and `--report-size-limit off` when checking
+unaccounted changes.
 
 In a Python plan, assigning a request URL to a variable preserves the
 HTTP reason for selecting a test. For example, `url = "/health"` followed
@@ -44,6 +92,21 @@ modules, the plan warns and selects the owning project's tests unless a
 later value settles the option. When `extends` is undecidable, changes to
 root modules, setup files and global setup can select the project too.
 An explicit `extends: false` keeps it independent.
+
+Vitest 5 gives inline projects the parent setup files and aliases by
+default. A change to a file behind a relative alias selects tests that
+import it. Referenced configs can declare projects of their own, so the
+plan uses the full project name, such as `pkg (unit)`. A local Vitest
+dependency range that excludes version 5 and later keeps the earlier
+project defaults. The planner also checks the installed runner, including
+a hoisted copy. When the version is unknown it includes the newer
+dependencies to avoid missing tests.
+
+A Next.js proxy can affect every request. Global configuration fallback
+recognizes a proxy with a compound suffix such as `proxy.page.js` when
+the project's `pageExtensions` includes `page.js` and the file sits at
+the project root or directly in its `src` directory. If the planner cannot
+determine the extensions, it triggers fallback and names the config to check.
 
 A Vitest plan keeps tests that reach a source module through a literal
 `vi.importActual`, `jest.requireActual` or Node `createRequire` load. A
@@ -128,9 +191,34 @@ a Bun test imports Vitest.
 
 A change in a Go package's `testdata/` directory selects its tests even
 when code computes the file name. This selection is a precaution. Only
-literal reads add dependencies. A changed non-source file that no test accounts for
-in a detailed Go or Python plan gets an `unaccounted-change` warning when
-fallback for unaccounted changes is off. Compact plans omit this warning.
+literal reads add dependencies.
+
+Detailed JavaScript runner plans warn when no selected test accounts for a
+Prisma schema (`*.prisma`), a SQL file under a `migrations` directory, or a
+change to `scripts.test` in `package.json` confirmed by comparing revisions.
+Generated clients, database state and script environments can affect tests
+without an import edge. The `unaccounted-change` warning names the file and
+the runner's trigger setting. It leaves selection and fallback unchanged.
+
+Detailed Go, Python and Java plans warn about unaccounted non-source changes
+when fallback for unaccounted changes is off. Detailed PHP plans give the same
+`unaccounted-change` warning for non-PHP files under a configured app's
+`tests/` directories, beside a discovered PHP test, or matched by the active
+environment's `include` patterns. A dynamic read can escape detection outside
+these locations. Symfony service containers and the YAML they import have
+their own diagnostics. Other YAML follows the same rules as other test data.
+
+Rails plans give the same warning for an
+unaccounted `Gemfile.lock` or `.gemspec` change because a gem can expose a
+different name to `require`. Compact plans omit this warning.
+
+JUnit Jupiter can run an extension before a test that never imports it.
+If any module or test task under a configured Java root enables automatic
+discovery, the plan warns when a registered provider or a file it directly
+imports changes. Nested providers are matched to their enclosing source file.
+This warning does not follow static imports. It names the service descriptor
+and leaves test selection unchanged because the descriptor alone cannot
+establish which test runtimes load the extension.
 
 A Go command names the folder of its module, or the package's path from the root
 when a `go.work` there lists the module. It then runs from the root as printed,
@@ -164,6 +252,14 @@ variable does not create a module-local runtime binding, so it does not shadow
 the star export either. A runtime, merged, or unresolved local name still
 shadows it; when that runtime factory cannot be read statically, the plan
 remains incomplete instead of using the star candidate.
+
+When a .NET project names a file in a literal `None`, `Content`, or
+`EmbeddedResource` item with `CopyToOutputDirectory` set to `Always`,
+`PreserveNewest`, or `IfDifferent`, dependency planning selects the project’s
+tests when that file changes. `tests plan dotnet` without `--direct-test-owner`
+and `impacted-checks` emit the copied-file warning (`unaccounted-change`).
+The copy identifies the project but leaves individual runtime readers unknown.
+A JSON file’s location alone does not trigger this warning.
 
 A .NET test file can belong to several projects. Editing the file runs every
 owner. When only a referenced library changes, the plan runs the owners that
@@ -218,6 +314,16 @@ even when several targets share a directory. An Xcode app is a consumer of each
 local package it links, so a change in the package also selects the tests of the
 app. This holds when the project and the package are only side by side in one
 workspace and the project file stores nothing but the product name.
+
+SwiftPM bundles a declared resource for the entire target. Changing a file
+named by a literal `.copy`, `.process` or `.embedInCode` path, including a
+file inside a declared directory, selects tests through the owning target.
+A target's `exclude` entries remove files and subdirectories from a
+`.process` directory. SwiftPM copies a `.copy` directory whole, so exclusions
+inside it do not remove individual files. These rules also apply to tracked
+deletions named individually or in a changed-file list. If one target alternative
+excludes a directory and another excludes a file inside it, both leave that file
+out of the bundle.
 
 A `Package.swift` is a program, and many packages build their targets with a
 small helper function. The plan reads such calls, so these modules select their

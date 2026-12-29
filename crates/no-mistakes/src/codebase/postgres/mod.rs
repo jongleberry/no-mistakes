@@ -4,48 +4,53 @@
 
 pub(crate) use no_mistakes_postgres_engine::catalog;
 pub(crate) use no_mistakes_postgres_sql::annotation;
-pub(crate) mod check_analysis;
+#[doc(hidden)]
+pub mod check_analysis;
 mod collect;
-pub(crate) use conflict::may_have_insert_conflict;
+pub use conflict::may_have_insert_conflict;
 pub use function_calls::{SqlFunctionCallFact, SqlFunctionClause};
-pub(crate) use no_mistakes_postgres_engine::embedded;
+pub use no_mistakes_postgres_engine::embedded;
 pub(crate) use no_mistakes_postgres_engine::executor_detachment;
 pub(crate) use no_mistakes_postgres_sql::conflict;
 pub use no_mistakes_postgres_sql::dml;
 pub(crate) use no_mistakes_postgres_sql::function_calls;
-pub(crate) use no_mistakes_postgres_sql::idents;
+pub use no_mistakes_postgres_sql::idents;
 pub(crate) use no_mistakes_postgres_sql::locking;
 pub(crate) use no_mistakes_postgres_sql::migration;
-pub(crate) mod query_annotation;
+#[doc(hidden)]
+pub mod query_annotation;
 pub(crate) mod raw_sql_literals;
 pub(crate) use no_mistakes_postgres_engine::on_conflict;
 pub(crate) use no_mistakes_postgres_sql::offset;
 pub(crate) use no_mistakes_postgres_sql::parse;
-pub(crate) use offset::sql_offset_facts;
-pub(crate) mod prepared;
+pub use offset::sql_offset_facts;
+#[doc(hidden)]
+pub mod prepared;
 mod profiles;
 pub(crate) use profiles::plan::assign_check_embedded_sql_options;
-pub(crate) mod ratchet;
 #[doc(hidden)]
-pub use profiles::configure_lock_inventory_helper_call_sites;
-pub(crate) use profiles::helper_call_site_files;
+pub mod ratchet;
+#[doc(hidden)]
+pub use profiles::{configure_lock_inventory_helper_call_sites, helper_call_site_files};
 mod rule_options;
 pub(crate) use no_mistakes_postgres_sql::schema;
 pub(crate) use no_mistakes_postgres_sql::source;
-pub(crate) mod sql_identifier_syntax;
+#[doc(hidden)]
+pub mod sql_identifier_syntax;
 pub use annotation::{leading_query_annotation, sql_requires_query_annotation};
 pub use no_mistakes_postgres_engine::options::ExecutorSyntax;
 pub use no_mistakes_postgres_engine::statements;
 pub(crate) use no_mistakes_postgres_engine::types;
 pub(crate) use no_mistakes_postgres_sql::sql_include_policy;
-pub(crate) use no_mistakes_postgres_sql::statement_facts;
+pub use no_mistakes_postgres_sql::statement_facts;
 pub use sql_identifier_syntax::plan::SqlIdentifierScans;
 pub use statement_facts::SqlLifecycleFacts;
-pub(crate) use statements::project_bounds as project_sql_bounds;
+pub use statements::project_bounds as project_sql_bounds;
 #[doc(hidden)]
 pub use types::{SqlPolicyClause, SqlPolicyClauseUse};
 mod executed_source;
-pub(crate) use catalog::normalize_catalog_path as normalize_schema_catalog_path;
+#[doc(hidden)]
+pub use catalog::normalize_catalog_path as normalize_schema_catalog_path;
 pub use catalog::{
     canonical_key, catalog_finding, expression_matches, order_prefix_matches,
     parse_postgres_expression, require_catalog_path, AllowEntry, AllowList, CanonicalIndex,
@@ -78,8 +83,8 @@ pub(crate) use embedded::helpers::{
     split::compose as compose_sql,
     GivenCall, GivenStep, ImportedSite, PendingImportedSql, SiteArg, SiteKind,
 };
-pub(crate) use embedded::recovered_sql_needs_insert_check;
-pub(crate) use embedded::walk::resolve::functions::provenance::RecoveredSql;
+pub use embedded::recovered_sql_needs_insert_check;
+pub use embedded::walk::resolve::functions::provenance::RecoveredSql;
 pub use embedded::{
     executed_query_text, executor_bindings, extract_embedded_sql_from_program,
     extract_embedded_sql_from_source, is_database_call, sql_text,
@@ -122,9 +127,10 @@ pub use profiles::{
 };
 pub(crate) use profiles::{
     configured_embedded_sql_options, embedded_profile_for_rule, load_schema_catalogs,
-    prepare_embedded_sql_facts, prepare_rule_sql_facts, source_matcher,
-    validate_embedded_sql_rule_options,
+    prepare_embedded_sql_facts, source_matcher,
 };
+#[doc(hidden)]
+pub use profiles::{prepare_rule_sql_facts, validate_embedded_sql_rule_options};
 pub use rule_options::fail_unanalyzable_sql;
 pub use rule_options::{has_sql_advice, unanalyzable_sql_mode, UnanalyzableSqlMode};
 mod executor_warnings;
@@ -142,7 +148,8 @@ pub use no_mistakes_postgres_sql::{
 };
 pub use schema::extract_create_table_metadata;
 pub use source::*;
-pub(crate) use sql_include_policy::{effective_sql_include, profile_sql_include};
+pub use sql_include_policy::effective_sql_include;
+pub(crate) use sql_include_policy::profile_sql_include;
 pub use statements::{
     extract_sql_statement_facts, extract_sql_statement_facts_for_embedded_call,
     has_top_level_not_exists_in, insert_keyword_count, mask_quoted_sql, SqlAssignmentFact,
@@ -161,7 +168,7 @@ pub use types::{
     SqlSchemaFileFacts, SqlSettingUse, SqlStatementKind, SqlTableSchemaEvent,
     SqlUnanalyzableStatement, SqlUnnamedConstraint,
 };
-pub(crate) use verdict::sql_evidence_for_call;
+pub use verdict::sql_evidence_for_call;
 pub use verdict::{
     combine_sql_verdicts, record_sql_policy_verdicts, SqlBranchJudgment, SqlEvidenceKind,
     SqlObligationVerdict, SqlPolicyVerdictContext, SqlResidualReason, SqlRuleApplication,
@@ -170,21 +177,17 @@ pub use verdict::{
 
 #[cfg(test)]
 pub(crate) mod tests;
-pub(crate) use collect::{
-    collect_prepared_schema_facts, compile_sql_include, matches_sql_include,
-    matches_sql_include_relative,
-};
+pub(crate) use collect::matches_sql_include_relative;
+#[doc(hidden)]
+pub use collect::{collect_prepared_schema_facts, compile_sql_include, matches_sql_include};
 pub use embedded::undeclared::summarize_unresolved_executor_receivers;
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-mod catalog_table_scope_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod collect_fixture_errors_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod configured_sql_tag_tests;
 #[cfg(test)]
 mod sql_integration_tests;
-pub(crate) use prepared::supports_non_ts_sql;
+#[doc(hidden)]
+pub use prepared::supports_non_ts_sql;
 mod catalog_checks;
 pub(crate) use catalog_checks::is_shape_rule;
 #[doc(hidden)]

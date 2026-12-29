@@ -236,3 +236,118 @@ fn playwright_test_flow_uses_the_runtime_target_when_a_type_import_splits_one_sp
         "{report}"
     );
 }
+
+#[test]
+fn wrapped_playwright_registrations_keep_their_route_names_and_relative_url_diagnostics() {
+    let (_, root, _) = c(
+        "local",
+        "playwright-prefer-test-id-locators/local",
+        ".no-mistakes.yml",
+    );
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .current_dir(root)
+        .args(["playwright", "check", "--json", "--profile", "ci"])
+        .output()
+        .unwrap();
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(report["warnings"], serde_json::json!([
+        "tests/e2e/wrapped-relative.spec.ts:4: cannot determine whether test.use changes the project page. Use a statically bound test and literal options."
+    ]), "{report}");
+    let visits = report["routes"][0]["testsDetail"].as_array().unwrap();
+    let nested: Vec<_> = visits
+        .iter()
+        .filter(|visit| visit["file"] == "tests/e2e/unresolved.spec.ts")
+        .map(|visit| visit["name"].as_str())
+        .collect();
+    assert_eq!(
+        nested,
+        [
+            None,
+            Some("captured page"),
+            Some("nested fixtures"),
+            Some("nested publish"),
+            Some("nested review"),
+            Some("publish from package"),
+            Some("publish with alias"),
+            Some("publish with custom fixture"),
+            Some("verified publish"),
+            Some("verified without fixtures"),
+        ]
+    );
+    let helper_visits: Vec<_> = visits
+        .iter()
+        .filter(|visit| visit["file"] == "tests/e2e/titled-helper.spec.ts")
+        .collect();
+    assert_eq!(
+        serde_json::json!(helper_visits),
+        serde_json::json!([
+            {"file": "tests/e2e/titled-helper.spec.ts", "describePath": ["setup steps"]},
+            {"file": "tests/e2e/titled-helper.spec.ts", "name": "publish in steps"}
+        ])
+    );
+    for kind in ["declaration", "arrow", "expression"] {
+        let file = format!("tests/e2e/named-{kind}.spec.ts");
+        let details: Vec<_> = visits
+            .iter()
+            .filter(|visit| visit["file"] == file)
+            .collect();
+        assert_eq!(
+            serde_json::json!(details),
+            serde_json::json!([
+                {"file": file, "describePath": [format!("direct {kind}")]},
+                {"file": file, "describePath": [format!("renamed {kind}")]},
+                {"file": file, "describePath": [format!("direct {kind}")], "name": format!("direct {kind} test")},
+                {"file": file, "describePath": [format!("renamed {kind}")], "name": format!("renamed {kind} test")}
+            ])
+        );
+    }
+    let rest: Vec<_> = visits
+        .iter()
+        .filter(|visit| visit["file"] == "tests/e2e/named-rest.spec.ts")
+        .collect();
+    assert_eq!(
+        serde_json::json!(rest),
+        serde_json::json!([
+            {"file": "tests/e2e/named-rest.spec.ts"},
+            {"file": "tests/e2e/named-rest.spec.ts", "name": "publish via rest"}
+        ])
+    );
+    let function_visits: Vec<_> = visits
+        .iter()
+        .filter(|visit| {
+            visit["file"] == "tests/e2e/forwarding.spec.ts"
+                || visit["file"] == "tests/e2e/callback-helper.spec.ts"
+        })
+        .collect();
+    assert_eq!(
+        serde_json::json!(function_visits),
+        serde_json::json!([
+            {"file": "tests/e2e/callback-helper.spec.ts", "name": "publish through helper"},
+            {"file": "tests/e2e/forwarding.spec.ts"},
+            {"file": "tests/e2e/forwarding.spec.ts", "name": "publish through wrapper"}
+        ])
+    );
+    for (file, name) in [
+        ("tests/e2e/wrapped-fixture.spec.ts", "publish as editor"),
+        ("tests/e2e/unresolved.spec.ts", "publish from package"),
+        ("tests/e2e/unresolved.spec.ts", "publish with alias"),
+        (
+            "tests/e2e/unresolved.spec.ts",
+            "publish with custom fixture",
+        ),
+        ("tests/e2e/indirect.spec.ts", "publish with options"),
+        (
+            "tests/e2e/indirect.spec.ts",
+            "publish with wrapped callback",
+        ),
+        ("tests/e2e/titled-wrapper.spec.ts", "publish with fixture"),
+        ("tests/e2e/titled-wrapper.spec.ts", "publish natively"),
+    ] {
+        assert!(
+            visits
+                .iter()
+                .any(|visit| visit["file"] == file && visit["name"] == name),
+            "{report}"
+        );
+    }
+}

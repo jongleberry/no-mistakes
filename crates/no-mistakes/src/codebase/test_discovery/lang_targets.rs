@@ -108,6 +108,7 @@ fn language_target(
     runner_args: Vec<String>,
 ) -> TestExecutionTarget {
     TestExecutionTarget {
+        cwd: None,
         runner: runner.as_str().to_string(),
         config: config.map(str::to_string),
         workspace: false,
@@ -135,20 +136,6 @@ fn package_dir_from_test(test_file: &str) -> String {
         .rsplit_once('/')
         .map(|(dir, _)| dir.to_string())
         .unwrap_or_else(|| ".".to_string())
-}
-
-fn relative_to_config(config: Option<&str>, path: &str) -> String {
-    let Some(config) = config
-        .map(slash)
-        .filter(|value| !value.is_empty() && value != ".")
-    else {
-        return path.trim_start_matches("./").to_string();
-    };
-    let prefix = format!("{config}/");
-    path.strip_prefix(&prefix)
-        .unwrap_or(path)
-        .trim_start_matches("./")
-        .to_string()
 }
 
 fn slash(path: &str) -> String {

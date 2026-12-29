@@ -37,7 +37,7 @@ test-instrumentation = [
 anyhow = "1"
 dashmap = "6.2.1"
 globset = "0.4"
-jsonc-parser = { version = "0.34", features = ["serde", "serde_json"] }
+jsonc-parser = { version = "0.34", features = ["serde_json"] }
 no-mistakes-invocation.workspace = true
 no-mistakes-postgres-sql.workspace = true
 no-mistakes-rule-kernel.workspace = true

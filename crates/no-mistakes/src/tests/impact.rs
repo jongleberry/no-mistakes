@@ -10,7 +10,7 @@ use anyhow::{Context, Result};
 use globset::{Glob, GlobSet, GlobSetBuilder};
 use no_mistakes::codebase::dependencies::graph::{DepGraph, EdgeKind, NodeId};
 use no_mistakes::codebase::dependencies::parse_entrypoint;
-use no_mistakes::config::v2::{load_v2_config, NoMistakesConfig};
+use no_mistakes::config::v2::NoMistakesConfig;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -45,8 +45,18 @@ pub fn run(args: ImpactArgs) -> Result<ExitCode> {
 
 const _: fn(ImpactArgs) -> Result<ExitCode> = run;
 
-pub(super) fn version_warnings(root: &Path, graph: &DepGraph) -> Vec<super::Warning> {
+pub(super) fn script_graph_warnings(root: &Path, graph: &DepGraph) -> Vec<super::Warning> {
     let mut warnings = Vec::new();
+    for (path, error) in graph.script_parse_errors() {
+        warnings.push(super::Warning {
+            r#type: "source-parse-error".into(),
+            file: no_mistakes_invocation::RepoPath::slash_os_display(
+                path.strip_prefix(root).unwrap_or(path),
+            ),
+            line: None,
+            message: format!("{error}. Test selection may be incomplete."),
+        });
+    }
     for gap in graph.version_gaps() {
         warnings.push(super::Warning {
             r#type: "unknown-types-version".into(),
@@ -54,7 +64,7 @@ pub(super) fn version_warnings(root: &Path, graph: &DepGraph) -> Vec<super::Warn
                 gap.reader.strip_prefix(root).unwrap_or(&gap.reader),
             ),
             line: None,
-            message: format!("The compiler version is unknown. The plan includes possible typesVersions targets of '{}'.", gap.specifier),
+            message: format!("The compiler version is unknown. The plan includes possible targets from typesVersions or types@ conditions of '{}'.", gap.specifier),
         });
     }
     warnings
@@ -66,11 +76,9 @@ pub fn generate_impact_plan(args: &ImpactArgs) -> Result<TestPlan> {
     let root = no_mistakes::codebase::ts_resolver::normalize_path(&root);
     let root = root.canonicalize().unwrap_or(root);
 
-    let config = load_v2_config(&root, args.config.as_deref())?;
-    let impact_graph = crate::tests::build_test_impact_graph(
+    let (config, impact_graph) = crate::tests::build_test_impact_graph(
         root.as_path(),
         args.tsconfig.as_deref(),
-        &config,
         args.config.as_deref(),
         args.include_symbols,
     )?;

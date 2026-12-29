@@ -90,17 +90,21 @@ impl GraphFiles {
                             probe.session,
                         )
                     });
-                    if ordinary
-                        .classify_import(
-                            specifier,
-                            importer,
-                            probe.workspace,
-                            ordinary_visible,
-                            kind,
-                        )
-                        .preferred_path()
-                        .is_some()
-                    {
+                    let found = ordinary.classify_import(
+                        specifier,
+                        importer,
+                        probe.workspace,
+                        ordinary_visible,
+                        kind,
+                    );
+                    // A visible declaration can hide withheld JavaScript and a
+                    // visible default can hide a withheld types condition.
+                    let target = if found.typescript_workspace_checked() {
+                        found.workspace_path()
+                    } else {
+                        found.preferred_path()
+                    };
+                    if target.is_some() {
                         return;
                     }
                     let (withheld, all) = probe_sets.get_or_init(|| {
@@ -126,9 +130,8 @@ impl GraphFiles {
                             probe.session,
                         )
                     });
-                    if resolver
-                        .classify_import(specifier, importer, probe.workspace, lookup, kind)
-                        .preferred_path()
+                    let all = resolver.classify_import(specifier, importer, probe.workspace, lookup, kind);
+                    if all.visible_load_path(kind, lookup)
                         .is_some_and(|path| withheld.contains(path))
                     {
                         seen_specifiers.insert(specifier.to_owned());

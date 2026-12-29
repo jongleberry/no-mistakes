@@ -1,0 +1,5 @@
+rules:
+  - rule: crap
+    scope: repository
+    include: ['src/**/*.ts']
+    options: {max: 2, lcovFiles: [vitest.info, bun.info], lcovProviders: {"absent*.info": vitest-v8, "bun.info": bun}}

@@ -9,6 +9,7 @@ pub(in crate::integration_tests) fn load_config_projects_from_program(
     program: &Program<'_>,
     visible_files: Option<&crate::fx::PathSet>,
     policy: super::DirectoryPolicy<'_>,
+    mapped: Option<&std::path::Path>,
 ) -> Result<Vec<ConfigProject>> {
     let ConfigProjectInput {
         root,
@@ -36,7 +37,7 @@ pub(in crate::integration_tests) fn load_config_projects_from_program(
         Framework::Vitest => {
             let workspace = test_config::vitest::is_vitest_project_array_path(path);
             let parsed = test_config::vitest::parse_program_with_resolver(
-                program, source, path, config_dir, root, resolver,
+                program, source, path, config_dir, root, resolver, mapped,
             );
             let parsed = parsed?;
             Ok(parsed

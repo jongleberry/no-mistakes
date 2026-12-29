@@ -5,9 +5,9 @@ use crate::codebase::rules::analysis_policy::AnalysisDiagnostics;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use std::path::Path;
-use std::sync::OnceLock;
 
-use crate::codebase::rules::postgres_held_client::project::{project_graph, ProjectedGraph};
+use crate::codebase::rules::postgres_held_client::project::{projected_graph, ProjectedGraph};
+use crate::codebase::rules::rule_set::PostgresGraphProjection;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::SourceStore;
 use no_mistakes_postgres_rules::explain_write_rollback::RollbackHelperOption;
@@ -47,10 +47,9 @@ pub(in crate::codebase::rules) fn diagnostics_with_graph(
     facts: &CheckFactMap,
     sources: &SourceStore,
     graph: &DepGraph,
-    projection: &OnceLock<ProjectedGraph>,
+    projection: &PostgresGraphProjection,
 ) -> Result<AnalysisDiagnostics> {
-    let projected =
-        projection.get_or_init(|| project_graph(&normalize_path(root), graph, facts));
+    let projected = projected_graph(projection, &normalize_path(root), graph, facts);
     super::diagnostics(
         root,
         config,

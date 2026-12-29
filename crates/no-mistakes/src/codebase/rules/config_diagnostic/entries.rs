@@ -33,12 +33,12 @@ pub(crate) fn loaded_config_file(
 
 impl ConfigAnchor {
     /// The line of a nested option key, or of its nearest ancestor that is written out.
-    pub(crate) fn nested_key_line(&self, keys: &[&str]) -> usize {
+    pub fn nested_key_line(&self, keys: &[&str]) -> usize {
         self.nested_line(keys, |locations, path| locations.line(path))
     }
 
     /// The line of one scalar item in a nested list, or of the list itself.
-    pub(crate) fn nested_value_line(&self, keys: &[&str], value: &str) -> usize {
+    pub fn nested_value_line(&self, keys: &[&str], value: &str) -> usize {
         self.nested_line(keys, |locations, path| {
             locations
                 .item_line(path, value)
@@ -67,7 +67,8 @@ impl ConfigAnchor {
         }
     }
 
-    pub(crate) fn entries(&self) -> ConfigEntries {
+    #[doc(hidden)]
+    pub fn entries(&self) -> ConfigEntries {
         let anchor = self.clone();
         ConfigEntries::new(move |option, entry| {
             let line = match entry {

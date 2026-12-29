@@ -83,7 +83,8 @@ fn record_language_symbols(
 ) {
     if let Some(options) = inputs
         .config_options
-        .filter(|o| inputs.plan.language_frontends && (!o.go_modules.is_empty() || !o.python_packages.is_empty()))
+        .filter(|o| inputs.plan.language_frontends && (!o.go_modules.is_empty() || !o.python_packages.is_empty()
+            || (inputs.plan.tests && !o.java_packages.is_empty())))
     {
         let sources = graph_edge_sources(session, inputs);
         let native = session.lang_frontend_facts(
@@ -167,5 +168,20 @@ impl DepGraph {
             }
         }
         self.append_canonical_edges(edges);
+    }
+}
+
+impl DepGraph {
+    /// A recovered program can supply real imports without proving completeness.
+    pub fn script_parse_errors(&self) -> Vec<(&Path, &str)> {
+        let mut errors: Vec<_> = self.parse_errors()
+            .filter(|(path, _)| is_indexable(path))
+            .filter_map(|(path, error)| {
+                // The graph also records operational failures, including missing files.
+                Some((path, no_mistakes_ts_facts::syntax_error::unlocated(error)?))
+            })
+            .collect();
+        errors.sort_unstable();
+        errors
     }
 }

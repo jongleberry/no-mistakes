@@ -393,9 +393,6 @@ What is still not seen:
 - Inside a helper, declared SQL given by the name of a constant. The advisory
   stays.
 - A plain object built by a `const` put inside another object.
-- A plain object built by a `const` that is returned by one of its members
-  (`return next.query`) or given to the transaction function through a namespace
-  (`db.transaction(next, runClaim)`).
 - A lock run through `const run = options.query` with no caller that passes a
   transaction. Give the parameter a destructured `{ query }` to have it read.
 - A local helper that runs SQL it receives as a parameter keeps its advisory
@@ -474,6 +471,8 @@ SELECT id FROM refunds WHERE id = $1 FOR UPDATE;
 ```
 
 ## Suppression
+
+[Suppress a finding inside an executed SQL template](../docs/configuration/suppressions.md#executed-sql-templates).
 
 Standard `no-mistakes-disable-file postgres-lock-reason`,
 `no-mistakes-disable-line postgres-lock-reason`, and

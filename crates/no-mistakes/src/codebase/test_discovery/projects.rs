@@ -55,20 +55,20 @@ pub fn runner_projects_from_visible_with_catalog(
     }
     if runner.is_language_frontend() {
         return Ok(super::lang_projects::language_projects(
-            root, config, runner,
+            root,
+            config,
+            runner,
+            visible_paths,
         ));
     }
-    let (configs, policies) = runner_config(config, runner);
-    let mut projects =
-        crate::integration_tests::project_config::load_projects_from_visible_with_catalog(
-            root,
-            super::types::framework(runner),
-            configs,
-            visible_paths,
-            tsconfig_catalog,
-        )?;
-    apply_explicit_policy_projects(root, configs, policies, &mut projects);
-    Ok(projects)
+    scopes_with_policy(
+        root,
+        config,
+        runner,
+        visible_paths,
+        tsconfig_catalog,
+        crate::integration_tests::project_config::DirectoryPolicy::Strict,
+    )
 }
 
 pub(super) fn runner_projects_lossy_from_visible(
@@ -103,7 +103,7 @@ pub(super) fn runner_projects_lossy_with_sources(
         return super::swift_projects::swift_projects_from_visible(root, config, visible_paths);
     }
     if runner.is_language_frontend() {
-        return super::lang_projects::language_projects(root, config, runner);
+        return super::lang_projects::language_projects(root, config, runner, visible_paths);
     }
     known_scopes(
         root,
@@ -150,6 +150,7 @@ pub(super) fn scopes_with_policy(
         visible_paths,
         tsconfig_catalog,
         policy,
+        &config.tests.vitest.working_directories,
     )?;
     apply_explicit_policy_projects(root, configs, policies, &mut projects);
     Ok(projects)

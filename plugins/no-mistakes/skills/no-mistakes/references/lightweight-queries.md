@@ -98,6 +98,10 @@ listed as for `dead-exports` below.
 
 ## `dead-exports <file> [NAME...]`
 
+Check `anyDead` before acting on zero importers. A [retention reason](docs/cli/dead-exports.md)
+identifies a framework or dispatch contract. With `uncertain: true` the use is
+plausible and still excluded from the dead set.
+
 Yes/no on whether anything still imports the given exports (all exports if no
 names). Exit 1 means at least one checked export is dead, exit 0 means none are
 dead (including `uncertain: true` rows), and exit 2 means an explicit name is
@@ -188,6 +192,13 @@ TypeScript `import x = require("./x")` produces a `require` row and
 `import y = x.y` adds no row. If an exported alias is the only possible runtime use
 and only a declaration is available, check the symbol with TypeScript before
 relying on the `unknown` row.
+
+For `execFileSync('node', [entry])` and `spawnSync('node', [entry])`, look for
+`kind: "url"` when the first script argument is a static path relative to the
+module. For example, `join(import.meta.dirname, 'cli.mts')` gives `./cli.mts`.
+The row shows the same target as the dependency graph, including TypeScript
+sources for emitted files. A missing target stays `unknown` and does not fail
+the check. Node does not search TypeScript aliases or workspace packages here.
 
 Each import
 is `resolved`, `external` (third-party/builtin/unknown package), `ignored` (a

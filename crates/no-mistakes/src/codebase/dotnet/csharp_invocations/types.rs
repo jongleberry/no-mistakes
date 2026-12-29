@@ -13,6 +13,7 @@ pub(crate) struct CSharpCallableDecl {
     pub canonical_scope: String,
     pub type_arity: usize,
     pub parameters: Vec<Parameter>,
+    pub shape: super::extensions::MethodShape,
     pub is_ctor: bool,
     pub conditional: bool,
     pub access: super::access::Access,
@@ -70,7 +71,6 @@ pub(crate) enum ArgumentValue {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum CSharpCallKind {
-    Conditional,
     Base {
         owner: String,
         member: String,
@@ -81,6 +81,7 @@ pub(crate) enum CSharpCallKind {
     Member {
         receiver_chain: Vec<String>,
         receiver_created_type: Option<String>,
+        literal_type: Option<&'static str>,
         is_this: bool,
         member: String,
     },
@@ -106,6 +107,7 @@ pub(crate) struct CSharpInvocation {
     pub source_callee: String,
     pub invocation_kind: InvocationKind,
     pub type_arity: usize,
+    pub conditional: bool,
     pub kind: CSharpCallKind,
     pub arguments: Vec<Argument>,
     pub in_error_node: bool,

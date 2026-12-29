@@ -62,11 +62,43 @@ fn every_registered_configurable_rule_id_has_a_unique_option_validator() {
         crate::codebase::rules::QUEUE_RATE_LIMIT_ERROR_DELAY,
         crate::codebase::rules::VITEST_DEFAULT_EXCLUDES,
         crate::codebase::rules::POSTGRES_LOCK_REASON,
+        crate::codebase::rules::POSTGRES_ARRAY_COLUMNS,
+        crate::codebase::rules::POSTGRES_CATALOG_COUNTS,
+        crate::codebase::rules::POSTGRES_COLUMN_CHECK_CONSTRAINTS,
+        crate::codebase::rules::POSTGRES_COLUMN_NAMING,
+        crate::codebase::rules::POSTGRES_COLUMN_REQUIRES_TRIGGER,
+        crate::codebase::rules::POSTGRES_CONFLICT_ORDERING,
+        crate::codebase::rules::POSTGRES_CONSTRAINT_VALIDATE,
+        crate::codebase::rules::POSTGRES_DUPLICATE_FUNCTION_BODY,
+        crate::codebase::rules::POSTGRES_FINITE_TEXT_COLUMNS,
+        crate::codebase::rules::POSTGRES_FK_INDEX,
+        crate::codebase::rules::POSTGRES_GROUPING_NOT_AGGREGATION,
+        crate::codebase::rules::POSTGRES_IDENTIFIER_LENGTH,
+        crate::codebase::rules::POSTGRES_JSON_RELATION_IDS,
+        crate::codebase::rules::POSTGRES_KEY_COLUMN_TYPES,
+        crate::codebase::rules::POSTGRES_LOCK_INVENTORY,
+        crate::codebase::rules::POSTGRES_LOCK_ORDERING,
+        crate::codebase::rules::POSTGRES_LOCK_WRITTEN_ROWS_ONLY,
+        crate::codebase::rules::POSTGRES_MATERIALIZED_VIEW_SHAPE,
+        crate::codebase::rules::POSTGRES_NO_ADD_COLUMN,
+        crate::codebase::rules::POSTGRES_NO_DUPLICATE_KEYED_LOOKUPS,
+        crate::codebase::rules::POSTGRES_NO_OFFSET,
+        crate::codebase::rules::POSTGRES_NO_TEST_STATE_MUTATION,
+        crate::codebase::rules::POSTGRES_OBJECT_NAMING,
+        crate::codebase::rules::POSTGRES_POLYMORPHIC_TARGET,
+        crate::codebase::rules::POSTGRES_REDUNDANT_INDEX,
+        crate::codebase::rules::POSTGRES_RELATIONAL_STORAGE,
+        crate::codebase::rules::POSTGRES_REQUIRE_FK_ON_DELETE,
+        crate::codebase::rules::POSTGRES_REQUIRE_NAMED_CONSTRAINTS,
+        crate::codebase::rules::POSTGRES_REQUIRED_COMMENTS,
+        crate::codebase::rules::POSTGRES_STATUS_WITH_LIFECYCLE_TIMESTAMPS,
+        crate::codebase::rules::POSTGRES_TABLE_SHAPE,
     ]
     .into_iter()
     .chain(
         VALIDATORS
             .iter()
+            .chain(POSTGRES_VALIDATORS.iter())
             .flat_map(|group| group.iter().map(|(id, _)| *id)),
     ) {
         assert!(

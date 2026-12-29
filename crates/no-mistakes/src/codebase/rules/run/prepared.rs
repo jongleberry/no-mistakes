@@ -16,6 +16,7 @@ use anyhow::Result;
 use std::path::Path;
 
 mod execution;
+pub(in crate::codebase::rules) use execution::collect_postgres_graph_rules;
 #[cfg(feature = "test-support")]
 pub(crate) use execution::graph_rule_findings_with_session;
 pub use execution::partial_graph_plan;
@@ -72,6 +73,8 @@ fn graph_plan_with_forbidden(
     let mut plan = GraphBuildPlan::default();
     let mut needed = false;
     if config.rule_configured(crate::playwright::rules::PLAYWRIGHT_TEST_FLOW) {
+        // Flow reads runtime entries from import records. Shared workspace
+        // edges must keep the TypeScript projection for all other rules.
         plan.include(GraphBuildPlan::imports_and_workspace());
         needed = true;
     }

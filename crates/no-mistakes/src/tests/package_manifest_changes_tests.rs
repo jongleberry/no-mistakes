@@ -153,9 +153,18 @@ fn dependency_only_manifest_is_causal_before_the_safety_sample() {
     assert!(plan.groups[0].truncation.is_none());
     let sample = plan.groups[1].truncation.as_ref().unwrap();
     assert_eq!((sample.selected_count, sample.candidate_count), (1, 4));
-    assert_eq!(plan.warnings.len(), 1, "{plan:#?}");
-    assert_eq!(plan.warnings[0].r#type, "test-plan-group-truncated");
-    assert_eq!(plan.warnings[0].file, "vitest.groups[1]");
+    let warnings: BTreeSet<_> = plan
+        .warnings
+        .iter()
+        .map(|warning| (warning.r#type.as_str(), warning.file.as_str()))
+        .collect();
+    assert_eq!(
+        warnings,
+        BTreeSet::from([
+            ("test-plan-group-truncated", "vitest.groups[1]"),
+            ("vitest-substring-filter", "alpha.test.ts"),
+        ])
+    );
 }
 
 #[test]
@@ -188,10 +197,13 @@ fn resolution_changes_warn_and_respect_global_fallback() {
             let plan = generate(framework, false);
             assert!(!plan.fallback_triggered);
             if path == "pods/fog/package.json" {
-                assert!(plan
-                    .selected_tests
-                    .iter()
-                    .any(|test| test.test_file == "src/hue.test.ts"));
+                let selected = |file: &str| plan.selected_tests.iter().any(|t| t.test_file == file);
+                assert!(selected("src/hue.test.ts"));
+                assert!(selected("src/colors.test.ts"));
+                if edit == "name.json" {
+                    assert!(selected("src/petal.test.ts"));
+                }
+                assert!(!selected("src/clean.test.ts"));
             }
             assert!(plan.warnings.iter().any(|warning| {
                 warning.r#type == "package-resolution-changed" && warning.file == path

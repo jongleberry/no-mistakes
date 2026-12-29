@@ -50,3 +50,35 @@ fn from_edge_maps(root: PathBuf, forward: EdgeMap, reverse: EdgeMap) -> DepGraph
     }
     DepGraph::from_edge_index(root, edge_index_from_forward_map(canonical_forward))
 }
+
+impl DepGraph {
+    #[doc(hidden)]
+    pub fn without_class_ancestry_metadata(mut self) -> Self {
+        self.class_ancestry = Default::default();
+        self
+    }
+
+    #[doc(hidden)]
+    pub fn with_sorted_call_sites(mut self, sites: Vec<ResolvedCallSite>) -> Self {
+        self.call_sites_by_file = index_sorted_call_sites_by_file(&sites);
+        self.resolved_call_sites = sites;
+        self
+    }
+
+    #[doc(hidden)]
+    pub fn insert_import_target(
+        &mut self,
+        importer: &Path,
+        specifier: impl Into<String>,
+        target: ImportTarget,
+    ) {
+        merge_import_target_for_kind(
+            &mut self.import_targets,
+            importer,
+            specifier,
+            ImportKind::Static,
+            target,
+            true,
+        );
+    }
+}

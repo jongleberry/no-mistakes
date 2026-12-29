@@ -158,6 +158,7 @@ fn language_name(parser: &mut Parser<'_>) -> Result<String, String> {
         return Err("Expected a DO language identifier".into());
     }
     match parser.next_token().token {
+        Token::SingleQuotedString(name) => Ok(name),
         Token::Word(word) => Ok(if word.quote_style.is_some() {
             word.value
         } else {

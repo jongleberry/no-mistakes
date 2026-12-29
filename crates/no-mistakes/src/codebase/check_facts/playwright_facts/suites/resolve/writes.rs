@@ -20,6 +20,18 @@ pub(in super::super) struct Scope<'a> {
 }
 
 impl Scope<'_> {
+    pub(super) fn local_write<'a>(
+        &self,
+        file: &'a CheckFileFacts,
+        name: &str,
+    ) -> Option<&'a Write> {
+        self.writes?;
+        let Binding::WrittenImport(entries) = file.visits.as_ref()?.bindings.get(name)? else {
+            return None;
+        };
+        entries.get(&None)
+    }
+
     pub(super) fn written_object(&self, local: &Write, target: Option<ObjectBinding>) -> Value {
         let mut bases = local.bases.clone();
         let mut may_replace_page = local.may_replace_page;
@@ -80,11 +92,9 @@ pub(in super::super::super) fn imported_writes(
             for (member, write) in entries {
                 let target = if let Some(member) = member {
                     use crate::codebase::dependencies::extract::ImportedBindingKind;
-                    let Some(import) = file.ts.imported_bindings.iter().find(|i| {
-                        !i.is_type_only
-                            && i.local == *name
-                            && i.kind == ImportedBindingKind::Namespace
-                    }) else {
+                    let Some(import) = super::value_import(file, name)
+                        .filter(|i| i.kind == ImportedBindingKind::Namespace)
+                    else {
                         continue;
                     };
                     let Some(source) = modules.support_path(&import.specifier, path) else {

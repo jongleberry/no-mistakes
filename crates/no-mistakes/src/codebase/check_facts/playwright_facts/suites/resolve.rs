@@ -72,11 +72,7 @@ fn follow(
         *budget = budget.checked_sub(1)?;
         let file = files.get(&path).filter(|f| f.parse_error.is_none())?;
         let ts = &file.ts;
-        let import = |id: &str| {
-            ts.imported_bindings
-                .iter()
-                .find(|i| !i.is_type_only && i.local == id)
-        };
+        let import = |id: &str| value_import(file, id);
         let (module, next) = if exported {
             let Some(binding) = ts.exported_bindings.iter().find(|b| b.exported == name) else {
                 match stars::target(files, resolver.modules, &path, &name, budget)? {
@@ -96,26 +92,16 @@ fn follow(
             };
             (module, &binding.local)
         } else if let Some(i) = import(&name) {
-            if let Some(local) = file
-                .visits
-                .as_ref()
-                .filter(|_| resolver.writes.is_some())
-                .and_then(|v| match v.bindings.get(&name)? {
-                    Binding::WrittenImport(entries) => entries.get(&None),
-                    _ => None,
-                })
-            {
-                if called {
-                    return None;
-                }
-                // The declaration joins this writer with the initializer and
-                // sibling writers. Keep local evidence for unresolved imports.
-                let scope = Scope {
-                    modules: resolver.modules,
-                    writes: None,
-                };
-                let target = resolve_object(files, &scope, &path, &name, budget);
-                return Some(resolver.written_object(local, target));
+            if let Some(local) = resolver.local_write(file, &name) {
+                return (!called).then(|| {
+                    // Resolve without applying writes until we have the declaration.
+                    let scope = Scope {
+                        modules: resolver.modules,
+                        writes: None,
+                    };
+                    let target = resolve_object(files, &scope, &path, &name, budget);
+                    resolver.written_object(local, target)
+                });
             }
             (&i.specifier, &i.imported)
         } else {
@@ -176,6 +162,16 @@ fn follow(
         exported = true;
     }
     None
+}
+
+fn value_import<'a>(
+    file: &'a CheckFileFacts,
+    name: &str,
+) -> Option<&'a no_mistakes_ts_facts::extract::ImportedBinding> {
+    file.ts
+        .imported_bindings
+        .iter()
+        .find(|i| !i.is_type_only && i.local == name)
 }
 
 fn can_follow_factory((module, _): (&str, &str)) -> bool {

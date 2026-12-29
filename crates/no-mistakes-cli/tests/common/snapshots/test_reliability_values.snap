@@ -128,6 +128,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "counts.test.ts",
+          "line": 72,
+          "message": "cannot determine Vitest retry: a nested branch condition cannot be compared safely, so whether a retry count above 0 applies cannot be proven. Assign each condition to a `const` and simplify nested conditionals.",
+          "rule": "test-no-retries",
+          "sourceLine": "test(\"v12\", { retry: process.env.CI && (isSlow() ? 2 : 0) }, () => {});",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "counts.test.ts",
           "line": 78,
           "message": "cannot determine Playwright retries: the rule cannot read this argument to `test.describe.configure`, so a retry count above 0 in it would pass unseen. Pass an object literal or a local `const`, or set `retries` after it.",
           "rule": "test-no-retries",
@@ -413,6 +421,22 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "Playwright retries"
         },
         {
+          "file": "budget/budget.test.ts",
+          "line": 3,
+          "message": "Vitest retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "it(\"budget\", { retry: { count: 2, delay: 1 } }, () => expect(++runs).toBe(3));",
+          "target": "Vitest retry"
+        },
+        {
+          "file": "budget/budget.test.ts",
+          "line": 4,
+          "message": "Vitest retry configures a retry count of 3. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "describe(\"over budget\", { retry: { count: 3, delay: 1 } }, () => {",
+          "target": "Vitest retry"
+        },
+        {
           "file": "counts.test.ts",
           "line": 16,
           "message": "Jest retryTimes configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
@@ -451,14 +475,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "test-no-retries",
           "sourceLine": "jest.retryTimes(false && 2);",
           "target": "Jest retryTimes"
-        },
-        {
-          "file": "counts.test.ts",
-          "line": 22,
-          "message": "Vitest retry configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
-          "rule": "test-no-retries",
-          "sourceLine": "test(\"v2\", { retry: false && 2 }, () => {});",
-          "target": "Vitest retry"
         },
         {
           "file": "counts.test.ts",
@@ -559,7 +575,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "counts.test.ts",
           "line": 47,
-          "message": "Vitest retry configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
+          "message": "Vitest retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
           "rule": "test-no-retries",
           "sourceLine": "test(\"v7\", { retry: { count: 2 } }, () => {});",
           "target": "Vitest retry"
@@ -671,7 +687,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "counts.test.ts",
           "line": 67,
-          "message": "Vitest retry configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
+          "message": "Vitest retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
           "rule": "test-no-retries",
           "sourceLine": "test(\"v11\", { retry: { ...settings, count: 2 } }, () => {});",
           "target": "Vitest retry"
@@ -699,14 +715,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "test-no-retries",
           "sourceLine": "jest.retryTimes(process.env.CI && (isSlow() ? 2 : 0));",
           "target": "Jest retryTimes"
-        },
-        {
-          "file": "counts.test.ts",
-          "line": 72,
-          "message": "Vitest retry configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
-          "rule": "test-no-retries",
-          "sourceLine": "test(\"v12\", { retry: process.env.CI && (isSlow() ? 2 : 0) }, () => {});",
-          "target": "Vitest retry"
         },
         {
           "file": "counts.test.ts",
@@ -1144,6 +1152,22 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "budget/budget.test.ts",
+          "line": 3,
+          "message": "Vitest retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "it(\"budget\", { retry: { count: 2, delay: 1 } }, () => expect(++runs).toBe(3));",
+          "target": "Vitest retry"
+        },
+        {
+          "file": "budget/budget.test.ts",
+          "line": 4,
+          "message": "Vitest retry configures a retry count of 3. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "describe(\"over budget\", { retry: { count: 3, delay: 1 } }, () => {",
+          "target": "Vitest retry"
+        },
+        {
           "file": "counts.test.ts",
           "line": 11,
           "message": "cannot determine Jest retryTimes: a nested branch condition cannot be compared safely, so whether a retry count above 0 applies cannot be proven. Assign each condition to a `const` and simplify nested conditionals.",
@@ -1214,14 +1238,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "test-no-retries",
           "sourceLine": "jest.retryTimes(false && 2);",
           "target": "Jest retryTimes"
-        },
-        {
-          "file": "counts.test.ts",
-          "line": 22,
-          "message": "Vitest retry configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
-          "rule": "test-no-retries",
-          "sourceLine": "test(\"v2\", { retry: false && 2 }, () => {});",
-          "target": "Vitest retry"
         },
         {
           "file": "counts.test.ts",
@@ -1354,7 +1370,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "counts.test.ts",
           "line": 47,
-          "message": "Vitest retry configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
+          "message": "Vitest retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
           "rule": "test-no-retries",
           "sourceLine": "test(\"v7\", { retry: { count: 2 } }, () => {});",
           "target": "Vitest retry"
@@ -1498,7 +1514,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "counts.test.ts",
           "line": 67,
-          "message": "Vitest retry configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
+          "message": "Vitest retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
           "rule": "test-no-retries",
           "sourceLine": "test(\"v11\", { retry: { ...settings, count: 2 } }, () => {});",
           "target": "Vitest retry"
@@ -1530,10 +1546,10 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "counts.test.ts",
           "line": 72,
-          "message": "Vitest retry configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
+          "message": "cannot determine Vitest retry: a nested branch condition cannot be compared safely, so whether a retry count above 0 applies cannot be proven. Assign each condition to a `const` and simplify nested conditionals.",
           "rule": "test-no-retries",
           "sourceLine": "test(\"v12\", { retry: process.env.CI && (isSlow() ? 2 : 0) }, () => {});",
-          "target": "Vitest retry"
+          "target": "unanalyzable"
         },
         {
           "file": "counts.test.ts",
@@ -2131,6 +2147,22 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "Playwright retries"
         },
         {
+          "file": "budget/budget.test.ts",
+          "line": 3,
+          "message": "Vitest retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "it(\"budget\", { retry: { count: 2, delay: 1 } }, () => expect(++runs).toBe(3));",
+          "target": "Vitest retry"
+        },
+        {
+          "file": "budget/budget.test.ts",
+          "line": 4,
+          "message": "Vitest retry configures a retry count of 3. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "describe(\"over budget\", { retry: { count: 3, delay: 1 } }, () => {",
+          "target": "Vitest retry"
+        },
+        {
           "file": "counts.test.ts",
           "line": 16,
           "message": "Jest retryTimes configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
@@ -2169,14 +2201,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "test-no-retries",
           "sourceLine": "jest.retryTimes(false && 2);",
           "target": "Jest retryTimes"
-        },
-        {
-          "file": "counts.test.ts",
-          "line": 22,
-          "message": "Vitest retry configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
-          "rule": "test-no-retries",
-          "sourceLine": "test(\"v2\", { retry: false && 2 }, () => {});",
-          "target": "Vitest retry"
         },
         {
           "file": "counts.test.ts",
@@ -2277,7 +2301,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "counts.test.ts",
           "line": 47,
-          "message": "Vitest retry configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
+          "message": "Vitest retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
           "rule": "test-no-retries",
           "sourceLine": "test(\"v7\", { retry: { count: 2 } }, () => {});",
           "target": "Vitest retry"
@@ -2389,7 +2413,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "counts.test.ts",
           "line": 67,
-          "message": "Vitest retry configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
+          "message": "Vitest retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
           "rule": "test-no-retries",
           "sourceLine": "test(\"v11\", { retry: { ...settings, count: 2 } }, () => {});",
           "target": "Vitest retry"
@@ -2417,14 +2441,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "test-no-retries",
           "sourceLine": "jest.retryTimes(process.env.CI && (isSlow() ? 2 : 0));",
           "target": "Jest retryTimes"
-        },
-        {
-          "file": "counts.test.ts",
-          "line": 72,
-          "message": "Vitest retry configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
-          "rule": "test-no-retries",
-          "sourceLine": "test(\"v12\", { retry: process.env.CI && (isSlow() ? 2 : 0) }, () => {});",
-          "target": "Vitest retry"
         },
         {
           "file": "counts.test.ts",
@@ -2746,14 +2762,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "counts.test.ts",
-          "line": 12,
-          "message": "cannot determine Vitest retry: a nested branch condition cannot be compared safely, so whether a retry count above 2 applies cannot be proven. Assign each condition to a `const` and simplify nested conditionals.",
-          "rule": "test-no-retries",
-          "sourceLine": "test(\"v0\", { retry: process.env.CI ? (isSlow() ? 2 : 0) : 0 }, () => {});",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "counts.test.ts",
           "line": 13,
           "message": "cannot determine Bun retry: a nested branch condition cannot be compared safely, so whether a retry count above 2 applies cannot be proven. Assign each condition to a `const` and simplify nested conditionals.",
           "rule": "test-no-retries",
@@ -2778,14 +2786,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "counts.test.ts",
-          "line": 37,
-          "message": "cannot determine Vitest retry: a nested branch condition cannot be compared safely, so whether a retry count above 2 applies cannot be proven. Assign each condition to a `const` and simplify nested conditionals.",
-          "rule": "test-no-retries",
-          "sourceLine": "test(\"v5\", { retry: process.env.CI === true ? 2 : 0 }, () => {});",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "counts.test.ts",
           "line": 38,
           "message": "cannot determine Bun retry: a nested branch condition cannot be compared safely, so whether a retry count above 2 applies cannot be proven. Assign each condition to a `const` and simplify nested conditionals.",
           "rule": "test-no-retries",
@@ -2806,14 +2806,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "cannot determine Jest retryTimes: a nested branch condition cannot be compared safely, so whether a retry count above 2 applies cannot be proven. Assign each condition to a `const` and simplify nested conditionals.",
           "rule": "test-no-retries",
           "sourceLine": "jest.retryTimes(maybe);",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "counts.test.ts",
-          "line": 57,
-          "message": "cannot determine Vitest retry: a nested branch condition cannot be compared safely, so whether a retry count above 2 applies cannot be proven. Assign each condition to a `const` and simplify nested conditionals.",
-          "rule": "test-no-retries",
-          "sourceLine": "test(\"v9\", { retry: maybe }, () => {});",
           "target": "unanalyzable"
         },
         {
@@ -2863,20 +2855,20 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "budget/budget.test.ts",
+          "line": 4,
+          "message": "Vitest retry configures a retry count of 3. Keep retries at or below 2 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "describe(\"over budget\", { retry: { count: 3, delay: 1 } }, () => {",
+          "target": "Vitest retry"
+        },
+        {
           "file": "counts.test.ts",
           "line": 21,
           "message": "Jest retryTimes configures an unverified retry count. Keep retries at or below 2 and fix the underlying test failure.",
           "rule": "test-no-retries",
           "sourceLine": "jest.retryTimes(false && 2);",
           "target": "Jest retryTimes"
-        },
-        {
-          "file": "counts.test.ts",
-          "line": 22,
-          "message": "Vitest retry configures an unverified retry count. Keep retries at or below 2 and fix the underlying test failure.",
-          "rule": "test-no-retries",
-          "sourceLine": "test(\"v2\", { retry: false && 2 }, () => {});",
-          "target": "Vitest retry"
         },
         {
           "file": "counts.test.ts",
@@ -2941,14 +2933,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "test-no-retries",
           "sourceLine": "jest.retryTimes({ count: 2 });",
           "target": "Jest retryTimes"
-        },
-        {
-          "file": "counts.test.ts",
-          "line": 47,
-          "message": "Vitest retry configures an unverified retry count. Keep retries at or below 2 and fix the underlying test failure.",
-          "rule": "test-no-retries",
-          "sourceLine": "test(\"v7\", { retry: { count: 2 } }, () => {});",
-          "target": "Vitest retry"
         },
         {
           "file": "counts.test.ts",
@@ -3053,14 +3037,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "test-no-retries",
           "sourceLine": "jest.retryTimes({ ...settings, count: 2 });",
           "target": "Jest retryTimes"
-        },
-        {
-          "file": "counts.test.ts",
-          "line": 67,
-          "message": "Vitest retry configures an unverified retry count. Keep retries at or below 2 and fix the underlying test failure.",
-          "rule": "test-no-retries",
-          "sourceLine": "test(\"v11\", { retry: { ...settings, count: 2 } }, () => {});",
-          "target": "Vitest retry"
         },
         {
           "file": "counts.test.ts",

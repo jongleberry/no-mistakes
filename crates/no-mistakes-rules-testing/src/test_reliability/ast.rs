@@ -125,16 +125,7 @@ impl<'ast> Collector<'_, 'ast> {
                 ObjectPropertyKind::ObjectProperty(p) => property_key_name(&p.key).is_none(),
                 ObjectPropertyKind::MethodProperty(m) => property_key_name(&m.key).is_none(),
             });
-        let found = match property.value.map(|v| self.retry_count_under(v, choices)) {
-            Some(configs::RetryEval::Known(count)) if replaceable => {
-                Shape::ReplaceableRetry(shape, Some(count))
-            }
-            Some(configs::RetryEval::Known(count)) => Shape::Retry(shape, Some(count)),
-            Some(configs::RetryEval::Unanalyzable) => {
-                Shape::UnreadRetry(shape, super::Position::Condition)
-            }
-            Some(configs::RetryEval::Unverified) | None => Shape::Retry(shape, None),
-        };
+        let found = self.vitest_value(shape, property.value, choices, !replaceable);
         self.record(found, property.key_span, None);
     }
 }

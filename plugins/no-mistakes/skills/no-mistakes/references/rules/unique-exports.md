@@ -53,6 +53,7 @@ A JavaScript module and its sibling declaration file count once for each
 public name they share (`.js` with `.d.ts`, `.cjs` with `.d.cts`, and `.mjs`
 with `.d.mts`). For example, `index.d.ts` can declare `next` whether `index.js`
 defines it or re-exports it by name, under an alias, or through `export *`.
+The same applies when `index.d.ts` re-exports `next` from `types.d.ts`.
 An independent definition of `next` in `other.js` still counts as a duplicate.
 
 A file publishes a name once. Overloads, merged interfaces, and with

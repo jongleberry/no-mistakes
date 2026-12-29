@@ -70,23 +70,26 @@ pub(super) fn unique_export_findings(
     Ok(findings)
 }
 
-// Within one public name and bucket, a runtime barrel tells us which definition
-// its sibling describes. Use the resolved origin (including the pre-alias name)
-// so the implementation's own occurrence folds into the same group.
+fn runtime_sibling(file: &str) -> Option<String> {
+    [(".d.ts", ".js"), (".d.cts", ".cjs"), (".d.mts", ".mjs")]
+        .into_iter()
+        .find_map(|(suffix, extension)| {
+            file.strip_suffix(suffix)
+                .map(|stem| format!("{stem}{extension}"))
+        })
+}
+
+// Within one public name and bucket, either end of a declaration re-export
+// can have a runtime sibling. Always fold the resolved declaration origin so
+// its own occurrence and every barrel that publishes it stay together.
 fn pair_declarations(occurrences: &mut [ExportOccurrence]) {
     let mut runtime = BTreeMap::new();
     for occurrence in occurrences.iter() {
-        let file = &occurrence.origin.file;
-        let sibling = if let Some(stem) = file.strip_suffix(".d.ts") {
-            format!("{stem}.js")
-        } else if let Some(stem) = file.strip_suffix(".d.cts") {
-            format!("{stem}.cjs")
-        } else if let Some(stem) = file.strip_suffix(".d.mts") {
-            format!("{stem}.mjs")
-        } else {
-            continue;
-        };
-        runtime.insert(sibling, file.clone());
+        for file in [&occurrence.file, &occurrence.origin.file] {
+            if let Some(sibling) = runtime_sibling(file) {
+                runtime.insert(sibling, occurrence.origin.file.clone());
+            }
+        }
     }
     if runtime.is_empty() {
         return;

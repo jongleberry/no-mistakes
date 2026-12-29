@@ -1727,6 +1727,7 @@ tests:
       - crates/no-mistakes-rules-queues
       - crates/no-mistakes-testing-engine
       - crates/no-mistakes-rules-testing
+      - crates/no-mistakes-rules-web
       - crates/no-mistakes-impacted-checks
       - crates/no-mistakes-workflow-topology
       - crates/no-mistakes-rules-tsconfig-gate

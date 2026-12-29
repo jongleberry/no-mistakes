@@ -63,6 +63,7 @@ impl GraphBuildPlan {
             process: allowed.contains(&EdgeKind::ProcessSpawn),
             assets: allowed.contains(&EdgeKind::AssetImport),
             resources: allowed.contains(&EdgeKind::Resource),
+            generated_sources: allowed.contains(&EdgeKind::GeneratedSource),
             react: allowed.contains(&EdgeKind::ReactRender),
             symbols: false,
             never_reexports: false,

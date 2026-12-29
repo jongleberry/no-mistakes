@@ -43,6 +43,12 @@ fn vite_optimize_deps_nested_imports_json_matches_snapshot() {
         ),
         case("import_alias_undefined", "import-alias-undefined"),
         case("import_alias_unresolvable", "import-alias-unresolvable"),
+        case("import_alias_non_script", "import-alias-non-script"),
+        case(
+            "import_alias_non_script_missing",
+            "import-alias-non-script-missing",
+        ),
+        case("import_alias_suppression", "import-alias-suppression"),
         case("builtins", "builtins"),
         case("unanalyzable_configs", "unanalyzable-configs"),
         case("manifest_gaps", "manifest-gaps"),

@@ -19,6 +19,7 @@ mod aliases;
 mod declared;
 mod fragment_validation;
 mod fragments;
+mod generated_sources;
 mod merge_values;
 mod named_entries;
 mod named_locations;

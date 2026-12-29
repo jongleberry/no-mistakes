@@ -17,6 +17,13 @@ For a “matches no visible files” warning, check the indexed project `include
 `changes.categories.<name>.tests` entry against visible repository paths.
 Correct stale entries or leave intentional future paths in place. A complete
 check evaluates positive patterns before exclusions and test filters.
+For a rule warning that a Bun or Vitest project matches no files, compare
+its `include` with `exclude`. Narrow the exclusion if it covers every match.
+Remove leading `!` entries from `tests.impact.alwaysIncludeTests`,
+`changes.categories.*.tests` and `tests.playwright.testInclude` unless
+the path literally starts with `!`. Use `tests.playwright.testExclude` to
+exclude Playwright tests.
+
 For nested Vitest tests use `src/**/*.test.ts`. A single `*` stays in one
 directory in test planning even when a rule accepts nested files. If the
 pattern could not be read, check for unclosed groups.

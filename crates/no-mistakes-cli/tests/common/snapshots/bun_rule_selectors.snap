@@ -203,6 +203,25 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       ]
     }
   },
+  "excluded": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "integration-test-no-mocks: tests.bun project unit matches no files. Check tests.bun.projects.unit.include and exclude.",
+        "integration-test-no-mocks: tests.vitest project unit matches no files. Check tests.vitest.projects.unit.include and exclude.",
+        "test-no-unmocked-dynamic-imports: tests.bun project unit matches no files. Check tests.bun.projects.unit.include and exclude.",
+        "test-no-unmocked-dynamic-imports: tests.vitest project unit matches no files. Check tests.vitest.projects.unit.include and exclude.",
+        "tests.bun.projects.empty.include[0]: `missing/**` matches no visible files. Check the pattern if you expected a match.",
+        "tests.vitest.projects.empty.include[0]: `missing/**` matches no visible files in Vitest test planning. Check the pattern if you expected a match."
+      ]
+    }
+  },
   "unknown": {
     "exitCode": 1,
     "report": {

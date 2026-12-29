@@ -1,3 +1,4 @@
+use super::dialect::warn_dialect;
 use super::{relative_slash_path, NoMistakesConfig, Path, PathBuf};
 use globset::{Glob, GlobSetBuilder};
 use no_mistakes_rule_kernel::{
@@ -5,8 +6,11 @@ use no_mistakes_rule_kernel::{
     workspace_glob::VitestGlobSet,
 };
 
+use std::collections::BTreeMap;
+
 struct Pattern<'a> {
     field: String,
+    index: usize,
     raw: &'a str,
     matcher: Matcher,
 }
@@ -14,14 +18,20 @@ struct Pattern<'a> {
 enum Matcher {
     General(Glob),
     Vitest(VitestGlobSet),
+    LiteralBang,
     Invalid,
 }
 
-pub(super) fn unmatched(root: &Path, config: &NoMistakesConfig, files: &[PathBuf]) -> Vec<String> {
-    let mut warnings = Vec::new();
+pub(super) fn unmatched(
+    root: &Path,
+    config: &NoMistakesConfig,
+    files: &[PathBuf],
+    warnings: &mut Vec<String>,
+) -> BTreeMap<String, usize> {
+    let mut diagnosed = BTreeMap::new();
     for (name, project) in &config.projects {
         warn_dialect(
-            &mut warnings,
+            warnings,
             &format!("projects.{name}"),
             &project.include,
             &project.exclude,
@@ -29,7 +39,7 @@ pub(super) fn unmatched(root: &Path, config: &NoMistakesConfig, files: &[PathBuf
     }
     for (index, command) in config.checks.commands.iter().enumerate() {
         warn_dialect(
-            &mut warnings,
+            warnings,
             &format!("checks.commands[{index}]"),
             &command.include,
             &command.exclude,
@@ -37,7 +47,7 @@ pub(super) fn unmatched(root: &Path, config: &NoMistakesConfig, files: &[PathBuf
     }
     let patterns = configured(config);
     if patterns.is_empty() {
-        return warnings;
+        return diagnosed;
     }
     let mut builder = GlobSetBuilder::new();
     let mut general = Vec::new();
@@ -49,7 +59,7 @@ pub(super) fn unmatched(root: &Path, config: &NoMistakesConfig, files: &[PathBuf
                 general.push(index);
             }
             Matcher::Vitest(set) => vitest.push((index, set)),
-            Matcher::Invalid => {}
+            Matcher::Invalid | Matcher::LiteralBang => {}
         }
     }
     // A combined set can exceed its size limit even for valid patterns.
@@ -73,32 +83,23 @@ pub(super) fn unmatched(root: &Path, config: &NoMistakesConfig, files: &[PathBuf
         if found {
             continue;
         }
-        let Pattern { field, raw, matcher } = pattern;
+        let Pattern {
+            field,
+            index,
+            raw,
+            matcher,
+        } = pattern;
         let reason = match matcher {
+            Matcher::LiteralBang => "treats `!` literally. This pattern does not subtract files.",
             Matcher::Invalid => "could not be read. Check the pattern syntax.",
             Matcher::Vitest(_) => "matches no visible files in Vitest test planning. Check the pattern if you expected a match.",
             Matcher::General(_) if set.is_none() => continue,
             Matcher::General(_) => "matches no visible files. Check the pattern if you expected a match.",
         };
-        warnings.push(format!("{field}: `{raw}` {reason}"));
+        warnings.push(format!("{field}[{index}]: `{raw}` {reason}"));
+        *diagnosed.entry(field).or_default() += 1;
     }
-    warnings
-}
-
-fn warn_dialect(warnings: &mut Vec<String>, field: &str, include: &[String], exclude: &[String]) {
-    for (key, values) in [("include", include), ("exclude", exclude)] {
-        for (index, raw) in values.iter().enumerate() {
-            let path = without_dot_slash(raw);
-            let advice = if path.starts_with('!') {
-                "treats `!` literally. Use separate include and exclude patterns."
-            } else if key == "exclude" && path.ends_with('/') {
-                "does not exclude descendants. End the pattern with `/**` to exclude the subtree."
-            } else {
-                continue;
-            };
-            warnings.push(format!("{field}.{key}[{index}]: `{raw}` {advice}"));
-        }
-    }
+    diagnosed
 }
 
 enum Dialect {
@@ -167,18 +168,20 @@ fn configured(config: &NoMistakesConfig) -> Vec<Pattern<'_>> {
 fn add<'a>(patterns: &mut Vec<Pattern<'a>>, field: String, values: &'a [String], dialect: Dialect) {
     for (index, raw) in values.iter().enumerate() {
         let path = without_dot_slash(raw);
-        if path.starts_with('!') && !path.starts_with("!(") {
+        if !matches!(dialect, Dialect::Paths) && path.starts_with('!') && !path.starts_with("!(") {
             continue;
         }
         let matcher = match dialect {
             Dialect::Runner => runner_glob(path).map(Matcher::General).ok(),
+            Dialect::Paths if path.starts_with('!') => Some(Matcher::LiteralBang),
             Dialect::Paths => Glob::new(path).map(Matcher::General).ok(),
             Dialect::Vitest => VitestGlobSet::build(std::slice::from_ref(raw))
                 .map(Matcher::Vitest)
                 .ok(),
         };
         patterns.push(Pattern {
-            field: format!("{field}[{index}]"),
+            field: field.clone(),
+            index,
             raw,
             matcher: matcher.unwrap_or(Matcher::Invalid),
         });

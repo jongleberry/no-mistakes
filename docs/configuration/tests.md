@@ -21,6 +21,12 @@ visible file. For example, a matching `src/**/*.test.ts` cannot hide a stale
 `old/**/*.test.ts` in the same project. An exclude that removes every match
 does not trigger this warning. Test selection and the exit status stay the same.
 
+When `integration-test-no-mocks` or `test-no-unmocked-dynamic-imports`
+selects a Bun or Vitest project, the rule also checks what remains after
+exclusions. If nothing remains, the warning names the rule and project.
+If pattern warnings already explain why no include matched, the rule
+does not repeat them.
+
 Vitest include warnings follow test planning. With only
 `src/nested/a.test.ts`, `src/*.test.ts` warns because Vitest keeps `*` in
 one directory. A rule can still select that file. An unclosed group gets

@@ -50,6 +50,14 @@ The warning identifies the setting, index and pattern. A match counts even
 when an exclusion or a later test filter removes it. Unreadable patterns
 get a separate syntax warning.
 
+A rule that selects an empty Bun or Vitest project still warns when
+exclusions remove every match. Pattern warnings that already explain
+the empty selection appear only once.
+
+A leading `!` is literal in `tests.impact.alwaysIncludeTests`,
+`changes.categories.*.tests` and `tests.playwright.testInclude`. A warning
+explains why the entry cannot remove files.
+
 In top-level `projects` and `checks.commands`, a leading `!` is literal and
 a directory exclude like `src/` leaves descendants visible. A full check
 warns about both spellings. A single `*` crosses directory separators here,

@@ -1,3 +1,5 @@
+mod dialect;
+mod selected_projects;
 mod test_patterns;
 
 use super::{patterns, NoMistakesConfig, Path, PathBuf, Result, RuleDef};
@@ -28,10 +30,16 @@ pub(crate) fn source_warnings(
     warnings.extend(rules::no_mistakes_config::paths::runner_warnings(
         root, config, files,
     )?);
-    warnings.extend(test_patterns::unmatched(root, config, files));
+    let diagnosed = test_patterns::unmatched(root, config, files, &mut warnings);
     for rule in &config.rules {
         if !rule.enabled || !config.rule_has_effective_target(rule) {
             continue;
+        }
+        if matches!(
+            rule.rule.as_str(),
+            "integration-test-no-mocks" | "test-no-unmocked-dynamic-imports"
+        ) {
+            selected_projects::warn(root, config, rule, files, &diagnosed, &mut warnings)?;
         }
         let Some(selector) = selector(rule)? else {
             continue;

@@ -27,7 +27,10 @@ crate-type = ["rlib"]
 
 [features]
 default = []
-test-instrumentation = ["no-mistakes-core/test-instrumentation"]
+test-instrumentation = [
+  "no-mistakes-core/test-instrumentation",
+  "no-mistakes-postgres-rules/test-instrumentation",
+]
 
 [dependencies]
 anyhow = "1"

@@ -425,3 +425,65 @@ fn every_executor_rule_decodes_extensions_with_its_actual_option_type() {
         decode::<crate::postgres_sql_cross_file::Options>(&rule);
     }
 }
+
+#[test]
+fn materialized_postgres_project_scope_decodes_real_schema_rule_options() {
+    let parse = |yaml: &str| {
+        no_mistakes_core::config::v2::discover::parse_v2_config_quiet(
+            Path::new("."),
+            yaml,
+            Path::new(".no-mistakes.yml"),
+        )
+        .unwrap()
+    };
+    let locked = parse(
+        r#"
+projects:
+  db:
+    postgres:
+      executors:
+        importSpecifier: "@example/db"
+rules:
+  - rule: postgres-identifier-length
+    projects: [db]
+"#,
+    );
+    let id_len: no_mistakes_postgres_rules::identifier_length::Options =
+        locked.rules[0].try_rule_options().unwrap();
+    assert!(id_len.sql_include.is_empty());
+    assert!(id_len.sql_include_locked);
+
+    let naming = parse(
+        r#"
+projects:
+  db:
+    root: backend
+    postgres:
+      schemaCatalogPath: catalog.json
+      executors:
+        importSpecifier: "@example/db"
+        factoryNames: [beginTransaction]
+        typeNames: [TransactionQuery]
+        trustedSqlTags: [{ module: "@example/db", name: sql }]
+rules:
+  - rule: postgres-column-naming
+    projects: [db]
+  - rule: postgres-key-column-types
+    projects: [db]
+    options:
+      allowedTypes: [uuid]
+  - rule: postgres-relational-storage
+    projects: [db]
+"#,
+    );
+    let column: no_mistakes_postgres_rules::column_naming::Options =
+        naming.rules[0].try_rule_options().unwrap();
+    assert_eq!(column.schema_catalog_path, "backend/catalog.json");
+    let keys: no_mistakes_postgres_rules::key_column_types::Options =
+        naming.rules[1].try_rule_options().unwrap();
+    assert_eq!(keys.schema_catalog_path, "backend/catalog.json");
+    assert_eq!(keys.allowed_types, ["uuid"]);
+    let storage: no_mistakes_postgres_rules::relational_storage::Options =
+        naming.rules[2].try_rule_options().unwrap();
+    assert_eq!(storage.schema_catalog_path, "backend/catalog.json");
+}

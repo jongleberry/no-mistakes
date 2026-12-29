@@ -3,10 +3,6 @@ use std::io::{self, Write};
 
 mod comment;
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-#[path = "size/comment_tests.rs"]
-mod comment_tests;
-
 #[derive(Clone, Copy, Debug)]
 pub struct ReportSizeLimit(pub usize);
 

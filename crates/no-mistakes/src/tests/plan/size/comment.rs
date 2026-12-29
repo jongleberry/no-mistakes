@@ -128,3 +128,7 @@ fn json_character_units(character: char) -> usize {
         other => other.len_utf16(),
     }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "comment_tests.rs"]
+mod comment_tests;

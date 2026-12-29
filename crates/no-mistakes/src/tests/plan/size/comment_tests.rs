@@ -1,4 +1,5 @@
-use super::*;
+use super::super::ReportSizeLimit;
+use super::ReportSizePolicy;
 use crate::tests::{Confidence, ImpactReason, SelectedTest, TestPlan};
 
 fn detailed_plan(rows: usize, width: usize) -> TestPlan {
@@ -55,8 +56,10 @@ fn json_comment_rendering_does_not_allocate_the_oversized_comment() {
 fn json_comment_rendering_preserves_the_complete_comment_when_it_fits() {
     let mut plan = detailed_plan(2, 8);
     let expected = crate::tests::comment::render_markdown_plan(&plan);
-    ReportSizeLimit(usize::MAX)
-        .render_json_comment(&mut plan, false)
+    let policy = ReportSizePolicy::node(ReportSizeLimit(usize::MAX));
+    policy
+        .limit
+        .render_json_comment(&mut plan, policy.json_newline)
         .unwrap();
     assert_eq!(plan.comment.as_deref(), Some(expected.as_str()));
 }

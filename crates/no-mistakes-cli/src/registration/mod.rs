@@ -1,6 +1,5 @@
 pub(crate) mod actions;
 pub(crate) mod dynamodb;
-pub(crate) mod quality;
 pub(crate) mod queues;
 pub(crate) mod testing;
 pub(crate) mod tsconfig_gate;
@@ -11,7 +10,7 @@ pub(crate) fn rules() -> &'static RuleSet {
     static RULES: RuleSet = RuleSet {
         actions: &actions::RULES,
         dynamodb: &dynamodb::RULES,
-        quality: &quality::RULES,
+        quality: &no_mistakes_register_quality::RULES,
         testing: &testing::RULES,
         queue_no_enqueue_in_transaction: queues::transaction::RULE,
         queue_rate_limit_error_delay: queues::rate_limit::RULE,

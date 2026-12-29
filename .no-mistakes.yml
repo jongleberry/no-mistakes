@@ -1712,6 +1712,7 @@ tests:
       - crates/no-mistakes-dynamodb-engine
       - crates/no-mistakes-coverage
       - crates/no-mistakes-rules-quality
+      - crates/no-mistakes-register-quality
       - crates/no-mistakes-actions-engine
       - crates/no-mistakes-rules-actions
       - crates/no-mistakes-queue-engine

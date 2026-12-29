@@ -44,7 +44,7 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
     }
     let compare_imports =
         program.source_type.is_typescript() && context.vitest_diff_files.contains(path);
-    let full = plan.module_bindings || plan.call_arguments || compare_imports;
+    let full = plan.source_facts || plan.module_bindings || plan.call_arguments || compare_imports;
     let (module_bindings, module_reads) = modules::collect(program, semantic, plan, full, parsed);
     let import_facts = imports::collect(
         program,

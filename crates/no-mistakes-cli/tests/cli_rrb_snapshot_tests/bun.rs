@@ -243,3 +243,51 @@ fn bun_selector_preserves_overlapping_runs_and_legacy_preloads() {
         assert_eq!(reports[case]["exitCode"], 0);
     }
 }
+
+#[test]
+fn bun_coverage_by_execution() {
+    let cases = [
+        "helper",
+        "preload",
+        "setup-preload",
+        "chain",
+        "preload-cut",
+        "preload-order",
+        "retry-alias",
+        "suites",
+        "outer",
+        "named",
+        "missing",
+        "unknown",
+        "retry",
+    ];
+    let mut inputs = Vec::new();
+    for name in cases {
+        let dir = format!("test-no-unmocked-dynamic-imports/fixture/bun-coverage-{name}");
+        inputs.push(c(name, &dir, ".no-mistakes.yml"));
+        match name {
+            "preload" => inputs.push(c("preload-ignore", &dir, "ignore.yml")),
+            "retry" => inputs.push(c("retry-ignore", &dir, "ignore.yml")),
+            _ => {}
+        }
+    }
+    assert_saved_fixture("bun_coverage_by_execution", &inputs);
+}
+
+#[test]
+fn bun_selector_preserves_preload_order_for_global_and_imported_tests() {
+    let dir = "test-no-unmocked-dynamic-imports/fixture/bun-selector-order";
+    let reports = assert_saved_fixture_report(
+        "bun_selector_order",
+        &[
+            c("global", dir, "selector.yml"),
+            c("imported", dir, "imported.yml"),
+        ],
+        &[],
+        &[],
+    );
+    assert_eq!(reports["global"], reports["imported"]);
+    let rules = reports["global"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(rules.len(), 1);
+    assert_eq!(rules[0]["file"], "early.ts");
+}

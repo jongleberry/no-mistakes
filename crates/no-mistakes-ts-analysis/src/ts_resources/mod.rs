@@ -10,6 +10,7 @@ mod paths;
 mod visitor;
 mod visitor_aggregates;
 mod visitor_bindings;
+mod visitor_bun;
 mod visitor_calls;
 mod visitor_paths;
 mod visitor_scopes;
@@ -26,6 +27,7 @@ use visitor::ResourceVisitor;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Ord, PartialOrd)]
 pub enum ResourceCallKind {
+    HtmlBundle,
     ReadFile,
     ReadFileSync,
     ReadDirectory,

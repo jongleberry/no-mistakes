@@ -13,15 +13,25 @@ mod static_dynamic;
 pub use node_loaders::NodeLoaderCall;
 pub use reads::{may_load_module, module_reads, ModuleRead};
 pub use static_dynamic::FoldedImport;
+mod source;
+pub use source::*;
 mod types;
 pub use types::*;
 
 pub fn extract_with_arguments(program: &Program<'_>, collect: bool) -> TypeScriptModuleFacts {
+    extract_program(program, collect, false)
+}
+
+pub fn extract_program(
+    program: &Program<'_>,
+    collect: bool,
+    source: bool,
+) -> TypeScriptModuleFacts {
     let built = SemanticBuilder::new()
         .with_build_nodes(true)
         .with_check_syntax_error(true)
         .build(program);
-    extract_from_semantic(&built.semantic, &built.diagnostics, collect)
+    extract_selected(&built.semantic, &built.diagnostics, collect, source)
 }
 
 pub fn extract_from_semantic(
@@ -29,8 +39,20 @@ pub fn extract_from_semantic(
     diagnostics: &[oxc_diagnostics::OxcDiagnostic],
     collect: bool,
 ) -> TypeScriptModuleFacts {
+    extract_selected(semantic, diagnostics, collect, false)
+}
+
+pub fn extract_selected(
+    semantic: &oxc_semantic::Semantic<'_>,
+    diagnostics: &[oxc_diagnostics::OxcDiagnostic],
+    collect: bool,
+    source: bool,
+) -> TypeScriptModuleFacts {
     let scoping = semantic.scoping();
-    let mut facts = TypeScriptModuleFacts::default();
+    let mut facts = TypeScriptModuleFacts {
+        source_facts: source.then(Box::default),
+        ..Default::default()
+    };
     let mut legacy_references = legacy_references::collect(semantic);
     for diagnostic in diagnostics {
         facts.diagnostics.push(ModuleDiagnostic {

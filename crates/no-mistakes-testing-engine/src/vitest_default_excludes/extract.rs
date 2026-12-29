@@ -164,6 +164,13 @@ impl<'a, 'ast> VitestImports<'a, 'ast> {
         &self,
         call: &'ast CallExpression<'ast>,
     ) -> Option<&'ast ObjectExpression<'ast>> {
+        self.wrapper_argument(call).and_then(literal_object)
+    }
+
+    pub(super) fn wrapper_argument(
+        &self,
+        call: &'ast CallExpression<'ast>,
+    ) -> Option<&'ast Expression<'ast>> {
         let Expression::Identifier(callee) = unwrap_ts_wrappers(&call.callee) else {
             return None;
         };
@@ -173,6 +180,6 @@ impl<'a, 'ast> VitestImports<'a, 'ast> {
         if call.optional || !self.is_import(callee, &self.wrappers) {
             return None;
         }
-        literal_object(arg.as_expression()?)
+        arg.as_expression()
     }
 }

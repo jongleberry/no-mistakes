@@ -1,0 +1,10 @@
+on:
+  push:
+    paths: ["src/**"]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: bun build scripts/first.ts --no-clear-screen --cwd app --outdir dist
+      - run: bun build scripts/unknown.ts --future-flag --cwd=app --outdir dist
+      - run: bun build scripts/control.ts --outdir dist

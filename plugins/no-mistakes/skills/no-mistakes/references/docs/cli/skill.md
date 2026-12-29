@@ -28,6 +28,6 @@ each one.
   invocation lock, and works from any directory.
 - Skip the command when the skill is already in your context.
 
-Node API: `listSkills()` returns `{ skills }` and `getSkill({ name })` returns
-`{ name, description, text }`. Both are async, take no invocation options, and
-reject an unknown name with the same message as the CLI.
+Both Node APIs are async and take no invocation options. `listSkills()`
+returns `{ skills }`. `getSkill({ name })` returns `{ name, description, text }`
+or rejects an unknown name with the same message as the CLI.

@@ -14,7 +14,9 @@ impl ScopeVisitor<'_> {
         let outer_break = std::mem::replace(&mut self.break_ends_loop, start.is_some());
         self.loop_depth += 1;
         self.blocks.enter();
+        let outputs = self.output_snapshot();
         walk(self);
+        self.join_outputs(&outputs, &self.output_snapshot());
         self.blocks.leave();
         self.loop_depth -= 1;
         self.execution_loop = enclosing_loop;

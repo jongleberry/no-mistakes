@@ -53,6 +53,7 @@ pub(super) fn assemble(
         transaction_callbacks: collected.transaction_callbacks,
         matched_factory_names,
         matched_type_names,
+        sql_outputs: collected.sql_outputs,
         path: path.to_path_buf(),
         executor_bindings,
         calls: collected.calls,

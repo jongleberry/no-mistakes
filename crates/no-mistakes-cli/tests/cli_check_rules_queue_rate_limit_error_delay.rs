@@ -19,6 +19,11 @@ fn queue_rate_limit_error_delay_check_json_snapshot() {
     let reports = crate::check_json_snapshot::assert_saved_fixture_report(
         "queue_rate_limit_error_delay",
         &[
+            (
+                "relative-only",
+                base.join("relative-only"),
+                configs.join("report.yml"),
+            ),
             ("budget", budget.clone(), budget.join(".no-mistakes.yml")),
             ("default-off", root.clone(), configs.join("default-off.yml")),
             ("advise", root.clone(), configs.join("advise.yml")),
@@ -47,6 +52,17 @@ fn queue_rate_limit_error_delay_check_json_snapshot() {
         ],
         &[],
         &[],
+    );
+
+    let relative = &reports["relative-only"];
+    assert_eq!(relative["exitCode"], 1);
+    let findings = relative["report"]["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0]["file"], "src/violations.ts");
+    assert_eq!(findings[0]["line"], 2);
+    assert_eq!(
+        findings[0]["target"],
+        "./src/custom-error#ProviderRateLimitError"
     );
 
     assert_eq!(reports["default-off"]["exitCode"], 0);

@@ -39,6 +39,35 @@ through diagnostic display text. Source spans remain offsets into the original
 UTF-8 bytes. See the [parser boundary](../architecture.md#literal-identity-at-the-parser-boundary).
 
 
+## Calls and object literals
+
+Pass `files: []` and `sources: [{ fileName: "draft.ts", text }]` for unsaved
+buffers. Names resolve under the same root as files. A buffer replaces the disk
+input with that name. Duplicate normalized buffer names reject the request.
+
+With `sourceFacts: true`, each parsed module also returns `sourceFacts`.
+Omitting the flag preserves the original report. The string-only
+`staticCallProperties` query is unchanged.
+
+- Join an identifier callee's `bindingId` to an import binding to identify a
+  direct call through a local alias. Shadowed names have different IDs.
+  `writes` lists resolved identifier assignments and updates. A binding ID
+  identifies a declaration, without proving its value survived a write.
+- `initializerBindingId` links a direct call in a simple variable declaration
+  to later identifier arguments. Wrapped initializers, destructuring and
+  indirect flows have no such link. Argument indexes count syntactic slots,
+  including spreads. Member expressions expose the receiver span, a binding ID
+  for simple receivers and a nullable static property. Unresolved identifiers
+  have null IDs. Other expressions are dynamic. No control flow or calls are
+  evaluated.
+- Match object arguments by span to `objects`, which also includes standalone
+  literals. Read the `effective` entry for the desired key. In
+  `{ ...rest, "enabled": false }` its value is `{ kind: "boolean", value: false }`.
+  A string retains kind `string`. Nonliteral values and accessors are unknown.
+  A later spread or unknown computed key invalidates earlier writes. Without
+  an effective entry the key is unknown if `unknownKeys` is true and missing
+  otherwise. This describes own properties at construction time.
+
 Check `complete` and `diagnostics` before relying on a module. Non-literal module
 loads, shadowed or indirect `require`, direct `eval`, `with`, TypeScript import-equals and legacy
 export-assignment/namespace-export forms, runtime CommonJS export-object references

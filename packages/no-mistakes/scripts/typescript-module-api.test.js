@@ -236,3 +236,100 @@ test(
     }
   },
 );
+
+test(
+  "opt-in source facts preserve module output and binding identity",
+  { skip: !compiled },
+  async () => {
+    const { analyzeTypeScriptModules } = require("../index.js");
+    const files = ["source-facts.ts", "source-object.js"];
+    const sources = files.map((fileName) => ({
+      fileName,
+      text: readFileSync(resolve(root, fileName), "utf8"),
+    }));
+    const legacy = await analyzeTypeScriptModules({ root, files });
+    const report = await analyzeTypeScriptModules({ root, files, sourceFacts: true });
+    assert.deepEqual(
+      await analyzeTypeScriptModules({ root, files: [], sources, sourceFacts: true }),
+      report,
+    );
+    assert.deepEqual(
+      report.modules.map(({ sourceFacts, ...rest }) => rest),
+      legacy.modules,
+    );
+    const [module, js] = report.modules;
+    assert.equal(module.complete, true, JSON.stringify(module.diagnostics));
+    const { calls, objects, writes } = module.sourceFacts;
+    const [run, idle] = module.imports[0].bindings;
+    const [first, put, other, consume, nested, local] = calls;
+    assert.equal(first.callee.bindingId, run.bindingId);
+    assert.equal(
+      calls.some((call) => call.callee.bindingId === idle.bindingId),
+      false,
+    );
+    assert.equal(
+      module.bindings.find((b) => b.id === nested.callee.bindingId).shadows,
+      run.bindingId,
+    );
+    assert.deepEqual(
+      first.arguments.map((a) => a.kind),
+      ["member", "identifier", "dynamic"],
+    );
+    assert.equal(first.arguments[0].property, "field");
+    assert.equal(put.callee.property, "put");
+    assert.equal(first.initializerBindingId, module.bindings.find((b) => b.name === "value").id);
+    assert.equal(put.arguments[0].bindingId, first.initializerBindingId);
+    assert.notEqual(other.arguments[0].bindingId, first.initializerBindingId);
+    assert.deepEqual(
+      writes.map((w) => w.bindingId),
+      [local.callee.bindingId],
+    );
+    assert.equal(local.arguments[0].kind, "spread");
+    assert.equal(consume.arguments[2].kind, "object");
+    assert.deepEqual(consume.arguments[2].span, objects[0].span);
+    const [after, before, yes, string, missing, unknown, computed, repeated] = objects;
+    const enabled = (obj) =>
+      obj.properties.find((p) => p.key === "enabled" && p.effective)?.value ?? {
+        kind: obj.unknownKeys ? "unknown" : "missing",
+      };
+    assert.deepEqual(
+      after.properties.map((p) => p.value.kind),
+      ["spread", "boolean"],
+    );
+    assert.deepEqual(enabled(after), { kind: "boolean", value: false });
+    assert.deepEqual(enabled(js.sourceFacts.objects[0]), enabled(after));
+    assert.deepEqual(enabled(before), { kind: "unknown" });
+    assert.deepEqual(enabled(yes), { kind: "boolean", value: true });
+    assert.deepEqual(enabled(string), { kind: "string", value: "false" });
+    assert.deepEqual(enabled(missing), { kind: "missing" });
+    assert.deepEqual(enabled(unknown), { kind: "unknown" });
+    assert.deepEqual(enabled(computed), { kind: "unknown" });
+    assert.deepEqual(enabled(repeated), enabled(after));
+
+    const unsaved = { fileName: "unsaved.ts", text: sources[0].text };
+    const invalid = {
+      fileName: "invalid.ts",
+      text: readFileSync(resolve(root, "invalid.ts"), "utf8"),
+    };
+    const { modules } = await analyzeTypeScriptModules({
+      root,
+      files: ["source-object.js"],
+      sources: [
+        unsaved,
+        invalid,
+        {
+          fileName: "source-object.js",
+          text: readFileSync(resolve(root, "source-override.js"), "utf8"),
+        },
+      ],
+      sourceFacts: true,
+    });
+    assert.equal(modules[0].diagnostics[0].kind, "parseError");
+    assert.deepEqual(enabled(modules[1].sourceFacts.objects[0]), { kind: "boolean", value: true });
+    assert.deepEqual(modules[2].sourceFacts, module.sourceFacts);
+    await assert.rejects(
+      analyzeTypeScriptModules({ root, files: [], sources: [unsaved, unsaved] }),
+      /Duplicate module source/,
+    );
+  },
+);

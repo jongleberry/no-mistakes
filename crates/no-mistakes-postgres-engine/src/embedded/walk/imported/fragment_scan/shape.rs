@@ -1,6 +1,6 @@
 //! The syntactic shape test for values that may be SQL fragments.
 
-use crate::embedded::tags::fragments::holds_fragment;
+use crate::embedded::tags::fragments::{holds_fragment, Read};
 use crate::embedded::walk::imported::imported_arg::any_value;
 use crate::embedded::walk::resolve::compose::tag_shadowed;
 use crate::embedded::walk::ScopeVisitor;
@@ -29,25 +29,13 @@ pub(in crate::embedded::walk) fn may_be_fragment(
 /// module wrote; the per-file scan cannot follow it, so the importer must not
 /// bind the export either.
 fn imported_shape(visitor: &ScopeVisitor<'_>, init: &Expression<'_>) -> bool {
-    let root = match unwrap_ts_wrappers(init) {
-        Expression::Identifier(ident) => Some(ident.name.as_str()),
-        Expression::CallExpression(call) => match unwrap_ts_wrappers(&call.callee) {
-            Expression::Identifier(ident) => Some(ident.name.as_str()),
-            Expression::StaticMemberExpression(member) => member_root(member),
-            _ => None,
-        },
-        Expression::StaticMemberExpression(member) => member_root(member),
-        _ => None,
+    let value = match unwrap_ts_wrappers(init) {
+        Expression::CallExpression(call) => &call.callee,
+        other => other,
     };
-    root.is_some_and(|name| {
+    Read::of(value).is_some_and(|read| {
+        let name = read.root.name.as_str();
         !visitor.shadowed_locally(name)
             && (visitor.imported_names.contains(name) || visitor.constant_namespaces.contains(name))
     })
-}
-
-fn member_root<'a>(member: &'a oxc_ast::ast::StaticMemberExpression<'a>) -> Option<&'a str> {
-    match unwrap_ts_wrappers(&member.object) {
-        Expression::Identifier(ident) => Some(ident.name.as_str()),
-        _ => None,
-    }
 }

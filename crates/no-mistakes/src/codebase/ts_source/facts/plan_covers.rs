@@ -8,7 +8,8 @@ impl TsFactPlan {
     }
 
     fn covers_module_facts(self, required: Self) -> bool {
-        (!required.module_bindings || self.module_bindings || self.call_arguments)
+        (!required.source_facts || self.source_facts)
+            && (!required.module_bindings || self.module_bindings || self.call_arguments)
             && (!required.module_reads || self.module_reads)
             && (!required.imports || self.imports)
             && (!required.symbols || self.symbols)

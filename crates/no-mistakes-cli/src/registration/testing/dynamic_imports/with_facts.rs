@@ -117,7 +117,8 @@ pub(crate) fn check_with_prepared_facts_graph_and_session_with_suppression(
                 .map(|test| {
                     test.contexts
                         .into_iter()
-                        .map(|execution| {
+                        .map(|run| {
+                            let execution = run.execution;
                             let projection = projections.select(
                                 graph,
                                 prepared.setup_data(),
@@ -134,6 +135,7 @@ pub(crate) fn check_with_prepared_facts_graph_and_session_with_suppression(
                             };
                             per_test::analyze(
                                 per_test::Request {
+                                    bun: run.bun,
                                     audit: &audit,
                                     root,
                                     config,

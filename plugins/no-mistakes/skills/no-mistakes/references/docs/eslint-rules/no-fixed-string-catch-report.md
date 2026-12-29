@@ -142,8 +142,12 @@ followed.
 ## Suppression
 
 ```ts
-// no-mistakes-disable-next-line no-fixed-string-catch-report -- error handled upstream
-toast.error("Failed");
+try {
+  await run();
+} catch (error) {
+  // no-mistakes-disable-next-line no-fixed-string-catch-report -- the public toast must omit private error details
+  toast.error("Failed");
+}
 ```
 
 `no-mistakes-disable-line`, top-of-file `no-mistakes-disable-file`, and native

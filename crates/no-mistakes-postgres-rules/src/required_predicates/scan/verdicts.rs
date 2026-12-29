@@ -7,6 +7,7 @@ mod partition;
 enum Obligation<'a> {
     Text(&'a str, &'a str),
     Column(&'a str, &'a str),
+    Match(&'a super::super::RequiredMatch),
     PartitionKey,
 }
 
@@ -30,6 +31,9 @@ impl<'a> Obligations<'a> {
                     Obligation::Column(&relation.table, &required.name),
                 ));
             }
+        }
+        for pair in &opts.require_matches {
+            obligations.push((pair.check(), Obligation::Match(pair)));
         }
         if opts.partition_keys {
             obligations.push(("partition-key".to_string(), Obligation::PartitionKey));
@@ -121,6 +125,7 @@ fn judge(
             }
             uncertainty.map_or_else(SqlBranchJudgment::clear, SqlBranchJudgment::abstain)
         }
+        Obligation::Match(pair) => super::keys::judge(statement, pair),
         Obligation::PartitionKey => partition::judge(statement, opts, catalog),
     }
 }

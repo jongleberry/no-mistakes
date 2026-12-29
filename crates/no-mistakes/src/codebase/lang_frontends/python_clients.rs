@@ -58,6 +58,23 @@ impl Reads<'_, '_> {
         }
     }
 
+    // A branch can leave both the module and a stub in scope. Match the
+    // complete constructor path against each possible module, including aliases.
+    fn factory_name(&self, expr: &Expr, target: &str) -> bool {
+        match expr {
+            Expr::Attribute(a) if target.contains('.') => {
+                target.rsplit_once('.').is_some_and(|(base, field)| {
+                    a.attr.as_str() == field && self.factory_name(&a.value, base)
+                })
+            }
+            _ => binding(expr)
+                .and_then(|key| self.imports.get(&key))
+                .is_some_and(|name| {
+                    name == target || self.clients.group(name).is_some_and(|g| g.contains(target))
+                }),
+        }
+    }
+
     pub(super) fn factory(&self, value: &Expr) -> Option<String> {
         let Expr::Call(call) = value else { return None };
         let func = &call.func;
@@ -71,7 +88,7 @@ impl Reads<'_, '_> {
                 return Some(CLIENT.into());
             }
         }
-        if self.named(func, "httpx.Client") || self.named(func, "httpx.AsyncClient") {
+        if self.factory_name(func, "httpx.Client") || self.factory_name(func, "httpx.AsyncClient") {
             let base = match call.arguments.find_keyword("base_url").map(|k| &k.value) {
                 Some(Expr::StringLiteral(s)) => s.value.to_str().to_owned(),
                 Some(Expr::FString(f)) => template(&f.value),
@@ -94,7 +111,7 @@ impl Reads<'_, '_> {
             "starlette.testclient.TestClient",
         ]
         .iter()
-        .any(|name| self.named(func, name))
+        .any(|name| self.factory_name(func, name))
         .then(|| CLIENT.into())
     }
 

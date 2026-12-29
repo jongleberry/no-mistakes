@@ -153,6 +153,7 @@ impl<'a> ScopeVisitor<'a> {
         resolve::hoist_vars(&program.body, self);
         resolve::record_statements(&program.body, self);
         walk::walk_program(self, program);
+        self.finish_output_exports();
         if !self.head_calls_only {
             imported::constants::snapshot_exports(self, program);
         }

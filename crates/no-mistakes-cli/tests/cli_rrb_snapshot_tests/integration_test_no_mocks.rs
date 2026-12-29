@@ -9,6 +9,11 @@ fn integration_test_no_mocks_json_matches_snapshot() {
         "integration_test_no_mocks",
         &[
             c("mocked", fixture, ".no-mistakes.yml"),
+            c(
+                "replaced_require",
+                "integration-test-no-mocks/replaced-require",
+                ".no-mistakes.yml",
+            ),
             c("unreadable_dir", unknown, ".no-mistakes.yml"),
             c("missing_project", unknown, "missing.yml"),
             c("absent_project", unknown, "absent.yml"),

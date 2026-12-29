@@ -10,6 +10,10 @@ test("TypeScript module facts expose named contracts and async invocation option
     index,
     /options: WithInvocationOptions<TypeScriptModulesOptions>,\n\): Promise<WithInvocationResult<TypeScriptModulesReport>>/,
   );
+  assert.match(types, /sources\?: TypeScriptNamedSource\[\]/);
+  assert.match(types, /sourceFacts\?: boolean/);
+  assert.match(types, /sourceFacts\?: TypeScriptSourceFacts/);
+  assert.match(types, /initializerBindingId: number \| null/);
   for (const name of [
     "ModulesOptions",
     "ModuleSpan",
@@ -26,6 +30,14 @@ test("TypeScript module facts expose named contracts and async invocation option
     "ModuleDiagnostic",
     "ModuleFacts",
     "ModulesReport",
+    "NamedSource",
+    "SourceFacts",
+    "SourceWrite",
+    "SourceCall",
+    "SourceExpression",
+    "SourceObject",
+    "SourceProperty",
+    "PropertyValue",
   ]) {
     assert.match(types, new RegExp(`export (?:interface|type) TypeScript${name}\\b`));
   }

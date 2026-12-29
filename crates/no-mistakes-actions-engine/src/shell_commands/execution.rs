@@ -127,3 +127,13 @@ fn after_shell_operator(list: Node<'_>, node: Node<'_>) -> bool {
     }
     false
 }
+
+// The stage itself bounds writes to shell options. Sibling stages share
+// the end of a pipeline but run in different processes.
+pub(super) fn isolated(node: Node<'_>, parent: Node<'_>) -> bool {
+    parent.kind() == "pipeline"
+        || matches!(node.kind(), "command_substitution" | "process_substitution")
+        || node
+            .next_sibling()
+            .is_some_and(|sibling| sibling.kind() == "&")
+}

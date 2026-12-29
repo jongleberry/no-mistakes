@@ -125,6 +125,8 @@ mod cli_server;
 mod cli_server_bun;
 #[path = "cli_server_lang.rs"]
 mod cli_server_lang;
+#[path = "cli_server_owners.rs"]
+mod cli_server_owners;
 #[path = "cli_skill.rs"]
 mod cli_skill;
 #[path = "cli_sql_relations.rs"]

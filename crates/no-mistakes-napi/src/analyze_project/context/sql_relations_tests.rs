@@ -95,6 +95,7 @@ fn a_batch_parses_each_named_file_once() {
     // A second tag list reads the same files.
     let mut other = report.clone();
     other["sqlTags"] = json!([{ "module": "@example/other", "name": "sql" }]);
+    other["sqlConstants"] = json!([{ "module": "src/matching.ts", "name": "bare" }]);
     let named = [
         "src/matching.ts",
         "src/appends.ts",
@@ -136,7 +137,7 @@ fn a_batch_parses_each_named_file_once() {
 }
 
 #[test]
-fn a_report_without_a_tag_is_rejected_before_any_file_is_read() {
+fn a_report_without_a_selector_is_rejected_before_any_file_is_read() {
     let options: AnalyzeProjectOptions = serde_json::from_value(json!({
         "root": root(),
         "reports": [{ "type": "sqlRelations", "files": ["missing.ts"] }],
@@ -149,6 +150,6 @@ fn a_report_without_a_tag_is_rejected_before_any_file_is_read() {
 
     assert_eq!(
         error.to_string(),
-        "at least one of sqlTags or importSpecifier is required"
+        "at least one of sqlTags, sqlConstants or importSpecifier is required"
     );
 }

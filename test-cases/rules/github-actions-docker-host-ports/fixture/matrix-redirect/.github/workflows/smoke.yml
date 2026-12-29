@@ -1,0 +1,14 @@
+name: Smoke
+on: push
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        command: [echo, pwd]
+    steps:
+      - run: ${{ matrix.command }} > out.log; docker run -p 7777:80 nginx
+      - run: ${{ matrix.command }}; docker run -p 7778:80 nginx
+      - run: eval docker run -p 8080:80 nginx
+      - run: eval 'docker run -p 8081:80 nginx'
+      - run: sudo echo ${{ matrix.command }}

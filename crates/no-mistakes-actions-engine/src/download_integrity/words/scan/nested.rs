@@ -10,7 +10,7 @@
 
 use super::super::expansion::take_expansion;
 use super::super::shell_syntax::unescape_quoted;
-use super::super::{command_at, next_substitution, parse, Dialect};
+use super::super::{command_at, next_substitution, parse, Dialect, Redirect};
 use super::Scan;
 
 impl Scan<'_> {
@@ -90,10 +90,14 @@ impl Scan<'_> {
         }
     }
 
-    /// Take a whole backtick substitution. A lone `echo` or `printf` is left to
-    /// the ordinary reading, which sees the URL it prints as an argument.
+    /// Leave a lone echo or printf visible as ordinary arguments so a URL
+    /// it prints is still read. Keep an unquoted substitution whole while
+    /// exec could still be a redirect with no command, even on an unknown runner.
     pub(super) fn whole_backticks(&mut self) -> bool {
-        if self.dialect != Dialect::Bourne || self.in_backticks {
+        let exec_arg =
+            self.quoting.is_none() && Redirect::exec(&self.current.words) != Redirect::None;
+        let possible_bash = exec_arg && self.dialect == Dialect::AnyRunner;
+        if self.in_backticks || (self.dialect != Dialect::Bourne && !possible_bash) {
             return false;
         }
         let Some(found) = next_substitution(self.chars, self.index).filter(|found| found.closed)
@@ -101,8 +105,9 @@ impl Scan<'_> {
             return false;
         };
         if let [command] = parse(&found.body).commands.as_slice() {
-            if command_at(&command.words)
-                .is_some_and(|(name, _)| matches!(name.as_str(), "echo" | "printf"))
+            if !exec_arg
+                && command_at(&command.words)
+                    .is_some_and(|(name, _)| matches!(name.as_str(), "echo" | "printf"))
             {
                 return false;
             }
@@ -125,7 +130,9 @@ impl Scan<'_> {
         } else {
             found.body
         };
-        self.substitutions.push((line, found.start, body));
+        if self.dialect.reads_backticks() {
+            self.substitutions.push((line, found.start, body));
+        }
         self.index = found.next;
         true
     }

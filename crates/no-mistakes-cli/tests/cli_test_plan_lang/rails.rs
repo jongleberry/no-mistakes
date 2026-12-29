@@ -283,3 +283,39 @@ fn rails_mixin_order_links_each_possible_constant_directly() {
         }
     }
 }
+
+#[test]
+fn rails_resolves_mixin_names_and_warns_on_computed_arguments() {
+    let root = fixture("rails-mixins").join("provider");
+    let result = plan("rails", &root, "app/models/namespace/billing/rate.rb");
+    assert_eq!(
+        selected_files(&result),
+        [
+            "spec/direct_spec.rb",
+            "spec/indirect_spec.rb",
+            "spec/receipt_spec.rb"
+        ]
+    );
+    assert_eq!(result["fallback_triggered"], false);
+    let warnings = result["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 1, "{result}");
+    assert_eq!(warnings[0]["type"], "ruby-mixin-unresolved");
+    assert_eq!(warnings[0]["file"], "app/models/dynamic.rb");
+    assert_eq!(warnings[0]["line"], 2);
+}
+
+#[test]
+fn rails_mixin_names_follow_early_and_late_providers() {
+    let root = fixture("rails-mixins").join("late-provider");
+    let result = plan("rails", &root, "app/models/namespace/billing/rate.rb");
+    assert_eq!(result["warnings"], serde_json::json!([]));
+    assert_eq!(result["fallback_triggered"], false);
+    assert_eq!(
+        selected_files(&result),
+        [
+            "spec/child_spec.rb",
+            "spec/control_spec.rb",
+            "spec/receipt_spec.rb"
+        ]
+    );
+}

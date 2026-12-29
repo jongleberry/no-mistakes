@@ -56,37 +56,18 @@ pub struct ImportBinding {
 
 #[derive(Debug, Clone)]
 pub struct CommonJsMount {
+    pub candidate_prefix: bool,
+    pub required_prefix: Option<String>,
     pub parent: String,
     pub prefix: Option<String>,
     pub source: String,
     pub line: usize,
 }
 
-#[derive(Debug, Clone)]
-pub struct PluginMount {
-    pub bound: bool,
-    pub imported: String,
-    pub wrapper_key: String,
-    pub wrapper: Option<PluginScope>,
-    pub loader: Autoload,
-    pub parent: String,
-    pub source: String,
-    pub prefix: Option<String>,
-    pub outer: Option<String>,
-    pub line: usize,
-}
-
-#[derive(Debug, Clone)]
-pub struct RegisterCallback {
-    pub parent: String,
-    pub child: String,
-    pub prefix: Option<String>,
-    pub line: usize,
-    pub routes: Vec<RouteSite>,
-    pub object_routes: Vec<RouteSite>,
-    pub diagnostics: Vec<(usize, String)>,
-    pub nested: Vec<RegisterCallback>,
-    pub loads: std::ops::Range<usize>,
+#[derive(Debug, Clone, Ord, PartialOrd, Eq, PartialEq)]
+pub enum ForwardTarget {
+    Module(String, String),
+    Dynamic,
 }
 
 #[derive(Debug, Default, Clone)]
@@ -109,12 +90,13 @@ pub struct FileFacts {
     pub plugin_prefixes: HashMap<String, Option<String>>,
     pub autoloads: Vec<Autoload>,
     pub express_paths: Vec<(String, RouteSite)>,
+    pub express_path_names: std::collections::HashSet<String>,
     pub express_mounts: HashMap<usize, ExpressMount>,
     pub express_factories: HashMap<String, ExpressFactory>,
     pub commonjs_export: Option<String>,
     pub commonjs_middleware: bool,
-    /// A present but empty list means forwarding to a dynamic target.
-    pub commonjs_forwards: Option<Vec<String>>,
+    pub commonjs_forwards: Option<Vec<ForwardTarget>>,
+    pub dynamic_mount_lines: Vec<usize>,
     pub commonjs_mounts: Vec<CommonJsMount>,
     pub evidence_only: bool,
     pub reexports: HashMap<String, (String, String)>,
@@ -140,6 +122,7 @@ pub struct ExpressFactory {
 
 #[derive(Debug, Clone)]
 pub struct ExpressMount {
+    pub required_prefix: Option<String>,
     pub line: usize,
     pub factory: bool,
     pub imported_prefix: Option<String>,
@@ -196,4 +179,4 @@ impl FileFacts {
 }
 
 mod autoload;
-pub use autoload::{Autoload, DirectoryOptions, PluginScope};
+pub use autoload::{Autoload, DirectoryOptions, PluginMount, PluginScope, RegisterCallback};

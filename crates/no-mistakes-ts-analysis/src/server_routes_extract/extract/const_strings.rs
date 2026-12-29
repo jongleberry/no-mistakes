@@ -2,7 +2,16 @@ mod declarations;
 mod patterns;
 use super::hono::builders::{collect_constants, hoisted, lookup, Callable, Constants};
 use crate::server_routes_extract::model::HonoExport;
+mod express;
+use oxc_ast::ast::Expression;
 use std::collections::HashMap;
+
+#[derive(Clone)]
+pub(super) enum ExpressPath {
+    Literal(String),
+    Imported(String),
+    Unknown,
+}
 
 enum LocalValue {
     Text(String),
@@ -11,6 +20,9 @@ enum LocalValue {
     DynamicPath,
     Router,
     SavedCall(String),
+    Factory(String),
+    Endpoint(String, Vec<ExpressPath>),
+    Required(String),
     Hono(usize),
     Function(Callable, Option<u32>),
     ReassignedBuilder,
@@ -18,7 +30,7 @@ enum LocalValue {
 }
 
 pub(super) struct ConstStringScopes {
-    constants: Constants,
+    pub(super) constants: Constants,
     scopes: Vec<HashMap<String, LocalValue>>,
 }
 

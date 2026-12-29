@@ -22,6 +22,7 @@ fn computed_suite_options_resolve_routes_without_narrowing_plans() {
         tests(cart),
         &serde_json::json!([
             "specs/constant.spec.ts",
+            "specs/control.spec.ts",
             "specs/direct.spec.ts",
             "specs/inside.spec.ts",
             "specs/sibling.spec.ts"
@@ -30,8 +31,6 @@ fn computed_suite_options_resolve_routes_without_narrowing_plans() {
     assert_eq!(
         tests(photo),
         &serde_json::json!([
-            "specs/environment.spec.ts",
-            "specs/opaque.spec.ts",
             "specs/ordinary.spec.ts",
             "specs/same.spec.ts",
             "specs/sibling.spec.ts"
@@ -60,28 +59,45 @@ fn computed_suite_options_resolve_routes_without_narrowing_plans() {
             ],
         );
         assert_eq!(plan["fallback_triggered"], false);
-        let selected = plan["selected_tests"].as_array().unwrap();
-        for spec in tests(cart).as_array().unwrap().iter().chain(
-            tests(photo)
-                .as_array()
-                .unwrap()
-                .iter()
-                .filter(|_| route == photo),
-        ) {
-            assert!(
-                selected.iter().any(|entry| entry["test_file"] == *spec),
-                "{spec} in {plan}"
-            );
-        }
+        let mut selected: Vec<_> = plan["selected_tests"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|entry| entry["test_file"].as_str().unwrap())
+            .collect();
+        selected.sort_unstable();
+        let expected = if route == cart {
+            vec![
+                "specs/constant.spec.ts",
+                "specs/control.spec.ts",
+                "specs/direct.spec.ts",
+                "specs/inside.spec.ts",
+                "specs/sibling.spec.ts",
+            ]
+        } else {
+            vec![
+                "specs/constant.spec.ts",
+                "specs/direct.spec.ts",
+                "specs/environment.spec.ts",
+                "specs/inside.spec.ts",
+                "specs/opaque.spec.ts",
+                "specs/ordinary.spec.ts",
+                "specs/same.spec.ts",
+                "specs/sibling.spec.ts",
+            ]
+        };
+        assert_eq!(selected, expected, "{plan}");
         let warnings: Vec<_> = navigation_warnings(&plan)
             .into_iter()
             .map(|w| (w["file"].as_str().unwrap(), w["line"].as_u64().unwrap()))
             .collect();
         let mut expected = vec![
-            ("specs/control.spec.ts", 5),
             ("specs/environment.spec.ts", 6),
             ("specs/opaque.spec.ts", 9),
         ];
+        if route == photo {
+            expected.push(("specs/control.spec.ts", 5));
+        }
         if route == cart {
             expected.extend([
                 ("specs/environment.spec.ts", 7),
@@ -114,9 +130,10 @@ fn readable_overrides_win_and_opaque_calls_require_a_test_receiver() {
     );
     // Check each spec independently so an extra warning cannot mask a missing one.
     for (name, route, warning_line) in [
-        ("merged", Some("photo"), Some(5)),
-        ("barrel", Some("photo"), Some(5)),
-        ("opaque-forms", Some("photo"), None),
+        ("merged", None, Some(5)),
+        // The star export proves cartTest is a test, but the options are opaque.
+        ("barrel", None, Some(5)),
+        ("opaque-forms", None, Some(6)),
         ("harmless", Some("photo"), None),
         ("page-first", None, None),
         ("base-first", None, None),
@@ -130,18 +147,18 @@ fn readable_overrides_win_and_opaque_calls_require_a_test_receiver() {
         ("computed-key-held", Some("photo"), None),
         ("computed-key-factory", Some("photo"), None),
         ("computed-key-import-factory", Some("photo"), None),
-        ("computed-key-base", Some("photo"), Some(5)),
-        ("computed-key-unreadable", Some("photo"), Some(4)),
+        ("computed-key-base", None, Some(5)),
+        ("computed-key-unreadable", None, Some(4)),
         ("device-factory", Some("cart"), None),
         ("devices", Some("photo"), None),
         ("held-branch", None, None),
         ("held-constant", None, None),
         ("held-spread", None, None),
-        ("import-spread", Some("photo"), Some(5)),
+        ("import-spread", None, Some(5)),
         ("known", Some("cart"), None),
-        ("let", Some("photo"), Some(6)),
-        ("literal", None, None),
-        ("logical", Some("photo"), Some(5)),
+        ("let", None, Some(6)),
+        ("literal", Some("cart"), None),
+        ("logical", None, Some(5)),
         ("mixed-baseURL", None, None),
         ("mixed-browser", None, None),
         ("mixed-context", None, None),
@@ -150,17 +167,17 @@ fn readable_overrides_win_and_opaque_calls_require_a_test_receiver() {
         ("mock-known", Some("photo"), Some(4)),
         ("plain-branch", Some("photo"), None),
         ("plain-spread", Some("photo"), None),
-        ("property", Some("photo"), Some(6)),
-        ("reassigned", Some("photo"), Some(7)),
-        ("test-conditional", Some("photo"), Some(5)),
-        ("test-held", Some("photo"), Some(7)),
-        ("test-imported", Some("photo"), Some(5)),
-        ("test-local", Some("photo"), Some(6)),
-        ("test-member", Some("photo"), Some(5)),
-        ("test-spread", Some("photo"), Some(5)),
+        ("property", None, Some(6)),
+        ("reassigned", None, Some(7)),
+        ("test-conditional", None, Some(5)),
+        ("test-held", None, Some(7)),
+        ("test-imported", None, Some(5)),
+        ("test-local", None, Some(6)),
+        ("test-member", None, Some(5)),
+        ("test-spread", None, Some(5)),
         ("undefined-branch", Some("photo"), None),
         ("empty-branches", Some("photo"), None),
-        ("written-held", Some("photo"), Some(7)),
+        ("written-held", None, Some(7)),
     ] {
         let spec = format!("specs/{name}.spec.ts");
         let covered: Vec<_> = routes
@@ -189,7 +206,11 @@ fn readable_overrides_win_and_opaque_calls_require_a_test_receiver() {
             .collect();
         assert_eq!(
             messages.len(),
-            usize::from(warning_line.is_some()),
+            if name == "opaque-forms" {
+                8
+            } else {
+                usize::from(warning_line.is_some())
+            },
             "{spec}: {messages:?}"
         );
         if let Some(line) = warning_line {
@@ -279,4 +300,130 @@ fn opaque_middleware_calls_leave_a_passing_project_quiet() {
             "specs/package.spec.ts",
         ])
     );
+}
+
+#[test]
+fn suite_options_follow_factory_results_and_warn_on_unresolved_arguments() {
+    let report = super::report_status(
+        "playwright-use-options",
+        &["playwright", "check", "--json"],
+        1,
+    );
+    let routes = report["routes"].as_array().unwrap();
+    let specs = |route: &str| &routes.iter().find(|r| r["route"] == route).unwrap()["tests"];
+    assert_eq!(
+        specs("/cart/tools"),
+        &serde_json::json!([
+            "specs/awaited.spec.ts",
+            "specs/extended.spec.ts",
+            "specs/namespace.spec.ts",
+            "specs/native-await.spec.ts",
+            "specs/native.spec.ts",
+            "specs/scoped.spec.ts",
+            "specs/spread-control.spec.ts",
+            "specs/written.spec.ts"
+        ])
+    );
+    assert_eq!(
+        specs("/photo/tools"),
+        &serde_json::json!([
+            "specs/imported-helper-control.spec.ts",
+            "specs/locale.spec.ts",
+            "specs/native-locale.spec.ts",
+            "specs/quiet.spec.ts"
+        ])
+    );
+    let warnings = report["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 8, "{report}");
+    for prefix in [
+        "specs/destructure.spec.ts:5: cannot determine whether namedTest.use",
+        "specs/dynamic.spec.ts:4: cannot determine whether namedTest.use",
+        "specs/imported-helper.spec.ts:3: cannot determine whether test.use",
+        "specs/namespace-opaque.spec.ts:2: cannot determine whether pw.test.use",
+        "specs/native-opaque.spec.ts:2: cannot determine whether test.use",
+        "specs/parameter.spec.ts:4: cannot determine whether namedTest.use",
+        "specs/spread-first.spec.ts:3: cannot determine whether test.use",
+        "specs/spread-last.spec.ts:3: cannot determine whether test.use",
+    ] {
+        assert!(
+            warnings
+                .iter()
+                .any(|w| w.as_str().unwrap().starts_with(prefix)),
+            "{warnings:?}"
+        );
+    }
+
+    let plan = super::report_for(
+        "playwright-use-options",
+        &[
+            "tests",
+            "plan",
+            "playwright",
+            "--changed-file",
+            "app/cart/tools/page.tsx",
+            "--json",
+        ],
+    );
+    assert_eq!(plan["fallback_triggered"], false);
+    for file in [
+        "specs/spread-control.spec.ts",
+        "specs/spread-first.spec.ts",
+        "specs/spread-last.spec.ts",
+    ] {
+        assert!(
+            plan["selected_tests"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|test| test["test_file"] == file),
+            "{file} in {plan}"
+        );
+    }
+    assert!(
+        !warnings
+            .iter()
+            .any(|warning| warning.as_str().unwrap().contains("skipped-opaque.spec.ts")),
+        "{warnings:?}"
+    );
+
+    let skipped = super::report_status(
+        "playwright-use-options",
+        &["playwright", "check", "--allow-skipped-tests", "--json"],
+        1,
+    );
+    let warnings = skipped["warnings"].as_array().unwrap();
+    assert!(
+        warnings.iter().any(|warning| warning
+            .as_str()
+            .unwrap()
+            .starts_with("specs/skipped-opaque.spec.ts:2: cannot determine whether test.use")),
+        "{warnings:?}"
+    );
+}
+
+#[path = "cli_test_plan_playwright_option_writes.rs"]
+mod option_writes;
+
+#[path = "cli_test_plan_playwright_extended.rs"]
+mod extended;
+
+pub(super) fn check_relative_warnings(coverage: &Value) {
+    assert_eq!(coverage["warnings"],serde_json::json!([
+    "specs/apricot.spec.ts:3: cannot determine whether orchard.use changes the project page. Use a statically bound test and literal options.",
+    "specs/custom-browser.spec.ts:12: cannot determine whether the fixture chain for test changes the project page. Use a statically bound test and literal options.",
+    "specs/custom-context.spec.ts:8: cannot determine whether the fixture chain for test changes the project page. Use a statically bound test and literal options.",
+    "specs/custom-page.spec.ts:8: cannot determine whether the fixture chain for test changes the project page. Use a statically bound test and literal options.",
+    "specs/default-extend.spec.ts:5: cannot determine whether the fixture chain for test changes the project page. Use a statically bound test and literal options.",
+    "specs/default.spec.ts:3: cannot determine whether the fixture chain for test changes the project page. Use a statically bound test and literal options.",
+    "specs/external-only.spec.ts:3: cannot determine whether the fixture chain for test changes the project page. Use a statically bound test and literal options.",
+    "specs/fixture-neighbors.spec.ts:15: cannot determine whether the fixture chain for opaque changes the project page. Use a statically bound test and literal options.",
+    "specs/linden-key.spec.ts:4: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options.",
+    "specs/merged.spec.ts:6: cannot determine whether the fixture chain for test changes the project page. Use a statically bound test and literal options.",
+    "specs/package-extend.spec.ts:5: cannot determine whether the fixture chain for test changes the project page. Use a statically bound test and literal options.",
+    "specs/package.spec.ts:3: cannot determine whether test.use changes the project page. Use a statically bound test and literal options.",
+    "specs/package.spec.ts:5: cannot determine whether the fixture chain for test changes the project page. Use a statically bound test and literal options.",
+    "specs/spread.spec.ts:5: cannot determine whether the fixture chain for test changes the project page. Use a statically bound test and literal options.",
+    "specs/sprig.spec.ts:4: cannot determine whether orchard.use changes the project page. Use a statically bound test and literal options.",
+    "specs/unknown.spec.ts:3: cannot determine whether test.use changes the project page. Use a statically bound test and literal options."
+]));
 }

@@ -29,6 +29,7 @@ pub(super) struct ResourceVisitor<'a> {
     /// Start of the URL that the last worker constructor takes as its script.
     pub(super) worker_url: Option<u32>,
     pub(super) facts: ResourceFacts,
+    pub(super) html: HashMap<String, String>,
     pub(super) mock_candidate: bool,
 }
 
@@ -46,6 +47,7 @@ impl Default for ResourceVisitor<'_> {
             read_argument: None,
             worker_url: None,
             facts: ResourceFacts::default(),
+            html: HashMap::new(),
             mock_candidate: false,
         }
     }

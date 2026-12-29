@@ -47,11 +47,11 @@ pub(super) fn link(facts: &mut LangFactMap, declarations: &Declarations) {
 // file uses the package loading it, which may differ from its owner.
 pub(super) fn targets<'a>(
     package: &'a Option<String>,
-    names: &'a std::collections::BTreeSet<String>,
+    names: impl IntoIterator<Item = &'a String> + 'a,
     declarations: &'a Declarations,
 ) -> impl Iterator<Item = &'a PathBuf> {
     names
-        .iter()
+        .into_iter()
         .filter_map(move |name| declarations.get(name))
         .flat_map(move |matches| {
             let local = matches.iter().any(|(app, _)| app == package);

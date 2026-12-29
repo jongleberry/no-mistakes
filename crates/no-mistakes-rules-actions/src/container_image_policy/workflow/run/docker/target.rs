@@ -82,7 +82,9 @@ impl DockerTarget {
         if self.context_from_command_line && self.host_from_command_line {
             return None;
         }
-        let context_selects = self.context_from_command_line;
+        // The built-in default context still reads its endpoint from DOCKER_HOST.
+        let context_selects = self.context_from_command_line
+            && !matches!(&self.context, Selector::Named(name) if name == "default");
         let host_selects = !context_selects && !matches!(self.host, Selector::Unset);
         let mut parts = Vec::new();
         for (kind, selector) in [

@@ -3,7 +3,7 @@ use no_mistakes_core::codebase::dependencies::graph::ResolvedCallSite;
 use no_mistakes_core::codebase::ts_source::facts::TsFileFacts;
 use no_mistakes_core::codebase::ts_source::module_facts::arguments::{PathAnchor, PathOrigin};
 
-pub(super) fn scan_origin<'a>(
+fn standard_scan_origin<'a>(
     facts: &'a TsFileFacts,
     site: &ResolvedCallSite,
 ) -> Option<&'a PathOrigin> {
@@ -25,6 +25,27 @@ pub(super) fn scan_origin<'a>(
         return Some(origin);
     }
     raw_scan_origin(facts, site.offset)
+}
+
+pub(super) fn scan_origin<'a>(
+    facts: &'a TsFileFacts,
+    site: &ResolvedCallSite,
+) -> Option<&'a PathOrigin> {
+    // The constructor and scan start at the same byte. The per-offset
+    // argument values may describe the constructor, but arg_paths is keyed
+    // only by calls and holds the pattern joined to the scan directory.
+    if super::enumerators::is_bun_glob_scan(site) {
+        let paths = facts
+            .module_bindings
+            .as_deref()?
+            .path_provenance
+            .as_deref()?;
+        if paths.dynamic_scope {
+            return None;
+        }
+        return raw_scan_origin(facts, site.offset);
+    }
+    standard_scan_origin(facts, site)
 }
 
 pub(super) fn raw_scan_origin(facts: &TsFileFacts, offset: u32) -> Option<&PathOrigin> {

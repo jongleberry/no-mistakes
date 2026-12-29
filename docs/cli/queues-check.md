@@ -7,6 +7,22 @@ explanations with their locations, and ends with a count summary. A capped
 location group names the same invocation rerun with `--format json` as the
 complete list; structured output keeps one entry per finding.
 
+For imported processors, the analyzer follows the selected export through
+re-exports and tracks its first parameter regardless of its name. A filter in
+a sibling export cannot restrict that processor. A function expression on the
+left of `||` or `??` always wins, so only its dispatch counts.
+
+An inline worker has its own job parameter. In a factory such as
+`start(config)`, checking `config.name` inside the worker cannot restrict
+which jobs it handles. Reassigning an exported processor or overriding a
+CommonJS callable's `default` property makes the original filter unreliable.
+
+A file worker can export its processor directly through CommonJS or through
+a default property. Conflicting exports leave dispatch uncertain. A nested
+comparison counts only when the processor calls the helper and the helper
+reads the processor's own job. An uncalled helper or a callback that shadows
+the job leaves the outer matches intact and the remaining jobs uncertain.
+
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/queues-check.md)
 
 ## Processor dispatch

@@ -13,9 +13,16 @@ use rayon::prelude::*;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
+// Setup summaries can be shared, but only Bun replays preload registrations in order.
+#[derive(Eq, PartialEq)]
+pub(super) struct Run {
+    pub(super) execution: Execution,
+    pub(super) bun: bool,
+}
+
 pub(super) struct PreparedTest {
     pub(super) file: PathBuf,
-    pub(super) contexts: Vec<Execution>,
+    pub(super) contexts: Vec<Run>,
     pub(super) setup_needed: bool,
 }
 
@@ -57,16 +64,29 @@ pub(super) fn prepare(request: Request<'_>) -> Result<Prepared> {
             } else {
                 Vec::new()
             };
+            let imported = super::bun::imports_runner(request.shared, &file);
+            if !bun_owned && imported {
+                super::bun::preloads(request.bun, &rel_path, &mut contexts);
+            }
+            let mut contexts = contexts
+                .into_iter()
+                .map(|execution| Run {
+                    execution,
+                    bun: imported,
+                })
+                .collect::<Vec<_>>();
             if bun {
                 let mut bun_contexts = vec![Execution::default()];
                 super::bun::preloads(request.bun, &rel_path, &mut bun_contexts);
-                for context in bun_contexts {
-                    if !contexts.contains(&context) {
-                        contexts.push(context);
+                for execution in bun_contexts {
+                    let run = Run {
+                        execution,
+                        bun: true,
+                    };
+                    if !contexts.contains(&run) {
+                        contexts.push(run);
                     }
                 }
-            } else if !bun_owned && super::bun::imports_runner(request.shared, &file) {
-                super::bun::preloads(request.bun, &rel_path, &mut contexts);
             }
             PreparedTest {
                 contexts,
@@ -78,7 +98,7 @@ pub(super) fn prepare(request: Request<'_>) -> Result<Prepared> {
     let mut unique = tests
         .iter()
         .filter(|test| test.setup_needed)
-        .flat_map(|test| test.contexts.iter().cloned())
+        .flat_map(|test| test.contexts.iter().map(|run| run.execution.clone()))
         .collect::<Vec<_>>();
     unique.sort();
     unique.dedup();
@@ -137,7 +157,8 @@ pub(super) fn prepare(request: Request<'_>) -> Result<Prepared> {
     // An unread setup helper may register mocks for any import in this execution.
     for test in &mut tests {
         if test.setup_needed {
-            test.contexts.retain(|context| !uncertain.contains(context));
+            test.contexts
+                .retain(|context| !uncertain.contains(&context.execution));
         }
     }
     Ok(Prepared {

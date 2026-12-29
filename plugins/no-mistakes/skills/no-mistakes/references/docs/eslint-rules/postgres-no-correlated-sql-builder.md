@@ -166,8 +166,14 @@ duplicates removed. Do not suggest an own-key check; that form is not judged.
 ## Suppression
 
 ```ts
-// no-mistakes-disable-next-line postgres-no-correlated-sql-builder -- reviewed builder
-if (access === "owned") query.append(sql`AND account_id = $1`);
+import sql from "sql-template-strings";
+
+export function byAccess(query: { append(text: unknown): unknown }, access: string) {
+  // no-mistakes-disable-next-line postgres-no-correlated-sql-builder -- reviewed builder
+  if (access === "owned") query.append(sql`AND account_id = $1`);
+  if (access === "member") query.append(sql`AND member_id = $1`);
+  return query;
+}
 ```
 
 `no-mistakes-disable-line` and `no-mistakes-disable-file` work the same way.

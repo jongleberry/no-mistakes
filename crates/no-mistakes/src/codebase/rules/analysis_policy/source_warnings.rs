@@ -124,7 +124,20 @@ impl Selector<'_> {
         let any =
             |supports: fn(&Path) -> bool| files.iter().any(|path| supports(path) && admitted(path));
         match id {
-            complexity::RULE_ID | crap::RULE_ID => Ok(any(complexity::is_supported_source)),
+            complexity::RULE_ID => {
+                let targets = rules::target_roots_with_inferred(root, config, rule, inferred);
+                let skipped = crate::codebase::ts_source::RuleSkipEntries::new(
+                    root,
+                    &rule.include,
+                    &targets,
+                    &config.filesystem.skip_directories,
+                    files,
+                );
+                Ok(files.iter().any(|path| {
+                    complexity::is_supported_source(path) && admitted(path) && !skipped.skips(path)
+                }))
+            }
+            crap::RULE_ID => Ok(any(complexity::is_supported_source)),
             duplication::RULE_ID => Ok(any(|path| {
                 duplication::DuplicationLanguage::from_path(path).is_some()
             })),

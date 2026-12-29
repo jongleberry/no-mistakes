@@ -13,14 +13,14 @@ use std::sync::Arc;
 pub(crate) use evaluator::Options;
 pub use evaluator::RULE_ID;
 
-pub(in crate::codebase::rules) struct CompiledOptions {
+pub(crate) struct CompiledOptions {
     tests: GlobMatcher,
     helpers: GlobMatcher,
     policy: evaluator::CompiledOptions,
 }
 
 impl CompiledOptions {
-    pub(super) fn new(options: &Options) -> Result<Self> {
+    pub(crate) fn new(options: &Options) -> Result<Self> {
         let ((tests, helpers), policy) = evaluator::compile_with_scope(options, || {
             let tests = GlobMatcher::new(&options.test_globs, &format!("{RULE_ID} testGlobs"))?;
             let helpers =
@@ -36,13 +36,17 @@ impl CompiledOptions {
 
     fn includes(&self, root: &Path, path: &Path, allow_rust: bool) -> bool {
         let rel = relative_slash_path(root, path);
+        self.includes_relative(path, &rel, allow_rust)
+    }
+
+    pub(crate) fn includes_relative(&self, path: &Path, rel: &str, allow_rust: bool) -> bool {
         (crate::codebase::dependencies::extract::is_indexable(path)
             || (allow_rust
                 && crate::codebase::postgres::prepared::rust_sql::supports(
                     path,
                     &self.policy.embedded,
                 )))
-            && (self.tests.is_match(&rel) || self.helpers.is_match(&rel))
+            && (self.tests.is_match(rel) || self.helpers.is_match(rel))
     }
 }
 

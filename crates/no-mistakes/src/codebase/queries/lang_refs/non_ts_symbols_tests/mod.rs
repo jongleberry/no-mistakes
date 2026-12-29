@@ -7,6 +7,7 @@ use serde_json::Value;
 use std::path::{Path, PathBuf};
 
 mod errors_and_prepared;
+mod extensions;
 mod rust;
 mod swift_dotnet;
 

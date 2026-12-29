@@ -1,16 +1,8 @@
 use super::parse::WalkCtx;
-use super::types::{CSharpCallKind, CSharpLocalKind};
+use super::types::CSharpLocalKind;
 use tree_sitter::Node;
 
 impl WalkCtx<'_> {
-    pub(super) fn guarded_kind(&self, kind: CSharpCallKind) -> CSharpCallKind {
-        if self.conditional {
-            CSharpCallKind::Conditional
-        } else {
-            kind
-        }
-    }
-
     pub(super) fn walk_if(&mut self, node: Node<'_>) {
         let prev = self.push_block();
         if let Some(cond) = node.child_by_field_name("condition") {

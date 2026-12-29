@@ -194,5 +194,6 @@ fn fastify_plugin_mounts_warn_only_for_unresolved_registrations() {
     }
 }
 
+mod import_demand;
 mod matrix;
 mod receivers;

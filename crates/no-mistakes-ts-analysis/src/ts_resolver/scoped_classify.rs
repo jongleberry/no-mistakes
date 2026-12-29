@@ -131,11 +131,15 @@ impl ScopedImportResolver<'_> {
         visible_files: &dyn VisiblePathLookup,
         kind: ImportKind,
     ) -> ImportClassification {
+        let local = facade::local_load(importing_file, kind);
         let mut kind = kind;
         if !specifier.starts_with('.') {
             kind = workspace_import_kind(self, workspace, importing_file, kind);
             let conditions = self.conditions_for(importing_file);
-            if !conditions.is_empty() {
+            // Both inner resolvers take one kind. A CommonJS declaration needs
+            // type lookup for local aliases and require conditions for packages.
+            let split_load = local == ImportKind::Type && kind == ImportKind::Require;
+            if split_load || !conditions.is_empty() {
                 let resolver_target = self.resolve(specifier, importing_file);
                 let workspace_target = workspace.classify_workspace_load(
                     specifier,
@@ -146,7 +150,7 @@ impl ScopedImportResolver<'_> {
                     || resolver_target.is_some(),
                 );
                 let resolver_target = resolver_target.or_else(|| {
-                    (kind == ImportKind::Type && workspace_target.is_none())
+                    (local == ImportKind::Type && workspace_target.is_none())
                         .then(|| self.type_declaration(specifier, importing_file))
                         .flatten()
                 });
@@ -157,7 +161,7 @@ impl ScopedImportResolver<'_> {
                         || workspace.recognizes_specifier_from(specifier, importing_file),
                     workspace_target,
                 }
-                .with_local_target(self, kind);
+                .with_local_target(self, local);
             }
         }
         if let Some(resolver) = self.fixed_resolver_for(importing_file) {

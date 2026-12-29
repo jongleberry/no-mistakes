@@ -1,3 +1,13 @@
+// Declaration files emit no runtime import. Keep the syntax edge, but
+// resolve its local target just like an explicit type import.
+pub(super) fn local_load(importer: &Path, kind: ImportKind) -> ImportKind {
+    if kind == ImportKind::Static && super::is_declaration_path(importer) {
+        ImportKind::Type
+    } else {
+        kind
+    }
+}
+
 impl ImportClassification {
     pub(super) fn with_local_target(
         mut self,

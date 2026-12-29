@@ -36,11 +36,14 @@ impl Reader {
         }
         let Self {
             names,
-            known,
+            mut known,
             mut facts,
         } = reader;
         facts.module = scope;
         facts.open |= names.star;
+        if matches!(kind, Kind::Test(true)) {
+            super::parameters::lookups(&module.body, &names, &mut known, &mut facts.loose);
+        }
         Loose {
             names: &names,
             renamed: renamed && kind != Kind::Conftest,

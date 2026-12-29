@@ -287,7 +287,9 @@ call helpers, 16 deep.
 - A parameter takes the value the call passes, or its literal default. An
   object literal of names, literals, and templates passes its properties. An
   identifier rest parameter (`...args`) forwards its remaining arguments as a
-  sequence to nested calls.
+  sequence to nested calls. Read a known slot with a numeric literal such as
+  `args[0]`. A missing slot, dynamic index, mutation or alias of the rest array
+  makes the indexed read `incomplete`.
 - `maxNavigationsPerTest` and `disallowedNavigationTargetPatterns` follow
   branches, loops, `switch`, and `try` inside a helper. A target that is still
   unknown behaves like `page.goto(unknown)`.

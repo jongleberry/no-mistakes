@@ -185,6 +185,7 @@ fn unknown_directory_checks_native_and_portable_regex_paths() {
             &[root.join(file)],
             &TsConfigCatalog::forced(&root, Default::default(), None),
             DirectoryPolicy::KnownOnly(&std::cell::OnceCell::new()),
+            &Default::default(),
         )
         .unwrap();
         let patterns = &projects[0].directory_fallback.as_ref().unwrap().patterns;

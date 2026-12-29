@@ -1,0 +1,5 @@
+tests:
+  vitest:
+    configs: ["{app}/vite.config.ts"]
+    workingDirectories:
+      "{app}/vite.config.ts": pkg

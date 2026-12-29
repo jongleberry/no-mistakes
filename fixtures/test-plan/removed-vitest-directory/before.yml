@@ -1,0 +1,5 @@
+tests:
+  vitest:
+    configs: [removed/vite.config.ts]
+    workingDirectories:
+      removed/vite.config.ts: removed

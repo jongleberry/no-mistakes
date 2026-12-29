@@ -63,13 +63,18 @@ impl PreparedIntegrationRunnerConfigs {
         } else {
             Default::default()
         };
-        let config_dir = path.parent().unwrap_or(&self.root);
         let resolver = self.scoped_resolver();
         let ((results, mut analyses), unresolved_vitest) = with_unresolved_vitest_projects(|| {
             collect_analyses(|| {
                 specs
                     .into_iter()
                     .map(|spec| {
+                        let mapped = project_config::mapped_directory(
+                            &self.root,
+                            spec.framework,
+                            &path,
+                            &self.vitest_directories,
+                        );
                         let projects = project_config::load_config_projects_from_program(
                             ConfigProjectInput {
                                 root: &self.root,
@@ -77,12 +82,16 @@ impl PreparedIntegrationRunnerConfigs {
                                 raw: &spec.raw,
                                 path: &path,
                                 source,
-                                config_dir,
+                                config_dir: mapped
+                                    .as_deref()
+                                    .or_else(|| path.parent())
+                                    .unwrap_or(&self.root),
                                 resolver: &resolver,
                             },
                             program,
                             Some(&self.visible_files),
                             project_config::DirectoryPolicy::Strict,
+                            mapped.as_deref(),
                         )
                         .map_err(CheckInputFailure::from_error);
                         ProjectResult {

@@ -66,6 +66,7 @@ fn exported_object_options(
         let mut local_seen = BTreeSet::new();
         let mut object_seen = BTreeSet::new();
         let mut child = Ctx {
+            project_base: None,
             test_scope: Default::default(),
             source,
             bindings,

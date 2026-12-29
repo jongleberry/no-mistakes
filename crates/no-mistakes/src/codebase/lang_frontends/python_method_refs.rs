@@ -1,5 +1,5 @@
 use super::facts::LangFactMap;
-use super::python_symbol_types::{PythonClass, PythonSymbols};
+use super::python_symbol_types::{PythonBinding, PythonClass, PythonSymbols};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -26,11 +26,14 @@ struct PythonReceiverCall {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct PythonMethodIndex {
     classes: BTreeMap<PythonClassId, PythonClass>,
+    module_bindings: BTreeMap<PathBuf, BTreeMap<String, Vec<PythonBinding>>>,
     calls_by_method: BTreeMap<String, Vec<PythonReceiverCall>>,
 }
 
 impl PythonMethodIndex {
     pub(crate) fn add_file(&mut self, file: &Path, symbols: PythonSymbols) {
+        self.module_bindings
+            .insert(file.to_path_buf(), symbols.module_bindings.clone());
         for class in symbols.classes {
             let id = PythonClassId {
                 file: file.to_path_buf(),
@@ -100,6 +103,7 @@ pub(crate) fn python_method_target(
 
 include!("python_method_refs_resolution.rs");
 include!("python_method_refs_c3.rs");
+include!("python_method_refs_modules.rs");
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "python_method_refs_tests.rs"]

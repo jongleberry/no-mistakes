@@ -133,7 +133,8 @@ fn an_unread_include_and_an_unresolved_glob_are_both_kept() {
 fn python_receiver_gaps_carry_their_line_into_json_and_human_output() {
     let root = Path::new("/repo");
     let mut diagnostics = QueryDiagnostics::default();
-    diagnostics.record_python_receiver(&root.join("shop.py"), root, 19, "total");
+    let file = root.join("shop.py");
+    diagnostics.record_python_receivers([(file.as_path(), 19, "total")], root);
     let report = serde_json::to_value(&diagnostics).unwrap();
     assert_eq!(report["incompleteFiles"][0]["line"], 19);
     let mut text = Vec::new();

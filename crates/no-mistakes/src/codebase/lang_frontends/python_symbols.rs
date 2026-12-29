@@ -3,25 +3,19 @@ use ruff_python_ast::{Expr, Stmt, StmtClassDef, StmtFunctionDef};
 use ruff_text_size::Ranged;
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::python_symbol_types::{PythonClass, PythonMemberCall, PythonSymbols};
-
-#[derive(Clone)]
-enum ConstructorWrite {
-    Invalid,
-    Import,
-    Class(String),
-}
+use super::python_symbol_types::{PythonBinding, PythonClass, PythonMemberCall, PythonSymbols};
 
 #[derive(Clone)]
 struct Write {
     owner: Option<String>,
-    constructor: ConstructorWrite,
+    constructor: PythonBinding,
 }
 
 #[derive(Default)]
 struct Scope {
     writes: BTreeMap<String, Vec<Write>>,
     class: bool,
+    wildcard: bool,
 }
 
 struct Reader<'a> {
@@ -35,6 +29,8 @@ struct Reader<'a> {
 }
 
 include!("python_symbols_binding.rs");
+include!("python_symbols_scan.rs");
+include!("python_symbols_comprehension.rs");
 include!("python_symbols_definitions.rs");
 include!("python_symbols_members.rs");
 include!("python_symbols_constructors.rs");
@@ -46,7 +42,6 @@ impl Reader<'_> {
 
     fn receiver_type(&self, expr: &Expr, offset: u32) -> Option<String> {
         match expr {
-            Expr::Name(name) if name.id.as_str() == "self" => self.classes.last().cloned(),
             Expr::Name(name) => self.lookup(name.id.as_str(), offset),
             Expr::Call(call) => self.constructor_type(call),
             _ => None,
@@ -99,5 +94,19 @@ pub(crate) fn read(tree: &ruff_python_ast::ModModule, source: &str) -> PythonSym
         .symbols
         .member_calls
         .sort_by(|left, right| (left.line, &left.member).cmp(&(right.line, &right.member)));
+    reader.symbols.module_bindings = reader.scopes[0]
+        .writes
+        .iter()
+        .map(|(name, writes)| {
+            (
+                name.clone(),
+                writes
+                    .iter()
+                    .map(|write| write.constructor.clone())
+                    .chain(reader.scopes[0].wildcard.then_some(PythonBinding::Invalid))
+                    .collect(),
+            )
+        })
+        .collect();
     reader.symbols
 }

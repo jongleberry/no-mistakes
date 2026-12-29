@@ -11,7 +11,8 @@ impl<'a> Visitor<'a> for Reader<'_> {
                 walk_stmt(self, stmt);
             }
             Stmt::AnnAssign(assign) => {
-                let owner = type_name(&assign.annotation)
+                let owner = self
+                    .annotation_type(&assign.annotation)
                     .or_else(|| assign.value.as_deref().and_then(|value| self.constructor_value(value)));
                 self.bind_target(&assign.target, owner, stmt.start().to_u32());
                 walk_stmt(self, stmt);
@@ -56,19 +57,42 @@ impl<'a> Visitor<'a> for Reader<'_> {
             Stmt::If(_) | Stmt::While(_) => walk_stmt(self, stmt),
             Stmt::Import(import) => {
                 for alias in &import.names {
-                    let local = alias
-                        .asname
-                        .as_ref()
-                        .map_or_else(|| alias.name.split('.').next().unwrap(), |a| a.as_str());
-                    self.bind_import(local, stmt.start().to_u32());
+                    let name = alias.name.as_str();
+                    let (local, target) = alias.asname.as_ref().map_or_else(
+                        || {
+                            (
+                                name.split('.').next().unwrap(),
+                                name.split('.').next().unwrap().to_owned(),
+                            )
+                        },
+                        |asname| (asname.as_str(), name.to_owned()),
+                    );
+                    self.bind_import(local, target, stmt.start().to_u32());
                 }
                 walk_stmt(self, stmt);
             }
             Stmt::ImportFrom(import) => {
+                let module = import.module.as_ref().map(|name| name.as_str()).unwrap_or("");
                 for alias in &import.names {
-                    if alias.name.as_str() != "*" {
+                    if alias.name.as_str() == "*" {
+                        self.bind_wildcard_import();
+                    } else {
                         let local = alias.asname.as_ref().unwrap_or(&alias.name).as_str();
-                        self.bind_import(local, stmt.start().to_u32());
+                        let target = if import.level == 0 {
+                            if module.is_empty() {
+                                alias.name.to_string()
+                            } else {
+                                format!("{module}.{}", alias.name)
+                            }
+                        } else {
+                            format!(
+                                "{}{}.{}",
+                                ".".repeat(import.level as usize),
+                                module,
+                                alias.name
+                            )
+                        };
+                        self.bind_import(local, target, stmt.start().to_u32());
                     }
                 }
                 walk_stmt(self, stmt);

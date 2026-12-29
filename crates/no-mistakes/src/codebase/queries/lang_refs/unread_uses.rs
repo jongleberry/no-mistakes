@@ -144,9 +144,12 @@ impl<'a> UnreadUses<'a> {
         for (file, message) in self.python_gaps() {
             gaps.record_gap(file, &view.root, Reason::MissingFacts, message.clone());
         }
-        for (file, line, method) in &self.python_receivers {
-            gaps.record_python_receiver(file, &view.root, *line, method);
-        }
+        gaps.record_python_receivers(
+            self.python_receivers
+                .iter()
+                .map(|(file, line, method)| (file.as_path(), *line, method.as_str())),
+            &view.root,
+        );
         for (file, message) in self.iter() {
             gaps.record_unread_include(file, &view.root, message.to_string());
         }

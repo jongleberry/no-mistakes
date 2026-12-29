@@ -619,8 +619,8 @@ dependency artifacts participate in semantic native test planning. `symbols`,
 CLI, standalone N-API, and batched `analyzeProject()`. Symbols use declaration
 locations, and call sites use one row per proven referencing file. Python and Go
 symbol dependents use these same references, including lowercase Python functions.
-Qualified Python methods also match receiver calls whose owner is written in the
-code; unproven receivers are reported rather than guessed.
+Qualified Python methods also match receiver calls whose receiver and method
+owner are statically proven; unproven receivers are reported rather than guessed.
 For Rust,
 Swift, and .NET, `symbols` reports accurate declaration kinds (supporting
 `--kind` filtering), masks string literals so literal text never creates false

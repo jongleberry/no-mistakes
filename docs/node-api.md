@@ -196,8 +196,9 @@ caller in `file` and the queried file in `candidates`. Known unrelated packages
 are excluded. A matching method name alone creates no dependency.
 
 For a Python method, `dependents()` returns `unproven-python-receiver` when a
-matching method call uses a receiver whose class cannot be proven. The diagnostic
-identifies the call in `file` and `line`; the unproven call creates no dependency.
+matching method call uses a receiver whose class or method owner cannot be
+proven. The diagnostic identifies the call in `file` and `line`; the unproven
+call creates no dependency.
 
 A source or manifest of another configured language that cannot be read appears
 in `diagnostics` with kind `unreadable-source`, and in the `warnings` of

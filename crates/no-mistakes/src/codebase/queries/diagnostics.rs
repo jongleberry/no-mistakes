@@ -14,6 +14,7 @@ pub struct QueryDiagnostics {
 }
 
 include!("diagnostics/incomplete_file.rs");
+include!("diagnostics/recording.rs");
 
 impl QueryDiagnostics {
     pub(crate) fn from_prepared(files: &[PathBuf], facts: &TsFactMap, root: &Path) -> Self {
@@ -76,22 +77,6 @@ impl QueryDiagnostics {
 
     pub(crate) fn record_gap(&mut self, file: &Path, root: &Path, reason: Reason, message: String) {
         self.record_gap_at_line(file, root, reason, message, None);
-    }
-
-    pub(crate) fn record_python_receiver(
-        &mut self,
-        file: &Path,
-        root: &Path,
-        line: u32,
-        method: &str,
-    ) {
-        self.record_gap_at_line(
-            file,
-            root,
-            Reason::UnprovenPythonReceiver,
-            format!("a call to `{method}` here uses a receiver whose class cannot be proven"),
-            Some(line),
-        );
     }
 
     fn record_gap_at_line(

@@ -24,7 +24,7 @@ impl Reader<'_> {
         };
         if let Some(arguments) = &class.arguments {
             for base in &arguments.args {
-                if let Some(base) = base_type(base) {
+                if let Some(base) = base_type(base).and_then(|base| self.type_string_in_scope(&base)) {
                     info.bases.push(base);
                 } else {
                     info.unknown_bases = true;
@@ -80,14 +80,32 @@ impl Reader<'_> {
             self.bind(function.name.as_str(), None, function.start().to_u32());
             return;
         }
+        let direct_method = self.scopes.last().is_some_and(|scope| scope.class);
+        let implicit_class = self.classes.last().cloned();
+        let parameter_owners: Vec<_> = function
+            .parameters
+            .iter()
+            .map(|parameter| {
+                parameter
+                    .annotation()
+                    .and_then(|annotation| self.annotation_type(annotation))
+            })
+            .collect();
         self.scopes.push(Scope::default());
         for name in self.nonlocal_names.clone() {
             self.bind(&name, None, 0);
         }
         self.definition_path
             .push(format!("{}.<locals>", function.name));
-        for parameter in &function.parameters {
-            let owner = parameter.annotation().and_then(type_name);
+        for (index, parameter) in function.parameters.iter().enumerate() {
+            let mut owner = parameter_owners.get(index).cloned().flatten();
+            if direct_method
+                && index == 0
+                && parameter.name().as_str() == "self"
+                && parameter.annotation().is_none()
+            {
+                owner = implicit_class.clone();
+            }
             self.bind(
                 parameter.name().as_str(),
                 owner,

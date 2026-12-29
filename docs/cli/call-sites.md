@@ -47,9 +47,11 @@ hold another caller, the report is partial and names the code, so a short list i
 not taken for a complete one.
 
 A Python method can be queried as `cart.py Cart.total`. Calls through a receiver
-whose class is statically written count as references. A call to the same method
-name whose receiver class cannot be proven is not a reference; the answer is
-partial with `unproven-python-receiver`, naming that call's file and line. If no
-code calls that method name, no such diagnostic appears.
+count as references only when both the receiver's class and the method owner are
+statically proven. An inherited method must have a proven base chain; a computed
+or unresolved base leaves the owner unproven. A call to the same method
+name whose receiver class or method owner cannot be proven is not a reference;
+the answer is partial with `unproven-python-receiver`, naming that call's file
+and line. If no code calls that method name, no such diagnostic appears.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/call-sites.md)

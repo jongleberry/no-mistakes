@@ -7,7 +7,7 @@ impl Reader<'_> {
             .or_default()
             .push(Write {
                 owner,
-                constructor: ConstructorWrite::Invalid,
+                constructor: PythonBinding::Invalid,
             });
     }
 
@@ -18,11 +18,11 @@ impl Reader<'_> {
             .or_default()
             .push(Write {
                 owner,
-                constructor: ConstructorWrite::Invalid,
+                constructor: PythonBinding::Invalid,
             });
     }
 
-    fn bind_import(&mut self, name: &str, _offset: u32) {
+    fn bind_import(&mut self, name: &str, target: String, _offset: u32) {
         self.scopes
             .last_mut()
             .expect("module scope")
@@ -31,8 +31,14 @@ impl Reader<'_> {
             .or_default()
             .push(Write {
                 owner: None,
-                constructor: ConstructorWrite::Import,
+                constructor: PythonBinding::Import(target),
             });
+    }
+
+    fn bind_wildcard_import(&mut self) {
+        if let Some(scope) = self.scopes.last_mut() {
+            scope.wildcard = true;
+        }
     }
 
     fn bind_class(&mut self, name: &str, path: String, _offset: u32) {
@@ -44,7 +50,7 @@ impl Reader<'_> {
             .or_default()
             .push(Write {
                 owner: None,
-                constructor: ConstructorWrite::Class(path),
+                constructor: PythonBinding::Class(path),
             });
     }
 
@@ -55,10 +61,23 @@ impl Reader<'_> {
                 continue;
             }
             if let Some(writes) = scope.writes.get(name) {
-                return (!writes.is_empty()).then_some(writes);
+                return ((!writes.is_empty()) && !scope.wildcard).then_some(writes);
             }
         }
         None
+    }
+
+    fn wildcard_shadows(&self, name: &str) -> bool {
+        let last = self.scopes.len() - 1;
+        for (index, scope) in self.scopes.iter().enumerate().rev() {
+            if scope.class && index != last {
+                continue;
+            }
+            if scope.writes.contains_key(name) {
+                return scope.wildcard;
+            }
+        }
+        false
     }
 
     fn lookup(&self, name: &str, _offset: u32) -> Option<String> {
@@ -141,49 +160,5 @@ impl Reader<'_> {
             }
             Pattern::MatchValue(_) | Pattern::MatchSingleton(_) => {}
         }
-    }
-
-    fn comprehension(
-        &mut self,
-        generators: &[ruff_python_ast::Comprehension],
-        expr: &Expr,
-    ) {
-        self.scopes.push(Scope::default());
-        for generator in generators {
-            self.bind_target(&generator.target, None, generator.start().to_u32());
-        }
-        walk_expr(self, expr);
-        self.scopes.pop();
-    }
-}
-
-#[derive(Default)]
-struct BindingScan {
-    globals: BTreeSet<String>,
-    nonlocals: BTreeSet<String>,
-}
-
-impl BindingScan {
-    fn read(tree: &ruff_python_ast::ModModule) -> Self {
-        let mut scan = Self::default();
-        scan.visit_body(&tree.body);
-        scan
-    }
-}
-
-impl<'a> Visitor<'a> for BindingScan {
-    fn visit_stmt(&mut self, stmt: &'a Stmt) {
-        match stmt {
-            Stmt::Global(global) => {
-                self.globals
-                    .extend(global.names.iter().map(|name| name.to_string()));
-            }
-            Stmt::Nonlocal(nonlocal) => {
-                self.nonlocals
-                    .extend(nonlocal.names.iter().map(|name| name.to_string()));
-            }
-            _ => {}
-        }
-        walk_stmt(self, stmt);
     }
 }

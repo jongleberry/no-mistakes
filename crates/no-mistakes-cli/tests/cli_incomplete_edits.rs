@@ -48,11 +48,21 @@ fn incomplete_edits_preserve_recovered_imports_and_warn_about_missing_edges() {
             (&["impacted-checks", "hue.ts"], "checks"),
         ] {
             let (report, _) = run(case, args, "json", 0);
+            // One of two tests stays within the default full-suite threshold.
+            let rows = report[field].as_array().unwrap();
             assert_eq!(
-                report[field].as_array().unwrap().is_empty(),
-                case == "broken",
+                rows.len(),
+                usize::from(case != "broken"),
                 "{case} {args:?}: {report}"
             );
+            if case != "broken" {
+                let selected = if field == "checks" {
+                    &rows[0]["files"][0]
+                } else {
+                    &rows[0]["test_file"]
+                };
+                assert_eq!(selected, "mix.test.ts");
+            }
             assert_eq!(report["fallback_triggered"], false);
             if case == "clean" {
                 assert_eq!(report["warnings"], serde_json::json!([]));

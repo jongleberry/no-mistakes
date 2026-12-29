@@ -61,6 +61,7 @@ pub(crate) struct SubjectSymbols {
     pub go_fields: BTreeSet<String>,
     pub go_possible_keys: BTreeSet<String>, // Possible fields stay out of test correspondence.
     pub go_selectors: BTreeMap<String, BTreeSet<String>>,
+    pub laravel_dispatches: BTreeSet<String>,
     pub laravel_workers: Vec<String>,
     pub laravel_events: BTreeSet<String>,
     pub php_dispatches: BTreeSet<String>,

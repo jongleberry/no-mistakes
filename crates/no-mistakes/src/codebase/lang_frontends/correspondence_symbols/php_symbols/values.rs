@@ -1,4 +1,4 @@
-use super::{children, qualified, resolve_class, text, walk};
+use super::{children, resolve_class, spelling, text, walk};
 use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::Node;
 
@@ -31,7 +31,7 @@ pub(super) fn imports(node: Node<'_>, source: &str, mut visit: impl FnMut(bool, 
             || path.rsplit('\\').next().unwrap_or(path),
             |alias| text(alias, source),
         );
-        let full = qualified(prefix, path);
+        let full = spelling(prefix, path);
         visit(is_value, alias.to_ascii_lowercase(), full);
     });
 }

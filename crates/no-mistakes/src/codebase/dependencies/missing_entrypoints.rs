@@ -5,9 +5,7 @@ use super::{
     graph, has_callable_relationship, parse_entrypoint, relationship_filter, EdgeKind, Entrypoint,
     NodeId, SharedTraversalContext, TraverseArgs,
 };
-use crate::codebase::missing_paths::{
-    classify_missing_paths, not_a_file, unknown_paths, DELETED_EARLIER_FILE,
-};
+use crate::codebase::missing_paths::{classify_missing_paths, not_a_file, unknown_paths};
 use crate::codebase::ts_resolver::{normalize_path, TsConfigDiagnostic, TsConfigDiagnosticKind};
 use anyhow::Result;
 use std::collections::HashSet;
@@ -44,46 +42,33 @@ impl SharedTraversalContext {
         let mut diagnostics = Vec::new();
         let mut seen_warned = HashSet::new();
         for argument in &missing {
-            let known_present = argument.candidates.iter().any(|path| {
-                !classified.unknown.contains(path) && !classified.warned.contains_key(path)
+            let known = argument.candidates.iter().find(|path| {
+                !classified.unknown.contains(*path) && !classified.warned.contains_key(*path)
             });
-            if known_present {
-                continue;
-            }
-            if self.graph_has_node(&entrypoints[argument.index].node)? {
-                continue;
-            }
-            let warned = argument
-                .candidates
-                .iter()
-                .find_map(|path| {
-                    classified
-                        .warned
-                        .get(path)
-                        .filter(|detail| **detail == DELETED_EARLIER_FILE)
-                        .map(|detail| (path, *detail))
-                })
-                .or_else(|| {
-                    let root_candidate = argument.candidates.first()?;
-                    classified
-                        .warned
-                        .get(root_candidate)
-                        .map(|detail| (root_candidate, *detail))
-                });
-            if let Some((path, detail)) = warned {
-                if seen_warned.insert(path.clone()) {
-                    diagnostics.push(TsConfigDiagnostic {
-                        kind: TsConfigDiagnosticKind::DeletedEntrypoint,
-                        config: None,
-                        file: Some(path.clone()),
-                        line: None,
-                        detail: detail.into(),
-                        candidates: Vec::new(),
-                    });
+            let (path, kind, detail) = if let Some(path) = known {
+                // A dangling symlink is still an entry in the working tree.
+                if path.symlink_metadata().is_ok() {
+                    continue;
                 }
+                (path, TsConfigDiagnosticKind::MissingTraversalRoot,
+                 "traversal root is missing from the working tree. Empty results cannot rule out consumers.")
+            } else if self.graph_has_node(&entrypoints[argument.index].node)? {
                 continue;
+            } else if let Some((path, detail)) = argument.history_warning(&classified.warned) {
+                (path, TsConfigDiagnosticKind::DeletedEntrypoint, detail)
+            } else {
+                return Err(not_a_file(&argument.raw));
+            };
+            if seen_warned.insert(path.clone()) {
+                diagnostics.push(TsConfigDiagnostic {
+                    kind,
+                    config: None,
+                    file: Some(path.clone()),
+                    line: None,
+                    detail: detail.into(),
+                    candidates: Vec::new(),
+                });
             }
-            return Err(not_a_file(&argument.raw));
         }
         // A callable relationship also starts at functions that are not exported.
         if !has_callable_relationship(allowed) {

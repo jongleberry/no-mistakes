@@ -32,6 +32,7 @@ pub enum TsConfigDiagnosticKind {
     OmittedServerRoute,
     DotnetMsbuildFallback,
     DeletedEntrypoint,
+    MissingTraversalRoot,
     UnknownTypesVersion,
     SwiftManifestIncomplete,
     SwiftXcodeIncomplete,

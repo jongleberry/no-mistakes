@@ -36,6 +36,13 @@ applies its own include and exclude patterns within the project. Project
 policy exclusions apply to both suites. Inline projects inherit root type
 checking by default in Vitest 5 and opt in with `extends: true` in Vitest 4.
 
+A test path can be a pattern to a runner. For example, Node can interpret
+`[id].test.js` as a glob and pass after running only `i.test.js`. Plans protect
+literal paths and narrow ambiguous filters where the runner supports it.
+Vitest matches substrings, so a filter for `auth.test.js` can also run
+`oauth.test.js`. The `vitest-substring-filter` warning identifies an extra
+match while keeping the selected test in the command.
+
 A Jest or Vitest configuration change can break tests without changing any
 import, for example when the runner stops providing globals. The plan selects
 tests that run with the changed configuration, even if it declares no setup

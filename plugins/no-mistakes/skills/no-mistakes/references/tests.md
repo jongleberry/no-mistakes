@@ -53,6 +53,12 @@ overflow, so the recommendation reports a lower bound and can itself exceed
 the budget. Disable both limits with `--full-suite-threshold off --report-size-limit off`
 or `fullSuiteThreshold: "off", reportSizeLimit: "off"` to require details.
 
+Pass the generated runner arguments through unchanged. A file in
+`checks[].files` can have a different spelling in `command` because a runner
+interprets its argument as a glob or regular expression. Check warnings for
+`vitest-substring-filter` (stderr with `--format commands`). Vitest can run
+additional files whose paths contain the selected path.
+
 For scripts using Node’s `execFile` or `execFileSync`, the default
 `maxBuffer` is 1,048,576 bytes. Raise it or leave room for multibyte text.
 For `--format commands` and paths passed to runners, check `getconf ARG_MAX`

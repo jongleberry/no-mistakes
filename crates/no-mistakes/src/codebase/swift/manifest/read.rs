@@ -93,7 +93,7 @@ fn target_argument<'t>(
     values.find_map(|(label, value)| (label == name).then_some(value))
 }
 
-fn target_resources(tree: &Tree, source: &str, body: &str) -> Vec<std::path::PathBuf> {
+fn target_resources(tree: &Tree, source: &str, body: &str) -> Vec<String> {
     let mut paths = Vec::new();
     if let Some(list) = target_argument(tree, source, body, "resources") {
         read_items(list, &mut |item| {
@@ -106,7 +106,7 @@ fn target_resources(tree: &Tree, source: &str, body: &str) -> Vec<std::path::Pat
     paths
 }
 
-fn resource_path(item: Node<'_>, source: &str) -> Option<std::path::PathBuf> {
+fn resource_path(item: Node<'_>, source: &str) -> Option<String> {
     let callee = super::names::called(item)?;
     let (_, kind) = source[callee.byte_range()].rsplit_once('.')?;
     if !matches!(kind, "copy" | "process" | "embedInCode") {

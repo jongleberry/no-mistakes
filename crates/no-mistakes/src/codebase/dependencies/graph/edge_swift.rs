@@ -114,7 +114,7 @@ fn collect_swift_resources(
             let members = swift_target_members(facts, package, target);
             for root in &target.roots {
                 for resource in &target.resources {
-                    let path = crate::codebase::ts_resolver::normalize_path(&root.join(resource));
+                    let path = no_mistakes_invocation::RepoPath::resolve_os_path(root, resource);
                     owners
                         .entry(path)
                         .or_default()

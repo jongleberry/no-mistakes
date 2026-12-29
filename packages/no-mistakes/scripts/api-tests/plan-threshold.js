@@ -107,7 +107,14 @@ test("report size limits apply per native JSON plan", { skip: !compiled }, async
     batch.reports.map((r) => r.result),
     [compact, full],
   );
-  for (const reportSizeLimit of [-1, 1.5, "1%"]) {
+  for (const reportSizeLimit of [-1, 1.5, "1%", null, NaN, Infinity]) {
     await assert.rejects(api.testsPlan({ root, ...options, reportSizeLimit }), /reportSizeLimit/);
+    await assert.rejects(
+      api.analyzeProject({
+        root,
+        reports: [{ type: "testsPlan", ...options, reportSizeLimit }],
+      }),
+      /reportSizeLimit/,
+    );
   }
 });

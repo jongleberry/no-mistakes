@@ -1,8 +1,16 @@
 use super::TestPlan;
 use std::io::{self, Write};
 
+mod comment;
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "size/comment_tests.rs"]
+mod comment_tests;
+
 #[derive(Clone, Copy, Debug)]
 pub struct ReportSizeLimit(pub usize);
+
+pub(in crate::tests) use comment::ReportSizePolicy;
 
 impl Default for ReportSizeLimit {
     fn default() -> Self {
@@ -27,7 +35,7 @@ impl std::str::FromStr for ReportSizeLimit {
 
 impl ReportSizeLimit {
     pub(in crate::tests) fn compact(self, plan: &mut TestPlan) {
-        let size = self.0 + 1;
+        let size = self.0.saturating_add(1);
         let reason = format!("Run the full suite. Selected test report needs at least {size} characters, exceeding the report size limit of {}.", self.0);
         plan.compact(reason);
         plan.execution_targets.clear();

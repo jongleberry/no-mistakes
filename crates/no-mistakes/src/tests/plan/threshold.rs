@@ -1,3 +1,4 @@
+use super::size::ReportSizePolicy;
 use super::{PlanArgs, TestPlan};
 use crate::tests::prepared_plan::PreparedTestPlanRequest;
 use std::sync::OnceLock;
@@ -43,6 +44,7 @@ impl std::str::FromStr for FullSuiteThreshold {
 #[derive(Debug, Default)]
 pub(in crate::tests) struct PlanOutput {
     pub(super) threshold: Option<FullSuiteThreshold>,
+    pub(super) report_size: Option<ReportSizePolicy>,
     suite: OnceLock<usize>,
 }
 

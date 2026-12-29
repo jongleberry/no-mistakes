@@ -112,6 +112,19 @@ pub(super) fn limited(
         limit.check_cli_json(plan)?;
         return Ok(None);
     }
+    if matches!(format, PlanFormat::Commands)
+        && plan.suite_instruction().is_none()
+        && limit.0 != usize::MAX
+    {
+        super::targets::ensure_plan_commands_available(plan, "tests plan")?;
+        if super::targets::command_list_size(plan) > limit.0 {
+            limit.compact(plan);
+            anyhow::bail!(
+                "{} Use --report-size-limit off for individual tests.",
+                plan.fallback_reason.as_deref().unwrap_or_default()
+            );
+        }
+    }
     if plan.suite_instruction().is_none() && limit.0 != usize::MAX {
         let mut text = Text {
             output: String::new(),

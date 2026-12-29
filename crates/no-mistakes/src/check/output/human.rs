@@ -5,7 +5,6 @@ use crate::human_findings::{
     group_by, locations_preview_with_inventory, outcome_summary, without_location_prefix,
 };
 use no_mistakes::codebase::rules::RuleFinding;
-use no_mistakes::codebase::unique_exports::UniqueExportFinding;
 use no_mistakes::integration_tests::IntegrationFinding;
 use no_mistakes::queue::CheckFinding;
 use no_mistakes::react_traits;
@@ -13,6 +12,7 @@ use std::io::Write as _;
 
 mod counts;
 mod parse_gaps;
+mod unique_exports;
 
 pub(super) fn print_check_human(results: &CheckResults) -> std::io::Result<()> {
     if results.partial {
@@ -38,7 +38,7 @@ pub(super) fn print_check_human(results: &CheckResults) -> std::io::Result<()> {
         }
     }
     print_integration_human(&results.integration)?;
-    print_codebase_human(&results.codebase)?;
+    unique_exports::print(&results.codebase)?;
     if let Some(report) = &results.baseline_ratchet {
         print_baseline(report)?;
     }
@@ -133,20 +133,6 @@ fn print_integration_human(findings: &[IntegrationFinding]) -> std::io::Result<(
             "integration[{}:{}] {}:{} {}",
             f.framework,
             f.suite,
-            f.file,
-            f.line,
-            f.message
-        );
-    }
-    Ok(())
-}
-
-fn print_codebase_human(findings: &[UniqueExportFinding]) -> std::io::Result<()> {
-    for f in findings {
-        diagnostic_line!(
-            "{}[{}] {}:{} {}",
-            f.rule,
-            f.export_name,
             f.file,
             f.line,
             f.message

@@ -40,15 +40,10 @@ impl RuleDef {
         {
             return Ok(T::default());
         }
-        let mut options = self.options.clone();
-        if let Some(options) = options.as_mapping_mut() {
-            options.remove("effort");
-            options.remove("unanalyzable");
-            if !legacy_sql_options(&self.rule) {
-                validate_low_alias(self)?;
-                options.remove("unanalyzableSql");
-            }
+        if !legacy_sql_options(&self.rule) {
+            validate_low_alias(self)?;
         }
+        let options = self.decoder_input();
         if matches!(&options, serde_yaml::Value::Mapping(options) if options.is_empty()) {
             return Ok(T::default());
         }
@@ -65,7 +60,19 @@ impl RuleDef {
         } else {
             serde_path_to_error::deserialize(options.into_deserializer())
         };
-        result.map_err(|error| option_location_from_error(self, error, unknown.into_inner()))
+        result.map_err(|error| option_location_from_error::<T>(self, error, unknown.into_inner()))
+    }
+
+    pub(super) fn decoder_input(&self) -> serde_yaml::Value {
+        let mut options = self.options.clone();
+        if let Some(options) = options.as_mapping_mut() {
+            options.remove("effort");
+            options.remove("unanalyzable");
+            if !legacy_sql_options(&self.rule) {
+                options.remove("unanalyzableSql");
+            }
+        }
+        options
     }
 
     fn validate_common_options(&self) -> Result<()> {

@@ -29,3 +29,11 @@ fn default_run_working_directory(value: &serde_yaml::Value) -> Option<&str> {
         .get("working-directory")?
         .as_str()
 }
+
+impl WorkflowRunResolver<'_> {
+    fn visible_target(&self, path: PathBuf) -> Option<PathBuf> {
+        let target = self.sources.and_then(|sources| sources.plan_links.get())
+            .and_then(|links| links.descendant(&path)).unwrap_or(path);
+        (target.starts_with(&self.root) && self.universe.contains(&target)).then_some(target)
+    }
+}

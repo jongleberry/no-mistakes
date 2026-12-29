@@ -63,3 +63,14 @@ pub(in crate::tests) fn ignored_runner(
         TestPlanIgnoredChangedTestsFramework::Jest => TestRunner::Jest,
     }
 }
+
+fn matches_change(
+    sources: &crate::codebase::ts_source::SourceStore,
+    changed: &Path,
+    relative: &str,
+    matches: impl Fn(&str) -> bool,
+) -> bool {
+    matches(relative) || sources.plan_links.get().is_some_and(|links| {
+        links.spellings(changed).any(|alias| matches(&relative_path(&links.root, &alias)))
+    })
+}

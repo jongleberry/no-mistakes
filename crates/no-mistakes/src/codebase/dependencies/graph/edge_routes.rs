@@ -105,6 +105,9 @@ fn collect_route_edges_with_graph_files(
     ));
     let frontend_abs = (!opts.frontend_root.is_empty())
         .then(|| no_mistakes_invocation::RepoPath::resolve_os_path(root, &opts.frontend_root));
+    let frontend_abs = frontend_abs.map(|path| {
+        graph_files.linked_inputs.as_ref().and_then(|links| links.project(&path)).unwrap_or(path)
+    });
     if let Some(frontend_abs) = frontend_abs.as_deref() {
         all_defs.extend(defs_frontend::collect_frontend_routes_from_files(
             frontend_abs,

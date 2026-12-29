@@ -47,6 +47,7 @@ fn collect_workflow_topology_edges(
 ) -> Vec<Edge> {
     let root = crate::codebase::ts_resolver::normalize_path(root);
     let universe: HashSet<PathBuf> = all_files.iter().cloned().collect();
+    let links = sources.and_then(|sources| sources.plan_links.get()).map(Arc::as_ref);
     let workflow_files: HashSet<PathBuf> = topology
         .workflows
         .iter()
@@ -82,7 +83,7 @@ fn collect_workflow_topology_edges(
             steps.insert((job.id.clone(), step.index as usize), step_node.clone());
             edges.push((job_node.clone(), step_node.clone(), EdgeKind::WorkflowStep));
             if let Some(target) = step.uses.as_deref().and_then(|target| {
-                resolve_local_action_descriptor(&root, target, &universe, &action_dirs)
+                resolve_local_action_descriptor(&root, target, &universe, &action_dirs, links)
             }) {
                 edges.push((
                     step_node,
@@ -106,6 +107,7 @@ fn collect_workflow_topology_edges(
                     continue;
                 };
                 let target = normalized_join(&root, target);
+                let target = links.and_then(|links| links.descendant(&target)).unwrap_or(target);
                 if let Some(from) = jobs
                     .get(&edge.from)
                     .filter(|_| workflow_files.contains(&target))

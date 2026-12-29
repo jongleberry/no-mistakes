@@ -79,7 +79,9 @@ pub(super) fn dependency_triggers(
         let compiled_patterns = compile_ordered_patterns(&patterns)?;
         for changed in &dependency_only_changed_files {
             let rel = relative_path(root, changed);
-            if !matches_ordered(&compiled_patterns, &rel) {
+            if !matches_change(sources, changed, &rel, |path| {
+                matches_ordered(&compiled_patterns, path)
+            }) {
                 continue;
             }
             match trigger {

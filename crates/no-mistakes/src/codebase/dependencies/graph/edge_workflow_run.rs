@@ -150,8 +150,8 @@ impl<'a> WorkflowRunResolver<'a> {
         loop {
             let manifest =
                 crate::codebase::ts_resolver::normalize_path(&directory.join("package.json"));
-            if self.universe.contains(&manifest) {
-                return Some(manifest);
+            if let Some(target) = self.visible_target(manifest) {
+                return Some(target);
             }
             if directory == self.root || !directory.pop() || !directory.starts_with(&self.root) {
                 return None;
@@ -192,7 +192,7 @@ impl<'a> WorkflowRunResolver<'a> {
         }
         // Joining an absolute path gives that path.
         let path = crate::codebase::ts_resolver::normalize_path(&working_directory.join(raw));
-        (path.starts_with(&self.root) && self.universe.contains(&path)).then_some(path)
+        self.visible_target(path)
     }
 }
 

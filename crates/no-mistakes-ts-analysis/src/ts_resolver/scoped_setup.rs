@@ -19,6 +19,14 @@ impl<'a> ScopedImportResolver<'a> {
         )
     }
 
+    /// Preserve a request's projected lookup before a graph session exists.
+    pub fn from_prepared_lookup(
+        catalog: &'a TsConfigCatalog,
+        visible: std::sync::Arc<dyn VisiblePathLookup>,
+    ) -> Self {
+        Self::build(catalog, Some(ResolverVisible::Owned(visible)), None)
+    }
+
     /// Reuse the invocation-owned cache registry for each selected config.
     pub fn new_in_session(
         catalog: &'a TsConfigCatalog,

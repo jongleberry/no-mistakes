@@ -400,3 +400,59 @@ fn linked_directory_missing_patch_still_warns() {
         .unwrap()
         .contains("src.inner.missing"));
 }
+
+#[test]
+fn linked_directory_path_parity() {
+    let fixture = fixture_dir("linked-target/paths");
+    let project = |name: &str| {
+        let dir = tempfile::tempdir().unwrap();
+        copy_dir_all(&fixture.join("common"), dir.path());
+        copy_dir_all(&fixture.join(name), dir.path());
+        dir
+    };
+    let direct = project("src");
+    let linked = project("alias");
+    symlink("src", linked.path().join("alias")).unwrap();
+
+    for (file, count, edge) in [
+        ("spawn.js", 1, "process"),
+        ("exec.js", 1, "process"),
+        ("fork.js", 1, "process"),
+        ("server.js", 1, "process"),
+        ("setup.js", 8, "vitest-setup"),
+        ("workflow.js", 1, "workflow-run"),
+        ("actions/local/action.yml", 1, "workflow-uses"),
+        ("doc.txt", 1, "md"),
+        ("app/admin/page.tsx", 1, "route"),
+        ("route.js", 1, "dependency"),
+        ("trigger.txt", 8, "dependency configuration"),
+        ("price.txt", 1, "resource"),
+        ("item/__init__.py", 3, "python"),
+        ("item.py", 1, "resource"),
+    ] {
+        let runner = if file.ends_with(".py") {
+            "python"
+        } else {
+            "vitest"
+        };
+        let changed = format!("src/{file}");
+        let selection = |root: &Path| {
+            let plan = report(
+                root,
+                &["tests", "plan", runner, "--full-suite-threshold", "off"],
+                &["--changed-file", &changed],
+            );
+            assert_eq!(plan["changed_files"], json!([changed]), "{plan}");
+            assert_eq!(plan["fallback_triggered"], file == "trigger.txt", "{plan}");
+            let selected = plan["selected_tests"].as_array().unwrap();
+            assert_eq!(selected.len(), count, "{plan}");
+            for test in selected {
+                let reason = &test["reasons"][0];
+                assert_eq!(reason["path"][0], changed, "{plan}");
+                assert_eq!(reason["via"][0], edge, "{plan}");
+            }
+            (plan["selected_tests"].clone(), plan["warnings"].clone())
+        };
+        assert_eq!(selection(direct.path()), selection(linked.path()), "{file}");
+    }
+}

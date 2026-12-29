@@ -6,9 +6,7 @@ fn emit_lang_edges(
     interner: &PathInterner,
     correspondence: Option<&crate::codebase::lang_frontends::CorrespondenceFacts>,
 ) {
-    if ref_kind == EdgeKind::DartReference {
-        return emit_dart_edges(facts, edges, interner);
-    }
+    if ref_kind == EdgeKind::DartReference { return emit_dart_edges(facts, edges, interner); }
     if let Some(symbols) = correspondence {
         match ref_kind {
             EdgeKind::KotlinReference => {
@@ -37,6 +35,10 @@ fn emit_lang_edges(
                 let scoped: std::collections::BTreeSet<_> = targets
                     .iter()
                     .filter(|target| {
+                        if import_kind == EdgeKind::PythonImport && targets.len() > 1
+                            && targets.contains(&target.with_extension("").join("__init__.py")) {
+                            return false;
+                        }
                         (correspondence.is_some()
                             && targets.len() == 1
                             && matches!(

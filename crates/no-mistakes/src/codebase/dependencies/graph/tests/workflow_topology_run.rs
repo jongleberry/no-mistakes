@@ -91,19 +91,37 @@ fn workflow_working_directory_and_local_action_resolution_are_scoped() {
     let universe = HashSet::from([action.clone()]);
     let action_dirs = [root.join(".github/actions")];
     assert_eq!(
-        resolve_local_action_descriptor(&root, "./.github/actions/local", &universe, &action_dirs,),
+        resolve_local_action_descriptor(
+            &root,
+            "./.github/actions/local",
+            &universe,
+            &action_dirs,
+            None
+        ),
         Some(action)
     );
     assert_eq!(
-        resolve_local_action_descriptor(&root, "actions/checkout@v4", &universe, &action_dirs),
+        resolve_local_action_descriptor(
+            &root,
+            "actions/checkout@v4",
+            &universe,
+            &action_dirs,
+            None
+        ),
         None
     );
     assert_eq!(
-        resolve_local_action_descriptor(&root, "./${{ matrix.action }}", &universe, &action_dirs,),
+        resolve_local_action_descriptor(
+            &root,
+            "./${{ matrix.action }}",
+            &universe,
+            &action_dirs,
+            None
+        ),
         None
     );
     assert_eq!(
-        resolve_local_action_descriptor(&root, "./../outside", &universe, &action_dirs),
+        resolve_local_action_descriptor(&root, "./../outside", &universe, &action_dirs, None),
         None
     );
     let outside_action = root.join("other-actions/local/action.yml");
@@ -113,6 +131,7 @@ fn workflow_working_directory_and_local_action_resolution_are_scoped() {
             "./other-actions/local",
             &HashSet::from([outside_action]),
             &action_dirs,
+            None,
         ),
         None
     );

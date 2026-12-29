@@ -76,19 +76,18 @@ impl LinkedInputs {
             let mut linked_child = false;
             while let Some(part) = prefix {
                 let base = RepoPath::resolve_os_path(root, &module[..part.len()]);
-                if string_target || part == name {
-                    if let Some(target) = self.python_file(facts, &base.with_extension("py")) {
-                        emit(part, &target);
-                        linked_child = true;
-                    }
-                }
                 // Walk lexical parents, including ordinary packages above the link.
                 let init = base.join("__init__.py");
                 if let Some(target) = self.python_file(facts, &init) {
                     emit(part, &target);
                     linked_child = true;
-                } else if linked_child && facts.files.contains_key(&init) {
+                } else if facts.files.contains_key(&init) && linked_child {
                     emit(part, &init);
+                } else if string_target || part == name {
+                    if let Some(target) = self.python_file(facts, &base.with_extension("py")) {
+                        emit(part, &target);
+                        linked_child = true;
+                    }
                 }
                 prefix = part.rsplit_once('.').map(|(parent, _)| parent);
             }

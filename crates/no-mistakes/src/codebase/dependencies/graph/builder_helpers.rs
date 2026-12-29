@@ -84,7 +84,6 @@ fn collect_http_process_edges(
             inputs.root,
             facts,
             &[],
-            inputs.graph_files.indexable(),
             inputs.graph_files,
             &inputs.interner,
         ));

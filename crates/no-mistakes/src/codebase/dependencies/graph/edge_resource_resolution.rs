@@ -129,7 +129,7 @@ fn matching_targets(key: &ResourceResolutionKey, all: &[PathBuf]) -> Option<Vec<
             .filter(|candidate| candidate.parent() == Some(directory))
             .cloned()
             .collect(),
-        ResourceResolutionKey::Glob { cwd, pattern } => glob_targets(candidates, cwd, pattern)?,
+        ResourceResolutionKey::Glob { cwd, pattern } => glob_targets(candidates, cwd, pattern, None)?,
     };
     targets.sort();
     targets.dedup();
@@ -140,25 +140,17 @@ fn glob_targets(
     candidates: std::slice::Iter<'_, PathBuf>,
     cwd: &Path,
     pattern: &str,
+    links: Option<&LinkedInputs>,
 ) -> Option<Vec<PathBuf>> {
-    let mut builder = GlobBuilder::new(pattern);
-    builder.literal_separator(true);
-    let matcher = builder.build().ok()?.compile_matcher();
-    let matches_absolute_path = Path::new(pattern).is_absolute();
-    let targets = candidates
-        .filter(|candidate| {
-            let target = if matches_absolute_path {
-                Some(candidate.as_path())
-            } else {
-                candidate.strip_prefix(cwd).ok()
-            };
-            target.is_some_and(|path| {
-                matcher.is_match(no_mistakes_invocation::RepoPath::slash_portable_display(path))
-            })
-        })
-        .cloned()
-        .collect();
-    Some(targets)
+    let matcher = GlobBuilder::new(pattern).literal_separator(true).build().ok()?.compile_matcher();
+    let absolute = Path::new(pattern).is_absolute();
+    let matches = |candidate: &Path| {
+        let path = if absolute { Some(candidate) } else { candidate.strip_prefix(cwd).ok() };
+        path.is_some_and(|path| matcher.is_match(no_mistakes_invocation::RepoPath::slash_portable_display(path)))
+    };
+    Some(candidates.filter(|candidate| {
+        matches(candidate) || links.is_some_and(|links| links.spellings(candidate).any(|alias| matches(&alias)))
+    }).cloned().collect())
 }
 
 /// Preserve the lexical path stored in the graph, but never permit a visible

@@ -140,6 +140,9 @@ fn collect_timed_resource_edges(
                 // Never read a page outside the prepared safe inventory.
                 ResourceResolutionKey::HtmlBundle(page) => exact_candidate(page, &candidates)
                     .first().and_then(|path| html_scripts::targets(path, &candidates, resolvers.session)),
+                // A wildcard can name a link under cwd whose target is outside it.
+                ResourceResolutionKey::Glob { cwd, pattern } if resolvers.links.is_some() =>
+                    glob_targets(candidates.iter(), cwd, pattern, resolvers.links),
                 probe => expand_resource_key(probe, &candidates),
             };
             (key, targets)

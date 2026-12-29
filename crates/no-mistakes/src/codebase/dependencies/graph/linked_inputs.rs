@@ -1,6 +1,6 @@
 /// Directory links have no children in discovery. Match a resolver probe by
 /// consuming its components once, even if several links point back to root.
-#[derive(PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq)]
 pub(crate) struct LinkedInputs {
     pub(crate) root: PathBuf,
     pub(crate) links: std::collections::HashMap<PathBuf, PathBuf>,
@@ -11,7 +11,7 @@ pub(crate) struct LinkedInputs {
 impl LinkedInputs {
     // Go imports and directory reads name a folder. Resolve that prefix first,
     // then intersect its children with the consumer's prepared inventory.
-    fn project(&self, path: &Path) -> Option<PathBuf> {
+    pub(crate) fn project(&self, path: &Path) -> Option<PathBuf> {
         let link = path.ancestors().find(|p| self.links.contains_key(*p))?;
         if crate::codebase::ts_source::is_under_configured_skip_directories(
             &self.root, path, &self.skip,
@@ -29,9 +29,9 @@ impl LinkedInputs {
     }
 }
 
-struct LinkedVisible {
-    ordinary: Arc<dyn VisiblePathLookup>,
-    inputs: Arc<LinkedInputs>,
+pub(crate) struct LinkedVisible {
+    pub(crate) ordinary: Arc<dyn VisiblePathLookup>,
+    pub(crate) inputs: Arc<LinkedInputs>,
 }
 
 impl VisiblePathLookup for LinkedVisible {
@@ -101,15 +101,8 @@ impl LinkedInputs {
     // changes, and expansion still runs against the safe candidate list.
     fn resource(&self, key: &ResourceResolutionKey) -> Option<ResourceResolutionKey> {
         use ResourceResolutionKey as Key;
-        // Direct file links already have their own selection roots.
-        let project_file = |path: &Path| {
-            if self.links.contains_key(path) {
-                return None;
-            }
-            self.project(path)
-        };
         match key {
-            Key::Exact(path) => project_file(path).map(Key::Exact),
+            Key::Exact(path) => self.descendant(path).map(Key::Exact),
             Key::Directory(path) => self.project(path).map(Key::Directory),
             Key::Glob { cwd, pattern } => {
                 let prefix = literal_directory(pattern);
@@ -122,13 +115,31 @@ impl LinkedInputs {
             Key::Emitted(paths) => {
                 let mut places = paths.clone();
                 for place in &mut places {
-                    if let Some(target) = project_file(place) {
+                    if let Some(target) = self.descendant(place) {
                         *place = target;
                     }
                 }
                 Some(Key::Emitted(places))
             }
-            Key::HtmlBundle(path) => project_file(path).map(Key::HtmlBundle),
+            Key::HtmlBundle(path) => self.descendant(path).map(Key::HtmlBundle),
         }
+    }
+}
+
+impl LinkedInputs {
+    // File links retain their own inventory nodes.
+    pub(crate) fn descendant(&self, path: &Path) -> Option<PathBuf> {
+        if self.links.contains_key(path) { return None; }
+        self.project(path)
+    }
+
+    // Visit each prepared directory link once. Never feed a spelling back
+    // into the iterator, even when several links target the repository root.
+    pub(crate) fn spellings<'a>(&'a self, path: &'a Path) -> impl Iterator<Item = PathBuf> + 'a {
+        self.links.iter().filter_map(move |(link, target)| {
+            if !self.directory_links.contains(link) { return None; }
+            let alias = link.join(path.strip_prefix(target).ok()?);
+            (self.project(&alias).as_deref() == Some(path)).then_some(alias)
+        })
     }
 }

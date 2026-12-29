@@ -150,48 +150,37 @@ fn collect_process_spawn_edges(
     root: &Path,
     facts: Option<&dyn TsFactLookup>,
     files: &[(PathBuf, String)],
-    graph_files: &[PathBuf],
-    visible_files: &dyn crate::codebase::ts_resolver::VisiblePathLookup,
+    graph_files: &GraphFiles,
     interner: &PathInterner,
 ) -> Vec<Edge> {
     use crate::codebase::ts_process_spawn::extract_spawn_edges_from_visible;
 
+    let links = graph_files.linked_inputs.as_ref();
+    let visible_files: &dyn VisiblePathLookup = graph_files;
+    let edge = |e: &crate::codebase::ts_process_spawn::SpawnEdge| {
+        let entry = links.and_then(|links| links.descendant(&e.entry));
+        let entry = entry.as_ref().unwrap_or(&e.entry);
+        visible_files.contains_visible(entry).then(|| (
+            NodeId::file_in(interner, e.spawner.clone()),
+            NodeId::file_in(interner, entry.clone()),
+            EdgeKind::ProcessSpawn,
+        ))
+    };
     if let Some(facts) = facts {
-        return graph_files
-            .par_iter()
+        return graph_files.indexable().par_iter()
             .filter_map(|path| facts.get_ts_facts(path))
-            .flat_map_iter(|file_facts| {
-                file_facts
-                    .process_spawns
-                    .iter()
-                    .filter(|edge| visible_files.contains_visible(&edge.entry))
-                    .map(|e| {
-                        (
-                            NodeId::file_in(interner, e.spawner.clone()),
-                            NodeId::file_in(interner, e.entry.clone()),
-                            EdgeKind::ProcessSpawn,
-                        )
-                    })
-            })
+            .flat_map_iter(|facts| facts.process_spawns.iter().filter_map(edge))
             .collect();
     }
-
-    files
-        .par_iter()
-        .flat_map_iter(|(spawner, source)| {
-            extract_spawn_edges_from_visible(source, spawner, root, visible_files)
-                .into_iter()
-                .filter(|edge| visible_files.contains_visible(&edge.entry))
-                .map(|e| {
-                    (
-                        NodeId::file_in(interner, e.spawner),
-                        NodeId::file_in(interner, e.entry),
-                        EdgeKind::ProcessSpawn,
-                    )
-                })
-                .collect::<Vec<_>>()
-        })
-        .collect()
+    let linked = links.map(|inputs| LinkedVisible {
+        ordinary: visible_files.normalized_visible(),
+        inputs: inputs.clone(),
+    });
+    let lookup = linked.as_ref().map_or(visible_files, |lookup| lookup as _);
+    files.par_iter().flat_map_iter(|(spawner, source)| {
+        extract_spawn_edges_from_visible(source, spawner, root, lookup)
+            .iter().filter_map(edge).collect::<Vec<_>>()
+    }).collect()
 }
 
 // ── Filter spec ──────────────────────────────────────────────────────────────

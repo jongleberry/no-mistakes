@@ -3,6 +3,7 @@ fn resolve_local_action_descriptor(
     target: &str,
     universe: &HashSet<PathBuf>,
     action_dirs: &[PathBuf],
+    links: Option<&LinkedInputs>,
 ) -> Option<PathBuf> {
     let root = crate::codebase::ts_resolver::normalize_path(root);
     let target = target.strip_prefix("./")?;
@@ -22,5 +23,6 @@ fn resolve_local_action_descriptor(
     ["action.yml", "action.yaml"]
         .into_iter()
         .map(|name| crate::codebase::ts_resolver::normalize_path(&directory.join(name)))
+        .map(|path| links.and_then(|links| links.descendant(&path)).unwrap_or(path))
         .find(|path| universe.contains(path))
 }

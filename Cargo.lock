@@ -1670,6 +1670,7 @@ dependencies = [
  "no-mistakes-rules-queues",
  "no-mistakes-rules-testing",
  "no-mistakes-rules-tsconfig-gate",
+ "no-mistakes-rules-web",
  "no-mistakes-ts-analysis",
  "no-mistakes-ts-facts",
  "oxc_allocator",
@@ -2324,6 +2325,30 @@ dependencies = [
  "serde_yaml",
  "tree-sitter",
  "tree-sitter-bash",
+]
+
+[[package]]
+name = "no-mistakes-rules-web"
+version = "0.119.1"
+dependencies = [
+ "anyhow",
+ "globset",
+ "memchr",
+ "no-mistakes-core",
+ "no-mistakes-invocation",
+ "no-mistakes-playwright",
+ "no-mistakes-rule-kernel",
+ "no-mistakes-testing-engine",
+ "oxc_allocator",
+ "oxc_ast",
+ "oxc_ast_visit",
+ "oxc_semantic",
+ "oxc_span",
+ "rayon",
+ "serde",
+ "serde_json",
+ "serde_yaml",
+ "tempfile",
 ]
 
 [[package]]

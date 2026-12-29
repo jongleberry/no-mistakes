@@ -1,0 +1,7 @@
+generatedSources:
+  - name: protobuf
+    inputs:
+      - proto/**/*.proto
+      - buf.gen.yaml
+    outputs:
+      - gen/**/*_pb.ts

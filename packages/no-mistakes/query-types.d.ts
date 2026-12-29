@@ -92,10 +92,14 @@ export interface DeadExportResult {
   reason?: DeadExportReason;
   /** A use cannot be ruled out. Excluded from anyDead. */
   uncertain?: boolean;
+  /** Set when the file is a declared generated output or carries a recognized generator header marker. Does not change anyDead or exit status. */
+  generated?: boolean;
 }
 
 export interface DeadExportsResult extends QueryDiagnostics {
   file: string;
+  /** Set when the file is a declared generated output or carries a recognized generator header marker. Does not change anyDead or exit status. */
+  generated?: boolean;
   results: DeadExportResult[];
   anyDead: boolean;
 }

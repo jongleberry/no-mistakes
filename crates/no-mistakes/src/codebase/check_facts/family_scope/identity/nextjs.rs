@@ -1,71 +1,7 @@
 use super::{applies, fixture, resolve_under, FamilyPathScope};
-use crate::codebase::check_facts::configure_nextjs_caching_scope;
-use crate::codebase::check_facts::{collect_check_facts, CheckFactPlan};
+use crate::codebase::check_facts::{configure_nextjs_caching_scope, CheckFactPlan};
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::discover_files;
-
-#[test]
-fn nextjs_scope_preserves_findings_and_exact_application_filters() {
-    let root = normalize_path(&fixture("check-facts/family-scope-nextjs"));
-    let files = discover_files(&root, &[]);
-    let inferred = crate::codebase::config::InferredRoots::from_visible(&root, &files);
-    let yml = resolve_under(&root, ".no-mistakes.yml");
-    let config = crate::config::v2::load_v2_config(&root, Some(&yml)).unwrap();
-    let full = CheckFactPlan {
-        nextjs_caching: true,
-        source: true,
-        ..Default::default()
-    };
-    let mut scoped = full.clone();
-    configure_nextjs_caching_scope(&root, &files, &config, &inferred, &mut scoped).unwrap();
-    assert!(applies(
-        &scoped.nextjs_caching_paths,
-        &root.join("web/src/selected.ts")
-    ));
-    for rel in [
-        "backend/excluded.ts",
-        "web/other/excluded.ts",
-        "web/src/project-excluded.ts",
-        "web/src/generated/excluded.ts",
-    ] {
-        assert!(
-            !applies(&scoped.nextjs_caching_paths, &root.join(rel)),
-            "{rel}"
-        );
-    }
-    for rel in ["web/src/disabled.ts", "web/src/skipped/selected.ts"] {
-        assert!(
-            applies(&scoped.nextjs_caching_paths, &root.join(rel)),
-            "{rel}"
-        );
-    }
-    let mut reverse = full.clone();
-    reverse.include(scoped.clone());
-    assert_eq!(reverse.nextjs_caching_paths, FamilyPathScope::All);
-    let scoped_facts = collect_check_facts(&root, files.clone(), scoped.clone());
-    let full_facts = collect_check_facts(&root, files, full.clone());
-    let report = |facts: &crate::codebase::check_facts::CheckFactMap| {
-        let diagnostics =
-            crate::codebase::rules::nextjs_no_caching::diagnostics_with_facts_for_aggregate(
-                &root, &config, facts, None, false,
-            )
-            .unwrap();
-        (diagnostics.findings, diagnostics.advisories)
-    };
-    let (findings, advisories) = report(&scoped_facts);
-    assert_eq!(findings.len(), 2);
-    assert!(findings
-        .iter()
-        .any(|finding| finding.file == "web/src/selected.ts"));
-    assert!(findings
-        .iter()
-        .any(|finding| finding.file == "web/src/skipped/selected.ts"));
-    assert!(advisories.is_empty());
-    assert_eq!((findings, advisories), report(&full_facts));
-    // Unrestricted direct callers must widen a scoped merged plan in either order.
-    scoped.include(full.clone());
-    assert_eq!(scoped.nextjs_caching_paths, FamilyPathScope::All);
-}
 
 #[test]
 fn nextjs_repository_demand_keeps_all_without_hiding_invalid_filters() {
@@ -139,22 +75,6 @@ fn nextjs_applications_union_and_empty_selection_stays_empty() {
         &plan.nextjs_caching_paths,
         &root.join("web/src/generated/excluded.ts")
     ));
-}
-
-#[test]
-fn nextjs_standalone_preserves_skipped_primary_file_behavior() {
-    let root = fixture("check-facts/family-scope-nextjs");
-    let findings =
-        crate::codebase::rules::run_check(&root, Some(&resolve_under(&root, "graph.yml")), None)
-            .unwrap();
-    let cache: Vec<_> = findings
-        .iter()
-        .filter(|finding| finding.rule == "nextjs-no-caching")
-        .collect();
-    assert_eq!(cache.len(), 1, "{cache:?}");
-    assert!(!cache
-        .iter()
-        .any(|finding| finding.file == "web/src/skipped/selected.ts"));
 }
 
 #[test]

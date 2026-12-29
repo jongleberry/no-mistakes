@@ -108,8 +108,10 @@ pub(crate) use super::selected_files::*;
 #[doc(hidden)]
 pub use super::sort_findings::{sort_by_file, sort_findings};
 pub(crate) use super::sql_glob_rules::run_sql_rule_with_glob_filters;
+pub(crate) use super::target_roots::target_project_root;
 #[doc(hidden)]
-pub use super::target_roots::{file_allowed_by_roots_and_skip, skip_dir_set, target_roots};
-pub(crate) use super::target_roots::{target_project_root, target_roots_with_inferred};
+pub use super::target_roots::{
+    file_allowed_by_roots_and_skip, skip_dir_set, target_roots, target_roots_with_inferred,
+};
 #[doc(hidden)]
 pub use super::variant_findings::{index_sql_variants, VariantFindingDedup};

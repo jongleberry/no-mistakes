@@ -1,0 +1,11 @@
+version: 2
+rules:
+  - rule: postgres-required-predicates
+    scope: repository
+    options:
+      sqlInclude: ["reads.sql"]
+      executorNames: []
+      relations:
+        - table: records
+          requireColumns: [id]
+      requireMatches: []

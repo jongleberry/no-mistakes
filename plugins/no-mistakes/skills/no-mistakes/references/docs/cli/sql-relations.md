@@ -14,9 +14,30 @@ no-mistakes sql-relations src/queries.ts --import-specifier '@example/db' --form
 no-mistakes sql-relations src/queries.ts --sql-tag '@example/db#sql' --import-specifier '@example/db' --relation items
 ```
 
-At least one `FILE` and at least one of `--sql-tag` or `--import-specifier` are
+At least one `FILE` and at least one of `--sql-tag`, `--sql-constant` or `--import-specifier` are
 required. Files are relative to `--root` (default: the current directory) or
 absolute.
+
+## Inventory exported constants
+
+```sh
+no-mistakes sql-relations src/queries.mts --sql-constant 'src/queries.mts#insertItem' --json
+```
+
+Pass `sqlConstants: [{ module: "src/queries.mts", name: "insertItem" }]` to
+`sqlRelations` or its `analyzeProject` report. Repeat the flag or list more
+selectors for additional exports. The module must name an exact TS/JS input
+file relative to the root or absolute. Use the exported identifier, including
+a local export alias. The final `#` separates the name, so paths can contain
+`#`. A missing explicit export (including a private binding) fails the CLI
+and rejects the Node request with the file and name. Only local `const`
+declarations initialized with a quoted string or untagged template qualify.
+Re-exports, aliases of other values and call results are ignored.
+
+Rows locate the relation in the declaration. A dynamic table name produces
+`dynamic-relation` in `unresolved`. A declaration does not prove execution.
+Executor calls are inventoried separately and an imported argument can still
+be unresolved at its call site.
 
 ## Which templates are read
 
@@ -239,14 +260,14 @@ never filtered. Names are read as SQL reads them, so `Items` matches `items` and
   one with `sql.raw(table)` as its table name, reports `unparsed-template`
   rather than `dynamic-relation`.
 
-Key options: `--sql-tag`, `--import-specifier`, `--executor-name`,
+Key options: `--sql-tag`, `--sql-constant`, `--import-specifier`, `--executor-name`,
 `--extra-executor-name`, `--exclude-executor-name`, `--executor-factory-name`,
 `--executor-type-name`, `--relation`, `--root`, `--format` and `--json`.
 `--format human` prints `file:line access relation`; `--format paths` prints the
 files that have a row. Omitted `--format` is human when stdout is a terminal and
 JSON otherwise.
 
-Node API: `sqlRelations({ files, sqlTags, importSpecifier, executorNames,
+Node API: `sqlRelations({ files, sqlTags, sqlConstants, importSpecifier, executorNames,
 extraExecutorNames, excludeExecutorNames, executorFactoryNames,
 executorTypeNames, relations, root })`, or a `{ type: "sqlRelations", files,
-sqlTags, importSpecifier, ... }` report in `analyzeProject()`.
+sqlTags, sqlConstants, importSpecifier, ... }` report in `analyzeProject()`.

@@ -14,6 +14,14 @@ test("SQL relation declarations cover the call and the analyzeProject report", (
     sqlRelationsTypes,
     /reason: SqlRelationsUnresolvedReason;\s+[^}]*message\?: string;/,
   );
+  assert.match(
+    sqlRelationsTypes,
+    /export interface SqlRelationsConstant \{[^}]*module: string;[^}]*name: string;/,
+  );
+  assert.match(
+    sqlRelationsTypes,
+    /sqlConstants\?: \[SqlRelationsConstant, \.\.\.SqlRelationsConstant\[\]\];/,
+  );
   for (const field of [
     "sqlTags\\?:",
     "importSpecifier\\?:",

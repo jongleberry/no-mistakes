@@ -9,6 +9,7 @@ use std::cell::OnceCell;
 use std::collections::{BTreeSet, HashSet};
 
 mod appends;
+mod constants;
 mod copied;
 mod edges;
 mod fragments;
@@ -71,6 +72,7 @@ pub(super) fn collect<'a>(
     program: &'a ast::Program<'a>,
     source: &str,
     tags: &[TrustedSqlTag],
+    constants: Option<&BTreeSet<String>>,
     executor_call_starts: &HashSet<u32>,
     unresolved: &mut BTreeSet<(u32, Unresolved)>,
 ) -> Units {
@@ -89,6 +91,17 @@ pub(super) fn collect<'a>(
     let mut memo = fragments::FragmentMemo::default();
     for node in built.semantic.nodes().iter() {
         match node.kind() {
+            export @ (AstKind::ExportDeclaration(_) | AstKind::ExportNamedDeclaration(_))
+                if matches!(
+                    built.semantic.nodes().parent_kind(node.id()),
+                    AstKind::Program(_)
+                ) =>
+            {
+                if let Some(names) = constants {
+                    bindings.constants(export, names, source, &mut units);
+                }
+            }
+            _ if tags.is_empty() => continue,
             AstKind::TaggedTemplateExpression(tagged) => match bindings.tag(&tagged.tag) {
                 Trust::Trusted => units.texts.push(bindings.template(&tagged.quasi, source)),
                 Trust::Unknown => {

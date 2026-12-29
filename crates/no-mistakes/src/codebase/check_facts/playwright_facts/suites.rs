@@ -12,18 +12,20 @@ pub(super) use bindings::{bindings, Bindings};
 use no_mistakes_playwright::playwright_urls::{computed::SuiteOptions, SuiteUse};
 use no_mistakes_playwright::test_calls::{TestPolicy, TestStatus};
 
+mod layers;
+
 #[derive(Clone, PartialEq)]
 enum Value {
-    Test(SuiteOptions),
+    Test(layers::TestResolution),
     UnknownTest,
     Function(SuiteOptions),
     Override,
-    Object(SuiteOptions),
+    Object(layers::ObjectBinding),
     Other,
 }
 
 mod resolve;
-use resolve::{inherit, resolve};
+use resolve::resolve;
 mod options;
 use options::linked;
 mod apply;
@@ -67,7 +69,7 @@ pub(super) fn link(
         }
         let usage = &unknown_usage(usage, &affected_statuses);
         let receiver = if usage.native {
-            Some(Value::Test(SuiteOptions::Inherit))
+            Some(Value::Test(layers::TestResolution::empty()))
         } else {
             resolve(files, resolver, spec, &usage.receiver)
         };

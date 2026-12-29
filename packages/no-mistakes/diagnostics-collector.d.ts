@@ -83,6 +83,10 @@ export function collectDiagnostics(
 ): Promise<DiagnosticsResult<Api.PostgresSqlFacts[]>>;
 export function collectDiagnostics(
   operation: "extractExecutedPostgresSql",
+  options: Api.PostgresSqlOutputRequest,
+): Promise<DiagnosticsResult<Api.PostgresSqlOutputReport>>;
+export function collectDiagnostics(
+  operation: "extractExecutedPostgresSql",
   options: Api.ExecutedPostgresSqlOptions<true> & { includeDiagnostics: true },
 ): Promise<DiagnosticsResult<Api.ExecutedPostgresSqlReport>>;
 export function collectDiagnostics(

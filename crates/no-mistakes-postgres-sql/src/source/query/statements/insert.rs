@@ -24,7 +24,15 @@ impl Collector<'_, '_> {
         };
         let core =
             crate::source::insert::project_cte_core(value, conflict_facts.as_ref(), self.locations);
-        if !core.complete {
+        // Assignment values are walked below even when their provenance is unknown.
+        let complete = if self.read_proofs {
+            core.table.is_some()
+                && crate::source::insert::supported_modifiers(value)
+                && matches!(value.on, None | Some(OnInsert::OnConflict(_)))
+        } else {
+            core.complete
+        };
+        if !complete {
             self.unsupported(
                 scope,
                 PostgresSqlQueryClause::Other,

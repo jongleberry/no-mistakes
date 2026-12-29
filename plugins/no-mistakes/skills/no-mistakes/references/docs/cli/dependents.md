@@ -32,7 +32,7 @@ in a different package. An empty file list does not rule out that caller.
 
 For a Python `unproven-python-receiver` diagnostic, inspect the call at the
 reported file and line. That call is not counted as a dependent because its
-receiver class could not be proven.
+receiver class or method owner could not be proven.
 
 When a computed module path could change the answer, the traversal is partial.
 The `computed-import` diagnostic names the caller. The file list includes only

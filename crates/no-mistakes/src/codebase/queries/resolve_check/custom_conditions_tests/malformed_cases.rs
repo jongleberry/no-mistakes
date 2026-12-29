@@ -72,15 +72,21 @@ fn malformed_custom_conditions_keep_paths_and_treat_conditions_as_unset() {
         let entry = format!("{dir}/entry.ts");
         let broken = format!("{dir}/broken-alias.ts");
         let barrel = format!("{dir}/barrel.ts");
+        let node10 = dir.contains("node10");
+        let reef_row = if node10 {
+            ("reef/order-ab", "static", "unresolved", None)
+        } else {
+            ("reef/order-ab", "static", "resolved", Some("fallback.ts"))
+        };
 
         for tsconfig in [None, Some(config.as_str())] {
             assert_rows((
                 &entry,
                 tsconfig,
-                true,
+                !node10,
                 &[
                     ("@alias/tide", "static", "resolved", Some("tide.ts")),
-                    ("reef/order-ab", "static", "resolved", Some("fallback.ts")),
+                    reef_row,
                 ],
             ));
             assert_rows((
@@ -89,20 +95,19 @@ fn malformed_custom_conditions_keep_paths_and_treat_conditions_as_unset() {
                 false,
                 &[("@alias/missing", "static", "unresolved", None)],
             ));
+            let tag = (!node10).then(|| "fallback.ts".to_owned());
             assert_eq!(
                 exports_resolved(&barrel, tsconfig),
-                [
-                    ("tide", Some("tide.ts".to_owned())),
-                    ("tag", Some("fallback.ts".to_owned())),
-                ],
+                [("tide", Some("tide.ts".to_owned())), ("tag", tag)],
                 "{dir} tsconfig={tsconfig:?}"
             );
             let (files, diagnostics) = deps_report(&entry, tsconfig);
-            assert_eq!(
-                files,
-                ["fallback.ts", "tide.ts"],
-                "{dir} tsconfig={tsconfig:?}"
-            );
+            let expected_files: &[&str] = if node10 {
+                &["tide.ts"]
+            } else {
+                &["fallback.ts", "tide.ts"]
+            };
+            assert_eq!(files, expected_files, "{dir} tsconfig={tsconfig:?}");
             assert!(
                 diagnostics.is_empty(),
                 "{dir} tsconfig={tsconfig:?}: {diagnostics:?}"

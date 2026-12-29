@@ -48,5 +48,7 @@ pub mod postgres_sql_statement_policy;
 pub mod postgres_status_with_lifecycle_timestamps;
 pub mod postgres_table_shape;
 pub mod postgres_unanalyzable_schema;
-pub(crate) mod postgres_undeclared_executors;
-pub(crate) mod postgres_unmatched_executors;
+#[doc(hidden)]
+pub mod postgres_undeclared_executors;
+#[doc(hidden)]
+pub mod postgres_unmatched_executors;

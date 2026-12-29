@@ -26,6 +26,8 @@ pub(crate) struct SymbolLocation {
 #[derive(Debug, Clone, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct CallerEntry {
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) possible: bool,
     pub(crate) file: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) symbol: Option<String>,

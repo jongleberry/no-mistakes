@@ -10,8 +10,7 @@ pub(in crate::integration_tests::runner_config) fn with_request_program<T>(
         let request = caches.last()?;
         let wants_tokens = request.fact_plan.as_ref().is_some_and(|plan| {
             let path = crate::codebase::ts_resolver::normalize_path(path);
-            plan.primary_plan.test_body_paths.contains(&path)
-                || plan.graph_plan.test_body_paths.contains(&path)
+            plan.primary_plan.requires_tokens(&path) || plan.graph_plan.requires_tokens(&path)
         });
         Some((
             request.programs.clone(),

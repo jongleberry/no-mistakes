@@ -128,7 +128,7 @@ convergent `DO UPDATE`.
 INSERT INTO items (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
 ```
 
-Use `no-mistakes-disable-next-line postgres-idempotent-insert` or
+Outside query templates, use `no-mistakes-disable-next-line postgres-idempotent-insert` or
 `no-mistakes-disable-line` for a one-off, or `no-mistakes-disable-file`
 when a whole file is an intentional exception.
 
@@ -473,7 +473,9 @@ repository `unanalyzable` policies override these defaults.
 
 ## Suppression
 
-Use `no-mistakes-disable-next-line postgres-idempotent-insert` or
+[Suppress a finding inside an executed SQL template](../docs/configuration/suppressions.md#executed-sql-templates).
+
+Outside query templates, use `no-mistakes-disable-next-line postgres-idempotent-insert` or
 `no-mistakes-disable-line`; use the file directive only for an intentional
 non-idempotent load.
 

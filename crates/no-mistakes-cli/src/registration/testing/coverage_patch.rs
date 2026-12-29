@@ -7,7 +7,13 @@ use no_mistakes_rules_testing::coverage_patch::{self, lcov_files, PatchCoverage,
 
 pub(super) const RULE: CoveragePatchRule = CoveragePatchRule {
     require_records: |root, configured, sources| {
-        let resolved = lcov_files::resolve_lcov_files(root, &root.canonicalize()?, configured)?;
+        let resolved =
+            lcov_files::resolve_lcov_files(root, &root.canonicalize()?, &configured.lcov_files)?;
+        no_mistakes_rule_kernel::lcov_providers::resolve(
+            RULE_ID,
+            &configured.lcov_providers,
+            resolved.iter().map(|(name, _)| name.as_str()),
+        )?;
         measure_files::require_records(&resolved, sources)
     },
     evaluate: |request| {
@@ -21,6 +27,13 @@ pub(super) const RULE: CoveragePatchRule = CoveragePatchRule {
             &canonical_root,
             &request.options.lcov_files,
         )?;
+        let reports = crate::registration::lcov::Reports::new(
+            request.root,
+            request.facts.filter(|_| request.options.head.is_none()),
+            RULE_ID,
+            &request.options.lcov_providers,
+            resolved_lcovs.iter().map(|(name, _)| name.as_str()),
+        )?;
         if request.options.require_records {
             measure_files::require_records(&resolved_lcovs, request.sources)?;
         }
@@ -29,6 +42,7 @@ pub(super) const RULE: CoveragePatchRule = CoveragePatchRule {
             request.policy,
             &mut coverage,
             &resolved_lcovs,
+            &reports,
             request.sources,
             &mut output,
         )?;

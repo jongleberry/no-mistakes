@@ -1,0 +1,12 @@
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "module": "nodenext",
+    "moduleResolution": "nodenext"
+  },
+  "include": [
+    "main.ts",
+    "packages/**/*.js",
+    "packages/**/*.ts"
+  ]
+}

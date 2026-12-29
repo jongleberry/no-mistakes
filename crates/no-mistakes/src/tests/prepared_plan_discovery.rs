@@ -35,11 +35,15 @@ impl PreparedTestPlanRequest {
     pub(crate) fn planning_changed_files(&self, framework: Option<TestFramework>) -> Vec<PathBuf> {
         // Prepared resource candidates already include deleted files. Trace their
         // graph nodes even though the files no longer pass the existence check.
-        let removed = self
-            .collected
-            .deleted
+        let swift_removed =
+            matches!(framework, Some(TestFramework::Swift)).then(|| plan::import_deletions(self));
+        let removed = swift_removed
+            .as_ref()
+            .unwrap_or(&self.collected.deleted)
             .iter()
             .filter(|path| match framework {
+                // A copied SwiftPM directory can contain files of any extension.
+                Some(TestFramework::Swift) => true,
                 Some(TestFramework::Python) => !path.extension().is_some_and(|ext| ext == "py"),
                 Some(TestFramework::Go) => {
                     !path.extension().is_some_and(|ext| ext == "go")

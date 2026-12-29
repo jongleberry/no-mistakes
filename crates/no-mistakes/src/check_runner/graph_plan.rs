@@ -91,6 +91,7 @@ pub fn prepare(
                 graph_plan,
                 prepared,
             );
+        prepared.scope_export_reads(graph_plan, inputs.tsconfig, plan);
         plan.graph.include(fact_plan);
         plan.graph_context = fact_context;
         plan.graph_context.checkout_methods =

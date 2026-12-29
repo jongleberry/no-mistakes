@@ -169,3 +169,26 @@ impl<'a> Visitor<'a> for Reader<'a> {
         self.expression(expr);
     }
 }
+
+/// Names bound only by one unconditional, simple module assignment.
+/// Visit its value for nested writes and count every other binding against it.
+pub(in crate::codebase::lang_frontends) fn single_assignments(body: &[Stmt]) -> BTreeSet<&str> {
+    let mut candidates = BTreeSet::new();
+    let mut effects = BodyEffects {
+        class: true, // Module annotations, like class annotations, can execute.
+        ..Default::default()
+    };
+    for stmt in body {
+        if let Stmt::Assign(assign) = stmt {
+            if let [Expr::Name(name)] = assign.targets.as_slice() {
+                if candidates.insert(name.id.as_str()) {
+                    effects.visit_expr(&assign.value);
+                    continue;
+                }
+            }
+        }
+        effects.visit_stmt(stmt);
+    }
+    candidates.retain(|name| !effects.writes.contains(*name));
+    candidates
+}

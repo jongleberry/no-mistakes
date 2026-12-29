@@ -7,7 +7,8 @@ use super::{
     Arc, NoMistakesConfig, Path, PathBuf, Result, PREPARED_EMBEDDED_SQL_RULE_IDS,
 };
 
-pub(crate) fn prepare_rule_sql_facts(
+#[doc(hidden)]
+pub fn prepare_rule_sql_facts(
     root: &Path,
     files: &[PathBuf],
     sources: Arc<crate::codebase::ts_source::SourceStore>,

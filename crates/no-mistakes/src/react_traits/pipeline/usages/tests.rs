@@ -389,3 +389,21 @@ fn classifies_story_and_test_files() {
     assert!(is_test("a.spec.tsx"));
     assert!(!is_test("a.tsx"));
 }
+
+#[test]
+fn split_workspace_react_usages_follow_main() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/workspace-main-field/fixture/split")
+        .canonicalize()
+        .unwrap();
+    let report = run_usages(
+        &root,
+        None,
+        "packages/ui/index.js#Button",
+        &[],
+        &UsagesInclude::all(),
+    )
+    .unwrap();
+    assert_eq!(report.callsites.len(), 1);
+    assert_eq!(report.callsites[0].file, "app.tsx");
+}

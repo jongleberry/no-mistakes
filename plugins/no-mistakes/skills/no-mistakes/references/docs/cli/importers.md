@@ -6,6 +6,11 @@ loads establish a file dependency without implying a named runtime binding.
 A computed path that could name the target leaves `partial` true and identifies
 the caller in `incompleteFiles`.
 
+A value import counts as a direct importer of both the TypeScript target and
+the runtime entry when they differ. For example, a consumer of a package with
+`index.d.ts` and `index.js` appears on both files. A type-only consumer appears
+only on the declaration.
+
 List the files that directly import a single file, with a dependents count.
 
 ```sh

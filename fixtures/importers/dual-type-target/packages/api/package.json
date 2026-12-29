@@ -3,10 +3,8 @@
   "private": true,
   "exports": {
     ".": {
-      "import": {
-        "types": "./types.ts"
-      },
-      "default": "./runtime.ts",
+      "types": "./types.ts",
+      "import": "./runtime.ts",
       "require": "./runtime.ts"
     }
   }

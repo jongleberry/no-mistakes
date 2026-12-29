@@ -3,10 +3,10 @@ use super::types::{PostgresFactError, PostgresFacts, PostgresSchemaOptions, SqlS
 use crate::codebase::check_facts::CheckFactPlan;
 use crate::codebase::dependencies::extract::is_indexable;
 use crate::codebase::ts_source::SourceStore;
-pub use no_mistakes_postgres_engine::collect::postgres_sql_paths;
-pub(crate) use no_mistakes_postgres_engine::collect::{
-    compile_sql_include, dml, matches_sql_include, matches_sql_include_relative,
+pub use no_mistakes_postgres_engine::collect::{
+    compile_sql_include, matches_sql_include, postgres_sql_paths,
 };
+pub(crate) use no_mistakes_postgres_engine::collect::{dml, matches_sql_include_relative};
 use std::path::{Path, PathBuf};
 
 /// Read `sql_paths` through `sources` and extract migration schema facts.
@@ -46,7 +46,8 @@ pub fn extract_embedded_sql_facts(
 }
 
 /// Project selected schema files from the request-owned fact pass.
-pub(crate) fn collect_prepared_schema_facts<'a>(
+#[doc(hidden)]
+pub fn collect_prepared_schema_facts<'a>(
     root: &Path,
     candidates: &[PathBuf],
     options: &PostgresSchemaOptions,

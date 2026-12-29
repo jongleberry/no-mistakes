@@ -109,10 +109,25 @@ impl FragmentBindings {
         let (Some(id), Some(body)) = (&f.id, &f.body) else {
             return;
         };
-        let [Statement::ReturnStatement(ret)] = body.statements.as_slice() else {
+        let Some((Statement::ReturnStatement(ret), prefix)) = body.statements.split_last() else {
             return;
         };
+        // An untagged template always produces a string. Earlier declarations
+        // may compute its parts but cannot return an alternative value.
         if !f.generator
+            && !f.r#async
+            && prefix
+                .iter()
+                .all(|s| matches!(s, Statement::VariableDeclaration(_)))
+            && matches!(
+                ret.argument.as_ref().map(unwrap_ts_wrappers),
+                Some(Expression::TemplateLiteral(_))
+            )
+        {
+            self.template_helpers.insert(id.span.start);
+        }
+        if prefix.is_empty()
+            && !f.generator
             && ret
                 .argument
                 .as_ref()

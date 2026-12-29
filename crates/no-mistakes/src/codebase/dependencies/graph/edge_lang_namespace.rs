@@ -1,4 +1,4 @@
-fn same_jvm_namespace(
+pub(crate) fn same_jvm_namespace(
     file: &LangFileFacts,
     target: &LangFileFacts,
     reference: &str,
@@ -9,14 +9,15 @@ fn same_jvm_namespace(
         return false;
     }
     if kind == EdgeKind::KotlinReference {
-        return symbols
-            .kotlin(&file.path)
-            .zip(symbols.kotlin(&target.path))
-            .is_some_and(|(file, target)| {
-                file.namespace == target.namespace
-                    && !file.imports.contains_key(reference)
-                    && (file.calls.contains(reference) || file.type_references.contains(reference))
-            });
+        return symbols.kotlin(&file.path).is_some_and(|file| {
+            let namespace = symbols
+                .kotlin(&target.path)
+                .map(|kt| kt.namespace.as_str())
+                .or_else(|| jvm_namespace(target));
+            namespace == Some(file.namespace.as_str())
+                && !file.imports.contains_key(reference)
+                && (file.calls.contains(reference) || file.type_references.contains(reference))
+        });
     }
     kind == EdgeKind::JavaReference
         && symbols

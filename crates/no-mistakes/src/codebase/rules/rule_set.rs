@@ -10,10 +10,12 @@ use std::collections::BTreeSet;
 use std::sync::OnceLock;
 mod actions;
 mod dynamodb;
+mod postgres;
 mod quality;
 mod testing;
 pub use actions::*;
 pub use dynamodb::*;
+pub use postgres::*;
 pub use quality::*;
 pub use testing::*;
 
@@ -26,6 +28,7 @@ pub struct GraphRule {
 pub struct RuleSet {
     pub actions: &'static ActionsRules,
     pub dynamodb: &'static DynamodbRules,
+    pub postgres: &'static PostgresRules,
     pub quality: &'static QualityRules,
     pub testing: &'static TestingRules,
     pub tsconfig_gate_coverage: &'static dyn TsconfigGateHooks,
@@ -34,9 +37,17 @@ pub struct RuleSet {
 }
 
 static RULES: OnceLock<&'static RuleSet> = OnceLock::new();
+#[cfg(feature = "test-support")]
+static POSTGRES_TEST_OVERRIDE: OnceLock<&'static PostgresRules> = OnceLock::new();
 
 pub fn install(rules: &'static RuleSet) {
     RULES.get_or_init(|| rules);
+}
+
+#[cfg(feature = "test-support")]
+#[doc(hidden)]
+pub fn install_postgres_for_test(rules: &'static PostgresRules) {
+    POSTGRES_TEST_OVERRIDE.get_or_init(|| rules);
 }
 
 pub(crate) fn installed() -> &'static RuleSet {
@@ -51,6 +62,17 @@ pub(crate) fn actions() -> &'static ActionsRules {
 
 pub(crate) fn dynamodb() -> &'static DynamodbRules {
     installed().dynamodb
+}
+
+pub(crate) fn postgres() -> &'static PostgresRules {
+    if let Some(rules) = RULES.get() {
+        return rules.postgres;
+    }
+    #[cfg(feature = "test-support")]
+    if let Some(rules) = POSTGRES_TEST_OVERRIDE.get() {
+        return rules;
+    }
+    &super::postgres_hooks::CORE_RULES
 }
 
 pub(crate) fn quality() -> &'static QualityRules {

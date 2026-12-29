@@ -128,3 +128,36 @@ fn check_supports_head_range_and_ignore_whitespace_eol_options() {
     let ranged = run("head-range.yml");
     assert!(ranged["rules"].as_array().unwrap().is_empty());
 }
+
+#[test]
+fn check_and_project_share_lcov_providers() {
+    use no_mistakes::test_support::{git_commit_all, git_init, materialize_saved_fixture};
+
+    let saved = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/coverage-patch/fixture/providers");
+    let repository = materialize_saved_fixture(&saved);
+    let root = repository.path();
+    let source = root.join("src/card.ts");
+    std::fs::rename(&source, root.join("original.ts")).unwrap();
+    git_init(root);
+    git_commit_all(root, "base");
+    std::fs::copy(saved.join("src/card.ts"), &source).unwrap();
+    for (config, count) in [("mixed.yml", 2), ("providers.yml", 0)] {
+        let mut options = json!({"root":root,"config":root.join(config)});
+        let check: serde_json::Value = serde_json::from_str(
+            &check_json_impl(crate::options::test_json_arg(options.to_string())).unwrap(),
+        )
+        .unwrap();
+        options["reports"] = json!([{"type":"check"}]);
+        let project: serde_json::Value = serde_json::from_str(
+            &crate::analyze_project::analyze_project_json_impl(crate::options::test_json_arg(
+                options.to_string(),
+            ))
+            .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(project["reports"][0]["result"], check);
+        assert_eq!(check["rules"].as_array().unwrap().len(), count, "{check}");
+        assert!(check.get("incomplete").is_none(), "{check}");
+    }
+}

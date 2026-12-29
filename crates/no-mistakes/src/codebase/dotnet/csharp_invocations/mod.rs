@@ -1,6 +1,7 @@
 mod access;
 mod conditional;
 mod construct;
+mod extensions;
 mod overload;
 mod parse;
 mod parse_arguments;
@@ -14,6 +15,7 @@ mod resolve_ctx;
 mod resolve_helpers;
 mod types;
 
+pub(crate) use extensions::extension_callers;
 pub(crate) use parse::extract_csharp_invocations;
 pub(crate) use resolve::resolve_dotnet_invocations;
 pub(crate) use types::CSharpFileInvocations;

@@ -9,8 +9,8 @@ mod judge;
 mod replay;
 mod verdicts;
 
-pub(super) use replay::needs_table_facts;
 use no_mistakes_postgres_rules::bounded_statements::messages::finding;
+pub(super) use replay::needs_table_facts;
 
 pub(super) fn scan(
     root: &Path,
@@ -22,9 +22,12 @@ pub(super) fn scan(
 ) -> anyhow::Result<crate::codebase::rules::PostgresFindings> {
     let prepared =
         prepared.ok_or_else(|| anyhow::anyhow!("prepared PostgreSQL facts are required"))?;
+    // A skipped query might still use an allowance. Keep the other sites
+    // and their suppressions, but defer claims about unused entries.
+    let readable = super::super::prepared_postgres_scan::readable_sites(files, sources);
     let inputs = crate::codebase::rules::collect_prepared_sql_inputs(
         root,
-        files,
+        readable.as_deref().unwrap_or(files),
         &opts.schema,
         &opts.schema_catalog_path,
         &opts.embedded,
@@ -129,7 +132,11 @@ pub(super) fn scan(
     }
     groups.finish(&mut findings, root, sources, &opts.allow);
     advice_groups.finish(&mut advice, root, sources, &opts.allow);
-    let redundant = super::redundant_allow::plan(&findings, &advice, &accepted, opts, anchor);
+    let mut redundant = super::redundant_allow::plan(&findings, &advice, &accepted, opts, anchor);
+    if readable.is_some() {
+        redundant.allow = redundant.allow.with_unused_audit(false);
+        redundant.findings = Default::default();
+    }
     Ok(super::bodies::finish(
         prepared, opts, root, sources, findings, advice, redundant,
     ))

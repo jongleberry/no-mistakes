@@ -17,8 +17,22 @@ A TypeScript test can exercise its source through a package entry point.
 For example, `button.test.ts` can call `draw` from an index that re-exports
 `renderButton` from `button.ts` as `draw`. Named and star re-exports can
 span multiple files. Using only a sibling export or leaving `draw` unused
-doesn't count. If the graph cannot identify a unique source for the used
-export, the subject check reports the test as unanalyzable.
+doesn't count. A read of a re-exported mutable binding counts for the file
+that declares it, even when its value can change.
+
+A module that re-exports a TypeScript `import X = …` alias does not declare
+the underlying value. If the graph cannot trace that alias to its source,
+the read stays unresolved, even when the module exports it under a new name.
+
+If two star exports supply the same name and neither comes from the expected
+source, the subject check still reports the mismatch. Even a conflict between
+two external packages matters when a parent index also exports the expected
+source under that name. The expected source is then only a possible match.
+
+When two star exports supply a namespace, its member may come from another
+file through a re-export. The check leaves the read unresolved. Unless another
+read proves a match, the result is unanalyzable when the expected source
+remains possible or the graph cannot list the candidates.
 
 For Rust, Cargo's crate-root `tests/` directory contains integration tests.
 A production module like `src/tests/format.rs` remains eligible for the
@@ -26,6 +40,11 @@ source-to-test check. A `tests/mod.rs` sidecar qualifies when its declaration
 or file is gated by `cfg(test)`. Nested directories can help map identified
 tests to their sources. Repositories with a different layout can
 configure test-directory markers.
+
+A Rust integration test can put its assertions in a child module. When the
+entry declares `mod arithmetic;` and that test module calls the package's
+library, the target has a local subject. Declaring a helper that never
+references production code does not satisfy the check.
 
 ## Valid example
 

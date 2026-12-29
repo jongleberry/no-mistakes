@@ -1,0 +1,19 @@
+valueFlowExclude: [vendor.min.js]
+rules:
+  - rule: test-correspondence
+    scope: repository
+    include: [broken.test.mts]
+    options:
+      language: typescript
+      direction: test-to-source
+      checks: [subject]
+  - rule: no-cross-package-relative-imports
+    scope: repository
+    include: [vendor.min.js]
+  - rule: forbidden-dependencies
+    scope: repository
+    include: [entry.mts, private.mts]
+    options:
+      roots: [entry.mts]
+      forbiddenFiles: [private.mts]
+      relationships: [import]

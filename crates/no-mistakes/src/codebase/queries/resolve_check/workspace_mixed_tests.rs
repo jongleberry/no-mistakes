@@ -21,9 +21,9 @@ fn mixed_inline_type_operations_resolve_their_own_workspace_targets() {
     assert_eq!(
         rows,
         vec![
-            ("static", Some("packages/lib/mixed-runtime.mts")),
+            ("static", Some("packages/lib/mixed-types.mts")),
             ("type", Some("packages/lib/mixed-types.mts")),
-            ("static", Some("packages/lib/mixed-runtime.mts")),
+            ("static", Some("packages/lib/mixed-types.mts")),
             ("type", Some("packages/lib/mixed-types.mts")),
         ]
     );

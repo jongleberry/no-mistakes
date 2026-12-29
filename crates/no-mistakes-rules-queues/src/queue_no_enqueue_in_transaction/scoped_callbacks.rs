@@ -39,19 +39,17 @@ pub(super) fn collect(facts: TransactionFileFacts<'_>) -> SynchronousCallbacks {
     callbacks
 }
 
-pub(super) fn validate_captures(
+pub(super) fn exclude_deferred_captures(
     handle: &ScopedHandle,
     end: u32,
     callbacks: &SynchronousCallbacks,
-) -> Result<(), &'static str> {
-    if handle
-        .captured_callers
-        .iter()
-        .any(|callback| !within_lifetime(*callback, handle, end, callbacks))
-    {
-        return Err("transaction handle escapes or may close outside the straight-line scope; keep the handle local and await commit or rollback directly");
+    excluded: &mut Vec<std::ops::Range<u32>>,
+) {
+    for (&callback, ranges) in &handle.captured_callers {
+        if !within_lifetime(callback, handle, end, callbacks) {
+            excluded.extend_from_slice(ranges);
+        }
     }
-    Ok(())
 }
 
 fn within_lifetime(

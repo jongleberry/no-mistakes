@@ -1,0 +1,9 @@
+rules:
+  - rule: coverage-patch
+    scope: repository
+    include: ['src/**/*.ts']
+    options: {base: HEAD, min: 100, lcovFiles: [vitest.info, bun.info], lcovProviders: {"absent*.info": vitest-v8, "bun.info": bun}}
+  - rule: crap
+    scope: repository
+    include: ['src/**/*.ts']
+    options: {max: 2, lcovFiles: [vitest.info, bun.info], lcovProviders: {"absent*.info": vitest-v8, "bun.info": bun}}

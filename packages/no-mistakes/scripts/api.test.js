@@ -582,6 +582,11 @@ test("SQL executor profiles expose rule-local identifier and raw tag contracts",
   assert.match(report, /rawSqlTags\?: PostgresRawSqlTag\[\];/);
 });
 
+test("signature impact marks possible extension callers", () => {
+  const impact = readFileSync(join(packageRoot, "signature-impact-types.d.ts"), "utf8");
+  assert.match(impact, /export interface SignatureImpactCaller \{[^}]*possible\?: true;/);
+});
+
 test("signature impact exposes scoped unanalyzed files", () => {
   const impact = readFileSync(join(packageRoot, "signature-impact-types.d.ts"), "utf8");
   assert.match(impact, /export interface UnanalyzedFile \{\s*file: string;\s*reason: string;/);
@@ -1352,6 +1357,7 @@ test("required PR path filters export the workflow scope type", () => {
 test("CRAP exports its options and scopes", () => {
   const types = readFileSync(join(packageRoot, "crap-types.d.ts"), "utf8");
   assert.match(types, /export interface CrapRuleOptions/);
+  assert.match(types, /lcovProviders\?: LcovProviders;/);
   assert.match(types, /export type CrapScope/);
   assert.match(types, /export type CrapUnknownCoverage = "unanalyzable" \| "complexity"/);
   assert.match(types, /unknownCoverage\?: CrapUnknownCoverage/);
@@ -1506,6 +1512,9 @@ test("coverage-patch options expose aggregation, Git range and LCOV path control
   assert.match(declaration, /export interface CoveragePatchRuleOptions \{/);
   assert.match(declaration, /export type CoveragePatchAggregate = "diff" \| "file";/);
   assert.match(declaration, /aggregate\?: CoveragePatchAggregate;/);
+  assert.match(declaration, /export type LcovProvider = "bun" \| "vitest-v8";/);
+  assert.match(declaration, /export type LcovProviders = Record<string, LcovProvider>;/);
+  assert.match(declaration, /lcovProviders\?: LcovProviders;/);
   assert.match(declaration, /head\?: string;/);
   assert.match(declaration, /ignoreWhitespaceEol\?: boolean;/);
   assert.match(declaration, /requireRecords\?: boolean;/);

@@ -43,6 +43,7 @@ fn collect_items(
                 }
                 let start = func.sig.fn_token.span.start();
                 out.push(TestBody {
+                    collecting_classes: Vec::new(),
                     line: start.line,
                     column: start.column + 1,
                     title: Some(func.sig.ident.to_string()),

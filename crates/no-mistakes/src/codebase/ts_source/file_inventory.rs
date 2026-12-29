@@ -89,6 +89,16 @@ impl FileInventory {
         Arc::clone(&self.paths)
     }
 
+    /// Yield only lexical links, including directory links and broken links.
+    #[doc(hidden)]
+    pub fn symlink_paths(&self) -> impl Iterator<Item = &Path> {
+        self.paths
+            .iter()
+            .zip(self.classifications.iter())
+            .filter(|(_, kind)| kind.is_lexical_symlink())
+            .map(|(path, _)| path.as_path())
+    }
+
     pub(super) fn lists_checkout(&self, path: &Path) -> bool {
         self.checkout_candidates
             .get_or_init(|| {

@@ -11,6 +11,12 @@ units, including the final newline. The default is 536,870,888. See
 Select tests to run from changed files, diffs, configured environments, and
 dependency graph analysis.
 
+For Jest and Vitest, use `--full-suite-threshold off --report-size-limit off`
+to inspect each `runner-config` reason. Its `changed_file` and first path entry
+give the normalized config path relative to the root. A project list and a listed
+config can each select the same test. The target's `config` keeps the
+spelling needed by the runner command.
+
 For Python route changes, inspect `selected_tests`, `warnings` and
 `fallback_triggered` with `--format json`. A full-package fallback can
 include a test with no HTTP edge. Check `python-http-unresolved` even
@@ -113,8 +119,9 @@ copies.
 
 ## Unaccounted changes
 
-Use `--full-suite-threshold off` or `fullSuiteThreshold: "off"` to check for
-unaccounted changes. Compact plans omit `unaccounted_changed_files` and the
+Use `--full-suite-threshold off --report-size-limit off` or
+`fullSuiteThreshold: "off", reportSizeLimit: "off"` to check for unaccounted
+changes. Compact plans omit `unaccounted_changed_files` and the
 `runner-environment-unaccounted`, `typescript-config-unaccounted` and
 `unaccounted-change` warnings because they lack the complete set of reasons.
 An absent field on a compact plan cannot establish that all changes are covered.

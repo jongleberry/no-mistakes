@@ -2,22 +2,10 @@ use super::{BindingPattern, Declaration, Expression, Program, Statement, Variabl
 use no_mistakes_ts_facts::fx::{fx_map, FxHashMap};
 
 pub(in crate::codebase::check_facts) fn has_options(program: &Program<'_>) -> bool {
-    // A support module can mutate a live import and export it again
-    // without declaring any object of its own.
+    // A side-effect import can change options without exporting anything.
     if program.body.iter().any(|stmt| {
         matches!(stmt, Statement::ImportDeclaration(import)
         if !import.import_kind.is_type() && import.specifiers.is_some())
-    }) && program.body.iter().any(|stmt| match stmt {
-        Statement::ExportNamedDeclaration(list) => !list.export_kind.is_type(),
-        Statement::ExportDefaultDeclaration(_) => true,
-        _ => variables(stmt).is_some_and(|vars| {
-            vars.declarations.iter().any(|var| {
-                matches!(
-                    var.init.as_ref().map(Expression::get_inner_expression),
-                    Some(Expression::Identifier(_))
-                )
-            })
-        }),
     }) {
         return true;
     }

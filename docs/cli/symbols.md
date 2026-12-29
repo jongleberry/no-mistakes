@@ -19,4 +19,46 @@ Symbol-level results narrow the scope of a change within a file.
 The signature impact of a Rust item warns about code that compiles a file whose
 path cannot be read, when that file could hold another caller.
 
+## C# extension callers
+
+C# extension methods can be called without naming their declaring class.
+For example, changing `Twice(this int n)` can affect `n.Twice()`. Signature
+impact marks such caller files as possible when the namespace is visible
+and an overload accepts the argument count. It does not infer receiver
+compatibility. An enclosing namespace is visible in a child namespace,
+even without a using directive. For `this.value.Twice()`, the receiver is
+`value`, so a method on the enclosing class does not hide the call. An
+accessible instance method takes precedence when the receiver and argument
+match are clear. For example, an instance method `Read(string)` cannot hide
+a possible call to `Read(this Widget, int)` through `widget.Read(1)`.
+Unknown argument types keep the call possible. A direct reference in the
+same file wins over a possible match.
+
+A method on an imported type with the same name cannot hide an extension
+call on a type in the current or an enclosing namespace. Lookup checks
+nested types in each enclosing class before namespace types. A conditional
+`global using` in another file can leave the receiver uncertain, so the call
+stays possible. Calls guarded by a build symbol such as `#if DEBUG` can
+also appear as possible callers even if some builds omit them.
+
+A test that makes a possible call or uses a possible production caller can
+appear in `suggestedTests`. The `possible` flag belongs to callers only.
+A suggestion identifies a test worth running and makes no claim that the
+compiler bound the call to the extension.
+
+In the [saved example](../../fixtures/symbols/extension-visibility),
+the query for `Measure.Read` previously returned `"suggestedTests":[]`.
+After accounting for the enclosing namespace and the wrapper's field,
+the same query suggests the direct test at depth one and the test that
+uses the wrapper at depth two.
+
+```json
+{
+  "suggestedTests": [
+    {"file":"Tests/ReadingTests.cs","depth":1,"via":["dotnet-ref"]},
+    {"file":"Tests/WrapperTests.cs","depth":2,"via":["dotnet-ref"]}
+  ]
+}
+```
+
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/symbols.md)

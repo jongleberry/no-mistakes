@@ -18,7 +18,14 @@ pub(super) fn record_origin<'a>(
         let proof = if relation == Relation::Permanent {
             Origin::Proven
         } else {
-            Origin::Uncertain(session.temporaries.first_opaque.clone())
+            // DISCARD TEMP does not restore the search path.
+            Origin::Uncertain(
+                session
+                    .temporaries
+                    .first_opaque
+                    .clone()
+                    .or_else(|| session.search_path.lost_at.clone()),
+            )
         };
         Rc::make_mut(&mut session.origins).insert(origin, proof);
     }
@@ -34,10 +41,11 @@ pub(super) fn opaque_execution(
     session.parents = TableParents::unknown();
     let site = Rc::new(no_mistakes_postgres_sql::SchemaProvenance::new(file, line));
     session.doubt_origins(Some(site.clone()));
-    session.temporaries.first_opaque.get_or_insert(site);
+    session.search_path.lost_at.get_or_insert(site.clone());
+    session.temporaries.first_opaque.get_or_insert(site.clone());
     session.temporaries.forget();
     if can_end_transaction {
-        session.invalidate_transactions();
+        session.invalidate_transactions(Some(site));
         session.search_path.invalidate();
     } else {
         session.search_path.set(false, false);

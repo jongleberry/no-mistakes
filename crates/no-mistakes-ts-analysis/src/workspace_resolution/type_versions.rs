@@ -80,10 +80,11 @@ impl TypeVersions {
         package: &WorkspacePackage,
         importer: &Path,
         subpath: Option<&str>,
+        use_exports: bool,
         mut resolve: impl FnMut(&Path) -> Option<PathBuf>,
     ) -> Option<VersionTargets> {
         // The public export map owns subpaths even when a nested manifest exists.
-        if package.exports.is_some() {
+        if use_exports && package.exports.is_some() {
             return None;
         }
         if let Some(path) = subpath {

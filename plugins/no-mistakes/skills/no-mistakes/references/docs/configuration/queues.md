@@ -91,9 +91,10 @@ For imports, later declarations and strings wrapped in `as const`, `satisfies`
 or `!`, equality and switch dispatch narrow only in the processor body when
 other names cannot reach a handler. A nested callback or named function alone
 cannot narrow these names. A simple `const data = job.data` is allowed before
-the comparison. A default that throws a literal error can narrow, but an
-interpolated error such as `` throw new Error(`unknown ${job.name}`) `` keeps
-wildcard coverage because it reads the job name outside dispatch.
+the comparison. A default that throws a literal error can narrow, and an
+interpolated error such as `` throw new Error(`unknown ${job.name}`) `` also
+narrows: building the error message reads the job name but does not handle
+the job.
 Earlier plain local string declarations (including `let` and `var`) retain
 their initial value for equality and switch matching even with fallback work
 or reassignment. Mismatch guards do not narrow reassigned bindings.

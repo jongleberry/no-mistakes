@@ -1,0 +1,40 @@
+use super::super::shared::Target;
+use crate::codebase::package_deps::{dependency_entries_from_source_store, ALL_DEPENDENCY_FIELDS};
+
+/// A filename alone cannot establish that Next owns this package.
+pub(super) fn contract(target: &Target) -> Option<&'static str> {
+    let file = &target.abs_file;
+    let reason = match file.file_name()?.to_str()? {
+        "next.config.js" | "next.config.mjs" | "next.config.ts" => "next-config",
+        "page.tsx" | "page.jsx" | "page.js" | "page.ts" => "next-page",
+        _ => return None,
+    };
+    let manifest = file
+        .ancestors()
+        .skip(1)
+        .take_while(|p| p.starts_with(&target.root))
+        .map(|dir| dir.join("package.json"))
+        .find(|path| target.visible_files().contains(path))?;
+    let root = manifest.parent()?;
+    if reason == "next-config" {
+        if file.parent()? != root {
+            return None;
+        }
+    } else {
+        let rel = file.strip_prefix(root).ok()?;
+        let app = rel
+            .strip_prefix("app")
+            .or_else(|_| rel.strip_prefix("src/app"))
+            .ok()?;
+        if app
+            .iter()
+            .any(|part| part.as_encoded_bytes().starts_with(b"_"))
+        {
+            return None;
+        }
+    }
+    dependency_entries_from_source_store(&manifest, ALL_DEPENDENCY_FIELDS, &target.sources)
+        .iter()
+        .any(|dep| dep.name == "next")
+        .then_some(reason)
+}

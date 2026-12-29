@@ -45,3 +45,7 @@ impl CallerFindings {
         self.0.into_values().map(|(_, finding)| finding)
     }
 }
+
+#[cfg(test)]
+#[path = "callers/tests.rs"]
+mod tests;

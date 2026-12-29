@@ -1,5 +1,10 @@
 # `no-mistakes dependents`
 
+For a root listed in the index or `HEAD` but absent from the working tree,
+check `diagnostics` for `missing-traversal-root`. Its `file` identifies the
+missing path. Restore it, include it in the sparse checkout or query the new
+name after a rename. An empty `files` list cannot rule out consumers.
+
 An `incomplete-checkout` diagnostic counts missing tracked JavaScript and
 TypeScript files that could import the queried source or an asset such as
 JSON or CSS. For direct readers, `--test` checks missing paths against runner

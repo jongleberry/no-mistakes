@@ -171,6 +171,8 @@ mod cli_native_plan_tsconfig;
 mod cli_missing_base;
 #[path = "cli_missing_base_conditions.rs"]
 mod cli_missing_base_conditions;
+#[path = "cli_runnable_commands.rs"]
+mod cli_runnable_commands;
 
 #[path = "cli_newest_tool_versions.rs"]
 mod cli_newest_tool_versions;

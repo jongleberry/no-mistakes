@@ -23,7 +23,6 @@ macro_rules! file_checker {
         }
     };
 }
-pub(super) use file_checker;
 
 file_checker!(sql_statement_policy, postgres_sql_statement_policy);
 file_checker!(bounded_statements, postgres_bounded_statements);

@@ -7,7 +7,7 @@ use no_mistakes_core::codebase::dependencies::graph::TsFactLookup;
 
 impl AssetPaths<'_> {
     pub(in super::super) fn prepare<'a>(
-        &mut self,
+        &self,
         sites: impl Iterator<Item = &'a ResolvedCallSite>,
         facts: &dyn TsFactLookup,
         options: &Options,
@@ -32,11 +32,10 @@ impl AssetPaths<'_> {
                     glob,
                     glob && uses_node_glob_syntax(site),
                 ) {
-                    if !self.resolved.contains_key(&base)
-                        && options
-                            .runtime_assets
-                            .iter()
-                            .any(|asset| contains(&asset.root, &base))
+                    if options
+                        .runtime_assets
+                        .iter()
+                        .any(|asset| contains(&asset.root, &base))
                     {
                         bases.insert(base);
                     }
@@ -52,12 +51,18 @@ impl AssetPaths<'_> {
         else {
             return;
         };
+        // Only the distinct asset roots need synchronization. Keep the full
+        // call-site scan outside this lock and canonicalize each base once.
+        let mut resolved = self.resolved.lock().expect("asset path cache");
         for base in bases {
+            if resolved.contains_key(&base) {
+                continue;
+            }
             let real = RepoPath::resolve_native_path(root, &base)
                 .canonicalize()
                 .ok()
                 .and_then(|path| path.strip_prefix(root).ok().map(Path::to_owned));
-            self.resolved.insert(base, real);
+            resolved.insert(base, real);
         }
     }
 }

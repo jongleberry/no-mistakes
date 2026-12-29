@@ -84,3 +84,7 @@ impl EmittedPrefilterIndex {
         !self.ancestors.is_empty() && self.ancestors.contains(dir)
     }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "skipped_prefilter_emitted_tests.rs"]
+mod emitted_tests;

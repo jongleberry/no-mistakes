@@ -1,4 +1,4 @@
-use super::prepare_reverse_files;
+use super::perf_tests::prepare_reverse_files;
 use std::path::Path;
 
 #[test]
@@ -14,7 +14,7 @@ fn emitted_prefilter_ignores_non_emitting_sibling_imports() {
     files.set_emitted_outputs(&catalog);
     assert!(!files.emitted_outputs().is_empty());
     let candidates = files.collect_skipped_import_candidate_files(
-        &super::super::SkippedImportProbe {
+        &super::SkippedImportProbe {
             tsconfig: catalog.config_for(&root.join("packages/plain/src/a.ts")),
             tsconfig_catalog: Some(&catalog),
             workspace: &workspace,

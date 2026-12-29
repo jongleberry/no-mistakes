@@ -195,6 +195,3 @@ fn active_dir_fast_path_skips_ordinary_files_outside_active_tsconfig_dirs() {
     ));
     assert!(active_rule.flatten().is_some_and(|r| r.base_url_in_skipped));
 }
-
-#[path = "skipped_prefilter_emitted_tests.rs"]
-mod emitted_tests;

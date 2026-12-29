@@ -70,7 +70,9 @@ fn collect_comment_ranges(
         if descended {
             let node = cursor.node();
             if matches!(node.kind(), "comment" | "multiline_comment") {
-                ranges.push((node.start_byte(), node.end_byte()));
+                if !is_literal_text(node) {
+                    ranges.push((node.start_byte(), node.end_byte()));
+                }
             } else if node.kind() == "custom_operator" {
                 let text = &source[node.byte_range()];
                 if text.contains("/*") || text.contains("*/") || text.contains("//") {
@@ -89,6 +91,21 @@ fn collect_comment_ranges(
         }
     }
     Ok(ranges)
+}
+
+// Swift's grammar can emit block comments as extras at the start of a
+// multiline string segment. Extras flanking an interpolation expression
+// share the same parent, but those are real Swift comments.
+fn is_literal_text(node: tree_sitter::Node<'_>) -> bool {
+    if node
+        .parent()
+        .is_none_or(|p| p.kind() != "multi_line_string_literal")
+    {
+        return false;
+    }
+    std::iter::successors(node.prev_sibling(), |n| n.prev_sibling())
+        .find(|n| !n.is_extra())
+        .is_some_and(|n| !matches!(n.kind(), "\\(" | "interpolated_expression"))
 }
 
 fn count_lines_outside_comments(source: &str, comments: &[(usize, usize)]) -> usize {

@@ -36,11 +36,17 @@ suites. A mock inside one test does not cover a sibling test.
 
 Each use of a lazy loader needs a replacement before it starts. Two tests
 can each register a replacement before calling the same loader.
-The rule groups loader calls by source module. If one module exports
-`loadA` and `loadB`, a test that mocks and calls only A and a second test
-that mocks and calls only B can still produce both findings. An unused
-third loader in that module can also be reported. Separate modules keep
-these checks independent.
+When a module exports independent loaders, each import needs coverage
+only at calls that can reach it. Mocking A before calling `loadA` and B
+before calling `loadB` covers both. A computed lookup can still reach
+either loader. A mocked dynamic import skips the original initializer
+unless another path reaches it.
+
+A static setup import in a test or preload registers its top-level mocks
+before the importer runs. Earlier dependencies can still load real code.
+An unreadable preload target makes coverage uncertain. Named tests and
+hooks use their registration scope. A direct call outside that scope
+still needs its own coverage.
 
 The rule skips an unused loader only when it can account for every
 reference. For example, `void load` discards a binding, while storing
@@ -58,8 +64,8 @@ it cannot reconstruct arbitrary call order across modules.
 Use a literal package name, relative path or tsconfig alias and a factory.
 An unreadable registration produces an `unanalyzable` diagnostic. Put
 registrations that must precede module initialization in a preload listed
-in `[test].preload` in `bunfig.toml`. Use repository scope for Bun.
-The rule-level `tests.bun` selector is unavailable.
+in `[test].preload` in `bunfig.toml`. Use repository scope or select named
+Bun projects with `tests.bun` (see [Bun projects](#bun-projects)).
 
 ## Typed Vitest/Jest mock specifiers
 
@@ -426,3 +432,30 @@ An uncertain mapping produces `unanalyzable` on line 1 of the importing file wit
 computed alias such as `alias: makeAliases()` with a literal mapping that
 matches the intended test target, for example
 `resolve: { alias: { "@thistle/sprig": "./packages/sprig/src/index.ts" } }`.
+
+## Bun projects
+
+Select a named project with its own include and exclude patterns.
+
+```yaml
+tests:
+  bun:
+    projects:
+      unit:
+        include: ["**/*.test.ts"]
+        exclude: ["vendor/**"]
+rules:
+  - rule: test-no-unmocked-dynamic-imports
+    tests: { bun: [unit] }
+```
+
+The runner key resolves the project name even when Vitest also defines
+`unit`. A named, renamed or namespace import from `bun:test` and a global
+`test` all use the same file selection. If a declared project matches no
+files, check its include and exclude patterns. For an unknown project,
+correct the name or declare it under the selected runner.
+
+A repository or project entry keeps its matching Vitest and Jest runs when
+another entry selects Bun. Each run must mock the import independently.
+A test that imports `bun:test` and is selected only through `tests.vitest`
+or `tests.playwright` still uses matching Bun preloads.

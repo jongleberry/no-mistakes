@@ -108,10 +108,6 @@ impl SiteArg {
         })
     }
 
-    pub fn has_imported(&self) -> bool {
-        self.holds_imported()
-    }
-
     pub fn resolve_imports(args: &[Self], mut resolve: impl FnMut(&str) -> Self) -> Vec<Self> {
         Self::resolve_imports_with(args, false, |arg, _| match arg {
             Self::Imported(name) => resolve(name),

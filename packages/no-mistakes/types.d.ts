@@ -44,6 +44,7 @@ export type * from "./lint-suppression-types";
 export type * from "./finite-set-types";
 
 export type * from "./production-exports-test-only-types";
+export type * from "./mock-rule-types";
 export type * from "./test-no-live-repository-scan-types";
 export type * from "./test-fixture-size-cap-types";
 export type * from "./test-reliability-types";
@@ -73,6 +74,7 @@ export type * from "./postgres-polymorphic-target-types";
 export type * from "./postgres-relational-storage-types";
 
 export type * from "./postgres-grouping-not-aggregation-types";
+export type * from "./postgres-required-predicates-types";
 export type * from "./postgres-duplicate-keyed-lookups-types";
 export type * from "./postgres-idempotent-insert-types";
 

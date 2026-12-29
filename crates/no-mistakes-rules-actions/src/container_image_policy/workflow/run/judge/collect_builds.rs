@@ -55,13 +55,6 @@ pub(in crate::container_image_policy::workflow::run) fn collect_builds(
             }
         }
     };
-    shell_env::analyze(
-        &env,
-        &script.assignments,
-        &script.commands,
-        &step.text,
-        &termination,
-        &mut visit,
-    );
+    shell_env::analyze(&env, &script, &step.text, &termination, &mut visit);
     removal
 }

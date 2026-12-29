@@ -7,8 +7,9 @@ use oxc_ast::ast::{
 };
 use oxc_ast::AstKind;
 use oxc_ast_visit::{walk, Visit};
-use oxc_semantic::{NodeId, Semantic, SymbolId};
-use oxc_span::GetSpan;
+use oxc_semantic::{NodeId, Semantic};
+mod writes;
+use writes::may_replace_member;
 
 pub(super) fn is_known_non_loader_member(
     semantic: &Semantic<'_>,
@@ -19,12 +20,14 @@ pub(super) fn is_known_non_loader_member(
     match unwrap_ts_wrappers(object) {
         Expression::ObjectExpression(obj) => object_require_is_known_non_loader(semantic, obj),
         Expression::NewExpression(new) => class_has_non_loader_require(semantic, &new.callee),
-        Expression::ThisExpression(_) => enclosing_class_has_non_loader_require(semantic, call_node_id),
+        Expression::ThisExpression(_) => {
+            enclosing_class_has_non_loader_require(semantic, call_node_id)
+        }
         Expression::Identifier(ident) => {
             let Some(symbol) = scoping.get_reference(ident.reference_id()).symbol_id() else {
                 return false;
             };
-            if scoping.symbol_is_mutated(symbol) || has_member_assignment(semantic, symbol) {
+            if scoping.symbol_is_mutated(symbol) || may_replace_member(semantic, symbol) {
                 return false;
             }
             match semantic.nodes().kind(scoping.symbol_declaration(symbol)) {
@@ -58,7 +61,10 @@ fn enclosing_class_has_non_loader_require(semantic: &Semantic<'_>, call_node_id:
     for ancestor in nodes.ancestors(call_node_id) {
         match ancestor.kind() {
             AstKind::Function(_) => {
-                if !matches!(nodes.parent_kind(ancestor.id()), AstKind::MethodDefinition(_)) {
+                if !matches!(
+                    nodes.parent_kind(ancestor.id()),
+                    AstKind::MethodDefinition(_)
+                ) {
                     return false;
                 }
             }
@@ -66,8 +72,9 @@ fn enclosing_class_has_non_loader_require(semantic: &Semantic<'_>, call_node_id:
                 in_static = Some(method.r#static);
             }
             AstKind::Class(class) => {
-                return in_static
-                    .is_some_and(|want_static| class_body_has_non_loader_method(class, want_static));
+                return in_static.is_some_and(|want_static| {
+                    class_body_has_non_loader_method(class, want_static)
+                });
             }
             _ => {}
         }
@@ -96,12 +103,20 @@ fn class_body_has_non_loader_method(class: &Class<'_>, want_static: bool) -> boo
     if class.heritage_expression().is_some() {
         return false;
     }
-    if !want_static {
-        let mut assigns = ThisRequireAssign(false);
-        assigns.visit_class_body(&class.body);
-        if assigns.0 {
-            return false;
+    let mut assigns = ThisRequireAssign(false);
+    if want_static {
+        for item in &class.body.body {
+            if let ClassElement::MethodDefinition(method) = item {
+                if method.r#static {
+                    assigns.visit_method_definition(method);
+                }
+            }
         }
+    } else {
+        assigns.visit_class_body(&class.body);
+    }
+    if assigns.0 {
+        return false;
     }
     let mut has_method = false;
     for elem in &class.body.body {
@@ -126,8 +141,10 @@ struct ThisRequireAssign(bool);
 impl<'a> Visit<'a> for ThisRequireAssign {
     fn visit_assignment_target(&mut self, target: &AssignmentTarget<'a>) {
         if let AssignmentTarget::StaticMemberExpression(member) = target {
-            if matches!(unwrap_ts_wrappers(&member.object), Expression::ThisExpression(_))
-                && member.property.name == "require"
+            if matches!(
+                unwrap_ts_wrappers(&member.object),
+                Expression::ThisExpression(_)
+            ) && member.property.name == "require"
             {
                 self.0 = true;
             }
@@ -158,34 +175,4 @@ fn object_require_is_known_non_loader(semantic: &Semantic<'_>, obj: &ObjectExpre
         }
     }
     known
-}
-
-fn has_member_assignment(semantic: &Semantic<'_>, symbol: SymbolId) -> bool {
-    let nodes = semantic.nodes();
-    semantic
-        .scoping()
-        .get_resolved_references(symbol)
-        .any(|reference| writes_through_member(nodes, reference.node_id()))
-}
-
-fn writes_through_member(nodes: &oxc_semantic::AstNodes<'_>, mut node: NodeId) -> bool {
-    loop {
-        let parent = nodes.parent_id(node);
-        match nodes.kind(parent) {
-            AstKind::StaticMemberExpression(_)
-            | AstKind::ComputedMemberExpression(_)
-            | AstKind::ParenthesizedExpression(_)
-            | AstKind::TSAsExpression(_)
-            | AstKind::TSSatisfiesExpression(_)
-            | AstKind::TSNonNullExpression(_)
-            | AstKind::TSTypeAssertion(_) => node = parent,
-            AstKind::AssignmentExpression(assign) => {
-                return assign.left.span() == nodes.kind(node).span();
-            }
-            AstKind::UpdateExpression(_)
-            | AstKind::ForInStatement(_)
-            | AstKind::ForOfStatement(_) => return true,
-            _ => return false,
-        }
-    }
 }

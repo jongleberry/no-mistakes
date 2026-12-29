@@ -233,6 +233,7 @@ fn fallback_evaluation_distinguishes_guaranteed_work_from_conditional_work() {
             name,
             "if-test"
                 | "default-save"
+                | "named-save"
                 | "test"
                 | "coalesce"
                 | "or"

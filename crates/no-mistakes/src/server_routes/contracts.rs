@@ -14,6 +14,7 @@ use std::path::Path;
 #[serde(rename_all = "camelCase")]
 pub struct ServerContractsReport {
     pub routes: Vec<RouteContract>,
+    pub diagnostics: Vec<super::Diagnostic>,
     pub client_refs: Vec<ClientContractRef>,
     pub mismatches: Vec<QueryParamMismatch>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -168,6 +169,7 @@ pub fn analyze_contracts_with_prepared(
 
     Ok(ServerContractsReport {
         routes,
+        diagnostics: route_report.diagnostics.clone(),
         client_refs,
         mismatches,
         unjudged,

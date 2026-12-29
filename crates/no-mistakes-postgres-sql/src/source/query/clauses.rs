@@ -3,7 +3,7 @@ use sqlparser::ast::{LimitClause, OrderByKind};
 impl Collector<'_, '_> {
     pub(super) fn query_clauses(&mut self, query: &Query, scope: usize, env: &CteEnvironment) {
         // Keep ordinary SELECT projection stable while diagnosing omitted source locks.
-        if self.insert_source && !query.locks.is_empty() {
+        if !self.read_proofs && self.insert_source && !query.locks.is_empty() {
             self.unsupported(
                 scope,
                 PostgresSqlQueryClause::Other,

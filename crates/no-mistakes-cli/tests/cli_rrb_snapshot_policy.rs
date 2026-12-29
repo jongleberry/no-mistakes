@@ -202,6 +202,18 @@ fn doc_consistency_json_matches_snapshot() {
 }
 
 #[test]
+fn finite_set_consistency_readonly_and_field_suppressions() {
+    assert_saved_fixture(
+        "finite_set_consistency_readonly",
+        &[rule(
+            "selection",
+            "finite-set-consistency/readonly",
+            ".no-mistakes.yml",
+        )],
+    );
+}
+
+#[test]
 fn finite_set_consistency_selection_json_matches_snapshot() {
     let dir = "finite-set-consistency/selection";
     assert_saved_fixture(

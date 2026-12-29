@@ -51,6 +51,7 @@ pub struct CheckResults {
     pub sql_verdicts: Vec<no_mistakes::codebase::postgres::SqlObligationVerdict>,
     pub sql_skipped_statements: std::collections::BTreeMap<String, usize>,
     pub include_sql_verdicts: bool,
+    pub(super) origins: super::suppression::Origins,
     pub suppressed: Vec<no_mistakes::codebase::rules::SuppressedFinding>,
     pub include_suppressed: bool,
     pub timings: Vec<(&'static str, Duration)>,

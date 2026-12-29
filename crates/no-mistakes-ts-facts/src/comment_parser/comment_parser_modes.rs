@@ -107,7 +107,15 @@ fn scan_code_char(
         }
     }
     if mode.line_state.track_quotes && matches!(ch, '\'' | '"' | '`') {
-        mode.line_state.quote = Some(ch);
+        // In embedded shell text, pairs of backslashes leave the quote unescaped.
+        let slashes = line[..idx]
+            .bytes()
+            .rev()
+            .take_while(|&b| b == b'\\')
+            .count();
+        if slashes.is_multiple_of(2) {
+            mode.line_state.quote = Some(ch);
+        }
         return Some(CodeCharAction::Consumed);
     }
     if ch == '/' && next == Some('*') && block_comment_can_start(line, idx) {

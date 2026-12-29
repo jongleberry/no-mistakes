@@ -184,7 +184,7 @@ impl RulePathFilter {
 }
 
 fn has_test_target(rule: &RuleDef) -> bool {
-    !rule.tests.vitest.is_empty() || !rule.tests.playwright.is_empty()
+    !rule.tests.bun.is_empty() || !rule.tests.vitest.is_empty() || !rule.tests.playwright.is_empty()
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

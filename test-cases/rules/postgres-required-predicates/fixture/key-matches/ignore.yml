@@ -1,0 +1,15 @@
+version: 2
+rules:
+  - rule: postgres-required-predicates
+    scope: repository
+    options:
+      sqlInclude: ["unused.sql"]
+      include: ["query.ts"]
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      unanalyzableSql: ignore
+      requireMatches:
+        - sourceTable: records
+          sourceColumn: id
+          table: visibility
+          column: record_id

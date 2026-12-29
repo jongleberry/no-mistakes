@@ -83,6 +83,9 @@ rules:
 
 - `targets` (required, non-empty): list of rate-limit error targets to check.
   - `module`: non-empty import specifier or workspace/relative module path.
+    Relative paths resolve from the check root and from directories containing
+    analyzed files. For example, `./src/provider-errors` can match a worker
+    in `src/` that imports `./provider-errors`.
   - `export`: non-empty exported symbol or dotted static member path (for
     example `Worker.RateLimitError` or `GroupRateLimitError`).
   - `instanceDelayProperty`: optional non-empty property name expected on the

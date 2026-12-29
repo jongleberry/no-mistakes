@@ -206,8 +206,8 @@ are deliberate source scope, not a substitute for resolving unintended opacity.
 
 ```ts
 import { test } from '@playwright/test';
-// no-mistakes-disable-next-line playwright-test-timeout-cap -- intentional unresolved owner fixture
-test('owner proof example', async () => {});
+// no-mistakes-disable-next-line playwright-test-timeout-cap -- long-running migration
+test.setTimeout(120_000);
 ```
 
 ## Related rules

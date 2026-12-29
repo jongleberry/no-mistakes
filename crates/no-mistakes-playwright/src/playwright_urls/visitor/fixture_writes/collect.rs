@@ -40,6 +40,7 @@ fn collect_writes<'a>(
         scope,
         options,
         keys: no_mistakes_ts_facts::fx::fx_map(),
+        mergers: merge_test_symbols(program),
         helpers: helpers::Helpers::default(),
         aliases: HashMap::new(),
         written: Writes::new(),
@@ -52,7 +53,7 @@ fn collect_writes<'a>(
     }
     visitor
         .helpers
-        .connect(&mut visitor.aliases, &mut visitor.written);
+        .connect(&mut visitor.aliases, &mut visitor.written, options);
     let mut pending: Vec<_> = visitor.written.iter().copied().collect();
     while let Some(id) = pending.pop() {
         for &parent in visitor.aliases.get(&id).into_iter().flatten() {
@@ -62,4 +63,28 @@ fn collect_writes<'a>(
         }
     }
     visitor.written
+}
+
+fn merge_test_symbols(program: &Program<'_>) -> HashSet<SymbolId> {
+    let mut result = HashSet::new();
+    for statement in &program.body {
+        let oxc_ast::ast::Statement::ImportDeclaration(import) = statement else {
+            continue;
+        };
+        if !matches!(
+            import.source.value.as_str(),
+            Some("@playwright/test" | "playwright/test")
+        ) {
+            continue;
+        }
+        for specifier in import.specifiers.iter().flatten() {
+            if let oxc_ast::ast::ImportDeclarationSpecifier::ImportSpecifier(specifier) = specifier
+            {
+                if specifier.imported.name() == "mergeTests" {
+                    result.extend(specifier.local.symbol_id.get());
+                }
+            }
+        }
+    }
+    result
 }

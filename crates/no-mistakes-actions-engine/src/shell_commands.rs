@@ -103,7 +103,7 @@ pub struct Command {
     pub in_process_substitution: bool,
     /// This command runs inside a parenthesized subshell.
     pub in_subshell: bool,
-    /// The innermost parenthesized subshell's range in the top-level script.
+    /// The innermost isolated shell's range in the top-level script.
     pub subshell_scope: Option<(usize, usize)>,
     pub pipeline: Option<PipelinePosition>,
     /// Whether this command is `echo`/`printf` whose output is known to be

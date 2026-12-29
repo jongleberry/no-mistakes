@@ -34,3 +34,11 @@ read may still declare it.
 
 [`postgres-indexed-predicates`](../rules/postgres-indexed-predicates.md)
 A required nonempty `tables` list scopes the check to tables where scans are costly.
+
+## Named test projects
+
+`integration-test-no-mocks` and `test-no-unmocked-dynamic-imports` resolve
+Bun, Vitest and Playwright project names within each runner. A Bun selector
+can therefore target a project named `unit` without selecting the Vitest
+project named `unit`. A complete inventory also exposes empty selections
+for Bun and Vitest projects with explicit file patterns.

@@ -1,4 +1,5 @@
 mod children;
+use super::super::const_strings::ExpressPath;
 use super::object_identifier;
 use super::ServerRouteVisitor;
 use crate::server_routes_extract::model::ExpressMount;
@@ -9,7 +10,7 @@ impl ServerRouteVisitor<'_> {
     pub(in crate::server_routes_extract::extract) fn endpoint(
         &self,
         init: &Expression<'_>,
-    ) -> Option<(String, Option<String>)> {
+    ) -> Option<(String, Vec<ExpressPath>)> {
         let Expression::CallExpression(call) = init.get_inner_expression() else {
             return None;
         };
@@ -21,7 +22,7 @@ impl ServerRouteVisitor<'_> {
         }
         Some((
             object_identifier(&method.object)?,
-            call.arguments.first().and_then(|arg| self.literal_arg(arg)),
+            self.express_paths(call.arguments.first()),
         ))
     }
 
@@ -41,24 +42,53 @@ impl ServerRouteVisitor<'_> {
             {
                 return false;
             }
-            if let Some(path) = path {
-                self.push_route(call, &owner, method, &path);
-            } else {
-                self.warn_route(call.span.start, "Cannot resolve Express route path");
-            }
+            self.record_express_paths(call, &owner, method, path);
             return true;
         }
-        let [Argument::ArrayExpression(array), _, ..] = call.arguments.as_slice() else {
+        let [arg @ Argument::ArrayExpression(_), _, ..] = call.arguments.as_slice() else {
             return false;
         };
-        for element in &array.elements {
-            if let Some(path) = self.literal_element(element) {
-                self.push_route(call, binding, method, &path);
-            } else {
-                self.defer_express_path(call, binding, method, element.as_expression());
+        self.record_express_paths(call, binding, method, self.express_paths(Some(arg)));
+        true
+    }
+
+    pub(super) fn express_paths(&self, arg: Option<&Argument<'_>>) -> Vec<ExpressPath> {
+        let resolve = |literal: Option<String>, expr: Option<&Expression<'_>>| {
+            literal
+                .map(ExpressPath::Literal)
+                .or_else(|| self.imported_identifier(expr).map(ExpressPath::Imported))
+                .unwrap_or(ExpressPath::Unknown)
+        };
+        match arg {
+            Some(Argument::ArrayExpression(array)) => array
+                .elements
+                .iter()
+                .map(|item| resolve(self.literal_element(item), item.as_expression()))
+                .collect(),
+            Some(arg) => vec![resolve(self.literal_arg(arg), arg.as_expression())],
+            None => vec![ExpressPath::Unknown],
+        }
+    }
+
+    pub(super) fn record_express_paths(
+        &mut self,
+        call: &CallExpression<'_>,
+        binding: &str,
+        method: &str,
+        paths: Vec<ExpressPath>,
+    ) {
+        for path in paths {
+            match path {
+                ExpressPath::Literal(value) => self.push_route(call, binding, method, &value),
+                ExpressPath::Imported(local) => {
+                    let site = self.route_site(call, binding, method, "");
+                    self.facts.express_paths.push((local, site));
+                }
+                ExpressPath::Unknown => {
+                    self.warn_route(call.span.start, "Cannot resolve Express route path");
+                }
             }
         }
-        true
     }
 
     fn imported_identifier(&self, arg: Option<&Expression<'_>>) -> Option<String> {
@@ -70,21 +100,6 @@ impl ServerRouteVisitor<'_> {
             .then(|| name.to_owned())
     }
 
-    pub(super) fn defer_express_path(
-        &mut self,
-        call: &CallExpression<'_>,
-        binding: &str,
-        method: &str,
-        argument: Option<&Expression<'_>>,
-    ) {
-        if let Some(local) = self.imported_identifier(argument) {
-            let site = self.route_site(call, binding, method, "");
-            self.facts.express_paths.push((local, site));
-        } else {
-            self.warn_route(call.span.start, "Cannot resolve Express route path");
-        }
-    }
-
     pub(super) fn express_mount(&mut self, call: &CallExpression<'_>, parent: &str) {
         let Some((first, rest)) = call.arguments.split_first() else {
             return;
@@ -94,11 +109,21 @@ impl ServerRouteVisitor<'_> {
         let required = first
             .as_expression()
             .and_then(|expr| self.required_source(expr));
+        // Only a direct require can supply a prefix. require("cors")()
+        // is a separate call that returns middleware.
+        let unknown_source = required.is_none()
+            && matches!(
+                first.as_expression().map(Expression::get_inner_expression),
+                Some(Expression::CallExpression(loader)) if loader.callee.is_specific_id("require")
+            );
         // An imported first argument can itself be a router. Keep it as
         // a pathless child until the export is known, and defer the prefix
         // of the remaining children to the same resolver.
         let pathless = rest.is_empty()
-            || (literal.is_none() && imported_prefix.is_none() && !self.path_evidence(first));
+            || (literal.is_none()
+                && imported_prefix.is_none()
+                && !unknown_source
+                && !self.path_evidence(first));
         for (position, arg) in call.arguments.iter().enumerate() {
             if position == 0 && !pathless && imported_prefix.is_none() {
                 continue;

@@ -62,6 +62,7 @@ installMocks();
 ## Suppression
 
 ```ts
+// mail.test.ts
 // no-mistakes-disable-next-line vitest-mock-test-file-naming -- fixture deliberately checks legacy filename detection
 vi.mock("@app/mail");
 ```

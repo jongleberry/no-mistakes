@@ -8,6 +8,10 @@ JavaScript and TypeScript retain their spelling, argument and runner selectors.
 
 Rust supports live Cargo selection in `tests why` and `testsWhy()`, including Cargo fallback paths.
 
+The async Node [SQL output facts](node-api/postgres-extraction.md#sql-output-facts)
+cover supplied TypeScript and JavaScript sources. The shared embedded SQL
+analysis also supplies the existing executor-only result.
+
 The CLI and Node [PostgreSQL source parser](postgres-source-api.md) share
 statement recovery and typed view, function and DROP facts. PostgreSQL 18
 domain, sequence, composite type, materialized view and privilege commands
@@ -2106,3 +2110,9 @@ The opt-in [`dynamodb-access-budgets`](rules/dynamodb-access-budgets.md) rule, [
 
 [`postgres-indexed-predicates`](rules/postgres-indexed-predicates.md)
 The CLI and Node check API share PostgreSQL migration and external catalog evidence.
+
+## Bun test projects
+
+Both the CLI and Node checks can target named Bun and Vitest projects for
+[`integration-test-no-mocks`](rules/integration-test-no-mocks.md) and
+[`test-no-unmocked-dynamic-imports`](rules/test-no-unmocked-dynamic-imports.md).

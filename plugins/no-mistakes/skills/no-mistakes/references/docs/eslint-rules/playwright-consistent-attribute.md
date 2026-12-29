@@ -68,9 +68,6 @@ Rename recognized non-canonical attributes to the configured canonical name.
 
 ```tsx
 // eslint-disable-next-line no-mistakes/playwright-consistent-attribute -- vendor component contract requires data-testid
-// no-mistakes-disable-next-line playwright-consistent-attribute -- vendor component contract requires data-testid
-// no-mistakes-disable-line playwright-consistent-attribute -- vendor component contract requires data-testid
-// no-mistakes-disable-file playwright-consistent-attribute -- vendor component contract requires data-testid
 const vendorButton = <button data-testid="vendor-save">Save</button>;
 ```
 

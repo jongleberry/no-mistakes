@@ -5,16 +5,21 @@ use oxc_semantic::{Scoping, SymbolId};
 #[derive(Default)]
 pub(super) struct Receivers {
     pub(super) direct: Vec<SymbolId>,
+    mergers: Vec<SymbolId>,
+    factory_results: Vec<SymbolId>,
     namespaces: Vec<SymbolId>,
     option_receivers: Vec<SymbolId>,
     pub(super) uses: Vec<SuiteUse>,
     pub(super) computed: super::computed::Computed,
     options: Vec<SymbolId>,
+    plain: Vec<SymbolId>,
 }
 
 impl Receivers {
-    pub(super) fn is_empty(&self) -> bool {
-        self.direct.is_empty() && self.namespaces.is_empty()
+    pub(super) fn candidate(&self, id: SymbolId) -> bool {
+        self.direct.contains(&id)
+            || self.option_receivers.contains(&id)
+            || self.factory_results.contains(&id)
     }
 
     /// An opaque fixture may supply options without registering native tests.
@@ -29,6 +34,18 @@ impl Receivers {
 
     pub(super) fn remember(&mut self, id: SymbolId, value: &Expression<'_>, scope: &Scoping) {
         self.computed.remember(id, value, scope);
+        if let Expression::CallExpression(call) = value {
+            if stable_symbol(&call.callee, scope).is_some_and(|id| self.mergers.contains(&id)) {
+                self.direct.push(id);
+                self.option_receivers.push(id);
+            } else if stable_symbol(&call.callee, scope)
+                .is_some_and(|id| scope.symbol_flags(id).is_import())
+            {
+                // Only a registration with a bound page is evidence here.
+                // Imported middleware factories can also return a .use receiver.
+                self.factory_results.push(id);
+            }
+        }
         // Local extensions of named fixtures retain the imported suite receiver.
         if super::project_base::extension_base(value, |_| true)
             .is_some_and(|base| self.imported_receiver(base, scope))
@@ -37,11 +54,24 @@ impl Receivers {
         }
         if self.has_options(value, scope) {
             self.options.push(id);
+            if self.plain_options(value, scope) {
+                self.plain.push(id);
+            }
         }
     }
 
     pub(super) fn has_options(&self, value: &Expression<'_>, scope: &Scoping) -> bool {
         self.options_inner(value, scope, true)
+    }
+
+    fn plain_options(&self, value: &Expression<'_>, scope: &Scoping) -> bool {
+        match value.get_inner_expression() {
+            Expression::ObjectExpression(obj) => obj
+                .properties
+                .iter()
+                .all(|prop| matches!(prop, oxc_ast::ast::ObjectPropertyKind::ObjectProperty(_))),
+            expr => stable_symbol(expr, scope).is_some_and(|id| self.plain.contains(&id)),
+        }
     }
 
     pub(super) fn has_static_options(&self, value: &Expression<'_>, scope: &Scoping) -> bool {
@@ -119,6 +149,12 @@ pub(super) fn test_bindings(program: &Program<'_>) -> (Receivers, Receivers) {
                     .extend(specifier.local().symbol_id.get());
             }
             let id = match specifier {
+                ImportDeclarationSpecifier::ImportSpecifier(spec)
+                    if playwright && spec.imported.name() == "mergeTests" =>
+                {
+                    suite.mergers.extend(spec.local.symbol_id.get());
+                    continue;
+                }
                 ImportDeclarationSpecifier::ImportSpecifier(spec)
                     if playwright
                         && crate::ast::module_export_name(&spec.imported) == "devices" =>

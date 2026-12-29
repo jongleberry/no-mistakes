@@ -367,6 +367,9 @@ it.
 | `symbols` in list mode | `SymbolsListOptions` | `root`, `tsconfig`, `files`, `mode`, `kinds`, `include`; `config` (no effect) |
 | `symbols` in signature-impact mode | `SymbolsSignatureImpactOptions` | `root`, `tsconfig`, `config`, `files`, `mode`, `symbol` |
 
+Check `(await serverContracts(options)).diagnostics` for route warnings.
+Each `ServerRouteDiagnostic` has `severity`, `file`, `line` and `message`.
+
 - `files` and `roots` name the same input of the queue and server functions, and
   `targets` and `files` the same input of the React functions. With both set, a
   function reads both lists.
@@ -836,7 +839,7 @@ and `importers` stay TypeScript.
 | `postgres parse-sql` | `parsePostgresSql(sourceOrSources)` |
 | Source-only `postgres-idempotent-insert` batch check | `postgresIdempotentInsert({ inputs, catalog, replaySafeTriggerFunctions, triggerWrittenColumns })` evaluates ordered `{ fileName, sql }` text against a `PostgresCompleteCatalog` without executing SQL or caller code, returning `PostgresIdempotentInsertReport` (`{ findings, advisories, diagnostics }`). |
 | Source-only TS/JS executor SQL extraction | `extractExecutedPostgresSql({ sources, importSpecifier, includeDiagnostics: true })` |
-| Selected TS/JS modules | `analyzeTypeScriptModules({ root, files })` |
+| Selected TS/JS modules | `analyzeTypeScriptModules({ root, files, sources, sourceFacts })` |
 | `flow`                                     | `flow(options)`                                                                                                                                                                                                                                                            |
 | Global `--verbose-timings` | `collectDiagnostics(operation, ...args)` returns `{ result, diagnostics }` without stderr |
 | Global `--progress` | Pass `diagnosticsId` and poll `diagnosticsSnapshot({ id })`; stderr-free live snapshots |
@@ -977,7 +980,7 @@ TypeScript `@deprecated` annotation.
 | `generatePostgresCatalog` | `generatePostgresCatalog(options)` |
 | `parsePostgresSql` | `parsePostgresSql(sourceOrSources)` |
 | `extractExecutedPostgresSql` | `extractExecutedPostgresSql({ sources, importSpecifier })` |
-| `analyzeTypeScriptModules` | `analyzeTypeScriptModules({ root, files })` |
+| `analyzeTypeScriptModules` | `analyzeTypeScriptModules({ root, files, sources, sourceFacts })` |
 | `fetches` | `fetches(options)` |
 | `flow` | `flow(options)` |
 | `impactedChecks` | `impactedChecks(options)` |
@@ -999,7 +1002,7 @@ TypeScript `@deprecated` annotation.
 | `registryExtension` | `registryExtension(options)` |
 | `related` | `related(options)`; deprecated, use `dependents(options)` |
 | `resolveCheck` | `resolveCheck(options)` |
-| `sqlRelations` | `sqlRelations(options)` returns a `SqlRelationsResult`: `SqlRelation[]` rows of `file`, `line`, `relation` and `access`, `SqlRelationQualifier[]` column qualifiers and `SqlRelationsUnresolved[]` gaps for `SqlRelationsOptions.files`, trusting `sqlTags` (`SqlRelationsTag[]`) and/or named executors selected by `importSpecifier` (with optional `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`), and optionally filtered by `relations`. See [sql-relations](cli/sql-relations.md). |
+| `sqlRelations` | `sqlRelations(options)` returns a `SqlRelationsResult`: `SqlRelation[]` rows of `file`, `line`, `relation` and `access`, `SqlRelationQualifier[]` column qualifiers and `SqlRelationsUnresolved[]` gaps for `SqlRelationsOptions.files`, trusting `sqlTags` (`SqlRelationsTag[]`), named constants selected by `sqlConstants` (`SqlRelationsConstant[]`) and/or named executors selected by `importSpecifier` (with optional `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`), and optionally filtered by `relations`. See [sql-relations](cli/sql-relations.md). |
 | `stringLiterals` | `stringLiterals(options)` returns a `StringLiteralsResult`: `StringLiteral[]` rows of `file`, `line` and `value` for `StringLiteralsOptions.files`, filtered by `pattern` or `prefixes`. See [string-literals](cli/string-literals.md). |
 | `staticCallProperties` | `staticCallProperties(options)` returns a `StaticCallPropertiesResult`: one `StaticCallProperty` row per matching call and property, with its `value` or a `StaticCallPropertiesReason`. See [static-call-properties](cli/static-call-properties.md). |
 | `resolveConfig` | `resolveConfig(options)` returns a resolved report with optional `playwright.httpClientHelpers` (`HttpClientHelper[]`); `resolveConfig({ view: "declared" })` returns `DeclaredConfig` through the same async `resolveConfigJson` binding. |
@@ -1658,7 +1661,7 @@ and source suppressions apply to declaration diagnostics.
 `PlaywrightFixtureExport`, `TestReliabilityAllowlistEntry`, `TestNoSkipsOptions`,
 and `TestNoSkipsAllowKind` from
 `no-mistakes` to type rule options. `TestNoRetriesOptions.files` selects
-Playwright config factory modules by repository-relative glob, and `fixtures`
+Playwright and Vitest config modules by repository-relative glob, and `fixtures`
 on both option interfaces names repository `{ module, export }` entries treated
 as Playwright's `test`. Unresolved imported fixture bindings are returned in
 `CheckReport.incomplete`.

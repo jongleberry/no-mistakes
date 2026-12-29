@@ -4,7 +4,7 @@ use super::super::binding_updates::AssignedNames;
 use super::super::env::apply_shell_assignment;
 use super::super::judge::Reachability;
 use super::super::target_env::invalidate;
-use crate::shell_commands::{Assignment, Command};
+use crate::shell_commands::{Assignment, Command, FunctionDefinition};
 use rustc_hash::FxHashMap;
 
 pub(super) fn apply_assignment_reachability(
@@ -39,21 +39,32 @@ pub(super) fn before(command: &Command) -> usize {
 /// exported bindings intact.
 pub(super) fn set_export_mode(
     command: &Command,
+    functions: &[FunctionDefinition],
     shell: &mut FxHashMap<String, String>,
     assigned: &mut AssignedNames,
 ) {
-    let Some((program, args)) = command.words.split_first() else {
+    let Some(index) = super::super::binding_updates::builtin_target_index(command) else {
         return;
     };
-    if program.text() != "set" {
+    if command.words[index].text() != "set"
+        || (index == 0
+            && functions
+                .iter()
+                .any(|f| f.name == "set" && f.end <= before(command)))
+    {
         return;
     }
-    for arg in args {
+    let mut args = command.words[index + 1..].iter();
+    while let Some(arg) = args.next() {
         let option = arg.text();
         if !arg.literal || option == "--" || !option.starts_with(['-', '+']) {
             break;
         }
-        if option.contains('a') {
+        let named = option.ends_with('o')
+            && args
+                .next()
+                .is_some_and(|word| word.literal && word.text() == "allexport");
+        if named || option.contains('a') {
             if option.starts_with('-') {
                 shell.insert(super::AUTO_EXPORT.to_owned(), String::new());
             } else {

@@ -63,7 +63,8 @@ without diagnostics; use JSON before making decisions that depend on absence.
 
 For a configured Swift, .NET, Python, Go, Rust, Rails, PHP, Java, Kotlin,
 Elixir, or Dart declaration, `call-sites` lists proven references of that name.
-PHP rows are `use` sites. The query does not guess a dynamic call, a lowercase
+PHP rows include `use` sites, same-namespace class references and fully
+qualified class references. The query does not guess a dynamic call, a lowercase
 Python or Rust function call, or any name the extractor did not record. Each
 row has `referenceOnly: true`. `argCount`, `hasSpread`, and `args` stay present
 and empty, and they are not a proven zero-argument call. `caller` is omitted.

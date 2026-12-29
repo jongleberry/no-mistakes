@@ -1,11 +1,21 @@
 # Node/N-API Guide
 
+[Selected TS/JS modules](node-api/typescript-modules.md) are available through
+`analyzeTypeScriptModules({ root, files, sources, sourceFacts })` in both Node
+entry points. This Node-only analysis can inspect unsaved edits and distinguish
+calls from other references without resolving a project.
+
 `infraOutputs()` includes `skipped_files` when the source policy excludes
 configured Terraform inputs. For `infraResourceRefs()` and `infraTestFor()`,
 pass `includeSkipped: true` to receive `{ rows, skipped_files }`. These two
 methods return arrays by default. If the resource address is unknown,
 `infraResourceRefs()` rejects with an error naming any skipped Terraform files
 that could contain its declaration.
+
+Async `check()` and the `check` report in `analyzeProject()` enforce
+`postgres-required-predicates` key matches on SQL files and recovered executor
+SQL. Configuration authors can use `PostgresRequiredPredicatesOptions` and
+`PostgresRequiredMatch` from the package.
 
 Async `check()` and the check report in `analyzeProject()` both report inherited
 Bun retry defaults at the setting in `bunfig.toml` for
@@ -74,6 +84,11 @@ the usage reference marks each.
 importers even when an automatically discovered `.no-mistakes.yml` has a
 syntax error. A batch still validates an explicit config or one needed by
 another report, such as dependency traversal, signature impact or test impact.
+
+The exported `MockRuleTestTargets` type describes named Bun, Vitest and
+Playwright project selectors for `integration-test-no-mocks` and
+`test-no-unmocked-dynamic-imports`. Async `check()` and the check report in
+`analyzeProject()` use the same runner ownership and diagnostics as the CLI.
 
 Async `check()` and `analyzeProject()` use the same `playwright-test-flow` registrationPackages configuration as CLI `check` for wrapped fixture registrars.
 
@@ -209,6 +224,12 @@ For example, `callSites()` returns `partial: true` and names omitted callers
 in `incompleteFiles`. Dependency reports retain edges to those paths.
 `effects()` and `rscCallers()` add `partial: true` and `incompleteFiles` when
 skipped sources could hide calls or callers, including in `analyzeProject()`.
+`sqlRelations()` and its `analyzeProject()` report can inventory named SQL
+constants with `sqlConstants`. A missing export rejects the request with the
+file and name. Existing exports without a qualifying literal are ignored.
+Rows point to the source of the SQL even when
+another file executes it. A declaration alone gives no evidence of execution.
+
 `sqlRelations()` keeps skipped files in `unresolved` with reason
 `unreadable-file` and a `message` naming the filesystem setting.
 `complexity()` names skipped files and their reasons in `unanalyzable`.
@@ -248,6 +269,11 @@ fragment calls. The OFFSET and query annotation rules share this selection.
 Each extracted statement says whether it reads or writes, so a consumer does not
 need its own SQL classifier, including for statements it cannot parse.
 
+With `sqlOutputs`, the same request also identifies returned, exported,
+pushed and executed SQL values and the configured imports that contributed to
+them. [SQL output facts](node-api/postgres-extraction.md#sql-output-facts)
+distinguish a discarded call from a fragment that reaches an output.
+
 The asynchronous `postgresIdempotentInsert` API runs `postgres-idempotent-insert`
 over ordered `{ fileName, sql }` inputs and a `PostgresCompleteCatalog` without
 executing SQL or caller code. It accepts the rule's trigger exceptions
@@ -266,3 +292,7 @@ routes caused by an unresolved mount.
 `serverRoutes()`, `serverRouteList()` and `serverRouteEdges()` follow mounted
 Hono constructor chains. `serverContracts()` includes query keys read by named
 local Hono middleware alongside the final handler's keys.
+
+The `diagnostics` array on `ServerContractsReport` carries route warnings
+from the same analysis. Each `ServerRouteDiagnostic` identifies the file,
+line, severity and message. An empty array means no route warnings.

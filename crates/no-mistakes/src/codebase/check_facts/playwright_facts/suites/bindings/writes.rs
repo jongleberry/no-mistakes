@@ -1,3 +1,4 @@
+use super::super::layers::ObjectBinding;
 use super::{Binding, Bindings, Expression, Program, Statement, SuiteOptions};
 use oxc_ast::ast::IdentifierReference;
 use oxc_semantic::Scoping;
@@ -10,10 +11,10 @@ pub(super) fn apply(program: &Program<'_>, bindings: &mut Bindings, scope: &Scop
             let Some((id, base)) = direct(statement) else {
                 return false;
             };
-            let Some(Binding::Object(options)) = bindings.get_mut(id.name.as_str()) else {
+            let Some(Binding::Object(object)) = bindings.get_mut(id.name.as_str()) else {
                 return false;
             };
-            *options = SuiteOptions::Base(base);
+            object.options = SuiteOptions::Base(base);
             true
         });
     for symbol in written {
@@ -24,16 +25,19 @@ pub(super) fn apply(program: &Program<'_>, bindings: &mut Bindings, scope: &Scop
         if scope.symbol_flags(symbol).is_import() {
             bindings.insert(
                 ident.to_string(),
-                Binding::Object(SuiteOptions::Unreadable(None)),
+                Binding::Object(ObjectBinding {
+                    options: SuiteOptions::Unreadable(Vec::new()),
+                    id: None,
+                }),
             );
-        } else if let Some(Binding::Object(options)) = bindings.get_mut(ident.as_str()) {
-            let possible = match options {
+        } else if let Some(Binding::Object(object)) = bindings.get_mut(ident.as_str()) {
+            let possible = match &mut object.options {
                 SuiteOptions::Base(text) | SuiteOptions::InitialBase(text) => {
-                    Some(std::mem::take(text))
+                    vec![std::mem::take(text)]
                 }
-                _ => None,
+                _ => Vec::new(),
             };
-            *options = SuiteOptions::Unreadable(possible);
+            object.options = SuiteOptions::Unreadable(possible);
         }
     }
 }
@@ -64,5 +68,5 @@ pub(super) fn initializer(expr: &Expression<'_>) -> SuiteOptions {
             return SuiteOptions::InitialBase(value.to_owned());
         }
     }
-    SuiteOptions::Unreadable(None)
+    SuiteOptions::Unreadable(Vec::new())
 }

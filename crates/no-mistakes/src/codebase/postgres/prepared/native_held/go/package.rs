@@ -102,7 +102,7 @@ impl<'a> GoFile<'a> {
 fn share_declarations(files: &mut [&mut GoFile<'_>]) -> BTreeMap<String, StmtIr> {
     let all = || files.iter().flat_map(|file| &file.structs);
     let mut concrete: BTreeSet<String> = all().map(|decl| decl.name.clone()).collect();
-    for decl in all().filter(|decl| decl.has_embedded) {
+    for decl in all().filter(|decl| decl.has_unknown_embedding) {
         concrete.remove(&decl.name);
     }
     let concrete = Rc::new(concrete);

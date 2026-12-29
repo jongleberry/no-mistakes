@@ -42,7 +42,8 @@ impl ResourceVisitor<'_> {
         {
             return;
         }
-        let [argument] = call.arguments.as_slice() else {
+        // Node ignores extra arguments unless experimental parent resolution is enabled.
+        let Some(argument) = call.arguments.first() else {
             return;
         };
         // Unlike new URL, a bare specifier names a package, even beside a matching file.

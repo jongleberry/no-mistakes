@@ -5,18 +5,14 @@ expression: "serde_json::to_string_pretty(&rows).unwrap()"
 [
   {
     "spec": "control-opaque-call.spec.ts",
-    "routes": [
-      "/photo/tools"
-    ],
+    "routes": [],
     "warnings": [
       "specs/control-opaque-call.spec.ts:3: cannot determine whether namedTest.use changes the project page. Use a statically bound test and literal options."
     ]
   },
   {
     "spec": "control-written-held.spec.ts",
-    "routes": [
-      "/photo/tools"
-    ],
+    "routes": [],
     "warnings": [
       "specs/control-written-held.spec.ts:6: cannot determine whether namedTest.use changes the project page. Use a statically bound test and literal options."
     ]
@@ -65,9 +61,7 @@ expression: "serde_json::to_string_pretty(&rows).unwrap()"
   },
   {
     "spec": "key-constant-base.spec.ts",
-    "routes": [
-      "/photo/tools"
-    ],
+    "routes": [],
     "warnings": [
       "specs/key-constant-base.spec.ts:4: cannot determine whether namedTest.use changes the project page. Use a statically bound test and literal options."
     ]
@@ -88,7 +82,9 @@ expression: "serde_json::to_string_pretty(&rows).unwrap()"
   },
   {
     "spec": "key-identifier-base.spec.ts",
-    "routes": [],
+    "routes": [
+      "/cart/tools"
+    ],
     "warnings": []
   },
   {
@@ -107,7 +103,9 @@ expression: "serde_json::to_string_pretty(&rows).unwrap()"
   },
   {
     "spec": "key-string-base.spec.ts",
-    "routes": [],
+    "routes": [
+      "/cart/tools"
+    ],
     "warnings": []
   },
   {
@@ -126,45 +124,35 @@ expression: "serde_json::to_string_pretty(&rows).unwrap()"
   },
   {
     "spec": "key-unreadable-base.spec.ts",
-    "routes": [
-      "/photo/tools"
-    ],
+    "routes": [],
     "warnings": [
       "specs/key-unreadable-base.spec.ts:3: cannot determine whether namedTest.use changes the project page. Use a statically bound test and literal options."
     ]
   },
   {
     "spec": "key-unreadable-locale.spec.ts",
-    "routes": [
-      "/photo/tools"
-    ],
+    "routes": [],
     "warnings": [
       "specs/key-unreadable-locale.spec.ts:3: cannot determine whether namedTest.use changes the project page. Use a statically bound test and literal options."
     ]
   },
   {
     "spec": "key-unreadable-storage.spec.ts",
-    "routes": [
-      "/photo/tools"
-    ],
+    "routes": [],
     "warnings": [
       "specs/key-unreadable-storage.spec.ts:3: cannot determine whether namedTest.use changes the project page. Use a statically bound test and literal options."
     ]
   },
   {
     "spec": "mix-alias-to-options.spec.ts",
-    "routes": [
-      "/photo/tools"
-    ],
+    "routes": [],
     "warnings": [
       "specs/mix-alias-to-options.spec.ts:6: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options."
     ]
   },
   {
     "spec": "mix-chain-to-options.spec.ts",
-    "routes": [
-      "/photo/tools"
-    ],
+    "routes": [],
     "warnings": [
       "specs/mix-chain-to-options.spec.ts:7: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options."
     ]
@@ -190,9 +178,7 @@ expression: "serde_json::to_string_pretty(&rows).unwrap()"
   },
   {
     "spec": "mix-first-base-factory.spec.ts",
-    "routes": [
-      "/photo/tools"
-    ],
+    "routes": [],
     "warnings": [
       "specs/mix-first-base-factory.spec.ts:5: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options."
     ]
@@ -204,7 +190,9 @@ expression: "serde_json::to_string_pretty(&rows).unwrap()"
   },
   {
     "spec": "mix-first-safe-const.spec.ts",
-    "routes": [],
+    "routes": [
+      "/cart/tools"
+    ],
     "warnings": []
   },
   {
@@ -216,7 +204,9 @@ expression: "serde_json::to_string_pretty(&rows).unwrap()"
   },
   {
     "spec": "mix-first-safe-inline.spec.ts",
-    "routes": [],
+    "routes": [
+      "/cart/tools"
+    ],
     "warnings": []
   },
   {
@@ -226,9 +216,7 @@ expression: "serde_json::to_string_pretty(&rows).unwrap()"
   },
   {
     "spec": "mix-first-unknown-factory.spec.ts",
-    "routes": [
-      "/photo/tools"
-    ],
+    "routes": [],
     "warnings": [
       "specs/mix-first-unknown-factory.spec.ts:5: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options."
     ]
@@ -259,9 +247,7 @@ expression: "serde_json::to_string_pretty(&rows).unwrap()"
   },
   {
     "spec": "mix-last-base-factory.spec.ts",
-    "routes": [
-      "/photo/tools"
-    ],
+    "routes": [],
     "warnings": [
       "specs/mix-last-base-factory.spec.ts:5: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options."
     ]
@@ -273,7 +259,9 @@ expression: "serde_json::to_string_pretty(&rows).unwrap()"
   },
   {
     "spec": "mix-last-safe-const.spec.ts",
-    "routes": [],
+    "routes": [
+      "/cart/tools"
+    ],
     "warnings": []
   },
   {
@@ -285,7 +273,9 @@ expression: "serde_json::to_string_pretty(&rows).unwrap()"
   },
   {
     "spec": "mix-last-safe-inline.spec.ts",
-    "routes": [],
+    "routes": [
+      "/cart/tools"
+    ],
     "warnings": []
   },
   {
@@ -295,9 +285,7 @@ expression: "serde_json::to_string_pretty(&rows).unwrap()"
   },
   {
     "spec": "mix-last-unknown-factory.spec.ts",
-    "routes": [
-      "/photo/tools"
-    ],
+    "routes": [],
     "warnings": [
       "specs/mix-last-unknown-factory.spec.ts:5: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options."
     ]
@@ -321,18 +309,14 @@ expression: "serde_json::to_string_pretty(&rows).unwrap()"
   },
   {
     "spec": "mix-nested-base-factory.spec.ts",
-    "routes": [
-      "/photo/tools"
-    ],
+    "routes": [],
     "warnings": [
       "specs/mix-nested-base-factory.spec.ts:5: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options."
     ]
   },
   {
     "spec": "mix-nested-base-inline.spec.ts",
-    "routes": [
-      "/photo/tools"
-    ],
+    "routes": [],
     "warnings": [
       "specs/mix-nested-base-inline.spec.ts:4: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options."
     ]
@@ -365,18 +349,14 @@ expression: "serde_json::to_string_pretty(&rows).unwrap()"
   },
   {
     "spec": "mix-nested-unknown-factory.spec.ts",
-    "routes": [
-      "/photo/tools"
-    ],
+    "routes": [],
     "warnings": [
       "specs/mix-nested-unknown-factory.spec.ts:5: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options."
     ]
   },
   {
     "spec": "mix-nested-unknown-inline.spec.ts",
-    "routes": [
-      "/photo/tools"
-    ],
+    "routes": [],
     "warnings": [
       "specs/mix-nested-unknown-inline.spec.ts:4: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options."
     ]
@@ -390,54 +370,42 @@ expression: "serde_json::to_string_pretty(&rows).unwrap()"
   },
   {
     "spec": "mix-options-to-alias.spec.ts",
-    "routes": [
-      "/photo/tools"
-    ],
+    "routes": [],
     "warnings": [
       "specs/mix-options-to-alias.spec.ts:6: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options."
     ]
   },
   {
     "spec": "mix-options-to-chain.spec.ts",
-    "routes": [
-      "/photo/tools"
-    ],
+    "routes": [],
     "warnings": [
       "specs/mix-options-to-chain.spec.ts:7: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options."
     ]
   },
   {
     "spec": "mix-page-last.spec.ts",
-    "routes": [
-      "/photo/tools"
-    ],
+    "routes": [],
     "warnings": [
       "specs/mix-page-last.spec.ts:5: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options."
     ]
   },
   {
     "spec": "mix-shadow.spec.ts",
-    "routes": [
-      "/photo/tools"
-    ],
+    "routes": [],
     "warnings": [
       "specs/mix-shadow.spec.ts:4: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options."
     ]
   },
   {
     "spec": "mix-shadowArrow.spec.ts",
-    "routes": [
-      "/photo/tools"
-    ],
+    "routes": [],
     "warnings": [
       "specs/mix-shadowArrow.spec.ts:4: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options."
     ]
   },
   {
     "spec": "mix-spread-base-choice.spec.ts",
-    "routes": [
-      "/photo/tools"
-    ],
+    "routes": [],
     "warnings": [
       "specs/mix-spread-base-choice.spec.ts:4: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options."
     ]
@@ -449,27 +417,21 @@ expression: "serde_json::to_string_pretty(&rows).unwrap()"
   },
   {
     "spec": "mix-spread-base-factory.spec.ts",
-    "routes": [
-      "/photo/tools"
-    ],
+    "routes": [],
     "warnings": [
       "specs/mix-spread-base-factory.spec.ts:5: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options."
     ]
   },
   {
     "spec": "mix-spread-base-guard.spec.ts",
-    "routes": [
-      "/photo/tools"
-    ],
+    "routes": [],
     "warnings": [
       "specs/mix-spread-base-guard.spec.ts:4: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options."
     ]
   },
   {
     "spec": "mix-spread-base-inline.spec.ts",
-    "routes": [
-      "/photo/tools"
-    ],
+    "routes": [],
     "warnings": [
       "specs/mix-spread-base-inline.spec.ts:4: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options."
     ]
@@ -511,9 +473,7 @@ expression: "serde_json::to_string_pretty(&rows).unwrap()"
   },
   {
     "spec": "mix-spread-unknown-choice.spec.ts",
-    "routes": [
-      "/photo/tools"
-    ],
+    "routes": [],
     "warnings": [
       "specs/mix-spread-unknown-choice.spec.ts:4: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options."
     ]
@@ -525,36 +485,28 @@ expression: "serde_json::to_string_pretty(&rows).unwrap()"
   },
   {
     "spec": "mix-spread-unknown-factory.spec.ts",
-    "routes": [
-      "/photo/tools"
-    ],
+    "routes": [],
     "warnings": [
       "specs/mix-spread-unknown-factory.spec.ts:5: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options."
     ]
   },
   {
     "spec": "mix-spread-unknown-guard.spec.ts",
-    "routes": [
-      "/photo/tools"
-    ],
+    "routes": [],
     "warnings": [
       "specs/mix-spread-unknown-guard.spec.ts:4: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options."
     ]
   },
   {
     "spec": "mix-spread-unknown-inline.spec.ts",
-    "routes": [
-      "/photo/tools"
-    ],
+    "routes": [],
     "warnings": [
       "specs/mix-spread-unknown-inline.spec.ts:4: cannot determine whether cartTest.use changes the project page. Use a statically bound test and literal options."
     ]
   },
   {
     "spec": "receiver-default-and-base.spec.ts",
-    "routes": [
-      "/photo/tools"
-    ],
+    "routes": [],
     "warnings": [
       "specs/receiver-default-and-base.spec.ts:3: cannot determine whether defaultTest.use changes the project page. Use a statically bound test and literal options."
     ]
@@ -566,7 +518,9 @@ expression: "serde_json::to_string_pretty(&rows).unwrap()"
   },
   {
     "spec": "receiver-default-const-base.spec.ts",
-    "routes": [],
+    "routes": [
+      "/cart/tools"
+    ],
     "warnings": []
   },
   {
@@ -592,7 +546,9 @@ expression: "serde_json::to_string_pretty(&rows).unwrap()"
   },
   {
     "spec": "receiver-default-inline-base.spec.ts",
-    "routes": [],
+    "routes": [
+      "/cart/tools"
+    ],
     "warnings": []
   },
   {
@@ -604,9 +560,7 @@ expression: "serde_json::to_string_pretty(&rows).unwrap()"
   },
   {
     "spec": "receiver-local-and-base.spec.ts",
-    "routes": [
-      "/photo/tools"
-    ],
+    "routes": [],
     "warnings": [
       "specs/receiver-local-and-base.spec.ts:4: cannot determine whether localTest.use changes the project page. Use a statically bound test and literal options."
     ]
@@ -618,7 +572,9 @@ expression: "serde_json::to_string_pretty(&rows).unwrap()"
   },
   {
     "spec": "receiver-local-const-base.spec.ts",
-    "routes": [],
+    "routes": [
+      "/cart/tools"
+    ],
     "warnings": []
   },
   {
@@ -644,7 +600,9 @@ expression: "serde_json::to_string_pretty(&rows).unwrap()"
   },
   {
     "spec": "receiver-local-inline-base.spec.ts",
-    "routes": [],
+    "routes": [
+      "/cart/tools"
+    ],
     "warnings": []
   },
   {
@@ -677,7 +635,9 @@ expression: "serde_json::to_string_pretty(&rows).unwrap()"
   },
   {
     "spec": "receiver-named-inline-base.spec.ts",
-    "routes": [],
+    "routes": [
+      "/cart/tools"
+    ],
     "warnings": []
   },
   {
@@ -696,9 +656,7 @@ expression: "serde_json::to_string_pretty(&rows).unwrap()"
   },
   {
     "spec": "source-and-base-named.spec.ts",
-    "routes": [
-      "/photo/tools"
-    ],
+    "routes": [],
     "warnings": [
       "specs/source-and-base-named.spec.ts:3: cannot determine whether namedTest.use changes the project page. Use a statically bound test and literal options."
     ]
@@ -738,7 +696,9 @@ expression: "serde_json::to_string_pretty(&rows).unwrap()"
   },
   {
     "spec": "source-const-base-named.spec.ts",
-    "routes": [],
+    "routes": [
+      "/cart/tools"
+    ],
     "warnings": []
   },
   {
@@ -778,7 +738,9 @@ expression: "serde_json::to_string_pretty(&rows).unwrap()"
   },
   {
     "spec": "source-inline-base-named.spec.ts",
-    "routes": [],
+    "routes": [
+      "/cart/tools"
+    ],
     "warnings": []
   },
   {

@@ -56,6 +56,7 @@ mod procedural_prepare;
 mod procedural_walk;
 mod projection;
 mod query;
+pub(crate) use query::ResolvedQueries;
 mod recovery;
 mod type_facts;
 mod types;

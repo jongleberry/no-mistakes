@@ -38,6 +38,7 @@ fn candidate(
 
 fn facts(calls: Vec<EmbeddedSqlCall>, pending: PendingRelativeScope) -> EmbeddedSqlFileFacts {
     EmbeddedSqlFileFacts {
+        sql_outputs: None,
         lock_helper_summaries: Default::default(),
         imported_lock_helpers: Vec::new(),
         inventory_helpers: Default::default(),

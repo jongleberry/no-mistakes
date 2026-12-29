@@ -6,6 +6,7 @@ use std::path::Path;
 
 pub(super) fn empty(path: &Path) -> EmbeddedSqlFileFacts {
     EmbeddedSqlFileFacts {
+        sql_outputs: None,
         lock_helper_summaries: Default::default(),
         imported_lock_helpers: Default::default(),
         inventory_helpers: Default::default(),

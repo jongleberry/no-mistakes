@@ -27,6 +27,7 @@ mod loop_visits;
 mod namespace_imports;
 mod object_text;
 mod observability;
+pub mod outputs;
 mod plain_returns;
 mod reference_escapes;
 pub mod resolve;

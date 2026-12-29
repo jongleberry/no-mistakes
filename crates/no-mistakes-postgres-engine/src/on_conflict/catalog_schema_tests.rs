@@ -11,6 +11,7 @@ const DEMAND: SqlDemand = SqlDemand {
     postgres_catalog_usage: false,
     postgres_duplicate_keyed_lookups: false,
     postgres_grouping: false,
+    postgres_resolved_queries: false,
     postgres_index_probes: false,
     postgres_json_writes: false,
     postgres_lock_inventory: false,

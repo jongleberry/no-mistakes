@@ -1,4 +1,4 @@
-use super::{paths::static_string, ResourceVisitor};
+use super::{assignment_targets::assignment_target_names, paths::static_string, ResourceVisitor};
 use no_mistakes_ts_facts::ast::{js_literal, module_export_name};
 use oxc_ast::ast::{
     Argument, BindingPattern, Declaration, Expression, ImportDeclarationSpecifier, Program,
@@ -49,6 +49,16 @@ pub fn module_text_reads(program: &Program<'_>, mut record: impl FnMut(u32, (u32
     }
     for statement in &program.body {
         let declaration = match statement {
+            Statement::ExpressionStatement(expr) => {
+                if let Expression::AssignmentExpression(assignment) =
+                    expr.expression.get_inner_expression()
+                {
+                    for name in assignment_target_names(&assignment.left) {
+                        visitor.invalidate_binding(&name);
+                    }
+                }
+                continue;
+            }
             Statement::VariableDeclaration(var) => var,
             Statement::ExportDeclaration(export) => {
                 let Declaration::VariableDeclaration(var) = &export.declaration else {

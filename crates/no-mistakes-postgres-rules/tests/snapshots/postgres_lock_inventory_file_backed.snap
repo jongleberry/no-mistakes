@@ -117,6 +117,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/use.mts",
+          "line": 22,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await query(replaced, [\"id\"]); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/use.mts",
           "line": 4,
           "message": "new PostgreSQL lock site (for-update, 095398c6a8470517043b3f3bd7320ca8#1). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",

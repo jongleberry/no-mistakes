@@ -12,3 +12,11 @@ export async function run(id: string) {
   await query(dynamic, [id]); // GAP
   await query(encoded, [id]); // GAP
 }
+
+URL = class extends URL {
+  constructor(_: string, base: string) {
+    super("./other.sql", base);
+  }
+};
+const replaced = readFileSync(new URL("./claim.sql", import.meta.url), "utf8");
+await query(replaced, ["id"]); // GAP

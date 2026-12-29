@@ -8,9 +8,9 @@ pub(super) fn collect_helper_facts(path: &Path, program: &oxc_ast::ast::Program<
         if !request.helper_fact_paths.insert(path.clone()) {
             return None;
         }
-        request.fact_plan.clone()
+        Some((request.fact_plan.clone()?, request.sources.clone()))
     });
-    let Some(request) = request else {
+    let Some((request, sources)) = request else {
         return;
     };
     let (plan, playwright) = if request.primary_files.contains(&path) {
@@ -35,7 +35,7 @@ pub(super) fn collect_helper_facts(path: &Path, program: &oxc_ast::ast::Program<
     let plan = graph_only_plan.as_ref().unwrap_or(plan);
     let facts = crate::codebase::fact_panic::isolate_untracked(&path, || {
         crate::codebase::check_facts::file_program_with_discovery(
-            None,
+            sources.as_deref(),
             &crate::codebase::check_facts::CheckFactVariant {
                 root: &request.root,
                 plan,

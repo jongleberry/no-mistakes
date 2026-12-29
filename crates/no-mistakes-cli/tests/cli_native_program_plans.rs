@@ -20,7 +20,7 @@ const PLANNERS: [(&str, &str, &str, bool); 11] = [
         "tests/Greet.E2E/RunTests.cs",
         false,
     ),
-    ("python", "greet/greeting.py", "e2e/test_run.py", false),
+    ("python", "greet/greeting.py", "e2e/test_run.py", true),
     (
         "rails",
         "app/services/greeting.rb",
@@ -76,4 +76,68 @@ fn a_unit_test_does_not_take_the_end_to_end_test_out_of_a_native_plan() {
             "{framework}: {selected}"
         );
     }
+}
+
+fn python_plan(root: &std::path::Path, changed: &str) -> serde_json::Value {
+    let output = run(&[
+        "tests",
+        "plan",
+        "python",
+        "--full-suite-threshold=off",
+        "--root",
+        root.to_str().unwrap(),
+        "--changed-file",
+        changed,
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    serde_json::from_str(&stdout(&output)).unwrap()
+}
+
+fn selected(report: &serde_json::Value) -> Vec<&str> {
+    report["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|test| test["test_file"].as_str().unwrap())
+        .collect()
+}
+
+#[test]
+fn python_module_launch_follows_the_entry_point_and_its_imports() {
+    for changed in ["shop/price.py", "shop/amount.py", "shop/__init__.py"] {
+        let report = python_plan(&fixture("python-module-launch"), changed);
+        assert_eq!(
+            selected(&report),
+            ["tests/test_price.py", "tests/test_unit.py"],
+            "{report}"
+        );
+        assert_eq!(report["warnings"], serde_json::json!([]));
+    }
+    let report = python_plan(
+        &fixture("native-program-tests").join("python"),
+        "greet/__main__.py",
+    );
+    assert_eq!(selected(&report), ["e2e/test_run.py"]);
+}
+
+#[test]
+fn python_launchers_respect_bindings_and_warn_for_computed_modules() {
+    let report = python_plan(&fixture("python-launch-forms"), "price.py");
+    assert_eq!(
+        selected(&report),
+        [
+            "test_literal.py",
+            "test_popen.py",
+            "test_run.py",
+            "test_script.py"
+        ],
+        "{report}"
+    );
+    let warnings = report["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 1, "{report}");
+    assert_eq!(warnings[0]["type"], "python-import-unresolved");
+    assert_eq!(warnings[0]["file"], "test_dynamic.py");
+    assert!(warnings[0]["message"].as_str().unwrap().contains("-m"));
 }

@@ -11,7 +11,7 @@ fn extract_http_routes(source: &str) -> Vec<(String, String)> {
 fn chi_inline_middleware_keeps_the_route_prefix() {
     let routes = extract_http_routes(include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../fixtures/lang-frontends/chi-with/routes.go"
+        "/../../fixtures/server-routes/chi-with/routes.go"
     )));
     assert_eq!(routes, [("/cart/lines".into(), "List".into())]);
 }

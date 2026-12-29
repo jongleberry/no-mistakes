@@ -51,7 +51,51 @@ fn discover_with_fallback(
                 .insert(targets::target_for(request.runner, None, false, None, &rel));
         }
     }
+    if request.runner == TestRunner::Rails {
+        let roots = rails_roots(request.visible_paths);
+        used_fallback = false;
+        targets_by_path.retain(|path, targets| {
+            let rel = crate::codebase::ts_source::relative_slash_path(request.root, path);
+            let rails = path.ancestors().any(|dir| roots.contains(dir));
+            if !rel.ends_with("_spec.rb") {
+                if !rel.ends_with("_test.rb") && (rails || !filters::minitest_prefix(&rel)) {
+                    return false;
+                }
+                if !rails {
+                    minitest_commands(&rel, targets);
+                }
+            }
+            used_fallback |= targets.iter().any(|target| target.config.is_none());
+            true
+        });
+    }
     to_discovered(targets_by_path, used_fallback)
+}
+
+fn minitest_commands(rel: &str, targets: &mut BTreeSet<TestExecutionTarget>) {
+    let Some(base) = rel
+        .strip_prefix("test/")
+        .map(|_| String::new())
+        .or_else(|| rel.split_once("/test/").map(|(dir, _)| format!("{dir}/")))
+    else {
+        return;
+    };
+    *targets = std::mem::take(targets)
+        .into_iter()
+        .map(|mut target| {
+            // Plans batch files. Ruby otherwise treats every path after the first
+            // as an argument to the first script.
+            target.base_command = vec![
+                "ruby".into(),
+                format!("-I{base}lib"),
+                format!("-I{base}test"),
+                "-e".into(),
+                "ARGV.shift(ARGV.length).each { |path| require File.expand_path(path) }".into(),
+                "--".into(),
+            ];
+            target
+        })
+        .collect();
 }
 
 fn to_discovered(
@@ -67,4 +111,18 @@ fn to_discovered(
         used_fallback,
         ..Default::default()
     }
+}
+
+// The Rails frontend also hosts standalone Minitest suites. Only Rails uses
+// the suffix-only default glob, even when both suites share a repository.
+fn rails_roots(visible: &[PathBuf]) -> BTreeSet<&Path> {
+    visible
+        .iter()
+        .filter(|path| {
+            path.ends_with("bin/rails")
+                || path.ends_with("config/application.rb")
+                || path.ends_with("config/routes.rb")
+        })
+        .filter_map(|path| path.parent()?.parent())
+        .collect()
 }

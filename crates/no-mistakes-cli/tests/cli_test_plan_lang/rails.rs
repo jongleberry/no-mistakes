@@ -319,3 +319,46 @@ fn rails_mixin_names_follow_early_and_late_providers() {
         ]
     );
 }
+
+#[test]
+fn rails_prefix_discovery_respects_runner_ownership() {
+    let root = fixture("minitest-prefix");
+    let ruby = vec![
+        "ruby",
+        "-Ilib",
+        "-Itest",
+        "-e",
+        "ARGV.shift(ARGV.length).each { |path| require File.expand_path(path) }",
+        "--",
+    ];
+    for (changed, command) in [
+        ("test/unit/test_nested.rb", ruby.clone()),
+        ("test/example_test.rb", ruby),
+        ("spec/test_example_spec.rb", vec!["rspec"]),
+        ("test/test_example_spec.rb", vec!["rspec"]),
+        ("web/test/example_test.rb", vec!["bin/rails", "test"]),
+    ] {
+        let result = plan("rails", &root, changed);
+        assert_eq!(selected_files(&result), [changed], "{result}");
+        let targets = result["selected_tests"][0]["targets"].as_array().unwrap();
+        assert_eq!(targets.len(), 1, "{result}");
+        assert_eq!(targets[0]["base_command"], serde_json::json!(command));
+        assert_eq!(targets[0]["runner_args"], serde_json::json!([changed]));
+    }
+    for changed in [
+        "test/test_helper.rb",
+        "lib/test_support.rb",
+        "web/test/test_ignored.rb",
+    ] {
+        let result = plan("rails", &root, changed);
+        assert!(!selected_files(&result).contains(&changed), "{result}");
+    }
+}
+
+#[test]
+fn rails_prefix_change_selects_standalone_minitest() {
+    let result = plan("rails", &fixture("minitest-only"), "test/test_example.rb");
+    assert_eq!(selected_files(&result), ["test/test_example.rb"]);
+    assert_eq!(result["fallback_triggered"], false);
+    assert_eq!(result["warnings"], serde_json::json!([]));
+}

@@ -71,12 +71,14 @@ list is empty. Paths and commands exit with an error for this result.
 Selection limits still apply before the output threshold. Edge and resource
 warnings remain available after compaction. Generate plans for `tests audit`,
 `tests why --plan` and `tests graph` with both limits off. These
-readers reject a compact plan with the recommendation and regeneration hint.
+readers reject a compacted full-suite recommendation with the recommendation
+and regeneration hint.
 
-Compact plans omit `unaccounted_changed_files` and the warnings
-`runner-environment-unaccounted`, `typescript-config-unaccounted` and
-`unaccounted-change`. Use `--full-suite-threshold off --report-size-limit off`
-to verify which changes the selection accounts for.
+A compacted full-suite recommendation omits `unaccounted_changed_files` and
+the warnings `runner-environment-unaccounted`, `typescript-config-unaccounted`
+and `unaccounted-change`. Use
+`--full-suite-threshold off --report-size-limit off` to verify which changes
+the selection accounts for.
 
 ## `tests plan`
 
@@ -148,19 +150,6 @@ Key flags:
   package versions. JSON then includes
   `incomplete: [{ kind: "dependency-baseline-missing", files: [...] }]`
   (`incomplete` on `testsPlan()`; import `TestPlanIncompleteness`).
-- For `uv.lock`, `poetry.lock` and `composer.lock`, inspect each
-  `package-dependency-untraceable` warning even if tests were selected.
-  Python matches normalized distribution names against dotted import prefixes.
-  Composer uses declared autoload namespaces (PSR-4 and PSR-0, including
-  function/constant imports and qualified calls/constant reads; PSR-0 prefixes
-  match underscore-separated classes with or without a trailing `_`). Neither
-  reads installed packages. Gaps for these lockfiles (unmatched packages,
-  missing baselines, malformed revisions) do not trigger
-  `globalConfigFallback`; run the affected suite or set
-  `unaccountedChangedFilesFallback: true` in the runner's test plan
-  environment to cover them. Non-owning runners still emit
-  `unaccounted-change` unless the owning runner is configured and planned in
-  the same request (or the plan already warns for the file).
   `dotnet-dependency-no-baseline` uses that same kind for `.csproj`,
   `Directory.Packages.props`, and NuGet lockfiles.
   `swift-manifest-no-baseline` and `swift-resolved-no-baseline` use it for
@@ -174,6 +163,22 @@ Key flags:
   and also selects `tooling/direct.test.ts` (package → test) and
   `tooling/indirect.test.ts` (package → `tooling/helper.ts` → test). Do not
   infer a base, and do not expect the missing baseline to select the full suite.
+- For `uv.lock`, `poetry.lock` and `composer.lock`, inspect each
+  `package-dependency-untraceable` warning even if tests were selected.
+  Python matches normalized distribution names against dotted import prefixes.
+  Composer uses declared autoload namespaces (PSR-4 and PSR-0, including
+  function/constant imports and qualified calls/constant reads; PSR-0 prefixes
+  match underscore-separated classes with or without a trailing `_`) and links
+  local PHP function and constant helpers (imports, qualified calls/reads, and
+  global fallbacks). A matching file that reaches no configured test warns with
+  `package-dependency-untraceable` even if other files do. Neither
+  reads installed packages. Gaps for these lockfiles (unmatched packages,
+  missing baselines, malformed revisions) do not trigger
+  `globalConfigFallback`; run the affected suite or set
+  `unaccountedChangedFilesFallback: true` in the runner's test plan
+  environment to cover them. Non-owning runners still emit
+  `unaccounted-change` unless the owning runner is configured and planned in
+  the same request (or the plan already warns for the file).
 - `--from-git-diff <BASE...HEAD>` — single-argument sugar for `--base`/`--head`.
   The lookup is `git -c core.quotePath=true diff --relative -M --unified=3
   --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/

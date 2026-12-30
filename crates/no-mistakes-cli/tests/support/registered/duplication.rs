@@ -8,7 +8,7 @@ use crate::codebase::rules::duplication::{
 };
 use crate::codebase::rules::source_store_for_files;
 use crate::config::v2::NoMistakesConfig;
-use crate::registration::quality::metrics::duplication::evaluate_application;
+use no_mistakes_register_quality::metrics::duplication::evaluate_application;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;

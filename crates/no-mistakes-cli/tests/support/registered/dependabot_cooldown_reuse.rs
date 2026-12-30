@@ -1,10 +1,10 @@
-use crate::registration::quality::package_config::pnpm_release_age_policy;
 use crate::{codebase, config};
 use codebase::rules::{dependabot_cooldown_policy, source_store_for_files};
 use config::v2::{
     schema::{RuleDef, RuleScope},
     NoMistakesConfig,
 };
+use no_mistakes_register_quality::package_config::pnpm_release_age_policy;
 use std::path::PathBuf;
 
 #[test]

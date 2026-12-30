@@ -1647,23 +1647,22 @@ dependencies = [
  "clap",
  "codspeed-criterion-compat",
  "ctor",
- "dashmap",
  "git2",
  "globset",
  "ignore",
  "insta",
  "libc",
- "merman-analysis",
  "nix 0.32.0",
  "no-mistakes-core",
  "no-mistakes-dynamodb-engine",
  "no-mistakes-invocation",
- "no-mistakes-lockfile",
  "no-mistakes-metrics",
  "no-mistakes-postgres-rules",
  "no-mistakes-postgres-sql",
  "no-mistakes-register-ops",
  "no-mistakes-register-postgres",
+ "no-mistakes-register-quality",
+ "no-mistakes-register-testing",
  "no-mistakes-rule-kernel",
  "no-mistakes-rules-actions",
  "no-mistakes-rules-graph-policy",
@@ -1684,9 +1683,7 @@ dependencies = [
  "rayon",
  "regex",
  "ruff_python_ast",
- "ruff_python_parser",
  "ruff_text_size",
- "rustc-hash",
  "serde",
  "serde_json",
  "serde_yaml",
@@ -1696,7 +1693,6 @@ dependencies = [
  "tempfile",
  "toml",
  "tree-sitter",
- "tree-sitter-swift",
  "url",
  "wait-timeout",
 ]
@@ -2153,6 +2149,59 @@ dependencies = [
  "serde_json",
  "serde_yaml",
  "tempfile",
+]
+
+[[package]]
+name = "no-mistakes-register-quality"
+version = "0.119.1"
+dependencies = [
+ "anyhow",
+ "globset",
+ "ignore",
+ "merman-analysis",
+ "no-mistakes-core",
+ "no-mistakes-invocation",
+ "no-mistakes-lockfile",
+ "no-mistakes-metrics",
+ "no-mistakes-rule-kernel",
+ "no-mistakes-rules-quality",
+ "no-mistakes-ts-facts",
+ "oxc_ast",
+ "rayon",
+ "regex",
+ "rustc-hash",
+ "serde",
+ "serde_json",
+ "serde_yaml",
+ "syn 3.0.10",
+ "toml",
+ "tree-sitter",
+ "tree-sitter-swift",
+]
+
+[[package]]
+name = "no-mistakes-register-testing"
+version = "0.119.1"
+dependencies = [
+ "anyhow",
+ "dashmap",
+ "globset",
+ "no-mistakes-core",
+ "no-mistakes-invocation",
+ "no-mistakes-rule-kernel",
+ "no-mistakes-rules-testing",
+ "no-mistakes-ts-facts",
+ "oxc_ast",
+ "oxc_ast_visit",
+ "rayon",
+ "ruff_python_ast",
+ "ruff_python_parser",
+ "ruff_text_size",
+ "serde",
+ "serde_json",
+ "serde_yaml",
+ "tempfile",
+ "tree-sitter",
 ]
 
 [[package]]

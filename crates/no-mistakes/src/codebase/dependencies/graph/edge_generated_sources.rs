@@ -20,25 +20,13 @@ fn collect_generated_source_edges(
         }
     }
     let mut edges = Vec::new();
-    for decl in declarations {
-        let Some(inputs_set) = crate::codebase::generated_sources::compile_globset(&decl.inputs)
-        else {
-            continue;
-        };
-        let Some(outputs_set) = crate::codebase::generated_sources::compile_globset(&decl.outputs)
-        else {
-            continue;
-        };
-        let inputs: Vec<&Path> = candidates
-            .iter()
-            .filter(|(_, rel)| inputs_set.is_match(rel))
-            .map(|(path, _)| *path)
-            .collect();
-        let outputs: Vec<&Path> = candidates
-            .iter()
-            .filter(|(_, rel)| outputs_set.is_match(rel))
-            .map(|(path, _)| *path)
-            .collect();
+    for (index, decl) in declarations.iter().enumerate() {
+        let label = decl.name.as_deref().map_or_else(
+            || format!("generatedSources[{index}]"),
+            |name| format!("generatedSources[{index}] ({name})"),
+        );
+        let inputs = generated_matches(&candidates, &decl.inputs, &label, "inputs");
+        let outputs = generated_matches(&candidates, &decl.outputs, &label, "outputs");
         for output in &outputs {
             let output_node = NodeId::file_in(interner, output);
             for input in &inputs {
@@ -53,6 +41,39 @@ fn collect_generated_source_edges(
         }
     }
     edges
+}
+
+// Track every matching pattern, including overlapping globs, while adding
+// each file only once to the output × input product.
+fn generated_matches<'a>(
+    candidates: &[(&'a Path, String)],
+    patterns: &[String],
+    label: &str,
+    field: &str,
+) -> Vec<&'a Path> {
+    let Some(set) = crate::codebase::generated_sources::compile_globset(patterns) else {
+        return Vec::new();
+    };
+    let mut matched = vec![false; patterns.len()];
+    let mut indices = Vec::new();
+    let mut files = Vec::new();
+    for (path, relative) in candidates {
+        set.matches_into(relative, &mut indices);
+        if !indices.is_empty() {
+            files.push(*path);
+            for &index in &indices {
+                matched[index] = true;
+            }
+        }
+    }
+    for (index, pattern) in patterns.iter().enumerate() {
+        if !matched[index] {
+            eprintln!(
+                "warning: {label}.{field}[{index}] pattern `{pattern}` matched no files. Check the path and Git ignore rules, or use `dir/**` for a directory."
+            );
+        }
+    }
+    files
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

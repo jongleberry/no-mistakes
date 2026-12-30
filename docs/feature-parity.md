@@ -872,9 +872,10 @@ known path adds a warning while retaining candidate routes.
 package name, version, fingerprint, and resolution kind. `go.sum` is not parsed;
 Go package-change impact reads require directives from `go.mod`. `pom.xml`,
 Gradle lockfiles, `mix.lock`, and `pubspec.yaml` stay native fallback only.
-Test planning also understands SwiftPM `Package.resolved` pins and NuGet
-`packages.lock.json` (including TFM/RID variants), project `PackageReference`,
-and central `PackageVersion` changes.
+Test planning also traces upgrades in `uv.lock`, `poetry.lock`, and
+`composer.lock` to importing tests, and understands SwiftPM `Package.resolved`
+pins and NuGet `packages.lock.json` (including TFM/RID variants), project
+`PackageReference`, and central `PackageVersion` changes.
 
 **Checks, CLI, and N-API.** Every stable CLI capability needs an async N-API
 equivalent, fixture-backed tests, and docs. CLI `--format json` emits compact
@@ -999,7 +1000,7 @@ are configured domain extractors on top of it.
 | HTTP routes      | Express / Hono / Koa      | Django URLconf → view, plus configured Flask / FastAPI decorator paths |
 | HTTP clients     | `fetch` `http` edge       | `requests` / `httpx`, sessions, Django and Flask test clients with literal, formatted or concatenated paths         |
 | Queues           | BullMQ / glide-mq         | Celery `@shared_task` / `@app.task`, `.delay(` / `.apply_async(`          |
-| Lockfile         | pnpm / npm / yarn / bun   | `poetry.lock`, `uv.lock`, and `Pipfile.lock` (`lockfile diff`)            |
+| Lockfile         | pnpm / npm / yarn / bun   | `poetry.lock` and `uv.lock` (`lockfile diff` and `tests plan`), `Pipfile.lock` (`lockfile diff`) |
 
 Python plans follow scripts and modules launched by Python subprocesses.
 A change to a module, a package’s `__main__.py`, or one of their imports
@@ -1386,7 +1387,7 @@ framework from files, and do not enable both extractors from a missing value.
 | HTTP routes      | `server routes`     | configured Laravel `Route::` / static `Route::resource` / `Route::apiResource` / `Route::apiResources` or Symfony attribute/YAML routes |
 | HTTP clients     | `fetch` `http` edge | Laravel `Http::get` or `->request("GET", ...)` static literals; computed URLs are non-edges                                             |
 | Queues           | BullMQ              | Laravel `SomeJob::dispatch()` / `ShouldQueue` or `ShouldQueueAfterCommit`, or Symfony Messenger handlers; Kafka static topics                                       |
-| Lockfile         | npm-family          | `composer.lock` packages (`lockfile diff`)                                                                                              |
+| Lockfile         | npm-family          | `composer.lock` packages (`lockfile diff` and `tests plan`)                                                                             |
 
 ```php
 Route::get('/api/users', [UserController::class, 'index']);

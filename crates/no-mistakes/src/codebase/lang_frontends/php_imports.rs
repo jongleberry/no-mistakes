@@ -1,4 +1,3 @@
-use super::super::declaration_lines::DeclarationLines;
 use super::super::facts::{LangFactMap, SubjectSymbols};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -6,18 +5,32 @@ use std::path::{Path, PathBuf};
 pub(super) type Declarations = BTreeMap<String, Vec<(Option<String>, PathBuf)>>;
 
 pub(crate) struct PhpTreeFacts {
+    pub(super) routes: super::routes::Details,
+    pub(super) diagnostics: Vec<(usize, String)>,
     pub(crate) names: Box<SubjectSymbols>,
     pub(crate) declarations: DeclarationLines,
 }
 
-pub(crate) fn extract_tree_facts(root: tree_sitter::Node<'_>, source: &str) -> PhpTreeFacts {
+pub(crate) fn extract_tree_facts(
+    path: &Path,
+    root: tree_sitter::Node<'_>,
+    source: &str,
+) -> PhpTreeFacts {
     let names = Box::new(super::super::correspondence_symbols::php_symbols(
         root, source,
     ));
     let masked = super::super::syntax_mask::php_from_root(root, source);
-    let declarations = super::php_classes(&masked);
+    let declarations = php_classes(&masked);
+    let mut file = super::LangFileFacts {
+        path: path.to_owned(),
+        php_names: Some(names),
+        ..Default::default()
+    };
+    let routes = super::routes::from_tree(root, source, &mut file);
     PhpTreeFacts {
-        names,
+        routes,
+        diagnostics: file.route_diagnostics,
+        names: file.php_names.expect("PHP symbols"),
         declarations,
     }
 }
@@ -42,7 +55,7 @@ pub(super) fn take_or_parse(
             .expect("bundled PHP grammar matches the tree-sitter ABI");
         parser.parse(source, None)
     })?;
-    Some(extract_tree_facts(tree.root_node(), source))
+    Some(extract_tree_facts(path, tree.root_node(), source))
 }
 
 /// A class import is absolute even inside a namespace. The general symbol
@@ -109,4 +122,21 @@ pub(super) fn targets<'a>(
                 .filter(move |(app, _)| !local || app == package)
                 .map(|(_, path)| path)
         })
+}
+
+use super::{named_declarations, php_class_re, php_namespace_re, DeclarationLines};
+pub(super) fn php_classes(source: &str) -> DeclarationLines {
+    let namespace = php_namespace_re()
+        .captures(source)
+        .and_then(|cap| cap.get(1))
+        .map(|m| m.as_str().replace('\\', "."));
+    let mut names = named_declarations(source, php_class_re());
+    if let Some(namespace) = namespace {
+        let qualified: Vec<_> = names
+            .iter()
+            .map(|(name, line)| (format!("{namespace}.{name}"), *line))
+            .collect();
+        names.extend(qualified);
+    }
+    names
 }

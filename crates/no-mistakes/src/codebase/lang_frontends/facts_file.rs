@@ -20,6 +20,8 @@ pub(crate) struct LangFileFacts {
     pub capture_lines: BTreeMap<String, u32>,
     pub re_exports: Vec<super::declaration_lines::ReExportAlias>,
     pub references: Vec<String>,
+    /// Raw handlers affected by a mount gap, indexed by registration line.
+    pub mount_handlers: BTreeMap<usize, BTreeSet<(PathBuf, super::http_evidence::NativeRouteFact)>>,
     pub route_diagnostics: Vec<(usize, String)>,
     pub route_parents: Vec<(PathBuf, Option<String>, usize)>,
     pub route_targets: BTreeSet<PathBuf>,

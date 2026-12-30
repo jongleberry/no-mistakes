@@ -54,7 +54,7 @@ fn graph_gap_diagnostics(
             let answered = answered_files([roots, before], entries);
             diagnostics.extend(graph.unreadable_bundles(&answered, matches!(direction, Direction::Deps)));
         }
-        if routes && !graph.route_omissions().is_empty() {
+        if routes && (!graph.route_omissions().is_empty() || !graph.mount_gaps().is_empty()) {
             let answered = answered_files([roots, before], entries);
             diagnostics.extend(graph.route_diagnostics(&answered, matches!(direction, Direction::Deps), wants));
         }

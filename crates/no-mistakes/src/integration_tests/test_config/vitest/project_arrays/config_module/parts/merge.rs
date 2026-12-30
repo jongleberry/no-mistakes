@@ -61,10 +61,14 @@ impl Config {
         base.deadlines.overlay(next.deadlines);
         base.concurrent = next.concurrent.or(base.concurrent);
         base.name = next.name.or(base.name.take());
-        if next.root.is_some() || next.unread_root {
+        // Vite merges the two keys independently. Vitest reads test.root first.
+        if (next.root.is_some() || next.unread_root)
+            && (!base.test_root || next.test_root || partial || next.hidden_root)
+        {
             // A part that only can set `root` leaves the earlier one as the guess.
             if next.root.is_some() || !(partial || next.hidden_root) {
                 base.root = next.root;
+                base.test_root = next.test_root;
             }
             base.unread_root = next.unread_root;
         }

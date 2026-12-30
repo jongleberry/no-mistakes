@@ -445,3 +445,34 @@ fn generated_sources_invalid_config_fails_immediately() {
         "{err}"
     );
 }
+
+#[test]
+fn blank_comment_before_output_keeps_go_example() {
+    let mut query = args("blank_test.go", &["Example_blank"]);
+    query.root = Some(
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/retained-exports/order"),
+    );
+    let report = compute(&query).unwrap();
+    assert_eq!(report.results[0].reason, Some("go-test"));
+}
+
+#[test]
+fn unread_vitest_projects_keep_possible_config_with_one_parse() {
+    let mut query = args("nested/vitest.config.ts", &["default"]);
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/retained-exports/vitest-dynamic")
+        .canonicalize()
+        .unwrap();
+    query.root = Some(root.clone());
+    crate::ast::begin_parse_count(&root);
+    let report = compute(&query).unwrap();
+    let counts = crate::ast::finish_parse_count(&root);
+    assert_eq!(
+        (
+            report.any_dead,
+            report.results[0].uncertain,
+            counts.get(&root.join("vitest.config.ts")).copied()
+        ),
+        (false, true, Some(1))
+    );
+}

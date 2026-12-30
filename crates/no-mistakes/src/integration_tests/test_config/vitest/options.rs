@@ -6,7 +6,6 @@ use std::path::{Path, PathBuf};
 
 mod any_folder;
 mod validate;
-
 #[derive(Default, Clone)]
 pub(in crate::integration_tests::test_config) struct Options {
     pub(in crate::integration_tests::test_config) test_aliases: RuntimeAliases,
@@ -17,6 +16,7 @@ pub(in crate::integration_tests::test_config) struct Options {
     pub(in crate::integration_tests::test_config) deadlines:
         crate::integration_tests::types::DeclaredDeadlines,
     pub(in crate::integration_tests::test_config) name: Option<String>,
+    pub(super) test_root: bool,
     pub(in crate::integration_tests::test_config) root: Option<PathBuf>,
     pub(in crate::integration_tests::test_config) include: Option<Vec<String>>,
     pub(in crate::integration_tests::test_config) exclude: Option<Vec<String>>,
@@ -183,7 +183,6 @@ pub(in crate::integration_tests::test_config) enum Extends {
         span: Option<(u32, u32)>,
     },
 }
-
 // First match wins. Put test aliases before resolve aliases and later mergeConfig parts first.
 pub(super) fn combined_aliases(
     preferred: RuntimeAliases,

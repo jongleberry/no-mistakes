@@ -121,6 +121,7 @@ pub(crate) fn python_method_target(
 }
 
 include!("python_method_refs_resolution.rs");
+include!("python_method_lookup.rs");
 include!("python_method_refs_c3.rs");
 include!("python_method_refs_modules.rs");
 

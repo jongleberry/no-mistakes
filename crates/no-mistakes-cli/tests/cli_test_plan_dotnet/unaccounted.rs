@@ -311,3 +311,36 @@ fn auto_data_preserves_untraceable_central_package_and_fallback_tests() {
         "{mixed}"
     );
 }
+
+#[test]
+fn incomplete_discovered_copy_owner_warns() {
+    let root =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/test-plan/dotnet-incomplete");
+    let output = run(&[
+        "tests",
+        "plan",
+        "dotnet",
+        "--root",
+        root.to_str().unwrap(),
+        "--changed-file",
+        "Menu.Tests/large.json",
+        "--format",
+        "json",
+        "--full-suite-threshold=off",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    let report: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    assert_eq!(
+        report["selected_tests"][0]["test_file"],
+        "Menu.Tests/MenuTests.cs"
+    );
+    assert!(
+        report["warnings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|warning| warning["type"] == "dotnet-incomplete-project"
+                && warning["file"] == "Menu.Tests/Menu.Tests.csproj"),
+        "{report}"
+    );
+}

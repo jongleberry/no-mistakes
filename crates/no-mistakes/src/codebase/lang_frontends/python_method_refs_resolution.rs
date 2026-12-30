@@ -15,19 +15,26 @@ pub(crate) fn python_method_matches(
     };
     let mut c3_cache = BTreeMap::new();
     let mut polymorphic = None;
+    let intercepted = intercepted_classes(facts);
     for call in calls {
         let resolution = match call.owner.as_ref() {
             Some(owner) => match resolve_type(facts, &call.file, owner) {
                 Some(class) => {
-                    let uncertain = if matches!(owner, PythonTypeRef::Constructed(_)) {
-                        constructor_replacement_uncertain(facts, &class, &mut c3_cache)
-                    } else {
-                        polymorphic
-                            .get_or_insert_with(|| {
-                                overridden_receivers(facts, &target.method, &mut c3_cache)
-                            })
-                            .contains(&class)
-                    };
+                    let uncertain = intercepted.contains(&class)
+                        || if matches!(owner, PythonTypeRef::Constructed(_)) {
+                            constructor_replacement_uncertain(facts, &class, &mut c3_cache)
+                        } else {
+                            polymorphic
+                                .get_or_insert_with(|| {
+                                    overridden_receivers(
+                                        facts,
+                                        &target.method,
+                                        &mut c3_cache,
+                                        &intercepted,
+                                    )
+                                })
+                                .contains(&class)
+                        };
                     if uncertain {
                         MethodResolution::Unknown
                     } else {
@@ -112,6 +119,7 @@ fn overridden_receivers(
     facts: &LangFactMap,
     method: &str,
     cache: &mut C3Cache,
+    intercepted: &BTreeSet<PythonClassId>,
 ) -> BTreeSet<PythonClassId> {
     let mut changed = BTreeSet::new();
     let mut incomplete = Vec::new();
@@ -120,20 +128,28 @@ fn overridden_receivers(
             continue;
         }
         let Some(order) = c3_linearization(facts, id, &mut Vec::new(), cache) else {
-            // A sole, unchanged parent cannot introduce a new dispatch path.
-            if class.unknown_bases
-                || class.bases.len() > 1
+            let can_override = class.unknown_bases
+                || intercepted.contains(id)
                 || class.methods.contains(method)
                 || class.unknown_methods.contains(method)
-                || dynamic_lookup(class)
-            {
-                incomplete.push((&id.file, class));
+                || dynamic_lookup(class);
+            if can_override {
+                incomplete.push((&id.file, class.bases.as_slice()));
+            } else if class.bases.len() > 1 {
+                // A direct definition on the first base precedes every later
+                // base. Its own ancestors may still have different dispatch.
+                if let Some((first, parent)) = first_definer(facts, id, class, method, cache) {
+                    incomplete.push((&first.file, parent.bases.as_slice()));
+                    incomplete.push((&id.file, &class.bases[1..]));
+                } else {
+                    incomplete.push((&id.file, class.bases.as_slice()));
+                }
             }
             continue;
         };
         let dispatch = resolve_method(facts, id, method, cache);
         for base in order.into_iter().skip(1).filter(|base| !is_object(base)) {
-            if resolve_method(facts, &base, method, cache) != dispatch {
+            if intercepted.contains(id) || resolve_method(facts, &base, method, cache) != dispatch {
                 changed.insert(base);
             }
         }
@@ -142,8 +158,8 @@ fn overridden_receivers(
     // A failed C3 order loses precedence, not the known ancestry. Walk each
     // reachable class once, even for cycles or overlapping incomplete chains.
     let mut visited = BTreeSet::new();
-    while let Some((file, class)) = incomplete.pop() {
-        for base in &class.bases {
+    while let Some((file, bases)) = incomplete.pop() {
+        for base in bases {
             let Some(parent) = resolve_type(facts, file, base) else {
                 continue;
             };
@@ -151,7 +167,7 @@ fn overridden_receivers(
                 continue;
             };
             if visited.insert(id) {
-                incomplete.push((&id.file, ancestor));
+                incomplete.push((&id.file, &ancestor.bases[..]));
             }
         }
     }

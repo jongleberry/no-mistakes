@@ -80,13 +80,7 @@ pub(crate) fn finish_reverse_analysis(
 ) -> ReverseAnalysis {
     let index = build_reverse_index_from_prepared(target, prepared, &facts);
     let sources = prepared.graph_files.import_sources(Some(&facts));
-    let mut analysis = ReverseAnalysis::from_prepared(
-        index,
-        facts,
-        std::sync::Arc::clone(&prepared.tsconfig_catalog),
-        sources.as_ref(),
-        &target.root,
-    );
+    let mut analysis = ReverseAnalysis::from_prepared(index, facts, sources.as_ref(), &target.root);
     analysis
         .diagnostics
         .record_versioned_readers(prepared, target);
@@ -161,7 +155,16 @@ pub(crate) fn collect_prepared_reverse_facts(
 ) -> anyhow::Result<(crate::codebase::ts_source::facts::TsFactMap, usize)> {
     let mut plan = crate::codebase::ts_source::facts::TsFactPlan::imports_and_symbols();
     plan.include(additional_plan);
-    let mut facts = collect_reverse_facts(target, prepared.graph_files.indexable(), plan);
+    let facts = collect_reverse_facts(target, prepared.graph_files.indexable(), plan);
+    complete_reverse_facts(target, prepared, facts, plan)
+}
+
+pub(crate) fn complete_reverse_facts(
+    target: &Target,
+    prepared: &mut ReversePrepared,
+    mut facts: crate::codebase::ts_source::facts::TsFactMap,
+    plan: crate::codebase::ts_source::facts::TsFactPlan,
+) -> anyhow::Result<(crate::codebase::ts_source::facts::TsFactMap, usize)> {
     let admission = prepared.admit_skipped_imports(target, &facts, plan)?;
     if let Some(admitted) = admission.admitted {
         facts.extend(admitted);

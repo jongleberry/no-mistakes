@@ -177,3 +177,21 @@ fn python_receiver_method_matches_are_certain_only_when_owner_proven() {
     assert!(matches.certain.is_empty());
     assert!(matches.uncertain.is_empty());
 }
+
+#[test]
+fn unread_later_base_preserves_direct_method_owner() {
+    let root = fixture_root("python-later-base");
+    let facts = python_facts(&root);
+    let target = python_method_target(&facts, &root.join("view.py"), "Base.price").unwrap();
+    let calls = python_method_matches(&facts, &target);
+    assert_eq!(
+        rows(&calls.certain, &root),
+        vec![("client.py".into(), 4), ("view.py".into(), 8)]
+    );
+    let target = python_method_target(&facts, &root.join("hooks.py"), "Item.cost").unwrap();
+    let calls = python_method_matches(&facts, &target);
+    assert_eq!(
+        rows(&calls.uncertain, &root),
+        vec![("hooks.py".into(), 15), ("hooks.py".into(), 22)]
+    );
+}

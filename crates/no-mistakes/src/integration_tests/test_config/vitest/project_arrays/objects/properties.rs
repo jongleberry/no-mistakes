@@ -32,7 +32,8 @@ pub(super) fn merge_property(
                 .map_or(RuntimeAliases::Unknown, RuntimeAliases::Vite);
         }
         Some("name") => options.name = static_project_name(resolved, ctx.source),
-        Some("root") => {
+        Some("root") if !options.test_root || ctx.test_scope.is_nested() => {
+            options.test_root = ctx.test_scope.is_nested();
             let root = super::config_root::config_root(value, ctx);
             options.unread_root = root.is_err();
             options.root = root.unwrap_or_default();

@@ -82,6 +82,11 @@ plugin list leaves the test settings exact. A readable Jest callback can
 narrow the plan. The `jest-callback-scope` warning explains that change
 without triggering a full-suite fallback.
 
+When a callback can change a setup list, the owning project keeps a fallback
+even when the original entries are readable. Jest includes JSON, native
+modules and configured `moduleFileExtensions` alongside JavaScript and
+TypeScript in this fallback. An unrelated README edit stays outside it.
+
 A wide plan recommends running the full suite when it selects more than
 half of the scoped test files, regardless of suite size. Selecting one of
 one or two of two files recommends the full suite. Selecting one of two

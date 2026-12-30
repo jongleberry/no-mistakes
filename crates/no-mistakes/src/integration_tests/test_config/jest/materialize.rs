@@ -33,6 +33,9 @@ pub(super) fn inherit_root_options(
     parent_path: &Path,
     parent_root_dir: &Path,
 ) {
+    if child.module_extensions.is_empty() {
+        child.module_extensions = parent.module_extensions.clone();
+    }
     for setup in &parent.global_setup {
         let mut inherited = setup.clone();
         inherited.resolution_base = parent_root_dir.to_path_buf();
@@ -115,13 +118,15 @@ pub(super) fn materialize_project(
         })
         .collect::<Vec<_>>();
     let mapper_resolver = ModuleNameMapperResolver::new(ctx.resolver, &module_name_mapper)?;
-
-    let jest = ctx
+    let mut jest = ctx
         .with_matchers
         .then(|| super::judged::judged(&ctx, for_rules, &mapper_resolver))
         .transpose()?
         .map(Box::new);
 
+    if !options.module_extensions.is_empty() {
+        jest.get_or_insert_default().module_extensions = options.module_extensions;
+    }
     let mut setups = Vec::new();
     for mut setup in options.setup_files.into_iter().chain(options.global_setup) {
         let base = if setup.resolution_base.as_os_str().is_empty() {

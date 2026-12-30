@@ -176,3 +176,16 @@ impl<'a> Visit<'a> for Effects<'a, '_, '_> {
         }
     }
 }
+
+pub(super) fn config_reader(callee: &Expression<'_>, scoped: &Ctx<'_, '_>) -> bool {
+    let Expression::Identifier(id) = unwrap_ts_wrappers(callee) else {
+        return false;
+    };
+    scoped.imports.get(id.name.as_str()).is_some_and(|import| {
+        matches!(import.source.as_str(), "vitest/config" | "vite")
+            && matches!(
+                import.imported.as_str(),
+                "mergeConfig" | "defineConfig" | "defineProject"
+            )
+    })
+}

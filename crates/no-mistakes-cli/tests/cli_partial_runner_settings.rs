@@ -322,6 +322,9 @@ fn callback_reachability_keeps_literal_settings_and_bounds_setup_changes() {
             };
             assert_eq!(files, expected, "{config} {changed}: {plan}");
             let warnings = plan["warnings"].as_array().unwrap();
+            if config == "escape.yml" && changed == "source.js" {
+                assert!(warnings.iter().any(|w| w["message"].as_str().unwrap().contains("setupFiles")), "{plan}");
+            }
             if case["warning"].is_null() {
                 assert!(warnings.is_empty(), "{config}: {plan}");
             } else if changed == "source.js" {
@@ -396,4 +399,71 @@ fn callback_invocations_follow_settings_and_ignore_unrelated_work() {
             );
         }
     }
+}
+
+#[test]
+fn setup_writes_select_the_owning_tests() {
+    for runner in ["vitest", "jest"] {
+        for key in ["setupFiles", "globalSetup"] {
+            for write in [
+                "push", "unshift", "splice", "index", "length", "helper", "alias",
+            ] {
+                let form = format!("{key}-{write}");
+                let tests = setup_write_plan(runner, &form, "b.js");
+                assert_eq!(
+                    tests[0]["test_file"], "case.test.js",
+                    "{runner} {form} {tests}"
+                );
+            }
+        }
+    }
+    for (runner, form) in [
+        ("jest", "module"),
+        ("vitest", "inline"),
+        ("vitest", "helper"),
+        ("vitest", "imported"),
+    ] {
+        let tests = setup_write_plan(runner, form, "b.js");
+        assert_eq!(
+            tests[0]["test_file"], "case.test.js",
+            "{runner} {form} {tests}"
+        );
+    }
+    for file in ["data.json", "data.custom"] {
+        assert_eq!(
+            setup_write_plan("jest", "extensions", file)[0]["test_file"],
+            "case.test.js"
+        );
+    }
+    assert_eq!(
+        setup_write_plan("jest", "extensions", "README.md"),
+        serde_json::json!([])
+    );
+}
+
+fn setup_write_plan(runner: &str, form: &str, changed: &str) -> Value {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan")
+        .join(format!("partial-{runner}-setup-writes"));
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["tests", "plan", runner, "--root"])
+        .arg(root)
+        .args([
+            "--config",
+            &format!("{form}.yml"),
+            "--changed-file",
+            changed,
+            "--full-suite-threshold",
+            "off",
+            "--json",
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{runner} {form} {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let plan: Value = serde_json::from_slice(&output.stdout).unwrap();
+    plan["selected_tests"].clone()
 }

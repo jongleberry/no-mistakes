@@ -150,3 +150,29 @@ pub(super) fn factory_input(
         }
     }
 }
+
+pub(super) fn module_writes<'a>(
+    program: &'a oxc_ast::ast::Program<'a>,
+    object: &'a oxc_ast::ast::ObjectExpression<'a>,
+    bindings: &BTreeMap<String, &'a Expression<'a>>,
+    source: &str,
+    path: &Path,
+    options: &mut JestRawOptions,
+) {
+    use crate::integration_tests::{runner_config::record_jest_gap, types::JestGap};
+    use oxc_span::GetSpan;
+    for key in [
+        "setupFiles",
+        "setupFilesAfterEnv",
+        "globalSetup",
+        "globalTeardown",
+    ] {
+        if let Some(value) = super::shared::property_expression_deep(object, key, bindings) {
+            if super::shared::callback::module_changes(program, value, bindings) {
+                let line = super::line_number(source, value.span().start) as u32;
+                add(options, unread(Some(key), source, value, path, line));
+                record_jest_gap(path, JestGap::Setting(key.to_owned()));
+            }
+        }
+    }
+}

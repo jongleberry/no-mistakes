@@ -14,6 +14,7 @@ pub struct ModuleNameMapping {
 /// when an option cannot be read, so that a test plan misses nothing.
 #[derive(Debug, Clone, Default)]
 pub struct JestMatchers {
+    pub module_extensions: Vec<String>,
     pub include: Vec<String>,
     pub exclude: Vec<String>,
     /// Whether a `testMatch` or `testRegex` pattern is written, even one that cannot be

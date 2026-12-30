@@ -34,6 +34,9 @@ fn setup_dependencies_bounded(
     }
     if let Expression::Identifier(identifier) = unwrap_ts_wrappers(value) {
         if let Some(import) = ctx.imports.get(identifier.name.as_str()).cloned() {
+            if ctx.reassigned.contains(identifier.name.as_str()) {
+                return None;
+            }
             if let Some(dependencies) =
                 super::setup_imports::imported_setup_dependencies(&import, field, ctx)
             {

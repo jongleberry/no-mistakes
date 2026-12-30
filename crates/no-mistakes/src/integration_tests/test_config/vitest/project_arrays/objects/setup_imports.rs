@@ -6,7 +6,9 @@ use crate::integration_tests::types::{VitestSetupDependency, VitestSetupField};
 use oxc_ast::ast::{Expression, Program};
 use std::collections::BTreeSet;
 
+mod additions;
 mod commonjs;
+use additions::literal_additions;
 mod static_expression;
 
 pub(super) use static_expression::exported_setup_expression;
@@ -164,8 +166,15 @@ fn add_changed_setups(
     dependencies: &mut Vec<VitestSetupDependency>,
 ) {
     crate::integration_tests::runner_config::record_vitest_pattern_gap(config, field.as_str());
-    // An unread dependency would turn every file into a setup trigger. Use
-    // the actual literal argument so its declaration belongs to this module.
+    // Only straight-line literal additions prove the entire change. A helper
+    // or a second, dynamic write can coexist with a readable push.
+    if !literal_additions(program, names, ctx.source) {
+        dependencies.push(
+            crate::integration_tests::test_config::vitest::modules::declaration(
+                field, ctx.path, 1, None,
+            ),
+        );
+    }
     super::super::config_module::for_each_addition(&program.body, names, &mut |value| {
         if shared::optional_string(value, ctx.source).is_some() {
             dependencies.push(super::setup_dependencies::setup_dependency(

@@ -71,9 +71,7 @@ fn record_wrapper_interfaces<'a>(
     out: &mut SortOutcome<'a>,
 ) {
     let (pkg, wrapper_name) = wrapper;
-    let Some(pkg_files) = by_pkg.get(&pkg) else {
-        return;
-    };
+    let pkg_files = &by_pkg[&pkg];
     let direct_names: BTreeSet<&str> = pkg_files
         .iter()
         .flat_map(|t| &t.methods)

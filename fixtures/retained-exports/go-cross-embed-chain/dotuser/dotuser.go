@@ -2,4 +2,8 @@ package dotuser
 
 import . "example.org/promotedchain/dotwrap"
 
-var Reference = DotWrapper{}
+type DotFormatter interface {
+	DotOnly() string
+}
+
+var _ DotFormatter = DotWrapper{}

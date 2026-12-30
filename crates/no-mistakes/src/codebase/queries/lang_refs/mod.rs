@@ -151,6 +151,8 @@ mod branch_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod fixture_lines_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod go_retention_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod lines_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod native_tests;

@@ -61,7 +61,7 @@ fn plain_function<'a>(node: Node<'_>, source: &'a str) -> Option<(&'a str, bool)
     })
 }
 
-fn has_private_modifier(modifiers: Node<'_>, source: &str) -> bool {
+pub(super) fn has_private_modifier(modifiers: Node<'_>, source: &str) -> bool {
     named_children(modifiers).into_iter().any(|modifier| {
         modifier.kind() == "visibility_modifier" && text(modifier, source) == "private"
     })

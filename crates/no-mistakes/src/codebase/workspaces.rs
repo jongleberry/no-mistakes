@@ -32,7 +32,7 @@ include!("workspaces/loading.rs");
 include!("workspaces/package.rs");
 pub(crate) mod edge_package_manifest;
 mod manual;
-pub(crate) use manual::{load_manual_workspace_from_source_store, ManualWorkspace};
+pub use manual::{load_manual_workspace_from_source_store, ManualWorkspace};
 
 #[cfg(test)]
 mod tests;

@@ -1,7 +1,7 @@
 use crate::codebase::dependencies::graph::{DepGraph, NodeId};
 use anyhow::Result;
 
-pub(crate) fn require_import_sources(
+pub fn require_import_sources(
     consumer: &str,
     graph: &DepGraph,
     roots: &[NodeId],

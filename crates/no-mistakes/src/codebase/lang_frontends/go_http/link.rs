@@ -16,6 +16,7 @@ pub(super) struct GoHelperCall {
     pub(super) callee_name: String,
     pub(super) line: usize,
     pub(super) prefix: GoCallPrefix,
+    pub(super) receiver_is_router: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -96,13 +97,13 @@ pub(super) fn record_call(
     caller_helper: Option<&str>,
     sink: &mut Vec<GoHelperCall>,
 ) {
-    let (callee_pkg, callee_name, is_local) = match func.kind() {
+    let (callee_pkg, callee_name, is_local, receiver_is_router) = match func.kind() {
         "identifier" => {
             let name = source.get(func.byte_range()).unwrap_or("");
             if name.is_empty() {
                 return;
             }
-            (None, name.to_owned(), helpers.contains_key(name))
+            (None, name.to_owned(), helpers.contains_key(name), false)
         }
         "selector_expression" => {
             let (Some(op), Some(field)) = (
@@ -119,7 +120,14 @@ pub(super) fn record_call(
             if pkg.is_empty() || name.is_empty() {
                 return;
             }
-            (Some(pkg.to_owned()), name.to_owned(), false)
+            let is_router = matches!(
+                eval_receiver(op, source, env),
+                RouterState::Prefix(_)
+                    | RouterState::PartialGroup(_)
+                    | RouterState::Inline(_)
+                    | RouterState::Tainted
+            );
+            (Some(pkg.to_owned()), name.to_owned(), false, is_router)
         }
         _ => return,
     };
@@ -137,9 +145,52 @@ pub(super) fn record_call(
             callee_name,
             line,
             prefix,
+            receiver_is_router,
         });
         break;
     }
+}
+
+fn should_warn_unresolved_go(
+    call: &GoHelperCall,
+    prefix: &GoCallPrefix,
+    caller_sum: &GoFileHttpSummary,
+    facts: &crate::codebase::lang_frontends::facts::LangFactMap,
+) -> bool {
+    if call.receiver_is_router {
+        return false;
+    }
+    if let Some(alias) = &call.callee_pkg {
+        if let Some(import_path) = caller_sum.imports.get(alias) {
+            if !facts.files_by_module.contains_key(import_path) {
+                return false;
+            }
+        }
+    } else if matches!(
+        call.callee_name.as_str(),
+        "append"
+            | "len"
+            | "cap"
+            | "make"
+            | "new"
+            | "delete"
+            | "panic"
+            | "recover"
+            | "print"
+            | "println"
+            | "close"
+            | "copy"
+            | "complex"
+            | "real"
+            | "imag"
+            | "clear"
+            | "min"
+            | "max"
+    ) {
+        return false;
+    }
+    matches!(prefix, GoCallPrefix::Unreadable)
+        || matches!(prefix, GoCallPrefix::Known(seg) if !seg.is_empty())
 }
 
 include!("link_resolve.rs");

@@ -43,3 +43,32 @@ fn fastapi_mount_prefixes_project_proven_mounts_and_warn_on_computed() {
         );
     }
 }
+
+#[test]
+fn fastapi_factory_and_helper_preserve_known_prefixes_and_warn_on_unknown_receiver() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/server-routes/mount-prefixes/fastapi-factory");
+    let report = analyze_project(&root, None, &[]).unwrap();
+    let mut rows: Vec<_> = report
+        .routes
+        .iter()
+        .map(|r| (r.file.as_str(), r.method.as_str(), r.route.as_str()))
+        .collect();
+    rows.sort_unstable();
+    assert!(
+        rows.contains(&("users.py", "GET", "/api/users")),
+        "{rows:?}"
+    );
+    assert!(
+        rows.contains(&("helper.py", "GET", "/v2/items/bins")),
+        "{rows:?}"
+    );
+    assert!(
+        report
+            .diagnostics
+            .iter()
+            .any(|d| d.file == "helper.py" && d.message.contains("include_router receiver")),
+        "{:?}",
+        report.diagnostics
+    );
+}

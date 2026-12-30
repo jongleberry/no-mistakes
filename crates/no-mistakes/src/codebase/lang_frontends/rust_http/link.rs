@@ -1,7 +1,5 @@
 use crate::codebase::lang_frontends::facts::LangFactMap;
-use crate::codebase::lang_frontends::http_evidence::{
-    join_route_prefix, route_pairs_from_facts, NativeRouteFact,
-};
+use crate::codebase::lang_frontends::http_evidence::{join_route_prefix, NativeRouteFact};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use syn::visit::{self, Visit};
@@ -35,7 +33,7 @@ pub(crate) struct RustFileHttpSummary {
 
 impl RustFileHttpSummary {
     pub(crate) fn is_empty(&self) -> bool {
-        self.attr_routes.is_empty() && self.mounts.is_empty()
+        self.attr_routes.is_empty() && self.mounts.is_empty() && self.use_aliases.is_empty()
     }
 }
 

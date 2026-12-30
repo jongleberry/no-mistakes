@@ -36,3 +36,40 @@ fn rocket_mount_prefixes_project_proven_mounts_and_warn_on_computed() {
         report.diagnostics
     );
 }
+
+#[test]
+fn rocket_inline_module_mounts_preserve_prefix() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/server-routes/mount-prefixes/rocket-inline");
+    let report = analyze_project(&root, None, &[]).unwrap();
+    let routes: Vec<_> = report
+        .routes
+        .iter()
+        .map(|r| (r.file.as_str(), r.method.as_str(), r.route.as_str()))
+        .collect();
+    assert_eq!(routes, vec![("src/lib.rs", "GET", "/users")]);
+    assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
+}
+
+#[test]
+fn rocket_reexport_follows_pub_use_and_warns_on_missing_handler() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/server-routes/mount-prefixes/rocket-reexport");
+    let report = analyze_project(&root, None, &[]).unwrap();
+    assert!(
+        report
+            .routes
+            .iter()
+            .any(|r| r.file == "src/inner.rs" && r.route == "/v1/bins"),
+        "{:?}",
+        report.routes
+    );
+    assert!(
+        report
+            .diagnostics
+            .iter()
+            .any(|d| d.file == "src/lib.rs" && d.message.contains("handlers::missing")),
+        "{:?}",
+        report.diagnostics
+    );
+}

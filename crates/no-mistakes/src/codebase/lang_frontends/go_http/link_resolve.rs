@@ -118,6 +118,20 @@ pub(crate) fn link_cross_file(
                         .or_default()
                         .push((caller_key, seg.clone()));
                 }
+                (prefix, None) if should_warn_unresolved_go(call, prefix, sum, facts) => {
+                    let name = match &call.callee_pkg {
+                        Some(pkg) => format!("{pkg}.{}", call.callee_name),
+                        None => call.callee_name.clone(),
+                    };
+                    gaps.push((
+                        caller.clone(),
+                        call.line,
+                        format!(
+                            "Cannot resolve Go route registration call `{name}` on line {}. Mounted route prefixes may be missing.",
+                            call.line
+                        ),
+                    ));
+                }
                 _ => {}
             }
         }

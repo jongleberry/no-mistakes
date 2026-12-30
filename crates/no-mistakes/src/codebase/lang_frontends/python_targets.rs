@@ -192,6 +192,7 @@ impl Reader<'_> {
 include!("python_route_decorators.rs");
 
 include!("python_router_factory.rs");
+include!("python_fastapi_reader.rs");
 
 include!("python_mock_args.rs");
 

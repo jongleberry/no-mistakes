@@ -45,3 +45,26 @@ fn echo_mount_prefixes_project_proven_mounts_and_warn_on_computed() {
 fn gin_mount_prefixes_project_proven_mounts_and_warn_on_computed() {
     assert_go_mount_fixture("gin");
 }
+
+#[test]
+fn go_interface_group_call_warns_without_warning_on_stdlib_calls() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/server-routes/mount-prefixes/go-interface");
+    let report = analyze_project(&root, None, &[]).unwrap();
+    assert!(
+        report
+            .diagnostics
+            .iter()
+            .any(|d| d.file == "routes.go" && d.message.contains("reg.Attach")),
+        "{:?}",
+        report.diagnostics
+    );
+    assert!(
+        !report
+            .diagnostics
+            .iter()
+            .any(|d| d.message.contains("ListenAndServe")),
+        "{:?}",
+        report.diagnostics
+    );
+}

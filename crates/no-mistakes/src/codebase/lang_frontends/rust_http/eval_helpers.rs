@@ -33,10 +33,19 @@ pub(super) fn route_macro_handlers(mac: &ExprMacro) -> Option<Vec<String>> {
         .split(',')
         .map(str::trim)
         .filter(|part| !part.is_empty())
-        .filter_map(|part| match part.strip_prefix("self::") {
-            Some(rest) if !rest.contains("::") => Some(rest.trim().to_owned()),
-            None if !part.contains("::") => Some(part.to_owned()),
-            _ => None,
+        .filter_map(|part| {
+            let trimmed = part.strip_prefix("self::").unwrap_or(part);
+            if trimmed.starts_with("crate::") || trimmed.starts_with("super::") {
+                return None;
+            }
+            Some(
+                trimmed
+                    .split("::")
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .collect::<Vec<_>>()
+                    .join("::"),
+            )
         })
         .collect();
     Some(handlers)

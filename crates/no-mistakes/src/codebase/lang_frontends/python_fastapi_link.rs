@@ -1,4 +1,4 @@
-type FastApiEdge = ((PathBuf, String), String, PathBuf, usize);
+type FastApiEdge = (Option<(PathBuf, String)>, String, PathBuf, usize);
 type FastApiIncoming = BTreeMap<(PathBuf, String), Vec<FastApiEdge>>;
 type FastApiGaps = Vec<(PathBuf, usize, String)>;
 
@@ -44,7 +44,12 @@ fn fastapi_prefixes_for(
         return BTreeSet::new();
     };
     let mut out = BTreeSet::new();
-    for (parent, include_prefix, diag_file, line) in edges {
+    for (parent_opt, include_prefix, diag_file, line) in edges {
+        let local = join_route_prefix(include_prefix, own);
+        let Some(parent) = parent_opt else {
+            out.insert(local);
+            continue;
+        };
         if !seen.insert(parent.clone()) {
             gaps.push((
                 diag_file.clone(),
@@ -54,7 +59,6 @@ fn fastapi_prefixes_for(
             ));
             continue;
         }
-        let local = join_route_prefix(include_prefix, own);
         let parent_prefixes = fastapi_prefixes_for(parent, names, incoming, seen, gaps);
         seen.remove(parent);
         if parent_prefixes.is_empty() {
@@ -98,23 +102,27 @@ fn collect_fastapi_mounts(
             let FastApiPrefix::Literal(prefix) = &inc.prefix else {
                 continue;
             };
-            let Some(parent) = resolve_fastapi_ref(facts, names, modules, source, &inc.parent)
-            else {
-                continue;
-            };
-            let Some(child) = resolve_fastapi_ref(facts, names, modules, source, &inc.child) else {
-                gaps.push((source.clone(), inc.line, format!(
+            let parent = resolve_fastapi_ref(facts, names, modules, source, &inc.parent);
+            let child = resolve_fastapi_ref(facts, names, modules, source, &inc.child);
+            match (parent, child) {
+                (Some(parent), Some(child)) => incoming.entry(child).or_default().push((
+                    Some(parent), prefix.clone(), source.clone(), inc.line,
+                )),
+                (Some(_), None) => gaps.push((source.clone(), inc.line, format!(
                     "Cannot resolve FastAPI include_router target on line {}. Mounted route prefixes may be missing.",
                     inc.line
-                )));
-                continue;
-            };
-            incoming.entry(child).or_default().push((
-                parent,
-                prefix.clone(),
-                source.clone(),
-                inc.line,
-            ));
+                ))),
+                (None, Some(child)) => {
+                    gaps.push((source.clone(), inc.line, format!(
+                        "Cannot resolve FastAPI include_router receiver on line {}; applying known prefix only.",
+                        inc.line
+                    )));
+                    incoming.entry(child).or_default().push((
+                        None, prefix.clone(), source.clone(), inc.line,
+                    ));
+                }
+                (None, None) => {}
+            }
         }
         for info in scope.fastapi.routers.values() {
             if let FastApiPrefix::Unreadable(line) = info.prefix {

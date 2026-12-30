@@ -3,18 +3,10 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
 ---
 {
   "callback-env-file": {
-    "exitCode": 1,
+    "exitCode": 0,
     "report": {
       "advisories": [],
       "codebase": [],
-      "incomplete": [
-        {
-          "consumer": "vitest-project-mapping",
-          "file": "vitest.callback-env-file.config.ts",
-          "message": "vitest.callback-env-file.config.ts:7: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
-          "property": "test.projects"
-        }
-      ],
       "integration": [],
       "queues": [],
       "react": [],
@@ -47,18 +39,10 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
     }
   },
   "callback-projects-named": {
-    "exitCode": 1,
+    "exitCode": 0,
     "report": {
       "advisories": [],
       "codebase": [],
-      "incomplete": [
-        {
-          "consumer": "vitest-project-mapping",
-          "file": "vitest.callback-projects-named.config.ts",
-          "message": "vitest.callback-projects-named.config.ts:10: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
-          "property": "test.projects"
-        }
-      ],
       "integration": [],
       "queues": [],
       "react": [],

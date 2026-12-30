@@ -11,7 +11,6 @@ src/price.ts: fallback=true
   --config vitest.callback-env-file.config.ts src/price.test.ts
   test-config-fallback vitest.callback-env-file.config.ts:11
   vitest-setup-dynamic vitest.callback-env-file.config.ts:11
-  test-config-fallback vitest.callback-env-file.config.ts:7
 lib/money.ts: fallback=true
   --config vitest.callback-env-file.config.ts lib/money.test.ts
   --config vitest.callback-env-file.config.ts packages/api/src/order.test.ts
@@ -20,7 +19,6 @@ lib/money.ts: fallback=true
   --config vitest.callback-env-file.config.ts src/price.test.ts
   test-config-fallback vitest.callback-env-file.config.ts:11
   vitest-setup-dynamic vitest.callback-env-file.config.ts:11
-  test-config-fallback vitest.callback-env-file.config.ts:7
 packages/web/src/cart.ts: fallback=true
   --config vitest.callback-env-file.config.ts lib/money.test.ts
   --config vitest.callback-env-file.config.ts packages/api/src/order.test.ts
@@ -29,7 +27,6 @@ packages/web/src/cart.ts: fallback=true
   --config vitest.callback-env-file.config.ts src/price.test.ts
   test-config-fallback vitest.callback-env-file.config.ts:11
   vitest-setup-dynamic vitest.callback-env-file.config.ts:11
-  test-config-fallback vitest.callback-env-file.config.ts:7
 vitest.setup.ts: fallback=true
   --config vitest.callback-env-file.config.ts lib/money.test.ts
   --config vitest.callback-env-file.config.ts packages/api/src/order.test.ts
@@ -38,7 +35,6 @@ vitest.setup.ts: fallback=true
   --config vitest.callback-env-file.config.ts src/price.test.ts
   test-config-fallback vitest.callback-env-file.config.ts:11
   vitest-setup-dynamic vitest.callback-env-file.config.ts:11
-  test-config-fallback vitest.callback-env-file.config.ts:7
 ## callback-projects-env
 src/price.ts: fallback=false
   --config vitest.callback-projects-env.config.ts --project unit src/price.test.ts
@@ -56,26 +52,13 @@ packages/web/src/cart.ts: fallback=false
   --config vitest.callback-projects-functions.config.ts --project web packages/web/src/cart.test.ts
 vitest.setup.ts: fallback=false
 ## callback-projects-named
-src/price.ts: fallback=true
-  --config vitest.callback-projects-named.config.ts src/price.test.ts
-  --config vitest.callback-projects-named.config.ts --project lib src/price.test.ts
+src/price.ts: fallback=false
   --config vitest.callback-projects-named.config.ts --project unit src/price.test.ts
-  --config vitest.callback-projects-named.config.ts --project web src/price.test.ts
-  test-config-fallback vitest.callback-projects-named.config.ts:10
-lib/money.ts: fallback=true
-  --config vitest.callback-projects-named.config.ts lib/money.test.ts
+lib/money.ts: fallback=false
   --config vitest.callback-projects-named.config.ts --project lib lib/money.test.ts
-  --config vitest.callback-projects-named.config.ts --project unit lib/money.test.ts
-  --config vitest.callback-projects-named.config.ts --project web lib/money.test.ts
-  test-config-fallback vitest.callback-projects-named.config.ts:10
-packages/web/src/cart.ts: fallback=true
-  --config vitest.callback-projects-named.config.ts packages/web/src/cart.test.ts
-  --config vitest.callback-projects-named.config.ts --project lib packages/web/src/cart.test.ts
-  --config vitest.callback-projects-named.config.ts --project unit packages/web/src/cart.test.ts
+packages/web/src/cart.ts: fallback=false
   --config vitest.callback-projects-named.config.ts --project web packages/web/src/cart.test.ts
-  test-config-fallback vitest.callback-projects-named.config.ts:10
-vitest.setup.ts: fallback=true
-  test-config-fallback vitest.callback-projects-named.config.ts:10
+vitest.setup.ts: fallback=false
 ## env-data-dir
 src/price.ts: fallback=false
   --config vitest.env-data-dir.config.ts src/price.test.ts

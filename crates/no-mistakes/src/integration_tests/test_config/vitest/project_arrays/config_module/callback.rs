@@ -162,7 +162,21 @@ fn read_return(
     if let Some(input) = argument.filter(|_| body.is_none_or(|body| body.statements.len() == 1)) {
         forwarded::resolve(input, params, value, &scoped, &mut config.options);
     }
-    if let Some(body) = body.filter(|body| !shared::inert_prefix(body)) {
+    if let Some(body) = body.filter(|body| {
+        use objects::spread_keys::{ROOT_KEYS, TEST_KEYS};
+        shared::callback::changed(
+            body,
+            value,
+            &scoped.bindings,
+            &scoped.functions,
+            |key| ROOT_KEYS.contains(&key) || TEST_KEYS.contains(&key),
+            &|callee| {
+                super::calls::role(callee, None, &scoped).is_some()
+                    || objects::config_root::node_function(callee, &scoped).is_some()
+            },
+            |name| effects::is_constant(name, &scoped),
+        )
+    }) {
         // Keep literal candidates, but no root or exclude can narrow this plan.
         config.mark_partial(value.span().start);
         config.options.root = None;

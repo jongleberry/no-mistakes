@@ -120,12 +120,7 @@ fn binding_identifier_name<'a>(binding: &'a BindingPattern<'a>) -> Option<&'a st
     }
 }
 
-/// A call can reach module state even without arguments. Trust a callback prefix
-/// only when evaluating it cannot invoke user code or write through an alias.
-pub(super) fn inert_prefix(body: &FunctionBody<'_>) -> bool {
-    matches!(body.statements.split_last(), Some((Statement::ReturnStatement(_), prefix))
-        if prefix.iter().all(inert_statement))
-}
+pub(super) mod callback;
 
 pub(super) fn inert_statement(statement: &Statement<'_>) -> bool {
     match statement {

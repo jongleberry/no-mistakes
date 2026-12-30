@@ -16,8 +16,9 @@ pub(in super::super) fn apply<'a>(
     source: &str,
     path: &Path,
     options: &mut JestRawOptions,
+    changed: bool,
 ) {
-    if shared::inert_prefix(body) {
+    if !changed {
         // Only a bare return was readable before callback locals were supported.
         if body.statements.len() > 1
             && (options.test_match.is_some()

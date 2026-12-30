@@ -16,6 +16,7 @@ mod constants;
 pub(super) mod fields;
 mod returns;
 mod statements;
+pub(super) use constants::is_constant;
 pub(super) use returns::return_count;
 pub(super) use statements::changed_by_module;
 

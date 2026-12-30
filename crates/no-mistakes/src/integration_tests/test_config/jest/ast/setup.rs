@@ -75,3 +75,73 @@ pub(super) fn replace(
         _ => unreachable!(),
     }
 }
+
+pub(super) fn spread(
+    spread: &oxc_ast::ast::SpreadElement<'_>,
+    bindings: &BTreeMap<String, &Expression<'_>>,
+    source: &str,
+    scope: &super::Scope<'_>,
+    options: &mut JestRawOptions,
+) {
+    if scope.callback && factory_input(&spread.argument, bindings, source, scope.path, options) {
+        return;
+    }
+    let line = super::line_number(source, spread.span.start) as u32;
+    add(
+        options,
+        unread(None, source, &spread.argument, scope.path, line),
+    );
+}
+
+/// A factory can add settings. Recover the setup modules passed to it without
+/// inventing four dynamic setup declarations for an opaque return value.
+pub(super) fn factory_input(
+    value: &Expression<'_>,
+    bindings: &BTreeMap<String, &Expression<'_>>,
+    source: &str,
+    path: &Path,
+    options: &mut JestRawOptions,
+) -> bool {
+    let mut input = super::shared::expression_value(value, bindings);
+    loop {
+        match super::unwrap_ts_wrappers(input) {
+            Expression::AwaitExpression(a) => input = &a.argument,
+            Expression::CallExpression(call) => {
+                for expr in call.arguments.iter().filter_map(|a| a.as_expression()) {
+                    let Expression::ObjectExpression(obj) =
+                        super::shared::expression_value(expr, bindings)
+                    else {
+                        continue;
+                    };
+                    for key in [
+                        "setupFiles",
+                        "setupFilesAfterEnv",
+                        "globalSetup",
+                        "globalTeardown",
+                    ] {
+                        if let Some(setting) =
+                            super::shared::property_expression_deep(obj, key, bindings)
+                        {
+                            let mut candidates = JestRawOptions::default();
+                            replace(
+                                key,
+                                super::shared::expression_value(setting, bindings),
+                                bindings,
+                                source,
+                                path,
+                                &mut candidates,
+                            );
+                            options.setup_files.extend(candidates.setup_files);
+                            options.global_setup.extend(candidates.global_setup);
+                        }
+                    }
+                }
+                if !matches!(call.callee, Expression::CallExpression(_)) {
+                    return true;
+                }
+                input = &call.callee;
+            }
+            _ => return false,
+        }
+    }
+}

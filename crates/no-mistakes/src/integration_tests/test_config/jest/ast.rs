@@ -16,10 +16,12 @@ mod setup;
 use crate::integration_tests::runner_config::record_unresolved_jest_config;
 mod factory;
 mod patterns;
+mod projects;
 pub(super) mod root_dir;
 mod spreads;
 mod written;
 use display::extract_display_name;
+use projects::extract_projects;
 use spreads::Scope;
 
 pub(super) fn parse_program_options(
@@ -28,20 +30,26 @@ pub(super) fn parse_program_options(
     path: &std::path::Path,
     resolver: &dyn crate::codebase::ts_resolver::ImportResolution,
 ) -> Result<JestRawOptions> {
-    let scope = Scope::new(program, path, resolver, &BTreeSet::new());
+    let mut scope = Scope::new(program, path, resolver, &BTreeSet::new());
     let mut bindings = shared::top_level_object_bindings(program);
     let (found, body) = factory::config(program, &mut bindings);
+    scope.callback = body.is_some();
     let mut options = match found {
         Some(object) => parse_object_options(object, &bindings, source, &scope)?,
         None => {
             record_unresolved_jest_config(path, 1);
-            JestRawOptions::default()
+            let mut options = JestRawOptions::default();
+            if let Some(value) = body.and_then(factory::last_return) {
+                setup::factory_input(value, &bindings, source, path, &mut options);
+            }
+            options
         }
     };
     let names = assignments::exported_names(program, &bindings);
     let changed = assignments::apply(program, &names, &bindings, source, &scope, &mut options)?;
     if let (Some(body), Some(object)) = (body, found) {
-        factory::lists::apply(body, object, &bindings, source, path, &mut options);
+        let changed = factory::changed(program, body, &bindings);
+        factory::lists::apply(body, object, &bindings, source, path, &mut options, changed);
     }
     options.partly_read |= changed || found.is_none();
     if options.partly_read || written::merges_objects(program, &bindings) {
@@ -96,8 +104,7 @@ fn apply_object_properties(
                     record_unresolved_jest_config(scope.path, line);
                     options.test_match_has_dynamic = true;
                     options.partly_read = true;
-                    let unread = setup::unread(None, source, &spread.argument, scope.path, line);
-                    setup::add(options, unread);
+                    setup::spread(spread, bindings, source, scope, options);
                 }
             }
             ObjectPropertyKind::ObjectProperty(prop) => {
@@ -163,37 +170,4 @@ fn apply_property(
         _ => {}
     }
     Ok(())
-}
-
-fn extract_projects(
-    value: &Expression<'_>,
-    bindings: &BTreeMap<String, &Expression<'_>>,
-    source: &str,
-    scope: &Scope<'_>,
-) -> Result<Vec<JestProjectEntry>> {
-    let line = line_number(source, value.span().start) as u32;
-    let Expression::ArrayExpression(array) = value else {
-        return Ok(vec![JestProjectEntry::Dynamic { line }]);
-    };
-    let mut entries = Vec::new();
-    for element in &array.elements {
-        let Some(expr) = element.as_expression() else {
-            entries.push(JestProjectEntry::Dynamic { line });
-            continue;
-        };
-        let resolved = unwrap_ts_wrappers(shared::expression_value(expr, bindings));
-        if let Some(path_str) = shared::optional_string(resolved, source) {
-            entries.push(JestProjectEntry::Path(path_str));
-            continue;
-        }
-        let mut seen = BTreeSet::new();
-        if let Some(object) = shared::expression_config_object(resolved, bindings, &mut seen) {
-            let child = parse_object_options(object, bindings, source, scope)?;
-            entries.push(JestProjectEntry::Inline(Box::new(child)));
-        } else {
-            let item_line = line_number(source, expr.span().start) as u32;
-            entries.push(JestProjectEntry::Dynamic { line: item_line });
-        }
-    }
-    Ok(entries)
 }

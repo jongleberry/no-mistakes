@@ -34,12 +34,36 @@ pub(super) fn config<'a>(
         return (Some(object), None);
     }
     let callback = exported_expression(program).map(|e| shared::expression_value(e, bindings));
-    let body = callback.and_then(callback_body);
+    let body = callback.and_then(callback_body).or_else(|| {
+        if callback.is_none() {
+            return program.body.iter().find_map(|stmt| {
+                let Statement::ExportDefaultDeclaration(export) = stmt else {
+                    return None;
+                };
+                let oxc_ast::ast::ExportDefaultDeclarationKind::FunctionDeclaration(f) =
+                    &export.declaration
+                else {
+                    return None;
+                };
+                f.body
+                    .as_deref()
+                    .filter(|_| !f.params.has_parameter() && !f.generator)
+            });
+        }
+        let Expression::Identifier(name) = callback? else {
+            return None;
+        };
+        super::super::super::shared_project_arrays::parameterless_functions(program)
+            .get(name.name.as_str())
+            .copied()
+    });
     if let Some(body) = body {
         bindings.extend(shared::function_body_bindings(body));
     }
-    let object =
-        callback.and_then(returned_expression).and_then(|returned| {
+    let object = callback
+        .and_then(returned_expression)
+        .or_else(|| last_return(body?))
+        .and_then(|returned| {
             match unwrap_ts_wrappers(shared::expression_value(returned, bindings)) {
                 Expression::ObjectExpression(object) => Some(object.as_ref()),
                 _ => None,
@@ -78,8 +102,30 @@ pub(super) fn returned_expression<'a>(value: &'a Expression<'a>) -> Option<&'a E
             return arrow.body.as_expression();
         }
     }
-    let Statement::ReturnStatement(statement) = callback_body(value)?.statements.last()? else {
+    last_return(callback_body(value)?)
+}
+pub(super) fn last_return<'a>(body: &'a FunctionBody<'a>) -> Option<&'a Expression<'a>> {
+    let Statement::ReturnStatement(statement) = body.statements.last()? else {
         return None;
     };
     statement.argument.as_ref()
+}
+
+pub(super) fn changed<'a>(
+    program: &'a Program<'a>,
+    body: &'a FunctionBody<'a>,
+    bindings: &BTreeMap<String, &'a Expression<'a>>,
+) -> bool {
+    let functions = super::super::super::shared_project_arrays::top_level_function_bodies(program);
+    last_return(body).is_some_and(|value| {
+        shared::callback::changed(
+            body,
+            value,
+            bindings,
+            &functions,
+            |_| true,
+            &|_| false,
+            |_| false,
+        )
+    })
 }

@@ -8,6 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 pub(super) struct Scope<'a> {
+    pub(super) callback: bool,
     pub(super) path: &'a Path,
     resolver: &'a dyn ImportResolution,
     imports: BTreeMap<String, imports::ImportBinding>,
@@ -30,6 +31,7 @@ impl<'a> Scope<'a> {
         let mut ancestors = ancestors.clone();
         ancestors.insert(path.to_owned());
         Self {
+            callback: false,
             path,
             resolver,
             imports,

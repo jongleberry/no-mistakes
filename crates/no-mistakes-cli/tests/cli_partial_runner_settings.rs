@@ -277,3 +277,59 @@ fn literal_callback_declarations_keep_the_configured_scope() {
         assert_eq!(tests[0]["test_file"], "known/case.test.js");
     }
 }
+
+#[test]
+fn callback_reachability_keeps_literal_settings_and_bounds_setup_changes() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/partial-callback-reachability");
+    let cases: Value =
+        serde_json::from_str(&std::fs::read_to_string(root.join("cases.json")).unwrap()).unwrap();
+    for case in cases.as_array().unwrap() {
+        let runner = case["runner"].as_str().unwrap();
+        let config = format!("{}.yml", case["name"].as_str().unwrap());
+        for changed in ["source.js", "test/setup.ts", "README.md"] {
+            let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+                .args(["tests", "plan", runner, "--root"])
+                .arg(&root)
+                .args([
+                    "--config",
+                    &config,
+                    "--changed-file",
+                    changed,
+                    "--full-suite-threshold",
+                    "off",
+                    "--json",
+                ])
+                .output()
+                .unwrap();
+            assert!(
+                output.status.success(),
+                "{config}: {}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+            let plan: Value = serde_json::from_slice(&output.stdout).unwrap();
+            let files = plan["selected_tests"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|test| test["test_file"].as_str().unwrap())
+                .collect::<Vec<_>>();
+            let expected: &[&str] = match case[changed].as_str().unwrap() {
+                "known" => &["known/a.test.js"],
+                "both" => &["extra/b.test.js", "known/a.test.js"],
+                "none" => &[],
+                value => panic!("Invalid selection {value}"),
+            };
+            assert_eq!(files, expected, "{config} {changed}: {plan}");
+            let warnings = plan["warnings"].as_array().unwrap();
+            if case["warning"].is_null() {
+                assert!(warnings.is_empty(), "{config}: {plan}");
+            } else if changed == "source.js" {
+                assert!(
+                    warnings.iter().any(|w| w["type"] == case["warning"]),
+                    "{config}: {plan}"
+                );
+            }
+        }
+    }
+}

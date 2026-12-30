@@ -1,0 +1,1 @@
+tests: {vitest: {configs: [vitest.assign-env.config.mjs]}}

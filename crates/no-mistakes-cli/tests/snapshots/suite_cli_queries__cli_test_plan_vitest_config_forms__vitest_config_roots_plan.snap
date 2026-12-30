@@ -3,9 +3,8 @@ source: crates/no-mistakes-cli/tests/cli_test_plan_vitest_config_forms.rs
 expression: text
 ---
 ## callback-local
-client/src/price.ts: fallback=true
+client/src/price.ts: fallback=false
   --config vitest.callback-local.config.ts client/src/price.test.ts
-  test-config-fallback vitest.callback-local.config.ts:6
 ## commonjs
 client/src/price.ts: fallback=false
   --config vitest.commonjs.config.cjs client/src/price.test.ts

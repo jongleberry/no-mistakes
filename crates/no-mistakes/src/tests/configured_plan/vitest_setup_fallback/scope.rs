@@ -53,18 +53,14 @@ pub(super) fn trigger_paths(
     changed_files: &[PathBuf],
     deleted_files: &[PathBuf],
 ) -> Vec<PathBuf> {
+    use crate::tests::TestFramework;
     let config = config_absolute_path(root, project, setup);
     let declaration = normalize(&setup.declaration_path);
     // Jest roots and Playwright testDir constrain test discovery, not setup module base.
     let scope = project
         .scope
         .as_deref()
-        .filter(|_| {
-            !matches!(
-                framework,
-                crate::tests::TestFramework::Jest | crate::tests::TestFramework::Playwright
-            )
-        })
+        .filter(|_| !matches!(framework, TestFramework::Jest | TestFramework::Playwright))
         .map(|scope| normalize(&crate::config::resolve(root, Path::new(scope))))
         .unwrap_or_else(|| normalize(&setup.resolution_base));
     let mut triggered = BTreeSet::new();
@@ -82,6 +78,8 @@ pub(super) fn trigger_paths(
         let dynamic_owner_scope = setup.specifier.is_none()
             && setup.unresolved_config_extends.is_none()
             && !setup.config_extends_provenance
+            && (framework != TestFramework::Jest
+                || oxc_span::SourceType::from_path(&changed).is_ok())
             && (changed == scope || changed.starts_with(&scope));
         if config_or_helper || dynamic_owner_scope {
             triggered.insert(changed);

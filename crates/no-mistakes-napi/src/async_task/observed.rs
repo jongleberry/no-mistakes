@@ -86,14 +86,6 @@ pub(crate) fn execute_pure_bytes(
     })
 }
 
-#[cfg(test)]
-pub(crate) fn execute_pure(
-    input: Value,
-    run: impl FnOnce(Value) -> napi::Result<String> + Send,
-) -> napi::Result<Buffer> {
-    execute_pure_bytes(input, run).map(Buffer::from)
-}
-
 fn finish_bytes(
     output: napi::Result<String>,
     request: Option<&DiagnosticRequestGuard>,
@@ -119,15 +111,6 @@ fn finish_bytes(
             Err(error)
         }
     }
-}
-
-#[cfg(test)]
-fn finish(
-    output: napi::Result<String>,
-    request: Option<&DiagnosticRequestGuard>,
-    text: bool,
-) -> napi::Result<Buffer> {
-    finish_bytes(output, request, text).map(Buffer::from)
 }
 
 #[cfg(test)]

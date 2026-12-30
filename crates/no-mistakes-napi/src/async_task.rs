@@ -89,11 +89,6 @@ pub(super) fn utf8_json_bytes(options_json: &[u8]) -> napi::Result<&str> {
         .map_err(|error| napi::Error::from_reason(format!("options JSON must be UTF-8: {error}")))
 }
 
-#[cfg(test)]
-fn utf8_json(options_json: &Buffer) -> napi::Result<&str> {
-    utf8_json_bytes(options_json.as_ref())
-}
-
 /// Marker that introduces the machine-readable lock/deadline error appended to
 /// the message. The JS facade strips it and exposes `error.code` / `error.details`.
 pub(crate) const ERROR_JSON_MARKER: &str = "\nno-mistakes-error-json: ";

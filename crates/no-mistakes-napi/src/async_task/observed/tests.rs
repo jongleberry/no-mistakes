@@ -1,6 +1,21 @@
 use super::*;
 use napi::Task;
 
+fn execute_pure(
+    input: Value,
+    run: impl FnOnce(Value) -> napi::Result<String> + Send,
+) -> napi::Result<Buffer> {
+    execute_pure_bytes(input, run).map(Buffer::from)
+}
+
+fn finish(
+    output: napi::Result<String>,
+    request: Option<&DiagnosticRequestGuard>,
+    text: bool,
+) -> napi::Result<Buffer> {
+    finish_bytes(output, request, text).map(Buffer::from)
+}
+
 #[test]
 fn ordinary_outputs_and_errors_remain_unwrapped() {
     assert_eq!(

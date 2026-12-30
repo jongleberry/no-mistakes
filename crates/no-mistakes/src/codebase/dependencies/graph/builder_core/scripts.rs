@@ -25,20 +25,21 @@ fn script_target(
     use no_mistakes_invocation::RepoPath;
     let web_root = spec.strip_prefix('/');
     let target = match web_root {
-        Some(relative) => Some(normalize_path(&RepoPath::resolve_os_path(root, relative))),
-        None => resolver.resolve(spec, owner),
+        Some(relative) => normalize_path(&RepoPath::resolve_os_path(root, relative)),
+        None => resolver.resolve(spec, owner).unwrap_or_else(|| {
+            let dir = owner.parent().unwrap_or(root);
+            normalize_path(&RepoPath::resolve_os_path(dir, spec))
+        }),
     };
-    if let Some(target) = target.filter(|p| {
-        p.starts_with(root)
-            && inventory.contains_visible(p)
-            && crate::codebase::dependencies::extract::is_indexable(p)
+    // A directory link can name a visible source under a different path.
+    if let Some(visible) = inventory.visible_path(&target).filter(|p| {
+        p.starts_with(root) && crate::codebase::dependencies::extract::is_indexable(p)
     }) {
-        Script::Local(target)
+        Script::Local(visible.to_owned())
     } else if web_root.is_some() {
         Script::Browser
     } else {
-        let dir = owner.parent().unwrap_or(root);
-        Script::Missing(normalize_path(&RepoPath::resolve_os_path(dir, spec)))
+        Script::Missing(target)
     }
 }
 

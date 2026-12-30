@@ -101,10 +101,11 @@ pub(crate) fn finish_reverse_analysis(
     analysis
         .diagnostics
         .record_build_output_imports_skipped(omitted_build_output_imports);
-    super::record_missing_angular_resource_gaps(
+    super::record_missing_resource_gaps(
         &prepared.graph_files,
         &analysis.facts,
-        &target.root,
+        target,
+        &prepared.tsconfig_catalog,
         &mut analysis.diagnostics,
     );
     analysis

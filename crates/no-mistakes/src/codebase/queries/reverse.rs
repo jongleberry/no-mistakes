@@ -13,27 +13,35 @@ pub(crate) use build::{
     collect_target_import_facts, expand_reverse_components, finish_reverse_analysis,
 };
 
-/// Record missing visible Angular resource targets into reverse diagnostics.
-pub(crate) fn record_missing_angular_resource_gaps(
+pub(crate) fn record_missing_resource_gaps(
     files: &crate::codebase::dependencies::graph::GraphFiles,
     facts: &crate::codebase::ts_source::facts::TsFactMap,
-    root: &Path,
+    target: &Target,
+    catalog: &crate::codebase::ts_resolver::TsConfigCatalog,
     diagnostics: &mut super::diagnostics::QueryDiagnostics,
 ) {
-    use crate::codebase::dependencies::graph::GraphFiles;
+    use crate::codebase::dependencies::graph;
+    let resolver = graph::GraphImportResolver::new(
+        catalog.config_for(&target.abs_file),
+        Some(catalog),
+        files,
+        None,
+        None,
+        &target.session,
+    );
     for (path, file_facts) in facts.iter() {
-        for (relative, target_path) in
-            files.angular_resource_targets(path, &file_facts.angular_resources)
+        if file_facts.component_resource_gap.is_some() {
+            continue;
+        }
+        if let Some(message) =
+            graph::missing_component_resource(&target.root, path, file_facts, files, &resolver)
         {
-            if target_path.is_none() {
-                diagnostics.record_gap(
-                    path,
-                    root,
-                    super::diagnostics::Reason::ComponentResourceGap,
-                    GraphFiles::missing_angular_resource_message(relative),
-                );
-                break;
-            }
+            diagnostics.record_gap(
+                path,
+                &target.root,
+                super::diagnostics::Reason::ComponentResourceGap,
+                message,
+            );
         }
     }
 }

@@ -160,3 +160,51 @@ fn forbidden_dependencies_reaches_target_behind_component() {
         "expected entry.ts -> Panel.vue -> secret.ts in {deps:?}"
     );
 }
+
+#[test]
+fn missing_local_scripts_follow_query_visibility() {
+    use crate::codebase::dependencies::{
+        collect_and_filter_entries, result_json, Direction, TraverseArgs,
+    };
+    use crate::codebase::queries::dead_exports::{run_json, DeadExportsArgs};
+    use crate::codebase::timing::PhaseTimings;
+
+    let root = fixture_root("component-missing-local");
+    let owners = ["Panel.astro", "Panel.svelte", "Panel.vue"];
+    let dead = run_json(DeadExportsArgs {
+        file: "lib.ts".into(),
+        names: vec![],
+        root: Some(root.clone()),
+        json: true,
+        format: None,
+        tsconfig: None,
+    })
+    .unwrap();
+    assert_eq!(
+        incomplete_files(&dead),
+        owners.map(|name| (name.to_owned(), "component-resource-gap".into()))
+    );
+
+    for (direction, file) in [
+        (Direction::Deps, "entry.ts"),
+        (Direction::Dependents, "lib.ts"),
+    ] {
+        let args = TraverseArgs {
+            files: vec![file.into()],
+            root: Some(root.clone()),
+            ..Default::default()
+        };
+        let result =
+            collect_and_filter_entries(&args, direction, &root, &mut PhaseTimings::start())
+                .unwrap();
+        let report: serde_json::Value =
+            serde_json::from_str(&result_json(&args, &result).unwrap()).unwrap();
+        let gaps: Vec<_> = report["diagnostics"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|gap| gap["file"].as_str().unwrap())
+            .collect();
+        assert_eq!(gaps, owners);
+    }
+}

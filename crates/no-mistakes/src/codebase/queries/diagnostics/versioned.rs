@@ -65,11 +65,11 @@ impl QueryDiagnostics {
                 .iter()
                 .any(|entry| entry.file == reader && entry.reason == Reason::UnknownTypesVersion)
             {
-                self.incomplete_files.push(QueryIncompleteFile {
-                    file: reader,
-                    reason: Reason::UnknownTypesVersion,
-                    message: "The installed TypeScript version is unknown. A typesVersions mapping or types@ condition may select this declaration.".into(),
-                });
+                self.incomplete_files.push(QueryIncompleteFile::new(
+                    reader,
+                    Reason::UnknownTypesVersion,
+                    "The installed TypeScript version is unknown. A typesVersions mapping or types@ condition may select this declaration.".into(),
+                ));
             }
         }
         self.incomplete_files.sort_by(|a, b| a.file.cmp(&b.file));

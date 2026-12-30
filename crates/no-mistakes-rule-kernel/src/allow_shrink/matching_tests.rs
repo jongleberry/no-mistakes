@@ -185,7 +185,7 @@ fn repository_shorthand_preserves_enabled_base_applications_and_options() {
     let apps = applications_in(&[file(path, source)], id, false).unwrap();
     assert_eq!(apps.len(), 1);
     assert_eq!(apps[0].name.as_deref(), Some("slow"));
-    assert_eq!(apps[0].options["maxMinutes"], 20);
+    assert_eq!(apps[0].options.0["maxMinutes"], 20);
     assert_eq!(
         super::enabled_rule_options(source, std::path::Path::new(path), id).unwrap(),
         [apps[0].options.clone()]

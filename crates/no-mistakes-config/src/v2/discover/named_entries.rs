@@ -74,7 +74,7 @@ impl NamedEntries {
                             .filter(|item| row_name(item) == Some(name))
                             .count();
                         let timeouts_row = key == "/rules"
-                            && RuleDef::raw_id(value)
+                            && RuleDef::raw_id(|key| value.get(key)?.as_str())
                                 == Some(
                                     no_mistakes_rule_kernel::rule_ids::GITHUB_ACTIONS_JOB_TIMEOUTS,
                                 );

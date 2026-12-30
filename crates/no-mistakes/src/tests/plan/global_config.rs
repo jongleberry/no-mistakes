@@ -40,18 +40,35 @@ fn global_input(
     file: &Path,
     prepared: &super::super::prepared_plan::PreparedTestPlanRequest,
 ) -> Option<(String, PathBuf)> {
-    let relative = super::relative_path(root, file);
+    if let Some(hit) = global_input_at(root, file, file, prepared) {
+        return Some(hit);
+    }
+    let links = prepared.source_store().plan_links.get()?;
+    links
+        .directory_aliases(file)
+        .into_iter()
+        .find_map(|alias| global_input_at(root, &alias, file, prepared))
+}
+
+fn global_input_at(
+    root: &Path,
+    candidate: &Path,
+    real_file: &Path,
+    prepared: &super::super::prepared_plan::PreparedTestPlanRequest,
+) -> Option<(String, PathBuf)> {
+    let real_relative = super::relative_path(root, real_file);
+    let candidate_relative = super::relative_path(root, candidate);
     let trigger = || {
         (
-            format!("Global configuration file changed: {relative}"),
-            file.to_owned(),
+            format!("Global configuration file changed: {real_relative}"),
+            real_file.to_owned(),
         )
     };
-    if is_global_config_path(root, file, &relative) {
+    if is_global_config_path(root, candidate, &candidate_relative) {
         return Some(trigger());
     }
-    let extension = file.file_name()?.to_str()?.strip_prefix("proxy.")?;
-    let dir = file.parent()?;
+    let extension = candidate.file_name()?.to_str()?.strip_prefix("proxy.")?;
+    let dir = candidate.parent()?;
     let project = if dir.file_name().is_some_and(|name| name == "src") && dir != root {
         dir.parent().unwrap_or(dir)
     } else {
@@ -64,20 +81,26 @@ fn global_input(
     let path = crate::codebase::config::NEXT_CONFIG_NAMES
         .iter()
         .find_map(|name| sources.validated_regular_path(project, &project.join(name)))?;
-    let result = sources.read_source_path(&path).map_err(|error| anyhow::anyhow!("{error}"))
-        .and_then(|source| crate::ast::with_program(&path, &source, |program, _| {
-            no_mistakes_playwright::nextjs_redirect_destinations::mappings::accepts_page_extension(
-                program, extension,
-            )
-        }))
+    let result = sources
+        .read_source_path(&path)
+        .map_err(|error| anyhow::anyhow!("{error}"))
+        .and_then(|source| {
+            crate::ast::with_program(&path, &source, |program, _| {
+                no_mistakes_playwright::nextjs_redirect_destinations::mappings::accepts_page_extension(
+                    program, extension,
+                )
+            })
+        })
         .and_then(|matched| matched.ok_or_else(|| anyhow::anyhow!("cannot statically determine pageExtensions")));
     match result {
         Ok(matches) => matches.then(trigger),
         Err(error) => {
             let config = super::relative_path(root, &path);
             Some((
-                format!("Cannot verify whether {relative} is a proxy. Check {config}: {error}"),
-                file.to_owned(),
+                format!(
+                    "Cannot verify whether {real_relative} is a proxy. Check {config}: {error}"
+                ),
+                real_file.to_owned(),
             ))
         }
     }

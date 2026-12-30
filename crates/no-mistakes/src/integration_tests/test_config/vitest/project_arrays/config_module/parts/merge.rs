@@ -1,4 +1,46 @@
-use super::Config;
+use super::{merge_arguments, Config, Ctx, Scope};
+use anyhow::Result;
+use oxc_ast::ast::CallExpression;
+
+#[derive(Clone, Copy)]
+pub(in super::super) enum Expansion {
+    Local,
+    RootOnly,
+    Merged,
+}
+
+/// Resolve the winning scalar before expanding any lists. Nested merges and
+/// imported arguments inherit the outer pass, so each list expands only once.
+pub(in super::super) fn read_merge(
+    call: &CallExpression<'_>,
+    direct: bool,
+    scope: Scope<'_, '_>,
+    ctx: &mut Ctx<'_, '_>,
+) -> Result<Config> {
+    let Some(base) = ctx
+        .project_base
+        .clone()
+        .filter(|_| matches!(scope.projects, Expansion::Local))
+    else {
+        return merge_arguments(call, direct, scope, ctx);
+    };
+    let roots = Scope {
+        projects: Expansion::RootOnly,
+        ..scope
+    };
+    let merged = merge_arguments(call, direct, roots, ctx)?;
+    if let Some(root) = merged.options.root {
+        ctx.project_base = Some(base.join(root).into());
+    }
+    let projects = Scope {
+        projects: Expansion::Merged,
+        ..scope
+    };
+    let result = merge_arguments(call, direct, projects, ctx);
+    ctx.project_base = Some(base);
+    result
+}
+
 use crate::integration_tests::test_config::vitest::options::combined_aliases;
 
 impl Config {

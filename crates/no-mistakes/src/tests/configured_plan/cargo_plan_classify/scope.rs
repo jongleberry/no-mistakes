@@ -66,10 +66,11 @@ impl CargoTriggerContext<'_> {
         format!("`{rel}` {}", self.why(path))
     }
 
-    pub(super) fn untraced_fixture(&self, rel: &str) -> bool {
-        rel.split('/')
+    pub(super) fn untraced_fixture(&self, match_rel: &str, real_rel: &str) -> bool {
+        match_rel
+            .split('/')
             .any(|segment| matches!(segment, "test-cases" | "fixtures"))
-            && !self.traced.contains(rel)
+            && !self.traced.contains(real_rel)
     }
 
     // A test may spawn an unlisted binary even when all its macros are understood.
@@ -112,7 +113,7 @@ impl CargoTriggerContext<'_> {
         // An override can add a dependent that the graph has no edge for.
         let unbounded = if graph.dependency_overrides {
             Some("a dependency override can hide its dependents".to_string())
-        } else if self.untraced_fixture(rel) {
+        } else if self.untraced_fixture(rel, rel) {
             Some("a test of any crate can read a fixture".to_string())
         } else if !self.changed.iter().any(|file| file == path) {
             None

@@ -42,6 +42,7 @@ pub(crate) use importers::{direct_importer_paths, export_importer_paths};
 pub(crate) struct ReverseAnalysis {
     pub(crate) index: SymbolIndex,
     facts: crate::codebase::ts_source::facts::TsFactMap,
+    pub(crate) tsconfig_catalog: Arc<crate::codebase::ts_resolver::TsConfigCatalog>,
     pub(crate) diagnostics: super::diagnostics::QueryDiagnostics,
 }
 
@@ -49,6 +50,7 @@ impl ReverseAnalysis {
     pub(crate) fn from_prepared(
         index: SymbolIndex,
         facts: crate::codebase::ts_source::facts::TsFactMap,
+        tsconfig_catalog: Arc<crate::codebase::ts_resolver::TsConfigCatalog>,
         files: &[std::path::PathBuf],
         root: &Path,
     ) -> Self {
@@ -56,6 +58,7 @@ impl ReverseAnalysis {
         Self {
             index,
             facts,
+            tsconfig_catalog,
             diagnostics,
         }
     }

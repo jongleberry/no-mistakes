@@ -46,7 +46,6 @@ pub fn has_sql_advice(config: &crate::config::v2::NoMistakesConfig) -> bool {
         "postgres-no-mutable-sql-registry",
         "postgres-no-unbounded-sql-identifier",
     ];
-    let key = serde_yaml::Value::String("unanalyzableSql".to_string());
     RULES.iter().any(|id| {
         config.rule_applications(id).iter().any(|rule| {
             if *id == "postgres-grouping-not-aggregation" {
@@ -55,9 +54,7 @@ pub fn has_sql_advice(config: &crate::config::v2::NoMistakesConfig) -> bool {
                 });
             }
             rule.options
-                .as_mapping()
-                .and_then(|options| options.get(&key))
-                .and_then(serde_yaml::Value::as_str)
+                .string("unanalyzableSql")
                 .is_some_and(|mode| mode.trim().eq_ignore_ascii_case("advise"))
         })
     })

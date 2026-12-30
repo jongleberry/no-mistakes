@@ -125,7 +125,7 @@ pub(super) fn run<'a>(
                 && matches!(
                     rule.options
                         .get("language")
-                        .and_then(serde_yaml::Value::as_str),
+                        .and_then(|value| value.as_str()),
                     Some("rust" | "go" | "csharp" | "swift")
                 )
             {

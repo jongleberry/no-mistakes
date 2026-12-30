@@ -88,13 +88,29 @@ fn php_target_for(
 
 fn elixir_target_for(app: Option<&str>, test_file: &str) -> TestExecutionTarget {
     let path = slash(test_file).trim_start_matches("./").to_string();
-    language_target(
+    let mut target = language_target(
         TestRunner::Elixir,
         app,
         None,
         vec!["mix".to_string(), "test".to_string()],
         vec![path],
-    )
+    );
+    if let Some((cwd, path)) = nested_project_relative(app, test_file) {
+        target.cwd = Some(cwd);
+        target.runner_args = vec![path];
+    }
+    target
+}
+
+fn nested_project_relative(root: Option<&str>, test_file: &str) -> Option<(String, String)> {
+    let root = slash(root?);
+    let root = root.trim_start_matches("./").trim_end_matches('/');
+    if root.is_empty() || root == "." {
+        return None;
+    }
+    let path = slash(test_file).trim_start_matches("./").to_string();
+    let relative = path.strip_prefix(&format!("{root}/"))?;
+    (!relative.is_empty()).then(|| (root.to_string(), relative.to_string()))
 }
 
 include!("lang_targets_jvm.rs");

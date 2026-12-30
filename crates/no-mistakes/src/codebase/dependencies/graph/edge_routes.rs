@@ -103,13 +103,20 @@ fn collect_route_edges_with_graph_files(
         resolution.swift_facts,
         resolution.session,
     ));
-    let frontend_abs = (!opts.frontend_root.is_empty())
-        .then(|| no_mistakes_invocation::RepoPath::resolve_os_path(root, &opts.frontend_root));
+    let (frontend_abs, frontend_links) = if !opts.frontend_root.is_empty() {
+        let path = no_mistakes_invocation::RepoPath::resolve_os_path(root, &opts.frontend_root);
+        let mut targets = graph_files.linked_inputs.as_ref()
+            .map(|links| links.route_root_targets(&path)).unwrap_or_default();
+        (Some(targets.pop().unwrap_or(path)), targets)
+    } else {
+        (None, Vec::new())
+    };
     if let Some(frontend_abs) = frontend_abs.as_deref() {
-        all_defs.extend(defs_frontend::collect_frontend_routes_from_files(
-            frontend_abs,
-            graph_files.all(),
-        ));
+        let defs = defs_frontend::collect_frontend_routes_from_files(frontend_abs, graph_files.all());
+        for link in &frontend_links {
+            all_defs.extend(defs.iter().map(|(_, pattern)| (link.clone(), pattern.clone())));
+        }
+        all_defs.extend(defs);
     }
     all_defs.sort();
     all_defs.dedup();

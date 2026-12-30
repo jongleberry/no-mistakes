@@ -1,0 +1,9 @@
+rule: synthetic-groups
+options:
+  groups:
+    - enabled: true
+      count: 7
+    - enabled: false
+      count: 2
+  overrides:
+    42: !limit 12

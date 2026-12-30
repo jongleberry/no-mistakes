@@ -915,6 +915,12 @@ even when `roots` restricts test discovery to a subdirectory.
 Empty `configs: []` disables Jest discovery; there is no default-on
 `jest.config.*` scan. Jest plans do not copy Vitest `setupFiles` / `globalSetup`
 edges.
+For an unread Vitest `include` entry, check the owning project's exclusions
+and whether the file imports Vitest or calls a global test API. Give tests
+using custom wrappers an explicit glob. For Jest, inspect
+`possible-jest-mapper` reasons for tests reached through a runtime mapper.
+Use literal mapper targets to make those dependencies exact.
+
 Vitest `setupFiles` and `globalSetup` are included in the test dependency
 graph automatically. Literal setup paths resolve from each effective Vitest project
 root, with or without a leading `./`; package and tsconfig alias resolution takes

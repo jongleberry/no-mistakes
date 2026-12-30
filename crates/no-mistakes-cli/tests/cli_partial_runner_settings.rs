@@ -467,3 +467,6 @@ fn setup_write_plan(runner: &str, form: &str, changed: &str) -> Value {
     let plan: Value = serde_json::from_slice(&output.stdout).unwrap();
     plan["selected_tests"].clone()
 }
+
+#[path = "cli_partial_runner_settings/runtime.rs"]
+mod runtime;

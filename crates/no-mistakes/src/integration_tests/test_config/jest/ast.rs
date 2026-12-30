@@ -15,6 +15,7 @@ mod display;
 mod setup;
 use crate::integration_tests::runner_config::record_unresolved_jest_config;
 mod factory;
+mod mapper;
 mod patterns;
 mod projects;
 pub(in super::super) mod root_dir;
@@ -44,6 +45,9 @@ pub(super) fn parse_program_options(
             options
         }
     };
+    if let Some(object) = found.filter(|_| options.mapper_unread && body.is_none()) {
+        mapper::recover(program, object, &bindings, source, &mut options);
+    }
     let names = assignments::exported_names(program, &bindings);
     let changed = assignments::apply(program, &names, &bindings, source, &scope, &mut options)?;
     if let (Some(body), Some(object)) = (body, found) {

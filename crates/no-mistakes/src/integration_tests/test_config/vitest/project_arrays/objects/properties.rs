@@ -83,7 +83,6 @@ pub(super) fn merge_property(
     }
     Ok(())
 }
-
 fn read_patterns(
     options: &mut Options,
     key: &str,
@@ -103,6 +102,7 @@ fn read_patterns(
         if ctx.test_scope != TestScope::Suite && list.values.is_empty() && !unread {
             anyhow::bail!("expected string literal or string array for include");
         }
+        options.runtime_include = list.unread_spread;
         options.unread_include = unread;
         options.include_sources = vec![sources::of_include(value, ctx)];
         options.include = Some(list.values);

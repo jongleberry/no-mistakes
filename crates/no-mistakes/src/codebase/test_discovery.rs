@@ -17,6 +17,7 @@ pub use projects::runner_projects_from_visible_with_catalog;
 pub(crate) mod python_layout;
 mod python_support;
 mod reserved;
+mod runtime_include;
 mod swift_projects;
 mod targets;
 pub(crate) mod traversal;

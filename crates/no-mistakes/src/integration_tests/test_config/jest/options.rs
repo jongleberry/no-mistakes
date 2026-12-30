@@ -14,6 +14,7 @@ pub(in crate::integration_tests::test_config) struct JestRawOptions {
     pub(in crate::integration_tests::test_config) test_match: Option<Vec<String>>,
     pub(in crate::integration_tests::test_config) test_match_has_dynamic: bool,
     pub(in crate::integration_tests::test_config) test_regex_has_dynamic: bool,
+    pub(super) unread_mapper_patterns: Option<Vec<String>>,
     pub(super) module_extensions: Vec<String>,
     /// Include the default test names alongside readable callback matchers.
     pub(super) callback_defaults: bool,

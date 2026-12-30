@@ -69,6 +69,7 @@ impl Config {
             base.unread_root = next.unread_root;
         }
         base.include = joined(base.include.take(), next.include);
+        base.runtime_include |= next.runtime_include;
         base.unread_include |= next.unread_include;
         base.exclude = joined(base.exclude.take(), next.exclude);
         base.unread_exclude |= next.unread_exclude;

@@ -39,7 +39,7 @@ pub(in crate::integration_tests::test_config) struct Options {
     pub(in crate::integration_tests::test_config) config_base: Option<PathBuf>,
     pub(in crate::integration_tests::test_config) unresolved_entry: bool,
     pub(in crate::integration_tests::test_config) incomplete_projects: bool,
-    /// An unread spread can hold fields that select tests.
+    pub(super) runtime_include: bool,
     pub(in crate::integration_tests::test_config) hidden_fields: bool,
     /// An unread spread can hold a `root`, which moves every pattern.
     pub(in crate::integration_tests::test_config) hidden_root: bool,

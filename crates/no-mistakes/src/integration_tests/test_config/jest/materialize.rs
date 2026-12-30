@@ -101,8 +101,7 @@ pub(super) fn materialize_project(
     let for_rules = written.map_or_else(|| options.clone(), |written| *written);
 
     let mapper_count = options.module_name_mapper.len();
-    let module_name_mapper = options
-        .module_name_mapper
+    let module_name_mapper = std::mem::take(&mut options.module_name_mapper)
         .into_iter()
         .filter(|(pattern, _)| {
             compiler
@@ -124,9 +123,7 @@ pub(super) fn materialize_project(
         .transpose()?
         .map(Box::new);
 
-    if !options.module_extensions.is_empty() {
-        jest.get_or_insert_default().module_extensions = options.module_extensions;
-    }
+    options.write_module_settings(&mut jest);
     let mut setups = Vec::new();
     for mut setup in options.setup_files.into_iter().chain(options.global_setup) {
         let base = if setup.resolution_base.as_os_str().is_empty() {

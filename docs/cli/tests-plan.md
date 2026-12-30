@@ -87,6 +87,16 @@ even when the original entries are readable. Jest includes JSON, native
 modules and configured `moduleFileExtensions` alongside JavaScript and
 TypeScript in this fallback. An unrelated README edit stays outside it.
 
+When a Vitest include list has runtime entries, tests with unusual names
+can still depend on the change. The planner also checks files in that project
+that import Vitest or call a global test API, respecting exclusions. A readable
+list keeps its exact scope.
+
+When Jest computes a mapper target at runtime, the planner follows imports
+matching the known mapper key back to their tests. If the keys are unknown,
+unresolved imports can also lead to low-confidence selections. This keeps
+possible dependencies visible without adding speculative graph edges.
+
 A wide plan recommends running the full suite when it selects more than
 half of the scoped test files, regardless of suite size. Selecting one of
 one or two of two files recommends the full suite. Selecting one of two

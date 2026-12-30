@@ -14,6 +14,8 @@ pub struct ModuleNameMapping {
 /// when an option cannot be read, so that a test plan misses nothing.
 #[derive(Debug, Clone, Default)]
 pub struct JestMatchers {
+    /// Known keys with runtime replacements. None means the keys are unknown too.
+    pub unread_mapper_patterns: Option<Vec<String>>,
     pub module_extensions: Vec<String>,
     pub include: Vec<String>,
     pub exclude: Vec<String>,
@@ -52,6 +54,8 @@ pub struct UnreadJestOption {
 /// folder, so they count only for a test that no project matches.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct AnyFolder {
+    /// The owning root can also contain tests named only by a runtime pattern.
+    pub runtime_include: bool,
     pub include: Vec<String>,
     /// Only the exclusions that hold below every folder.
     pub exclude: Vec<String>,

@@ -33,6 +33,7 @@ pub(super) fn merge_options(base: &mut Options, next: Options) {
     }
     if next.include.is_some() {
         base.include = next.include;
+        base.runtime_include = next.runtime_include;
         base.unread_include = next.unread_include;
         base.include_sources = next.include_sources;
     } else {

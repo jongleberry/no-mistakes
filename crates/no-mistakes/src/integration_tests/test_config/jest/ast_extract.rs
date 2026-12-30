@@ -113,12 +113,14 @@ pub(super) fn extract_module_name_mapper(
 ) {
     let object = shared::expression_config_object(value, bindings, &mut BTreeSet::new());
     options.mapper_unread = object.is_none();
+    options.unread_mapper_patterns = object.map(|_| Vec::new());
     options.module_name_mapper.clear();
     for property in object.into_iter().flat_map(|object| &object.properties) {
         if let Some(entry) = mapper_entry(property, bindings, source) {
             options.module_name_mapper.push(entry);
         } else {
             options.mapper_unread = true;
+            options.record_mapper_pattern(property);
         }
     }
     if options.mapper_unread {
@@ -129,7 +131,7 @@ pub(super) fn extract_module_name_mapper(
     }
 }
 
-fn mapper_entry(
+pub(super) fn mapper_entry(
     property: &ObjectPropertyKind<'_>,
     bindings: &BTreeMap<String, &Expression<'_>>,
     source: &str,

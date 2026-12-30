@@ -15,6 +15,13 @@ pub(super) fn candidate(
     {
         return true;
     }
+    is_module(project, changed)
+}
+
+pub(in crate::tests::configured_plan) fn is_module(
+    project: &ConfigProject,
+    changed: &Path,
+) -> bool {
     oxc_span::SourceType::from_path(changed).is_ok()
         || changed
             .extension()

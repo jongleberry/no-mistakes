@@ -7,7 +7,10 @@ impl Options {
     /// For a `root` that is proven, there are none.
     pub(in crate::integration_tests::test_config::vitest) fn any_folder(&self) -> AnyFolder {
         if !self.unread_root && !self.can_hide_root() {
-            return AnyFolder::default();
+            return AnyFolder {
+                runtime_include: self.runtime_include,
+                ..Default::default()
+            };
         }
         let replaced = self.hidden_fields && self.replaced_fields;
         let mut include = self.include.clone().unwrap_or_default();
@@ -25,6 +28,7 @@ impl Options {
         let exclude = self.exclude.iter().flatten();
         let exclude = exclude.filter(|pattern| pattern.starts_with("**/"));
         AnyFolder {
+            runtime_include: self.runtime_include,
             include,
             exclude: patterns::expand(exclude),
         }

@@ -1,8 +1,7 @@
 use super::{Extends, Options};
 use crate::integration_tests::types::VitestSetupDependency;
 use no_mistakes_testing_engine::vitest_project_merge::RuntimeAliases;
-use std::collections::BTreeMap;
-use std::path::PathBuf;
+use std::{collections::BTreeMap, path::PathBuf};
 
 pub(super) fn projects(root: &Options, entries: Vec<Options>, modern: bool) -> Vec<Options> {
     entries
@@ -72,6 +71,8 @@ pub(super) fn merge_options(root: &Options, mut project: Options, modern: bool) 
         hidden_root: project.hidden_root,
         moved_root: root.can_hide_root() && moves_with_config,
         replaced_fields: root.replaced_fields || project.replaced_fields,
+        runtime_include: project.runtime_include
+            || (root.runtime_include && project.include.is_none()),
         unread_include: project.unread_include
             || (root.unread_include && project.include.is_none()),
         proven_only: project.proven_only || (root.proven_only && !project.standalone_config),

@@ -148,6 +148,7 @@ fn clear_replaced_test_fields(options: &mut Options) {
     options.suites = Default::default();
     options.name = None;
     options.include = None;
+    options.runtime_include = false;
     options.unread_include = false;
     options.include_sources.clear();
     options.exclude = None;

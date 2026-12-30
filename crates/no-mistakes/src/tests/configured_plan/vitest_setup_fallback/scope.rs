@@ -3,7 +3,7 @@ use super::{
 };
 use no_mistakes::codebase::test_discovery::{self, compile_any_folder_filter, TestRunner};
 
-mod extensions;
+pub(in crate::tests::configured_plan) mod extensions;
 pub(super) fn resolved_config_trigger_paths(
     setup: &VitestSetupDependency,
     changed_files: &[PathBuf],

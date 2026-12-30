@@ -155,6 +155,12 @@ fn symfony_handlers_match_only_their_messages() {
         "string",
         "multiple",
         "qualified",
+        "method",
+        "named-method",
+        "method-pair",
+        "named-override",
+        "unknown-method",
+        "missing-method",
     ] {
         let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../fixtures/server-queues-lang")
@@ -172,7 +178,11 @@ fn symfony_handlers_match_only_their_messages() {
         );
         assert_eq!(
             report.workers.len(),
-            if case == "multiple" { 2 } else { 1 },
+            match case {
+                "multiple" | "method-pair" => 2,
+                "unknown-method" | "missing-method" => 0,
+                _ => 1,
+            },
             "{case}"
         );
     }

@@ -66,13 +66,20 @@ impl PreparedTestProjects {
 }
 
 fn test_api(file: &TsFileFacts) -> bool {
-    file.imports
-        .iter()
-        .any(|import| import.kind != ImportKind::Type && import.specifier == "vitest")
-        || file.function_calls().iter().any(|call| {
-            matches!(
-                call.callee.split('.').next(),
-                Some("test" | "it" | "describe" | "suite")
+    file.imported_bindings.iter().any(|binding| {
+        binding.specifier == "vitest"
+            && !binding.is_type_only
+            && matches!(
+                binding.imported.as_str(),
+                "test" | "it" | "describe" | "suite" | "bench" | "*"
             )
-        })
+    }) || file.imports.iter().any(|import| {
+        matches!(import.kind, ImportKind::Require | ImportKind::Dynamic)
+            && import.specifier == "vitest"
+    }) || file.function_calls().iter().any(|call| {
+        matches!(
+            call.callee.split('.').next(),
+            Some("test" | "it" | "describe" | "suite")
+        )
+    })
 }

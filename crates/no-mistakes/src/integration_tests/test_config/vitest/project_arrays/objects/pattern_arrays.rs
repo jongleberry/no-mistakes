@@ -22,9 +22,7 @@ pub(super) struct Patterns {
     pub(super) changed: bool,
 }
 
-/// Resolve Vitest `include` / `exclude` patterns, expanding static local and imported
-/// array spreads. The caller decides what an unread spread means: `exclude` can skip
-/// it, because fewer exclusions only keep more tests.
+/// Expand static spreads. Keep the project fallback for a wholly computed entry.
 pub(super) fn resolve_pattern_array(
     value: &Expression<'_>,
     ctx: &mut Ctx<'_, '_>,
@@ -70,7 +68,9 @@ fn resolve_pattern_expr(
                             if let Some(value) = resolve_element_string(elem, ctx) {
                                 patterns.values.push(value);
                             } else if name == "includeSource"
-                                || (name == "include" && !unwrap_ts_wrappers(elem).is_literal())
+                                || (name == "include"
+                                    && array.elements.len() > 1
+                                    && !unwrap_ts_wrappers(elem).is_literal())
                             {
                                 // A computed entry does not hide its literal siblings.
                                 patterns.unread_spread = true;

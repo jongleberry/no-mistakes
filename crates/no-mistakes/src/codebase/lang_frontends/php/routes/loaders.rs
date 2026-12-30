@@ -38,12 +38,20 @@ pub(in crate::codebase::lang_frontends::php) fn collect(
         if let Some(tree) = sources.existing_queue_tree(&path) {
             attributes(tree.root_node(), source, file, &mut traits);
             if config {
+                if tree.root_node().has_error() {
+                    file.route_diagnostics
+                        .push((1, "Cannot parse Symfony routes PHP file".into()));
+                }
                 php(tree.root_node(), source, root, dir, &mut loads);
             }
         }
     } else if config {
-        if let Ok(data) = serde_yaml::from_str::<Value>(source) {
-            yaml(&data, root, dir, &mut loads);
+        match serde_yaml::from_str::<Value>(source) {
+            Ok(data) => yaml(&data, root, dir, &mut loads),
+            Err(err) => file.route_diagnostics.push((
+                err.location().map_or(1, |l| l.line()),
+                format!("Cannot parse Symfony routes YAML file: {err}"),
+            )),
         }
     }
     (loads, traits)
@@ -62,10 +70,7 @@ fn yaml(data: &Value, root: &Path, dir: &Path, loads: &mut Vec<Load>) {
             continue;
         };
         let raw = resource.get("path").unwrap_or(resource).as_str();
-        if raw != Some("routing.controllers")
-            && !matches!(row["type"].as_str(), Some("attribute" | "annotation"))
-            && !raw.is_some_and(|r| r.ends_with('/'))
-        {
+        if !controller_resource(raw, row.get("type").and_then(Value::as_str)) {
             continue;
         }
         let prefix = row.get("prefix").map_or(Some(""), Value::as_str);
@@ -100,54 +105,17 @@ fn add(
 
 #[path = "php_config.rs"]
 mod php_config;
-use php_config::config_value;
+use php_config::php;
 
-fn php(node: Node<'_>, source: &str, root: &Path, dir: &Path, loads: &mut Vec<Load>) {
-    let name = |n: Node<'_>| {
-        n.child_by_field_name("name")
-            .map(|s| &source[s.byte_range()])
-    };
-    let arg = |n: Node<'_>, i| {
-        let args = n.child_by_field_name("arguments")?;
-        literal(children(children(args).nth(i)?).last()?, source)
-    };
-    if node.kind() == "scoped_call_expression"
-        && name(node) == Some("config")
-        && node
-            .child_by_field_name("scope")
-            .is_some_and(|n| source[n.byte_range()].rsplit('\\').next() == Some("Routes"))
-    {
-        if let Some(array) = node
-            .child_by_field_name("arguments")
-            .and_then(|n| children(n).next())
-            .and_then(|n| children(n).last())
-        {
-            yaml(&config_value(array, source), root, dir, loads);
-        }
-        return;
-    }
-    if node.kind() == "member_call_expression" && name(node) == Some("import") {
-        let resource = arg(node, 0);
-        if matches!(arg(node, 1), Some("attribute" | "annotation"))
-            || resource.is_some_and(|r| r == "routing.controllers" || r.ends_with('/'))
-        {
-            let mut prefix = Some("");
-            let mut excluded = false;
-            let mut parent = node.parent();
-            while let Some(call) = parent.filter(|p| p.kind() == "member_call_expression") {
-                match name(call) {
-                    Some("prefix") => prefix = arg(call, 0),
-                    Some("exclude") => excluded = true,
-                    _ => {}
-                }
-                parent = call.parent();
-            }
-            add(root, dir, resource, prefix, excluded, loads);
-        }
-    }
-    for child in children(node) {
-        php(child, source, root, dir, loads);
-    }
+// For an untyped resource, the prepared files below the normalized path
+// establish directory membership without another filesystem lookup.
+fn controller_resource(raw: Option<&str>, kind: Option<&str>) -> bool {
+    matches!(kind, Some("attribute" | "annotation"))
+        || raw.is_some_and(|r| {
+            r == "routing.controllers"
+                || r.ends_with('/')
+                || (kind.is_none() && !r.starts_with('@') && !r.ends_with(".php"))
+        })
 }
 
 pub(in crate::codebase::lang_frontends::php) fn link(

@@ -26,7 +26,7 @@ pub(super) fn children(n: Node<'_>) -> impl Iterator<Item = Node<'_>> {
         .filter(|c| !c.is_extra())
 }
 
-#[derive(Default, Clone)]
+#[derive(Default, Clone, Debug, PartialEq, Eq)]
 pub(super) struct Mapping {
     pub paths: Vec<String>,
     pub methods: Vec<String>,

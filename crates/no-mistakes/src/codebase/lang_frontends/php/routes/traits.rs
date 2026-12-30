@@ -1,14 +1,17 @@
-use super::super::LangFactMap;
+use super::super::{imports::Declarations, messenger::effective_methods, LangFactMap};
 use super::{children, mappings, LangFileFacts, Mapping, Node};
-use std::collections::BTreeMap;
 use std::path::PathBuf;
 
-#[derive(Default)]
-pub(in crate::codebase::lang_frontends::php) struct Contributions {
-    definitions: Vec<(String, Vec<(String, Mapping)>)>,
-    consumers: Vec<(PathBuf, String, usize, Vec<Mapping>)>,
-    package: Option<String>,
+struct Controller {
+    path: PathBuf,
+    qualified: String,
+    name: String,
+    line: usize,
+    prefixes: Vec<Mapping>,
 }
+
+#[derive(Default)]
+pub(in crate::codebase::lang_frontends::php) struct Contributions(Vec<Controller>);
 
 impl Contributions {
     pub(super) fn record(
@@ -17,80 +20,92 @@ impl Contributions {
         body: Node<'_>,
         source: &str,
         file: &mut LangFileFacts,
-        prefixes: &[Mapping],
+        prefixes: Vec<Mapping>,
     ) {
         let Some(name) = class.child_by_field_name("name") else {
             return;
         };
-        let short = &source[name.byte_range()];
-        let Some(symbols) = &file.php_names else {
+        let Some(mut symbols) = file.php_names.take() else {
             return;
         };
-        let Some((qualified, ty)) = symbols.messenger.iter().find(|(n, _)| {
-            n.rsplit('.')
-                .next()
-                .is_some_and(|s| s.eq_ignore_ascii_case(short))
-        }) else {
-            return;
-        };
-        self.package = file.package.clone();
-        if ty.is_trait {
-            let key = qualified.clone();
-            let mut routes = vec![];
+        if let Some((qualified, ty)) = symbols
+            .messenger
+            .iter_mut()
+            .find(|(_, ty)| ty.start == class.start_byte())
+        {
             for method in children(body).filter(|n| n.kind() == "method_declaration") {
-                let Some(name) = method.child_by_field_name("name") else {
+                let Some(id) = method.child_by_field_name("name") else {
                     continue;
                 };
-                for route in mappings(method, source, file) {
-                    routes.push((source[name.byte_range()].to_owned(), route));
+                let handler = &source[id.byte_range()];
+                if let Some(entry) = ty.methods.get_mut(&handler.to_ascii_lowercase()) {
+                    entry.routes = mappings(method, source, file)
+                        .into_iter()
+                        .map(|r| (handler.to_owned(), r))
+                        .collect();
                 }
             }
-            self.definitions.push((key, routes));
-        } else {
-            for used in &ty.traits {
-                self.consumers.push((
-                    file.path.clone(),
-                    used.clone(),
-                    name.start_position().row + 1,
-                    prefixes.to_vec(),
-                ));
+            if !ty.is_trait && !children(class).any(|n| n.kind() == "abstract_modifier") {
+                self.0.push(Controller {
+                    path: file.path.clone(),
+                    qualified: qualified.clone(),
+                    name: source[name.byte_range()].into(),
+                    line: name.start_position().row + 1,
+                    prefixes,
+                });
             }
         }
+        file.php_names = Some(symbols);
     }
 }
 
-// Method attributes belong to the consuming controller's registration.
-// Resolve imports in the configured app before applying directory loaders.
-pub(super) fn link(facts: &mut LangFactMap, details: Vec<Contributions>) {
-    let mut definitions = BTreeMap::new();
-    let mut consumers = vec![];
-    for detail in details {
-        for (name, routes) in detail.definitions {
-            definitions.insert((detail.package.clone(), name), routes);
-        }
-        consumers.extend(detail.consumers);
-    }
-    for (path, name, line, mut prefixes) in consumers {
-        let Some(file) = facts.files.get_mut(&path) else {
-            continue;
-        };
-        let Some(routes) = definitions.get(&(file.package.clone(), name)) else {
-            continue;
-        };
-        if prefixes.is_empty() {
-            prefixes.push(Mapping {
-                paths: vec![String::new()],
-                ..Default::default()
-            });
-        }
-        for (handler, route) in routes {
-            let route = Mapping {
-                line,
-                ..route.clone()
-            };
-            for prefix in &prefixes {
-                route.emit(prefix, handler, file);
+// Resolve on the concrete controller before directory imports are applied.
+pub(super) fn link(
+    facts: &mut LangFactMap,
+    declarations: &Declarations,
+    details: Vec<Contributions>,
+) {
+    let empty = Mapping {
+        paths: vec![String::new()],
+        ..Default::default()
+    };
+    for controller in details.into_iter().flat_map(|d| d.0) {
+        let file = &facts.files[&controller.path];
+        let ty = &file
+            .php_names
+            .as_ref()
+            .expect("recorded controller")
+            .messenger[&controller.qualified];
+        let mut output = LangFileFacts::default();
+        for (name, method) in effective_methods(ty, facts, declarations, &file.package) {
+            if name == "__invoke" && method.routes.is_empty() {
+                for prefix in &controller.prefixes {
+                    prefix.emit(&empty, &controller.name, &mut output);
+                }
+            }
+            for (original, mapping) in &method.routes {
+                let handler = if original.eq_ignore_ascii_case(name) {
+                    original
+                } else {
+                    name
+                };
+                let mut route = mapping.clone();
+                if !ty.methods.contains_key(name) {
+                    route.line = controller.line;
+                }
+                if controller.prefixes.is_empty() {
+                    route.emit(&empty, handler, &mut output);
+                }
+                for prefix in &controller.prefixes {
+                    route.emit(prefix, handler, &mut output);
+                }
             }
         }
+        facts
+            .files
+            .get_mut(&controller.path)
+            .expect("recorded controller")
+            .routes
+            .extend(output.routes);
     }
 }

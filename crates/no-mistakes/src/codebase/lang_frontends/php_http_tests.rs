@@ -88,7 +88,19 @@ class ItemController {
         .unwrap();
     let tree = parser.parse(source, None).unwrap();
     let mut file = LangFileFacts::default();
-    super::super::routes::attributes(tree.root_node(), source, &mut file, &mut Default::default());
+    file.php_names = Some(Box::new(
+        super::super::super::correspondence_symbols::php_symbols(tree.root_node(), source),
+    ));
+    let mut contributions = Default::default();
+    super::super::routes::attributes(tree.root_node(), source, &mut file, &mut contributions);
+    let mut facts = super::super::LangFactMap::default();
+    facts.files.insert(file.path.clone(), file);
+    super::super::routes::link(
+        &mut facts,
+        &Default::default(),
+        vec![(vec![], contributions)],
+    );
+    let file = facts.files.values().next().unwrap();
     assert_eq!(
         file.routes
             .iter()

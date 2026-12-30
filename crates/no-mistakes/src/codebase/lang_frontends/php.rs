@@ -47,7 +47,7 @@ pub(crate) fn collect_php_facts(
         queue::link_laravel(&mut facts);
     }
     if symfony {
-        routes::link(&mut facts, loads);
+        routes::link(&mut facts, &declarations, loads);
         messenger::link(&mut facts, &declarations);
         services::link(&mut facts, &roots, apps, sources, &declarations);
     }

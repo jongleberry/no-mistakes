@@ -64,3 +64,21 @@ when@dev:
     assert_eq!(paths("Admin"), ["/admin/ping", "/ping", "/{locale}/ping"]);
     assert_eq!(paths("User"), ["/user/ping", "/{locale}/ping"]);
 }
+
+#[test]
+fn php_path_strings_preserve_unknown_escapes_and_decode_known_ones() {
+    let source = r#"<?php "/\d/\n\r\t\v\e\f\\\"\$\x41\101\u{41}\`"; "/$dynamic";"#;
+    let mut parser = tree_sitter::Parser::new();
+    parser
+        .set_language(&tree_sitter_php::LANGUAGE_PHP.into())
+        .unwrap();
+    let tree = parser.parse(source, None).unwrap();
+    let paths = children(tree.root_node())
+        .filter(|node| node.kind() == "expression_statement")
+        .map(|node| super::super::strings::decode(children(node).next().unwrap(), source))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        paths,
+        [Some("/\\d/\n\r\t\x0b\x1b\x0c\\\"$AAA\\`".into()), None]
+    );
+}

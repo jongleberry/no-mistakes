@@ -10,10 +10,14 @@ prefix or HTTP method is unreadable. A missing prefix leaves the method path
 visible. An unknown verb leaves the path visible with `*` so HTTP clients
 still count toward test selection.
 
-Symfony keeps each known import path and warns about uncertain loader
-prefixes. A class prefix alone no longer appears as a separate wildcard route
-unless the class handles the request through `__invoke`. A trait method
-contributes a route under each consuming controller. Symfony's
+Symfony applies directory import prefixes even when YAML or PHP omits the
+loader type. It warns about unreadable route files and uncertain prefixes.
+A class prefix alone no longer appears as a separate wildcard route
+unless the class handles the request through `__invoke`. Bare attributes
+contribute an empty path. Each repeated attribute and each
+literal localized path contributes a route. Controllers inherit methods from
+base classes and nested traits. An override replaces the inherited route,
+while a trait alias keeps it. Symfony's
 `/inline/{id<\d+>}` appears as `/inline/{id}`, while `/pages/{page<\d+>?1}`
 contributes both `/pages` and `/pages/{page}`. These path patterns track
 possible callers without executing the regular expressions.

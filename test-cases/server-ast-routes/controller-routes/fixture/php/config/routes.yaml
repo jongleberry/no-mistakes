@@ -1,1 +1,1 @@
-controllers: { resource: ../src/Controller/, type: attribute, prefix: '/{locale}' }
+controllers: { resource: ../src/Controller, prefix: '/{locale}' }

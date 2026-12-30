@@ -10,22 +10,9 @@ pub(super) fn link(facts: &mut LangFactMap, declarations: &Declarations) {
         let Some(names) = &file.php_names else {
             continue;
         };
-        let lookup = |name: &str| {
-            let (_, path) = declarations
-                .get(name)?
-                .iter()
-                .find(|(package, _)| package == &file.package)?;
-            facts
-                .files
-                .get(path)?
-                .php_names
-                .as_ref()?
-                .messenger
-                .get(name)
-        };
         let mut messages = BTreeSet::new();
         for ty in names.messenger.values().filter(|ty| !ty.is_trait) {
-            let methods = methods(ty, &lookup, &mut BTreeSet::new());
+            let methods = effective_methods(ty, facts, declarations, &file.package);
             let mut registered = false;
             for target in ty
                 .registrations
@@ -60,6 +47,28 @@ pub(super) fn link(facts: &mut LangFactMap, declarations: &Declarations) {
             file.queue_workers.extend(messages);
         }
     }
+}
+
+pub(super) fn effective_methods<'a>(
+    ty: &'a MessengerType,
+    facts: &'a LangFactMap,
+    declarations: &Declarations,
+    package: &Option<String>,
+) -> BTreeMap<&'a str, &'a MessengerMethod> {
+    let lookup = |name: &str| {
+        let (_, path) = declarations
+            .get(name)?
+            .iter()
+            .find(|(candidate, _)| candidate == package)?;
+        facts
+            .files
+            .get(path)?
+            .php_names
+            .as_ref()?
+            .messenger
+            .get(name)
+    };
+    methods(ty, &lookup, &mut BTreeSet::new())
 }
 
 // PHP gives a class's own methods precedence over traits, then the parent.

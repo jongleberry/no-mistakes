@@ -25,6 +25,7 @@ pub(super) fn record(
         .unwrap_or_else(|| format!("@{}", class.start_byte()));
     let resolve = |n| resolve_class(namespace, text(n, source), imports);
     let mut ty = MessengerType {
+        start: class.start_byte(),
         is_trait: class.kind() == "trait_declaration",
         parent: children(class)
             .find(|n| n.kind() == "base_clause")

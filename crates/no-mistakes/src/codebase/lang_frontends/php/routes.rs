@@ -2,14 +2,16 @@ use super::super::http_routes::{children, Mapping};
 use super::LangFileFacts;
 use tree_sitter::Node;
 mod loaders;
+mod strings;
 mod traits;
 pub(super) use loaders::collect;
 pub(super) fn link(
     facts: &mut super::LangFactMap,
+    declarations: &super::imports::Declarations,
     details: Vec<(Vec<loaders::Load>, traits::Contributions)>,
 ) {
     let (loads, uses) = details.into_iter().unzip();
-    traits::link(facts, uses);
+    traits::link(facts, declarations, uses);
     loaders::link(facts, loads);
 }
 
@@ -43,37 +45,7 @@ pub(super) fn attributes(
             continue;
         };
         let prefixes = mappings(class, source, file);
-        traits.record(class, body, source, file, &prefixes);
-        if class.kind() == "trait_declaration" {
-            continue;
-        }
-        let empty = Mapping {
-            paths: vec![String::new()],
-            ..Default::default()
-        };
-        for method in children(body).filter(|n| n.kind() == "method_declaration") {
-            let Some(name) = method.child_by_field_name("name") else {
-                continue;
-            };
-            let handler = &source[name.byte_range()];
-            let routes = mappings(method, source, file);
-            if handler == "__invoke" && routes.is_empty() {
-                let controller = class
-                    .child_by_field_name("name")
-                    .map_or(handler, |n| &source[n.byte_range()]);
-                for prefix in &prefixes {
-                    prefix.emit(&empty, controller, file);
-                }
-            }
-            for route in routes {
-                if prefixes.is_empty() {
-                    route.emit(&empty, handler, file);
-                }
-                for prefix in &prefixes {
-                    route.emit(prefix, handler, file);
-                }
-            }
-        }
+        traits.record(class, body, source, file, prefixes);
     }
 }
 
@@ -102,6 +74,8 @@ fn mappings(node: Node<'_>, source: &str, file: &mut LangFileFacts) -> Vec<Mappi
                     route.paths.push(String::new());
                 }
             }
+        } else {
+            route.paths.push(String::new());
         }
         result.push(route);
     }
@@ -114,14 +88,22 @@ fn parse(
     route: &mut Mapping,
     file: &mut LangFileFacts,
 ) -> Option<()> {
-    let mut path = Some(String::new());
+    let mut paths = Some(vec![String::new()]);
     for (index, arg) in children(args).enumerate() {
         let key = arg
             .child_by_field_name("name")
             .map(|n| &source[n.byte_range()]);
         let val = children(arg).last()?;
         match (key, index) {
-            (Some("path"), _) | (None, 0) => path = path_literal(val, source),
+            (Some("path"), _) | (None, 0) => {
+                paths = if val.kind() == "array_creation_expression" {
+                    children(val)
+                        .map(|item| path_literal(children(item).last()?, source))
+                        .collect()
+                } else {
+                    path_literal(val, source).map(|p| vec![p])
+                };
+            }
             (Some("methods"), _) | (None, 6) => {
                 route.methods = methods(val, source).unwrap_or_else(|| {
                     file.route_diagnostics.push((
@@ -136,8 +118,15 @@ fn parse(
     }
     // A trailing default accepts both the complete and shortened URL.
     // Materialize both before the reporter treats '?' as a query delimiter.
-    let path = path?;
-    let mut current = path.as_str();
+    let paths = paths.filter(|p| !p.is_empty())?;
+    for path in paths {
+        expand(&path, route);
+    }
+    Some(())
+}
+
+fn expand(path: &str, route: &mut Mapping) {
+    let mut current = path;
     loop {
         route.paths.push(current.replace("?}", "}"));
         let Some((base, segment)) = current.rsplit_once('/') else {
@@ -148,7 +137,6 @@ fn parse(
         }
         current = base;
     }
-    Some(())
 }
 
 fn methods(val: Node<'_>, source: &str) -> Option<Vec<String>> {
@@ -174,17 +162,7 @@ fn methods(val: Node<'_>, source: &str) -> Option<Vec<String>> {
 }
 
 fn path_literal(node: Node<'_>, source: &str) -> Option<String> {
-    let raw = &source[node.byte_range()];
-    let path = match node.kind() {
-        // PHP single quotes preserve every other backslash, including regex escapes.
-        "string" => raw
-            .strip_prefix('\'')?
-            .strip_suffix('\'')?
-            .replace(r"\'", "'")
-            .replace(r"\\", r"\"),
-        "encapsed_string" if !raw.contains('$') => serde_json::from_str(raw).ok()?,
-        _ => return None,
-    };
+    let path = strings::decode(node, source)?;
     static PARAM: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
     let re = PARAM.get_or_init(|| {
         regex::Regex::new(r"\{(\w+)(?::\w+)?(?:<[^>]*>)?(?:(\?)[^}]*)?\}")

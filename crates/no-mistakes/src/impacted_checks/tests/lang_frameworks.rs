@@ -127,3 +127,56 @@ fn nested_elixir_and_dart_commands_run_from_their_project_roots() {
         assert_eq!(check.command.join(" "), expected, "{fixture_name}");
     }
 }
+
+#[test]
+fn parent_and_absolute_root_spellings_keep_the_nested_cwd() {
+    let cases = [
+        (
+            "elixir-nested-test-plan",
+            "elixir-nested-parent-root",
+            "apps/web/lib/nested_demo/value.ex",
+            "apps/web",
+            "mix test test/value_test.exs",
+        ),
+        (
+            "dart-nested-test-plan",
+            "dart-nested-parent-root",
+            "packages/app/lib/value.dart",
+            "packages/app",
+            "dart test test/value_test.dart",
+        ),
+    ];
+    for (plain_name, parent_name, changed, cwd, expected) in cases {
+        let mut a = args(&[changed]);
+        a.root = lang_test_plan_fixture(parent_name);
+        let (report, _) = generate_impacted_checks_with_stats(&a).unwrap();
+        let check = report
+            .checks
+            .iter()
+            .find(|check| check.kind == CheckKind::Test)
+            .unwrap_or_else(|| panic!("{parent_name}: no test check in {report:#?}"));
+        assert_eq!(check.cwd.as_deref(), Some(cwd), "{parent_name}");
+        assert_eq!(check.command.join(" "), expected, "{parent_name}");
+
+        // An absolute spelling cannot be saved in a config file, so build it
+        // from a materialized copy's own location.
+        let saved = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/codebase-analysis")
+            .join(plain_name);
+        let copy = crate::test_support::materialize_saved_fixture(&saved.join("fixture"));
+        let config = copy.path().join(".no-mistakes.yml");
+        let source = std::fs::read_to_string(&config).unwrap();
+        let absolute = copy.path().join(cwd).to_str().unwrap().replace('\\', "/");
+        std::fs::write(&config, source.replace(cwd, &absolute)).unwrap();
+        let mut a = args(&[changed]);
+        a.root = copy.path().to_path_buf();
+        let (report, _) = generate_impacted_checks_with_stats(&a).unwrap();
+        let check = report
+            .checks
+            .iter()
+            .find(|check| check.kind == CheckKind::Test)
+            .unwrap_or_else(|| panic!("{plain_name} absolute: no test check in {report:#?}"));
+        assert_eq!(check.cwd.as_deref(), Some(cwd), "{plain_name} absolute");
+        assert_eq!(check.command.join(" "), expected, "{plain_name} absolute");
+    }
+}

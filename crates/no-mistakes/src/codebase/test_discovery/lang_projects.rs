@@ -71,13 +71,14 @@ fn project_for(
         root,
         Path::new(slash),
     ));
+    let config_spelling = configured_root_spelling(root, &package_root, slash);
     let runner_project_arg = match runner {
         TestRunner::Cargo => Some(cargo_package_name(&package_root, slash)),
         TestRunner::Php => project_arg.map(str::to_string),
         _ => None,
     };
     ConfigProject {
-        config: Some(slash.to_string()),
+        config: Some(config_spelling),
         run_config: None,
         workspace: false,
         policy_name: Some(slash.to_string()),
@@ -104,6 +105,24 @@ fn project_for(
         playwright_name_unresolved: false,
         vitest_setup: Vec::new(),
         module_name_mapper: Vec::new(),
+    }
+}
+
+/// The checkout-relative spelling of a configured project root. Discovery
+/// normalizes `..` and absolute spellings inside the checkout the same way,
+/// so target construction can strip this spelling from repository-relative
+/// test paths. A spelling that leaves the checkout keeps its configured form,
+/// as does the checkout root itself.
+fn configured_root_spelling(root: &Path, package_root: &Path, fallback: &str) -> String {
+    let root = crate::codebase::ts_resolver::normalize_path(root);
+    let Ok(relative) = package_root.strip_prefix(&root) else {
+        return fallback.to_string();
+    };
+    let spelling = no_mistakes_invocation::RepoPath::slash_os_display(relative);
+    if spelling.is_empty() {
+        fallback.to_string()
+    } else {
+        spelling
     }
 }
 

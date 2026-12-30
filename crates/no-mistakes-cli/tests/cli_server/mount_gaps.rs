@@ -226,6 +226,72 @@ fn unreadable_targets_warn_only_for_unmounted_handlers_and_compatible_clients() 
     }
 }
 
+fn assert_fastapi_nested_gap(fixture: &str, gap_file: &str) {
+    for changed in ["users.py", "test_users.py"] {
+        let report = plan(fixture, "python", changed);
+        assert!(
+            report["warnings"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|w| { w["type"] == "fastapi-route-unresolved" && w["file"] == gap_file }),
+            "{fixture} {changed}: {report}"
+        );
+    }
+    let report = plan(fixture, "python", "unrelated.py");
+    assert!(
+        report["warnings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|w| w["type"] != "fastapi-route-unresolved"),
+        "{fixture} unrelated.py: {report}"
+    );
+}
+
+#[test]
+fn fastapi_nested_routers_inherit_an_unreadable_include_prefix() {
+    assert_fastapi_nested_gap("fastapi-nested-include-prefix", "main.py");
+}
+
+#[test]
+fn fastapi_nested_routers_inherit_an_unreadable_router_prefix() {
+    assert_fastapi_nested_gap("fastapi-nested-router-prefix", "api.py");
+}
+
+#[test]
+fn fastapi_nested_routers_inherit_an_opaque_parent_pass() {
+    assert_fastapi_nested_gap("fastapi-nested-opaque-parent", "main.py");
+}
+
+#[test]
+fn fastapi_nested_routers_inherit_an_unreadable_aggregator_target() {
+    assert_fastapi_nested_gap("fastapi-nested-unknown-aggregator", "main.py");
+}
+
+#[test]
+fn fastapi_nested_routers_link_cycle_gaps() {
+    assert_fastapi_nested_gap("fastapi-nested-cycle", "api.py");
+}
+
+#[test]
+fn fastapi_nested_routers_under_readable_parents_stay_quiet() {
+    let (paths, warnings) = routes("fastapi-nested-readable");
+    assert_eq!(paths, ["/root/api/inner/users"]);
+    assert!(!warnings.contains("FastAPI"), "{warnings}");
+    for changed in ["users.py", "test_users.py", "unrelated.py"] {
+        let report = plan("fastapi-nested-readable", "python", changed);
+        assert!(
+            report["warnings"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|w| w["type"] != "fastapi-route-unresolved"),
+            "{changed}: {report}"
+        );
+    }
+}
+
 #[test]
 fn cargo_without_web_dependencies_keeps_ordinary_ownership() {
     let report = plan("cargo-plain", "cargo", "src/other.rs");

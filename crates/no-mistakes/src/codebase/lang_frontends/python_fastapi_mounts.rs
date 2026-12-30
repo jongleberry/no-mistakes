@@ -186,6 +186,7 @@ fn collect_fastapi_mounts(
     (incoming, unreadable, gaps)
 }
 
+include!("python_fastapi_inheritance.rs");
 include!("python_fastapi_link.rs");
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

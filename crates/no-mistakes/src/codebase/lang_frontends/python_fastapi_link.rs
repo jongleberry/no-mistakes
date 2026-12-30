@@ -1,3 +1,19 @@
+fn record_fastapi_mount_handlers(
+    facts: &mut LangFactMap,
+    file: &Path,
+    line: usize,
+    source: &Path,
+    raw_routes: &[&crate::codebase::lang_frontends::http_evidence::NativeRouteFact],
+) {
+    if let Some(owner) = facts.files.get_mut(file) {
+        owner.mount_handlers.entry(line).or_default().extend(
+            raw_routes
+                .iter()
+                .map(|route| (source.to_path_buf(), (*route).clone())),
+        );
+    }
+}
+
 fn fastapi_prefixes_for(
     node: &(PathBuf, String),
     names: &BTreeMap<PathBuf, Names>,
@@ -88,7 +104,8 @@ fn link_fastapi_mounts(
     if !active {
         return;
     }
-    let (incoming, unreadable, mut gaps) = collect_fastapi_mounts(facts, names, modules);
+    let (incoming, mut unreadable, mut gaps) = collect_fastapi_mounts(facts, names, modules);
+    inherit_fastapi_unreadable(&incoming, &mut unreadable);
     for (source, scope) in names {
         let mut by_router: BTreeMap<_, Vec<&NativeRouteFact>> = BTreeMap::new();
         for (router, route) in &scope.fastapi.local_routes {
@@ -114,17 +131,19 @@ fn link_fastapi_mounts(
         let mut replacements = Vec::new();
         for (node, raw_routes) in by_router {
             for (file, line) in unreadable.get(&node).into_iter().flatten() {
-                if let Some(owner) = facts.files.get_mut(file) {
-                    owner.mount_handlers.entry(*line).or_default().extend(
-                        raw_routes
-                            .iter()
-                            .map(|route| (source.clone(), (*route).clone())),
-                    );
-                }
+                record_fastapi_mount_handlers(facts, file, *line, source, &raw_routes);
             }
             let mut seen = BTreeSet::from([node.clone()]);
+            let gaps_before = gaps.len();
             let (prefixes, keep_raw) =
                 fastapi_prefixes_for(&node, names, &incoming, &unreadable, &mut seen, &mut gaps);
+            let cycle_sites: BTreeSet<_> = gaps[gaps_before..]
+                .iter()
+                .map(|(file, line, _)| (file.clone(), *line))
+                .collect();
+            for (file, line) in cycle_sites {
+                record_fastapi_mount_handlers(facts, &file, line, source, &raw_routes);
+            }
             if prefixes.is_empty() {
                 continue;
             }

@@ -175,11 +175,19 @@ fn deleted_copied_data_selects_only_the_matching_project() {
     copied.sort_unstable();
     assert_eq!(
         copied,
-        ["retired/nested/last.json", "suite/data/glob/deleted.json"]
+        [
+            "retired/nested/last.json",
+            "retired/restored.json",
+            "suite/data/glob/deleted.json"
+        ]
     );
     assert_eq!(
         report["unaccounted_changed_files"],
-        json!(["retired/excluded/skip.json"])
+        json!([
+            "retired/deleted.json",
+            "retired/excluded/skip.json",
+            "retired/updated.json"
+        ])
     );
 }
 
@@ -226,10 +234,7 @@ fn auto_data_respects_output_items_and_project_boundaries() {
         ("shared/excluded/mint.json", false),
         ("Menu.Tests/unused.json", false),
         ("Menu.Tests/copies/skip.json", false),
-        ("Menu.Tests/copies/deleted.json", false),
-        ("Menu.Tests/copies/updated.json", false),
         ("Menu.Tests/copies/back.json", true),
-        ("Menu.Tests/copies/restored.json", true),
         ("Menu.Tests/copies/other.json", true),
         ("Menu.Tests/copies/conditional.json", true),
         ("Menu.Tests/copies/keep.json", true),

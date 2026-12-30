@@ -12,6 +12,8 @@ pub struct PreparedTestProjects {
     projects: BTreeMap<TestRunner, std::result::Result<Vec<ConfigProject>, String>>,
     bound_mappers: BTreeMap<(TestRunner, usize), Vec<BoundMapper>>,
     setup_link_aliases: BTreeMap<PathBuf, Vec<PathBuf>>,
+    linked_roots: Vec<crate::integration_tests::runner_config::LinkedDiscoveryRoot>,
+    linked_discovery_tests: linked_discovery::LinkedTestMap,
     discovery_files: Vec<PathBuf>,
     graph_facts: crate::codebase::ts_source::facts::TsFactMap,
     graph_route_occurrences:

@@ -102,6 +102,20 @@ pub(super) fn record_missing_angular_resources(
 }
 
 impl super::DepGraph {
+    pub fn component_scripts(&self) -> impl Iterator<Item = (&PathBuf, &Vec<PathBuf>)> {
+        self.component_scripts
+            .iter()
+            .map(|(owner, scripts)| (owner, &scripts.resolved))
+    }
+    pub fn scripts_for_component(&self, path: &std::path::Path) -> &[PathBuf] {
+        self.component_scripts
+            .get(path)
+            .map_or(&[], |s| s.resolved.as_slice())
+    }
+
+    pub fn has_component_inputs(&self) -> bool {
+        !self.component_scripts.is_empty() || !self.component_resource_gaps.is_empty()
+    }
     /// A recovered program can supply real imports without proving completeness.
     pub fn script_parse_errors(&self) -> Vec<(&std::path::Path, &str)> {
         let mut errors: Vec<_> = self
@@ -123,10 +137,17 @@ impl super::DepGraph {
             .iter()
             .map(|(p, g)| (p.as_path(), g.as_str()))
             .collect();
+        for (owner, scripts) in &self.component_scripts {
+            for (_, reason) in &scripts.missing {
+                gaps.push((owner.as_path(), reason.as_str()));
+            }
+        }
         gaps.sort_unstable();
         gaps
     }
 }
+
+include!("scripts.rs");
 
 // Project once before file edges, symbol edges and diagnostics consume launches.
 // Clone only the files that actually launch through a verified local tag.

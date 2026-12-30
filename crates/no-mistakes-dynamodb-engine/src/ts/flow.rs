@@ -7,6 +7,7 @@ mod guards;
 mod identity_guard;
 mod join;
 mod joined_responses;
+mod loop_keys;
 mod patterns;
 mod response;
 mod returns;
@@ -44,10 +45,9 @@ impl<'a> Visit<'a> for FlowIndex {
     }
 
     fn visit_continue_statement(&mut self, stmt: &oxc_ast::ast::ContinueStatement<'a>) {
-        self.carry_pending(
-            stmt.label.as_ref().map(|id| id.name.as_str()),
-            stmt.span.start as usize,
-        );
+        let label = stmt.label.as_ref().map(|id| id.name.as_str());
+        self.save_cursor_continue(label);
+        self.carry_pending(label, stmt.span.start as usize);
         if let Some(paths) = self.batch_paths() {
             if stmt.label.is_some() {
                 paths.unsupported = true;
@@ -57,14 +57,14 @@ impl<'a> Visit<'a> for FlowIndex {
     }
 
     fn visit_break_statement(&mut self, stmt: &oxc_ast::ast::BreakStatement<'a>) {
-        if stmt.label.is_none() && self.switch_loop == self.current {
-            self.record_switch_break();
+        let label = stmt.label.as_ref().map(|id| id.name.as_str());
+        if self.record_switch_break(label) {
             return;
         }
-        self.save_cursor_exit();
+        self.save_cursor_break(label);
         self.record_discarded_leftovers();
         if let Some(paths) = self.batch_paths() {
-            paths.unsupported |= stmt.label.is_some();
+            paths.unsupported |= label.is_some();
             paths.break_to(None);
         }
     }
@@ -111,11 +111,16 @@ impl<'a> Visit<'a> for FlowIndex {
     fn visit_throw_statement(&mut self, stmt: &oxc_ast::ast::ThrowStatement<'a>) {
         walk::walk_throw_statement(self, stmt);
         self.capture_cursor_throw();
+        self.cursor_flow.live = false;
     }
 
     fn visit_update_expression(&mut self, expr: &oxc_ast::ast::UpdateExpression<'a>) {
-        if let Some(id) = expr.argument.get_identifier_name() {
-            self.write(id);
+        if let oxc_ast::ast::SimpleAssignmentTarget::AssignmentTargetIdentifier(id) = &expr.argument
+        {
+            self.clear_carried_at(id.span.start);
+            self.write(id.name.as_str());
+        } else if let Some(member) = expr.argument.as_member_expression() {
+            self.clear_carried_member(member.object());
         }
         walk::walk_update_expression(self, expr);
     }
@@ -168,14 +173,7 @@ impl<'a> Visit<'a> for FlowIndex {
     }
 
     fn visit_for_in_statement(&mut self, stmt: &ForInStatement<'a>) {
-        self.push();
-        let outer = self.enter_loop(stmt.span.start as usize);
-        self.save_cursor_exit();
-        walk::walk_for_in_statement(self, stmt);
-        self.finish_loop(&stmt.body, None, None);
-        self.pop();
-        self.complete_child(false, None);
-        self.current = outer;
+        self.for_in_loop(stmt);
     }
 
     fn visit_for_of_statement(&mut self, stmt: &ForOfStatement<'a>) {
@@ -183,17 +181,17 @@ impl<'a> Visit<'a> for FlowIndex {
     }
 
     fn visit_while_statement(&mut self, stmt: &WhileStatement<'a>) {
-        let outer = self.enter_tested_loop(stmt.span.start as usize, Some(&stmt.test));
+        let outer = self.enter_loop(stmt.span.start as usize);
         self.walk_cursor_while(stmt);
-        self.finish_loop(&stmt.body, Some(&stmt.test), None);
+        self.finish_loop(&stmt.body, Some(&stmt.test), None, false);
         self.complete_child(false, None);
         self.current = outer;
     }
 
     fn visit_do_while_statement(&mut self, stmt: &DoWhileStatement<'a>) {
-        let outer = self.enter_tested_loop(stmt.span.start as usize, Some(&stmt.test));
-        walk::walk_do_while_statement(self, stmt);
-        self.finish_loop(&stmt.body, Some(&stmt.test), None);
+        let outer = self.enter_loop(stmt.span.start as usize);
+        self.walk_cursor_do_while(stmt);
+        self.finish_loop(&stmt.body, Some(&stmt.test), None, false);
         self.complete_child(false, None);
         self.current = outer;
     }

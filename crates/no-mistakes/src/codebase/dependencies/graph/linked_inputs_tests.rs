@@ -82,3 +82,83 @@ fn linked_resolver_scopes_do_not_copy_inventory_per_config() {
     assert_eq!(lookup.visible_cache_key(), vec![inventory.file.clone()]);
     assert_eq!(inventory.copies.load(Ordering::Relaxed), 1);
 }
+
+#[test]
+fn linked_alias_index_is_built_once_and_only_resolves_files_under_targets() {
+    use crate::codebase::test_discovery::{
+        prepare_test_projects_from_visible_with_sources_and_plan, FrameworkPreparationPlan,
+        PreparedTestProjectRequest, TestRunner,
+    };
+    use crate::codebase::ts_resolver::CatalogBuilder;
+    use crate::codebase::ts_source::{SourceStore, VisiblePathSnapshot};
+    let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
+        "../../test-cases/tests-plan-from-git-diff/linked-target/retarget/js-links/perf-work-bound",
+    );
+    let run_stages = |with_link: bool| {
+        let dir = crate::test_support::materialize_saved_fixture(&fixture);
+        let root = dir
+            .path()
+            .canonicalize()
+            .unwrap_or_else(|_| dir.path().to_path_buf());
+        let snapshot = VisiblePathSnapshot::new(&root);
+        let visible = snapshot.paths_for(&root);
+        let sources = snapshot.source_store_for(&root);
+        if with_link {
+            let mut links = crate::fx::fx_map();
+            links.insert(root.join("alias"), root.join("real"));
+            let _ = sources.plan_links.set(Arc::new(LinkedInputs {
+                root: root.clone(),
+                directory_links: links.keys().cloned().collect(),
+                links,
+                skip: Vec::new(),
+            }));
+        }
+        let ws = crate::codebase::workspaces::load_from_source_store(&root, &sources).unwrap();
+        assert_eq!(ws.packages.len(), 6);
+        let cat1 = Arc::new(
+            CatalogBuilder::new(
+                &root,
+                std::slice::from_ref(&root),
+                &visible,
+                Some(sources.as_ref()),
+                None,
+            )
+            .with_visible_covering_ownership()
+            .build(),
+        );
+        let cat2 = Arc::new(
+            CatalogBuilder::new(
+                &root,
+                std::slice::from_ref(&root),
+                &visible,
+                Some(sources.as_ref()),
+                None,
+            )
+            .with_visible_covering_ownership()
+            .build(),
+        );
+        assert!(cat1.config_paths().len() >= 7 && cat2.config_paths().len() >= 7);
+        let config = crate::config::v2::schema::NoMistakesConfig::default();
+        let plan = FrameworkPreparationPlan::for_runners([TestRunner::Vitest]);
+        let _ = prepare_test_projects_from_visible_with_sources_and_plan(
+            &root,
+            &config,
+            &visible,
+            cat2,
+            PreparedTestProjectRequest {
+                discovery_files: &visible,
+                graph: (&[], Default::default(), Default::default()),
+                sources: Arc::clone(&sources),
+                collect_graph_facts: false,
+                playwright: None,
+                preparation_plan: &plan,
+            },
+        );
+        (
+            SourceStore::linked_alias_index_build_count(&sources),
+            SourceStore::linked_alias_resolution_count(&sources),
+        )
+    };
+    assert_eq!(run_stages(false), (0, 0));
+    assert_eq!(run_stages(true), (1, 1));
+}

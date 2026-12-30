@@ -51,6 +51,7 @@ fn vitest_setup_edges_are_lazy_and_connect_setup_dependencies_to_tests() {
         needs_confirmation: false,
         setups: vec![(setup.clone(), VitestSetupField::SetupFiles)],
         module_name_mapper: Vec::new(),
+        linked_tests: Default::default(),
     }]);
 
     assert!(!graph.vitest_setup_edges_materialized());
@@ -288,6 +289,7 @@ fn runner_project(
         needs_confirmation: false,
         setups: vec![(setup.to_path_buf(), VitestSetupField::SetupFiles)],
         module_name_mapper: Vec::new(),
+        linked_tests: Default::default(),
     }
 }
 

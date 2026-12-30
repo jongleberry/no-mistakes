@@ -79,6 +79,7 @@ pub(super) fn project(
             return;
         }
         let support_plan = CheckFactPlan {
+            server_route_client_boundary: !clients.is_empty(),
             playwright_fixture_support: true,
             test_reliability_project_lists: plan.test_reliability_project_lists,
             postgres_importer_evidence: plan.needs_sql_importers(),
@@ -132,8 +133,8 @@ pub(super) fn project(
             }
             wave = next;
         }
-        local::apply(facts, &support, &lookup, &pending, clients);
         let relationships = lookup.finalize();
+        local::apply(facts, &support, &lookup, &relationships, &pending, clients);
         if plan.needs_sql_importers() {
             for (path, helper) in support {
                 facts.insert(path, helper);

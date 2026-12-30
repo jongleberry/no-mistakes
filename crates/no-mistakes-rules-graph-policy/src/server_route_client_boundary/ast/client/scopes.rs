@@ -1,4 +1,5 @@
-use std::collections::HashSet;
+use super::ClientKind;
+use std::collections::{HashMap, HashSet};
 
 #[derive(Default)]
 pub(super) struct ClientScopes {
@@ -7,6 +8,7 @@ pub(super) struct ClientScopes {
 
 #[derive(Default)]
 struct ClientScope {
+    results: HashMap<String, (String, ClientKind)>,
     client_names: HashSet<String>,
     client_callee_names: HashSet<String>,
     client_factory_callee_names: HashSet<String>,
@@ -15,6 +17,32 @@ struct ClientScope {
 }
 
 impl ClientScopes {
+    pub(super) fn targets_module(&self, name: &str) -> bool {
+        !self
+            .stack
+            .iter()
+            .skip(1)
+            .any(|scope| Self::name_present(scope, name))
+    }
+
+    pub(super) fn module_scope(&self) -> bool {
+        self.stack.len() == 1
+    }
+
+    pub(super) fn bind_result(&mut self, name: String, origin: (String, ClientKind), var: bool) {
+        self.target_scope_mut(var).results.insert(name, origin);
+    }
+
+    pub(super) fn result(&self, name: &str) -> Option<(String, ClientKind)> {
+        self.stack
+            .iter()
+            .rev()
+            .find(|s| Self::name_present(s, name))?
+            .results
+            .get(name)
+            .cloned()
+    }
+
     pub(super) fn new() -> Self {
         Self {
             stack: vec![ClientScope {
@@ -67,24 +95,28 @@ impl ClientScopes {
 
     pub(super) fn assign_client_name(&mut self, name: String) {
         let scope = self.resolved_scope_mut(&name);
+        scope.results.remove(&name);
         scope.shadowed_names.remove(&name);
         scope.client_names.insert(name);
     }
 
     pub(super) fn assign_client_callee_name(&mut self, name: String) {
         let scope = self.resolved_scope_mut(&name);
+        scope.results.remove(&name);
         scope.shadowed_names.remove(&name);
         scope.client_callee_names.insert(name);
     }
 
     pub(super) fn assign_client_factory_callee_name(&mut self, name: String) {
         let scope = self.resolved_scope_mut(&name);
+        scope.results.remove(&name);
         scope.shadowed_names.remove(&name);
         scope.client_factory_callee_names.insert(name);
     }
 
     pub(super) fn assign_shadow_name(&mut self, name: String) {
         let scope = self.resolved_scope_mut(&name);
+        scope.results.remove(&name);
         scope.client_names.remove(&name);
         scope.client_callee_names.remove(&name);
         scope.client_factory_callee_names.remove(&name);

@@ -15,12 +15,12 @@ pub(super) fn project(
     let mut selected = variants
         .iter()
         .zip(results)
-        .filter(|(v, _)| v.plan.component_arguments(path))
+        .filter(|(v, _)| v.plan.component_script(path))
         .peekable();
     if selected.peek().is_none() {
         return;
     }
-    let Some(projection) = components::script(path, source) else {
+    let Some(projection) = components::project(path, source, true) else {
         return;
     };
     let projected = Arc::from(projection.text);
@@ -48,6 +48,7 @@ pub(super) fn project(
                     None,
                     stored.clone(),
                 );
+                ts.component_scripts = projection.scripts.clone();
                 ts.component_resource_gap = ts
                     .component_resource_gap
                     .or_else(|| projection.gap.clone())

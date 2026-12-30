@@ -113,7 +113,9 @@ pub(crate) fn expand_missing_with_resolver(req: ExpandMissingRequest<'_>) -> Com
         }
     }
     for path in seed_paths {
-        if seen.insert(path.clone()) {
+        if has_components && is_component(path) {
+            frontier.push(path.clone());
+        } else if seen.insert(path.clone()) {
             if let Some(file) = lookup.get_ts_facts(path) {
                 enqueue(path, file, &mut frontier, &mut gaps);
             }

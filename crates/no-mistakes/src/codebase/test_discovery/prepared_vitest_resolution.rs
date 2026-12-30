@@ -12,10 +12,23 @@ impl PreparedTestProjects {
         };
         let changed: crate::fx::FxHashSet<_> = files.iter().collect();
         for project in projects {
-            if let Some(RunConfig::AlsoReads(list)) = &project.run_config {
-                if changed.contains(&resolve_config_path(&self.root, list)) {
-                    project.run_config = Some(RunConfig::LaunchWith(list.clone()));
+            match &project.run_config {
+                Some(RunConfig::AlsoReads(list)) => {
+                    if changed.contains(&resolve_config_path(&self.root, list)) {
+                        project.run_config = Some(RunConfig::LaunchWith(list.clone()));
+                    }
                 }
+                Some(RunConfig::WithImported { listing, imported }) => {
+                    if let RunConfig::AlsoReads(list) = listing.as_ref() {
+                        if changed.contains(&resolve_config_path(&self.root, list)) {
+                            project.run_config = Some(RunConfig::WithImported {
+                                listing: Box::new(RunConfig::LaunchWith(list.clone())),
+                                imported: imported.clone(),
+                            });
+                        }
+                    }
+                }
+                _ => {}
             }
         }
     }

@@ -22,6 +22,9 @@ run the test once and keep failures visible.
 
 ## Bun
 
+A test imported through a barrel that uses `export *` still follows the
+retry limit when the export resolves to `test` or `it` from `bun:test`.
+
 Bun tests can enable retries in the last argument, for example
 `test.serial("load", load, { retry: 2 })`. The same check applies to
 `test.concurrent`, `test.if`, `test.skipIf`, `test.todoIf` and `test.each`.

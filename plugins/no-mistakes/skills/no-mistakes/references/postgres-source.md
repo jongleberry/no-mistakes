@@ -71,8 +71,9 @@ root, database, catalog, invocation lock, or raw AST traversal.
 To evaluate `postgres-idempotent-insert` replay safety over caller-supplied SQL
 without repository files, database connections, or executing SQL, call async
 `postgresIdempotentInsert({ inputs, catalog, replaySafeTriggerFunctions, triggerWrittenColumns })`
-with ordered `{ fileName, sql }` inputs and a `PostgresCompleteCatalog` (`formatVersion: 2`,
-`coverage: "complete"`). It runs the same rule engine and returns `{ findings, advisories, diagnostics }`,
+with ordered `{ fileName, sql }` inputs and a `PostgresCompleteCatalogInput` (`formatVersion: 2`,
+`coverage: "complete"`). A generated `PostgresCompleteCatalog` satisfies that input type.
+It runs the same rule engine and returns `{ findings, advisories, diagnostics }`,
 including explicit `PostgresIdempotentInsertDiagnostic` entries when SQL cannot be parsed.
 
 Inspect `diagnostics` and each view's `dependenciesComplete` before treating

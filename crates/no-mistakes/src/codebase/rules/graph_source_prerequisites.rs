@@ -25,6 +25,15 @@ pub fn require_sources(
         None => graph.runtime_import_sources_with_root_mocks(roots, max_depth),
         Some(_) => graph.import_sources_with_projection(roots, max_depth, runtime),
     };
+    require_files(consumer, graph, required)
+}
+
+#[doc(hidden)]
+pub fn require_files(
+    consumer: &str,
+    graph: &DepGraph,
+    required: impl IntoIterator<Item = std::path::PathBuf>,
+) -> Result<()> {
     for file in required {
         if let Some(error) = graph.parse_error(&file) {
             return Err(crate::codebase::check_outcome::CheckInputFailure::source(

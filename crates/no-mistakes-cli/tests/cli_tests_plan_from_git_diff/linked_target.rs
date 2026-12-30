@@ -500,3 +500,6 @@ mod directory_audit;
 
 #[path = "linked_readers.rs"]
 mod linked_readers;
+
+#[path = "linked_js.rs"]
+mod linked_js;

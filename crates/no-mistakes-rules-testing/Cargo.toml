@@ -33,7 +33,6 @@ ignore = "0.4"
 jsonc-parser = { version = "0.34", features = ["serde"] }
 memchr = "2"
 no-mistakes-coverage.workspace = true
-no-mistakes-impacted-checks.workspace = true
 no-mistakes-invocation.workspace = true
 no-mistakes-rule-kernel.workspace = true
 no-mistakes-actions-engine.workspace = true

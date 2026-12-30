@@ -100,6 +100,8 @@ impl FlowIndex {
     pub(super) fn visit_branches(&mut self, stmt: &IfStatement<'_>) {
         // Start both arms with the same evidence, including the implicit else.
         let before = self.mutations.clone();
+        let before_keys = self.cursor_flow.keys.clone();
+        let before_live = self.cursor_flow.live;
         let incoming = self.loop_arm_entry();
         let paths = self.batch_entry();
         let guard = self.leftovers_guard(&stmt.test);
@@ -111,6 +113,8 @@ impl FlowIndex {
         let consequent = self.batch_switch(paths);
         let first = self.finish_first_loop_arm(incoming);
         let then_state = std::mem::replace(&mut self.mutations, before);
+        let then_keys = std::mem::replace(&mut self.cursor_flow.keys, before_keys);
+        let then_live = std::mem::replace(&mut self.cursor_flow.live, before_live);
         self.apply_leftovers_guard(&guard, false);
         let then_returns = returns(&stmt.consequent);
         if let Some(other) = &stmt.alternate {
@@ -120,54 +124,21 @@ impl FlowIndex {
         self.join_loop_arms(stmt, first);
         if stmt.alternate.as_ref().is_some_and(returns) {
             self.mutations = then_state;
+            self.cursor_flow.keys = then_keys;
+            self.cursor_flow.live = then_live;
             return;
         }
         if then_returns {
             return;
         }
-        self.join_mutations(then_state);
-    }
-
-    pub(super) fn walk_cursor_while(&mut self, stmt: &oxc_ast::ast::WhileStatement<'_>) {
-        self.visit_expression(&stmt.test);
-        if !matches!(unwrap_ast(&stmt.test), Expression::BooleanLiteral(value) if value.value) {
-            self.save_skipped_body(&stmt.test);
-        }
-        self.visit_statement(&stmt.body);
-    }
-
-    pub(super) fn save_skipped_body(&mut self, test: &Expression<'_>) {
-        let mut skipped = self.mutations.clone();
-        if let Some((call, present)) = self.presence_test(test) {
-            let absent = if present {
-                &mut skipped
-            } else {
-                &mut self.mutations
-            };
-            absent.entry(call).or_default().cursor_absent = true;
-        }
-        if let Some(scope) = self.active() {
-            scope.cursor_exits.push(skipped);
-        }
-    }
-
-    pub(in crate::ts) fn save_cursor_exit(&mut self) {
-        if let Some(scope) = self.current.and_then(|key| self.loops.get_mut(&key)) {
-            scope.cursor_exits.push(self.mutations.clone());
-        }
-    }
-
-    pub(in crate::ts) fn join_mutations(
-        &mut self,
-        mut then_state: rustc_hash::FxHashMap<usize, crate::flow_index::Fields>,
-    ) {
-        // Absent entries represent paths with no reads or writes.
-        for (key, state) in &mut self.mutations {
-            state.join(then_state.remove(key).unwrap_or_default());
-        }
-        for (key, state) in then_state {
-            self.mutations.entry(key).or_default().join(state);
-        }
+        self.cursor_flow.live = crate::flow_index::cursor_loop::join_live_cursor(
+            &mut self.mutations,
+            &mut self.cursor_flow.keys,
+            self.cursor_flow.live,
+            then_state,
+            then_keys,
+            then_live,
+        );
     }
 }
 

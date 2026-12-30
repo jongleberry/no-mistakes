@@ -5,6 +5,13 @@ use std::path::{Path, PathBuf};
 
 impl LinkedInputs {
     pub(crate) fn directory_aliases(&self, path: &Path) -> Vec<PathBuf> {
+        if self.directory_links.is_empty()
+            || !self.links.iter().any(|(link, target)| {
+                self.directory_links.contains(link) && path.starts_with(target)
+            })
+        {
+            return Vec::new();
+        }
         self.aliases_with(path, &self.sorted_directories())
     }
 
@@ -20,7 +27,11 @@ impl LinkedInputs {
             .flat_map(move |file| self.aliases_with(file, &directories))
     }
 
-    fn aliases_with(&self, path: &Path, directories: &[(&PathBuf, &PathBuf)]) -> Vec<PathBuf> {
+    pub(in super::super) fn aliases_with(
+        &self,
+        path: &Path,
+        directories: &[(&PathBuf, &PathBuf)],
+    ) -> Vec<PathBuf> {
         let classifier_segment = |below: &Path| {
             below
                 .components()

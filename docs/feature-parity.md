@@ -1364,7 +1364,7 @@ Sidekiq extractors.
 
 | Feature          | TS/JS reference     | Rails equivalent                                                                                          |
 | ---------------- | ------------------- | --------------------------------------------------------------------------------------------------------- |
-| Module graph     | `import`            | `require`, `require_relative`, Zeitwerk-constant references inside configured app roots                   |
+| Module graph     | `import`            | `require`, `require_relative`, literal `autoload` paths, `ActiveSupport::Autoload` default paths, and Zeitwerk constant references in configured apps |
 | Package identity | workspace packages  | configured engine/app roots and `Gemfile` path gems                                                       |
 | Tests            | `tests plan vitest` | `tests plan rails` over Minitest / RSpec files                                                            |
 | HTTP routes      | `server routes`     | configured `config/routes.rb` (and engine routes) → controller#action, including bare `resources :name`   |
@@ -1376,7 +1376,8 @@ Zeitwerk inference uses the innermost configured app. Each direct child
 directory of `app/` and its `concerns` subdirectory are autoload roots.
 A spec using `Price` can therefore
 trace to `app/models/price.rb` alongside a spec that requires it explicitly.
-The path heuristic does not model custom inflections or autoload roots.
+Numbered files such as `app/services/report_2025.rb` can supply `Report2025`.
+The path heuristic does not model custom inflections or custom autoload roots.
 Dynamic `constantize`,
 `send(:"#{name}_path")`, and `perform_later` / `perform_async` on a computed
 job class produce no edge. `only:` / `except:`, singular `resource`, and

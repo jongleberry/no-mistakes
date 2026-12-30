@@ -12,8 +12,29 @@ pub(super) fn collect_node(
     source: &str,
     bytes: &mut [u8],
     gap: &mut Option<String>,
+    calls: bool,
 ) {
+    let mut inspect = |value: &str, stops: &[Stop], spread| {
+        inspect_expression(path, value, stops, spread, (source, bytes, gap, calls));
+    };
+    let attributes = match node {
+        Node::MdxJsxFlowElement(el) => Some(&el.attributes),
+        Node::MdxJsxTextElement(el) => Some(&el.attributes),
+        _ => None,
+    };
+    for attr in attributes.into_iter().flatten() {
+        match attr {
+            AttributeContent::Property(prop) => {
+                if let Some(AttributeValue::Expression(expr)) = &prop.value {
+                    inspect(&expr.value, &expr.stops, false);
+                }
+            }
+            AttributeContent::Expression(expr) => inspect(&expr.value, &expr.stops, true),
+        }
+    }
     match node {
+        Node::MdxFlowExpression(expr) => inspect(&expr.value, &expr.stops, false),
+        Node::MdxTextExpression(expr) => inspect(&expr.value, &expr.stops, false),
         Node::MdxjsEsm(esm) => {
             if let Some(pos) = &esm.position {
                 let start = pos.start.offset.min(bytes.len());
@@ -22,50 +43,9 @@ pub(super) fn collect_node(
                 super::script::terminate_block(bytes, end);
             }
         }
-        Node::MdxFlowExpression(expr) => {
-            inspect_expression(path, &expr.value, &expr.stops, false, (source, bytes, gap));
-        }
-        Node::MdxTextExpression(expr) => {
-            inspect_expression(path, &expr.value, &expr.stops, false, (source, bytes, gap));
-        }
-        Node::MdxJsxFlowElement(el) => {
-            inspect_attrs(path, &el.attributes, source, bytes, gap);
-            for child in &el.children {
-                collect_node(child, path, source, bytes, gap);
-            }
-        }
-        Node::MdxJsxTextElement(el) => {
-            inspect_attrs(path, &el.attributes, source, bytes, gap);
-            for child in &el.children {
-                collect_node(child, path, source, bytes, gap);
-            }
-        }
         _ => {
-            if let Some(children) = node.children() {
-                for child in children {
-                    collect_node(child, path, source, bytes, gap);
-                }
-            }
-        }
-    }
-}
-
-fn inspect_attrs(
-    path: &Path,
-    attrs: &[AttributeContent],
-    source: &str,
-    bytes: &mut [u8],
-    gap: &mut Option<String>,
-) {
-    for attr in attrs {
-        match attr {
-            AttributeContent::Property(prop) => {
-                if let Some(AttributeValue::Expression(expr)) = &prop.value {
-                    inspect_expression(path, &expr.value, &expr.stops, false, (source, bytes, gap));
-                }
-            }
-            AttributeContent::Expression(expr) => {
-                inspect_expression(path, &expr.value, &expr.stops, true, (source, bytes, gap));
+            for child in node.children().into_iter().flatten() {
+                collect_node(child, path, source, bytes, gap, calls);
             }
         }
     }
@@ -76,9 +56,9 @@ fn inspect_expression(
     value: &str,
     stops: &[Stop],
     is_spread: bool,
-    (source, bytes, gap): (&str, &mut [u8], &mut Option<String>),
+    (source, bytes, gap, calls): (&str, &mut [u8], &mut Option<String>, bool),
 ) {
-    if !value.contains("import") {
+    if !calls && !value.contains("import") {
         return;
     }
     let (wrapped, prefix) = if is_spread {
@@ -94,11 +74,18 @@ fn inspect_expression(
         if raw.diagnostics.is_empty() && raw.program.body.is_empty() {
             return;
         }
-        gap.get_or_insert_with(|| "failed to parse MDX expression containing import".into());
+        gap.get_or_insert_with(|| {
+            if calls {
+                "failed to parse MDX expression".into()
+            } else {
+                "failed to parse MDX expression containing import".into()
+            }
+        });
         return;
     }
     let mut visitor = ImportVisitor {
         copied_until: 0,
+        expression_start: None,
         value_len: value.len(),
         prefix,
         stops,
@@ -106,11 +93,23 @@ fn inspect_expression(
         bytes,
         gap,
     };
+    // Keep lexical scopes and argument offsets intact, including nested calls.
+    if calls {
+        let start = if is_spread {
+            value.find("...").map_or(0, |i| i + 3)
+        } else {
+            0
+        };
+        visitor.expression_start = Some(prefix + value.len() - value[start..].trim_start().len());
+        visitor.copy_span(start, value.len());
+        visitor.copied_until = value.len();
+    }
     visitor.visit_program(&parsed.program);
 }
 
 struct ImportVisitor<'a> {
     copied_until: usize,
+    expression_start: Option<usize>,
     value_len: usize,
     prefix: usize,
     stops: &'a [Stop],
@@ -161,6 +160,23 @@ fn is_static_specifier(expr: &Expression<'_>) -> bool {
 }
 
 impl<'a> Visit<'a> for ImportVisitor<'_> {
+    fn visit_expression(&mut self, expr: &Expression<'a>) {
+        // Lift expressions that would become blocks or declarations in statement position.
+        if self.expression_start == Some(expr.span().start as usize)
+            && matches!(
+                expr,
+                Expression::ObjectExpression(_)
+                    | Expression::FunctionExpression(_)
+                    | Expression::ClassExpression(_)
+            )
+        {
+            if let Some(offset) = self.stops.first().and_then(|stop| stop.1.checked_sub(1)) {
+                self.bytes[offset] = b'!';
+            }
+        }
+        walk::walk_expression(self, expr);
+    }
+
     fn visit_import_expression(&mut self, expr: &ImportExpression<'a>) {
         if is_static_specifier(&expr.source) {
             let span = expr.span();

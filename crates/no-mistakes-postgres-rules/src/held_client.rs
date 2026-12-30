@@ -126,10 +126,17 @@ fn report_unknown_arguments(
 ) {
     let file = project.file(id);
     for site in &file.call_sites {
-        if site.spread_at != Some(0)
-            || !(helpers.resolve(project, id, site).is_some()
-                || helpers.resolve_factory(project, id, site).is_some())
-        {
+        let Some(spread) = site.spread_at else {
+            continue;
+        };
+        let obscured = |slot: usize| spread <= slot;
+        let helper = helpers.resolve(project, id, site).is_some_and(|slots| {
+            obscured(slots.callback_argument) || slots.pool_argument.is_some_and(obscured)
+        });
+        let factory = helpers
+            .resolve_factory(project, id, site)
+            .is_some_and(|entry| entry.pool_argument.map_or(spread == 0, obscured));
+        if !helper && !factory {
             continue;
         }
         findings.push(local_sites::make_finding(&file.path, site, "unanalyzable",

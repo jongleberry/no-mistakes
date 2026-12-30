@@ -188,6 +188,7 @@ fn with_materialized_vitest_cache(mut graph: DepGraph) -> DepGraph {
         needs_confirmation: false,
         setups: Vec::new(),
         module_name_mapper: Vec::new(),
+        linked_tests: Default::default(),
     }]);
     let _ = graph.dependents_of_node(&n("/repo/unused.ts"));
     assert!(graph.vitest_setup_edges_materialized());

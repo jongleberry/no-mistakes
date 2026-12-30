@@ -109,15 +109,15 @@ impl OrdinaryCallSitesPlan {
                     all.extend(admitted);
                     all
                 });
-                let expansion = super::expand_ordinary_components(
-                    owner, &self.catalog.tsconfig_catalog, &files, &self.catalog.workspace,
-                    extended.as_ref().unwrap_or(facts), plan,
+                super::expand_ordinary_components(
+                    owner,
+                    &self.catalog.tsconfig_catalog,
+                    &files,
+                    &self.catalog.workspace,
+                    facts,
+                    &mut extended,
+                    plan,
                 );
-                if !expansion.extra.is_empty() || !expansion.gaps.is_empty() {
-                    let all = extended.get_or_insert_with(|| facts.clone());
-                    all.extend(expansion.extra);
-                    crate::codebase::ts_source::facts::collect::components::record_expansion_gaps(all, expansion.gaps);
-                }
                 let extended = extended.map(std::sync::Arc::new);
                 let facts = extended.as_deref().unwrap_or(facts);
                 // Call resolution depends on the universe, each importing file's

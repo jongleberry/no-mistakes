@@ -33,7 +33,9 @@ fn mdx_script_extracts_only_top_level_esm_imports_and_reexports() {
         .contains("import {\n  Card,\n  Panel,\n} from \"./layout.jsx\""));
     assert!(proj.text.contains("export { Note } from \"./note.jsx\""));
     assert!(proj.text.contains("export * from \"./shared.jsx\""));
-    assert!(proj.text.contains("import { Inline } from \"./inline.jsx\""));
+    assert!(proj
+        .text
+        .contains("import { Inline } from \"./inline.jsx\""));
     assert!(!proj.text.contains("<Inline />"));
     assert!(!proj.text.contains("prose"));
     assert!(!proj.text.contains("CodeSpan"));

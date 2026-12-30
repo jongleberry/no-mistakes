@@ -60,15 +60,17 @@ fn shared_diagnostics(
     diagnostics
 }
 
-/// Expand component imports for an ordinary `call-sites` projection.
+/// Expand component imports for an ordinary `call-sites` projection and apply
+/// any new facts or unresolved workspace component gaps to `extended`.
 fn expand_ordinary_components(
     owner: &Target,
     catalog: &crate::codebase::ts_resolver::TsConfigCatalog,
     files: &crate::codebase::dependencies::graph::GraphFiles,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
     facts: &crate::codebase::ts_source::facts::TsFactMap,
+    extended: &mut Option<crate::codebase::ts_source::facts::TsFactMap>,
     plan: TsFactPlan,
-) -> crate::codebase::ts_source::facts::collect::components::ComponentExpansion {
+) {
     let resolver = crate::codebase::dependencies::graph::GraphImportResolver::new(
         catalog.config_for(&owner.abs_file),
         Some(catalog),
@@ -77,17 +79,26 @@ fn expand_ordinary_components(
         None,
         &owner.session,
     );
-    crate::codebase::ts_source::facts::collect::components::expand_missing_with_resolver(
-        files.indexable(),
-        facts,
-        &resolver,
-        workspace,
-        files,
-        &owner.session,
-        plan,
-        &crate::codebase::ts_source::facts::TsFactContext::default(),
-        &owner.sources,
-    )
+    let expansion =
+        crate::codebase::ts_source::facts::collect::components::expand_missing_with_resolver(
+            files.indexable(),
+            extended.as_ref().unwrap_or(facts),
+            &resolver,
+            workspace,
+            files,
+            &owner.session,
+            plan,
+            &crate::codebase::ts_source::facts::TsFactContext::default(),
+            &owner.sources,
+        );
+    if !expansion.extra.is_empty() || !expansion.gaps.is_empty() {
+        let all = extended.get_or_insert_with(|| facts.clone());
+        all.extend(expansion.extra);
+        crate::codebase::ts_source::facts::collect::components::record_expansion_gaps(
+            all,
+            expansion.gaps,
+        );
+    }
 }
 
 /// Adds the computed loads that may name this target.

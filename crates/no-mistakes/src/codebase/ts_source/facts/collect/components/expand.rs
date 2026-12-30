@@ -1,34 +1,20 @@
-use super::{is_component, is_component_specifier, is_mdx};
-use crate::codebase::{
-    analysis_session::AnalysisSession,
-    dependencies::graph::TsFactLookup,
-    ts_resolver::{normalize_path, ImportResolution, VisiblePathLookup, WorkspaceFallbackResolver},
-    ts_source::{
-        facts::{collect::collect_file_facts_with_sources_and_session, TsFactContext, TsFactMap, TsFactPlan, TsFileFacts},
-        SourceStore,
-    },
-    workspace_resolution::IndexedWorkspaceMap,
+use super::{
+    is_component, is_component_specifier, is_mdx, workspace_gap_message, ComponentExpansion,
 };
+use crate::codebase::analysis_session::AnalysisSession;
+use crate::codebase::dependencies::graph::TsFactLookup;
+use crate::codebase::ts_resolver::{
+    normalize_path, ImportResolution, VisiblePathLookup, WorkspaceFallbackResolver,
+};
+use crate::codebase::ts_source::facts::{
+    collect::collect_file_facts_with_sources_and_session, TsFactContext, TsFactMap, TsFactPlan,
+    TsFileFacts,
+};
+use crate::codebase::ts_source::SourceStore;
+use crate::codebase::workspace_resolution::IndexedWorkspaceMap;
 use rayon::prelude::*;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
-
-pub(crate) struct ComponentExpansion {
-    pub(crate) extra: TsFactMap,
-    pub(crate) gaps: Vec<(PathBuf, String)>,
-}
-
-pub(crate) fn record_expansion_gaps(facts: &mut TsFactMap, gaps: Vec<(PathBuf, String)>) {
-    for (path, message) in gaps {
-        if let Some(file_facts) = facts.get_mut(&path) {
-            file_facts.component_resource_gap.get_or_insert(message);
-        }
-    }
-}
-
-fn workspace_gap_message(spec: &str) -> String {
-    format!("workspace component import could not be resolved inside the repository: {spec}")
-}
 
 fn collect_frontier(
     batch: Vec<PathBuf>,
@@ -72,14 +58,14 @@ pub(crate) fn expand_missing_with_resolver(
     sources: &SourceStore,
 ) -> ComponentExpansion {
     let mut extra = TsFactMap::from_iter_with_plan_and_inventory(
-        std::iter::empty(),
+        [],
         plan,
         std::sync::Arc::clone(sources.inventory()),
     );
     let mut gaps = Vec::new();
+    let has_components = sources.inventory().paths().iter().any(|p| is_component(p));
     if (!plan.needs_import_facts() && !plan.symbols)
-        || (!sources.inventory().paths().iter().any(|p| is_component(p))
-            && !workspace.has_resolvable_packages())
+        || (!has_components && !workspace.has_resolvable_packages())
     {
         return ComponentExpansion { extra, gaps };
     }
@@ -117,8 +103,10 @@ pub(crate) fn expand_missing_with_resolver(
             }
         }
     };
-    for path in sources.inventory().paths().iter().filter(|p| is_mdx(p)) {
-        frontier.push(path.clone());
+    for path in sources.inventory().paths().iter() {
+        if is_mdx(path) {
+            frontier.push(path.clone());
+        }
     }
     for path in seed_paths {
         if seen.insert(path.clone()) {
@@ -160,7 +148,9 @@ pub(crate) fn expand(
     context: &TsFactContext,
     sources: &SourceStore,
 ) -> TsFactMap {
-    if !plan.needs_import_facts() && !plan.symbols { return facts; }
+    if !plan.needs_import_facts() && !plan.symbols {
+        return facts;
+    }
     let mut seen: HashSet<PathBuf> = facts.iter().map(|(p, _)| p.clone()).collect();
     let mut frontier = Vec::new();
     let enqueue = |path: &Path, file: &TsFileFacts, next: &mut Vec<PathBuf>| {
@@ -173,8 +163,10 @@ pub(crate) fn expand(
             }
         }
     };
-    for path in sources.inventory().paths().iter().filter(|p| is_mdx(p)) {
-        frontier.push(path.clone());
+    for path in sources.inventory().paths().iter() {
+        if is_mdx(path) {
+            frontier.push(path.clone());
+        }
     }
     for (path, file) in facts.iter() {
         enqueue(path, file, &mut frontier);
@@ -182,7 +174,9 @@ pub(crate) fn expand(
     while !frontier.is_empty() && crate::invocation::check_timeout().is_ok() {
         let batch: Vec<_> = std::mem::take(&mut frontier)
             .into_iter()
-            .filter(|path| seen.insert(path.clone()) && sources.inventory().id_for_path(path).is_some())
+            .filter(|path| {
+                seen.insert(path.clone()) && sources.inventory().id_for_path(path).is_some()
+            })
             .collect();
         if batch.is_empty() {
             continue;

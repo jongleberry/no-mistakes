@@ -1,5 +1,11 @@
 use super::*;
 
+type ConfigLoadingCase = (
+    &'static str,
+    fn(serde_json::Value) -> napi::Result<String>,
+    serde_json::Value,
+);
+
 fn root(name: &str) -> PathBuf {
     no_mistakes::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -64,11 +70,7 @@ fn legacy_guardrails_config_rejects_config_loading_node_functions() {
         fields["root"] = json!(root);
         fields
     };
-    let cases: Vec<(
-        &str,
-        fn(serde_json::Value) -> napi::Result<String>,
-        serde_json::Value,
-    )> = vec![
+    let cases: Vec<ConfigLoadingCase> = vec![
         (
             "postgresLockInventory",
             postgres_lock_inventory_json_impl,
@@ -212,11 +214,7 @@ fn legacy_guardrails_config_rejects_config_loading_node_functions() {
         .join("../../test-cases/config-v2/legacy-guardrails/fixture/explicit");
     for config_name in [".guardrailsrc.yml", "guardrailsrc.yml"] {
         let config_path = explicit.join(config_name);
-        let explicit_cases: Vec<(
-            &str,
-            fn(serde_json::Value) -> napi::Result<String>,
-            serde_json::Value,
-        )> = vec![
+        let explicit_cases: Vec<ConfigLoadingCase> = vec![
             ("check", check_json_impl, input(json!({}))),
             (
                 "analyzeProject",

@@ -60,7 +60,7 @@ type ManualMockLoads = Vec<(String, ImportKind)>;
 #[derive(Default)]
 struct TestEdgePass {
     edges: Vec<Edge>,
-    manual_mocks: Vec<(PathBuf, ManualMockLoads)>,
+    manual_mocks: Vec<(PathBuf, ManualMockLoads, Vec<u32>)>,
 }
 
 fn collect_test_edges_for_core(

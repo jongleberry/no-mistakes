@@ -203,3 +203,69 @@ fn deleted_json_manual_mock_selects_consumer_in_worktree_and_in_git_diff() {
         assert_selected(&plan, &expected, &format!("committed delete {framework:?}"));
     }
 }
+
+#[test]
+fn manual_mock_paths_and_forwarded_runners() {
+    let source = RepoPath::resolve_os_path(
+        Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../fixtures/test-plan/unknown-manual",
+    );
+    let fixture = no_mistakes_core::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    for (framework, suffix, module, second, unrelated) in [
+        (
+            TestFramework::Vitest,
+            "vitest.test.js",
+            "leaf.js",
+            "other.js",
+            "vbridge.js",
+        ),
+        (
+            TestFramework::Jest,
+            "jest.test.ts",
+            "leaf-j.cjs",
+            "other-j.cjs",
+            "bridge.js",
+        ),
+    ] {
+        for (changed, names) in [
+            (
+                format!("__mocks__/{module}"),
+                vec!["constant", "forwarded", "literal", "union"],
+            ),
+            (format!("__mocks__/{second}"), vec!["union"]),
+            (
+                module.to_owned(),
+                vec!["constant", "dynamic", "forwarded", "literal", "union"],
+            ),
+            (unrelated.to_owned(), vec!["forwarded"]),
+        ] {
+            let mut args = framework_args(&root, framework);
+            args.changed_file = vec![root.join(&changed)];
+            let plan = no_mistakes_core::tests::plan::detailed_plan(&args).unwrap();
+            let expected: Vec<_> = names
+                .iter()
+                .map(|name| format!("{name}-{suffix}"))
+                .collect();
+            assert_selected(
+                &plan,
+                &expected.iter().map(String::as_str).collect::<Vec<_>>(),
+                &changed,
+            );
+            let warnings: Vec<_> = plan
+                .warnings
+                .iter()
+                .filter(|warning| warning.r#type == "dynamic-resource-path")
+                .collect();
+            assert_eq!(
+                warnings.len(),
+                usize::from(changed != unrelated),
+                "{changed}"
+            );
+            for warning in warnings {
+                assert_eq!(warning.file, format!("dynamic-{suffix}"));
+                assert!(warning.line.is_some());
+            }
+        }
+    }
+}

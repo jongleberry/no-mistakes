@@ -155,15 +155,20 @@ pub(super) fn extract_resolved_targets(
     }
     use crate::codebase::ts_resolver::WorkspaceFallbackResolver;
     let mock_resolver = WorkspaceFallbackResolver::new(resolver, workspace, lookup);
-    targets.extend(lookup.manual_mock_targets(facts, |specifier, kind| {
-        let load = mock_resolver.emitted_load(path, kind);
-        scope
-            .jest
-            .iter()
-            .filter_map(|mapper| lookup.jest_mapped_target(mapper, specifier, load, scope.session))
-            .chain(mock_resolver.resolve_for_load(specifier, path, kind))
-            .collect::<Vec<_>>()
-    }));
+    targets.extend(lookup.manual_mock_targets(
+        facts.manual_mock_specifiers.iter(),
+        |specifier, kind| {
+            let load = mock_resolver.emitted_load(path, kind);
+            scope
+                .jest
+                .iter()
+                .filter_map(|mapper| {
+                    lookup.jest_mapped_target(mapper, specifier, load, scope.session)
+                })
+                .chain(mock_resolver.resolve_for_load(specifier, path, kind))
+                .collect::<Vec<_>>()
+        },
+    ));
     targets.extend(paths::module_url_scripts(
         path, facts, resolver, workspace, lookup,
     ));

@@ -19,6 +19,7 @@ pub struct FileImportTargets {
     static_require: bool,
     /// Factory-free runner calls awaiting project-specific Jest resolution.
     manual_mocks: ManualMockLoads,
+    pub(crate) unknown_mock_lines: Vec<u32>,
     injected: Vec<PathBuf>,
     /// Unconfirmed imports retained for test selection alone.
     possible_edges: Vec<Edge>,

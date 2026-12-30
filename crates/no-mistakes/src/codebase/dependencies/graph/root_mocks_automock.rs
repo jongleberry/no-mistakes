@@ -39,14 +39,12 @@ impl GraphFiles {
     }
 
     /// Keep the scoped test closure and canonical test graph on the same mock candidates.
-    pub fn manual_mock_targets<T: IntoIterator<Item = PathBuf>>(
+    pub fn manual_mock_targets<'a, T: IntoIterator<Item = PathBuf>>(
         &self,
-        file: &crate::codebase::ts_source::facts::TsFileFacts,
+        calls: impl Iterator<Item = &'a no_mistakes_ts_facts::module_facts::ManualMock>,
         resolve: impl Fn(&str, ImportKind) -> T,
     ) -> Vec<PathBuf> {
-        file.manual_mock_specifiers
-            .iter()
-            .flat_map(|(specifier, kind)| resolve(specifier, *kind))
+        calls.flat_map(|call| call.paths.iter().flat_map(|name| resolve(name, call.kind)))
             .flat_map(|target| adjacent_mock_paths(&target))
             .filter(|path| {
                 // Plans retain non-skipped deletions as resource targets only.
@@ -98,14 +96,17 @@ fn collect_manual_mocks(
         if file.manual_mock_specifiers.is_empty() {
             return None;
         }
-        let targets = files.manual_mock_targets(file, |specifier, kind| resolver.resolve_for_load(specifier, path, kind));
-        let calls: Vec<_> = file.manual_mock_specifiers.iter()
-            .map(|(name, kind)| (name.clone(), resolver.emitted_load(path, *kind)))
+        let proven: Vec<_> = file.manual_mock_specifiers.iter().filter(|call| {
+            call.binding.as_ref().is_none_or(|binding| manual_binding::runner(path,binding,resolver,facts))
+        }).collect();
+        let lines = proven.iter().filter(|call| call.unknown).map(|call| call.line).collect();
+        let targets = files.manual_mock_targets(proven.iter().copied(), |specifier, kind| resolver.resolve_for_load(specifier, path, kind));
+        let calls: Vec<_> = proven.iter().flat_map(|call| call.paths.iter().map(|name| (name.clone(), resolver.emitted_load(path, call.kind))))
             .collect();
-        Some((path, calls, targets))
+        Some((path, calls, targets, lines))
     }).collect();
-    for (path, specifiers, targets) in mocks {
-        pass.manual_mocks.push((path.clone(), specifiers));
+    for (path, specifiers, targets, lines) in mocks {
+        pass.manual_mocks.push((path.clone(), specifiers, lines));
         for mock in targets {
             pass.edges.push((
                 NodeId::file_in(interner, path),
@@ -128,5 +129,24 @@ impl VitestSetupProject {
         })
         .flat_map(|target| adjacent_mock_paths(&target))
         .filter(move |path| known.contains(path))
+    }
+}
+
+impl DepGraph {
+    pub(crate) fn unknown_manual_mocks(&self, changed: &[PathBuf]) -> Vec<(&Path, u32)> {
+        let calls: Vec<_> = self.import_targets.iter()
+            .flat_map(|(file, targets)| targets.unknown_mock_lines.iter().map(move |line| (file.as_path(), *line)))
+            .collect();
+        if calls.is_empty() || changed.iter().any(|path| {
+            path.parent().and_then(Path::file_name).is_some_and(|name| name == "__mocks__")
+        }) {
+            return calls;
+        }
+        let candidates: FxHashSet<_> = changed.iter().flat_map(|path| adjacent_mock_paths(path)).collect();
+        if self.visible_files.iter().any(|path| candidates.contains(path)) {
+            calls
+        } else {
+            Vec::new()
+        }
     }
 }

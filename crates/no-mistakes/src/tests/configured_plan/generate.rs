@@ -74,6 +74,7 @@ pub(super) fn generate_configured_plan_with_prepared(
         let json_assets = super::prepared_plan::javascript_dependency_framework(Some(framework))
             .then_some(json_assets);
         let mut warnings: Vec<Warning> = prepared.tsconfig_warnings(Some(framework));
+        warnings.extend(manual_warnings::collect(framework, graph, root, changed_files, &all_test_set));
         if let Some(view) = cargo_view.as_ref() {
             warnings.extend(view.disabled_changes.iter().map(|file| {
                 super::plan_finish::unresolved_cargo_target(file)
@@ -95,8 +96,7 @@ pub(super) fn generate_configured_plan_with_prepared(
         for changed in changed_files {
             push_resource_diagnostics(graph, root, changed, &mut warnings, &mut warnings_seen);
         }
-        warnings.extend(vitest_setup_warnings);
-        warnings.extend(dependency_triggers.warnings);
+        warnings.extend(vitest_setup_warnings.into_iter().chain(dependency_triggers.warnings));
         let warnings_seen: HashSet<WarningKey> = warnings.iter().map(warning_key).collect();
         let native_traceable_used = HashSet::new();
         let native_dependency_candidates = native_dependency_candidates(

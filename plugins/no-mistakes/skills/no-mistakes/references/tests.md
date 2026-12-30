@@ -115,6 +115,14 @@ For Go modules configured in `tests.go.modules`, pass the embedded file to
 or test files embed it, run
 `no-mistakes dependents store/queries/Get.sql --root . --relationship resource`.
 
+For Vitest and Jest, inspect `warnings` for `dynamic-resource-path` at a
+factory-free `mock` or `doMock` call when changing an adjacent `__mocks__`
+file or its module. Run the named test or its consumers explicitly if the
+path depends on runtime data. The plan adds no edge for an unknown path
+and does not expand the suite for it. Use a literal, a local constant, or
+a conditional with literal alternatives. Named value re-exports must trace
+back to `vitest` or `@jest/globals`.
+
 For Vitest 4 and 5, `test.typecheck.enabled: true` adds the project's
 `typecheck.include` matches to ordinary targets after `typecheck.exclude`.
 The defaults match `**/*.{test,spec}-d.?(c|m)[jt]s?(x)` and exclude

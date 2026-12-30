@@ -5,6 +5,8 @@ use oxc_span::GetSpan;
 pub mod arguments;
 mod importer_precision;
 mod legacy_references;
+mod manual;
+pub use manual::{ManualMock, ModuleMockCall};
 mod modules;
 mod node_loaders;
 mod reads;

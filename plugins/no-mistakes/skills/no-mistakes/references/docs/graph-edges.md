@@ -569,6 +569,12 @@ canonical graph.
 Factory-free Vitest and Jest mock calls create `resource` edges from the
 calling file to adjacent manual mocks of the resolved module. This includes
 `vi.mock` and `jest.mock` inside `describe` or `test`, and `jest.doMock`.
+Both runners support `doMock`. The graph follows named value re-exports back
+to the runner and records each literal path in a constant or conditional.
+For example, `vi.doMock(flag ? "./clock" : "./timer")` can load either mock.
+For an unknown path such as `jest.doMock(getPath())`, a change to a manual
+mock or a module with an adjacent mock produces a `dynamic-resource-path`
+warning at the call. The unknown path adds no edge or full-suite fallback.
 Optional calls can also load a mock, so they retain these dependencies.
 Jest project mappings determine the module before candidate lookup. If both
 `__mocks__/clock.ts` and `__mocks__/clock.js` are visible, both are possible

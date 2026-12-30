@@ -33,7 +33,9 @@ pub(crate) use cache::{
 #[doc(hidden)]
 pub use prepared::prepare_dynamic_configs;
 pub use prepared::{configured_runner_config_dirs, configured_runner_config_dirs_from_visible};
-pub(crate) use prepared::{prepare, prepare_with_catalog_and_sources};
+pub(crate) use prepared::{
+    prepare, prepare_vitest_configs_with_catalog, prepare_with_catalog_and_sources,
+};
 pub use prepared::{
     prepare_runner_configs_with_catalog, prepare_runner_configs_with_deadline_evidence,
 };

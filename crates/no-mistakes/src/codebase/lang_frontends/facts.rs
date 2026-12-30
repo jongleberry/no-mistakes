@@ -19,6 +19,7 @@ pub(crate) struct PhpClass {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct SubjectSymbols {
     pub go_import_aliases: BTreeMap<String, BTreeSet<Option<String>>>, // None uses the package name.
+    pub go_tests: BTreeSet<String>,
     pub go_methods: BTreeSet<String>,
     pub go_fields: BTreeSet<String>,
     pub go_possible_keys: BTreeSet<String>, // Possible fields stay out of test correspondence.

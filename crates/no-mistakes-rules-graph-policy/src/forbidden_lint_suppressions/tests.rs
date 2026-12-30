@@ -166,3 +166,124 @@ fn invalid_files_option_fails_fact_demand_without_reading_sources() {
     assert!(error.to_string().contains("files"), "{error}");
     assert_eq!(sources.physical_read_count(), 0);
 }
+
+#[test]
+fn unrelated_shared_failures_do_not_poison_lint_suppression_demands() {
+    crate::tests::ensure_installed();
+    let root = no_mistakes_core::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/check/filesystem-prerequisites"),
+    );
+    let snapshot = no_mistakes_core::codebase::ts_source::VisiblePathSnapshot::new(&root);
+    let files = snapshot.paths_for(&root);
+    let sources = snapshot.source_store_for(&root);
+    for (config_name, failed) in [("lint-filter.yml", false), ("lint-needed.yml", true)] {
+        let config = no_mistakes_core::config::v2::load_v2_config_from_visible(
+            &root,
+            Some(&root.join(config_name)),
+            &files,
+        )
+        .unwrap();
+        let session = no_mistakes_core::codebase::analysis_session::AnalysisSession::disabled();
+        session.enable_partial_checks();
+        let mut plan = no_mistakes_core::codebase::check_facts::CheckFactPlan {
+            graph: no_mistakes_core::codebase::ts_source::facts::TsFactPlan::imports(),
+            lint_suppression_paths: required_files(&root, &config, &files).unwrap(),
+            ..Default::default()
+        };
+        plan.require_call_site_paths(&[root.join("broken.ts")]);
+        let facts = no_mistakes_core::codebase::check_facts::collect_check_facts_with_graph_files_playwright_sources_and_session(
+            &session,
+            &root,
+            (files.as_ref().clone(), Vec::new()),
+            plan,
+            None,
+            Arc::clone(&sources),
+        );
+        assert!(facts
+            .ts
+            .get(&root.join("broken.ts"))
+            .unwrap()
+            .parse_error
+            .is_some());
+        no_mistakes_core::codebase::rules::filesystem_dispatch::run_filesystem_rules_with_config_snapshot_catalog_sources_facts_suppression_and_session(
+            &root,
+            &config,
+            &files,
+            no_mistakes_core::codebase::rules::filesystem_dispatch::PreparedFilesystemRuleInputs {
+                dependency_graph: None,
+                session: Some(&session),
+                next_config_resolver: None,
+                snapshot: &snapshot,
+                vitest_catalog: None,
+                sources: Arc::clone(&sources),
+                workflow_documents: None,
+                tsconfig_gate_project_inputs: None,
+                config_path: None,
+            },
+            Some(&facts),
+            &session,
+        )
+        .unwrap();
+        let incomplete = session.check_failures();
+        assert_eq!(
+            !incomplete.is_empty(),
+            failed,
+            "{config_name}: {incomplete:?}"
+        );
+        if failed {
+            assert!(
+                incomplete.iter().all(|failure| failure.consumer == RULE_ID
+                    && failure.file.as_ref() == Some(&root.join("broken.ts"))),
+                "{config_name}: {incomplete:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn demand_validation_failure_retains_independent_filesystem_findings() {
+    crate::tests::ensure_installed();
+    let root = no_mistakes_core::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/check/filesystem-prerequisites"),
+    );
+    let snapshot = no_mistakes_core::codebase::ts_source::VisiblePathSnapshot::new(&root);
+    let files = snapshot.paths_for(&root);
+    let sources = snapshot.source_store_for(&root);
+    let config: NoMistakesConfig =
+        serde_yaml::from_str(&std::fs::read_to_string(root.join("invalid-lint.yml")).unwrap())
+            .unwrap();
+    let session = no_mistakes_core::codebase::analysis_session::AnalysisSession::disabled();
+    session.enable_partial_checks();
+    let facts = no_mistakes_core::codebase::check_facts::CheckFactMap::default();
+    let findings = no_mistakes_core::codebase::rules::filesystem_dispatch::run_filesystem_rules_with_config_snapshot_catalog_sources_facts_suppression_and_session(
+        &root,
+        &config,
+        &files,
+        no_mistakes_core::codebase::rules::filesystem_dispatch::PreparedFilesystemRuleInputs {
+            dependency_graph: None,
+            session: Some(&session),
+            next_config_resolver: None,
+            snapshot: &snapshot,
+            vitest_catalog: None,
+            sources,
+            workflow_documents: None,
+            tsconfig_gate_project_inputs: None,
+            config_path: None,
+        },
+        Some(&facts),
+        &session,
+    )
+    .unwrap();
+    assert!(findings.iter().any(|finding| {
+        finding.rule == no_mistakes_core::codebase::rules::NO_EMPTY_OR_COMMENTS_ONLY_FILES
+            && finding.file == "empty.txt"
+    }));
+    assert!(session.check_failures().iter().any(|failure| {
+        failure.consumer == RULE_ID
+            && failure
+                .message
+                .contains("files must contain at least one non-empty glob")
+    }));
+}

@@ -117,3 +117,20 @@ pub static RULES: GraphPolicyRules = GraphPolicyRules {
 
 #[cfg(test)]
 pub(crate) mod tests;
+
+type SourcedFilesRuleFn = fn(
+    &std::path::Path,
+    &no_mistakes_core::config::v2::NoMistakesConfig,
+    &[std::path::PathBuf],
+    &no_mistakes_core::codebase::ts_source::SourceStore,
+) -> anyhow::Result<Vec<no_mistakes_rule_kernel::finding::RuleFinding>>;
+
+pub(crate) fn check_with_sources_for_files(
+    root: &std::path::Path,
+    config: &no_mistakes_core::config::v2::NoMistakesConfig,
+    all_files: &[std::path::PathBuf],
+    run: SourcedFilesRuleFn,
+) -> anyhow::Result<Vec<no_mistakes_rule_kernel::finding::RuleFinding>> {
+    let sources = no_mistakes_core::codebase::rules::source_store_for_files(all_files);
+    run(root, config, all_files, &sources)
+}

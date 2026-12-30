@@ -2,6 +2,8 @@ use crate::tests::PlanArgs;
 use dashmap::DashMap;
 use no_mistakes::codebase::ts_source::SourceStore;
 use std::path::{Path, PathBuf};
+#[cfg(test)]
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, OnceLock};
 
 use git::{find_git_root, git_ref_exists, git_show_file, HistoricalShowOutcome};
@@ -35,7 +37,8 @@ impl RevisionRead {
 /// working-tree reads in the prepared request's `SourceStore`, while historical
 /// reads are memoized by revision and repository-relative path.
 pub(crate) struct RevisionSources {
-    git_root: PathBuf,
+    root: PathBuf,
+    git_root: OnceLock<PathBuf>,
     base: Option<String>,
     head: Option<String>,
     diff_only: bool,
@@ -43,13 +46,16 @@ pub(crate) struct RevisionSources {
     historical: HistoricalSourceSlots,
     existence: RevisionExistenceSlots,
     #[cfg(test)]
-    ref_probe_count: std::sync::atomic::AtomicUsize,
+    ref_probe_count: AtomicUsize,
+    #[cfg(test)]
+    git_root_probe_count: AtomicUsize,
 }
 
 impl RevisionSources {
     pub(crate) fn prepare(root: &Path, args: &PlanArgs, sources: Arc<SourceStore>) -> Self {
         Self {
-            git_root: find_git_root(root).unwrap_or_else(|| root.to_path_buf()),
+            root: root.to_path_buf(),
+            git_root: OnceLock::new(),
             base: args.base.clone(),
             head: args.head.clone(),
             diff_only: args.head.is_none()
@@ -58,7 +64,9 @@ impl RevisionSources {
             historical: DashMap::new(),
             existence: DashMap::new(),
             #[cfg(test)]
-            ref_probe_count: std::sync::atomic::AtomicUsize::new(0),
+            ref_probe_count: AtomicUsize::new(0),
+            #[cfg(test)]
+            git_root_probe_count: AtomicUsize::new(0),
         }
     }
 
@@ -133,19 +141,16 @@ impl RevisionSources {
     }
 
     fn read_revision_state(&self, revision: &str, path: &Path) -> RevisionRead {
-        let relative = crate::codebase::ts_source::relative_slash_path(&self.git_root, path);
+        let git_root = self.git_root();
+        let relative = crate::codebase::ts_source::relative_slash_path(git_root, path);
         let key = (revision.to_string(), relative.clone());
-        let slot = if let Some(existing) = self.historical.get(&key) {
-            Arc::clone(existing.value())
-        } else {
-            Arc::clone(
-                self.historical
-                    .entry(key)
-                    .or_insert_with(|| Arc::new(OnceLock::new()))
-                    .value(),
-            )
-        };
-        match slot.get_or_init(|| git_show_file(&self.git_root, revision, &relative)) {
+        let slot = Arc::clone(
+            self.historical
+                .entry(key)
+                .or_insert_with(|| Arc::new(OnceLock::new()))
+                .value(),
+        );
+        match slot.get_or_init(|| git_show_file(git_root, revision, &relative)) {
             HistoricalShowOutcome::Present(source) => RevisionRead::Present(Arc::clone(source)),
             HistoricalShowOutcome::Absent => RevisionRead::Absent,
             HistoricalShowOutcome::MissingRefOrFailed => {
@@ -168,16 +173,17 @@ impl RevisionSources {
         );
         *slot.get_or_init(|| {
             #[cfg(test)]
-            self.ref_probe_count
-                .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-            git_ref_exists(&self.git_root, revision)
+            self.ref_probe_count.fetch_add(1, Ordering::Relaxed);
+            git_ref_exists(self.git_root(), revision)
         })
     }
 
-    #[cfg(test)]
-    fn ref_probe_count(&self) -> usize {
-        self.ref_probe_count
-            .load(std::sync::atomic::Ordering::Relaxed)
+    fn git_root(&self) -> &Path {
+        self.git_root.get_or_init(|| {
+            #[cfg(test)]
+            self.git_root_probe_count.fetch_add(1, Ordering::Relaxed);
+            find_git_root(&self.root).unwrap_or_else(|| self.root.clone())
+        })
     }
 }
 

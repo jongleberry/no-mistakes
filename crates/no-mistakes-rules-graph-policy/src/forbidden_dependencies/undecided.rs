@@ -4,7 +4,9 @@ use super::helpers::edge_kind_str;
 use super::selectors::Selectors;
 use super::RULE_ID;
 use globset::GlobSet;
-use no_mistakes_core::codebase::dependencies::graph::{DepGraph, NameGap, NodeEntry, NodeId};
+use no_mistakes_core::codebase::dependencies::graph::{
+    DepGraph, ImportRoles, NameGap, NodeEntry, NodeId,
+};
 use no_mistakes_core::codebase::dependencies::{EdgeKind, ModuleGlobMatcher};
 use no_mistakes_core::fx::{FxHashMap, PathSet};
 use no_mistakes_invocation::RepoPath;
@@ -114,7 +116,7 @@ pub(super) fn findings<F: Fn(&Path) -> Rc<[NodeEntry]>>(
             node: NodeId::file(gap.target.clone()),
             depth: 1,
             via: vec![EdgeKind::RustUse],
-            roles: crate::codebase::dependencies::graph::ImportRoles::EMPTY,
+            roles: ImportRoles::EMPTY,
         };
         let behind = (walk.deps)(&gap.target);
         for entry in std::iter::once(&target).chain(behind.iter()) {

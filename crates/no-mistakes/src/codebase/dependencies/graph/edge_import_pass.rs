@@ -126,7 +126,7 @@ fn import_file_pass(
                     .and_then(|entry| graph_files.visible_path(entry));
                 for target in std::iter::once(target_path).chain(runtime.map(Some)) {
                     if let Some(edge) = import_edge(interner, path, kind, imp, target, &classification) {
-                        record_pass_edge_role(&mut edge_roles, &edge, path, &imp.specifier, imp.kind, target, &classification, graph_files);
+                        record_pass_edge_role(&mut edge_roles, &edge, path, imp, target, &classification, graph_files);
                         edges.push(edge);
                     }
                 }

@@ -84,8 +84,7 @@ fn record_pass_edge_role(
     roles: &mut EdgeRoles,
     edge: &Edge,
     importer: &Path,
-    specifier: &str,
-    import_kind: ImportKind,
+    import: &ExtractedImport,
     target: Option<&Path>,
     classification: &ImportClassification,
     visible: &dyn crate::codebase::ts_resolver::VisiblePathLookup,
@@ -95,8 +94,8 @@ fn record_pass_edge_role(
     };
     let role = edge_roles_for_target(
         importer,
-        specifier,
-        import_kind,
+        &import.specifier,
+        import.kind,
         target,
         classification,
         visible,

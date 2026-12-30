@@ -1,13 +1,15 @@
 use super::options::BannedPattern;
 use super::RULE_ID;
-use crate::codebase::ts_source::byte_offset_to_line;
 use anyhow::{bail, Result};
+use no_mistakes_core::codebase::rules::path_filter::GlobMatcher;
+use no_mistakes_core::codebase::ts_source::byte_offset_to_line;
 use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_rule_kernel::regex_syntax;
 use regex::{Regex, RegexBuilder};
 
 pub(super) struct CompiledPattern {
     regex: Regex,
-    pub(super) globs: super::super::path_filter::GlobMatcher,
+    pub(super) globs: GlobMatcher,
     message: String,
 }
 
@@ -47,7 +49,7 @@ fn compile_one(index: usize, pattern: &BannedPattern) -> Result<CompiledPattern>
         bail!("doc-consistency bannedPatterns[{index}].message must not be empty");
     }
     let regex = compile_pattern(index, &pattern.pattern)?;
-    let globs = super::super::path_filter::GlobMatcher::new(
+    let globs = GlobMatcher::new(
         &globs,
         &format!("doc-consistency bannedPatterns[{index}].files"),
     )?;

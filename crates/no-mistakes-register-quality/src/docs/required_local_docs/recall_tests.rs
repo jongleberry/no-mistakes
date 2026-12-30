@@ -1,6 +1,6 @@
 use super::test_support::scan_with_config;
 use super::*;
-use crate::config::v2::{
+use no_mistakes_core::config::v2::{
     schema::{RuleDef, RuleScope},
     NoMistakesConfig,
 };
@@ -19,7 +19,8 @@ fn fixture(path: &str) -> PathBuf {
     if !rest.is_empty() {
         p = p.join(rest);
     }
-    crate::codebase::ts_resolver::normalize_path(&p)
+    crate::tests::ensure_installed();
+    no_mistakes_core::codebase::ts_resolver::normalize_path(&p)
 }
 
 fn config_with_yaml(yaml: &str) -> NoMistakesConfig {
@@ -38,7 +39,7 @@ fn parent_segment_root_reports_missing_doc() {
     // `services/../agents` must resolve to `agents` before strip_prefix.
     let root = fixture("rules/required-local-docs/parent-segment");
     let config_path = root.join(".no-mistakes.yml");
-    let config = crate::config::v2::load_v2_config(&root, Some(&config_path)).unwrap();
+    let config = no_mistakes_core::config::v2::load_v2_config(&root, Some(&config_path)).unwrap();
     let findings = check(&root, &config).unwrap();
     assert!(
         findings.iter().any(|finding| {
@@ -73,7 +74,7 @@ fn escaping_root_is_one_finding_and_skips_outside_files() {
     // repo. The sibling fail fixture would be a finding if the parent were scanned.
     let root = fixture("rules/required-local-docs/escape");
     let config_path = root.join(".no-mistakes.yml");
-    let config = crate::config::v2::load_v2_config(&root, Some(&config_path)).unwrap();
+    let config = no_mistakes_core::config::v2::load_v2_config(&root, Some(&config_path)).unwrap();
     let inside = root.join("agents/email/index.mts");
     let outside = fixture("rules/required-local-docs/fail").join("agents/email/index.mts");
     let opts: Options = config.rule_applications(RULE_ID)[0]

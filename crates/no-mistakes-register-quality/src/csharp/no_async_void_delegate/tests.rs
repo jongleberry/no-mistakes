@@ -1,13 +1,46 @@
 use super::*;
-use crate::config::v2::{
+use no_mistakes_core::config::v2::{
     schema::{RuleDef, RuleScope},
     NoMistakesConfig,
 };
+
+fn check_with_files(
+    root: &Path,
+    config: &NoMistakesConfig,
+    all_files: &[PathBuf],
+) -> Result<Vec<no_mistakes_rule_kernel::finding::RuleFinding>> {
+    no_mistakes_core::codebase::rules::check_with_borrowed_source_store(
+        root,
+        config,
+        all_files,
+        check_with_files_and_sources,
+    )
+}
+
+fn check_with_files_and_sources(
+    root: &Path,
+    config: &NoMistakesConfig,
+    all_files: &[PathBuf],
+    sources: &SourceStore,
+) -> Result<Vec<no_mistakes_rule_kernel::finding::RuleFinding>> {
+    check_with_files_sources_and_deferred_suppression(root, config, all_files, sources, false)
+}
+
+fn check_with_files_sources_and_deferred_suppression(
+    root: &Path,
+    config: &NoMistakesConfig,
+    all_files: &[PathBuf],
+    sources: &SourceStore,
+    defer_suppression: bool,
+) -> Result<Vec<no_mistakes_rule_kernel::finding::RuleFinding>> {
+    diagnostics_with_files_and_sources(root, config, all_files, sources, defer_suppression)
+        .map(|output| output.findings)
+}
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
 
 fn fixture(name: &str) -> PathBuf {
-    crate::codebase::ts_resolver::normalize_path(
+    no_mistakes_core::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../test-cases/rules/csharp-no-async-void-delegate/fixture")
             .join(name),
@@ -15,7 +48,7 @@ fn fixture(name: &str) -> PathBuf {
 }
 
 fn lexical_fixture() -> PathBuf {
-    crate::codebase::ts_resolver::normalize_path(
+    no_mistakes_core::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../fixtures/rules/swift-csharp-lexical-masking"),
     )
@@ -34,13 +67,13 @@ fn config(yaml: &str) -> NoMistakesConfig {
 }
 
 fn run(root: &Path, yaml: &str) -> Vec<RuleFinding> {
-    let files = crate::codebase::ts_source::discover_files(root, &[]);
+    let files = no_mistakes_core::codebase::ts_source::discover_files(root, &[]);
     check_with_files(root, &config(yaml), &files).unwrap()
 }
 
 fn run_deferred(root: &Path, yaml: &str, defer: bool) -> Vec<RuleFinding> {
-    let files = crate::codebase::ts_source::discover_files(root, &[]);
-    let sources = super::super::source_store_for_files(&files);
+    let files = no_mistakes_core::codebase::ts_source::discover_files(root, &[]);
+    let sources = no_mistakes_core::codebase::rules::source_store_for_files(&files);
     check_with_files_sources_and_deferred_suppression(root, &config(yaml), &files, &sources, defer)
         .unwrap()
 }
@@ -50,7 +83,7 @@ fn unreadable_file_follows_the_policy() {
     let root = fixture("unreadable");
     // A directory named like a source file fails to read on every platform.
     let files = vec![root.join("Widget.cs"), root.join("Deleted.cs")];
-    let sources = super::super::source_store_for_files(&files);
+    let sources = no_mistakes_core::codebase::rules::source_store_for_files(&files);
     let diagnostics = |yaml: &str| {
         diagnostics_with_files_and_sources(&root, &config(yaml), &files, &sources, false).unwrap()
     };
@@ -88,8 +121,8 @@ fn preserves_string_arguments_and_checks_interpolation_expressions() {
 #[test]
 fn malformed_configured_calls_follow_the_analysis_policy() {
     let root = fixture("broken");
-    let files = crate::codebase::ts_source::discover_files(&root, &[]);
-    let sources = super::super::source_store_for_files(&files);
+    let files = no_mistakes_core::codebase::ts_source::discover_files(&root, &[]);
+    let sources = no_mistakes_core::codebase::rules::source_store_for_files(&files);
     let diagnostics = |yaml: &str| {
         diagnostics_with_files_and_sources(&root, &config(yaml), &files, &sources, false).unwrap()
     };
@@ -121,7 +154,7 @@ fn keeps_split_member_calls_and_async_anonymous_methods() {
 fn unresolved_constructor_target_follows_the_policy() {
     let root = fixture("ordinary");
     let files = vec![root.join("WillowPanel.cs")];
-    let sources = super::super::source_store_for_files(&files);
+    let sources = no_mistakes_core::codebase::rules::source_store_for_files(&files);
     let diagnostics = |yaml: &str| {
         diagnostics_with_files_and_sources(&root, &config(yaml), &files, &sources, false).unwrap()
     };
@@ -212,7 +245,7 @@ fn custom_names_and_empty_message() {
 #[test]
 fn invalid_allow_glob_errors() {
     let root = fixture("fail");
-    let files = crate::codebase::ts_source::discover_files(&root, &[]);
+    let files = no_mistakes_core::codebase::ts_source::discover_files(&root, &[]);
     let error = check_with_files(&root, &config("allow: [\"[\"]"), &files).unwrap_err();
     assert!(
         error
@@ -274,7 +307,7 @@ fn allow_audit_is_silent_when_glob_scope_is_partial() {
     let root = fixture("allow-audit");
     let files = vec![root.join("clean.cs")];
     let inventory = vec![root.join("clean.cs"), root.join("dirty.cs")];
-    let sources = super::super::source_store_for_files(&inventory);
+    let sources = no_mistakes_core::codebase::rules::source_store_for_files(&inventory);
     let findings = check_with_files_sources_and_deferred_suppression(
         &root,
         &config("allow: ['*.cs']"),
@@ -314,7 +347,7 @@ fn invalid_utf8_still_reports_async_delegate() {
 fn allow_audit_is_silent_for_failed_reads() {
     let root = fixture("allow-audit");
     let files = vec![root.join("missing.cs")];
-    let sources = super::super::source_store_for_files(&files);
+    let sources = no_mistakes_core::codebase::rules::source_store_for_files(&files);
     let findings = check_with_files_sources_and_deferred_suppression(
         &root,
         &config("allow: ['missing.cs']"),

@@ -1273,7 +1273,7 @@
     {"file":"crates/no-mistakes/src/codebase/rules/coverage_producer_assertion_owner/tests/storage_constructor_tests.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/rules/coverage_producer_assertion_owner/tests/timer_owner.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes-rules-graph-policy/src/declared_payload_compatibility/effort_tests.rs","check":"test-subject","target":"crates/no-mistakes-rules-graph-policy/src/declared_payload_compatibility/effort.rs"},
-    {"file":"crates/no-mistakes/src/codebase/rules/doc_consistency/tests/patterns.rs","check":"test-location","target":null},
+    {"file":"crates/no-mistakes-register-quality/src/docs/doc_consistency/tests/patterns.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/rules/filesystem_dispatch/candidate_index/tests/config_path_inventory.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/rules/filesystem_dispatch/candidate_index/tests/project_inventory.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/rules/filesystem_dispatch/tests/coverage.rs","check":"test-location","target":null},

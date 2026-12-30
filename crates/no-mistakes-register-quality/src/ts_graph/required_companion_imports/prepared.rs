@@ -3,13 +3,18 @@ use super::helpers::{
     source_info,
 };
 use super::{Options, RULE_ID};
-pub use crate::codebase::check_facts::PreparedCompanionImportPlan;
-use crate::codebase::check_facts::{CheckFactPlan, CompanionImportSourceCheck as SourceCheck};
-use crate::codebase::ts_resolver::normalize_path;
-use crate::codebase::ts_source::{relative_slash_path, SourceStore};
-use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
-use crate::fx::{FxHashMap, FxHashSet};
 use anyhow::Result;
+use no_mistakes_core::codebase::check_facts::{
+    CheckFactPlan, CompanionImportSourceCheck as SourceCheck, PreparedCompanionImportPlan,
+};
+use no_mistakes_core::codebase::rules::required_companion_imports::companion_view;
+use no_mistakes_core::codebase::rules::{
+    file_allowed_by_roots_and_skip, path_filter, skip_dir_set, target_roots,
+};
+use no_mistakes_core::codebase::ts_resolver::normalize_path;
+use no_mistakes_core::codebase::ts_source::{relative_slash_path, SourceStore};
+use no_mistakes_core::config::v2::{schema::RuleDef, NoMistakesConfig};
+use rustc_hash::{FxHashMap, FxHashSet};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -47,22 +52,6 @@ pub fn configure_fact_plan(
     Ok(())
 }
 
-impl PreparedCompanionImportPlan {
-    #[doc(hidden)]
-    pub fn matches(&self, root: &Path, config: &NoMistakesConfig) -> bool {
-        self.matches_view(root, &companion_view(config))
-    }
-}
-
-/// Config view for this rule: sibling rules never influence companion selection.
-fn companion_view(config: &NoMistakesConfig) -> NoMistakesConfig {
-    let mut view = config.clone();
-    view.rules.retain(|rule| rule.rule == RULE_ID);
-    view.rule_execution_scope = None;
-    view.missing_allow_audit_scope_incomplete = false;
-    view
-}
-
 fn prepare(
     root: &Path,
     config: &NoMistakesConfig,
@@ -71,14 +60,14 @@ fn prepare(
     rules: &[&RuleDef],
 ) -> Result<PreparedCompanionImportPlan> {
     let root = normalize_path(root);
-    let skip = super::super::skip_dir_set(config);
+    let skip = skip_dir_set(config);
     let mut universes: FxHashMap<Vec<PathBuf>, Vec<Candidate>> = FxHashMap::default();
     let mut selections = CompanionSelections::default();
     let mut checks = Vec::new();
     for rule in rules {
         let opts: Options = rule.try_rule_options()?;
-        let roots = super::super::target_roots(&root, config, rule);
-        let filter = super::super::path_filter::RulePathFilter::new(&root, config, rule)?;
+        let roots = target_roots(&root, config, rule);
+        let filter = path_filter::RulePathFilter::new(&root, config, rule)?;
         if opts.companion_globs.is_empty() || opts.specifier_template.is_empty() {
             continue;
         }
@@ -88,9 +77,7 @@ fn prepare(
             }
             files
                 .iter()
-                .filter(|file| {
-                    super::super::file_allowed_by_roots_and_skip(&root, &skip, file, &roots)
-                })
+                .filter(|file| file_allowed_by_roots_and_skip(&root, &skip, file, &roots))
                 .map(|file| Candidate {
                     file: normalize_path(file),
                     rel: relative_slash_path(&root, file),

@@ -4,8 +4,8 @@ use super::prepared::{
 use super::scan::check_source;
 use super::tests_support::check_file;
 use super::*;
-use crate::codebase::rules::path_filter::GlobMatcher;
-use crate::config::v2::{
+use no_mistakes_core::codebase::rules::path_filter::GlobMatcher;
+use no_mistakes_core::config::v2::{
     schema::{RuleDef, RuleScope},
     NoMistakesConfig,
 };
@@ -23,7 +23,7 @@ fn config_with_rule(yaml: &str) -> NoMistakesConfig {
 }
 
 fn fixture(path: &str) -> PathBuf {
-    crate::codebase::ts_resolver::normalize_path(
+    no_mistakes_core::codebase::ts_resolver::normalize_path(
         &Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../test-cases/rules/csharp-max-lines-per-file/fixture")
             .join(path),
@@ -341,7 +341,7 @@ fn check_with_files_empty_roots_scans_nothing() {
 fn check_with_files_and_sources_reads_once() {
     let root = fixture("fail");
     let files = vec![root.join("TooLong.cs")];
-    let sources = crate::codebase::rules::source_store_for_files(&files);
+    let sources = no_mistakes_core::codebase::rules::source_store_for_files(&files);
     let findings =
         check_with_files_and_sources(&root, &config_with_rule("{srcMax: 3}"), &files, &sources)
             .unwrap();
@@ -353,7 +353,7 @@ fn check_with_files_and_sources_reads_once() {
 fn check_with_files_reports_missing_source() {
     let root = fixture("fail");
     let files = vec![root.join("missing.cs")];
-    let sources = crate::codebase::rules::source_store_for_files(&files);
+    let sources = no_mistakes_core::codebase::rules::source_store_for_files(&files);
     let findings =
         check_with_files_and_sources(&root, &config_with_rule("{srcMax: 3}"), &files, &sources)
             .unwrap();
@@ -375,7 +375,7 @@ fn check_respects_disable_file_comment() {
 fn deferred_suppression_still_emits_disabled_file() {
     let root = fixture("fail");
     let files = vec![root.join("Suppressed.cs")];
-    let sources = crate::codebase::rules::source_store_for_files(&files);
+    let sources = no_mistakes_core::codebase::rules::source_store_for_files(&files);
     let findings = check_with_files_sources_and_deferred_suppression(
         &root,
         &config_with_rule("{srcMax: 3}"),

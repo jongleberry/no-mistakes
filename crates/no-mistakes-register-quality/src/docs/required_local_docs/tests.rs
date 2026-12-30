@@ -1,7 +1,7 @@
-use super::doc_section::scan_doc_section_with_sources;
+use super::doc_section::{check_required_doc_section_with_files, scan_doc_section_with_sources};
 use super::test_support::scan_with_config;
 use super::*;
-use crate::config::v2::{
+use no_mistakes_core::config::v2::{
     schema::{RuleDef, RuleScope},
     NoMistakesConfig,
 };
@@ -12,7 +12,7 @@ fn scan_doc_section(
     opts: &DocSectionOptions,
     files: &[PathBuf],
 ) -> anyhow::Result<Vec<RuleFinding>> {
-    let sources = crate::codebase::rules::source_store_for_files(files);
+    let sources = no_mistakes_core::codebase::rules::source_store_for_files(files);
     scan_doc_section_with_sources(root, opts, files, &sources)
 }
 
@@ -29,7 +29,8 @@ fn fixture(path: &str) -> PathBuf {
     if !rest.is_empty() {
         p = p.join(rest);
     }
-    crate::codebase::ts_resolver::normalize_path(&p)
+    crate::tests::ensure_installed();
+    no_mistakes_core::codebase::ts_resolver::normalize_path(&p)
 }
 
 fn config_with_yaml(rule_id: &str, yaml: &str) -> NoMistakesConfig {
@@ -301,7 +302,7 @@ fn doc_section_skips_non_matching_files() {
 fn pass_fixture_has_no_findings() {
     let root = fixture("rules/required-local-docs/pass");
     let config_path = root.join(".no-mistakes.yml");
-    let config = crate::config::v2::load_v2_config(&root, Some(&config_path)).unwrap();
+    let config = no_mistakes_core::config::v2::load_v2_config(&root, Some(&config_path)).unwrap();
     let findings = check(&root, &config).unwrap();
     assert!(findings.is_empty(), "unexpected findings: {findings:#?}");
 }
@@ -310,7 +311,7 @@ fn pass_fixture_has_no_findings() {
 fn fail_fixture_has_findings() {
     let root = fixture("rules/required-local-docs/fail");
     let config_path = root.join(".no-mistakes.yml");
-    let config = crate::config::v2::load_v2_config(&root, Some(&config_path)).unwrap();
+    let config = no_mistakes_core::config::v2::load_v2_config(&root, Some(&config_path)).unwrap();
     let findings = check(&root, &config).unwrap();
     assert!(!findings.is_empty(), "expected findings but got none");
     assert!(findings.iter().all(|f| f.rule == RULE_ID));
@@ -320,8 +321,8 @@ fn fail_fixture_has_findings() {
 fn check_with_files_matches_check() {
     let root = fixture("rules/required-local-docs/fail");
     let config_path = root.join(".no-mistakes.yml");
-    let config = crate::config::v2::load_v2_config(&root, Some(&config_path)).unwrap();
-    let files = crate::codebase::ts_source::discover_files(&root, &[]);
+    let config = no_mistakes_core::config::v2::load_v2_config(&root, Some(&config_path)).unwrap();
+    let files = no_mistakes_core::codebase::ts_source::discover_files(&root, &[]);
     let a = check(&root, &config).unwrap();
     let b = check_with_files(&root, &config, &files).unwrap();
     assert_eq!(a, b);
@@ -329,7 +330,7 @@ fn check_with_files_matches_check() {
 
 #[test]
 fn check_no_config_returns_empty() {
-    let tmp = tempfile::tempdir().unwrap();
+    let tmp = no_mistakes_core::test_support::tempdir().unwrap();
     let config = NoMistakesConfig::default();
     let findings = check_with_files(tmp.path(), &config, &[]).unwrap();
     assert!(findings.is_empty());
@@ -339,7 +340,7 @@ fn check_no_config_returns_empty() {
 fn findings_are_sorted() {
     let root = fixture("rules/required-local-docs/fail");
     let config_path = root.join(".no-mistakes.yml");
-    let config = crate::config::v2::load_v2_config(&root, Some(&config_path)).unwrap();
+    let config = no_mistakes_core::config::v2::load_v2_config(&root, Some(&config_path)).unwrap();
     let findings = check(&root, &config).unwrap();
     for i in 1..findings.len() {
         assert!(findings[i - 1] <= findings[i]);
@@ -357,7 +358,7 @@ fn config_yaml_round_trip() {
 
 #[test]
 fn doc_section_check_with_files_no_config_returns_empty() {
-    let tmp = tempfile::tempdir().unwrap();
+    let tmp = no_mistakes_core::test_support::tempdir().unwrap();
     let config = NoMistakesConfig::default();
     let findings = check_required_doc_section_with_files(tmp.path(), &config, &[]).unwrap();
     assert!(findings.is_empty());
@@ -367,7 +368,7 @@ fn doc_section_check_with_files_no_config_returns_empty() {
 fn check_required_doc_section_standalone_discovers_files() {
     // Exercises check_required_doc_section() (lines 18-25) which calls discover_files.
     // In a non-git temp dir, discover_files returns empty → no findings.
-    let tmp = tempfile::tempdir().unwrap();
+    let tmp = no_mistakes_core::test_support::tempdir().unwrap();
     let mut config = NoMistakesConfig::default();
     config.rules.push(RuleDef {
         rule: REQUIRED_DOC_SECTION_RULE_ID.to_string(),
@@ -449,7 +450,7 @@ fn doc_section_findings_sorted() {
             .unwrap(),
         ..Default::default()
     });
-    let files = crate::codebase::ts_source::discover_files(&root, &[]);
+    let files = no_mistakes_core::codebase::ts_source::discover_files(&root, &[]);
     let findings = check_required_doc_section_with_files(&root, &config, &files).unwrap();
     assert_eq!(findings.len(), 3);
     for i in 1..findings.len() {
@@ -462,7 +463,7 @@ fn doc_section_level_one_does_not_satisfy_level_two() {
     // `# Perf` shares the text of `## Perf` and must still be a finding.
     let root = fixture("rules/required-doc-section/fail");
     let config_path = root.join(".no-mistakes.yml");
-    let config = crate::config::v2::load_v2_config(&root, Some(&config_path)).unwrap();
+    let config = no_mistakes_core::config::v2::load_v2_config(&root, Some(&config_path)).unwrap();
     let findings = check_required_doc_section(&root, &config).unwrap();
     assert_eq!(findings.len(), 1, "{findings:?}");
     assert_eq!(findings[0].file, "agents/demo/README.md");
@@ -473,14 +474,14 @@ fn doc_section_level_one_does_not_satisfy_level_two() {
 fn doc_section_matching_level_passes() {
     let root = fixture("rules/required-doc-section/pass");
     let config_path = root.join(".no-mistakes.yml");
-    let config = crate::config::v2::load_v2_config(&root, Some(&config_path)).unwrap();
+    let config = no_mistakes_core::config::v2::load_v2_config(&root, Some(&config_path)).unwrap();
     let findings = check_required_doc_section(&root, &config).unwrap();
     assert!(findings.is_empty(), "{findings:?}");
 }
 
 #[test]
 fn heading_without_hashes_matches_any_level() {
-    let present = crate::codebase::markdown_sections::has_required_heading;
+    let present = no_mistakes_core::codebase::markdown_sections::has_required_heading;
     assert!(present("# Perf\n", "Perf"));
     assert!(present("## Perf\n", "Perf"));
     assert!(!present("# Perf\n", "## Perf"));

@@ -1,7 +1,7 @@
 use super::Options;
-use crate::codebase::ts_source::TS_JS_EXTENSIONS;
 use anyhow::Result;
 use globset::{Glob, GlobSet, GlobSetBuilder};
+use no_mistakes_core::codebase::ts_source::TS_JS_EXTENSIONS;
 use std::collections::HashSet;
 
 mod normalize;

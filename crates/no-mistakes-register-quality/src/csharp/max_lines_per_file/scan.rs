@@ -1,7 +1,10 @@
 use super::prepared::PreparedRule;
-use no_mistakes_rule_kernel::finding::RuleFinding;
-use crate::codebase::ts_source::{has_disable_file_comment, relative_slash_path, SourceStore};
 use anyhow::Result;
+use no_mistakes_core::codebase::rules::{sort_findings, source_access};
+use no_mistakes_core::codebase::ts_source::{
+    has_disable_file_comment, relative_slash_path, SourceStore,
+};
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
@@ -16,13 +19,13 @@ pub(super) fn scan(
         .par_iter()
         .filter_map(|path| {
             let limit = prepared.limit_for(root, path);
-            match super::super::source_access::checked_source(sources, path, root, super::RULE_ID) {
+            match source_access::checked_source(sources, path, root, super::RULE_ID) {
                 Ok(content) => check_source(path, root, &content, limit, defer_suppression),
                 Err(finding) => Some(*finding),
             }
         })
         .collect();
-    super::super::sort_findings::sort_by_file(&mut findings);
+    sort_findings::sort_by_file(&mut findings);
     Ok(findings)
 }
 

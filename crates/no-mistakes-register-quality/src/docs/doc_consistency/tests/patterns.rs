@@ -1,8 +1,10 @@
-use super::super::{check, check_with_files, check_with_files_and_sources, RULE_ID};
-use super::{config_with_rule, fixture_root};
-use crate::codebase::rules::source_store_for_files;
-use crate::config::v2::schema::{RuleDef, RuleScope};
-use crate::config::v2::NoMistakesConfig;
+use super::super::RULE_ID;
+use super::{
+    check, check_with_files, check_with_files_and_sources, config_with_rule, fixture_root,
+};
+use no_mistakes_core::codebase::rules::source_store_for_files;
+use no_mistakes_core::config::v2::schema::{RuleDef, RuleScope};
+use no_mistakes_core::config::v2::NoMistakesConfig;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::suppression::SuppressionDirectiveKind;
 use std::path::PathBuf;
@@ -14,7 +16,8 @@ const REPEATED: &str = "repeated token";
 fn patterns_config() -> (std::path::PathBuf, NoMistakesConfig) {
     let root = fixture_root("patterns");
     let config =
-        crate::config::v2::load_v2_config(&root, Some(&root.join(".no-mistakes.yml"))).unwrap();
+        no_mistakes_core::config::v2::load_v2_config(&root, Some(&root.join(".no-mistakes.yml")))
+            .unwrap();
     (root, config)
 }
 
@@ -189,7 +192,7 @@ fn runner_suppresses_html_and_existing_comment_directives() {
         })
         .map(|(file, line, message)| (file.to_string(), line, message.to_string()))
         .collect();
-    let plain = crate::check_runner::run_all_with_evidence(
+    let plain = no_mistakes_core::check_runner::run_all_with_evidence(
         root.clone(),
         Some(config_path.clone()),
         None,
@@ -208,9 +211,14 @@ fn runner_suppresses_html_and_existing_comment_directives() {
     assert_eq!(plain_rules, visible);
     assert!(plain.suppressed.is_empty());
 
-    let audited =
-        crate::check_runner::run_all_with_evidence(root, Some(config_path), None, true, false)
-            .unwrap();
+    let audited = no_mistakes_core::check_runner::run_all_with_evidence(
+        root,
+        Some(config_path),
+        None,
+        true,
+        false,
+    )
+    .unwrap();
     let audited_rules = keys(
         &audited
             .rules

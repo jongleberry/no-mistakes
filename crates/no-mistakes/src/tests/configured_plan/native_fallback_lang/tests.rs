@@ -294,7 +294,13 @@ fn dart_runner_and_build_config_under_configured_package_is_native() {
         "app/build.yaml",
     ] {
         assert!(
-            is_language_native_change(TestFramework::Dart, Path::new("/repo"), &config, path, &test_store()),
+            is_language_native_change(
+                TestFramework::Dart,
+                Path::new("/repo"),
+                &config,
+                path,
+                &test_store()
+            ),
             "{path}"
         );
     }

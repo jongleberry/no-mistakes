@@ -1,6 +1,6 @@
 use super::parse::{ParsedRustFile, RustUse};
-use super::parse_cfg::can_remove;
 use super::parse_bindings::{struct_ns, RustNs};
+use super::parse_cfg::can_remove;
 use super::resolve_exports::ModuleExports;
 use super::resolve_index::{DeclKey, ModIndex, ModKey};
 
@@ -8,11 +8,17 @@ use super::resolve_index::{DeclKey, ModIndex, ModKey};
 pub(super) fn record(out: &mut ParsedRustFile, module: &[String], item: &syn::ItemEnum) {
     let mut variants = super::parse::VariantNamespaces::new();
     for variant in &item.variants {
-        let conditional = variant.attrs.iter().any(|attr| can_remove(&attr.meta, |meta| meta.path().is_ident("cfg")));
-        variants.entry(variant.ident.to_string()).or_default()
+        let conditional = variant
+            .attrs
+            .iter()
+            .any(|attr| can_remove(&attr.meta, |meta| meta.path().is_ident("cfg")));
+        variants
+            .entry(variant.ident.to_string())
+            .or_default()
             .push((struct_ns(&variant.fields), conditional));
     }
-    out.enum_variants.insert((module.to_vec(), item.ident.to_string()), variants);
+    out.enum_variants
+        .insert((module.to_vec(), item.ident.to_string()), variants);
 }
 
 pub(super) fn resolve(
@@ -22,14 +28,30 @@ pub(super) fn resolve(
     index: &ModIndex,
     on_use: impl FnOnce(&DeclKey),
 ) -> Option<ModuleExports> {
-    let [prefix, name] = import.segments.as_slice() else { return None };
-    if prefix != "self" || import.is_reexport { return None; }
-    let variants = file.enum_variants.get(&(import.mod_path.clone(), name.clone()))?;
-    let owner = DeclKey { module: module.clone(), name: name.clone() };
-    if index.decls.get(&owner).is_some_and(|(_, decl)| decl.ns.contains(RustNs::TYPE)) {
+    let [prefix, name] = import.segments.as_slice() else {
+        return None;
+    };
+    if prefix != "self" || import.is_reexport {
+        return None;
+    }
+    let variants = file
+        .enum_variants
+        .get(&(import.mod_path.clone(), name.clone()))?;
+    let owner = DeclKey {
+        module: module.clone(),
+        name: name.clone(),
+    };
+    if index
+        .decls
+        .get(&owner)
+        .is_some_and(|(_, decl)| decl.ns.contains(RustNs::TYPE))
+    {
         on_use(&owner);
     }
-    Some(ModuleExports { variants: variants.clone(), ..ModuleExports::default() })
+    Some(ModuleExports {
+        variants: variants.clone(),
+        ..ModuleExports::default()
+    })
 }
 
 impl ModuleExports {
@@ -37,9 +59,9 @@ impl ModuleExports {
         // A possible variant prevents proving a test use of an outer export.
         // In production, only a definite variant rules out an outer use.
         self.variants.get(name).is_some_and(|variants| {
-            variants.iter().any(|(variant, conditional)| {
-                (is_test || !conditional) && variant.contains(ns)
-            })
+            variants
+                .iter()
+                .any(|(variant, conditional)| (is_test || !conditional) && variant.contains(ns))
         })
     }
 }

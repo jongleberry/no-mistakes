@@ -4,17 +4,23 @@ mod parse_attrs;
 mod parse_bindings;
 mod parse_cfg;
 mod parse_generics;
+mod parse_items;
 mod parse_refs;
+mod parse_refs_helpers;
 mod parse_refs_scope;
 mod resolve;
 mod resolve_exports;
+mod resolve_exports_scc;
 mod resolve_index;
+mod resolve_index_decls;
 mod resolve_modules;
 mod resolve_paths;
-mod resolve_report;
 mod resolve_reexports;
+mod resolve_report;
 mod resolve_scope;
+mod resolve_scope_lookup;
 mod resolve_scope_pat;
+mod resolve_scope_pat_value;
 mod resolve_vis;
 
 use super::{append_native_report, native_uncertain, NativeContext};
@@ -88,7 +94,8 @@ pub(super) fn check(ctx: &NativeContext<'_>) -> Result<AnalysisDiagnostics> {
         match result {
             Ok(file) => {
                 for (line, reason) in &file.unanalyzable {
-                    diagnostics.unanalyzable(ctx.policy, native_uncertain(ctx, &path, *line, reason));
+                    diagnostics
+                        .unanalyzable(ctx.policy, native_uncertain(ctx, &path, *line, reason));
                     if !ctx.options.test(&path) {
                         if let Some(owner) = workspace.owner_dir(&path) {
                             broken_crates.insert(owner.to_path_buf());

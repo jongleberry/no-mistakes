@@ -81,14 +81,19 @@ pub(super) fn collect_use_tree(
     }
 }
 
-pub(super) use super::parse_cfg::{has_cfg_test, has_non_test_cfg, item_attrs, item_has_non_test_cfg};
+pub(super) use super::parse_cfg::{
+    has_cfg_test, has_non_test_cfg, item_attrs, item_has_non_test_cfg,
+};
 
 /// `#[cfg(test)]` or a test-runner attribute (`#[test]`, `#[tokio::test]`): the item only runs under test.
 pub(super) fn is_test_item(attrs: &[Attribute]) -> bool {
     has_cfg_test(attrs)
-        || attrs
-            .iter()
-            .any(|attr| attr.path().segments.last().is_some_and(|seg| seg.ident == "test"))
+        || attrs.iter().any(|attr| {
+            attr.path()
+                .segments
+                .last()
+                .is_some_and(|seg| seg.ident == "test")
+        })
 }
 
 pub(super) fn item_has_cfg_test(item: &Item) -> bool {
@@ -154,6 +159,9 @@ pub(super) fn item_macro_unanalyzable(mac: &syn::ItemMacro) -> Option<(usize, St
     let name = mac.mac.path.segments.last()?;
     Some((
         name.ident.span().start().line.max(1),
-        format!("Rust macro `{}!` may generate public items that cannot be statically indexed", name.ident),
+        format!(
+            "Rust macro `{}!` may generate public items that cannot be statically indexed",
+            name.ident
+        ),
     ))
 }

@@ -1,4 +1,5 @@
 use super::parse_bindings::RustNs;
+use super::resolve_exports_scc::tarjan_sccs;
 use super::resolve_index::{DeclKey, ModIndex, ModKey};
 use super::resolve_paths::follow_reexports_all;
 use super::resolve_vis::can_see;
@@ -27,8 +28,13 @@ pub(super) fn module_exports(module: &ModKey, idx: &mut ModIndex) -> ModuleExpor
     for scc in sccs {
         if scc.len() == 1 {
             let m = &scc[0];
-            if idx.exports_cache.contains_key(m) { continue; }
-            let self_loop = idx.glob_reexports.get(m).is_some_and(|gs| gs.iter().any(|(t, _)| t == m));
+            if idx.exports_cache.contains_key(m) {
+                continue;
+            }
+            let self_loop = idx
+                .glob_reexports
+                .get(m)
+                .is_some_and(|gs| gs.iter().any(|(t, _)| t == m));
             if !self_loop {
                 let mut exp = direct_exports(m, idx);
                 let targets = idx.glob_reexports.get(m).cloned().unwrap_or_default();
@@ -42,8 +48,10 @@ pub(super) fn module_exports(module: &ModKey, idx: &mut ModIndex) -> ModuleExpor
             }
         }
         let scc_set: HashSet<ModKey> = scc.iter().cloned().collect();
-        let mut local: HashMap<ModKey, ModuleExports> =
-            scc.iter().map(|m| (m.clone(), direct_exports(m, idx))).collect();
+        let mut local: HashMap<ModKey, ModuleExports> = scc
+            .iter()
+            .map(|m| (m.clone(), direct_exports(m, idx)))
+            .collect();
         for m in &scc {
             let targets = idx.glob_reexports.get(m).cloned().unwrap_or_default();
             for (target, glob_cfg) in targets {
@@ -61,13 +69,16 @@ pub(super) fn module_exports(module: &ModKey, idx: &mut ModIndex) -> ModuleExpor
                 for (target, glob_cfg) in targets {
                     if scc_set.contains(&target) && &target != m {
                         let child = local[&target].clone();
-                        if merge_glob_child(local.get_mut(m).expect("scc member"), &child, glob_cfg) {
+                        if merge_glob_child(local.get_mut(m).expect("scc member"), &child, glob_cfg)
+                        {
                             changed = true;
                         }
                     }
                 }
             }
-            if !changed { break; }
+            if !changed {
+                break;
+            }
         }
         idx.exports_cache.extend(local);
     }
@@ -93,7 +104,9 @@ fn direct_exports(module: &ModKey, idx: &ModIndex) -> ModuleExports {
         for bit in [RustNs::TYPE, RustNs::VALUE] {
             if ns.contains(bit) {
                 let k = (name.to_owned(), bit);
-                if uncond_direct { exp.direct_keys.insert(k.clone()); }
+                if uncond_direct {
+                    exp.direct_keys.insert(k.clone());
+                }
                 upsert_export(exp.by_ns.entry(k).or_default(), dk.clone(), export_cfg);
             }
         }
@@ -104,7 +117,10 @@ fn direct_exports(module: &ModKey, idx: &ModIndex) -> ModuleExports {
     }
     for key in idx.reexports_by_mod.get(module).into_iter().flatten() {
         for (target_mod, target_name, re_cfg) in idx.reexports.get(key).into_iter().flatten() {
-            let next = DeclKey { module: target_mod.clone(), name: target_name.clone() };
+            let next = DeclKey {
+                module: target_mod.clone(),
+                name: target_name.clone(),
+            };
             for (resolved, path_cfg) in follow_reexports_all(next, idx) {
                 insert(&key.name, resolved, *re_cfg || path_cfg, !*re_cfg);
             }
@@ -122,76 +138,40 @@ fn direct_exports(module: &ModKey, idx: &ModIndex) -> ModuleExports {
 fn merge_glob_child(parent: &mut ModuleExports, child: &ModuleExports, glob_cfg: bool) -> bool {
     let mut changed = false;
     for (k, decls) in &child.by_ns {
-        if parent.direct_keys.contains(k) { continue; }
+        if parent.direct_keys.contains(k) {
+            continue;
+        }
         let list = parent.by_ns.entry(k.clone()).or_default();
         for (dk, child_cfg) in decls {
-            if upsert_export(list, dk.clone(), glob_cfg || *child_cfg) { changed = true; }
+            if upsert_export(list, dk.clone(), glob_cfg || *child_cfg) {
+                changed = true;
+            }
         }
     }
     for (name, child_uncond) in &child.external_names {
         let uncond = !glob_cfg && *child_uncond;
         let entry = parent.external_names.entry(name.clone()).or_insert(false);
-        if uncond && !*entry { *entry = true; changed = true; }
+        if uncond && !*entry {
+            *entry = true;
+            changed = true;
+        }
     }
     changed
-}
-
-struct Tarjan {
-    index: usize,
-    indices: HashMap<ModKey, usize>,
-    lowlink: HashMap<ModKey, usize>,
-    stack: Vec<ModKey>,
-    on_stack: HashSet<ModKey>,
-    sccs: Vec<Vec<ModKey>>,
-}
-
-fn tarjan_sccs(root: &ModKey, idx: &ModIndex) -> Vec<Vec<ModKey>> {
-    let mut state = Tarjan {
-        index: 0, indices: HashMap::new(), lowlink: HashMap::new(),
-        stack: Vec::new(), on_stack: HashSet::new(), sccs: Vec::new(),
-    };
-    strongconnect(root, idx, &mut state);
-    state.sccs
-}
-
-fn strongconnect(v: &ModKey, idx: &ModIndex, st: &mut Tarjan) {
-    if idx.exports_cache.contains_key(v) { return; }
-    let v_idx = st.index;
-    st.index += 1;
-    st.indices.insert(v.clone(), v_idx);
-    st.lowlink.insert(v.clone(), v_idx);
-    st.stack.push(v.clone());
-    st.on_stack.insert(v.clone());
-    for (w, _) in idx.glob_reexports.get(v).into_iter().flatten() {
-        if idx.exports_cache.contains_key(w) { continue; }
-        if !st.indices.contains_key(w) {
-            strongconnect(w, idx, st);
-            let low = st.lowlink[v].min(st.lowlink[w]);
-            st.lowlink.insert(v.clone(), low);
-        } else if st.on_stack.contains(w) {
-            let low = st.lowlink[v].min(st.indices[w]);
-            st.lowlink.insert(v.clone(), low);
-        }
-    }
-    if st.lowlink[v] == v_idx {
-        let mut scc = Vec::new();
-        while let Some(w) = st.stack.pop() {
-            st.on_stack.remove(&w);
-            let done = &w == v;
-            scc.push(w);
-            if done { break; }
-        }
-        st.sccs.push(scc);
-    }
 }
 
 impl ModuleExports {
     pub(super) fn shadows_module(&self, name: &str, consumer: &ModKey, idx: &ModIndex) -> bool {
         self.external_names.get(name) == Some(&true)
-            || self.by_ns.get(&(name.to_owned(), RustNs::TYPE)).is_some_and(|items| {
-                items.iter().any(|(key, cfg)| {
-                    !cfg && idx.decls.get(key).is_some_and(|(_, d)| can_see(consumer, &key.module, &d.vis))
+            || self
+                .by_ns
+                .get(&(name.to_owned(), RustNs::TYPE))
+                .is_some_and(|items| {
+                    items.iter().any(|(key, cfg)| {
+                        !cfg && idx
+                            .decls
+                            .get(key)
+                            .is_some_and(|(_, d)| can_see(consumer, &key.module, &d.vis))
+                    })
                 })
-            })
     }
 }

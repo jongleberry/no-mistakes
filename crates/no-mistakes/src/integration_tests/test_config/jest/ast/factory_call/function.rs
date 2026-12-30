@@ -6,9 +6,7 @@ pub(super) struct Param<'a> {
     pub(super) default: Option<&'a Expression<'a>>,
 }
 
-pub(super) fn extract_callable<'a>(
-    callee: Callee<'a>,
-) -> Option<(Vec<Param<'a>>, &'a Expression<'a>)> {
+pub(super) fn extract_callable(callee: Callee<'_>) -> Option<(Vec<Param<'_>>, &Expression<'_>)> {
     match callee {
         Callee::Arrow(arrow) => {
             let params = extract_params(&arrow.params.items)?;

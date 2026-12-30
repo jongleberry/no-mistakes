@@ -100,9 +100,9 @@ pub(super) fn resolve_local_import(
             };
             let obj = unwrap_ts_wrappers(obj);
             if let Some(source) = literal_require_source(obj) {
-                let resolved = resolver.resolve(&source, from_path)?;
-                return (!is_node_modules_path(&resolved) && !ancestors.contains(&resolved))
-                    .then(|| (resolved, member_name.to_string()));
+                let target = resolver.resolve(&source, from_path)?;
+                return (!is_node_modules_path(&target) && !ancestors.contains(&target))
+                    .then(|| (target, member_name.to_string()));
             }
             let Expression::Identifier(id) = obj else {
                 return None;
@@ -115,14 +115,14 @@ pub(super) fn resolve_local_import(
         }
         _ => {
             let source = literal_require_source(unwrapped)?;
-            let resolved = resolver.resolve(&source, from_path)?;
-            return (!is_node_modules_path(&resolved) && !ancestors.contains(&resolved))
-                .then(|| (resolved, "default".to_string()));
+            let target = resolver.resolve(&source, from_path)?;
+            return (!is_node_modules_path(&target) && !ancestors.contains(&target))
+                .then(|| (target, "default".to_string()));
         }
     };
-    let resolved = resolver.resolve(source, from_path)?;
-    (!is_node_modules_path(&resolved) && !ancestors.contains(&resolved))
-        .then(|| (resolved, imported.to_string()))
+    let target = resolver.resolve(source, from_path)?;
+    (!is_node_modules_path(&target) && !ancestors.contains(&target))
+        .then(|| (target, imported.to_string()))
 }
 
 pub(super) fn literal_require_source(expr: &Expression<'_>) -> Option<String> {

@@ -356,3 +356,76 @@ fn tests_plan_changes_late_lockfile_graph_stays_top_level_serial() {
         &["read.source"],
     );
 }
+
+#[test]
+fn generic_plan_skips_fixture_writes_without_playwright_projects() {
+    let fixture = super::saved_fixture::materialize("performance", "vitest-only-writes");
+    let output = run_tests_plan(
+        fixture.path(),
+        &[
+            "--changed-file",
+            "options.ts",
+            "--full-suite-threshold=off",
+            "--json",
+        ],
+        "1",
+        Some("--verbose-timings"),
+    );
+    assert!(output.status.success(), "{output:?}");
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(report["selected_tests"][0]["test_file"], "unit.spec.ts");
+    let stderr = String::from_utf8(output.stderr).unwrap();
+    // Default graph discovery still needs the spec itself.
+    assert!(
+        stderr
+            .lines()
+            .any(|line| line == "[work] ts_facts.prepared_semantic_builds: 1"),
+        "{stderr}"
+    );
+}
+
+#[test]
+fn generic_plan_keeps_side_effect_writer_through_barrel_alias_and_fixture_chain() {
+    let fixture = super::saved_fixture::materialize("performance", "playwright-support-writes");
+    let output = run_tests_plan(
+        fixture.path(),
+        &[
+            "--changed-file",
+            "app/cart/tools/page.tsx",
+            "--full-suite-threshold=off",
+            "--json",
+        ],
+        "1",
+        None,
+    );
+    assert!(output.status.success(), "{output:?}");
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(report["fallback_triggered"], false);
+    let selected = &report["selected_tests"][0];
+    assert_eq!(selected["test_file"], "specs/tools.spec.ts");
+    assert_eq!(selected["reasons"][0]["via"][0], "route");
+}
+
+#[test]
+fn configless_playwright_spec_links_suite_base_without_use_warnings() {
+    let fixture = super::saved_fixture::materialize("performance", "playwright-fallback-suite");
+    let output = run_tests_plan(
+        fixture.path(),
+        &[
+            "playwright",
+            "--changed-file",
+            "app/admin/settings/page.tsx",
+            "--full-suite-threshold=off",
+            "--json",
+        ],
+        "1",
+        None,
+    );
+    assert!(output.status.success(), "{output:?}");
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(report["fallback_triggered"], false);
+    let selected = &report["selected_tests"][0];
+    assert_eq!(selected["test_file"], "specs/settings.spec.ts", "{report}");
+    assert_eq!(selected["reasons"][0]["via"][0], "route");
+    assert_eq!(report["warnings"], serde_json::json!([]));
+}

@@ -41,15 +41,7 @@ pub(super) fn build_repository_graph(
     let graph_visible_paths = request
         .visible_paths
         .with_request_paths(&request.root, graph_files.all());
-    let playwright = request
-        .prepared_graph_config
-        .scoped_playwright_fact_plan(
-            &request.root,
-            &request.tsconfig,
-            &graph_visible_paths,
-            Some(&request.tsconfig_catalog),
-        )
-        .map_err(|error| format!("{error:#}"))?;
+    let playwright = request.planning_playwright_facts(&graph_visible_paths)?;
     let facts: Box<dyn TsFactLookup> = crate::perf_trace::trace("tests_plan.facts", || {
         if let Some(playwright) = playwright {
             Box::new(

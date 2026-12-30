@@ -9,6 +9,7 @@ import { setTimeout as delay } from "node:timers/promises";
 const test = globalThis.test ?? nodeTest;
 import {
   archive,
+  formatBytes,
   listCargo,
   listingStatus,
   captureCargo,
@@ -409,15 +410,147 @@ test("stalled discovery streams stderr before timing out and reports the process
   assert.match(
     discovery.message,
     new RegExp(
-      String.raw`timed out after \d+ ms \(test discovery; processes: ${active}\), for the second time\nstderr: extracting archive`,
+      String.raw`timed out after \d+ ms \(test discovery; processes: ${active}; extracted 0 B, never grew; no progress for \d+ ms\), for the second time\nstderr: extracting archive`,
     ),
   );
   assert.match(discovery.log, /Extracted 2 files\ndiscovery stalled/);
   assert.equal(discovery.log.match(/^::warning::cargo nextest list timed out/gm)?.length, 1);
   assert.match(
     extraction.message,
-    /timed out after \d+ ms \(archive extraction; processes:.*for the second time/,
+    /timed out after \d+ ms \(archive extraction; processes:.*; extracted 0 B, never grew; no progress for \d+ ms\), for the second time/,
   );
+});
+
+test("formatBytes formats extraction sizes across units", () => {
+  assert.equal(formatBytes(0), "0 B");
+  assert.equal(formatBytes(512), "512 B");
+  assert.equal(formatBytes(8192), "8.0 KiB");
+  assert.equal(formatBytes(2.5 * 1024 * 1024), "2.5 MiB");
+  assert.equal(formatBytes(3.1 * 1024 ** 3), "3.10 GiB");
+});
+
+test("a slow listing whose extracted files keep growing passes without warning", async () => {
+  const root = mkdtempSync(path.join(tmpdir(), "mq-list-slow-"));
+  const extractDir = path.join(root, "extract");
+  const log = [];
+  try {
+    const env = {
+      ...process.env,
+      PATH: `${import.meta.dirname}/fixtures/nextest-list:${process.env.PATH}`,
+      STALL: "slow",
+      SLOW_STEPS: "8",
+      SLOW_CHUNK_BYTES: "4096",
+      SLOW_STEP_SECONDS: "0.08",
+    };
+    const listed = await listCargo(
+      ["nextest", "list", "--extract-to", extractDir],
+      env,
+      { stallMs: 300, maxMs: 3000, pollMs: 50 },
+      { write: (chunk) => log.push(chunk) },
+    );
+    assert.deepEqual(JSON.parse(listed), { "rust-suites": {} });
+    assert.doesNotMatch(log.join(""), /::warning::/);
+    const deps = path.join(extractDir, "target/debug/deps");
+    assert.equal(fs.statSync(path.join(deps, "slow_bin_1")).size, 4 * 4096);
+    assert.equal(fs.statSync(path.join(deps, "slow_bin_2")).size, 4 * 4096);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a stopped extraction logs extracted size, growth age, processes, and cleans before retry", async () => {
+  const root = mkdtempSync(path.join(tmpdir(), "mq-list-stopped-"));
+  const extractDir = path.join(root, "extract");
+  const log = [];
+  try {
+    const env = {
+      ...process.env,
+      PATH: `${import.meta.dirname}/fixtures/nextest-list:${process.env.PATH}`,
+      STALL: "extract",
+      EXTRACT_BYTES: "8192",
+      REQUIRE_CLEAN_EXTRACT: "1",
+    };
+    const failure = await listCargo(
+      ["nextest", "list", "--extract-to", extractDir],
+      env,
+      { stallMs: 250, maxMs: 3000, pollMs: 40 },
+      { write: (chunk) => log.push(chunk) },
+    ).catch((error) => error);
+    const active = process.platform === "darwin" ? "unavailable" : "cargo";
+    const pattern = new RegExp(
+      String.raw`timed out after \d+ ms \(archive extraction; processes: ${active}; extracted 8\.0 KiB, last grew \d+ ms ago; no progress for \d+ ms\)`,
+    );
+    assert.match(failure.message, pattern);
+    assert.match(failure.message, /, for the second time/);
+    assert.doesNotMatch(failure.message, /half-written extraction still present/);
+    const output = log.join("");
+    assert.equal(output.match(/^::warning::cargo nextest list timed out/gm)?.length, 1);
+    assert.match(output, pattern);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a retry after a half-written extraction starts from a clean directory and succeeds", async () => {
+  const root = mkdtempSync(path.join(tmpdir(), "mq-list-clean-retry-"));
+  const extractDir = path.join(root, "extract");
+  const starts = path.join(root, "starts");
+  const log = [];
+  try {
+    const env = {
+      ...process.env,
+      PATH: `${import.meta.dirname}/fixtures/nextest-list:${process.env.PATH}`,
+      STALL: "extract",
+      EXTRACT_BYTES: "8192",
+      REQUIRE_CLEAN_EXTRACT: "1",
+      FAIL_ATTEMPTS: "1",
+      NEXTEST_STARTS: starts,
+    };
+    const listed = await listCargo(
+      ["nextest", "list", "--extract-to", extractDir],
+      env,
+      { stallMs: 250, maxMs: 3000, pollMs: 40 },
+      { write: (chunk) => log.push(chunk) },
+    );
+    assert.deepEqual(JSON.parse(listed), { "rust-suites": {} });
+    assert.equal(readFileSync(starts, "utf8").trim().split("\n").length, 2);
+    assert.match(
+      log.join(""),
+      /^::warning::cargo nextest list timed out .*extracted 8\.0 KiB, last grew \d+ ms ago; no progress for \d+ ms\); starting it once more$/m,
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a listing with never-ending output fails at the hard upper limit", async () => {
+  const root = mkdtempSync(path.join(tmpdir(), "mq-list-max-"));
+  const extractDir = path.join(root, "extract");
+  const log = [];
+  try {
+    const env = {
+      ...process.env,
+      PATH: `${import.meta.dirname}/fixtures/nextest-list:${process.env.PATH}`,
+      STALL: "never-ending",
+    };
+    const failure = await listCargo(
+      ["nextest", "list", "--extract-to", extractDir],
+      env,
+      { stallMs: 200, maxMs: 550, pollMs: 40 },
+      { write: (chunk) => log.push(chunk) },
+    ).catch((error) => error);
+    const active = process.platform === "darwin" ? "unavailable" : String.raw`cargo(?:, sleep)?`;
+    const pattern = new RegExp(
+      String.raw`timed out after \d+ ms \(archive extraction; processes: ${active}; extracted 0 B, never grew; reached 550 ms limit\)`,
+    );
+    assert.match(failure.message, pattern);
+    assert.match(failure.message, /, for the second time/);
+    const output = log.join("");
+    assert.equal(output.match(/^::warning::cargo nextest list timed out/gm)?.length, 1);
+    assert.match(output, pattern);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test("a listing that hangs is stopped with its children and started once more", async () => {

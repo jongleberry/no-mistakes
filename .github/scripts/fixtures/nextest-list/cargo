@@ -1,12 +1,69 @@
 #!/usr/bin/env bash
 set -eu
+
+extract_to=""
+args=("$@")
+for ((i = 0; i < ${#args[@]}; i++)); do
+  if [[ "${args[i]}" == "--extract-to" && $((i + 1)) -lt ${#args[@]} ]]; then
+    extract_to="${args[i + 1]}"
+    break
+  fi
+done
+
+attempt=1
+if [[ -n "${NEXTEST_STARTS:-}" ]]; then
+  echo start >> "$NEXTEST_STARTS"
+  attempt=$(wc -l < "$NEXTEST_STARTS")
+fi
+
+if [[ "${STALL:-}" == slow ]]; then
+  echo "  Extracting 2 binaries" >&2
+  deps_dir="${extract_to}/target/debug/deps"
+  mkdir -p "$deps_dir"
+  steps="${SLOW_STEPS:-8}"
+  chunk="${SLOW_CHUNK_BYTES:-4096}"
+  step_sleep="${SLOW_STEP_SECONDS:-0.08}"
+  half=$((steps / 2))
+  for ((step = 1; step <= steps; step++)); do
+    file="$deps_dir/slow_bin_1"
+    if ((step > half)); then
+      file="$deps_dir/slow_bin_2"
+    fi
+    head -c "$chunk" /dev/zero >> "$file"
+    sleep "$step_sleep"
+  done
+  echo "   Extracted 2 files" >&2
+  echo '{"rust-suites":{}}'
+  exit 0
+fi
+
+if [[ "${STALL:-}" == never-ending ]]; then
+  echo "  Extracting 2 binaries" >&2
+  while true; do
+    echo "still listing..." >&2
+    sleep 0.04
+  done
+fi
+
 echo "extracting archive" >&2
 echo '{"rust-suites":{}}'
-if [[ ${STALL:-} == extract ]]; then
+if [[ "${STALL:-}" == extract ]]; then
   echo "  Extracting 2 binaries" >&2
-  kill -STOP "$$"
+  if [[ -n "$extract_to" && -n "${EXTRACT_BYTES:-}" ]]; then
+    if [[ -n "${REQUIRE_CLEAN_EXTRACT:-}" && -e "$extract_to/target" ]]; then
+      echo "half-written extraction still present" >&2
+      exit 99
+    fi
+    mkdir -p "$extract_to/target/debug/deps"
+    head -c "$EXTRACT_BYTES" /dev/zero > "$extract_to/target/debug/deps/partial_bin"
+  fi
+  if [[ -z "${FAIL_ATTEMPTS:-}" || "$attempt" -le "${FAIL_ATTEMPTS}" ]]; then
+    kill -STOP "$$"
+  fi
+  echo "   Extracted 2 files" >&2
+  exit 0
 fi
-if [[ ${STALL:-} == yes ]]; then
+if [[ "${STALL:-}" == yes ]]; then
   echo "   Extracted 2 files" >&2
   exec "$(dirname "$0")/no_mistakes" --list
 fi

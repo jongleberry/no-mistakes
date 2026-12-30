@@ -269,3 +269,18 @@ fn manual_mock_paths_and_forwarded_runners() {
         }
     }
 }
+
+#[test]
+fn manual_mock_paths_require_runner_identity_through_local_exports() {
+    let source = RepoPath::resolve_os_path(
+        Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../fixtures/test-plan/manual-binding",
+    );
+    let fixture = no_mistakes_core::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    let mut args = framework_args(&root, TestFramework::Vitest);
+    args.changed_file = vec![root.join("__mocks__/clock.ts")];
+    let plan = no_mistakes_core::tests::plan::detailed_plan(&args).unwrap();
+    assert_selected(&plan, &["named.test.ts"], "only the imported runner");
+    assert!(plan.warnings.is_empty(), "{:?}", plan.warnings);
+}

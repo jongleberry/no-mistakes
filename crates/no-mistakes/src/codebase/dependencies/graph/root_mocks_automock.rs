@@ -39,7 +39,17 @@ impl GraphFiles {
     }
 
     /// Keep the scoped test closure and canonical test graph on the same mock candidates.
-    pub fn manual_mock_targets<'a, T: IntoIterator<Item = PathBuf>>(
+    pub fn manual_mock_targets<T: IntoIterator<Item = PathBuf>>(
+        &self,
+        file: &crate::codebase::ts_source::facts::TsFileFacts,
+        resolve: impl Fn(&str, ImportKind) -> T,
+    ) -> Vec<PathBuf> {
+        // Include candidates before the closure has loaded the forwarding modules.
+        // Only verified runner bindings can contribute edges in collect_manual_mocks.
+        self.adjacent_targets(file.manual_mock_specifiers.iter(), resolve)
+    }
+
+    fn adjacent_targets<'a, T: IntoIterator<Item = PathBuf>>(
         &self,
         calls: impl Iterator<Item = &'a no_mistakes_ts_facts::module_facts::ManualMock>,
         resolve: impl Fn(&str, ImportKind) -> T,
@@ -100,7 +110,7 @@ fn collect_manual_mocks(
             call.binding.as_ref().is_none_or(|binding| manual_binding::runner(path,binding,resolver,facts))
         }).collect();
         let lines = proven.iter().filter(|call| call.unknown).map(|call| call.line).collect();
-        let targets = files.manual_mock_targets(proven.iter().copied(), |specifier, kind| resolver.resolve_for_load(specifier, path, kind));
+        let targets = files.adjacent_targets(proven.iter().copied(), |specifier, kind| resolver.resolve_for_load(specifier, path, kind));
         let calls: Vec<_> = proven.iter().flat_map(|call| call.paths.iter().map(|name| (name.clone(), resolver.emitted_load(path, call.kind))))
             .collect();
         Some((path, calls, targets, lines))

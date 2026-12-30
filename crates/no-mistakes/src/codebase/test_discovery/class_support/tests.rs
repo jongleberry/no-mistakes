@@ -24,6 +24,7 @@ fn custom_php_skips_trees_only_when_abstract_is_impossible() {
             support,
             "{path:?}"
         );
-        assert_eq!(sources.has_cached_queue_tree(path), parsed, "{path:?}");
+        assert!(!sources.has_cached_queue_tree(path), "{path:?}");
+        assert_eq!(sources.has_php_discovery_facts(path), parsed, "{path:?}");
     }
 }

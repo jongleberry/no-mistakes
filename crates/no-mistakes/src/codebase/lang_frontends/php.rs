@@ -47,6 +47,7 @@ pub(crate) fn collect_php_facts(
 }
 #[path = "php_imports.rs"]
 mod imports;
+pub(crate) use imports::{extract_tree_facts, PhpTreeFacts};
 mod messenger;
 mod services;
 fn parse_php_file(
@@ -63,10 +64,10 @@ fn parse_php_file(
         return http::yaml_route_facts(path, roots, apps, source);
     }
     let text = strip_comments_keep_strings(source);
-    let (php_names, declaration_lines) = imports::parse_and_mask(path, source, sources)
+    let (php_names, declaration_lines) = imports::take_or_parse(path, source, sources)
         .map_or_else(
             || (None, Default::default()),
-            |(n, m)| (Some(n), php_classes(&m)),
+            |facts| (Some(facts.names), facts.declarations),
         );
     let (classes, declaration_lines): (Vec<_>, _) = declaration_lines.into_iter().unzip();
     let uses = php_use_bindings(&text);
@@ -103,7 +104,7 @@ fn parse_php_file(
         ..Default::default()
     }
 }
-fn php_classes(source: &str) -> DeclarationLines {
+pub(super) fn php_classes(source: &str) -> DeclarationLines {
     let namespace = php_namespace_re()
         .captures(source)
         .and_then(|cap| cap.get(1))

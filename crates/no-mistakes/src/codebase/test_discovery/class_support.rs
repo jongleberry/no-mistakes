@@ -8,6 +8,7 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use tree_sitter::Node;
 
+mod parse;
 mod php;
 mod suite;
 #[cfg(test)]
@@ -29,6 +30,7 @@ pub(super) fn split(request: DiscoveryRequest<'_>, discovered: &mut DiscoveredTe
     let (support, both): (BTreeSet<_>, BTreeSet<_>) = discovered
         .tests
         .par_iter()
+        .with_max_len(1)
         .filter_map(|path| match role(path, sources, runner, &custom) {
             Role::Test => None,
             Role::Support => Some(rayon::iter::Either::Left(path.clone())),
@@ -51,7 +53,7 @@ fn role(path: &Path, sources: &SourceStore, runner: TestRunner, custom: &[PathBu
     if !needs_support_tree(&source, custom_php) {
         return Role::Test;
     }
-    let Some(tree) = sources.queue_tree(path, &source) else {
+    let Some(tree) = parse::parse_and_cache_facts(path, &source, sources, runner) else {
         return Role::Test;
     };
     let root = tree.root_node();

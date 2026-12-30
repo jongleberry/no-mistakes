@@ -1,0 +1,22 @@
+version: 2
+rules:
+  - rule: production-dependency-declarations
+    scope: repository
+    options:
+      workspaceRoots: [packages]
+      testFilePatterns: ["./**/*.test.mts"]
+  - rule: strict-package-layout
+    scope: repository
+    options:
+      testFilePatterns: ["./*.test.mts"]
+      packages:
+        - root: packages
+          sourceExtension: .mts
+          allowedRootFiles: [package.json, index.mts]
+          allowedSubdirs: [src]
+  - rule: require-test-per-subdir
+    scope: repository
+    options:
+      roots: [packages]
+      excludeDirs: [app, tool]
+      testGlob: "./*.test.mts"

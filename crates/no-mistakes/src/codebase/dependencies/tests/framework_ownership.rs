@@ -43,6 +43,7 @@ fn vitest_fallback_excludes_config_only_playwright_owned_paths() {
             crate::codebase::test_discovery::TestRunner::Vitest,
             shared.visible_paths().paths_for(&root).as_ref(),
             shared.tsconfig(),
+            &shared.visible_paths().source_store_for(&root),
         )
         .unwrap();
     let counts = crate::ast::finish_parse_count(&root);

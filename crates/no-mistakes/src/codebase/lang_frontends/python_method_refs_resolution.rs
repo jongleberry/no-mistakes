@@ -9,29 +9,36 @@ pub(crate) fn python_method_matches(
     facts: &LangFactMap,
     target: &PythonMethodTarget,
 ) -> PythonMethodMatches {
+    resolve_calls(facts, target, &mut C3Cache::new())
+}
+
+fn resolve_calls(
+    facts: &LangFactMap,
+    target: &PythonMethodTarget,
+    c3_cache: &mut C3Cache,
+) -> PythonMethodMatches {
     let mut matches = PythonMethodMatches::default();
     let Some(calls) = facts.python_methods.calls_by_method.get(&target.method) else {
         return matches;
     };
-    let mut c3_cache = BTreeMap::new();
     let mut polymorphic = None;
     for call in calls {
         let resolution = match call.owner.as_ref() {
             Some(owner) => match resolve_type(facts, &call.file, owner) {
                 Some(class) => {
                     let uncertain = if matches!(owner, PythonTypeRef::Constructed(_)) {
-                        constructor_replacement_uncertain(facts, &class, &mut c3_cache)
+                        constructor_replacement_uncertain(facts, &class, c3_cache)
                     } else {
                         polymorphic
                             .get_or_insert_with(|| {
-                                overridden_receivers(facts, &target.method, &mut c3_cache)
+                                overridden_receivers(facts, &target.method, c3_cache)
                             })
                             .contains(&class)
                     };
                     if uncertain {
                         MethodResolution::Unknown
                     } else {
-                        match resolve_method(facts, &class, &target.method, &mut c3_cache) {
+                        match resolve_method(facts, &class, &target.method, c3_cache) {
                             MethodResolution::Absent if call.self_receiver => {
                                 MethodResolution::Unknown
                             }

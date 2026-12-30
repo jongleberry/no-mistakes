@@ -90,6 +90,7 @@ pub(in crate::integration_tests) fn unread_project(input: ConfigProjectInput<'_>
 }
 
 pub(crate) use patterns::is_vitest_project_array_path;
+pub(crate) use project_arrays::is_vitest_project_config;
 
 pub(in crate::integration_tests) fn parse_json_with_resolver(
     source: &str,

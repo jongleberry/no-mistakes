@@ -67,7 +67,7 @@ pub fn scan(
     config_file: &str,
 ) -> Result<Vec<RuleFinding>> {
     let test_glob_str = opts.test_glob.as_deref().unwrap_or(DEFAULT_TEST_GLOB);
-    let glob = Glob::new(test_glob_str)?.compile_matcher();
+    let glob = Glob::new(test_glob_str.trim_start_matches("./"))?.compile_matcher();
     let exclude_set: HashSet<&str> = opts.exclude_dirs.iter().map(String::as_str).collect();
     let mut findings = Vec::new();
 

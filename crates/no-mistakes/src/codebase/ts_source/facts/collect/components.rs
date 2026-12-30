@@ -9,6 +9,7 @@ use swc_next_markup_parser::Dialect;
 
 mod expand;
 mod mdx;
+mod mdx_expressions;
 mod script;
 pub(crate) use expand::{expand, expand_missing_with_resolver};
 pub(crate) use script::script;
@@ -53,7 +54,7 @@ pub(crate) fn is_mdx(path: &Path) -> bool {
     path.extension().and_then(|ext| ext.to_str()) == Some("mdx")
 }
 
-pub(crate) fn is_component(path: &Path) -> bool {
+pub fn is_component(path: &Path) -> bool {
     dialect(path).is_some() || is_mdx(path)
 }
 

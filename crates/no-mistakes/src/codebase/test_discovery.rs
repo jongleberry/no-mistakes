@@ -99,6 +99,46 @@ include!("test_discovery/prepared_catalog.rs");
 include!("test_discovery/prepared_vitest_resolution.rs");
 include!("test_discovery/prepared_vitest_reparse.rs");
 include!("test_discovery/prepared_vitest_setup.rs");
+use crate::integration_tests::types::ConfigProject;
+use std::collections::{BTreeMap, BTreeSet};
+
+#[derive(Clone, Copy)]
+struct DiscoveryRequest<'a> {
+    root: &'a Path,
+    config: &'a NoMistakesConfig,
+    runner: TestRunner,
+    visible_paths: &'a [PathBuf],
+    tsconfig: &'a crate::codebase::ts_resolver::TsConfig,
+    swift_facts: Option<&'a crate::codebase::swift::SwiftFactMap>,
+    sources: Option<&'a crate::codebase::ts_source::SourceStore>,
+}
+
+include!("test_discovery/dart_suites.rs");
+
+// A second config can enable type checking independently of the inferred
+// default. A single dynamic config already has a project fallback warning.
+fn secondary_config_dirs(request: DiscoveryRequest<'_>) -> BTreeSet<&Path> {
+    use crate::integration_tests::test_config::vitest::is_vitest_project_config;
+    let vitest = &request.config.tests.vitest;
+    let dirs = &vitest.working_directories;
+    if request.runner != TestRunner::Vitest || vitest.configs.is_some() || dirs.is_empty() {
+        return BTreeSet::new();
+    }
+    let inferred: BTreeSet<_> = dirs.values().map(|dir| request.root.join(dir)).collect();
+    request
+        .visible_paths
+        .iter()
+        .filter_map(|path| {
+            let dir = path.parent()?;
+            if !inferred.contains(dir) || !is_vitest_project_config(path) {
+                return None;
+            }
+            let rel = crate::codebase::ts_source::relative_slash_path(request.root, path);
+            (!dirs.contains_key(&rel)).then_some(dir)
+        })
+        .collect()
+}
+
 include!("test_discovery/discover.rs");
 include!("test_discovery/api.rs");
 

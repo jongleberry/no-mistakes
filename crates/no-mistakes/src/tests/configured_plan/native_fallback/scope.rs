@@ -67,6 +67,7 @@ pub(super) fn is_native_source_or_project_change(
     root: &Path,
     config: &NoMistakesConfig,
     rel: &str,
+    sources: &no_mistakes::codebase::ts_source::SourceStore,
 ) -> bool {
     let rel = slash_path(rel);
     match framework {
@@ -94,7 +95,9 @@ pub(super) fn is_native_source_or_project_change(
         | TestFramework::Java
         | TestFramework::Kotlin
         | TestFramework::Elixir
-        | TestFramework::Dart => lang::is_language_native_change(framework, root, config, &rel),
+        | TestFramework::Dart => {
+            lang::is_language_native_change(framework, root, config, &rel, sources)
+        }
         TestFramework::Playwright
         | TestFramework::Vitest
         | TestFramework::Jest
@@ -122,6 +125,7 @@ pub(super) fn untraced_native_changes(
         config,
         discovered,
         unknown_users,
+        sources,
         ..
     } = scope;
     if !lang::is_native_framework(framework) {
@@ -151,8 +155,10 @@ pub(super) fn untraced_native_changes(
         let links = scope.links;
         if !removed_cs
             && !discovered.support.contains(changed)
-            && !is_native_source_or_project_change(framework, root, config, &rel)
-            && !lang::is_linked_language_native_change(framework, root, config, changed, links)
+            && !is_native_source_or_project_change(framework, root, config, &rel, sources)
+            && !lang::is_linked_language_native_change(
+                framework, root, config, changed, links, sources,
+            )
         {
             continue;
         }

@@ -67,7 +67,7 @@ pub(super) fn emit_special_rust_edges(
         ));
         return possible;
     }
-    let (suffix_index, dir_index) = build_fixture_indexes(root, files, inventory.links);
+    let index = build_fixture_indexes(root, files, inventory.links);
     let all_file_set: FxHashMap<&Path, ()> = files.iter().map(|p| (p.as_path(), ())).collect();
     let mut endpoints = fx_map();
     for (file, owner, refs) in readers {
@@ -78,10 +78,8 @@ pub(super) fn emit_special_rust_edges(
                 Some(prefix) => (prefix, &mut computed),
                 None => (spec.as_str(), &mut confirmed),
             };
-            for target in
-                resolve_fixture_spec(file, owner, spec, &suffix_index, &dir_index, &all_file_set)
-            {
-                targets.insert(*target);
+            for target in resolve_fixture_spec(file, owner, spec, &index, &all_file_set) {
+                targets.insert(target);
             }
         }
         let reader = intern_file(interner, file);
@@ -100,9 +98,7 @@ pub(super) fn emit_special_rust_edges(
         }
     }
     facts.compiled.record_build_resources(|file, owner, spec| {
-        resolve_fixture_spec(file, owner, spec, &suffix_index, &dir_index, &all_file_set)
-            .iter()
-            .copied()
+        resolve_fixture_spec(file, owner, spec, &index, &all_file_set)
     });
     possible
 }

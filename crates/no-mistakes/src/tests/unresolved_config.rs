@@ -34,9 +34,10 @@ pub fn warning_type(kind: TsConfigDiagnosticKind) -> &'static str {
 }
 pub mod jest;
 pub(super) mod runner_warnings;
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+mod tests;
 pub use runner_warnings::{apply_project_warnings, apply_vitest_project_warnings};
 const WARNING_TYPE: &str = "test-config-fallback";
-
 pub(super) fn warning(file: String, line: u32, message: String) -> Warning {
     Warning {
         r#type: WARNING_TYPE.into(),
@@ -47,7 +48,6 @@ pub(super) fn warning(file: String, line: u32, message: String) -> Warning {
         ),
     }
 }
-
 pub(super) fn diagnostics(plan: &TestPlan) -> impl Iterator<Item = String> + '_ {
     filter_diagnostics(plan, |w| w.r#type == WARNING_TYPE)
 }

@@ -3,6 +3,7 @@ use crate::codebase::check_facts::{CheckFactPlan, CheckFileFacts, PlaywrightFact
 use std::path::Path;
 use std::sync::Arc;
 
+mod components;
 mod errors;
 use errors::{fill_parse_errors, read_errors, recovered_error_facts};
 mod parse_modes;
@@ -99,7 +100,7 @@ fn collect_variants_unchecked(
                 (Arc::clone(&source), None),
                 false,
             );
-        } else {
+        } else if !variant.plan.component_arguments(path) {
             parse_variants.push((index, variant));
         }
         if variant.plan.production_import_paths.contains(path)
@@ -110,6 +111,7 @@ fn collect_variants_unchecked(
             parse_variants.push((index, variant));
         }
     }
+    components::project(session, path, &source, variants, &mut results);
     if parse_variants.is_empty() {
         super::production_imports::project(session, path, &source, variants, &mut results);
         return results;

@@ -21,6 +21,7 @@ pub(crate) trait PreparedProjects: Send + Sync {
         runner: TestRunner,
         visible_paths: &[PathBuf],
         tsconfig: &TsConfig,
+        sources: &crate::codebase::ts_source::SourceStore,
     ) -> anyhow::Result<DiscoveredTests>;
 
     fn project_filters(&self) -> Vec<(TestRunner, ProjectTestFilter)>;

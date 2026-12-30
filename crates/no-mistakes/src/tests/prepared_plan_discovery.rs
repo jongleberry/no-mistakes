@@ -122,6 +122,7 @@ impl PreparedTestPlanRequest {
                     self.test_projects_for(framework),
                     &self.root_visible_paths,
                     &self.tsconfig,
+                    Some(&self.sources),
                 )
                 .map(|mut discovered| {
                     // Automatic test discovery follows regular files, matching the pre-snapshot

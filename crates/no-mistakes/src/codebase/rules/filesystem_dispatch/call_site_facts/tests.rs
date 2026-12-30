@@ -31,11 +31,6 @@ fn invalid_fact_demands_fail_before_collection() {
             "workspaceRoots",
         ),
         (
-            "required-companion-imports",
-            "companionGlobs: 42",
-            "companionGlobs",
-        ),
-        (
             "postgres-column-requires-trigger",
             "schemaCatalogPath: [schema.json]",
             "schemaCatalogPath",

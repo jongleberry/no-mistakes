@@ -4,8 +4,7 @@ use super::props::{Kind, Location, UnanalyzableReason};
 use no_mistakes_core::fx::{FxHashMap, FxHashSet};
 
 #[derive(Default)]
-#[doc(hidden)]
-pub struct FileControls {
+pub(crate) struct FileControls {
     /// Nesting that the file proves or cannot prove on its own.
     pub(crate) locations: Vec<Location>,
     pub(crate) components: FxHashMap<String, Component>,
@@ -22,13 +21,6 @@ pub struct FileControls {
     pub(crate) loaded: Vec<Loaded>,
     /// Non-literal `import()` or `require()` calls (line and literal template prefix).
     pub(crate) dynamic_loads: Vec<DynamicLoad>,
-}
-
-impl FileControls {
-    #[doc(hidden)]
-    pub fn has_location_on_line(&self, line: usize) -> bool {
-        self.locations.iter().any(|location| location.line == line)
-    }
 }
 
 pub(crate) struct DynamicLoad {

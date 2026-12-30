@@ -197,3 +197,43 @@ for (const [framework, expected] of [
     },
   );
 }
+
+test(
+  "linked workspace closure agrees with resolveCheckDependencies",
+  {
+    skip: !compiled || process.platform === "win32",
+  },
+  async () => {
+    const fs = require("node:fs");
+    const api = require("../index.js");
+    const project = fs.mkdtempSync(resolve(require("node:os").tmpdir(), "linked-closure-"));
+    try {
+      fs.cpSync(
+        resolve(__dirname, "../../../test-cases/tests-plan-from-git-diff/linked-target/initial"),
+        project,
+        { recursive: true },
+      );
+      fs.symlinkSync("src", resolve(project, "folder"));
+      const file = "folder.test.ts";
+      const { reports } = await api.analyzeProject({
+        root: project,
+        reports: [
+          {
+            type: "dependencies",
+            id: "closure",
+            files: [file],
+            relationships: ["import-static"],
+            projection: "paths",
+          },
+          { type: "resolveCheckDependencies", dependencyReportIds: ["closure"] },
+        ],
+      });
+      assert.ok(reports[0].result.files.includes("src/price.ts"));
+      const report = reports[1].result.results.find((entry) => entry.file === file);
+      assert.deepEqual(report.unresolved, []);
+      assert.deepEqual(report, await api.resolveCheck({ root: project, file }));
+    } finally {
+      fs.rmSync(project, { recursive: true, force: true });
+    }
+  },
+);

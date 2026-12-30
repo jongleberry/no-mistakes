@@ -14,6 +14,7 @@ pub enum UnresolvedPlaywrightCause {
     MutationCall,
     Merged,
     HelperArguments,
+    StorageState,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
@@ -32,6 +33,7 @@ impl UnresolvedPlaywrightCause {
             Self::Wrapper => {
                 "A wrapper can change the config name. Export a named config directly or use Playwright’s defineConfig."
             }
+            Self::StorageState => "Cannot determine the Playwright storageState path. Changes to that file may miss tests. Use a literal path.",
             Self::List => "Use an inline array of project objects.",
             Self::Directory => {
                 "The effective testDir is unknown. Set a literal testDir after any spreads or computed keys."
@@ -66,6 +68,9 @@ impl UnresolvedPlaywrightCause {
 
 impl UnresolvedPlaywrightProject {
     pub fn plan_message(&self) -> String {
+        if self.cause == UnresolvedPlaywrightCause::StorageState {
+            return self.cause.advice().to_owned();
+        }
         format!(
             "Cannot determine all Playwright projects. Test selection may be incomplete. {}",
             self.cause.advice()
@@ -73,6 +78,9 @@ impl UnresolvedPlaywrightProject {
     }
 
     pub fn graph_detail(&self) -> String {
+        if self.cause == UnresolvedPlaywrightCause::StorageState {
+            return self.cause.advice().to_owned();
+        }
         if self.cause == UnresolvedPlaywrightCause::List {
             return format!(
                 "Cannot determine all Playwright projects. Route and selector dependencies may be missing. {}",

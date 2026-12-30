@@ -67,7 +67,7 @@ fn parallel_readers_share_one_rwlock_scan_on_dense_source() {
 #[test]
 fn request_paths_use_shared_store_without_standalone_fallbacks() {
     let root = crate::codebase::ts_resolver::normalize_path(&fixture(
-        "test-cases/rules/no-sparse-checkout/fixture/fail",
+        "test-cases/rules/no-test-git-sha/fixture/fail",
     ));
     let config = crate::config::v2::load_v2_config(&root, None).unwrap();
     let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::new(&root);

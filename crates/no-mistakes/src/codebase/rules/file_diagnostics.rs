@@ -181,8 +181,7 @@ pub fn collect_prepared_applications<App: Send>(
 }
 
 mod applications;
-pub(crate) use applications::unprefixed_read_application;
 #[doc(hidden)]
-pub use applications::{classified_applications, FileRuleInputs};
+pub use applications::{classified_applications, unprefixed_read_application, FileRuleInputs};
 #[doc(hidden)]
 pub use no_mistakes_rule_kernel::file_diagnostics::ClassifiedInputFindings;

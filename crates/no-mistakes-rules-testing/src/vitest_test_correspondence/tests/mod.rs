@@ -406,12 +406,12 @@ fn dot_scope_matches_repo_and_escaping_scope_matches_nothing() {
         empty_findings.is_empty(),
         "empty scope must not widen to repository: {empty_findings:?}"
     );
-    let config_findings = scope_findings(&opts, ".no-mistakes.yml");
+    let config_findings = scope_findings(&root, &opts, ".no-mistakes.yml");
     assert_eq!(config_findings.len(), 1);
     assert!(config_findings[0]
         .message
         .contains("escapes the repository"));
-    let empty_config_findings = scope_findings(&empty_opts, ".no-mistakes.yml");
+    let empty_config_findings = scope_findings(&root, &empty_opts, ".no-mistakes.yml");
     assert_eq!(empty_config_findings.len(), 1);
     assert!(empty_config_findings[0]
         .message

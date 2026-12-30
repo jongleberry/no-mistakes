@@ -1,4 +1,6 @@
-use super::languages::{is_comment_kind, is_non_substantive_context, DuplicationLanguage};
+use super::languages::{
+    is_comment_kind, is_header_boundary, is_non_substantive_context, DuplicationLanguage,
+};
 use super::tree_sitter_parser::parse_tree;
 use super::{bash_tokens, rust_tokens, DuplicationLanguage::Python};
 use no_mistakes_metrics::duplication::{DuplicationTokenKind, SourceToken, TokenEncoder};
@@ -24,9 +26,12 @@ pub(crate) fn collect_tree_sitter_tokens(
     loop {
         let node = cursor.node();
         let parent = ancestors.last().copied();
+        let grandparent = ancestors.len().checked_sub(2).map(|i| ancestors[i]);
         if descending {
             let kind = node.kind();
-            if language == DuplicationLanguage::Rust && rust_tokens::is_declaration(node, kind) {
+            if (language == DuplicationLanguage::Rust && rust_tokens::is_declaration(node, kind))
+                || is_header_boundary(language, node, kind, parent, grandparent)
+            {
                 let range = node.byte_range();
                 tokens.push(encoder.boundary(range.start as u32, range.end as u32));
                 prev_was_member_sep = false;
@@ -47,7 +52,7 @@ pub(crate) fn collect_tree_sitter_tokens(
                     }
                     let (k, fixed) = classify_leaf(language, node, parent, text, prev_was_member_sep);
                     let mut tok = encoder.encode(k, text, r.start as u32, r.end as u32, fixed);
-                    if is_non_substantive_context(language, &ancestors, text) {
+                    if is_non_substantive_context(language, text) {
                         tok.mark_non_substantive();
                     }
                     tokens.push(tok);

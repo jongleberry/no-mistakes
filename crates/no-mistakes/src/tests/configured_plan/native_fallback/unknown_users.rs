@@ -74,6 +74,15 @@ pub(super) fn supplemental_only(
             (graph, tests)
         });
     move |changed| {
+        // Class support files have no runnable self target. A parsed user
+        // counts as a trace here. Untraced changes still fall back in scope.
+        if matches!(
+            scope.framework,
+            TestFramework::Java | TestFramework::Kotlin | TestFramework::Php
+        ) && scope.discovered.support.contains(changed)
+        {
+            return false;
+        }
         index
             .as_ref()
             .is_some_and(|(graph, tests)| relies_on_parsed_references(graph, tests, changed))
@@ -94,6 +103,12 @@ fn relies_on_parsed_references(
     while let Some(node) = pending.pop() {
         if node.as_file().is_some_and(|file| tests.contains(file)) {
             return false;
+        }
+        if node
+            .as_file()
+            .is_some_and(|file| graph.possible_kotlin_callers(file).next().is_some())
+        {
+            supplemental = true;
         }
         for (dependent, kind) in graph.dependents_of_node(&node).into_iter().flatten() {
             if !dependency_selection_edge_admissible(*kind, node == start) {

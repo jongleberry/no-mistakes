@@ -6,6 +6,13 @@ fn push_dotnet_copy_edges(
     push_dotnet_file_edges(
         edges,
         &project.project_path,
+        &project.item_links,
+        EdgeKind::DotnetProjectDependency,
+        interner,
+    );
+    push_dotnet_file_edges(
+        edges,
+        &project.project_path,
         &project.copied_files,
         EdgeKind::DotnetProjectDependency,
         interner,

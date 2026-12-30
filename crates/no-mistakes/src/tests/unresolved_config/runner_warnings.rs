@@ -50,8 +50,10 @@ pub fn apply_project_warnings(
     configs: &[no_mistakes::codebase::playwright_hooks::UnresolvedPlaywrightProject],
     plan: &mut TestPlan,
 ) {
+    use no_mistakes::codebase::playwright_hooks::UnresolvedPlaywrightCause::StorageState;
     let entries = configs
         .iter()
+        .filter(|issue| issue.cause != StorageState)
         .map(|issue| (issue.path.as_path(), issue.line, issue.plan_message()));
     push_runner_warnings(
         root,
@@ -59,6 +61,24 @@ pub fn apply_project_warnings(
         "Playwright projects could not be resolved statically",
         plan,
     );
+    // Project discovery succeeded. An unknown dependency path is advisory
+    // even when the caller rejects unresolved runner configurations.
+    let mut paths = configs
+        .iter()
+        .filter(|issue| issue.cause == StorageState)
+        .peekable();
+    if paths.peek().is_some() {
+        mark_fallback(
+            plan,
+            "Playwright storageState paths could not be resolved statically",
+        );
+        plan.warnings.extend(paths.map(|issue| Warning {
+            r#type: "playwright-storage-state-unresolved".into(),
+            file: crate::tests::plan::relative_path(root, &issue.path),
+            line: Some(issue.line),
+            message: issue.plan_message(),
+        }));
+    }
 }
 
 pub fn apply_vitest_project_warnings(

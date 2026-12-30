@@ -1,6 +1,8 @@
 use super::{ClosureFiles, ClosureScope};
 use crate::codebase::dependencies::extract::is_indexable;
 use crate::codebase::dependencies::graph::GraphFiles;
+use crate::codebase::test_discovery::{fallback_runner_match, TestRunner};
+use crate::codebase::ts_source::relative_slash_path;
 use crate::fx::{fx_map, FxHashMap};
 use crate::tests::prepared_plan::PreparedTestPlanRequest;
 use std::path::PathBuf;
@@ -74,13 +76,39 @@ pub(in crate::tests::prepared_plan) fn discovery_playwright_plan(
     let discovery_visible = request
         .visible_paths
         .with_request_paths(&request.root, &request.discovery_files);
-    request
-        .prepared_graph_config
-        .scoped_playwright_fact_plan(
-            &request.root,
-            &request.tsconfig,
-            &discovery_visible,
-            Some(&request.tsconfig_catalog),
-        )
-        .map_err(|error| format!("{error:#}"))
+    request.planning_playwright_facts(&discovery_visible)
+}
+
+impl PreparedTestPlanRequest {
+    pub(in crate::tests::prepared_plan) fn planning_playwright_facts(
+        &self,
+        visible: &crate::codebase::ts_source::VisiblePathSnapshot,
+    ) -> Result<Option<crate::codebase::check_facts::PlaywrightFactPlan>, String> {
+        let mut plan = self
+            .prepared_graph_config
+            .scoped_playwright_fact_plan(
+                &self.root,
+                &self.tsconfig,
+                visible,
+                Some(&self.tsconfig_catalog),
+            )
+            .map_err(|error| format!("{error:#}"))?;
+        // Default graph matches include ordinary unit specs. Even without
+        // projects, runner fallback can still select a Playwright spec.
+        // Keep every support module eligible if any such spec exists.
+        if let Some(plan) = &mut plan {
+            plan.skip_suite_bindings = matches!(self.playwright_projects(), Some([]))
+                && self
+                    .prepared_test_projects
+                    .unresolved_playwright_projects
+                    .is_empty()
+                && !plan.paths().any(|path| {
+                    fallback_runner_match(
+                        TestRunner::Playwright,
+                        &relative_slash_path(&self.root, path),
+                    )
+                });
+        }
+        Ok(plan)
+    }
 }

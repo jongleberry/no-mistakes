@@ -44,7 +44,23 @@ impl FlowIndex {
     ) {
         let frame = self.cursor_catches.pop().expect("cursor catch frame");
         if frame.thrown.is_empty() {
-            self.visit_catch_clause(handler);
+            if self.current.is_some() {
+                let after_muts = self.mutations.clone();
+                let after_keys = std::mem::take(&mut self.cursor_flow.keys);
+                let after_live = self.cursor_flow.live;
+                self.cursor_flow.live = true;
+                self.visit_catch_clause(handler);
+                self.cursor_flow.live = crate::flow_index::cursor_loop::join_live_cursor(
+                    &mut self.mutations,
+                    &mut self.cursor_flow.keys,
+                    self.cursor_flow.live,
+                    after_muts,
+                    after_keys,
+                    after_live,
+                );
+            } else {
+                self.visit_catch_clause(handler);
+            }
             return;
         }
 

@@ -3,6 +3,7 @@ mod carried;
 mod cursor;
 mod key;
 mod properties;
+pub(super) use properties::spread_alias;
 
 use super::super::{control_flow::name, literals::unwrap_ast};
 use super::expressions::Outcomes;

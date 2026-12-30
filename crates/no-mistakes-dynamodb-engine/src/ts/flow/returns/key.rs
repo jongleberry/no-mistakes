@@ -2,7 +2,7 @@
 
 use super::super::super::{control_flow::name, literals::unwrap_ast};
 use super::cursor::ReturnCursor;
-use crate::flow_index::{Binding, FlowIndex, CURSOR};
+use crate::flow_index::{Binding, DerivedCursor, FlowIndex, CURSOR};
 use oxc_ast::ast::{Expression, MemberExpression};
 use oxc_syntax::operator::{BinaryOperator, UnaryOperator};
 
@@ -64,13 +64,8 @@ impl FlowIndex {
     // field says nothing about whether the original key exists.
     pub(in crate::ts::flow) fn exact_key(&self, value: &Expression<'_>) -> Option<usize> {
         let value = self.cursor_return_value(value);
-        if let Expression::Identifier(id) = unwrap_ast(value) {
-            if !matches!(self.binding(id.name.as_str()), Some(Binding::Token(_))) {
-                return None;
-            }
-        }
         let key = self.bare_key(value)?;
-        (!key.possibly_stripped).then_some(key.call)
+        (key.whole && !key.possibly_stripped).then_some(key.call)
     }
 
     // The response whose key `test` asks about, and whether a true test
@@ -107,12 +102,15 @@ impl FlowIndex {
 
     // The response whose key `expr` reads or, as a local, holds or was built
     // from, and whether later writes to the response cannot change it.
-    pub(in crate::ts::flow) fn key_call(&self, expr: &Expression<'_>) -> Option<(usize, bool)> {
+    pub(in crate::ts::flow) fn key_call(
+        &self,
+        expr: &Expression<'_>,
+    ) -> Option<(DerivedCursor, bool)> {
         if let Some(object) = key_object(expr) {
             let Binding::Call(call) = self.binding(&name(object)?)? else {
                 return None;
             };
-            return Some((call, false));
+            return Some((DerivedCursor { call, whole: true }, false));
         }
         let Expression::Identifier(id) = unwrap_ast(expr) else {
             return None;
@@ -120,14 +118,14 @@ impl FlowIndex {
         let position = self.timers.declaration(id)?;
         match *self.returnable_cursor_aliases.get(&position)? {
             None => match self.binding(id.name.as_str())? {
-                Binding::Token(call) => Some((call, true)),
+                Binding::Token(call) => Some((DerivedCursor { call, whole: true }, true)),
                 _ => None,
             },
             // As with a plain alias, an enclosing function's local is not ours.
-            Some(call) => self.declarations[self.function_base..]
+            Some(alias) => self.declarations[self.function_base..]
                 .iter()
                 .any(|scope| scope.get(id.name.as_str()) == Some(&(position as usize)))
-                .then_some((call, true)),
+                .then_some((alias, true)),
         }
     }
 
@@ -138,10 +136,17 @@ impl FlowIndex {
         let is_key = key_object(object).is_some()
             || matches!(unwrap_ast(object), Expression::Identifier(id)
             if self.timers.declaration(id).is_some_and(|position| {
-                self.returnable_cursor_aliases.get(&position) == Some(&None)
+                matches!(self.returnable_cursor_aliases.get(&position), Some(None))
             }));
         if is_key && self.key_call(object).is_some() {
-            return self.bare_key(object).into_iter().collect();
+            return self
+                .bare_key(object)
+                .map(|key| ReturnCursor {
+                    whole: false,
+                    ..key
+                })
+                .into_iter()
+                .collect();
         }
         unwrap_ast(object)
             .as_member_expression()
@@ -149,10 +154,11 @@ impl FlowIndex {
     }
 
     pub(super) fn bare_key(&self, expr: &Expression<'_>) -> Option<ReturnCursor> {
-        let (call, detached) = self.key_call(expr)?;
+        let (DerivedCursor { call, whole }, detached) = self.key_call(expr)?;
         let state = self.mutations.get(&call).copied().unwrap_or_default();
         (detached || state.stripped & CURSOR == 0).then_some(ReturnCursor {
             call,
+            whole,
             possibly_stripped: !detached && state.possible_cursor_strip,
         })
     }

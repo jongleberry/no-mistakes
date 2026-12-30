@@ -10,13 +10,13 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 /// What the admission step borrows from the request to resolve imports.
-pub(crate) struct SkippedImportProbe<'a> {
-    pub(crate) tsconfig: &'a TsConfig,
-    pub(crate) tsconfig_catalog: Option<&'a crate::codebase::ts_resolver::TsConfigCatalog>,
-    pub(crate) workspace: &'a crate::codebase::workspace_resolution::IndexedWorkspaceMap,
-    pub(crate) import_resolution_cache:
-        Option<&'a crate::codebase::ts_resolver::ImportResolutionCache>,
-    pub(crate) session: &'a crate::codebase::analysis_session::AnalysisSession,
+#[doc(hidden)]
+pub struct SkippedImportProbe<'a> {
+    pub tsconfig: &'a TsConfig,
+    pub tsconfig_catalog: Option<&'a crate::codebase::ts_resolver::TsConfigCatalog>,
+    pub workspace: &'a crate::codebase::workspace_resolution::IndexedWorkspaceMap,
+    pub import_resolution_cache: Option<&'a crate::codebase::ts_resolver::ImportResolutionCache>,
+    pub session: &'a crate::codebase::analysis_session::AnalysisSession,
 }
 
 impl GraphFiles {
@@ -72,7 +72,8 @@ impl GraphFiles {
         Ok(admitted)
     }
 
-    pub(crate) fn admit_skipped_imports_with_jest(
+    #[doc(hidden)]
+    pub fn admit_skipped_imports_with_jest(
         &mut self,
         probe: SkippedImportProbe<'_>,
         facts: &dyn TsFactLookup,

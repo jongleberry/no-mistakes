@@ -74,6 +74,7 @@ pub fn generate_configured_plan_with_prepared(
         let json_assets = super::prepared_plan::javascript_dependency_framework(Some(framework))
             .then_some(json_assets);
         let mut warnings: Vec<Warning> = prepared.tsconfig_warnings(Some(framework));
+        warnings.extend(manual_warnings::collect(framework, graph, root, changed_files, &all_test_set));
         if let Some(view) = cargo_view.as_ref() {
             warnings.extend(view.disabled_changes.iter().map(|file| {
                 super::plan_finish::unresolved_cargo_target(file)
@@ -95,15 +96,14 @@ pub fn generate_configured_plan_with_prepared(
         for changed in changed_files {
             push_resource_diagnostics(graph, root, changed, &mut warnings, &mut warnings_seen);
         }
-        warnings.extend(vitest_setup_warnings);
-        warnings.extend(dependency_triggers.warnings);
+        warnings.extend(vitest_setup_warnings.into_iter().chain(dependency_triggers.warnings));
         let warnings_seen: HashSet<WarningKey> = warnings.iter().map(warning_key).collect();
         let native_traceable_used = HashSet::new();
         let native_dependency_candidates = native_dependency_candidates(
             framework,
             CandidateContext {
                 reason_limit: usize::MAX,
-                root, changed_files, graph, all_tests: &all_tests, all_test_set: &all_test_set,
+                root, changed_files, graph, all_tests: &all_tests, support: &discovered_tests.support, all_test_set: &all_test_set,
                 test_filter: &test_filter, used: &native_traceable_used, hints: &coverage_hints,
             },
         );
@@ -150,7 +150,7 @@ pub fn generate_configured_plan_with_prepared(
         let mut selection = select_configured_groups(GroupSelectionInputs {
             reason_limit: prepared.output.limit(),
             framework, root, changed_files: &graph::selection_changes(prepared, graph, framework, changed_files), graph, all_tests: &all_tests,
-            all_test_set: &all_test_set, test_filter: &test_filter,
+            support: &discovered_tests.support, all_test_set: &all_test_set, test_filter: &test_filter,
             coverage_hints: &coverage_hints, groups: &groups, target_only_group_index,
             targeted_candidates: &targeted_candidates, deleted: &deleted,
             lockfile_seed_result: lockfile_seed_result.as_ref(),

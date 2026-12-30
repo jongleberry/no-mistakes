@@ -64,11 +64,10 @@ fn parse_php_file(
         return http::yaml_route_facts(path, roots, apps, source);
     }
     let text = strip_comments_keep_strings(source);
-    let (php_names, declaration_lines) = imports::take_or_parse(path, source, sources)
-        .map_or_else(
-            || (None, Default::default()),
-            |facts| (Some(facts.names), facts.declarations),
-        );
+    let (php_names, declaration_lines) = imports::take_or_parse(path, source, sources).map_or_else(
+        || (None, Default::default()),
+        |facts| (Some(facts.names), facts.declarations),
+    );
     let (classes, declaration_lines): (Vec<_>, _) = declaration_lines.into_iter().unzip();
     let uses = php_use_bindings(&text);
     let requires = queue::extract_php_requires(&text);

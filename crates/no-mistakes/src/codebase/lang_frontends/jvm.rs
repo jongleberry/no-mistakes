@@ -128,7 +128,11 @@ pub(super) fn parse_jvm_symbols(path: &Path, sources: &SourceStore) -> Option<Jv
     let ext = path.extension()?.to_str()?;
     let cached = sources.existing_queue_tree(path);
     if let Some(tree) = cached {
-        return Some(extract_jvm_symbols(tree.root_node(), &source, ext != "java"));
+        return Some(extract_jvm_symbols(
+            tree.root_node(),
+            &source,
+            ext != "java",
+        ));
     }
     #[cfg(any(test, feature = "test-support"))]
     crate::ast::record_parse_path(path);

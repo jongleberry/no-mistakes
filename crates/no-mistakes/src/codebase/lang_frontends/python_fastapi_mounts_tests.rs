@@ -84,3 +84,47 @@ fn fastapi_factory_and_helper_preserve_known_prefixes_and_warn_on_unknown_receiv
         report.diagnostics
     );
 }
+
+#[test]
+fn fastapi_shadowing_keeps_factory_and_nested_scopes_separate() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/server-routes/mount-prefixes/fastapi-shadow");
+    let report = analyze_project(&root, None, &[]).unwrap();
+    let mut rows: Vec<_> = report
+        .routes
+        .iter()
+        .map(|r| (r.file.as_str(), r.method.as_str(), r.route.as_str()))
+        .collect();
+    rows.sort_unstable();
+    assert!(
+        rows.contains(&("routes.py", "GET", "/api/plain/ping")),
+        "{rows:?}"
+    );
+    assert!(rows.contains(&("routes.py", "GET", "/{item_id}")), "{rows:?}");
+    assert!(
+        !rows.iter().any(|(_, _, path)| path == &"/api/plain/*"),
+        "{rows:?}"
+    );
+    assert!(
+        !report
+            .routes
+            .iter()
+            .any(|r| r.raw_path == "/api/plain/{item_id}"),
+        "{:?}",
+        report.routes
+    );
+    assert!(
+        !rows.iter().any(|(_, _, path)| path == &"/p/plain/ping"),
+        "{rows:?}"
+    );
+    for needle in ["router prefix", "include_router receiver"] {
+        assert!(
+            report
+                .diagnostics
+                .iter()
+                .any(|d| d.file == "routes.py" && d.message.contains(needle)),
+            "missing diagnostic {needle:?}: {:?}",
+            report.diagnostics
+        );
+    }
+}

@@ -19,6 +19,7 @@ pub(super) fn apply_method(
     helpers: &HashMap<String, Vec<NativeRouteFact>>,
     env: &HashMap<String, RouterValue>,
     mounted: &mut HashSet<String>,
+    mod_prefix: &[String],
 ) {
     let RouterValue::Routes(routes) = base else {
         return;
@@ -33,8 +34,8 @@ pub(super) fn apply_method(
         .map(|r| r.path.clone());
     match method_name {
         "route" => apply_route(line, mc, routes, active_resource, active_scope),
-        "nest" => apply_nest(mc, routes, attrs, helpers, env, mounted),
-        "merge" => apply_merge(mc, routes, attrs, helpers, env, mounted),
+        "nest" => apply_nest(mc, routes, attrs, helpers, env, mounted, mod_prefix),
+        "merge" => apply_merge(mc, routes, attrs, helpers, env, mounted, mod_prefix),
         "service" => apply_service(
             mc,
             routes,
@@ -43,8 +44,9 @@ pub(super) fn apply_method(
             helpers,
             env,
             mounted,
+            mod_prefix,
         ),
-        "mount" => apply_mount(mc, routes, attrs, mounted),
+        "mount" => apply_mount(mc, routes, attrs, mounted, mod_prefix),
         _ => {}
     }
 }
@@ -97,6 +99,10 @@ fn apply_route(
     }
 }
 
+#[expect(
+    clippy::too_many_arguments,
+    reason = "Passes shared router evaluation context"
+)]
 fn apply_nest(
     mc: &ExprMethodCall,
     routes: &mut Vec<NativeRouteFact>,
@@ -104,6 +110,7 @@ fn apply_nest(
     helpers: &HashMap<String, Vec<NativeRouteFact>>,
     env: &HashMap<String, RouterValue>,
     mounted: &mut HashSet<String>,
+    mod_prefix: &[String],
 ) {
     let (Some(prefix), Some(sub_expr)) = (mc.args.first().and_then(lit_str), mc.args.get(1)) else {
         return;
@@ -111,7 +118,7 @@ fn apply_nest(
     if !prefix.starts_with('/') {
         return;
     }
-    let sub = eval_expr(sub_expr, attrs, helpers, env, mounted);
+    let sub = eval_expr(sub_expr, attrs, helpers, env, mounted, mod_prefix);
     for mut r in sub.into_routes() {
         if !r.method.starts_with("__ACTIX_") {
             r.path = join_route_prefix(&prefix, &r.path);
@@ -120,6 +127,10 @@ fn apply_nest(
     }
 }
 
+#[expect(
+    clippy::too_many_arguments,
+    reason = "Passes shared router evaluation context"
+)]
 fn apply_merge(
     mc: &ExprMethodCall,
     routes: &mut Vec<NativeRouteFact>,
@@ -127,9 +138,10 @@ fn apply_merge(
     helpers: &HashMap<String, Vec<NativeRouteFact>>,
     env: &HashMap<String, RouterValue>,
     mounted: &mut HashSet<String>,
+    mod_prefix: &[String],
 ) {
     if let Some(sub_expr) = mc.args.first() {
-        let sub = eval_expr(sub_expr, attrs, helpers, env, mounted);
+        let sub = eval_expr(sub_expr, attrs, helpers, env, mounted, mod_prefix);
         routes.extend(
             sub.into_routes()
                 .into_iter()

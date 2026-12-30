@@ -22,6 +22,7 @@ pub(super) struct RocketMount {
     pub(super) prefix: RocketMountPrefix,
     pub(super) targets: RocketMountTargets,
     pub(super) line: usize,
+    pub(super) inline_mod: Vec<String>,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -52,11 +53,20 @@ pub(super) fn extract_summary(
 
 #[derive(Default)]
 struct MountVisitor {
+    mod_stack: Vec<String>,
     use_aliases: HashMap<String, Vec<String>>,
     mounts: Vec<RocketMount>,
 }
 
 impl<'ast> Visit<'ast> for MountVisitor {
+    fn visit_item_mod(&mut self, item: &'ast syn::ItemMod) {
+        if item.content.is_some() {
+            self.mod_stack.push(item.ident.to_string());
+            visit::visit_item_mod(self, item);
+            self.mod_stack.pop();
+        }
+    }
+
     fn visit_item_use(&mut self, item: &'ast syn::ItemUse) {
         collect_use_aliases(&item.tree, &mut Vec::new(), &mut self.use_aliases);
         visit::visit_item_use(self, item);
@@ -77,6 +87,7 @@ impl<'ast> Visit<'ast> for MountVisitor {
                 prefix,
                 targets,
                 line: mc.method.span().start().line,
+                inline_mod: self.mod_stack.clone(),
             });
         }
         visit::visit_expr_method_call(self, mc);

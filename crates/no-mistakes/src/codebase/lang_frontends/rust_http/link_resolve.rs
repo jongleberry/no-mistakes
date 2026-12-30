@@ -99,17 +99,29 @@ pub(crate) fn link_cross_file(
                     next.extend_from_slice(&raw_segs[1..]);
                     segs = next;
                 }
-                let local_key = if segs.first().is_some_and(|s| s == "self") {
+                let local_suffix = if segs.first().is_some_and(|s| s == "self") {
                     segs[1..].join("::")
                 } else {
                     segs.join("::")
                 };
+                let local_key = if mount.inline_mod.is_empty() {
+                    local_suffix
+                } else {
+                    format!("{}::{local_suffix}", mount.inline_mod.join("::"))
+                };
                 if sum.attr_routes.contains_key(&local_key) {
                     continue;
                 }
+                let caller_mod = match (caller_file.module.as_deref(), mount.inline_mod.is_empty())
+                {
+                    (Some(m), false) => Some(format!("{m}.{}", mount.inline_mod.join("."))),
+                    (None, false) => Some(mount.inline_mod.join(".")),
+                    (Some(m), true) => Some(m.to_owned()),
+                    (None, true) => None,
+                };
                 let Some((target_path, fn_name)) = resolve_in_pkg(
                     caller_file.package.as_deref(),
-                    caller_file.module.as_deref(),
+                    caller_mod.as_deref(),
                     &segs,
                     &by_pkg_mod,
                     summaries,

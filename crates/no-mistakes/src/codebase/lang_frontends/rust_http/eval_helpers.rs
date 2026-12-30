@@ -1,4 +1,34 @@
+use super::eval::RouterValue;
+use crate::codebase::lang_frontends::http_evidence::NativeRouteFact;
+use std::collections::HashMap;
 use syn::{Expr, ExprLit, ExprMacro, Lit, Pat};
+
+// Keep registration statements on an existing router and Actix resource declarations.
+// A fresh builder chain ending in a semicolon never reaches the returned router.
+pub(super) fn discarded_builder(
+    mut expr: &Expr,
+    helpers: &HashMap<String, Vec<NativeRouteFact>>,
+) -> bool {
+    while let Expr::MethodCall(call) = expr {
+        expr = &call.receiver;
+    }
+    let Expr::Call(call) = expr else { return false };
+    let Expr::Path(path) = call.func.as_ref() else {
+        return false;
+    };
+    path.path.segments.last().is_some_and(|s| {
+        s.ident == "new" || s.ident == "build" || helpers.contains_key(&s.ident.to_string())
+    })
+}
+
+impl RouterValue {
+    pub(super) fn into_routes(self) -> Vec<NativeRouteFact> {
+        match self {
+            Self::Routes(r) => r,
+            Self::NotRouter => Vec::new(),
+        }
+    }
+}
 
 pub(super) fn pat_ident(pat: &Pat) -> Option<String> {
     match pat {

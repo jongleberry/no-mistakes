@@ -13,19 +13,26 @@ impl Reader<'_> {
         }
     }
 
+    fn fastapi_local_key(&self, local: &str) -> Option<String> {
+        for scope in self.scopes[1..].iter().rev() {
+            if let Some(key) = scope.fastapi_locals.get(local) {
+                return Some(key.clone());
+            }
+            if scope.modules.contains_key(local) {
+                return None;
+            }
+        }
+        self.file
+            .fastapi
+            .routers
+            .contains_key(local)
+            .then(|| local.to_owned())
+    }
+
     fn fastapi_ref(&self, expr: &Expr) -> super::FastApiRouterRef {
         if let Expr::Name(name) = expr {
-            let local = name.id.as_str();
-            if let Some(key) = self
-                .scopes
-                .iter()
-                .rev()
-                .find_map(|s| s.fastapi_locals.get(local))
-            {
-                return super::FastApiRouterRef::Local(key.clone());
-            }
-            if self.lookup_binding(local).1 == 0 && self.file.fastapi.routers.contains_key(local) {
-                return super::FastApiRouterRef::Local(local.to_owned());
+            if let Some(key) = self.fastapi_local_key(name.id.as_str()) {
+                return super::FastApiRouterRef::Local(key);
             }
         }
         match self.qualified(expr) {
@@ -85,19 +92,16 @@ impl Reader<'_> {
             .chain(call.arguments.keywords.iter().map(|kw| &kw.value))
         {
             if let Expr::Name(n) = arg {
-                let local = n.id.as_str();
-                if self.lookup_binding(local).1 == 0
-                    && self
+                if let Some(key) = self.fastapi_local_key(n.id.as_str()) {
+                    if self
                         .file
                         .fastapi
                         .routers
-                        .get(local)
+                        .get(&key)
                         .is_some_and(|i| !i.is_app)
-                {
-                    self.file
-                        .fastapi
-                        .unfollowed_passes
-                        .push((local.to_owned(), line));
+                    {
+                        self.file.fastapi.unfollowed_passes.push((key, line));
+                    }
                 }
             }
         }

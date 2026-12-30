@@ -83,3 +83,25 @@ fn rocket_reexport_follows_pub_use_and_warns_on_missing_handler() {
         report.diagnostics
     );
 }
+
+#[test]
+fn rocket_shadowed_inline_modules_resolve_to_their_own_scope() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/server-routes/mount-prefixes/rocket-shadow");
+    let report = analyze_project(&root, None, &[]).unwrap();
+    let mut rows: Vec<_> = report
+        .routes
+        .iter()
+        .map(|r| (r.file.as_str(), r.method.as_str(), r.route.as_str()))
+        .collect();
+    rows.sort_unstable();
+    assert_eq!(
+        rows,
+        vec![
+            ("src/lib.rs", "GET", "/"),
+            ("src/lib.rs", "GET", "/v1/users"),
+            ("src/lib.rs", "GET", "/v2/users"),
+        ]
+    );
+    assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
+}

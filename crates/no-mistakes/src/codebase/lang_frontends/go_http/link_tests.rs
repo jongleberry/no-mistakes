@@ -98,3 +98,23 @@ fn go_interface_group_call_warns_without_warning_on_stdlib_calls() {
         report.diagnostics
     );
 }
+
+#[test]
+fn go_shadowed_group_variable_stays_in_its_block_scope() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/server-routes/mount-prefixes/go-shadow");
+    let report = analyze_project(&root, None, &[]).unwrap();
+    let mut rows: Vec<_> = report
+        .routes
+        .iter()
+        .map(|r| (r.file.as_str(), r.method.as_str(), r.route.as_str()))
+        .collect();
+    rows.sort_unstable();
+    assert_eq!(
+        rows,
+        vec![
+            ("routes.go", "GET", "/v1/outer"),
+            ("routes.go", "GET", "/v2/inner"),
+        ]
+    );
+}

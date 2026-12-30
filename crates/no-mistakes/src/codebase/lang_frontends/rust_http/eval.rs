@@ -1,4 +1,4 @@
-pub(super) use super::eval_helpers::{lit_str, pat_ident, route_macro_handlers};
+pub(super) use super::eval_helpers::{discarded_builder, lit_str, pat_ident, route_macro_handlers};
 use crate::codebase::lang_frontends::http_evidence::NativeRouteFact;
 use std::collections::{HashMap, HashSet};
 use syn::{Block, Expr, ExprCall, ExprMethodCall, Stmt};
@@ -9,15 +9,6 @@ pub(super) enum RouterValue {
     NotRouter,
 }
 
-impl RouterValue {
-    pub(super) fn into_routes(self) -> Vec<NativeRouteFact> {
-        match self {
-            Self::Routes(r) => r,
-            Self::NotRouter => Vec::new(),
-        }
-    }
-}
-
 pub(super) fn eval_block(
     block: &Block,
     returns_router: bool,
@@ -25,13 +16,14 @@ pub(super) fn eval_block(
     helpers: &HashMap<String, Vec<NativeRouteFact>>,
     env: &mut HashMap<String, RouterValue>,
     mounted: &mut HashSet<String>,
+    mod_prefix: &[String],
 ) -> RouterValue {
     let mut accumulated = Vec::new();
     for stmt in &block.stmts {
         match stmt {
             Stmt::Local(local) => {
                 if let Some(init) = &local.init {
-                    let val = eval_expr(&init.expr, attrs, helpers, env, mounted);
+                    let val = eval_expr(&init.expr, attrs, helpers, env, mounted, mod_prefix);
                     if let Some(name) = pat_ident(&local.pat) {
                         env.insert(name, val);
                     }
@@ -41,7 +33,9 @@ pub(super) fn eval_block(
                 if returns_router && semi.is_some() && discarded_builder(expr, helpers) {
                     continue;
                 }
-                if let RouterValue::Routes(r) = eval_expr(expr, attrs, helpers, env, mounted) {
+                if let RouterValue::Routes(r) =
+                    eval_expr(expr, attrs, helpers, env, mounted, mod_prefix)
+                {
                     accumulated.extend(r);
                 }
             }
@@ -51,38 +45,32 @@ pub(super) fn eval_block(
     RouterValue::Routes(accumulated)
 }
 
-// Keep registration statements on an existing router and Actix resource declarations.
-// A fresh builder chain ending in a semicolon never reaches the returned router.
-fn discarded_builder(mut expr: &Expr, helpers: &HashMap<String, Vec<NativeRouteFact>>) -> bool {
-    while let Expr::MethodCall(call) = expr {
-        expr = &call.receiver;
-    }
-    let Expr::Call(call) = expr else { return false };
-    let Expr::Path(path) = call.func.as_ref() else {
-        return false;
-    };
-    path.path.segments.last().is_some_and(|s| {
-        s.ident == "new" || s.ident == "build" || helpers.contains_key(&s.ident.to_string())
-    })
-}
-
 pub(super) fn eval_expr(
     expr: &Expr,
     attrs: &HashMap<String, Vec<NativeRouteFact>>,
     helpers: &HashMap<String, Vec<NativeRouteFact>>,
     env: &HashMap<String, RouterValue>,
     mounted: &mut HashSet<String>,
+    mod_prefix: &[String],
 ) -> RouterValue {
     match expr {
-        Expr::Await(a) => eval_expr(&a.base, attrs, helpers, env, mounted),
-        Expr::Try(t) => eval_expr(&t.expr, attrs, helpers, env, mounted),
+        Expr::Await(a) => eval_expr(&a.base, attrs, helpers, env, mounted, mod_prefix),
+        Expr::Try(t) => eval_expr(&t.expr, attrs, helpers, env, mounted, mod_prefix),
         Expr::Return(r) => r.expr.as_ref().map_or(RouterValue::NotRouter, |e| {
-            eval_expr(e, attrs, helpers, env, mounted)
+            eval_expr(e, attrs, helpers, env, mounted, mod_prefix)
         }),
-        Expr::Paren(p) => eval_expr(&p.expr, attrs, helpers, env, mounted),
+        Expr::Paren(p) => eval_expr(&p.expr, attrs, helpers, env, mounted, mod_prefix),
         Expr::Block(b) => {
             let mut sub_env = env.clone();
-            eval_block(&b.block, true, attrs, helpers, &mut sub_env, mounted)
+            eval_block(
+                &b.block,
+                true,
+                attrs,
+                helpers,
+                &mut sub_env,
+                mounted,
+                mod_prefix,
+            )
         }
         Expr::Path(p) => {
             if let Some(ident) = p.path.get_ident() {
@@ -96,8 +84,8 @@ pub(super) fn eval_expr(
             }
             RouterValue::NotRouter
         }
-        Expr::Call(call) => eval_call(call, attrs, helpers, env, mounted),
-        Expr::MethodCall(mc) => eval_method_call(mc, attrs, helpers, env, mounted),
+        Expr::Call(call) => eval_call(call, attrs, helpers, env, mounted, mod_prefix),
+        Expr::MethodCall(mc) => eval_method_call(mc, attrs, helpers, env, mounted, mod_prefix),
         _ => RouterValue::NotRouter,
     }
 }
@@ -108,6 +96,7 @@ fn eval_call(
     helpers: &HashMap<String, Vec<NativeRouteFact>>,
     env: &HashMap<String, RouterValue>,
     mounted: &mut HashSet<String>,
+    mod_prefix: &[String],
 ) -> RouterValue {
     let Expr::Path(p) = call.func.as_ref() else {
         return RouterValue::NotRouter;
@@ -121,7 +110,9 @@ fn eval_call(
     let refs: Vec<&str> = segs.iter().map(String::as_str).collect();
     match refs.as_slice() {
         ["HttpServer", "new"] | ["actix_web", "HttpServer", "new"] => match call.args.first() {
-            Some(Expr::Closure(factory)) => eval_expr(&factory.body, attrs, helpers, env, mounted),
+            Some(Expr::Closure(factory)) => {
+                eval_expr(&factory.body, attrs, helpers, env, mounted, mod_prefix)
+            }
             _ => RouterValue::NotRouter,
         },
         ["Router", "new"]
@@ -167,7 +158,9 @@ fn eval_call(
             let routes: Vec<_> = call
                 .args
                 .iter()
-                .flat_map(|arg| eval_expr(arg, attrs, helpers, env, mounted).into_routes())
+                .flat_map(|arg| {
+                    eval_expr(arg, attrs, helpers, env, mounted, mod_prefix).into_routes()
+                })
                 .collect();
             if routes.is_empty() {
                 RouterValue::NotRouter
@@ -184,8 +177,9 @@ fn eval_method_call(
     helpers: &HashMap<String, Vec<NativeRouteFact>>,
     env: &HashMap<String, RouterValue>,
     mounted: &mut HashSet<String>,
+    mod_prefix: &[String],
 ) -> RouterValue {
-    let mut base = eval_expr(&mc.receiver, attrs, helpers, env, mounted);
+    let mut base = eval_expr(&mc.receiver, attrs, helpers, env, mounted, mod_prefix);
     super::eval_methods::apply_method(
         &mc.method.to_string(),
         mc.method.span().start().line,
@@ -195,6 +189,7 @@ fn eval_method_call(
         helpers,
         env,
         mounted,
+        mod_prefix,
     );
     base
 }

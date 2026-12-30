@@ -8,10 +8,10 @@ pub(super) fn extract_router_routes(
     attr_routes: &HashMap<String, Vec<NativeRouteFact>>,
 ) -> (Vec<NativeRouteFact>, HashSet<String>) {
     let mut fn_map = HashMap::new();
-    collect_items(&parsed.items, &mut fn_map);
+    collect_items(&parsed.items, &mut Vec::new(), &mut fn_map);
     let mut helper_names: Vec<String> = fn_map
         .iter()
-        .filter(|(_, f)| returns_router_or_scope(&f.0.output))
+        .filter(|(_, f)| returns_router_or_scope(&f.1.output))
         .map(|(name, _)| name.clone())
         .collect();
     helper_names.sort();
@@ -23,16 +23,17 @@ pub(super) fn extract_router_routes(
     for _ in 0..4 {
         let mut changed = false;
         for name in &helper_names {
-            let func = fn_map[name];
-            let mut env = seed_router_params(func.0);
+            let (mod_prefix, sig, body) = &fn_map[name];
+            let mut env = seed_router_params(sig);
             let mut local_mounted = HashSet::new();
             let val = eval_block(
-                func.1,
+                body,
                 true,
                 attr_routes,
                 &helper_routes,
                 &mut env,
                 &mut local_mounted,
+                mod_prefix,
             );
             let found = val.into_routes();
             if helper_routes.get(name) != Some(&found) {
@@ -48,15 +49,16 @@ pub(super) fn extract_router_routes(
     let mut fn_names: Vec<String> = fn_map.keys().cloned().collect();
     fn_names.sort();
     for name in &fn_names {
-        let func = fn_map[name];
-        let mut env = seed_router_params(func.0);
+        let (mod_prefix, sig, body) = &fn_map[name];
+        let mut env = seed_router_params(sig);
         let val = eval_block(
-            func.1,
+            body,
             helper_names.contains(name),
             attr_routes,
             &helper_routes,
             &mut env,
             &mut mounted,
+            mod_prefix,
         );
         if !helper_names.contains(name) {
             routes.extend(val.into_routes());
@@ -72,12 +74,18 @@ pub(super) fn extract_router_routes(
 
 fn collect_items<'a>(
     items: &'a [Item],
-    map: &mut HashMap<String, (&'a Signature, &'a syn::Block)>,
+    mod_stack: &mut Vec<String>,
+    map: &mut HashMap<String, (Vec<String>, &'a Signature, &'a syn::Block)>,
 ) {
     for item in items {
         match item {
             Item::Fn(func) => {
-                map.insert(func.sig.ident.to_string(), (&func.sig, &func.block));
+                let key = if mod_stack.is_empty() {
+                    func.sig.ident.to_string()
+                } else {
+                    format!("{}::{}", mod_stack.join("::"), func.sig.ident)
+                };
+                map.insert(key, (mod_stack.clone(), &func.sig, &func.block));
             }
             Item::Impl(block) => {
                 for item in &block.items {
@@ -88,14 +96,16 @@ fn collect_items<'a>(
                                 method.sig.ident.span().start().line,
                                 method.sig.ident
                             ),
-                            (&method.sig, &method.block),
+                            (mod_stack.clone(), &method.sig, &method.block),
                         );
                     }
                 }
             }
             Item::Mod(m) => {
                 if let Some((_, inner)) = &m.content {
-                    collect_items(inner, map);
+                    mod_stack.push(m.ident.to_string());
+                    collect_items(inner, mod_stack, map);
+                    mod_stack.pop();
                 }
             }
             _ => {}

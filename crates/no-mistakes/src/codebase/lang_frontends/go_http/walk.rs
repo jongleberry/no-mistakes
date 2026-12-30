@@ -170,6 +170,13 @@ pub(super) fn visit_node(
                 }
             }
         }
+        "block" => {
+            let mut block_env = env.clone();
+            let mut cursor = node.walk();
+            for child in node.named_children(&mut cursor) {
+                visit_node(child, source, helpers, &mut block_env, depth, sink, out);
+            }
+        }
         "call_expression" => handle_call(node, source, helpers, env, depth, sink, out),
         _ => {
             let mut cursor = node.walk();

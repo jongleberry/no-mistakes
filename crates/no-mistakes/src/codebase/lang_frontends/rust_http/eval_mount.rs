@@ -3,6 +3,10 @@ use crate::codebase::lang_frontends::http_evidence::{join_route_prefix, NativeRo
 use std::collections::{HashMap, HashSet};
 use syn::{Expr, ExprMethodCall};
 
+#[expect(
+    clippy::too_many_arguments,
+    reason = "Passes shared router evaluation context"
+)]
 pub(super) fn apply_service(
     mc: &ExprMethodCall,
     routes: &mut Vec<NativeRouteFact>,
@@ -11,6 +15,7 @@ pub(super) fn apply_service(
     helpers: &HashMap<String, Vec<NativeRouteFact>>,
     env: &HashMap<String, RouterValue>,
     mounted: &mut HashSet<String>,
+    mod_prefix: &[String],
 ) {
     let Some(arg) = mc.args.first() else {
         return;
@@ -24,7 +29,7 @@ pub(super) fn apply_service(
             }
         }
     } else {
-        let sub = eval_expr(arg, attrs, helpers, env, mounted);
+        let sub = eval_expr(arg, attrs, helpers, env, mounted, mod_prefix);
         let filtered = sub
             .into_routes()
             .into_iter()
@@ -38,6 +43,7 @@ pub(super) fn apply_mount(
     routes: &mut Vec<NativeRouteFact>,
     attrs: &HashMap<String, Vec<NativeRouteFact>>,
     mounted: &mut HashSet<String>,
+    mod_prefix: &[String],
 ) {
     let (Some(prefix), Some(Expr::Macro(mac))) =
         (mc.args.first().and_then(lit_str), mc.args.get(1))
@@ -49,8 +55,13 @@ pub(super) fn apply_mount(
     }
     if let Some(handlers) = route_macro_handlers(mac) {
         for name in handlers {
-            if let Some(facts) = attrs.get(&name) {
-                mounted.insert(name);
+            let key = if mod_prefix.is_empty() {
+                name
+            } else {
+                format!("{}::{name}", mod_prefix.join("::"))
+            };
+            if let Some(facts) = attrs.get(&key) {
+                mounted.insert(key);
                 push_scoped(routes, facts.clone(), Some(&prefix));
             }
         }

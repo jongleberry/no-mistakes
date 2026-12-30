@@ -77,6 +77,7 @@ pub(super) fn only_support(root: Node<'_>, source: &str) -> bool {
         match node.kind() {
             "php_tag" | "namespace_use_declaration" | "declare_statement" => {}
             "namespace_definition" if node.child_by_field_name("body").is_none() => {}
+            "trait_declaration" if !seen => seen = true,
             "class_declaration" if !seen => {
                 seen = true;
                 if !children(node).any(|n| n.kind() == "abstract_modifier")

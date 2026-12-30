@@ -51,7 +51,7 @@ fn is_support(path: &Path, sources: &SourceStore, runner: TestRunner) -> bool {
     if runner == TestRunner::Php {
         return php::only_support(root, &source);
     }
-    jvm_support(root, &source)
+    jvm_support(root, &source, runner == TestRunner::Kotlin)
 }
 
 fn children(node: Node<'_>) -> impl Iterator<Item = Node<'_>> {
@@ -62,7 +62,7 @@ fn children(node: Node<'_>) -> impl Iterator<Item = Node<'_>> {
         .into_iter()
 }
 
-fn jvm_support(root: Node<'_>, source: &str) -> bool {
+fn jvm_support(root: Node<'_>, source: &str, kotlin: bool) -> bool {
     let mut classes = children(root).filter(|n| {
         !matches!(
             n.kind(),
@@ -84,8 +84,11 @@ fn jvm_support(root: Node<'_>, source: &str) -> bool {
         return false;
     };
     if children(body).any(|n| match n.kind() {
+        // A Kotlin companion supplies static utilities, and enum and
+        // annotation declarations cannot be concrete JUnit subclasses.
+        "class_declaration" if kotlin && non_test_type(n, source) => false,
         "class_declaration" => !empty_nested_type(n),
-        "object_declaration" | "interface_declaration" | "companion_object" => true,
+        "object_declaration" | "interface_declaration" => true,
         _ => false,
     }) {
         return false;
@@ -93,13 +96,16 @@ fn jvm_support(root: Node<'_>, source: &str) -> bool {
     let mut cursor = class.walk();
     let modifiers = children(class).find(|n| n.kind() == "modifiers");
     if let Some(modifiers) = modifiers {
-        if children(modifiers).any(|n| n.kind().contains("annotation")) {
+        let is_abstract = modifiers
+            .children(&mut cursor)
+            .any(|n| &source[n.byte_range()] == "abstract");
+        if children(modifiers).any(|n| {
+            n.kind().contains("annotation")
+                && (!is_abstract || !kotlin || suite_annotation(&source[n.byte_range()]))
+        }) {
             return false;
         }
-        if modifiers
-            .children(&mut cursor)
-            .any(|n| &source[n.byte_range()] == "abstract")
-        {
+        if is_abstract {
             return true;
         }
     }
@@ -144,4 +150,20 @@ fn empty_nested_type(node: Node<'_>) -> bool {
         "class_body" => children(part).next().is_some(),
         _ => false,
     })
+}
+
+// JUnit suite annotations and custom runners can make an abstract
+// declaration an entry point. Parameterized runs its concrete subclasses.
+fn suite_annotation(annotation: &str) -> bool {
+    annotation.contains("Suite")
+        || (annotation.contains("RunWith") && !annotation.contains("Parameterized::class"))
+}
+
+fn non_test_type(class: Node<'_>, source: &str) -> bool {
+    children(class)
+        .filter(|n| n.kind() == "modifiers")
+        .any(|modifiers| {
+            children(modifiers)
+                .any(|part| matches!(&source[part.byte_range()], "enum" | "annotation"))
+        })
 }

@@ -93,3 +93,32 @@ fn runnable_commands_keep_custom_suites_and_ambiguous_sources() {
         serde_json::json!(["cs/Checks.csproj", "--no-restore"])
     );
 }
+
+#[test]
+fn runnable_same_package_users_prevent_module_fallback() {
+    for (runner, base, concrete) in [
+        (
+            "java",
+            "java/local/BaseTest.java",
+            "java/local/LowTest.java",
+        ),
+        ("kotlin", "kt/BaseVatTest.kt", "kt/ImplTest.kt"),
+        ("kotlin", "kt/BaseTest.kt", "kt/AmountTest.kt"),
+        ("php", "php/tests/BaseTest.php", "php/tests/LowTest.php"),
+        (
+            "php",
+            "php/tests/SharedChecks.php",
+            "php/tests/TraitTest.php",
+        ),
+    ] {
+        let plan = query(runner, "plan", base);
+        let tests = plan["selected_tests"].as_array().unwrap();
+        assert_eq!(tests.len(), 1, "{plan}");
+        assert_eq!(tests[0]["test_file"], concrete, "{plan}");
+        assert_eq!(plan["fallback_triggered"], false, "{plan}");
+    }
+    assert_eq!(
+        query("php", "plan", "php/tests/Helper.php")["fallback_triggered"],
+        true
+    );
+}

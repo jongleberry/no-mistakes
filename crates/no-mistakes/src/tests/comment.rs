@@ -31,18 +31,23 @@ fn escape_md_table_cell(s: &str) -> String {
 }
 
 pub fn render_markdown_plan(plan: &TestPlan) -> String {
+    markdown_with_files(plan, Default::default())
+}
+
+pub(super) fn markdown_with_files(plan: &TestPlan, files: super::WarningFiles) -> String {
     let mut out = String::new();
-    write_markdown_plan(plan, &mut out).expect("writing to a string");
+    write_markdown_plan(plan, &mut out, files).expect("writing to a string");
     out
 }
 
 pub(super) fn write_markdown_plan(
     plan: &TestPlan,
     out: &mut impl std::fmt::Write,
+    files: super::WarningFiles,
 ) -> std::fmt::Result {
     out.write_str("# 🧪 Test Impact Analysis\n\n")?;
 
-    if let Some(warning) = plan.unaccounted_warning(crate::tests::WarningFiles::Preview) {
+    if let Some(warning) = plan.unaccounted_warning(files) {
         writeln!(out, "⚠️ {warning}\n")?;
     }
     if plan.fallback_triggered {

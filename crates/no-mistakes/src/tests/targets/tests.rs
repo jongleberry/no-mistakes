@@ -292,8 +292,8 @@ fn cargo_targets_and_plan_warn_without_inventing_ambiguous_commands() {
             .collect(),
         ..Default::default()
     };
-    plan.finish(false, &[]);
-    plan.finish(false, &[]);
+    plan.finish(None, &[]);
+    plan.finish(None, &[]);
     assert_eq!(
         plan.warnings.len(),
         3,

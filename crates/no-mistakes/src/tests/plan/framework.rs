@@ -142,7 +142,7 @@ pub(super) fn generate_framework_plan(
             &mut plan.warnings,
             root,
             facts,
-            prepared.args().warning_files(),
+            args.warning_files(),
         );
         plan.warnings.extend(super::dotnet_warnings::evaluation(
             root,

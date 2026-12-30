@@ -72,6 +72,9 @@ pub struct ImpactedChecksArgs {
     /// Shorthand for --format json.
     #[arg(long, default_value_t = false, conflicts_with = "format")]
     pub json: bool,
+    /// List every file in planner warnings instead of previewing five.
+    #[arg(long)]
+    pub full_warning_files: bool,
     /// Test plan environment name from config.
     #[arg(long, default_value = "pre-push")]
     pub environment: String,

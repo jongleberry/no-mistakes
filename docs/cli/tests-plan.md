@@ -1,5 +1,9 @@
 # `no-mistakes tests plan`
 
+Long lists of files in planner warnings show the first five sorted paths,
+the remaining count and the total. The full list is available with
+`--full-warning-files` without changing the selection policy.
+
 An unfinished TypeScript or JavaScript edit can hide a path to a test.
 A `source-parse-error` warning names the file even when the selection is empty.
 Recovered imports still select tests. The warning alone never selects a full suite.

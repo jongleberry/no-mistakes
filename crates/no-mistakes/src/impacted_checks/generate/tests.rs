@@ -33,6 +33,7 @@ pub(super) fn request(
         generic_only: false,
         skip_always: false,
         timings: false,
+        full_warning_files: false,
         diagnose_empty: false,
     }
 }

@@ -32,6 +32,7 @@ fn run_live_analysis(
         direct_test_owner: false,
         format: None,
         json: true,
+        full_warning_files: false,
         include_comment: false,
         include_glob: Vec::new(),
     };

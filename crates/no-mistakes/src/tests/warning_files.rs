@@ -3,20 +3,22 @@ use std::path::{Path, PathBuf};
 
 const LIMIT: usize = 5;
 
-/// Keep the full list only when rendering the existing explain query.
+/// Remember the active runner even when multiple plans share a prepared request.
 #[derive(Clone, Copy, Default)]
 pub(super) enum WarningFiles {
     #[default]
     Preview,
+    Framework(super::TestFramework),
     All,
 }
 
 impl PlanArgs {
     pub(super) fn warning_files(&self) -> WarningFiles {
-        if !self.json && self.format == Some(PlanFormat::Explain) {
+        if self.full_warning_files || (!self.json && self.format == Some(PlanFormat::Explain)) {
             WarningFiles::All
         } else {
-            WarningFiles::Preview
+            self.framework
+                .map_or(WarningFiles::Preview, WarningFiles::Framework)
         }
     }
 }
@@ -59,7 +61,14 @@ impl WarningFiles {
         }
         let shown = files.take(LIMIT).collect::<Vec<_>>().join(separator);
         let remaining = count - LIMIT;
-        format!("{shown} and {remaining} more (see all {count} with `tests plan --format explain` using the same inputs)")
+        let runner = match self {
+            Self::Framework(framework) => format!(
+                " {}",
+                super::configured_plan::environment::framework_name(framework)
+            ),
+            _ => String::new(),
+        };
+        format!("{shown} and {remaining} more (see all {count} with `no-mistakes tests plan{runner} --format explain` using the same inputs)")
     }
 }
 

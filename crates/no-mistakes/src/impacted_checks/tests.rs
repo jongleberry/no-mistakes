@@ -60,6 +60,7 @@ fn args(files: &[&str]) -> ImpactedChecksArgs {
         generic_only: false,
         skip_always: false,
         timings: false,
+        full_warning_files: false,
         diagnose_empty: false,
     }
 }
@@ -88,6 +89,7 @@ fn fanout_args(root: &Path) -> ImpactedChecksArgs {
         generic_only: false,
         skip_always: false,
         timings: false,
+        full_warning_files: false,
         diagnose_empty: false,
     }
 }

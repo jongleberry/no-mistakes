@@ -37,7 +37,7 @@ fn finish_marks_missing_dependency_baselines_once_and_keeps_other_warnings() {
         ],
         ..Default::default()
     };
-    plan.finish(true, &[]);
+    plan.finish(Some(Default::default()), &[]);
 
     assert_eq!(
         plan.incomplete,
@@ -62,9 +62,9 @@ fn finish_marks_missing_dependency_baselines_once_and_keeps_other_warnings() {
         "the marker must not flip fallback"
     );
 
-    plan.finish(false, &[]);
+    plan.finish(None, &[]);
     assert_eq!(plan.incomplete.len(), 1);
-    // `finish(false)` does not regenerate or clear a comment from an earlier pass.
+    // `finish(None)` does not regenerate or clear a comment from an earlier pass.
     assert!(plan
         .comment
         .as_deref()
@@ -81,7 +81,7 @@ fn finish_clears_a_stale_incomplete_marker_when_baselines_are_present() {
         warnings: vec![warning("package-dependency-untraceable", "package.json")],
         ..Default::default()
     };
-    plan.finish(false, &[]);
+    plan.finish(None, &[]);
     assert!(plan.incomplete.is_empty(), "{plan:#?}");
     let json = serde_json::to_value(&plan).unwrap();
     assert!(json.get("incomplete").is_none(), "{json}");

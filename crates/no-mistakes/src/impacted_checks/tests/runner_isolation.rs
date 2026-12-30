@@ -31,6 +31,7 @@ fn impacted_checks_reuse_one_parse_pass_without_cross_runner_tests() {
         generic_only: false,
         skip_always: false,
         timings: false,
+        full_warning_files: false,
         diagnose_empty: false,
     };
 

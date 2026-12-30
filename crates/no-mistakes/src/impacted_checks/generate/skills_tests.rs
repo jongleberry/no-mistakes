@@ -52,6 +52,7 @@ fn report_in(fixture: &str, files: &[&str]) -> ImpactedChecksReport {
         generic_only: false,
         skip_always: false,
         timings: false,
+        full_warning_files: false,
         diagnose_empty: false,
     };
     generate_impacted_checks(&args).unwrap()

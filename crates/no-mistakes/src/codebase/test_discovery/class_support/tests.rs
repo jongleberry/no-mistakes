@@ -13,11 +13,17 @@ fn custom_php_skips_trees_only_when_abstract_is_impossible() {
     assert!(needs_support_tree(&source, false));
 
     let custom = [root];
-    for (path, expected) in paths.iter().zip([false, true, false]) {
+    let [price, base, label] = &paths;
+    for (path, support, parsed) in [
+        (price, false, false),
+        (base, true, true),
+        (label, false, true),
+    ] {
         assert_eq!(
             is_support(path, &sources, TestRunner::Php, &custom),
-            expected,
+            support,
             "{path:?}"
         );
+        assert_eq!(sources.has_cached_queue_tree(path), parsed, "{path:?}");
     }
 }

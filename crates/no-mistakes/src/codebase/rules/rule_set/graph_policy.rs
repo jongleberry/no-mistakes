@@ -13,6 +13,8 @@ use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::suppression::SuppressedFinding;
 use std::path::{Path, PathBuf};
 
+pub mod boundary;
+pub use boundary::BoundaryRules;
 pub mod export_dep;
 pub use export_dep::ExportDepRules;
 pub mod policy;
@@ -79,4 +81,5 @@ pub struct GraphPolicyRules {
     pub required_entrypoint_reachability_check: RequiredEntrypointReachabilityCheck,
     pub export_dep: ExportDepRules,
     pub policy: PolicyRules,
+    pub boundary: BoundaryRules,
 }

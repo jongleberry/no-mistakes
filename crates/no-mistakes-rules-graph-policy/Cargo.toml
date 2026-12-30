@@ -25,6 +25,9 @@ workspace = true
 [lib]
 crate-type = ["rlib"]
 
+[features]
+test-instrumentation = ["no-mistakes-core/test-instrumentation"]
+
 [dependencies]
 anyhow = "1"
 dashmap = "6.2.1"
@@ -36,7 +39,11 @@ no-mistakes-invocation.workspace = true
 no-mistakes-lockfile.workspace = true
 no-mistakes-rule-kernel.workspace = true
 no-mistakes-ts-facts.workspace = true
+oxc_ast = "0.164.0"
+oxc_ast_visit = "0.164.0"
 oxc_semantic = "0.164.0"
+oxc_span = "0.164.0"
+oxc_syntax = "0.164.0"
 proc-macro2 = { version = "1", default-features = false, features = ["span-locations"] }
 rayon = "1.10"
 regex = "1"
@@ -48,6 +55,8 @@ serde_yaml.workspace = true
 spdx = "0.13.8"
 syn = { version = "3", default-features = false, features = ["parsing", "printing", "full", "visit"] }
 toml = { version = "1.1", default-features = false, features = ["std", "parse", "serde"] }
+tree-sitter = "=0.27.3"
+tree-sitter-swift = "=0.7.4"
 url = "2.5"
 
 [dev-dependencies]
@@ -55,5 +64,4 @@ ignore = "0.4"
 no-mistakes-core = { workspace = true, features = ["test-support"] }
 oxc_allocator = "0.164.0"
 oxc_parser = "0.164.0"
-oxc_span = "0.164.0"
 tempfile = "3"

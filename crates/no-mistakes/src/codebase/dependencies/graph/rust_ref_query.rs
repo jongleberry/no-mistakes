@@ -4,6 +4,7 @@ fn lang_name_files(
     declaration: &Path,
     name: &str,
     linked: &BTreeSet<PathBuf>,
+    python: &mut crate::codebase::lang_frontends::PythonMethodResolver,
     symbols: Option<&crate::codebase::lang_frontends::CorrespondenceFacts>,
 ) -> BTreeSet<PathBuf> {
     let mut sources = BTreeSet::new();
@@ -14,13 +15,13 @@ fn lang_name_files(
         if let Some(method) = crate::codebase::lang_frontends::python_method_target(
             facts, declaration, name,
         ) {
-            let matches = crate::codebase::lang_frontends::python_method_matches(facts, &method);
+            let matches = python.resolve(facts, &method);
             sources.extend(
                 matches
                     .certain
-                    .into_iter()
-                    .map(|use_| use_.file)
-                    .filter(|path| path != declaration),
+                    .iter()
+                    .filter(|use_| use_.file != declaration)
+                    .map(|use_| use_.file.clone()),
             );
             if name.contains('.') {
                 return sources;

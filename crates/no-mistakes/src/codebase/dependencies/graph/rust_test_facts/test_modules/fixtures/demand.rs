@@ -66,8 +66,7 @@ pub(crate) fn materialize_rust_fixture_edges(
 
     // Resolve with the same precedence as eager expansion. A local exact or
     // directory hit blocks suffix fallback even when the local file is unreachable.
-    let (suffix_index, dir_index) =
-        build_fixture_indexes(root, all_files, sources.plan_links.get().map(AsRef::as_ref));
+    let index = build_fixture_indexes(root, all_files, sources.plan_links.get().map(AsRef::as_ref));
     let target_set: FxHashMap<&Path, ()> = all_files.iter().map(|p| (p.as_path(), ())).collect();
     let mut processed = PathSet::default();
     let mut endpoints: FxHashMap<PathBuf, NodeId> = fx_map();
@@ -83,11 +82,9 @@ pub(crate) fn materialize_rust_fixture_edges(
                     Some(prefix) => (prefix, &mut computed),
                     None => (spec.as_str(), &mut confirmed),
                 };
-                for target in
-                    resolve_fixture_spec(file, owner, spec, &suffix_index, &dir_index, &target_set)
-                {
-                    if reachable.contains(*target) && !processed.contains(*target) {
-                        targets.insert(*target);
+                for target in resolve_fixture_spec(file, owner, spec, &index, &target_set) {
+                    if reachable.contains(target) && !processed.contains(target) {
+                        targets.insert(target);
                     }
                 }
             }
@@ -125,9 +122,7 @@ pub(crate) fn materialize_rust_fixture_edges(
             .rust_test_facts
             .compiled
             .record_build_resources(|file, owner, spec| {
-                resolve_fixture_spec(file, owner, spec, &suffix_index, &dir_index, &target_set)
-                    .iter()
-                    .copied()
+                resolve_fixture_spec(file, owner, spec, &index, &target_set)
                     .filter(|target| reachable.contains(*target))
             });
     }

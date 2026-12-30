@@ -71,7 +71,8 @@ impl ValueImportProjection<'_, '_> {
             ExportedCallableResolution::Ambiguous(paths) => used.ambiguous.extend_from_slice(paths),
             // Assets such as JSON cannot relay a TypeScript export.
             ExportedCallableResolution::Unknown | ExportedCallableResolution::Absent
-                if is_indexable(export.0) =>
+                if is_indexable(export.0)
+                    || crate::codebase::ts_source::is_component(export.0) =>
             {
                 used.files.push(None);
             }

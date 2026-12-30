@@ -3,9 +3,9 @@ use super::lines;
 use super::load::{rel, Corpus};
 use crate::codebase::dependencies::graph::rust_test_facts::BuildTargetGap;
 use crate::codebase::dependencies::graph::{EdgeKind, ReferenceFacts, UndecidedSources};
-use crate::codebase::lang_frontends::{CollectedLangFacts, LangFactMap};
+use crate::codebase::lang_frontends::{CollectedLangFacts, LangFactMap, PythonMethodResolver};
 use crate::codebase::ts_source::SourceStore;
-use std::cell::OnceCell;
+use std::cell::{OnceCell, RefCell};
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -23,6 +23,7 @@ pub(super) struct View {
     pub(super) jvm_symbols: OnceCell<crate::codebase::lang_frontends::CorrespondenceFacts>,
     linked_sources: OnceCell<HashMap<PathBuf, BTreeSet<PathBuf>>>,
     undecided: OnceCell<UndecidedSources>,
+    pub(super) python: RefCell<PythonMethodResolver>,
 }
 
 pub(super) type LangFactProjection = fn(&CollectedLangFacts) -> &LangFactMap;
@@ -74,7 +75,8 @@ impl View {
             .get_or_init(|| facts.linked_sources_map(undecided, symbols));
         let empty = BTreeSet::new();
         let linked = by_target.get(decl_file).unwrap_or(&empty);
-        let mut users = facts.reference_files(decl_file, name, linked, symbols);
+        let mut python = self.python.borrow_mut();
+        let mut users = facts.reference_files(decl_file, name, linked, &mut python, symbols);
         users.extend(jvm.into_iter().flat_map(|jvm| jvm.users(name)));
         users
     }
@@ -180,6 +182,7 @@ impl View {
             jvm_symbols: OnceCell::new(),
             linked_sources: OnceCell::new(),
             undecided: OnceCell::new(),
+            python: RefCell::default(),
         }
     }
 }

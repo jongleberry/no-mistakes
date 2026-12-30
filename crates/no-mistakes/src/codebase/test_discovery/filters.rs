@@ -166,14 +166,15 @@ fn is_kotlin_test_path(rel: &str) -> bool {
 }
 
 fn is_elixir_test_path(rel: &str) -> bool {
+    // Mix compiles `.ex` files as library code, never `.exs`: every
+    // `*_test.exs` is a suite wherever it sits, including inside `lib/`.
     rel.rsplit('/').next().unwrap_or(rel).ends_with("_test.exs")
 }
 
 fn is_dart_test_path(rel: &str) -> bool {
-    rel.rsplit('/')
-        .next()
-        .unwrap_or(rel)
-        .ends_with("_test.dart")
+    // Discovery checks package ownership and possible entry points together
+    // in dart_library_without_main once it has the source inventory.
+    rel.ends_with("_test.dart")
 }
 
 fn has_path_segment_pair(path: &str, first: &str, second: &str) -> bool {

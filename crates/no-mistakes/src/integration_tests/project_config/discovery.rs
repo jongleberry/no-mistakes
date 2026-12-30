@@ -145,20 +145,28 @@ pub fn workspace_vitest_configs(
         "vite.config.mjs",
         "vite.config.cjs",
     ];
-    let config = |dir: &Path| {
+    let configs = |dir: &Path| {
         VITEST_CONFIGS
             .iter()
             .chain(VITE)
             .map(|name| dir.join(name))
-            .find(|path| inventory.id_for_normalized_path(path).is_some())
+            .filter(|path| inventory.id_for_normalized_path(path).is_some())
+            .collect::<Vec<_>>()
     };
-    if config(root).is_some() {
+    if !configs(root).is_empty() {
         return Vec::new();
     }
     let mut paths = workspace
         .packages
         .iter()
-        .filter_map(|package| config(&package.dir))
+        .flat_map(|package| {
+            // Include all project arrays as at the root. Keep the first
+            // inferred config for tests only its custom patterns select.
+            configs(&package.dir).into_iter().enumerate().filter_map(|(index, path)| {
+                (index == 0 || crate::integration_tests::test_config::vitest::is_vitest_project_array_path(&path))
+                    .then_some(path)
+            })
+        })
         .map(|path| crate::codebase::ts_source::relative_slash_path(root, &path))
         .collect::<Vec<_>>();
     paths.sort();

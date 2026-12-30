@@ -67,6 +67,32 @@ fn rust_origin_traces_are_only_run_for_reference_queries() {
     assert!(count(&references) > 0);
 }
 
+#[test]
+fn python_reuses_receiver_matches_without_mixing_same_named_methods() {
+    use super::super::python_receivers::method_matches;
+    use std::sync::Arc;
+
+    let root =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/symbols/python-receiver-reuse");
+    let view = super::super::reference_view(Path::new("meters.py"), Some(&root), None, None)
+        .unwrap()
+        .unwrap();
+    let reader = view.root.join("reader.py");
+    let matches = |name| method_matches(&view, name).unwrap().1;
+    let first = matches("Meter.read");
+    assert_eq!(view.reference_files("Meter.read"), [reader.clone()].into());
+    assert!(Arc::ptr_eq(&first, &matches("Meter.read")));
+    assert_eq!(first.certain[0].line, 5);
+    assert_eq!(first.uncertain[0].line, 9);
+
+    assert!(view.reference_files("Clock.read").is_empty());
+    let clock = matches("Clock.read");
+    assert!(clock.certain.is_empty());
+    assert_eq!(clock.uncertain, first.uncertain);
+    assert_eq!(view.reference_files("reset"), [reader].into());
+    assert_eq!(matches("Meter.read"), first);
+}
+
 fn scoped_view(fixture: &str, file: &str) -> super::View {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/symbols")

@@ -49,9 +49,8 @@ fn project_export_reads(
     let scope = inputs
         .config_options
         .and_then(|config| config.export_readers.as_ref());
-    let files: Vec<_> = inputs
-        .graph_files
-        .indexable()
+    let source_files = inputs.graph_files.import_sources(Some(facts));
+    let files: Vec<_> = source_files
         .par_iter()
         .filter(|path| inputs.plan.calls || scope.is_none_or(|paths| paths.contains(*path)))
         .map(|path| {

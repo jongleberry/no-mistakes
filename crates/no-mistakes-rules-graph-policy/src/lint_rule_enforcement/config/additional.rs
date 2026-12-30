@@ -106,6 +106,12 @@ fn biome_rules(linter: &Value) -> Result<Value> {
                 if name == "recommended" && level.is_boolean() {
                     continue;
                 }
+                let level = if let Some(rule) = level.as_object() {
+                    allowed_keys(rule, &["level", "options"])?;
+                    rule.get("level").context("expected Biome rule level")?
+                } else {
+                    level
+                };
                 ensure!(
                     matches!(level.as_str(), Some("error" | "warn" | "off" | "info")),
                     "unsupported Biome rule"

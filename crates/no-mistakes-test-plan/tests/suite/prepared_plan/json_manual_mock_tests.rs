@@ -242,7 +242,7 @@ fn manual_mock_paths_and_forwarded_runners() {
         ] {
             let mut args = framework_args(&root, framework);
             args.changed_file = vec![root.join(&changed)];
-            let plan = no_mistakes_core::tests::plan::detailed_plan(&args).unwrap();
+            let plan = no_mistakes_test_plan::plan::detailed_plan(&args).unwrap();
             let expected: Vec<_> = names
                 .iter()
                 .map(|name| format!("{name}-{suffix}"))
@@ -280,7 +280,7 @@ fn manual_mock_paths_require_runner_identity_through_local_exports() {
     let root = fixture.path().canonicalize().unwrap();
     let mut args = framework_args(&root, TestFramework::Vitest);
     args.changed_file = vec![root.join("__mocks__/clock.ts")];
-    let plan = no_mistakes_core::tests::plan::detailed_plan(&args).unwrap();
+    let plan = no_mistakes_test_plan::plan::detailed_plan(&args).unwrap();
     assert_selected(&plan, &["named.test.ts"], "only the imported runner");
     assert!(plan.warnings.is_empty(), "{:?}", plan.warnings);
 }
@@ -330,7 +330,7 @@ fn manual_mock_paths_preserve_partial_evidence_and_warn_per_line() {
     ] {
         let mut args = framework_args(&root, framework);
         args.changed_file = vec![root.join(changed)];
-        let plan = no_mistakes_core::tests::plan::detailed_plan(&args).unwrap();
+        let plan = no_mistakes_test_plan::plan::detailed_plan(&args).unwrap();
         assert_selected(&plan, &selected, changed);
         let mut warnings: Vec<_> = plan
             .warnings
@@ -373,7 +373,7 @@ fn manual_runner_aliases_and_competing_stars() {
         let root = fixture.path().canonicalize().unwrap();
         let mut args = framework_args(&root, TestFramework::Vitest);
         args.changed_file = vec![root.join(changed)];
-        let plan = no_mistakes_core::tests::plan::detailed_plan(&args).unwrap();
+        let plan = no_mistakes_test_plan::plan::detailed_plan(&args).unwrap();
         assert_selected(&plan, &selected, changed);
         let mut actual: Vec<_> = plan
             .warnings

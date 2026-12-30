@@ -418,7 +418,8 @@ Look for `unreadable-markdown` in `diagnostics` of `dependencies()` and
 `impactedChecks()`. It names a Markdown page (`file`) whose links are missing.
 
 An empty named-framework `testsPlan()` result carries `unconfigured-test-runner`
-when the requested runner is not configured but another runner is. Read the
+when the requested runner is not configured, another runner is, and planner
+discovery finds no tests that runner could plan for any change. Read the
 warning's message for the requested and configured runners, then configure the
 missing `tests.<runner>` section or use a configured runner.
 

@@ -157,11 +157,13 @@ recovered projects. Non-code dependencies still count—static Markdown or
 workflow resources referenced by a Vitest test remain valid impact paths.
 
 An empty named-framework plan carries `unconfigured-test-runner` when the
-requested runner is not configured but another runner is. Read the warning's
+requested runner is not configured, another runner is, and planner discovery
+finds no tests that runner could plan for any change. Read the warning's
 message for the requested and configured runners, then configure the missing
 `tests.<runner>` section or rerun with a configured runner. The warning is not
-emitted when the requested runner is configured, no runner is configured, or
-the plan still selected tests.
+emitted when the requested runner is configured, no runner is configured,
+planner discovery is inconclusive or the plan already falls back, or discovery
+finds tests even though the current change selects none.
 
 Key flags:
 

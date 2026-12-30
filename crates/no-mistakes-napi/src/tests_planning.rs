@@ -11,117 +11,12 @@ include!("tests_planning/direct_import_limit.rs");
 include!("tests_planning/target_scoped_triggers.rs");
 include!("tests_planning/task_inputs.rs");
 include!("tests_planning/unresolved_config.rs");
+include!("tests_planning/unconfigured_runner.rs");
 include!("tests_planning/plan_scope.rs");
 include!("tests_planning/vitest_barrel.rs");
+include!("tests_planning/vitest_setup_fallback.rs");
 include!("tests_planning/cargo_workspace.rs");
 include!("tests_planning/unread_backend.rs");
-
-#[test]
-fn tests_plan_napi_reports_unconfigured_runner_warning() {
-    let root = fixture_root("jest-test-plan");
-    let output = tests_plan_json_impl(crate::options::test_json_arg(
-        json!({
-            "framework": "jest",
-            "root": root,
-            "config": "vitest-only.no-mistakes.yml",
-            "changedFiles": ["src/value.ts"],
-        })
-        .to_string(),
-    ))
-    .unwrap();
-    let plan: serde_json::Value = serde_json::from_str(&output).unwrap();
-
-    assert_eq!(plan["selected_tests"], json!([]), "{plan:#}");
-    let warnings = plan["warnings"].as_array().unwrap();
-    assert_eq!(warnings.len(), 1, "{plan:#}");
-    assert_eq!(warnings[0]["type"], "unconfigured-test-runner");
-    assert_eq!(warnings[0]["file"], "tests.jest");
-    let message = warnings[0]["message"].as_str().unwrap();
-    assert!(message.contains("`jest`"), "{message}");
-    assert!(message.contains("`vitest`"), "{message}");
-}
-
-#[test]
-fn tests_plan_json_union_applies_vitest_setup_fallback() {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/test-plan/vitest-setup-dependencies");
-    let output = tests_plan_json_impl(
-        crate::options::test_json_arg(json!({
-            "root": root,
-            "changedFiles": ["config/setup-selector.ts"]
-        })
-        .to_string(),)
-    )
-    .unwrap();
-    let plan: serde_json::Value = serde_json::from_str(&output).unwrap();
-
-    assert_eq!(plan["fallback_triggered"], true);
-    assert!(plan["warnings"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|warning| { warning["type"] == "vitest-setup-dynamic" }));
-    assert_eq!(
-        plan["selected_tests"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|test| test["test_file"].as_str().unwrap())
-            .collect::<Vec<_>>(),
-        ["inherits/inherited.test.ts"]
-    );
-}
-
-#[test]
-fn tests_plan_json_tracks_commonjs_dynamic_setup_helper() {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/test-plan/vitest-setup-dependencies");
-    let output = tests_plan_json_impl(
-        crate::options::test_json_arg(json!({
-            "framework": "vitest",
-            "root": root,
-            "changedFiles": ["config/dynamic-commonjs-values.cjs"]
-        })
-        .to_string(),)
-    )
-    .unwrap();
-    let plan: serde_json::Value = serde_json::from_str(&output).unwrap();
-
-    assert_eq!(plan["fallback_triggered"], true, "{plan:#}");
-    assert_eq!(
-        plan["selected_tests"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|test| test["test_file"].as_str().unwrap())
-            .collect::<Vec<_>>(),
-        ["commonjs-closure-owner/commonjs-closure.test.ts"]
-    );
-}
-
-#[test]
-fn tests_plan_json_setup_fallback_spends_dependency_group_budget() {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/test-plan/vitest-setup-dependencies");
-    let output = tests_plan_json_impl(
-        crate::options::test_json_arg(json!({
-            "framework": "vitest",
-            "root": root,
-            "config": "dependency-limit.no-mistakes.yml",
-            "changedFiles": ["setup/conditional-a.ts", "config/setup-selector.ts"]
-        })
-        .to_string(),)
-    )
-    .unwrap();
-    let plan: serde_json::Value = serde_json::from_str(&output).unwrap();
-
-    assert_eq!(plan["fallback_triggered"], true, "{plan:#}");
-    assert_eq!(plan["groups"].as_array().unwrap().len(), 1, "{plan:#}");
-    assert_eq!(plan["groups"][0]["type"], "dependencies");
-    assert_eq!(plan["groups"][0]["limit"], 1);
-    assert_eq!(plan["groups"][0]["selected"].as_array().unwrap().len(), 1);
-    assert_eq!(plan["selected_tests"].as_array().unwrap().len(), 1);
-}
 
 #[test]
 fn tests_plan_why_comment_and_graph_exports_return_reports() {

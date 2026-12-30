@@ -146,7 +146,8 @@ export interface TestPlanWarning {
    * changed file.
    * For `test-plan-group-truncated`, file identifies the capped group (e.g. `vitest.groups[0]`).
    * `unconfigured-test-runner` means a named framework plan stayed empty while
-   * the requested runner is not configured and another runner is. Its `file`
+   * the requested runner is not configured, another runner is, and planner
+   * discovery finds no tests that runner could plan for any change. Its `file`
    * names the missing `tests.<runner>` setting and its message names the
    * requested and configured runners.
    * `go-module-not-in-go-work` names a Go module whose test command fails,

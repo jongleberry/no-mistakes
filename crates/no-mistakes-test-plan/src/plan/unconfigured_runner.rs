@@ -1,4 +1,6 @@
-use no_mistakes_core::tests::configured_plan::framework_name;
+use no_mistakes_core::tests::configured_plan::{
+    discover_framework_tests_from_prepared, framework_name,
+};
 use no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest;
 use no_mistakes_core::tests::{PlanArgs, TestPlan, Warning};
 
@@ -7,6 +9,22 @@ pub(super) fn apply(args: &PlanArgs, prepared: &PreparedTestPlanRequest, plan: &
         return;
     };
     if !plan.selected_tests.is_empty() {
+        return;
+    }
+    let discovery_args = PlanArgs {
+        include_glob: Vec::new(),
+        ..args.clone()
+    };
+    let Ok(discovered) =
+        discover_framework_tests_from_prepared(&discovery_args, framework, prepared)
+    else {
+        return;
+    };
+    if !discovered.tests.is_empty()
+        || !discovered.warnings.is_empty()
+        || !discovered.failed_projects.is_empty()
+        || plan.fallback_triggered
+    {
         return;
     }
     let configured = crate::runner_presence::configured_test_frameworks(

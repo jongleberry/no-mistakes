@@ -22,7 +22,8 @@ Vitest `cwd` as `tests plan` and `tests targets`. See [test selection](node-api/
 
 `testsPlan()` returns the same `unconfigured-test-runner` warning as the CLI
 when a named framework plan is empty, the requested runner is not configured,
-and another runner is. The warning is part of `TestPlanWarning`; its `file`
+another runner is configured, and planner discovery finds no tests that runner
+could plan for any change. The warning is part of `TestPlanWarning`; its `file`
 names the missing `tests.<runner>` setting and its message names the requested
 and configured runners.
 

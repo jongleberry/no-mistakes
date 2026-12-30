@@ -127,3 +127,54 @@ fn test_plan_jest_empty_configs_selects_nothing() {
     let plan: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
     assert!(selected_files(&plan).is_empty());
 }
+
+#[test]
+fn test_plan_discovered_vitest_layouts_stay_quiet_for_unrelated_changes() {
+    let cases = [
+        (
+            "vitest-discovery-vite-config",
+            "src/a.ts",
+            "src/a.test.ts",
+        ),
+        (
+            "vitest-discovery-nested-config",
+            "packages/p/src/a.ts",
+            "packages/p/src/a.test.ts",
+        ),
+        (
+            "vitest-discovery-workspace",
+            "src/a.ts",
+            "src/a.test.ts",
+        ),
+    ];
+    for (name, changed, test_file) in cases {
+        let root = fixture(name);
+        let impacted = plan("vitest", &root, changed);
+        assert_eq!(selected_files(&impacted), vec![test_file], "{impacted:#}");
+        assert_eq!(impacted["warnings"], serde_json::json!([]), "{impacted:#}");
+
+        let unrelated = plan("vitest", &root, "README.md");
+        assert!(selected_files(&unrelated).is_empty(), "{unrelated:#}");
+        assert_eq!(unrelated["warnings"], serde_json::json!([]), "{unrelated:#}");
+    }
+}
+
+#[test]
+fn test_plan_discovered_nested_playwright_stays_quiet_for_unrelated_changes() {
+    let root = fixture("playwright-discovery-nested");
+    let impacted = plan(
+        "playwright",
+        &root,
+        "packages/e2e/playwright/helper.ts",
+    );
+    assert_eq!(
+        selected_files(&impacted),
+        vec!["packages/e2e/playwright/a.spec.ts"],
+        "{impacted:#}"
+    );
+    assert_eq!(impacted["warnings"], serde_json::json!([]), "{impacted:#}");
+
+    let unrelated = plan("playwright", &root, "README.md");
+    assert!(selected_files(&unrelated).is_empty(), "{unrelated:#}");
+    assert_eq!(unrelated["warnings"], serde_json::json!([]), "{unrelated:#}");
+}

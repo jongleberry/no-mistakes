@@ -177,7 +177,7 @@ fn cargo_deps_scope_workspace_crate_heads_to_declared_dependencies() {
 #[test]
 fn overrides_keep_declared_paths_as_candidates() {
     let root = crate::codebase::ts_resolver::normalize_path(
-        &std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test-cases/codebase-analysis/review-241/fixture"),
+        &rel(std::path::Path::new(env!("CARGO_MANIFEST_DIR")), "../../test-cases/codebase-analysis/review-241/fixture"),
     );
     let graph = build_native_graph(&root, native_plan());
     let caller = rel(&root, "app/src/lib.rs");

@@ -181,3 +181,31 @@ fn collect_dotnet_facts_builds_inventory_index_once_across_projects() {
     assert_eq!(facts.projects.len(), 2);
     assert_eq!(build_count, 1);
 }
+
+#[test]
+fn unreadable_copy_owner_reports_failure_and_keeps_readable_projects() {
+    use crate::codebase::ts_source::{FileInventory, MsbuildError, SourceStore};
+
+    let root = saved_plan("dotnet-auto-data");
+    let missing = root.join("Missing.Tests.csproj");
+    let menu = root.join("Menu.Tests/Menu.Tests.csproj");
+    let changed = root.join("Menu.Tests/large.json");
+    // The first project disappeared between taking the inventory and reading it.
+    let files = [
+        missing.clone(),
+        menu.clone(),
+        root.join("Menu.Tests/MenuTests.cs"),
+        changed.clone(),
+    ];
+    let sources = SourceStore::new(std::sync::Arc::new(FileInventory::from_paths(&files)));
+    let mut facts = super::super::DotnetFactMap::default();
+    facts.discover_copy_owners(&files, std::slice::from_ref(&changed), &sources, |_| true);
+
+    assert!(facts.failed_projects.contains(&missing));
+    assert!(sources.msbuild_errors().any(|error| matches!(
+        error,
+        MsbuildError::Project { path, reason }
+            if path == missing && reason.contains("Cannot read project copy items")
+    )));
+    assert!(facts.projects[&menu].copied_files.contains(&changed));
+}

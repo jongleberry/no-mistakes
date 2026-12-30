@@ -370,3 +370,95 @@ fn linked_directory_path_parity() {
     assert_eq!(plan["fallback_triggered"], false, "{plan}");
     assert_eq!(plan["selected_tests"][0]["test_file"], "spawn.test.ts", "{plan}");
 }
+
+#[test]
+fn linked_cargo_fixtures_selects_package_tests() {
+    let dir = tempfile::tempdir().unwrap();
+    copy_dir_all(&fixture_dir("linked-target/cargo-fixtures"), dir.path());
+    symlink("../../shared_data", dir.path().join("crates/app/fixtures")).unwrap();
+    let plan = report(
+        dir.path(),
+        &["tests", "plan", "cargo", "--full-suite-threshold", "off"],
+        &["--changed-file", "shared_data/sample.json"],
+    );
+    assert_eq!(
+        plan["selected_tests"][0]["test_file"], "crates/app/tests/app_test.rs",
+        "{plan}"
+    );
+}
+
+#[test]
+fn linked_ruby_cross_app_require_by_name() {
+    let dir = tempfile::tempdir().unwrap();
+    copy_dir_all(&fixture_dir("linked-target/ruby-cross-app"), dir.path());
+    symlink("../../shared", dir.path().join("apps/b/alias")).unwrap();
+    let plan = report(
+        dir.path(),
+        &["tests", "plan", "rails", "--full-suite-threshold", "off"],
+        &["--changed-file", "shared/price.rb"],
+    );
+    assert_eq!(plan["fallback_triggered"], false, "{plan}");
+    assert_eq!(
+        plan["selected_tests"][0]["test_file"], "apps/a/test/a_test.rb",
+        "{plan}"
+    );
+}
+
+#[test]
+fn linked_ruby_require_with_dotted_name_probes_exact_file() {
+    let dir = tempfile::tempdir().unwrap();
+    copy_dir_all(&fixture_dir("linked-target/ruby-dotted"), dir.path());
+    symlink("src", dir.path().join("alias")).unwrap();
+    let dotted = report(
+        dir.path(),
+        &["tests", "plan", "rails", "--full-suite-threshold", "off"],
+        &["--changed-file", "src/price.service.rb"],
+    );
+    assert_eq!(dotted["fallback_triggered"], false, "{dotted}");
+    assert_eq!(
+        dotted["selected_tests"][0]["test_file"], "test/total_test.rb",
+        "{dotted}"
+    );
+}
+
+#[test]
+fn dart_relative_import_leaving_package_follows_directory_link() {
+    let dir = tempfile::tempdir().unwrap();
+    copy_dir_all(&fixture_dir("linked-target/dart-cross-pkg"), dir.path());
+    symlink("shared", dir.path().join("shared_link")).unwrap();
+    let plan = report(
+        dir.path(),
+        &["tests", "plan", "dart", "--full-suite-threshold", "off"],
+        &["--changed-file", "shared/price.dart"],
+    );
+    assert_eq!(plan["fallback_triggered"], false, "{plan}");
+    assert_eq!(
+        plan["selected_tests"][0]["test_file"], "pkg_a/test/a_test.dart",
+        "{plan}"
+    );
+}
+
+#[test]
+fn rust_path_module_behind_link_outside_packages_gets_edge() {
+    let dir = tempfile::tempdir().unwrap();
+    copy_dir_all(&fixture_dir("linked-target/rust-outside-pkg"), dir.path());
+    symlink("shared", dir.path().join("linked")).unwrap();
+    let plan = report(
+        dir.path(),
+        &["tests", "plan", "cargo", "--full-suite-threshold", "off"],
+        &["--changed-file", "shared/price.rs"],
+    );
+    let via_rust = plan["selected_tests"][0]["reasons"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|r| r["via"] == json!(["rust"]));
+    assert!(via_rust, "{plan}");
+    assert_eq!(
+        plan["selected_tests"][0]["test_file"], "crates/app/tests/app_test.rs",
+        "{plan}"
+    );
+}
+
+#[path = "linked_nested_files.rs"]
+mod linked_nested_files;

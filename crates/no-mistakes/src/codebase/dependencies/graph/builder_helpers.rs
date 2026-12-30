@@ -189,7 +189,7 @@ fn collect_terraform_edges_for_plan(inputs: &GraphEdgeBuildInputs<'_>, sources: 
     collect_terraform_edges(
         inputs.root,
         inputs.graph_files.all(),
-        inputs.config_options, Some(sources),
+        inputs.config_options, Some(sources), inputs.graph_files.linked_inputs.as_deref(),
         &inputs.interner,
     )
 }

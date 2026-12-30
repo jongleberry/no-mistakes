@@ -4,12 +4,20 @@ use std::path::Path;
 use std::process::Command;
 
 fn plan(runner: &str, case: &str, changed: &str, setting: &str) -> Value {
+    run_plan(runner, case, changed, setting, None)
+}
+
+fn run_plan(runner: &str, case: &str, changed: &str, setting: &str, form: Option<&str>) -> Value {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/test-plan")
         .join(format!("partial-{runner}-{case}"));
     let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
         .args(["tests", "plan", runner, "--root"])
         .arg(root)
+        .args(
+            form.into_iter()
+                .flat_map(|name| ["--config".to_owned(), format!("{name}.yml")]),
+        )
         .args([
             "--changed-file",
             changed,
@@ -25,7 +33,9 @@ fn plan(runner: &str, case: &str, changed: &str, setting: &str) -> Value {
         String::from_utf8_lossy(&output.stderr)
     );
     let plan: Value = serde_json::from_slice(&output.stdout).unwrap();
-    let config = if case.starts_with("workspace") {
+    let config = if let Some(name) = form {
+        format!("jest.{name}.config.cjs")
+    } else if case.starts_with("workspace") {
         "vitest.workspace.mjs".to_owned()
     } else {
         format!("{runner}.config.mjs")
@@ -64,12 +74,6 @@ fn partial_settings_keep_readable_tests_and_cover_unread_entries() {
         ("vitest", "workspace-import", "source.js", "projects"),
         ("vitest", "projects-barrel", "source.js", "projects"),
         ("vitest", "projects-package", "source.js", "projects"),
-        (
-            "jest",
-            "moduleNameMapper-spread",
-            "added.js",
-            "moduleNameMapper",
-        ),
         ("jest", "setupFiles-callback", "added.js", "setupFiles"),
     ] {
         let tests = plan(runner, case, change, setting);
@@ -114,4 +118,63 @@ fn workspace_reports_the_partial_include_only_on_its_child_config() {
     assert_eq!(warnings.len(), 1, "{plan}");
     assert_eq!(warnings[0]["file"], "packages/ui/vitest.config.ts");
     assert!(warnings[0]["message"].as_str().unwrap().contains("include"));
+}
+
+#[test]
+fn ts_jest_mapper_preserves_resolved_alias_selection() {
+    for form in ["direct", "spread"] {
+        for changed in ["src/m1.ts", "src/orphan.ts", "README.md", "docs/guide.md"] {
+            let tests = run_plan("jest", "ts-jest", changed, "moduleNameMapper", Some(form));
+            let actual: Vec<_> = tests
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|t| t["test_file"].as_str().unwrap())
+                .collect();
+            let expected = if changed == "src/m1.ts" {
+                vec!["src/m1.test.ts"]
+            } else {
+                vec![]
+            };
+            assert_eq!(actual, expected, "{form} {changed}");
+        }
+    }
+}
+
+#[test]
+fn partial_configs_do_not_widen_unrelated_changes() {
+    for (runner, case, setting) in [
+        ("jest", "moduleNameMapper-spread", "moduleNameMapper"),
+        ("jest", "setupFiles-callback", "setupFiles"),
+        ("vitest", "setupFiles-import", "setupFiles"),
+    ] {
+        for file in ["README.md", "orphan.js"] {
+            let tests = plan(runner, case, file, setting);
+            assert_eq!(tests, serde_json::json!([]), "{case} {file}");
+        }
+    }
+}
+
+#[test]
+fn jest_callback_lists_keep_their_literals_and_skip_unrelated_files() {
+    for (setting, changed) in [
+        ("testMatch", "source.js"),
+        ("testRegex", "source.js"),
+        ("globalSetup", "added.js"),
+        ("setupFilesAfterEnv", "added.js"),
+    ] {
+        let selected = |file| run_plan("jest", "setupFiles-callback", file, setting, Some(setting));
+        let tests = selected(changed);
+        assert_eq!(
+            tests[0]["test_file"], "added/case.test.js",
+            "{setting} {tests}"
+        );
+        assert_eq!(
+            tests[1]["test_file"], "known/case.test.js",
+            "{setting} {tests}"
+        );
+        for file in ["README.md", "orphan.js"] {
+            assert_eq!(selected(file), serde_json::json!([]), "{setting} {file}");
+        }
+    }
 }

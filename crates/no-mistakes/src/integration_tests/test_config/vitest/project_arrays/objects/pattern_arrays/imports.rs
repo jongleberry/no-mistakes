@@ -102,7 +102,7 @@ fn exported_pattern_expr(
         let mut read = resolve_pattern_expr(expression, &mut ctx, target.name, target.in_spread)?;
         if changed && target.name == "include" {
             let names = sources::list_names(exported, target.member, expression, &ctx);
-            super::super::super::config_module::extend_includes(
+            super::super::super::config_module::extend_literals(
                 &program.body,
                 &names,
                 &mut read.get_or_insert_default().values,

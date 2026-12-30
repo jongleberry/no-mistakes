@@ -39,6 +39,7 @@ pub(super) fn parse_program_options(
             JestRawOptions::default()
         }
     };
+    factory::lists::apply(program, &bindings, source, path, &mut options);
     let names = assignments::exported_names(program, &bindings);
     let changed = assignments::apply(program, &names, &bindings, source, &scope, &mut options)?;
     options.partly_read |= changed || found.is_none();

@@ -27,12 +27,12 @@ pub(super) fn retain_literals(
                 }
             }
         }
-        extend_includes(&body.statements, &list.names, patterns, source);
+        extend_literals(&body.statements, &list.names, patterns, source);
     }
 }
 
-/// Both callbacks and the module that exports a list can add literal patterns.
-pub(in super::super::super) fn extend_includes(
+/// Both callbacks and the module that exports a list can add literal strings.
+pub(in super::super::super) fn extend_literals(
     statements: &[Statement<'_>],
     names: &std::collections::BTreeSet<String>,
     patterns: &mut Vec<String>,

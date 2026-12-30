@@ -87,6 +87,7 @@ fn imported_setup_dependencies_inner(
                         &import.imported,
                         member,
                         field,
+                        parent.path,
                         &mut ctx,
                     )
                 },
@@ -113,6 +114,7 @@ fn exported_setup_dependencies<'a>(
     exported: &str,
     member: Option<&str>,
     field: VitestSetupField,
+    config: &std::path::Path,
     ctx: &mut Ctx<'_, '_>,
 ) -> Option<Vec<VitestSetupDependency>> {
     if let Some(mut expression) = exported_setup_expression(program, bindings, exported) {
@@ -124,9 +126,27 @@ fn exported_setup_dependencies<'a>(
         if is_static_setup_expression(expression, bindings, &mut BTreeSet::new()) {
             let mut dependencies = setup_dependencies(expression, field, ctx);
             if super::sources::changed_in_module(program, initial, member, expression, ctx) {
-                dependencies.push(super::setup_dependencies::setup_dependency(
-                    expression, field, ctx,
-                ));
+                crate::integration_tests::runner_config::record_vitest_pattern_gap(
+                    config,
+                    field.as_str(),
+                );
+                // A dynamic dependency would make every file under the project
+                // a setup trigger. Keep the actual additions alongside the initializer.
+                let names = super::sources::list_names(initial, member, expression, ctx);
+                let mut added = Vec::new();
+                super::super::config_module::extend_literals(
+                    &program.body,
+                    &names,
+                    &mut added,
+                    ctx.source,
+                );
+                for specifier in added {
+                    let mut dependency =
+                        super::setup_dependencies::setup_dependency(expression, field, ctx);
+                    dependency.specifier = Some(specifier);
+                    dependency.dynamic_expression = None;
+                    dependencies.push(dependency);
+                }
             }
             return Some(dependencies);
         }

@@ -34,7 +34,12 @@ pub fn apply_vitest_project_warnings(
         if !detail.is_empty() {
             detail.push(' ');
         }
-        detail.push_str(&format!("Cannot resolve all Vitest `{key}` patterns."));
+        let kind = if matches!(*key, "setupFiles" | "globalSetup") {
+            "entries"
+        } else {
+            "patterns"
+        };
+        detail.push_str(&format!("Cannot resolve all Vitest `{key}` {kind}."));
     }
     push_runner_warnings(
         root,

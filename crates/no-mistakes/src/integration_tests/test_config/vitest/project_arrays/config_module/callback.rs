@@ -14,7 +14,7 @@ mod effects;
 mod forwarded;
 mod includes;
 pub(super) use forwarded::argument;
-pub(in super::super) use includes::extend_includes;
+pub(in super::super) use includes::extend_literals;
 mod selecting;
 mod unstable;
 pub(in super::super) use unstable::changed_names;

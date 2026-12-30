@@ -1,3 +1,4 @@
+pub(super) mod lists;
 use super::{shared, unwrap_ts_wrappers};
 use oxc_ast::ast::{
     ArrowFunctionBody, AssignmentTarget, Expression, FunctionBody, ObjectExpression, Program,

@@ -114,7 +114,7 @@ pub(in super::super) fn changed_in_module<'a>(
     !list_names(exported, member, list, ctx).is_disjoint(&changed_names(program, ctx))
 }
 
-pub(super) fn list_names(
+pub(in super::super) fn list_names(
     exported: &Expression<'_>,
     member: Option<&str>,
     list: &Expression<'_>,

@@ -2,17 +2,17 @@
 
 ## Workspace crates
 
-- `no-mistakes` in `no-mistakes-cli/` — CLI, lib, registration, integration suites.
+- `no-mistakes` in `no-mistakes-cli/` — CLI, public lib, rule registration, integration suites.
 - `no-mistakes-core` in `no-mistakes/` — graph, analysis, check runner ([public API policy](../docs/development/change-classes.md#breaking)).
 - `no-mistakes-napi` — unpublished N-API `cdylib`.
 - `no-mistakes-invocation` — locks, deadlines, trees, `platform`, `RepoPath`, `macos_invocation` (`hooks.rs`).
 - `no-mistakes-lockfile` — lockfiles, `pnpm_lock`, `swift_resolved`, `keyed_diff`.
-- `no-mistakes-postgres-sql` — SQL parsing, statement/lock/bound facts, idents.
-- `no-mistakes-postgres-engine` — SQL, catalog, conflict/lock/verdict (`SourceAccess`, `hooks`).
-- `no-mistakes-rule-kernel` — findings/context/suppression/paths. `no-mistakes-config` (`ConfigValidationHooks`).
+- `no-mistakes-postgres-sql` — PostgreSQL SQL parsing, statement/lock/bound facts, idents.
+- `no-mistakes-postgres-engine` — embedded SQL, catalog, conflict/lock/verdict (`SourceAccess`, `hooks`).
+- `no-mistakes-rule-kernel` — findings, context, suppression, paths. `no-mistakes-config` (`ConfigValidationHooks`).
 - `no-mistakes-ts-facts` — OXC TS AST/value-flow (`hooks`). `no-mistakes-ts-analysis` — TS/JS graph/facts (`SourceAccess`, `hooks`).
 - `no-mistakes-postgres-rules`, `no-mistakes-queue-engine`, `no-mistakes-rules-queues`, `no-mistakes-rules-tsconfig-gate`, `no-mistakes-testing-engine`, `no-mistakes-rules-testing`.
-- `no-mistakes-playwright` (Next.js), `no-mistakes-workflow-topology` (CI), `no-mistakes-impacted-checks`, `no-mistakes-dynamodb-engine`, `no-mistakes-coverage` (LCOV), `no-mistakes-actions-engine` (CI/Docker/shell), `no-mistakes-rules-actions`, `no-mistakes-metrics`, `no-mistakes-rules-quality`.
+- `no-mistakes-playwright` (Next.js), `no-mistakes-workflow-topology` (CI), `no-mistakes-impacted-checks`, `no-mistakes-dynamodb-engine`, `no-mistakes-coverage` (LCOV), `no-mistakes-actions-engine` (workflows/Docker/shell), `no-mistakes-rules-actions`, `no-mistakes-metrics`, `no-mistakes-rules-quality`.
 - Above core: `no-mistakes-register-postgres`, `no-mistakes-register-ops`, `no-mistakes-register-quality`, `no-mistakes-register-testing`, `no-mistakes-rules-web` (React/Next/Vite/Storybook), `no-mistakes-rules-graph-policy`, `no-mistakes-test-plan`.
 
 ## Performance Guidelines

@@ -158,6 +158,7 @@ fn import_neighbors_from_facts(
                         target,
                         &classification,
                         visibility.lookup(),
+                        |sibling| neighbors.push((NodeId::file_in(interner, sibling), edge_kind, ImportRoles::COMPILER)),
                     )
                 });
                 neighbors.push((node, edge_kind, role));

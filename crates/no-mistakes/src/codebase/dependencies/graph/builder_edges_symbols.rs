@@ -89,9 +89,9 @@ fn collect_asset_edges_for_core(
     edge_inputs: &GraphEdgeBuildInputs<'_>,
     parsed_imports: &ParsedImports<'_>,
     resolver: &dyn ImportResolution,
-) -> Vec<Edge> {
+) -> (Vec<Edge>, EdgeRoles) {
     if !edge_inputs.plan.assets {
-        return Vec::new();
+        return Default::default();
     }
     collect_asset_edges(
         parsed_imports,

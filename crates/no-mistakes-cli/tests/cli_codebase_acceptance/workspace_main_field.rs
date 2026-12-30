@@ -381,7 +381,7 @@ fn import_target_roles_fixtures_distinguish_splits_and_assets() {
     assert_eq!(
         sibling["files"],
         serde_json::json!([
-            {"path": "declruntime.d.ts", "depth": 1, "via": ["type-import"], "roles": ["compiler"]},
+            {"path": "declruntime.d.ts", "depth": 1, "via": ["import", "type-import"], "roles": ["compiler"]},
             {"path": "declruntime.js", "depth": 1, "via": ["import"], "roles": ["runtime"]},
             {"path": "plain.js", "depth": 1, "via": ["import"], "roles": ["compiler", "runtime"]}
         ])

@@ -17,9 +17,10 @@ pub(crate) fn resolve_module_reads(
         (ImportKind::Static, false) => EdgeKind::Import,
         (ImportKind::Require | ImportKind::RequireResolve, false) => EdgeKind::Require,
     };
+    let sibling = found.local_compiler_sibling(specifier, kind, visible);
     [
         found.typescript_preferred_path(),
-        found.additional_runtime_path(kind),
+        found.additional_runtime_path(kind).or(sibling.as_deref()),
     ]
     .map(|path| path.map(|file| (file.to_path_buf(), edge)))
 }

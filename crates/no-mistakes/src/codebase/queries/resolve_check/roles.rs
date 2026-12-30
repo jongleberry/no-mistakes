@@ -93,13 +93,10 @@ fn workspace_roles(req: &RoleRequest<'_>, rel: impl Fn(&Path) -> String) -> Targ
         Some(p) => Some(Some(rel(p))),
         None => Some(None),
     };
-    if req.status == Status::Resolved {
-        return TargetRoles {
-            compiler: compiler_from(compiler_path),
-            runtime: runtime_path.map(&rel),
-        };
-    }
-    if compiler_path.is_some() || runtime_path.is_some() {
+    if matches!(req.status, Status::Resolved | Status::Unresolved)
+        || compiler_path.is_some()
+        || runtime_path.is_some()
+    {
         return TargetRoles {
             compiler: compiler_from(compiler_path),
             runtime: runtime_path.map(&rel),
@@ -161,7 +158,12 @@ fn local_or_unconfigured_roles(
             runtime,
         };
     }
-    TargetRoles::none()
+    TargetRoles {
+        compiler: (req.status == Status::Unresolved
+            && req.importer.emit.resolution_mode().is_some())
+        .then_some(None),
+        runtime: None,
+    }
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

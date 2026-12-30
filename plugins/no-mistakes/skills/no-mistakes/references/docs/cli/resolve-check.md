@@ -189,7 +189,7 @@ Each row keeps `resolved`, `status`, and `allResolve` as before, and adds:
 
 - `compilerTarget`: root-relative file the TypeScript compiler reads. It is
   `null` when TypeScript module resolution was checked and found no physical
-  file (for example `./example.js?raw`, `./site.css?raw`, `./site.css`, a JSON
+  file (for example a missing relative import, `./example.js?raw`, `./site.css?raw`, `./site.css`, a JSON
   file when `resolveJsonModule` is off, or a `module`-only package). It is
   omitted when compiler resolution does not apply (`url`, `require-resolve`,
   computed imports, unconfigured workspace packages with no owning tsconfig,

@@ -47,15 +47,14 @@ fn collect_workspace_edges(
                             NodeId::file_in(interner, entry),
                             kind,
                         );
-                        record_pass_edge_role(
-                            &mut roles,
-                            &edge,
+                        append_import_edge(
+                            (&mut edges, &mut roles),
+                            edge,
                             ImportRoleContext::new(path, imp, workspace, facts, index, emit.as_ref()),
-                            Some(entry),
                             &found,
                             graph_files,
+                            interner,
                         );
-                        edges.push(edge);
                     }
                 });
             }

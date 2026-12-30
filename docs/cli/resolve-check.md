@@ -36,6 +36,7 @@ what executes at runtime. Each import row keeps `resolved` and adds
 `compilerTarget` (the compiler's file, `null` when checked with no physical file
 such as a raw asset import, or omitted when compiler resolution does not apply)
 and `runtimeTarget` (the local file loaded or referenced by path at runtime).
+A checked but unresolved import with no compiler file has `compilerTarget: null`.
 An `unresolved` or `unknown` row can still name a declaration TypeScript selected.
 A `require.resolve()` call or a URL can identify a path without loading the file.
 

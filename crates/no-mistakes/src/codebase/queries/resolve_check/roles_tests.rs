@@ -171,3 +171,17 @@ fn explicit_json_setting_overrides_bundler_default() {
     emit.overlay(overrides);
     assert!(!is_compiler_module_file(&path, &emit));
 }
+
+#[test]
+fn missing_compiler_files_are_null_only_for_checked_imports() {
+    let report = check_json(roles_root("missing"), "main.ts");
+    let rows = report["imports"].as_array().unwrap();
+    assert_eq!(rows.len(), 4);
+    for row in &rows[..2] {
+        assert_eq!(row["status"], "unresolved", "{report}");
+        assert_eq!(row.get("compilerTarget"), Some(&Value::Null), "{row}");
+    }
+    for row in &rows[2..] {
+        assert!(row.get("compilerTarget").is_none(), "{row}");
+    }
+}

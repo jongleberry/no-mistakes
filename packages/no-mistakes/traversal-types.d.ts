@@ -98,7 +98,7 @@ export interface DependencyFile {
   module?: string;
   depth: number;
   via?: string[];
-  /** Which projection(s) reached this file: the TypeScript compiler, runtime execution, or both. */
+  /** Which projection(s) reached this file: the TypeScript compiler, runtime (loaded or referenced by path), or both. */
   roles?: ImportRole[];
 }
 

@@ -38,7 +38,8 @@ impl SymbolIndex {
 
                     let classify = |source: &str, kind| {
                         let found = resolver.classify_import(source, path, workspace, graph_files, kind);
-                        [found.typescript_preferred_path(), found.additional_runtime_path(kind)]
+                        let sibling = found.local_compiler_sibling(source, kind, graph_files);
+                        [found.typescript_preferred_path(), found.additional_runtime_path(kind).or(sibling.as_deref())]
                             .map(|target| target.and_then(|file| graph_files.visible_path(file)))
                             .into_iter()
                             .flatten()

@@ -45,6 +45,7 @@ impl GraphFiles {
 
 struct ImportRoleContext<'a> {
     erased: bool,
+    resolves_json: bool,
     importer: &'a Path,
     import: &'a ExtractedImport,
     workspace: &'a crate::codebase::workspace_resolution::IndexedWorkspaceMap,
@@ -67,7 +68,8 @@ impl<'a> ImportRoleContext<'a> {
         } else {
             import.kind == ImportKind::Type || is_declaration_path(importer)
         };
-        Self { importer, import, workspace, erased }
+        let resolves_json = emit.is_some_and(EmitOptions::resolves_json);
+        Self { importer, import, workspace, erased, resolves_json }
     }
 }
 
@@ -79,8 +81,9 @@ fn edge_roles_for_target(
     target: &Path,
     classification: &ImportClassification,
     visible: &dyn crate::codebase::ts_resolver::VisiblePathLookup,
+    add_compiler: impl FnOnce(&Path),
 ) -> ImportRoles {
-    let ImportRoleContext { importer, import, workspace, erased } = context;
+    let ImportRoleContext { importer, import, workspace, erased, resolves_json } = context;
     let specifier = &import.specifier;
     let import_kind = import.kind;
     // A legacy fallback can keep a dependency visible without establishing
@@ -104,7 +107,7 @@ fn edge_roles_for_target(
             classification.resolver_path(),
             visible,
         ) && !crate::codebase::ts_resolver::is_stripped_query_or_fragment(specifier, target);
-        if compiler_match {
+        if compiler_match && (!is_json_path(target) || resolves_json) {
             roles = roles.union(ImportRoles::COMPILER);
         }
         let runtime_match = !erased
@@ -119,23 +122,21 @@ fn edge_roles_for_target(
         if crate::codebase::ts_resolver::is_stripped_query_or_fragment(specifier, target) {
             return ImportRoles::EMPTY;
         }
+        if is_json_path(target) {
+            return json_import_roles(erased, resolves_json);
+        }
         if !is_indexable(target) {
-            if is_json_path(target) {
-                return if erased {
-                    ImportRoles::COMPILER
-                } else {
-                    ImportRoles::RUNTIME
-                };
-            }
             return ImportRoles::EMPTY;
         }
-        if erased || is_declaration_path(target) {
-            return ImportRoles::COMPILER;
+        if let Some(sibling) = classification.local_compiler_sibling(specifier, import_kind, visible) {
+            add_compiler(&sibling);
+            return if erased { ImportRoles::EMPTY } else { ImportRoles::RUNTIME };
         }
-        if crate::codebase::ts_resolver::compiler_local_target(target, visible) == target {
-            return ImportRoles::BOTH;
-        }
-        return ImportRoles::RUNTIME;
+        return if erased || is_declaration_path(target) {
+            ImportRoles::COMPILER
+        } else {
+            ImportRoles::BOTH
+        };
     }
     if erased {
         ImportRoles::COMPILER
@@ -146,22 +147,30 @@ fn edge_roles_for_target(
     }
 }
 
-fn record_pass_edge_role(
-    roles: &mut EdgeRoles,
-    edge: &Edge,
+fn json_import_roles(erased: bool, resolves_json: bool) -> ImportRoles {
+    match (erased, resolves_json) {
+        (true, false) => ImportRoles::EMPTY,
+        (true, true) => ImportRoles::COMPILER,
+        (false, false) => ImportRoles::RUNTIME,
+        (false, true) => ImportRoles::BOTH,
+    }
+}
+
+fn append_import_edge(
+    (edges, roles): (&mut Vec<Edge>, &mut EdgeRoles),
+    edge: Edge,
     context: ImportRoleContext<'_>,
-    target: Option<&Path>,
     classification: &ImportClassification,
-    visible: &dyn crate::codebase::ts_resolver::VisiblePathLookup,
+    files: &GraphFiles,
+    interner: &PathInterner,
 ) {
-    let Some(target) = target else {
-        return;
-    };
-    let role = edge_roles_for_target(
-        context,
-        target,
-        classification,
-        visible,
-    );
-    merge_edge_role(roles, &edge.0, &edge.1, edge.2, role);
+    if let Some(target) = edge.1.as_file() {
+        let role = edge_roles_for_target(context, target, classification, files, |sibling| {
+            let node = NodeId::file_in(interner, sibling);
+            merge_edge_role(roles, &edge.0, &node, edge.2, ImportRoles::COMPILER);
+            edges.push((edge.0.clone(), node, edge.2));
+        });
+        merge_edge_role(roles, &edge.0, &edge.1, edge.2, role);
+    }
+    edges.push(edge);
 }

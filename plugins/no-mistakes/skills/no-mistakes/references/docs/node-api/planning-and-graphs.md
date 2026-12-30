@@ -180,8 +180,8 @@ without `./`. Package and tsconfig aliases take precedence over relative fallbac
 
 File entries in `DependencyResult` (`DependencyFile`) expose optional
 `roles?: ImportRole[]` (`export type ImportRole = "compiler" | "runtime"`),
-labeling whether the TypeScript compiler, runtime execution, or both reached
-the file without changing `via`. `ResolveCheckImport` keeps `resolved` and adds
+labeling whether TypeScript selected the file, code loaded it or referenced
+its path at runtime, or both. The `via` field identifies the relationship. `ResolveCheckImport` keeps `resolved` and adds
 `compilerTarget?: string | null` and `runtimeTarget?: string`.
 An unresolved or unknown row can retain a compiler-selected declaration.
 A runtime target also covers paths referenced by `require.resolve()` or a URL,

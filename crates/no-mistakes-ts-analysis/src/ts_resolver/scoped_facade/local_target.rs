@@ -36,15 +36,39 @@ fn local_declaration_candidates(target: &Path) -> Option<&'static [&'static str]
 /// Return the sibling declaration or source file TypeScript reads for a local
 /// JS/JSX module target when one is visible, otherwise `target`.
 pub fn compiler_local_target(target: &Path, visible: &dyn VisiblePathLookup) -> PathBuf {
+    compiler_sibling(target, visible).unwrap_or_else(|| target.to_path_buf())
+}
+
+impl ImportClassification {
+    /// A workspace export already selected its compiler file. Only local
+    /// module resolution can add a sibling to the resolved implementation.
+    pub fn local_compiler_sibling(
+        &self,
+        specifier: &str,
+        kind: ImportKind,
+        visible: &dyn VisiblePathLookup,
+    ) -> Option<PathBuf> {
+        if self.typescript_workspace_checked || kind == ImportKind::RequireResolve {
+            return None;
+        }
+        let target = self.resolver_path()?;
+        if super::is_stripped_query_or_fragment(specifier, target) {
+            return None;
+        }
+        compiler_sibling(target, visible)
+    }
+}
+
+fn compiler_sibling(target: &Path, visible: &dyn VisiblePathLookup) -> Option<PathBuf> {
     if let Some(candidates) = local_declaration_candidates(target) {
         for extension in candidates {
             let candidate = target.with_extension(extension);
             if let Some(found) = visible.visible_alias(&candidate) {
-                return found;
+                return Some(found);
             }
         }
     }
-    target.to_path_buf()
+    None
 }
 
 fn local_target(

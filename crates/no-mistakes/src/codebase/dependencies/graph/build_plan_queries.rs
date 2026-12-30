@@ -21,7 +21,7 @@ impl GraphBuildPlan {
     }
 
     pub fn with_import_roles(mut self, report: bool) -> Self {
-        self.import_roles = report && (self.imports || self.workspace);
+        self.import_roles = report && (self.imports || self.workspace || self.assets);
         self
     }
 

@@ -128,8 +128,7 @@ fn import_file_pass(
                 for target in std::iter::once(target_path).chain(runtime.map(Some)) {
                     if let Some(edge) = import_edge(interner, path, kind, imp, target, &classification) {
                         let context = ImportRoleContext::new(path, imp, workspace, facts, index, emit.as_ref());
-                        record_pass_edge_role(&mut edge_roles, &edge, context, target, &classification, graph_files);
-                        edges.push(edge);
+                        append_import_edge((&mut edges, &mut edge_roles), edge, context, &classification, graph_files, interner);
                     }
                 }
                 if let Some(target) = classification

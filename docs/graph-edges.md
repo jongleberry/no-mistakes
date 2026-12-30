@@ -1650,7 +1650,7 @@ files even when both share identical `via` labels (for example
 `["import", "workspace"]`). Structured `dependencies`, `dependents`, and
 `related` output serializes these as optional `roles` on file entries in
 deterministic order (`["compiler"]`, `["runtime"]`, or
-`["compiler", "runtime"]`). `roles` is omitted when empty (assets, resources,
+`["compiler", "runtime"]` `roles` is omitted when empty (non-module assets, resources,
 routes, tests, queues, workflows, tRPC, and non-TS/JS edges).
 When the installed TypeScript version is unknown, a fallback edge to a
 candidate declaration keeps its dependency and diagnostic without claiming
@@ -1661,3 +1661,9 @@ The graph and `resolve-check` use the same emit settings, including
 `verbatimModuleSyntax`. For symbol dependents reached through re-exports, each
 file shows the roles of its own import or re-export edge, even across multiple
 barrels.
+
+When TypeScript selects a sibling `.d.ts` for a local `.js` import, the
+declaration gets its own compiler edge. The JavaScript edge has only the
+runtime role, or no role if TypeScript erases the import. JSON imports get
+the compiler role only when the importer enables `resolveJsonModule`.
+A runtime role can also mean a path reference such as `require.resolve()`.

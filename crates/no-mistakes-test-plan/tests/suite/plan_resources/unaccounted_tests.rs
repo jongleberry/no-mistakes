@@ -6,17 +6,17 @@ fn warn_on_unaccounted_environment_inputs() {
         Path::new(env!("CARGO_MANIFEST_DIR")),
         "../../fixtures/test-plan/lilac-runtime",
     );
-    let fixture = crate::test_support::materialize_saved_fixture(&source);
+    let fixture = no_mistakes_core::test_support::materialize_saved_fixture(&source);
     let root = fixture.path().canonicalize().unwrap();
-    let mut args = super::resource_plan_args(&root, RepoPath::resolve_os_path(&root, ".env"));
-    args.framework = Some(crate::tests::TestFramework::Vitest);
-    let plan = super::generate_plan(&args).unwrap();
+    let mut args = resource_plan_args(&root, RepoPath::resolve_os_path(&root, ".env"));
+    args.framework = Some(no_mistakes_core::tests::TestFramework::Vitest);
+    let plan = generate_plan(&args).unwrap();
     assert!(!plan.fallback_triggered);
     assert!(plan.warnings.iter().any(|warning| {
         warning.r#type == "runner-environment-unaccounted" && warning.file == ".env"
     }));
-    args.framework = Some(crate::tests::TestFramework::Bun);
-    let bun_plan = super::generate_plan(&args).unwrap();
+    args.framework = Some(no_mistakes_core::tests::TestFramework::Bun);
+    let bun_plan = generate_plan(&args).unwrap();
     assert!(bun_plan.warnings.iter().any(|warning| {
         warning.r#type == "runner-environment-unaccounted" && warning.file == ".env"
     }));
@@ -25,16 +25,16 @@ fn warn_on_unaccounted_environment_inputs() {
         Path::new(env!("CARGO_MANIFEST_DIR")),
         "../../fixtures/test-plan/lilac-runtime-clean",
     );
-    let clean_fixture = crate::test_support::materialize_saved_fixture(&clean_source);
+    let clean_fixture = no_mistakes_core::test_support::materialize_saved_fixture(&clean_source);
     let clean_root = clean_fixture.path().canonicalize().unwrap();
 
     // Unaccounted file outside the four recognized root env names.
-    let mut other_env = super::resource_plan_args(
+    let mut other_env = resource_plan_args(
         &clean_root,
         RepoPath::resolve_os_path(&clean_root, ".env.example"),
     );
-    other_env.framework = Some(crate::tests::TestFramework::Vitest);
-    let other_plan = super::generate_plan(&other_env).unwrap();
+    other_env.framework = Some(no_mistakes_core::tests::TestFramework::Vitest);
+    let other_plan = generate_plan(&other_env).unwrap();
     assert_eq!(other_plan.unaccounted_changed_files, [".env.example"]);
     assert!(other_plan
         .warnings
@@ -43,14 +43,14 @@ fn warn_on_unaccounted_environment_inputs() {
 
     // Fallback enabled suppresses the warning for `.env`.
     let mut fallback =
-        super::resource_plan_args(&clean_root, RepoPath::resolve_os_path(&clean_root, ".env"));
-    fallback.framework = Some(crate::tests::TestFramework::Vitest);
+        resource_plan_args(&clean_root, RepoPath::resolve_os_path(&clean_root, ".env"));
+    fallback.framework = Some(no_mistakes_core::tests::TestFramework::Vitest);
     fallback.config = Some(RepoPath::resolve_os_path(
         &clean_root,
         ".no-mistakes-fallback.yml",
     ));
     fallback.environment = "ci".into();
-    let fallback_plan = super::generate_plan(&fallback).unwrap();
+    let fallback_plan = generate_plan(&fallback).unwrap();
     assert!(fallback_plan.fallback_triggered);
     assert!(fallback_plan
         .warnings
@@ -59,9 +59,9 @@ fn warn_on_unaccounted_environment_inputs() {
 
     // Framework other than Vitest/Bun does not emit the warning.
     let mut jest =
-        super::resource_plan_args(&clean_root, RepoPath::resolve_os_path(&clean_root, ".env"));
-    jest.framework = Some(crate::tests::TestFramework::Jest);
-    let jest_plan = super::generate_plan(&jest).unwrap();
+        resource_plan_args(&clean_root, RepoPath::resolve_os_path(&clean_root, ".env"));
+    jest.framework = Some(no_mistakes_core::tests::TestFramework::Jest);
+    let jest_plan = generate_plan(&jest).unwrap();
     assert_eq!(jest_plan.unaccounted_changed_files, [".env"]);
     assert!(jest_plan
         .warnings
@@ -71,8 +71,8 @@ fn warn_on_unaccounted_environment_inputs() {
 
 #[test]
 fn uncovered_inputs_warn_only_for_unowned_changes() {
-    use crate::test_support::{git_commit_all, git_init, materialize_saved_fixture};
-    use crate::tests::TestFramework;
+    use no_mistakes_core::test_support::{git_commit_all, git_init, materialize_saved_fixture};
+    use no_mistakes_core::tests::TestFramework;
     let source =
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/test-plan/uncovered-inputs");
     let fixture = materialize_saved_fixture(&source);
@@ -81,7 +81,7 @@ fn uncovered_inputs_warn_only_for_unowned_changes() {
     git_commit_all(&root, "initial script");
     let manifest = root.join("package.json");
     std::fs::copy(root.join("script.json"), &manifest).unwrap();
-    let mut args = super::resource_plan_args(&root, manifest.clone());
+    let mut args = resource_plan_args(&root, manifest.clone());
     args.base = Some("HEAD".into());
     args.framework = Some(TestFramework::Vitest);
     let inputs = [
@@ -91,7 +91,7 @@ fn uncovered_inputs_warn_only_for_unowned_changes() {
     ];
     args.changed_file = inputs.iter().map(|file| root.join(file)).collect();
     args.changed_file.push(root.join("db/query.sql"));
-    let plan = super::generate_plan(&args).unwrap();
+    let plan = generate_plan(&args).unwrap();
     assert!(!plan.fallback_triggered);
     assert!(plan.selected_tests.is_empty());
     assert_eq!(plan.warnings.len(), 3, "{:?}", plan.warnings);
@@ -106,7 +106,7 @@ fn uncovered_inputs_warn_only_for_unowned_changes() {
         }));
     }
     args.config = Some(root.join("covered.yml"));
-    let covered = super::generate_plan(&args).unwrap();
+    let covered = generate_plan(&args).unwrap();
     assert!(!covered.fallback_triggered);
     assert!(covered.warnings.is_empty(), "{:?}", covered.warnings);
     assert_eq!(covered.unaccounted_changed_files, ["db/query.sql"]);
@@ -116,7 +116,7 @@ fn uncovered_inputs_warn_only_for_unowned_changes() {
     args.config = None;
     args.changed_file = vec![manifest.clone()];
     std::fs::copy(root.join("build.json"), manifest).unwrap();
-    let unrelated = super::generate_plan(&args).unwrap();
+    let unrelated = generate_plan(&args).unwrap();
     assert_eq!(unrelated.unaccounted_changed_files, ["package.json"]);
     assert!(unrelated.warnings.is_empty(), "{:?}", unrelated.warnings);
 }

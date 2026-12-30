@@ -1,42 +1,9 @@
-fn resource_fixture_root() -> tempfile::TempDir {
-    let source = no_mistakes::codebase::ts_resolver::normalize_path(
-        &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/test-plan/resource-impact"),
-    );
-    crate::test_support::materialize_saved_fixture(&source)
-}
+mod helpers;
 
-fn resource_plan_args(root: &Path, changed: PathBuf) -> PlanArgs {
-    PlanArgs {
-        framework: None,
-        root: root.to_path_buf(),
-        config: None,
-        tsconfig: None,
-        base: None,
-        head: None,
-        from_git_diff: None,
-        changed_file: vec![changed],
-        changed_files: None,
-        changes: None,
-        diff: None,
-        diff_stdin: false,
-        diff_command: None,
-        entrypoints: Vec::new(),
-        entrypoint_symbols: Vec::new(),
-        include_symbols: false,
-        diff_content: None,
-        environment: "pre-push".to_string(),
-        limit_percent: None,
-        limit_files: None,
-        global_config_fallback: None,
-        unresolved_config: None,
-        direct_test_owner: false,
-        format: None,
-        json: true,
-        full_warning_files: false,
-        include_comment: false,
-        include_glob: Vec::new(),
-    }
-}
+use helpers::{resource_fixture_root, resource_plan_args};
+use no_mistakes_core::tests::plan::{detailed_plan, generate_plan, generate_plan_with_prepared};
+use no_mistakes_core::tests::{ImpactEdgeDetail, PlanFormat, ResourceCallSite, TestFramework};
+use std::path::Path;
 
 #[test]
 fn literal_resource_change_selects_importing_test_with_provenance() {
@@ -78,7 +45,7 @@ fn markdown_and_workflow_resources_impact_their_vitest_test() {
 
     for changed in ["docs/release-policy.md", ".github/workflows/release.yml"] {
         let mut args = resource_plan_args(&root, root.join(changed));
-        args.framework = Some(crate::tests::TestFramework::Vitest);
+        args.framework = Some(TestFramework::Vitest);
         let plan = generate_plan(&args).unwrap();
         assert_eq!(
             plan.selected_tests
@@ -267,11 +234,12 @@ fn direct_test_owner_keeps_changed_resource_diagnostics_without_another_graph_pa
     // Direct owner diagnostics must cover every changed input, not only the
     // first file that happens to select a framework-owned test.
     args.changed_file.push(root.join("dynamic-pattern.ts"));
-    args.framework = Some(crate::tests::TestFramework::Vitest);
+    args.framework = Some(TestFramework::Vitest);
     args.direct_test_owner = true;
-    let prepared = crate::tests::prepared_plan::PreparedTestPlanRequest::prepare(&args).unwrap();
+    let prepared =
+        no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest::prepare(&args).unwrap();
 
-    let plan = crate::tests::plan::generate_plan_with_prepared(&args, &prepared, None).unwrap();
+    let plan = generate_plan_with_prepared(&args, &prepared, None).unwrap();
 
     assert_eq!(prepared.graph_build_count(), 1);
     assert_eq!(prepared.framework_discovery_count(), 1);
@@ -325,12 +293,8 @@ fn readdir_and_nested_glob_resource_changes_select_only_their_consumers() {
         // The human paths contract intentionally stays test-only even when
         // the JSON reason carries resource-edge debug data.
         assert_eq!(
-            crate::tests::plan_output::render(
-                &plan,
-                crate::tests::PlanFormat::Paths,
-                "tests plan",
-            )
-            .unwrap(),
+            no_mistakes_core::tests::plan_output::render(&plan, PlanFormat::Paths, "tests plan",)
+                .unwrap(),
             format!("{expected_test}\n")
         );
     }
@@ -379,12 +343,12 @@ fn module_relative_file_url_globs_match_only_beside_the_consumer() {
 fn deleted_tracked_resource_still_selects_its_consumer() {
     let fixture = resource_fixture_root();
     let root = fixture.path().canonicalize().unwrap();
-    crate::test_support::git_init(&root);
-    crate::test_support::git_commit_all(&root, "baseline");
+    no_mistakes_core::test_support::git_init(&root);
+    no_mistakes_core::test_support::git_commit_all(&root, "baseline");
     std::fs::remove_file(root.join("fixtures/schema.sql")).unwrap();
     std::fs::remove_file(root.join("fixtures/module-glob.txt")).unwrap();
     std::fs::remove_dir(root.join("fixtures")).unwrap();
-    crate::test_support::git_commit_all(&root, "delete resource");
+    no_mistakes_core::test_support::git_commit_all(&root, "delete resource");
 
     let mut args = resource_plan_args(&root, root.join("fixtures/schema.sql"));
     args.changed_file.clear();
@@ -442,12 +406,12 @@ fn configured_vitest_and_playwright_plans_keep_resource_impact_scoped_to_the_run
     let root = fixture.path().canonicalize().unwrap();
     for (framework, changed, expected_test) in [
         (
-            crate::tests::TestFramework::Vitest,
+            TestFramework::Vitest,
             "resources/page.txt",
             "impact-consumer.test.ts",
         ),
         (
-            crate::tests::TestFramework::Playwright,
+            TestFramework::Playwright,
             "playwright-resources/page.txt",
             "playwright-resource.pw.ts",
         ),
@@ -457,30 +421,32 @@ fn configured_vitest_and_playwright_plans_keep_resource_impact_scoped_to_the_run
         let plan = detailed_plan(&args).unwrap();
         assert_eq!(plan.selected_tests.len(), 1, "{framework:?}");
         assert_eq!(
-            plan.selected_tests[0].test_file,
-            expected_test,
+            plan.selected_tests[0].test_file, expected_test,
             "{framework:?} should apply its own discovered-test filter"
         );
         assert_eq!(plan.selected_tests[0].reasons[0].via[0], "resource");
     }
 }
 
-include!("plan_resources_tests/emitted.rs");
-include!("plan_resources_tests/protobuf.rs");
-include!("plan_resources_tests/untracked.rs");
+include!("emitted.rs");
+include!("protobuf.rs");
+include!("untracked.rs");
+include!("aggregate_tests.rs");
+include!("tsconfig_warnings_tests.rs");
+include!("unaccounted_tests.rs");
+include!("junit_tests.rs");
 
 #[test]
 fn adjacent_manual_mock_selects_only_consumers_without_an_explicit_factory() {
-    let source = no_mistakes::codebase::ts_resolver::normalize_path(
+    let source = no_mistakes_core::codebase::ts_resolver::normalize_path(
         &no_mistakes_invocation::RepoPath::resolve_os_path(
             Path::new(env!("CARGO_MANIFEST_DIR")),
             "../../fixtures/test-plan/manual-mock-impact",
         ),
     );
-    let fixture = crate::test_support::materialize_saved_fixture(&source);
+    let fixture = no_mistakes_core::test_support::materialize_saved_fixture(&source);
     let root = fixture.path().canonicalize().unwrap();
     let changed = no_mistakes_invocation::RepoPath::resolve_os_path(&root, "__mocks__/clock.ts");
-    use crate::tests::TestFramework;
     for (framework, expected) in [
         (TestFramework::Vitest, "manual-vitest.test.ts"),
         (TestFramework::Jest, "manual-jest.test.ts"),

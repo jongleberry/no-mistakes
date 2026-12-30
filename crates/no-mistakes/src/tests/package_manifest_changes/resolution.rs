@@ -46,7 +46,7 @@ impl PackageManifestAnalysis {
             .map(|cache| ScopedImportResolver::unbounded(catalog).with_shared_cache(cache))
     }
 
-    pub(in crate::tests) fn with_resolution_seeds<'a>(
+    pub fn with_resolution_seeds<'a>(
         &'a self,
         packages: &'a [LockfileChangedPackage],
     ) -> Cow<'a, [LockfileChangedPackage]> {

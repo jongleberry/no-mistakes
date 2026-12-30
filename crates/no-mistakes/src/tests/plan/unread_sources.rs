@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 /// and .NET plans report only unread backend/queue files that could affect the
 /// plan's unselected tests. All plans also report every skipped source,
 /// regardless of language or edge kind.
-pub(crate) fn for_plan(
+pub fn for_plan(
     args: &PlanArgs,
     prepared: &PreparedTestPlanRequest,
     plan: &TestPlan,

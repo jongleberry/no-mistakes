@@ -8,7 +8,7 @@ type Key<'a> = (Name<'a>, Name<'a>);
 type Owners<'a> = BTreeMap<&'a std::path::Path, Vec<(Key<'a>, bool)>>;
 
 #[derive(Default)]
-pub(in crate::tests) struct ProjectConsumers<'a> {
+pub struct ProjectConsumers<'a> {
     // Unknown and root directories share the empty ancestor of every relative path.
     scopes: ScopedProjects<'a>,
     configs: BTreeMap<Name<'a>, Config<'a>>,
@@ -27,7 +27,7 @@ struct Config<'a> {
 }
 
 impl<'a> ProjectConsumers<'a> {
-    pub(in crate::tests) fn new(graph: &'a DepGraph) -> Self {
+    pub fn new(graph: &'a DepGraph) -> Self {
         let mut index = Self::default();
         // A standalone reader can share specs without declaring setup projects.
         for (owner, state) in graph.storage_state_projects() {

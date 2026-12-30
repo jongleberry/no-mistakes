@@ -24,14 +24,14 @@ pub struct PackageManifestAnalysis {
     /// A package name alone is not a sound seed in a monorepo: two workspaces
     /// can both depend on it while only one declaration changed.
     pub(crate) changed_packages: Vec<(String, String, PathBuf)>,
-    pub(crate) warnings: Vec<Warning>,
+    pub warnings: Vec<Warning>,
     fallback_trigger: Option<(String, PathBuf)>,
-    pub(super) changed_test_scripts: HashSet<String>,
+    pub changed_test_scripts: HashSet<String>,
     handled_files: HashSet<PathBuf>,
 }
 
 impl PackageManifestAnalysis {
-    pub(crate) fn fallback_trigger(&self) -> Option<&(String, PathBuf)> {
+    pub fn fallback_trigger(&self) -> Option<&(String, PathBuf)> {
         self.fallback_trigger.as_ref()
     }
 

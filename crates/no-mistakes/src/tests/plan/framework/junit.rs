@@ -10,9 +10,6 @@ use std::path::{Path, PathBuf};
 
 mod settings;
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod tests;
-
 const SERVICE: &str = "META-INF/services/org.junit.jupiter.api.extension.Extension";
 
 #[derive(Default)]

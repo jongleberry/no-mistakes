@@ -4,7 +4,7 @@ use super::{
     Warning,
 };
 use crate::tests::configured_plan::finalize::attach_command_warnings;
-pub(in crate::tests::plan) fn apply(
+pub fn apply(
     prepared: &PreparedTestPlanRequest,
     input: &ChangesInput,
     framework: Option<TestFramework>,

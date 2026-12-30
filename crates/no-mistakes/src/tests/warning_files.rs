@@ -13,7 +13,8 @@ pub enum WarningFiles {
 }
 
 impl PlanArgs {
-    pub(super) fn warning_files(&self) -> WarningFiles {
+    #[doc(hidden)]
+    pub fn warning_files(&self) -> WarningFiles {
         if self.full_warning_files || (!self.json && self.format == Some(PlanFormat::Explain)) {
             WarningFiles::All
         } else {
@@ -24,7 +25,7 @@ impl PlanArgs {
 }
 
 impl WarningFiles {
-    pub(super) fn paths<'a>(self, root: &Path, paths: impl Iterator<Item = &'a PathBuf>) -> String {
+    pub fn paths<'a>(self, root: &Path, paths: impl Iterator<Item = &'a PathBuf>) -> String {
         let mut files: Vec<_> = paths
             .map(|path| {
                 let file = super::plan::relative_path(root, path);
@@ -40,21 +41,17 @@ impl WarningFiles {
     }
 
     /// Importer lists and MSBuild sets already iterate in relative path order.
-    pub(super) fn quoted<'a>(self, files: impl ExactSizeIterator<Item = &'a String>) -> String {
+    pub fn quoted<'a>(self, files: impl ExactSizeIterator<Item = &'a String>) -> String {
         self.render(files.map(|file| format!("`{file}`")), ", ")
     }
 
-    pub(super) fn plain(self, files: &[String]) -> String {
+    pub fn plain(self, files: &[String]) -> String {
         let mut sorted: Vec<_> = files.iter().collect();
         sorted.sort_unstable();
         self.render(sorted.into_iter().cloned(), ", ")
     }
 
-    pub(super) fn render(
-        self,
-        files: impl ExactSizeIterator<Item = String>,
-        separator: &str,
-    ) -> String {
+    pub fn render(self, files: impl ExactSizeIterator<Item = String>, separator: &str) -> String {
         let count = files.len();
         if matches!(self, Self::All) || count <= LIMIT {
             return files.collect::<Vec<_>>().join(separator);
@@ -73,7 +70,8 @@ impl WarningFiles {
 }
 
 impl super::TestPlan {
-    pub(in crate::tests) fn unaccounted_warning(&self, files: WarningFiles) -> Option<String> {
+    #[doc(hidden)]
+    pub fn unaccounted_warning(&self, files: WarningFiles) -> Option<String> {
         (!self.unaccounted_changed_files.is_empty()).then(|| {
             format!(
                 "No selected test or reason accounted for these changed files: {}",

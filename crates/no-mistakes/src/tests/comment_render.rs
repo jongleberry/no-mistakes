@@ -14,7 +14,7 @@ pub(super) fn markdown_with_files(plan: &TestPlan, files: super::WarningFiles) -
     out
 }
 
-pub(super) fn write_markdown_plan(
+pub fn write_markdown_plan(
     plan: &TestPlan,
     out: &mut impl std::fmt::Write,
     files: super::WarningFiles,

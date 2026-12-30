@@ -4,16 +4,16 @@
 /// whether or not Git tracks the `.js` file.
 #[test]
 fn a_module_url_reaches_the_emitted_file_and_its_source() {
-    let source = no_mistakes::codebase::ts_resolver::normalize_path(
+    let source = no_mistakes_core::codebase::ts_resolver::normalize_path(
         &no_mistakes_invocation::RepoPath::resolve_os_path(
             Path::new(env!("CARGO_MANIFEST_DIR")),
             "../../fixtures/test-plan/module-url-beside-source",
         ),
     );
-    let fixture = crate::test_support::materialize_saved_fixture(&source);
+    let fixture = no_mistakes_core::test_support::materialize_saved_fixture(&source);
     let root = fixture.path().canonicalize().unwrap();
-    crate::test_support::git_init(&root);
-    crate::test_support::git_add_all(&root);
+    no_mistakes_core::test_support::git_init(&root);
+    no_mistakes_core::test_support::git_add_all(&root);
 
     let assert_selected = |state: &str| {
         for config in [".no-mistakes.yml", ".no-mistakes.project.yml"] {
@@ -48,7 +48,7 @@ fn a_module_url_reaches_the_emitted_file_and_its_source() {
 
 #[test]
 fn literal_import_meta_resolve_selects_only_relative_consumers() {
-    let root = no_mistakes::codebase::ts_resolver::normalize_path(
+    let root = no_mistakes_core::codebase::ts_resolver::normalize_path(
         &no_mistakes_invocation::RepoPath::resolve_os_path(
             Path::new(env!("CARGO_MANIFEST_DIR")),
             "../../fixtures/test-plan/import-meta-resolve",
@@ -56,7 +56,7 @@ fn literal_import_meta_resolve_selects_only_relative_consumers() {
     );
     let changed = no_mistakes_invocation::RepoPath::resolve_os_path(&root, "cli.mts");
     let mut args = resource_plan_args(&root, changed);
-    args.framework = Some(crate::tests::TestFramework::Vitest);
+    args.framework = Some(TestFramework::Vitest);
     let plan = detailed_plan(&args).unwrap();
     let selected = plan
         .selected_tests
@@ -77,8 +77,7 @@ fn literal_import_meta_resolve_selects_only_relative_consumers() {
 
 #[test]
 fn directory_relative_node_launches_select_only_script_consumers() {
-    use crate::tests::TestFramework;
-    let root = no_mistakes::codebase::ts_resolver::normalize_path(
+        let root = no_mistakes_core::codebase::ts_resolver::normalize_path(
         &no_mistakes_invocation::RepoPath::resolve_os_path(
             Path::new(env!("CARGO_MANIFEST_DIR")),
             "../../fixtures/test-plan/node-directory",

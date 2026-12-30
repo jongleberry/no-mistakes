@@ -139,7 +139,7 @@ impl Confidence {
 mod node;
 mod reason;
 pub use node::PathNode;
-pub(super) use reason::PackageReasons;
+pub use reason::PackageReasons;
 pub use reason::{ImpactReason, ReasonEdges, ReasonPath};
 
 /// Debug provenance for an edge in a selected test-impact path.

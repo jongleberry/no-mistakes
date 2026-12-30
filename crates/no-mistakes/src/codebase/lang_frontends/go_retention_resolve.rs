@@ -11,7 +11,8 @@ pub(super) struct SortOutcome<'a> {
     pub retained: BTreeSet<&'a str>,
     pub possible: BTreeSet<&'a str>,
     pub embedded_cross_pkg: BTreeSet<&'a str>,
-    pub cross_pkg_interface_methods: BTreeSet<(&'a str, &'a str)>,
+    pub interface_names: BTreeSet<&'a str>,
+    pub incomplete: BTreeSet<&'a Path>,
     pub unresolved_same_pkg: bool,
     pub unresolved_cross_pkg: bool,
 }
@@ -154,7 +155,7 @@ pub(super) fn resolve_sort_calls<'a>(
         }
     }
     let mut out = SortOutcome::default();
-    collect_cross_pkg_embeds(facts, &by_pkg, target_path, target_pkg, &mut out);
+    collect_cross_pkg_embeds(facts, target_path, target_pkg, &mut out);
     let ctx = ResolveCtx {
         facts,
         by_pkg: &by_pkg,
@@ -166,9 +167,6 @@ pub(super) fn resolve_sort_calls<'a>(
         sets: &sets,
     };
     for (p, file) in &facts.files {
-        if is_test_go(p) {
-            continue;
-        }
         let Some(types) = file
             .go_types
             .as_deref()

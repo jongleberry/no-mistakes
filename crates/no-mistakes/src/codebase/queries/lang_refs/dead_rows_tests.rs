@@ -76,3 +76,50 @@ fn go_promotions_through_inferred_values_and_underlying_types() {
     let unused = report(&root, "shapes/types.go", &["Unneeded"]);
     assert_dead(row(&unused, "Unneeded"));
 }
+
+#[test]
+fn go_interface_consumers_keep_only_required_methods() {
+    for case in [
+        "go-local-wrapper",
+        "go-test-wrapper",
+        "go-plain-import",
+        "go-plain-test",
+        "go-windows-shadow",
+        "go-broken-interface",
+    ] {
+        let fixture = root().with_file_name(case);
+        let mut names = vec!["Title", "Orphan"];
+        if case == "go-test-wrapper" {
+            names.push("TestOnly");
+        }
+        let result = report(&fixture, "base/base.go", &names);
+        assert_dead(row(&result, "Orphan"));
+        for name in names.into_iter().filter(|&name| name != "Orphan") {
+            let method = row(&result, name);
+            assert!(method.uncertain, "{case}: {name}");
+            assert_eq!(method.reason, Some("go-interface"), "{case}: {name}");
+        }
+        assert_eq!(
+            result.diagnostics.is_partial(),
+            case == "go-broken-interface",
+            "{case}"
+        );
+        if case == "go-broken-interface" {
+            let diagnostics = serde_json::to_value(result.diagnostics).unwrap();
+            assert_eq!(
+                diagnostics["incompleteFiles"][0]["file"],
+                "render/render.go"
+            );
+        }
+    }
+}
+
+#[test]
+fn go_test_only_sort_keeps_sort_interface_methods() {
+    let fixture = root().with_file_name("go-test-sort");
+    let result = report(&fixture, "base/base.go", &["Len", "Less", "Swap", "Orphan"]);
+    for name in ["Len", "Less", "Swap"] {
+        assert_eq!(row(&result, name).reason, Some("go-interface"), "{name}");
+    }
+    assert_dead(row(&result, "Orphan"));
+}

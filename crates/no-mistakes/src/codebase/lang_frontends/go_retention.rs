@@ -6,7 +6,7 @@ use super::retention_resolve::{resolve_sort_calls, SortOutcome, TargetSortSets};
 use super::retention_sort::{is_exported, is_test_go, sort_member};
 use super::{EmbedTarget, Method, Types};
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 pub(super) struct Closure<'a> {
     pub ancestors: BTreeSet<&'a str>,
@@ -22,6 +22,7 @@ fn shadows<'a>(direct: &BTreeMap<&'a str, BTreeSet<&'a Method>>, owner: &str, na
 
 #[derive(Default)]
 pub(crate) struct Contracts<'a> {
+    pub incomplete: Vec<PathBuf>,
     pub retained: BTreeSet<&'a str>,
     pub possible: BTreeSet<&'a str>,
 }
@@ -49,13 +50,12 @@ impl MethodCtx<'_> {
     fn closure_matches_interface(&self, owner: &str, name: &str, sig: &Method) -> bool {
         self.closures.iter().any(|(&w, info)| {
             (owner == w || (info.ancestors.contains(owner) && !shadows(self.direct_sets, w, name)))
-                && (self.sort.cross_pkg_interface_methods.contains(&(w, name))
-                    || self.interfaces.iter().any(|req| {
-                        req.contains(sig)
-                            && (info.opaque_embed
-                                || self.generic_owners.contains(w)
-                                || req.iter().all(|m| info.effective.contains(m)))
-                    }))
+                && self.interfaces.iter().any(|req| {
+                    req.contains(sig)
+                        && (info.opaque_embed
+                            || self.generic_owners.contains(w)
+                            || req.iter().all(|m| info.effective.contains(m)))
+                })
         })
     }
 
@@ -63,10 +63,7 @@ impl MethodCtx<'_> {
         let name = sig.name.as_str();
         if self.opaque.contains(name)
             || (self.generic_owners.contains(owner) && self.required.contains(name))
-            || self
-                .sort
-                .cross_pkg_interface_methods
-                .contains(&(owner, name))
+            || self.sort.interface_names.contains(name)
         {
             out.possible.insert(name);
         }
@@ -153,10 +150,7 @@ pub(crate) fn contracts<'a>(facts: &'a LangFactMap, path: &Path) -> Contracts<'a
     for name in &target.opaque_methods {
         if opaque.contains(name.as_str())
             || required.contains(name.as_str())
-            || sort
-                .cross_pkg_interface_methods
-                .iter()
-                .any(|(_, m)| *m == name.as_str())
+            || sort.interface_names.contains(name.as_str())
         {
             result.possible.insert(name);
         }
@@ -178,5 +172,6 @@ pub(crate) fn contracts<'a>(facts: &'a LangFactMap, path: &Path) -> Contracts<'a
     for (owner, sig) in &target.methods {
         ctx.classify(owner.as_str(), sig, &mut result);
     }
+    result.incomplete = sort.incomplete.into_iter().map(Path::to_owned).collect();
     result
 }

@@ -619,6 +619,7 @@
   "QueueCheckFinding",
   "QueueCheckOptions",
   "QueueCheckReport",
+  "QueueCheckResult",
   "QueueCheckSeverity",
   "QueueDiagnostic",
   "QueueDiagnosticSeverity",

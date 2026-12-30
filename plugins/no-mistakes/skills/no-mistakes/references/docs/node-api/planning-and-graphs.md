@@ -165,8 +165,8 @@ suite. A compacted full-suite plan has an empty `selectedTests` list and
 omits the group and targets. Set `fullSuiteThreshold` and `reportSizeLimit`
 to `"off"` for individual owners.
 `directTestOwner` conflicts with `limitPercent`, `limitFiles`,
-`globalConfigFallback` and `entrypoints`. Use `testsImpact()` for explicit
-entrypoint traversal. The returned warnings retain
+`globalConfigFallback`, `unresolvedConfig`, `changes` and `entrypoints`. Use
+`testsImpact()` for explicit entrypoint traversal. The returned warnings retain
 canonical graph diagnostics for dynamic resource calls and globs that cannot be
 parsed in changed files, so
 incomplete reverse ownership is visible to API consumers.

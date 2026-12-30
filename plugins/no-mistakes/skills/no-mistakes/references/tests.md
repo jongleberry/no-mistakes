@@ -77,9 +77,11 @@ warnings remain available after compaction. Generate plans for `tests audit`,
 readers reject a compacted full-suite recommendation with the recommendation
 and regeneration hint.
 
-A compacted full-suite recommendation omits `unaccounted_changed_files` and
-the warnings `runner-environment-unaccounted`, `typescript-config-unaccounted`
-and `unaccounted-change`. Use
+A compacted full-suite recommendation omits `unaccounted_changed_files`. When the
+full-suite file threshold causes compaction, the warnings
+`runner-environment-unaccounted`, `typescript-config-unaccounted` and
+`unaccounted-change` remain. When the report-size limit causes compaction,
+those three warnings are omitted. Use
 `--full-suite-threshold off --report-size-limit off` to verify which changes
 the selection accounts for.
 

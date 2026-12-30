@@ -25,7 +25,8 @@ threshold in `fallbackReason`. When it recommends running the full suite,
 `selectedTests` is empty and the result omits groups and execution targets.
 Check the fallback before deciding to skip a run. Edge and resource warnings
 remain available. A compacted full-suite recommendation omits
-`unaccountedChangedFiles` and warnings about unaccounted changes. Use
+`unaccountedChangedFiles`. File-threshold compaction keeps warnings about
+unaccounted changes; report-size compaction omits them. Use
 `fullSuiteThreshold: "off"` and `reportSizeLimit: "off"` to check whether
 every change has a corresponding test. A compacted full-suite recommendation
 lacks the evidence needed by `testsAudit()`, `testsWhy()`, `testsGraph()` and

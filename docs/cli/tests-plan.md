@@ -104,9 +104,10 @@ limit. The recommendation itself can exceed a small limit. Paths and
 commands fail without printing a partial list.
 
 A plan compacted by the full-suite file threshold or report-size limit keeps
-warnings about unresolved Kotlin tasks and Cargo targets. It omits
-`unaccounted_changed_files` and the `runner-environment-unaccounted`,
-`typescript-config-unaccounted` and `unaccounted-change` warnings. Determining
+warnings about unresolved Kotlin tasks and Cargo targets. Both kinds of
+compaction omit `unaccounted_changed_files`. File-threshold compaction keeps
+the `runner-environment-unaccounted`, `typescript-config-unaccounted` and
+`unaccounted-change` warnings; report-size compaction omits them. Determining
 which changes lack a matching test requires the reasons the planner stopped
 collecting. A missing list on such a plan leaves that question open. Use both
 `--full-suite-threshold off` and `--report-size-limit off` when checking
@@ -255,8 +256,8 @@ their own diagnostics. Other YAML follows the same rules as other test data.
 
 Rails plans give the same warning for an
 unaccounted `Gemfile.lock` or `.gemspec` change because a gem can expose a
-different name to `require`. A compacted full-suite recommendation omits this
-warning.
+different name to `require`. File-threshold compaction keeps this warning;
+report-size compaction omits it.
 
 With a baseline, Python and PHP plans trace package upgrades through the
 same import graph as JavaScript lockfiles, including shared setup. Composer

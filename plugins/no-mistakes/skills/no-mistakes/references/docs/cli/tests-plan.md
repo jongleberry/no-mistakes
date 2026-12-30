@@ -157,9 +157,10 @@ copies.
 Use `--full-suite-threshold off --report-size-limit off` or
 `fullSuiteThreshold: "off", reportSizeLimit: "off"` to check for unaccounted
 changes. A compacted full-suite recommendation omits
-`unaccounted_changed_files` and the `runner-environment-unaccounted`,
-`typescript-config-unaccounted` and `unaccounted-change` warnings because it
-lacks the complete set of reasons. An absent field on such a plan cannot
+`unaccounted_changed_files` because it lacks the complete set of reasons.
+File-threshold compaction keeps the `runner-environment-unaccounted`,
+`typescript-config-unaccounted` and `unaccounted-change` warnings; report-size
+compaction omits them. An absent field on such a plan cannot
 establish that all changes are covered.
 
 A test can read a resource from disk without a dependency edge. For example,

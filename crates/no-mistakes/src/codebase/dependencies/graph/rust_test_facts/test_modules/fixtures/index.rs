@@ -6,11 +6,18 @@ use std::path::{Path, PathBuf};
 type SuffixIndex<'a> = FxHashMap<String, Vec<&'a Path>>;
 type DirectoryIndex<'a> = FxHashMap<PathBuf, Vec<&'a Path>>;
 
+pub(super) struct FixtureIndex<'a> {
+    suffixes: SuffixIndex<'a>,
+    directories: DirectoryIndex<'a>,
+    links: Option<&'a LinkedInputs>,
+    link_prefixes: SuffixIndex<'a>,
+}
+
 pub(super) fn build_fixture_indexes<'a>(
     root: &Path,
     files: &'a [PathBuf],
     links: Option<&'a LinkedInputs>,
-) -> (SuffixIndex<'a>, DirectoryIndex<'a>) {
+) -> FixtureIndex<'a> {
     let mut suffix_index: SuffixIndex<'a> = fx_map();
     let mut dir_index: DirectoryIndex<'a> = fx_map();
     let mut index = |path: &Path, file: &'a Path| {
@@ -52,7 +59,20 @@ pub(super) fn build_fixture_indexes<'a>(
     for file in files {
         index(file, file);
     }
-    if let Some(links) = links.filter(|links| !links.directory_links.is_empty()) {
+    let links = links.filter(|links| !links.directory_links.is_empty());
+    let mut link_prefixes: SuffixIndex<'a> = fx_map();
+    if let Some(links) = links {
+        for link in &links.directory_links {
+            let relative = link.strip_prefix(root).unwrap_or(link);
+            let slash = no_mistakes_invocation::RepoPath::slash_portable_display(relative);
+            // Include the fixture root itself when it is the directory link.
+            for suffix in extract_fixture_suffixes(&format!("{slash}/")) {
+                link_prefixes
+                    .entry(suffix.trim_end_matches('/').to_owned())
+                    .or_default()
+                    .push(link);
+            }
+        }
         let targets: FxHashSet<_> = links
             .directory_links
             .iter()
@@ -81,7 +101,12 @@ pub(super) fn build_fixture_indexes<'a>(
             }
         }
     }
-    (suffix_index, dir_index)
+    FixtureIndex {
+        suffixes: suffix_index,
+        directories: dir_index,
+        links,
+        link_prefixes,
+    }
 }
 
 fn extract_fixture_suffixes(slash: &str) -> Vec<&str> {
@@ -97,7 +122,43 @@ fn extract_fixture_suffixes(slash: &str) -> Vec<&str> {
     hits.into_iter().map(|(_, s)| s).collect()
 }
 
+// The link is a dependency of the read even if retargeting removed its
+// destination. Keep ordinary resolution as well, including suffix matches.
 pub(super) fn resolve_fixture_spec<'a>(
+    file: &Path,
+    owner: &Path,
+    spec: &str,
+    index: &'a FixtureIndex<'a>,
+    files: &'a FxHashMap<&'a Path, ()>,
+) -> impl Iterator<Item = &'a Path> {
+    let hits = fixture_hits(
+        file,
+        owner,
+        spec,
+        &index.suffixes,
+        &index.directories,
+        files,
+    );
+    let mut followed = Vec::new();
+    if let Some(links) = index.links {
+        let mut visit = |path: &Path| {
+            links.project_walk(path, false, |link| followed.push(link));
+        };
+        if let Some(rel) = spec.strip_prefix("repo:") {
+            for prefix in Path::new(rel).ancestors() {
+                let key = no_mistakes_invocation::RepoPath::slash_portable_display(prefix);
+                for link in index.link_prefixes.get(&key).into_iter().flatten() {
+                    visit(&link.join(Path::new(rel).strip_prefix(prefix).unwrap()));
+                }
+            }
+        } else if let Some(path) = fixture_path(file, owner, spec) {
+            visit(&path);
+        }
+    }
+    hits.iter().copied().chain(followed)
+}
+
+fn fixture_hits<'a>(
     file: &Path,
     owner: &Path,
     spec: &str,

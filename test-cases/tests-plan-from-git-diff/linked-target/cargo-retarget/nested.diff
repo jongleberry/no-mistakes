@@ -1,0 +1,9 @@
+diff --git a/old/nested b/old/nested
+index 1234567..7654321 120000
+--- a/old/nested
++++ b/old/nested
+@@ -1 +1 @@
+-../data/nested
+\ No newline at end of file
++../empty
+\ No newline at end of file

@@ -394,13 +394,22 @@ fn linked_native_reads_and_cargo_binary_select_consumers() {
 
 #[test]
 fn retargeted_fixture_directory_tracks_all_readers() {
+    assert_fixture_readers("data", "change.diff");
+    assert_fixture_readers("old", "missing.diff");
+    assert_fixture_readers("old", "nested.diff");
+}
+
+fn assert_fixture_readers(target: &str, diff: &str) {
     let dir = tempfile::tempdir().unwrap();
     copy_dir_all(&fixture_dir("linked-target/cargo-retarget"), dir.path());
-    symlink("data", dir.path().join("fixtures")).unwrap();
+    symlink(target, dir.path().join("fixtures")).unwrap();
+    if diff == "nested.diff" {
+        symlink("../empty", dir.path().join("old/nested")).unwrap();
+    }
     let plan = report(
         dir.path(),
         &["tests", "plan", "cargo", "--full-suite-threshold", "off"],
-        &["--diff", "change.diff"],
+        &["--diff", diff],
     );
     assert_eq!(
         selected_names(&plan),

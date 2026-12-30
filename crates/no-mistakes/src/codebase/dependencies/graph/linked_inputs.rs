@@ -151,5 +151,5 @@ impl VisiblePathLookup for LinkedResolverScope {
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-#[path = "linked_scope_tests.rs"]
-mod linked_scope_tests;
+#[path = "linked_inputs_tests.rs"]
+mod linked_inputs_tests;

@@ -34,7 +34,8 @@ pub mod manifest_analysis;
 #[doc(hidden)]
 pub mod masked_source;
 pub mod path_filter;
-mod playwright_project_catalog;
+#[doc(hidden)]
+pub mod playwright_project_catalog;
 #[doc(hidden)]
 pub mod postgres_hooks;
 #[doc(hidden)]
@@ -84,8 +85,6 @@ include!("mod_testing.rs");
 
 pub use reexports::*;
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod postgres_executor_options_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 #[path = "prepared_facts/tests.rs"]
 mod prepared_facts_tests;

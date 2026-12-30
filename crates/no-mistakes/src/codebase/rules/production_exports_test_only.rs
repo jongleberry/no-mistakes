@@ -1,33 +1,14 @@
-pub(in crate::codebase::rules) mod config;
-mod extends;
-mod native;
-mod nextjs;
-mod prerequisites;
-mod runtime_reachability;
-mod script_entries;
-mod selector_advisories;
-mod selector_gaps;
-mod traversal;
-mod used_in_file;
+//! Delegating facade for `production-exports-only-used-by-tests`.
 
-use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
-use super::path_filter::RulePathFilter;
-use no_mistakes_rule_kernel::finding::RuleFinding;
+use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::CheckFactMap;
-use crate::codebase::dependencies::graph::{DepGraph, GraphBuildPlan, TsFactLookup};
-use crate::codebase::ts_source::relative_slash_path;
-use crate::codebase::ts_symbols::{ExportKind, FileSymbols};
+use crate::codebase::dependencies::graph::{DepGraph, GraphBuildPlan};
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use anyhow::Result;
-use rayon::prelude::*;
-use std::path::Path;
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
+use std::path::{Path, PathBuf};
 
 pub const RULE_ID: &str = "production-exports-only-used-by-tests";
-
-const RUNTIME_RESOLVED_IMPORT_ADVICE: &str = concat!(
-    "; suppress this line with // no-mistakes-disable-line ",
-    "production-exports-only-used-by-tests -- runtime-resolved import boundary",
-);
 
 pub(crate) fn graph_plan(config: &NoMistakesConfig) -> Option<GraphBuildPlan> {
     config.rule_configured(RULE_ID).then(|| GraphBuildPlan {
@@ -40,91 +21,30 @@ pub(crate) fn graph_plan(config: &NoMistakesConfig) -> Option<GraphBuildPlan> {
     })
 }
 
-mod execution;
-pub(crate) use execution::check_with_graph_and_session;
-
-fn forwarded(symbols: &FileSymbols, export: &crate::codebase::ts_symbols::Export) -> bool {
-    if export.separate_from_type_import(symbols) {
-        return false;
-    }
-    matches!(export.kind, ExportKind::ReExport { .. })
-        || symbols
-            .imports
-            .iter()
-            .any(|import| import.local == export.local.as_deref().unwrap_or(&export.name))
+pub(in crate::codebase::rules) fn validate_rule(rule: &RuleDef, root: &Path) -> Result<()> {
+    (super::rule_set::graph_policy()
+        .export_dep
+        .production_exports_validate)(rule, root)
 }
-
-fn finding(
-    root: &Path,
-    application: &RuleDef,
-    file: &Path,
-    export: &crate::codebase::ts_symbols::Export,
-) -> RuleFinding {
-    RuleFinding { causes: Vec::new(),
-        rule: RULE_ID.to_owned(),
-        file: relative_slash_path(root, file),
-        line: export.line.max(1) as usize,
-        message: application.with_message(format!(
-            "production export `{}` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
-            export.name,
-        )),
-        import: None,
-        target: Some(export.name.clone()), uncovered_lines: Vec::new()
-    }
-}
-
-fn uncertain(
-    root: &Path,
-    application: &RuleDef,
-    file: &Path,
-    line: usize,
-    reason: &str,
-) -> RuleFinding {
-    let advice = if reason.starts_with("Runtime-resolved import") {
-        RUNTIME_RESOLVED_IMPORT_ADVICE
-    } else {
-        "; use explicit named imports and statically analyzable exports"
-    };
-    let detail = format!("cannot analyze production export importers: {reason}{advice}");
-    RuleFinding {
-        causes: Vec::new(),
-        uncovered_lines: Vec::new(),
-        rule: RULE_ID.to_owned(),
-        file: relative_slash_path(root, file),
-        line: line.max(1),
-        message: application.with_message(detail),
-        import: None,
-        target: Some("unanalyzable".to_owned()),
-    }
-}
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod budget_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod config_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod nextjs_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod work_tests;
 
 pub(crate) fn uses_csharp_projects(
     root: &Path,
     config: &NoMistakesConfig,
-    files: &[std::path::PathBuf],
+    files: &[PathBuf],
 ) -> bool {
-    config.rule_applications(RULE_ID).into_iter().any(|rule| {
-        let (Ok(options), Ok(filter)) = (
-            config::Selection::new(root, rule),
-            RulePathFilter::new(root, config, rule),
-        ) else {
-            return false;
-        };
-        files.iter().any(|file| {
-            file.extension().is_some_and(|ext| ext == "cs")
-                && options.production(file)
-                && filter.is_match(file)
-        })
-    })
+    (super::rule_set::graph_policy()
+        .export_dep
+        .production_exports_uses_csharp_projects)(root, config, files)
+}
+
+pub(crate) fn check_with_graph_and_session(
+    root: &Path,
+    config: &NoMistakesConfig,
+    graph: &DepGraph,
+    shared: &CheckFactMap,
+    session: Option<&AnalysisSession>,
+) -> Result<AnalysisDiagnostics> {
+    (super::rule_set::graph_policy()
+        .export_dep
+        .production_exports_check)(root, config, graph, shared, session)
 }

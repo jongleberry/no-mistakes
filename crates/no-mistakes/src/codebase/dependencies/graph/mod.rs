@@ -185,15 +185,12 @@ include!("symbol_index.rs");
 include!("symbol_index_intern.rs");
 include!("symbol_index_build.rs");
 include!("symbol_index_readers.rs");
-impl DepGraph {
-    #[doc(hidden)]
-    pub fn rust_test_facts(&self) -> &rust_test_facts::RustTestFacts {
-        &self.rust_test_facts
-    }
-}
 #[cfg(any(test, feature = "test-support"))]
 include!("raw_maps.rs");
 #[cfg(test)]
-pub(crate) mod test_support;
+pub mod test_support;
+#[cfg(all(not(test), feature = "test-support"))]
+#[path = "test_support/external.rs"]
+pub mod test_support;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

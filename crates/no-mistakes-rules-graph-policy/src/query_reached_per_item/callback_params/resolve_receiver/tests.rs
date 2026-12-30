@@ -248,7 +248,10 @@ fn eval_receiver_and_member_paths_cover_branches_and_bounds() {
         Arc::new(ValueExpression::Scalar(true)),
         Arc::new(obj),
     );
-    let _ = resolve_member_on_expr(&ctx, &and_truthy, &["x"], &mut out);
+    assert_eq!(
+        resolve_member_on_expr(&ctx, &and_truthy, &["x"], &mut out),
+        CallbackValue::NULLISH
+    );
     let and_falsy = ValueExpression::ShortCircuit(
         ShortCircuitOperator::And,
         Arc::new(ValueExpression::Scalar(false)),

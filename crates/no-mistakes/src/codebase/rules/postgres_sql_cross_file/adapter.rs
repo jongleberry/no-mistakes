@@ -1,9 +1,12 @@
-use super::{CheckFactMap, DepGraph};
-use crate::codebase::dependencies::graph::{EdgeKind, NodeId, TsFactLookup};
+use crate::codebase::check_facts::CheckFactMap;
+use crate::codebase::dependencies::graph::{DepGraph, EdgeKind, NodeId, TsFactLookup};
+use no_mistakes_postgres_engine::sql_cross_file_prepared::{
+    Dependencies, Edge, Facts, FileFacts, Graph, Target,
+};
 use no_mistakes_postgres_engine::{EmbeddedSqlFileFacts, EmbeddedSqlOptions};
-use no_mistakes_postgres_rules::sql_cross_file::prepared::{Facts, FileFacts, Graph, Dependencies, Target, Edge};
 use no_mistakes_ts_facts::extract::{CallableId, InvocationKind, ValueFlowFacts};
 use std::path::{Path, PathBuf};
+
 impl Facts for CheckFactMap {
     fn graph_file_universe(&self) -> &[PathBuf] {
         self.graph_file_universe()

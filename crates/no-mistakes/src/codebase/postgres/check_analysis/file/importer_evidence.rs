@@ -2,7 +2,7 @@
 //! is parsed, so the pass that trusts exported literal lists only joins it.
 
 use crate::ast::{js_literal, module_export_name};
-use crate::codebase::rules::postgres_sql_statement_policy::manifest::mutated_bindings;
+use crate::codebase::postgres::manifest_mutation::importer_mutated_bindings as mutated_bindings;
 use no_mistakes_postgres_engine::embedded::ModuleLiterals;
 use no_mistakes_ts_facts::extract::static_import_specifier;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;

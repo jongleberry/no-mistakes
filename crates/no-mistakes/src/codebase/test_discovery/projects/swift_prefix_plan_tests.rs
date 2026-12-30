@@ -1,5 +1,5 @@
 use crate::test_support::materialize_saved_fixture;
-use crate::tests::targets::commands_for_plan;
+use crate::tests::targets_commands::commands_for_plan;
 use crate::tests::{PlanArgs, TestFramework};
 use std::path::{Path, PathBuf};
 

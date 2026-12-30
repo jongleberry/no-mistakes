@@ -6,21 +6,22 @@ use super::{
 
 impl PreparedTestPlanInputs {
     pub(super) fn prepare_graph(
-        &self,
+        &mut self,
         tsconfig: &TsConfig,
         sources: &Arc<SourceStore>,
         workspace_map: &WorkspaceMap,
         json_assets: &JsonAssetChanges,
     ) -> Result<GraphInputs> {
+        let inferred = self.workspace_vitest_config(workspace_map, sources);
         let Self {
             args,
             root,
-            config,
             visible_paths,
             root_visible_paths,
             collected,
             ..
-        } = self;
+        } = &*self;
+        let config = inferred.as_ref().unwrap_or(&self.config);
         let prelim = crate::perf_trace::trace("tests_plan.resolver", || -> Result<_> {
             let mut tsconfig_candidate_roots = Vec::with_capacity(workspace_map.packages.len() + 1);
             tsconfig_candidate_roots.push(root.clone());
@@ -100,7 +101,7 @@ impl PreparedTestPlanInputs {
                     .as_ref()
                     .and_then(super::super::plan::changes::ChangesInput::fixture_reads),
             );
-            runner_graph_context.injected_require = true;
+            runner_graph_context.plan_links = sources.plan_links.get().cloned();
             runner_graph_context.json_key_uses = json_assets.uses.clone();
             let playwright_fact_plan =
                 if no_mistakes::playwright::integration_routes::configured(config) {
@@ -145,7 +146,8 @@ impl PreparedTestPlanInputs {
                 },
             )
         });
-        projects.match_changed_dotnet_copies(&collected.files);
+        let dotnet = args.framework == Some(crate::tests::TestFramework::Dotnet);
+        projects.match_changed_dotnet_copies(&collected.files, config, sources, dotnet);
         projects.launch_changed_jest_lists(&collected.files);
         let (tsconfig_catalog, prepared_test_projects, test_filter, prepared_graph_config) =
             crate::perf_trace::trace("tests_plan.resolver", || {
@@ -167,7 +169,6 @@ impl PreparedTestPlanInputs {
                     },
                 )
             })?;
-
         let seed_inventory = crate::perf_trace::trace("tests_plan.resolver", || {
             scope::build_seed_inventory(scope::SeedScopeRequest {
                 root,

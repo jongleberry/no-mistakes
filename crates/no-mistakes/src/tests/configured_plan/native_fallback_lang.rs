@@ -26,17 +26,55 @@ pub(super) fn is_language_native_change(
     matches_rule(&rule, &rel, root, configured_roots(framework, config))
 }
 
+pub(super) fn is_linked_language_native_change(
+    framework: TestFramework,
+    root: &Path,
+    config: &NoMistakesConfig,
+    path: &Path,
+    links: Option<&no_mistakes::codebase::dependencies::graph::LinkedInputs>,
+) -> bool {
+    let rel = slash_path(&relative_path(root, path));
+    if is_language_native_change(framework, root, config, &rel) {
+        return true;
+    }
+    links.is_some_and(|inputs| {
+        inputs.directory_aliases(path).iter().any(|alias| {
+            let alias_rel = slash_path(&relative_path(root, alias));
+            is_language_native_change(framework, root, config, &alias_rel)
+        })
+    })
+}
+
+pub(super) fn owning_roots(
+    framework: TestFramework,
+    root: &Path,
+    config: &NoMistakesConfig,
+    trigger_file: &Path,
+    links: Option<&no_mistakes::codebase::dependencies::graph::LinkedInputs>,
+) -> std::collections::BTreeSet<String> {
+    let mut owners = std::collections::BTreeSet::new();
+    owners.extend(owning_root(framework, root, config, trigger_file));
+    if let Some(inputs) = links {
+        for alias in inputs.directory_aliases(trigger_file) {
+            owners.extend(owning_root(framework, root, config, &alias));
+        }
+    }
+    owners
+}
+
 pub(super) fn language_fallback_tests(
     framework: TestFramework,
     root: &Path,
     config: &NoMistakesConfig,
     trigger_file: &Path,
+    links: Option<&no_mistakes::codebase::dependencies::graph::LinkedInputs>,
     all_tests: &[PathBuf],
     discovered: &DiscoveredTests,
 ) -> Vec<PathBuf> {
-    let Some(owner) = owning_root(framework, root, config, trigger_file) else {
+    let owners = owning_roots(framework, root, config, trigger_file, links);
+    if owners.is_empty() {
         return Vec::new();
-    };
+    }
     all_tests
         .iter()
         .filter(|test| {
@@ -48,7 +86,7 @@ pub(super) fn language_fallback_tests(
                         target
                             .config
                             .as_deref()
-                            .is_some_and(|config| normalize_root(config) == owner)
+                            .is_some_and(|config| owners.contains(&normalize_root(config)))
                     })
                 })
         })

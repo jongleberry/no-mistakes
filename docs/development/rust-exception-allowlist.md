@@ -30,7 +30,7 @@ unfulfilled. Remove the row when the exception disappears. This list may only sh
 - `no-mistakes/src/codebase/ts_source/file_inventory/tests/mod.rs` — Compare serial and parallel file inventory duration.
 - `no-mistakes/src/diagnostics/resources_usage_tests.rs` — Supply real monotonic samples to the resource timing test.
 - `no-mistakes/src/diagnostics/tests/progress_invocation.rs` — Bound the child readiness wait during progress signal tests.
-- `no-mistakes/src/impacted_checks/timing.rs` — Time requested progress, N-API timings or observer phases only.
+- `no-mistakes-test-plan/src/impacted_checks/timing.rs` — Time requested progress, N-API timings or observer phases only.
 
 ## SQL traversal (disallowed_methods)
 

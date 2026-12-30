@@ -58,13 +58,7 @@ fn required_local_docs(rule: &RuleDef, _: &ValidationContext<'_>) -> Result<()> 
 }
 
 fn server_route_client_boundary(rule: &RuleDef, _: &ValidationContext<'_>) -> Result<()> {
-    let options: rules::server_route_client_boundary::Options = rule.strict_rule_options()?;
-    use rules::server_route_client_boundary::{compile_exclude_glob, normalize_exclude};
-    for (index, pattern) in options.excludes.iter().enumerate() {
-        compile_exclude_glob(normalize_exclude(pattern))
-            .map_err(|error| invalid(&rule.rule, option("excludes").index(index), error))?;
-    }
-    Ok(())
+    rules::server_route_client_boundary::validate_rule(rule)
 }
 
 fn strict_package_layout(rule: &RuleDef, _: &ValidationContext<'_>) -> Result<()> {

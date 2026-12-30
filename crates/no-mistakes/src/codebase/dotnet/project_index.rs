@@ -2,12 +2,14 @@ use super::{normalize_path, parse_project, DotnetConfigProject, DotnetProjectFac
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 
-pub(crate) struct ProjectOwner {
-    pub(crate) path: PathBuf,
-    pub(crate) imports_mvc: bool,
+#[doc(hidden)]
+pub struct ProjectOwner {
+    pub path: PathBuf,
+    pub imports_mvc: bool,
 }
 
-pub(crate) fn configured_source_files(
+#[doc(hidden)]
+pub fn configured_source_files(
     root: &Path,
     all_files: &[PathBuf],
     projects: &[DotnetConfigProject],

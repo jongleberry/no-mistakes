@@ -1,5 +1,6 @@
+#[doc(hidden)]
 #[derive(Debug, Clone, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub(crate) struct NativeRouteFact {
+pub struct NativeRouteFact {
     pub method: String,
     pub path: String,
     pub handler: String,

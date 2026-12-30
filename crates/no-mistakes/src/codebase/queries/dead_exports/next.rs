@@ -1,14 +1,24 @@
 use super::super::shared::Target;
 use crate::codebase::package_deps::{dependency_entries_from_source_store, ALL_DEPENDENCY_FIELDS};
+use crate::codebase::ts_symbols::Export;
 
 /// A filename alone cannot establish that Next owns this package.
-pub(super) fn contract(target: &Target) -> Option<&'static str> {
+pub(super) fn contract(target: &Target, export: &Export) -> Option<&'static str> {
     let file = &target.abs_file;
     let reason = match file.file_name()?.to_str()? {
         "next.config.js" | "next.config.mjs" | "next.config.ts" => "next-config",
         "page.tsx" | "page.jsx" | "page.js" | "page.ts" => "next-page",
+        "route.tsx" | "route.jsx" | "route.js" | "route.ts" => "next-route",
         _ => return None,
     };
+    let applies = if reason == "next-route" {
+        is_route_method(export)
+    } else {
+        is_default_value(export)
+    };
+    if !applies {
+        return None;
+    }
     let manifest = file
         .ancestors()
         .skip(1)
@@ -22,6 +32,17 @@ pub(super) fn contract(target: &Target) -> Option<&'static str> {
         }
     } else {
         let rel = file.strip_prefix(root).ok()?;
+        // A top-level app directory takes precedence over src/app.
+        if rel.starts_with("src/app") {
+            let primary = no_mistakes_invocation::RepoPath::resolve_os_path(root, "app");
+            if target
+                .visible_files()
+                .iter()
+                .any(|path| path.starts_with(&primary))
+            {
+                return None;
+            }
+        }
         let app = rel
             .strip_prefix("app")
             .or_else(|_| rel.strip_prefix("src/app"))
@@ -39,7 +60,15 @@ pub(super) fn contract(target: &Target) -> Option<&'static str> {
         .then_some(reason)
 }
 
-pub(super) fn is_default_value(export: &crate::codebase::ts_symbols::Export) -> bool {
+fn is_route_method(export: &Export) -> bool {
+    !export.is_type_only
+        && matches!(
+            export.name.as_str(),
+            "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | "OPTIONS"
+        )
+}
+
+pub(super) fn is_default_value(export: &Export) -> bool {
     !export.is_type_only
         && (export.kind == crate::codebase::ts_symbols::ExportKind::Default
             || export.name == "default")

@@ -161,16 +161,26 @@ impl Reader<'_> {
             })
             .map(|(_, s)| s)
             .collect();
-        if !statements.is_empty() {
+        if let (Some(first), Some(last)) = (statements.first(), statements.last()) {
+            let body_start = first.start().to_u32();
+            let body_end = last.end().to_u32();
             let tokens = self.tokens.get_or_init(|| tokens::Tokens::new(self.source));
             let body = statements
                 .into_iter()
                 .map(|s| tokens.statement(s, self.source))
                 .collect();
             let line = self.line(&f.name);
+            let (outer_start, outer_end) = (f.start().to_u32(), f.end().to_u32());
+            let span = no_mistakes_rules_testing::test_no_duplicate_bodies::TestSpan {
+                outer_start,
+                outer_end,
+                body_start,
+                body_end,
+            };
             let mut test = native::statement_body(
                 line,
                 f.name.start().to_usize() - self.starts()[line - 1] + 1,
+                span,
                 f.name.to_string(),
                 body,
                 None,

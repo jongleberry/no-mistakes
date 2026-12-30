@@ -75,6 +75,13 @@ pub(crate) fn collect(
     }
     facts.scanned_files += failures.len();
     facts.unread_files.extend(failures);
+    for (dir, name) in manifests {
+        facts
+            .import_roots
+            .entry(name.unwrap_or_default())
+            .or_default()
+            .insert(dir);
+    }
     facts.unread_files.extend(unread_manifests);
     facts
 }

@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup>
+  <ItemGroup>
+    <None Include="large.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="tea.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../linked.json" Link="linked.json" CopyToOutputDirectory="Always" />
+    <None Update="data/**/*.json" CopyToOutputDirectory="Always" />
+    <Content Include="../shared/**/*.json" Exclude="../shared/excluded/**/*.json"
+             Link="shared/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="Always" />
+    <None Update="unused.json" CopyToOutputDirectory="Never" />
+  </ItemGroup>
+</Project>

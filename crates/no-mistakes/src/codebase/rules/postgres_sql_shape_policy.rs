@@ -10,24 +10,14 @@ struct ShapeCatalogOptions {
     banned_shapes: Vec<String>,
 }
 
-pub(crate) fn catalog_shapes_configured(shapes: &[String]) -> bool {
-    shapes.iter().any(|shape| {
-        [
-            "updated-at-sweep",
-            "disjoint-target-or",
-            "vacuous-not-null-or",
-            "upsert-overwrites-all",
-        ]
-        .iter()
-        .any(|name| shape.eq_ignore_ascii_case(name))
-    })
-}
+pub(crate) use no_mistakes_rule_kernel::config::postgres::catalog_shapes_configured;
+use no_mistakes_rule_kernel::config::postgres::COUNT_BOOLEAN_EXPRESSION;
 
 pub(crate) fn uses_schema_evidence(shapes: &[String]) -> bool {
     catalog_shapes_configured(shapes)
         || shapes
             .iter()
-            .any(|shape| shape.eq_ignore_ascii_case("count-boolean-expression"))
+            .any(|shape| shape.eq_ignore_ascii_case(COUNT_BOOLEAN_EXPRESSION))
 }
 
 pub(crate) fn requires_schema_catalog(rule: &RuleDef) -> Result<bool> {

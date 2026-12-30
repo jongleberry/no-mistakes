@@ -1,4 +1,4 @@
-use super::manifests::workspace_deps::{RustPackageMeta, WorkspaceDepGraph};
+use super::manifests::workspace_deps::WorkspaceDepGraph;
 use super::manifests::Package;
 use super::modules::Modules;
 use super::{Edge, PathInterner, RustTestFacts};
@@ -8,23 +8,18 @@ use std::path::{Path, PathBuf};
 pub(super) mod compiled;
 mod fixtures;
 pub(super) use super::literal_includes::FixtureInventory;
+pub(crate) use fixtures::demand::{
+    materialize_rust_fixture_edges, DeferredFixtureReaders, RustFixtureSeeds,
+};
 mod libtest;
 mod missing_includes;
 mod targets;
 pub use targets::RustTestModuleTarget;
-use targets::{inferred_target_name, target_for_node};
+use targets::{inferred_target_name, target_for_node, TargetWalkSeed};
 
 struct TargetWalkOut<'a> {
     harness_containers: &'a mut PathSet,
     test_module_targets: &'a mut FxHashMap<PathBuf, Vec<RustTestModuleTarget>>,
-}
-
-pub(super) struct TargetWalkSeed<'a> {
-    pub(super) pkg_dir: &'a Path,
-    pub(super) meta: &'a RustPackageMeta,
-    pub(super) entry: &'a Path,
-    pub(super) flag: &'static str,
-    pub(super) name: &'a str,
 }
 
 pub(super) fn collect_dep_aliases<'a>(
@@ -49,18 +44,17 @@ pub(super) fn collect_dep_aliases<'a>(
 
 pub(super) fn populate(
     facts: &mut RustTestFacts,
-    workspace_deps: WorkspaceDepGraph,
     packages: &FxHashMap<PathBuf, Package>,
     modules: &Modules<'_>,
     inventory: Option<FixtureInventory<'_>>,
     edges: &mut Vec<Edge>,
     interner: &PathInterner,
+    defer_fixtures: bool,
 ) {
     let parents = &mut facts.include_parents;
     for (p, c) in modules.includes() {
         parents.entry((*c).into()).or_default().push(p.file.into());
     }
-    facts.workspace_deps = workspace_deps;
     let Some(inventory) = inventory else { return };
     collect_test_module_targets(facts, packages, modules);
     facts.record_stand_ins(modules);
@@ -71,8 +65,14 @@ pub(super) fn populate(
         }
     }
     missing_includes::emit(facts, modules, inventory.files, edges, interner);
-    facts.computed_fixture_readers =
-        fixtures::emit_special_rust_edges(facts, modules, inventory, edges, interner);
+    facts.computed_fixture_readers = fixtures::emit_special_rust_edges(
+        facts,
+        modules,
+        inventory,
+        edges,
+        interner,
+        defer_fixtures,
+    );
 }
 
 fn collect_test_module_targets(

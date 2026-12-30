@@ -137,27 +137,58 @@ fn shadowed_process_and_unbounded_namespace_members_are_classified() {
 }
 
 #[test]
-fn empty_scan_emits_no_findings() {
-    let root = Path::new("/repo");
-    let config = no_mistakes_core::config::v2::NoMistakesConfig::default();
-    let rule = no_mistakes_core::config::v2::schema::RuleDef {
-        rule: super::RULE_ID.into(),
-        ..Default::default()
-    };
-    let opts = crate::postgres_sql_cross_file::compile(
-        super::RULE_ID,
-        &crate::postgres_sql_cross_file::Options::default(),
+fn scan_reports_unbounded_env_identifier() {
+    use no_mistakes_core::codebase::check_facts::{collect_check_facts, CheckFactPlan};
+    use no_mistakes_core::codebase::dependencies::graph::DepGraph;
+    use no_mistakes_core::codebase::rules::postgres_sql_cross_file::graph_plan;
+    use no_mistakes_core::codebase::ts_resolver::{normalize_path, TsConfig};
+    use no_mistakes_core::config::v2::load_v2_config;
+
+    let root = normalize_path(&PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
+        "../../test-cases/rules/postgres-no-unbounded-sql-identifier/fixture/fail-bracket-env",
+    ));
+    let config = load_v2_config(&root, Some(&root.join(".no-mistakes.yml"))).unwrap();
+    let rule = &config.rules[0];
+    let options: crate::postgres_sql_cross_file::Options = rule.try_rule_options().unwrap();
+    let opts = crate::postgres_sql_cross_file::compile(super::RULE_ID, &options).unwrap();
+    let plan = graph_plan(&config).unwrap();
+    let files = vec![root.join("src/query.ts")];
+    let facts = collect_check_facts(
+        &root,
+        files.clone(),
+        CheckFactPlan {
+            graph: plan.ts_fact_plan(),
+            embedded_sql: true,
+            embedded_sql_options: vec![opts.embedded.clone()],
+            ..Default::default()
+        },
+    );
+    let graph = DepGraph::build_with_plan_file_list_and_check_facts(
+        &root,
+        &TsConfig {
+            dir: root.clone(),
+            paths_dir: root.clone(),
+            ..Default::default()
+        },
+        plan,
+        files,
+        &facts,
     )
     .unwrap();
-    let filter = crate::path_filter::RulePathFilter::new(root, &config, &rule).unwrap();
-    let facts = CheckFactMap::default();
-    let graph = from_raw_maps(root.to_path_buf(), Default::default(), Default::default());
+    let filter = crate::path_filter::RulePathFilter::new(&root, &config, rule).unwrap();
+    let calls = crate::postgres_sql_cross_file::sql_calls(&root, &opts, &facts);
     let returns = Default::default();
-    let context = facts.for_sql_application_with_advice(0, None);
+    let context = facts.for_sql_application_with_advice(0, rule.name.as_deref());
     let analysis = Analysis {
         filter: &filter,
         policy: no_mistakes_core::config::v2::Unanalyzable::Report,
         context: &context,
     };
-    assert!(scan(root, &opts, &graph, &facts, &[], &returns, analysis).is_empty());
+    let findings = scan(&root, &opts, &graph, &facts, &calls, &returns, analysis);
+    assert_eq!(findings.len(), 1, "{findings:?}");
+    assert_eq!(findings[0].rule, super::RULE_ID);
+    assert_eq!(findings[0].file, "src/query.ts");
+    assert_eq!(findings[0].line, 4);
+    assert_eq!(findings[0].target.as_deref(), Some("process.env.SCHEMA"));
+    assert_eq!(findings[0].import.as_deref(), Some("process.env.SCHEMA"));
 }

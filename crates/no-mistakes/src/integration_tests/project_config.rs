@@ -14,8 +14,8 @@ mod parse;
 mod policy_setups;
 mod unread;
 #[doc(hidden)]
-pub use discovery::{config_values_from_visible, resolve_config_path};
-pub(crate) use discovery::{discovered_config_paths, mapped_directory};
+pub use discovery::{config_values_from_visible, resolve_config_path, workspace_vitest_configs};
+pub(crate) use discovery::{discovered_config_paths, mapped_directory, vitest_root_config};
 #[doc(hidden)]
 pub use globs::build_globset;
 pub(in crate::integration_tests) use globs::expand_explicit_config_values;

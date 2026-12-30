@@ -17,7 +17,7 @@ pub(crate) fn record(root: &Path) {
     }
 }
 
-pub(crate) fn count<T>(root: &Path, run: impl FnOnce() -> T) -> (T, usize) {
+pub fn count<T>(root: &Path, run: impl FnOnce() -> T) -> (T, usize) {
     let root = super::normalize_path(root);
     assert!(LOADS.insert(root.clone(), AtomicUsize::new(0)).is_none());
     let result = run();

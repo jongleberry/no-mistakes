@@ -1,5 +1,5 @@
-use super::closure::PreparedGraph;
-use super::PreparedTestPlanRequest;
+use super::{closure::PreparedGraph, PreparedTestPlanRequest};
+use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::{
     collect_check_facts_with_precollected_graph_facts_and_sources, CheckFactPlan,
 };
@@ -14,10 +14,8 @@ use crate::codebase::ts_source::facts::{
 };
 use crate::codebase::ts_source::VisiblePathSnapshot;
 use crate::fx::PathSet;
-use no_mistakes::codebase::dependencies::graph::SwiftReverseSeeds;
 use std::path::PathBuf;
 use std::sync::Arc;
-
 pub(super) struct ScopedFacts {
     pub(super) graph_files: GraphFiles,
     pub(super) visible_paths: Option<VisiblePathSnapshot>,
@@ -133,11 +131,13 @@ pub(super) fn build_dep_graph(
     crate::perf_trace::trace("tests_plan.graph_build", || {
         let (swift_seeds, scan_facts) =
             super::swift_graph_scope::swift_only_seeds(request, graph_files);
-        let build = |seeds: Option<&SwiftReverseSeeds>| {
+        let session = AnalysisSession::new(crate::diagnostics::current());
+        let fixture_seeds = super::rust_fixture_seeds::rust_fixture_seeds(request);
+        let mut graph = {
             let no_dotnet = DotnetFactMap::default();
             let mut plan = request.graph_plan;
             let mut dotnet_facts = request.prepared_test_projects.dotnet_facts();
-            if seeds.is_some() {
+            if swift_seeds.is_some() {
                 plan.dotnet = false;
                 // HTTP and route edges would otherwise collect .NET facts again.
                 dotnet_facts = Some(&no_dotnet);
@@ -146,24 +146,27 @@ pub(super) fn build_dep_graph(
                 // saves a second extraction in the whole-graph build.
                 dotnet_facts = Some(scan_facts);
             }
-            DepGraph::build_with_plan_files_prepared_config_and_all_facts(PreparedGraphBuild {
-                root: &request.root,
-                tsconfig: &request.tsconfig,
-                tsconfig_catalog: Some(&request.tsconfig_catalog),
-                plan,
-                graph_files,
-                config_path: request.args.config.as_deref(),
-                prepared: &request.prepared_graph_config,
-                facts: Some(facts),
-                import_resolution_cache,
-                dotnet_facts,
-                swift_facts: request.prepared_test_projects.swift_facts(),
-                swift_reverse_seeds: seeds,
-                visible_paths: Some(graph_visible_paths),
-            })
-            .map_err(|error| format!("{error:#}"))
+            DepGraph::build_with_plan_files_prepared_config_and_all_facts(
+                PreparedGraphBuild {
+                    root: &request.root,
+                    tsconfig: &request.tsconfig,
+                    tsconfig_catalog: Some(&request.tsconfig_catalog),
+                    plan,
+                    graph_files,
+                    config_path: request.args.config.as_deref(),
+                    prepared: &request.prepared_graph_config,
+                    facts: Some(facts),
+                    import_resolution_cache,
+                    dotnet_facts,
+                    swift_facts: request.prepared_test_projects.swift_facts(),
+                    swift_reverse_seeds: swift_seeds.as_ref(),
+                    visible_paths: Some(graph_visible_paths),
+                },
+                Arc::clone(&session),
+                fixture_seeds.is_some(),
+            )
+            .map_err(|error| format!("{error:#}"))?
         };
-        let mut graph = build(swift_seeds.as_ref())?;
         let changed = request.changed_files.iter();
         let inputs = changed.chain(&request.collected.deleted);
         let files = graph_files.iter_visible().chain(inputs);
@@ -171,6 +174,18 @@ pub(super) fn build_dep_graph(
         graph.link_name_gaps();
         graph.link_route_gaps();
         graph.link_possible_type_readers();
+        let mut graph = graph
+            .with_vitest_setup_projects(request.prepared_test_projects.vitest_setup_projects());
+        if !request.args.direct_test_owner
+            && request.args.framework == Some(crate::tests::TestFramework::Playwright)
+        {
+            graph.project_storage_by_target();
+        }
+        // Reachability must see both gap links and the final lazy setup overlay.
+        if let Some(seeds) = fixture_seeds {
+            seeds.materialize(request, graph_files, &mut graph, session.interner());
+        }
+        // A Rust resource reader rules out a default-import-only JSON module.
         if request.graph_plan.vitest_barrel_runtime
             && request.prepared_test_projects.plain_vitest_json
         {
@@ -178,13 +193,6 @@ pub(super) fn build_dep_graph(
         }
         if request.graph_plan.barrel_reexport_selectors {
             request.retain_removed_initializers(&mut graph, graph_files, facts);
-        }
-        let mut graph = graph
-            .with_vitest_setup_projects(request.prepared_test_projects.vitest_setup_projects());
-        if !request.args.direct_test_owner
-            && request.args.framework == Some(crate::tests::TestFramework::Playwright)
-        {
-            graph.project_storage_by_target();
         }
         request.package_manifest_analysis.clear_resolutions();
         Ok(graph)

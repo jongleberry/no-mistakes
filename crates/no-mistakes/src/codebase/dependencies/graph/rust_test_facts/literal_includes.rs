@@ -10,6 +10,7 @@ use crate::fx::{FxHashMap, FxHashSet};
 use std::path::{Path, PathBuf};
 
 pub(super) struct FixtureInventory<'a> {
+    pub(super) links: Option<&'a super::super::LinkedInputs>,
     pub(super) root: &'a Path,
     pub(super) files: &'a [PathBuf],
     pub(super) fragments: &'a [(PathBuf, Vec<String>)],

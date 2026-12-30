@@ -1,0 +1,8 @@
+version: 2
+tests:
+  python:
+    packages: ["."]
+  go:
+    modules: ["."]
+  rust:
+    packages: ["."]

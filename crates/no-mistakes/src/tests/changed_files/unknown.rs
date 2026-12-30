@@ -45,7 +45,8 @@ impl Warning {
         ) || self.is_unknown_changed_file()
     }
 
-    pub(crate) fn is_unknown_changed_file(&self) -> bool {
+    #[doc(hidden)]
+    pub fn is_unknown_changed_file(&self) -> bool {
         self.r#type == UNKNOWN_CHANGED_FILE_TYPE
     }
 }

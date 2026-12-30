@@ -44,3 +44,61 @@ fn kotlin_commands_warn_only_for_requested_uncertain_tasks() {
         }
     }
 }
+
+#[test]
+fn kotlin_extension_candidates_respect_visibility_and_member_arity() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/napi/kotlin-extensions");
+    let root = root.canonicalize().unwrap();
+    let plan = |file: &str| {
+        let output = run(&[
+            "tests",
+            "plan",
+            "kotlin",
+            "--root",
+            root.to_str().unwrap(),
+            "--changed-file",
+            file,
+            "--full-suite-threshold",
+            "off",
+            "--format",
+            "json",
+        ]);
+        assert!(output.status.success(), "{output:?}");
+        serde_json::from_slice::<serde_json::Value>(&output.stdout).unwrap()
+    };
+    let changed = plan("paint/Tint.kt");
+    assert_eq!(changed["fallback_triggered"], false, "{changed}");
+    let tests = changed["selected_tests"].as_array().unwrap();
+    let names: Vec<_> = tests
+        .iter()
+        .map(|t| t["test_file"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        names,
+        [
+            "mixed/AliasTest.kt",
+            "mixed/CompanionTest.kt",
+            "mixed/InfixTest.kt",
+            "mixed/ObjectTest.kt",
+            "mixed/OverloadTest.kt",
+            "mixed/StarTest.kt",
+            "other/TintTest.kt",
+            "paint/StrokeTest.kt",
+        ]
+    );
+    for test in tests {
+        let file = test["test_file"].as_str().unwrap();
+        // The companion import already reaches its enclosing class.
+        if matches!(file, "other/TintTest.kt" | "mixed/CompanionTest.kt") {
+            assert_eq!(test["confidence"], "high");
+        } else {
+            assert_eq!(test["confidence"], "low", "{test}");
+            assert!(test["reasons"][0]["via"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|v| v == "possible-kotlin-extension"));
+        }
+    }
+    assert_eq!(plan("paint/Stroke.kt")["fallback_triggered"], true);
+}

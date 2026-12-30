@@ -1,3 +1,4 @@
+mod kotlin_extensions;
 use super::plan::{
     impact_reason_label, path_confidence, relative_path, slash_node_name, PathParents,
     ReachableTestPaths,

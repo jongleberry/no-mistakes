@@ -133,6 +133,9 @@ fn graph_candidates(
             entry.reasons.push(reason);
         }
     }
+    if framework == super::args::TestFramework::Kotlin && group == TestPlanGroupType::Dependencies {
+        kotlin_extensions::add_possible(context, &mut selected);
+    }
     if group == TestPlanGroupType::Coverage && !hints.is_empty() {
         append_removed_id_candidates(
             context.hint_scope(),

@@ -1524,6 +1524,13 @@ top-level functions, by exact or star import. For example, in the
 The planner can select `AccountTest.kt` for a change to `User.kt` even though
 the ordinary graph shows no dependency from `Account.kt` to `User.kt`.
 
+A receiver call can use a Kotlin extension even when the caller never names
+the file that defines it. Kotlin plans include possible users of visible
+extension functions and properties at low confidence, including safe calls,
+infix calls and imported object or companion extensions. A matching member
+on a known receiver takes precedence. These possible uses do not establish
+edges for dependency or call-site queries.
+
 Spring HTTP v1 reuses the Java mapping literals on `.kt` files, matching
 `fun listUsers()` handlers after `@GetMapping("/users")`.
 

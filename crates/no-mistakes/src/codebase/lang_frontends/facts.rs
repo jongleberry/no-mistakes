@@ -45,6 +45,9 @@ pub(crate) struct SubjectSymbols {
 }
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct KotlinSymbols {
+    pub extensions: BTreeSet<(String, String)>,
+    pub members: BTreeSet<(String, String, Option<usize>)>,
+    pub accesses: BTreeSet<(String, Option<String>, Option<usize>)>,
     pub namespace: String,
     pub imports: BTreeMap<String, (String, String)>,
     pub star_imports: BTreeSet<String>,

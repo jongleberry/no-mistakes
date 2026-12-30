@@ -134,3 +134,43 @@ fn linked_chains_regular_package_shadows_file_link() {
         }
     }
 }
+
+#[test]
+fn linked_directory_go_and_without_manifest() {
+    for remove_manifest in [false, true] {
+        let dir = tempfile::tempdir().unwrap();
+        copy_dir_all(&fixture_dir("linked-target/native"), dir.path());
+        if remove_manifest {
+            std::fs::remove_file(dir.path().join("go.mod")).unwrap();
+        }
+        symlink("src", dir.path().join("alias")).unwrap();
+        symlink(".", dir.path().join("back")).unwrap();
+        symlink(".", dir.path().join("lib")).unwrap();
+        let plan = report(
+            dir.path(),
+            &["tests", "plan", "go", "--full-suite-threshold", "off"],
+            &["--changed-file", "src/price.go"],
+        );
+        assert_eq!(plan["fallback_triggered"], false, "{plan}");
+        assert_eq!(
+            plan["selected_tests"][0]["test_file"], "total_test.go",
+            "{plan}"
+        );
+    }
+}
+
+#[test]
+fn linked_cargo_fixtures_selects_package_tests() {
+    let dir = tempfile::tempdir().unwrap();
+    copy_dir_all(&fixture_dir("linked-target/cargo-fixtures"), dir.path());
+    symlink("../../shared_data", dir.path().join("crates/app/fixtures")).unwrap();
+    let plan = report(
+        dir.path(),
+        &["tests", "plan", "cargo", "--full-suite-threshold", "off"],
+        &["--changed-file", "shared_data/sample.json"],
+    );
+    assert_eq!(
+        plan["selected_tests"][0]["test_file"], "crates/app/tests/app_test.rs",
+        "{plan}"
+    );
+}

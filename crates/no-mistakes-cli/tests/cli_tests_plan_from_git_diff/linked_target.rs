@@ -372,22 +372,6 @@ fn linked_directory_path_parity() {
 }
 
 #[test]
-fn linked_cargo_fixtures_selects_package_tests() {
-    let dir = tempfile::tempdir().unwrap();
-    copy_dir_all(&fixture_dir("linked-target/cargo-fixtures"), dir.path());
-    symlink("../../shared_data", dir.path().join("crates/app/fixtures")).unwrap();
-    let plan = report(
-        dir.path(),
-        &["tests", "plan", "cargo", "--full-suite-threshold", "off"],
-        &["--changed-file", "shared_data/sample.json"],
-    );
-    assert_eq!(
-        plan["selected_tests"][0]["test_file"], "crates/app/tests/app_test.rs",
-        "{plan}"
-    );
-}
-
-#[test]
 fn linked_ruby_cross_app_require_by_name() {
     let dir = tempfile::tempdir().unwrap();
     copy_dir_all(&fixture_dir("linked-target/ruby-cross-app"), dir.path());

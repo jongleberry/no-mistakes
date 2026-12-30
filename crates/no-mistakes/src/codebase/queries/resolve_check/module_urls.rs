@@ -102,3 +102,7 @@ pub(super) fn unresolved_glob_alias_rows(
         })
         .collect()
 }
+
+#[cfg(test)]
+#[path = "module_urls_tests.rs"]
+mod module_urls_tests;

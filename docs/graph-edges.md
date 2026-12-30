@@ -1652,3 +1652,6 @@ files even when both share identical `via` labels (for example
 deterministic order (`["compiler"]`, `["runtime"]`, or
 `["compiler", "runtime"]`). `roles` is omitted when empty (assets, resources,
 routes, tests, queues, workflows, tRPC, and non-TS/JS edges).
+When the installed TypeScript version is unknown, a fallback edge to a
+candidate declaration keeps its dependency and diagnostic without claiming
+that the compiler selected that file.

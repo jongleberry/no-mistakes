@@ -3,6 +3,7 @@ use super::super::{
     batch_report_from_prepared_facts, compute_many, run_json, PreparedResolveCheckResolution,
     ResolveCheckArgs,
 };
+use super::{is_compiler_module_file, EmitOptions};
 use crate::codebase::queries::shared::resolve_targets;
 use crate::codebase::ts_source::facts::{collect_ts_facts, TsFactPlan};
 use serde_json::{json, Value};
@@ -157,4 +158,16 @@ fn unconfigured_workspace_omits_compiler_target_and_keeps_runtime_target() {
     assert_eq!(external["status"], json!("external"));
     assert!(external.get("compilerTarget").is_none());
     assert!(external.get("runtimeTarget").is_none());
+}
+
+#[test]
+fn explicit_json_setting_overrides_bundler_default() {
+    let path = roles_root("assets").join("data.json");
+    let mut emit = EmitOptions::default();
+    emit.read(&json!({"compilerOptions": {"moduleResolution": "bundler"}}));
+    assert!(is_compiler_module_file(&path, &emit));
+    let mut overrides = EmitOptions::default();
+    overrides.read(&json!({"compilerOptions": {"resolveJsonModule": false}}));
+    emit.overlay(overrides);
+    assert!(!is_compiler_module_file(&path, &emit));
 }

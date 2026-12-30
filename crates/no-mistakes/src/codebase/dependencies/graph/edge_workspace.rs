@@ -49,8 +49,7 @@ fn collect_workspace_edges(
                         record_pass_edge_role(
                             &mut roles,
                             &edge,
-                            path,
-                            imp,
+                            ImportRoleContext { importer: path, import: imp, workspace },
                             Some(entry),
                             &found,
                             graph_files,

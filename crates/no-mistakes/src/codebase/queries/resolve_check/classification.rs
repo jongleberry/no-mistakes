@@ -188,7 +188,3 @@ pub(super) fn import_rows(
     }
     rows
 }
-
-#[cfg(test)]
-#[path = "classification_tests.rs"]
-mod classification_tests;

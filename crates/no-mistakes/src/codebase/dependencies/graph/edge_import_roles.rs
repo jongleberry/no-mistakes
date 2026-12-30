@@ -12,17 +12,31 @@ fn is_json_path(path: &Path) -> bool {
         .is_some_and(|ext| ext.eq_ignore_ascii_case("json"))
 }
 
+struct ImportRoleContext<'a> {
+    importer: &'a Path,
+    import: &'a ExtractedImport,
+    workspace: &'a crate::codebase::workspace_resolution::IndexedWorkspaceMap,
+}
+
 /// Shared role classifier for both canonical graph construction and lazy import
 /// walks so `dependencies`, `dependents`, and `dependencies --relationship import`
 /// emit identical `roles`.
-pub(crate) fn edge_roles_for_target(
-    importer: &Path,
-    specifier: &str,
-    import_kind: ImportKind,
+fn edge_roles_for_target(
+    context: ImportRoleContext<'_>,
     target: &Path,
     classification: &ImportClassification,
     visible: &dyn crate::codebase::ts_resolver::VisiblePathLookup,
 ) -> ImportRoles {
+    let ImportRoleContext { importer, import, workspace } = context;
+    let specifier = &import.specifier;
+    let import_kind = import.kind;
+    // A legacy fallback can keep a dependency visible without establishing
+    // which declaration an unknown TypeScript version would select.
+    if is_declaration_path(target)
+        && workspace.version_candidates(importer, specifier).iter().any(|path| path == target)
+    {
+        return ImportRoles::EMPTY;
+    }
     if import_kind == ImportKind::RequireResolve {
         return if is_declaration_path(target) {
             ImportRoles::EMPTY
@@ -83,8 +97,7 @@ pub(crate) fn edge_roles_for_target(
 fn record_pass_edge_role(
     roles: &mut EdgeRoles,
     edge: &Edge,
-    importer: &Path,
-    import: &ExtractedImport,
+    context: ImportRoleContext<'_>,
     target: Option<&Path>,
     classification: &ImportClassification,
     visible: &dyn crate::codebase::ts_resolver::VisiblePathLookup,
@@ -93,9 +106,7 @@ fn record_pass_edge_role(
         return;
     };
     let role = edge_roles_for_target(
-        importer,
-        &import.specifier,
-        import.kind,
+        context,
         target,
         classification,
         visible,

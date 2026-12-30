@@ -153,9 +153,7 @@ fn import_neighbors_from_facts(
                                  target: Option<&Path>| {
                 let role = target.map_or(ImportRoles::EMPTY, |target| {
                     edge_roles_for_target(
-                        path,
-                        &imp.specifier,
-                        imp.kind,
+                        ImportRoleContext { importer: path, import: imp, workspace },
                         target,
                         &classification,
                         visibility.lookup(),

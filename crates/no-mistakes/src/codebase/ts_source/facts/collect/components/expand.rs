@@ -1,3 +1,5 @@
+mod seeds;
+
 use super::{
     is_component, is_component_specifier, is_mdx, workspace_gap_message, ComponentExpansion,
     ExpandMissingRequest,
@@ -112,13 +114,14 @@ pub(crate) fn expand_missing_with_resolver(req: ExpandMissingRequest<'_>) -> Com
             }
         }
     }
-    for path in seed_paths {
-        if seen.insert(path.clone()) {
-            if let Some(file) = lookup.get_ts_facts(path) {
-                enqueue(path, file, &mut frontier, &mut gaps);
-            }
-        }
-    }
+    // Keep first-seen order for imports that contribute competing gap messages.
+    let seeds: Vec<_> = seed_paths
+        .iter()
+        .filter(|path| seen.insert((*path).clone()))
+        .collect();
+    crate::perf_trace::trace("components.seed_imports", || {
+        seeds::scan(&seeds, lookup, enqueue, &mut frontier, &mut gaps);
+    });
     while !frontier.is_empty() && crate::invocation::check_timeout().is_ok() {
         let mut batch = Vec::new();
         let mut next = Vec::new();

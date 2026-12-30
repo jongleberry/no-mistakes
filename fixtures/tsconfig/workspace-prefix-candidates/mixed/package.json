@@ -1,0 +1,7 @@
+{
+  "name": "mixed",
+  "exports": {
+    "./*": [{ "import": { "worker": "./*.js" } }],
+    "./dual": { "import": "./esm.js", "require": "./common.cjs" }
+  }
+}

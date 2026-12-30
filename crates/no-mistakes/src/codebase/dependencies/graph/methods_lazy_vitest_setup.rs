@@ -25,12 +25,18 @@ impl DepGraph {
             .collect::<std::collections::BTreeSet<_>>();
         known_files.extend(self.import_targets.keys().cloned());
         if self.vitest_setup_projects.iter().any(|p| !p.module_name_mapper.is_empty()) {
-            if self.vitest_setup_projects.iter().any(|p| p.module_name_mapper.iter().any(|m| matches!(m, crate::integration_tests::test_config::jest::mapper::BoundMapper::Vitest(_)))) {
-                tests.extend(self.import_targets.keys().cloned());
-            }
             known_files.extend(self.visible_files.iter().cloned());
         }
         known_files.extend(previous.into_iter().flatten().cloned());
+        let overrides = self.vitest_overrides(&known_files);
+        if overrides.iter().flatten().any(|paths| !paths.is_empty()) {
+            tests.extend(self.import_targets.keys().cloned());
+        } else if self.vitest_setup_projects.iter().zip(&overrides).all(|(p, paths)| {
+            paths.is_some() && p.setups.is_empty() && p.linked_tests.is_empty()
+                && p.module_name_mapper.len() == 1
+        }) {
+            return edges;
+        }
         tests.extend(self.vitest_setup_projects.iter().flat_map(|project| project.tests.iter().cloned()));
         let mut owners = vec![Vec::new(); self.vitest_setup_projects.len()];
         for test in tests {
@@ -72,9 +78,13 @@ impl DepGraph {
         }
         self.append_playwright_setup_edges(&owners, &mut edges);
         self.append_linked_discovery_edges(&mut edges);
-        for (project, tests) in self.vitest_setup_projects.iter().zip(owners) {
+        for ((project, tests), paths) in self.vitest_setup_projects.iter().zip(owners).zip(overrides) {
             if tests.is_empty() || project.module_name_mapper.is_empty() { continue; }
-            self.emit_mapped_imports(&tests, project, &known_files, &mut edges);
+            let paths = paths.as_deref();
+            if paths.is_some_and(|p| p.is_empty()) && project.module_name_mapper.len() == 1 {
+                continue;
+            }
+            self.emit_mapped_imports(&tests, project, &known_files, paths, &mut edges);
         }
         edges
     }
@@ -84,6 +94,7 @@ impl DepGraph {
         tests: &[PathBuf],
         project: &VitestSetupProject,
         known_files: &crate::fx::PathSet,
+        overrides: Option<&VitestOverrides<'_>>,
         edges: &mut Vec<CanonicalEdge<NodeId, EdgeKind>>,
     ) {
         // Walk each source once per project. Propagate each mapped target
@@ -112,7 +123,7 @@ impl DepGraph {
             };
             // A mapped file link can be a barrel. Continue the same project
             // walk from its visible source so nested #imports keep the owner.
-            if let Some(target) = self.plan_links.as_ref().and_then(|links| links.links.get(&source)) {
+            if let Some(target) = self.plan_links.as_ref().filter(|_| overrides.is_some()).and_then(|links| links.links.get(&source)) {
                 if known_files.contains(target) {
                     follow(target);
                 }
@@ -132,21 +143,26 @@ impl DepGraph {
             }
             for (specifier, records) in &targets.records {
                 for record in records.by_kind.values().filter(|r| r.dependency_eligible) {
+                    // A covered runtime entry can itself import a conditional module.
+                    if let Some(entry) = record.workspace_entry.as_ref().filter(|_| overrides.is_some()) {
+                        follow(entry.as_ref());
+                    }
                     if let ImportTarget::File(path) = &record.target {
                         follow(path);
                     }
                 }
+                if let Some(paths) = overrides.and_then(|map| map.get(&(source.as_path(), specifier.as_str()))) {
+                    for path in paths {
+                        follow(path);
+                        mappings.push((source.clone(), path.clone(), EdgeKind::Import));
+                    }
+                }
                 for mapper in &project.module_name_mapper {
-                    for resolved in mapper.project_targets(
-                        &source, specifier,
+                    if let Some(resolved) = mapper.resolve_visible(
+                        specifier,
                         records.by_kind.keys().map(|kind| targets.emitted_load(kind)),
                         |candidate| known_files.contains(candidate),
                     ) {
-                        // A second file edge would bypass the barrel's symbol selection.
-                        if project.runner == crate::codebase::test_discovery::TestRunner::Vitest
-                            && matches!(targets.get(specifier), Some(ImportTarget::File(path)) if path == &resolved) {
-                            continue;
-                        }
                         follow(&resolved);
                         mappings.push((source.clone(), resolved, EdgeKind::Import));
                     }
@@ -180,3 +196,5 @@ impl DepGraph {
 }
 
 include!("vitest_dominance.rs");
+
+include!("vitest_overrides.rs");

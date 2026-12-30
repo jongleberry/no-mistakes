@@ -13,18 +13,25 @@ impl IndexedWorkspaceMap {
         names: &[String],
         browser: bool,
         unknown: bool,
-    ) -> VitestResolver {
+    ) -> Option<VitestResolver> {
+        if self.vitest_keys().is_empty() {
+            return None;
+        }
         let mut conditions = names.to_vec();
         conditions.push(if browser { "browser" } else { "node" }.into());
-        VitestResolver {
+        Some(VitestResolver {
             workspace: self.clone(),
             conditions,
             unknown,
-        }
+        })
     }
 }
 
 impl VitestResolver {
+    pub fn condition_key(&self) -> (&[String], bool) {
+        (&self.conditions, self.unknown)
+    }
+
     /// Resolve against the caller's visibility tier, including virtual output
     /// paths when admitting imports to the runner's shared fact pass.
     pub fn targets(
@@ -61,29 +68,38 @@ impl VitestResolver {
                 }
                 return;
             };
-            let (value, capture) = if let Some(subpath) = &subpath {
-                let Some(matched) = matching_subpath(exports, subpath) else {
+            let (key, value, capture) = if let Some(subpath) = &subpath {
+                let Some(matched) = matched_entry(exports, subpath) else {
                     return;
                 };
                 matched
             } else {
-                (exports.get(".").unwrap_or(exports), None)
+                (".", exports.get(".").unwrap_or(exports), None)
             };
-            self.visit(value, false, capture, |target| admit(package.dir.join(target)));
+            if !redirected && !self.workspace.vitest_key(package, key) {
+                return;
+            }
+            self.visit(value, false, capture, |target| {
+                admit(package.dir.join(target))
+            });
         };
         if specifier.starts_with('#') {
             if let Some(package) = self.workspace.nearest_package(source) {
-                if let Some((value, capture)) = package
+                if let Some((key, value, capture)) = package
                     .imports
                     .as_ref()
-                    .and_then(|imports| matching_subpath(imports, specifier))
+                    .and_then(|imports| matched_entry(imports, specifier))
                 {
+                    let conditional = self.workspace.vitest_key(package, key);
                     let mut redirects = Vec::new();
                     self.visit(value, true, capture, |target| redirects.push(target));
                     for target in redirects.iter().filter(|target| !target.starts_with('.')) {
-                        export(target, true);
+                        export(target, conditional);
                     }
-                    for target in redirects.iter().filter(|target| target.starts_with("./")) {
+                    for target in redirects
+                        .iter()
+                        .filter(|target| conditional && target.starts_with("./"))
+                    {
                         admit(package.dir.join(target));
                     }
                 }
@@ -145,3 +161,5 @@ fn visit_possible_targets(value: &serde_json::Value, internal: bool, add: &mut i
         _ => {}
     }
 }
+
+include!("vitest_keys.rs");

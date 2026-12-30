@@ -1,5 +1,6 @@
 #[derive(Debug, Default)]
 struct WorkspaceIndexes {
+    vitest_conditions: std::sync::OnceLock<VitestKeys>,
     by_name: std::collections::BTreeMap<String, usize>,
     by_dir: std::collections::BTreeMap<PathBuf, usize>,
     root_dir: Option<PathBuf>,

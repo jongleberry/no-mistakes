@@ -187,7 +187,6 @@ impl PreparedTestProjects {
 
 fn vitest_mapper(project: &ConfigProject, workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap) -> Option<BoundMapper> {
     let conditions = &project.vitest_conditions;
-    workspace.has_resolvable_packages().then(|| BoundMapper::Vitest(std::sync::Arc::new(
-        workspace.vitest_resolver(&conditions.names, conditions.browser.unwrap_or(false), conditions.unknown),
-    )))
+    workspace.vitest_resolver(&conditions.names, conditions.browser.unwrap_or(false), conditions.unknown)
+        .map(|resolver| BoundMapper::Vitest(std::sync::Arc::new(resolver)))
 }

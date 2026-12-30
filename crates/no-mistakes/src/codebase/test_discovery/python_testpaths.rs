@@ -33,12 +33,10 @@ pub(super) fn record(
     };
     let matcher = glob.compile_matcher();
     let mut seen_paths = crate::fx::FxHashSet::default();
-    for file in files {
-        for alias in links.directory_aliases(file) {
-            if let Some(dir) = alias.ancestors().find(|dir| matcher.is_match(dir)) {
-                if seen_paths.insert(dir.to_owned()) {
-                    add(dir);
-                }
+    for alias in links.aliases_for_files(files) {
+        if let Some(dir) = alias.ancestors().find(|dir| matcher.is_match(dir)) {
+            if seen_paths.insert(dir.to_owned()) {
+                add(dir);
             }
         }
     }

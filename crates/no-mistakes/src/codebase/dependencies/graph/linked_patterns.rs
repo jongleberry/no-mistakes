@@ -41,12 +41,7 @@ impl<'a> LinkedPatterns<'a> {
         if expressions.is_empty() || links.directory_links.is_empty() {
             return Ok(result);
         }
-        let mut directories: Vec<_> = links
-            .links
-            .iter()
-            .filter(|(link, _)| links.directory_links.contains(*link))
-            .collect();
-        directories.sort_unstable();
+        let directories = links.sorted_directories();
         // Build one DFA per expression so independent **/<name>/** patterns
         // never multiply into one oversized automaton, then walk their state
         // tuple together so exclusions distinguish links to the same target.
@@ -152,48 +147,18 @@ impl LinkedInputs {
         self.project_targets(path)
     }
 
-    pub(crate) fn directory_aliases(&self, path: &Path) -> Vec<PathBuf> {
+    fn sorted_directories(&self) -> Vec<(&PathBuf, &PathBuf)> {
+        #[cfg(test)]
+        tests::DIRECTORY_SORTS.with(|count| count.set(count.get() + 1));
         let mut directories: Vec<_> = self
             .links
             .iter()
             .filter(|(link, _)| self.directory_links.contains(*link))
             .collect();
         directories.sort_unstable();
-        let classifier_segment = |below: &Path| {
-            below.components().find_map(|part| match part.as_os_str().to_str() {
-                Some("testdata") => Some("testdata"),
-                Some("fixtures") => Some("fixtures"),
-                Some("test-cases") => Some("test-cases"),
-                Some("src") => Some("src"),
-                _ => None,
-            })
-        };
-        let mut queue = VecDeque::from([path.to_path_buf()]);
-        let mut visited = FxHashSet::default();
-        let mut aliases = Vec::new();
-        while let Some(current) = queue.pop_front() {
-            for &(link, target) in &directories {
-                let Ok(rest) = current.strip_prefix(target) else {
-                    continue;
-                };
-                let alias = link.join(rest);
-                if crate::codebase::ts_source::is_under_configured_skip_directories(
-                    &self.root, &alias, &self.skip,
-                ) {
-                    continue;
-                }
-                if !self.project_targets(&alias).iter().any(|t| t == path) {
-                    continue;
-                }
-                let state = (link.as_path(), classifier_segment(rest));
-                if visited.insert(state) {
-                    aliases.push(alias.clone());
-                    queue.push_back(alias);
-                }
-            }
-        }
-        aliases.sort();
-        aliases.dedup();
-        aliases
+        directories
     }
 }
+
+#[path = "linked_aliases.rs"]
+mod aliases;

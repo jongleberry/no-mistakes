@@ -149,3 +149,27 @@ fn directory_aliases_keeps_distinct_classifier_segments_under_src_root() {
         "{aliases:?}"
     );
 }
+
+thread_local! {
+    pub(super) static DIRECTORY_SORTS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+#[test]
+fn inventory_aliases_sort_links_once_and_keep_file_order() {
+    let root = PathBuf::from("/repo");
+    let shared = root.join("shared");
+    let link = root.join("alias");
+    let mut links = fx_map();
+    links.insert(link.clone(), shared.clone());
+    let inputs = LinkedInputs {
+        root,
+        links,
+        directory_links: [link.clone()].into_iter().collect(),
+        skip: Vec::new(),
+    };
+    let files = [shared.join("z.py"), shared.join("a.py")];
+    DIRECTORY_SORTS.set(0);
+    let aliases: Vec<_> = inputs.aliases_for_files(&files).collect();
+    assert_eq!(aliases, [link.join("z.py"), link.join("a.py")]);
+    assert_eq!(DIRECTORY_SORTS.get(), 1);
+}

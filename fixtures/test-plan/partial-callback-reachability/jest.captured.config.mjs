@@ -1,0 +1,1 @@
+export default () => { const c = { testMatch: ["<rootDir>/known/**/*.test.js"], setupFilesAfterEnv: ["<rootDir>/test/setup.ts"] }; function touch() { const ref = c; ref.testMatch.push("<rootDir>/extra/*.test.js"); } touch(); return c; };

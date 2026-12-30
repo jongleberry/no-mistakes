@@ -186,3 +186,5 @@ mod cli_runnable_commands;
 
 #[path = "cli_newest_tool_versions.rs"]
 mod cli_newest_tool_versions;
+#[path = "cli_partial_runner_settings.rs"]
+mod cli_partial_runner_settings;

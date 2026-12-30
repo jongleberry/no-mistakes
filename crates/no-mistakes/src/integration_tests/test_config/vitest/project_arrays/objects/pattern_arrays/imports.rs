@@ -99,7 +99,16 @@ fn exported_pattern_expr(
         }
         let changed =
             sources::changed_in_module(program, exported, target.member, expression, &ctx);
-        let read = resolve_pattern_expr(expression, &mut ctx, target.name, target.in_spread)?;
+        let mut read = resolve_pattern_expr(expression, &mut ctx, target.name, target.in_spread)?;
+        if changed && target.name == "include" {
+            let names = sources::list_names(exported, target.member, expression, &ctx);
+            super::super::super::config_module::extend_literals(
+                &program.body,
+                &names,
+                &mut read.get_or_insert_default().values,
+                source,
+            );
+        }
         return Ok(if changed {
             changed_patterns(read, target.name)
         } else {
@@ -131,7 +140,16 @@ fn reexported_pattern<'a>(
     ctx: &mut Ctx<'a, '_>,
 ) -> Result<Option<Patterns>> {
     let changed = sources::changed_import(program, list, ctx);
-    let read = resolve_imported_pattern(list, target.member, ctx, target.name, target.in_spread)?;
+    let mut read =
+        resolve_imported_pattern(list, target.member, ctx, target.name, target.in_spread)?;
+    if changed && target.name == "include" {
+        super::super::super::config_module::extend_literals(
+            &program.body,
+            &sources::import_names(&ctx.imports, list),
+            &mut read.get_or_insert_default().values,
+            ctx.source,
+        );
+    }
     Ok(if changed {
         changed_patterns(read, target.name)
     } else {
@@ -140,7 +158,7 @@ fn reexported_pattern<'a>(
 }
 
 /// The first value of a changed list proves no exclusion, because the change can remove a
-/// pattern. An unread exclusion is not reported, but a changed one is.
+/// pattern.
 fn changed_patterns(read: Option<Patterns>, name: &str) -> Option<Patterns> {
     let read = if name == "exclude" {
         Some(Patterns::default())

@@ -1,0 +1,1 @@
+tests: {vitest: {configs: [vitest.invoke-expression-direct.config.mjs]}}

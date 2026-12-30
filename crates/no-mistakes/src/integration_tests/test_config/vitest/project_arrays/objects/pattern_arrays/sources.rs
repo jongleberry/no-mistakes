@@ -82,7 +82,7 @@ pub(in super::super) fn takes_changed_name(list: &Expression<'_>, ctx: &Ctx<'_, 
 }
 
 /// The names by which a module can change what it takes from another one and passes on.
-fn import_names(
+pub(in super::super) fn import_names(
     imports: &BTreeMap<String, ImportBinding>,
     passed: &ImportBinding,
 ) -> BTreeSet<String> {
@@ -94,7 +94,7 @@ fn import_names(
 }
 
 /// Whether the module changes a list that it takes from another one and exports again.
-pub(super) fn changed_import<'a>(
+pub(in super::super) fn changed_import<'a>(
     program: &Program<'a>,
     list: &ImportBinding,
     ctx: &Ctx<'a, '_>,
@@ -104,13 +104,22 @@ pub(super) fn changed_import<'a>(
 
 /// Whether the module changes a list that it exports, through any name that holds it.
 /// `list` is the member of the exported object, or the exported value itself.
-pub(super) fn changed_in_module<'a>(
+pub(in super::super) fn changed_in_module<'a>(
     program: &Program<'a>,
     exported: &'a Expression<'a>,
     member: Option<&str>,
     list: &'a Expression<'a>,
     ctx: &Ctx<'a, '_>,
 ) -> bool {
+    !list_names(exported, member, list, ctx).is_disjoint(&changed_names(program, ctx))
+}
+
+pub(in super::super) fn list_names(
+    exported: &Expression<'_>,
+    member: Option<&str>,
+    list: &Expression<'_>,
+    ctx: &Ctx<'_, '_>,
+) -> BTreeSet<String> {
     let mut names = Names::default();
     collect(list, ctx, &mut names);
     let same = ctx
@@ -121,7 +130,7 @@ pub(super) fn changed_in_module<'a>(
     if let Some(object) = expression_object(exported, &ctx.bindings).filter(|_| member.is_some()) {
         names.roots.extend(holders::of_object(object, member, ctx));
     }
-    !names.roots.is_disjoint(&changed_names(program, ctx))
+    names.roots
 }
 
 /// The same for an export, or one of its members, that is looked up by name.

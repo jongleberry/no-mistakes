@@ -931,6 +931,15 @@ even when `roots` restricts test discovery to a subdirectory.
 Empty `configs: []` disables Jest discovery; there is no default-on
 `jest.config.*` scan. Jest plans do not copy Vitest `setupFiles` / `globalSetup`
 edges.
+If an unread setup list selects tests after a documentation or asset edit,
+check whether a callback adds or changes `setupFiles` or `globalSetup`.
+Vitest keeps any change in the owning scope. Jest also does so when
+`moduleFileExtensions` contains a spread or cannot be read. Use a literal
+extension list to restrict Jest to module changes. Logging a setup list or
+loading dotenv alongside `require.resolve("./setup.js")` does not make the
+list unreadable. Both runners also read `path.join(__dirname, "setup.js")`.
+Vitest retains its existing fallback for `path.resolve` setup entries.
+
 Vitest `setupFiles` and `globalSetup` are included in the test dependency
 graph automatically. Literal setup paths resolve from each effective Vitest project
 root, with or without a leading `./`; package and tsconfig alias resolution takes

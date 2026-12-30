@@ -34,6 +34,14 @@ setup adds tests to a plan or impact report. The diagnostic identifies the
 expression and suggests a static rewrite. In generic plans, `--include-glob`
 limits this diagnostic to setup fallbacks that contribute a matching test.
 
+When `jest-callback-scope` appears, compare the returned settings with
+`jest --listTests --config <config>`. A readable callback can narrow the
+default matches. Both runners fall back if a statement before the return
+can change or expose a returned setting, or if the planner cannot rule
+that out. Check aliases, containing objects and helpers, including helpers
+passed to other functions. Keep the returned settings separate from that
+work. Unrelated logging, environment loading and plugin setup can stay.
+
 ## Wide plans
 
 All frameworks and the combined plan recommend running the full suite

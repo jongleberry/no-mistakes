@@ -61,3 +61,23 @@ pub(super) fn only_missing_final_separator(root: Node<'_>) -> bool {
         .split("(MISSING ")
         .all(|token| token.starts_with("_class_member_semi))"))
 }
+
+/// At file scope the Kotlin grammar can split @A @B(1) into nested
+/// annotated expressions followed by a bare function declaration.
+pub(super) fn detached_annotation(node: Node<'_>) -> Option<u32> {
+    if node.kind() != "function_declaration" || node.parent()?.kind() != "source_file" {
+        return None;
+    }
+    let first = node.prev_named_sibling()?;
+    let mut current = first;
+    while current.kind() == "annotated_expression" {
+        let annotation = current.named_child(0)?;
+        current = current.named_child(1)?;
+        if current.kind() == "parenthesized_expression"
+            && annotation.end_byte() == current.start_byte()
+        {
+            return Some(first.start_position().row as u32 + 1);
+        }
+    }
+    None
+}

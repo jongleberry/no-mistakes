@@ -112,6 +112,7 @@ fn check_application(
         root,
         &app.target_files,
         app.options.count_optional_chaining,
+        app.options.include_generated,
         facts,
         sources,
     )?

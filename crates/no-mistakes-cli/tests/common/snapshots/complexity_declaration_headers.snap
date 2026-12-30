@@ -1,0 +1,129 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "duplication": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "generated.cs",
+          "line": 2,
+          "message": "duplicated code also appears at mixed.cs:4–4 (18 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "target": "mixed.cs#6ade5954592828fd:0b63193e640cef9d"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "exclude": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "docs.rs",
+          "line": 22,
+          "message": "function `Defaults::neighbor` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "fn neighbor(&self, x: bool) -> u8 { if x { 1 } else { 0 } }",
+          "target": "Defaults::neighbor"
+        },
+        {
+          "file": "fields.ts",
+          "line": 18,
+          "message": "function `Fields::neighbor` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "(x: boolean) => x ? 1 : 0;",
+          "target": "Fields::neighbor"
+        },
+        {
+          "file": "mixed.cs",
+          "line": 3,
+          "message": "function `Keep::Pick` has CRAP score 6.00 (complexity 2, 0.0% line coverage), above limit 1; add tests or simplify branching",
+          "rule": "crap",
+          "sourceLine": "// @generated",
+          "target": "Keep::Pick"
+        },
+        {
+          "file": "mixed.cs",
+          "line": 3,
+          "message": "function `Keep::Pick` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "// @generated",
+          "target": "Keep::Pick"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "include": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "docs.rs",
+          "line": 22,
+          "message": "function `Defaults::neighbor` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "fn neighbor(&self, x: bool) -> u8 { if x { 1 } else { 0 } }",
+          "target": "Defaults::neighbor"
+        },
+        {
+          "file": "fields.ts",
+          "line": 18,
+          "message": "function `Fields::neighbor` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "(x: boolean) => x ? 1 : 0;",
+          "target": "Fields::neighbor"
+        },
+        {
+          "file": "generated.cs",
+          "line": 2,
+          "message": "function `Generated::Pick` has CRAP score 6.00 (complexity 2, 0.0% line coverage), above limit 1; add tests or simplify branching",
+          "rule": "crap",
+          "target": "Generated::Pick"
+        },
+        {
+          "file": "generated.cs",
+          "line": 2,
+          "message": "function `Generated::Pick` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "target": "Generated::Pick"
+        },
+        {
+          "file": "mixed.cs",
+          "line": 3,
+          "message": "function `Keep::Pick` has CRAP score 6.00 (complexity 2, 0.0% line coverage), above limit 1; add tests or simplify branching",
+          "rule": "crap",
+          "sourceLine": "// @generated",
+          "target": "Keep::Pick"
+        },
+        {
+          "file": "mixed.cs",
+          "line": 3,
+          "message": "function `Keep::Pick` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "// @generated",
+          "target": "Keep::Pick"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

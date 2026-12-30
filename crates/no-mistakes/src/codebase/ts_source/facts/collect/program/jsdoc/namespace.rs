@@ -56,32 +56,25 @@ pub(super) fn resolve_imported_bindings(
 
 fn parse_namespace_ref(tail: &str, ns: &str) -> NamespaceRef {
     let fragment = format!("{TYPE_PREFIX}{tail}");
-    let first = with_jsdoc_ts(&fragment, |program, first_diag, _| {
-        namespace_ref_from_body(&program.body, ns)
-            .map(Ok)
-            .unwrap_or(Err(first_diag))
-    });
-    match first {
-        Ok(found) => return found,
-        Err(Some(offset))
-            if offset > TYPE_PREFIX_LEN
-                && offset < fragment.len()
-                && fragment.is_char_boundary(offset) =>
-        {
-            if let Some(found) = try_namespace_ref(&fragment[..offset], ns) {
-                return found;
-            }
-            if fragment[offset..].starts_with('<') {
-                if let Some(before_dot) = fragment[..offset].trim_end().strip_suffix('.') {
-                    if let Some(found) = try_namespace_ref(before_dot, ns) {
-                        return found;
-                    }
-                }
-            }
-        }
-        Err(_) => {}
+    match with_jsdoc_ts(&fragment, |program, first_diag, _| {
+        namespace_ref_from_body(&program.body, ns).ok_or(first_diag)
+    }) {
+        Ok(found) => found,
+        Err(Some(offset)) => retry_namespace_ref(&fragment, offset, ns),
+        Err(None) => NamespaceRef::Whole,
     }
-    NamespaceRef::Whole
+}
+
+fn retry_namespace_ref(fragment: &str, offset: usize, ns: &str) -> NamespaceRef {
+    if !(offset > TYPE_PREFIX_LEN && offset < fragment.len() && fragment.is_char_boundary(offset)) {
+        return NamespaceRef::Whole;
+    }
+    let cut = fragment[..offset]
+        .trim_end()
+        .strip_suffix('.')
+        .filter(|_| fragment[offset..].starts_with('<'))
+        .unwrap_or(&fragment[..offset]);
+    try_namespace_ref(cut, ns).unwrap_or(NamespaceRef::Whole)
 }
 
 fn try_namespace_ref(fragment: &str, ns: &str) -> Option<NamespaceRef> {
@@ -97,24 +90,17 @@ fn namespace_ref_from_body(body: &[Statement<'_>], ns: &str) -> Option<Namespace
     namespace_ref_from_type(&alias.type_annotation, ns)
 }
 
-fn namespace_ref_from_type(mut ty: &TSType<'_>, ns: &str) -> Option<NamespaceRef> {
+fn namespace_ref_from_type<'a>(mut ty: &'a TSType<'a>, ns: &str) -> Option<NamespaceRef> {
     loop {
         match ty {
-            TSType::TSParenthesizedType(p) => ty = &p.type_annotation,
-            TSType::TSArrayType(a) => ty = &a.element_type,
-            TSType::TSUnionType(u) => ty = u.types.first()?,
-            TSType::TSIntersectionType(i) => ty = i.types.first()?,
-            TSType::TSConditionalType(c) => ty = &c.check_type,
-            TSType::JSDocNullableType(n) => ty = &n.type_annotation,
-            TSType::JSDocNonNullableType(n) => ty = &n.type_annotation,
+            TSType::TSTypeReference(tr) => return type_name_namespace_ref(&tr.type_name, ns),
             TSType::TSIndexedAccessType(idx) => {
                 if let Some(found) = indexed_namespace_ref(idx, ns) {
                     return Some(found);
                 }
                 ty = &idx.object_type;
             }
-            TSType::TSTypeReference(tr) => return type_name_namespace_ref(&tr.type_name, ns),
-            _ => return None,
+            _ => ty = super::collector_type::unwrap_leading_type(ty)?,
         }
     }
 }

@@ -94,12 +94,27 @@ export const nsRef = /** @type {ns.NamespaceTarget} */ (null);
 /** @type {ns["NamespaceIndexed"]} */
 export const nsIndexedRef = null;
 
+/** @type {Array.<ns.NamespaceAngle?>} */
+export const nsAngleRef = null;
+
+/** @type {ns.NamespaceGeneric.<string>} */
+export const nsGenericRef = null;
+
+/** @type {ns.NamespaceSub.Inner["field"]} */
+export const nsSubRef = "";
+
 /** @type {{ ns: string }} */
 export const nsPropKey = { ns: "not-a-namespace-ref" };
+
+/** @type {{ ns?: string, other: foo.ns }} */
+export const nsOptPropKey = { other: null };
 
 /** @import * as wholeNs from "./whole-target.js" */
 /** @type {wholeNs} */
 export const wholeNsRef = null;
+
+/** @type {wholeNs[string]} */
+export const wholeNsIndexRef = null;
 
 /** @type {`plain-template`} */
 export const plainTemplate = "plain-template";

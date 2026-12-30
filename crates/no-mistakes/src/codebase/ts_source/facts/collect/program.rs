@@ -54,10 +54,11 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         module_bindings.as_deref(),
         mapper_bindings_needed,
     );
-    let (resources, may_mock) = plan
-        .resources
-        .then(|| crate::codebase::ts_resources::extract_with_mock_candidate(program, source))
-        .unwrap_or_default();
+    let (resources, may_mock) = if plan.resources {
+        crate::codebase::ts_resources::extract_with_mock_candidate(program, source)
+    } else {
+        Default::default()
+    };
     let mocks = manual_mocks::specifiers(program, may_mock, semantic, module_bindings.as_deref());
     let domain = if plan.has_domain_facts() || plan.call_sites {
         let queue_waits = (record_waits, semantic.map(|built| &built.semantic));
@@ -120,15 +121,11 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         star_reexport_specifiers: import_facts.star_reexport_specifiers,
         per_item_calls: import_facts.per_item_calls,
         table_calls: import_facts.table_calls,
-        effect_calls: plan
-            .effect_calls
-            .then(|| {
-                domain::collect_effect_calls(
-                    &import_facts.function_calls,
-                    &context.effect_functions,
-                )
-            })
-            .unwrap_or_default(),
+        effect_calls: if plan.effect_calls {
+            domain::collect_effect_calls(&import_facts.function_calls, &context.effect_functions)
+        } else {
+            Vec::new()
+        },
         function_calls: import_facts.function_calls.into(),
         unreachable_call_ranges: import_facts.unreachable_call_ranges,
         import_inactive_call_ranges: import_facts.import_inactive_call_ranges,

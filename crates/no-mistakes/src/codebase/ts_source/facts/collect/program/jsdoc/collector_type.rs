@@ -133,19 +133,25 @@ impl Collector<'_> {
     }
 }
 
+pub(super) fn unwrap_leading_type<'a>(ty: &'a TSType<'a>) -> Option<&'a TSType<'a>> {
+    Some(match ty {
+        TSType::TSParenthesizedType(p) => &p.type_annotation,
+        TSType::TSArrayType(a) => &a.element_type,
+        TSType::TSUnionType(u) => u.types.first()?,
+        TSType::TSIntersectionType(i) => i.types.first()?,
+        TSType::TSConditionalType(c) => &c.check_type,
+        TSType::JSDocNullableType(n) => &n.type_annotation,
+        TSType::JSDocNonNullableType(n) => &n.type_annotation,
+        _ => return None,
+    })
+}
+
 fn leading_import_type<'a>(mut ty: &'a TSType<'a>) -> Option<&'a TSImportType<'a>> {
     loop {
         match ty {
             TSType::TSImportType(imp) => return Some(imp),
-            TSType::TSParenthesizedType(p) => ty = &p.type_annotation,
-            TSType::TSArrayType(a) => ty = &a.element_type,
             TSType::TSIndexedAccessType(a) => ty = &a.object_type,
-            TSType::TSUnionType(u) => ty = u.types.first()?,
-            TSType::TSIntersectionType(i) => ty = i.types.first()?,
-            TSType::TSConditionalType(c) => ty = &c.check_type,
-            TSType::JSDocNullableType(n) => ty = &n.type_annotation,
-            TSType::JSDocNonNullableType(n) => ty = &n.type_annotation,
-            _ => return None,
+            _ => ty = unwrap_leading_type(ty)?,
         }
     }
 }

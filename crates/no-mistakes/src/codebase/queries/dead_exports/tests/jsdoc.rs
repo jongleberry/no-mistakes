@@ -361,7 +361,10 @@ fn jsdoc_matrix_valid_and_gaps() {
     assert_eq!(
         ns_rows,
         vec![
+            ("NamespaceAngle", true),
+            ("NamespaceGeneric", true),
             ("NamespaceIndexed", true),
+            ("NamespaceSub", true),
             ("NamespaceTarget", true),
             ("NamespaceUnused", false),
         ]

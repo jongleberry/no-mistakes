@@ -10,5 +10,17 @@
     <Content Include="../shared/**/*.json" Exclude="../shared/excluded/**/*.json"
              Link="shared/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="Always" />
     <None Update="unused.json" CopyToOutputDirectory="Never" />
+    <Content Include="copies/*.json" CopyToOutputDirectory="Always" />
+    <Content Remove="copies/skip.json;copies/deleted.json;copies/updated.json;copies/back.json" />
+    <Content Update="copies/updated.json" CopyToOutputDirectory="Always" />
+    <Content Include="copies/back.json" CopyToOutputDirectory="Always" />
+    <Content Remove="copies/restored.json" />
+    <Content Include="copies/restored.json" />
+    <Content Update="copies/restored.json" CopyToOutputDirectory="Always" />
+    <None Update="copies/other.json" CopyToOutputDirectory="Always" />
+    <Content Remove="copies/other.json" />
+    <Content Remove="copies/conditional.json" Condition="'$(Flavor)' == 'Lite'" />
+    <Content Remove="copies/$(Name).json" />
+    <None Remove="data/nested/removed*.json" />
   </ItemGroup>
 </Project>

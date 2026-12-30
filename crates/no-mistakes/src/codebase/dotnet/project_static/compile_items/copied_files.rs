@@ -1,5 +1,5 @@
-use super::{attribute, compile_patterns, scope, BTreeSet, Node, Path, PathBuf};
-use crate::codebase::dotnet::types::CopyPattern;
+use super::{attribute, compile_patterns, scope, BTreeMap, BTreeSet, Node, Path, PathBuf};
+use crate::codebase::dotnet::types::{CopyAction, CopyPattern};
 use crate::codebase::dotnet::{msbuild_paths::has_msbuild_expression, DotnetProjectFacts};
 use roxmltree::Document;
 
@@ -7,14 +7,8 @@ impl DotnetProjectFacts {
     // A deleted path is absent from the inventory. Only copy declarations
     // should see these candidates, never Compile or test discovery.
     pub(crate) fn match_changed_copies(&mut self, changed: &[PathBuf]) {
-        for pattern in &self.copy_patterns {
-            self.copied_files.extend(matches_for_item(
-                &self.project_dir,
-                &pattern.paths,
-                pattern.exclude.as_deref(),
-                changed,
-            ));
-        }
+        self.copied_files
+            .extend(evaluate(&self.project_dir, &self.copy_patterns, changed));
     }
 
     pub(in crate::codebase::dotnet) fn read_copied_files(
@@ -34,34 +28,122 @@ pub(super) fn collect(
     directory: &Path,
     inventory: &[PathBuf],
 ) -> (BTreeSet<PathBuf>, Vec<CopyPattern>) {
-    let mut files = BTreeSet::new();
-    let mut patterns = Vec::new();
-    for item in project.descendants().filter(Node::is_element) {
-        if !["None", "Content", "EmbeddedResource"]
-            .iter()
-            .any(|kind| item.tag_name().name().eq_ignore_ascii_case(kind))
-            || !item
-                .parent_element()
-                .is_some_and(|parent| parent.tag_name().name().eq_ignore_ascii_case("ItemGroup"))
-            || scope::classify_scope(item) == scope::Scope::Disabled
-            || !copies_to_output(item)
-        {
-            continue;
+    let patterns: Vec<_> = project
+        .descendants()
+        .filter(Node::is_element)
+        .filter_map(copy_item)
+        .collect();
+    let files = evaluate(directory, &patterns, inventory);
+    (files, patterns)
+}
+
+fn copy_item(item: Node<'_, '_>) -> Option<CopyPattern> {
+    let kind = ["None", "Content", "EmbeddedResource"]
+        .into_iter()
+        .find(|kind| item.tag_name().name().eq_ignore_ascii_case(kind))?;
+    if !item
+        .parent_element()?
+        .tag_name()
+        .name()
+        .eq_ignore_ascii_case("ItemGroup")
+    {
+        return None;
+    }
+    let scope = scope::classify_scope(item);
+    if scope == scope::Scope::Disabled {
+        return None;
+    }
+    let (paths, action) = if let Some(paths) = attribute(item, "Remove") {
+        if scope != scope::Scope::Active || has_msbuild_expression(paths) {
+            return None;
         }
-        let include = attribute(item, "Include");
-        let Some(paths) = include.or_else(|| attribute(item, "Update")) else {
-            continue;
+        (paths, CopyAction::Remove)
+    } else if let Some(paths) = attribute(item, "Include") {
+        (
+            paths,
+            CopyAction::Include {
+                copies: copies_to_output(item),
+            },
+        )
+    } else {
+        (
+            attribute(item, "Update").filter(|_| copies_to_output(item))?,
+            CopyAction::Update,
+        )
+    };
+    Some(CopyPattern {
+        kind,
+        action,
+        paths: paths.to_owned(),
+        exclude: attribute(item, "Exclude").map(str::to_owned),
+    })
+}
+
+#[derive(Default)]
+struct CopyState {
+    copied: BTreeSet<PathBuf>,
+    removed: BTreeSet<PathBuf>,
+}
+
+fn evaluate(
+    directory: &Path,
+    patterns: &[CopyPattern],
+    inventory: &[PathBuf],
+) -> BTreeSet<PathBuf> {
+    // Literal copies can name files outside the inventory. Match removals
+    // against every candidate, including those named by a later Update.
+    let mut candidates = Vec::new();
+    let mut operations = Vec::new();
+    for pattern in patterns {
+        let matches = match pattern.action {
+            CopyAction::Remove | CopyAction::Include { copies: false } => None,
+            _ => {
+                let paths = matches_for_item(
+                    directory,
+                    &pattern.paths,
+                    pattern.exclude.as_deref(),
+                    inventory,
+                );
+                candidates.extend(paths.iter().cloned());
+                Some(paths)
+            }
         };
-        let exclude = include.and_then(|_| attribute(item, "Exclude"));
-        files.extend(matches_for_item(directory, paths, exclude, inventory));
-        if paths.contains(['*', '?']) {
-            patterns.push(CopyPattern {
-                paths: paths.to_owned(),
-                exclude: exclude.map(str::to_owned),
-            });
+        operations.push((pattern, matches));
+    }
+    let mut states = BTreeMap::<_, CopyState>::new();
+    for (pattern, matches) in operations {
+        let state = states.entry(pattern.kind).or_default();
+        let matches = matches.unwrap_or_else(|| {
+            matches_for_item(
+                directory,
+                &pattern.paths,
+                pattern.exclude.as_deref(),
+                &candidates,
+            )
+        });
+        match pattern.action {
+            CopyAction::Remove => {
+                state.removed.extend(matches);
+                state.copied.retain(|path| !state.removed.contains(path));
+            }
+            CopyAction::Include { copies } => {
+                for path in matches {
+                    state.removed.remove(&path);
+                    if copies {
+                        state.copied.insert(path);
+                    }
+                }
+            }
+            // Update can refer to an implicit SDK item, but cannot recreate a removed one.
+            CopyAction::Update => state
+                .copied
+                .extend(matches.difference(&state.removed).cloned()),
         }
     }
-    (files, patterns)
+    states
+        .into_values()
+        .flat_map(|state| state.copied)
+        .collect()
 }
 
 fn matches_for_item(

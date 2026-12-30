@@ -225,6 +225,15 @@ fn auto_data_respects_output_items_and_project_boundaries() {
         ("shared/coffee.json", true),
         ("shared/excluded/mint.json", false),
         ("Menu.Tests/unused.json", false),
+        ("Menu.Tests/copies/skip.json", false),
+        ("Menu.Tests/copies/deleted.json", false),
+        ("Menu.Tests/copies/updated.json", false),
+        ("Menu.Tests/copies/back.json", true),
+        ("Menu.Tests/copies/restored.json", true),
+        ("Menu.Tests/copies/other.json", true),
+        ("Menu.Tests/copies/conditional.json", true),
+        ("Menu.Tests/copies/keep.json", true),
+        ("Menu.Tests/data/nested/removed1.json", false),
     ] {
         let report = auto_data_plan(changed, &["--full-suite-threshold=off"]);
         let selected: Vec<_> = report["selected_tests"]

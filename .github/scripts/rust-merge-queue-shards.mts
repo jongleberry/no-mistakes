@@ -234,7 +234,12 @@ function listingProcesses(pid, stderr) {
 // chunk boundary cannot hide the transition, even between short-lived children.
 function listingStatus(stderr, snapshot) {
   const diagnostics = stripVTControlCharacters(stderr);
-  const processes = snapshot?.trim().split("\n").filter(Boolean) ?? [];
+  // ps brackets the name of a process that has no command line, such as one that is exiting.
+  const processes =
+    snapshot
+      ?.trim()
+      .split("\n")
+      .filter((line) => line && !line.trim().startsWith("[")) ?? [];
   const names = processes.map((line) => {
     const [executable, script] = line.trim().split(/\s+/);
     const name = basename(executable === "bash" && script ? script : executable);

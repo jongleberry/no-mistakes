@@ -79,7 +79,7 @@
                     &sources,
                     &edge_inputs.interner,
                     plan.rust_test_plan || plan.rust_impact,
-                    rust_fixture_seeds.is_some(),
+                    defer_fixtures,
                 );
                 merge_edges(&mut forward, edges);
                 facts.with_name_links(&edge_inputs, rust_names.as_ref(), &forward)
@@ -182,13 +182,6 @@
         append_playwright_selector_edges(&mut graph, &edge_inputs, facts, playwright_snapshot)?;
         if let Some(issues) = edge_inputs.playwright_settings.unresolved {
             graph.unresolved_playwright_projects = issues.lock().unwrap().iter().cloned().collect();
-        }
-        if let Some(seeds) = rust_fixture_seeds {
-            crate::perf_trace::trace("graph.rust_fixture_edges", || {
-                rust_test_facts::materialize_rust_fixture_edges(
-                    &mut graph, root, graph_files.all(), seeds, &edge_sources, &edge_inputs.interner,
-                );
-            });
         }
         record_graph_observability(&graph, &session);
         Ok(graph)

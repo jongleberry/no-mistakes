@@ -101,6 +101,8 @@ pub(super) fn emit_special_rust_edges(
     }
     facts.compiled.record_build_resources(|file, owner, spec| {
         resolve_fixture_spec(file, owner, spec, &suffix_index, &dir_index, &all_file_set)
+            .iter()
+            .copied()
     });
     possible
 }

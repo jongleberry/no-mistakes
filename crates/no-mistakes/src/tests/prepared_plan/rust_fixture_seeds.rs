@@ -1,6 +1,9 @@
 use super::PreparedTestPlanRequest;
-use crate::codebase::dependencies::graph::rust_test_facts::RustFixtureSeeds;
-use crate::codebase::dependencies::graph::NodeId;
+use crate::codebase::analysis_session::PathInterner;
+use crate::codebase::dependencies::graph::rust_test_facts::{
+    materialize_rust_fixture_edges, RustFixtureSeeds,
+};
+use crate::codebase::dependencies::graph::{DepGraph, GraphFiles, NodeId};
 use crate::codebase::ts_resolver::normalize_path;
 use crate::fx::FxHashSet;
 use std::path::Path;
@@ -45,4 +48,25 @@ pub(super) fn rust_fixture_seeds(request: &PreparedTestPlanRequest) -> Option<Ru
         nodes,
         lockfile_packages,
     })
+}
+
+impl RustFixtureSeeds {
+    pub(super) fn materialize(
+        &self,
+        request: &PreparedTestPlanRequest,
+        files: &GraphFiles,
+        graph: &mut DepGraph,
+        interner: &PathInterner,
+    ) {
+        crate::perf_trace::trace("graph.rust_fixture_edges", || {
+            materialize_rust_fixture_edges(
+                graph,
+                &request.root,
+                files.all(),
+                self,
+                &request.sources,
+                interner,
+            );
+        });
+    }
 }

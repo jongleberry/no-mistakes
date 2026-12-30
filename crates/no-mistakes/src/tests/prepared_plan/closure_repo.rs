@@ -1,5 +1,6 @@
 use super::closure::PreparedGraph;
 use super::PreparedTestPlanRequest;
+use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::{
     collect_check_facts_with_precollected_graph_facts_and_sources, CheckFactPlan,
 };
@@ -14,7 +15,6 @@ use crate::codebase::ts_source::facts::{
 };
 use crate::codebase::ts_source::VisiblePathSnapshot;
 use crate::fx::PathSet;
-use no_mistakes::codebase::dependencies::graph::SwiftReverseSeeds;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -133,11 +133,13 @@ pub(super) fn build_dep_graph(
     crate::perf_trace::trace("tests_plan.graph_build", || {
         let (swift_seeds, scan_facts) =
             super::swift_graph_scope::swift_only_seeds(request, graph_files);
-        let build = |seeds: Option<&SwiftReverseSeeds>| {
+        let session = AnalysisSession::new(crate::diagnostics::current());
+        let fixture_seeds = super::rust_fixture_seeds::rust_fixture_seeds(request);
+        let mut graph = {
             let no_dotnet = DotnetFactMap::default();
             let mut plan = request.graph_plan;
             let mut dotnet_facts = request.prepared_test_projects.dotnet_facts();
-            if seeds.is_some() {
+            if swift_seeds.is_some() {
                 plan.dotnet = false;
                 // HTTP and route edges would otherwise collect .NET facts again.
                 dotnet_facts = Some(&no_dotnet);
@@ -146,7 +148,6 @@ pub(super) fn build_dep_graph(
                 // saves a second extraction in the whole-graph build.
                 dotnet_facts = Some(scan_facts);
             }
-            let fixture_seeds = super::rust_fixture_seeds::rust_fixture_seeds(request);
             DepGraph::build_with_plan_files_prepared_config_and_all_facts(
                 PreparedGraphBuild {
                     root: &request.root,
@@ -160,16 +161,15 @@ pub(super) fn build_dep_graph(
                     import_resolution_cache,
                     dotnet_facts,
                     swift_facts: request.prepared_test_projects.swift_facts(),
-                    swift_reverse_seeds: seeds,
+                    swift_reverse_seeds: swift_seeds.as_ref(),
                     visible_paths: Some(graph_visible_paths),
                 },
-                fixture_seeds.as_ref(),
+                Arc::clone(&session),
+                fixture_seeds.is_some(),
             )
-            .map_err(|error| format!("{error:#}"))
+            .map_err(|error| format!("{error:#}"))?
         };
-        let mut graph = build(swift_seeds.as_ref())?;
-        let changed = request.changed_files.iter();
-        let inputs = changed.chain(&request.collected.deleted);
+        let inputs = request.changed_files.iter().chain(&request.collected.deleted);
         let files = graph_files.iter_visible().chain(inputs);
         graph.link_unreadable_launches(files.map(PathBuf::as_path));
         graph.link_name_gaps();
@@ -189,6 +189,10 @@ pub(super) fn build_dep_graph(
             && request.args.framework == Some(crate::tests::TestFramework::Playwright)
         {
             graph.project_storage_by_target();
+        }
+        // Reachability must see both gap links and the final lazy setup overlay.
+        if let Some(seeds) = fixture_seeds {
+            seeds.materialize(request, graph_files, &mut graph, session.interner());
         }
         request.package_manifest_analysis.clear_resolutions();
         Ok(graph)

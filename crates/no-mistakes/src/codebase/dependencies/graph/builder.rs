@@ -61,10 +61,10 @@ pub struct DepGraph {
 }
 include!("builder_request_type.rs");
 impl DepGraph {
-    fn build_prepared_graph(
+    pub(crate) fn build_with_plan_files_prepared_config_and_all_facts(
         input: PreparedGraphBuild<'_>,
         session: std::sync::Arc<crate::codebase::analysis_session::AnalysisSession>,
-        rust_fixture_seeds: Option<&rust_test_facts::RustFixtureSeeds>,
+        defer_fixtures: bool,
     ) -> Result<Self> {
         let PreparedGraphBuild {
             root,
@@ -81,7 +81,7 @@ impl DepGraph {
             swift_reverse_seeds,
             visible_paths,
         } = input;
-        Self::build_with_plan_files_options_facts_and_rust_fixture_seeds(
+        Self::build_with_fixture_policy(
             GraphEdgeBuildInputs {
                 route_projection: Default::default(),
                 root,
@@ -104,7 +104,7 @@ impl DepGraph {
             facts,
             SuppliedFactPolicy::RequireComplete,
             session,
-            rust_fixture_seeds,
+            defer_fixtures,
         )
     }
 

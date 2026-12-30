@@ -73,30 +73,15 @@ pub(crate) fn materialize_rust_fixture_edges(
     let mut reachable = PathSet::default();
     expand_reverse_reachable(graph, frontier, &mut visited, &mut reachable);
 
-    let known_files: FxHashSet<&Path> = all_files.iter().map(PathBuf::as_path).collect();
+    // Resolve with the same precedence as eager expansion. A local exact or
+    // directory hit blocks suffix fallback even when the local file is unreachable.
+    let (suffix_index, dir_index) = build_fixture_indexes(root, all_files);
+    let target_set: FxHashMap<&Path, ()> = all_files.iter().map(|p| (p.as_path(), ())).collect();
     let mut processed = PathSet::default();
     let mut endpoints: FxHashMap<PathBuf, NodeId> = fx_map();
     let mut new_edges: Vec<Edge> = Vec::new();
-    let mut all_reachable_files: Vec<PathBuf> = Vec::new();
 
     loop {
-        let new_targets: Vec<PathBuf> = reachable
-            .iter()
-            .filter(|path| {
-                known_files.contains(path.as_path()) && processed.insert((*path).clone())
-            })
-            .cloned()
-            .collect();
-        if new_targets.is_empty() {
-            break;
-        }
-        all_reachable_files.extend(new_targets.iter().cloned());
-        if deferred.is_empty() {
-            break;
-        }
-        let (suffix_index, dir_index) = build_fixture_indexes(root, &new_targets);
-        let target_set: FxHashMap<&Path, ()> =
-            new_targets.iter().map(|p| (p.as_path(), ())).collect();
         let mut next_frontier = Vec::new();
         for (file, owner, refs) in &deferred.readers {
             let mut computed = FxHashSet::default();
@@ -109,7 +94,9 @@ pub(crate) fn materialize_rust_fixture_edges(
                 for target in
                     resolve_fixture_spec(file, owner, spec, &suffix_index, &dir_index, &target_set)
                 {
-                    targets.insert(*target);
+                    if reachable.contains(*target) && !processed.contains(*target) {
+                        targets.insert(*target);
+                    }
                 }
             }
             if computed.is_empty() && confirmed.is_empty() {
@@ -137,20 +124,19 @@ pub(crate) fn materialize_rust_fixture_edges(
         if next_frontier.is_empty() {
             break;
         }
+        processed.clone_from(&reachable);
         expand_reverse_reachable(graph, next_frontier, &mut visited, &mut reachable);
     }
 
-    if has_build_readers && !all_reachable_files.is_empty() {
-        let (suffix_index, dir_index) = build_fixture_indexes(root, &all_reachable_files);
-        let target_set: FxHashMap<&Path, ()> = all_reachable_files
-            .iter()
-            .map(|p| (p.as_path(), ()))
-            .collect();
+    if has_build_readers {
         graph
             .rust_test_facts
             .compiled
             .record_build_resources(|file, owner, spec| {
                 resolve_fixture_spec(file, owner, spec, &suffix_index, &dir_index, &target_set)
+                    .iter()
+                    .copied()
+                    .filter(|target| reachable.contains(*target))
             });
     }
 

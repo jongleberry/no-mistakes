@@ -83,15 +83,15 @@ impl Compiled {
 
     /// Share the resource graph's resolved targets and retain unresolved
     /// references so deleting a cross-package resource still selects readers.
-    pub(super) fn record_build_resources<'a>(
+    pub(super) fn record_build_resources<'a, I: Iterator<Item = &'a Path>>(
         &mut self,
-        resolve: impl Fn(&Path, &Path, &str) -> &'a [&'a Path],
+        resolve: impl Fn(&Path, &Path, &str) -> I,
     ) {
         for (dir, file, refs) in std::mem::take(&mut self.build_readers) {
             for spec in &refs {
                 let spec = spec.strip_prefix("computed:").unwrap_or(spec.as_str());
                 self.record_reference(&dir, &file, spec);
-                for &target in resolve(&file, &dir, spec) {
+                for target in resolve(&file, &dir, spec) {
                     self.build_inputs
                         .entry(target.to_owned())
                         .or_default()

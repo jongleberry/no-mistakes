@@ -65,20 +65,11 @@ impl DepGraph {
         )
     }
 
-    pub(crate) fn build_with_plan_files_prepared_config_and_all_facts(
-        input: PreparedGraphBuild<'_>,
-        rust_fixture_seeds: Option<&rust_test_facts::RustFixtureSeeds>,
-    ) -> Result<Self> {
-        let session =
-            crate::codebase::analysis_session::AnalysisSession::new(crate::diagnostics::current());
-        Self::build_prepared_graph(input, session, rust_fixture_seeds)
-    }
-
     pub(crate) fn build_with_plan_files_prepared_config_facts_resolution_cache_and_session(
         input: PreparedGraphBuild<'_>,
         session: std::sync::Arc<crate::codebase::analysis_session::AnalysisSession>,
     ) -> Result<Self> {
-        Self::build_prepared_graph(input, session, None)
+        Self::build_with_plan_files_prepared_config_and_all_facts(input, session, false)
     }
 
     pub fn build_with_prepared_check_facts_and_session(

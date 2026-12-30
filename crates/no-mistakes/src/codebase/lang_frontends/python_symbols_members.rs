@@ -4,95 +4,73 @@ fn collect_class_members(info: &mut PythonClass, body: &[Stmt], conditional: boo
         if let Stmt::FunctionDef(method) = stmt {
             collect_self_attribute_writes(info, method);
         }
-        match stmt {
-            Stmt::FunctionDef(method) if !conditional => {
-                info.methods.insert(method.name.to_string());
-                if method.name.as_str() == "__class_getitem__" {
-                    if identity_subscript_method(method) {
-                        info.identity_subscript = true;
-                    } else {
-                        info.unknown_methods.insert(method.name.to_string());
-                    }
-                }
-                let proven_descriptor = !method.decorator_list.is_empty()
-                    && method.decorator_list.iter().all(|decorator| {
-                        dotted(&decorator.expression)
-                            .is_some_and(|name| name == "staticmethod" || name == "classmethod")
-                    });
-                if !method.decorator_list.is_empty() && !proven_descriptor {
-                    info.unknown_methods.insert(method.name.to_string());
-                }
-            }
-            Stmt::FunctionDef(method) => {
-                info.unknown_methods.insert(method.name.to_string());
-            }
-            Stmt::ClassDef(class) => {
-                info.unknown_methods.insert(class.name.to_string());
-            }
-            Stmt::Assign(assign) => unknown_target_methods(info, &assign.targets),
-            Stmt::AnnAssign(assign) => unknown_target_method(info, &assign.target),
-            Stmt::AugAssign(assign) => unknown_target_method(info, &assign.target),
-            Stmt::Delete(delete) => unknown_target_methods(info, &delete.targets),
-            Stmt::Import(import) => {
-                for alias in &import.names {
-                    let local = alias.asname.as_ref().map_or_else(
-                        || alias.name.split('.').next().unwrap(),
-                        |name| name.as_str(),
-                    );
-                    mark_rebound(info, local);
-                }
-            }
-            Stmt::ImportFrom(import) => {
-                for alias in &import.names {
-                    if alias.name.as_str() != "*" {
-                        let local = alias.asname.as_ref().unwrap_or(&alias.name).as_str();
-                        mark_rebound(info, local);
-                    }
-                }
-            }
-            Stmt::If(if_) => {
-                collect_class_members(info, &if_.body, true);
-                for clause in &if_.elif_else_clauses {
-                    collect_class_members(info, &clause.body, true);
-                }
-            }
-            Stmt::For(loop_) => {
-                unknown_target_method(info, &loop_.target);
-                collect_class_members(info, &loop_.body, true);
-                collect_class_members(info, &loop_.orelse, true);
-            }
-            Stmt::While(loop_) => {
-                collect_class_members(info, &loop_.body, true);
-                collect_class_members(info, &loop_.orelse, true);
-            }
-            Stmt::With(with) => {
-                for item in &with.items {
-                    if let Some(target) = &item.optional_vars {
-                        unknown_target_method(info, target);
-                    }
-                }
-                collect_class_members(info, &with.body, true);
-            }
-            Stmt::Try(try_) => {
-                collect_class_members(info, &try_.body, true);
-                for handler in &try_.handlers {
-                    let ruff_python_ast::ExceptHandler::ExceptHandler(handler) = handler;
-                    if let Some(name) = &handler.name {
-                        mark_rebound(info, name.as_str());
-                    }
-                    collect_class_members(info, &handler.body, true);
-                }
-                collect_class_members(info, &try_.orelse, true);
-                collect_class_members(info, &try_.finalbody, true);
-            }
-            Stmt::Match(match_) => {
-                for case in &match_.cases {
-                    unknown_pattern_methods(info, &case.pattern);
-                    collect_class_members(info, &case.body, true);
-                }
-            }
-            _ => {}
+        collect_member_statement(info, stmt, conditional);
+    }
+}
+
+fn collect_member_statement(info: &mut PythonClass, stmt: &Stmt, conditional: bool) {
+    match stmt {
+        Stmt::FunctionDef(method) => collect_method_member(info, method, conditional),
+        Stmt::ClassDef(class) => {
+            info.unknown_methods.insert(class.name.to_string());
         }
+        Stmt::Assign(assign) => unknown_target_methods(info, &assign.targets),
+        Stmt::AnnAssign(assign) => unknown_target_method(info, &assign.target),
+        Stmt::AugAssign(assign) => unknown_target_method(info, &assign.target),
+        Stmt::Delete(delete) => unknown_target_methods(info, &delete.targets),
+        Stmt::Import(import) => collect_import_member(info, import),
+        Stmt::ImportFrom(import) => collect_import_from_member(info, import),
+        Stmt::If(if_) => collect_if_members(info, if_),
+        Stmt::For(loop_) => collect_for_members(info, loop_),
+        Stmt::While(loop_) => collect_while_members(info, loop_),
+        Stmt::With(with) => collect_with_members(info, with),
+        Stmt::Try(try_) => collect_try_members(info, try_),
+        Stmt::Match(match_) => collect_match_members(info, match_),
+        _ => {}
+    }
+}
+
+fn collect_method_member(info: &mut PythonClass, method: &StmtFunctionDef, conditional: bool) {
+    if conditional {
+        info.unknown_methods.insert(method.name.to_string());
+        return;
+    }
+    info.methods.insert(method.name.to_string());
+    if method.name.as_str() == "__class_getitem__" {
+        if identity_subscript_method(method) {
+            info.identity_subscript = true;
+        } else {
+            info.unknown_methods.insert(method.name.to_string());
+        }
+    }
+    let proven_descriptor = !method.decorator_list.is_empty()
+        && method.decorator_list.iter().all(|decorator| {
+            dotted(&decorator.expression)
+                .is_some_and(|name| name == "staticmethod" || name == "classmethod")
+        });
+    if !method.decorator_list.is_empty() && !proven_descriptor {
+        info.unknown_methods.insert(method.name.to_string());
+    }
+}
+
+fn collect_import_member(info: &mut PythonClass, import: &ruff_python_ast::StmtImport) {
+    for alias in &import.names {
+        let local = alias.asname.as_ref().map_or_else(
+            || alias.name.split('.').next().unwrap(),
+            |name| name.as_str(),
+        );
+        mark_rebound(info, local);
+    }
+}
+
+fn collect_import_from_member(info: &mut PythonClass, import: &ruff_python_ast::StmtImportFrom) {
+    for alias in import
+        .names
+        .iter()
+        .filter(|alias| alias.name.as_str() != "*")
+    {
+        let local = alias.asname.as_ref().unwrap_or(&alias.name).as_str();
+        mark_rebound(info, local);
     }
 }
 

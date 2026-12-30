@@ -45,6 +45,7 @@ include!("python_symbols_class_definitions.rs");
 include!("python_symbols_definitions.rs");
 include!("python_symbols_type_names.rs");
 include!("python_symbols_members.rs");
+include!("python_symbols_members_control.rs");
 include!("python_symbols_member_scan.rs");
 include!("python_symbols_constructors.rs");
 

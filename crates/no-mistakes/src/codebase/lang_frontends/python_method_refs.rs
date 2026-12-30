@@ -135,3 +135,7 @@ mod edge_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "python_method_refs_edge_owner_tests.rs"]
 mod edge_owner_tests;
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "python_method_refs_member_write_tests.rs"]
+mod member_write_tests;

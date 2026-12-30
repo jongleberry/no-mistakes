@@ -334,3 +334,129 @@ fn jest_required_factory_unread_warns_and_keeps_caller_options() {
     let base_plan = run_plan("jest-required-factory-unread", "jest.base.cjs");
     assert_eq!(selected(&base_plan), vec!["src/a.test.js"], "{base_plan}");
 }
+
+#[test]
+fn jest_imported_factory_spread_tracks_factory_and_setups() {
+    for changed in ["setup.js", "setup/base.js", "jest.factory.js"] {
+        let plan = run_plan("jest-imported-factory-spread", changed);
+        assert_eq!(selected(&plan), vec!["src/app.test.js"], "{changed}: {plan}");
+        assert!(
+            plan["warnings"].as_array().unwrap().is_empty(),
+            "{changed}: {plan}"
+        );
+    }
+    let factory_plan = run_plan("jest-imported-factory-spread", "jest.factory.js");
+    assert_eq!(
+        factory_plan["selected_tests"][0]["reasons"][0]["via"],
+        serde_json::json!(["runner-config"])
+    );
+}
+
+#[test]
+fn jest_imported_factory_reexport_tracks_barrel_factory_and_base() {
+    for changed in [
+        "setup/after.js",
+        "setup/base.js",
+        "base.mjs",
+        "factory.mjs",
+        "barrel.mjs",
+    ] {
+        let plan = run_plan("jest-imported-factory-reexport", changed);
+        assert_eq!(selected(&plan), vec!["src/app.test.js"], "{changed}: {plan}");
+        assert!(
+            plan["warnings"].as_array().unwrap().is_empty(),
+            "{changed}: {plan}"
+        );
+    }
+}
+
+#[test]
+fn jest_imported_factory_projects_scopes_setups_and_shares_factory() {
+    assert_eq!(
+        selected(&run_plan(
+            "jest-imported-factory-projects",
+            "packages/a/setup.js"
+        )),
+        vec!["packages/a/a.test.js"]
+    );
+    assert_eq!(
+        selected(&run_plan(
+            "jest-imported-factory-projects",
+            "packages/b/setup.js"
+        )),
+        vec!["packages/b/b.test.js"]
+    );
+    for shared in ["jest.factory.cjs", "setup/shared.js"] {
+        let plan = run_plan("jest-imported-factory-projects", shared);
+        assert_eq!(
+            selected(&plan),
+            vec!["packages/a/a.test.js", "packages/b/b.test.js"],
+            "{shared}: {plan}"
+        );
+        assert!(
+            plan["warnings"].as_array().unwrap().is_empty(),
+            "{shared}: {plan}"
+        );
+    }
+}
+
+#[test]
+fn jest_imported_factory_setup_stmts_warns_and_keeps_caller_files() {
+    for changed in ["setup.js", "jest.factory.cjs"] {
+        let plan = run_plan("jest-imported-factory-setup-stmts", changed);
+        assert_eq!(selected(&plan), vec!["src/app.test.js"], "{changed}: {plan}");
+        assert_eq!(plan["fallback_triggered"], true, "{changed}: {plan}");
+        assert!(
+            !plan["warnings"].as_array().unwrap().is_empty(),
+            "{changed}: {plan}"
+        );
+    }
+}
+
+#[test]
+fn jest_factory_shadowed_param_reads_caller_argument() {
+    for changed in ["setup/caller.js", "jest.factory.cjs"] {
+        let plan = run_plan("jest-factory-shadowed-param", changed);
+        assert_eq!(selected(&plan), vec!["src/app.test.js"], "{changed}: {plan}");
+        assert!(
+            plan["warnings"].as_array().unwrap().is_empty(),
+            "{changed}: {plan}"
+        );
+    }
+}
+
+#[test]
+fn jest_base_object_assign_stmt_tracks_setup_file() {
+    for changed in ["setup/env.js", "jest.base.cjs"] {
+        let plan = run_plan("jest-base-object-assign-stmt", changed);
+        assert_eq!(selected(&plan), vec!["src/app.test.js"], "{changed}: {plan}");
+        assert!(
+            plan["warnings"].as_array().unwrap().is_empty(),
+            "{changed}: {plan}"
+        );
+    }
+}
+
+#[test]
+fn jest_factory_spread_arg_warns_and_keeps_named_setup() {
+    for changed in ["setup.js", "jest.factory.cjs"] {
+        let plan = run_plan("jest-factory-spread-arg", changed);
+        assert_eq!(selected(&plan), vec!["src/app.test.js"], "{changed}: {plan}");
+        assert_eq!(plan["fallback_triggered"], true, "{changed}: {plan}");
+        assert!(
+            !plan["warnings"].as_array().unwrap().is_empty(),
+            "{changed}: {plan}"
+        );
+    }
+}
+
+#[test]
+fn jest_json_empty_override_clears_earlier_setups_and_mapper() {
+    for changed in ["setup/old-env.js", "setup/old-after.js", "src/old.js"] {
+        let plan = run_plan("jest-json-empty-override", changed);
+        assert!(
+            selected(&plan).is_empty(),
+            "{changed} should be cleared by base-b.json: {plan}"
+        );
+    }
+}

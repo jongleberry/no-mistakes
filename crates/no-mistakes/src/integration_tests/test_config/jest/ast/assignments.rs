@@ -45,6 +45,13 @@ pub(super) fn apply(
         let Statement::ExpressionStatement(statement) = statement else {
             continue;
         };
+        if let Some(call) = super::assign::as_object_assign(&statement.expression) {
+            if call.arguments.first().and_then(|f| f.as_expression()).is_some_and(|t| is_config(t, names)) {
+                super::assign::apply_object_assign_sources(call, bindings, source, scope, &mut BTreeSet::new(), options)?;
+                applied.insert(call.span.start);
+            }
+            continue;
+        }
         let Expression::AssignmentExpression(assignment) = &statement.expression else {
             continue;
         };
@@ -169,14 +176,16 @@ impl<'a> Visit<'a> for Others<'_> {
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
-        if let Expression::StaticMemberExpression(callee) = unwrap_ts_wrappers(&call.callee) {
-            let target = call
-                .arguments
-                .first()
-                .and_then(|first| first.as_expression());
-            self.changed |= callee.object.is_specific_id("Object")
-                && callee.property.name == "assign"
-                && target.is_some_and(|target| is_config(target, self.names));
+        if !self.applied.contains(&call.span.start) {
+            if let Expression::StaticMemberExpression(callee) = unwrap_ts_wrappers(&call.callee) {
+                let target = call
+                    .arguments
+                    .first()
+                    .and_then(|first| first.as_expression());
+                self.changed |= callee.object.is_specific_id("Object")
+                    && callee.property.name == "assign"
+                    && target.is_some_and(|target| is_config(target, self.names));
+            }
         }
         walk::walk_call_expression(self, call);
     }

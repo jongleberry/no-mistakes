@@ -1,7 +1,7 @@
 //! Merges `Object.assign(...)` arguments left-to-right into `JestRawOptions`.
 
 use super::spreads::Scope;
-use super::{apply_object_properties, setup, shared, JestRawOptions};
+use super::{apply_object_properties, factory_call, setup, shared, JestRawOptions};
 use crate::codebase::ts_source::{line_number, unwrap_ts_wrappers};
 use crate::integration_tests::runner_config::record_unresolved_jest_config;
 use anyhow::Result;
@@ -31,9 +31,41 @@ pub(super) fn apply_object_assign(
     seen_spreads: &mut BTreeSet<String>,
     options: &mut JestRawOptions,
 ) -> Result<()> {
-    for argument in &call.arguments {
+    apply_assign_args(call.arguments.iter(), &call.callee, bindings, source, scope, seen_spreads, options)
+}
+
+/// Merge source arguments (`[1..]`) of `Object.assign(target, ...sources)` into `options`.
+pub(super) fn apply_object_assign_sources(
+    call: &CallExpression<'_>,
+    bindings: &BTreeMap<String, &Expression<'_>>,
+    source: &str,
+    scope: &Scope<'_>,
+    seen_spreads: &mut BTreeSet<String>,
+    options: &mut JestRawOptions,
+) -> Result<()> {
+    apply_assign_args(
+        call.arguments.iter().skip(1),
+        &call.callee,
+        bindings,
+        source,
+        scope,
+        seen_spreads,
+        options,
+    )
+}
+
+fn apply_assign_args<'a>(
+    arguments: impl Iterator<Item = &'a oxc_ast::ast::Argument<'a>>,
+    callee: &Expression<'_>,
+    bindings: &BTreeMap<String, &Expression<'_>>,
+    source: &str,
+    scope: &Scope<'_>,
+    seen_spreads: &mut BTreeSet<String>,
+    options: &mut JestRawOptions,
+) -> Result<()> {
+    for argument in arguments {
         let Some(expr) = argument.as_expression() else {
-            mark_unresolved(source, argument.span().start, &call.callee, scope, options);
+            mark_unresolved(source, argument.span().start, callee, scope, options);
             continue;
         };
         let resolved = unwrap_ts_wrappers(shared::expression_value(expr, bindings));
@@ -41,6 +73,10 @@ pub(super) fn apply_object_assign(
             apply_object_assign(nested, bindings, source, scope, seen_spreads, options)?;
         } else if let Expression::ObjectExpression(object) = resolved {
             apply_object_properties(object, bindings, source, scope, seen_spreads, options)?;
+        } else if factory_call::try_apply_factory_call(
+            resolved, bindings, source, scope, options,
+        )? {
+            continue;
         } else if !scope.apply_import(expr, options)? {
             mark_unresolved(source, expr.span().start, expr, scope, options);
         }

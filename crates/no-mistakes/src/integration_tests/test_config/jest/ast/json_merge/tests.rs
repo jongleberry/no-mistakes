@@ -48,6 +48,10 @@ fn merges_all_json_fields_overwriting_existing_values() {
         Some(["<rootDir>/new".to_string()].as_slice())
     );
     assert_eq!(
+        target.test_match.as_deref(),
+        Some(["**/*.new.js".to_string()].as_slice())
+    );
+    assert_eq!(
         target.test_regex.as_deref(),
         Some(["new".to_string()].as_slice())
     );
@@ -56,8 +60,56 @@ fn merges_all_json_fields_overwriting_existing_values() {
         Some(["/new/".to_string()].as_slice())
     );
     assert_eq!(target.setup_files.len(), 1);
+    assert_eq!(
+        target.setup_files[0].specifier.as_deref(),
+        Some("<rootDir>/new-env.js")
+    );
     assert_eq!(target.global_setup.len(), 1);
-    assert_eq!(target.module_name_mapper.len(), 1);
-    assert!(target.deadlines.case.is_some());
-    assert_eq!(target.projects.as_ref().map(Vec::len), Some(1));
+    assert_eq!(
+        target.global_setup[0].specifier.as_deref(),
+        Some("<rootDir>/new-global.js")
+    );
+    assert_eq!(
+        target.module_name_mapper,
+        vec![("^@new$".to_string(), vec!["<rootDir>/new.js".to_string()])]
+    );
+    assert_eq!(
+        target.deadlines.case.as_ref().map(|d| &d.value),
+        Some(&crate::integration_tests::types::DeadlineValue::Known(2000.0))
+    );
+    let projects = target.projects.as_ref().unwrap();
+    assert_eq!(projects.len(), 1);
+    assert!(matches!(
+        &projects[0],
+        crate::integration_tests::test_config::jest::JestProjectEntry::Path(p)
+            if p == "<rootDir>/new-proj"
+    ));
+}
+
+#[test]
+fn empty_json_fields_clear_earlier_values() {
+    let mut target = parse_json_options(
+        Path::new("a.json"),
+        r#"{
+          "setupFiles": ["<rootDir>/old-env.js"],
+          "setupFilesAfterEnv": ["<rootDir>/old-after.js"],
+          "moduleNameMapper": { "^@old$": "<rootDir>/old.js" }
+        }"#,
+    )
+    .unwrap();
+    let next = parse_json_options(
+        Path::new("b.json"),
+        r#"{
+          "setupFiles": [],
+          "setupFilesAfterEnv": [],
+          "moduleNameMapper": {}
+        }"#,
+    )
+    .unwrap();
+
+    apply_json_options(&mut target, next);
+
+    assert!(target.setup_files.is_empty());
+    assert!(target.module_name_mapper.is_empty());
+    assert!(target.explicit_module_name_mapper);
 }

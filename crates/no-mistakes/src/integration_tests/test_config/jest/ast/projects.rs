@@ -1,6 +1,7 @@
 use super::spreads::Scope;
 use super::{
-    assign, parse_object_options, shared, unwrap_ts_wrappers, JestProjectEntry, JestRawOptions,
+    assign, factory_call, parse_object_options, shared, unwrap_ts_wrappers, JestProjectEntry,
+    JestRawOptions,
 };
 use crate::codebase::ts_source::line_number;
 use anyhow::Result;
@@ -40,6 +41,17 @@ pub(super) fn extract_projects(
                 &mut child,
             )?;
             entries.push(JestProjectEntry::Inline(Box::new(child)));
+            continue;
+        }
+        let mut factory_child = JestRawOptions::default();
+        if factory_call::try_apply_factory_call(
+            resolved,
+            bindings,
+            source,
+            scope,
+            &mut factory_child,
+        )? {
+            entries.push(JestProjectEntry::Inline(Box::new(factory_child)));
             continue;
         }
         let mut seen = BTreeSet::new();

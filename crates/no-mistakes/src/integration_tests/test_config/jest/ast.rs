@@ -60,15 +60,14 @@ fn apply_object_properties(
     for property in &object.properties {
         match property {
             ObjectPropertyKind::SpreadProperty(spread) => {
-                if let Some(call) = assign::as_object_assign(&spread.argument) {
-                    assign::apply_object_assign(
-                        call,
-                        bindings,
-                        source,
-                        scope,
-                        seen_spreads,
-                        options,
-                    )?;
+                let spread_val =
+                    unwrap_ts_wrappers(shared::expression_value(&spread.argument, bindings));
+                if let Some(call) = assign::as_object_assign(spread_val) {
+                    assign::apply_object_assign(call, bindings, source, scope, seen_spreads, options)?;
+                } else if factory_call::try_apply_factory_call(
+                    spread_val, bindings, source, scope, options,
+                )? {
+                    continue;
                 } else if let Some(target) =
                     shared::expression_config_object(&spread.argument, bindings, seen_spreads)
                 {
@@ -156,6 +155,7 @@ fn apply_property(
         }
         "moduleNameMapper" => {
             extract_module_name_mapper(value, bindings, source, path, options);
+            options.explicit_module_name_mapper = true;
         }
         "testTimeout" => {
             options.deadlines.case = Some(deadlines::declaration(value, path));

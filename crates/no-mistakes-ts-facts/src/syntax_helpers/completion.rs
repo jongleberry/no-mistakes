@@ -51,11 +51,11 @@ impl<'a> Completion<'a> {
             }
             Statement::LabeledStatement(label) => {
                 let start = self.breaks.len();
-                let continues = self.continues.len();
+                let jump_start = self.continues.len();
                 let end = self.statement(&label.body);
                 let continued = take(
                     &mut self.continues,
-                    continues,
+                    jump_start,
                     Some(label.label.name.as_str()),
                 );
                 // Only a do-while can require a first iteration and still
@@ -98,9 +98,9 @@ impl<'a> Completion<'a> {
 
     fn loop_body(&mut self, body: &'a Statement<'_>, endless: bool, runs_once: bool) -> bool {
         let breaks = self.breaks.len();
-        let continues = self.continues.len();
+        let jump_start = self.continues.len();
         let end = self.statement(body);
-        let continued = take(&mut self.continues, continues, None);
+        let continued = take(&mut self.continues, jump_start, None);
         let broken = take(&mut self.breaks, breaks, None);
         broken || (!endless && (!runs_once || end || continued))
     }

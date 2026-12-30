@@ -5,7 +5,7 @@ fn laravel_literal_routes_still_extract() {
     let source = r#"
 Route::get('/api/users', [UserController::class, 'index']);
 "#;
-    let routes = extract_php_routes(source, true, false);
+    let routes = extract_laravel_routes(source);
     assert!(routes.iter().any(|(path, _)| path == "/api/users"));
 }
 
@@ -15,7 +15,7 @@ fn laravel_resource_expands_collection_and_member_paths() {
 Route::resource('users', UserController::class);
 Route::resource('/posts', \App\Http\Controllers\PostController::class);
 "#;
-    let routes = extract_php_routes(source, true, false);
+    let routes = extract_laravel_routes(source);
     assert!(routes
         .iter()
         .any(|(path, handler)| { path == "/users" && handler.contains("UserController") }));
@@ -36,11 +36,7 @@ Route::resource('/posts', \App\Http\Controllers\PostController::class);
 
 #[test]
 fn laravel_resource_trailing_comma_still_expands() {
-    let routes = extract_php_routes(
-        "Route::resource('users', UserController::class,);\n",
-        true,
-        false,
-    );
+    let routes = extract_laravel_routes("Route::resource('users', UserController::class,);\n");
     assert!(routes.iter().any(|(path, _)| path == "/users"));
     assert!(routes.iter().any(|(path, _)| path == "/users/:user"));
 }
@@ -51,7 +47,7 @@ fn laravel_api_resource_expands_collection_and_member_paths() {
 Route::apiResource('accounts', UserController::class);
 Route::apiResource('/posts', \App\Http\Controllers\PostController::class);
 "#;
-    let routes = extract_php_routes(source, true, false);
+    let routes = extract_laravel_routes(source);
     assert!(routes
         .iter()
         .any(|(path, handler)| { path == "/accounts" && handler.contains("UserController") }));
@@ -75,25 +71,44 @@ mod resource_tests;
 
 #[test]
 fn symfony_attribute_literal_routes_extract() {
-    let source = r#"
+    let source = r#"<?php
 #[Route('/health', methods: ['GET'])]
-public function health(): void {}
-
-#[Route('/items', methods: ['POST'])]
-class ItemController {}
-"#;
-    let routes = extract_php_routes(source, false, true);
-    assert!(routes.contains(&("/health".into(), "health".into())));
-    assert!(routes.contains(&("/items".into(), "ItemController".into())));
+class Health { public function __invoke() {} }
+#[Route('/items')]
+class ItemController {
+    #[Route('/{id}', methods: ['POST'])]
+    public function update() {}
+    #[Route($prefix . '/users')]
+    public function users() {}
 }
-
-#[test]
-fn computed_attribute_path_is_not_a_route() {
-    let source = r#"
-#[Route($prefix . '/users')]
-public function users(): void {}
 "#;
-    assert!(extract_php_routes(source, false, true).is_empty());
+    let mut parser = tree_sitter::Parser::new();
+    parser
+        .set_language(&tree_sitter_php::LANGUAGE_PHP.into())
+        .unwrap();
+    let tree = parser.parse(source, None).unwrap();
+    let mut file = LangFileFacts::default();
+    file.php_names = Some(Box::new(
+        super::super::super::correspondence_symbols::php_symbols(tree.root_node(), source),
+    ));
+    let mut contributions = Default::default();
+    super::super::routes::attributes(tree.root_node(), source, &mut file, &mut contributions);
+    let mut facts = super::super::LangFactMap::default();
+    facts.files.insert(file.path.clone(), file);
+    super::super::routes::link(
+        &mut facts,
+        &Default::default(),
+        vec![(vec![], contributions)],
+    );
+    let file = facts.files.values().next().unwrap();
+    assert_eq!(
+        file.routes
+            .iter()
+            .map(|r| (r.method.as_str(), r.path.as_str()))
+            .collect::<Vec<_>>(),
+        [("GET", "/health"), ("POST", "/items/{id}")]
+    );
+    assert_eq!(file.route_diagnostics.len(), 1);
 }
 
 #[test]

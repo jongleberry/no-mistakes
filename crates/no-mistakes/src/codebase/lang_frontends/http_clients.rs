@@ -44,12 +44,38 @@ pub(crate) fn extract_ruby(source: &str) -> Vec<String> {
     )
 }
 
-pub(crate) fn extract_php(source: &str) -> Vec<String> {
-    paths_from(source, &[regexes::php(), regexes::php_request()])
+use super::http_evidence::NativeHttpCallFact;
+
+pub(super) fn extract_php(source: &str) -> Vec<NativeHttpCallFact> {
+    typed_calls(source, &[regexes::php(), regexes::php_request()])
+}
+pub(super) fn extract_jvm(source: &str) -> Vec<NativeHttpCallFact> {
+    typed_calls(source, &[regexes::jvm()])
 }
 
-pub(crate) fn extract_jvm(source: &str) -> Vec<String> {
-    paths_from(source, &[regexes::jvm()])
+fn typed_calls(source: &str, patterns: &[&Regex]) -> Vec<NativeHttpCallFact> {
+    let mut calls = Vec::new();
+    for re in patterns {
+        let mut offset = 0;
+        let mut line = 1;
+        for cap in re.captures_iter(source) {
+            let Some(path) = static_path(cap.iter().skip(2).flatten().next().map(|m| m.as_str()))
+            else {
+                continue;
+            };
+            let method = match cap.get(1).map(|m| m.as_str()) {
+                Some("getForEntity" | "getForObject") => "GET".into(),
+                Some("postForEntity" | "postForObject") => "POST".into(),
+                Some("exchange") | None => "*".into(),
+                Some(verb) => verb.to_ascii_uppercase(),
+            };
+            let start = cap.get(0).expect("whole match").start();
+            line += source[offset..start].matches('\n').count();
+            offset = start;
+            calls.push(NativeHttpCallFact { method, path, line });
+        }
+    }
+    calls
 }
 
 pub(crate) fn extract_elixir(source: &str) -> Vec<String> {

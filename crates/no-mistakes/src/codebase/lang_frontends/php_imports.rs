@@ -12,15 +12,7 @@ pub(super) fn parse_and_mask(
     if !path.extension().is_some_and(|ext| ext == "php") {
         return None;
     }
-    let tree = sources.existing_queue_tree(path).or_else(|| {
-        #[cfg(any(test, feature = "test-support"))]
-        crate::ast::record_parse_path(path);
-        let mut parser = tree_sitter::Parser::new();
-        parser
-            .set_language(&tree_sitter_php::LANGUAGE_PHP.into())
-            .expect("bundled PHP grammar matches the tree-sitter ABI");
-        parser.parse(source, None)
-    })?;
+    let tree = sources.queue_tree(path, source)?;
     let root = tree.root_node();
     let names = super::super::correspondence_symbols::php_symbols(root, source);
     let masked = super::super::syntax_mask::php_from_root(root, source);
@@ -91,4 +83,21 @@ pub(super) fn targets<'a>(
                 .filter(move |(app, _)| !local || app == package)
                 .map(|(_, path)| path)
         })
+}
+
+use super::{named_declarations, php_class_re, php_namespace_re, DeclarationLines};
+pub(super) fn php_classes(source: &str) -> DeclarationLines {
+    let namespace = php_namespace_re()
+        .captures(source)
+        .and_then(|cap| cap.get(1))
+        .map(|m| m.as_str().replace('\\', "."));
+    let mut names = named_declarations(source, php_class_re());
+    if let Some(namespace) = namespace {
+        let qualified: Vec<_> = names
+            .iter()
+            .map(|(name, line)| (format!("{namespace}.{name}"), *line))
+            .collect();
+        names.extend(qualified);
+    }
+    names
 }

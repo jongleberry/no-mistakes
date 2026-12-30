@@ -77,37 +77,34 @@ impl<'a> CoveredTestIndex<'a> {
         }
         let mut chosen = Vec::with_capacity(spans.len());
         let mut budget = 256usize;
-        self.matches_group(&candidates_per_span, 0, &mut chosen, &mut budget)
+        self.matches_group(&candidates_per_span, &mut chosen, &mut budget)
     }
 
     fn matches_group(
         &self,
         candidates: &[Vec<usize>],
-        index: usize,
         chosen: &mut Vec<usize>,
         budget: &mut usize,
     ) -> bool {
         if *budget == 0 {
             return false;
         }
-        if index == candidates.len() {
+        let Some((current, remaining)) = candidates.split_first() else {
             *budget -= 1;
+            // Each span contributes one distinct test, so only ordering remains.
             let mut sorted = chosen.clone();
             sorted.sort_unstable();
-            sorted.dedup();
-            return sorted.len() == candidates.len() && self.group_sets.contains(&sorted);
-        }
-        for &id in &candidates[index] {
+            return self.group_sets.contains(&sorted);
+        };
+        current.iter().any(|&id| {
             if chosen.contains(&id) {
-                continue;
+                return false;
             }
             chosen.push(id);
-            if self.matches_group(candidates, index + 1, chosen, budget) {
-                return true;
-            }
+            let found = self.matches_group(remaining, chosen, budget);
             chosen.pop();
-        }
-        false
+            found
+        })
     }
 }
 

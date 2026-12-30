@@ -30,12 +30,7 @@ impl LinkedInputs {
     }
 
     fn resource_targets_or(&self, path: &Path) -> Vec<PathBuf> {
-        let found = self.descendant_targets(path);
-        if found.is_empty() {
-            vec![path.to_path_buf()]
-        } else {
-            found
-        }
+        Self::file_candidates(path.to_path_buf(), Some(self))
     }
 
     fn expand_first_match(

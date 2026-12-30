@@ -21,10 +21,17 @@ pub(crate) fn collect_ruby_facts(
 ) -> LangFactMap {
     let roots = configured_roots(root, apps);
     let files = files_under(all_files, &roots, "rb");
-    let (mut facts, reads) =
+    let (mut facts, details) =
         collect_with_details(files, SourceLanguage::Ruby, sources, |path, source| {
-            parse_ruby_file(path, &roots, apps, source)
+            parse_ruby_file(path, &roots, apps, source, sources)
         });
+    let mut reads = Vec::with_capacity(details.len());
+    for (path, info, linked) in details {
+        if !linked.is_empty() {
+            facts.unresolved_loads.insert(path.clone(), linked);
+        }
+        reads.push((path, info));
+    }
     sources.ruby_mixin_gaps.get_or_init(|| {
         reads
             .iter()
@@ -40,20 +47,22 @@ fn parse_ruby_file(
     roots: &[PathBuf],
     apps: &[String],
     source: &str,
-) -> (LangFileFacts, (PathBuf, zeitwerk::Reads)) {
+    sources: &SourceStore,
+) -> (LangFileFacts, (PathBuf, zeitwerk::Reads, Vec<PathBuf>)) {
     let text = strip_comments_keep_strings(source);
     let mut reads = zeitwerk::Reads::default();
     let code = super::syntax_mask::ruby(source, |node| reads.record(source, node));
 
     let declaration_lines = extract_ruby_declarations(&code);
     let (declarations, declaration_lines) = declaration_lines.into_iter().unzip();
+    let mut linked = Vec::new();
     let facts = LangFileFacts {
         path: path.to_path_buf(),
         package: owning_package(path, roots, apps),
         // `files_under` already scoped this path to a configured root, so the
         // module key is always present.
         module: ruby_module_key(path, roots),
-        imports: extract_requires(&text, path, roots),
+        imports: extract_requires(&text, path, roots, sources, &mut linked),
         declarations,
         declaration_lines,
         references: reads.names.keys().cloned().collect(),
@@ -66,7 +75,7 @@ fn parse_ruby_file(
         mods: Vec::new(),
         ..Default::default()
     };
-    (facts, (path.to_owned(), reads))
+    (facts, (path.to_owned(), reads, linked))
 }
 
 fn ruby_module_key(path: &Path, roots: &[PathBuf]) -> Option<String> {
@@ -79,12 +88,27 @@ fn ruby_module_key(path: &Path, roots: &[PathBuf]) -> Option<String> {
     Some(key.trim_end_matches(".rb").to_string())
 }
 
-fn extract_requires(source: &str, path: &Path, roots: &[PathBuf]) -> Vec<String> {
+fn extract_requires(
+    source: &str,
+    path: &Path,
+    roots: &[PathBuf],
+    sources: &SourceStore,
+    linked: &mut Vec<PathBuf>,
+) -> Vec<String> {
     let mut imports = extract_named(source, ruby_require_re());
     for rel in extract_named(source, ruby_require_relative_re()) {
         let parent = path.parent().unwrap_or(path);
         let resolved =
             crate::codebase::ts_resolver::normalize_path(&parent.join(rel).with_extension("rb"));
+        if sources.plan_links.get().is_some_and(|links| {
+            resolved
+                .ancestors()
+                .any(|p| links.directory_links.contains(p))
+        }) {
+            // A relative load through a link cannot name a same-stem local module.
+            linked.push(resolved);
+            continue;
+        }
         if let Some(key) = ruby_module_key(&resolved, roots) {
             imports.push(key);
         }

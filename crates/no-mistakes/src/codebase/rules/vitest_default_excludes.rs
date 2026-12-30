@@ -20,7 +20,8 @@ use std::{
 
 mod options;
 mod prerequisites;
-pub(super) use prerequisites::fallback_files;
+#[doc(hidden)]
+pub use prerequisites::fallback_files;
 mod standalone;
 pub(super) use options::collect_application_errors;
 use options::{applications, Application};

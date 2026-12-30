@@ -1,5 +1,10 @@
 # `no-mistakes impacted-checks`
 
+Use `--full-warning-files` with the same inputs to expand the five-file
+preview in JSON. The equivalent Node option is `fullWarningFiles: true`.
+For a framework-specific explanation, use the runner named in the hint,
+for example `no-mistakes tests plan php --base HEAD --changed-file composer.lock --format explain`.
+
 Return the minimal set of local validation commands to run for a set of changed
 files: test commands derived from the [`tests plan`](tests-plan.md) engine plus
 generic checks (lint, typecheck, …) from the [`checks`](../configuration/checks.md)

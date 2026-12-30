@@ -427,6 +427,7 @@ fn playwright_nested_test_dir_matches_the_same_spec_with_a_dot_segment() {
             direct_test_owner: false,
             format: None,
             json: false,
+            full_warning_files: false,
             include_comment: false,
             include_glob: Vec::new(),
         };

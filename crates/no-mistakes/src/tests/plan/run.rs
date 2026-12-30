@@ -29,11 +29,12 @@ pub(crate) fn run(command: crate::tests::PlanCommand) -> Result<ExitCode> {
             &mut plan,
             format,
             command.report_size_limit.unwrap_or_default(),
+            args.warning_files(),
         )
     })
     .and_then(|text| match text {
         Some(text) => Ok(Output::Text(text)),
-        None => prepare(&plan, format, "tests plan"),
+        None => prepare(&plan, format, "tests plan", args.warning_files()),
     });
     crate::invocation::commit_timeout()?;
     // Before a failed render: the warning can name the tests that made it fail.

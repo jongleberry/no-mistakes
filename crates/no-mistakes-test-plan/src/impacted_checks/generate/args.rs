@@ -75,6 +75,7 @@ pub(crate) fn plan_args_for(
         direct_test_owner: false,
         format: None,
         json: false,
+        full_warning_files: args.full_warning_files,
         include_comment: false,
         include_glob: Vec::new(),
     }

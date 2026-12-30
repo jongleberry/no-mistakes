@@ -170,7 +170,7 @@ pub struct CheckFileFacts {
     pub complexity: crate::codebase::rules::complexity::CollectedComplexity,
     pub(crate) sql_source_prerequisites: super::SqlSourcePrerequisites,
     pub ts: Arc<TsFileFacts>,
-    pub(crate) lint_suppressions: Option<Box<dyn Any + Send + Sync>>,
+    pub lint_suppressions: Option<Box<dyn Any + Send + Sync>>,
     pub production_imports: Option<Arc<Vec<ExtractedImport>>>,
     pub source: Option<Arc<str>>,
     pub symbols: Option<Arc<FileSymbols>>,

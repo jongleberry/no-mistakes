@@ -54,6 +54,7 @@ fn plan_args(root: &Path, framework: Option<TestFramework>, config: Option<PathB
         direct_test_owner: false,
         format: None,
         json: false,
+        full_warning_files: false,
         include_comment: false,
         include_glob: Vec::new(),
     }

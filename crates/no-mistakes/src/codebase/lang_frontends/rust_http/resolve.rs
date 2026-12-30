@@ -13,7 +13,7 @@ pub(super) struct EvalCtx<'a> {
     pub(super) mod_prefix: &'a [String],
 }
 
-impl<'a> EvalCtx<'a> {
+impl EvalCtx<'_> {
     pub(super) fn resolve_attr(&self, segs: &[String]) -> Option<String> {
         resolve_local_key(segs, self.mod_prefix, self.use_aliases, self.attrs)
     }

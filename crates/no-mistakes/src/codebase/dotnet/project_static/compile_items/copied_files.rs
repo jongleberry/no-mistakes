@@ -16,10 +16,13 @@ pub(super) fn collect(
     project: &Document<'_>,
     directory: &Path,
     inventory: &[PathBuf],
+    mut patterns: Vec<CopyPattern>,
 ) -> (BTreeSet<PathBuf>, Vec<CopyPattern>) {
     // MSBuild evaluates static items before executing targets. Keep that order
     // for both inventory matching and replay against deleted paths.
-    let mut patterns = Vec::new();
+    if attribute(project.root_element(), "Sdk").is_none() {
+        patterns.clear();
+    }
     let mut target_patterns = Vec::new();
     for item in project.descendants().filter(Node::is_element) {
         let Some(pattern) = copy_item(item) else {
@@ -154,7 +157,11 @@ fn matches_for_item(
     inventory: &[PathBuf],
 ) -> BTreeSet<PathBuf> {
     let mut files = expand_paths(directory, Some(paths), inventory);
-    let excluded = expand_paths(directory, exclude, inventory);
+    if files.is_empty() || exclude.is_none() {
+        return files;
+    }
+    let matches: Vec<_> = files.iter().cloned().collect();
+    let excluded = expand_paths(directory, exclude, &matches);
     files.retain(|file| !excluded.contains(file));
     files
 }

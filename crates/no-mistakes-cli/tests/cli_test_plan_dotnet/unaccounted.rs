@@ -383,3 +383,69 @@ fn incomplete_discovered_copy_owner_warns() {
     }
     assert!(plan(&["--format", "explain"]).contains(&full));
 }
+
+#[test]
+fn sdk_default_resources_follow_project_references_and_item_exclusions() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/dotnet-default-resources");
+    let included = [
+        "Labels/Strings.resx",
+        "Labels/Strings.fr.resx",
+        "Labels/Captions.resx",
+        "Labels/Nested/Child.resx",
+        "Labels/Deleted.resx",
+    ];
+    let excluded = [
+        "Labels/loose.txt",
+        "Labels/README.md",
+        "Labels/Hidden.resx",
+        "Labels/Skip/Ignored.resx",
+        "Labels/Local/Deleted.resx",
+        "Labels/bin/Generated.resx",
+        "Labels/obj/Generated.resx",
+        "Other/Unused.resx",
+        "Disabled/Unused.resx",
+        "Legacy/Unused.resx",
+    ];
+    // Check each owner in isolation without launching MSBuild repeatedly.
+    let cases = [(false, included.as_slice()), (true, &[][..])]
+        .into_iter()
+        .chain(included.chunks(1).map(|one| (true, one)));
+    for (static_only, expected) in cases {
+        let mut command = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"));
+        if static_only {
+            command.env("PATH", &root);
+        }
+        command
+            .args([
+                "tests",
+                "plan",
+                "dotnet",
+                "--full-suite-threshold=off",
+                "--root",
+            ])
+            .arg(&root)
+            .args(["--format", "json"]);
+        for path in expected.iter().copied().chain(excluded) {
+            command.args(["--changed-file", path]);
+        }
+        let output = command.output().unwrap();
+        assert!(output.status.success(), "{output:?}");
+        let report: Value = serde_json::from_str(&stdout(&output)).unwrap();
+        let selected = report["selected_tests"].as_array().unwrap();
+        if expected.is_empty() {
+            assert!(selected.is_empty(), "{report}");
+        } else {
+            assert_eq!(selected.len(), 1, "{report}");
+            assert_eq!(selected[0]["test_file"], "Checks/GreetingTests.cs");
+        }
+        let warnings: std::collections::BTreeSet<_> = report["warnings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|w| w["type"] == "unaccounted-change")
+            .map(|w| w["file"].as_str().unwrap())
+            .collect();
+        assert_eq!(warnings, expected.iter().copied().collect(), "{report}");
+    }
+}

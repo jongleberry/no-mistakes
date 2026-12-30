@@ -55,22 +55,21 @@ fn record(
     }
 }
 
-impl super::Metadata {
-    pub(super) fn read_items(
-        &mut self,
-        project: &roxmltree::Document<'_>,
-        directory: &Path,
-        inventory: &[PathBuf],
-        sources: Option<&SourceStore>,
-    ) {
-        (self.copied_files, self.copy_patterns) =
-            super::copied_files::collect(project, directory, inventory);
+impl super::Items<'_> {
+    pub(super) fn read_items(&mut self, project: &roxmltree::Document<'_>) {
+        let defaults = CopyPattern::resource_defaults(|key| {
+            self.properties
+                .get(&key.to_ascii_lowercase())
+                .map(String::as_str)
+        });
+        (self.metadata.copied_files, self.metadata.copy_patterns) =
+            super::copied_files::collect(project, self.directory, self.inventory, defaults);
         record(
             project,
-            directory,
-            sources,
-            &self.copy_patterns,
-            &mut self.item_links,
+            self.directory,
+            self.sources,
+            &self.metadata.copy_patterns,
+            &mut self.metadata.item_links,
         );
     }
 }
@@ -83,8 +82,12 @@ impl crate::codebase::dotnet::DotnetProjectFacts {
         sources: Option<&super::SourceStore>,
     ) {
         if let Ok(project) = roxmltree::Document::parse(source) {
-            (self.copied_files, self.copy_patterns) =
-                super::copied_files::collect(&project, &self.project_dir, inventory);
+            (self.copied_files, self.copy_patterns) = super::copied_files::collect(
+                &project,
+                &self.project_dir,
+                inventory,
+                std::mem::take(&mut self.copy_patterns),
+            );
             record(
                 &project,
                 &self.project_dir,

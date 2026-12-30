@@ -158,6 +158,8 @@ pub(in crate::codebase::dotnet) fn parse_msbuild_json(
         root_namespace: property(properties, "RootNamespace").unwrap_or_default(),
         ..Default::default()
     };
+    facts.copy_patterns =
+        super::types::CopyPattern::resource_defaults(|key| properties?.get(key)?.as_str());
     facts.defines = symbols::evaluated(properties);
     facts.compile_files = item_paths(items, "Compile", project_dir);
     facts.project_references = item_paths(items, "ProjectReference", project_dir);

@@ -3,6 +3,7 @@
 use crate::integration_tests::types::{
     DeclaredDeadlines, UnreadJestOption, UnreadJestReason, VitestSetupDependency,
 };
+use no_mistakes_testing_engine::vitest_project_merge::ModuleExtensions;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -14,7 +15,7 @@ pub(in crate::integration_tests::test_config) struct JestRawOptions {
     pub(in crate::integration_tests::test_config) test_match: Option<Vec<String>>,
     pub(in crate::integration_tests::test_config) test_match_has_dynamic: bool,
     pub(in crate::integration_tests::test_config) test_regex_has_dynamic: bool,
-    pub(super) module_extensions: Vec<String>,
+    pub(super) module_extensions: ModuleExtensions,
     /// Include the default test names alongside readable callback matchers.
     pub(super) callback_defaults: bool,
     /// Widens `unproven_include` for `tests plan` without widening `include` in `check`.

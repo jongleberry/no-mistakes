@@ -9,8 +9,8 @@ use crate::integration_tests::types::{
     ConfigProject, DeadlineInheritance, ModuleNameMapping, VitestSetupDependency,
 };
 use anyhow::Result;
+use no_mistakes_testing_engine::vitest_project_merge::ModuleExtensions;
 use std::path::{Path, PathBuf};
-
 pub(super) struct MaterializeContext<'a> {
     pub(super) root: &'a Path,
     pub(super) raw_config: &'a str,
@@ -33,7 +33,7 @@ pub(super) fn inherit_root_options(
     parent_path: &Path,
     parent_root_dir: &Path,
 ) {
-    if child.module_extensions.is_empty() {
+    if matches!(child.module_extensions, ModuleExtensions::Inherit) {
         child.module_extensions = parent.module_extensions.clone();
     }
     for setup in &parent.global_setup {
@@ -124,7 +124,7 @@ pub(super) fn materialize_project(
         .transpose()?
         .map(Box::new);
 
-    if !options.module_extensions.is_empty() {
+    if !matches!(options.module_extensions, ModuleExtensions::Inherit) {
         jest.get_or_insert_default().module_extensions = options.module_extensions;
     }
     let mut setups = Vec::new();

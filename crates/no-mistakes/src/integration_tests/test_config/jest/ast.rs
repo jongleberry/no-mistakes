@@ -6,6 +6,7 @@ use super::{JestProjectEntry, JestRawOptions};
 use crate::codebase::ts_source::{line_number, unwrap_ts_wrappers};
 use crate::integration_tests::types::VitestSetupField;
 use anyhow::Result;
+use no_mistakes_testing_engine::vitest_project_merge::ModuleExtensions;
 use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind, Program};
 use oxc_span::GetSpan;
 use std::collections::{BTreeMap, BTreeSet};
@@ -160,8 +161,8 @@ fn apply_property(
             }
         }
         "moduleFileExtensions" => {
-            options.module_extensions =
-                extract_string_array(value, bindings, source, key).unwrap_or_default();
+            options.module_extensions = extract_string_array(value, bindings, source, key)
+                .map_or(ModuleExtensions::Unknown, ModuleExtensions::Known);
         }
         "roots" => {
             options.roots = extract_string_array(value, bindings, source, "roots")

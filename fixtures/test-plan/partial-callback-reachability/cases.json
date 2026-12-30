@@ -84,7 +84,7 @@
     "name": "escape",
     "source.js": "both",
     "test/setup.ts": "both",
-    "README.md": "none",
+    "README.md": "both",
     "warning": "test-config-fallback"
   },
   {

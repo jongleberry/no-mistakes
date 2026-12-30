@@ -82,10 +82,17 @@ plugin list leaves the test settings exact. A readable Jest callback can
 narrow the plan. The `jest-callback-scope` warning explains that change
 without triggering a full-suite fallback.
 
-When a callback can change a setup list, the owning project keeps a fallback
-even when the original entries are readable. Jest includes JSON, native
-modules and configured `moduleFileExtensions` alongside JavaScript and
-TypeScript in this fallback. An unrelated README edit stays outside it.
+When a callback can change a setup list or assigns its first setup field,
+the owning project keeps a fallback. A Vitest setup module can load assets
+such as stylesheets or Vue components, so any file in scope can trigger it.
+Jest covers JavaScript, TypeScript, JSON, native modules and configured
+`moduleFileExtensions`. If Jest computes that list or spreads another list
+into it, any file in scope can trigger the fallback. With known extensions,
+an unrelated README edit stays outside the Jest fallback.
+
+Logging the list, loading environment variables or sharing a path utility
+does not change the setup value. Both runners can read literal setup paths
+written with `require.resolve` or `path.join(__dirname, ...)`.
 
 A wide plan recommends running the full suite when it selects more than
 half of the scoped test files, regardless of suite size. Selecting one of

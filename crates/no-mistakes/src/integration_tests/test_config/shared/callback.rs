@@ -28,6 +28,7 @@ pub(in crate::integration_tests::test_config) fn changed<'a>(
     let mut returned = Names::new(bindings, functions, Some(selects));
     returned.visit_expression(value);
     let mut exposed = Names::new(bindings, functions, None);
+    exposed.setup_value = !selects("include") && (selects("setupFiles") || selects("globalSetup"));
     for statement in prefix {
         // Plain const aliases are followed from their uses through bindings.
         if !inert_statement(statement) && !reader_declaration(statement, &reader) {
@@ -74,6 +75,7 @@ struct Names<'a, 'b> {
     nested: bool,
     early_return: bool,
     opaque: bool,
+    setup_value: bool,
 }
 
 impl<'a, 'b> Names<'a, 'b> {
@@ -90,6 +92,7 @@ impl<'a, 'b> Names<'a, 'b> {
             nested: false,
             early_return: false,
             opaque: false,
+            setup_value: false,
         }
     }
 
@@ -136,6 +139,10 @@ impl<'a> Visit<'a> for Names<'a, '_> {
     }
 
     fn visit_expression(&mut self, expr: &Expression<'a>) {
+        // A resolved filename does not retain the path library or its arguments.
+        if self.setup_value && module::separate_value(expr, self.bindings) {
+            return;
+        }
         // A container can use arbitrary keys, even when its member supplies
         // a setting with a known key.
         let selects = self.selects;

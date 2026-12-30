@@ -20,6 +20,8 @@ exclude = [
     "/src/integration_tests/runner_config/tests_access.rs",
     "**/benches/**",
     "**/fixtures/**",
+    # Rust fixture analysis ships with the graph builder.
+    "!/src/codebase/dependencies/graph/rust_test_facts/test_modules/fixtures/*.rs",
     "**/test-cases/**",
     "**/AGENTS.md",
     "**/*_tests.rs",
@@ -124,7 +126,6 @@ serde_json = { version = "1", features = ["preserve_order", "raw_value"] }
 serde_path_to_error = "0.1"
 serde_yaml.workspace = true
 shlex = "2.0.1"
-spdx = "0.13.8"
 sqlparser = { version = "0.64", features = ["visitor", "serde"] }
 syn = { version = "3", default-features = false, features = ["parsing", "printing", "full", "visit"] }
 toml = { version = "1.1", default-features = false, features = ["std", "parse", "serde"] }

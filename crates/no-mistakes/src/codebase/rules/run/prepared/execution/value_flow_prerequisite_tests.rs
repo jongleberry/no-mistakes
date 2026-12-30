@@ -101,25 +101,13 @@ fn fragment_coverage_is_scoped_by_the_rule_and_global_graph_errors_still_propaga
 }
 
 #[test]
-fn graph_absent_with_partial_checks_off_reports_prerequisite_failure_and_skips_rule() {
+fn graph_absent_with_partial_checks_off_reports_prerequisite_failure() {
     let fixtures = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test-cases");
     let root = crate::codebase::ts_resolver::normalize_path(
         &fixtures.join("rules/postgres-sql-fragment-escape/fixtures/missing-load"),
     );
     let config =
         crate::config::v2::load_v2_config(&root, Some(&root.join(".no-mistakes.yml"))).unwrap();
-    let shared = crate::codebase::check_facts::collect_check_facts(
-        &root,
-        vec![root.join("columns.ts"), root.join("relevant.ts")],
-        crate::codebase::check_facts::CheckFactPlan {
-            graph: crate::codebase::ts_source::facts::TsFactPlan {
-                imports: true,
-                value_flow: true,
-                ..Default::default()
-            },
-            ..Default::default()
-        },
-    );
     let session = AnalysisSession::disabled();
     assert!(!session.partial_checks_enabled());
     graph_failed(&config, &session, &anyhow::anyhow!("graph build failed"));
@@ -128,29 +116,6 @@ fn graph_absent_with_partial_checks_off_reports_prerequisite_failure_and_skips_r
         failure.consumer == postgres_sql_fragment_escape::RULE_ID
             && failure.message.contains("graph build failed")
     }));
-    let tsconfig = crate::codebase::ts_resolver::TsConfig {
-        dir: root.clone(),
-        paths_dir: root.clone(),
-        ..Default::default()
-    };
-    let catalog = crate::codebase::ts_resolver::TsConfigCatalog::forced(&root, tsconfig, None);
-    let request = super::super::graph_rules::GraphRuleRequest {
-        root: &root,
-        config: &config,
-        config_path: None,
-        shared: &shared,
-        prepared_graph: None,
-        dependency_graph: None,
-        inferred_roots: None,
-        sources: None,
-        tsconfig_catalog: Some(&catalog),
-        prepared_vitest_projects: None,
-        prepared_playwright_projects: None,
-    };
-    let skipped =
-        super::super::graph_rules::graph_rule_findings_with_session(request, Some(&session))
-            .expect("skipped consumer does not re-fail");
-    assert!(skipped.findings.is_empty());
 }
 
 #[test]

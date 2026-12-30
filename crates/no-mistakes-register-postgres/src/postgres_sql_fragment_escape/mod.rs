@@ -45,13 +45,6 @@ pub use no_mistakes_postgres_rules::sql_fragment_escape::RULE_ID;
 use no_mistakes_postgres_rules::sql_fragment_escape::{
     ambient, fact_reads, has_trusted_tags, text,
 };
-pub(crate) fn demands_analysis(config: &NoMistakesConfig) -> bool {
-    config.rule_applications(RULE_ID).iter().any(|application| {
-        application
-            .try_rule_options::<Options>()
-            .map_or(true, |options| has_trusted_tags(&options.trusted_sql_tags))
-    })
-}
 
 pub(crate) fn check_with_graph(
     root: &Path,

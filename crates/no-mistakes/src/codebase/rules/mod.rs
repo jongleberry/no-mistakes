@@ -73,8 +73,7 @@ pub mod target_roots;
 mod target_warnings;
 #[doc(hidden)]
 pub mod validate_options;
-#[doc(hidden)]
-pub mod variant_findings;
+mod variant_findings;
 #[doc(hidden)]
 pub mod vitest_project_catalog;
 

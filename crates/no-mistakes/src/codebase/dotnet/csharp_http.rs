@@ -25,7 +25,8 @@ pub(crate) fn extract_http_route_facts_from_tree(
     routes
 }
 
-pub(crate) fn parse_csharp(source: &str) -> Option<Tree> {
+#[doc(hidden)]
+pub fn parse_csharp(source: &str) -> Option<Tree> {
     let mut parser = Parser::new();
     parser
         .set_language(&tree_sitter_c_sharp::LANGUAGE.into())

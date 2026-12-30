@@ -104,10 +104,10 @@ pub(crate) use facts::{module_from_path, LangFactMap, LangFileFacts, RustMembers
 pub(crate) use go::build::collect_go_facts;
 pub(crate) use go_testing::test_function as go_test_function;
 pub(crate) use http_clients::{extract_dotnet_facts, normalize_route_pattern};
+pub use http_evidence::NativeRouteFact;
 pub(crate) use http_evidence::{
     call_paths_from_facts, join_route_prefix, methods_compatible, normalize_http_method,
     normalize_route_path, route_pairs_from_facts, static_client_path, NativeHttpCallFact,
-    NativeRouteFact,
 };
 pub(crate) use java::collect_java_facts;
 pub(crate) use kafka::scan_file as scan_kafka_file;
@@ -119,9 +119,8 @@ pub(crate) use python_method_refs::{
     python_method_matches, python_method_target, PythonMethodMatches, PythonMethodTarget,
 };
 pub(crate) use ruby::collect_ruby_facts;
-pub(crate) use rustlang::{
-    collect_compiled_files, collect_rust_facts, extract_rust_routes_from_file,
-};
+pub use rustlang::extract_rust_routes_from_file;
+pub(crate) use rustlang::{collect_compiled_files, collect_rust_facts};
 #[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub(crate) struct LangFrontendConfig {
     pub python_packages: Vec<String>,

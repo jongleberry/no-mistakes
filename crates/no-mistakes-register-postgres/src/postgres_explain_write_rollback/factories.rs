@@ -1,6 +1,6 @@
 //! `transactionFactories` and `rollbackHelpers` need the dependency graph:
 //! callee identity is resolved by the held-client rules' matcher.
-use super::{CheckFactMap, DepGraph, GraphBuildPlan, Options, RULE_ID};
+use super::{CheckFactMap, DepGraph};
 use anyhow::Result;
 use no_mistakes_core::codebase::rules::analysis_policy::AnalysisDiagnostics;
 use no_mistakes_core::config::v2::NoMistakesConfig;
@@ -14,30 +14,6 @@ use no_mistakes_postgres_rules::explain_write_rollback::RollbackHelperOption;
 use no_mistakes_postgres_rules::held_client::options::CompiledTransactionFactory;
 use no_mistakes_postgres_rules::held_client::EntryCalls;
 use rustc_hash::FxHashMap;
-
-/// Reads every row, not only the applications in the execution scope: once one
-/// configures a factory or rollback helper, the codebase rules run all of them.
-fn configured(config: &NoMistakesConfig) -> bool {
-    config
-        .rules
-        .iter()
-        .filter(|rule| rule.enabled && rule.rule == RULE_ID)
-        .any(|rule| {
-            let options = rule.rule_options::<Options>();
-            !options.transaction_factories.is_empty() || !options.rollback_helpers.is_empty()
-        })
-}
-
-/// The graph this rule needs, only when an application configures a factory or
-/// rollback helper.
-#[doc(hidden)]
-pub fn graph_plan(config: &NoMistakesConfig) -> Option<GraphBuildPlan> {
-    configured(config).then(|| GraphBuildPlan {
-        calls: true,
-        imports: true,
-        ..Default::default()
-    })
-}
 
 /// The check with factories and rollback helpers resolved through the canonical
 /// graph. The codebase rules run suppresses these findings with its own.

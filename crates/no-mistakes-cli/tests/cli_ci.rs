@@ -381,3 +381,23 @@ fn impacted_checks_honors_environment_and_skip_always_flags() {
         .collect();
     assert_eq!(skip_names, vec!["oxlint"]);
 }
+
+#[test]
+fn impacted_checks_follows_an_injected_loader_called_from_a_component() {
+    let root = case("impacted-checks/component-loader");
+    let output = run(&[
+        "impacted-checks",
+        "palette.ts",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(report["fallback_triggered"], false);
+    assert_eq!(
+        report["checks"][0]["files"],
+        serde_json::json!(["card.test.ts"])
+    );
+}

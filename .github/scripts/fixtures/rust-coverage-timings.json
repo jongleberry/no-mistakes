@@ -492,7 +492,6 @@
     "no-mistakes-core codebase::queries::lang_refs::tests::language_symbols_call_sites_and_dead_exports_match_cli": 3239,
     "no-mistakes-core codebase::rules::coverage_producer_assertion_owner::tests::reexports::external_namespace_reexports_keep_provenance_and_stored_callbacks_stay_uncertain": 5099,
     "no-mistakes-core codebase::rules::coverage_producer_assertion_owner::traversal::forwarded::memo::tests::differential_memo_matches_unmemoized_across_depths_and_budgets": 15051,
-    "no-mistakes-core codebase::rules::server_route_client_boundary::native::tests::external_receivers_and_project_imports": 2217,
     "no-mistakes-core codebase::unique_exports::tests::analyze_project_with_facts_honors_disable_comments": 3225,
     "no-mistakes-core codebase::unique_exports::tests::analyzes_nextjs_project_from_shared_facts": 2526,
     "no-mistakes-core codebase::unique_exports::tests::collapses_source_declarations_and_same_origin_barrels": 6359,
@@ -556,6 +555,7 @@
     "no-mistakes-rules-graph-policy query_reached_per_item::tests::provenance_cases::review_regressions_preserve_call_inputs_returns_mutations_and_factory_origins": 4670,
     "no-mistakes-rules-graph-policy query_reached_per_item::tests::stage_import_workload::saved_stage_import_workload_preserves_every_finding_across_worker_counts": 4386,
     "no-mistakes-rules-graph-policy query_reached_per_item::tests::superseded_provenance::preserved_projection_cases_keep_selected_occurrences_and_conservative_controls": 2144,
+    "no-mistakes-rules-graph-policy server_route_client_boundary::native::tests::external_receivers_and_project_imports": 2217,
     "no-mistakes-ts-facts extract::extract_value_flow::assigned_acquisition_roots::tests::acquisition_fullfacts_and_const_admission": 4190,
     "no-mistakes-ts-facts extract::extract_value_flow::mutable_origins::budget::tests::shared_receiver_work_stays_bounded_as_writer_count_grows": 4795,
     "no-mistakes-ts-facts extract::value_flow_sharing::replacement_demand::statement_outline::statement_outline_preserves_whole_import_facts_for_every_demand": 2258

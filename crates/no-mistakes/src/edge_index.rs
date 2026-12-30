@@ -25,14 +25,14 @@ mod tests_extend;
 
 /// One canonical, typed relationship in a request-scoped edge index.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub(crate) struct CanonicalEdge<Node, Kind> {
+pub struct CanonicalEdge<Node, Kind> {
     pub(crate) from: Node,
     pub(crate) to: Node,
     pub(crate) kind: Kind,
 }
 
 impl<Node, Kind> CanonicalEdge<Node, Kind> {
-    pub(crate) fn new(from: Node, to: Node, kind: Kind) -> Self {
+    pub fn new(from: Node, to: Node, kind: Kind) -> Self {
         Self { from, to, kind }
     }
 }
@@ -59,7 +59,7 @@ pub(crate) enum EdgeDirection {
 /// and `reverse_ordinals` store `u32` indices into `edges` sorted independently
 /// per node for deterministic walks without copying node payloads.
 #[derive(Debug, Clone)]
-pub(crate) struct EdgeIndex<Node, Kind> {
+pub struct EdgeIndex<Node, Kind> {
     nodes: Vec<Node>,
     node_ids: FxHashMap<Node, u32>,
     has_forward: Vec<bool>,

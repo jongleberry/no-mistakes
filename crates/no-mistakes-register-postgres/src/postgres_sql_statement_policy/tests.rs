@@ -179,3 +179,35 @@ fn standalone_scenario_manifests_use_package_alias_and_workspace() {
         no_mistakes_core::codebase::rules::run_filesystem_rules(&root, Some(&path)).unwrap();
     assert!(findings.is_empty(), "{findings:?}");
 }
+
+#[test]
+fn empty_discovery_preserves_sibling_manifest_visibility() {
+    use no_mistakes_core::codebase::rules::filesystem_dispatch::{
+        run_filesystem_rules_with_config_snapshot_catalog_and_sources, PreparedFilesystemRuleInputs,
+    };
+    crate::tests::install_for_test();
+    let root = fixture("scenario-manifest/project/app");
+    let config_path = root.join("sibling.yml");
+    let config = no_mistakes_core::config::v2::load_v2_config(&root, Some(&config_path)).unwrap();
+    let snapshot = no_mistakes_core::codebase::ts_source::VisiblePathSnapshot::new(&root);
+
+    let findings = run_filesystem_rules_with_config_snapshot_catalog_and_sources(
+        &root,
+        &config,
+        &[],
+        PreparedFilesystemRuleInputs {
+            dependency_graph: None,
+            session: None,
+            snapshot: &snapshot,
+            next_config_resolver: None,
+            vitest_catalog: None,
+            sources: snapshot.source_store_for(&root),
+            workflow_documents: None,
+            tsconfig_gate_project_inputs: None,
+            config_path: Some(&config_path),
+        },
+    )
+    .unwrap();
+
+    assert!(findings.is_empty(), "{findings:#?}");
+}

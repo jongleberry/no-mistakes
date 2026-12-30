@@ -31,7 +31,6 @@ pub(super) fn collect<'a>(
 pub(super) fn star(updates: &mut Vec<Update>, path: &Path, file: &FileFacts, other: &FileFacts) {
     for name in &other.forwarding.queue_namespaces {
         if !file.forwarding.queue_namespaces.contains(name)
-            && !file.forwarding.namespace_exports.contains_key(name)
             && defaults::export_star_copies(file, name)
         {
             publish(updates, path, name);

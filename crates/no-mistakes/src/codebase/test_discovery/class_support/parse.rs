@@ -1,5 +1,5 @@
-//! Parse discovery candidates locally and retain only the compact facts
-//! needed by language frontends instead of keeping full syntax trees.
+//! Cache compact discovery facts and return the syntax tree to the caller.
+//! Spring route collection can also reuse a tree held by the source store.
 use super::TestRunner;
 use crate::codebase::lang_frontends::{extract_jvm_symbols, extract_php_tree_facts};
 use crate::codebase::ts_source::SourceStore;
@@ -30,18 +30,25 @@ pub(super) fn parse_and_cache_facts(
         (TestRunner::Kotlin, "kt" | "kts") => tree_sitter_kotlin_ng::LANGUAGE,
         _ => return None,
     };
-    let tree = sources.existing_queue_tree(path).or_else(|| {
-        #[cfg(any(test, feature = "test-support"))]
-        crate::ast::record_parse_path(path);
-        let mut parser = Parser::new();
-        parser.set_language(&language.into()).ok()?;
-        parser.parse(source, None)
-    })?;
+    // Spring also consumes the tree during route collection.
+    let tree = if matches!(ext, "java" | "kt") && source.contains("Mapping") {
+        sources.queue_tree(path, source)
+    } else {
+        sources.existing_queue_tree(path).or_else(|| {
+            #[cfg(any(test, feature = "test-support"))]
+            crate::ast::record_parse_path(path);
+            let mut parser = Parser::new();
+            parser.set_language(&language.into()).ok()?;
+            parser.parse(source, None)
+        })
+    }?;
     if retain_lang_facts {
         match (runner, ext) {
             (TestRunner::Php, "php") => {
-                sources
-                    .store_php_tree_facts(path, extract_php_tree_facts(tree.root_node(), source));
+                sources.store_php_tree_facts(
+                    path,
+                    extract_php_tree_facts(path, tree.root_node(), source),
+                );
             }
             (TestRunner::Java, "java") => {
                 sources.store_jvm_discovery_symbols(

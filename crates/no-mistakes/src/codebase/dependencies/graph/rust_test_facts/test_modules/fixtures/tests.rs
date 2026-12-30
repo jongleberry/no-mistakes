@@ -288,3 +288,29 @@ fn demand_scoped_fixtures_preserve_computed_fixture_readers() {
     assert!(computed.contains(&root.join("tests/computed_only.rs")));
     assert!(!computed.contains(&root.join("tests/both.rs")));
 }
+
+#[test]
+fn fixture_round_shares_only_equivalent_resolutions() {
+    use super::demand::FixtureRound;
+    let root = fixture_root("includes-fixture");
+    let a = root.join("tests/file_reader.rs");
+    let b = root.join("tests/root_reader.rs");
+    let other = root.join("tests");
+    let data = root.join("fixtures/cat/case/data.txt");
+    let calls = std::cell::Cell::new(0);
+    for reachable in [false, true] {
+        let mut round = FixtureRound::default();
+        let resolve = || {
+            calls.set(calls.get() + 1);
+            reachable.then_some(data.as_path()).into_iter()
+        };
+        for (file, owner) in [(&a, &root), (&b, &root), (&a, &other)] {
+            for spec in ["repo:fixtures", "manifest:fixtures", "file:fixtures"] {
+                let hits = round.resolve(file, owner, spec, resolve);
+                assert_eq!(hits.len(), usize::from(reachable));
+            }
+        }
+    }
+    // Each round has one repository scope, two manifest scopes and two files.
+    assert_eq!(calls.get(), 10);
+}

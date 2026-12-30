@@ -74,6 +74,7 @@ pub(crate) fn materialize_rust_fixture_edges(
 
     loop {
         let mut next_frontier = Vec::new();
+        let mut round = FixtureRound::default();
         for (file, owner, refs) in &deferred.readers {
             let mut computed = FxHashSet::default();
             let mut confirmed = FxHashSet::default();
@@ -82,11 +83,12 @@ pub(crate) fn materialize_rust_fixture_edges(
                     Some(prefix) => (prefix, &mut computed),
                     None => (spec.as_str(), &mut confirmed),
                 };
-                for target in resolve_fixture_spec(file, owner, spec, &index, &target_set) {
-                    if reachable.contains(target) && !processed.contains(target) {
-                        targets.insert(target);
-                    }
-                }
+                let hits = round.resolve(file, owner, spec, || {
+                    resolve_fixture_spec(file, owner, spec, &index, &target_set).filter(|target| {
+                        reachable.contains(*target) && !processed.contains(*target)
+                    })
+                });
+                targets.extend(hits.iter().copied());
             }
             if computed.is_empty() && confirmed.is_empty() {
                 continue;
@@ -129,5 +131,37 @@ pub(crate) fn materialize_rust_fixture_edges(
 
     if !new_edges.is_empty() {
         graph.append_canonical_edges(new_edges);
+    }
+}
+
+type FixtureKey<'a> = (&'a str, Option<&'a std::ffi::OsStr>);
+
+/// Each reader sees the same newly reachable files until the frontier advances.
+/// Recompute then, including for specs with no matches in this round.
+#[derive(Default)]
+pub(super) struct FixtureRound<'a> {
+    hits: FxHashMap<FixtureKey<'a>, Vec<&'a Path>>,
+}
+
+impl<'a> FixtureRound<'a> {
+    pub(super) fn resolve<I: Iterator<Item = &'a Path>>(
+        &mut self,
+        file: &'a Path,
+        owner: &'a Path,
+        spec: &'a str,
+        resolve: impl FnOnce() -> I,
+    ) -> &[&'a Path] {
+        // Repository suffixes ignore the reader. Relative references must
+        // keep their own base, including its exact filesystem spelling.
+        let base = if spec.starts_with("repo:") {
+            None
+        } else if spec.starts_with("manifest:") {
+            Some(owner.as_os_str())
+        } else {
+            Some(file.as_os_str())
+        };
+        self.hits
+            .entry((spec, base))
+            .or_insert_with(|| resolve().collect())
     }
 }

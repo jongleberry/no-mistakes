@@ -21,7 +21,17 @@ pub(super) fn scan(
             let limit = prepared.limit_for(root, path);
             match source_access::checked_source(sources, path, root, super::RULE_ID) {
                 Ok(content) => check_source(path, root, &content, limit, defer_suppression),
-                Err(finding) => Some(*finding),
+                Err(finding) => {
+                    if !defer_suppression
+                        && sources.suppressions_for_path(path).is_some_and(|index| {
+                            index.matching(super::RULE_ID, None, true).is_some()
+                        })
+                    {
+                        None
+                    } else {
+                        Some(*finding)
+                    }
+                }
             }
         })
         .collect();

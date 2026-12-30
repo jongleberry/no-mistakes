@@ -102,3 +102,40 @@ fn kotlin_extension_candidates_respect_visibility_and_member_arity() {
     }
     assert_eq!(plan("paint/Stroke.kt")["fallback_triggered"], true);
 }
+
+#[test]
+fn kotlin_extension_candidates_keep_module_confidence_and_both_reasons() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/napi/kotlin-extension-fallback")
+        .canonicalize()
+        .unwrap();
+    let output = run(&[
+        "tests",
+        "plan",
+        "kotlin",
+        "--root",
+        root.to_str().unwrap(),
+        "--changed-file",
+        "src/main/kotlin/Strings.kt",
+        "--full-suite-threshold",
+        "off",
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    let plan: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    let tests = plan["selected_tests"].as_array().unwrap();
+    assert_eq!(tests.len(), 2);
+    assert!(
+        tests.iter().all(|test| test["confidence"] == "high"),
+        "{tests:?}"
+    );
+    let caller = tests
+        .iter()
+        .find(|test| test["test_file"] == "src/test/kotlin/InitialTest.kt")
+        .unwrap();
+    let reasons = caller["reasons"].as_array().unwrap();
+    for via in ["native source fallback", "possible-kotlin-extension"] {
+        assert!(reasons.iter().any(|r| r["via"][0] == via), "{caller}");
+    }
+}

@@ -69,6 +69,7 @@ pub(super) fn parse_with_sources(
         root_namespace: xml_tag(source, "RootNamespace").unwrap_or(assembly_name),
         is_test: usings::is_test_project(source, &metadata.package_references),
         copied_files: metadata.copied_files,
+        copy_patterns: metadata.copy_patterns,
         compile_files,
         speculative_files: metadata.speculative,
         widened_compile_files: metadata.widened,

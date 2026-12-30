@@ -1,4 +1,20 @@
 {
+        let builder_core_components::EdgeBuildState {
+            supplemental_references,
+            mut forward,
+            selector_import_sites,
+            resource_edge_details,
+            resource_diagnostics,
+            playwright_navigations,
+            module_files,
+            callable_export_resolutions,
+            mut resolved_call_sites,
+            assertion_call_sites,
+            opaque_external_members,
+            call_prerequisites,
+            call_execution,
+            class_declarations,
+        } = edge_state;
         crate::invocation::check_timeout()?;
         let call_interner = edge_inputs.interner.clone();
         let mut callable_nodes = if plan.calls {
@@ -150,6 +166,7 @@
             native_syntax_gaps,
             supplemental_references,
             parse_errors: fact_diagnostics.parse_errors,
+            component_resource_gaps: fact_diagnostics.component_resource_gaps,
             skipped_http_helpers: fact_diagnostics.skipped_http_helpers,
             resource_edge_details,
             selector_import_sites,

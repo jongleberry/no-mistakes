@@ -1,0 +1,1 @@
+rules: [{rule: no-placeholder-never-type-reexports, scope: repository}]

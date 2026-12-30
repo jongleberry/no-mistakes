@@ -41,7 +41,11 @@ A test path can be a pattern to a runner. For example, Node can interpret
 literal paths and narrow ambiguous filters where the runner supports it.
 Vitest matches substrings, so a filter for `auth.test.js` can also run
 `oauth.test.js`. The `vitest-substring-filter` warning identifies an extra
-match while keeping the selected test in the command.
+match using the filter as printed, including when a working directory shortens it.
+Bun uses an explicit path for collisions across projects sharing a config.
+Playwright matches absolute paths, so even a filter anchored to `/auth.test.js`
+at the end of a path can match `admin/auth.test.js`. The
+`playwright-suffix-filter` warning names that extra match.
 
 A Jest or Vitest configuration change can break tests without changing any
 import, for example when the runner stops providing globals. The plan selects
@@ -59,9 +63,10 @@ set to true. `--full-suite-threshold off` disables only this file threshold;
 the report size limit still applies. `--format compact-json` emits opt-in
 compact JSON v1 (`compactVersion: 1`) with repeated warning templates hoisted
 into a top-level `messages` map keyed by warning `type`; default `--format json`
-stays unchanged. Compact plans retain requested Markdown comments and count
-the compact payload toward the size limit. The comment, graph and why commands
-restore warning messages when they read a saved compact plan.
+stays unchanged. Compact JSON output retains requested Markdown comments and
+counts the compact payload toward the size limit. The comment, graph and why
+commands restore hoisted warning messages when they read a saved compact JSON
+plan that still contains individual test details.
 
 An empty `selected_tests` array with a full-suite recommendation means the runner should run the suite. Omitting paths and reasons keeps
 the report small even when many dependencies reach the same tests. The planner still
@@ -78,12 +83,12 @@ and the full-suite recommendation gives the minimum observed size and the
 limit. The recommendation itself can exceed a small limit. Paths and
 commands fail without printing a partial list.
 
-Compact plans keep warnings about unresolved Kotlin tasks and Cargo targets.
-They omit `unaccounted_changed_files` and the
-`runner-environment-unaccounted`, `typescript-config-unaccounted` and
-`unaccounted-change` warnings. Determining which changes lack a matching
-test requires the reasons the planner stopped collecting. A missing list
-on a compact plan leaves that question open. Use both
+A plan compacted by the full-suite file threshold or report-size limit keeps
+warnings about unresolved Kotlin tasks and Cargo targets. It omits
+`unaccounted_changed_files` and the `runner-environment-unaccounted`,
+`typescript-config-unaccounted` and `unaccounted-change` warnings. Determining
+which changes lack a matching test requires the reasons the planner stopped
+collecting. A missing list on such a plan leaves that question open. Use both
 `--full-suite-threshold off` and `--report-size-limit off` when checking
 unaccounted changes.
 
@@ -223,7 +228,8 @@ their own diagnostics. Other YAML follows the same rules as other test data.
 
 Rails plans give the same warning for an
 unaccounted `Gemfile.lock` or `.gemspec` change because a gem can expose a
-different name to `require`. Compact plans omit this warning.
+different name to `require`. A compacted full-suite recommendation omits this
+warning.
 
 With a baseline, Python and PHP plans trace package upgrades through the
 same import graph as JavaScript lockfiles, including shared setup. Composer
@@ -291,6 +297,8 @@ or `EmbeddedResource` item with `CopyToOutputDirectory` set to `Always`,
 tests when that file changes. `Include` and `Update` paths can use MSBuild
 `*`, `?`, and `**` wildcards. A linked item connects through its `Include`
 source path, and an `Exclude` on that `Include` removes matching inputs.
+A deletion still selects the copying project’s tests even when the deleted
+file was the last match for a wildcard.
 MSBuild expressions in those paths are not expanded. `tests plan dotnet`
 without `--direct-test-owner` and `impacted-checks` emit the copied-file
 warning (`unaccounted-change`). The copy identifies the project but leaves
@@ -567,15 +575,15 @@ When a Vitest or Bun plan leaves a root `.env`, `.env.local`, `.env.test`, or
 `.env.test.local` file in `unaccounted_changed_files`, it emits a
 `runner-environment-unaccounted` warning because the runner can load that file
 before tests start. The warning is omitted when fallback for unaccounted
-changes is enabled, `--direct-test-owner` is set, the plan is compact, or a
-test accounts for the file.
+changes is enabled, `--direct-test-owner` is set, the plan is a compacted
+full-suite recommendation, or a test accounts for the file.
 
 JavaScript, TypeScript, and all-framework plans emit
 `typescript-config-unaccounted` when no test accounts for a compiler config.
 Compiler options can change emitted code and module resolution. The warning
 covers catalog entries, including inherited files such as `tsconfig.base`.
-Compact plans, fallback for unaccounted changes and `--direct-test-owner`
-suppress it.
+A compacted full-suite recommendation, fallback for unaccounted changes and
+`--direct-test-owner` suppress it.
 
 For deletions outside the catalog, the planner recognizes `tsconfig.json`,
 `jsconfig.json`, `tsconfig.*.json`, and `jsconfig.*.json` by name. For other

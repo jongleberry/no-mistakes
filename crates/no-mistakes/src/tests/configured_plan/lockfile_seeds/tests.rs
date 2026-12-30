@@ -51,6 +51,7 @@ fn untraceable_dependency_with_global_fallback_returns_full_suite_plan() {
             untraceable_dependencies: vec![UntraceableLockfileDependency {
                 package_name: "typescript".to_string(),
                 lockfile: "pnpm-lock.yaml".to_string(),
+                unreached_files: Vec::new(),
             }],
         },
         seed_application(root, &all_tests, &discovered, true, 1, true),
@@ -88,6 +89,7 @@ fn native_untraceable_dependency_skips_global_fallback() {
             untraceable_dependencies: vec![UntraceableLockfileDependency {
                 package_name: "lost-fern".to_string(),
                 lockfile: "uv.lock".to_string(),
+                unreached_files: Vec::new(),
             }],
         },
         seed_application(root, &all_tests, &discovered, true, 1, true),

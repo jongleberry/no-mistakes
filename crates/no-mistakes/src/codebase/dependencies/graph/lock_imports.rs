@@ -40,14 +40,24 @@ fn emit_lock_imports(
             let Some(names) = subjects.subject(path) else {
                 continue;
             };
-            for name in names.php_imports.iter().chain(&names.php_value_imports) {
+            for name in names
+                .php_imports
+                .iter()
+                .chain(&names.php_function_imports)
+                .chain(&names.php_const_imports)
+            {
                 edges.push((
                     NodeId::file_in(interner, path),
                     NodeId::module(format!("php:{name}")),
                     EdgeKind::PhpUse,
                 ));
             }
-            for name in names.references.iter().chain(&names.php_value_references) {
+            for name in names
+                .references
+                .iter()
+                .chain(&names.php_function_references)
+                .chain(&names.php_const_references)
+            {
                 edges.push((
                     NodeId::file_in(interner, path),
                     NodeId::module(format!("php:{name}")),

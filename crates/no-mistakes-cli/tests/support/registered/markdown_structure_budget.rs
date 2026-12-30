@@ -3,9 +3,9 @@ use crate::config::v2::{
     schema::{Project, RuleDef, RuleScope},
     NoMistakesConfig,
 };
-use crate::registration::quality::markdown::scope::markdown_files;
-use crate::registration::quality::markdown::structure_budget::check_with_files_sources_and_facts;
 use anyhow::Result;
+use no_mistakes_register_quality::markdown::scope::markdown_files;
+use no_mistakes_register_quality::markdown::structure_budget::check_with_files_sources_and_facts;
 use no_mistakes_rules_quality::markdown_facts::{MarkdownFactMap, MarkdownFactPlan};
 use no_mistakes_rules_quality::markdown_structure_budget::RULE_ID;
 use std::path::{Path, PathBuf};

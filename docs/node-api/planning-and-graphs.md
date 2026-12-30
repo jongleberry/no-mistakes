@@ -161,9 +161,9 @@ away. This bypasses test-plan environment policy (including groups, limits,
 samples, fallback, and include/exclude filtering), attaches normal execution
 targets, and normally returns a `direct-test-owner` group. Above the output
 threshold, `fallbackTriggered` is true and `fallbackReason` recommends the full
-suite. The compact plan has an empty `selectedTests` list and omits the group
-and targets. Set `fullSuiteThreshold` and `reportSizeLimit` to `"off"` for
-individual owners.
+suite. A compacted full-suite plan has an empty `selectedTests` list and
+omits the group and targets. Set `fullSuiteThreshold` and `reportSizeLimit`
+to `"off"` for individual owners.
 `directTestOwner` conflicts with `limitPercent`, `limitFiles`,
 `globalConfigFallback` and `entrypoints`. Use `testsImpact()` for explicit
 entrypoint traversal. The returned warnings retain

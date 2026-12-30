@@ -145,6 +145,7 @@ impl PreparedTestPlanInputs {
                 },
             )
         });
+        projects.match_changed_dotnet_copies(&collected.files);
         projects.launch_changed_jest_lists(&collected.files);
         let (tsconfig_catalog, prepared_test_projects, test_filter, prepared_graph_config) =
             crate::perf_trace::trace("tests_plan.resolver", || {

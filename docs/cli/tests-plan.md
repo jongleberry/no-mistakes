@@ -1,4 +1,4 @@
-<!-- cspell:ignore haml jbuilder -->
+<!-- cspell:ignore haml jbuilder Robolectric -->
 
 # `no-mistakes tests plan`
 
@@ -73,7 +73,10 @@ import, for example when the runner stops providing globals. The plan selects
 tests that run with the changed configuration, even if it declares no setup
 files. When a configuration lists project files, changes to the list and
 changes to a listed file both reach the tests they affect. Changing just one
-child leaves tests owned only by its siblings out of the selection.
+child leaves tests owned only by its siblings out of the selection. A Jest
+configuration built with `Object.assign(...)` merges its arguments left to
+right, follows CommonJS `require(...)` base configs, and selects owning tests
+when those base configs or merged setup files change.
 
 A wide plan recommends running the full suite when it selects more than
 half of the scoped test files, regardless of suite size. Selecting one of
@@ -197,10 +200,14 @@ runnable test. Java, Kotlin and PHP plans keep identifiable abstract bases
 and helpers in dependency paths and omit their standalone commands and
 runnable counts. Changing a base can still select concrete descendants in
 other packages. Spring annotations on a Java base and custom PHPUnit
-suite layouts do not make an abstract class runnable. Java RunWith keeps
-an abstract entry point for Suite and Enclosed because they run other
-classes. Kotlin checks the annotation name so a display name mentioning
-Suite cannot hide the concrete subclasses. Discovery keeps
+suite layouts do not make an abstract class runnable. Java and Kotlin inspect the runner in
+`@RunWith`, including explicit imports and Kotlin aliases. `Suite`, `Enclosed`
+and `Categories` keep the abstract base as a suite entry point. Ordinary
+runners such as SpringRunner, RobolectricTestRunner, Parameterized and
+MockitoJUnitRunner select only concrete subclasses. Mockito's nested
+`StrictStubs`, `Silent` and `Strict` follow the same rule. An unrelated
+`Other.StrictStubs` stays unknown. Unknown runners and `JUnitPlatform`,
+which can also launch suites, keep both the base and concrete subclasses. Discovery keeps
 explicitly listed concrete tests and ambiguous files, including Java files
 with multiple top-level classes and PHP files with Pest registrations.
 
@@ -626,16 +633,18 @@ full-suite recommendation, or a test accounts for the file.
 JavaScript, TypeScript, and all-framework plans emit
 `typescript-config-unaccounted` when no test accounts for a compiler config.
 Compiler options can change emitted code and module resolution. The warning
-covers catalog entries, including inherited files such as `tsconfig.base`.
-A compacted full-suite recommendation, fallback for unaccounted changes and
-`--direct-test-owner` suppress it.
+covers catalog entries, including inherited files such as `tsconfig.base`, as
+well as existing files named `tsconfig.json`, `jsconfig.json`,
+`tsconfig.*.json`, and `jsconfig.*.json` (for example `tsconfig.spec.json`
+referenced by `ts-jest`). A compacted full-suite recommendation, fallback for
+unaccounted changes and `--direct-test-owner` suppress it.
 
-For deletions outside the catalog, the planner recognizes `tsconfig.json`,
-`jsconfig.json`, `tsconfig.*.json`, and `jsconfig.*.json` by name. For other
-`.json` files, the diff or base revision must show a `compilerOptions`,
-`typeAcquisition`, or `watchOptions` object, or a nonempty `references` array
-whose entries all have a string `path`. A deleted `shared.json` containing
-only `extends`, `files`, `include`, or `exclude` therefore goes undetected.
-The planner skips paths confirmed absent from the base revision.
+For deletions outside the catalog, the planner recognizes the same compiler
+config names. For other `.json` files, the diff or base revision must show a
+`compilerOptions`, `typeAcquisition`, or `watchOptions` object, or a nonempty
+`references` array whose entries all have a string `path`. A deleted
+`shared.json` containing only `extends`, `files`, `include`, or `exclude`
+therefore goes undetected. The planner skips paths confirmed absent from the
+base revision.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/tests-plan.md)

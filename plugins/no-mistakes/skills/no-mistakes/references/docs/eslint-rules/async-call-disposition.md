@@ -367,11 +367,12 @@ awaiting contracts. An
 `enum`, a `class`, labels, and the other cases in
 `test-cases/eslint-plugin/async-call-disposition/fixture/optional-peers/unsupported/`
 stay unproven, while the same consumer is silent when the parser is installed.
-For a new project, run `npm install --save-dev typescript@6`. With missing or
-incompatible tooling, the cross-file proof is unproven. Calls that depend on it
-are reported; same-file proofs and explicitly configured `awaitingConsumers`
-contracts remain available. With TypeScript present and no typed
-program, the rule resolves the import using the nearest tsconfig and parses
+Install TypeScript 6 with `npm install --save-dev typescript@6`. The optional
+peer range is `>=5 <7`. With missing or incompatible tooling, the cross-file
+proof is unproven. Calls that depend on it are reported. Same-file proofs and
+explicitly configured `awaitingConsumers` contracts remain available.
+With TypeScript present and no typed program, the rule resolves the import
+using the nearest tsconfig and parses
 only the implementation module. Sources, resolution results, and failures are
 cached in memory. A verified one-shot Oxlint CLI invocation shares imported
 sources, tsconfig options, and resolver results across files. Editor/LSP,

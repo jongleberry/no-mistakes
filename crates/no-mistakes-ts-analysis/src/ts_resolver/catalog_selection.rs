@@ -122,7 +122,7 @@ impl TsConfigCatalog {
 impl ConfigMatcher {
     fn all(dir: PathBuf) -> Self {
         let real_dir = real_path(&dir).unwrap_or_else(|| dir.clone());
-        Self { dir, real_dir, files: None, includes: None, excludes: Vec::new(), out_dir: None, root_dir: None, allow_js: true }
+        Self { dir, real_dir, files: None, includes: None, excludes: Vec::new(), out_dir: None, root_dir: None, allow_js: true, linked: None }
     }
 
     fn ownership_depth(&self) -> usize {
@@ -130,10 +130,8 @@ impl ConfigMatcher {
     }
 
     fn owns_source(&self, file: &Path) -> bool {
-        let lexical = file
-            .strip_prefix(&self.real_dir)
-            .map(|relative| self.dir.join(relative));
-        self.owns(lexical.as_deref().unwrap_or(file))
+        let lexical = file.strip_prefix(&self.real_dir).map(|relative| self.dir.join(relative));
+        self.owns(lexical.as_deref().unwrap_or(file)) || self.linked.as_ref().is_some_and(|l| l.matches(file))
     }
 
     fn owns(&self, file: &Path) -> bool {

@@ -70,7 +70,7 @@ test("compiled JSDoc gaps leave type results partial and scoped", { skip: !compi
 });
 
 test(
-  "compiled JSDoc forms leave check and resolveCheck unchanged",
+  "compiled JSDoc forms preserve check and add compiler-only resolveCheck rows",
   { skip: !compiled },
   async () => {
     const api = require("../../index.js");
@@ -97,8 +97,23 @@ test(
     assert.deepEqual(batchCheck.rules, checkWithout.rules);
     assert.deepEqual(batchCheck.advisories, checkWithout.advisories);
     assert.deepEqual(batchCheck.incomplete, checkWithout.incomplete);
-    assert.deepEqual(rcWith.allResolve, rcWithout.allResolve);
-    assert.deepEqual(rcWith.results, rcWithout.results);
+    assert.equal(rcWithout.allResolve, true);
+    assert.equal(rcWith.allResolve, false);
+    for (const result of rcWith.results) {
+      const original = rcWithout.results.find((row) => row.file === result.file);
+      assert.deepEqual(
+        result.imports.filter((row) => row.kind !== "type"),
+        original.imports,
+      );
+      const types = result.imports.filter((row) => row.kind === "type");
+      assert.ok(types.length > 0);
+      for (const row of types) {
+        assert.equal(row.runtimeTarget, undefined);
+        if (row.status === "resolved") assert.equal(row.compilerTarget, row.resolved);
+      }
+    }
+    const stale = rcWith.results.find((row) => row.file.endsWith("stale.js"));
+    assert.deepEqual(stale.unresolved, ["./gone.js"]);
   },
 );
 

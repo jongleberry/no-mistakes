@@ -1,0 +1,17 @@
+{
+  "packages": [
+    { "name": "seed" },
+    { "name": "apple", "dependencies": [{ "name": "seed", "path": "/seed" }] },
+    { "name": "berry", "dependencies": [{ "name": "seed", "path": "/seed" }] },
+    { "name": "cherry", "dependencies": [{ "name": "seed", "path": "/seed" }] },
+    { "name": "date", "dependencies": [{ "name": "seed", "path": "/seed" }] },
+    { "name": "fig", "dependencies": [{ "name": "seed", "path": "/seed" }] },
+    { "name": "lime", "dependencies": [{ "name": "seed", "path": "/seed" }] },
+    { "name": "pear", "dependencies": [{ "name": "seed", "path": "/seed" }] },
+    { "name": "orchard", "dependencies": [{ "name": "seed", "path": "/seed" }] }
+  ],
+  "existing": ["orchard"],
+  "retryAt": "error: registry responded with an error (status 429 Too Many Requests): Please try again after Tue, 01 Jan 2030 00:02:00 GMT",
+  "partial": "    Uploaded apple v1.2.3 to registry `crates-io`\nerror: HTTP 429 Too Many Requests\nRetry-After: 12",
+  "limited": "error: HTTP 429 Too Many Requests"
+}

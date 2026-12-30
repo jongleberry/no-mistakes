@@ -30,6 +30,42 @@ impl Reader<'_> {
         scope.factories.contains(local)
     }
 
+    fn route_receiver_target<'s>(
+        &mut self,
+        call: &ruff_python_ast::ExprCall,
+        targets: &'s [Expr],
+    ) -> Option<Marked<'s>> {
+        let tag = self.route_receiver(call)?;
+        let qualified = self.qualified(&call.func);
+        let is_app = matches!(qualified.as_deref(), Some("fastapi.FastAPI"));
+        let is_router = matches!(
+            qualified.as_deref(),
+            Some("fastapi.APIRouter" | "fastapi.routing.APIRouter")
+        );
+        if is_app || is_router {
+            let prefix = self.fastapi_prefix(call);
+            let line = self.fastapi_line(call.start().to_usize());
+            let info = super::FastApiRouterInfo { is_app, prefix };
+            for target in targets {
+                if let Expr::Name(name) = target {
+                    let key = if self.scopes.len() == 1 {
+                        name.id.to_string()
+                    } else {
+                        let key = format!("<local:{line}:{}>", name.id);
+                        self.scopes
+                            .last_mut()
+                            .expect("scope")
+                            .fastapi_locals
+                            .insert(name.id.to_string(), key.clone());
+                        key
+                    };
+                    self.file.fastapi.routers.insert(key, info.clone());
+                }
+            }
+        }
+        Some((targets, tag.into(), vec![]))
+    }
+
     fn route_receiver(&self, call: &ruff_python_ast::ExprCall) -> Option<&'static str> {
         if self.router_constructor(call) || self.router_factory(call) {
             return Some("<router>");

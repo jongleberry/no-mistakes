@@ -73,6 +73,7 @@ impl TsConfigCatalog {
             forced: true,
             covering_ownership: false,
             has_emit_layouts,
+            has_linked_configs: false,
             build_diagnostics,
             diagnostics: Mutex::new(BTreeSet::new()),
             runtime_diagnostics_gate: Mutex::new(()),

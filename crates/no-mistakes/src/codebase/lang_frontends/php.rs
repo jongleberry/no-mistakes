@@ -40,12 +40,14 @@ pub(crate) fn collect_php_facts(
         queue::link_laravel(&mut facts);
     }
     if symfony {
+        messenger::link(&mut facts, &declarations);
         services::link(&mut facts, &roots, apps, sources, &declarations);
     }
     facts
 }
 #[path = "php_imports.rs"]
 mod imports;
+mod messenger;
 mod services;
 fn parse_php_file(
     path: &Path,
@@ -67,11 +69,6 @@ fn parse_php_file(
             |(n, m)| (Some(n), php_classes(&m)),
         );
     let (classes, declaration_lines): (Vec<_>, _) = declaration_lines.into_iter().unzip();
-    let queue_workers = if symfony {
-        queue::extract_messenger_workers(&text)
-    } else {
-        Vec::new()
-    };
     let uses = php_use_bindings(&text);
     let requires = queue::extract_php_requires(&text);
     LangFileFacts {
@@ -102,7 +99,6 @@ fn parse_php_file(
             Vec::new()
         },
         php_names,
-        queue_workers,
         mods: Vec::new(),
         ..Default::default()
     }

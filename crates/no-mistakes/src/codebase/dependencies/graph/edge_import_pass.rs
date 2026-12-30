@@ -16,12 +16,7 @@ fn reachable_callback_argument_scopes(
                 && call.invocation
                     == crate::codebase::dependencies::extract::InvocationKind::Callback
                 && facts.callback_arguments.binary_search(&call.offset).is_ok()
-                && import_scope_is_reachable(
-                    call.caller.as_deref(),
-                    call.caller_id,
-                    facts,
-                    reachable,
-                )
+                && import_scope_is_reachable(call.caller.as_deref(), call.caller_id, facts, reachable)
         })
         .map(|call| crate::codebase::dependencies::extract::CallableId(call.offset))
         .collect()
@@ -33,17 +28,21 @@ fn import_file_pass(
         &crate::codebase::ts_source::facts::TsFileFacts,
         &std::collections::HashSet<crate::codebase::dependencies::extract::CallableId>,
     ),
-    include_jsdoc: bool,
+    plan: GraphBuildPlan,
     resolver: &dyn ImportResolution,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
     template_index: &TemplatePathIndex<'_>,
     interner: &PathInterner,
 ) -> FileImportPass {
     let graph_files = template_index.graph_files;
-    let (mut edges, mut targets, mut possible_edges, mut template_prefixes) =
-        (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    let emit = graph_files.role_emit(path, plan.import_roles);
+    let mut edges = Vec::new();
+    let mut edge_roles = fx_map();
+    let mut targets = Vec::new();
+    let mut possible_edges = Vec::new();
+    let mut template_prefixes = Vec::new();
     let mut callback_argument_scopes = None;
-    for (index, extracted) in graph_module_references(facts, include_jsdoc).enumerate() {
+    for (index, extracted) in graph_module_references(facts, plan.jsdoc_imports).enumerate() {
         for_each_import_operation(extracted, |imp| {
             if imp.computed {
                 if matches!(imp.kind, ImportKind::Dynamic | ImportKind::Require) {
@@ -122,14 +121,16 @@ fn import_file_pass(
                 },
             ));
             if let Some(kind) = kind {
-                if let Some(links) = graph_files.linked_inputs.as_ref().filter(|l| !l.directory_links.is_empty()) {
-                    links.import_links(path, imp, kind, &classification, interner, &mut edges);
+                if let Some(links) = graph_files.linked_inputs.as_ref().filter(|l| l.has_directory_links()) {
+                    links.import_links((path, imp, kind), &classification, workspace, interner, &mut edges);
                 }
                 if let Some(raw_targets) =
                     resolved_import_edge_targets(edge_kind, &classification, imp, graph_files)
                 {
                     for target in raw_targets.into_iter().filter(|t| links_target(kind, t)) {
-                        edges.push((NodeId::file_in(interner, path), NodeId::file_in(interner, target), kind));
+                        let edge = (NodeId::file_in(interner, path), NodeId::file_in(interner, target), kind);
+                        let context = ImportRoleContext::new(path, imp, workspace, facts, index, emit.as_ref());
+                        append_import_edge((&mut edges, &mut edge_roles), edge, context, &classification, graph_files, interner);
                     }
                 } else {
                     edges.extend(import_edge(interner, path, kind, imp, target_path, &classification));
@@ -189,13 +190,7 @@ fn import_file_pass(
             },
         ));
     }
-    FileImportPass {
-        importer: path.to_path_buf(),
-        edges,
-        possible_edges,
-        targets,
-        template_prefixes,
-    }
+    FileImportPass { importer: path.to_path_buf(), edges, edge_roles, possible_edges, targets, template_prefixes }
 }
 
 type RecordedImportTarget = (String, ImportKind, bool, ImportTargetRecord);

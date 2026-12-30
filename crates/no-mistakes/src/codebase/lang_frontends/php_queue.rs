@@ -64,40 +64,6 @@ pub(super) fn messenger_jobs(names: Option<&super::super::facts::SubjectSymbols>
         .collect()
 }
 
-pub(super) fn extract_messenger_workers(source: &str) -> Vec<String> {
-    let mut names = extract_named(source, messenger_as_handler_re());
-    names.extend(extract_named(source, messenger_interface_re()));
-    names.extend(extract_named(source, messenger_invoke_re()));
-    names.sort();
-    names.dedup();
-    names
-}
-
-fn messenger_as_handler_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(r"#\[AsMessageHandler[^\]]*\]\s*(?:final\s+)?class\s+([A-Za-z_][A-Za-z0-9_]*)")
-            .expect("as handler")
-    })
-}
-
-fn messenger_interface_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(
-            r"class\s+([A-Za-z_][A-Za-z0-9_]*)\s+implements\s+[^{]*\bMessageHandlerInterface\b",
-        )
-        .expect("handler interface")
-    })
-}
-
-fn messenger_invoke_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(r"function\s+__invoke\s*\(\s*([A-Za-z_\\][A-Za-z0-9_\\]*)").expect("invoke")
-    })
-}
-
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 #[path = "php_queue_tests.rs"]
 mod tests;

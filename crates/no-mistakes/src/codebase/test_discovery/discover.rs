@@ -6,30 +6,21 @@ impl<'a> DiscoveryRequest<'a> {
         visible_paths: &'a [PathBuf],
         tsconfig: &'a crate::codebase::ts_resolver::TsConfig,
     ) -> Self {
-        Self {
-            root,
-            config,
-            runner,
-            visible_paths,
-            tsconfig,
-            swift_facts: None,
-            sources: None,
-        }
+        Self { root, config, runner, visible_paths, tsconfig, swift_facts: None, sources: None, linked_tests: None }
     }
 
-    fn with_sources(
-        mut self,
-        sources: Option<&'a crate::codebase::ts_source::SourceStore>,
-    ) -> Self {
+    fn with_sources(mut self, sources: Option<&'a crate::codebase::ts_source::SourceStore>) -> Self {
         self.sources = sources;
         self
     }
 
-    fn with_swift_facts(
-        mut self,
-        swift_facts: Option<&'a crate::codebase::swift::SwiftFactMap>,
-    ) -> Self {
+    fn with_swift_facts(mut self, swift_facts: Option<&'a crate::codebase::swift::SwiftFactMap>) -> Self {
         self.swift_facts = swift_facts;
+        self
+    }
+
+    fn with_linked_tests(mut self, linked_tests: Option<&'a linked_discovery::LinkedTestMap>) -> Self {
+        self.linked_tests = linked_tests;
         self
     }
 }
@@ -122,6 +113,7 @@ fn discover_from_projects_from_files(
     })?;
     let mut additional_configs = BTreeMap::<PathBuf, Vec<_>>::new();
     let mut project_scoped_paths = BTreeSet::new();
+    let linked_tests = request.linked_tests.filter(|m| !m.is_empty());
     for path in files {
         let rel = crate::codebase::ts_source::relative_slash_path(request.root, path);
         if crate::codebase::testing_analysis::snapshot_files::is_snapshot_path(&rel) {
@@ -136,6 +128,9 @@ fn discover_from_projects_from_files(
             }
             if is_match {
                 matched.push((index, *project, confirmed));
+            } else if linked_tests.is_some_and(|m| m.contains_key(&(request.runner, index, path.clone()))) {
+                if !inferred { project_scoped_paths.insert(path.clone()); }
+                matched.push((index, *project, true));
             }
         }
         let possible = any_folder.get(path).into_iter().flatten();
@@ -148,20 +143,24 @@ fn discover_from_projects_from_files(
                     .or_default()
                     .push(index);
             }
-            if let (Some(command), Some(input)) = (project.command_config(), project.additional_config()) {
+            if let Some(command) = project.command_config() {
                 use crate::codebase::testing_analysis::discovered_tests::AdditionalConfig;
-                additional_configs.entry(path.clone()).or_default().push(AdditionalConfig {
-                    command: command.to_owned(),
-                    project: project.runner_project_arg.clone(),
-                    path: input.to_owned(),
-                });
+                for input in project.additional_configs() {
+                    additional_configs
+                        .entry(path.clone())
+                        .or_default()
+                        .push(AdditionalConfig {
+                            command: command.to_owned(),
+                            project: project.runner_project_arg.clone(),
+                            path: input.to_owned(),
+                        });
+                }
             }
+            let target_rel = linked_tests
+                .and_then(|m| m.get(&(request.runner, index, path.clone())))
+                .map_or(rel.as_str(), |(alias, _)| alias.as_str());
             swift_projects::xcode::insert_project_targets(
-                &request,
-                files,
-                project,
-                &rel,
-                &mut matched_targets,
+                &request, files, project, target_rel, &mut matched_targets,
             );
         }
         if !matched_targets.is_empty() {

@@ -11,6 +11,25 @@ that executes. For example, a package with both `main` and `module` can expose
 both paths. A type-only import follows only its type target. Without an owning
 configuration, workspace imports keep their runtime targets.
 
+File entries add `roles` (`compiler`, `runtime`, or both) to label which view
+reached the file without changing `via`.
+An import used only as a type keeps the compiler role. It also has a runtime
+role if the emit settings preserve the import.
+
+When TypeScript selects a sibling `.d.ts` for a local `.js` import, the
+declaration gets its own compiler edge. The JavaScript edge has only the
+runtime role, or no role if TypeScript erases the import. JSON imports get
+the compiler role only when the importer enables `resolveJsonModule`.
+All output formats of `dependencies` and `dependents` follow the sibling
+declaration edge. JSON and YAML also show the role labels. Even in
+an `analyzeProject` batch with `dependencies`, `check` follows the original
+import graph.
+
+A plain `require()` in TypeScript and calls through a `createRequire` loader
+are runtime references only. TypeScript also resolves `import x = require(...)`
+and ordinary `require()` calls in JavaScript.
+A runtime role can also mean a path reference such as `require.resolve()`.
+
 Node10 ignores `exports` and still uses `typesVersions` for package roots and
 subpaths. In bundler mode TypeScript selects `module-sync` only when listed in
 `customConditions`. The runtime can independently select that branch.

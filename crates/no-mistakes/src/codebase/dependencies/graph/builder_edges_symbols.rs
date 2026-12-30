@@ -104,14 +104,15 @@ fn collect_asset_edges_for_core(
     edge_inputs: &GraphEdgeBuildInputs<'_>,
     parsed_imports: &ParsedImports<'_>,
     resolver: &dyn ImportResolution,
-) -> Vec<Edge> {
+) -> (Vec<Edge>, EdgeRoles) {
     if !edge_inputs.plan.assets {
-        return Vec::new();
+        return Default::default();
     }
-    let mut edges = collect_asset_edges(
+    let (mut edges, roles) = collect_asset_edges(
         parsed_imports,
         resolver,
         edge_inputs.graph_files,
+        edge_inputs.plan.import_roles,
         &edge_inputs.interner,
     );
     for (path, facts, _) in parsed_imports {
@@ -128,5 +129,5 @@ fn collect_asset_edges_for_core(
             }
         }
     }
-    edges
+    (edges, roles)
 }

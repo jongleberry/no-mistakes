@@ -37,6 +37,7 @@ pub fn graph_plan(config: &NoMistakesConfig) -> Option<GraphBuildPlan> {
         swift_calls,
         call_module_lookup,
         imports: mock_boundaries,
+        assets: mock_boundaries,
         mock_boundaries,
         ..Default::default()
     })

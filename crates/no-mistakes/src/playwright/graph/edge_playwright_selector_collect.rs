@@ -10,11 +10,6 @@ fn collect_playwright_selector_edges_for_settings(
         allow_skipped_tests: false,
     };
     let unique_policy = crate::playwright::analysis::types::UniqueSelectorPolicy::default();
-    let selector_regexes = crate::playwright::selectors::compile_selector_regexes_with_html_ids(
-        &settings.selector_attributes,
-        &settings.component_selector_attributes,
-        settings.html_ids,
-    );
     let test_files = crate::playwright::analysis::pipeline_setup::discover_graph_tests(
         root,
         settings,
@@ -25,6 +20,20 @@ fn collect_playwright_selector_edges_for_settings(
             .map(|config| (config, inputs.catalog, inputs.prepared_settings.unresolved)),
     );
     let (test_files, _) = test_files?;
+    if test_files.is_empty() {
+        crate::playwright::analysis::pipeline_setup::validate_prepared_selector_source_errors(
+            root,
+            settings,
+            inputs.facts,
+            inputs.snapshot,
+        )?;
+        return Ok(Vec::new());
+    }
+    let selector_regexes = crate::playwright::selectors::compile_selector_regexes_with_html_ids(
+        &settings.selector_attributes,
+        &settings.component_selector_attributes,
+        settings.html_ids,
+    );
     let app_setup = crate::playwright::analysis::pipeline_setup::collect_app_selectors(
         root,
         settings,

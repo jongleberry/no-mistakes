@@ -16,6 +16,7 @@ mod cache_types;
 mod call_demand;
 mod call_demand_injected;
 mod demand_vec;
+mod import_erasure;
 pub use call_demand::VitestReceiverRef;
 pub(crate) use call_demand::{
     classify_vitest_receiver_ref, ImportReachability, VitestImportReceiver,
@@ -86,6 +87,7 @@ pub struct TsFileFacts {
     pub static_calls: Option<Arc<Vec<static_calls::StaticCallFact>>>,
     pub(crate) sql_relations: Option<Arc<Vec<sql_relations::SqlRelationFact>>>,
     pub(crate) angular_resources: Vec<String>,
+    pub(crate) component_scripts: Vec<String>,
     pub(crate) component_resource_gap: Option<String>,
     pub imports: Vec<ExtractedImport>,
     /// Sorted indices into imports evaluated on instance construction.

@@ -1,0 +1,3 @@
+[workspace]
+members = ["app", "peer"]
+resolver = "2"

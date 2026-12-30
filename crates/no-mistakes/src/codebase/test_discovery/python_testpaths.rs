@@ -24,6 +24,19 @@ pub(super) fn record(
         add(&path);
         return;
     }
+    // Every alias starts at a directory link. If the glob stays under a
+    // literal base, a matching alias must share that branch of the tree.
+    // Keep the full scan for absolute or parent paths outside the base and
+    // when the base itself could change meaning in the glob.
+    if path.starts_with(base)
+        && base.to_str().is_some_and(|s| globset::escape(s) == s)
+        && !links
+            .directory_links
+            .iter()
+            .any(|link| link.starts_with(base) || base.starts_with(link))
+    {
+        return;
+    }
     let Ok(glob) = globset::GlobBuilder::new(&RepoPath::slash_os_display(&path))
         .literal_separator(true)
         .backslash_escape(false)
@@ -41,3 +54,7 @@ pub(super) fn record(
         }
     }
 }
+
+#[cfg(test)]
+#[path = "python_testpaths_tests.rs"]
+mod tests;

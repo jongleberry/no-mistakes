@@ -6,7 +6,9 @@ JavaScript files in scope contribute type-only edges for JSDoc `@import`
 clauses and inline import types such as `@param {import("./ledger.js").Credit}`.
 This includes files without `checkJs` or `@ts-check`. A type-inclusive traversal
 can reach these files even when a runtime-only traversal cannot. Examples and
-ordinary prose do not create imports.
+ordinary prose do not create imports. A local JSDoc type import contributes
+only the compiler role. In a batch, dependency reports can show this edge
+without changing which files existing `check` rules visit.
 
 Rust call edges connect a caller to a declaration identified by its source
 file and scope. An imported alias can lead to a declaration in another
@@ -205,17 +207,25 @@ the component). These asset edges let a template edit or a stylesheet build
 failure select the component's tests. Matching keys in an ordinary object
 supply no edges.
 
-External `<script src>`, unsupported component script languages, component
-markup parse errors, and non-literal or builder-dependent Angular resource
-metadata (such as `builder:` schemes, spreads, or absolute paths) do not fail
-`check` or record a syntax `parse_error`; they leave reverse reports
-`partial` and emit a warning on test plans.
+A component with a local `<script src>` has an `import` edge to the resolved
+script. Import-only queries follow the same edge in both directions.
+A change to that script can therefore select the component's dependents
+and tests. Browser-only script URLs add no edge.
+
+Missing local scripts, unsupported script languages and component markup
+errors can leave reverse reports `partial` and produce test plan warnings.
+When a check requires the affected component, `forbidden-calls` and
+`forbidden-dependencies` report script gaps through `unanalyzable`. Non-literal
+or builder-dependent Angular resource metadata (such as `builder:` schemes,
+spreads or absolute paths) still leaves reverse reports partial and emits a
+test plan warning without failing `check`.
 
 ## Supported Edges
 
 | Serialized `via`             | Internal edge kind            | Relationship                                                                     | Direction                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Fixture proof                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | ---------------------------- | ----------------------------- | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `call`                       | `Call`                        | `call`                                                                           | lexical caller function (or file top level) -> statically resolved local function, direct named import, static namespace-member import, or explicit named re-export                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | [`call-traversal`](../test-cases/codebase-analysis/call-traversal), [`graph-call-narrowing`](../test-cases/codebase-analysis/graph-call-narrowing), extractor and graph tests                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `assertion-owner`            | `AssertionOwner`              | `assertion-owner`                                                                | opt-in coverage dispatch or proven callback receiver -> assertion-owner callable                                                                                                                                                                                                                                                                             | [`coverage-producer-assertion-owner`](../test-cases/rules/coverage-producer-assertion-owner)                                                                                                                                                                                                                         |
 | `extends`                    | `Extends`                     | none: requested by rules through the graph build plan, never by `--relationship` | derived class -> statically resolved base class in the repository, including through import aliases, barrels, namespace imports, and workspace package names; a global (`Error`) has no node; resolvable package declarations and tsconfig-visible ambient modules, including export-equals namespaces, can supply ancestry-only class targets, while unresolved external bases produce no edge                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | [`class-bases`](../test-cases/codebase-analysis/class-bases), [`unconstructed-error-class`](../test-cases/rules/unconstructed-error-class)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `import`                     | `Import`                      | `import`, `import-static`                                                        | TS/JS file -> statically imported TS/JS file                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | [`import-forms/static.mts`](../test-cases/codebase-analysis/import-forms/fixture/static.mts), asserted by `graph_edge_kind_acceptance`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `type-import`                | `TypeImport`                  | `import`, `import-type`                                                          | TS/JS file -> type-only dependency                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | [`import-forms/type-only.mts`](../test-cases/codebase-analysis/import-forms/fixture/type-only.mts), [`inline-type.mts`](../test-cases/codebase-analysis/import-forms/fixture/inline-type.mts), [`import-type.mts`](../test-cases/codebase-analysis/import-forms/fixture/import-type.mts)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
@@ -1367,9 +1377,11 @@ dependency between packages that never see each other.
 
 Ruby can load a feature the first time a caller uses a constant. A literal
 `autoload :Rate, "parcel/rate"` links the registering file to that feature.
-Inside a class or module that extends `ActiveSupport::Autoload`, the graph can
-also follow `autoload :Rate` directly or inside `eager_autoload`. For example,
-`Parcel::Pricing` gives the feature `parcel/pricing/rate`. Dynamic names and
+The graph follows `autoload :Rate` directly or inside `eager_autoload` only when
+`extend ActiveSupport::Autoload` appears earlier in the same class or module
+body. Reopening the module without repeating the extension adds no such edge.
+For example, `Parcel::Pricing` gives the feature `parcel/pricing/rate`.
+Dynamic names and
 blocks that override the default path do not imply that dependency.
 
 A Rails `ruby-ref` edge for a bare constant such as `Price` follows the
@@ -1710,3 +1722,39 @@ resolver:
   produced conflicting `ImportTarget` outcomes within one graph build.
 
 When Rust [`test-correspondence`](rules/test-correspondence.md) runs, the shared check graph projects parsed module declarations and resolved uses into `rust-mod` and `rust-use` edges. The rule uses those edges to check module attachments and test subjects.
+
+### Compiler and runtime roles
+
+Import-family and workspace edges also carry a role set (`compiler`, `runtime`,
+or both) so callers can distinguish TypeScript compiler targets from runtime
+files even when both share identical `via` labels (for example
+`["import", "workspace"]`). Structured `dependencies`, `dependents`, and
+`related` output serializes these as optional `roles` on file entries in
+deterministic order (`["compiler"]`, `["runtime"]`, or
+`["compiler", "runtime"]`). `roles` is omitted when empty (non-module assets, resources,
+routes, tests, queues, workflows, tRPC, and non-TS/JS edges).
+When the installed TypeScript version is unknown, a fallback edge to a
+candidate declaration keeps its dependency and diagnostic without claiming
+that the compiler selected that file.
+
+An import used only as a type has no runtime role when TypeScript erases it.
+The graph and `resolve-check` use the emit settings of the tsconfig that owns
+the importer, including `verbatimModuleSyntax`. An explicit tsconfig takes
+precedence. For symbol dependents, roles describe the whole connection between
+each pair of files, including each re-export in a chain. If a file imports
+`Shape` as a type and `size` as a value from the same module, a query for
+`Shape` can show both roles because the value import loads that module.
+
+When TypeScript selects a sibling `.d.ts` for a local `.js` import, the
+declaration gets its own compiler edge. The JavaScript edge has only the
+runtime role, or no role if TypeScript erases the import. JSON imports get
+the compiler role only when the importer enables `resolveJsonModule`.
+All output formats of `dependencies` and `dependents` follow the sibling
+declaration edge. JSON and YAML also show the role labels. Even in
+an `analyzeProject` batch with `dependencies`, `check` follows the original
+import graph.
+
+A plain `require()` in TypeScript and calls through a `createRequire` loader
+are runtime references only. TypeScript also resolves `import x = require(...)`
+and ordinary `require()` calls in JavaScript.
+A runtime role can also mean a path reference such as `require.resolve()`.

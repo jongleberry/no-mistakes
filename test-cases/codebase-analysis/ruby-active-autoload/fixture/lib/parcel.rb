@@ -8,6 +8,7 @@ module Parcel
   module Pricing
     extend ActiveSupport::Autoload
     autoload :Rate
+    autoload :V2API
     autoload_under "legacy" do
       autoload :Discount
     end

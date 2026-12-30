@@ -18,6 +18,31 @@ or `fields.get("color")` has no handler and contributes no endpoint.
 Both `app.get("/colors", list)` and `app.route("/colors").get(list)`
 register a GET route.
 
+FastAPI `APIRouter` and `include_router`, Gin and Echo group helpers, Actix
+scopes, Axum nesting and Rocket `mount` calls contribute one row per known
+mounted path. A Go helper can take multiple routers. Each route uses its
+receiver's argument, including groups derived from that parameter and
+forwarded to another helper in the same file, package or an explicitly
+imported package. For a Go import without an alias, the package declaration
+can supply the local name even when the import path ends in `/v2`.
+
+Rocket mounts and Actix services resolve handlers in the Cargo target
+that owns the registration. A test or example can have its own imports
+and handlers without redirecting a binary's routes. A binary can also
+refer to its library's handlers by crate name.
+
+When a known router or handler has an unreadable mount prefix, the report
+warns and keeps its unmounted path alongside any readable mounts. FastAPI
+uses `fastapi-route-unresolved`. A Go route whose parameter cannot be
+identified also keeps its raw path with a warning.
+
+Rocket recognizes `routes![...]` and builder chains starting with
+`rocket::build()` or `rocket::custom()`. An unreadable route list on a
+recognized mount produces a warning. It cannot identify which handlers to
+keep unmounted, so a handler mounted elsewhere may appear only at the known
+path. A variable receiver and variable route list alone do not identify a
+Rocket mount. Handlers with no visible mount keep their original paths.
+
 Express handlers keep their paths after `use`, `enable`, `disable`, two-argument
 `set`, `engine`, `param` or a route registration such as `all`. Both
 `app.set('view engine', 'pug').get('/users', handler)` and

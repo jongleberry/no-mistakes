@@ -17,6 +17,8 @@ checks:
         - "fixtures/test-plan/swift-resolved/**"
         - "test-cases/keyed-diff/**"
         - "test-cases/lockfile/**"
+        - "test-cases/rules/forbidden-workspace-closure/**"
+        - "test-cases/rules/package-json-registry-only/fixture/**"
         - crates/no-mistakes-cli/tests/lockfile-contract.cjs
       command: [cargo, test, --locked, -p, no-mistakes-lockfile]
       fileArgs: none
@@ -37,6 +39,9 @@ checks:
       include:
         - "crates/no-mistakes-actions-engine/**"
         - "crates/no-mistakes-rules-actions/**"
+        - "test-cases/codebase-analysis/yaml/**"
+        - "test-cases/disable-directives/**"
+        - "test-cases/rules/container-image-policy/fixture/**"
         - "test-cases/rules/github-actions-action-input-policy/**"
         - "test-cases/rules/github-actions-checkout-credentials/**"
         - "test-cases/rules/github-actions-composite-step-schema/**"
@@ -392,6 +397,23 @@ checks:
     - name: rust-register-postgres-validation
       include:
         - "crates/no-mistakes-register-postgres/**"
+        - "fixtures/check/postgres-pattern-exceptions/**"
+        - "fixtures/check/sql-policy-effort/**"
+        - fixtures/config/postgres-executor-names/extra.yml
+        - "fixtures/config/postgres-grouping-policy/**"
+        - "fixtures/rules/unused-allow-other/**"
+        - "test-cases/codebase-analysis/workspace-main-field/fixture/split/**"
+        - "test-cases/rules/postgres-conflict-ordering/variants/one-bad/**"
+        - "test-cases/rules/postgres-explain-write-rollback/**"
+        - test-cases/rules/postgres-generated-column-predicates/configs/extra-invoices.yml
+        - "test-cases/rules/postgres-lock-inventory/fixture/gap-multiplicity/**"
+        - "test-cases/rules/postgres-lock-ordering/variants/one-bad/**"
+        - "test-cases/rules/postgres-no-mutable-sql-registry/fixture/**"
+        - test-cases/rules/postgres-no-test-state-mutation/configs/appended-fragment.yml
+        - "test-cases/rules/postgres-no-transformed-uuid-predicates/fixture/**"
+        - "test-cases/rules/postgres-object-naming/fixture/ignore-patterns-invalid/**"
+        - "test-cases/rules/postgres-sql-fragment-escape/configs/**"
+        - "test-cases/rules/postgres-sql-statement-policy/fixture/**"
       command: [cargo, test, --locked, -p, no-mistakes-register-postgres]
       fileArgs: none
     - name: rust-postgres-rules-contract
@@ -618,6 +640,18 @@ checks:
         - "fixtures/metrics/complexity/**"
         - "fixtures/metrics/crap/**"
         - "fixtures/metrics/duplication/**"
+        - "fixtures/rules/markdown-reachability/**"
+        - "test-cases/rules/config-path-references/**"
+        - "test-cases/rules/csp-allowed-origins/fixture/finite-conditionals/src/**"
+        - "test-cases/rules/finite-set-consistency/**"
+        - "test-cases/rules/markdown-child-links/fixture/**"
+        - "test-cases/rules/package-json-export-target-prefix/fixture/**"
+        - "test-cases/rules/package-json-registry-only/fixture/**"
+        - "test-cases/rules/package-json-required-fields/fixture/**"
+        - "test-cases/rules/package-json-workspace-coverage/**"
+        - "test-cases/rules/query-reached-per-item/go-package/**"
+        - "test-cases/rules/strict-package-layout/fixture/default-test-pattern/**"
+        - "test-cases/rules/structured-config-policy/**"
         - "test-cases/rules/rust-max-lines-per-file/fixture/line-counts/**"
         - "test-cases/rules/rust-max-lines-per-file/fixture/unit/*raw_string_comment_markers.rs"
         - test-cases/rules/rust-max-lines-per-file/fixture/unit/physical_vs_code.rs
@@ -693,12 +727,16 @@ checks:
       include:
         - "crates/no-mistakes-rule-kernel/**"
         - "fixtures/metrics/complexity/baseline-*.json"
+        - "test-cases/allow-shrink-links/**"
+        - test-cases/rules/options-audit/fixture/issue-8750/repository/historical.yml
+        - test-cases/workspace-glob/brace-paths.txt
       command: [cargo, test, --locked, -p, no-mistakes-rule-kernel]
       fileArgs: none
     - name: rust-config-validation
       include:
         - "crates/no-mistakes-config/**"
         - "fixtures/config/deprecated-symlink-parent-dir/**"
+        - "fixtures/config/glob-project-roots/**"
         - "fixtures/config/invalid-config-globs/**"
         - "fixtures/config/named-full-suite-triggers/**"
         - "fixtures/config/source-locations/**"
@@ -717,6 +755,9 @@ checks:
         - "test-cases/workflow-topology/**"
         - "test-cases/ci-graph/**"
         - "test-cases/structured-value/**"
+        - "test-cases/rules/ast-grep-ignore-freshness/fixture/tracked/rules/repeated-doc.yml"
+        - "test-cases/rules/structured-config-policy/**"
+        - "test-cases/rules/workflow-topology-policy/fixture/**"
         - "fixtures/workflow-topology/**"
         - "fixtures/workflow-topology-impact/**"
         - "fixtures/ci-workflows/**"
@@ -778,32 +819,127 @@ checks:
     - name: rust-graph-policy-rules-validation
       include:
         - "crates/no-mistakes-rules-graph-policy/**"
+        - "fixtures/check-consumer-isolation/**"
+        - "fixtures/check/filesystem-prerequisites/**"
+        - "fixtures/check/partial-query-callers/**"
+        - "fixtures/check/unused-allow-entries/**"
+        - "fixtures/codebase/forbidden-playwright-cached-error/fixture/**"
+        - "fixtures/config-fragments-aliases/deprecated/**"
+        - "fixtures/import-meta-glob-alias-workspace/**"
+        - "fixtures/performance/ast-grep-source-reuse/**"
+        - "fixtures/performance/dependency-checks/**"
+        - "fixtures/performance/workspace-closure-paths/**"
+        - "fixtures/query-reachable-chain/**"
+        - "fixtures/rules/declared-payload-compatibility/**"
+        - "fixtures/rules/unused-allow-forbidden/**"
+        - "fixtures/rules/unused-allow-other/**"
+        - "fixtures/rules/unused-allow-test-body/**"
+        - "fixtures/rules/unused-allow-unread-markdown/**"
+        - "fixtures/rules/unused-allow-unsupported-glob/**"
+        - "fixtures/rust-workspace-aliases/**"
+        - "test-cases/check-runner/payload-compatibility-effort/**"
+        - "test-cases/codebase-analysis/call-traversal/fixture/**"
+        - "test-cases/codebase-analysis/forbidden-dependencies-globs/fixture/**"
+        - "test-cases/codebase-analysis/graph-call-source-nodes/fixture/**"
+        - test-cases/codebase-analysis/yaml/inherited-ignore-glob.yml
+        - "test-cases/rules/ast-grep-ignore-freshness/fixture/listed-with-config/**"
+        - "test-cases/rules/dependency-license-policy/configs/**"
+        - "test-cases/rules/forbidden-calls/coverage/fixture/**"
+        - "test-cases/rules/forbidden-dependencies/fixture/**"
+        - "test-cases/rules/forbidden-workspace-closure/**"
+        - "test-cases/rules/lint-rule-enforcement/fixture/**"
+        - "test-cases/rules/no-mistakes-config/fixture/**"
+        - "test-cases/rules/no-single-enqueue-in-loop/fixtures/**"
+        - "test-cases/rules/production-dependency-declarations/dev-only-production-import/**"
+        - "test-cases/rules/production-exports-only-used-by-tests/fixture/**"
+        - "test-cases/rules/query-reached-per-item/callback-param-edge-cases/**"
+        - "test-cases/rules/required-entrypoint-reachability/fixture/**"
+        - "test-cases/rules/server-route-client-boundary/**"
+        - "test-cases/rules/tsconfig-alias-folder-mapping/fixture/**"
+        - "test-cases/rules/tsconfig-file-coverage/fixture/**"
+        - "test-cases/rules/unconstructed-error-class/fixture/**"
+        - "test-cases/rules/vitest-default-excludes/lint-prerequisite/**"
+        - "test-cases/rules/workspace-package-cycles/**"
       command: [cargo, test, --locked, -p, no-mistakes-rules-graph-policy]
       fileArgs: none
     - name: rust-register-quality-validation
       include:
         - "crates/no-mistakes-register-quality/**"
+        - "fixtures/check/filesystem-prerequisites/**"
+        - "fixtures/performance/required-companion-imports/**"
+        - "fixtures/rules/swift-csharp-lexical-masking/**"
+        - "test-cases/rules/csharp-max-lines-per-file/fixture/**"
+        - "test-cases/rules/csharp-no-async-void-delegate/fixture/**"
+        - "test-cases/rules/doc-consistency/fixture/**"
+        - "test-cases/rules/required-companion-imports/**"
+        - "test-cases/rules/required-doc-section/**"
+        - "test-cases/rules/required-local-docs/**"
+        - "test-cases/rules/swift-max-lines-per-file/fixture/allow-audit/**"
       command: [cargo, test, --locked, -p, no-mistakes-register-quality]
       fileArgs: none
     - name: rust-register-testing-validation
       include:
         - "crates/no-mistakes-register-testing/**"
+        - "test-cases/codebase-analysis/selected-vitest-excludes/fixture/**"
+        - "test-cases/codebase-analysis/test-no-unmocked-dynamic-imports/fixture/**"
+        - "test-cases/codebase-analysis/test-no-unmocked-dynamic-imports-imported-helpers/**"
+        - "test-cases/codebase-analysis/test-no-unmocked-dynamic-imports-mock-cut/fixture/**"
+        - "test-cases/codebase-analysis/test-no-unmocked-dynamic-imports-project-setups/**"
+        - "test-cases/codebase-analysis/test-no-unmocked-dynamic-imports-runner-aliases/**"
+        - "test-cases/codebase-analysis/test-no-unmocked-dynamic-imports-workspaces/**"
+        - "test-cases/integration-tests/vitest-cjs-config/fixture/**"
+        - "test-cases/rules/test-no-skips/python-lazy-tokens/**"
+        - "test-cases/rules/test-no-unmocked-dynamic-imports/fixture/**"
       command: [cargo, test, --locked, -p, no-mistakes-register-testing]
       fileArgs: none
     - name: rust-rules-web-validation
       include:
         - "crates/no-mistakes-rules-web/**"
+        - "fixtures/check/redirect-suppression-entry-disabled/**"
+        - "fixtures/check/storybook-partial/**"
+        - "test-cases/codebase-analysis/no-nextjs-api-routes/fixture/**"
+        - "test-cases/codebase-analysis/no-nextjs-caching-effort/fixture/**"
+        - "test-cases/rules/react-no-nested-buttons-and-links/**"
+        - "test-cases/rules/require-storybook-stories/fixture/**"
+        - "test-cases/rules/vite-optimize-deps-nested-imports/fixture/**"
       command: [cargo, test, --locked, -p, no-mistakes-rules-web]
       fileArgs: none
     - name: rust-test-plan-validation
       include:
         - "crates/no-mistakes-test-plan/**"
+        - "fixtures/codebase-analysis/mallow-directory/**"
+        - fixtures/impacted-checks/generic-only.no-mistakes.yml
+        - fixtures/impacted-checks/group-truncation.no-mistakes.yml
+        - "fixtures/parser-count/non-framework-prepared-plan/**"
+        - "fixtures/performance/resolve-check/**"
+        - "fixtures/playwright/integration-route-coverage/**"
+        - "fixtures/test-config/**"
+        - "fixtures/unreadable-launch-plan/**"
+        - "test-cases/ast-snippets/ts-process-spawn/**"
+        - "test-cases/codebase-analysis/jsdoc-imports/gaps/**"
+        - "test-cases/codebase-analysis/markdown-unread/fixture/**"
+        - "test-cases/codebase-analysis/plan-unread-backend/fixture/**"
+        - "test-cases/codebase-analysis/queries/fixture/**"
+        - "test-cases/codebase-analysis/test-discovery-policy-fallback/fixture/**"
+        - "test-cases/impacted-checks/{autodetect,entrypoints,environment-and-skip-always,generic-only,grouped-targets,multi-framework}/**"
+        - "test-cases/mdx-imports/**"
+        - "test-cases/test-plan/cargo-workspace-plan/**"
+        - "test-cases/tests-audit/**"
       command: [cargo, test, --locked, -p, no-mistakes-test-plan]
       fileArgs: none
     - name: rust-testing-rules-validation
       include:
         - "crates/no-mistakes-testing-engine/**"
         - "crates/no-mistakes-rules-testing/**"
+        - "fixtures/rules/csharp-sibling-namespace-aliases/**"
+        - "fixtures/rules/vitest-ci-path-coverage/parsed-workflow-errors/**"
+        - "fixtures/test-plan/vitest-boundaries/**"
+        - "fixtures/test-plan/vitest-grouped/**"
+        - "test-cases/codebase-analysis/test-no-unmocked-dynamic-imports/fixture/**"
+        - "test-cases/rules/coverage-patch/fixture/lcov-globs-base/**"
+        - "test-cases/rules/test-correspondence/baseline-reworded/**"
+        - "test-cases/rules/test-no-retries/fixture/ast-unit/**"
+        - "test-cases/rules/test-no-unmocked-dynamic-imports/fixture/**"
       command:
         [cargo, test, --locked, -p, no-mistakes-testing-engine, -p, no-mistakes-rules-testing]
       fileArgs: none
@@ -836,6 +972,9 @@ checks:
         - "fixtures/queue-wrapper-review-3904/**"
         - "fixtures/queue-wrapper-unit-3904/**"
         - "fixtures/queue/dotted-worker/**"
+        - "test-cases/disable-directives/**"
+        - "test-cases/queue-ast-hop/debounce-ttl-followups/fixture/**"
+        - "test-cases/rules/queue-single-flight/**"
         - "test-cases/queue-ast-hop/{basic,bulk,custom-factory,debounce-ttl-review,dynamic,factory-detectors,factory-reexports,factory-roles,factory-roles-false-positives,flow,invalid-job-id,invalid-tsconfig,job-option-memo,job-options,job-options-followups,job-options-unresolved-flow,job-options-unset,job-scheduler-template,job-state-as-record,priority-mix,processor-dispatch,processor-identifiers,resolver,scheduler-binding-pass,shared-rate-limit,syntax,tsconfig-paths,unbounded-retention,unmatched,wait-scopes-nested-root,wait-scopes-shared-root,worker-rate-limit,worker-rate-limit-edges}/**"
       command: [cargo, test, --locked, -p, no-mistakes-queue-engine, -p, no-mistakes-rules-queues]
       fileArgs: none
@@ -857,11 +996,15 @@ checks:
       include:
         - "crates/no-mistakes-playwright/**"
         - "fixtures/playwright/selector-wrappers/**"
+        - "fixtures/test-plan/playwright-page-objects-nested-barrel/e2e/**"
         - "test-cases/ast-snippets/playwright_config/**"
         - "test-cases/ast-snippets/selectors/**"
+        - "test-cases/check-runner/playwright-prefer-test-id-locators/local/**"
         - "test-cases/check-runner/playwright-test-flow/projects/**"
+        - "test-cases/codebase-analysis/no-nextjs-api-routes/fixture/**"
         - "test-cases/codebase-analysis/no-nextjs-caching/fixture/**"
         - "test-cases/integration-tests/basic/**"
+        - "test-cases/playwright/**"
         - "test-cases/playwright-configs/regexp-boundaries/**"
         - "test-cases/scan-config/multi-playwright-config/**"
       command: [cargo, test, --locked, -p, no-mistakes-playwright]
@@ -902,6 +1045,7 @@ checks:
       fileArgs: none
     - name: rust-napi-validation
       include:
+        - crates/no-mistakes/build.rs
         - crates/no-mistakes/Cargo.toml
         - crates/no-mistakes-cli/Cargo.toml
         - "crates/no-mistakes-cli/src/registration/**"
@@ -917,6 +1061,7 @@ checks:
         - "fixtures/napi-api/**"
         - "fixtures/diagnostics/public-output-parity/**"
         - "fixtures/node-api/planning-parity/**"
+        - "fixtures/node-api/sql-outputs/**"
         - "fixtures/check/suppression-accounting/**"
         - "fixtures/check/suppression-directive-precedence/**"
         - "fixtures/check/suppression-react-all-multiple/**"
@@ -964,14 +1109,35 @@ checks:
         - "crates/no-mistakes/fixtures/ts-resolver/**"
         - "crates/no-mistakes/fixtures/workspaces/**"
         - "fixtures/tsconfig/**"
+        - "fixtures/codebase-analysis/bundler-suffix/**"
+        - "fixtures/codebase-analysis/relative-directory-main/**"
+        - "fixtures/emitted-test-sources/**"
+        - "fixtures/test-plan/json-asset-bindings/node-condition/catalog/**"
+        - fixtures/test-plan/node-script-bindings.ts
+        - fixtures/test-plan/protobuf-runtime-reads/url-fallback/loader.ts
         - "fixtures/test-plan/resource-impact/**"
+        - "test-cases/ast-snippets/fetch-method/fixture/**"
+        - "test-cases/codebase-analysis/birch-ink/fixture/**"
+        - "test-cases/codebase-analysis/declared-box/fixture/**"
+        - test-cases/codebase-analysis/express-parameters/fixture/routes.ts
+        - test-cases/codebase-analysis/launch-scope/fixture/exported.mts
+        - "test-cases/codebase-analysis/queries-kinds/fixture/**"
+        - "test-cases/codebase-analysis/resolve-custom-conditions/fixture/**"
+        - "test-cases/codebase-analysis/routes/mounted/**"
         - "test-cases/codebase-analysis/ts-resolver/fixture/**"
+        - "test-cases/codebase-analysis/workspace-main-field/fixture/probes/packages/**"
         - "test-cases/ast-snippets/ts-http-calls/fixture/**"
         - "test-cases/ast-snippets/ts-queues/fixture/**"
         - test-cases/queue-ast-hop/debounce-ttl-review/fixture/cases.ts
         - test-cases/queue-ast-hop/job-scheduler-template/fixture/arrow-scope.ts
         - "test-cases/ast-snippets/ts-routes/fixture/**"
         - test-cases/lang-frontends/http-client-boundaries/fixture/optional-route-segments.tsv
+        - test-cases/lang-frontends/http-client-boundaries/fixture/repeating-route-segments.tsv
+        - test-cases/rules/server-route-client-boundary/fixture/express-chain/api/users/routes.ts
+        - "test-cases/rules/vitest-test-correspondence/fixture/declarations-pass/backend/**"
+        - test-cases/server-ast-routes/cookie-delete/fixture/app/api/clear/route.ts
+        - test-cases/server-ast-routes/lookup/fixture/shop.ts
+        - test-cases/server-ast-routes/mixed/fixture/backend/api/routes.ts
       command: [cargo, test, --locked, -p, no-mistakes-ts-analysis]
       fileArgs: none
     - name: rust-ts-analysis-contract
@@ -999,6 +1165,8 @@ checks:
         - "crates/no-mistakes-ts-facts/**"
         - "crates/no-mistakes/fixtures/fixture-reads/**"
         - "fixtures/ast/js-string-identity/**"
+        - "fixtures/import-meta-glob-alias-workspace/packages/app/src/**"
+        - "fixtures/importers/created-redirect/app/**"
         - fixtures/codebase/dependencies/extract/assignment-targets.ts
         - fixtures/codebase/dependencies/nested-callable-aggregates/fixture/src/aggregate-callables.mts
         - fixtures/metrics/duplication/one-line.ts
@@ -1006,9 +1174,11 @@ checks:
         - fixtures/performance/react-traits/many-components.tsx
         - "fixtures/typescript-module-facts/**"
         - "test-cases/ast-snippets/ts-source/fixture/**"
+        - test-cases/codebase-analysis/awaited-startup/fixture/startup.ts
         - "test-cases/codebase-analysis/closed-sql-identifier-domains/**"
         - "test-cases/codebase-analysis/foreign-receiver-declaration-order/fixture/**"
         - "test-cases/codebase-analysis/foreign-receiver-work-budget/fixture/**"
+        - "test-cases/codebase-analysis/js-jsx/fixture/src/**"
         - "test-cases/codebase-analysis/value-flow-callback-bindings/fixture/**"
         - test-cases/codebase-analysis/generated-sql-identifiers/facts.ts
         - test-cases/codebase-analysis/graph-import-main/fixture/main.ts
@@ -1033,19 +1203,15 @@ checks:
         - "test-cases/rules/postgres-held-client-imported-calls/fixture/**"
         - "test-cases/rules/postgres-no-unbounded-sql-identifier/fixture/**"
         - "test-cases/rules/postgres-sql-fragment-escape/fixtures/created-require/**"
-        - test-cases/rules/query-reached-per-item/bounded-shapes/chunk-clamped/lexical-batch.mts
-        - test-cases/rules/query-reached-per-item/bounded-shapes/chunk-clamped/mapper-controls.mts
-        - test-cases/rules/query-reached-per-item/bounded-shapes/chunk-clamped/review-alias-and-lookup.mts
-        - test-cases/rules/query-reached-per-item/bounded-shapes/chunk-clamped/mutable-overwrites.mts
-        - test-cases/rules/query-reached-per-item/bounded-shapes/chunk-clamped/projection.mts
-        - test-cases/rules/query-reached-per-item/bounded-shapes/chunk-clamped/review-batch-controls.mts
-        - "test-cases/rules/query-reached-per-item/bounded-shapes/chunk-tag-and-mapper/**"
+        - test-cases/rules/integration-test-no-mocks/replaced-require/integration-tests/member.mts
+        - "test-cases/rules/query-reached-per-item/bounded-shapes/**"
         - "test-cases/rules/query-reached-per-item/provenance-fixture/**"
         - test-cases/rules/queue-no-enqueue-in-transaction/fixture/review-gaps/src/class-field-edge-cases.ts
         - "test-cases/rules/queue-rate-limit-error-delay/coverage/fixture/**"
         - test-cases/rules/test-no-duplicate-bodies/review/package-mode/new-target.test.js
         - "test-cases/rules/test-no-live-repository-scan/**"
         - "test-cases/typescript/builtin-receivers/fixture/**"
+        - "test-cases/uncalled-closures/fixture/**"
       command: [cargo, test, --locked, -p, no-mistakes-ts-facts, --features, test-instrumentation]
       fileArgs: none
     - name: rust-ts-facts-contract
@@ -1094,8 +1260,18 @@ checks:
     - name: rust-register-ops-validation
       include:
         - "crates/no-mistakes-register-ops/**"
+        - "crates/no-mistakes/fixtures/no-git-identity-ordinary-launchers/**"
+        - "crates/no-mistakes/fixtures/no-git-identity-ordinary-launchers-clean/**"
+        - "fixtures/rules/repository-guard-review/**"
+        - "fixtures/shellcheck-runner/source-candidates/**"
+        - "fixtures/shellcheck-runner/tracked-only/**"
         - "test-cases/rules/dynamodb-access-budgets/fixture/**"
         - "test-cases/rules/dynamodb-access-budgets/configs/**"
+        - "test-cases/rules/no-git-identity-mutation/fixture/{allow-audit,literal-prefixes}/**"
+        - "test-cases/rules/no-raw-ephemeral-port/fixture/**"
+        - "test-cases/rules/no-sparse-checkout/fixture/**"
+        - "test-cases/rules/shellcheck-runner/fixture/**"
+        - "test-cases/rules/version-pin-consistency/fixture/**"
       command: [cargo, test, --locked, -p, no-mistakes-register-ops]
       fileArgs: none
     - name: rust-dynamodb-engine-contract
@@ -1128,7 +1304,10 @@ checks:
         - "crates/no-mistakes-rules-graph-policy/**"
         - "crates/no-mistakes-rules-web/**"
         - "crates/no-mistakes-test-plan/**"
+        - crates/no-mistakes-cli/build.rs
         - crates/no-mistakes-cli/Cargo.toml
+        - crates/no-mistakes/build.rs
+        - "crates/no-mistakes/tests/**/*.rs"
         - crates/no-mistakes/Cargo.toml
       exclude:
         - crates/no-mistakes-cli/tests/actions_rules_contract.rs
@@ -1191,6 +1370,7 @@ checks:
     - name: rust-architecture-validation
       include:
         - "crates/no-mistakes/src/**/*.rs"
+        - crates/no-mistakes/build.rs
         - crates/no-mistakes/Cargo.toml
         - Cargo.toml
         - Cargo.lock
@@ -1676,9 +1856,33 @@ rules:
         - files:
             - crates/no-mistakes-config/src/lib.rs
             - crates/no-mistakes-config/Cargo.toml
+            - fixtures/config/glob-project-roots/star.yml
           programs: [cargo]
           expect:
             - rust-config-validation
+        - files:
+            - crates/no-mistakes/build.rs
+          programs: [cargo]
+          expect:
+            - rust-architecture-validation
+            - rust-integration-validation
+            - rust-napi-validation
+        - files:
+            - crates/no-mistakes/tests/common/check_json_normalize.rs
+            - crates/no-mistakes-cli/build.rs
+          programs: [cargo]
+          expect:
+            - rust-integration-validation
+        - files:
+            - test-cases/allow-shrink-links/root.link
+          programs: [cargo]
+          expect:
+            - rust-rule-kernel-validation
+        - files:
+            - fixtures/node-api/sql-outputs/source.ts
+          programs: [cargo, node]
+          expect:
+            - rust-napi-validation
         - files:
             - crates/no-mistakes-config/src/v2/schema.rs
           programs: [cargo]

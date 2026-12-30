@@ -9,6 +9,7 @@ use crate::integration_tests::types::{
     ConfigProject, DeadlineInheritance, ModuleNameMapping, VitestSetupDependency,
 };
 use anyhow::Result;
+use no_mistakes_testing_engine::vitest_project_merge::{RunConfig, RuntimeAliases};
 use std::path::{Path, PathBuf};
 
 pub(super) struct MaterializeContext<'a> {
@@ -33,6 +34,9 @@ pub(super) fn inherit_root_options(
     parent_path: &Path,
     parent_root_dir: &Path,
 ) {
+    child
+        .imported_configs
+        .extend(parent.imported_configs.iter().cloned());
     for setup in &parent.global_setup {
         let mut inherited = setup.clone();
         inherited.resolution_base = parent_root_dir.to_path_buf();
@@ -65,17 +69,19 @@ pub(super) fn materialize_project(
     let effective_root_dir =
         resolve_effective_root_dir(ctx.config_dir, options.root_dir.as_deref());
     let effective_roots = resolve_roots(ctx.root, &effective_root_dir, options.roots.as_deref());
-    let scope_dir = if effective_roots.len() == 1 {
-        &effective_roots[0]
-    } else {
-        &effective_root_dir
+    let linked = crate::integration_tests::runner_config::linked_visible_files(
+        "jest",
+        ctx.raw_config,
+        options.display_name.as_deref(),
+        &effective_roots,
+        ctx.visible_files,
+    );
+    let scope_dir = match effective_roots.as_slice() {
+        [only] => only,
+        _ => &effective_root_dir,
     };
     let scope = relative_slash_path(ctx.root, scope_dir);
-    let scope = if scope.is_empty() {
-        ".".to_string()
-    } else {
-        scope
-    };
+    let scope = if scope.is_empty() { ".".into() } else { scope };
 
     let mut compiler = super::matchers::JestPatterns {
         path: ctx.root.join(ctx.raw_config),
@@ -86,7 +92,7 @@ pub(super) fn materialize_project(
         &effective_root_dir,
         &effective_roots,
         &options,
-        ctx.visible_files,
+        linked.as_ref().or(ctx.visible_files),
         &mut compiler,
     )?;
     let unproven_include = if options.widen_for_plan {
@@ -122,6 +128,11 @@ pub(super) fn materialize_project(
         .transpose()?
         .map(Box::new);
 
+    let imported = options
+        .imported_configs
+        .iter()
+        .map(|p| relative_slash_path(ctx.root, p))
+        .collect();
     let mut setups = Vec::new();
     for mut setup in options.setup_files.into_iter().chain(options.global_setup) {
         let base = if setup.resolution_base.as_os_str().is_empty() {
@@ -135,7 +146,7 @@ pub(super) fn materialize_project(
 
     Ok(ConfigProject {
         config: Some(ctx.raw_config.to_string()),
-        run_config: None,
+        run_config: RunConfig::with_imported(None, imported),
         workspace: false,
         policy_name: options.display_name.clone(),
         runner_project_arg: options.display_name,
@@ -149,7 +160,7 @@ pub(super) fn materialize_project(
         any_folder: Default::default(),
         matcher_warnings: compiler.warnings,
         runtime_aliases: if options.mapper_unread || mapper_count != module_name_mapper.len() {
-            no_mistakes_testing_engine::vitest_project_merge::RuntimeAliases::Unknown
+            RuntimeAliases::Unknown
         } else {
             Default::default()
         },

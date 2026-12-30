@@ -63,11 +63,56 @@ const INDEX_POLL_DELAYS_MS = [1000, 2000, 4000, 8000, 15000, 30000];
 const INDEX_POLL_WAIT_BUDGET_MS = 5 * 60 * 1000;
 const MAX_PUBLISH_ATTEMPTS = 5;
 
+// https://crates.io/docs/rate-limits — only first publications share this bucket.
+const NEW_NAME_BURST = 5;
+const NEW_NAME_INTERVAL_MS = 10 * 60 * 1000;
+// Leave ten of the workflow's fifty minutes for Cargo and sparse-index reads.
+const MAX_RATE_WAIT_MS = 40 * 60 * 1000;
+
+function retryDelay(output, wallNow) {
+  const plain = output.replace(ANSI_STYLE_RE, "");
+  if (!/\b(?:status |HTTP(?:\/\S+)?\s+|got )429\b|\b429 Too Many Requests\b/i.test(plain))
+    return null;
+  const hint = /(?:retry-after:\s*|try again after )(.+?)(?: GMT| UTC|$)/im.exec(plain);
+  if (hint) {
+    const delay = /^\d+$/.test(hint[1])
+      ? Number(hint[1]) * 1000
+      : Date.parse(hint[1] + " GMT") - wallNow();
+    if (Number.isFinite(delay)) return Math.max(1000, delay);
+  }
+  return NEW_NAME_INTERVAL_MS;
+}
+
+function newNamePacer(newNames, indexed, now) {
+  let available = NEW_NAME_BURST;
+  let nextRefill = Infinity;
+  let counted = 0;
+  return (ready) => {
+    if (!newNames.size) return { batch: ready };
+    // Count each accepted name once, including uploads discovered on a retry.
+    // Start the refill clock after confirmation so a slow upload never earns credit.
+    const confirmed = [...newNames].filter((name) => indexed.has(name)).length;
+    const time = now();
+    if (confirmed > counted) {
+      if (available === NEW_NAME_BURST) nextRefill = time + NEW_NAME_INTERVAL_MS;
+      available -= confirmed - counted;
+      counted = confirmed;
+    }
+    while (available < NEW_NAME_BURST && nextRefill <= time) {
+      available += 1;
+      nextRefill += NEW_NAME_INTERVAL_MS;
+    }
+    let slots = available;
+    const batch = ready.filter((name) => !newNames.has(name) || slots-- > 0);
+    return { batch, delay: nextRefill - time };
+  };
+}
+
 function cargoIndexTimeout(output) {
   return CARGO_INDEX_TIMEOUT_RE.test(output);
 }
 
-function timedOutUploads(output, version, crates) {
+function reportedUploads(output, version, crates) {
   const uploads = new Set();
   const plainOutput = output.replace(ANSI_STYLE_RE, "");
   for (const pattern of [CARGO_UPLOADED_RE, CARGO_INDEX_WAITING_RE]) {
@@ -112,26 +157,34 @@ function readIndexEntry(crate, version, indexFile, runCurl, seconds, remaining) 
   }
   const status = result.stdout.trim();
   if (status === "200") return indexHasVersion(readFileSync(indexFile, "utf8"), version);
-  if (status === "404") return false;
+  if (status === "404") return null;
   throw new Error(`crates.io index lookup for ${crate} returned HTTP ${status}`);
 }
 
-function scanIndex(crates, version, indexFile, runCurl, indexed, remaining, stopAt = 0) {
+function scanIndex(
+  crates,
+  version,
+  indexFile,
+  runCurl,
+  { indexed, newNames },
+  remaining,
+  stopAt = 0,
+) {
   const budgetLeft = () => remaining() - stopAt;
   for (const crate of crates) {
     if (indexed.has(crate)) continue;
     const milliseconds = Math.floor(budgetLeft());
     if (milliseconds <= 0) break;
-    if (
-      readIndexEntry(
-        crate,
-        version,
-        indexFile,
-        runCurl,
-        Math.min(30, milliseconds / 1000),
-        budgetLeft,
-      )
-    ) {
+    const found = readIndexEntry(
+      crate,
+      version,
+      indexFile,
+      runCurl,
+      Math.min(30, milliseconds / 1000),
+      budgetLeft,
+    );
+    if (found === null) newNames.add(crate);
+    if (found) {
       console.log(`${crate} ${version} is already in the crates.io index; skipping`);
       indexed.add(crate);
     }
@@ -145,30 +198,30 @@ function scanRound(
   version,
   indexFile,
   runCurl,
-  indexed,
+  index,
   remaining,
 ) {
   if (!acceptedUploads.length) {
-    scanIndex(crates, version, indexFile, runCurl, indexed, remaining);
+    scanIndex(crates, version, indexFile, runCurl, index, remaining);
     return;
   }
-  scanIndex(acceptedUploads, version, indexFile, runCurl, indexed, remaining);
+  scanIndex(acceptedUploads, version, indexFile, runCurl, index, remaining);
   if (publishAttempts === 0) return;
 
   const accepted = new Set(acceptedUploads);
   const others = crates.filter((crate) => !accepted.has(crate));
-  const missing = () => acceptedUploads.filter((crate) => !indexed.has(crate));
+  const missing = () => acceptedUploads.filter((crate) => !index.indexed.has(crate));
   if (!missing().length) {
-    scanIndex(others, version, indexFile, runCurl, indexed, remaining);
+    scanIndex(others, version, indexFile, runCurl, index, remaining);
     return;
   }
   // Keep the final lookup reserve intact while any accepted upload is still unindexed.
   const aboveReserveBeforeOthers = remaining() > FINAL_LOOKUP_MS;
-  scanIndex(others, version, indexFile, runCurl, indexed, remaining, FINAL_LOOKUP_MS);
+  scanIndex(others, version, indexFile, runCurl, index, remaining, FINAL_LOOKUP_MS);
   if (aboveReserveBeforeOthers && remaining() <= FINAL_LOOKUP_MS) {
-    scanIndex(missing(), version, indexFile, runCurl, indexed, remaining);
+    scanIndex(missing(), version, indexFile, runCurl, index, remaining);
     if (!missing().length) {
-      scanIndex(others, version, indexFile, runCurl, indexed, remaining);
+      scanIndex(others, version, indexFile, runCurl, index, remaining);
     }
   }
 }
@@ -181,6 +234,7 @@ function publishCargo(
     tempRoot = os.tmpdir(),
     writeOutput = writeCargoOutput,
     sleep = sleepSync,
+    wallNow = Date.now,
     now = () => Math.floor(performance.now()),
   } = {},
 ) {
@@ -204,14 +258,28 @@ function publishCargo(
   try {
     const indexFile = path.join(tempDirectory, "index");
     let acceptedUploads = [];
-    const indexed = new Set();
+    const index = { indexed: new Set(), newNames: new Set() };
+    const { indexed, newNames } = index;
+    const pace = newNamePacer(newNames, indexed, now);
+    let deadline = Infinity;
+    let waitLeft = MAX_RATE_WAIT_MS;
+    function waitForRateLimit(delay) {
+      if (delay > waitLeft)
+        throw new Error(
+          "Cargo rate wait exceeds the 40-minute budget. Resume the same version later.",
+        );
+      waitLeft -= delay;
+      console.log(`Waiting ${delay}ms for crates.io publish capacity`);
+      sleep(delay);
+      // Rate waits must not consume the five-minute post-upload indexing window.
+      deadline = now() + INDEX_POLL_WAIT_BUDGET_MS;
+    }
     let publishAttempts = 0;
     let timeoutStatus = 1;
     let waitRound = 0;
-    let deadline = Infinity;
     const remaining = () => deadline - now();
     while (publishAttempts < MAX_PUBLISH_ATTEMPTS) {
-      // A successful batch is known in full. After a timeout Cargo may have uploaded more than it logged;
+      // A successful batch is known in full. After a timeout or 429 Cargo may have uploaded more than it logged;
       // check accepted uploads first and keep the final lookup reserve for them while any remain unindexed.
       scanRound(
         crates,
@@ -220,9 +288,11 @@ function publishCargo(
         version,
         indexFile,
         runCurl,
-        indexed,
+        index,
         remaining,
       );
+      if (deadline === Infinity && newNames.size)
+        console.log(`Found ${newNames.size} new Cargo crate name(s)`);
       const excluded = crates.filter((crate) => indexed.has(crate));
       const pending = crates.filter((crate) => !indexed.has(crate));
       const missingAccepted = acceptedUploads.filter((crate) => pending.includes(crate));
@@ -256,10 +326,15 @@ function publishCargo(
         return { exitCode: 0, pending, excluded };
       }
 
-      const ready = pending.filter(
+      const eligible = pending.filter(
         (crate) => !dependencies.get(crate).some((dep) => pending.includes(dep)),
       );
-      if (!ready.length) throw new Error(`Circular Cargo dependencies: ${pending.join(" ")}`);
+      if (!eligible.length) throw new Error(`Circular Cargo dependencies: ${pending.join(" ")}`);
+      const { batch: ready, delay } = pace(eligible);
+      if (!ready.length) {
+        waitForRateLimit(delay);
+        continue;
+      }
       publishAttempts += 1;
       console.log(`Publishing ${ready.length} Cargo crate(s) at ${version}: ${ready.join(" ")}`);
       const args = ["publish", "--locked", "--workspace", "--no-verify"];
@@ -275,10 +350,18 @@ function publishCargo(
         continue;
       }
       const output = `${publish.stdout ?? ""}\n${publish.stderr ?? ""}`;
+      const retry = newNames.size ? retryDelay(output, wallNow) : null;
+      if (retry !== null && publishAttempts < MAX_PUBLISH_ATTEMPTS) {
+        acceptedUploads = reportedUploads(output, version, ready);
+        timeoutStatus = publish.status ?? 1;
+        waitForRateLimit(retry);
+        // Rescan the whole pending set, even when Cargo reported no uploads.
+        continue;
+      }
       if (!cargoIndexTimeout(output) || publishAttempts === MAX_PUBLISH_ATTEMPTS) {
         return { exitCode: publish.status ?? 1, pending, excluded };
       }
-      acceptedUploads = timedOutUploads(output, version, crates);
+      acceptedUploads = reportedUploads(output, version, crates);
       timeoutStatus = publish.status ?? 1;
       if (acceptedUploads.length === 0) {
         return { exitCode: timeoutStatus, pending, excluded };

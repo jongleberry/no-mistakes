@@ -1,4 +1,45 @@
-use super::{Path, REQUEST_CACHES};
+use super::{HashMap, Path, PathBuf, RequestCache, REQUEST_CACHES};
+
+impl RequestCache {
+    pub(super) fn into_helper_facts(
+        mut self,
+    ) -> HashMap<PathBuf, crate::codebase::check_facts::CheckFileFacts> {
+        if let Some(plan) = &self.fact_plan {
+            for path in plan.primary_files.iter().chain(&plan.graph_files) {
+                if self.helper_facts.contains_key(path) {
+                    continue;
+                }
+                // Mirror the admission check ordinary collection uses
+                // (`collect_fact_map_with_sources`/`_sequential_with_sources`).
+                // A primary/graph path can be a non-JS/TS file reached only as
+                // a setup-dependency trigger candidate (e.g. a JSON import),
+                // and it is never handed to `ParsedProgramCache`, so it must
+                // never gain a synthetic TS `parse_error` fact here either.
+                if !crate::codebase::dependencies::extract::is_indexable(path) {
+                    continue;
+                }
+                let Some(detail) = self.programs.parse_error(path) else {
+                    continue;
+                };
+                let parse_error =
+                    no_mistakes_ts_facts::syntax_error::located(path.display(), &detail);
+                self.helper_facts.insert(
+                    path.clone(),
+                    crate::codebase::check_facts::CheckFileFacts {
+                        ts: std::sync::Arc::new(crate::codebase::ts_source::facts::TsFileFacts {
+                            parse_error: Some(parse_error.clone()),
+                            ..Default::default()
+                        }),
+                        parse_error: Some(parse_error),
+                        parsed: true,
+                        ..Default::default()
+                    },
+                );
+            }
+        }
+        self.helper_facts
+    }
+}
 
 pub(super) fn collect_helper_facts(path: &Path, program: &oxc_ast::ast::Program<'_>, source: &str) {
     let path = crate::codebase::ts_resolver::normalize_path(path);

@@ -137,17 +137,44 @@ fn php_java_and_kotlin_reuse_discovery_trees_and_parse_each_file_once() {
     }
     assert!(!counts.contains_key(&root.join("php/composer.json")));
 
-    for map in [&facts.php, &facts.java] {
-        assert!(map.files.keys().any(|path| parsed.subject(path).is_some()));
-    }
+    let php_symbols = parsed.subject(&php_test).expect("php test symbols");
+    assert!(
+        php_symbols.references.contains("demo.tests.ledgerbase"),
+        "{php_symbols:?}"
+    );
+    assert!(
+        php_symbols.php_imports.contains("demo.ledger"),
+        "{php_symbols:?}"
+    );
+    assert!(
+        php_symbols.declarations.contains("demo.tests.ledgertest"),
+        "{php_symbols:?}"
+    );
     assert!(facts
         .php
         .files
         .get(&root.join("php/src/Ledger.php"))
         .is_some_and(|file| file.declarations.iter().any(|name| name == "Ledger")));
-    assert!(facts
-        .kotlin
-        .files
-        .keys()
-        .any(|path| parsed.kotlin(path).is_some()));
+
+    let java_test = root.join("java/src/test/java/demo/LedgerTest.java");
+    let java_symbols = parsed.subject(&java_test).expect("java test symbols");
+    assert!(
+        java_symbols.references.contains("LedgerBase"),
+        "{java_symbols:?}"
+    );
+    assert!(
+        java_symbols.references.contains("Ledger"),
+        "{java_symbols:?}"
+    );
+
+    let kotlin_test = root.join("kotlin/src/test/kotlin/demo/LedgerTest.kt");
+    let kotlin_symbols = parsed.kotlin(&kotlin_test).expect("kotlin test symbols");
+    assert!(
+        kotlin_symbols.type_references.contains("LedgerBase"),
+        "{kotlin_symbols:?}"
+    );
+    assert!(
+        kotlin_symbols.calls.contains("Ledger"),
+        "{kotlin_symbols:?}"
+    );
 }

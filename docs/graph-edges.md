@@ -1365,6 +1365,13 @@ it does not mean the referenced object is frozen or its members cannot change.
 one package. A reference edge that trusted the name alone would report a
 dependency between packages that never see each other.
 
+Ruby can load a feature the first time a caller uses a constant. A literal
+`autoload :Rate, "parcel/rate"` links the registering file to that feature.
+Inside a class or module that extends `ActiveSupport::Autoload`, the graph can
+also follow `autoload :Rate` directly or inside `eager_autoload`. For example,
+`Parcel::Pricing` gives the feature `parcel/pricing/rate`. Dynamic names and
+blocks that override the default path do not imply that dependency.
+
 A Rails `ruby-ref` edge for a bare constant such as `Price` follows the
 autoload path `app/*/price.rb` in the referencing file's configured app.
 Inside `module Admin`, a bare `Price` looks for `app/*/admin/price.rb`

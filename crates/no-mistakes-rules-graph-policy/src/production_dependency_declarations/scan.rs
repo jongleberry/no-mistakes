@@ -185,7 +185,7 @@ fn test_file_patterns(opts: &Options) -> Vec<String> {
 fn build_globset(patterns: &[String]) -> Result<GlobSet, globset::Error> {
     let mut builder = GlobSetBuilder::new();
     for pattern in patterns {
-        builder.add(Glob::new(pattern)?);
+        builder.add(Glob::new(pattern.trim_start_matches("./"))?);
     }
     builder.build()
 }

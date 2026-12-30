@@ -70,8 +70,7 @@ pub(super) fn merge_property(
                 if ctx.test_scope != TestScope::Suite {
                     return Err(error);
                 }
-                // Keep the other patterns and mark this suite incomplete. A dynamic
-                // include is still explicit, so it cannot use the enabled default.
+                // A dynamic suite include is explicit, so it cannot use the enabled default.
                 options.incomplete_projects = true;
                 if key == "include" {
                     options.include = Some(Vec::new());
@@ -99,8 +98,8 @@ fn read_patterns(
         },
         result => result?,
     };
-    let unread = list.changed || list.unread_spread;
     if key == "include" {
+        let unread = list.changed || list.unread_spread;
         if ctx.test_scope != TestScope::Suite && list.values.is_empty() && !unread {
             anyhow::bail!("expected string literal or string array for include");
         }
@@ -109,7 +108,10 @@ fn read_patterns(
         options.include = Some(list.values);
     } else {
         options.exclude_sources = sources::of_list(value, ctx)?;
-        options.unread_exclude = unread;
+        options.unread_exclude = list.changed;
+        if list.unread_spread {
+            crate::integration_tests::runner_config::record_vitest_pattern_gap(ctx.path, "exclude");
+        }
         options.exclude = Some(list.values);
     }
     Ok(())

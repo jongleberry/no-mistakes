@@ -47,50 +47,24 @@ fn select_with_budget(
 ) -> Option<SetupFallback> {
     let projects = projects?;
     let (label, runner_name) = diagnostics::runner(framework);
-    let mut candidates = BTreeMap::new();
-    let mut selected_owner = false;
+    let mut candidates = selection::mapper_candidates(
+        framework,
+        root,
+        (changed_files, deleted_files),
+        projects,
+        discovered,
+        used,
+        runner_name,
+    );
+    let mut selected_owner = !candidates.is_empty();
     let mut selected_framework = false;
-    let mut triggered = false;
+    let mut triggered = selected_owner;
     let mut unresolved_triggered = false;
     let mut diagnostics = Vec::new();
     let mut deleted_resolved_triggered = false;
     let mut resolved_config_triggered = false;
 
-    let mut mapper_triggered = false;
     for project in projects {
-        if framework == TestFramework::Jest
-            && matches!(
-                project.runtime_aliases,
-                no_mistakes_testing_engine::vitest_project_merge::RuntimeAliases::Unknown
-            )
-        {
-            // A mapper can redirect an import from anywhere into this project.
-            // Keep these possible consumers out of the canonical import graph.
-            let tests = owner_tests(
-                root,
-                project,
-                discovered,
-                runner_name,
-                crate::integration_tests::types::VitestSetupField::SetupFiles,
-            );
-            for trigger in changed_files.iter().chain(deleted_files) {
-                for candidate in selected_from_paths(
-                    root,
-                    &tests,
-                    "Jest moduleNameMapper fallback",
-                    Some(trigger),
-                ) {
-                    if !used.contains(&candidate.test_file) {
-                        mapper_triggered = true;
-                        selected_owner = true;
-                        candidates
-                            .entry(candidate.test_file.clone())
-                            .and_modify(|existing| merge_selected(existing, &candidate))
-                            .or_insert(candidate);
-                    }
-                }
-            }
-        }
         for setup in &project.vitest_setup {
             let unsafe_setup = is_unsafe(setup);
             // A resolved Playwright setup and its config already have resource edges.
@@ -157,7 +131,7 @@ fn select_with_budget(
         }
     }
 
-    if !triggered && !mapper_triggered {
+    if !triggered {
         return None;
     }
     let scope = match (selected_owner, selected_framework) {

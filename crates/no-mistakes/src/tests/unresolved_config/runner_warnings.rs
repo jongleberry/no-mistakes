@@ -22,16 +22,25 @@ pub fn apply_vitest_project_warnings(
     plan: &mut TestPlan,
 ) {
     let message = no_mistakes::codebase::rules::UNRESOLVED_VITEST_PROJECTS;
-    let entries = gaps
+    let mut entries = gaps
         .projects
         .iter()
-        .map(|(path, line)| (path.as_path(), *line, message.to_string()));
-    let patterns = gaps.patterns.iter().map(|(path, key)| {
-        (path.as_path(), 1, format!("Cannot resolve all Vitest `{key}` patterns. Use a static array to narrow test selection."))
-    });
+        .map(|(path, line)| (path.as_path(), (*line, message.to_owned())))
+        .collect::<std::collections::BTreeMap<_, _>>();
+    for (path, key) in &gaps.patterns {
+        let (_, detail) = entries
+            .entry(path.as_path())
+            .or_insert_with(|| (1, String::new()));
+        if !detail.is_empty() {
+            detail.push(' ');
+        }
+        detail.push_str(&format!("Cannot resolve all Vitest `{key}` patterns."));
+    }
     push_runner_warnings(
         root,
-        entries.chain(patterns),
+        entries
+            .into_iter()
+            .map(|(path, (line, text))| (path, line, text)),
         "Vitest projects could not be resolved statically",
         plan,
     );

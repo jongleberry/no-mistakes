@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{atomic::AtomicUsize, Arc, OnceLock};
 mod config_locations;
 mod disable_comments;
+mod discovery_facts;
 #[doc(hidden)]
 pub use disable_comments::SourceDisableComments;
 mod dockerfile;
@@ -68,6 +69,8 @@ pub struct SourceStore {
     go: OnceLock<go::Slots>,
     python: OnceLock<python::Slots>,
     queue: OnceLock<go::Slots>,
+    php_discovery_facts: OnceLock<discovery_facts::PhpSlots>,
+    jvm_discovery_symbols: OnceLock<discovery_facts::JvmSlots>,
     native_dynamo: OnceLock<go::NativeDynamoSlots>,
     rust_complexity: OnceLock<rust_complexity::Slots>,
     task_configs: OnceLock<json::TaskConfigSlots>,
@@ -125,6 +128,8 @@ impl SourceStore {
             go: OnceLock::new(),
             python: OnceLock::new(),
             queue: OnceLock::new(),
+            php_discovery_facts: OnceLock::new(),
+            jvm_discovery_symbols: OnceLock::new(),
             native_dynamo: OnceLock::new(),
             rust_complexity: OnceLock::new(),
             task_configs: OnceLock::new(),

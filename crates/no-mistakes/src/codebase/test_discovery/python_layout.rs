@@ -1,6 +1,7 @@
 //! Repository facts that decide which Python files pytest collects tests from.
 
 use super::python_support::may_define_tests;
+use crate::codebase::dependencies::graph::LinkedInputs;
 use crate::codebase::ts_source::SourceStore;
 use crate::fx::FxHashSet;
 use ruff_python_ast::ModModule;
@@ -21,7 +22,8 @@ pub(crate) struct PythonLayout<'a> {
 /// Plugin options are parsed. Other mentions, even in comments, keep the cautious answer.
 #[derive(Default)]
 struct Configs<'a> {
-    testpaths: Vec<(PathBuf, Vec<PathBuf>)>,
+    patterns: Vec<(&'a Path, &'a LinkedInputs, Vec<String>)>,
+    testpaths: OnceLock<Vec<(PathBuf, Vec<PathBuf>)>>,
     renamed: Vec<&'a Path>,
     doctests: Vec<&'a Path>,
     use_fixtures: bool,
@@ -54,17 +56,11 @@ impl<'a> PythonLayout<'a> {
         {
             return self.renames_tests(path) || self.runs_doctests(path, source);
         }
-        may_define_tests(
-            named,
-            module,
-            &|name| self.is_first_party(name),
-            &|level, name| {
-                self.bases
-                    .may_supply(self.sources, path, level, name, &|name| {
-                        self.is_first_party(name)
-                    })
-            },
-        ) || self.renames_tests(path)
+        let first_party = |name: &str| self.is_first_party(name);
+        may_define_tests(named, module, &first_party, &|level, name| {
+            self.bases
+                .may_supply(self.sources, path, level, name, &first_party)
+        }) || self.renames_tests(path)
             || self.runs_doctests(path, source)
     }
 
@@ -95,8 +91,10 @@ impl<'a> PythonLayout<'a> {
 
     /// Whether a pytest configuration above `path` collects other names.
     pub(crate) fn renames_tests(&self, path: &Path) -> bool {
-        let configs = self.configs();
-        configs.renamed.iter().any(|dir| path.starts_with(dir))
+        self.configs()
+            .renamed
+            .iter()
+            .any(|dir| path.starts_with(dir))
     }
 
     /// Whether a pytest configuration gives fixtures to every test.
@@ -109,7 +107,18 @@ impl<'a> PythonLayout<'a> {
     }
 
     pub(crate) fn add_testpath_links(&self, path: &Path, links: &mut Vec<PathBuf>) {
-        for (dir, crossed) in &self.configs().testpaths {
+        // Plugin discovery needs configuration warnings but no alias expansion.
+        let configs = self.configs();
+        let paths = configs.testpaths.get_or_init(|| {
+            let mut paths = Vec::new();
+            for (base, inputs, names) in &configs.patterns {
+                for name in names {
+                    testpaths::record(base, name, inputs, self.paths, &mut paths);
+                }
+            }
+            paths
+        });
+        for (dir, crossed) in paths {
             if path.starts_with(dir) {
                 links.extend_from_slice(crossed);
             }
@@ -126,16 +135,17 @@ impl<'a> PythonLayout<'a> {
     fn configs(&self) -> &Configs<'a> {
         self.configs.get_or_init(|| {
             let mut configs = Configs::default();
+            let sources = self.sources;
             for path in self.paths {
                 let name = path.file_name().and_then(OsStr::to_str);
                 if !name.is_some_and(|name| options::PYTEST_CONFIGS.contains(&name)) {
                     continue;
                 }
-                let text = match self.sources.read_source_path(path) {
+                let text = match sources.read_source_path(path) {
                     Ok(text) => text,
                     // It can rename tests, run doctests or give fixtures to all.
                     Err(error) => {
-                        self.sources.record_python_error(path, error.to_string());
+                        sources.record_python_error(path, error.to_string());
                         configs.renamed.extend(path.parent());
                         configs.doctests.extend(path.parent());
                         configs.use_fixtures = true;
@@ -150,32 +160,25 @@ impl<'a> PythonLayout<'a> {
                     configs.doctests.extend(path.parent());
                 }
                 configs.use_fixtures |= text.contains("usefixtures");
-                let links = self
-                    .sources
-                    .plan_links
-                    .get()
-                    .filter(|_| text.contains("testpaths"));
+                let plan_links = sources.plan_links.get();
+                let links = plan_links.filter(|_| text.contains("testpaths"));
+                if links.is_none() && !text.contains("addopts") && !options::django_marker(&text) {
+                    continue;
+                }
                 let options = options::parse(path, &text).unwrap_or_default();
                 if options.django {
                     configs.django.extend(path.parent());
                 }
                 if let Some(links) = links {
-                    for name in options.testpaths {
-                        testpaths::record(
-                            path.parent().unwrap_or(self.root),
-                            &name,
-                            links,
-                            self.paths,
-                            &mut configs.testpaths,
-                        );
-                    }
+                    let base = path.parent().unwrap_or(self.root);
+                    configs.patterns.push((base, links, options.testpaths));
                 }
                 if text.contains("addopts") {
                     match options.plugins {
                         Some(names) => configs.plugins.extend(names),
-                        None => self
-                            .sources
-                            .record_python_error(path, "unresolved pytest addopts".into()),
+                        None => {
+                            sources.record_python_error(path, "unresolved pytest addopts".into());
+                        }
                     }
                 }
             }
@@ -192,6 +195,5 @@ pub fn is_python_test_name(name: &str) -> bool {
 
 #[path = "python_options.rs"]
 mod options;
-
 #[path = "python_testpaths.rs"]
 mod testpaths;

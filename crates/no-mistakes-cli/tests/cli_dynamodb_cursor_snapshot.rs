@@ -241,6 +241,18 @@ fn dynamodb_helper_loop_matrix() {
         "switchLoopReturnAccept",
         "switchLoopDefaultThrowAccept",
         "switchLoopLabeledBreakAccept",
+        "reuseResponseVarWhilePre",
+        "reuseResponseVarWhile",
+        "reuseResponseDoWhileOptional",
+        "cappedForReturnKey",
+        "cappedForAssignAfterBreakReturnKey",
+        "cappedWhileReturnEncodedKey",
+        "stateObjectPropDoWhile",
+        "stateObjectPropInit",
+        "stateObjectPropCappedReturn",
+        "stateObjectPropReplayOpsAccept",
+        "reuseResponseVarBreakFirstPre",
+        "reuseResponseVarDeleteKeyPre",
     ];
     let accepted_options = [
         "doWhile",
@@ -251,6 +263,8 @@ fn dynamodb_helper_loop_matrix() {
         "argEvalOrderAccept",
         "spread",
         "spreadKeep",
+        "stateObjectProp",
+        "cappedForReturnKey",
     ];
     let shared_drops = [
         "doWhileLogOnly",
@@ -299,6 +313,21 @@ fn dynamodb_helper_loop_matrix() {
         "paramDefaultCaptureDrop",
         "tryAssignedKeyLeakDrop",
         "deleteKeyAliasDrop",
+        "reuseResponseVarNoArgPre",
+        "reuseResponseVarNoArgDrop",
+        "reuseResponseVarBreakFirstDrop",
+        "reuseResponseVarDeleteKeyDrop",
+        "cappedForDropKey",
+        "cappedForNeverPassedDrop",
+        "cappedForClobberBeforeReturnDrop",
+        "stateObjectPropNeverPassedDrop",
+        "stateObjectPropAliasedDrop",
+        "stateObjectPropEscapedCallDrop",
+        "stateObjectPropParamDrop",
+        "stateObjectPropDeletedDrop",
+        "stateObjectPropComputedWriteDrop",
+        "stateObjectPropObjectShapeDrop",
+        "stateObjectPropCapturedWriteDrop",
     ];
     let extra_drops_options = [
         "overwritten",
@@ -313,6 +342,8 @@ fn dynamodb_helper_loop_matrix() {
         "memberUpdateDrop",
         "aliasMutateDrop",
         "spreadOverrideDrop",
+        "stateObjectPropNeverPassedDrop",
+        "cappedForDropKey",
     ];
     crate::check_json_snapshot::assert_saved_fixture_checked(
         "dynamodb_helper_loop_matrix",
@@ -362,7 +393,7 @@ fn dynamodb_helper_loop_matrix() {
                 }
                 assert_eq!(retry_findings, 4, "{policy}");
                 // 4 loops containing try/catch are flagged as retry loops (so
-                // they do not emit per-row-read advice), 2 cases are not
+                // they do not emit per-row-read advice), 6 call sites are not
                 // inside a loop, and innerDoWhileTestDrop + switchLoopReturnAccept
                 // each call page() twice.
                 let expected_advice = accepted_direct.len()
@@ -372,7 +403,7 @@ fn dynamodb_helper_loop_matrix() {
                     + extra_drops_direct.len()
                     + extra_drops_options.len()
                     - 4
-                    - 2
+                    - 6
                     + 2;
                 assert_eq!(loop_advice, expected_advice, "{policy}");
                 let mut expected = std::collections::BTreeMap::new();

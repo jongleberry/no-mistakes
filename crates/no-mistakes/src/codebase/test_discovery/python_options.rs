@@ -93,7 +93,7 @@ fn toml_options(config: &toml::Value, key: &str) -> Option<Vec<String>> {
     }
 }
 
-fn django_marker(value: &str) -> bool {
+pub(super) fn django_marker(value: &str) -> bool {
     ["DJANGO_SETTINGS_MODULE", "pytest-django", "pytest_django"]
         .iter()
         .any(|marker| value.contains(marker))

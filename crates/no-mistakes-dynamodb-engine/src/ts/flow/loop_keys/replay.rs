@@ -1,9 +1,11 @@
 use super::super::super::literals::unwrap_ast;
 use super::replay_state::replay_presence;
 pub(super) use super::replay_state::{KeyBinding, ReplayState};
-use crate::flow_index::cursor_loop::CursorExit;
+use crate::flow_index::cursor_loop::{CursorExit, KeySlot};
 use crate::flow_index::FlowIndex;
-use oxc_ast::ast::{Expression, Statement};
+use oxc_ast::ast::{
+    AssignmentExpression, Expression, IdentifierReference, MemberExpression, Statement,
+};
 use oxc_ast_visit::Visit;
 use oxc_span::Span;
 use rustc_hash::FxHashSet;
@@ -50,15 +52,81 @@ impl BackEdgeReplay<'_> {
         (t, f)
     }
 
-    pub(super) fn clear_member(&mut self, object: &Expression<'_>) {
-        let mut cur = unwrap_ast(object);
-        while let Some(member) = cur.as_member_expression() {
-            cur = unwrap_ast(member.object());
+    pub(super) fn remove_slot_and_aliases(&mut self, slot: &KeySlot) {
+        if let Some(kb) = self.state.keys.remove(slot) {
+            self.state.keys.retain(|_, other| other.call != kb.call);
+        }
+    }
+
+    pub(super) fn install_object_key(
+        &mut self,
+        binding: u32,
+        var_key: Option<KeyBinding>,
+        props: Vec<(String, usize)>,
+    ) {
+        self.state.keys.retain(|slot, _| slot.binding() != binding);
+        if self.flow.cursor_flow.can_track_prop(binding) {
+            for (prop, call) in props {
+                self.state
+                    .keys
+                    .insert(KeySlot::Prop(binding, prop), KeyBinding::exact(call));
+            }
+        }
+        if let Some(entry) = var_key.filter(|_| self.flow.cursor_flow.can_track(binding)) {
+            self.state.keys.insert(KeySlot::Var(binding), entry);
+        }
+    }
+
+    pub(super) fn replay_ident_assign(
+        &mut self,
+        id: &IdentifierReference<'_>,
+        expr: &AssignmentExpression<'_>,
+    ) {
+        if expr.operator.is_assign() {
+            if let Expression::ObjectExpression(obj) = unwrap_ast(&expr.right) {
+                let (var_key, props) = self.eval_object_key(obj);
+                if let Some(binding) = self.flow.timers.binding_at(id.span.start) {
+                    self.install_object_key(binding, var_key, props);
+                }
+                return;
+            }
+        }
+        let val = self.eval_single_key(&expr.right);
+        let Some(binding) = self.flow.timers.binding_at(id.span.start) else {
+            return;
+        };
+        self.state.keys.retain(|slot, _| slot.binding() != binding);
+        if let Some(entry) = val.filter(|_| expr.operator.is_assign()) {
+            if self.flow.cursor_flow.can_track(binding) {
+                self.state.keys.insert(KeySlot::Var(binding), entry);
+            }
+        }
+    }
+
+    pub(super) fn clear_member_target(&mut self, member: &MemberExpression<'_>) {
+        let mut cur = unwrap_ast(member.object());
+        let mut last_prop = member
+            .static_property_name()
+            .and_then(|s| s.as_str())
+            .map(str::to_owned);
+        let mut computed = last_prop.is_none();
+        while let Some(inner) = cur.as_member_expression() {
+            if let Some(name) = inner.static_property_name().and_then(|s| s.as_str()) {
+                last_prop = Some(name.to_owned());
+                computed = false;
+            } else {
+                last_prop = None;
+                computed = true;
+            }
+            cur = unwrap_ast(inner.object());
         }
         if let Expression::Identifier(id) = cur {
             if let Some(binding) = self.flow.timers.binding_at(id.span.start) {
-                if let Some(kb) = self.state.keys.remove(&binding) {
-                    self.state.keys.retain(|_, other| other.call != kb.call);
+                self.remove_slot_and_aliases(&KeySlot::Var(binding));
+                if computed {
+                    self.state.keys.retain(|slot, _| slot.binding() != binding);
+                } else if let Some(prop) = last_prop {
+                    self.remove_slot_and_aliases(&KeySlot::Prop(binding, prop));
                 }
             }
         }
@@ -94,7 +162,7 @@ impl FlowIndex {
             .keys
             .iter()
             .filter(|(_, call)| tracked.contains(call))
-            .map(|(&b, &call)| (b, KeyBinding::exact(call)))
+            .map(|(slot, &call)| (slot.clone(), KeyBinding::exact(call)))
             .collect();
         let mut replay = BackEdgeReplay {
             flow: self,

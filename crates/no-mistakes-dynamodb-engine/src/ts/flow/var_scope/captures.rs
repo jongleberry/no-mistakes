@@ -1,31 +1,17 @@
+use super::is_fresh_object_init;
 use crate::flow_index::FlowIndex;
 use oxc_ast::{
     ast::{
         ArrowFunctionExpression, AssignmentExpression, AssignmentTarget, BindingIdentifier,
-        Expression, ForInStatement, ForOfStatement, ForStatementLeft, Function,
-        IdentifierReference, MemberExpression, PropertyDefinition, StaticBlock, UnaryExpression,
-        UpdateExpression, VariableDeclaration,
+        BindingPattern, Expression, ForInStatement, ForOfStatement, Function, IdentifierReference,
+        PropertyDefinition, StaticBlock, StaticMemberExpression, UnaryExpression, UpdateExpression,
+        VariableDeclaration, VariableDeclarator,
     },
     AstKind,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_syntax::scope::ScopeFlags;
-
-struct WriteTargets<'a> {
-    timers: &'a crate::ts::delay::Timers,
-    out: &'a mut rustc_hash::FxHashSet<u32>,
-}
-
-impl<'a> Visit<'a> for WriteTargets<'_> {
-    fn visit_identifier_reference(&mut self, id: &IdentifierReference<'a>) {
-        if let Some(binding) = self.timers.binding_at(id.span.start) {
-            self.out.insert(binding);
-        }
-    }
-
-    fn visit_expression(&mut self, _: &Expression<'a>) {}
-    fn visit_member_expression(&mut self, _: &MemberExpression<'a>) {}
-}
+use rustc_hash::FxHashSet;
 
 pub(super) struct VarDeclarations<'a> {
     pub(super) flow: &'a mut FlowIndex,
@@ -33,38 +19,7 @@ pub(super) struct VarDeclarations<'a> {
     pub(super) may_capture: bool,
     pub(super) nested_depth: usize,
     pub(super) record_vars: bool,
-}
-
-impl VarDeclarations<'_> {
-    fn capture_target(&mut self, target: &AssignmentTarget<'_>) {
-        if self.nested_depth > 0 {
-            let mut writer = WriteTargets {
-                timers: &self.flow.timers,
-                out: &mut self.flow.cursor_flow.captured_writes,
-            };
-            writer.visit_assignment_target(target);
-        }
-    }
-
-    fn capture_member(&mut self, object: &Expression<'_>) {
-        if self.nested_depth > 0 {
-            let mut cur = super::super::super::literals::unwrap_ast(object);
-            while let Some(member) = cur.as_member_expression() {
-                cur = super::super::super::literals::unwrap_ast(member.object());
-            }
-            if let Expression::Identifier(id) = cur {
-                if let Some(binding) = self.flow.timers.binding_at(id.span.start) {
-                    self.flow.cursor_flow.captured_writes.insert(binding);
-                }
-            }
-        }
-    }
-
-    fn capture_for_left(&mut self, left: &ForStatementLeft<'_>) {
-        if let Some(target) = left.as_assignment_target() {
-            self.capture_target(target);
-        }
-    }
+    pub(super) safe_obj_reads: FxHashSet<u32>,
 }
 
 impl<'a> Visit<'a> for VarDeclarations<'_> {
@@ -81,7 +36,51 @@ impl<'a> Visit<'a> for VarDeclarations<'_> {
         if self.nested_depth == 0 {
             let binding = self.flow.timers.binding_id(id.span.start);
             self.flow.cursor_flow.local_decls.insert(binding);
+            if self.record_vars {
+                self.flow.cursor_flow.prop_locals.insert(binding);
+            }
         }
+    }
+
+    fn visit_identifier_reference(&mut self, id: &IdentifierReference<'a>) {
+        if !self.safe_obj_reads.contains(&id.span.start) {
+            if let Some(binding) = self.flow.timers.binding_at(id.span.start) {
+                self.flow.cursor_flow.escaped_objects.insert(binding);
+            }
+        }
+    }
+
+    fn visit_static_member_expression(&mut self, member: &StaticMemberExpression<'a>) {
+        if let Expression::Identifier(id) =
+            super::super::super::literals::unwrap_ast(&member.object)
+        {
+            self.safe_obj_reads.insert(id.span.start);
+        }
+        walk::walk_static_member_expression(self, member);
+    }
+
+    fn visit_variable_declarator(&mut self, decl: &VariableDeclarator<'a>) {
+        match &decl.id {
+            BindingPattern::ObjectPattern(_) => {
+                if let Some(Expression::Identifier(id)) = decl
+                    .init
+                    .as_ref()
+                    .map(super::super::super::literals::unwrap_ast)
+                {
+                    self.safe_obj_reads.insert(id.span.start);
+                }
+            }
+            BindingPattern::BindingIdentifier(id) if self.nested_depth == 0 => {
+                if let Some(init) = &decl.init {
+                    if !is_fresh_object_init(self.flow, init) {
+                        let binding = self.flow.timers.binding_id(id.span.start);
+                        self.flow.cursor_flow.escaped_objects.insert(binding);
+                    }
+                }
+            }
+            _ => {}
+        }
+        walk::walk_variable_declarator(self, decl);
     }
 
     fn visit_variable_declaration(&mut self, decl: &VariableDeclaration<'a>) {
@@ -103,6 +102,13 @@ impl<'a> Visit<'a> for VarDeclarations<'_> {
         self.capture_target(&expr.left);
         if let Some(member) = expr.left.as_member_expression() {
             self.capture_member(member.object());
+        } else if let AssignmentTarget::AssignmentTargetIdentifier(id) = &expr.left {
+            self.safe_obj_reads.insert(id.span.start);
+            if !expr.operator.is_assign() || !is_fresh_object_init(self.flow, &expr.right) {
+                if let Some(binding) = self.flow.timers.binding_at(id.span.start) {
+                    self.flow.cursor_flow.escaped_objects.insert(binding);
+                }
+            }
         }
         walk::walk_assignment_expression(self, expr);
     }
@@ -137,12 +143,10 @@ impl<'a> Visit<'a> for VarDeclarations<'_> {
         self.capture_for_left(&stmt.left);
         walk::walk_for_in_statement(self, stmt);
     }
-
     fn visit_for_of_statement(&mut self, stmt: &ForOfStatement<'a>) {
         self.capture_for_left(&stmt.left);
         walk::walk_for_of_statement(self, stmt);
     }
-
     fn visit_property_definition(&mut self, prop: &PropertyDefinition<'a>) {
         self.visit_property_key(&prop.key);
         if let Some(value) = &prop.value {
@@ -152,21 +156,18 @@ impl<'a> Visit<'a> for VarDeclarations<'_> {
             self.nested_depth -= 1;
         }
     }
-
     fn visit_function(&mut self, function: &Function<'a>, flags: ScopeFlags) {
         self.may_capture = true;
         self.nested_depth += 1;
         walk::walk_function(self, function, flags);
         self.nested_depth -= 1;
     }
-
     fn visit_arrow_function_expression(&mut self, arrow: &ArrowFunctionExpression<'a>) {
         self.may_capture = true;
         self.nested_depth += 1;
         walk::walk_arrow_function_expression(self, arrow);
         self.nested_depth -= 1;
     }
-
     fn visit_static_block(&mut self, block: &StaticBlock<'a>) {
         self.may_capture = true;
         self.nested_depth += 1;

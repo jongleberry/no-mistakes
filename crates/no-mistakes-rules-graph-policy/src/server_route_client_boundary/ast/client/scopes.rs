@@ -1,3 +1,4 @@
+mod branches;
 use super::ClientKind;
 use std::collections::{HashMap, HashSet};
 

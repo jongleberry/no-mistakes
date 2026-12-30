@@ -2,6 +2,7 @@ use super::{
     modules::{ModuleFiles, ParsedFile},
     syntax, Package,
 };
+use crate::codebase::lang_frontends::source_text::{read_or_record, SourceLanguage};
 use crate::codebase::ts_source::SourceStore;
 use crate::fx::{FxHashMap, FxHashSet, PathSet};
 use rayon::prelude::*;
@@ -10,24 +11,11 @@ use std::path::{Path, PathBuf};
 pub(super) mod build;
 mod dispatch;
 mod origins;
-mod parse;
 mod records;
 mod shadows;
-pub(super) use parse::parse;
 #[cfg(any(test, feature = "test-support"))]
 pub use records::parse_rust_for_test;
-pub(super) use records::{find_owner, record_owner, TargetOwners};
-
-pub(super) struct OwnershipInput<'a, 'b> {
-    pub(super) files: &'a [PathBuf],
-    pub(super) inventory: &'a PathSet,
-    pub(super) roots: &'b PathSet,
-    pub(super) external: &'b [(PathBuf, PathBuf)],
-    pub(super) graph: &'b super::WorkspaceDepGraph,
-    pub(super) raw: &'b FxHashMap<PathBuf, toml::Value>,
-    pub(super) packages: &'a FxHashMap<PathBuf, Package>,
-    pub(super) links: Option<&'b super::super::LinkedInputs>,
-}
+pub(super) use records::{find_owner, record_owner, OwnershipInput, TargetOwners};
 
 pub(super) fn owned_files<'a>(
     input: OwnershipInput<'a, '_>,
@@ -159,29 +147,29 @@ pub(super) fn owned_files<'a>(
             };
             let (dir, package) = packages.get_key_value(owner_dir)?;
             let owner = dir.as_path();
-            if let Some(source) = parsed.as_mut().filter(|p| p.std_feature_cfg) {
-                // Only modern editions resolve absolute paths via the extern prelude.
-                if package.legacy(|| Some(file))
-                    || source
-                        .bindings
-                        .iter()
-                        .any(|binding| binding.name == "std" && binding.path.import.is_none())
-                    || raw
-                        .get(owner)
-                        .is_none_or(super::manifests::workspace_deps::binds_std)
-                {
-                    source.unjudgeable_test_macro = true;
-                    source.unresolved_fixture_read = true;
-                    let kind = syntax::macros::conditions::Kind::UnjudgeableMacro;
-                    source.why.note(kind, None);
-                }
-            }
+            records::check_std_feature_cfg(file, owner, package, raw, parsed.as_mut());
             if plan_mode {
                 owners.record(file, parsed.as_ref(), sources);
             }
             Some((file, owner, parsed))
         })
         .collect()
+}
+
+pub(super) fn parse(file: &Path, sources: &SourceStore) -> Option<syntax::Parsed> {
+    if let Some(parsed) = sources.take_rust_projection(file) {
+        return parsed.map(|projection| projection.0);
+    }
+    let source = read_or_record(file, SourceLanguage::Rust, sources)?;
+    sources.record_rust_parse();
+    let syntax = syn::parse_file(&source);
+    if let Err(error) = &syntax {
+        sources.record_rust_parse_error_line(file, error.span().start().line);
+    }
+    if let Some(plan) = sources.rust_scans.get() {
+        plan.project(file, syntax.as_ref());
+    }
+    syntax.ok().as_ref().map(syntax::project)
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

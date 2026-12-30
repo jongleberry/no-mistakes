@@ -14,31 +14,14 @@ pub(crate) fn collect_cross_pkg_embeds<'a>(
     out: &mut SortOutcome<'a>,
 ) {
     let target_key = (target_path.parent(), target_pkg);
-    let Some(target_files) = by_pkg.get(&target_key) else {
-        return;
-    };
-    let target_types: BTreeSet<&str> = target_files
-        .iter()
-        .flat_map(|t| {
-            t.concrete
-                .iter()
-                .map(String::as_str)
-                .chain(t.methods.iter().map(|(owner, _)| owner.as_str()))
-        })
-        .collect();
-    if target_types.is_empty() {
-        return;
-    }
     let graph = build_embed_graph(facts);
-    for ty_name in target_types {
-        if !is_exported(ty_name) {
+    let mut requirements = BTreeMap::new();
+    // Unsupported method signatures need not have a recorded receiver.
+    for (&(package, ty_name), direct) in &graph.wrappers {
+        if package != target_key {
             continue;
         }
-        let embedded = (target_key, ty_name);
-        let Some(direct) = graph.wrappers.get(&embedded) else {
-            continue;
-        };
-        if direct.iter().any(|key| key.0 != target_key) {
+        if is_exported(ty_name) && direct.iter().any(|key| key.0 != target_key) {
             out.embedded_cross_pkg.insert(ty_name);
         }
         let mut visited = BTreeSet::new();
@@ -48,7 +31,10 @@ pub(crate) fn collect_cross_pkg_embeds<'a>(
                 continue;
             }
             if wrapper.0 != target_key {
-                record_wrapper_interfaces(by_pkg, &graph, wrapper, ty_name, out);
+                let names = requirements
+                    .entry(wrapper.0)
+                    .or_insert_with(|| related_requirements(by_pkg, &graph, wrapper.0));
+                record_wrapper_interfaces(&by_pkg[&wrapper.0], names, wrapper.1, ty_name, out);
             }
             let Some(outers) = graph.wrappers.get(&wrapper) else {
                 continue;
@@ -63,44 +49,54 @@ pub(crate) fn collect_cross_pkg_embeds<'a>(
     }
 }
 
-fn record_wrapper_interfaces<'a>(
+fn reachable<'a>(
+    edges: &BTreeMap<PkgKey<'a>, BTreeSet<PkgKey<'a>>>,
+    mut pending: Vec<PkgKey<'a>>,
+) -> BTreeSet<PkgKey<'a>> {
+    let mut seen = BTreeSet::new();
+    while let Some(pkg) = pending.pop() {
+        if seen.insert(pkg) {
+            pending.extend(edges.get(&pkg).into_iter().flatten().copied());
+        }
+    }
+    seen
+}
+
+fn related_requirements<'a>(
     by_pkg: &BTreeMap<PkgKey<'a>, Vec<&'a Types>>,
     graph: &EmbedGraph<'a>,
-    wrapper: TypeKey<'a>,
+    pkg: PkgKey<'a>,
+) -> BTreeSet<&'a str> {
+    // Values can cross re-exports without naming the type. Walk back to consumers
+    // before following their imports, so a shared dependency doesn't join unrelated users.
+    let consumers = reachable(&graph.importers, vec![pkg]);
+    let related = reachable(&graph.imports, consumers.into_iter().collect());
+    let mut names = BTreeSet::new();
+    for package in related {
+        for t in &by_pkg[&package] {
+            for (_, methods) in &t.interfaces {
+                names.extend(methods.iter().map(|m| m.name.as_str()));
+            }
+            names.extend(t.opaque_requirements.iter().map(String::as_str));
+        }
+    }
+    names
+}
+
+fn record_wrapper_interfaces<'a>(
+    pkg_files: &[&'a Types],
+    names: &BTreeSet<&'a str>,
+    wrapper_name: &str,
     ty_name: &'a str,
     out: &mut SortOutcome<'a>,
 ) {
-    let (pkg, wrapper_name) = wrapper;
-    let pkg_files = &by_pkg[&pkg];
     let direct_names: BTreeSet<&str> = pkg_files
         .iter()
         .flat_map(|t| &t.methods)
         .filter(|(owner, _)| owner == wrapper_name)
         .map(|(_, sig)| sig.name.as_str())
         .collect();
-    let mut related = BTreeSet::from([pkg]);
-    for user in graph
-        .type_users
-        .get(&wrapper)
-        .into_iter()
-        .flatten()
-        .copied()
-    {
-        related.insert(user);
-        related.extend(graph.imports.get(&user).into_iter().flatten().copied());
-    }
-    for related_pkg in related {
-        for t in by_pkg.get(&related_pkg).into_iter().flatten() {
-            let iface_names = t
-                .interfaces
-                .iter()
-                .flat_map(|(_, methods)| methods.iter().map(|m| m.name.as_str()))
-                .chain(t.opaque_requirements.iter().map(String::as_str));
-            for req_name in iface_names {
-                if !direct_names.contains(req_name) {
-                    out.cross_pkg_interface_methods.insert((ty_name, req_name));
-                }
-            }
-        }
+    for &name in names.difference(&direct_names) {
+        out.cross_pkg_interface_methods.insert((ty_name, name));
     }
 }

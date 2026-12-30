@@ -11,7 +11,7 @@ pub(super) type TypeKey<'a> = (PkgKey<'a>, &'a str);
 pub(super) struct EmbedGraph<'a> {
     pub wrappers: BTreeMap<TypeKey<'a>, BTreeSet<TypeKey<'a>>>,
     pub imports: BTreeMap<PkgKey<'a>, BTreeSet<PkgKey<'a>>>,
-    pub type_users: BTreeMap<TypeKey<'a>, BTreeSet<PkgKey<'a>>>,
+    pub importers: BTreeMap<PkgKey<'a>, BTreeSet<PkgKey<'a>>>,
 }
 
 fn production_facts(file: &LangFileFacts) -> Option<(&Types, &SubjectSymbols)> {
@@ -52,6 +52,7 @@ fn record_import<'a>(
             if target == source {
                 continue;
             }
+            graph.importers.entry(target).or_default().insert(source);
             graph.imports.entry(source).or_default().insert(target);
         }
     }
@@ -105,7 +106,7 @@ fn record_embeds<'a>(
     types: &'a Types,
     graph: &mut EmbedGraph<'a>,
 ) {
-    for (wrapper, target) in &types.embeds {
+    for (wrapper, target) in types.embeds.iter().chain(&types.underlying) {
         let wrapper = (source, wrapper.as_str());
         if let EmbedTarget::Local(ty) = target {
             graph
@@ -132,39 +133,6 @@ fn record_embeds<'a>(
     }
 }
 
-fn record_type_uses<'a>(
-    facts: &'a LangFactMap,
-    file: &'a LangFileFacts,
-    names: &'a SubjectSymbols,
-    source: PkgKey<'a>,
-    wanted: &BTreeSet<TypeKey<'a>>,
-    graph: &mut EmbedGraph<'a>,
-) {
-    for (alias, selected) in &names.go_selectors {
-        for package in qualified_packages(facts, file, names, alias) {
-            for name in selected {
-                let key = (package, name.as_str());
-                if wanted.contains(&key) {
-                    graph.type_users.entry(key).or_default().insert(source);
-                }
-            }
-        }
-    }
-    let dot = dot_packages(facts, file, names);
-    for name in &names.references {
-        let local = (source, name.as_str());
-        if wanted.contains(&local) {
-            graph.type_users.entry(local).or_default().insert(source);
-        }
-        for package in &dot {
-            let key = (*package, name.as_str());
-            if wanted.contains(&key) {
-                graph.type_users.entry(key).or_default().insert(source);
-            }
-        }
-    }
-}
-
 pub(super) fn build_embed_graph(facts: &LangFactMap) -> EmbedGraph<'_> {
     let mut graph = EmbedGraph::default();
     for file in facts.files.values() {
@@ -176,14 +144,6 @@ pub(super) fn build_embed_graph(facts: &LangFactMap) -> EmbedGraph<'_> {
             record_import(facts, file, source, import, &mut graph);
         }
         record_embeds(facts, file, names, source, types, &mut graph);
-    }
-    let wanted: BTreeSet<_> = graph.wrappers.values().flatten().copied().collect();
-    for file in facts.files.values() {
-        let Some((types, names)) = production_facts(file) else {
-            continue;
-        };
-        let source = (file.path.parent(), types.package.as_str());
-        record_type_uses(facts, file, names, source, &wanted, &mut graph);
     }
     graph
 }

@@ -1,7 +1,6 @@
 package app
 
 import (
-	renderpkg "example.org/promotedchain/render"
 	"example.org/promotedchain/wrap"
 )
 
@@ -16,4 +15,11 @@ func (Doc) Body() string { return "" }
 func (Doc) Extra() int   { return 0 }
 
 var _ LocalFormatter = Doc{}
-var _ renderpkg.Formatter = Doc{}
+
+func NewDoc() Doc { return Doc{} }
+
+var Default = NewDoc()
+
+type Collection struct{ First Doc }
+
+var Docs = Collection{First: Default}

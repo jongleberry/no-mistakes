@@ -133,12 +133,13 @@
   ["order", "opal_test.go", "Example_nested", "go-test", 0, false],
   ["order", "opal_test.go", "Example_superseded", null, 0, false],
   ["order", "opal_test.go", "Example_group", null, 0, false],
+  ["go-pointer-receiver", "base/base.go", "Receive", "go-interface", 0, true],
   ["go-cross-embed-chain", "base/base.go", "Title", "go-interface", 0, true],
   ["go-cross-embed-chain", "base/base.go", "Label", "go-interface", 0, true],
   ["go-cross-embed-chain", "base/base.go", "DotOnly", "go-interface", 0, true],
-  ["go-cross-embed-chain", "base/base.go", "AliasOnly", null, 0, false],
+  ["go-cross-embed-chain", "base/base.go", "AliasOnly", "go-interface", 0, true],
   ["go-cross-embed-chain", "base/base.go", "Orphan", null, 0, false],
-  ["go-cross-embed-chain", "shadowbase/base.go", "Hidden", null, 0, false],
+  ["go-cross-embed-chain", "shadowbase/base.go", "Hidden", "go-interface", 0, true],
   ["go-cross-embed-chain", "cycleb/b.go", "TagDead", null, 0, false],
   ["go-cross-embed-chain", "opaqueonly/methods.go", "Use", null, 0, false]
 ]

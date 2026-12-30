@@ -33,6 +33,7 @@ pub(crate) struct Types {
     sort_calls: Vec<retention_sort::SortArg>,
     concrete: Vec<String>,
     embeds: Vec<(String, EmbedTarget)>,
+    underlying: Vec<(String, EmbedTarget)>,
     generic_owners: BTreeSet<String>,
     pub(crate) unsupported_interfaces: Vec<String>,
     interfaces: Vec<(String, Vec<Method>)>,
@@ -84,8 +85,15 @@ fn record_type_spec(facts: &mut Types, spec: Node<'_>, source: &str) -> Option<(
             .then(|| text(ty, source).to_owned());
         facts.bindings.push((name.into(), target));
     }
-    if ty.kind() == "struct_type" && !alias {
+    if ty.kind() == "struct_type" {
         record_embeds(name, ty, source, &mut facts.embeds);
+    } else {
+        // Aliases preserve methods, defined types preserve embedded fields.
+        // Use both only as possible promotion paths, never as proven method sets.
+        let target = parse::embed_target(ty, source);
+        if target != EmbedTarget::Opaque {
+            facts.underlying.push((name.into(), target));
+        }
     }
     if generic || alias {
         if generic && !alias {

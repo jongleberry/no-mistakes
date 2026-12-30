@@ -38,20 +38,41 @@ fn go_embed_edges_cover_generated_dot_shadowed_and_platform_specific_chains() {
         "base/base.go",
         &["Title", "Label", "DotOnly", "AliasOnly", "Orphan"],
     );
-    for name in ["Title", "Label", "DotOnly"] {
+    for name in ["Title", "Label", "DotOnly", "AliasOnly"] {
         let row = row(&base, name);
         assert!(row.uncertain, "{name}");
         assert_eq!(row.reason, Some("go-interface"), "{name}");
     }
-    for name in ["AliasOnly", "Orphan"] {
-        assert_dead(row(&base, name));
-    }
+    assert_dead(row(&base, "Orphan"));
 
-    for (file, name) in [
-        ("shadowbase/base.go", "Hidden"),
-        ("cycleb/b.go", "TagDead"),
-        ("opaqueonly/methods.go", "Use"),
-    ] {
+    for (file, name) in [("cycleb/b.go", "TagDead"), ("opaqueonly/methods.go", "Use")] {
         assert_dead(row(&report(&root, file, &[name]), name));
     }
+}
+
+#[test]
+fn go_promotions_through_inferred_values_and_underlying_types() {
+    let root = root();
+    for (file, names) in [
+        (
+            "base/base.go",
+            &["Label", "Caption", "Summary", "Forwarded"][..],
+        ),
+        ("shapes/types.go", &["Consume"]),
+        ("bridge/types.go", &["Local"]),
+        ("qualified/types.go", &["Store"]),
+        ("pointers/types.go", &["Load"]),
+        ("aliases/types.go", &["Read", "Write", "Print"]),
+        // Importers can receive values without spelling the unexported type.
+        ("shadowbase/base.go", &["Hidden"]),
+    ] {
+        let result = report(&root, file, names);
+        for name in names {
+            let method = row(&result, name);
+            assert!(method.uncertain, "{name} in {file}");
+            assert_eq!(method.reason, Some("go-interface"), "{name}");
+        }
+    }
+    let unused = report(&root, "shapes/types.go", &["Unneeded"]);
+    assert_dead(row(&unused, "Unneeded"));
 }

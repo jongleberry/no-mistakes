@@ -52,13 +52,13 @@ pub(in super::super) fn apply<'a>(
             continue;
         };
         let line = line_number(source, value.span().start) as u32;
-        let changed = changes.affects(value);
-        if changed {
+        let may_mutate = changes.affects(value);
+        if may_mutate {
             record_jest_gap(path, JestGap::Setting(key.to_owned()));
             mark_changed(key, options, path, line, source, value);
         }
         if matches!(key, "roots" | "projects")
-            || (changed && matches!(key, "testMatch" | "testRegex"))
+            || (may_mutate && matches!(key, "testMatch" | "testRegex"))
         {
             continue;
         }

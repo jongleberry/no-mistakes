@@ -8,6 +8,8 @@ use no_mistakes_core::perf_trace::trace;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
+pub(super) mod ownership;
+
 pub(super) type CallerIndex = FxHashMap<PathBuf, FxHashMap<CallableId, NodeId>>;
 
 pub(super) struct Index {
@@ -15,6 +17,7 @@ pub(super) struct Index {
     nodes: Vec<NodeId>,
     allowed: Vec<bool>,
     callers: OnceLock<CallerIndex>,
+    owners: OnceLock<ownership::Positions>,
 }
 
 impl Index {
@@ -47,6 +50,7 @@ impl Index {
             nodes,
             allowed,
             callers: OnceLock::new(),
+            owners: OnceLock::new(),
         }
     }
 
@@ -105,24 +109,6 @@ impl Active<'_> {
                 callers
             })
         })
-    }
-}
-
-pub(super) fn record(nodes: &mut FxHashMap<PathBuf, FxHashMap<u32, NodeId>>, node: &NodeId) {
-    if let NodeId::Symbol {
-        file,
-        callable_id: Some(id),
-        ..
-    } = node
-    {
-        let path: &Path = file.as_ref();
-        let file_nodes = match nodes.get_mut(path) {
-            Some(ids) => ids,
-            None => nodes.entry(path.to_owned()).or_default(),
-        };
-        if file_nodes.get(&id.0) != Some(node) {
-            file_nodes.insert(id.0, node.clone());
-        }
     }
 }
 

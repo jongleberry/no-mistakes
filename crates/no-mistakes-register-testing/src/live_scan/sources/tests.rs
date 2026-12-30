@@ -1,11 +1,9 @@
-use super::{
-    fx_map, record, site_source_node, CallableId, FxHashSet, Index, NodeId, ResolvedCallSite,
-};
+use super::{site_source_node, CallableId, FxHashSet, Index, NodeId, ResolvedCallSite};
 use no_mistakes_core::codebase::dependencies::extract::InvocationKind;
 use no_mistakes_core::codebase::dependencies::graph::ResolvedCallTarget;
 use std::path::Path;
 
-fn site(file: &str, name: Option<&str>, id: Option<u32>) -> ResolvedCallSite {
+pub(super) fn site(file: &str, name: Option<&str>, id: Option<u32>) -> ResolvedCallSite {
     ResolvedCallSite {
         file: file.into(),
         caller: name.map(str::to_owned),
@@ -72,16 +70,4 @@ fn disjoint_occurrences_share_one_caller_and_filter_each_file_once() {
     assert!(!next.selected(1));
     assert!(!next.selected(0));
     assert!(!next.reachable(6));
-}
-
-#[test]
-fn ownership_keeps_the_last_source_or_projected_target_for_a_callable_id() {
-    let file = "/repo/a.mts";
-    let source = site_source_node(&site(file, Some("outer"), Some(1)));
-    let target = site_source_node(&site(file, Some("inner"), Some(1)));
-    let mut owners = fx_map();
-    for node in [&source, &source, &target, &NodeId::file(file)] {
-        record(&mut owners, node);
-    }
-    assert_eq!(owners[Path::new(file)][&1], target);
 }

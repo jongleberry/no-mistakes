@@ -72,7 +72,7 @@ impl Owners<'_> {
         site: &ResolvedCallSite,
     ) -> Option<NodeId> {
         let offset = origin.param_owner?;
-        self.nodes.get(&site.file)?.get(&offset).cloned()
+        self.nodes.get(&site.file, offset).cloned()
     }
 }
 

@@ -116,7 +116,7 @@ pub(super) fn assemble(fixture: Fixture<'_>) -> Owners<'_> {
         imported: ImportedWrites::new(fixture.graph),
         setups: fixture.setups,
         fixture_dirs: Vec::new(),
-        nodes: fixture.nodes,
+        nodes: super::Nodes::Fixed(fixture.nodes),
         escaped: fixture.escaped,
         environment_consumed: fixture.consumed.clone(),
         consumed: fixture.consumed,

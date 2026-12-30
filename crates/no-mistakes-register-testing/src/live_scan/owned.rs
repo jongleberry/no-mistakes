@@ -32,6 +32,7 @@ pub(super) use cause::{Cause, Ownership};
 pub(crate) use consumers::Resolution;
 pub(super) use env_cause::EnvCause;
 
+use super::sources::ownership::{Changes, Nodes};
 use no_mistakes_core::codebase::dependencies::extract::InvocationKind;
 use no_mistakes_core::codebase::dependencies::graph::{
     DepGraph, NodeId, ResolvedCallSite, TsFactLookup,
@@ -70,7 +71,7 @@ pub(super) struct Owners<'g> {
     imported: imports::ImportedWrites<'g>,
     setups: setups::ConfiguredSetups,
     fixture_dirs: Vec<String>,
-    nodes: FxHashMap<PathBuf, FxHashMap<u32, NodeId>>,
+    nodes: Nodes<'g>,
     /// Functions referenced other than as a direct callee in reachable code.
     escaped: escapes::Escapes,
     /// Files consumed other than by named static imports used only as calls.
@@ -99,13 +100,17 @@ impl<'g> Owners<'g> {
         environment: Environment<'g>,
     ) -> Self {
         let mut callers: FxHashMap<NodeId, Vec<&ResolvedCallSite>> = FxHashMap::default();
-        let mut nodes: FxHashMap<PathBuf, FxHashMap<u32, NodeId>> = FxHashMap::default();
-        for (index, site) in graph.resolved_call_sites().iter().enumerate() {
-            super::sources::record(&mut nodes, environment.active.node(index));
+        let mut changes = Changes::new();
+        let sites = graph.resolved_call_sites();
+        for (index, site) in sites.iter().enumerate() {
             let reached =
                 environment.active.reachable(index) && site.invocation == InvocationKind::Call;
             for (target, effective) in scope.calls.callers(index, site) {
-                super::sources::record(&mut nodes, target);
+                // Replacements are owned by the runtime projection. Keep their
+                // targets even for sites outside this group's caller closure.
+                if !std::ptr::eq(site, effective) {
+                    changes.record(index, target);
+                }
                 if reached {
                     callers.entry(target.clone()).or_default().push(effective);
                 }
@@ -124,7 +129,12 @@ impl<'g> Owners<'g> {
             links: scope.links.clone(),
             root: environment.root.to_owned(),
             callers,
-            nodes,
+            nodes: Nodes::Projected {
+                active: environment.active,
+                sites,
+                calls: &scope.calls,
+                changes,
+            },
             graph,
             test_closure: scope.test_closure.clone(),
             gate_roots: scope.gate_roots.clone(),

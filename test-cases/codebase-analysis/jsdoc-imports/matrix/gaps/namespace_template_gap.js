@@ -1,3 +1,3 @@
 /** @import * as t from "./targets.js" */
-/** @type {Array.<`id-${t.TemplateGap}`>} */
+/** @type {t.TemplateGap | %broken} */
 export const nsTemplateGap = "";

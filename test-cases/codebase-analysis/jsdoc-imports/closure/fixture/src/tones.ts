@@ -1,0 +1,10 @@
+export interface Ink { ink: string }
+export interface Wash { wash: string }
+export interface Brush { brush: string }
+export interface Paper { paper: string }
+export interface Edge { edge: string }
+export interface Shade { shade: string }
+export interface Blend { blend: string }
+export interface Spare { spare: string }
+export interface Mist { mist: string }
+export interface Pool { pool: string }

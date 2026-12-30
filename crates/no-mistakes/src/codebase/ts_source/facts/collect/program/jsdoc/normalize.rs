@@ -6,18 +6,7 @@ use super::scan::{
 };
 
 pub(super) fn normalize_jsdoc_type(raw: &str) -> String {
-    let mut s = raw.trim();
-    loop {
-        if let Some(rest) = s.strip_prefix("...") {
-            s = rest.trim_start();
-        } else if let Some(rest) = s.strip_prefix(['?', '!']) {
-            s = rest.trim_start();
-        } else if let Some(rest) = s.strip_suffix('=') {
-            s = rest.trim_end();
-        } else {
-            break;
-        }
-    }
+    let s = strip_outer_jsdoc_modifiers(raw);
     let bytes = s.as_bytes();
     let mut out = String::with_capacity(s.len() + 16);
     let mut i = 0;
@@ -33,37 +22,60 @@ pub(super) fn normalize_jsdoc_type(raw: &str) -> String {
             i += 2;
             continue;
         }
-        if bytes[i..].starts_with(b"function") && (i == 0 || !is_ident(bytes[i - 1])) {
-            let mut j = i + 8;
-            while j < bytes.len() && bytes[j].is_ascii_whitespace() {
-                j += 1;
-            }
-            if bytes.get(j) == Some(&b'(') {
-                if let Some((rendered, next)) = rewrite_function(s, j) {
-                    out.push_str(&rendered);
-                    i = next;
-                    continue;
-                }
-            }
+        if let Some((rendered, next)) = try_rewrite_closure_fn(s, i) {
+            out.push_str(&rendered);
+            i = next;
+            continue;
         }
-        match bytes[i] {
-            b'*' => out.push_str("any"),
-            b'!' if bytes.get(i + 1) != Some(&b'=') => {}
-            b'?' if is_standalone_type_end(bytes, i + 1) => out.push_str("unknown"),
-            b'?' => {}
-            b'=' if bytes.get(i + 1) != Some(&b'>')
-                && bytes.get(i + 1) != Some(&b'=')
-                && is_standalone_type_end(bytes, i + 1) => {}
-            _ => {
-                let ch = s[i..].chars().next().unwrap();
-                out.push(ch);
-                i += ch.len_utf8();
-                continue;
-            }
-        }
-        i += 1;
+        i = normalize_jsdoc_char(s, i, &mut out);
     }
     out
+}
+
+fn strip_outer_jsdoc_modifiers(raw: &str) -> &str {
+    let mut s = raw.trim();
+    loop {
+        if let Some(rest) = s.strip_prefix("...") {
+            s = rest.trim_start();
+        } else if let Some(rest) = s.strip_prefix(['?', '!']) {
+            s = rest.trim_start();
+        } else if let Some(rest) = s.strip_suffix('=') {
+            s = rest.trim_end();
+        } else {
+            return s;
+        }
+    }
+}
+
+fn try_rewrite_closure_fn(s: &str, i: usize) -> Option<(String, usize)> {
+    let bytes = s.as_bytes();
+    if !bytes[i..].starts_with(b"function") || (i > 0 && is_ident(bytes[i - 1])) {
+        return None;
+    }
+    let mut j = i + 8;
+    while j < bytes.len() && bytes[j].is_ascii_whitespace() {
+        j += 1;
+    }
+    (bytes.get(j) == Some(&b'(')).then(|| rewrite_function(s, j))?
+}
+
+fn normalize_jsdoc_char(s: &str, i: usize, out: &mut String) -> usize {
+    let bytes = s.as_bytes();
+    match bytes[i] {
+        b'*' => out.push_str("any"),
+        b'!' if bytes.get(i + 1) != Some(&b'=') => {}
+        b'?' if is_standalone_type_end(bytes, i + 1) => out.push_str("unknown"),
+        b'?' => {}
+        b'=' if bytes.get(i + 1) != Some(&b'>')
+            && bytes.get(i + 1) != Some(&b'=')
+            && is_standalone_type_end(bytes, i + 1) => {}
+        _ => {
+            let ch = s[i..].chars().next().unwrap();
+            out.push(ch);
+            return i + ch.len_utf8();
+        }
+    }
+    i + 1
 }
 
 fn rewrite_function(s: &str, open_paren: usize) -> Option<(String, usize)> {

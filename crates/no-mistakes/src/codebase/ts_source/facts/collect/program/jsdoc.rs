@@ -5,6 +5,8 @@ use oxc_ast::ast::Program;
 
 mod collector;
 mod normalize;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod normalize_tests;
 mod scan;
 
 #[derive(Debug, Clone, Default)]

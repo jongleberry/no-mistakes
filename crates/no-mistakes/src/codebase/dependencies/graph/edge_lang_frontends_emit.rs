@@ -6,6 +6,17 @@ fn emit_lang_edges(
     interner: &PathInterner,
     correspondence: Option<&crate::codebase::lang_frontends::CorrespondenceFacts>,
 ) {
+    emit_selected_lang_edges(facts, Some(import_kind), ref_kind, edges, interner, correspondence);
+}
+
+fn emit_selected_lang_edges(
+    facts: &LangFactMap,
+    import_kind: Option<EdgeKind>,
+    ref_kind: EdgeKind,
+    edges: &mut Vec<Edge>,
+    interner: &PathInterner,
+    correspondence: Option<&crate::codebase::lang_frontends::CorrespondenceFacts>,
+) {
     if ref_kind == EdgeKind::DartReference {
         return emit_dart_edges(facts, edges, interner);
     }
@@ -27,52 +38,54 @@ fn emit_lang_edges(
         reached_mod: vec![usize::MAX; facts.files.len()],
         match_rows: Vec::new(),
         kind: ref_kind,
-        correspondence,
+        correspondence: None,
     };
     for (source, file) in facts.files.values().enumerate() {
-        let imports = if import_kind == EdgeKind::PhpUse {
-            &file.path_modules
-        } else {
-            &file.imports
-        };
-        for import in imports {
-            let modules = imported_modules(facts, file, import, import_kind).into_iter();
-            for targets in modules.filter_map(|module| facts.files_by_module.get(module)) {
-                let scoped: std::collections::BTreeSet<_> = targets
-                    .iter()
-                    .filter(|target| {
-                        if import_kind == EdgeKind::PythonImport
-                            && targets.len() > 1
-                            && targets.contains(&target.with_extension("").join("__init__.py"))
-                        {
-                            return false;
-                        }
-                        (correspondence.is_some()
-                            && targets.len() == 1
-                            && matches!(
-                                import_kind,
-                                EdgeKind::PythonImport | EdgeKind::PhpUse | EdgeKind::RubyRequire
-                            ))
-                            || matches!(
-                                import_kind,
-                                EdgeKind::GoImport
-                                    | EdgeKind::JavaImport
-                                    | EdgeKind::KotlinImport
-                                    | EdgeKind::ElixirImport
-                            )
-                            || facts
-                                .files
-                                .get(*target)
-                                .is_some_and(|other| same_lang_package(file, other))
-                    })
-                    .cloned()
-                    .collect();
-                push_file_edges(edges, &file.path, &scoped, import_kind, interner);
+        if let Some(import_kind) = import_kind {
+            let imports = if import_kind == EdgeKind::PhpUse {
+                &file.path_modules
+            } else {
+                &file.imports
+            };
+            for import in imports {
+                let modules = imported_modules(facts, file, import, import_kind).into_iter();
+                for targets in modules.filter_map(|module| facts.files_by_module.get(module)) {
+                    let scoped: std::collections::BTreeSet<_> = targets
+                        .iter()
+                        .filter(|target| {
+                            if import_kind == EdgeKind::PythonImport
+                                && targets.len() > 1
+                                && targets.contains(&target.with_extension("").join("__init__.py"))
+                            {
+                                return false;
+                            }
+                            (correspondence.is_some()
+                                && targets.len() == 1
+                                && matches!(
+                                    import_kind,
+                                    EdgeKind::PythonImport | EdgeKind::PhpUse | EdgeKind::RubyRequire
+                                ))
+                                || matches!(
+                                    import_kind,
+                                    EdgeKind::GoImport
+                                        | EdgeKind::JavaImport
+                                        | EdgeKind::KotlinImport
+                                        | EdgeKind::ElixirImport
+                                )
+                                || facts
+                                    .files
+                                    .get(*target)
+                                    .is_some_and(|other| same_lang_package(file, other))
+                        })
+                        .cloned()
+                        .collect();
+                    push_file_edges(edges, &file.path, &scoped, import_kind, interner);
+                }
             }
-        }
-        for targets in [&file.resolved_imports, &file.named_imports] {
-            let targets: std::collections::BTreeSet<_> = targets.iter().cloned().collect();
-            push_file_edges(edges, &file.path, &targets, import_kind, interner);
+            for targets in [&file.resolved_imports, &file.named_imports] {
+                let targets: std::collections::BTreeSet<_> = targets.iter().cloned().collect();
+                push_file_edges(edges, &file.path, &targets, import_kind, interner);
+            }
         }
         if ref_kind == EdgeKind::PythonReference {
             if let Some(names) = facts.resolved_references.get(&file.path) {
@@ -80,6 +93,11 @@ fn emit_lang_edges(
                 push_file_edges(edges, &file.path, targets, ref_kind, interner);
             }
         } else if ref_kind != EdgeKind::PhpUse {
+            // Java namespace matches require a subject for this source. Most
+            // files in a focused query have none, regardless of the target.
+            references.correspondence = correspondence.filter(|symbols| {
+                ref_kind != EdgeKind::JavaReference || symbols.subject(&file.path).is_some()
+            });
             references.emit(source, edges);
         }
     }

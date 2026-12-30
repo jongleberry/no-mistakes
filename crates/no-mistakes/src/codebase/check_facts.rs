@@ -1,9 +1,9 @@
 mod accepted_bounds;
 pub use accepted_bounds::AcceptedStatementBound;
 mod companion_imports;
+pub(crate) use companion_imports::merge_companion_import_plans;
 #[doc(hidden)]
-pub use companion_imports::PreparedCompanionImportPlan;
-pub(crate) use companion_imports::{merge_companion_import_plans, CompanionImportSourceCheck};
+pub use companion_imports::{CompanionImportSourceCheck, PreparedCompanionImportPlan};
 mod batch;
 mod collect;
 mod collect_helpers;

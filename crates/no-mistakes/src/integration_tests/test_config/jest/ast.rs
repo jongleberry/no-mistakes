@@ -16,7 +16,7 @@ mod setup;
 use crate::integration_tests::runner_config::record_unresolved_jest_config;
 mod factory;
 mod patterns;
-pub(super) mod root_dir;
+pub(in super::super) mod root_dir;
 mod spreads;
 mod written;
 use display::extract_display_name;

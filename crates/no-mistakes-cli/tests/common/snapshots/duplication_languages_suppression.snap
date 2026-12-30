@@ -19,11 +19,11 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           },
           "domain": "filesystem",
           "file": "suppressed/a_visible.php",
-          "line": 1,
-          "reason": "duplicated code also appears at suppressed/b_suppressed.php:1–10 (40 matching tokens, 100.0% similarity); extract a shared helper",
+          "line": 3,
+          "reason": "duplicated code also appears at suppressed/b_suppressed.php:4–10 (36 matching tokens, 100.0% similarity); extract a shared helper",
           "rule": "duplication",
           "sourceFile": "suppressed/b_suppressed.php",
-          "sourceLine": "<?php"
+          "sourceLine": "function total(array $prices): int {"
         }
       ],
       "warnings": []

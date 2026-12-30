@@ -288,3 +288,37 @@ fn elixir_exact_imports_cross_configured_packages() {
             && to.as_file().is_some_and(|path| path.ends_with("user.ex"))
     }));
 }
+
+#[test]
+fn java_reference_projection_keeps_references_without_emitting_imports() {
+    let mut caller = lang_file("/repo/Caller.java", Some("app"), None);
+    caller.declarations.clear();
+    let mut target = lang_file("/repo/Decl.java", Some("app"), Some("dep"));
+    target.references.clear();
+    caller.resolved_imports.push(target.path.clone());
+    let facts = facts_from(vec![caller, target]);
+    let interner = PathInterner::new();
+    let mut full = Vec::new();
+    super::emit_lang_edges(
+        &facts,
+        EdgeKind::JavaImport,
+        EdgeKind::JavaReference,
+        &mut full,
+        &interner,
+        None,
+    );
+    assert!(full.iter().any(|edge| edge.2 == EdgeKind::JavaImport));
+    full.retain(|edge| edge.2 == EdgeKind::JavaReference);
+    assert_eq!(full.len(), 1);
+
+    let mut selected = Vec::new();
+    super::emit_selected_lang_edges(
+        &facts,
+        None,
+        EdgeKind::JavaReference,
+        &mut selected,
+        &interner,
+        Some(&crate::codebase::lang_frontends::CorrespondenceFacts::default()),
+    );
+    assert_eq!(selected, full);
+}

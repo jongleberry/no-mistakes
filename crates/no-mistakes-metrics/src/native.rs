@@ -1,4 +1,5 @@
 //! C# and Swift complexity projections from one syntax walk.
+mod generated;
 use crate::model::{
     callable_fingerprint, disambiguate_duplicate_names, AnonymousNamer, FunctionComplexity,
 };
@@ -27,6 +28,9 @@ pub fn collect(source: &str, file: &str) -> Result<Projections, String> {
         .parse(source, None)
         .ok_or("failed to parse source: parser stopped")?;
     let root = tree.root_node();
+    if file.ends_with(".cs") && generated::is_generated_csharp(root, source) {
+        return Ok(Projections::default());
+    }
     if has_syntax_error(root) {
         return Err(if file.ends_with(".cs") {
             "failed to parse source: syntax error".into()

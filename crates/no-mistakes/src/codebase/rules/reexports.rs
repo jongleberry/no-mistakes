@@ -88,7 +88,6 @@ pub(crate) use super::entrypoints::{
     prepared_source_rule_entrypoints, registered_borrowed_source_rule_entrypoints,
     registered_prepared_check_entrypoints, source_rule_entrypoints,
 };
-pub(crate) use super::masked_source::{scan_masked_file, scan_masked_files, MaskedFileContext};
 #[doc(hidden)]
 pub use super::postgres_findings::{LocatedRuleFinding, PostgresFindings};
 #[doc(hidden)]

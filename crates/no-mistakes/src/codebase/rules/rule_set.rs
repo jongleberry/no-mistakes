@@ -54,6 +54,8 @@ static GRAPH_POLICY_TEST_OVERRIDE: OnceLock<&'static GraphPolicyRules> = OnceLoc
 #[cfg(feature = "test-support")]
 static OPS_INLINE_TEST_OVERRIDE: OnceLock<&'static OpsInlineRules> = OnceLock::new();
 #[cfg(feature = "test-support")]
+static QUALITY_TEST_OVERRIDE: OnceLock<&'static QualityRules> = OnceLock::new();
+#[cfg(feature = "test-support")]
 static WEB_TEST_OVERRIDE: OnceLock<&'static WebRules> = OnceLock::new();
 
 pub fn install(rules: &'static RuleSet) {
@@ -79,6 +81,11 @@ pub fn install_graph_policy_for_tests(rules: &'static GraphPolicyRules) {
 #[cfg(feature = "test-support")]
 pub fn install_ops_inline_for_tests(rules: &'static OpsInlineRules) {
     OPS_INLINE_TEST_OVERRIDE.get_or_init(|| rules);
+}
+
+#[cfg(feature = "test-support")]
+pub fn install_quality_for_tests(rules: &'static QualityRules) {
+    QUALITY_TEST_OVERRIDE.get_or_init(|| rules);
 }
 
 pub(crate) fn installed() -> &'static RuleSet {
@@ -107,6 +114,13 @@ pub(crate) fn postgres() -> &'static PostgresRules {
 }
 
 pub(crate) fn quality() -> &'static QualityRules {
+    if let Some(rules) = RULES.get() {
+        return rules.quality;
+    }
+    #[cfg(feature = "test-support")]
+    if let Some(rules) = QUALITY_TEST_OVERRIDE.get() {
+        return rules;
+    }
     installed().quality
 }
 

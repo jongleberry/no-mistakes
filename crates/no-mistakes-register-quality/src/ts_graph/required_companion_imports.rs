@@ -1,3 +1,6 @@
+mod helpers;
+pub(crate) mod prepared;
+
 use anyhow::Result;
 use no_mistakes_core::codebase::check_facts::PreparedCompanionImportPlan;
 use no_mistakes_core::codebase::dependencies::graph::TsFactLookup;
@@ -7,8 +10,31 @@ use no_mistakes_rules_quality::required_companion_imports::{
     self, CompanionImportFacts, CompanionImportSourceCheck,
 };
 use no_mistakes_ts_facts::extract::ExtractedImport;
+use serde::Deserialize;
 use std::path::Path;
 use std::sync::Arc;
+
+pub const RULE_ID: &str = "required-companion-imports";
+
+#[derive(Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+pub(crate) struct Options {
+    pub(crate) source_dirs: Vec<String>,
+    pub(crate) source_globs: Vec<String>,
+    pub(crate) source_extensions: Vec<String>,
+    pub(crate) direct_child_only: bool,
+    pub(crate) exclude_basenames: Vec<String>,
+    pub(crate) exclude_prefixes: Vec<String>,
+    pub(crate) companion_globs: Vec<String>,
+    pub(crate) specifier_template: String,
+    pub(crate) strip_source_prefix: String,
+}
+
+pub(crate) fn validate_options(opts: &Options) -> Result<()> {
+    helpers::build_globset(&opts.source_globs)
+        .map_err(|error| anyhow::anyhow!("options.sourceGlobs: {error}"))?;
+    Ok(())
+}
 
 pub(crate) fn findings(
     prepared: &PreparedCompanionImportPlan,
@@ -53,3 +79,6 @@ impl CompanionImportFacts for PreparedFacts<'_> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

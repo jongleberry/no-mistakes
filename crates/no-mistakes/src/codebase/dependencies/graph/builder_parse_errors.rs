@@ -91,7 +91,7 @@ fn record_language_symbols(
         inputs.plan.language_frontends
             && (!o.go_modules.is_empty()
                 || !o.python_packages.is_empty()
-                || (inputs.plan.tests && !o.java_packages.is_empty()))
+                || (inputs.plan.tests && (!o.java_packages.is_empty() || !o.kotlin_packages.is_empty())))
     }) {
         let sources = graph_edge_sources(session, inputs);
         let native = session.lang_frontend_facts(

@@ -57,3 +57,29 @@ fn php_hooks_and_closures_and_repeated_ruby_methods() {
         &[],
     );
 }
+
+#[test]
+fn csharp_generated_headers_are_skipped_in_complexity() {
+    let root = rules_path("complexity", "fixture", "csharp-generated");
+    let result = assert_saved_fixture_report(
+        "complexity_csharp_generated",
+        &[
+            ("scores", root.clone(), root.join(".no-mistakes.yml")),
+            ("baseline", root.clone(), root.join("baseline.yml")),
+        ],
+        &[],
+        &[],
+    );
+    let findings = result["scores"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 1, "{result}");
+    assert_eq!(findings[0]["file"], "normal_with_string.cs");
+    assert_eq!(findings[0]["target"], "NormalWithString::Marker");
+    assert_eq!(result["baseline"]["exitCode"], 1, "{result}");
+    let baseline = result["baseline"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(baseline.len(), 1, "{result}");
+    assert_eq!(baseline[0]["file"], "baseline.json");
+    assert_eq!(baseline[0]["target"], "stale-baseline");
+    let message = baseline[0]["message"].as_str().unwrap();
+    assert!(message.contains("GeneratedOk::Pick"), "{message}");
+    assert!(message.contains("generated_ok.cs"), "{message}");
+}

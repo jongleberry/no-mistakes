@@ -13,7 +13,9 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         |rule, context| (rules::rule_set::actions().docker_host_ports.validate)(rule, context),
     ),
     (rules::csharp_no_async_void_delegate::RULE_ID, |rule, _| {
-        rules::csharp_no_async_void_delegate::compile_options(rule.strict_rule_options()?).map(drop)
+        (rules::rule_set::quality()
+            .csharp
+            .validate_no_async_void_delegate)(rule)
     }),
     (
         rules::github_actions_cache_setup_policy::RULE_ID,

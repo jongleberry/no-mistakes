@@ -41,13 +41,7 @@ fn production_dependency_declarations(rule: &RuleDef, _: &ValidationContext<'_>)
 }
 
 fn required_local_docs(rule: &RuleDef, _: &ValidationContext<'_>) -> Result<()> {
-    let options: rules::required_local_docs::Options = rule.strict_rule_options()?;
-    globs(
-        &rule.rule,
-        "testExcludePatterns",
-        &options.test_exclude_patterns,
-        |p| p,
-    )
+    (rules::rule_set::quality().docs.validate_required_local_docs)(rule)
 }
 
 fn server_route_client_boundary(rule: &RuleDef, _: &ValidationContext<'_>) -> Result<()> {

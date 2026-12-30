@@ -61,7 +61,6 @@ impl PreparedTestPlanRequest {
     pub fn inventory_warnings(&self) -> &[Warning] {
         &self.seed_inventory.warnings
     }
-
     pub fn graph(&self) -> Result<&DepGraph> {
         self.prepared_graph().map(|prepared| &prepared.graph)
     }
@@ -70,7 +69,6 @@ impl PreparedTestPlanRequest {
         self.prepared_graph()
             .map(|prepared| (&prepared.graph, &prepared.json_assets))
     }
-
     pub(crate) fn server_route_closures(
         &self,
     ) -> Option<&crate::fx::FxHashMap<String, crate::fx::PathSet>> {
@@ -89,7 +87,6 @@ impl PreparedTestPlanRequest {
             .as_ref()
             .map_err(|error| anyhow::Error::msg(error.clone()))
     }
-
     pub(super) fn retain_removed_initializers(
         &self,
         graph: &mut DepGraph,
@@ -161,13 +158,16 @@ impl PreparedTestPlanRequest {
     pub(in crate::tests) fn unresolved_playwright_projects(
         &self,
     ) -> Vec<no_mistakes::codebase::playwright_hooks::UnresolvedPlaywrightProject> {
-        if self.graph_is_initialized() {
-            self.prepared_graph_config.unresolved_projects()
-        } else {
-            self.prepared_test_projects
-                .unresolved_playwright_projects
-                .clone()
+        use no_mistakes::codebase::playwright_hooks::UnresolvedPlaywrightCause::StorageState;
+        let runner = &self.prepared_test_projects.unresolved_playwright_projects;
+        if !self.graph_is_initialized() {
+            return runner.clone();
         }
+        // Only the runner reads storage paths. Graph selection cannot supersede these gaps.
+        let mut issues = self.prepared_graph_config.unresolved_projects();
+        let storage = runner.iter().filter(|gap| gap.cause == StorageState);
+        issues.extend(storage.cloned());
+        issues
     }
     pub(in crate::tests) fn vitest_plan_gaps(
         &self,

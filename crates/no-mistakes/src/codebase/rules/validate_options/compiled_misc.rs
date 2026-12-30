@@ -107,7 +107,7 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         |rule, context| rules::production_exports_test_only::validate_rule(rule, context.root),
     ),
     (rules::doc_consistency::RULE_ID, |rule, _| {
-        rules::doc_consistency::options::validate_options(&rule.strict_rule_options()?).map(drop)
+        (rules::rule_set::quality().docs.validate_doc_consistency)(rule)
     }),
     (rules::TEST_NO_RETRIES, |rule, _| {
         rules::test_reliability::options::validate_test_no_retries(rule.strict_rule_options()?)

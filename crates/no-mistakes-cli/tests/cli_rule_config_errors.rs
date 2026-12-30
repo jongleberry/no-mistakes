@@ -56,6 +56,25 @@ fn unknown_option_error_lists_shared_fields() {
 }
 
 #[test]
+fn inventory_errors_omit_unsupported_policy() {
+    let out = check("inventory-option-typo.yml", &[]);
+    let stderr = String::from_utf8(out.stderr).unwrap();
+    assert_eq!(out.status.code(), Some(2), "{stderr}");
+    for rule in ["postgres-lock-inventory", "postgres-indexed-predicates"] {
+        let diagnostic = stderr
+            .lines()
+            .find(|line| line.contains(rule))
+            .unwrap_or_else(|| panic!("{stderr}"));
+        assert!(
+            diagnostic.contains("unknown field `unanalyzible`"),
+            "{diagnostic}"
+        );
+        assert!(diagnostic.ends_with("`effort`"), "{diagnostic}");
+        assert!(!diagnostic.contains("`unanalyzable`"), "{diagnostic}");
+    }
+}
+
+#[test]
 fn nested_kind_typo_names_the_unknown_key() {
     fn check_variants(rule: &str, line: usize, path: &str, files: &[&str]) {
         let detail = format!(

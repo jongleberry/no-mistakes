@@ -2,11 +2,15 @@ use super::super::rules::RuleDef;
 use super::{rule_option, Unanalyzable};
 use anyhow::Result;
 
-pub fn validate_inventory_policy(rule: &RuleDef) -> Result<()> {
-    if matches!(
-        rule.rule.as_str(),
+pub(in crate::config) fn always_reports_unresolved_sql(rule: &str) -> bool {
+    matches!(
+        rule,
         "postgres-lock-inventory" | "postgres-indexed-predicates"
-    ) {
+    )
+}
+
+pub fn validate_inventory_policy(rule: &RuleDef) -> Result<()> {
+    if always_reports_unresolved_sql(&rule.rule) {
         for key in ["unanalyzable", "unanalyzableSql"] {
             anyhow::ensure!(
                 rule.options.0.get(key).is_none(),

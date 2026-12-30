@@ -35,26 +35,24 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [],
       "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "test-no-unmocked-dynamic-imports",
+          "file": "vitest.async-load-env.config.ts",
+          "message": "vitest.async-load-env.config.ts:6: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "vitest-project-mapping",
+          "file": "vitest.async-load-env.config.ts",
+          "message": "vitest.async-load-env.config.ts:6: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        }
+      ],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "other/orphan.test.ts",
-          "line": 1,
-          "message": "other/orphan.test.ts: Vitest test file does not map to any Vitest project",
-          "rule": "vitest-project-mapping",
-          "sourceLine": "import { expect, test } from 'vitest'"
-        }
-      ],
-      "skills": [
-        {
-          "name": "testing-rules",
-          "rules": [
-            "vitest-project-mapping"
-          ]
-        }
-      ],
+      "rules": [],
       "warnings": []
     }
   },
@@ -435,10 +433,24 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
     }
   },
   "function-initializer": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [],
       "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "test-no-unmocked-dynamic-imports",
+          "file": "vitest.function-initializer.config.ts",
+          "message": "vitest.function-initializer.config.ts:11: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "vitest-project-mapping",
+          "file": "vitest.function-initializer.config.ts",
+          "message": "vitest.function-initializer.config.ts:11: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        }
+      ],
       "integration": [],
       "queues": [],
       "react": [],
@@ -455,13 +467,13 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "consumer": "test-no-unmocked-dynamic-imports",
           "file": "vitest.function-initializer-push.config.ts",
-          "message": "vitest.function-initializer-push.config.ts:8: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "message": "vitest.function-initializer-push.config.ts:7: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
           "property": "test.projects"
         },
         {
           "consumer": "vitest-project-mapping",
           "file": "vitest.function-initializer-push.config.ts",
-          "message": "vitest.function-initializer-push.config.ts:8: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "message": "vitest.function-initializer-push.config.ts:7: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
           "property": "test.projects"
         }
       ],
@@ -2091,25 +2103,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "src/heavy.test.ts",
-          "import": "./heavy",
-          "line": 4,
-          "message": "dynamic import dependency `src/heavy.ts` must be mocked",
-          "rule": "test-no-unmocked-dynamic-imports",
-          "sourceLine": "expect(await import('./heavy')).toBeDefined()",
-          "target": "src/heavy.ts"
-        }
-      ],
-      "skills": [
-        {
-          "name": "testing-rules",
-          "rules": [
-            "test-no-unmocked-dynamic-imports"
-          ]
-        }
-      ],
+      "rules": [],
       "warnings": []
     }
   },

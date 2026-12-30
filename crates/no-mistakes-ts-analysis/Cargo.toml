@@ -42,7 +42,6 @@ no-mistakes-ts-facts.workspace = true
 oxc_allocator = "0.164.0"
 oxc_ast = "0.164.0"
 oxc_ast_visit = "0.164.0"
-oxc_parser = "0.164.0"
 oxc_semantic = "0.164.0"
 oxc_span = "0.164.0"
 oxc_syntax = { version = "0.164.0", features = ["to_js_string"] }
@@ -53,4 +52,5 @@ serde_json = { version = "1", features = ["preserve_order", "raw_value"] }
 
 [dev-dependencies]
 ignore = "0.4"
+oxc_parser = "0.164.0"
 tempfile = "3"

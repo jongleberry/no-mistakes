@@ -1011,7 +1011,7 @@ checks:
     - name: rust-impacted-checks-contract
       include:
         - "crates/no-mistakes-impacted-checks/**"
-        - "crates/no-mistakes/src/impacted_checks/**"
+        - "crates/no-mistakes-test-plan/src/impacted_checks/**"
         - crates/no-mistakes-cli/tests/impacted_checks_contract.rs
         - "test-cases/impacted-checks/basic/**"
       command:
@@ -1570,10 +1570,9 @@ rules:
             - rust-impacted-checks-contract
             - rust-impacted-checks-validation
         - files:
-            - crates/no-mistakes/src/impacted_checks/generate/generic.rs
+            - crates/no-mistakes-test-plan/src/impacted_checks/generate/generic.rs
           programs: [cargo]
           expect:
-            - rust-architecture-validation
             - rust-impacted-checks-contract
         - files:
             - crates/no-mistakes-cli/tests/impacted_checks_contract.rs
@@ -1897,6 +1896,7 @@ tests:
       - crates/no-mistakes-register-testing
       - crates/no-mistakes-rules-graph-policy
       - crates/no-mistakes-rules-web
+      - crates/no-mistakes-test-plan
       - crates/no-mistakes-impacted-checks
       - crates/no-mistakes-workflow-topology
       - crates/no-mistakes-rules-tsconfig-gate

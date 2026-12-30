@@ -54,7 +54,10 @@ pub mod flow_query;
 #[doc(hidden)]
 pub mod fx;
 mod human_findings;
+pub mod import_shape;
+pub mod imports;
 mod infra;
+pub mod integration_tests;
 mod lockfile;
 mod postgres;
 #[path = "main/query_render.rs"]
@@ -65,10 +68,6 @@ mod registry_extension;
 mod rsc_callers;
 mod server;
 mod swift;
-pub use tests::impacted_checks;
-pub mod import_shape;
-pub mod imports;
-pub mod integration_tests;
 pub use no_mistakes_invocation as invocation;
 pub mod perf_trace;
 pub mod playwright;
@@ -90,12 +89,12 @@ mod testing_analysis_registration;
 pub mod tests;
 pub mod text;
 pub use ci::{run as ci_run, CiArgs};
-pub use impacted_checks::{run as impacted_checks_run, ImpactedChecksArgs};
-pub use tests::audit::{
-    audit_test_selection, TestAuditExecutionEvidence, TestAuditObservation,
-    TestAuditObservationsArtifact, TestAuditPlanArtifact, TestAuditProvenance, TestAuditReport,
-    TestAuditSelectionEvidence, TestAuditSymbol,
-};
+pub(crate) use tests::ImpactedChecksArgs;
+pub(crate) fn impacted_checks_run(
+    args: ImpactedChecksArgs,
+) -> anyhow::Result<std::process::ExitCode> {
+    (tests::hooks::installed().run_impacted_checks)(args)
+}
 pub use tests::{
     run as tests_run, Confidence, GroupedExecutionTarget, ImpactEdgeDetail, ImpactReason,
     PlanInventory, PlanInventoryProject, PlanInventoryScope, PlanInventorySources,

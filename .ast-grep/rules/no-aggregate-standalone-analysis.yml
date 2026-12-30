@@ -37,7 +37,7 @@ files:
   - "crates/no-mistakes/src/check_tasks.rs"
   - "crates/no-mistakes/src/check_tasks/**"
   - "crates/no-mistakes-napi/src/analyze_project/**"
-  - "crates/no-mistakes/src/impacted_checks/**"
+  - "crates/no-mistakes-test-plan/src/impacted_checks/**"
 ignores:
   - "crates/no-mistakes/src/**/tests/**"
   - "crates/no-mistakes/src/**/*_tests.rs"
@@ -47,3 +47,7 @@ ignores:
   - "crates/no-mistakes-napi/src/**/*_tests.rs"
   - "crates/no-mistakes-napi/src/**/tests.rs"
   - "crates/no-mistakes-napi/src/**/test_support.rs"
+  - "crates/no-mistakes-test-plan/src/**/tests/**"
+  - "crates/no-mistakes-test-plan/src/**/*_tests.rs"
+  - "crates/no-mistakes-test-plan/src/**/tests.rs"
+  - "crates/no-mistakes-test-plan/src/**/test_support.rs"

@@ -28,7 +28,8 @@ impl TestPlan {
         }
     }
 
-    pub(crate) fn finish(&mut self, include_comment: bool, prefixes: &[String]) {
+    #[doc(hidden)]
+    pub fn finish(&mut self, include_comment: bool, prefixes: &[String]) {
         self.warn_unresolved_cargo_targets();
         for test in &mut self.selected_tests {
             retain_specific_manifest_reasons(&mut test.reasons);
@@ -36,7 +37,7 @@ impl TestPlan {
         self.incomplete = dependency_baseline_incomplete(&self.warnings);
         self.execution_targets = grouped_execution_targets(&self.selected_tests, prefixes);
         if include_comment {
-            self.comment = Some(super::comment::render_markdown_plan(self));
+            self.comment = Some(super::comment_render::render_markdown_plan(self));
         }
     }
 }

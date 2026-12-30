@@ -1,7 +1,7 @@
-use crate::tests::search_strength::StrongestFirst;
-use crate::tests::{
-    push_resource_diagnostics, via_details_from_edges, warning_key, Confidence, ImpactEdgeDetail,
-    ImpactReason, PlanArgs, ResourceCallSite, SelectedTest, TestPlan, Warning, WarningKey,
+use super::{
+    push_resource_diagnostics, search_strength::StrongestFirst, via_details_from_edges,
+    warning_key, Confidence, ImpactEdgeDetail, ImpactReason, PlanArgs, ResourceCallSite,
+    SelectedTest, TestPlan, Warning, WarningKey,
 };
 use anyhow::Result;
 use no_mistakes::codebase::dependencies::graph::{queue_job_label, DepGraph, EdgeKind, NodeId};
@@ -16,7 +16,8 @@ pub mod changes;
 mod plan_vitest_setup;
 pub(super) mod symfony;
 mod unaccounted;
-pub(crate) use changed_inventory::{generate_plan_with_prepared, merge_selected_by_test_file};
+pub use changed_inventory::generate_plan_with_prepared;
+pub(crate) use changed_inventory::merge_selected_by_test_file;
 mod deleted_imports;
 mod dependency_seeds;
 pub(super) use deleted_imports::{
@@ -43,7 +44,7 @@ fn generate_plan_with_prepared_inner(
     prepared: &super::prepared_plan::PreparedTestPlanRequest,
     include_glob: &GlobMatcher,
     cargo_view: &mut Option<super::configured_plan::CargoPlanView>,
-    timing: Option<&mut crate::impacted_checks::timing::TimingTracker>,
+    timing: Option<&mut crate::tests::timing::TimingTracker>,
 ) -> Result<TestPlan> {
     let root = &prepared.root;
     let collected = &prepared.collected;
@@ -178,7 +179,6 @@ fn generate_plan_with_prepared_inner(
         warnings.sort_by(|a, b| {
             (&a.file, a.line, &a.r#type, &a.message).cmp(&(&b.file, b.line, &b.r#type, &b.message))
         });
-
         TestPlan {
             changed_files: Vec::new(),
             selected_tests,

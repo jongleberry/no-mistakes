@@ -83,7 +83,7 @@ pub(super) fn lockfile_packages(
     packages
 }
 
-pub(in crate::tests) fn test_runner(framework: TestFramework) -> TestRunner {
+pub fn test_runner(framework: TestFramework) -> TestRunner {
     match framework {
         TestFramework::Dotnet => TestRunner::Dotnet,
         TestFramework::Playwright => TestRunner::Playwright,

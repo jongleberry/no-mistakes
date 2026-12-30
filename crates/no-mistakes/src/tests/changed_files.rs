@@ -20,7 +20,8 @@ use git::get_git_changed_files;
 use git::parse_git_name_status_z;
 use paths::{normalize_unique, resolve_manual_path};
 
-pub(crate) struct ChangedFiles {
+#[doc(hidden)]
+pub struct ChangedFiles {
     pub files: Vec<PathBuf>,
     /// Lexical paths exposed through `TestPlan.changed_files`. Manual
     /// symlinks retain the caller's repository-relative identity while
@@ -47,7 +48,7 @@ pub(crate) struct ChangedFiles {
     /// or — when none was given — by streaming `git diff <base>...<head>`
     /// for `--base`/`--head`/`--from-git-diff` (see `git_diff::stream_git_diff`).
     /// Empty only when neither input was supplied.
-    pub diff_files: Vec<DiffFile>,
+    pub(crate) diff_files: Vec<DiffFile>,
     /// One warning per manual file that is neither on disk nor known to Git.
     pub unknown_files: Vec<super::Warning>,
 }

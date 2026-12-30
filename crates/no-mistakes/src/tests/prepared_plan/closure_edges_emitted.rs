@@ -1,5 +1,7 @@
 use super::{ClosureFiles, ClosureScope};
+use crate::codebase::check_facts::PlaywrightFactPlan;
 use crate::codebase::dependencies::extract::is_indexable;
+use crate::codebase::dependencies::graph::GraphBuildPlan;
 use crate::codebase::dependencies::graph::GraphFiles;
 use crate::codebase::test_discovery::{fallback_runner_match, TestRunner};
 use crate::codebase::ts_source::relative_slash_path;
@@ -66,7 +68,7 @@ pub(in crate::tests::prepared_plan) fn build_final_graph_files_excluding(
 
 pub(in crate::tests::prepared_plan) fn discovery_playwright_plan(
     request: &PreparedTestPlanRequest,
-) -> Result<Option<crate::codebase::check_facts::PlaywrightFactPlan>, String> {
+) -> Result<Option<PlaywrightFactPlan>, String> {
     if !(request.graph_plan.playwright_routes
         || request.graph_plan.playwright_integration_routes
         || request.graph_plan.playwright_selectors)
@@ -83,7 +85,7 @@ impl PreparedTestPlanRequest {
     pub(in crate::tests::prepared_plan) fn planning_playwright_facts(
         &self,
         visible: &crate::codebase::ts_source::VisiblePathSnapshot,
-    ) -> Result<Option<crate::codebase::check_facts::PlaywrightFactPlan>, String> {
+    ) -> Result<Option<PlaywrightFactPlan>, String> {
         let mut plan = self
             .prepared_graph_config
             .scoped_playwright_fact_plan(
@@ -110,5 +112,62 @@ impl PreparedTestPlanRequest {
                 });
         }
         Ok(plan)
+    }
+
+    // Default spec globs also match unit tests. Keep validation and runner
+    // discovery above, but avoid the Playwright pass and both edge collectors
+    // when even the full set of possible imports has no frontend targets.
+    pub(in crate::tests::prepared_plan) fn graph_playwright_demand(
+        &self,
+        plan: Option<PlaywrightFactPlan>,
+        files: &GraphFiles,
+    ) -> (GraphBuildPlan, Option<PlaywrightFactPlan>) {
+        let mut graph = self.graph_plan;
+        if !self.seed_inventory.needs_import_closure
+            && plan.as_ref().is_some_and(|plan| plan.skip_suite_bindings)
+            && self.no_playwright_targets(files)
+        {
+            graph.playwright_routes = false;
+            graph.playwright_selectors = false;
+            return (graph, None);
+        }
+        (graph, plan)
+    }
+
+    fn no_playwright_targets(&self, files: &GraphFiles) -> bool {
+        let settings = self.prepared_graph_config.playwright_settings();
+        if settings.is_empty()
+            || settings.iter().any(|app| {
+                !app.playwright_configs.is_empty()
+                    || !app.route_coverage_sources.is_empty()
+                    || !app.rewrites.is_empty()
+            })
+        {
+            return false;
+        }
+        let roots: Vec<_> = settings
+            .iter()
+            .flat_map(|app| app.selector_roots.iter().chain([&app.frontend_root]))
+            .map(|path| no_mistakes_invocation::RepoPath::resolve_os_path(&self.root, path))
+            .collect();
+        // A later wave can admit skipped sources and virtual compiler outputs.
+        // Next.js mappings can supply routes even when no pages exist.
+        if roots.iter().any(|root| !root.starts_with(&self.root)) {
+            return false;
+        }
+        !self
+            .root_visible_paths
+            .iter()
+            .chain(files.all())
+            .chain(
+                files
+                    .emitted_pairs()
+                    .iter()
+                    .flat_map(|(source, output)| [source, output]),
+            )
+            .any(|path| {
+                crate::playwright::analysis::mount::is_config(path)
+                    || roots.iter().any(|root| path.starts_with(root))
+            })
     }
 }

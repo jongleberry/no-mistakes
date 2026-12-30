@@ -153,6 +153,7 @@ pub(super) fn analyze_with<T>(
     let lang = crate::queue::lang::language_queue_sites(root, session, config, filter.as_ref())?;
     let unread = unread::with_source_failures(unread, lang.failures);
     let mut test_scope = ConfiguredTestScope::from_session(root, config, shared.files(), session);
+    test_scope.gaps = lang.gaps;
     test_scope.audit = crate::codebase::rules::allow_audit::queues::prepare(config);
     let (report, unread) = resolve_queue_relationships_with_resolver(
         root,

@@ -178,7 +178,16 @@ function readLifetime(text, i) {
   return j;
 }
 
-function shardOfAttrs(attrs) {
+function productionModule(attrs) {
+  // A production walk includes feature-enabled modules, even any(test, feature = ...).
+  const testOnly = attrs.some((attr) => {
+    const cfg = attr.replace(/\s+/g, "");
+    return cfg === "#[cfg(test)]" || cfg.startsWith("#[cfg(all(test,");
+  });
+  return { shards: testOnly ? null : ALL, explicit: null, postgresSource: false };
+}
+
+function testShards(attrs) {
   let shards = new Set(ALL);
   let explicit = null;
   let postgresSource = true;
@@ -201,7 +210,7 @@ function shardOfAttrs(attrs) {
   return { shards, explicit, postgresSource };
 }
 
-function pathFromAttrs(attrs) {
+function modulePath(attrs, production) {
   let direct = null;
   let testPath = null;
   for (const attr of attrs) {
@@ -210,7 +219,7 @@ function pathFromAttrs(attrs) {
     const cfg = attr.match(/#\[cfg_attr\(([\s\S]*?),\s*path\s*=\s*"([^"]+)"\)\]/);
     if (!cfg) continue;
     const condition = cfg[1].replace(/\s+/g, "");
-    if (condition.startsWith("not(test)")) continue;
+    if (condition.startsWith("not(test)") !== production) continue;
     if (condition.includes("test")) testPath = cfg[2];
   }
   return testPath || direct;
@@ -267,6 +276,9 @@ function skipItem(tokens, index, end) {
 }
 
 function libraryShardCoverage(root, options = {}) {
+  const production = Boolean(options.onProductionFile);
+  const shardOfAttrs = production ? productionModule : testShards;
+  const pathFromAttrs = (attrs) => modulePath(attrs, production);
   const nested = [];
   const droppedTests = [];
   const missingPostgresSourceTests = [];
@@ -357,6 +369,7 @@ function libraryShardCoverage(root, options = {}) {
       unresolved.push(file);
       return;
     }
+    options.onProductionFile?.(file);
     tokenFile = file;
     const tokens = tokenize(readFileSync(file, "utf8"));
     const dir = childDir ?? initialChildDir(file);
@@ -574,6 +587,7 @@ function libraryShardCoverage(root, options = {}) {
     currentCrate = crate.crateName;
     currentSrcDir = crate.srcDir;
     for (const entry of crate.entries) walkFile(entry, ALL, true, [], null, false);
+    if (production) continue;
     plainTestCount += countPlainTests(
       crate.srcDir,
       crate.crateName === "no-mistakes-core" ? excluded : new Set(),

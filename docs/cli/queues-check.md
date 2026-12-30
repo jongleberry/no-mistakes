@@ -7,6 +7,13 @@ explanations with their locations, and ends with a count summary. A capped
 location group names the same invocation rerun with `--format json` as the
 complete list; structured output keeps one entry per finding.
 
+Job option checks follow a queue through namespace imports and re-exports.
+For example, `all.jobs.mail.add("send", {})` uses the defaults from the
+`mail` queue. A computed member that could select a queue produces an
+advisory, including through `module.exports = require("./warehouse")`.
+An explicit namespace export hides a same-named queue from a star export.
+Calling `add` on a Set in the same namespace stays quiet.
+
 For imported processors, the analyzer follows the selected export through
 re-exports and tracks its first parameter regardless of its name. A filter in
 a sibling export cannot restrict that processor. A function expression on the
@@ -90,3 +97,27 @@ analysis reads, such as a leftover `package.json` or README. The batched
 
 A glob that does not compile stops the run instead. It could never match, so a
 report without it would look clean while part of the queue code went unread.
+
+## Symfony Messenger
+
+A handler for a parent class or interface can receive a concrete message.
+Matching ignores PHP class name capitalization within a package and follows
+inherited and trait methods, handler attributes and local class constants
+that select a method. An explicit non-null `handles` overrides the parameter
+type even when its value cannot be resolved.
+
+The check recognizes direct constructors, `Envelope` constructors,
+`Envelope::wrap`, stamped envelopes and locals with one definite assignment.
+It excludes known event dispatchers. A factory call on a local leaves the
+message unknown because the factory and its product can have different types.
+
+A registered method inherited from a class or trait outside the analyzed
+source has an unknown message type unless an explicit `handles` identifies it.
+Kafka topics in the same file keep their own findings.
+
+One unknown dispatch withholds all `unmatched-worker` findings for that queue.
+One unknown handler withholds all `unmatched-producer` findings for it.
+The other direction and other queues remain checkable. A warning on stderr
+identifies the source and affected direction even when the findings array is
+empty and the command succeeds. Newly recognized unhandled messages can also
+make a previously passing check fail.

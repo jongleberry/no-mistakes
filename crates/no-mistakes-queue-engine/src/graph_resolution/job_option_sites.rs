@@ -41,7 +41,7 @@ pub(crate) fn resolve_job_option_sites<R: ImportResolverFacade>(
     let mut slots = Vec::new();
     let mut unnamed = Vec::new();
     for (path, file) in facts.iter() {
-        for (line, source) in &file.forwarding.namespace_calls {
+        for (line, source, imported) in &file.forwarding.namespace_calls {
             let target = |path: &Path, source: &str| {
                 resolver
                     .resolve(source, path)
@@ -53,8 +53,11 @@ pub(crate) fn resolve_job_option_sites<R: ImportResolverFacade>(
             let Some(exports) = facts.get(&module) else {
                 continue;
             };
-            if !exports.queue_exports.is_empty() || !exports.forwarding.queue_namespaces.is_empty()
-            {
+            let namespaces = &exports.forwarding.queue_namespaces;
+            if imported.as_ref().map_or_else(
+                || !exports.queue_exports.is_empty() || !namespaces.is_empty(),
+                |name| namespaces.contains(name),
+            ) {
                 gaps.push((path.clone(), *line));
             }
         }

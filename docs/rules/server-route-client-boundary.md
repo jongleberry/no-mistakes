@@ -15,14 +15,19 @@ bundle.
 A route that imports `export const api = axios.create()` and calls
 `api.get("/orders")` crosses the same boundary as an inline client. The check
 follows named and default exports, client factories, barrels, path aliases and
-workspace imports even when the helper lives outside the route project. A
-`Map` with a `get` method stays quiet. A conditional choice between a client
-and a map makes the call `unanalyzable`.
+workspace imports even when the helper lives outside the route project.
+A call like `net.api.get("/orders")` also counts when `net` is a namespace
+import or a named namespace re-export. A computed member that could select
+the client makes the call `unanalyzable`. A `Map` with a `get` method stays
+quiet. A conditional choice between a client and a map makes the call
+`unanalyzable`.
 
-A factory can configure interceptors before returning its client. A route
+A factory can return an imported client or configure interceptors before
+returning a new one. Local `const`, `let` and `var` bindings keep the factory
+result until reassignment. A route
 crosses the boundary whether it calls that factory itself or imports the
 result from a helper. If the factory creates a client but the return value
-cannot be determined, the call is `unanalyzable`. A factory that builds only
+cannot be determined, the call is `unanalyzable` for both expression and block bodies. A factory that builds only
 a Map stays quiet.
 
 Files selected as client/helper code must not live beneath configured server

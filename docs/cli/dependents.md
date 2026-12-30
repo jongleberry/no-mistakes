@@ -21,10 +21,19 @@ includes the config itself. Tests identifiable only by its custom patterns
 may be absent from the count. An empty result with this diagnostic cannot
 rule out consumers.
 
+For Python and Rust roots, language dependency queries also count missing
+tracked sources of the same language in configured packages. An omitted
+module can hide both direct readers and readers reached through that module.
+
 The count omits files under built-in exclusions such as `fixtures/` and
 build output, even with `filesystem.followBuildOutput` enabled. A missing
 importer there may have been reachable through another import. Counting
 every file in those directories would also flag unrelated sparse paths.
+
+For Go and Rust, an `omitted-server-route` diagnostic names the file and
+line of an unresolved registration. For example, a computed group prefix
+in `app.go` can hide clients of a handler in `routes.go`. The warning adds
+no dependency edge.
 
 When a Fastify prefix is unknown, `omitted-server-route` identifies the
 registration that prevented matching callers to a handler. An empty result

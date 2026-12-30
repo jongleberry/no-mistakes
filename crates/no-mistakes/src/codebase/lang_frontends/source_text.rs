@@ -33,7 +33,7 @@ pub enum SourceLanguage {
 #[doc(hidden)]
 pub fn read_frontend_source(path: &Path, sources: &SourceStore) -> SourceReadOutcome {
     // The graph decodes C# this way, and queue checks must accept the same files.
-    if path.extension().is_some_and(|extension| extension == "cs") {
+    if crate::codebase::ts_source::is_csharp_path(path) {
         return SourceStore::read_any_encoding(Some(sources), path);
     }
     let error = match sources.read_path(path) {
@@ -138,14 +138,14 @@ pub(super) fn collect_with_details<T: Send>(
     let scanned_files = files.len();
     let parsed: Vec<_> = files
         .into_par_iter()
+        .with_max_len(1)
         .map(|path| match read_or_record(&path, language, sources) {
             Some(source) => Ok(parse(&path, &source)),
             None => Err(path),
         })
         .collect();
-    let mut details = Vec::new();
-    let mut parsed_files = Vec::new();
-    let mut unread_files = BTreeSet::new();
+    let (mut details, mut parsed_files, mut unread_files) =
+        (Vec::new(), Vec::new(), BTreeSet::new());
     for file in parsed {
         match file {
             Ok((file, detail)) => {

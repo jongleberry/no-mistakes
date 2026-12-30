@@ -131,6 +131,26 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/factory.ts",
+          "job": "sent-nested",
+          "kind": "missing-job-option",
+          "line": 12,
+          "message": "job options missing attempts",
+          "queueFile": "src/warehouse.ts",
+          "queueName": "parcels",
+          "sourceLine": "export const nested = (id: string) => send(depot.parcels, \"sent-nested\", { id });"
+        },
+        {
+          "file": "src/factory.ts",
+          "job": "sent-nested",
+          "kind": "unbounded-job-retention",
+          "line": 12,
+          "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions",
+          "queueFile": "src/warehouse.ts",
+          "queueName": "parcels",
+          "sourceLine": "export const nested = (id: string) => send(depot.parcels, \"sent-nested\", { id });"
+        },
+        {
+          "file": "src/factory.ts",
           "job": "sent-templated",
           "kind": "missing-job-option",
           "line": 9,

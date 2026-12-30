@@ -32,6 +32,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
   },
   "unknown-serial-option": {
     "exitCode": 2,
-    "stderr": "error: ../../configs/invalid/unknown-serial-option.yml:5: invalid options for rule `playwright-no-serial` at options.maxRetries: unknown field `maxRetries`, expected `allowlist` or `fixtures`\n"
+    "stderr": "error: ../../configs/invalid/unknown-serial-option.yml:5: invalid options for rule `playwright-no-serial` at options.maxRetries: unknown field `maxRetries`, expected one of `allowlist`, `fixtures`, `effort`, `unanalyzable`\n"
   }
 }

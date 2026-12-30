@@ -1,0 +1,5 @@
+tests:
+  python:
+    packages: ["."]
+  rust:
+    packages: ["."]

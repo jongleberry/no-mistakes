@@ -142,7 +142,7 @@ fn queue_namespace_enqueue_edges_snapshot() {
     insta::assert_snapshot!(queues("namespace-enqueue", &["edges"]));
 }
 
-/// A member of a named import is a producer that stays unresolved.
+/// A named namespace export resolves to the queue whose job options are checked.
 #[test]
 fn queue_namespace_enqueue_diagnostics_snapshot() {
     insta::assert_snapshot!(queues_check("namespace-enqueue"));

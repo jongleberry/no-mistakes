@@ -33,7 +33,7 @@ pub use no_mistakes_ts_facts::syntax_helpers::{
 };
 pub(crate) use path_order::{cmp_os_str_paths, sort_os_str_paths};
 pub(crate) use path_remapper::FrozenPathRemapper;
-pub(crate) use source_store::{parse_python, yaml_error_line, MsbuildError};
+pub(crate) use source_store::{is_csharp_path, parse_python, yaml_error_line, MsbuildError};
 #[doc(hidden)]
 pub use source_store::{JsonLoadError, SourceDisableComments, SourceReadOutcome, SourceStore};
 

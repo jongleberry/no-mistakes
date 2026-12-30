@@ -9,7 +9,11 @@ fn plan(case: &str, links: &[(&str, &str)], change: &[&str]) -> Value {
     for (name, target) in links {
         symlink(target, dir.path().join(name)).unwrap();
     }
-    let runner = if case == "ruby" { "rails" } else { "vitest" };
+    let runner = if matches!(case, "ruby" | "relative") {
+        "rails"
+    } else {
+        "vitest"
+    };
     report(
         dir.path(),
         &["tests", "plan", runner, "--full-suite-threshold", "off"],
@@ -84,4 +88,26 @@ fn parent_after_link() {
         &["--changed-file", "target/value.ts"],
     );
     assert_eq!(result["selected_tests"], serde_json::json!([]), "{result}");
+}
+
+fn skipped_alias(case: &str, expected: &str, via: &str) {
+    let result = plan(case, &[("a", "real")], &["--diff", "change.diff"]);
+    let test = &result["selected_tests"][0];
+    assert_eq!(test["test_file"], expected, "{result}");
+    assert_eq!(test["reasons"][0]["via"][0], via, "{result}");
+}
+
+#[test]
+fn skipped_alias_spawn() {
+    skipped_alias("spawn", "spawn.test.ts", "process");
+}
+
+#[test]
+fn skipped_alias_ruby() {
+    skipped_alias("relative", "test/load_test.rb", "ruby");
+}
+
+#[test]
+fn skipped_alias_setup() {
+    skipped_alias("setup", "unit.test.ts", "vitest-setup");
 }

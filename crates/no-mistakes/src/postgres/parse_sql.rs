@@ -1,7 +1,7 @@
 use anyhow::{Context, Result};
 use no_mistakes::cli::print_json;
 use no_mistakes::codebase::postgres::{
-    parse_postgres_source, parse_postgres_sources, PostgresSqlSource,
+    parse_postgres_source, try_parse_postgres_sources, PostgresSqlSource,
 };
 use serde::Deserialize;
 use std::io;
@@ -19,7 +19,7 @@ pub(super) fn run() -> Result<ExitCode> {
         .context("expected a JSON object with sql and optional fileName or an array of these objects on stdin")?;
     match input {
         Sources::Single(source) => print_json(&parse_postgres_source(&source)),
-        Sources::Batch(sources) => print_json(&parse_postgres_sources(&sources)),
+        Sources::Batch(sources) => print_json(&try_parse_postgres_sources(&sources)?),
     }
     Ok(ExitCode::SUCCESS)
 }

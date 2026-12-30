@@ -2,6 +2,7 @@ use anyhow::Result;
 use no_mistakes_core::codebase::dependencies::graph::rust_test_facts::RustTestFacts;
 use no_mistakes_core::codebase::dependencies::graph::{DepGraph, NodeId};
 use no_mistakes_core::codebase::test_discovery::DiscoveredTests;
+use no_mistakes_core::tests::configured_plan::finalize::attach_command_warnings;
 use no_mistakes_core::tests::configured_plan::{
     discover_framework_tests_from_prepared, environment,
 };
@@ -96,6 +97,7 @@ pub(super) fn apply(
         }
     }
     plan.selected_tests = selected.into_values().collect();
+    attach_command_warnings(plan, &prepared.root, &discovered);
     added.sort();
     plan.groups.push(TestPlanGroupResult {
         r#type: "unaccounted".into(),

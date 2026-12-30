@@ -114,10 +114,12 @@ pub fn apply_union(
             super::global_config::discover_all_tests_from_prepared(prepared)
                 .into_iter()
                 .collect();
+        let mut command_warnings = BTreeMap::new();
         let mut targets_by_path: BTreeMap<_, Vec<_>> = BTreeMap::new();
         for &framework in TestFramework::value_variants() {
             let discovered = prepared.discover_tests(framework)?;
             all_tests.extend(discovered.tests);
+            command_warnings.extend(discovered.command_warnings);
             for (path, targets) in discovered.targets_by_path {
                 targets_by_path.entry(path).or_default().extend(targets);
             }
@@ -125,6 +127,7 @@ pub fn apply_union(
         Ok(DiscoveredTests {
             tests: all_tests.into_iter().collect(),
             targets_by_path,
+            command_warnings,
             ..Default::default()
         })
     })?;

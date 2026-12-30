@@ -27,12 +27,23 @@ pub fn for_plan(
             &plan.warnings,
         ),
         Some(framework) => match planned_language(framework) {
-            Some(language) => language_warnings(
-                &prepared.root,
-                Some(language),
-                prepared.source_store(),
-                &plan.warnings,
-            ),
+            Some(language) => {
+                let sources = prepared.source_store();
+                let mut unread = sources
+                    .unread_sources(|_, lang| lang == language || lang == SourceLanguage::Queue);
+                if !args.direct_test_owner
+                    && prepared.graph_is_initialized()
+                    && plan.groups.last().is_some_and(|group| group.remaining > 0)
+                {
+                    let other = sources.unread_sources(|_, lang| {
+                        lang != language && lang != SourceLanguage::Queue
+                    });
+                    if !other.is_empty() && cross::reaches_route(args, prepared) {
+                        unread.extend(other);
+                    }
+                }
+                to_warnings(&prepared.root, unread, &plan.warnings)
+            }
             None => cross::warnings(args, prepared, plan, framework),
         },
     };

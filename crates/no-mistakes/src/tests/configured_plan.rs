@@ -41,7 +41,7 @@ mod discovery;
 mod dotnet_owners;
 pub mod environment;
 mod fallback;
-mod finalize;
+pub mod finalize;
 mod graph;
 pub mod group_selection;
 mod group_selection_types;

@@ -13,6 +13,10 @@ pub(super) fn attach_targets(plan: &mut TestPlan, root: &Path, discovered: &Disc
             }
         }
     }
+    attach_command_warnings(plan, root, discovered);
+}
+
+pub fn attach_command_warnings(plan: &mut TestPlan, root: &Path, discovered: &DiscoveredTests) {
     let command_warnings = plan.selected_tests.iter().filter_map(|test| {
         let path = crate::config::resolve(root, Path::new(&test.test_file));
         let warning = discovered.command_warnings.get(&path)?;

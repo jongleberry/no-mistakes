@@ -167,8 +167,10 @@ const INCOMPLETE_CJS_EXPORTS_MESSAGE: &str =
 include!("diagnostics/human.rs");
 
 mod computed;
+mod jsdoc;
 mod versioned;
 pub use computed::{glob_may_load, may_load};
+pub(crate) use jsdoc::jsdoc_gap_may_name_target;
 mod reason;
 pub(crate) use reason::Reason;
 

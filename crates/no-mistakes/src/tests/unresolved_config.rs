@@ -3,40 +3,11 @@ use crate::config::v2::schema::UnresolvedTestConfig;
 use anyhow::Result;
 use no_mistakes::codebase::ts_resolver::TsConfigDiagnosticKind;
 use std::collections::BTreeSet;
-pub fn warning_type(kind: TsConfigDiagnosticKind) -> &'static str {
-    match kind {
-        TsConfigDiagnosticKind::AmbiguousOwnership => "tsconfig-ambiguous-ownership",
-        TsConfigDiagnosticKind::InvalidConfig => "tsconfig-invalid-config",
-        TsConfigDiagnosticKind::InvalidExtends => "tsconfig-invalid-extends",
-        TsConfigDiagnosticKind::InvalidReference => "tsconfig-invalid-reference",
-        TsConfigDiagnosticKind::UnresolvedPlaywrightProjects => WARNING_TYPE,
-        TsConfigDiagnosticKind::DotnetMsbuildFallback => "dotnet-msbuild-fallback",
-        TsConfigDiagnosticKind::SourceParseError => "source-parse-error",
-        TsConfigDiagnosticKind::UnanalyzableGoSource => "unanalyzable-go-source",
-        TsConfigDiagnosticKind::UnreadableSource => "unreadable-source",
-        TsConfigDiagnosticKind::UnreadRustInclude => "unread-rust-include",
-        TsConfigDiagnosticKind::UnconfiguredLanguage => "unconfigured-language",
-        TsConfigDiagnosticKind::UnreadableLaunchFolder => "unreadable-launch-folder",
-        TsConfigDiagnosticKind::ComputedImport => "computed-import",
-        TsConfigDiagnosticKind::OmittedServerRoute => "omitted-server-route",
-        TsConfigDiagnosticKind::UnplacedRustName => "unplaced-rust-name",
-        TsConfigDiagnosticKind::UnprovenPythonReceiver => "unproven-python-receiver",
-        TsConfigDiagnosticKind::DeletedEntrypoint => "deleted-entrypoint",
-        TsConfigDiagnosticKind::MissingTraversalRoot => "missing-traversal-root",
-        TsConfigDiagnosticKind::UnknownTypesVersion => "unknown-types-version",
-        TsConfigDiagnosticKind::SwiftManifestIncomplete => "swift-manifest-incomplete",
-        TsConfigDiagnosticKind::SwiftXcodeIncomplete => "swift-xcode-incomplete",
-        TsConfigDiagnosticKind::EmptyQueueGlob => super::queue_globs::WARNING_TYPE,
-        TsConfigDiagnosticKind::UnreadableMarkdown => "unreadable-markdown",
-        TsConfigDiagnosticKind::IncompleteCheckout => "incomplete-checkout",
-        TsConfigDiagnosticKind::BuildOutputImportsSkipped => "build-output-imports-skipped",
-    }
-}
 pub mod jest;
 pub(super) mod runner_warnings;
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-mod tests;
-pub use runner_warnings::{apply_project_warnings, apply_vitest_project_warnings};
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod runner_warnings_tests;
+pub use runner_warnings::{apply_project_warnings, apply_vitest_project_warnings, warning_type};
 const WARNING_TYPE: &str = "test-config-fallback";
 pub(super) fn warning(file: String, line: u32, message: String) -> Warning {
     Warning {

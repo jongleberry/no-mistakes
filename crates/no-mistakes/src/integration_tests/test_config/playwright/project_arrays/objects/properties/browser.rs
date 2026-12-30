@@ -141,6 +141,11 @@ pub(super) fn merge_use(options: &mut Options, value: &Expression<'_>, ctx: &Ctx
                     resolve_browser_value(expr, ctx).0
                 };
                 let value = crate::codebase::ts_source::unwrap_ts_wrappers(resolved);
+                if key == "storageState" {
+                    if let Some(path) = storage::joined_path(value, ctx, bindings) {
+                        return BrowserSetting::Override(Some(path));
+                    }
+                }
                 with_value_provenance(
                     BrowserSetting::read(value, ctx.source, is_undefined(value, ctx)),
                     key,

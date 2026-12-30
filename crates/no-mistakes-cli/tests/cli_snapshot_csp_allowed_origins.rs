@@ -470,6 +470,7 @@ fn csp_allowed_origins_constants_json_matches_snapshot() {
             case("constant-returned"),
             case("constant-tested"),
             case("tested-call"),
+            case("tested-receiver"),
             case("unknown-map"),
             case("unknown-pair"),
             case("variable"),

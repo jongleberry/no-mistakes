@@ -108,3 +108,28 @@ fn navigation_only_defaults_on_reachable_exits() {
     assert!(check.get("warnings").is_none(), "{check}");
     assert_eq!(check["routes"][0]["tests"], json!(["e2e/control.spec.ts"]));
 }
+
+#[test]
+fn storage_state_gap_is_advisory_even_in_error_mode() {
+    let plan = plan_for("playwright-fallthrough", "strict.yml", "app/b/page.tsx");
+    assert_eq!(
+        plan["warnings"][0]["type"], "playwright-storage-state-unresolved",
+        "{plan}"
+    );
+    assert_eq!(
+        plan["fallback_reason"],
+        "Playwright storageState paths could not be resolved statically"
+    );
+    let opaque = plan_for("playwright-fallthrough", "opaque.yml", "app/b/page.tsx");
+    assert_eq!(
+        opaque["warnings"][0]["type"], "playwright-storage-state-unresolved",
+        "{opaque}"
+    );
+    let joined = plan_for("playwright-fallthrough", "joined.yml", "nested/auth.json");
+    assert_eq!(joined["warnings"], json!([]), "{joined}");
+    assert_eq!(
+        selected(&joined),
+        ["e2e/control.spec.ts", "e2e/default.spec.ts"],
+        "{joined}"
+    );
+}

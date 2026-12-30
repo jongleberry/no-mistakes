@@ -36,7 +36,6 @@ pub mod jest;
 pub(super) mod runner_warnings;
 pub use runner_warnings::{apply_project_warnings, apply_vitest_project_warnings};
 const WARNING_TYPE: &str = "test-config-fallback";
-
 pub(super) fn warning(file: String, line: u32, message: String) -> Warning {
     Warning {
         r#type: WARNING_TYPE.into(),
@@ -51,13 +50,14 @@ pub(super) fn warning(file: String, line: u32, message: String) -> Warning {
 pub(super) fn diagnostics(plan: &TestPlan) -> impl Iterator<Item = String> + '_ {
     filter_diagnostics(plan, |w| w.r#type == WARNING_TYPE)
 }
-
 pub(super) fn stderr_diagnostics(plan: &TestPlan) -> impl Iterator<Item = String> + '_ {
     filter_diagnostics(plan, |w| {
-        w.r#type == WARNING_TYPE || w.r#type == "project-include-empty"
+        matches!(
+            w.r#type.as_str(),
+            WARNING_TYPE | "project-include-empty" | "playwright-storage-state-unresolved"
+        )
     })
 }
-
 fn filter_diagnostics<'a>(
     plan: &'a TestPlan,
     keep: impl Fn(&Warning) -> bool + 'a,

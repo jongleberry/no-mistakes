@@ -701,6 +701,34 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "tested-receiver": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/page.tsx",
+          "line": 2,
+          "message": "Origin 'https://next.example.com' used for img-src is not allowed by CSP in src/constants/tested-receiver.ts. Add 'https://next.example.com' to img-src in src/constants/tested-receiver.ts or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const next = <img src=\"https://next.example.com/a.png\" alt=\"\" />;"
+        }
+      ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "unknown-map": {
     "exitCode": 1,
     "report": {

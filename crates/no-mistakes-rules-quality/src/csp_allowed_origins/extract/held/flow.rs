@@ -109,10 +109,14 @@ impl<'s, 'a> Flow<'s, 'a> {
                 Taker::Property(name) => (parent, name),
                 Taker::Wrapper => (parent, property),
                 Taker::Expression => {
-                    passed_to_call |= matches!(
-                        nodes.kind(parent),
-                        AstKind::CallExpression(_) | AstKind::NewExpression(_)
-                    );
+                    let arguments = match nodes.kind(parent) {
+                        AstKind::CallExpression(call) => call.arguments.as_slice(),
+                        AstKind::NewExpression(new) => new.arguments.as_slice(),
+                        _ => &[],
+                    };
+                    passed_to_call |= arguments.iter().any(|argument| {
+                        argument.span().contains_inclusive(nodes.kind(node).span())
+                    });
                     (parent, None)
                 }
             };

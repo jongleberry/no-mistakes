@@ -183,4 +183,15 @@ fn join_provenance(left: &ProvenanceState, right: &ProvenanceState) -> Provenanc
     }
 }
 
-use crate::syntax_helpers::statement_always_exits;
+// Only a return or throw discards the branch's writes. A break or continue
+// still carries them to code in the mapper after the loop.
+fn statement_always_exits(statement: &Statement<'_>) -> bool {
+    match statement {
+        Statement::ReturnStatement(_) | Statement::ThrowStatement(_) => true,
+        Statement::BlockStatement(block) => block.body.iter().any(statement_always_exits),
+        Statement::IfStatement(branch) => branch.alternate.as_ref().is_some_and(|alt| {
+            statement_always_exits(&branch.consequent) && statement_always_exits(alt)
+        }),
+        _ => false,
+    }
+}

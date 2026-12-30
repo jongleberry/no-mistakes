@@ -70,7 +70,13 @@ fn export_forms(
                 ExportKind::Const => export.name.as_str(),
                 _ => continue,
             };
-            let import = published.get(name).and_then(|local| bindings.unchanged(local));
+            let import = published.get(name).and_then(|local| {
+                if export.is_type_only && symbols.functions_beside_type_imports.contains(local) {
+                    // The function shadows only the value, never the type.
+                    return bindings.by_local.get(local.as_str()).copied().flatten();
+                }
+                bindings.unchanged(local)
+            });
             forms.extend(import.map(|import| (index, ExportForm::Import(import))));
         }
     }

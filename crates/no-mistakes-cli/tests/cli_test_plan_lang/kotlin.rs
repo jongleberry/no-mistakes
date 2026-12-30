@@ -46,7 +46,7 @@ fn kotlin_commands_warn_only_for_requested_uncertain_tasks() {
 }
 
 #[test]
-fn kotlin_extension_candidates_respect_visibility_and_member_arity() {
+fn kotlin_extension_candidates_respect_visibility_and_keep_member_calls() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/napi/kotlin-extensions");
     let root = root.canonicalize().unwrap();
     let plan = |file: &str| {
@@ -79,6 +79,7 @@ fn kotlin_extension_candidates_respect_visibility_and_member_arity() {
             "mixed/AliasTest.kt",
             "mixed/CompanionTest.kt",
             "mixed/InfixTest.kt",
+            "mixed/MemberTest.kt",
             "mixed/ObjectTest.kt",
             "mixed/OverloadTest.kt",
             "mixed/StarTest.kt",
@@ -141,7 +142,7 @@ fn kotlin_extension_candidates_keep_module_confidence_and_both_reasons() {
 }
 
 #[test]
-fn kotlin_extension_candidates_require_applicable_members_and_cross_source_roots() {
+fn kotlin_extension_candidates_keep_shadowed_receivers_and_cross_source_roots() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/napi/kotlin-member-resolution")
         .canonicalize()
@@ -176,13 +177,23 @@ fn kotlin_extension_candidates_require_applicable_members_and_cross_source_roots
             "app/ImportedTest.kt",
             "app/PeerTest.kt",
             "app/StarTest.kt",
+            "lib/BorderTest.kt",
+            "lib/CatchTest.kt",
             "lib/ConfirmedTest.kt",
+            "lib/DestructureTest.kt",
             "lib/DifferentTest.kt",
+            "lib/FactoryTest.kt",
+            "lib/FrameTest.kt",
             "lib/LambdaTest.kt",
+            "lib/LiteralTest.kt",
             "lib/LoopTest.kt",
+            "lib/MemberTest.kt",
+            "lib/NestedTest.kt",
             "lib/NullableTest.kt",
+            "lib/OverrideTest.kt",
             "lib/PrivateTest.kt",
             "lib/PropertyTest.kt",
+            "lib/WhenTest.kt",
         ]
     );
     for test in tests {

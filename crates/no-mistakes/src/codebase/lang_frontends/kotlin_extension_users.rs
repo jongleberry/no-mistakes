@@ -15,7 +15,6 @@ impl CorrespondenceFacts {
     // not establish a dependency, even when the declaration is unique.
     fn possible_users(&self) -> BTreeMap<PathBuf, BTreeSet<PathBuf>> {
         let mut extensions = BTreeMap::new();
-        let mut members = BTreeSet::new();
         for (path, file) in &self.kotlin {
             for (scope, label) in &file.extensions {
                 extensions
@@ -23,30 +22,12 @@ impl CorrespondenceFacts {
                     .or_insert_with(Vec::new)
                     .push(path);
             }
-            for (class, label, shape) in &file.members {
-                members.insert((
-                    file.namespace.as_str(),
-                    class.as_str(),
-                    label.as_str(),
-                    shape,
-                ));
-            }
         }
         let mut result = BTreeMap::new();
         for (path, file) in &self.kotlin {
             let namespace = file.namespace.as_str();
-            for (label, receiver, shape) in &file.accesses {
-                if let Some(class) = receiver {
-                    let (scope, name) = file
-                        .imports
-                        .get(class)
-                        .map_or((namespace, class.as_str()), |(ns, n)| {
-                            (ns.as_str(), n.as_str())
-                        });
-                    if members.contains(&(scope, name, label.as_str(), shape)) {
-                        continue;
-                    }
-                }
+            // A same-name member does not prove the receiver type or overload.
+            for label in &file.accesses {
                 let imports = file
                     .imports
                     .get(label)

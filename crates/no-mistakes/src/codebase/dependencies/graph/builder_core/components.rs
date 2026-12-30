@@ -147,7 +147,7 @@ pub(super) fn resolve_scripts(
         let web_root = spec.strip_prefix('/');
         let target = match web_root {
             Some(relative) => Some(crate::codebase::ts_resolver::normalize_path(
-                &root.join(relative),
+                &no_mistakes_invocation::RepoPath::resolve_os_path(root, relative),
             )),
             None => resolver.resolve(spec, path),
         };

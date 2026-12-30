@@ -10,7 +10,8 @@ mod scope;
 pub(crate) use scope::*;
 pub use scope::{
     coverage_scope, rule_scope_files_with_roots, select_with_scope, selected_rule_files,
-    selected_rule_files_matching_with_sources, selected_rule_files_with_sources,
+    selected_rule_files_matching_with_sources, selected_rule_files_with_roots_and_sources,
+    selected_rule_files_with_sources,
 };
 
 /// Standalone rule entry points discover each configured target before filtering.
@@ -50,7 +51,8 @@ pub struct AuditedRuleContext<'a> {
     pub scope: super::allow_audit::CheckedScope,
 }
 
-pub(crate) fn check_complete_standalone(
+#[doc(hidden)]
+pub fn check_complete_standalone(
     root: &Path,
     config: &NoMistakesConfig,
     check: impl FnOnce(

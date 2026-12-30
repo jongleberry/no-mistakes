@@ -125,8 +125,7 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
             .validate_rust_source)(rule)
     }),
     (rules::shellcheck_runner::RULE_ID, |rule, context| {
-        rule.strict_rule_options::<rules::shellcheck_runner::Options>()?
-            .validate_paths(rule, context.root)
+        rules::shellcheck_runner::validate_rule(rule, context.root)
     }),
     (rules::structured_config_policy::RULE_ID, |rule, _| {
         (rules::rule_set::quality()

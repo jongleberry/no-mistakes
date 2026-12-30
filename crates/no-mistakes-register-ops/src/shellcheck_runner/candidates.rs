@@ -1,0 +1,123 @@
+use super::Options;
+use no_mistakes_core::codebase::rules::path_filter::RulePathFilter;
+use no_mistakes_core::codebase::ts_source::SourceStore;
+use no_mistakes_core::config::resolve;
+use std::path::{Path, PathBuf};
+
+fn has_bash_shebang_source(header: &str) -> bool {
+    matches!(
+        no_mistakes_actions_engine::shebang::interpreter(header).as_deref(),
+        Some("bash" | "sh")
+    )
+}
+
+const SHEBANG_BYTES: usize = 256;
+
+pub(crate) fn filtered_shell_files(
+    root: &Path,
+    opts: &Options,
+    files: &[PathBuf],
+    target_roots: &[PathBuf],
+    rule_filter: &RulePathFilter,
+) -> Vec<PathBuf> {
+    let mut candidates = collect_shell_files(root, opts, files, target_roots);
+    candidates.retain(|path| rule_filter.is_match(path));
+    candidates
+}
+
+pub(crate) fn filtered_shell_files_with_sources(
+    root: &Path,
+    opts: &Options,
+    files: &[PathBuf],
+    target_roots: &[PathBuf],
+    rule_filter: &RulePathFilter,
+    sources: &SourceStore,
+) -> Vec<PathBuf> {
+    let mut candidates = collect_shell_files_with_sources(root, opts, files, target_roots, sources);
+    candidates.retain(|path| rule_filter.is_match(path));
+    candidates
+}
+
+pub(crate) fn collect_shell_files(
+    root: &Path,
+    opts: &Options,
+    files: &[PathBuf],
+    target_roots: &[PathBuf],
+) -> Vec<PathBuf> {
+    let sh = |p: &Path| p.extension().and_then(|e| e.to_str()) == Some("sh");
+    let mut candidates: Vec<PathBuf> = files.iter().filter(|p| sh(p)).cloned().collect();
+    for dir_rel in &opts.shebang_dirs {
+        let dir = if dir_rel.is_empty() {
+            root.to_path_buf()
+        } else {
+            resolve(root, Path::new(dir_rel))
+        };
+        for path in files {
+            if !path.starts_with(&dir) || sh(path) {
+                continue;
+            }
+            if has_bash_shebang(path) {
+                candidates.push(path.clone());
+            }
+        }
+    }
+    for rel in &opts.shell_files {
+        let abs = resolve(root, Path::new(rel));
+        let in_scope = target_roots.is_empty() || target_roots.iter().any(|r| abs.starts_with(r));
+        if abs.exists() && in_scope {
+            candidates.push(abs);
+        }
+    }
+    candidates.sort();
+    candidates.dedup();
+    candidates
+}
+
+pub(crate) fn collect_shell_files_with_sources(
+    root: &Path,
+    opts: &Options,
+    files: &[PathBuf],
+    target_roots: &[PathBuf],
+    sources: &SourceStore,
+) -> Vec<PathBuf> {
+    let sh = |p: &Path| p.extension().and_then(|e| e.to_str()) == Some("sh");
+    let mut candidates: Vec<PathBuf> = files.iter().filter(|p| sh(p)).cloned().collect();
+    for dir_rel in &opts.shebang_dirs {
+        let dir = if dir_rel.is_empty() {
+            root.to_path_buf()
+        } else {
+            resolve(root, Path::new(dir_rel))
+        };
+        for path in files {
+            if !path.starts_with(&dir) || sh(path) {
+                continue;
+            }
+            if no_mistakes_rule_kernel::source_access::read_language_source(sources, path)
+                .is_some_and(|source| has_bash_shebang_source(&source))
+            {
+                candidates.push(path.clone());
+            }
+        }
+    }
+    for rel in &opts.shell_files {
+        let abs = resolve(root, Path::new(rel));
+        let in_scope = target_roots.is_empty() || target_roots.iter().any(|r| abs.starts_with(r));
+        if abs.exists() && in_scope {
+            candidates.push(abs);
+        }
+    }
+    candidates.sort();
+    candidates.dedup();
+    candidates
+}
+
+pub(crate) fn has_bash_shebang(path: &Path) -> bool {
+    use std::io::Read;
+    let Ok(mut file) = std::fs::File::open(path) else {
+        return false;
+    };
+    let mut buf = [0u8; SHEBANG_BYTES];
+    let n = file.read(&mut buf).unwrap_or(0);
+    let header = std::str::from_utf8(&buf[..n]).unwrap_or("");
+    has_bash_shebang_source(header)
+}

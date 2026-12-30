@@ -15,7 +15,8 @@ pub use no_mistakes_rule_kernel::source_access::{
 };
 pub(crate) use no_mistakes_rule_kernel::source_access::{invalid_utf8, unanalyzable_source};
 
-pub(crate) fn read_selected_source(
+#[doc(hidden)]
+pub fn read_selected_source(
     root: &std::path::Path,
     path: &std::path::Path,
     rule_id: &str,

@@ -3,8 +3,10 @@ use crate::codebase::lang_frontends::{
 };
 include!("rust_symbol_edges.rs");
 include!("php_edges.rs");
+mod linked_imports;
 include!("lock_imports.rs");
 struct FrontendEdgeFlags<'a> {
+    links: Option<&'a LinkedInputs>,
     resources: &'a [PathBuf],
     symbols: bool,
     correspondence: bool,
@@ -21,6 +23,7 @@ fn collect_language_frontend_edges(
     flags: FrontendEdgeFlags<'_>,
 ) -> Vec<Edge> {
     let FrontendEdgeFlags {
+        links,
         resources,
         symbols,
         correspondence,
@@ -39,6 +42,9 @@ fn collect_language_frontend_edges(
     let mut edges = Vec::new();
     if !config_is_empty(&config) {
         let facts = session.lang_frontend_facts(root, all_files, &config, sources);
+        if let Some(links) = links {
+            linked_imports::emit(links, &facts, &mut edges, interner);
+        }
         emit_lock_imports(&facts, options, interner, &mut edges);
         let correspondence_facts = correspondence.then(|| facts.correspondence(sources));
         if !facts.python.template_users.is_empty() {

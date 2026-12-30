@@ -27,6 +27,7 @@ pub struct TsFactContext {
     pub effect_functions: HashMap<String, Option<String>>,
     /// Only diff inputs need semantic import-use comparison for Vitest.
     pub(crate) vitest_diff_files: Arc<crate::fx::PathSet>,
+    pub(crate) plan_links: Option<Arc<crate::codebase::dependencies::graph::LinkedInputs>>,
     pub visible_files: Option<Arc<crate::fx::PathSet>>,
     // Per-file contexts override the root and queue settings but use the same compiled suites.
     pub(crate) server_route_filter: Option<Arc<ServerRouteFactFilter>>,
@@ -156,6 +157,7 @@ impl TsFactContext {
             Arc::make_mut(&mut self.vitest_diff_files)
                 .extend(other.vitest_diff_files.iter().cloned());
         }
+        self.plan_links = self.plan_links.take().or(other.plan_links);
         self.injected_require |= other.injected_require;
         self.json_key_uses = self.json_key_uses.take().or(other.json_key_uses);
         let mut visible = self
@@ -169,31 +171,6 @@ impl TsFactContext {
         if !visible.is_empty() {
             self.visible_files = Some(Arc::new(visible));
         }
-    }
-
-    pub fn matches_server_route(&self, path: &Path) -> bool {
-        self.server_route_filter
-            .as_ref()
-            .is_none_or(|filter| filter.is_match(&self.root, path))
-    }
-
-    pub fn matches_queue_factory(&self, path: &Path) -> bool {
-        self.queue_factory_glob
-            .as_ref()
-            .map(|glob| self.matches_glob(path, glob))
-            .unwrap_or(true)
-    }
-
-    pub fn matches_trpc_router(&self, path: &Path) -> bool {
-        self.trpc_router_glob
-            .as_ref()
-            .is_some_and(|glob| self.matches_glob(path, glob))
-    }
-
-    pub fn matches_glob(&self, path: &Path, glob: &GlobSet) -> bool {
-        path.strip_prefix(&self.root)
-            .map(|rel| glob.is_match(rel))
-            .unwrap_or(false)
     }
 }
 

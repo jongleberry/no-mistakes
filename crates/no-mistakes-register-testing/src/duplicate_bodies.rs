@@ -132,6 +132,10 @@ fn diagnostics_prepared(
         }
         report.collect(&members, rule.message.as_deref());
     }
-    diagnostics.findings.extend(report.finish());
+    let (findings, exact_groups) = report.finish_with_exact_groups();
+    if let Some(session) = session {
+        session.set_duplicate_body_exact_groups(exact_groups, config.rule_is_advisory(RULE_ID));
+    }
+    diagnostics.findings.extend(findings);
     Ok(sorted(diagnostics))
 }

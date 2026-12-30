@@ -13,9 +13,24 @@ pub struct Segment {
     pub syntax: Vec<u64>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct TestSpan {
+    pub outer_start: u32,
+    pub outer_end: u32,
+    pub body_start: u32,
+    pub body_end: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct ReportedTest {
+    pub file: std::sync::Arc<str>,
+    pub span: TestSpan,
+}
+
 pub struct TestBody {
     pub line: usize,
     pub column: usize,
+    pub span: TestSpan,
     pub title: Option<String>,
     pub suite: Option<u32>,
     // An inherited declaration can run in several classes, even in other files.

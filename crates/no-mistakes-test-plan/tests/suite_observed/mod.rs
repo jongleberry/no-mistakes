@@ -1,7 +1,11 @@
+#[path = "../common/mod.rs"]
+mod common;
+
+use common::framework_args;
 use no_mistakes_core::codebase::queries::importers::{compute_with_config, ImportersArgs};
 use no_mistakes_core::codebase::ts_resolver::normalize_path;
 use no_mistakes_core::test_support::{git_commit_all, git_init, materialize_saved_fixture};
-use no_mistakes_core::tests::{PlanArgs, TestFramework};
+use no_mistakes_core::tests::TestFramework;
 use no_mistakes_test_plan::impact::generate_impact_plan;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -11,38 +15,6 @@ static OBSERVER_LOCK: Mutex<()> = Mutex::new(());
 fn lock_observer() -> MutexGuard<'static, ()> {
     no_mistakes_core::tests::hooks::install(&no_mistakes_test_plan::CLI_HOOKS);
     OBSERVER_LOCK.lock().unwrap_or_else(|e| e.into_inner())
-}
-
-fn framework_args(root: &Path, framework: TestFramework) -> PlanArgs {
-    PlanArgs {
-        framework: Some(framework),
-        root: root.to_path_buf(),
-        config: None,
-        tsconfig: None,
-        base: None,
-        head: None,
-        from_git_diff: None,
-        changed_file: vec![root.join("src/unit.ts")],
-        changed_files: None,
-        changes: None,
-        diff: None,
-        diff_stdin: false,
-        diff_command: None,
-        entrypoints: Vec::new(),
-        entrypoint_symbols: Vec::new(),
-        include_symbols: false,
-        diff_content: None,
-        environment: "pre-push".to_string(),
-        limit_percent: None,
-        limit_files: None,
-        global_config_fallback: None,
-        unresolved_config: None,
-        direct_test_owner: false,
-        format: None,
-        json: false,
-        include_comment: false,
-        include_glob: Vec::new(),
-    }
 }
 
 fn queries_fixture_root() -> PathBuf {

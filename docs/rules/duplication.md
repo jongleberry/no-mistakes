@@ -19,6 +19,16 @@ when they share a complete source span, including its start and end offsets.
 This keeps unrelated copies in the same files separate. The finding lists the
 locations so you can extract a helper once for the entire group.
 
+When [`test-no-duplicate-bodies`](test-no-duplicate-bodies.md) reports the same
+set of whole tests as `duplication`, the duplicate-test finding normally
+replaces the clone finding. An advisory duplicate-test finding can replace
+only an advisory clone finding, and only when `baselineRatchet` is absent.
+
+`duplication` still reports partial clones, larger clones (such as clones that
+also cover shared setup), multi-test clones, and any clone where
+`test-no-duplicate-bodies` is disabled, suppressed for a file or test, or does
+not report the group.
+
 Python `.py` files use the same thresholds as the other languages. Class pattern
 attribute names and keyword argument names stay fixed. Comments add no tokens.
 A docstring or import splits the

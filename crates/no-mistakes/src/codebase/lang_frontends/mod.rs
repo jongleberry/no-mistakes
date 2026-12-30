@@ -11,6 +11,7 @@ mod go;
 pub use go::folder_import_path as go_folder_import_path;
 pub(crate) mod go_interfaces;
 pub(crate) mod go_packages;
+mod go_testing;
 mod http_clients;
 pub(crate) mod http_evidence;
 pub(super) mod http_routes;
@@ -101,6 +102,7 @@ pub(crate) use elixir::collect_elixir_facts;
 pub use facts::configured_roots;
 pub(crate) use facts::{module_from_path, LangFactMap, LangFileFacts, RustMembers, SubjectSymbols};
 pub(crate) use go::build::collect_go_facts;
+pub(crate) use go_testing::test_function as go_test_function;
 pub(crate) use http_clients::{extract_dotnet_facts, normalize_route_pattern};
 pub(crate) use http_evidence::{
     call_paths_from_facts, join_route_prefix, methods_compatible, normalize_http_method,

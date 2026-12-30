@@ -160,6 +160,19 @@ A `no-mistakes-disable-line test-no-duplicate-bodies` or
 excludes that registration. Use `no-mistakes-disable-file test-no-duplicate-bodies`
 when the whole file needs an exception. A suppression report lists the excluded test and one matching registration.
 
+## Interaction with `duplication`
+
+When `test-no-duplicate-bodies` reports the same
+set of whole tests as [`duplication`](duplication.md), the duplicate-test finding normally
+replaces the clone finding. An advisory duplicate-test finding can replace
+only an advisory clone finding, and only when `baselineRatchet` is absent.
+
+`duplication` keeps partial
+clones, larger clones (such as clones that also cover shared setup), multi-test
+clones, and clones where `test-no-duplicate-bodies` is disabled, suppressed for
+a file or test, or does not report the group (for example, a consistently
+renamed local variable).
+
 ## Counterexample
 
 ```yaml

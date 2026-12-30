@@ -138,6 +138,7 @@ fn collect_resource_edges(
         interner,
         false,
         ResourceResolvers {
+            links: None,
             module_urls: &module_urls,
             session: &crate::codebase::analysis_session::AnalysisSession::disabled(),
         },

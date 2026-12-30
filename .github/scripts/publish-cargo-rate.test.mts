@@ -1,3 +1,4 @@
+// no-mistakes-disable-file test-correspondence -- covers how publish-cargo.mts paces new crate names; its other tests are in publish-cargo.test.mts.
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { test } from "node:test";

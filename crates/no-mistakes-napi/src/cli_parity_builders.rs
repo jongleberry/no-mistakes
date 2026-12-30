@@ -68,8 +68,11 @@ pub(crate) fn build_plan_args(options: TestsPlanOptions) -> AnyhowResult<no_mist
         global_config_fallback: options.global_config_fallback,
         unresolved_config: options.unresolved_config,
         direct_test_owner: options.direct_test_owner,
-        format: Some(no_mistakes::tests::PlanFormat::Json),
-        json: true,
+        format: Some(match options.format {
+            crate::options::JsonOutputFormat::Json => no_mistakes::tests::PlanFormat::Json,
+            crate::options::JsonOutputFormat::CompactJson => no_mistakes::tests::PlanFormat::CompactJson,
+        }),
+        json: options.format == crate::options::JsonOutputFormat::Json,
         include_comment: options.include_comment,
         include_glob: options.include_glob,
     })

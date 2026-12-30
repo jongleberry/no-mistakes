@@ -1,11 +1,10 @@
 use super::*;
 
-/// Regression test: `check_with_config` (used by both `run_check` and
-/// `check_with_facts`'s missing-graph-universe fallback) must
-/// resolve the `DepGraph`'s `GraphConfigOptions` from the given
-/// `config_path`, not silently fall back to default discovery — `check`
-/// itself delegates to `check_with_config(.., None, ..)`, so this also
-/// covers that `check_with_config(.., Some(path), ..)` genuinely differs.
+/// Regression test: `check_with_config` must resolve the `DepGraph`'s
+/// `GraphConfigOptions` from the given `config_path`, not silently fall back
+/// to default discovery — `check` itself delegates to
+/// `check_with_config(.., None, ..)`, so this also covers that
+/// `check_with_config(.., Some(path), ..)` genuinely differs.
 ///
 /// Reuses the `graph-default-route-config`/`graph-empty-route-config`
 /// fixture pair from the graph module's own config_path tests: the former's

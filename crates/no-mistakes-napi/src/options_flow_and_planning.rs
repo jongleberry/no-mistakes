@@ -1,3 +1,11 @@
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub(crate) enum JsonOutputFormat {
+    #[default]
+    Json,
+    CompactJson,
+}
+
 #[derive(Debug, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct FlowOptions {
@@ -8,6 +16,7 @@ pub(crate) struct FlowOptions {
     pub(crate) direction: Option<String>,
     pub(crate) depth: Option<usize>,
     pub(crate) relationships: Vec<String>,
+    pub(crate) format: JsonOutputFormat,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -17,6 +26,7 @@ pub(crate) struct TestsTargetsOptions {
     pub(crate) root: Option<String>,
     pub(crate) config: Option<String>,
     pub(crate) files: Vec<String>,
+    pub(crate) format: JsonOutputFormat,
 }
 
 fn json_value_presence<'de, D>(deserializer: D) -> Result<Option<Value>, D::Error>
@@ -56,6 +66,7 @@ pub(crate) struct TestsPlanOptions {
     pub(crate) direct_test_owner: bool,
     pub(crate) include_comment: bool,
     pub(crate) include_glob: Vec<String>,
+    pub(crate) format: JsonOutputFormat,
 }
 
 #[derive(Debug, Default, Deserialize)]

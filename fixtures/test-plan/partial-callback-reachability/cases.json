@@ -182,5 +182,13 @@
     "test/setup.ts": "known",
     "README.md": "none",
     "warning": "jest-setup-dynamic"
+  },
+  {
+    "runner": "vitest",
+    "name": "merge-local",
+    "source.js": "known",
+    "test/setup.ts": "known",
+    "README.md": "none",
+    "warning": null
   }
 ]

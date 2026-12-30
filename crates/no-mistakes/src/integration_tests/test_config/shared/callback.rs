@@ -18,6 +18,7 @@ pub(in crate::integration_tests::test_config) fn changed<'a>(
     bindings: &Bindings<'a>,
     functions: &FnMap<'a>,
     selects: fn(&str) -> bool,
+    reader: impl Fn(&Expression<'a>) -> bool,
     constant: impl Fn(&str) -> bool,
 ) -> bool {
     let Some((Statement::ReturnStatement(_), prefix)) = body.statements.split_last() else {
@@ -28,7 +29,7 @@ pub(in crate::integration_tests::test_config) fn changed<'a>(
     let mut exposed = Names::new(bindings, functions, None);
     for statement in prefix {
         // Plain const aliases are followed from their uses through bindings.
-        if !inert_statement(statement) {
+        if !inert_statement(statement) && !reader_declaration(statement, &reader) {
             exposed.visit_statement(statement);
         }
     }
@@ -38,6 +39,29 @@ pub(in crate::integration_tests::test_config) fn changed<'a>(
             .seen
             .intersection(&returned.seen)
             .any(|name| !constant(name))
+}
+
+// A known config constructor only reads its inputs. Still inspect the
+// statement if evaluating any argument could itself expose a setting.
+fn reader_declaration<'a>(
+    statement: &Statement<'a>,
+    reader: &impl Fn(&Expression<'a>) -> bool,
+) -> bool {
+    let Statement::VariableDeclaration(vars) = statement else {
+        return false;
+    };
+    vars.kind.is_const()
+        && vars.declarations.iter().all(|item| {
+            let Some(Expression::CallExpression(call)) = &item.init else {
+                return false;
+            };
+            super::binding_identifier_name(&item.id).is_some()
+                && reader(&call.callee)
+                && call
+                    .arguments
+                    .iter()
+                    .all(|arg| arg.as_expression().is_some_and(super::inert_value))
+        })
 }
 
 struct Names<'a, 'b> {

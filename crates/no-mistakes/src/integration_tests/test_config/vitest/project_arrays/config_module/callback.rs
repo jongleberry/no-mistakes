@@ -170,6 +170,18 @@ fn read_return(
             &scoped.bindings,
             &scoped.functions,
             |key| ROOT_KEYS.contains(&key) || TEST_KEYS.contains(&key),
+            |callee| {
+                let Expression::Identifier(id) = unwrap_ts_wrappers(callee) else {
+                    return false;
+                };
+                scoped.imports.get(id.name.as_str()).is_some_and(|import| {
+                    matches!(import.source.as_str(), "vitest/config" | "vite")
+                        && matches!(
+                            import.imported.as_str(),
+                            "mergeConfig" | "defineConfig" | "defineProject"
+                        )
+                })
+            },
             |name| effects::is_constant(name, &scoped),
         )
     }) {

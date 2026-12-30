@@ -128,6 +128,7 @@ pub(super) fn changed<'a>(
             &functions,
             |key| lists::SETTINGS.contains(&key),
             |_| false,
+            |_| false,
         )
     })
 }

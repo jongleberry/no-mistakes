@@ -172,4 +172,30 @@ fn playwright_candidate_edges_do_not_confirm_node_coverage() {
     assert_eq!(batch["reports"][1]["result"]["tests"][0]["file"], "desktop/orders.pw.ts");
 }
 
-include!("tests/playwright_fetch_alias.rs");
+#[test]
+fn playwright_fetches_use_the_pages_own_tsconfig() {
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/napi/playwright-app-alias");
+    let fixture = no_mistakes::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    let options = || crate::options::test_json_arg(json!({ "root": root }).to_string());
+    let edges: serde_json::Value =
+        serde_json::from_str(&playwright_edges_json_impl(options()).unwrap()).unwrap();
+    let tests: serde_json::Value =
+        serde_json::from_str(&playwright_tests_json_impl(options()).unwrap()).unwrap();
+    assert_eq!(tests["tests"][0]["fetchApis"], json!(["GET /api/items"]));
+    assert!(edges["edges"].as_array().unwrap().iter().any(|edge| {
+        edge["kind"] == "fetch" && edge["path"] == "/api/items"
+    }));
+
+    let request = json!({
+        "root": root,
+        "reports": [{ "type": "playwrightEdges" }, { "type": "playwrightTests" }]
+    });
+    let batch = super::analyze_project::analyze_project_json_impl(
+        crate::options::test_json_arg(request.to_string()),
+    ).unwrap();
+    let batch: serde_json::Value = serde_json::from_str(&batch).unwrap();
+    assert_eq!(batch["reports"][0]["result"], edges);
+    assert_eq!(batch["reports"][1]["result"], tests);
+}

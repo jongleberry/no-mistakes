@@ -18,12 +18,19 @@ pub(super) fn is_language_native_change(
     root: &Path,
     config: &NoMistakesConfig,
     rel: &str,
+    sources: &no_mistakes::codebase::ts_source::SourceStore,
 ) -> bool {
     let Some(rule) = language_rule(framework) else {
         return false;
     };
     let rel = slash_path(rel);
-    matches_rule(&rule, &rel, root, configured_roots(framework, config))
+    matches_rule(
+        &rule,
+        &rel,
+        root,
+        &configured_roots(root, framework, config),
+        sources,
+    )
 }
 
 pub(super) fn is_linked_language_native_change(
@@ -32,15 +39,16 @@ pub(super) fn is_linked_language_native_change(
     config: &NoMistakesConfig,
     path: &Path,
     links: Option<&no_mistakes::codebase::dependencies::graph::LinkedInputs>,
+    sources: &no_mistakes::codebase::ts_source::SourceStore,
 ) -> bool {
     let rel = slash_path(&relative_path(root, path));
-    if is_language_native_change(framework, root, config, &rel) {
+    if is_language_native_change(framework, root, config, &rel, sources) {
         return true;
     }
     links.is_some_and(|inputs| {
         inputs.directory_aliases(path).iter().any(|alias| {
             let alias_rel = slash_path(&relative_path(root, alias));
-            is_language_native_change(framework, root, config, &alias_rel)
+            is_language_native_change(framework, root, config, &alias_rel, sources)
         })
     })
 }
@@ -81,13 +89,20 @@ pub(super) fn language_fallback_tests(
             discovered
                 .targets_by_path
                 .get(*test)
-                .is_some_and(|targets| {
-                    targets.iter().any(|target| {
-                        target
-                            .config
-                            .as_deref()
-                            .is_some_and(|config| owners.contains(&normalize_root(config)))
-                    })
+                .into_iter()
+                .flatten()
+                .filter_map(|target| target.config.as_ref())
+                .any(|entry| {
+                    if framework != TestFramework::Dart {
+                        return owners.contains(&normalize_root(entry));
+                    }
+                    // Discovery preserves the configured spelling of the checkout root.
+                    crate::codebase::dependencies::dart_package_roots(
+                        root,
+                        std::slice::from_ref(entry),
+                    )
+                    .iter()
+                    .any(|path| owners.contains(path))
                 })
         })
         .cloned()
@@ -101,7 +116,7 @@ pub(super) fn owning_root(
     trigger_file: &Path,
 ) -> Option<String> {
     let rel = slash_path(&relative_path(root, trigger_file));
-    configured_roots(framework, config)
+    configured_roots(root, framework, config)
         .iter()
         .map(|entry| normalize_root(entry))
         .filter(|entry| {
@@ -113,8 +128,12 @@ pub(super) fn owning_root(
         .max_by_key(String::len)
 }
 
-fn configured_roots(framework: TestFramework, config: &NoMistakesConfig) -> &[String] {
-    match framework {
+fn configured_roots<'a>(
+    root: &Path,
+    framework: TestFramework,
+    config: &'a NoMistakesConfig,
+) -> std::borrow::Cow<'a, [String]> {
+    std::borrow::Cow::Borrowed(match framework {
         TestFramework::Python => &config.tests.python.packages,
         TestFramework::Go => &config.tests.go.modules,
         TestFramework::Cargo => &config.tests.rust.packages,
@@ -123,9 +142,14 @@ fn configured_roots(framework: TestFramework, config: &NoMistakesConfig) -> &[St
         TestFramework::Java => &config.tests.java.packages,
         TestFramework::Kotlin => &config.tests.kotlin.packages,
         TestFramework::Elixir => &config.tests.elixir.apps,
-        TestFramework::Dart => &config.tests.dart.packages,
+        TestFramework::Dart => {
+            return std::borrow::Cow::Owned(crate::codebase::dependencies::dart_package_roots(
+                root,
+                &config.tests.dart.packages,
+            ));
+        }
         _ => &[],
-    }
+    })
 }
 
 fn under_roots(rel: &str, roots: &[String]) -> bool {

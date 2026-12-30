@@ -53,6 +53,25 @@ fn build_yaml_change_falls_back_to_package_tests() {
 }
 
 #[test]
+fn dart_library_change_falls_back_for_nested_and_dotted_roots() {
+    let root = fixture("dart-nested-ownership");
+    for package in ["packages/child", "app"] {
+        let report = plan(
+            root.to_str().unwrap(),
+            &format!("{package}/lib/sample_test.dart"),
+        );
+        assert_eq!(report["fallback_triggered"], true, "{report}");
+        let tests = report["selected_tests"].as_array().unwrap();
+        assert_eq!(tests.len(), 1, "{report}");
+        assert_eq!(
+            tests[0]["test_file"],
+            format!("{package}/test/example_test.dart"),
+            "{report}"
+        );
+    }
+}
+
+#[test]
 fn unrelated_build_files_do_not_trigger_dart_package_fallback() {
     let root = fixture("dart-runner-config-fallback");
     for changed in ["cloudbuild.yaml", ".github/workflows/build.yaml"] {

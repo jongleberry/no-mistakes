@@ -1,4 +1,4 @@
-<!-- cspell:ignore haml jbuilder Robolectric -->
+<!-- cspell:ignore haml jbuilder resx Robolectric -->
 
 # `no-mistakes tests plan`
 

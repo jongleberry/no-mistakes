@@ -29,6 +29,8 @@ crate-type = ["rlib"]
 anyhow = "1"
 dashmap = "6.2.1"
 globset = "0.4"
+jsonc-parser = { version = "0.34", features = ["serde", "serde_json"] }
+no-mistakes-config.workspace = true
 no-mistakes-core.workspace = true
 no-mistakes-invocation.workspace = true
 no-mistakes-lockfile.workspace = true
@@ -43,6 +45,7 @@ semver = { version = "1", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order", "raw_value"] }
 serde_yaml.workspace = true
+spdx = "0.13.8"
 syn = { version = "3", default-features = false, features = ["parsing", "printing", "full", "visit"] }
 toml = { version = "1.1", default-features = false, features = ["std", "parse", "serde"] }
 url = "2.5"

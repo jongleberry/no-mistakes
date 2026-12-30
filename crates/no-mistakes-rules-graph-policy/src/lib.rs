@@ -2,18 +2,21 @@
 
 pub(crate) mod call_site_allow;
 pub mod cross_module;
+pub mod declared_payload_compatibility;
+pub mod dependency_license_policy;
 pub mod entrypoint_effect_barrier;
 pub mod forbidden_calls;
 pub mod forbidden_dependencies;
 pub mod forbidden_workspace_closure;
 pub mod no_cross_package_relative_imports;
 pub mod no_single_enqueue_in_loop;
+pub mod production_dependency_declarations;
 pub mod production_exports_test_only;
 pub mod query_reached_per_item;
 pub mod required_entrypoint_reachability;
 pub mod unconstructed_error_class;
 
-use no_mistakes_core::codebase::rules::rule_set::graph_policy::ExportDepRules;
+use no_mistakes_core::codebase::rules::rule_set::graph_policy::{ExportDepRules, PolicyRules};
 use no_mistakes_core::codebase::rules::rule_set::GraphPolicyRules;
 
 /// Registered graph and policy rule table wired by the `no-mistakes` facade.
@@ -50,6 +53,15 @@ pub static RULES: GraphPolicyRules = GraphPolicyRules {
         relative_imports_accept_options: no_cross_package_relative_imports::accept_declared_options,
         relative_imports_validate_options: no_cross_package_relative_imports::validate_options,
         relative_imports_check: no_cross_package_relative_imports::check,
+    },
+    policy: PolicyRules {
+        declared_payload_diagnostics:
+            declared_payload_compatibility::diagnostics_with_files_and_sources,
+        dependency_license_validate: dependency_license_policy::validate_rule,
+        dependency_license_diagnostics:
+            dependency_license_policy::diagnostics_with_files_and_sources,
+        production_dep_check:
+            production_dependency_declarations::check_with_files_sources_and_facts,
     },
 };
 

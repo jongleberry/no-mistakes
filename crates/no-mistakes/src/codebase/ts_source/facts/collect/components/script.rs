@@ -30,7 +30,7 @@ struct ScriptState<'a> {
     error: Option<String>,
 }
 
-impl<'a> ScriptState<'a> {
+impl ScriptState<'_> {
     fn new() -> Self {
         Self {
             depth: 0,

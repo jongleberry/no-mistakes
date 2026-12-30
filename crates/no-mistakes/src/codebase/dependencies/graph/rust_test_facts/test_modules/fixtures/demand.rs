@@ -1,4 +1,4 @@
-use super::reachability::{expand_reverse_reachable, package_name_matches};
+use super::reachability::expand_reverse_reachable;
 use super::{
     build_fixture_indexes, intern_file, resolve_fixture_spec, Edge, EdgeKind, NodeId, PathInterner,
 };
@@ -11,7 +11,6 @@ use std::path::{Path, PathBuf};
 #[derive(Debug, Default)]
 pub(crate) struct RustFixtureSeeds {
     pub(crate) nodes: Vec<NodeId>,
-    pub(crate) lockfile_packages: FxHashSet<String>,
 }
 
 /// Compact per-reader fixture specs retained when full fixture expansion is
@@ -61,14 +60,6 @@ pub(crate) fn materialize_rust_fixture_edges(
     ) {
         frontier.push(NodeId::file(page));
     }
-    if !demand.lockfile_packages.is_empty() {
-        for (node, spec) in graph.imported_modules() {
-            if package_name_matches(spec, &demand.lockfile_packages) {
-                frontier.push(node.clone());
-            }
-        }
-    }
-
     let mut visited = FxHashSet::default();
     let mut reachable = PathSet::default();
     expand_reverse_reachable(graph, frontier, &mut visited, &mut reachable);

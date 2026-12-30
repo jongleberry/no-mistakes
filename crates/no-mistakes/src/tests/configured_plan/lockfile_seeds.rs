@@ -69,6 +69,20 @@ pub(crate) fn first_untraceable_lockfile_dependency(
         })
 }
 
+pub(in crate::tests) fn package_starts(
+    graph: &DepGraph,
+    prepared: &crate::tests::prepared_plan::PreparedTestPlanRequest,
+    changes: &[crate::tests::prepared_plan::LockfileChangedPackage],
+    workspace_map: &WorkspaceMap,
+    one_search: bool,
+) -> Vec<Vec<package_scope::ScopedImporterStart>> {
+    let subpaths = package_scope::PackageSubpaths::of(graph, prepared, changes);
+    changes
+        .iter()
+        .map(|change| subpaths.start_nodes(graph, change, workspace_map, one_search))
+        .collect()
+}
+
 pub(super) fn lockfile_seed_candidates(
     lockfile_changed_packages: &[crate::tests::prepared_plan::LockfileChangedPackage],
     workspace_map: &WorkspaceMap,
@@ -82,12 +96,13 @@ pub(super) fn lockfile_seed_candidates(
     let mut candidates_map: std::collections::BTreeMap<String, SelectedTest> =
         std::collections::BTreeMap::new();
     let mut untraceable_dependencies = std::collections::BTreeSet::new();
-    let subpaths = package_scope::PackageSubpaths::of(graph, prepared, lockfile_changed_packages);
-
-    let starts: Vec<_> = lockfile_changed_packages
-        .iter()
-        .map(|change| subpaths.start_nodes(graph, change, workspace_map, true))
-        .collect();
+    let starts = package_starts(
+        graph,
+        prepared,
+        lockfile_changed_packages,
+        workspace_map,
+        true,
+    );
     let mut reasons = crate::tests::plan_types::PackageReasons::with_limit(reason_limit);
     let mut walks = walks::Walks::new(&starts);
     for (change, start_nodes) in lockfile_changed_packages.iter().zip(&starts) {

@@ -179,7 +179,6 @@ fn demand_scoped_fixtures_skip_unreachable_and_materialize_reachable_targets() {
         graph.append_canonical_edges(edges);
         let seeds = RustFixtureSeeds {
             nodes: vec![NodeId::file(seed)],
-            lockfile_packages: Default::default(),
         };
         let observer = InvocationObserver::new(true);
         {
@@ -256,7 +255,6 @@ fn demand_scoped_fixtures_preserve_computed_fixture_readers() {
     graph.append_canonical_edges(edges);
     let seeds = RustFixtureSeeds {
         nodes: vec![NodeId::file(&data_file)],
-        lockfile_packages: Default::default(),
     };
     materialize_rust_fixture_edges(&mut graph, &root, &files, &seeds, &sources, &interner);
     let computed = graph

@@ -29,13 +29,18 @@ pub(crate) fn applies(file: &str, framework: Option<TestFramework>) -> bool {
 }
 
 impl PreparedTestPlanRequest {
+    pub(in crate::tests) fn package_changes(
+        &self,
+    ) -> std::borrow::Cow<'_, [LockfileChangedPackage]> {
+        self.package_manifest_analysis
+            .with_resolution_seeds(&self.lockfile_changed_packages)
+    }
+
     pub(crate) fn framework_packages(
         &self,
         framework: TestFramework,
     ) -> std::borrow::Cow<'_, [LockfileChangedPackage]> {
-        let packages = self
-            .package_manifest_analysis
-            .with_resolution_seeds(&self.lockfile_changed_packages);
+        let packages = self.package_changes();
         let accepts =
             |change: &LockfileChangedPackage| applies(&change.lockfile_rel, Some(framework));
         if packages.iter().all(accepts) {

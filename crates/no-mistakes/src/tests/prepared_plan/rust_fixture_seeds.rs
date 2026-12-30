@@ -6,6 +6,9 @@ use crate::codebase::dependencies::graph::rust_test_facts::{
 use crate::codebase::dependencies::graph::{DepGraph, GraphFiles, NodeId};
 use crate::codebase::ts_resolver::normalize_path;
 use crate::fx::FxHashSet;
+use crate::tests::configured_plan::lockfile_seeds::{
+    package_scope::ScopedImporterStart, package_starts,
+};
 use std::path::Path;
 
 /// Returns `Some(seeds)` when Rust fixture edges can be demand-scoped to the
@@ -39,31 +42,38 @@ pub(super) fn rust_fixture_seeds(request: &PreparedTestPlanRequest) -> Option<Ru
         let file = symbol.split_once('#').map_or(symbol.as_str(), |(f, _)| f);
         push_file(&request.root.join(file));
     }
-    let lockfile_packages: FxHashSet<String> = request
-        .lockfile_changed_packages
-        .iter()
-        .map(|pkg| pkg.package_name.clone())
-        .collect();
-    Some(RustFixtureSeeds {
-        nodes,
-        lockfile_packages,
-    })
+    Some(RustFixtureSeeds { nodes })
 }
 
 impl RustFixtureSeeds {
     pub(super) fn materialize(
-        &self,
+        mut self,
         request: &PreparedTestPlanRequest,
         files: &GraphFiles,
         graph: &mut DepGraph,
         interner: &PathInterner,
     ) {
         crate::perf_trace::trace("graph.rust_fixture_edges", || {
+            let packages = request.package_changes();
+            let starts = package_starts(graph, request, &packages, &request.workspace_map, true);
+            if starts.iter().any(Vec::is_empty) {
+                // An untraceable package cannot justify pruning any fixture.
+                self.nodes = files.all().iter().map(NodeId::file).collect();
+            } else {
+                for start in starts.into_iter().flatten() {
+                    match start {
+                        ScopedImporterStart::Direct(nodes) => self.nodes.extend(nodes),
+                        ScopedImporterStart::Prefixed(entries) => self
+                            .nodes
+                            .extend(entries.into_iter().map(|(_, importer, _)| importer)),
+                    }
+                }
+            }
             materialize_rust_fixture_edges(
                 graph,
                 &request.root,
                 files.all(),
-                self,
+                &self,
                 &request.sources,
                 interner,
             );

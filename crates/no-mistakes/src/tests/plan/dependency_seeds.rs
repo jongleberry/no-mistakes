@@ -2,7 +2,7 @@ use super::{
     global_config_fallback, relative_path, warnings, Confidence, ImpactReason, PlanArgs,
     SelectedTest, TestPlan, Warning, WarningKey,
 };
-use crate::tests::configured_plan::lockfile_seeds::package_scope::PackageSubpaths;
+use crate::tests::configured_plan::lockfile_seeds::package_starts;
 use crate::tests::configured_plan::native_semantic_seeds::NativeSemanticSeedResult;
 use crate::tests::prepared_plan::PreparedTestPlanRequest;
 use crate::tests::{push_unique_warnings, untraceable_package_dependency_warning};
@@ -47,16 +47,10 @@ pub(super) fn trace_and_fallback(
     let root = &prepared.root;
     let workspace_map = &prepared.workspace_map;
     let mut untraceable_dependencies = BTreeSet::new();
-    let packages = prepared
-        .package_manifest_analysis
-        .with_resolution_seeds(&prepared.lockfile_changed_packages);
-    let subpaths = PackageSubpaths::of(graph, prepared, &packages);
+    let packages = prepared.package_changes();
     // Only a plan without a framework can have symbol nodes in its graph.
     let one_search = args.framework.is_some() || !args.include_symbols;
-    let starts: Vec<_> = packages
-        .iter()
-        .map(|change| subpaths.start_nodes(graph, change, workspace_map, one_search))
-        .collect();
+    let starts = package_starts(graph, prepared, &packages, workspace_map, one_search);
     let mut reasons =
         crate::tests::plan_types::PackageReasons::with_limit(prepared.output.trace_limit(args));
     let mut walks = Walks::new(&starts);

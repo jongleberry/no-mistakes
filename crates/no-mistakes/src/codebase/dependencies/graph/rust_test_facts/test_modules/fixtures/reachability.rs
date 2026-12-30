@@ -3,25 +3,6 @@ use crate::codebase::dependencies::graph::DepGraph;
 use crate::fx::{FxHashSet, PathSet};
 use std::collections::VecDeque;
 
-pub(super) fn package_name_matches(spec: &str, packages: &FxHashSet<String>) -> bool {
-    if packages.is_empty() {
-        return false;
-    }
-    if packages.contains(spec) {
-        return true;
-    }
-    if let Some((first, rest)) = spec.split_once('/') {
-        if first.starts_with('@') {
-            if let Some((second, _)) = rest.split_once('/') {
-                return packages.contains(&format!("{first}/{second}"));
-            }
-            return packages.contains(spec);
-        }
-        return packages.contains(first);
-    }
-    false
-}
-
 pub(super) fn expand_reverse_reachable(
     graph: &DepGraph,
     frontier: Vec<NodeId>,

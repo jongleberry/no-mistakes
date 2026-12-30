@@ -7,7 +7,7 @@ pub(super) fn scan_settings<'a>(
     spread: impl Fn(&'a Expression<'a>) -> Vec<String>,
     direct: impl Fn(&'a Expression<'a>) -> Vec<String>,
 ) -> Vec<String> {
-    use oxc_ast::ast::ObjectPropertyKind::*;
+    use oxc_ast::ast::ObjectPropertyKind::{ObjectProperty, SpreadProperty};
     let mut urls = std::collections::BTreeSet::new();
     for property in object.properties.iter().rev() {
         match property {

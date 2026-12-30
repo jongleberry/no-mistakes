@@ -248,3 +248,66 @@ fn auto_data_respects_output_items_and_project_boundaries() {
         }
     }
 }
+
+#[test]
+fn auto_data_preserves_untraceable_central_package_and_fallback_tests() {
+    let fixture = super::saved_fixture::materialize("test-plan", "dotnet-auto-mixed");
+    let root = fixture.path();
+    super::git_init(root);
+    let props = "Directory.Packages.props";
+    let data = "Menu.Tests/large.json";
+    super::replace_from_change(root, "bump.props", props);
+    let baseline = super::semantic_plan(root, props, true);
+    super::replace_from_change(root, "large.json", data);
+    let output = run(&[
+        "tests",
+        "plan",
+        "dotnet",
+        "--root",
+        root.to_str().unwrap(),
+        "--base",
+        "HEAD",
+        "--changed-file",
+        props,
+        "--changed-file",
+        data,
+        "--global-config-fallback",
+        "true",
+        "--full-suite-threshold=off",
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    let mixed: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    for report in [&baseline, &mixed] {
+        let selected: std::collections::BTreeSet<_> = report["selected_tests"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|test| test["test_file"].as_str().unwrap())
+            .collect();
+        assert_eq!(
+            selected,
+            ["Menu.Tests/MenuTests.cs", "Other.Tests/OtherTests.cs"].into(),
+            "{report}"
+        );
+        assert_eq!(report["fallback_triggered"], true, "{report}");
+        assert!(
+            report["warnings"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|warning| warning["type"] == "dotnet-dependency-untraceable"
+                    && warning["file"] == props),
+            "{report}"
+        );
+    }
+    assert!(
+        mixed["warnings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|warning| warning["type"] == "unaccounted-change" && warning["file"] == data),
+        "{mixed}"
+    );
+}

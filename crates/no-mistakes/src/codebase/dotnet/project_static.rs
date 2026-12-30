@@ -179,7 +179,7 @@ impl super::DotnetFactMap {
                 .any(|file| project.copied_files.contains(file))
                 && project.compile_files.iter().any(|file| is_test(file))
             {
-                self.projects.insert(path.clone(), project);
+                self.discovered_copy_owners.push(project);
             }
         }
     }

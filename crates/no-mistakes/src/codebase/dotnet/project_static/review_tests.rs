@@ -207,5 +207,9 @@ fn unreadable_copy_owner_reports_failure_and_keeps_readable_projects() {
         MsbuildError::Project { path, reason }
             if path == missing && reason.contains("Cannot read project copy items")
     )));
-    assert!(facts.projects[&menu].copied_files.contains(&changed));
+    assert!(facts.projects.is_empty());
+    let owners = &facts.discovered_copy_owners;
+    assert_eq!(owners.len(), 1);
+    assert_eq!(owners[0].project_path, menu);
+    assert!(owners[0].copied_files.contains(&changed));
 }

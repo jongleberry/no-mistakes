@@ -1,9 +1,45 @@
 use super::super::spreads::Scope;
 use super::super::{apply_object_properties, shared, JestRawOptions};
+use super::eval::ParamValue;
+use super::function::Param;
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use anyhow::Result;
-use oxc_ast::ast::{Argument, CallExpression, Expression};
+use oxc_ast::ast::{Argument, CallExpression, Expression, UnaryOperator};
 use std::collections::{BTreeMap, BTreeSet};
+
+pub(super) fn bind_params<'a>(
+    params_def: &[Param<'a>],
+    call_args: &[&'a Expression<'a>],
+    site_bindings: &BTreeMap<String, &'a Expression<'a>>,
+) -> BTreeMap<&'a str, ParamValue<'a>> {
+    params_def
+        .iter()
+        .enumerate()
+        .map(|(i, p)| {
+            let arg = call_args
+                .get(i)
+                .copied()
+                .filter(|expr| !is_undefined_arg(expr, site_bindings));
+            let val = match (arg, p.default) {
+                (Some(arg), _) => ParamValue::Site(arg),
+                (None, Some(def)) => ParamValue::Target(def),
+                (None, None) => ParamValue::Omitted,
+            };
+            (p.name, val)
+        })
+        .collect()
+}
+
+pub(super) fn is_undefined_arg(
+    expr: &Expression<'_>,
+    bindings: &BTreeMap<String, &Expression<'_>>,
+) -> bool {
+    match unwrap_ts_wrappers(expr) {
+        Expression::Identifier(id) => id.name == "undefined" && !bindings.contains_key("undefined"),
+        Expression::UnaryExpression(unary) => unary.operator == UnaryOperator::Void,
+        _ => false,
+    }
+}
 
 pub(super) fn apply_fallback_args(
     call: &CallExpression<'_>,

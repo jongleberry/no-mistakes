@@ -32,7 +32,7 @@ fn extract_params<'a>(
         let param = match &item.pattern {
             BindingPattern::BindingIdentifier(id) => Param {
                 name: id.name.as_str(),
-                default: None,
+                default: item.initializer.as_deref(),
             },
             BindingPattern::AssignmentPattern(assign) => {
                 let BindingPattern::BindingIdentifier(id) = &assign.left else {

@@ -460,3 +460,36 @@ fn jest_json_empty_override_clears_earlier_setups_and_mapper() {
         );
     }
 }
+
+#[test]
+fn jest_factory_default_param_and_undefined_use_default_object() {
+    for fixture in [
+        "jest-factory-default-param",
+        "jest-factory-default-param-undefined",
+    ] {
+        for changed in ["setup/after.js", "setup/env.js", "jest.base.cjs"] {
+            let plan = run_plan(fixture, changed);
+            assert_eq!(selected(&plan), vec!["src/app.test.js"], "{fixture}/{changed}: {plan}");
+            assert!(
+                plan["warnings"].as_array().unwrap().is_empty(),
+                "{fixture}/{changed}: {plan}"
+            );
+        }
+    }
+}
+
+#[test]
+fn jest_factory_unreadable_and_destructured_defaults_warn() {
+    for fixture in [
+        "jest-factory-default-param-unread",
+        "jest-factory-destructured-default",
+    ] {
+        let plan = run_plan(fixture, "jest.base.cjs");
+        assert_eq!(selected(&plan), vec!["src/app.test.js"], "{fixture}: {plan}");
+        assert_eq!(plan["fallback_triggered"], true, "{fixture}: {plan}");
+        assert!(
+            !plan["warnings"].as_array().unwrap().is_empty(),
+            "{fixture}: {plan}"
+        );
+    }
+}

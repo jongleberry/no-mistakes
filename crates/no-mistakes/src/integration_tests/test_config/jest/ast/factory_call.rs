@@ -13,7 +13,7 @@ use super::{factory, setup, shared, JestRawOptions};
 use crate::codebase::ts_source::{line_number, unwrap_ts_wrappers};
 use crate::integration_tests::runner_config::record_unresolved_jest_config;
 use anyhow::Result;
-use eval::{apply_factory_body, EvalEnv, FactoryCtx, ParamValue};
+use eval::{apply_factory_body, EvalEnv, FactoryCtx};
 use export::{lookup_export, top_level_functions, ExportLookup};
 use function::extract_callable;
 use oxc_ast::ast::{CallExpression, Expression, Program};
@@ -141,18 +141,7 @@ fn evaluate_imported(
                 let Some((params_def, body_expr)) = extract_callable(callee) else {
                     return Ok(false);
                 };
-                let params = params_def
-                    .iter()
-                    .enumerate()
-                    .map(|(i, p)| {
-                        let val = match (call_args.get(i), p.default) {
-                            (Some(arg), _) => ParamValue::Site(arg),
-                            (None, Some(def)) => ParamValue::Target(def),
-                            (None, None) => ParamValue::Omitted,
-                        };
-                        (p.name, val)
-                    })
-                    .collect();
+                let params = commit::bind_params(&params_def, call_args, site.bindings);
                 let ctx = FactoryCtx {
                     params,
                     site: EvalEnv {

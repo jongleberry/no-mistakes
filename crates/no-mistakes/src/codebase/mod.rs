@@ -35,7 +35,8 @@ pub mod postgres;
 #[doc(hidden)]
 pub mod postgres_analysis;
 pub mod queries;
-pub(crate) mod relative_path;
+#[doc(hidden)]
+pub mod relative_path;
 #[doc(hidden)]
 pub mod rule_analysis_hooks;
 pub mod rules;
@@ -68,7 +69,8 @@ pub mod workflow_topology;
 #[doc(hidden)]
 pub mod workspace_resolution;
 pub mod workspaces;
-pub(crate) mod yaml_document;
+#[doc(hidden)]
+pub mod yaml_document;
 
 pub use dependencies::{Direction, TraverseArgs, TraverseProjection};
 pub use symbols::SymbolsArgs;

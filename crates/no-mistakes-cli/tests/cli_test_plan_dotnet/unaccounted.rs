@@ -316,31 +316,52 @@ fn auto_data_preserves_untraceable_central_package_and_fallback_tests() {
 fn incomplete_discovered_copy_owner_warns() {
     let root =
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/test-plan/dotnet-incomplete");
-    let output = run(&[
-        "tests",
-        "plan",
-        "dotnet",
-        "--root",
-        root.to_str().unwrap(),
-        "--changed-file",
-        "Menu.Tests/large.json",
-        "--format",
-        "json",
-        "--full-suite-threshold=off",
-    ]);
-    assert!(output.status.success(), "{output:?}");
-    let report: Value = serde_json::from_str(&stdout(&output)).unwrap();
-    assert_eq!(
-        report["selected_tests"][0]["test_file"],
-        "Menu.Tests/MenuTests.cs"
+    let plan = |options: &[&str]| {
+        let mut args = vec![
+            "tests",
+            "plan",
+            "dotnet",
+            "--root",
+            root.to_str().unwrap(),
+            "--changed-file",
+            "Menu.Tests/large.json",
+            "--full-suite-threshold=off",
+        ];
+        args.extend_from_slice(options);
+        let output = run(&args);
+        assert!(output.status.success(), "{output:?}");
+        stdout(&output)
+    };
+    let skipped = |i| {
+        format!(
+        "Skipped MSBuild import `$(ExternalRoot)/Part{i}.props` because its MSBuild path expression could not be resolved statically"
+    )
+    };
+    let details = |count| (1..=count).map(skipped).collect::<Vec<_>>().join("; ");
+    let preview = format!(
+        "Incomplete project analysis. {} and 1 more (see all 6 with `no-mistakes tests plan dotnet --format explain` using the same inputs)",
+        details(5)
     );
-    assert!(
-        report["warnings"]
-            .as_array()
-            .unwrap()
+    let full = format!("Incomplete project analysis. {}", details(6));
+    for (options, expected) in [
+        (&["--format", "json"][..], &preview),
+        (&["--format", "json", "--full-warning-files"][..], &full),
+    ] {
+        let report: Value = serde_json::from_str(&plan(options)).unwrap();
+        assert_eq!(
+            report["selected_tests"][0]["test_file"],
+            "Menu.Tests/MenuTests.cs"
+        );
+        let warnings = report["warnings"].as_array().unwrap();
+        assert!(warnings
             .iter()
-            .any(|warning| warning["type"] == "dotnet-incomplete-project"
-                && warning["file"] == "Menu.Tests/Menu.Tests.csproj"),
-        "{report}"
-    );
+            .any(|w| w["type"] == "unaccounted-change" && w["file"] == "Menu.Tests/large.json"));
+        let warning = warnings
+            .iter()
+            .find(|w| w["type"] == "dotnet-incomplete-project")
+            .unwrap();
+        assert_eq!(warning["file"], "Menu.Tests/Menu.Tests.csproj");
+        assert_eq!(warning["message"], expected.as_str());
+    }
+    assert!(plan(&["--format", "explain"]).contains(&full));
 }

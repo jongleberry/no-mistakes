@@ -277,6 +277,7 @@ fn shared_swiftpm_and_xcode_file_preserves_both_ownerships() {
         direct_test_owner: false,
         format: None,
         json: false,
+        full_warning_files: false,
         include_comment: false,
         include_glob: Vec::new(),
     })
@@ -343,6 +344,7 @@ fn xcode_loaded_local_swiftpm_package_sets_package_path_on_execution_targets() {
         direct_test_owner: false,
         format: None,
         json: false,
+        full_warning_files: false,
         include_comment: false,
         include_glob: Vec::new(),
     })

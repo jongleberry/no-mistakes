@@ -3,7 +3,6 @@ use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::{
     collect_check_facts_with_graph_files_playwright_sources_and_session, CheckFactPlan,
 };
-use crate::codebase::rules::NO_EMPTY_OR_COMMENTS_ONLY_FILES;
 use crate::codebase::ts_source::VisiblePathSnapshot;
 
 #[test]
@@ -21,8 +20,6 @@ fn unrelated_shared_failures_do_not_poison_exact_filesystem_demands() {
         ("companion-excluded.yml", REQUIRED_COMPANION_IMPORTS, false),
         ("companion-noop.yml", REQUIRED_COMPANION_IMPORTS, false),
         ("companion-needed.yml", REQUIRED_COMPANION_IMPORTS, true),
-        ("lint-filter.yml", FORBIDDEN_LINT_SUPPRESSIONS, false),
-        ("lint-needed.yml", FORBIDDEN_LINT_SUPPRESSIONS, true),
         (
             "production-workspace.yml",
             PRODUCTION_DEPENDENCY_DECLARATIONS,
@@ -90,39 +87,6 @@ fn unrelated_shared_failures_do_not_poison_exact_filesystem_demands() {
             );
         }
     }
-}
-
-#[test]
-fn demand_validation_failure_retains_independent_filesystem_findings() {
-    let root = crate::codebase::ts_resolver::normalize_path(
-        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../fixtures/check/filesystem-prerequisites"),
-    );
-    let snapshot = VisiblePathSnapshot::new(&root);
-    let files = snapshot.paths_for(&root);
-    let sources = snapshot.source_store_for(&root);
-    let config: NoMistakesConfig =
-        serde_yaml::from_str(&std::fs::read_to_string(root.join("invalid-lint.yml")).unwrap())
-            .unwrap();
-    let session = AnalysisSession::disabled();
-    session.enable_partial_checks();
-    let facts = crate::codebase::check_facts::CheckFactMap::default();
-    let findings = super::super::outcomes::run_filesystem_rules_with_config_snapshot_catalog_sources_facts_suppression_and_session(
-        &root, &config, &files,
-        super::super::PreparedFilesystemRuleInputs { dependency_graph: None, session: Some(&session), next_config_resolver: None, snapshot: &snapshot, vitest_catalog: None, sources, workflow_documents: None, tsconfig_gate_project_inputs: None, config_path: None },
-        Some(&facts), &session,
-    ).unwrap();
-    assert!(findings
-        .iter()
-        .any(|finding| finding.rule == NO_EMPTY_OR_COMMENTS_ONLY_FILES
-            && finding.file == "empty.txt"));
-    assert!(session
-        .check_failures()
-        .iter()
-        .any(|failure| failure.consumer == FORBIDDEN_LINT_SUPPRESSIONS
-            && failure
-                .message
-                .contains("files must contain at least one non-empty glob")));
 }
 
 #[test]

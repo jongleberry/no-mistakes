@@ -42,7 +42,8 @@ fn rust_test_facts_builds_workspace_aliases_outside_plan_mode_and_reuses_parses(
     assert!(ordinary.unread_files.is_empty());
     let ordinary_parses = sources.rust_parse_count();
     let interner = crate::codebase::analysis_session::PathInterner::new();
-    let (facts, edges) = super::super::collect(&root, &files, &sources, &interner, false);
+    let (facts, edges) =
+        super::super::collect(&root, &files, &sources, &interner, false, false, None);
     assert!(
         facts
             .workspace_deps

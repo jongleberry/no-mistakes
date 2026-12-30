@@ -2,7 +2,7 @@ mod central_packages;
 mod check;
 mod config;
 pub use check::msbuild_failures;
-pub(crate) use check::project_failures;
+pub(crate) use check::{project_failures, project_failures_with_files};
 mod csharp;
 mod csharp_attributes;
 mod csharp_declarations;
@@ -10,7 +10,8 @@ pub mod csharp_exports;
 mod csharp_exports_helpers;
 mod csharp_exports_scope;
 mod csharp_exports_walk;
-pub(crate) mod csharp_http;
+#[doc(hidden)]
+pub mod csharp_http;
 pub(crate) mod csharp_invocations;
 mod csharp_member_refs;
 mod csharp_namespaces;
@@ -43,7 +44,8 @@ pub(crate) use dependency_diff::{
 pub(crate) use msbuild_paths::resolve_msbuild_path;
 use project::parse_project;
 use project_index::project_index;
-pub(crate) use project_index::{configured_source_files, ProjectOwner};
+#[doc(hidden)]
+pub use project_index::{configured_source_files, ProjectOwner};
 pub(crate) use types::DotnetConfiguredProjects;
 pub use types::SCENARIO_BLOCKER;
 pub use types::{

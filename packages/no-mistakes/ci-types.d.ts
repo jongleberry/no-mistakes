@@ -1,5 +1,5 @@
 import type { TestPlanWarning } from "./test-plan-result-types";
-import type { GitDiffRevisions } from "./test-types";
+import type { FullWarningFiles, GitDiffRevisions } from "./test-types";
 
 // Types for the `ci` and `impacted-checks` commands. Option interfaces use
 // camelCase (deserialized with rename_all = "camelCase"); report interfaces use
@@ -44,6 +44,7 @@ export type ImpactedChecksOptions = GitDiffRevisions & {
   environment?: string;
   /** Return configured generic commands only; skip test-framework discovery and selection. */
   genericOnly?: boolean;
+  fullWarningFiles?: FullWarningFiles;
   /** Skip `always: true` entries from `checks.commands`. */
   skipAlways?: boolean;
   /** Include ordered analysis phase timings in the returned report. */

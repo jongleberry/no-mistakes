@@ -7,7 +7,7 @@ pub(super) fn generate_framework_plan(
     prepared: &crate::tests::prepared_plan::PreparedTestPlanRequest,
     framework: crate::tests::TestFramework,
     cargo_view: &mut Option<crate::tests::configured_plan::CargoPlanView>,
-    timing: Option<&mut crate::impacted_checks::timing::TimingTracker>,
+    timing: Option<&mut crate::tests::timing::TimingTracker>,
 ) -> Result<TestPlan> {
     let (root, config, collected) = (&prepared.root, &prepared.config, &prepared.collected);
     let changed_files = prepared.planning_changed_files(Some(framework));
@@ -138,11 +138,17 @@ pub(super) fn generate_framework_plan(
         .filter(|_| framework == crate::tests::TestFramework::Dotnet)
     {
         super::dotnet_warnings::copied_inputs(&mut plan.warnings, root, facts, &changed_files);
-        super::dotnet_warnings::extend(&mut plan.warnings, root, facts);
+        super::dotnet_warnings::extend_with_files(
+            &mut plan.warnings,
+            root,
+            facts,
+            args.warning_files(),
+        );
         plan.warnings.extend(super::dotnet_warnings::evaluation(
             root,
             prepared.source_store(),
             facts,
+            args.warning_files(),
         ));
     }
     if let Some(facts) = prepared

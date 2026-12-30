@@ -4,6 +4,7 @@ fn ts_fact_context_from_options(
     options: Option<&GraphConfigOptions>,
 ) -> TsFactContext {
     let mut context = TsFactContext::new(root);
+    context.injected_require = plan.injected_require;
     let Some(options) = options else {
         return context;
     };

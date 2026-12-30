@@ -25,32 +25,48 @@ workspace = true
 [lib]
 crate-type = ["rlib"]
 
+[features]
+test-instrumentation = ["no-mistakes-core/test-instrumentation"]
+
 [dependencies]
 anyhow = "1"
 dashmap = "6.2.1"
 globset = "0.4"
+jsonc-parser = { version = "0.34", features = ["serde", "serde_json"] }
+no-mistakes-config.workspace = true
 no-mistakes-core.workspace = true
+no-mistakes-impacted-checks.workspace = true
 no-mistakes-invocation.workspace = true
 no-mistakes-lockfile.workspace = true
 no-mistakes-rule-kernel.workspace = true
+no-mistakes-testing-engine.workspace = true
 no-mistakes-ts-facts.workspace = true
+oxc_ast = "0.164.0"
+oxc_ast_visit = "0.164.0"
 oxc_semantic = "0.164.0"
+oxc_span = "0.164.0"
+oxc_syntax = "0.164.0"
 proc-macro2 = { version = "1", default-features = false, features = ["span-locations"] }
 rayon = "1.10"
 regex = "1"
+ruff_python_parser = "0.0.25"
 rustc-hash = "2.1.3"
 semver = { version = "1", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order", "raw_value"] }
 serde_yaml.workspace = true
+spdx = "0.13.8"
 syn = { version = "3", default-features = false, features = ["parsing", "printing", "full", "visit"] }
 toml = { version = "1.1", default-features = false, features = ["std", "parse", "serde"] }
+tree-sitter = "=0.27.3"
+tree-sitter-c-sharp = "=0.24.0"
+tree-sitter-swift = "=0.7.4"
 url = "2.5"
 
 [dev-dependencies]
 ignore = "0.4"
+insta = "1.49.0"
 no-mistakes-core = { workspace = true, features = ["test-support"] }
 oxc_allocator = "0.164.0"
 oxc_parser = "0.164.0"
-oxc_span = "0.164.0"
 tempfile = "3"

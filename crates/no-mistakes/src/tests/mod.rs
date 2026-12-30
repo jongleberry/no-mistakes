@@ -1,24 +1,25 @@
 use anyhow::Result;
 use std::process::ExitCode;
 
+mod warning_files;
+use warning_files::WarningFiles;
 pub mod args;
-pub mod audit;
 pub mod changed_files;
-pub mod comment;
+#[doc(hidden)]
+pub mod comment_render;
 pub mod config_invalidation;
 pub mod configured_plan;
 pub mod configured_plan_candidates;
 pub mod diff_parser;
 pub mod dotnet_dependency_changes;
-mod entrypoint_diagnostics;
+#[doc(hidden)]
+pub mod entrypoint_diagnostics;
 pub mod git_diff;
-pub mod graph;
+#[doc(hidden)]
+pub mod hooks;
 pub mod impact;
 mod impact_graph;
-// Belongs to the testing family; files stay in src/impacted_checks/ so
-// .ast-grep/rules/no-aggregate-standalone-analysis.yml (ignores **/tests/**) keeps covering them.
-#[path = "../impacted_checks/mod.rs"]
-pub mod impacted_checks;
+mod impacted_checks_args;
 mod json_assets;
 pub mod lockfile_changes;
 pub mod package_manifest_changes;
@@ -31,19 +32,29 @@ mod setup_candidates;
 mod storage_candidates;
 pub mod swift_manifest_changes;
 pub mod swift_resolved_changes;
-pub mod targets;
-pub(crate) mod task_inputs;
-pub mod why;
+#[doc(hidden)]
+#[path = "targets/commands.rs"]
+pub mod targets_commands;
+#[doc(hidden)]
+#[path = "targets/directory.rs"]
+pub mod targets_directory;
+#[doc(hidden)]
+pub mod task_inputs;
+#[doc(hidden)]
+pub mod timing;
 
 mod plan_finish;
 mod plan_incompleteness;
 mod plan_inventory;
 mod python_warnings;
 pub(crate) mod queue_globs;
-pub(crate) mod stderr_warnings;
+#[doc(hidden)]
+pub mod stderr_warnings;
 mod storage_dependents;
-pub(crate) mod unread_markdown;
-pub(crate) mod unresolved_config;
+#[doc(hidden)]
+pub mod unread_markdown;
+#[doc(hidden)]
+pub mod unresolved_config;
 pub use plan_incompleteness::{PlanIncompleteness, PlanIncompletenessKind};
 pub use plan_inventory::{
     PlanInventory, PlanInventoryProject, PlanInventoryScope, PlanInventorySources,
@@ -51,6 +62,7 @@ pub use plan_inventory::{
 
 pub use args::TestsArgs;
 pub use args::*;
+pub use impacted_checks_args::ImpactedChecksArgs;
 
 mod plan_types;
 pub use plan_types::*;
@@ -63,12 +75,12 @@ pub use crate::playwright::plan_warnings::{
 pub fn run(args: TestsArgs) -> Result<ExitCode> {
     match args.command {
         TestsCommand::Plan(sub_args) => plan::run(*sub_args),
-        TestsCommand::Targets(sub_args) => targets::run(sub_args),
+        TestsCommand::Targets(sub_args) => (hooks::installed().run_targets)(sub_args),
         TestsCommand::Impact(sub_args) => impact::run(sub_args),
-        TestsCommand::Why(sub_args) => why::run(sub_args),
-        TestsCommand::Comment(sub_args) => comment::run(sub_args),
-        TestsCommand::Graph(sub_args) => graph::run(sub_args),
-        TestsCommand::Audit(sub_args) => audit::run(sub_args),
+        TestsCommand::Why(sub_args) => (hooks::installed().run_why)(sub_args),
+        TestsCommand::Comment(sub_args) => (hooks::installed().run_comment)(sub_args),
+        TestsCommand::Graph(sub_args) => (hooks::installed().run_graph)(sub_args),
+        TestsCommand::Audit(sub_args) => (hooks::installed().run_audit)(sub_args),
     }
 }
 

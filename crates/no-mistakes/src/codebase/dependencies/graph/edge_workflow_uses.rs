@@ -36,12 +36,5 @@ fn resolve_local_action_descriptors(
 }
 
 fn expand_workflow_targets(path: PathBuf, links: Option<&LinkedInputs>) -> Vec<PathBuf> {
-    let targets = links
-        .map(|links| links.descendant_targets(&path))
-        .unwrap_or_default();
-    if targets.is_empty() {
-        vec![path]
-    } else {
-        targets
-    }
+    LinkedInputs::file_candidates(path, links)
 }

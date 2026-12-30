@@ -3,17 +3,18 @@ use crate::codebase::dotnet::DotnetFactMap;
 use crate::codebase::ts_source::relative_slash_path;
 use std::path::Path;
 
-pub(crate) fn evaluation(
+pub(in crate::tests) fn evaluation(
     root: &Path,
     sources: &crate::codebase::ts_source::SourceStore,
     facts: &DotnetFactMap,
+    files: crate::tests::WarningFiles,
 ) -> Vec<Warning> {
     let discovered: std::collections::HashSet<_> = facts
         .discovered_copy_owners
         .iter()
         .map(|owner| &owner.project_path)
         .collect();
-    crate::codebase::dotnet::project_failures(
+    crate::codebase::dotnet::project_failures_with_files(
         root,
         sources.msbuild_errors(),
         &[],
@@ -23,6 +24,7 @@ pub(crate) fn evaluation(
                 || discovered.contains(path)
         },
         "dotnet",
+        |names| files.render(names.into_iter(), ", "),
     )
     .into_iter()
     .map(|failure| Warning {
@@ -37,28 +39,38 @@ pub(crate) fn evaluation(
     .collect()
 }
 
+#[cfg(test)]
 pub(crate) fn extend(warnings: &mut Vec<Warning>, root: &Path, facts: &DotnetFactMap) {
+    extend_with_files(warnings, root, facts, Default::default());
+}
+
+pub(in crate::tests) fn extend_with_files(
+    warnings: &mut Vec<Warning>,
+    root: &Path,
+    facts: &DotnetFactMap,
+    files: crate::tests::WarningFiles,
+) {
     for project in facts.copy_projects() {
         let mut details = Vec::new();
         if let Some(error) = &project.xml_error {
             details.push(format!("Fix the malformed MSBuild XML: {error}"));
         }
+        let mut imports = Vec::new();
         for (import_path, error) in &project.import_xml_errors {
             let rel = relative_slash_path(root, import_path);
-            details.push(format!("Fix the malformed MSBuild XML in `{rel}`: {error}"));
+            imports.push(format!("Fix the malformed MSBuild XML in `{rel}`: {error}"));
         }
-        for skipped in &project.skipped_imports {
-            details.push(skipped.clone());
+        if !imports.is_empty() {
+            imports.sort_unstable();
+            details.push(files.render(imports.into_iter(), "; "));
+        }
+        if !project.skipped_imports.is_empty() {
+            details.push(files.render(project.skipped_imports.iter().cloned(), "; "));
         }
         if !project.unresolved_compile_includes.is_empty() {
-            let includes = project
-                .unresolved_compile_includes
-                .iter()
-                .map(String::as_str)
-                .collect::<Vec<_>>()
-                .join("`, `");
+            let includes = files.quoted(project.unresolved_compile_includes.iter());
             details.push(format!(
-                "Static MSBuild analysis could not resolve Compile Include `{includes}`; possible compile items were retained"
+                "Static MSBuild analysis could not resolve Compile Include {includes}; possible compile items were retained"
             ));
         }
         if !project.unresolved_package_references.is_empty() {
@@ -73,14 +85,9 @@ pub(crate) fn extend(warnings: &mut Vec<Warning>, root: &Path, facts: &DotnetFac
             ));
         }
         if !project.unresolved_project_references.is_empty() {
-            let items = project
-                .unresolved_project_references
-                .iter()
-                .map(String::as_str)
-                .collect::<Vec<_>>()
-                .join("`, `");
+            let items = files.quoted(project.unresolved_project_references.iter());
             details.push(format!(
-                "Static MSBuild analysis could not resolve ProjectReference Include `{items}`"
+                "Static MSBuild analysis could not resolve ProjectReference Include {items}"
             ));
         }
         if details.is_empty() {

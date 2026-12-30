@@ -189,7 +189,7 @@ test("local Rust validation runs both Actions packages for parser changes", () =
 
 test("workspace graph loads Cargo manifests and transitive reverse dependencies", () => {
   const expectedMembers =
-    "no-mistakes no-mistakes-core no-mistakes-napi no-mistakes-lockfile no-mistakes-invocation no-mistakes-metrics no-mistakes-rules-quality no-mistakes-register-quality no-mistakes-coverage no-mistakes-rule-kernel no-mistakes-config no-mistakes-queue-engine no-mistakes-rules-queues no-mistakes-testing-engine no-mistakes-rules-testing no-mistakes-register-testing no-mistakes-rules-graph-policy no-mistakes-rules-web no-mistakes-playwright no-mistakes-impacted-checks no-mistakes-rules-tsconfig-gate no-mistakes-workflow-topology no-mistakes-dynamodb-engine no-mistakes-ts-facts no-mistakes-register-postgres no-mistakes-register-ops";
+    "no-mistakes no-mistakes-core no-mistakes-napi no-mistakes-lockfile no-mistakes-invocation no-mistakes-metrics no-mistakes-rules-quality no-mistakes-register-quality no-mistakes-coverage no-mistakes-rule-kernel no-mistakes-config no-mistakes-queue-engine no-mistakes-rules-queues no-mistakes-testing-engine no-mistakes-rules-testing no-mistakes-register-testing no-mistakes-rules-graph-policy no-mistakes-rules-web no-mistakes-test-plan no-mistakes-playwright no-mistakes-impacted-checks no-mistakes-rules-tsconfig-gate no-mistakes-workflow-topology no-mistakes-dynamodb-engine no-mistakes-ts-facts no-mistakes-register-postgres no-mistakes-register-ops";
   for (const m of expectedMembers.split(" ")) assert.ok(graph.names.has(m), m);
   for (const { dir } of graph.members) assert.match(dir, /^crates\//);
   const fromCoverage = expandReverseDeps(["no-mistakes-coverage"], graph);
@@ -350,7 +350,14 @@ test("leaf crate and no-mistakes changes select crates plus transitive reverse d
     "no-mistakes-register-testing",
     "no-mistakes-rules-graph-policy",
     "no-mistakes-rules-web",
+    "no-mistakes-test-plan",
   ]);
+  assert.deepEqual([...select(["crates/no-mistakes-test-plan/src/lib.rs"]).selectedCrates].sort(), [
+    "no-mistakes",
+    "no-mistakes-napi",
+    "no-mistakes-test-plan",
+  ]);
+  assert.deepEqual(select(["crates/no-mistakes-test-plan/src/lib.rs"]).jobs, withNapi());
   assert.deepEqual(
     [...select(["crates/no-mistakes-register-quality/src/lib.rs"]).selectedCrates].sort(),
     ["no-mistakes", "no-mistakes-napi", "no-mistakes-register-quality"],
@@ -662,6 +669,7 @@ test("rust-pr-scope CLI emits coverage packages and per-crate outputs", () => {
           "no-mistakes-register-testing",
           "no-mistakes-rules-graph-policy",
           "no-mistakes-rules-web",
+          "no-mistakes-test-plan",
         ],
       ),
     ],
@@ -681,6 +689,7 @@ test("rust-pr-scope CLI emits coverage packages and per-crate outputs", () => {
           "no-mistakes-register-testing",
           "no-mistakes-rules-graph-policy",
           "no-mistakes-rules-web",
+          "no-mistakes-test-plan",
         ],
       ),
     ],
@@ -715,6 +724,7 @@ test("rust-pr-scope CLI emits coverage packages and per-crate outputs", () => {
           "no-mistakes-register-testing",
           "no-mistakes-rules-graph-policy",
           "no-mistakes-rules-web",
+          "no-mistakes-test-plan",
         ],
       ),
     ],
@@ -735,6 +745,7 @@ test("rust-pr-scope CLI emits coverage packages and per-crate outputs", () => {
           "no-mistakes-rules-actions",
           "no-mistakes-rules-graph-policy",
           "no-mistakes-rules-web",
+          "no-mistakes-test-plan",
         ],
       ),
     ],
@@ -764,6 +775,7 @@ test("rust-pr-scope CLI emits coverage packages and per-crate outputs", () => {
           "no-mistakes-register-testing",
           "no-mistakes-rules-graph-policy",
           "no-mistakes-rules-web",
+          "no-mistakes-test-plan",
         ],
       ),
     ],
@@ -944,6 +956,7 @@ test("CRATE_JOBS matches ci.yml step package flags and covers all non-core works
         name !== "no-mistakes-core" &&
         name !== "no-mistakes-rules-graph-policy" &&
         name !== "no-mistakes-rules-web" &&
+        name !== "no-mistakes-test-plan" &&
         !name.startsWith("no-mistakes-register-"),
     )
     .sort();
@@ -1550,6 +1563,7 @@ test("pruned shared containers still attribute child fixtures loaded via contain
     "no-mistakes-register-testing",
     "no-mistakes-rules-graph-policy",
     "no-mistakes-rules-web",
+    "no-mistakes-test-plan",
   ]);
   assert.deepEqual(
     ownersForPath("fixtures/performance/postgres-annotations/src/entry-00.mts", graph),
@@ -1574,6 +1588,7 @@ test("pruned shared containers still attribute child fixtures loaded via contain
     "no-mistakes-rules-graph-policy",
     "no-mistakes-rules-queues",
     "no-mistakes-rules-web",
+    "no-mistakes-test-plan",
   ]);
   assert.deepEqual(ownersForPath(nestedCoverageFixture, graph), [
     "no-mistakes",

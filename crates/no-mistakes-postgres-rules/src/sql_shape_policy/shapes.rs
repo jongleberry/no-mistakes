@@ -1,17 +1,16 @@
 use super::RULE_ID;
 use anyhow::Result;
+pub use no_mistakes_rule_kernel::config::postgres::{
+    COUNT_BOOLEAN_EXPRESSION, DISJOINT_TARGET_OR, UPDATED_AT_SWEEP, UPSERT_OVERWRITES_ALL,
+    VACUOUS_NOT_NULL_OR,
+};
 
 pub const CORRELATED_EXISTS_SET_OP: &str = "correlated-exists-set-operation";
 pub const NOT_IN_SUBQUERY: &str = "not-in-subquery";
 pub const COUNT_FOR_EXISTENCE: &str = "count-for-existence";
 pub const CONSTANT_MATERIALIZED_CTE: &str = "constant-materialized-cte";
-pub const COUNT_BOOLEAN_EXPRESSION: &str = "count-boolean-expression";
 pub const LITERAL_LIMIT: &str = "literal-limit";
 pub const KEYSET_ONLY_SWEEP: &str = "keyset-only-sweep";
-pub const UPDATED_AT_SWEEP: &str = "updated-at-sweep";
-pub const DISJOINT_TARGET_OR: &str = "disjoint-target-or";
-pub const VACUOUS_NOT_NULL_OR: &str = "vacuous-not-null-or";
-pub const UPSERT_OVERWRITES_ALL: &str = "upsert-overwrites-all";
 pub const UNION_ARM_PER_ITEM: &str = "union-arm-per-item";
 pub const LOOKUP_INSERT_BEFORE_READ: &str = "lookup-insert-before-read";
 pub const BANNED_FUNCTION_CALL: &str = "banned-function-call";

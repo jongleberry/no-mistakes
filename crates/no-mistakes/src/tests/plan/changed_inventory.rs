@@ -1,15 +1,15 @@
 use super::{generate_plan_with_prepared_inner, PlanArgs, Result, TestPlan};
 use crate::codebase::rules::path_filter::GlobMatcher;
 use crate::tests::{
-    push_unique_warnings, targets::directory, SelectedTest, TestFramework, Warning,
+    push_unique_warnings, targets_directory as directory, SelectedTest, TestFramework, Warning,
 };
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-pub(crate) fn generate_plan_with_prepared(
+pub fn generate_plan_with_prepared(
     args: &PlanArgs,
     prepared: &crate::tests::prepared_plan::PreparedTestPlanRequest,
-    timing: Option<&mut crate::impacted_checks::timing::TimingTracker>,
+    timing: Option<&mut crate::tests::timing::TimingTracker>,
 ) -> Result<TestPlan> {
     let include_glob = if args.framework.is_none() || args.direct_test_owner {
         &args.include_glob[..]
@@ -22,16 +22,15 @@ pub(crate) fn generate_plan_with_prepared(
         generate_plan_with_prepared_inner(args, prepared, &matcher, &mut cargo_view, timing)?;
     crate::perf_trace::trace("tests_plan.assemble", || {
         // Union and direct-owner plans bypass grouped framework warnings.
-        if args.framework.is_none()
-            || (args.direct_test_owner && args.framework == Some(TestFramework::Dotnet))
-        {
-            if let Some(facts) = prepared.dotnet_facts() {
-                plan.warnings.extend(super::dotnet_warnings::evaluation(
-                    &prepared.root,
-                    prepared.source_store(),
-                    facts,
-                ));
-            }
+        let bypass = args.framework.is_none()
+            || (args.direct_test_owner && args.framework == Some(TestFramework::Dotnet));
+        if let Some(facts) = prepared.dotnet_facts().filter(|_| bypass) {
+            plan.warnings.extend(super::dotnet_warnings::evaluation(
+                &prepared.root,
+                prepared.source_store(),
+                facts,
+                args.warning_files(),
+            ));
         }
         plan.changed_files = prepared.changed_file_inventory();
         plan.inventory = Some(prepared.plan_inventory());

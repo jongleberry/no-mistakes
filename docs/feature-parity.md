@@ -3,7 +3,8 @@
 # Feature Parity
 
 The CLI and Node API follow [component imports](graph-edges.md#component-imports)
-in test plans and count imports from reachable component scripts in dead-export reports.
+(including MDX ESM imports) in test plans, `dependents`, and `impacted-checks`,
+and count imports from reachable component scripts in dead-export reports.
 
 Vitest plans in the CLI and Node API include type tests enabled by the
 project configuration. Type tests that require a command-line flag and
@@ -1657,7 +1658,7 @@ Future<void> loadUsers() async {
 and files outside configured packages are non-edges. The Dart queue cell is declined because no
 language-specific producer or worker is documented; Kafka static topics still
 use the shared scanner. Native fallback is
-`pubspec.yaml` plus non-test `.dart` files, including helpers under `test/`.
+`pubspec.yaml`, `dart_test.yaml`, and `build.yaml` plus non-test `.dart` files, including helpers under `test/`.
 Only `*_test.dart` files count as tests there. v1 emits `dart test`, not `flutter test`.
 
 ## Shared Domain Rules

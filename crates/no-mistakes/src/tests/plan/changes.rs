@@ -44,7 +44,7 @@ impl ChangesInput {
                 serde_json::from_str::<ChangesReport>(&source)
                     .map_err(|error| format!("Invalid changes report `{file}`: {error}"))
             })
-            .and_then(|report| validate_report(report, config));
+            .and_then(|report| validate_report(report, config, args.warning_files()));
         let fixture_reads = report
             .as_ref()
             .ok()
@@ -73,6 +73,7 @@ impl ChangesInput {
 fn validate_report(
     report: ChangesReport,
     config: &NoMistakesConfig,
+    files: crate::tests::WarningFiles,
 ) -> Result<ChangesReport, String> {
     if report.schema_version != 1 {
         return Err(format!(
@@ -90,7 +91,7 @@ fn validate_report(
     if !report.unclassified.is_empty() {
         return Err(format!(
             "Changes report has unclassified paths: {}",
-            report.unclassified.join(", ")
+            files.plain(&report.unclassified)
         ));
     }
     if let Some(name) = report

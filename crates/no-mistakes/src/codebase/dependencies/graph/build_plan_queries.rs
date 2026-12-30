@@ -6,6 +6,7 @@ impl GraphBuildPlan {
     pub fn test_impact() -> Self {
         Self {
             runtime_workspace_entries: true,
+            injected_require: true,
             route_imports: false,
             ..Self::all()
         }

@@ -12,11 +12,13 @@ pub use no_mistakes_config::v2::{
     Unanalyzable,
 };
 pub(crate) use no_mistakes_config::v2::{
-    effective_v2_config_path_from_visible, go_work_modules, project_relative_glob,
-    validate_low_alias, DEFAULT_POSTGRES_BASELINE_FILE,
+    effective_v2_config_path_from_visible, go_work_modules, validate_low_alias,
+    DEFAULT_POSTGRES_BASELINE_FILE,
 };
 mod postgres_project_scope;
-pub(crate) use postgres_project_scope::{postgres_project_pattern, postgres_root_prefix};
+#[doc(hidden)]
+pub use postgres_project_scope::postgres_project_pattern;
+pub(crate) use postgres_project_scope::postgres_root_prefix;
 
 pub mod discover {
     pub use super::super::core_loaders::{

@@ -241,7 +241,7 @@ fn graph_helpers_cover_test_markdown_ci_symbol_and_queue_paths() {
         .into_iter()
         .collect();
     assert_eq!(
-        resolve_cargo_bin_source(&nested_root, "nested", "missing.rs", &nested_visible),
+        resolve_cargo_bin_source(&nested_root, "nested", "missing.rs", &nested_visible, None),
         Some(nested_root.join("src/bin/nested/main.rs"))
     );
     let mut nested_forward = EdgeMap::default();
@@ -298,12 +298,14 @@ fn graph_helpers_cover_test_markdown_ci_symbol_and_queue_paths() {
         Path::new("/"),
         "[[bin]]\nname = \"root\"\npath = \"main.rs\"\n",
         &empty_visible,
+        None,
         &mut bins,
     );
     add_manifest_bins(
         &root.join("Cargo.toml"),
         "[[bin]",
         &empty_visible,
+        None,
         &mut bins,
     );
     let outside = collect_cargo_bins(&root, &[PathBuf::from("/outside/Cargo.toml")], None);

@@ -1,22 +1,7 @@
-//! Reject production imports of a package the owning `package.json` does not
-//! declare under an allowed dependency field (`dependencies`,
-//! `optionalDependencies`, `peerDependencies` by default).
-//!
-//! Local pnpm linking and Node's directory walk-up resolve an undeclared or
-//! `devDependencies`-only import fine in development. A filtered
-//! `pnpm deploy --prod` install prunes `devDependencies` and relocates
-//! workspace packages, so the same import fails at runtime in production.
-//! See `docs/rules/production-dependency-declarations.md`.
+//! Delegating facade and fact-scope selection for `production-dependency-declarations`.
 
-mod discovery;
-mod findings;
 pub(crate) mod inputs;
-mod manifest;
-mod reachability;
-mod scan;
-mod specifier;
 
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::check_facts::{
     collect_check_facts_with_graph_files_playwright_sources_and_session, CheckFactPlan,
 };
@@ -24,20 +9,23 @@ use crate::codebase::dependencies::graph::TsFactLookup;
 use crate::codebase::ts_resolver::{normalize_path, ScopedImportResolver};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
 pub const RULE_ID: &str = "production-dependency-declarations";
 
+#[doc(hidden)]
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
-pub(crate) struct Options {
-    pub(crate) workspace_roots: Vec<String>,
-    pub(crate) allowed_fields: Vec<String>,
-    pub(crate) test_file_patterns: Vec<String>,
+pub struct Options {
+    pub workspace_roots: Vec<String>,
+    pub allowed_fields: Vec<String>,
+    pub test_file_patterns: Vec<String>,
 }
 
-pub(crate) fn check_with_files(
+#[doc(hidden)]
+pub fn check_with_files(
     root: &Path,
     config: &NoMistakesConfig,
     all_files: &[PathBuf],
@@ -100,7 +88,8 @@ pub fn required_import_fact_files(
     Ok(std::sync::Arc::new(paths))
 }
 
-pub(crate) fn import_fact_plan() -> crate::codebase::ts_source::facts::TsFactPlan {
+#[doc(hidden)]
+pub fn import_fact_plan() -> crate::codebase::ts_source::facts::TsFactPlan {
     crate::codebase::ts_source::facts::TsFactPlan {
         imports: true,
         ..Default::default()
@@ -115,39 +104,13 @@ pub(crate) fn check_with_files_sources_and_facts(
     facts: Option<&dyn TsFactLookup>,
     resolver: &ScopedImportResolver<'_>,
 ) -> Result<Vec<RuleFinding>> {
-    super::selected_files::run_parallel_rule_applications(config, RULE_ID, &|rule| {
-        let opts: Options = rule.try_rule_options()?;
-        let anchor =
-            super::config_diagnostic::ConfigAnchor::resolve(root, config, Some(sources), rule);
-        let workspace_roots = match workspace_roots(root, &opts) {
-            Ok(roots) => roots,
-            Err(message) => {
-                return Ok(vec![findings::config(
-                    &anchor,
-                    anchor.option_line("workspaceRoots"),
-                    &message,
-                )])
-            }
-        };
-        let skip = super::skip_dir_set(config);
-        let files: Vec<PathBuf> = all_files
-            .iter()
-            .filter(|p| super::file_allowed_by_roots_and_skip(root, &skip, p, &workspace_roots))
-            .cloned()
-            .collect();
-        let filter = super::path_filter::RulePathFilter::new(root, config, rule)?;
-        let input = scan::ScanInput {
-            sources,
-            facts,
-            resolver,
-            anchor: &anchor,
-            report_filter: &filter,
-        };
-        scan::run(root, &workspace_roots, &opts, &files, &input)
-    })
+    (super::rule_set::graph_policy().policy.production_dep_check)(
+        root, config, all_files, sources, facts, resolver,
+    )
 }
 
-fn workspace_roots(root: &Path, opts: &Options) -> Result<Vec<PathBuf>, String> {
+#[doc(hidden)]
+pub fn workspace_roots(root: &Path, opts: &Options) -> Result<Vec<PathBuf>, String> {
     if opts.workspace_roots.is_empty() {
         return Err(
             "workspaceRoots is required and must list at least one workspace root; it is not \
@@ -161,6 +124,3 @@ fn workspace_roots(root: &Path, opts: &Options) -> Result<Vec<PathBuf>, String> 
         .map(|relative| normalize_path(&crate::config::resolve(root, Path::new(relative))))
         .collect())
 }
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod tests;

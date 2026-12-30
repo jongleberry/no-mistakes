@@ -1,0 +1,6 @@
+{
+  "name": "@acme/ui",
+  "exports": {
+    "./Card.vue": "./src/Card.vue"
+  }
+}

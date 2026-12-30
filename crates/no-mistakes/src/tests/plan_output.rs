@@ -1,5 +1,5 @@
 use super::plan::size::ReportSizeLimit;
-use crate::tests::comment::write_markdown_plan;
+use crate::tests::comment_render::write_markdown_plan;
 use crate::tests::{PlanFormat, TestPlan};
 use anyhow::Result;
 use std::fmt::Write;
@@ -35,6 +35,7 @@ pub(super) fn prepare<'a>(
     plan: &'a TestPlan,
     format: PlanFormat,
     command_name: &str,
+    files: super::WarningFiles,
 ) -> Result<Output<'a>> {
     if matches!(format, PlanFormat::Paths | PlanFormat::Commands) {
         if let Some(reason) = plan.suite_instruction() {
@@ -48,7 +49,7 @@ pub(super) fn prepare<'a>(
     if format == PlanFormat::CompactJson {
         return Ok(Output::CompactJson(plan));
     }
-    render_text(plan, format, command_name, &mut output)?;
+    render_text(plan, format, command_name, files, &mut output)?;
     Ok(Output::Text(output))
 }
 
@@ -56,6 +57,7 @@ fn render_text(
     plan: &TestPlan,
     format: PlanFormat,
     command_name: &str,
+    files: super::WarningFiles,
     output: &mut impl Write,
 ) -> Result<()> {
     match format {
@@ -66,14 +68,14 @@ fn render_text(
             }
         }
         PlanFormat::Commands => {
-            super::targets::ensure_plan_commands_available(plan, command_name)?;
-            for command in super::targets::commands_for_plan(plan) {
+            super::targets_commands::ensure_plan_commands_available(plan, command_name)?;
+            for command in super::targets_commands::commands_for_plan(plan) {
                 writeln!(output, "{command}")?;
             }
         }
         PlanFormat::Explain => explain::render(plan, output)?,
         PlanFormat::Markdown | PlanFormat::Md => {
-            write_markdown_plan(plan, output)?;
+            write_markdown_plan(plan, output, files)?;
             writeln!(output)?;
         }
     }
@@ -83,7 +85,7 @@ fn render_text(
 #[cfg(test)]
 pub(crate) fn render(plan: &TestPlan, format: PlanFormat, command_name: &str) -> Result<String> {
     let mut out = Vec::new();
-    prepare(plan, format, command_name)?.write(&mut out)?;
+    prepare(plan, format, command_name, Default::default())?.write(&mut out)?;
     Ok(String::from_utf8(out)?)
 }
 
@@ -114,6 +116,7 @@ pub(super) fn limited(
     plan: &mut TestPlan,
     format: PlanFormat,
     limit: ReportSizeLimit,
+    files: super::WarningFiles,
 ) -> Result<Option<String>> {
     if matches!(format, PlanFormat::Json) {
         limit.check_cli_json(plan)?;
@@ -127,8 +130,8 @@ pub(super) fn limited(
         && plan.suite_instruction().is_none()
         && limit.0 != usize::MAX
     {
-        super::targets::ensure_plan_commands_available(plan, "tests plan")?;
-        if super::targets::command_list_size_exceeds(plan, limit.0) {
+        super::targets_commands::ensure_plan_commands_available(plan, "tests plan")?;
+        if super::targets_commands::command_list_size_exceeds(plan, limit.0) {
             limit.compact(plan);
             anyhow::bail!(
                 "{} Use --report-size-limit off for individual tests.",
@@ -142,7 +145,7 @@ pub(super) fn limited(
             remaining: limit.0,
             exceeded: false,
         };
-        let result = render_text(plan, format, "tests plan", &mut text);
+        let result = render_text(plan, format, "tests plan", files, &mut text);
         if !text.exceeded {
             result?;
             return Ok(Some(text.output));

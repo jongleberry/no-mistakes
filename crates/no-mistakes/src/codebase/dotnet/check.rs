@@ -50,6 +50,19 @@ pub(crate) fn project_failures(
     additional: impl Fn(&std::path::PathBuf) -> bool,
     consumer: &str,
 ) -> Vec<CheckFailure> {
+    project_failures_with_files(root, errors, projects, additional, consumer, |names| {
+        names.join(", ")
+    })
+}
+
+pub(crate) fn project_failures_with_files(
+    root: &Path,
+    errors: impl Iterator<Item = crate::codebase::ts_source::MsbuildError>,
+    projects: &[super::DotnetConfigProject],
+    additional: impl Fn(&std::path::PathBuf) -> bool,
+    consumer: &str,
+    render: impl Fn(Vec<String>) -> String,
+) -> Vec<CheckFailure> {
     use crate::codebase::ts_source::MsbuildError;
 
     let root = super::normalize_path(root);
@@ -107,7 +120,7 @@ pub(crate) fn project_failures(
                     consumer,
                     format!(
                         "imported MSBuild file `{label}` has invalid MSBuild XML: {reason} (affects {})",
-                        names.join(", ")
+                        render(names)
                     ),
                 );
                 failure.file = Some(rel_file.to_owned());
@@ -117,14 +130,17 @@ pub(crate) fn project_failures(
     }
     missing.sort();
     if let Some((_, message)) = missing.first() {
+        let message = message.clone();
         let names = missing
-            .iter()
-            .map(|(name, _)| name.as_str())
-            .collect::<Vec<_>>()
-            .join(", ");
+            .into_iter()
+            .map(|(name, _)| name)
+            .collect::<Vec<_>>();
         failures.push(CheckFailure::new(
             consumer,
-            format!("{message}; using static project analysis for {names}"),
+            format!(
+                "{message}; using static project analysis for {}",
+                render(names)
+            ),
         ));
     }
     failures.sort();

@@ -100,22 +100,20 @@ impl SharedTraversalContext {
             Some(&self.import_resolution_cache),
             &self.session,
         );
-        let extra =
-            crate::codebase::ts_source::facts::collect::components::expand_missing_with_resolver(
-                self.graph_files.indexable(),
-                self.facts.as_ref().expect("TS facts initialized"),
-                &resolver,
-                &self.session,
-                self.fact_plan,
-                &self.fact_context,
-                sources,
-            );
-        if !extra.is_empty() {
-            self.facts
-                .as_mut()
-                .expect("TS facts initialized")
-                .extend(extra);
-        }
+        use crate::codebase::ts_source::facts::collect::components;
+        let req = components::ExpandMissingRequest {
+            seed_paths: self.graph_files.indexable(),
+            lookup: self.facts.as_ref().expect("TS facts initialized"),
+            resolver: &resolver,
+            workspace: self.prepared_graph.workspace(),
+            visible: &self.graph_files,
+            session: &self.session,
+            plan: self.fact_plan,
+            context: &self.fact_context,
+            sources,
+        };
+        let extra = components::expand_missing_with_resolver(req);
+        components::apply_expansion(self.facts.as_mut().expect("TS facts"), extra);
     }
 
     pub fn prepare_canonical_graph_with_check_facts(
@@ -161,10 +159,8 @@ impl SharedTraversalContext {
                 session: self.session.clone(),
             })
         })?;
-        // The check seeding must build its graphs from check facts. When an
-        // ordinary projection (such as call-site materialization) builds the
-        // shared entry first, this counter disappears and the prepared
-        // check-only payloads are never part of the graph input.
+        // Check seeding requires graphs built from check facts; building the
+        // shared entry first drops prepared check-only payloads.
         if built {
             self.session.record_work("graph.check_seed_builds", 1);
         }

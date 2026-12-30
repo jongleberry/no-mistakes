@@ -3,7 +3,7 @@ use super::RuleFinding;
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::schema::unused_allow_policies::UnusedAllowPolicies;
 use crate::config::v2::{schema::RuleDef, DisableDirectivePolicy, NoMistakesConfig};
-pub(crate) use no_mistakes_rule_kernel::allow_usage::AllowUsage;
+pub use no_mistakes_rule_kernel::allow_usage::AllowUsage;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 mod baseline_scope;
@@ -16,16 +16,15 @@ mod exclusions;
 pub use exceptions::ExceptionAudit;
 pub use exclusions::findings as unused_exclusions;
 mod finding;
-pub(crate) use finding::stale_finding;
+pub use finding::stale_finding;
 mod missing;
 pub(crate) mod queues;
 pub use queues::QueueAuditResult;
 mod scope;
-pub(crate) use missing::MissingFiles;
 #[doc(hidden)]
 pub use missing::{
     findings as missing_file_findings,
-    findings_with_inferred as missing_file_findings_with_inferred, is_literal_file,
+    findings_with_inferred as missing_file_findings_with_inferred, is_literal_file, MissingFiles,
 };
 #[doc(hidden)]
 pub use no_mistakes_rule_kernel::rule_ids::UNUSED_ALLOW_ENTRY as RULE_ID;

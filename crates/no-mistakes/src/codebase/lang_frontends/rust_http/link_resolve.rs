@@ -107,11 +107,11 @@ pub(crate) fn link_cross_file(
                     next.extend_from_slice(&raw_segs[1..]);
                     segs = next;
                 }
-                let local_key = segs
-                    .first()
-                    .is_some_and(|s| s == "self")
-                    .then(|| segs[1..].join("::"))
-                    .unwrap_or_else(|| segs.join("::"));
+                let local_key = if segs.first().is_some_and(|s| s == "self") {
+                    segs[1..].join("::")
+                } else {
+                    segs.join("::")
+                };
                 if sum.attr_routes.contains_key(&local_key) {
                     continue;
                 }

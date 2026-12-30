@@ -1,3 +1,4 @@
+// no-mistakes-disable-file test-correspondence: exercises python_fastapi_mounts end-to-end through server_routes::analyze_project
 use crate::server_routes::analyze_project;
 use std::path::PathBuf;
 

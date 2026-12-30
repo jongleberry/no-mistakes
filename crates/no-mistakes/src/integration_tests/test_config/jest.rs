@@ -55,8 +55,7 @@ pub(in crate::integration_tests) fn parse_program_input(
     program: &oxc_ast::ast::Program<'_>,
     visible_files: Option<&PathSet>,
 ) -> Result<Vec<ConfigProject>> {
-    let mut options =
-        ast::parse_program_options(program, input.source, input.path, input.resolver)?;
+    let mut options = ast::parse_program_options(program, input.source, input.path, input)?;
     if options.written.is_some() {
         options.projects = None;
     }
@@ -91,7 +90,7 @@ fn parse_config(
             &parse_path,
             input.source,
             |program, source| {
-                ast::parse_program_options(program, source, &parse_path, input.resolver)
+                ast::parse_program_options(program, source, &parse_path, input)
             },
         )??
     };

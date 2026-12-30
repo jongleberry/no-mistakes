@@ -68,3 +68,79 @@ fn runtime_patterns_follow_mapper_keys_and_unresolved_imports() {
             .all(|test| test["confidence"] == "low"));
     }
 }
+
+#[test]
+fn readable_mapper_targets_stay_exact() {
+    for form in [
+        "join",
+        "resolve",
+        "template",
+        "meta",
+        "meta-resolve",
+        "cwd",
+        "cwd-resolve",
+        "direct",
+        "spread",
+        "esm",
+        "react",
+        "workspace",
+    ] {
+        for change in [
+            "src/m1.js",
+            "src/orphan.js",
+            "README.md",
+            "package.json",
+            "packages/local/index.js",
+            "src/virtual.js",
+        ] {
+            let tests = run_plan("jest", "readable-mappers", change, "", Some(form));
+            let paths = tests
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|test| test["test_file"].as_str().unwrap())
+                .collect::<Vec<_>>();
+            let expected = match (form, change) {
+                ("direct" | "spread" | "esm", "src/virtual.js") => vec!["virtual.test.js"],
+                ("workspace", "packages/local/index.js") => vec!["workspace.test.js"],
+                (_, "src/m1.js") => vec!["m1.test.js"],
+                _ => vec![],
+            };
+            assert_eq!(paths, expected, "{form} {change} {tests}");
+            assert!(
+                tests
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .all(|test| test["confidence"] == "high"),
+                "{form} {change} {tests}"
+            );
+        }
+    }
+}
+
+#[test]
+fn unread_mapper_skips_declared_packages_builtins_and_metadata() {
+    for (case, form) in [
+        ("readable-mappers", Some("unknown")),
+        ("runtime-mapper", None),
+    ] {
+        for file in ["README.md", "package.json"] {
+            assert_eq!(
+                run_plan("jest", case, file, "moduleNameMapper", form),
+                serde_json::json!([]),
+                "{case} {file}"
+            );
+        }
+    }
+    let tests = run_plan(
+        "jest",
+        "readable-mappers",
+        "src/orphan.js",
+        "moduleNameMapper",
+        Some("unknown"),
+    );
+    assert_eq!(tests.as_array().unwrap().len(), 2, "{tests}");
+    assert_eq!(tests[0]["test_file"], "virtual.test.js");
+    assert_eq!(tests[1]["test_file"], "workspace.test.js");
+}

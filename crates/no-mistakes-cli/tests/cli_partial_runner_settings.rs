@@ -42,7 +42,10 @@ fn run_plan(runner: &str, case: &str, changed: &str, setting: &str, form: Option
         format!("{runner}.config.mjs")
     };
     if setting.is_empty() {
-        assert_eq!(plan["warnings"], serde_json::json!([]), "{plan}");
+        let warnings = plan["warnings"].as_array().unwrap();
+        assert!(warnings.iter().all(|warning| {
+            changed == "package.json" && warning["type"] == "package-manifest-no-baseline"
+        }), "{plan}");
         return plan["selected_tests"].clone();
     }
     assert!(
@@ -136,7 +139,7 @@ fn workspace_reports_the_partial_include_only_on_its_child_config() {
 fn ts_jest_mapper_preserves_resolved_alias_selection() {
     for form in ["direct", "spread"] {
         for changed in ["src/m1.ts", "src/orphan.ts", "README.md", "docs/guide.md"] {
-            let tests = run_plan("jest", "ts-jest", changed, "moduleNameMapper", Some(form));
+            let tests = run_plan("jest", "ts-jest", changed, "", Some(form));
             let actual: Vec<_> = tests
                 .as_array()
                 .unwrap()

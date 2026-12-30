@@ -1,7 +1,5 @@
 use super::super::{deadlines, shared};
-use super::ast_extract::{
-    extract_module_name_mapper, extract_setup_list, extract_single_setup, extract_string_array,
-};
+use super::ast_extract::{extract_setup_list, extract_single_setup, extract_string_array};
 use super::{JestProjectEntry, JestRawOptions};
 use crate::codebase::ts_source::{line_number, unwrap_ts_wrappers};
 use crate::integration_tests::types::VitestSetupField;
@@ -156,7 +154,7 @@ fn apply_property(
             setup::replace(key, value, bindings, source, path, options);
         }
         "moduleNameMapper" => {
-            extract_module_name_mapper(value, bindings, source, path, options);
+            mapper::extract(value, bindings, source, scope, options);
         }
         "testTimeout" => {
             options.deadlines.case = Some(deadlines::declaration(value, path));

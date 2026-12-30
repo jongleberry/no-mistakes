@@ -935,7 +935,14 @@ For an unread Vitest `include` entry, check the owning project's exclusions
 and whether the file imports Vitest or calls a global test API. Give tests
 using custom wrappers an explicit glob. For Jest, inspect
 `possible-jest-mapper` reasons for tests reached through a runtime mapper.
-Use literal mapper targets to make those dependencies exact.
+Use literal targets, `path.join` or `path.resolve` with literal segments and
+`__dirname` or `import.meta.dirname`, or a template rooted at `__dirname`.
+A root config can also use `process.cwd()`. Package `require.resolve` targets
+can lead to a workspace dependency. For `pathsToModuleNameMapper`, import
+the tsconfig and pass its `compilerOptions.paths` and a literal `prefix`.
+This works both directly and in a mapper spread. When keys remain unknown,
+declared packages and Node built-ins do not count as unresolved imports.
+Changes to README.md and package.json do not trigger mapper fallback.
 
 If an unread setup list selects tests after a documentation or asset edit,
 check whether a callback adds or changes `setupFiles` or `globalSetup`.

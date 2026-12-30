@@ -105,10 +105,16 @@ can still depend on the change. The planner also checks files in that project
 that import Vitest or call a global test API, respecting exclusions. A readable
 list keeps its exact scope.
 
-When Jest computes a mapper target at runtime, the planner follows imports
-matching the known mapper key back to their tests. If the keys are unknown,
-unresolved imports can also lead to low-confidence selections. This keeps
-possible dependencies visible without adding speculative graph edges.
+Jest can map many import names to different files with one pattern.
+The planner applies captures to readable paths, including paths built from
+the config directory, and expands imported TypeScript paths with the
+ts-jest prefix. Resolving one package leaves unrelated packages alone.
+
+When a replacement stays unknown, the planner follows imports matching its
+key back to their tests. With unknown keys it considers unresolved imports,
+excluding built-ins and declared dependencies. README and package manifest
+edits do not trigger this fallback. A possible match has low confidence
+and adds no speculative graph edge.
 
 A wide plan recommends running the full suite when it selects more than
 half of the scoped test files, regardless of suite size. Selecting one of

@@ -1,11 +1,14 @@
 //! A spread of a local function returning only a literal map has a bounded
 //! set of targets. Preserve property order for Jest's first-match semantics.
-use super::super::ast_extract::mapper_entry;
+mod entries;
+mod ts_jest;
 use super::{
     factory, shared, BTreeMap, Expression, JestRawOptions, ObjectExpression, ObjectPropertyKind,
     Program,
 };
 use crate::integration_tests::test_config::shared_project_arrays::parameterless_functions;
+pub(super) use entries::extract;
+use entries::mapper_entry;
 
 impl JestRawOptions {
     pub(in super::super) fn record_mapper_pattern(&mut self, property: &ObjectPropertyKind<'_>) {
@@ -40,6 +43,7 @@ pub(super) fn recover<'a>(
     object: &'a ObjectExpression<'a>,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
     source: &str,
+    scope: &super::Scope<'_>,
     options: &mut JestRawOptions,
 ) -> Option<()> {
     let value = shared::property_expression_deep(object, "moduleNameMapper", bindings)?;
@@ -68,10 +72,10 @@ pub(super) fn recover<'a>(
                 return None;
             };
             for property in &extra.properties {
-                entries.push(mapper_entry(property, bindings, source)?);
+                entries.push(mapper_entry(property, bindings, source, scope)?);
             }
         } else {
-            entries.push(mapper_entry(item, bindings, source)?);
+            entries.push(mapper_entry(item, bindings, source, scope)?);
         }
     }
     options.module_name_mapper = entries;

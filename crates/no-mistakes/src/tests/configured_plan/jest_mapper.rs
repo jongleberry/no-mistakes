@@ -3,6 +3,7 @@
 use super::{relative_path, DiscoveredTests, SelectedTest, TestFramework};
 use crate::codebase::dependencies::graph::{DepGraph, NodeId};
 use crate::codebase::test_discovery::{runner_candidate_filter, TestRunner};
+use crate::codebase::workspaces::IndexedWorkspaceMap;
 use crate::tests::configured_plan_candidates::bfs_path_find_set_from;
 use crate::tests::prepared_plan::PreparedTestPlanRequest;
 use crate::tests::{Confidence, ImpactReason};
@@ -32,7 +33,9 @@ pub(super) fn candidates(
         let modules = changed
             .iter()
             .filter(|path| {
-                super::vitest_setup_fallback::scope::extensions::is_module(project, path)
+                path.file_name().is_some_and(|name| name != "package.json")
+                    && path.extension().is_some_and(|ext| ext != "md")
+                    && super::vitest_setup_fallback::scope::extensions::is_module(project, path)
             })
             .collect::<Vec<_>>();
         if modules.is_empty() {
@@ -41,7 +44,12 @@ pub(super) fn candidates(
         let Ok(filter) = runner_candidate_filter(TestRunner::Jest, project) else {
             continue;
         };
-        let starts = affected_files(project, graph, tests);
+        let starts = affected_files(
+            project,
+            graph,
+            tests,
+            prepared.prepared_graph_config().workspace(),
+        );
         for node in starts {
             let Some(file) = node.as_file() else { continue };
             let Some(targets) = discovered.targets_by_path.get(file) else {
@@ -91,8 +99,9 @@ fn affected_files(
     project: &crate::integration_tests::types::ConfigProject,
     graph: &DepGraph,
     tests: &HashSet<PathBuf>,
+    workspace: &IndexedWorkspaceMap,
 ) -> Vec<NodeId> {
-    let mut starts = mapper_sources(project, graph);
+    let mut starts = mapper_sources(project, graph, workspace);
     if starts.is_empty() {
         return starts;
     }
@@ -105,6 +114,7 @@ fn affected_files(
 fn mapper_sources(
     project: &crate::integration_tests::types::ConfigProject,
     graph: &DepGraph,
+    workspace: &IndexedWorkspaceMap,
 ) -> Vec<NodeId> {
     let patterns = project
         .jest
@@ -134,7 +144,8 @@ fn mapper_sources(
                     }
                     target.is_none()
                         && !specifier.starts_with("node:")
-                        && !crate::codebase::ts_resolver::is_bare_node_builtin(specifier)
+                        && (specifier.contains(':')
+                            || workspace.specifier_is_undeclared(specifier, file, kind.into()))
                 })
                 .then(|| NodeId::file(file))
         })

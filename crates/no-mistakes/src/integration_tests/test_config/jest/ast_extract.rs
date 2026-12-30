@@ -2,7 +2,7 @@ use super::super::shared;
 use crate::codebase::ts_source::{line_number, unwrap_ts_wrappers};
 use crate::integration_tests::types::{VitestSetupDependency, VitestSetupField};
 use anyhow::Result;
-use oxc_ast::ast::{ArrayExpressionElement, Expression, ObjectPropertyKind};
+use oxc_ast::ast::{ArrayExpressionElement, Expression};
 use oxc_span::GetSpan;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -102,51 +102,6 @@ pub(super) fn extract_single_setup(
     } else {
         Some(dynamic_setup(field, source, value, path, line))
     }
-}
-
-pub(super) fn extract_module_name_mapper(
-    value: &Expression<'_>,
-    bindings: &BTreeMap<String, &Expression<'_>>,
-    source: &str,
-    path: &Path,
-    options: &mut super::JestRawOptions,
-) {
-    let object = shared::expression_config_object(value, bindings, &mut BTreeSet::new());
-    options.mapper_unread = object.is_none();
-    options.unread_mapper_patterns = object.map(|_| Vec::new());
-    options.module_name_mapper.clear();
-    for property in object.into_iter().flat_map(|object| &object.properties) {
-        if let Some(entry) = mapper_entry(property, bindings, source) {
-            options.module_name_mapper.push(entry);
-        } else {
-            options.mapper_unread = true;
-            options.record_mapper_pattern(property);
-        }
-    }
-    if options.mapper_unread {
-        crate::integration_tests::runner_config::record_jest_gap(
-            path,
-            crate::integration_tests::types::JestGap::Setting("moduleNameMapper".into()),
-        );
-    }
-}
-
-pub(super) fn mapper_entry(
-    property: &ObjectPropertyKind<'_>,
-    bindings: &BTreeMap<String, &Expression<'_>>,
-    source: &str,
-) -> Option<(String, Vec<String>)> {
-    let ObjectPropertyKind::ObjectProperty(prop) = property else {
-        return None;
-    };
-    let pattern = shared::property_key_name(&prop.key)?;
-    let target = unwrap_ts_wrappers(shared::expression_value(&prop.value, bindings));
-    let replacements = if let Some(single) = shared::optional_string(target, source) {
-        vec![single]
-    } else {
-        extract_string_array(target, bindings, source, "moduleNameMapper").ok()?
-    };
-    Some((pattern, replacements))
 }
 
 pub(super) fn literal_setup(

@@ -94,7 +94,12 @@ pub fn diff(args: &ChangesDiffArgs) -> Result<ChangesReport> {
         &head.sources,
     ) {
         Ok(config) => config,
-        Err(_) if !reasons.is_empty() => return Ok(ChangesReport::new(reasons).finish()),
+        Err(error)
+            if !reasons.is_empty()
+                && !no_mistakes_config::v2::discover::legacy_guardrails::is_legacy_guardrails_error(&error) =>
+        {
+            return Ok(ChangesReport::new(reasons).finish());
+        }
         Err(error) => return Err(error),
     };
     // The head configuration governs both trees, with globs relative to each root.

@@ -2,15 +2,15 @@ use super::{
     global_config_fallback, relative_path, warnings, Confidence, ImpactReason, PlanArgs,
     SelectedTest, TestPlan, Warning, WarningKey,
 };
-use crate::tests::configured_plan::lockfile_seeds::{
+use no_mistakes_core::codebase::dependencies::graph::DepGraph;
+use no_mistakes_core::codebase::test_filter::TestFileFilter;
+use no_mistakes_core::tests::configured_plan::lockfile_seeds::{
     native_unreached::{self, untraceable_package_importer_warning},
     walks::{package_starts, Walks},
 };
-use crate::tests::configured_plan::native_semantic_seeds::NativeSemanticSeedResult;
-use crate::tests::prepared_plan::PreparedTestPlanRequest;
-use crate::tests::{push_unique_warnings, untraceable_package_dependency_warning};
-use no_mistakes::codebase::dependencies::graph::DepGraph;
-use no_mistakes::codebase::test_filter::TestFileFilter;
+use no_mistakes_core::tests::configured_plan::native_semantic_seeds::NativeSemanticSeedResult;
+use no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest;
+use no_mistakes_core::tests::{push_unique_warnings, untraceable_package_dependency_warning};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::PathBuf;
 mod trace;
@@ -46,7 +46,7 @@ pub(super) fn trace_and_fallback(
         workspace_map,
         one_search,
     );
-    let mut reasons = crate::tests::plan_types::PackageReasons::with_limit(
+    let mut reasons = no_mistakes_core::tests::PackageReasons::with_limit(
         ctx.prepared.output.trace_limit(ctx.args),
     );
     let mut walks = Walks::new(&starts);
@@ -121,9 +121,9 @@ pub(super) fn trace_and_fallback(
     );
     if let Some((file, _)) = global_config_fallback(ctx.args)
         .then(|| {
-            untraceable_dependencies
-                .iter()
-                .find(|(f, _)| crate::tests::lockfile_changes::native_framework(f).is_none())
+            untraceable_dependencies.iter().find(|(f, _)| {
+                no_mistakes_core::tests::lockfile_changes::native_framework(f).is_none()
+            })
         })
         .flatten()
     {

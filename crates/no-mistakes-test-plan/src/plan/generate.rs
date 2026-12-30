@@ -33,9 +33,13 @@ fn generate_plan_and_request(
     args: &PlanArgs,
     threshold: FullSuiteThreshold,
     report_size: Option<size::ReportSizePolicy>,
-) -> Result<(TestPlan, super::prepared_plan::PreparedTestPlanRequest)> {
-    no_mistakes::ast::with_request_parse_cache(|| {
-        let mut prepared = super::prepared_plan::PreparedTestPlanRequest::prepare(args)?;
+) -> Result<(
+    TestPlan,
+    no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest,
+)> {
+    no_mistakes_core::ast::with_request_parse_cache(|| {
+        let mut prepared =
+            no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest::prepare(args)?;
         prepared.output.threshold = Some(threshold);
         prepared.output.report_size = report_size;
         let plan = generate_plan_with_prepared(prepared.args(), &prepared, None)?;

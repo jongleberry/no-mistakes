@@ -15,7 +15,7 @@ fn plan(change: Option<&str>, base: Option<&str>, fallback: bool) -> TestPlan {
     } else {
         std::fs::remove_file(root.join("package.json")).unwrap();
     }
-    no_mistakes_core::tests::plan::detailed_plan(&plan_args(
+    no_mistakes_test_plan::plan::detailed_plan(&plan_args(
         &root,
         vec![root.join("package.json")],
         base,
@@ -112,7 +112,7 @@ fn resolution_changes_warn_and_respect_global_fallback() {
         let generate = |framework, fallback| {
             let mut args = plan_args(&root, vec![manifest.clone()], Some("HEAD"), fallback);
             args.framework = framework;
-            no_mistakes_core::tests::plan::detailed_plan(&args).unwrap()
+            no_mistakes_test_plan::plan::detailed_plan(&args).unwrap()
         };
         let frameworks = [None, Some(TestFramework::Vitest)];
         for framework in frameworks {
@@ -164,7 +164,7 @@ fn manifest_and_lockfile_changes_merge_reasons_for_the_same_package() {
         root.join("pnpm-lock.yaml"),
     )
     .unwrap();
-    let plan = no_mistakes_core::tests::plan::generate_plan(&plan_args(
+    let plan = no_mistakes_test_plan::plan::generate_plan(&plan_args(
         &root,
         vec![root.join("package.json"), root.join("pnpm-lock.yaml")],
         Some("HEAD"),
@@ -201,7 +201,7 @@ fn workspace_manifest_dependency_delta_does_not_cross_seed_same_package_consumer
     git_commit_all(&root, "base");
     let manifest = root.join("workspaces/a/package.json");
     std::fs::copy(root.join("changes/workspace-a-package.json"), &manifest).unwrap();
-    let plan = no_mistakes_core::tests::plan::detailed_plan(&plan_args(
+    let plan = no_mistakes_test_plan::plan::detailed_plan(&plan_args(
         &root,
         vec![manifest],
         Some("HEAD"),
@@ -318,7 +318,7 @@ fn malformed_pnpm_lockfile_warns_and_obeys_fallback_policy() {
             git_commit_all(&root, "base");
             let lockfile = root.join("pnpm-lock.yaml");
             std::fs::copy(root.join("changes").join(change), &lockfile).unwrap();
-            let plan = no_mistakes_core::tests::plan::detailed_plan(&plan_args(
+            let plan = no_mistakes_test_plan::plan::detailed_plan(&plan_args(
                 &root,
                 vec![lockfile],
                 Some("HEAD"),
@@ -350,7 +350,7 @@ fn pnpm_workspace_catalog_override_and_patch_changes_remain_broad() {
         git_commit_all(&root, "base");
         let workspace = root.join("pnpm-workspace.yaml");
         std::fs::copy(root.join("changes/pnpm-workspace-broad.yaml"), &workspace).unwrap();
-        let plan = no_mistakes_core::tests::plan::detailed_plan(&plan_args(
+        let plan = no_mistakes_test_plan::plan::detailed_plan(&plan_args(
             &root,
             vec![workspace],
             Some("HEAD"),
@@ -394,7 +394,7 @@ fn directory_projection_reuses_graph_importer_selections() {
         );
     }
     let plan =
-        no_mistakes_core::tests::plan::generate_plan_with_prepared(&args, &request, None).unwrap();
+        no_mistakes_test_plan::plan::generate_plan_with_prepared(&args, &request, None).unwrap();
     assert!(plan
         .selected_tests
         .iter()

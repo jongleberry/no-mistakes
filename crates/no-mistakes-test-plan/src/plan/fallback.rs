@@ -5,7 +5,7 @@ use super::{
 
 pub(super) fn global_fallback_plan(
     args: &PlanArgs,
-    prepared: &crate::tests::prepared_plan::PreparedTestPlanRequest,
+    prepared: &no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest,
     changed_files: &[PathBuf],
 ) -> Option<TestPlan> {
     let root = &prepared.root;
@@ -102,12 +102,13 @@ fn warning_trigger(
             warnings
                 .iter()
                 .find(|warning| {
-                    crate::tests::lockfile_changes::native_framework(&warning.file).is_none()
+                    no_mistakes_core::tests::lockfile_changes::native_framework(&warning.file)
+                        .is_none()
                 })
                 .map(|warning| {
                     (
                         warning.message.clone(),
-                        crate::config::resolve(root, Path::new(&warning.file)),
+                        no_mistakes_core::config::resolve(root, Path::new(&warning.file)),
                     )
                 })
         })

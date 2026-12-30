@@ -1,15 +1,14 @@
 use super::{generate_plan_with_prepared_inner, PlanArgs, Result, TestPlan};
-use crate::codebase::rules::path_filter::GlobMatcher;
-use crate::tests::{
-    push_unique_warnings, targets_directory as directory, SelectedTest, TestFramework, Warning,
+use no_mistakes_core::codebase::rules::path_filter::GlobMatcher;
+use no_mistakes_core::tests::{
+    push_unique_warnings, targets_directory as directory, TestFramework, Warning,
 };
-use std::collections::HashMap;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 pub fn generate_plan_with_prepared(
     args: &PlanArgs,
-    prepared: &crate::tests::prepared_plan::PreparedTestPlanRequest,
-    timing: Option<&mut crate::tests::timing::TimingTracker>,
+    prepared: &no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest,
+    timing: Option<&mut no_mistakes_core::tests::timing::TimingTracker>,
 ) -> Result<TestPlan> {
     let include_glob = if args.framework.is_none() || args.direct_test_owner {
         &args.include_glob[..]
@@ -20,7 +19,7 @@ pub fn generate_plan_with_prepared(
     let mut cargo_view = None;
     let mut plan =
         generate_plan_with_prepared_inner(args, prepared, &matcher, &mut cargo_view, timing)?;
-    crate::perf_trace::trace("tests_plan.assemble", || {
+    no_mistakes_core::perf_trace::trace("tests_plan.assemble", || {
         // Union and direct-owner plans bypass grouped framework warnings.
         if args.framework.is_none()
             || (args.direct_test_owner && args.framework == Some(TestFramework::Dotnet))
@@ -46,7 +45,7 @@ pub fn generate_plan_with_prepared(
     ) {
         super::changes::apply_union(prepared, input, &mut plan)?;
     }
-    crate::perf_trace::trace("tests_plan.assemble", || -> Result<()> {
+    no_mistakes_core::perf_trace::trace("tests_plan.assemble", || -> Result<()> {
         if prepared.graph_is_initialized() {
             super::launch_warnings::graph_warnings(prepared, args, &mut plan)?;
         }
@@ -65,18 +64,19 @@ pub fn generate_plan_with_prepared(
         // A package pick explains a run but does not prove dependency coverage.
         // Keep it out of the accounting that decides whether to widen the plan.
         plan.attribute_cargo_fallback();
-        super::super::unresolved_config::apply(args, prepared, &mut plan)?;
+        no_mistakes_core::tests::unresolved_config::apply(args, prepared, &mut plan)?;
         if let Some(framework) = args.framework {
             warn_about_truncation(&mut plan, framework);
         }
         for test in &mut plan.selected_tests {
-            let path = crate::config::resolve(&prepared.root, Path::new(&test.test_file));
+            let path =
+                no_mistakes_core::config::resolve(&prepared.root, Path::new(&test.test_file));
             if prepared.is_native_support(&path) {
-                test.kind = Some(crate::tests::SelectedTestKind::Support);
+                test.kind = Some(no_mistakes_core::tests::SelectedTestKind::Support);
             }
         }
         if !args.entrypoints.is_empty() {
-            use crate::tests::entrypoint_diagnostics::SymbolScope;
+            use no_mistakes_core::tests::entrypoint_diagnostics::SymbolScope;
             let scope = if args.framework.is_some() {
                 SymbolScope::Framework
             } else if args.include_symbols && prepared.graph_is_initialized() {
@@ -84,7 +84,7 @@ pub fn generate_plan_with_prepared(
             } else {
                 SymbolScope::Disabled
             };
-            let warnings = crate::tests::entrypoint_diagnostics::warnings(
+            let warnings = no_mistakes_core::tests::entrypoint_diagnostics::warnings(
                 &prepared.root,
                 &args.entrypoints,
                 &args.entrypoint_symbols,
@@ -111,23 +111,6 @@ fn append_unique_warnings(target: &mut Vec<Warning>, extra: &[Warning]) {
     push_unique_warnings(target, extra.iter().cloned());
 }
 
-/// Key `selected_map` with native OS path semantics so distinct Unix backslash filenames stay separate.
-pub fn merge_selected_by_test_file(
-    root: &Path,
-    selected_map: &mut HashMap<PathBuf, SelectedTest>,
-    candidate: &SelectedTest,
-) {
-    selected_map
-        .entry(crate::config::resolve(
-            root,
-            Path::new(&candidate.test_file),
-        ))
-        .and_modify(|existing| {
-            crate::tests::configured_plan_candidates::merge_selected(existing, candidate);
-        })
-        .or_insert_with(|| candidate.clone());
-}
-
 fn retain_include_glob(plan: &mut TestPlan, matcher: &GlobMatcher) {
     plan.selected_tests
         .retain(|test| matcher.is_match(&test.test_file));
@@ -138,7 +121,7 @@ fn retain_include_glob(plan: &mut TestPlan, matcher: &GlobMatcher) {
 
 // Include the framework because impacted-checks deduplicates warnings across plans.
 fn warn_about_truncation(plan: &mut TestPlan, framework: TestFramework) {
-    let name = crate::tests::configured_plan::framework_name(framework);
+    let name = no_mistakes_core::tests::configured_plan::framework_name(framework);
     for (index, group) in plan.groups.iter().enumerate() {
         if let Some(cut) = &group.truncation {
             plan.warnings.push(Warning {
@@ -155,11 +138,11 @@ fn warn_about_truncation(plan: &mut TestPlan, framework: TestFramework) {
 }
 
 fn resolve_kotlin_tasks(
-    prepared: &crate::tests::prepared_plan::PreparedTestPlanRequest,
+    prepared: &no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest,
     plan: &mut TestPlan,
 ) {
     let sources = prepared.source_store();
-    let mut tasks = no_mistakes::codebase::test_discovery::KotlinTasks::default();
+    let mut tasks = no_mistakes_core::codebase::test_discovery::KotlinTasks::default();
     for test in &mut plan.selected_tests {
         for target in test.targets.iter_mut().filter(|t| t.runner == "kotlin") {
             if let Some(message) = tasks.resolve(&prepared.root, sources, &test.test_file, target) {
@@ -174,27 +157,6 @@ fn resolve_kotlin_tasks(
     }
 }
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn append_unique_warnings_skips_duplicates_and_appends_new() {
-        let existing = Warning {
-            r#type: "project-include-empty".into(),
-            message: "first project".into(),
-            file: ".no-mistakes.yml".into(),
-            line: None,
-        };
-        let same_type_other_project = Warning {
-            r#type: "project-include-empty".into(),
-            message: "second project".into(),
-            file: ".no-mistakes.yml".into(),
-            line: None,
-        };
-        let mut target = vec![existing.clone()];
-        append_unique_warnings(&mut target, &[existing, same_type_other_project]);
-        assert_eq!(target.len(), 2);
-        assert_eq!(target[1].message, "second project");
-    }
-}
+#[cfg(test)]
+#[path = "changed_inventory_tests.rs"]
+mod tests;

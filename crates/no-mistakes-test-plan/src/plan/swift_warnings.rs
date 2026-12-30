@@ -1,6 +1,6 @@
 use super::Warning;
-use crate::codebase::swift::SwiftFactMap;
-use crate::swift_api::collect_warnings;
+use no_mistakes_core::codebase::swift::SwiftFactMap;
+use no_mistakes_core::swift_api::collect_warnings;
 use std::path::Path;
 
 pub(crate) fn extend(warnings: &mut Vec<Warning>, root: &Path, facts: &SwiftFactMap) {

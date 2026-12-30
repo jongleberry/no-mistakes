@@ -1,14 +1,12 @@
-use crate::codebase::dependencies::graph::{DepGraph, EdgeKind, NodeId};
-use crate::codebase::lang_frontends::configured_roots;
-use crate::codebase::lang_frontends::source_text::{read_or_record, SourceLanguage};
-use crate::codebase::test_discovery::DiscoveredTests;
-use crate::codebase::ts_source::relative_slash_path;
-use crate::tests::prepared_plan::PreparedTestPlanRequest;
-use crate::tests::{TestFramework, Warning};
+use no_mistakes_core::codebase::dependencies::graph::{DepGraph, EdgeKind, NodeId};
+use no_mistakes_core::codebase::lang_frontends::configured_roots;
+use no_mistakes_core::codebase::test_discovery::DiscoveredTests;
+use no_mistakes_core::codebase::ts_source::relative_slash_path;
+use no_mistakes_core::tests::plan::junit_settings as settings;
+use no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest;
+use no_mistakes_core::tests::{TestFramework, Warning};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
-
-mod settings;
 
 const SERVICE: &str = "META-INF/services/org.junit.jupiter.api.extension.Extension";
 
@@ -48,7 +46,7 @@ pub(super) fn warn(
         }
         let graph = prepared.graph()?;
         for descriptor in registration.descriptors {
-            let Some(text) = read_or_record(descriptor, SourceLanguage::Java, sources) else {
+            let Some(text) = settings::read_java_source(descriptor, sources) else {
                 continue;
             };
             let name = relative_slash_path(&prepared.root, descriptor);

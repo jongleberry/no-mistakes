@@ -1,11 +1,13 @@
-use crate::tests::configured_plan::{discover_framework_tests_from_prepared, environment};
-use crate::tests::configured_plan_candidates::selected_from_paths;
-use crate::tests::prepared_plan::PreparedTestPlanRequest;
-use crate::tests::{PlanArgs, TestPlan, TestPlanGroupResult};
 use anyhow::Result;
-use no_mistakes::codebase::dependencies::graph::rust_test_facts::RustTestFacts;
-use no_mistakes::codebase::dependencies::graph::{DepGraph, NodeId};
-use no_mistakes::codebase::test_discovery::DiscoveredTests;
+use no_mistakes_core::codebase::dependencies::graph::rust_test_facts::RustTestFacts;
+use no_mistakes_core::codebase::dependencies::graph::{DepGraph, NodeId};
+use no_mistakes_core::codebase::test_discovery::DiscoveredTests;
+use no_mistakes_core::tests::configured_plan::{
+    discover_framework_tests_from_prepared, environment,
+};
+use no_mistakes_core::tests::configured_plan_candidates::selected_from_paths;
+use no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest;
+use no_mistakes_core::tests::{PlanArgs, TestPlan, TestPlanGroupResult};
 use std::collections::{BTreeMap, HashSet};
 use std::path::Path;
 
@@ -13,7 +15,7 @@ pub(super) fn apply(
     args: &PlanArgs,
     prepared: &PreparedTestPlanRequest,
     plan: &mut TestPlan,
-    cargo: Option<crate::tests::configured_plan::CargoPlanView>,
+    cargo: Option<no_mistakes_core::tests::configured_plan::CargoPlanView>,
 ) -> Result<()> {
     let enabled = match args.framework {
         Some(framework) if !args.direct_test_owner => {
@@ -42,7 +44,7 @@ pub(super) fn apply(
                 .map(|target| (&target.package_dir, target.target_flag, &target.target_name))
                 .collect::<HashSet<_>>();
             accounted.extend(view.disabled_changes.iter().filter(|file| {
-                let path = crate::config::resolve(&prepared.root, Path::new(file));
+                let path = no_mistakes_core::config::resolve(&prepared.root, Path::new(file));
                 only_excluded_readers(graph, &path, &view.unfiltered_discovered, &runnable)
             }));
         }
@@ -57,7 +59,7 @@ pub(super) fn apply(
 
     if !enabled
         && !args.direct_test_owner
-        && crate::tests::prepared_plan::javascript_dependency_framework(args.framework)
+        && no_mistakes_core::tests::prepared_plan::javascript_dependency_framework(args.framework)
     {
         prepared.warn_unaccounted_tsconfigs(plan);
     }
@@ -170,7 +172,9 @@ fn account_selections<'a>(
         accounted.extend(test.reasons.iter().map(|reason| &reason.changed_file));
     }
     super::warnings::account_lockfile_gaps(plan, accounted);
-    if args.framework == Some(crate::tests::TestFramework::Php) && prepared.graph_is_initialized() {
+    if args.framework == Some(no_mistakes_core::tests::TestFramework::Php)
+        && prepared.graph_is_initialized()
+    {
         let incomplete = super::symfony::incomplete_services(prepared.graph()?, prepared);
         accounted.retain(|file| !incomplete.contains(*file));
     }

@@ -1,6 +1,9 @@
-use super::{plan, Confidence, ImpactReason, SelectedTest};
-use crate::codebase::dependencies::graph::{DepGraph, NodeId};
-use crate::codebase::test_filter::TestFileFilter;
+use no_mistakes_core::codebase::dependencies::graph::{DepGraph, NodeId};
+use no_mistakes_core::codebase::test_filter::TestFileFilter;
+use no_mistakes_core::tests::{
+    configured_plan, entrypoint_diagnostics, plan, prepared_plan, Confidence, ImpactReason,
+    PlanArgs, SelectedTest, Warning,
+};
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 
@@ -8,8 +11,8 @@ mod setup;
 
 type Output<'a> = (
     &'a mut HashMap<PathBuf, SelectedTest>,
-    &'a mut Vec<super::Warning>,
-    Option<&'a crate::codebase::rules::path_filter::GlobMatcher>,
+    &'a mut Vec<Warning>,
+    Option<&'a no_mistakes_core::codebase::rules::path_filter::GlobMatcher>,
 );
 
 pub fn entry_files<'a>(
@@ -19,16 +22,18 @@ pub fn entry_files<'a>(
 ) -> impl Iterator<Item = PathBuf> + 'a {
     inputs.iter().enumerate().filter_map(move |(index, raw)| {
         let (path, symbol) =
-            super::entrypoint_diagnostics::parse(raw, symbols.get(index).and_then(Option::as_ref));
+            entrypoint_diagnostics::parse(raw, symbols.get(index).and_then(Option::as_ref));
         symbol.is_none().then(|| {
-            crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(root, &path))
+            no_mistakes_core::codebase::ts_resolver::normalize_path(
+                &no_mistakes_core::config::resolve(root, &path),
+            )
         })
     })
 }
 
 pub(super) fn for_plan(
-    prepared: &super::prepared_plan::PreparedTestPlanRequest,
-    args: &super::PlanArgs,
+    prepared: &prepared_plan::PreparedTestPlanRequest,
+    args: &PlanArgs,
     changed: &[PathBuf],
     output: Output<'_>,
 ) -> anyhow::Result<()> {
@@ -82,7 +87,7 @@ pub fn extend(
     if seeds.is_empty() && !opaque {
         return;
     }
-    let index = super::configured_plan::ProjectConsumers::new(graph);
+    let index = configured_plan::ProjectConsumers::new(graph);
     if opaque {
         setup::select(root, &index, filter, &mut output, &requested);
     }
@@ -96,9 +101,7 @@ pub fn extend(
         }
         starts.extend(confirmed);
         let state = no_mistakes_invocation::RepoPath::resolve_os_path(root, &file);
-        for (test, reader) in
-            super::configured_plan::storage_consumers(graph, &index, &state, &starts)
-        {
+        for (test, reader) in configured_plan::storage_consumers(graph, &index, &state, &starts) {
             if !filter.is_match(root, test)
                 || selected.get(test).is_some_and(|selection| {
                     selection

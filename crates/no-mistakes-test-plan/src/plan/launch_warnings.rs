@@ -1,6 +1,6 @@
-use crate::tests::{TestPlan, Warning};
-use no_mistakes::codebase::dependencies::graph::DepGraph;
-use no_mistakes::codebase::ts_resolver::TsConfigDiagnosticKind;
+use no_mistakes_core::codebase::dependencies::graph::DepGraph;
+use no_mistakes_core::codebase::ts_resolver::TsConfigDiagnosticKind;
+use no_mistakes_core::tests::{TestPlan, Warning};
 use std::path::Path;
 
 /// A changed file that an unreadable launch folder could start has no read
@@ -12,12 +12,12 @@ pub(super) fn extend(root: &Path, graph: &DepGraph, plan: &mut TestPlan) {
     let warnings = gaps
         .filter(|gap| changed.iter().any(|file| gap.could_name(Path::new(file))))
         .map(|gap| Warning {
-            r#type: crate::tests::unresolved_config::warning_type(kind).into(),
+            r#type: no_mistakes_core::tests::unresolved_config::warning_type(kind).into(),
             message: format!(
                 "{}. A link to each file it could name is guessed for this test plan",
                 gap.detail()
             ),
-            file: no_mistakes::codebase::ts_source::relative_slash_path(root, &gap.spawner),
+            file: no_mistakes_core::codebase::ts_source::relative_slash_path(root, &gap.spawner),
             line: Some(gap.line),
         })
         .collect::<Vec<_>>();
@@ -31,7 +31,8 @@ pub(super) fn names(root: &Path, graph: &DepGraph, plan: &mut TestPlan) {
     let gaps = graph.name_gaps().iter();
     let warnings = gaps
         .filter_map(|gap| {
-            let target = no_mistakes::codebase::ts_source::relative_slash_path(root, &gap.target);
+            let target =
+                no_mistakes_core::codebase::ts_source::relative_slash_path(root, &gap.target);
             if !changed.contains(&target) {
                 return None;
             }
@@ -39,9 +40,9 @@ pub(super) fn names(root: &Path, graph: &DepGraph, plan: &mut TestPlan) {
             let mut shown = gap.clone();
             shown.target = target.into();
             Some(Warning {
-                r#type: crate::tests::unresolved_config::warning_type(kind).into(),
+                r#type: no_mistakes_core::tests::unresolved_config::warning_type(kind).into(),
                 message: format!("{}. This test plan follows the link", shown.detail()),
-                file: no_mistakes::codebase::ts_source::relative_slash_path(root, &gap.source),
+                file: no_mistakes_core::codebase::ts_source::relative_slash_path(root, &gap.source),
                 line: None,
             })
         })
@@ -50,12 +51,12 @@ pub(super) fn names(root: &Path, graph: &DepGraph, plan: &mut TestPlan) {
 }
 
 pub(super) fn graph_warnings(
-    prepared: &crate::tests::prepared_plan::PreparedTestPlanRequest,
+    prepared: &no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest,
     args: &super::PlanArgs,
     plan: &mut TestPlan,
 ) -> anyhow::Result<()> {
     let (graph, json_assets) = prepared.graph_with_json_assets()?;
-    if crate::tests::prepared_plan::javascript_dependency_framework(args.framework) {
+    if no_mistakes_core::tests::prepared_plan::javascript_dependency_framework(args.framework) {
         json_assets.narrow_plan(&prepared.root, graph, plan);
         extend(&prepared.root, graph, plan);
         names(&prepared.root, graph, plan);
@@ -81,7 +82,7 @@ pub(super) fn graph_warnings(
                 .any(|file| reached.contains(file.as_str()))
         {
             plan.warnings.push(Warning {
-                r#type: crate::tests::unresolved_config::warning_type(
+                r#type: no_mistakes_core::tests::unresolved_config::warning_type(
                     TsConfigDiagnosticKind::OmittedServerRoute,
                 )
                 .into(),
@@ -101,6 +102,6 @@ pub(super) fn graph_warnings(
     Ok(())
 }
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[cfg(test)]
 #[path = "launch_warnings_tests.rs"]
 mod launch_warnings_tests;

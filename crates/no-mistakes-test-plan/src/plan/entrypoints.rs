@@ -1,3 +1,10 @@
+use super::{
+    bfs_path_find, impact_reason_label, path_confidence, relative_path, slash_node_name,
+    symbol_aware_start_nodes, via_details_from_edges, Confidence, DepGraph, ImpactReason, NodeId,
+    Path, PathBuf, PlanArgs, Result, SelectedTest, TestFileFilter,
+};
+use std::collections::HashMap;
+
 pub(crate) fn trace_entrypoints(
     entrypoints: &[String],
     entrypoint_symbols: &[Option<String>],
@@ -8,7 +15,7 @@ pub(crate) fn trace_entrypoints(
     include_symbols: bool,
 ) -> Result<()> {
     for (index, raw) in entrypoints.iter().enumerate() {
-        let (raw_file, symbol) = crate::tests::entrypoint_diagnostics::parse(
+        let (raw_file, symbol) = no_mistakes_core::tests::entrypoint_diagnostics::parse(
             raw,
             entrypoint_symbols.get(index).and_then(Option::as_ref),
         );
@@ -17,8 +24,8 @@ pub(crate) fn trace_entrypoints(
                 "Entrypoint `{raw}` uses `#symbol`; pass --symbols to enable symbol traversal."
             );
         }
-        let file = no_mistakes::config::resolve(root, &raw_file);
-        let normalized = no_mistakes::codebase::ts_resolver::normalize_path(&file);
+        let file = no_mistakes_core::config::resolve(root, &raw_file);
+        let normalized = no_mistakes_core::codebase::ts_resolver::normalize_path(&file);
         let display_start_node = symbol.as_ref().filter(|_| include_symbols).map_or_else(
             || NodeId::file(normalized.clone()),
             |symbol| NodeId::symbol(normalized.clone(), symbol.clone()),
@@ -31,7 +38,7 @@ pub(crate) fn trace_entrypoints(
         );
 
         if symbol.is_none() {
-            crate::tests::storage_candidates::select_storage(
+            no_mistakes_core::tests::storage_candidates::select_storage(
                 root,
                 graph,
                 test_filter,
@@ -68,7 +75,7 @@ pub(crate) fn trace_entrypoints(
         for start_node in start_nodes {
             let (reachable_tests, path_parents) =
                 bfs_path_find(graph, &start_node, test_filter, root);
-            crate::tests::setup_candidates::Trace::from_node(
+            no_mistakes_core::tests::setup_candidates::Trace::from_node(
                 &start_node,
                 &path_parents,
                 &rel_changed,
@@ -125,13 +132,6 @@ pub(crate) fn trace_entrypoints(
     Ok(())
 }
 
-fn global_config_fallback(args: &PlanArgs) -> bool {
+pub(super) fn global_config_fallback(args: &PlanArgs) -> bool {
     args.global_config_fallback.unwrap_or(false)
-}
-
-fn next_project_root(path: &Path) -> bool {
-    path.join("app").is_dir()
-        || path.join("pages").is_dir()
-        || path.join("src").join("app").is_dir()
-        || path.join("src").join("pages").is_dir()
 }

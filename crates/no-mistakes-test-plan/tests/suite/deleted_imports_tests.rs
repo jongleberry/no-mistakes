@@ -1,6 +1,6 @@
 // no-mistakes-disable-file test-correspondence: included end-to-end plan cases for snapshot ownership across graph construction and deleted imports
-use no_mistakes_core::tests::plan::{detailed_plan, generate_plan};
 use no_mistakes_core::tests::PlanArgs;
+use no_mistakes_test_plan::plan::{detailed_plan, generate_plan};
 use std::path::{Path, PathBuf};
 
 fn resource_plan_args(root: &Path, changed_file: PathBuf) -> PlanArgs {

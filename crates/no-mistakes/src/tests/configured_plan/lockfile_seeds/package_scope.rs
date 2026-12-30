@@ -139,7 +139,7 @@ pub enum ScopedImporterStart {
     Prefixed(Vec<(NodeId, NodeId, EdgeKind)>),
 }
 
-#[cfg(any(all(test, any(nm_shard_all, nm_shard_0)), feature = "test-support"))]
+#[cfg(any(test, feature = "test-support"))]
 pub fn scoped_importer_start_nodes(
     graph: &DepGraph,
     package: &NodeId,

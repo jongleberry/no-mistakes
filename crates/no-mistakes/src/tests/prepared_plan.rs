@@ -47,7 +47,7 @@ mod swift_graph_scope;
 mod swift_graph_scope_dotnet;
 mod tsconfig_warnings;
 pub use tsconfig_warnings::script_graph_warnings;
-#[cfg(any(all(test, any(nm_shard_all, nm_shard_2)), feature = "test-support"))]
+#[cfg(any(test, feature = "test-support"))]
 pub use tsconfig_warnings::{is_compiler_config_name, is_compiler_config_source};
 mod workspace_vitest;
 mod xcode_filters;

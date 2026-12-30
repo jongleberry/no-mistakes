@@ -56,6 +56,7 @@ test-instrumentation = [
 ]
 
 [dependencies]
+swc_next_markup_parser = "0.13.0"
 no-mistakes-metrics.workspace = true
 no-mistakes-rule-kernel = { workspace = true, features = ["clap"] }
 no-mistakes-config.workspace = true

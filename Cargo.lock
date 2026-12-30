@@ -1653,23 +1653,22 @@ dependencies = [
  "clap",
  "codspeed-criterion-compat",
  "ctor",
- "dashmap",
  "git2",
  "globset",
  "ignore",
  "insta",
  "libc",
- "merman-analysis",
  "nix 0.32.0",
  "no-mistakes-core",
  "no-mistakes-dynamodb-engine",
  "no-mistakes-invocation",
- "no-mistakes-lockfile",
  "no-mistakes-metrics",
  "no-mistakes-postgres-rules",
  "no-mistakes-postgres-sql",
  "no-mistakes-register-ops",
  "no-mistakes-register-postgres",
+ "no-mistakes-register-quality",
+ "no-mistakes-register-testing",
  "no-mistakes-rule-kernel",
  "no-mistakes-rules-actions",
  "no-mistakes-rules-graph-policy",
@@ -1690,9 +1689,7 @@ dependencies = [
  "rayon",
  "regex",
  "ruff_python_ast",
- "ruff_python_parser",
  "ruff_text_size",
- "rustc-hash",
  "serde",
  "serde_json",
  "signal-hook",
@@ -1701,7 +1698,6 @@ dependencies = [
  "tempfile",
  "toml",
  "tree-sitter",
- "tree-sitter-swift",
  "url",
  "wait-timeout",
  "yaml_serde",
@@ -1820,6 +1816,7 @@ dependencies = [
  "signal-hook",
  "spdx",
  "sqlparser",
+ "swc_next_markup_parser",
  "syn 3.0.10",
  "tempfile",
  "toml",
@@ -2157,6 +2154,59 @@ dependencies = [
  "serde",
  "serde_json",
  "tempfile",
+ "yaml_serde",
+]
+
+[[package]]
+name = "no-mistakes-register-quality"
+version = "0.119.1"
+dependencies = [
+ "anyhow",
+ "globset",
+ "ignore",
+ "merman-analysis",
+ "no-mistakes-core",
+ "no-mistakes-invocation",
+ "no-mistakes-lockfile",
+ "no-mistakes-metrics",
+ "no-mistakes-rule-kernel",
+ "no-mistakes-rules-quality",
+ "no-mistakes-ts-facts",
+ "oxc_ast",
+ "rayon",
+ "regex",
+ "rustc-hash",
+ "serde",
+ "serde_json",
+ "syn 3.0.10",
+ "toml",
+ "tree-sitter",
+ "tree-sitter-swift",
+ "yaml_serde",
+]
+
+[[package]]
+name = "no-mistakes-register-testing"
+version = "0.119.1"
+dependencies = [
+ "anyhow",
+ "dashmap",
+ "globset",
+ "no-mistakes-core",
+ "no-mistakes-invocation",
+ "no-mistakes-rule-kernel",
+ "no-mistakes-rules-testing",
+ "no-mistakes-ts-facts",
+ "oxc_ast",
+ "oxc_ast_visit",
+ "rayon",
+ "ruff_python_ast",
+ "ruff_python_parser",
+ "ruff_text_size",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tree-sitter",
  "yaml_serde",
 ]
 
@@ -3715,6 +3765,22 @@ name = "strsim"
 version = "0.11.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7da8b5736845d9f2fcb837ea5d9e2628564b3b043a70948a3f0b778838c5fb4f"
+
+[[package]]
+name = "swc_next_markup_parser"
+version = "0.13.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "39f03af2f058835051d6e3cf3fe36fa2eb38a8b39cfbc062136fa16ab8085358"
+dependencies = [
+ "memchr",
+ "swc_next_simd",
+]
+
+[[package]]
+name = "swc_next_simd"
+version = "0.13.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7bc3ecf228f742be940481623c22644927f2f32b9d227c453dfd75f241af957a"
 
 [[package]]
 name = "syn"

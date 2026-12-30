@@ -1889,12 +1889,14 @@ tests:
       - crates/no-mistakes-dynamodb-engine
       - crates/no-mistakes-coverage
       - crates/no-mistakes-rules-quality
+      - crates/no-mistakes-register-quality
       - crates/no-mistakes-actions-engine
       - crates/no-mistakes-rules-actions
       - crates/no-mistakes-queue-engine
       - crates/no-mistakes-rules-queues
       - crates/no-mistakes-testing-engine
       - crates/no-mistakes-rules-testing
+      - crates/no-mistakes-register-testing
       - crates/no-mistakes-rules-graph-policy
       - crates/no-mistakes-rules-web
       - crates/no-mistakes-impacted-checks

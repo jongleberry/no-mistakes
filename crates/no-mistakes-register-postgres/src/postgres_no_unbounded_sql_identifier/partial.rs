@@ -36,6 +36,9 @@ pub(super) fn sources<'a>(
     else {
         return BTreeSet::new();
     };
+    if let ValueExpression::Call(start, end) = value {
+        return bindings.returned_identifier_sources(graph, call, *start, *end);
+    }
     let origins = ts.value_flow.identifier_text_origins.as_deref();
     let origin = origins.and_then(|origins| origins.argument(call.span, 0));
     let Some((holes, origin)) = holes(
@@ -57,7 +60,7 @@ pub(super) fn sources<'a>(
                 opts,
                 facts,
                 bindings,
-                call,
+                &call.file,
                 &ts.value_flow,
                 (
                     value,

@@ -68,6 +68,14 @@ fn parse_with_source_type<'a>(
     if mode == ParseMode::LegacySymbols {
         return crate::ast::parse_symbols(path, &owner.allocator, &owner.source, owner.source_type);
     }
+    if let ParseMode::Component {
+        allow_return: true, ..
+    } = mode
+    {
+        return crate::ast::with_top_level_return(path, || {
+            crate::ast::parse(path, &owner.allocator, &owner.source, owner.source_type)
+        });
+    }
     let parse = |source_type| crate::ast::parse(path, &owner.allocator, &owner.source, source_type);
     let parsed = parse(owner.source_type);
     // Inference preserves static imports for runner-transpiled .js files.
@@ -92,6 +100,11 @@ fn source_type(path: &Path, mode: ParseMode) -> anyhow::Result<SourceType> {
             crate::ast::source_type(path).map_err(Into::into)
         }
         ParseMode::TypeScriptFallback => crate::ast::source_type(path).or(Ok(SourceType::ts())),
+        ParseMode::Component { jsx, .. } => Ok(if jsx {
+            SourceType::tsx()
+        } else {
+            SourceType::ts()
+        }),
         ParseMode::LegacySymbols => {
             let is_tsx = matches!(
                 path.extension().and_then(|extension| extension.to_str()),

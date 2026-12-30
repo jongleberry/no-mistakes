@@ -443,7 +443,8 @@ under its folder or in its compile items): the path carries it in
 For a root listed in the index or `HEAD` but absent from the working tree,
 check `diagnostics` for `missing-traversal-root`. Its `file` identifies the
 missing path. Restore it, include it in the sparse checkout or query the new
-name after a rename. An empty `files` list cannot rule out consumers.
+name after a rename. An empty `files` list cannot rule out dependencies or
+dependents.
 
 For `dependencies()`, `dependents()`, `related()`, and their batched
 `analyzeProject()` reports, a file deleted in an earlier Git commit (or a

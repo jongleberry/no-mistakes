@@ -4,6 +4,7 @@ use crate::codebase::ts_symbols::{extract_planned_symbols, is_pure_reexport_prog
 use crate::playwright::analysis::mount;
 use std::{path::Path, sync::Arc};
 mod ancestry;
+mod angular;
 mod imports;
 mod manual_mocks;
 mod mapper;
@@ -190,8 +191,9 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         trpc_calls: domain.trpc_calls,
         playwright_navigation,
         next_mount: mount::prepared(path, plan.next_mappings && parsed, program, source),
-        call_demand: Default::default(),
+        ..Default::default()
     };
+    angular::apply_resources(&mut facts, program);
     facts.apply_call_demand(plan, context.injected_require);
     facts
 }

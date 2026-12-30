@@ -50,6 +50,7 @@ impl DepGraph {
             native_syntax_gaps: fx_map(),
             supplemental_references: fx_set(),
             parse_errors: HashMap::new(),
+            component_resource_gaps: HashMap::new(),
             resource_edge_details: fx_map(),
             selector_import_sites: SelectorImportSites::default(),
             unresolved_playwright_projects: Vec::new(),

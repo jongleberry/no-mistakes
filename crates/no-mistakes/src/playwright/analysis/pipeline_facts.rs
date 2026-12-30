@@ -12,25 +12,29 @@ pub(crate) fn standalone_facts(
     snapshot: &VisiblePathSnapshot,
 ) -> Result<crate::codebase::check_facts::CheckFactMap> {
     let mut fact_plan = standalone_fact_plan(root, settings, unique_selector_policy, snapshot)?;
-    if !settings.selector_wrappers.is_empty() {
-        let paths = snapshot.paths_for(root);
-        let sources = snapshot.source_store_for(root);
-        let tsconfig = crate::codebase::ts_resolver::resolve_tsconfig_from_visible_and_sources(
-            None, root, &paths, &sources,
-        );
-        let tsconfig = tsconfig?;
-        let workspace =
-            crate::codebase::package_analysis::load_indexed_from_source_store(root, &sources)
-                .unwrap_or_default();
-        fact_plan.configure_module_resolution(
-            std::sync::Arc::new(tsconfig),
-            std::sync::Arc::new(workspace),
-            snapshot,
-            root,
-        );
-    }
-    let mut files = snapshot
-        .paths_for(root)
+    // An app can own paths aliases below the repository root. Resolve imports
+    // with the importing file's config, as the batched Playwright reports do.
+    let paths = snapshot.paths_for(root);
+    let sources = snapshot.source_store_for(root);
+    let workspace =
+        crate::codebase::package_analysis::load_indexed_from_source_store(root, &sources)
+            .unwrap_or_default();
+    let catalog = crate::codebase::ts_resolver::CatalogBuilder::new(
+        root,
+        &[],
+        &paths,
+        Some(sources.as_ref()),
+        Some(&workspace),
+    )
+    .with_visible_covering_ownership()
+    .build();
+    fact_plan.configure_module_resolution_with_catalog(
+        std::sync::Arc::new(catalog),
+        std::sync::Arc::new(workspace),
+        snapshot,
+        root,
+    );
+    let mut files = paths
         .iter()
         .filter(|path| crate::codebase::dependencies::extract::is_indexable(path))
         .cloned()

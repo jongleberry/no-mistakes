@@ -148,6 +148,7 @@ pub(super) fn junit(node: Node<'_>, source: &str, imports: &[&str], cases: &mut 
         });
         if let Some(body) = body {
             cases.bodies.extend(native::block_body(
+                node,
                 body,
                 source,
                 node.start_position().row + 1,

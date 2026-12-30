@@ -143,5 +143,47 @@ fn strip_conditional_property_groups(source: &str) -> Cow<'_, str> {
     conditional_property_group_regex().replace_all(source, "")
 }
 
+impl super::DotnetFactMap {
+    /// Path-based discovery has no configured projects. Keep its test universe
+    /// intact and supply only the project facts needed to trace changed copies.
+    pub(crate) fn discover_copy_owners(
+        &mut self,
+        files: &[PathBuf],
+        changed: &[PathBuf],
+        sources: &crate::codebase::ts_source::SourceStore,
+        is_test: impl Fn(&Path) -> bool,
+    ) {
+        let inventory = files.iter().map(PathBuf::as_path).collect();
+        for path in files
+            .iter()
+            .filter(|path| path.extension().is_some_and(|ext| ext == "csproj"))
+        {
+            let source = match crate::codebase::ts_source::SourceStore::read_any_encoding(
+                Some(sources),
+                path,
+            ) {
+                Ok(source) => source,
+                Err(error) => {
+                    sources.record_msbuild_error(
+                        path,
+                        format!("Cannot read project copy items: {error}"),
+                    );
+                    self.failed_projects.insert(path.clone());
+                    continue;
+                }
+            };
+            let mut project = parse_with_sources(path, &source, files, &inventory, Some(sources));
+            project.match_changed_copies(changed);
+            if changed
+                .iter()
+                .any(|file| project.copied_files.contains(file))
+                && project.compile_files.iter().any(|file| is_test(file))
+            {
+                self.discovered_copy_owners.push(project);
+            }
+        }
+    }
+}
+
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod review_tests;

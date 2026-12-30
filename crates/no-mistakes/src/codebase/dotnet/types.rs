@@ -117,6 +117,9 @@ pub struct FeatureProject {
 #[derive(Debug, Clone, Default)]
 pub struct DotnetFactMap {
     pub projects: BTreeMap<PathBuf, DotnetProjectFacts>,
+    // Only the owners of changed copies. Package seeding and project fallback
+    // require the complete catalog above and must never see this subset.
+    pub(crate) discovered_copy_owners: Vec<DotnetProjectFacts>,
     pub failed_projects: BTreeSet<PathBuf>,
     pub files: BTreeMap<PathBuf, DotnetFileFacts>,
     pub files_by_namespace: HashMap<String, BTreeSet<PathBuf>>,
@@ -158,12 +161,15 @@ pub(crate) struct AttributeUsage {
 }
 
 impl DotnetFactMap {
+    pub(crate) fn copy_projects(&self) -> impl Iterator<Item = &DotnetProjectFacts> {
+        self.projects.values().chain(&self.discovered_copy_owners)
+    }
+
     /// Trace deleted copies as graph roots even when a manual change has no diff status.
     pub(crate) fn missing_copies(&self, changed: &[PathBuf], live: &[PathBuf]) -> Vec<PathBuf> {
         let live: std::collections::HashSet<_> = live.iter().collect();
         let copied: std::collections::HashSet<_> = self
-            .projects
-            .values()
+            .copy_projects()
             .flat_map(|project| &project.copied_files)
             .collect();
         changed

@@ -1,7 +1,9 @@
+use super::super::native_fallback_lang as lang;
 use super::{
     dotnet, dotnet_fallback_tests, slash_path, swift_manifest_fallback_tests, NativeFallbackScope,
     NoMistakesConfig, Path, PathBuf, TestFramework,
 };
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 pub(super) fn scoped_tests(
     scope: NativeFallbackScope<'_>,
@@ -43,11 +45,12 @@ pub(super) fn scoped_tests(
         | TestFramework::Java
         | TestFramework::Kotlin
         | TestFramework::Elixir
-        | TestFramework::Dart => super::super::native_fallback_lang::language_fallback_tests(
+        | TestFramework::Dart => lang::language_fallback_tests(
             framework,
             root,
             config,
             trigger_file,
+            scope.links,
             all_tests,
             discovered,
         ),
@@ -92,9 +95,9 @@ pub(super) fn is_native_source_or_project_change(
         | TestFramework::Java
         | TestFramework::Kotlin
         | TestFramework::Elixir
-        | TestFramework::Dart => super::super::native_fallback_lang::is_language_native_change(
-            framework, root, config, &rel, sources,
-        ),
+        | TestFramework::Dart => {
+            lang::is_language_native_change(framework, root, config, &rel, sources)
+        }
         TestFramework::Playwright
         | TestFramework::Vitest
         | TestFramework::Jest
@@ -113,9 +116,9 @@ fn is_dotnet_global_configuration(rel: &str) -> bool {
 pub(super) fn untraced_native_changes(
     scope: NativeFallbackScope<'_>,
     changed_and_deleted: [&[PathBuf]; 2],
-    selected_map: &std::collections::BTreeMap<PathBuf, super::SelectedTest>,
-    extra_traced_changed_files: &std::collections::HashSet<String>,
-) -> std::collections::BTreeMap<PathBuf, std::collections::BTreeSet<PathBuf>> {
+    selected_map: &BTreeMap<PathBuf, super::SelectedTest>,
+    extra_traced_changed_files: &HashSet<String>,
+) -> BTreeMap<PathBuf, BTreeSet<PathBuf>> {
     let NativeFallbackScope {
         framework,
         root,
@@ -125,10 +128,10 @@ pub(super) fn untraced_native_changes(
         sources,
         ..
     } = scope;
-    if !super::super::native_fallback_lang::is_native_framework(framework) {
-        return std::collections::BTreeMap::new();
+    if !lang::is_native_framework(framework) {
+        return BTreeMap::new();
     }
-    let mut traced: std::collections::HashSet<String> = selected_map
+    let mut traced: HashSet<String> = selected_map
         .values()
         .flat_map(|test| {
             test.reasons.iter().filter_map(|r| {
@@ -142,21 +145,24 @@ pub(super) fn untraced_native_changes(
         .collect();
     traced.extend(extra_traced_changed_files.iter().cloned());
     let supplemental_only = super::unknown_users::supplemental_only(scope);
-    let mut triggers = std::collections::BTreeMap::new();
+    let mut triggers = BTreeMap::new();
     let [modified, deleted] = changed_and_deleted;
     let modified = modified.iter().map(|p| (p, false));
     for (changed, removed) in modified.chain(deleted.iter().map(|p| (p, true))) {
         let rel = slash_path(&super::relative_path(root, changed));
         // A deleted test helper is no longer present in discovery's support set.
         let removed_cs = removed && framework == TestFramework::Dotnet && rel.ends_with(".cs");
+        let links = scope.links;
         if !removed_cs
             && !discovered.support.contains(changed)
             && !is_native_source_or_project_change(framework, root, config, &rel, sources)
+            && !lang::is_linked_language_native_change(
+                framework, root, config, changed, links, sources,
+            )
         {
             continue;
         }
-        let unknown =
-            unknown_users.map_or_else(std::collections::BTreeSet::new, |u| u.reached_by(changed));
+        let unknown = unknown_users.map_or_else(BTreeSet::new, |u| u.reached_by(changed));
         if !unknown.is_empty() || !traced.contains(&rel) || supplemental_only(changed) {
             triggers.insert(changed.clone(), unknown);
         }
@@ -184,14 +190,13 @@ pub(in super::super) fn untraced_deleted_file_warning(
 pub(super) fn untraced_deleted_warnings(
     framework: TestFramework,
     root: &Path,
-    untraced: &std::collections::BTreeMap<PathBuf, std::collections::BTreeSet<PathBuf>>,
+    untraced: &BTreeMap<PathBuf, BTreeSet<PathBuf>>,
     deleted_files: &[PathBuf],
 ) -> Vec<crate::tests::Warning> {
     if deleted_files.is_empty() {
         return Vec::new();
     }
-    let deleted: std::collections::HashSet<&Path> =
-        deleted_files.iter().map(PathBuf::as_path).collect();
+    let deleted: HashSet<&Path> = deleted_files.iter().map(PathBuf::as_path).collect();
     untraced
         .keys()
         .filter(|path| deleted.contains(path.as_path()))

@@ -21,6 +21,7 @@ fn lookups(framework: TestFramework, files: &[&str]) -> Vec<PathBuf> {
         unknown_users: None,
         graph: None,
         sources: &test_store,
+        links: None,
     };
     let files: Vec<_> = files
         .iter()
@@ -96,6 +97,7 @@ fn untested_extra_triggers_full_suite_for_python_but_not_go() {
             unknown_users: None,
             graph: None,
             sources: &test_store,
+            links: None,
         };
         let mut tests = ModuleTests::new(scope, |file: &Path| {
             if file.starts_with(root.join("app")) {
@@ -115,4 +117,65 @@ fn untested_extra_triggers_full_suite_for_python_but_not_go() {
     let (go_selected, go_full) = run(TestFramework::Go);
     assert!(!go_full);
     assert_eq!(go_selected, vec![app_test]);
+}
+
+#[test]
+fn unowned_linked_targets_cache_by_alias_owners() {
+    let root = Path::new("/repo");
+    let mut config = NoMistakesConfig::default();
+    config.tests.python.packages = vec!["services/api".into(), "services/web".into()];
+    let mut links = no_mistakes::fx::fx_map();
+    let link_a = root.join("services/api/shared");
+    let link_b = root.join("services/web/shared");
+    let target_a = root.join("shared_a");
+    let target_b = root.join("shared_b");
+    links.insert(link_a.clone(), target_a.clone());
+    links.insert(link_b.clone(), target_b.clone());
+    let mut directory_links = no_mistakes::fx::PathSet::default();
+    directory_links.insert(link_a);
+    directory_links.insert(link_b);
+    let linked_inputs = no_mistakes::codebase::dependencies::graph::LinkedInputs {
+        root: root.to_path_buf(),
+        links,
+        directory_links,
+        skip: Vec::new(),
+    };
+    let api_test = root.join("services/api/test_api.py");
+    let web_test = root.join("services/web/test_web.py");
+    let test_store = no_mistakes::codebase::ts_source::SourceStore::new(std::sync::Arc::new(
+        no_mistakes::codebase::ts_source::FileInventory::from_paths(&[]),
+    ));
+    let scope = NativeFallbackScope {
+        framework: TestFramework::Python,
+        root,
+        config: &config,
+        all_tests: &[],
+        discovered: &DiscoveredTests::default(),
+        dotnet_facts: None,
+        allow_full_suite_fallback: false,
+        unknown_users: None,
+        graph: None,
+        sources: &test_store,
+        links: Some(&linked_inputs),
+    };
+    let mut tests = ModuleTests::new(scope, |file: &Path| {
+        if file.starts_with(&target_a) {
+            vec![api_test.clone()]
+        } else if file.starts_with(&target_b) {
+            vec![web_test.clone()]
+        } else {
+            Vec::new()
+        }
+    });
+    let empty = BTreeSet::new();
+    // An unowned, unlinked file sorting first must not poison linked targets.
+    assert!(tests.of(&root.join("aaa_unowned.py"), &empty).is_empty());
+    assert_eq!(
+        tests.of(&target_a.join("a.py"), &empty).as_ref(),
+        std::slice::from_ref(&api_test)
+    );
+    assert_eq!(
+        tests.of(&target_b.join("b.py"), &empty).as_ref(),
+        std::slice::from_ref(&web_test)
+    );
 }

@@ -41,6 +41,13 @@ pub(crate) fn collect_dart_facts(
             parse_dart_file(path, &roots, packages, &names, source)
         });
     visibility::resolve(&mut facts, libraries);
+    for (dir, name) in names {
+        facts
+            .import_roots
+            .entry(name)
+            .or_default()
+            .insert(dir.join("lib"));
+    }
     facts.unread_files.extend(unread_manifests);
     facts
 }

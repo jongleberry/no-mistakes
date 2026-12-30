@@ -1,0 +1,5 @@
+tests:
+  dotnet:
+    projects:
+      menu: { project: Menu.Tests/Menu.Tests.csproj, test: true }
+      other: { project: Other.Tests/Other.Tests.csproj, test: true }

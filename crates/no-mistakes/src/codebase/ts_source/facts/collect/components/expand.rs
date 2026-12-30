@@ -85,7 +85,7 @@ pub(crate) fn expand_missing_with_resolver(req: ExpandMissingRequest<'_>) -> Com
             {
                 continue;
             }
-            if let Some(target) = pkg_resolver.resolve(spec, path) {
+            if let Some(target) = pkg_resolver.resolve_for_load(spec, path, import.kind) {
                 let target = normalize_path(&target);
                 if is_component(&target) {
                     if sources.inventory().id_for_path(&target).is_some() {
@@ -97,7 +97,7 @@ pub(crate) fn expand_missing_with_resolver(req: ExpandMissingRequest<'_>) -> Com
             } else if is_workspace
                 && (is_component_specifier(spec)
                     || pkg_resolver
-                        .resolution_candidates(spec, path)
+                        .resolution_candidates_for_load(spec, path, import.kind)
                         .iter()
                         .any(|candidate| is_component(candidate)))
             {

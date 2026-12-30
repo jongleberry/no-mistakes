@@ -165,3 +165,27 @@ fn symbol_edges_include_component_script_imports() {
         "expected SymbolImport edge from Swatch.vue to pigment.ts#tint, got {swatch_deps:?}"
     );
 }
+
+#[test]
+fn workspace_require_component_uses_require_export_condition() {
+    use crate::codebase::queries::dead_exports::{run_json, DeadExportsArgs};
+    let root = fixture_root("component-workspace-require");
+    let run = |file: &str| -> serde_json::Value {
+        let json = run_json(DeadExportsArgs {
+            file: PathBuf::from(file),
+            names: vec![],
+            root: Some(root.clone()),
+            json: true,
+            format: None,
+            tsconfig: None,
+        })
+        .unwrap_or_else(|err| panic!("dead-exports on {file}: {err}"));
+        serde_json::from_str(&json).unwrap()
+    };
+    let cjs = run("packages/ui/src/cjs-helper.ts");
+    assert_eq!(cjs["partial"], false, "{cjs}");
+    assert_eq!(cjs["results"][0]["importerCount"], 1, "{cjs}");
+    let esm = run("packages/ui/src/esm-helper.ts");
+    assert_eq!(esm["partial"], false, "{esm}");
+    assert_eq!(esm["results"][0]["importerCount"], 0, "{esm}");
+}

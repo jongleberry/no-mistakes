@@ -22,19 +22,10 @@ pub(super) fn script(path: &Path, source: &str) -> Option<super::script::ScriptP
         ..ParseOptions::default()
     };
     let gap = match to_mdast(source, &options) {
-        Ok(Node::Root(root)) => {
-            for child in root.children {
-                if let Node::MdxjsEsm(esm) = child {
-                    if let Some(pos) = esm.position {
-                        let start = pos.start.offset.min(bytes.len());
-                        let end = pos.end.offset.min(bytes.len());
-                        bytes[start..end].copy_from_slice(&source.as_bytes()[start..end]);
-                    }
-                }
-            }
+        Ok(root) => {
+            copy_mdx_esm(&root, source.as_bytes(), &mut bytes);
             None
         }
-        Ok(_) => None,
         Err(message) => Some(format!("MDX parse error: {message}")),
     };
     Some(super::script::ScriptProjection {
@@ -43,6 +34,22 @@ pub(super) fn script(path: &Path, source: &str) -> Option<super::script::ScriptP
         jsx: true,
         allow_return: false,
     })
+}
+
+fn copy_mdx_esm(node: &Node, source: &[u8], bytes: &mut [u8]) {
+    if let Node::MdxjsEsm(esm) = node {
+        if let Some(pos) = &esm.position {
+            let start = pos.start.offset.min(bytes.len());
+            let end = pos.end.offset.min(bytes.len());
+            bytes[start..end].copy_from_slice(&source[start..end]);
+        }
+        return;
+    }
+    if let Some(children) = node.children() {
+        for child in children {
+            copy_mdx_esm(child, source, bytes);
+        }
+    }
 }
 
 fn parse_mdx_esm(path: &Path, value: &str) -> MdxSignal {

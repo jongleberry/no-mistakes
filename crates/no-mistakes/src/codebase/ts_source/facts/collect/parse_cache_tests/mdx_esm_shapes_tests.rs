@@ -35,6 +35,7 @@ fn mdx_esm_shapes_follow_blank_lines_comments_and_jsx_and_exclude_containers() {
         "multilineImportHelper",
         "afterCommentHelper",
         "afterJsxHelper",
+        "nestedJsxHelper",
     ] {
         assert_eq!(count_of(name), 1, "{name} should be imported: {helper}");
     }

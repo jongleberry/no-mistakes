@@ -186,7 +186,7 @@ Rendering a tag establishes no function call. Detached components, tag
 auto-imports and builder conventions supply no edges.
 
 Top-level MDX ESM imports and re-exports are also followed (including tsconfig
-path aliases), parsed with `pulldown-cmark` and `oxc_parser`. Imports inside
+path aliases), parsed with `markdown-rs` and `oxc_parser`. Imports inside
 fenced or indented code examples, block quotes, lists, and prose supply no
 edges.
 

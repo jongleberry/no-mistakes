@@ -26,6 +26,7 @@ pub mod generated_replay;
 pub mod hooks;
 pub mod lock_inventory;
 pub mod lock_reason;
+pub mod lock_written_rows_only;
 pub mod migration_history;
 pub use migration_history::{HistoryCache, HistoryGap};
 pub mod no_mutable_sql_registry;

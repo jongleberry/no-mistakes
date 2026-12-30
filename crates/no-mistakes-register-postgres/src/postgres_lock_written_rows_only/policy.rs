@@ -1,6 +1,5 @@
-use super::{is_opt_in_check, Options, CHECKS, REDUNDANT_PRELOCK, RULE_ID, TRIGGER_LOCK};
+use super::{Options, CHECKS, REDUNDANT_PRELOCK, RULE_ID};
 use no_mistakes_core::config::v2::schema::{NoMistakesConfig, RuleDef};
-use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 pub(crate) fn requires_schema_catalog(
@@ -50,23 +49,9 @@ fn selects_embedded_files(
         }))
 }
 
-pub(super) fn embedded_checks_enabled(checks: &BTreeMap<String, Mode>) -> bool {
-    CHECKS
-        .iter()
-        .any(|check| *check != TRIGGER_LOCK && check_mode(checks, check) != Mode::Ignore)
-}
-
-pub(super) fn check_mode(checks: &BTreeMap<String, Mode>, check: &str) -> Mode {
-    checks.get(check).copied().unwrap_or_else(|| {
-        if is_opt_in_check(check) {
-            Mode::Ignore
-        } else {
-            Mode::default()
-        }
-    })
-}
-
-pub(super) use no_mistakes_postgres_rules::lock_written_rows_only::Mode;
+pub(super) use no_mistakes_postgres_engine::lock_written_rows_only::{
+    check_mode, embedded_checks_enabled, Mode,
+};
 use serde::Deserialize;
 #[derive(Clone, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]

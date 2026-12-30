@@ -635,6 +635,50 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "import_alias_non_script": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/widgets/index.js",
+          "import": "widgets > items",
+          "line": 6,
+          "message": "runtime import \"items\" from widgets is not covered by optimizeDeps.include; add \"widgets > items\"",
+          "rule": "vite-optimize-deps-nested-imports",
+          "sourceLine": "import { item } from \"items\";",
+          "target": "uncovered-runtime-import"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "import_alias_non_script_missing": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "vite.config.ts",
+          "import": "widgets > #missing-data",
+          "line": 1,
+          "message": "cannot verify vite-optimize-deps-nested-imports: imports alias \"#missing-data\" in package widgets cannot be resolved (local target ./missing.json cannot be resolved); write a static imports target that resolves to a local script or package so this check can verify nested imports",
+          "rule": "vite-optimize-deps-nested-imports",
+          "sourceLine": "export default { optimizeDeps: { include: [\"widgets > #missing-data\"] } };",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "import_alias_package_dev": {
     "exitCode": 1,
     "report": {
@@ -674,6 +718,28 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "vite-optimize-deps-nested-imports",
           "sourceLine": "export { item } from \"#dep\";",
           "target": "uncovered-runtime-import"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "import_alias_suppression": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "vite.config.ts",
+          "import": "widgets > #broken",
+          "line": 6,
+          "message": "cannot verify vite-optimize-deps-nested-imports: imports alias \"#broken\" in package widgets cannot be resolved (local target ./src/missing cannot be resolved); write a static imports target that resolves to a local script or package so this check can verify nested imports",
+          "rule": "vite-optimize-deps-nested-imports",
+          "sourceLine": "\"widgets > #broken\",",
+          "target": "unanalyzable"
         }
       ],
       "warnings": []

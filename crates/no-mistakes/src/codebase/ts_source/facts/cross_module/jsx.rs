@@ -15,61 +15,57 @@ use oxc_semantic::{Semantic, SymbolId};
 use oxc_span::GetSpan;
 
 #[derive(Clone, Debug, Default)]
-pub(crate) struct FileFacts {
-    pub(crate) roots: FxHashMap<String, SymbolId>,
-    pub(crate) objects: FxHashMap<SymbolId, Shape>,
-    pub(crate) components: FxHashMap<SymbolId, Component>,
-    pub(crate) default_component: Option<Component>,
-    pub(crate) uses: Vec<Site>,
-    pub(crate) forwarding_spreads: FxHashMap<u32, SymbolId>,
+pub struct FileFacts {
+    pub roots: FxHashMap<String, SymbolId>,
+    pub objects: FxHashMap<SymbolId, Shape>,
+    pub components: FxHashMap<SymbolId, Component>,
+    pub default_component: Option<Component>,
+    pub uses: Vec<Site>,
+    pub forwarding_spreads: FxHashMap<u32, SymbolId>,
 }
 
 #[derive(Clone, Debug)]
-pub(crate) enum Shape {
+pub enum Shape {
     Object(Vec<Attribute>),
     Binding(SymbolId),
     Unknown,
 }
 
 #[derive(Clone, Debug)]
-pub(crate) enum Attribute {
+pub enum Attribute {
     Key(String),
     Spread { offset: u32, shape: Shape },
     Unknown,
 }
 
 #[derive(Clone, Debug)]
-pub(crate) enum Tag {
+pub enum Tag {
     Intrinsic(String),
     Component(SymbolId, Option<String>),
     Unknown,
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct Site {
-    pub(crate) tag: Tag,
-    pub(crate) line: u32,
-    pub(crate) attrs: Vec<Attribute>,
+pub struct Site {
+    pub tag: Tag,
+    pub line: u32,
+    pub attrs: Vec<Attribute>,
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct Parameter {
-    pub(crate) binding: SymbolId,
-    pub(crate) omitted: Vec<String>,
+pub struct Parameter {
+    pub binding: SymbolId,
+    pub omitted: Vec<String>,
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct Component {
-    pub(crate) parameter: Option<Parameter>,
-    pub(crate) sites: Vec<Site>,
-    pub(crate) complete: bool,
+pub struct Component {
+    pub parameter: Option<Parameter>,
+    pub sites: Vec<Site>,
+    pub complete: bool,
 }
 
-pub(super) fn collect<'a>(
-    source: &str,
-    program: &'a Program<'a>,
-    semantic: &Semantic<'a>,
-) -> FileFacts {
+pub fn collect<'a>(source: &str, program: &'a Program<'a>, semantic: &Semantic<'a>) -> FileFacts {
     let scopes = semantic.scoping();
     let roots = scopes
         .get_bindings(scopes.root_scope_id())

@@ -29,7 +29,10 @@ adds those package names. `true` means every dependency already declared in
 `dependencies`, `optionalDependencies`, and `peerDependencies`, and `false`
 adds none. Any other value cannot be read. `devDependencies` does not count.
 A child that starts with `#` is resolved through the parent package's
-`imports` map. A local script target needs no dependency declaration. A package
+`imports` map. An existing local target (script or non-script such as `.json`
+or `.css`) needs no dependency declaration; a non-script target has nothing to
+follow. A `node:` target, an undeclared bare Node built-in, or the owning
+package is treated as resolved with nothing to follow. Another package
 target must satisfy that package's declaration and include requirements; the
 alias spelling in an include is resolved to that target for coverage. An alias
 missing from `imports` is an invalid include, and a target that cannot be
@@ -52,7 +55,10 @@ follows relative runtime `import`, `export … from`, `export * from`, static
 `import()`, and `require()` edges with one cached shared import resolver for
 the whole closure, staying inside the package directory. A runtime `imports`
 alias whose target is a local script is followed as another closure edge. An
-alias whose target is a package is treated as an import of that package: the
+alias whose target is an existing non-script local file (such as `.json` or
+`.css`), a `node:` built-in, an undeclared bare Node built-in, or the owning
+package is treated as resolved with nothing to follow. An alias whose target
+is another package is treated as an import of that package: the
 diagnostic quotes the alias as written, while the declaration and canonical
 include entry use the resolved package specifier. A relative import
 that resolves outside that directory is not followed. The closure does not

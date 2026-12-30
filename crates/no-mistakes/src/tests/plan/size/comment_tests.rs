@@ -37,7 +37,7 @@ fn json_comment_rendering_does_not_allocate_the_oversized_comment() {
     assert!(full_comment.len() > 100_000);
     let limit = ReportSizeLimit(4096);
     let (result, bytes) = crate::test_support::allocations::observe_bytes(|| {
-        limit.render_json_comment(&mut plan, false)
+        limit.render_json_comment(&mut plan, false, false)
     });
     result.unwrap();
     let comment = plan.comment.as_deref().unwrap();
@@ -59,7 +59,7 @@ fn json_comment_rendering_preserves_the_complete_comment_when_it_fits() {
     let policy = ReportSizePolicy::node(ReportSizeLimit(usize::MAX));
     policy
         .limit
-        .render_json_comment(&mut plan, policy.json_newline)
+        .render_json_comment(&mut plan, policy.json_newline, false)
         .unwrap();
     assert_eq!(plan.comment.as_deref(), Some(expected.as_str()));
 }

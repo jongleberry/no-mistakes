@@ -40,8 +40,8 @@ pub struct DepGraph {
     version_gaps: Vec<crate::codebase::workspace_resolution::VersionGap>,
     native_unknowns: NativeUnknowns,
     /// SwiftPM target members, excluding Xcode-only and unassigned sources.
-    pub(crate) swift_package_files: FxHashSet<PathBuf>,
-    pub(crate) csharp_files: FxHashMap<PathBuf, Option<PathBuf>>,
+    pub swift_package_files: FxHashSet<PathBuf>,
+    pub csharp_files: FxHashMap<PathBuf, Option<PathBuf>>,
     native_syntax_gaps: FxHashMap<
         PathBuf,
         Vec<crate::codebase::lang_frontends::native_syntax_gaps::NativeSyntaxGap>,
@@ -157,7 +157,7 @@ impl DepGraph {
     }
 
     /// Standalone/lazy graph build; check/analyzeProject require complete facts.
-    pub(crate) fn build_with_plan_files_config_and_facts(
+    pub fn build_with_plan_files_config_and_facts(
         root: &Path,
         tsconfig: &TsConfig,
         plan: GraphBuildPlan,

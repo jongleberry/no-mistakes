@@ -1666,6 +1666,7 @@ dependencies = [
  "no-mistakes-register-postgres",
  "no-mistakes-rule-kernel",
  "no-mistakes-rules-actions",
+ "no-mistakes-rules-graph-policy",
  "no-mistakes-rules-quality",
  "no-mistakes-rules-queues",
  "no-mistakes-rules-testing",
@@ -2199,6 +2200,35 @@ dependencies = [
  "tree-sitter",
  "tree-sitter-bash",
  "tree-sitter-powershell",
+]
+
+[[package]]
+name = "no-mistakes-rules-graph-policy"
+version = "0.119.1"
+dependencies = [
+ "anyhow",
+ "dashmap",
+ "globset",
+ "ignore",
+ "no-mistakes-core",
+ "no-mistakes-invocation",
+ "no-mistakes-lockfile",
+ "no-mistakes-rule-kernel",
+ "no-mistakes-ts-facts",
+ "oxc_allocator",
+ "oxc_parser",
+ "oxc_semantic",
+ "oxc_span",
+ "rayon",
+ "regex",
+ "rustc-hash",
+ "semver",
+ "serde",
+ "serde_json",
+ "serde_yaml",
+ "tempfile",
+ "toml",
+ "url",
 ]
 
 [[package]]

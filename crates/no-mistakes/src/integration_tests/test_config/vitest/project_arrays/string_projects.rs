@@ -84,13 +84,10 @@ pub(in crate::integration_tests::test_config::vitest) fn string_project_paths_wi
 // Only the project specifier is a glob. Escape the literal directory before
 // joining so that parent components still remove the right directory.
 fn project_pattern(base: &Path, specifier: &str) -> PathBuf {
-    let escaped;
-    let base = if specifier.contains(['*', '?', '[', '{']) {
-        escaped = globset::escape(&slash_path(base));
-        Path::new(&escaped)
-    } else {
-        base
-    };
+    let escaped = specifier
+        .contains(['*', '?', '[', '{'])
+        .then(|| PathBuf::from(globset::escape(&slash_path(base))));
+    let base = escaped.as_deref().unwrap_or(base);
     crate::codebase::ts_resolver::normalize_path(&base.join(specifier.trim_start_matches("./")))
 }
 
@@ -172,9 +169,7 @@ fn parse_string_project_program(
         seen,
         local_seen: &mut local_seen,
         object_seen: &mut object_seen,
-        reassigned: crate::integration_tests::test_config::shared::reassigned_program_names(
-            program,
-        ),
+        reassigned: shared::reassigned_program_names(program),
     };
     let Some(config) = config_module::exported_config(program, &mut project_ctx)? else {
         return Ok(Vec::new());

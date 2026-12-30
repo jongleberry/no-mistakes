@@ -135,7 +135,7 @@ impl<'a> LinkedPatterns<'a> {
 }
 
 #[cfg(test)]
-#[path = "linked_pytest_tests.rs"]
+#[path = "linked_alias_probe_tests.rs"]
 mod pytest_tests;
 
 #[cfg(test)]

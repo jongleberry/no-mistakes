@@ -59,7 +59,7 @@ pub fn collect(semantic: &Semantic<'_>, source: &str, tokens: &[Token]) -> Vec<T
             (segments, bounds, (body.span.start, body.span.end))
         } else if let Some(expression) = expression {
             let (seg, bounds) = segment(source, tokens, expression.span(), |s| {
-                s.visit_expression(expression)
+                s.visit_expression(expression);
             });
             (
                 vec![seg],

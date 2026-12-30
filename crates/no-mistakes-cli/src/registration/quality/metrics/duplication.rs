@@ -26,7 +26,7 @@ use rustc_hash::FxHashMap;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-mod covered_tests;
+mod test_overlap;
 
 pub(crate) fn diagnostics_prepared(
     root: &Path,
@@ -127,7 +127,7 @@ pub(crate) fn evaluate_application(
     }
     let covered_index = session
         .and_then(|session| session.duplicate_body_exact_groups())
-        .and_then(covered_tests::CoveredTestIndex::new);
+        .and_then(test_overlap::CoveredTestIndex::new);
     let message = rule.message.as_deref();
     for inputs in by_language.values() {
         let views = inputs

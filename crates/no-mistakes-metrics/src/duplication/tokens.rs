@@ -152,7 +152,7 @@ pub fn collect_tokens(program: &Program<'_>, source: &str, tokens: &[Token]) -> 
             || index
                 .checked_sub(1)
                 .is_some_and(|prev| matches!(tokens[prev].kind(), Kind::Dot | Kind::QuestionDot));
-        let mut encoded = encoder.encode(kind, text, start, end, fixed_name);
+        let mut source_token = encoder.encode(kind, text, start, end, fixed_name);
         while imports.get(import_index).is_some_and(|&(_, e)| e <= start) {
             import_index += 1;
         }
@@ -160,9 +160,9 @@ pub fn collect_tokens(program: &Program<'_>, source: &str, tokens: &[Token]) -> 
             .get(import_index)
             .is_some_and(|&(s, e)| s <= start && end <= e)
         {
-            encoded.mark_non_substantive();
+            source_token.mark_non_substantive();
         }
-        projected.push(encoded);
+        projected.push(source_token);
     }
     projected
 }

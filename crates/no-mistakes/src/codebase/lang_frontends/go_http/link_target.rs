@@ -48,3 +48,20 @@ fn bind_imports(summaries: &mut BTreeMap<PathBuf, GoFileHttpSummary>, facts: &La
         }
     }
 }
+
+fn record_handlers(
+    facts: &mut LangFactMap,
+    gaps: &[(PathBuf, usize, String)],
+    handler: &Path,
+    routes: &[NativeRouteFact],
+) {
+    for (caller, line, _) in gaps {
+        if let Some(file) = facts.files.get_mut(caller) {
+            file.mount_handlers.entry(*line).or_default().extend(
+                routes
+                    .iter()
+                    .map(|route| (handler.to_owned(), route.clone())),
+            );
+        }
+    }
+}

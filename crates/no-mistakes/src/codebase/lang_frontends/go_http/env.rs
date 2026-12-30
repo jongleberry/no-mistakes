@@ -18,6 +18,12 @@ pub(super) enum RouterState {
 }
 
 impl RouterState {
+    // An empty path on a parameter only identifies a route once the caller
+    // supplies the group. Keep it in the summary until linking.
+    pub(super) fn pending_root(&self) -> bool {
+        self.slot().is_some() && matches!(self.concrete(), Self::PartialGroup(_))
+    }
+
     pub(super) fn nested(self, segment: &str) -> Self {
         match self {
             Self::Prefix(base) => Self::Prefix(join_route_prefix(&base, segment)),

@@ -24,6 +24,11 @@ manually, inspect `git ls-files -t` for `S` entries. For each absent path,
 run `git update-index --no-skip-worktree -- <path>` and `git restore -- <path>`.
 Repeat the query.
 
+For Go and Rust, an `omitted-server-route` diagnostic names the file and
+line of an unresolved registration. For example, a computed group prefix
+in `app.go` can hide clients of a handler in `routes.go`. The warning adds
+no dependency edge.
+
 When a Fastify prefix is unknown, `omitted-server-route` identifies the
 registration that prevented matching callers to a handler. An empty result
 then cannot rule out clients of that handler.

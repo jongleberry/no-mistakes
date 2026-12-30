@@ -25,11 +25,21 @@ receiver's argument, including groups derived from that parameter and
 forwarded to another helper in the same file, package or an explicitly
 imported package. For a Go import without an alias, the package declaration
 can supply the local name even when the import path ends in `/v2`.
+An empty route path on a Gin or Echo group parameter names the group
+itself. If the caller passes `app.Group("/users")`, then `g.GET("", list)`
+registers `GET /users`. A derived group adds its own prefix.
 
 Rocket mounts and Actix services resolve handlers in the Cargo target
 that owns the registration. A test or example can have its own imports
 and handlers without redirecting a binary's routes. A binary can also
-refer to its library's handlers by crate name.
+refer to its library's handlers by crate name. Handler lookup follows
+explicit and glob re-exports in that library or a workspace dependency.
+
+A FastAPI decorator can use a router imported as `from users import router`
+or through a module alias such as `import users as views`. The route keeps
+the decorator's file and line and uses the provider's known mounts. Passing
+that router to a call the analyzer cannot follow keeps the raw path too
+and warns at the call.
 
 When a known router or handler has an unreadable mount prefix, the report
 warns and keeps its unmounted path alongside any readable mounts. FastAPI
@@ -37,11 +47,13 @@ uses `fastapi-route-unresolved`. A Go route whose parameter cannot be
 identified also keeps its raw path with a warning.
 
 Rocket recognizes `routes![...]` and builder chains starting with
-`rocket::build()` or `rocket::custom()`. An unreadable route list on a
-recognized mount produces a warning. It cannot identify which handlers to
-keep unmounted, so a handler mounted elsewhere may appear only at the known
-path. A variable receiver and variable route list alone do not identify a
-Rocket mount. Handlers with no visible mount keep their original paths.
+`rocket::build()` or `rocket::custom()`. In a direct builder chain, Rocket can
+also follow an immutable local such as `let extra = routes![index];` in
+the same block. An unreadable list on a recognized mount produces a
+warning. When the analyzer cannot identify the handlers in that list,
+a handler mounted elsewhere may appear only at the known path.
+A variable receiver and variable route list alone do not identify a Rocket
+mount. Handlers with no visible mount keep their original paths.
 
 Express handlers keep their paths after `use`, `enable`, `disable`, two-argument
 `set`, `engine`, `param` or a route registration such as `all`. Both

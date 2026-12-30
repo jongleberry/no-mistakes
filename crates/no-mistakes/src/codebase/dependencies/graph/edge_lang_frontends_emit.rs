@@ -163,7 +163,7 @@ fn push_file_edges<'a>(
 ) {
     for target in targets {
         if target != source {
-            #[cfg(test)]
+            #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
             if kind == EdgeKind::JavaImport {
                 if let Some(observer) = crate::diagnostics::current() {
                     observer.increment("graph.java_import_edges", 1);

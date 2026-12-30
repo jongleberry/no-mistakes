@@ -148,7 +148,7 @@ impl CorrespondenceFacts {
             .is_some_and(|names| names.contains(name))
     }
     pub(crate) fn subject(&self, path: &Path) -> Option<&SubjectSymbols> {
-        #[cfg(test)]
+        #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
         if let Some(observer) = crate::diagnostics::current() {
             observer.increment("graph.subject_lookups", 1);
         }

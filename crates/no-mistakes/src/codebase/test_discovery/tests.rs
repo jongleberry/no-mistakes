@@ -46,7 +46,6 @@ fn discover_from_projects(
     )
 }
 
-mod minitest;
 mod prepared_catalog_reuse;
 mod project_metadata;
 mod runner_basics;

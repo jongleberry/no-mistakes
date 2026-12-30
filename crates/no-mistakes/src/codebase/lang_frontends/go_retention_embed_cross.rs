@@ -4,7 +4,7 @@
 use super::super::super::facts::LangFactMap;
 use super::super::retention_resolve::SortOutcome;
 use super::super::retention_sort::is_exported;
-use super::embed_graph::build_embed_graph;
+use super::embed_graph::{build_embed_graph, ImportKey};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
@@ -58,9 +58,9 @@ pub(crate) fn collect_cross_pkg_embeds<'a>(
 }
 
 fn reachable<'a>(
-    edges: &BTreeMap<(Option<&'a Path>, bool), BTreeSet<(Option<&'a Path>, bool)>>,
-    mut pending: Vec<(Option<&'a Path>, bool)>,
-) -> BTreeSet<(Option<&'a Path>, bool)> {
+    edges: &BTreeMap<ImportKey<'a>, BTreeSet<ImportKey<'a>>>,
+    mut pending: Vec<ImportKey<'a>>,
+) -> BTreeSet<ImportKey<'a>> {
     let mut seen = BTreeSet::new();
     while let Some(pkg) = pending.pop() {
         if seen.insert(pkg) {

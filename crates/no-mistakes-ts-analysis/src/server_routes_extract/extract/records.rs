@@ -41,7 +41,8 @@ impl ServerRouteVisitor<'_> {
         if self.record_chain(call, object, method) {
             return;
         }
-        let Some(binding) = object_identifier(object) else {
+        let Some(binding) = object_identifier(object).or_else(|| self.express_chain_owner(object))
+        else {
             return;
         };
         let receiver = self.const_strings.receiver(&binding);

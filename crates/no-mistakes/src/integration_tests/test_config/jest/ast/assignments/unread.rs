@@ -25,6 +25,9 @@ impl Unread {
             options.widen_for_plan = true;
             options.set_unread("testRegex", at);
         }
+        if self.key == Some("moduleNameMapper") {
+            options.mapper_unread = true;
+        }
         if may_set(ROOT_DIR) {
             let reason = if self.key == Some(ROOT_DIR) {
                 UnreadJestReason::Assigned

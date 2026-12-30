@@ -13,14 +13,14 @@ fn exhausted_setup_budget_tracks_changes_outside_the_owner() {
         vec![root.join("packages/foo/shared/outside.ts")],
     );
     changed_args.framework = None;
-    let changed = no_mistakes_core::tests::plan::generate_plan(&changed_args).unwrap();
+    let changed = no_mistakes_test_plan::plan::generate_plan(&changed_args).unwrap();
     let mut deleted_args = vitest_setup_args(root, Vec::new());
     deleted_args.framework = None;
     deleted_args.diff_content = Some(
         "diff --git a/packages/foo/shared/outside.ts b/packages/foo/shared/outside.ts\n--- a/packages/foo/shared/outside.ts\n+++ /dev/null\n@@ -1 +0,0 @@\n-export const directOutsideSetup = true\n"
             .to_string(),
     );
-    let deleted = no_mistakes_core::tests::plan::generate_plan(&deleted_args).unwrap();
+    let deleted = no_mistakes_test_plan::plan::generate_plan(&deleted_args).unwrap();
 
     for plan in [changed, deleted] {
         assert!(plan.fallback_triggered, "{plan:#?}");
@@ -43,17 +43,15 @@ fn exhausted_imported_setup_literals_rebase_to_the_final_project_root() {
     let fixture = no_mistakes_core::test_support::materialize_saved_fixture(&source);
     let root = fixture.path().canonicalize().unwrap();
     let changed = root.join("packages/shared/outside.ts");
-    let changed_plan = no_mistakes_core::tests::plan::generate_plan(&vitest_setup_args(
-        root.clone(),
-        vec![changed],
-    ))
-    .unwrap();
+    let changed_plan =
+        no_mistakes_test_plan::plan::generate_plan(&vitest_setup_args(root.clone(), vec![changed]))
+            .unwrap();
     let mut deleted_args = vitest_setup_args(root.clone(), Vec::new());
     deleted_args.diff_content = Some(
         "diff --git a/packages/shared/outside.ts b/packages/shared/outside.ts\n--- a/packages/shared/outside.ts\n+++ /dev/null\n@@ -1 +0,0 @@\n-export const rebasedOutsideSetup = true\n"
             .to_string(),
     );
-    let deleted_plan = no_mistakes_core::tests::plan::generate_plan(&deleted_args).unwrap();
+    let deleted_plan = no_mistakes_test_plan::plan::generate_plan(&deleted_args).unwrap();
 
     for plan in [changed_plan, deleted_plan] {
         assert!(plan.fallback_triggered, "{plan:#?}");
@@ -71,7 +69,7 @@ fn exhausted_imported_setup_literals_rebase_to_the_final_project_root() {
 #[test]
 fn resolved_setup_resource_changes_and_deletions_keep_the_owner_scoped() {
     let (_fixture, root) = vitest_setup_fixture();
-    let changed = no_mistakes_core::tests::plan::generate_plan(&vitest_setup_args(
+    let changed = no_mistakes_test_plan::plan::generate_plan(&vitest_setup_args(
         root.clone(),
         vec![root.join("runtime-resource.json")],
     ))
@@ -81,7 +79,7 @@ fn resolved_setup_resource_changes_and_deletions_keep_the_owner_scoped() {
         "diff --git a/runtime-resource.json b/runtime-resource.json\n--- a/runtime-resource.json\n+++ /dev/null\n@@ -1 +0,0 @@\n-{\"fixture\": true}\n"
             .to_string(),
     );
-    let deleted = no_mistakes_core::tests::plan::generate_plan(&deleted_args).unwrap();
+    let deleted = no_mistakes_test_plan::plan::generate_plan(&deleted_args).unwrap();
 
     for plan in [&changed, &deleted] {
         assert_eq!(

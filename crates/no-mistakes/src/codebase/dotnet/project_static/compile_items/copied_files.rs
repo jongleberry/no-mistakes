@@ -10,17 +10,6 @@ impl DotnetProjectFacts {
         self.copied_files
             .extend(evaluate(&self.project_dir, &self.copy_patterns, changed));
     }
-
-    pub(in crate::codebase::dotnet) fn read_copied_files(
-        &mut self,
-        source: &str,
-        inventory: &[PathBuf],
-    ) {
-        if let Ok(project) = Document::parse(source) {
-            (self.copied_files, self.copy_patterns) =
-                collect(&project, &self.project_dir, inventory);
-        }
-    }
 }
 
 pub(super) fn collect(

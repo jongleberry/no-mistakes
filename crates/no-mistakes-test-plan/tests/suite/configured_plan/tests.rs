@@ -68,7 +68,7 @@ fn vitest_setup_transitive_dependency_selects_only_the_owning_project() {
     let (_fixture, root) = vitest_setup_fixture();
     let mut args = vitest_setup_args(root.clone(), vec![root.join("setup/resolved-helper.ts")]);
     args.config = Some(root.join("resolved.no-mistakes.yml"));
-    let plan = no_mistakes_core::tests::plan::detailed_plan(&args).unwrap();
+    let plan = no_mistakes_test_plan::plan::detailed_plan(&args).unwrap();
 
     assert_eq!(
         plan.selected_tests
@@ -104,7 +104,7 @@ fn deleted_vitest_setup_transitive_helper_uses_owner_fallback() {
 -export const resolvedHelper = true\n"
             .to_string(),
     );
-    let plan = no_mistakes_core::tests::plan::detailed_plan(&args).unwrap();
+    let plan = no_mistakes_test_plan::plan::detailed_plan(&args).unwrap();
 
     assert_eq!(
         plan.selected_tests
@@ -123,7 +123,7 @@ fn deleted_vitest_setup_transitive_helper_uses_owner_fallback() {
 #[test]
 fn imported_literal_vitest_setup_values_create_owner_scoped_setup_edges() {
     let (_fixture, root) = vitest_setup_fixture();
-    let plan = no_mistakes_core::tests::plan::generate_plan(&vitest_setup_args(
+    let plan = no_mistakes_test_plan::plan::generate_plan(&vitest_setup_args(
         root.clone(),
         vec![root.join("imported-values/setup/imported-value.ts")],
     ))
@@ -143,7 +143,7 @@ fn imported_literal_vitest_setup_values_create_owner_scoped_setup_edges() {
 #[test]
 fn dynamic_vitest_setup_uses_owner_scoped_fallback_without_global_opt_in() {
     let (_fixture, root) = vitest_setup_fixture();
-    let plan = no_mistakes_core::tests::plan::generate_plan(&vitest_setup_args(
+    let plan = no_mistakes_test_plan::plan::generate_plan(&vitest_setup_args(
         root.clone(),
         vec![root.join("inherits/dynamic-only.ts")],
     ))
@@ -174,7 +174,7 @@ fn dynamic_vitest_setup_uses_owner_scoped_fallback_without_global_opt_in() {
 #[test]
 fn dynamic_vitest_setup_import_helper_outside_owner_scope_uses_owner_fallback() {
     let (_fixture, root) = vitest_setup_fixture();
-    let plan = no_mistakes_core::tests::plan::generate_plan(&vitest_setup_args(
+    let plan = no_mistakes_test_plan::plan::generate_plan(&vitest_setup_args(
         root.clone(),
         vec![root.join("config/setup-selector.ts")],
     ))
@@ -198,7 +198,7 @@ fn dynamic_vitest_setup_import_helper_outside_owner_scope_uses_owner_fallback() 
 fn dynamic_vitest_setup_transitive_helper_changes_and_deletions_use_owner_fallback() {
     let (_fixture, root) = vitest_setup_fixture();
     let helper = root.join("config/transitive-dynamic-helper.ts");
-    let changed = no_mistakes_core::tests::plan::generate_plan(&vitest_setup_args(
+    let changed = no_mistakes_test_plan::plan::generate_plan(&vitest_setup_args(
         root.clone(),
         vec![helper.clone()],
     ))
@@ -213,7 +213,7 @@ fn dynamic_vitest_setup_transitive_helper_changes_and_deletions_use_owner_fallba
 -export const transitiveDynamicSetup = () => process.env.SETUP_FILE\n"
             .to_string(),
     );
-    let deleted = no_mistakes_core::tests::plan::generate_plan(&deleted_args).unwrap();
+    let deleted = no_mistakes_test_plan::plan::generate_plan(&deleted_args).unwrap();
 
     for plan in [changed, deleted] {
         assert_eq!(
@@ -236,11 +236,9 @@ fn dynamic_vitest_setup_transitive_helper_changes_and_deletions_use_owner_fallba
 fn dynamic_vitest_setup_commonjs_helper_changes_and_deletions_use_owner_fallback() {
     let (_fixture, root) = vitest_setup_fixture();
     let helper = root.join("config/dynamic-commonjs-values.cjs");
-    let changed = no_mistakes_core::tests::plan::generate_plan(&vitest_setup_args(
-        root.clone(),
-        vec![helper],
-    ))
-    .unwrap();
+    let changed =
+        no_mistakes_test_plan::plan::generate_plan(&vitest_setup_args(root.clone(), vec![helper]))
+            .unwrap();
     let mut deleted_args = vitest_setup_args(root.clone(), Vec::new());
     deleted_args.diff_content = Some(
         "diff --git a/config/dynamic-commonjs-values.cjs b/config/dynamic-commonjs-values.cjs\n\
@@ -250,7 +248,7 @@ fn dynamic_vitest_setup_commonjs_helper_changes_and_deletions_use_owner_fallback
 -exports.commonjsDynamicSetup = () => process.env.VITEST_SETUP\n"
             .to_string(),
     );
-    let deleted = no_mistakes_core::tests::plan::generate_plan(&deleted_args).unwrap();
+    let deleted = no_mistakes_test_plan::plan::generate_plan(&deleted_args).unwrap();
 
     for plan in [changed, deleted] {
         assert_eq!(
@@ -272,7 +270,7 @@ fn dynamic_vitest_setup_commonjs_helper_changes_and_deletions_use_owner_fallback
 #[test]
 fn dynamic_vitest_setup_with_known_empty_owner_never_widens_to_framework() {
     let (_fixture, root) = vitest_setup_fixture();
-    let plan = no_mistakes_core::tests::plan::generate_plan(&vitest_setup_args(
+    let plan = no_mistakes_test_plan::plan::generate_plan(&vitest_setup_args(
         root.clone(),
         vec![root.join("empty-owner/source.ts")],
     ))
@@ -302,7 +300,7 @@ fn unresolved_vitest_setup_deleted_candidate_uses_owner_scoped_fallback() {
 -export const removed = true\n"
             .to_string(),
     );
-    let plan = no_mistakes_core::tests::plan::generate_plan(&args).unwrap();
+    let plan = no_mistakes_test_plan::plan::generate_plan(&args).unwrap();
 
     assert_eq!(
         plan.selected_tests
@@ -340,7 +338,7 @@ fn unresolved_vitest_setup_deleted_alias_and_base_url_index_candidates_use_owner
         args.diff_content = Some(format!(
             "diff --git a/{deleted_path} b/{deleted_path}\n--- a/{deleted_path}\n+++ /dev/null\n@@ -1 +0,0 @@\n-export const removed = true\n"
         ));
-        let plan = no_mistakes_core::tests::plan::generate_plan(&args).unwrap();
+        let plan = no_mistakes_test_plan::plan::generate_plan(&args).unwrap();
         assert_eq!(
             plan.selected_tests
                 .iter()

@@ -1,5 +1,5 @@
-//! Resolve only names present in the parsed imports. The target must belong
-//! to this frontend's file set, including its package and build filters.
+//! Resolve names from parsed imports. Package and build filters constrain
+//! destination files. Traversed links can lie outside the frontend's file set.
 use super::{push_file_edges, Edge, EdgeKind, LangFactMap, LinkedInputs, PathInterner};
 use crate::codebase::lang_frontends::CollectedLangFacts;
 use no_mistakes_invocation::RepoPath;

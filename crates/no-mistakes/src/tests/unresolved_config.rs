@@ -3,15 +3,12 @@ use crate::config::v2::schema::UnresolvedTestConfig;
 use anyhow::Result;
 use no_mistakes::codebase::ts_resolver::TsConfigDiagnosticKind;
 use std::collections::BTreeSet;
-
 pub mod jest;
 pub(super) mod runner_warnings;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod runner_warnings_tests;
-pub(super) use runner_warnings::warning_type;
-pub use runner_warnings::{apply_project_warnings, apply_vitest_project_warnings};
+pub use runner_warnings::{apply_project_warnings, apply_vitest_project_warnings, warning_type};
 const WARNING_TYPE: &str = "test-config-fallback";
-
 pub(super) fn warning(file: String, line: u32, message: String) -> Warning {
     Warning {
         r#type: WARNING_TYPE.into(),
@@ -22,17 +19,18 @@ pub(super) fn warning(file: String, line: u32, message: String) -> Warning {
         ),
     }
 }
-
 pub(super) fn diagnostics(plan: &TestPlan) -> impl Iterator<Item = String> + '_ {
     filter_diagnostics(plan, |w| w.r#type == WARNING_TYPE)
 }
 
-pub(super) fn stderr_diagnostics(plan: &TestPlan) -> impl Iterator<Item = String> + '_ {
+pub fn stderr_diagnostics(plan: &TestPlan) -> impl Iterator<Item = String> + '_ {
     filter_diagnostics(plan, |w| {
-        w.r#type == WARNING_TYPE || w.r#type == "project-include-empty"
+        matches!(
+            w.r#type.as_str(),
+            WARNING_TYPE | "project-include-empty" | "playwright-storage-state-unresolved"
+        )
     })
 }
-
 fn filter_diagnostics<'a>(
     plan: &'a TestPlan,
     keep: impl Fn(&Warning) -> bool + 'a,
@@ -43,7 +41,7 @@ fn filter_diagnostics<'a>(
         .map(|w| format!("{}:{}: {}", w.file, w.line.unwrap_or(1), w.message))
 }
 
-pub(super) fn apply(
+pub fn apply(
     args: &PlanArgs,
     prepared: &PreparedTestPlanRequest,
     plan: &mut TestPlan,

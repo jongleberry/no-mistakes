@@ -15,6 +15,7 @@ pub(super) struct GroupSelectionInputs<'a, 'b> {
     pub(super) changed_files: &'a [PathBuf],
     pub(super) graph: &'a DepGraph,
     pub(super) all_tests: &'a [PathBuf],
+    pub(super) support: &'a std::collections::BTreeSet<PathBuf>,
     pub(super) all_test_set: &'a HashSet<PathBuf>,
     pub(super) test_filter: &'a TestFileFilter,
     pub(super) coverage_hints: &'a CoverageHints,

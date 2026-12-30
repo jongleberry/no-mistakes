@@ -1,0 +1,6 @@
+version: 2
+tests:
+  dotnet:
+    projects:
+      tests:
+        project: tests/Tests.csproj

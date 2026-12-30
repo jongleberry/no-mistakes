@@ -123,6 +123,11 @@ whole-project checks that cover other selected commands, configure
 command and combine its matched files. `globalConfigFallback` controls broader
 full-suite triggers independently.
 
+A dynamic Playwright `storageState` dependency has its own fallback reason
+and a `playwright-storage-state-unresolved` warning. It stays advisory in
+error mode. Use a literal or a Node path join on the config directory
+to make the dependency visible.
+
 ### Migrating Playwright configs for static project selection
 
 Keep the root `projects` array and any effective `testDir` values statically

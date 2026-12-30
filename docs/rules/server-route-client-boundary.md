@@ -70,6 +70,10 @@ export async function getUsers() {
 The resolved Express route establishes the folder boundary; the Axios call
 in its sibling file violates it.
 
+An Express registration such as `app.use(express.json()).get('/users', list)`
+establishes the same boundary. Reading a setting with `app.get('env')` does
+not register a route.
+
 ## Limitations
 
 Discovery skips any directory segment named `node_modules`, `dist`, `.git`,

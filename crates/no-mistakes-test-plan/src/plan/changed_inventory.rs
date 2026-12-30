@@ -21,16 +21,15 @@ pub fn generate_plan_with_prepared(
         generate_plan_with_prepared_inner(args, prepared, &matcher, &mut cargo_view, timing)?;
     no_mistakes_core::perf_trace::trace("tests_plan.assemble", || {
         // Union and direct-owner plans bypass grouped framework warnings.
-        if args.framework.is_none()
-            || (args.direct_test_owner && args.framework == Some(TestFramework::Dotnet))
-        {
-            if let Some(facts) = prepared.dotnet_facts() {
-                plan.warnings.extend(super::dotnet_warnings::evaluation(
-                    &prepared.root,
-                    prepared.source_store(),
-                    facts,
-                ));
-            }
+        let bypass = args.framework.is_none()
+            || (args.direct_test_owner && args.framework == Some(TestFramework::Dotnet));
+        if let Some(facts) = prepared.dotnet_facts().filter(|_| bypass) {
+            plan.warnings.extend(super::dotnet_warnings::evaluation(
+                &prepared.root,
+                prepared.source_store(),
+                facts,
+                args.warning_files(),
+            ));
         }
         plan.changed_files = prepared.changed_file_inventory();
         plan.inventory = Some(prepared.plan_inventory());
@@ -94,7 +93,7 @@ pub fn generate_plan_with_prepared(
             append_unique_warnings(&mut plan.warnings, &warnings);
         }
         // Last, because the steps above can be the first to build the graph.
-        let python_warnings = prepared.python_warnings(args.framework);
+        let python_warnings = crate::python_warnings::python_warnings(prepared, args.framework);
         append_unique_warnings(&mut plan.warnings, &python_warnings);
         let unread = super::unread_sources::for_plan(args, prepared, &plan);
         plan.warnings.extend(unread);

@@ -155,6 +155,12 @@ impl TsConfigCatalog {
         self.selection(importing_file)
     }
 
+    fn scoped_selection(&self, file: &Path, session: &dyn ResolverSession) -> Option<usize> {
+        self.select(file, |p| session.importer_alias(p).map(|alias| alias.to_path_buf()), &|file, candidates| {
+            self.push_diagnostic(self.ambiguity(file, candidates));
+        })
+    }
+
     pub fn resolver_scope_at(
         &self,
         index: Option<usize>,

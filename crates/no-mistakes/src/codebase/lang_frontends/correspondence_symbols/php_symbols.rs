@@ -1,4 +1,4 @@
-use super::{children, parsed, text, walk, SubjectSymbols};
+use super::{children, text, walk, SubjectSymbols};
 use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::Node;
 
@@ -8,13 +8,7 @@ mod phpunit;
 mod values;
 pub use phpunit::phpunit_classes;
 
-pub(crate) fn php(source: &str) -> Option<SubjectSymbols> {
-    parsed(tree_sitter_php::LANGUAGE_PHP.into(), source, |root| {
-        Some(php_symbols(root, source))
-    })
-}
-
-fn php_symbols(root: Node<'_>, source: &str) -> SubjectSymbols {
+pub(crate) fn php_symbols(root: Node<'_>, source: &str) -> SubjectSymbols {
     let mut symbols = SubjectSymbols::default();
     each_namespace(root, source, |nodes, namespace| {
         collect_namespace(nodes, namespace, source, &mut symbols);

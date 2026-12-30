@@ -2,7 +2,8 @@ impl PreparedTestProjects {
     /// A workspace string can lead to a standalone config below a package
     /// tsconfig. Reparse Vitest once after those parsed scopes seed the final
     /// catalog, reusing the request source store instead of rediscovering files.
-    pub(crate) fn reparse_vitest_with_final_catalog(
+    #[doc(hidden)]
+    pub fn reparse_vitest_with_final_catalog(
         &mut self,
         root: &std::path::Path,
         config: &crate::config::v2::schema::NoMistakesConfig,

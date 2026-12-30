@@ -53,7 +53,7 @@ pub fn generate_impact_plan(args: &ImpactArgs) -> Result<TestPlan> {
     let root = no_mistakes_core::codebase::ts_resolver::normalize_path(&root);
     let root = root.canonicalize().unwrap_or(root);
 
-    let (config, impact_graph) = no_mistakes_core::tests::build_test_impact_graph(
+    let (config, impact_graph) = crate::impact_graph::build_test_impact_graph(
         root.as_path(),
         args.tsconfig.as_deref(),
         args.config.as_deref(),

@@ -1,23 +1,17 @@
 //! Resolve local JSDoc `@import` bindings (including `* as ns` member reads)
 //! against collected JSDoc type payloads using `oxc`.
 use super::collector::with_jsdoc_ts;
-use super::namespace_visit::{qualified_root_and_member, BindingRefVisitor, BindingUsage};
-use super::{scan, JsdocImportGap, JsdocSymbolImport};
-use oxc_ast::ast::{Statement, TSIndexedAccessType, TSType, TSTypeName};
+use super::namespace_visit::{BindingRefVisitor, BindingUsage};
+use super::{JsdocImportGap, JsdocSymbolImport};
+use oxc_ast::ast::Statement;
 use oxc_ast_visit::Visit;
 
 const TYPE_PREFIX: &str = "type T = ";
-const TYPE_PREFIX_LEN: usize = TYPE_PREFIX.len();
 
 pub(super) struct ImportedBinding {
     pub(super) index: usize,
     pub(super) local: String,
     pub(super) is_namespace: bool,
-}
-
-enum NamespaceRef {
-    Member(String),
-    Whole,
 }
 
 pub(super) fn resolve_imported_bindings(
@@ -28,11 +22,28 @@ pub(super) fn resolve_imported_bindings(
 ) {
     let mut usages = vec![BindingUsage::default(); bindings.len()];
     for &(line, ref payload) in payloads {
-        if !bindings.iter().any(|b| payload.contains(&b.local)) {
+        if !payload.contains('\\') && !bindings.iter().any(|b| payload.contains(&b.local)) {
             continue;
         }
-        if !collect_parsed_payload(payload, bindings, &mut usages) {
-            collect_fallback_payload(line, payload, bindings, &mut usages, gaps);
+        if collect_parsed_payload(payload, bindings, &mut usages) {
+            continue;
+        }
+        // An unreadable type can still use a binding. Keep its possible
+        // exports live alongside the gap, without inferring a member by text.
+        for (binding, usage) in bindings.iter().zip(&mut usages) {
+            if payload.contains(&binding.local) || payload.contains('\\') {
+                usage.seen = true;
+                usage.whole = true;
+            }
+        }
+        if !gaps
+            .iter()
+            .any(|gap| gap.line == line && gap.text == *payload)
+        {
+            gaps.push(JsdocImportGap {
+                line,
+                text: payload.clone(),
+            });
         }
     }
     for (binding, usage) in bindings.iter().zip(usages) {
@@ -52,130 +63,58 @@ fn collect_parsed_payload(
     bindings: &[ImportedBinding],
     usages: &mut [BindingUsage],
 ) -> bool {
-    let fragment = format!("{TYPE_PREFIX}{payload}");
-    with_jsdoc_ts(&fragment, |program, _, ok| {
-        if !ok {
-            return false;
-        }
-        let [Statement::TSTypeAliasDeclaration(alias)] = program.body.as_slice() else {
-            return false;
-        };
-        let mut visitor = BindingRefVisitor::new(bindings, usages);
-        visitor.visit_ts_type(&alias.type_annotation);
-        true
-    })
-}
-
-fn collect_fallback_payload(
-    line: u32,
-    payload: &str,
-    bindings: &[ImportedBinding],
-    usages: &mut [BindingUsage],
-    gaps: &mut Vec<JsdocImportGap>,
-) {
-    let mut skipped_template_ref = false;
-    for (bi, binding) in bindings.iter().enumerate() {
-        let found = scan::scan_ident_offsets(payload, &binding.local);
-        for pos in found.offsets {
-            usages[bi].seen = true;
-            if binding.is_namespace {
-                match parse_namespace_ref(&payload[pos..], &binding.local) {
-                    NamespaceRef::Member(name) => {
-                        usages[bi].members.insert(name);
-                    }
-                    NamespaceRef::Whole => usages[bi].whole = true,
+    let mut fragment = format!("{TYPE_PREFIX}{payload}");
+    let mut functions = 0;
+    // Bound reparses of hostile or malformed comments. Each retry consumes
+    // one Closure wrapper at the location Oxc rejected.
+    for _ in 0..32 {
+        let result = with_jsdoc_ts(&fragment, |program, diagnostic, ok| {
+            if ok {
+                if let [Statement::TSTypeAliasDeclaration(alias)] = program.body.as_slice() {
+                    BindingRefVisitor::new(bindings, usages).visit_ts_type(&alias.type_annotation);
+                    return Ok(());
                 }
             }
-        }
-        skipped_template_ref |= found.skipped_template_ident;
-    }
-    if skipped_template_ref && !gaps.iter().any(|g| g.line == line && g.text == *payload) {
-        gaps.push(JsdocImportGap {
-            line,
-            text: payload.to_owned(),
+            Err(diagnostic)
         });
-    }
-}
-
-fn parse_namespace_ref(tail: &str, ns: &str) -> NamespaceRef {
-    let fragment = format!("{TYPE_PREFIX}{tail}");
-    match with_jsdoc_ts(&fragment, |program, first_diag, _| {
-        namespace_ref_from_body(&program.body, ns).ok_or(first_diag)
-    }) {
-        Ok(found) => found,
-        Err(Some(offset)) => retry_namespace_ref(&fragment, offset, ns),
-        Err(None) => NamespaceRef::Whole,
-    }
-}
-
-fn retry_namespace_ref(fragment: &str, offset: usize, ns: &str) -> NamespaceRef {
-    if !(offset > TYPE_PREFIX_LEN && offset < fragment.len() && fragment.is_char_boundary(offset)) {
-        return NamespaceRef::Whole;
-    }
-    let cut = fragment[..offset]
-        .trim_end()
-        .strip_suffix('.')
-        .filter(|_| fragment[offset..].starts_with('<'))
-        .unwrap_or(&fragment[..offset]);
-    try_namespace_ref(cut, ns).unwrap_or(NamespaceRef::Whole)
-}
-
-fn try_namespace_ref(fragment: &str, ns: &str) -> Option<NamespaceRef> {
-    with_jsdoc_ts(fragment, |program, _, _| {
-        namespace_ref_from_body(&program.body, ns)
-    })
-}
-
-fn namespace_ref_from_body(body: &[Statement<'_>], ns: &str) -> Option<NamespaceRef> {
-    let Statement::TSTypeAliasDeclaration(alias) = body.first()? else {
-        return None;
-    };
-    namespace_ref_from_type(&alias.type_annotation, ns)
-}
-
-fn namespace_ref_from_type<'a>(mut ty: &'a TSType<'a>, ns: &str) -> Option<NamespaceRef> {
-    loop {
-        match ty {
-            TSType::TSTypeReference(tr) => return type_name_namespace_ref(&tr.type_name, ns),
-            TSType::TSIndexedAccessType(idx) => {
-                if let Some(found) = indexed_namespace_ref(idx, ns) {
-                    return Some(found);
-                }
-                ty = &idx.object_type;
-            }
-            _ => ty = super::collector_type::unwrap_leading_type(ty)?,
+        match result {
+            Ok(()) => return true,
+            Err(Some(offset)) if translate_wrapper(&mut fragment, offset, &mut functions) => {}
+            _ => return false,
         }
     }
+    false
 }
 
-fn indexed_namespace_ref(idx: &TSIndexedAccessType<'_>, ns: &str) -> Option<NamespaceRef> {
-    let TSType::TSTypeReference(tr) = &idx.object_type else {
-        return None;
-    };
-    let TSTypeName::IdentifierReference(id) = &tr.type_name else {
-        return None;
-    };
-    if id.name.as_str() != ns {
-        return None;
-    }
-    if let TSType::TSLiteralType(lit) = &idx.index_type {
-        if let oxc_ast::ast::TSLiteral::StringLiteral(s) = &lit.literal {
-            return Some(NamespaceRef::Member(
-                no_mistakes_ts_facts::ast::js_literal(s).into_owned(),
-            ));
+/// Oxc accepts TypeScript tuples, including rest and labeled elements.
+/// Represent Closure parameters as a tuple and visit the return type as
+/// another union arm. Only type references matter for this projection.
+fn translate_wrapper(text: &mut String, offset: usize, functions: &mut usize) -> bool {
+    let (before, after) = text.split_at(offset);
+    let start = before.trim_end();
+    let tail = after.trim_start();
+    let pos = text.len() - tail.len();
+    if tail.starts_with('(') && start.ends_with("function") {
+        text.replace_range(start.len() - "function".len()..=pos, "[");
+        *functions += 1;
+    } else if let Some(rest) = tail.strip_prefix(')').filter(|_| *functions > 0) {
+        let rest = rest.trim_start();
+        if let Some(ret) = rest.strip_prefix(':') {
+            text.replace_range(pos..text.len() - ret.len(), "] | ");
+        } else {
+            text.replace_range(pos..=pos, "]");
         }
+        *functions -= 1;
+    } else if tail.starts_with('<') && start.ends_with('.') {
+        text.remove(start.len() - 1);
+    } else if tail.starts_with('=') && !tail.starts_with("=>") {
+        text.remove(pos);
+    } else if tail.starts_with("...") && start == TYPE_PREFIX.trim_end() {
+        text.replace_range(pos..pos + 3, "");
+    } else if tail.starts_with('*') {
+        text.replace_range(pos..=pos, "unknown");
+    } else {
+        return false;
     }
-    Some(NamespaceRef::Whole)
-}
-
-fn type_name_namespace_ref(name: &TSTypeName<'_>, ns: &str) -> Option<NamespaceRef> {
-    match name {
-        TSTypeName::IdentifierReference(id) => {
-            (id.name.as_str() == ns).then_some(NamespaceRef::Whole)
-        }
-        TSTypeName::QualifiedName(qn) => qualified_root_and_member(qn)
-            .filter(|(root, _)| *root == ns)
-            .map(|(_, member)| NamespaceRef::Member(member.to_owned())),
-        TSTypeName::ThisExpression(_) => None,
-    }
+    true
 }

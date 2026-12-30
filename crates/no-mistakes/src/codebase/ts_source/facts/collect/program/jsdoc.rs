@@ -95,9 +95,12 @@ pub(super) fn collect(program: &Program<'_>, plan: super::TsFactPlan) -> JsdocFa
     let mut type_payloads: Vec<(u32, String)> = Vec::new();
     let mut collector = collector::Collector {
         out: &mut out,
-        line: 0,
+        line: 1,
         bindings: Vec::new(),
     };
+    // Oxc emits comments and their tags in source order. Count each LF once,
+    // including lines in skipped comments, instead of rescanning every prefix.
+    let mut previous = 0;
     for comment in program.comments.iter().filter(|c| c.is_jsdoc()) {
         let mut span = comment.content_span();
         span.start += 1;
@@ -108,11 +111,11 @@ pub(super) fn collect(program: &Program<'_>, plan: super::TsFactPlan) -> JsdocFa
         let doc = oxc_jsdoc::JSDoc::new(text, span);
         for tag in doc.tags() {
             let kind = tag.kind.parsed();
-            let margin = scan::has_margin_star(source, tag.span.start as usize);
-            collector.line = no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line(
-                source,
-                tag.span.start as usize,
-            );
+            let start = tag.span.start as usize;
+            let margin = scan::has_margin_star(source, start);
+            collector.line +=
+                memchr::memchr_iter(b'\n', &source.as_bytes()[previous..start]).count() as u32;
+            previous = start;
             if kind == "import" {
                 let raw = tag.comment().span.source_text(source);
                 let clause = scan::strip_jsdoc_continuation_stars(raw, margin);

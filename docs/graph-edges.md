@@ -575,6 +575,19 @@ canonical graph.
 Factory-free Vitest and Jest mock calls create `resource` edges from the
 calling file to adjacent manual mocks of the resolved module. This includes
 `vi.mock` and `jest.mock` inside `describe` or `test`, and `jest.doMock`.
+Both runners support `doMock`. The graph follows named value re-exports,
+star re-exports with one runner provider, and chains of constant aliases
+in both calling and forwarding modules. When another star could supply the
+same name, a change to the target or its adjacent mock produces a warning
+instead of an edge.
+It records each literal path in a constant or conditional.
+For example, `vi.doMock(flag ? "./clock" : "./timer")` can load either mock.
+For an unknown path such as `jest.doMock(getPath())`, a change to a manual
+mock or a module with an adjacent mock produces a `dynamic-resource-path`
+warning at the call. A mixed conditional keeps edges for its known paths and
+warns for the unknown part. A wrapper such as `export const runner = identity(vi)`
+also warns when its argument traces to the runner. A matching method name
+alone is insufficient. Uncertainty adds no edge or full-suite fallback.
 Optional calls can also load a mock, so they retain these dependencies.
 Jest project mappings determine the module before candidate lookup. If both
 `__mocks__/clock.ts` and `__mocks__/clock.js` are visible, both are possible
@@ -1351,6 +1364,13 @@ it does not mean the referenced object is frozen or its members cannot change.
 `config`, `error`, `store` and `Load` repeat in most repositories with more than
 one package. A reference edge that trusted the name alone would report a
 dependency between packages that never see each other.
+
+Ruby can load a feature the first time a caller uses a constant. A literal
+`autoload :Rate, "parcel/rate"` links the registering file to that feature.
+Inside a class or module that extends `ActiveSupport::Autoload`, the graph can
+also follow `autoload :Rate` directly or inside `eager_autoload`. For example,
+`Parcel::Pricing` gives the feature `parcel/pricing/rate`. Dynamic names and
+blocks that override the default path do not imply that dependency.
 
 A Rails `ruby-ref` edge for a bare constant such as `Price` follows the
 autoload path `app/*/price.rb` in the referencing file's configured app.

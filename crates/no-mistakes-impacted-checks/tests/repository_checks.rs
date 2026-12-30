@@ -407,7 +407,12 @@ fn repository_impacted_checks_changes_select_the_crate_and_consumer_contract() {
         ),
         (
             "crates/no-mistakes-test-plan/src/impacted_checks/mod.rs",
-            vec![contract],
+            vec![
+                contract,
+                "cargo test --locked -p no-mistakes-core -p no-mistakes --all-features --lib --bins --tests",
+                "cargo test --locked -p no-mistakes-napi --lib --features test-instrumentation",
+                "cargo test --locked -p no-mistakes-test-plan",
+            ],
         ),
         ("crates/no-mistakes/src/lib.rs", vec![arch]),
         (

@@ -157,10 +157,14 @@ copies.
 Use `--full-suite-threshold off --report-size-limit off` or
 `fullSuiteThreshold: "off", reportSizeLimit: "off"` to check for unaccounted
 changes. A compacted full-suite recommendation omits
-`unaccounted_changed_files` and the `runner-environment-unaccounted`,
-`typescript-config-unaccounted` and `unaccounted-change` warnings because it
-lacks the complete set of reasons. An absent field on such a plan cannot
-establish that all changes are covered.
+`unaccounted_changed_files` because it lacks the complete set of reasons. A
+selection that already exceeds the file threshold skips unaccounted accounting,
+so the plan can lack the `runner-environment-unaccounted`,
+`typescript-config-unaccounted` and `unaccounted-change` warnings produced by
+that step. Warnings produced while analyzing the input, such as .NET copied-file
+warnings, remain after file-threshold compaction. Report-size compaction removes
+all three warning types. An absent field on such a plan cannot establish that
+all changes are covered.
 
 A test can read a resource from disk without a dependency edge. For example,
 changing both a class and a XAML page can select the class test while missing
@@ -191,6 +195,8 @@ expressions in copy paths are not expanded; check them separately.
 Detailed plans highlight high-impact unaccounted changes when fallback for
 unaccounted changes is disabled and `--direct-test-owner` is not set.
 
+- Rails selects the owning app’s tests for any file under `app/views` and
+  for Ruby files under `app/helpers`, including when a direct test matches.
 - `unaccounted-change` in a Rails plan names a `Gemfile.lock` or `.gemspec`
   that no selected test accounts for. A changed gem may expose a different
   name to `require`. Run the affected suite or enable

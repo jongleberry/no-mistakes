@@ -250,6 +250,12 @@ generic Rust/JS patterns can observe:
   `dependencies/extract_*.rs`. The per-file import walk uses the same
   interned keys; look up names with `&str` on nested FxHash tables, not
   `get(&(scope, name.to_string()))` on a SipHash `(scope, String)` map.
+- `no-java-symbol-parent` guards `java_symbols` and `walk_children` in
+  `lang_frontends/correspondence_symbols.rs`. Tree-sitter searches from the
+  root for `Node::parent()`. Repeating that search for each named child can
+  make the walk quadratic without changing the symbols. Pass the parent from
+  the traversal instead. The separate `ancestors` helper supports targeted
+  Go scope checks and remains outside the rule.
 - `no-global-edge-vector-dedup` protects canonical graph finalization in
   `edge_index/build.rs`. A full `edges` vector there must be produced by the
   normalized-adjacency flatten, not globally sorted and deduplicated after the

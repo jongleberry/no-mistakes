@@ -2,7 +2,7 @@
 
 use super::super::super::{control_flow::name, literals::unwrap_ast};
 use super::cursor::ReturnCursor;
-use crate::flow_index::{Binding, FlowIndex, CURSOR};
+use crate::flow_index::{Binding, DerivedCursor, FlowIndex, CURSOR};
 use oxc_ast::ast::{Expression, MemberExpression};
 use oxc_syntax::operator::{BinaryOperator, UnaryOperator};
 
@@ -15,9 +15,54 @@ fn key_object<'s, 'a>(expr: &'s Expression<'a>) -> Option<&'s Expression<'a>> {
 }
 
 impl FlowIndex {
+    pub(in crate::ts::flow) fn index_cursor_arguments(
+        &mut self,
+        call: &oxc_ast::ast::CallExpression<'_>,
+    ) {
+        // A call receiving the mutable response may install a new key.
+        for arg in call.arguments.iter().filter_map(|arg| arg.as_expression()) {
+            if let Some(Binding::Call(call)) = name(arg).and_then(|id| self.binding(&id)) {
+                if let Some(state) = self.mutations.get_mut(&call) {
+                    state.cursor_absent = false;
+                }
+            }
+        }
+        let Expression::Identifier(id) = &call.callee else {
+            return;
+        };
+        let Some(binding) = self.timers.declaration(id) else {
+            return;
+        };
+        for arg in call.arguments.iter().filter_map(|arg| arg.as_expression()) {
+            // Reuse the return-value analysis for object literals so a later
+            // property can replace a cursor under the same name.
+            let keys = match unwrap_ast(arg) {
+                Expression::ObjectExpression(_) => self.carried(arg),
+                _ => self.bare_key(arg).into_iter().collect(),
+            };
+            for key in keys {
+                if self.timers.same_binding_at(key.call, binding) {
+                    let state = self.mutations.entry(key.call).or_default();
+                    if !state.cursor_absent {
+                        state.pass_key();
+                        self.calls.entry(key.call).or_default().helper_received_key = true;
+                    }
+                }
+            }
+        }
+    }
+
+    // Returning a projection can carry cursor data, but a missing projected
+    // field says nothing about whether the original key exists.
+    fn exact_key(&self, value: &Expression<'_>) -> Option<usize> {
+        let value = self.cursor_return_value(value);
+        let key = self.bare_key(value)?;
+        (key.whole && !key.possibly_stripped).then_some(key.call)
+    }
+
     // The response whose key `test` asks about, and whether a true test
     // means that the key is there.
-    pub(super) fn presence_test(&self, test: &Expression<'_>) -> Option<(usize, bool)> {
+    pub(in crate::ts) fn presence_test(&self, test: &Expression<'_>) -> Option<(usize, bool)> {
         match unwrap_ast(test) {
             Expression::UnaryExpression(expr) if expr.operator == UnaryOperator::LogicalNot => {
                 let (call, present) = self.presence_test(&expr.argument)?;
@@ -36,25 +81,28 @@ impl FlowIndex {
                 } else {
                     return None;
                 };
-                Some((self.key_call(key)?.0, present))
+                Some((self.exact_key(key)?, present))
             }
             Expression::CallExpression(call)
                 if self.timers.global(unwrap_ast(&call.callee), "Boolean") =>
             {
                 self.presence_test(call.arguments.first()?.as_expression()?)
             }
-            test => Some((self.key_call(test)?.0, true)),
+            test => Some((self.exact_key(test)?, true)),
         }
     }
 
     // The response whose key `expr` reads or, as a local, holds or was built
     // from, and whether later writes to the response cannot change it.
-    pub(super) fn key_call(&self, expr: &Expression<'_>) -> Option<(usize, bool)> {
+    pub(in crate::ts::flow) fn key_call(
+        &self,
+        expr: &Expression<'_>,
+    ) -> Option<(DerivedCursor, bool)> {
         if let Some(object) = key_object(expr) {
             let Binding::Call(call) = self.binding(&name(object)?)? else {
                 return None;
             };
-            return Some((call, false));
+            return Some((DerivedCursor { call, whole: true }, false));
         }
         let Expression::Identifier(id) = unwrap_ast(expr) else {
             return None;
@@ -62,14 +110,14 @@ impl FlowIndex {
         let position = self.timers.declaration(id)?;
         match *self.returnable_cursor_aliases.get(&position)? {
             None => match self.binding(id.name.as_str())? {
-                Binding::Token(call) => Some((call, true)),
+                Binding::Token(call) => Some((DerivedCursor { call, whole: true }, true)),
                 _ => None,
             },
             // As with a plain alias, an enclosing function's local is not ours.
-            Some(call) => self.declarations[self.function_base..]
+            Some(alias) => self.declarations[self.function_base..]
                 .iter()
                 .any(|scope| scope.get(id.name.as_str()) == Some(&(position as usize)))
-                .then_some((call, true)),
+                .then_some((alias, true)),
         }
     }
 
@@ -80,10 +128,17 @@ impl FlowIndex {
         let is_key = key_object(object).is_some()
             || matches!(unwrap_ast(object), Expression::Identifier(id)
             if self.timers.declaration(id).is_some_and(|position| {
-                self.returnable_cursor_aliases.get(&position) == Some(&None)
+                matches!(self.returnable_cursor_aliases.get(&position), Some(None))
             }));
         if is_key && self.key_call(object).is_some() {
-            return self.bare_key(object).into_iter().collect();
+            return self
+                .bare_key(object)
+                .map(|key| ReturnCursor {
+                    whole: false,
+                    ..key
+                })
+                .into_iter()
+                .collect();
         }
         unwrap_ast(object)
             .as_member_expression()
@@ -91,10 +146,11 @@ impl FlowIndex {
     }
 
     pub(super) fn bare_key(&self, expr: &Expression<'_>) -> Option<ReturnCursor> {
-        let (call, detached) = self.key_call(expr)?;
+        let (DerivedCursor { call, whole }, detached) = self.key_call(expr)?;
         let state = self.mutations.get(&call).copied().unwrap_or_default();
         (detached || state.stripped & CURSOR == 0).then_some(ReturnCursor {
             call,
+            whole,
             possibly_stripped: !detached && state.possible_cursor_strip,
         })
     }

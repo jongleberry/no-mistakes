@@ -5,10 +5,13 @@ fn traverse_direct_test(
     framework: super::args::TestFramework,
     graph: &DepGraph,
     start: &NodeId,
+    support: bool,
 ) -> bool {
-    use super::args::TestFramework::{Cargo, Dotnet, Php, Playwright, Python, Swift};
+    use super::args::TestFramework::{Cargo, Dotnet, Java, Kotlin, Php, Playwright, Python, Swift};
     match framework {
         Dotnet | Swift | Cargo | Python | Php => true,
+        // An unresolved JVM runner leaves the base both runnable and inherited.
+        Java | Kotlin => support,
         Playwright => graph.dependents_of_node(start).is_some_and(|edges| {
             edges.iter().any(|(_, kind)| {
                 *kind != EdgeKind::PlaywrightProjectDependency
@@ -58,7 +61,7 @@ fn graph_candidates(
         }
         let direct = all_test_set.contains(changed);
         let start_node = NodeId::file(changed);
-        if direct && !traverse_direct_test(framework, graph, &start_node) {
+        if direct && !traverse_direct_test(framework, graph, &start_node, context.support.contains(changed)) {
             continue;
         }
         let rel_changed = relative_path(root, changed);
@@ -136,6 +139,9 @@ fn graph_candidates(
             }
             entry.reasons.push(reason);
         }
+    }
+    if framework == super::args::TestFramework::Kotlin && group == TestPlanGroupType::Dependencies {
+        kotlin_extensions::add_possible(context, &mut selected);
     }
     if group == TestPlanGroupType::Coverage && !hints.is_empty() {
         append_removed_id_candidates(

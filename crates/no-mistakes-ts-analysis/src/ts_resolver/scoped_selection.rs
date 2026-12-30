@@ -14,7 +14,10 @@ impl<'a> ScopedImportResolver<'a> {
                 self.importer_selections
                     .builds
                     .fetch_add(1, ScopedOrdering::Relaxed);
-                let selection = self.catalog.resolver_scope_index_for(&importing_file);
+                let selection = match self.session {
+                    Some(session) => self.catalog.scoped_selection(&importing_file, session),
+                    None => self.catalog.resolver_scope_index_for(&importing_file),
+                };
                 entry.insert(selection);
                 selection
             }

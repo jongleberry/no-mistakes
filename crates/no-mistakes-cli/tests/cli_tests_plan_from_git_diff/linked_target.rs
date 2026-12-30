@@ -68,7 +68,12 @@ fn linked_target_selects_only_in_root_importers() {
     );
     assert_eq!(generic["changed_files"], json!(["file.ts"]));
     let reverse = report(&root, &["dependents"], &["src/price.ts"]);
-    assert_eq!(reverse["files"], json!([]));
+    // Directory descendants resolve to the real file. The two file links
+    // remain distinct inventory nodes, so their importers stay off this list.
+    assert_eq!(
+        reverse["files"],
+        json!([{"path": "folder.test.ts", "depth": 1, "via": ["import"]}])
+    );
     let forward = report(&root, &["dependencies"], &["file.test.ts"]);
     let files = forward["files"].as_array().unwrap();
     assert!(

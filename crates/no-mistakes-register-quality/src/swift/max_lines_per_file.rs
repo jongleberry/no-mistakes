@@ -33,7 +33,8 @@ pub fn check(root: &Path, config: &NoMistakesConfig) -> Result<Vec<RuleFinding>>
         .collect();
     files.sort();
     files.dedup();
-    let sources = no_mistakes_core::codebase::rules::source_store_for_files(&files);
+    let sources =
+        no_mistakes_core::codebase::rules::source_access::complete_source_store_for_files(&files);
     diagnostics_with_files_and_sources(root, config, &files, &sources, false)
         .map(|output| output.findings)
 }
@@ -75,3 +76,6 @@ pub fn diagnostics_with_files_and_sources(
     }
     Ok(file_diagnostics::sorted(diagnostics))
 }
+
+#[cfg(test)]
+mod tests;

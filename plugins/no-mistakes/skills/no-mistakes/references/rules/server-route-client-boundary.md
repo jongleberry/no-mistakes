@@ -129,6 +129,10 @@ export async function getUsers() {
 The resolved Express route establishes the folder boundary; the Axios call
 in its sibling file violates it.
 
+Keep clients outside the folder even when Express registers a handler after
+middleware, as in `app.use(express.json()).get('/users', list)`. A setting
+lookup such as `app.get('env')` does not establish a route.
+
 ## Fix
 
 Move the client/helper into the configured service/client area, or narrow the

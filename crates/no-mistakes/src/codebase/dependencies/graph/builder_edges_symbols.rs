@@ -49,7 +49,14 @@ fn collect_symbol_edges_for_core(
             interner,
         )
     };
-    let reads = collect_module_read_edges(source_files.as_ref(), &edges, &members, facts, resolve);
+    let reads = collect_module_read_edges(
+        source_files.as_ref(),
+        &edges,
+        &members,
+        facts,
+        edge_inputs.plan.jsdoc_imports,
+        resolve,
+    );
     selectors.1.module_read_edges.extend(reads.iter().cloned());
     selectors.0.extend(edges);
     selectors.0.extend(reads);
@@ -58,10 +65,17 @@ fn collect_symbol_edges_for_core(
 
 type ManualMockLoads = Vec<(String, ImportKind)>;
 
+struct ManualWarning {
+    line: u32,
+    // None means the path itself is dynamic or unresolved.
+    targets: Option<Vec<PathBuf>>,
+    uncertain_runner: bool,
+}
+
 #[derive(Default)]
 struct TestEdgePass {
     edges: Vec<Edge>,
-    manual_mocks: Vec<(PathBuf, ManualMockLoads)>,
+    manual_mocks: Vec<(PathBuf, ManualMockLoads, Vec<ManualWarning>)>,
 }
 
 fn collect_test_edges_for_core(

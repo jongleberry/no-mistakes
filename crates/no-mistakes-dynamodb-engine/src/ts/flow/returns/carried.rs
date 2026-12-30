@@ -136,6 +136,7 @@ impl FlowIndex {
             if let Some(twin) = other.iter().find(|twin| twin.call == key.call) {
                 keys.push(ReturnCursor {
                     call: key.call,
+                    whole: key.whole && twin.whole,
                     possibly_stripped: key.possibly_stripped || twin.possibly_stripped,
                 });
             } else if tested == Some((key.call, true)) {

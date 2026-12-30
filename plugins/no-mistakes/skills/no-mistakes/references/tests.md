@@ -77,11 +77,14 @@ warnings remain available after compaction. Generate plans for `tests audit`,
 readers reject a compacted full-suite recommendation with the recommendation
 and regeneration hint.
 
-A compacted full-suite recommendation omits `unaccounted_changed_files` and
-the warnings `runner-environment-unaccounted`, `typescript-config-unaccounted`
-and `unaccounted-change`. Use
-`--full-suite-threshold off --report-size-limit off` to verify which changes
-the selection accounts for.
+A compacted full-suite recommendation omits `unaccounted_changed_files`. A
+selection that already exceeds the file threshold skips unaccounted accounting,
+so the plan can lack the warnings `runner-environment-unaccounted`,
+`typescript-config-unaccounted` and `unaccounted-change` produced by that step.
+Warnings produced while analyzing the input, such as .NET copied-file warnings,
+remain after file-threshold compaction. Report-size compaction removes all
+three warning types. Use `--full-suite-threshold off --report-size-limit off`
+to verify which changes the selection accounts for.
 
 ## `tests plan`
 
@@ -114,6 +117,19 @@ For Go modules configured in `tests.go.modules`, pass the embedded file to
 `tests plan go --changed-file store/queries/Get.sql`. To see which source
 or test files embed it, run
 `no-mistakes dependents store/queries/Get.sql --root . --relationship resource`.
+
+For Vitest and Jest, inspect `warnings` for `dynamic-resource-path` at a
+factory-free `mock` or `doMock` call when changing an adjacent `__mocks__`
+file or its module. Run the named test or its consumers explicitly if the
+path depends on runtime data. The plan adds no edge for an unknown path
+and does not expand the suite for it. Use a literal, a local constant, or
+a conditional with literal alternatives. A partially dynamic conditional
+keeps its known edges and still warns. The plan follows named value exports,
+star re-exports with one provider, and chains of constant aliases in the
+caller or forwarding module back to `vitest` or `@jest/globals`. Resolve
+competing stars with an explicit named export. If a wrapper such as
+`identity(vi)` hides the runner,
+export the imported value directly to make its identity clear.
 
 For Vitest 4 and 5, `test.typecheck.enabled: true` adds the project's
 `typecheck.include` matches to ordinary targets after `typecheck.exclude`.

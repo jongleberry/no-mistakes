@@ -41,6 +41,7 @@ fn jsdoc_imports_dependents_and_gaps_diagnostics() {
 
     let forward = run(&gaps, "missing.js", Dir::Deps, &[Rel::ImportType]);
     assert_eq!(jsdoc_diags(&forward), ["missing.js"]);
+    assert_eq!(forward["diagnostics"][0]["line"], 8);
     let custom_fwd = run(&gaps, "custom_tag.js", Dir::Deps, &[Rel::ImportType]);
     assert_eq!(jsdoc_diags(&custom_fwd), ["custom_tag.js"]);
     let ws_gap = run(&gaps, "unsupported.jsx", Dir::Deps, &[Rel::Workspace]);
@@ -145,4 +146,18 @@ fn jsdoc_workspace_lazy_walk_and_forms_symbol_edges() {
     let shared_val: Value =
         serde_json::from_str(&run_json(shared_args, Dir::Dependents).unwrap()).unwrap();
     assert_eq!(sorted_paths(&shared_val), ["packages/pkg-a/stale.js"]);
+}
+
+#[test]
+fn jsdoc_type_fallbacks_leave_runtime_imports_unresolved() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/jsdoc-imports/type-fallbacks");
+    let args = TraverseArgs {
+        files: vec!["src/index.d.ts".into(), "src/options.ts".into()],
+        root: Some(crate::codebase::ts_resolver::normalize_path(&root)),
+        ..Default::default()
+    };
+    let report: Value = serde_json::from_str(&run_json(args, Dir::Dependents).unwrap()).unwrap();
+    assert_eq!(sorted_paths(&report), ["hooks/inline.js", "hooks/read.js"]);
+    assert_eq!(report["diagnostics"], serde_json::json!([]));
 }

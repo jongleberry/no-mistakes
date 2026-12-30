@@ -102,6 +102,7 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         known_nonbuiltin_receiver_calls: builtin_calls.known_nonbuiltin,
         ancestry: ancestry::collect(plan, program, source, &import_facts),
         manual_mock_specifiers: mocks,
+        manual_forwards: manual_mocks::forwards(program, &import_facts, plan.resources),
         module_bindings,
         module_reads: modules::with_loader_reads(module_reads, &import_facts, plan),
         operational_error: None,

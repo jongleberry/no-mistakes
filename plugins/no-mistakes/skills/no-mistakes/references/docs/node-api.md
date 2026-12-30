@@ -10,6 +10,20 @@ discovery cause the check to fail with the excluded paths.
 The `no-mistakes` npm package exposes async functions backed by the same Rust
 analysis as the CLI. Use it for repeated structured queries without subprocess overhead.
 
+`stringLiterals()`, `flow()`, `resolveCheck()`, `testsPlan()`, and
+`testsTargets()` (plus their matching reports in `analyzeProject()`) accept
+`format?: "json" | "compact-json"`. Omitting `format` or passing `"json"`
+preserves the existing output shape. Passing `"compact-json"` emits versioned
+compact JSON v1 (`compactVersion: 1`) using the exported types
+`JsonOutputFormat`, `CompactJsonVersion`, `CompactStringLiteralsResult`,
+`CompactFlowReport`, `CompactResolveCheckResult`,
+`CompactResolveCheckBatchResult`, `CompactTestPlan`, and
+`CompactTestsTargetsReport`. Existing typed options still return full reports.
+`CompactJsonOptions<T>` selects compact output, including through
+`collectDiagnostics()`. Single-file results carry a required version while
+batch entries use `CompactResolveCheckRow`. Saved compact plans restore warning
+messages when read by the comment, graph and why APIs.
+
 When [`baselineRatchet`](configuration/baseline-ratchet.md) is configured,
 `check()` and check reports from `analyzeProject()` include
 `CheckReport.baselineRatchet`. The async `writeCheckBaseline(options)` function

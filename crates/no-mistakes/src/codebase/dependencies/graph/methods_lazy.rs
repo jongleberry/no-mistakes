@@ -5,7 +5,7 @@ impl DepGraph {
         &self.resource_diagnostics
     }
 
-    pub(crate) fn dotnet_solution_errors(
+    pub fn dotnet_solution_errors(
         &self,
     ) -> &[crate::codebase::dotnet::DotnetSolutionDiagnostic] {
         &self.dotnet_solution_errors

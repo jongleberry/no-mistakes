@@ -1,8 +1,8 @@
 use super::config::Selection;
+use crate::query_reached_per_item::traces::source_node;
 use no_mistakes_core::codebase::check_facts::CheckFactMap;
 use no_mistakes_core::codebase::dependencies::extract::{CallableId, ValueExpression};
 use no_mistakes_core::codebase::dependencies::graph::{CallEdgeExclusions, DepGraph, NodeId};
-use no_mistakes_core::codebase::rules::query_reached_per_item::traces::source_node;
 use no_mistakes_core::codebase::ts_source::facts::TsFileFacts;
 use no_mistakes_core::fx::FxHashSet;
 use std::path::PathBuf;

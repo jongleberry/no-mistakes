@@ -15,6 +15,11 @@ impl CheckFactMap {
         &self.files
     }
 
+    #[doc(hidden)]
+    pub fn graph_file_universe_is_complete(&self) -> bool {
+        self.graph_files_complete
+    }
+
     pub fn graph_file_universe(&self) -> &[PathBuf] {
         if self.graph_files_complete {
             self.graph_files.as_slice()

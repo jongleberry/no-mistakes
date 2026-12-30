@@ -1,3 +1,4 @@
+pub(crate) mod compact_json;
 mod existing_root;
 mod incomplete;
 mod json_write;
@@ -5,11 +6,15 @@ pub mod output_format;
 mod root_arguments;
 pub mod traversal;
 
+pub use compact_json::{
+    encode_compact_json_value, print_compact_json, to_compact_json_string, write_compact_json,
+    COMPACT_JSON_VERSION,
+};
 pub use existing_root::ensure_root_directory;
 pub use incomplete::warn_incomplete_files;
 pub use json_write::json_value;
 pub use json_write::{json_pretty, json_string, print_json, yaml_string};
-pub use output_format::{resolve_format, Format};
+pub use output_format::{resolve_compact_format, resolve_format, CompactJsonFormat, Format};
 pub use root_arguments::{checked_root_relative_spellings, with_root_relative_spellings};
 pub(crate) use root_arguments::{checked_spellings, RootKind};
 pub use traversal::{edge_view, TraversableEdge};

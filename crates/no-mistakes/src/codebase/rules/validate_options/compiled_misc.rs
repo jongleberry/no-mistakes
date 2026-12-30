@@ -68,11 +68,7 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         rules::integration_test_no_mocks::compile_options(&rule.strict_rule_options()?).map(drop)
     }),
     (rules::query_reached_per_item::RULE_ID, |rule, context| {
-        rules::query_reached_per_item::config::validate(
-            &rule.strict_rule_options()?,
-            context.config,
-        )
-        .map(drop)
+        rules::query_reached_per_item::validate_rule(rule, context.config)
     }),
     (
         rules::entrypoint_effect_barrier::RULE_ID,

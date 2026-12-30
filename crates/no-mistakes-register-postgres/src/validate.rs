@@ -9,7 +9,6 @@ use crate::{
     postgres_status_with_lifecycle_timestamps, postgres_table_shape, simple_schema_rule,
 };
 use anyhow::Result;
-use no_mistakes_core::codebase::rules::postgres_hooks;
 use no_mistakes_core::config::v2::{schema::RuleDef, NoMistakesConfig};
 use no_mistakes_rule_kernel::validate_options::{RuleValidator, ValidationContext};
 use std::collections::BTreeSet;
@@ -169,5 +168,5 @@ pub(crate) fn validate(
             Ok(BTreeSet::new())
         })());
     }
-    postgres_hooks::validate(rule, context)
+    None
 }

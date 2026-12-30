@@ -117,7 +117,7 @@ fn empty_fragment_tags_match_disabled_graph_demand() {
 }
 
 #[test]
-fn malformed_fragment_options_keep_the_graph_plan_and_options_error() {
+fn malformed_fragment_options_keep_the_graph_plan() {
     let directory = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/postgres-sql-fragment-escape/configs");
     let mut config =
@@ -127,20 +127,6 @@ fn malformed_fragment_options_keep_the_graph_plan_and_options_error() {
     config.rules[0].include.push("[".to_string());
 
     assert!(try_canonical_graph_plan(&config).unwrap().is_some());
-    let error = crate::codebase::rules::postgres_sql_fragment_escape::check_with_graph(
-        &directory,
-        &config,
-        None,
-        &crate::codebase::check_facts::CheckFactMap::default(),
-        None,
-        None,
-    )
-    .err()
-    .expect("malformed fragment options must fail");
-    assert!(
-        error.to_string().contains("options.trustedSqlTags"),
-        "{error:#}"
-    );
 }
 
 #[test]

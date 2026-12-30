@@ -71,11 +71,13 @@ fn every_registered_configurable_rule_id_has_a_unique_option_validator() {
         crate::codebase::rules::POSTGRES_CONFLICT_ORDERING,
         crate::codebase::rules::POSTGRES_CONSTRAINT_VALIDATE,
         crate::codebase::rules::POSTGRES_DUPLICATE_FUNCTION_BODY,
+        crate::codebase::rules::POSTGRES_EXPLAIN_WRITE_ROLLBACK,
         crate::codebase::rules::POSTGRES_EXPLICIT_COLUMNS,
         crate::codebase::rules::POSTGRES_FINITE_TEXT_COLUMNS,
         crate::codebase::rules::POSTGRES_FK_INDEX,
         crate::codebase::rules::POSTGRES_GENERATED_COLUMN_PREDICATES,
         crate::codebase::rules::POSTGRES_GROUPING_NOT_AGGREGATION,
+        crate::codebase::rules::postgres_held_client::RULE_ID,
         crate::codebase::rules::POSTGRES_IDEMPOTENT_INSERT,
         crate::codebase::rules::POSTGRES_IDENTIFIER_LENGTH,
         crate::codebase::rules::POSTGRES_INDEXED_PREDICATES,
@@ -102,6 +104,7 @@ fn every_registered_configurable_rule_id_has_a_unique_option_validator() {
         crate::codebase::rules::POSTGRES_REQUIRE_QUERY_ANNOTATION,
         crate::codebase::rules::POSTGRES_REQUIRED_COMMENTS,
         crate::codebase::rules::POSTGRES_REQUIRED_PREDICATES,
+        crate::codebase::rules::POSTGRES_SQL_FRAGMENT_ESCAPE,
         crate::codebase::rules::POSTGRES_SQL_SHAPE_POLICY,
         crate::codebase::rules::POSTGRES_SQL_STATEMENT_POLICY,
         crate::codebase::rules::POSTGRES_STATUS_WITH_LIFECYCLE_TIMESTAMPS,
@@ -111,7 +114,6 @@ fn every_registered_configurable_rule_id_has_a_unique_option_validator() {
     .chain(
         VALIDATORS
             .iter()
-            .chain(POSTGRES_VALIDATORS.iter())
             .flat_map(|group| group.iter().map(|(id, _)| *id)),
     ) {
         assert!(

@@ -68,10 +68,38 @@ fn unbounded_identifier_requires_canonical_graph() {
 }
 
 #[test]
+fn sql_fragment_escape_runs_without_canonical_graph() {
+    let config = invalid_filter_config(
+        "postgres-sql-fragment-escape",
+        "importSpecifier: \"@example/db\"",
+    );
+    let error = run_graph(&config, false).expect_err("invalid filter still fails without a graph");
+    assert!(
+        error.to_string().contains("include contains invalid glob"),
+        "{error:#}"
+    );
+}
+
+#[test]
+fn sql_fragment_escape_without_a_session_keeps_an_empty_report() {
+    let mut config = NoMistakesConfig::default();
+    config.rules.push(RuleDef {
+        rule: "postgres-sql-fragment-escape".to_string(),
+        scope: Some(RuleScope::Repository),
+        options: serde_yaml::from_str("{}").unwrap(),
+        ..Default::default()
+    });
+    let findings =
+        run_graph(&config, false).expect("an empty tag list still runs without a session");
+    assert!(findings.is_empty());
+}
+
+#[test]
 fn propagates_sql_cross_file_filter_errors() {
     for rule in [
         "postgres-no-mutable-sql-registry",
         "postgres-no-unbounded-sql-identifier",
+        "postgres-sql-fragment-escape",
     ] {
         let config = invalid_filter_config(rule, "importSpecifier: \"@example/db\"");
         let error = run_graph(&config, true).expect_err("invalid graph rule must fail");

@@ -43,31 +43,23 @@ macro_rules! dispatch_rules {
 pub(crate) fn run_filesystem(
     request: PostgresFilesystemRequest<'_>,
 ) -> Option<Result<Vec<RuleFinding>>> {
+    if request.rule_id == crate::postgres_explain_write_rollback::RULE_ID {
+        return Some(
+            crate::postgres_explain_write_rollback::diagnostics_with_files_sources_and_facts(
+                request.root,
+                request.config,
+                request.files,
+                request.sources,
+                request.facts,
+                false,
+            )
+            .map(|diagnostics| diagnostics.findings),
+        );
+    }
     if request.rule_id == postgres_lock_reason::RULE_ID {
         return crate::embedded_rules::run_diagnostics(request)
             .map(|result| result.map(|diagnostics| diagnostics.findings));
     }
-    let result = if request.rule_id == postgres_sql_statement_policy::RULE_ID {
-        postgres_sql_statement_policy::run_in_scope(
-            request.root,
-            request.config,
-            request.files,
-            request.sources,
-            request.facts,
-            request.import_scope,
-        )
-    } else if let Some(result) = dispatch_registered_rule(
-        request.rule_id,
-        request.root,
-        request.config,
-        request.files,
-        request.sources,
-        request.facts,
-    ) {
-        result
-    } else {
-        return no_mistakes_core::codebase::rules::postgres_hooks::run_filesystem(request);
-    };
     let PostgresFilesystemRequest {
         rule_id,
         root,
@@ -75,8 +67,21 @@ pub(crate) fn run_filesystem(
         files,
         sources,
         facts,
+        import_scope,
         ..
     } = request;
+    let result = if rule_id == postgres_sql_statement_policy::RULE_ID {
+        postgres_sql_statement_policy::run_in_scope(
+            root,
+            config,
+            files,
+            sources,
+            facts,
+            import_scope,
+        )
+    } else {
+        dispatch_registered_rule(rule_id, root, config, files, sources, facts)?
+    };
     Some(result.and_then(|mut findings| {
         // This advisory judges literal JSON writes only; opaque SQL is explicitly out of scope.
         if rule_id != postgres_json_relation_ids::RULE_ID

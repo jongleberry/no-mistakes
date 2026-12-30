@@ -92,54 +92,61 @@ fn glob_matched_targets(
         .filter(|target| *target != importer && glob_includes(rules, target, exhaustive))
         .cloned()
         .collect();
-    let mut linked_failed = false;
-    if let Some(links) = files
+    let linked_failed = files
         .linked_inputs
         .as_deref()
         .filter(|inputs| !inputs.directory_links.is_empty())
-    {
-        let expressions: Vec<String> = rules
-            .iter()
-            .map(|rule| {
-                let raw = rule.matcher.full.glob().regex();
-                let body = raw
-                    .strip_prefix("(?-u)^")
-                    .or_else(|| raw.strip_prefix('^'))
-                    .unwrap_or(raw);
-                let body = body.strip_suffix('$').unwrap_or(body);
-                let base = no_mistakes_invocation::RepoPath::slash_portable_display(&rule.base);
-                format!("(?-u)^{}/{body}$", regex::escape(&base))
-            })
-            .collect();
-        match LinkedPatterns::new(links, &links.root, true, &expressions) {
-            Ok(patterns) => {
-                for (target_dir, prefix) in patterns.prefixes() {
-                    for candidate in paths_with_prefix(files.all(), target_dir) {
-                        if !files.contains_visible(candidate) {
-                            continue;
-                        }
-                        let Ok(rest) = candidate.strip_prefix(target_dir) else {
-                            continue;
-                        };
-                        let alias = prefix.join(rest);
-                        if glob_includes(rules, &alias, exhaustive) {
-                            for node in links.project_targets(&alias) {
-                                if node != importer && files.contains_visible(&node) {
-                                    matched.push(node);
-                                }
-                            }
-                        }
+        .is_some_and(|links| {
+            linked_glob_targets(files, links, rules, exhaustive, importer, &mut matched)
+        });
+    (matched, linked_failed)
+}
+
+fn linked_glob_targets(
+    files: &GraphFiles,
+    links: &LinkedInputs,
+    rules: &[GlobRule],
+    exhaustive: bool,
+    importer: &Path,
+    matched: &mut Vec<PathBuf>,
+) -> bool {
+    let expressions: Vec<String> = rules
+        .iter()
+        .map(|rule| {
+            let raw = rule.matcher.full.glob().regex();
+            let body = raw
+                .strip_prefix("(?-u)^")
+                .or_else(|| raw.strip_prefix('^'))
+                .unwrap_or(raw);
+            let body = body.strip_suffix('$').unwrap_or(body);
+            let base = no_mistakes_invocation::RepoPath::slash_portable_display(&rule.base);
+            format!("(?-u)^{}/{body}$", regex::escape(&base))
+        })
+        .collect();
+    let Ok(patterns) = LinkedPatterns::new(links, &links.root, true, &expressions) else {
+        return true;
+    };
+    for (target_dir, prefix) in patterns.prefixes() {
+        for candidate in paths_with_prefix(files.all(), target_dir) {
+            if !files.contains_visible(candidate) {
+                continue;
+            }
+            let Ok(rest) = candidate.strip_prefix(target_dir) else {
+                continue;
+            };
+            let alias = prefix.join(rest);
+            if glob_includes(rules, &alias, exhaustive) {
+                for node in links.project_targets(&alias) {
+                    if node != importer && files.contains_visible(&node) {
+                        matched.push(node);
                     }
                 }
-                matched.sort();
-                matched.dedup();
-            }
-            Err(_) => {
-                linked_failed = true;
             }
         }
     }
-    (matched, linked_failed)
+    matched.sort();
+    matched.dedup();
+    false
 }
 
 /// A positive rule can match only below its base. Normalized graph paths

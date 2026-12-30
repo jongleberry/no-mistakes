@@ -174,3 +174,47 @@ fn linked_cargo_fixtures_selects_package_tests() {
         "{plan}"
     );
 }
+
+#[test]
+fn linked_import_meta_glob_and_resource_kinds() {
+    let dir = tempfile::tempdir().unwrap();
+    copy_dir_all(&fixture_dir("linked-target/glob-and-resources"), dir.path());
+    symlink("src", dir.path().join("alias")).unwrap();
+
+    let run = |changed: &str| {
+        let plan = report(
+            dir.path(),
+            &["tests", "plan", "vitest", "--full-suite-threshold", "off"],
+            &["--changed-file", changed],
+        );
+        let files: Vec<_> = plan["selected_tests"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|test| test["test_file"].as_str().unwrap().to_owned())
+            .collect();
+        (plan, files)
+    };
+
+    let (price_plan, price_files) = run("src/price.ts");
+    assert!(
+        price_files.contains(&"meta_glob.test.ts".to_owned()),
+        "{price_plan}"
+    );
+    assert!(
+        price_files.contains(&"resources.test.ts".to_owned()),
+        "{price_plan}"
+    );
+
+    let (skip_plan, skip_files) = run("src/skip.ts");
+    assert!(
+        !skip_files.contains(&"meta_glob.test.ts".to_owned()),
+        "{skip_plan}"
+    );
+
+    let (data_plan, data_files) = run("src/data.json");
+    assert!(
+        data_files.contains(&"resources.test.ts".to_owned()),
+        "{data_plan}"
+    );
+}

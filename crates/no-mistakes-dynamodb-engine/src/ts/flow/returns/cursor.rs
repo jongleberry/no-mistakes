@@ -13,6 +13,9 @@ pub(in crate::ts::flow) struct ReturnCursor {
 
 impl FlowIndex {
     pub(in crate::ts) fn record_pending_cursor_loss(&mut self) {
+        if !self.cursor_flow.live {
+            return;
+        }
         for (call, state) in &self.mutations {
             if !state.owes_key() {
                 continue;

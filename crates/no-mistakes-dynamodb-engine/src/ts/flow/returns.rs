@@ -29,6 +29,7 @@ impl FlowIndex {
             });
         }
         self.record_pending_cursor_loss();
+        self.cursor_flow.live = false;
         if let Some(paths) = self.batch_paths() {
             paths.break_to(None);
         }

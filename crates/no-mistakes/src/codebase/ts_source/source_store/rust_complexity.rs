@@ -76,6 +76,7 @@ impl SourceStore {
             // span storage off persistent workers and return an owned report.
             thread::scope(|scope| {
                 let parser = thread::Builder::new()
+                    .stack_size(no_mistakes_invocation::stack::analysis_stack_size())
                     .spawn_scoped(scope, || {
                         collect_rust_complexity_report_at(source, file, path, &read)
                             .map_err(|error| error.to_string())
@@ -90,3 +91,6 @@ impl SourceStore {
         .clone()
     }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;

@@ -1,6 +1,6 @@
 const assert = require("node:assert/strict");
 const { spawnSync } = require("node:child_process");
-const { mkdtemp, rm, writeFile } = require("node:fs/promises");
+const { cp, mkdtemp, rm, writeFile } = require("node:fs/promises");
 const { tmpdir } = require("node:os");
 const { join, resolve } = require("node:path");
 const test = globalThis.test || require("node:test").test;
@@ -8,6 +8,7 @@ const test = globalThis.test || require("node:test").test;
 const addonPath = process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH;
 const compiledAddonPath = addonPath && addonPath.endsWith(".node") ? addonPath : undefined;
 const indexPath = resolve(__dirname, "../../index.js");
+const baseFixture = join(__dirname, "../../../../fixtures/codebase/deep-chains-base");
 const OPERANDS = 20_000;
 const MEMBER_SEGMENTS = 5_000;
 const PURE_SQL_OPERANDS = 3_000;
@@ -32,17 +33,7 @@ function buildOperatorCases() {
 }
 
 async function writeRepo(dir, cases) {
-  await writeFile(join(dir, "dep.ts"), "export const dep = 1;\n");
-  await writeFile(
-    join(dir, "package.json"),
-    JSON.stringify({ name: "deep-chains-napi-test", private: true }),
-  );
-  await writeFile(
-    join(dir, "tsconfig.json"),
-    JSON.stringify({
-      compilerOptions: { target: "ES2022", module: "CommonJS", moduleResolution: "node" },
-    }),
-  );
+  await cp(baseFixture, dir, { recursive: true });
   await Promise.all(cases.map((entry) => writeFile(join(dir, entry.file), entry.content)));
 }
 

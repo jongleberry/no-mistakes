@@ -85,18 +85,7 @@ fn operator_cases() -> Vec<Case> {
     ]
 }
 
-fn write_repo(root: &Path, cases: &[Case]) {
-    std::fs::write(root.join("dep.ts"), "export const dep = 1;\n").unwrap();
-    std::fs::write(
-        root.join("package.json"),
-        "{\"name\":\"deep-chains-test\",\"private\":true}\n",
-    )
-    .unwrap();
-    std::fs::write(
-        root.join("tsconfig.json"),
-        "{\"compilerOptions\":{\"target\":\"ES2022\",\"module\":\"CommonJS\",\"moduleResolution\":\"node\"}}\n",
-    )
-    .unwrap();
+fn write_chain_files(root: &Path, cases: &[Case]) {
     for case in cases {
         std::fs::write(root.join(case.file), &case.content).unwrap();
     }
@@ -136,11 +125,11 @@ fn dep_paths(report: &serde_json::Value) -> Vec<&str> {
 
 #[test]
 fn deep_operator_and_member_chains_succeed_without_rust_min_stack() {
-    let repo = tempfile::tempdir().unwrap();
-    let member_repo = tempfile::tempdir().unwrap();
+    let repo = crate::saved_fixture::materialize("codebase", "deep-chains-base");
+    let member_repo = crate::saved_fixture::materialize("codebase", "deep-chains-base");
     let lock_dir = tempfile::tempdir().unwrap();
     let cases = operator_cases();
-    write_repo(repo.path(), &cases);
+    write_chain_files(repo.path(), &cases);
 
     for case in &cases {
         let report = run_dependencies(repo.path(), lock_dir.path(), &[case.file]);
@@ -161,7 +150,7 @@ fn deep_operator_and_member_chains_succeed_without_rust_min_stack() {
         requires_dep: false,
         content: member_chain(),
     }];
-    write_repo(member_repo.path(), &member_cases);
+    write_chain_files(member_repo.path(), &member_cases);
     let member_report = run_dependencies(member_repo.path(), lock_dir.path(), &["member-chain.ts"]);
     assert!(dep_paths(&member_report).is_empty());
 }

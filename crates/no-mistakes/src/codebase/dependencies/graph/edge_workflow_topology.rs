@@ -105,10 +105,12 @@ fn collect_workflow_topology_edges(
                 let Some(from) = jobs.get(&edge.from) else {
                     continue;
                 };
-                for target in expand_workflow_targets(normalized_join(&root, target), links) {
-                    if workflow_files.contains(&target) {
-                        edges.push((from.clone(), NodeId::file_in(interner, target), EdgeKind::WorkflowUses));
-                    }
+                let mut record = |path: &Path| {
+                    edges.push((from.clone(), NodeId::file_in(interner, path), EdgeKind::WorkflowUses));
+                };
+                let paths = LinkedInputs::file_candidates(normalized_join(&root, target), links, &mut record);
+                for path in paths.iter().filter(|p| workflow_files.contains(*p)) {
+                    record(path);
                 }
             }
             WorkflowTopologyEdge::Artifact(edge) => {

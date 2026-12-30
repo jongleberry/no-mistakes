@@ -364,6 +364,7 @@ fn changed_playwright_storage_state_keeps_uncertain_reads_out_of_the_graph() {
             "feather/e2e/wren.spec.ts",
         ),
         ("kestrel-storage", "inner.json", "e2e/inner.spec.ts"),
+        ("conditional-storage", "conditional.json", "e2e/conditional.spec.ts"),
         ("kestrel-storage", "elm.json", "e2e/elm.spec.ts"),
         ("kestrel-storage", "ash.json", "e2e/ash.spec.ts"),
         (

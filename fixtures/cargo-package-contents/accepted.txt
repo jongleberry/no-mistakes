@@ -10,3 +10,6 @@ no-mistakes-1.2.3/src/tests/prepared_plan/scope_runner_tests.rs
 no-mistakes-core-1.2.3/src/codebase/testing_analysis/discovered_tests.rs
 no-mistakes-core-1.2.3/src/integration_tests/runner_config/mod.rs
 no-mistakes-core-1.2.3/src/tests/mod.rs
+no-mistakes-core-1.2.3/src/codebase/dependencies/graph/rust_test_facts/test_modules/fixtures/demand.rs
+no-mistakes-core-1.2.3/src/codebase/dependencies/graph/rust_test_facts/test_modules/fixtures/index.rs
+no-mistakes-core-1.2.3/src/codebase/dependencies/graph/rust_test_facts/test_modules/fixtures/reachability.rs

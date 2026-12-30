@@ -1524,6 +1524,20 @@ top-level functions, by exact or star import. For example, in the
 The planner can select `AccountTest.kt` for a change to `User.kt` even though
 the ordinary graph shows no dependency from `Account.kt` to `User.kt`.
 
+A receiver call can use a Kotlin extension even when the caller never names
+the file that defines it. Kotlin plans include possible users of visible
+extension functions and properties at low confidence, including safe calls,
+infix calls, implicit receiver calls and property reads, callable references,
+operator expressions and imported object or companion extensions. A loop
+can call iterator, hasNext and next. Destructuring can call component functions
+except at skipped positions. Delegated properties can call provideDelegate
+and getValue, and mutable ones can also call setValue. A Kotlin package
+can span configured source roots. A member with the same name does not rule
+out an extension caller, because the name alone does not establish the
+receiver type or the selected overload. Stronger evidence keeps its
+confidence. These possible uses do not establish edges for dependency or
+call-site queries.
+
 Spring HTTP v1 reuses the Java mapping literals on `.kt` files, matching
 `fun listUsers()` handlers after `@GetMapping("/users")`.
 

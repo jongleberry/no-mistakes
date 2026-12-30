@@ -30,7 +30,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "cursors.ts",
           "line": 13,
-          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
+          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; return LastEvaluatedKey with the items. Use Limit: 1 only for a single-item lookup.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "const page = await client.send(query);",
           "target": "dropped-continuation-token"
@@ -38,7 +38,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "cursors.ts",
           "line": 19,
-          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
+          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; return LastEvaluatedKey with the items. Use Limit: 1 only for a single-item lookup.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "const page = await client.send(query);",
           "target": "dropped-continuation-token"
@@ -46,7 +46,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "cursors.ts",
           "line": 26,
-          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
+          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; return LastEvaluatedKey with the items. Use Limit: 1 only for a single-item lookup.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "const page = await client.send(query);",
           "target": "dropped-continuation-token"
@@ -54,7 +54,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "cursors.ts",
           "line": 33,
-          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
+          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; return LastEvaluatedKey with the items. Use Limit: 1 only for a single-item lookup.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "const page = await client.send(query);",
           "target": "dropped-continuation-token"
@@ -62,7 +62,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "cursors.ts",
           "line": 40,
-          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
+          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; return LastEvaluatedKey with the items. Use Limit: 1 only for a single-item lookup.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "const page = await client.send(query);",
           "target": "dropped-continuation-token"
@@ -70,7 +70,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "cursors.ts",
           "line": 46,
-          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
+          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; return LastEvaluatedKey with the items. Use Limit: 1 only for a single-item lookup.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "const page = await client.send(query);",
           "target": "dropped-continuation-token"
@@ -78,7 +78,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "cursors.ts",
           "line": 6,
-          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
+          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; return LastEvaluatedKey with the items. Use Limit: 1 only for a single-item lookup.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "const page = await client.send(query);",
           "target": "dropped-continuation-token"
@@ -134,7 +134,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "review-cursors.ts",
           "line": 132,
-          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
+          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; return LastEvaluatedKey with the items. Use Limit: 1 only for a single-item lookup.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "const original = await client.send(primary);",
           "target": "dropped-continuation-token"
@@ -142,7 +142,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "review-cursors.ts",
           "line": 144,
-          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
+          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; return LastEvaluatedKey with the items. Use Limit: 1 only for a single-item lookup.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "const original = await client.send(primary);",
           "target": "dropped-continuation-token"
@@ -158,7 +158,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "review-cursors.ts",
           "line": 160,
-          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
+          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; return LastEvaluatedKey with the items. Use Limit: 1 only for a single-item lookup.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "const original = await client.send(primary);",
           "target": "dropped-continuation-token"
@@ -166,7 +166,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "review-cursors.ts",
           "line": 176,
-          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
+          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; return LastEvaluatedKey with the items. Use Limit: 1 only for a single-item lookup.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "const page = await client.send(primary);",
           "target": "dropped-continuation-token"
@@ -174,7 +174,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "review-cursors.ts",
           "line": 186,
-          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
+          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; return LastEvaluatedKey with the items. Use Limit: 1 only for a single-item lookup.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "const page = await client.send(primary);",
           "target": "dropped-continuation-token"
@@ -182,7 +182,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "review-cursors.ts",
           "line": 19,
-          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
+          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; return LastEvaluatedKey with the items. Use Limit: 1 only for a single-item lookup.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "const page = await client.send(primary);",
           "target": "dropped-continuation-token"
@@ -190,7 +190,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "review-cursors.ts",
           "line": 191,
-          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
+          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; return LastEvaluatedKey with the items. Use Limit: 1 only for a single-item lookup.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "const original = await client.send(primary);",
           "target": "dropped-continuation-token"
@@ -198,7 +198,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "review-cursors.ts",
           "line": 203,
-          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
+          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; return LastEvaluatedKey with the items. Use Limit: 1 only for a single-item lookup.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "const page = await client.send(primary);",
           "target": "dropped-continuation-token"
@@ -230,7 +230,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "review-cursors.ts",
           "line": 25,
-          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
+          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; return LastEvaluatedKey with the items. Use Limit: 1 only for a single-item lookup.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "const page = await client.send(primary);",
           "target": "dropped-continuation-token"
@@ -254,7 +254,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "review-cursors.ts",
           "line": 287,
-          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
+          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; return LastEvaluatedKey with the items. Use Limit: 1 only for a single-item lookup.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "const original = await client.send(primary);",
           "target": "dropped-continuation-token"
@@ -270,7 +270,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "review-cursors.ts",
           "line": 294,
-          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
+          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; return LastEvaluatedKey with the items. Use Limit: 1 only for a single-item lookup.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "const page = await client.send(primary);",
           "target": "dropped-continuation-token"
@@ -286,7 +286,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "review-cursors.ts",
           "line": 317,
-          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
+          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; return LastEvaluatedKey with the items. Use Limit: 1 only for a single-item lookup.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "const page = await client.send(primary);",
           "target": "dropped-continuation-token"
@@ -294,7 +294,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "review-cursors.ts",
           "line": 326,
-          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
+          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; return LastEvaluatedKey with the items. Use Limit: 1 only for a single-item lookup.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "const page = await client.send(primary);",
           "target": "dropped-continuation-token"
@@ -302,7 +302,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "review-cursors.ts",
           "line": 357,
-          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
+          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; return LastEvaluatedKey with the items. Use Limit: 1 only for a single-item lookup.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "const page = await client.send(primary);",
           "target": "dropped-continuation-token"
@@ -310,7 +310,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "review-cursors.ts",
           "line": 363,
-          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
+          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; return LastEvaluatedKey with the items. Use Limit: 1 only for a single-item lookup.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "const page = await client.send(primary);",
           "target": "dropped-continuation-token"
@@ -318,7 +318,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "review-cursors.ts",
           "line": 369,
-          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
+          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; return LastEvaluatedKey with the items. Use Limit: 1 only for a single-item lookup.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "const page = await client.send(primary);",
           "target": "dropped-continuation-token"
@@ -334,7 +334,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "review-cursors.ts",
           "line": 375,
-          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
+          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; return LastEvaluatedKey with the items. Use Limit: 1 only for a single-item lookup.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "const page = await client.send(primary);",
           "target": "dropped-continuation-token"
@@ -342,7 +342,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "review-cursors.ts",
           "line": 388,
-          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
+          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; return LastEvaluatedKey with the items. Use Limit: 1 only for a single-item lookup.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "const page = await client.send(primary);",
           "target": "dropped-continuation-token"
@@ -358,7 +358,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "review-cursors.ts",
           "line": 401,
-          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
+          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; return LastEvaluatedKey with the items. Use Limit: 1 only for a single-item lookup.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "const page = await client.send(primary);",
           "target": "dropped-continuation-token"

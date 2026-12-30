@@ -479,3 +479,19 @@ fn split_workspace_reports_withheld_runtime_beside_visible_types() {
     );
     assert!(diagnostics.iter().any(|d| d.kind == BuildOutputImportsSkipped), "{diagnostics:?}");
 }
+
+#[test]
+fn prepared_import_membership_rejects_misses_without_a_canonical_scan() {
+    let root = crate::test_support::fixture_root("linked-scope");
+    let file = root.join("direct.test.ts");
+    let other = root.join("lib/value.ts");
+    assert!(other.is_file());
+    let files = super::GraphFiles::from_files(vec![file.clone()]);
+    let session = AnalysisSession::disabled();
+    let tiers = files.get_or_init_tiers(&session);
+    tiers.reachable_visible(&session);
+    assert_eq!(files.reachable_visible_path(&file), Some(file.as_path()));
+    assert_eq!(files.reachable_visible_path(&other), None);
+    assert!(tiers.ordinary.canonical_visible.cache.get().is_none());
+    assert!(tiers.candidates.canonical_visible.cache.get().is_none());
+}

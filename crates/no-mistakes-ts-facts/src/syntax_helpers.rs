@@ -1,3 +1,5 @@
+mod completion;
+pub use completion::statement_always_exits;
 use oxc_ast::ast::{Argument, Expression, ObjectPropertyKind, PropertyKey, TemplateLiteral};
 
 pub fn unwrap_ts_wrappers<'a, 'b>(expr: &'b Expression<'a>) -> &'b Expression<'a> {

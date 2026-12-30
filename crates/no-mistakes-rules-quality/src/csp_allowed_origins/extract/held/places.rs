@@ -136,7 +136,7 @@ impl Places {
                 !property.key.is_computed(),
             );
         } else if let Some(key) = property.key.as_expression() {
-            self.add(value, names.place(key, false), false);
+            self.add(value, names.place(key, true), false);
         }
     }
 
@@ -157,7 +157,9 @@ impl Places {
             return;
         };
         if let (Some(name), Some(value)) = (name.as_expression(), value.as_expression()) {
-            self.add_named(name, value.span(), false, names);
+            // An array of two header objects or pairs is a list, not itself a pair.
+            let identifier = matches!(unwrap_ts_wrappers(name), Expression::Identifier(_));
+            self.add_named(name, value.span(), identifier, names);
             if let Some(sent) = self.0.get_mut(&value.span()) {
                 sent.pair = Some(array.span);
             }

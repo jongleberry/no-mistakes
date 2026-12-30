@@ -163,7 +163,7 @@ fn app_relative(module: &str) -> Option<&str> {
     Some(rest.strip_prefix("concerns/").unwrap_or(rest))
 }
 
-fn zeitwerk_rel(name: &str) -> String {
+pub(super) fn zeitwerk_rel(name: &str) -> String {
     name.split("::")
         .map(underscore)
         .collect::<Vec<_>>()

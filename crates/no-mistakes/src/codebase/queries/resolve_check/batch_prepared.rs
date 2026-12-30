@@ -40,6 +40,14 @@ pub fn batch_report_from_prepared_facts(
         .iter()
         .map(|path| crate::codebase::ts_resolver::normalize_path(path))
         .collect::<crate::fx::PathSet>();
+    // The traversal has already prepared the query projection. Keep the
+    // ordinary inventory for config ownership and non-import checks.
+    let linked = source_store
+        .query_links
+        .get()
+        .filter(|inputs| !inputs.links.is_empty())
+        .map(|inputs| inputs.resolver_scope(session.prepared_visible(visible)));
+    let resolution_visible = linked.as_deref().unwrap_or(visible);
     let resolver_caches = dashmap::DashMap::new();
     let configs = super::import_configs(
         root,
@@ -69,11 +77,13 @@ pub fn batch_report_from_prepared_facts(
             let mode = emit.resolution_mode();
             let resolver_cache = resolver_caches
                 .entry((tsconfig.clone(), mode.map(str::to_owned)))
-                .or_insert_with(|| session.resolver_cache_for_mode(&tsconfig, Some(visible), mode))
+                .or_insert_with(|| {
+                    session.resolver_cache_for_mode(&tsconfig, Some(resolution_visible), mode)
+                })
                 .clone();
             let resolver = ImportResolver::new_in_session_with_cache(
                 &tsconfig,
-                Some(visible),
+                Some(resolution_visible),
                 resolver_cache,
                 session,
                 mode,

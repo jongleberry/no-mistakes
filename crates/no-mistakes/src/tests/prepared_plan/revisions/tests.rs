@@ -1,6 +1,7 @@
 use super::*;
 use crate::test_support::{git_commit_all, git_init, materialize_saved_fixture};
 use no_mistakes::codebase::ts_source::FileInventory;
+use std::sync::atomic::Ordering;
 
 #[test]
 fn request_scoped_revision_projection_reuses_the_working_tree_source_store() {
@@ -50,7 +51,7 @@ fn request_scoped_revision_existence_cache_reuses_missing_base_and_head_probes()
     assert!(!revisions.base_ref_exists());
     assert!(!revisions.head_ref_exists());
     assert!(!revisions.head_ref_exists());
-    assert_eq!(revisions.ref_probe_count(), 2);
+    assert_eq!(revisions.ref_probe_count.load(Ordering::Relaxed), 2);
 }
 
 #[test]
@@ -59,7 +60,41 @@ fn request_scoped_revision_existence_cache_shares_an_identical_base_and_head_pro
 
     assert!(!revisions.base_ref_exists());
     assert!(!revisions.head_ref_exists());
-    assert_eq!(revisions.ref_probe_count(), 1);
+    assert_eq!(revisions.ref_probe_count.load(Ordering::Relaxed), 1);
+}
+
+#[test]
+fn working_tree_plan_without_git_revisions_skips_git_root_probe() {
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/package-manifest-plan/fixture");
+    let fixture = materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    git_init(&root);
+    git_commit_all(&root, "base");
+    let package = root.join("package.json");
+    let sources = Arc::new(SourceStore::new(Arc::new(FileInventory::from_paths(
+        std::slice::from_ref(&package),
+    ))));
+    let args = plan_args(&root, None);
+    let revisions = RevisionSources::prepare(&root, &args, Arc::clone(&sources));
+
+    assert!(revisions.read_after(&package).is_some());
+    assert!(revisions.read_base(&package).is_none());
+    assert_eq!(revisions.git_root_probe_count.load(Ordering::Relaxed), 0);
+
+    let mut head_args = plan_args(&root, None);
+    head_args.base = Some("HEAD".to_string());
+    let head_revisions = RevisionSources::prepare(&root, &head_args, sources);
+    assert_eq!(
+        head_revisions.git_root_probe_count.load(Ordering::Relaxed),
+        0
+    );
+    assert!(head_revisions.read_base(&package).is_some());
+    assert!(head_revisions.base_ref_exists());
+    assert_eq!(
+        head_revisions.git_root_probe_count.load(Ordering::Relaxed),
+        1
+    );
 }
 
 fn missing_revision_sources(base: &str, head: &str) -> (RevisionSources, tempfile::TempDir) {

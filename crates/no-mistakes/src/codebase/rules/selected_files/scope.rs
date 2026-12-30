@@ -51,7 +51,8 @@ pub fn selected_rule_files_with_sources(
     source_selection(root, config, rule, all_files, sources, |_| true).map(|(files, _)| files)
 }
 
-pub(crate) fn selected_rule_files_with_roots_and_sources(
+#[doc(hidden)]
+pub fn selected_rule_files_with_roots_and_sources(
     root: &Path,
     config: &NoMistakesConfig,
     rule: &RuleDef,

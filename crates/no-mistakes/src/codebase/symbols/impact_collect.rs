@@ -56,8 +56,16 @@ fn build_report_from_prepared(
                 args.files[0].display()
             );
         };
-    let resolver = crate::codebase::ts_resolver::ScopedImportResolver::from_lookup(
-        tsconfig_catalog, &visible_files, Some(session),
+    // Caller names are resolved separately from graph traversal. Keep the
+    // same bounded probes when identifying the local binding of an export.
+    let ordinary = session.normalized_visible(&visible_files);
+    let lookup: std::sync::Arc<dyn crate::codebase::ts_resolver::VisiblePathLookup> =
+        match graph_files.import_links() {
+            Some(inputs) => inputs.resolver_scope(ordinary),
+            None => ordinary,
+        };
+    let resolver = crate::codebase::ts_resolver::ScopedImportResolver::new_in_session_with_prepared(
+        tsconfig_catalog, lookup, *session,
     );
     let imports = SplitImports { context, resolver: &resolver, remapper: &remapper };
     let mut split_paths = BTreeSet::new();

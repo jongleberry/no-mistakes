@@ -1,5 +1,5 @@
 use super::{fixture_root, plan_args};
-use no_mistakes_core::tests::plan::detailed_plan;
+use no_mistakes_test_plan::plan::detailed_plan;
 
 #[test]
 fn test_plan_emits_xcodebuild_targets_and_warnings() {

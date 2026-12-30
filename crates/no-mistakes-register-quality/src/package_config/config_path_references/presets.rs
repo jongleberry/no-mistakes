@@ -59,10 +59,27 @@ fn scan_file(
     rel: &str,
     matched: &[&str],
 ) -> Result<()> {
-    let Some(source) =
-        no_mistakes_core::codebase::rules::read_language_source(context.sources, path)
-    else {
-        return Ok(());
+    let source = match context.sources.read_source_path(path) {
+        Ok(source) => source,
+        Err(error) => {
+            if !context
+                .report
+                .unread
+                .iter()
+                .any(|finding| finding.file == rel)
+            {
+                context
+                    .report
+                    .unread
+                    .push(no_mistakes_rule_kernel::source_access::read_failure(
+                        context.root,
+                        path,
+                        RULE_ID,
+                        &error,
+                    ));
+            }
+            return Ok(());
+        }
     };
     let sources = context.sources;
     let key_line = |key: &_| sources.key_line(path, key);

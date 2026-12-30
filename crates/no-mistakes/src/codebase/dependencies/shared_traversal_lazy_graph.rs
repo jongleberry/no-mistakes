@@ -37,37 +37,44 @@ impl SharedTraversalContext {
         }
         let allowed = relationship_filter(&args.relationships);
         let sources = self.dataset.sources_for(&self.root);
-        let (graph, collected) = graph::lazy_import_graph_with_session(
-            graph::LazyImportBuild {
-                roots: &roots,
-                tsconfig: &self.tsconfig,
-                tsconfig_catalog: Some(&self.tsconfig_catalog),
-                max_depth: None,
-                graph_files: &self.graph_files,
-                resolution_visible: None,
-                allowed: allowed.as_ref(),
-                facts: graph::LazyImportFacts::new(
-                    self.facts
-                        .as_ref()
-                        .map(|facts| facts as &dyn graph::TsFactLookup),
-                    self.fact_plan,
-                    &self.fact_context,
+        let ((graph, collected), diagnostics) =
+            self.tsconfig_catalog.isolate_runtime_diagnostics(|| {
+                graph::lazy_import_graph_with_session(
+                    graph::LazyImportBuild {
+                        roots: &roots,
+                        tsconfig: &self.tsconfig,
+                        tsconfig_catalog: Some(&self.tsconfig_catalog),
+                        max_depth: None,
+                        graph_files: &self.graph_files,
+                        resolution_visible: None,
+                        allowed: allowed.as_ref(),
+                        facts: graph::LazyImportFacts::new(
+                            self.facts
+                                .as_ref()
+                                .map(|facts| facts as &dyn graph::TsFactLookup),
+                            self.fact_plan,
+                            &self.fact_context,
+                        )
+                        .with_live_cache(&self.live_lazy_facts)
+                        .with_source_store(&sources)
+                        .retain_collected(),
+                        workspace: &workspace,
+                        import_resolution_cache: Some(&self.import_resolution_cache),
+                    },
+                    &self.root,
+                    &self.session,
                 )
-                .with_live_cache(&self.live_lazy_facts)
-                .with_source_store(&sources)
-                .retain_collected(),
-                workspace: &workspace,
-                import_resolution_cache: Some(&self.import_resolution_cache),
-            },
-            &self.root,
-            &self.session,
-        );
+            });
         self.extend_lazy_facts(
             crate::codebase::ts_source::facts::TsFactMap::from_iter_with_plan(
                 collected,
                 self.fact_plan,
             ),
         );
+        self.lazy_seed_diagnostics = diagnostics
+            .into_iter()
+            .filter(|d| d.kind == crate::codebase::ts_resolver::TsConfigDiagnosticKind::JsdocImport)
+            .collect();
         self.lazy_import_graph = Some(std::sync::Arc::new(graph));
         Ok(())
     }

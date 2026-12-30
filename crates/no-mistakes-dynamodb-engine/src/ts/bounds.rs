@@ -78,12 +78,26 @@ pub(super) fn increment<'a>(expr: &'a Expression<'_>) -> Option<&'a str> {
 }
 
 impl FlowIndex {
+    pub(super) fn enter_tested_loop(
+        &mut self,
+        key: usize,
+        test: Option<&Expression<'_>>,
+    ) -> Option<usize> {
+        let outer = self.enter_loop(key);
+        if let Some(scope) = self.active() {
+            scope.unconditional_retry = test.is_none_or(
+                |expr| matches!(unwrap_ast(expr), Expression::BooleanLiteral(value) if value.value),
+            );
+        }
+        outer
+    }
+
     pub(super) fn counted_loop(&mut self, stmt: &ForStatement<'_>) {
         self.push();
         if let Some(init) = &stmt.init {
             self.visit_for_statement_init(init);
         }
-        let outer = self.enter_loop(stmt.span.start as usize);
+        let outer = self.enter_tested_loop(stmt.span.start as usize, stmt.test.as_ref());
         self.visit_guarded_loop_body(stmt);
         if let Some(update) = &stmt.update {
             if let Some(paths) = self.batch_paths() {
@@ -110,6 +124,11 @@ impl FlowIndex {
         test: Option<&Expression<'_>>,
         update: Option<&Expression<'_>>,
     ) {
+        if let Some(scope) = self.active() {
+            for exit in std::mem::take(&mut scope.cursor_exits) {
+                self.join_mutations(exit);
+            }
+        }
         let Some(scope) = self.current.and_then(|key| self.loops.get(&key)) else {
             return;
         };

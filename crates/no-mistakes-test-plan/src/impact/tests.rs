@@ -114,8 +114,7 @@ fn impact_finish_preserves_backslash_test_names_under_vitest_fallback() {
     let base = no_mistakes_core::codebase::ts_resolver::normalize_path(&fixture_rel);
     let base = base.canonicalize().unwrap_or(base);
     let (config, mut impact_graph) =
-        no_mistakes_core::tests::build_test_impact_graph(base.as_path(), None, None, false)
-            .unwrap();
+        crate::impact_graph::build_test_impact_graph(base.as_path(), None, None, false).unwrap();
 
     let owner_test = base.join("runtime-owner").join("runtime-owner.test.ts");
     let targets = impact_graph

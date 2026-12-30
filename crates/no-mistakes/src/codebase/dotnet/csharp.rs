@@ -19,9 +19,13 @@ pub(crate) fn parse_csharp_file_with_sources<'a>(
     sources: Option<&crate::codebase::ts_source::SourceStore>,
     include_invocations: impl Into<super::InvocationDemand<'a>>,
 ) -> Option<DotnetFileFacts> {
-    // The caller records the file as unread.
-    // ast-grep-ignore: no-discarded-source-read
-    let source = crate::codebase::ts_source::SourceStore::read_any_encoding(sources, path).ok()?;
+    use crate::codebase::lang_frontends::source_text::{read_or_record, SourceLanguage};
+    let source = match sources {
+        Some(store) => read_or_record(path, SourceLanguage::Csharp, store)?,
+        // Standalone callers record the failure in DotnetFacts.
+        // ast-grep-ignore: no-discarded-source-read
+        None => crate::codebase::ts_source::SourceStore::read_any_encoding(None, path).ok()?,
+    };
     let tree = parse_csharp_tree(&source);
     let ns_facts = csharp_namespaces::extract(&tree, &source);
     let code_mask = crate::codebase::rules::csharp_code_mask(&source);

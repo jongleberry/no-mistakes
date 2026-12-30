@@ -1,6 +1,6 @@
 use super::ValidateRuleOptions;
 use crate::codebase::analysis_session::AnalysisSession;
-use crate::codebase::check_facts::{CheckFactMap, PreparedCompanionImportPlan};
+use crate::codebase::check_facts::{CheckFactMap, CheckFactPlan, PreparedCompanionImportPlan};
 use crate::codebase::dependencies::graph::TsFactLookup;
 use crate::codebase::rules::allow_audit::AllowAudit;
 use crate::codebase::ts_source::SourceStore;
@@ -30,6 +30,9 @@ pub type CspDiagnosticsPrepared = fn(
     bool,
 ) -> Result<AnalysisDiagnostics>;
 
+pub type RequiredCompanionImportsConfigureFactPlan =
+    fn(&Path, &NoMistakesConfig, &[PathBuf], &SourceStore, &mut CheckFactPlan) -> Result<()>;
+
 pub type RequiredCompanionImportsFindings =
     fn(&PreparedCompanionImportPlan, &dyn TsFactLookup, &SourceStore) -> Result<Vec<RuleFinding>>;
 
@@ -54,9 +57,11 @@ pub type FiniteSetConsistencyDiagnostics = fn(
 
 pub struct TsGraphQualityRules {
     pub validate_csp_allowed_origins: ValidateRuleOptions,
+    pub validate_required_companion_imports: ValidateRuleOptions,
     pub csp_collect_for_plan: CspCollectForPlan,
     pub csp_required_files: CspRequiredFiles,
     pub csp_diagnostics_prepared: CspDiagnosticsPrepared,
+    pub required_companion_imports_configure_fact_plan: RequiredCompanionImportsConfigureFactPlan,
     pub required_companion_imports_findings: RequiredCompanionImportsFindings,
     pub query_reached_per_item_languages: QueryReachedPerItemLanguages,
     pub finite_set_consistency_diagnostics: FiniteSetConsistencyDiagnostics,

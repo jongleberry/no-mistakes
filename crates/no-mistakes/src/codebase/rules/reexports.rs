@@ -59,7 +59,8 @@ pub use super::file_matching::matching_files;
 #[doc(hidden)]
 pub use super::selected_files::{
     coverage_scope, select_with_scope, selected_rule_files,
-    selected_rule_files_matching_with_sources, selected_rule_files_with_sources, RuleGlobFilter,
+    selected_rule_files_matching_with_sources, selected_rule_files_with_roots_and_sources,
+    selected_rule_files_with_sources, RuleGlobFilter,
 };
 #[doc(hidden)]
 pub use super::source_access::read_language_source;
@@ -87,7 +88,6 @@ pub(crate) use super::entrypoints::{
     prepared_source_rule_entrypoints, registered_borrowed_source_rule_entrypoints,
     registered_prepared_check_entrypoints, source_rule_entrypoints,
 };
-pub(crate) use super::masked_source::{scan_masked_file, scan_masked_files, MaskedFileContext};
 #[doc(hidden)]
 pub use super::postgres_findings::{LocatedRuleFinding, PostgresFindings};
 #[doc(hidden)]

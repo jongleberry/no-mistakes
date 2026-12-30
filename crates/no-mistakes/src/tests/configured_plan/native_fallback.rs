@@ -98,6 +98,13 @@ pub(super) fn native_fallback_selection(
         };
     }
     let mut triggers = go_programs::changes_without_outside_test(scope, changed_files);
+    if framework == TestFramework::Rails {
+        for file in changed_files.iter().chain(deleted_files) {
+            if rails::render_input(scope, file) {
+                triggers.entry(file.clone()).or_default();
+            }
+        }
+    }
     for (path, unknown) in untraced {
         triggers.entry(path).or_default().extend(unknown);
     }
@@ -118,7 +125,17 @@ pub(super) fn native_fallback_selection(
             "native source fallback",
             Some(trigger_file),
         ) {
-            if used.contains(&candidate.test_file) {
+            // Let append_native_fallback_picks merge stronger module evidence
+            // into possible callers without counting the test a second time.
+            if used.contains(&candidate.test_file)
+                && !(framework == TestFramework::Kotlin
+                    && selected_map
+                        .get(&no_mistakes::config::resolve(
+                            root,
+                            Path::new(&candidate.test_file),
+                        ))
+                        .is_some_and(|test| test.confidence < candidate.confidence))
+            {
                 continue;
             }
             native_candidates
@@ -155,6 +172,7 @@ pub(super) fn native_fallback_selection(
 
 mod by_module;
 mod go_programs;
+mod rails;
 mod scope;
 mod targets;
 mod unknown_users;

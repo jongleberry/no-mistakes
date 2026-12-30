@@ -15,11 +15,9 @@ fn local_caller_entries(
         let Some(symbols) = facts.symbols.as_ref() else {
             continue;
         };
-        let (local_names, type_names) =
-            caller_names(context, symbols, file, target_symbols, resolver);
-        if !target_symbols.contains_key(file)
-            && has_matching_binding(symbols, &local_names, &type_names)
-        {
+        let (local_names, type_names) = caller_names(context, symbols, file, target_symbols, resolver);
+        let jsdoc_match = || has_jsdoc_symbol_import(facts, file, target_symbols, resolver, context.workspace, context.remapper);
+        if !target_symbols.contains_key(file) && (has_matching_binding(symbols, &local_names, &type_names) || jsdoc_match()) {
             affected_imports.insert(relative_slash_path(root, file));
         }
         if (local_names.is_empty() && type_names.is_empty()) || (!want_tests && is_test_like_file(file)) {

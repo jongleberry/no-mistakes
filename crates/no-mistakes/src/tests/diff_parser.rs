@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use paths::{parse_diff_header, parse_git_path, parse_hunk_header, strip_ab_prefix};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum DiffFileStatus {
+pub enum DiffFileStatus {
     Added,
     Modified,
     Deleted,
@@ -13,7 +13,7 @@ pub(crate) enum DiffFileStatus {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum HunkLineKind {
+pub enum HunkLineKind {
     Removed,
     Added,
     Context,
@@ -23,7 +23,7 @@ pub(crate) enum HunkLineKind {
 /// reconstruct a complete before/after file from the on-disk side without
 /// guessing where repeated hunk text belongs.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct DiffHunk {
+pub struct DiffHunk {
     pub old_start: usize,
     pub old_count: usize,
     pub new_start: usize,
@@ -32,7 +32,7 @@ pub(crate) struct DiffHunk {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct DiffFile {
+pub struct DiffFile {
     pub path: PathBuf,
     pub status: DiffFileStatus,
     pub old_path: Option<PathBuf>,

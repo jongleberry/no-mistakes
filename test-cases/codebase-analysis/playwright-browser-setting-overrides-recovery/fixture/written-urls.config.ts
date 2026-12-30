@@ -8,6 +8,9 @@ const localUse = {
 export default {
   testDir: "e2e",
   projects: [
+    { use: { baseURL: "https://shop.example.com" }, ...(process.env.CI && { use: { baseURL: port } }), name: "prior-use", testDir: "e2e" },
+    { baseURL: "https://shop.example.com", ...(process.env.CI && { baseURL: port }), name: "prior-direct", testDir: "e2e" },
+    { use: localUse, ...(process.env.CI && { use: { baseURL: port } }), name: "prior-unknown", testDir: "e2e" },
     { name: "fallback", use: { baseURL: process.env.BASE_URL ?? "https://shop.example.com" } },
     { name: "template", use: { baseURL: process.env.BASE_URL ?? `https://shop.example.com` } },
     { name: "local-names", use: { baseURL: process.env.BASE_URL ?? deployed } },

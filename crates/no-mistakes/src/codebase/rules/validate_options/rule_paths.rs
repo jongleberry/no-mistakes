@@ -26,14 +26,7 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
 ];
 
 fn no_git_identity_mutation(rule: &RuleDef, _: &ValidationContext<'_>) -> Result<()> {
-    let options: rules::no_git_identity_mutation::Options = rule.strict_rule_options()?;
-    globs(&rule.rule, "excludePaths", &options.exclude_paths, |p| p)?;
-    globs(
-        &rule.rule,
-        "conditionallyAllowedWorkflows",
-        &options.conditionally_allowed_workflows,
-        |p| p,
-    )
+    rules::no_git_identity_mutation::validate_rule(rule)
 }
 
 fn production_dependency_declarations(rule: &RuleDef, _: &ValidationContext<'_>) -> Result<()> {
@@ -48,13 +41,7 @@ fn production_dependency_declarations(rule: &RuleDef, _: &ValidationContext<'_>)
 }
 
 fn required_local_docs(rule: &RuleDef, _: &ValidationContext<'_>) -> Result<()> {
-    let options: rules::required_local_docs::Options = rule.strict_rule_options()?;
-    globs(
-        &rule.rule,
-        "testExcludePatterns",
-        &options.test_exclude_patterns,
-        |p| p,
-    )
+    (rules::rule_set::quality().docs.validate_required_local_docs)(rule)
 }
 
 fn server_route_client_boundary(rule: &RuleDef, _: &ValidationContext<'_>) -> Result<()> {

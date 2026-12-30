@@ -1,3 +1,5 @@
+<!-- cspell:ignore haml jbuilder -->
+
 # `no-mistakes tests plan`
 
 Long lists of files in planner warnings show the first five sorted paths,
@@ -104,13 +106,17 @@ limit. The recommendation itself can exceed a small limit. Paths and
 commands fail without printing a partial list.
 
 A plan compacted by the full-suite file threshold or report-size limit keeps
-warnings about unresolved Kotlin tasks and Cargo targets. It omits
-`unaccounted_changed_files` and the `runner-environment-unaccounted`,
-`typescript-config-unaccounted` and `unaccounted-change` warnings. Determining
-which changes lack a matching test requires the reasons the planner stopped
-collecting. A missing list on such a plan leaves that question open. Use both
-`--full-suite-threshold off` and `--report-size-limit off` when checking
-unaccounted changes.
+warnings about unresolved Kotlin tasks and Cargo targets. Both kinds of
+compaction omit `unaccounted_changed_files`. A selection that already exceeds
+the file threshold skips unaccounted accounting, so such a plan can lack the
+`runner-environment-unaccounted`, `typescript-config-unaccounted` and
+`unaccounted-change` warnings produced by that step. Warnings produced while
+analyzing the input, such as .NET copied-file warnings, remain after
+file-threshold compaction. Report-size compaction removes all three warning
+types. Determining which changes lack a matching test requires the reasons the
+planner stopped collecting. A missing list on such a plan leaves that question
+open. Use both `--full-suite-threshold off` and `--report-size-limit off` when
+checking unaccounted changes.
 
 In a Python plan, assigning a request URL to a variable preserves the
 HTTP reason for selecting a test. For example, `url = "/health"` followed
@@ -186,6 +192,18 @@ name or dependency list cannot be read statically. The report warns with
 `playwright-project-dependency-unresolved`. Projects without dependencies
 stay out of this expansion.
 
+A test source can supply inherited methods without providing its own
+runnable test. Java, Kotlin and PHP plans keep identifiable abstract bases
+and helpers in dependency paths and omit their standalone commands and
+runnable counts. Changing a base can still select concrete descendants in
+other packages. Spring annotations on a Java base and custom PHPUnit
+suite layouts do not make an abstract class runnable. Java RunWith keeps
+an abstract entry point for Suite and Enclosed because they run other
+classes. Kotlin checks the annotation name so a display name mentioning
+Suite cannot hide the concrete subclasses. Discovery keeps
+explicitly listed concrete tests and ambiguous files, including Java files
+with multiple top-level classes and PHP files with Pest registrations.
+
 Kotlin Multiplatform tests use the JVM task declared in the package's
 `build.gradle.kts`. A default JVM target runs `jvmTest` and a target named
 `desktop` runs `desktopTest`. A shared test needs a single identifiable JVM
@@ -248,8 +266,15 @@ their own diagnostics. Other YAML follows the same rules as other test data.
 
 Rails plans give the same warning for an
 unaccounted `Gemfile.lock` or `.gemspec` change because a gem can expose a
-different name to `require`. A compacted full-suite recommendation omits this
-warning.
+different name to `require`. A plan whose selection already exceeds the file
+threshold can lack it because unaccounted accounting is skipped; report-size
+compaction removes it.
+
+Rails can render a template and call its helpers without importing either in
+the test. A change to any file under `app/views` or a Ruby file under
+`app/helpers` therefore selects the owning app’s tests. This includes views
+such as `index.html.haml` and `index.json.jbuilder`, even when a direct helper
+test already matches.
 
 With a baseline, Python and PHP plans trace package upgrades through the
 same import graph as JavaScript lockfiles, including shared setup. Composer

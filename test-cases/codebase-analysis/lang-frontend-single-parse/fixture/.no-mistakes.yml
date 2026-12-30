@@ -1,0 +1,7 @@
+tests:
+  php:
+    apps: ["php"]
+  java:
+    packages: ["java"]
+  kotlin:
+    packages: ["kotlin"]

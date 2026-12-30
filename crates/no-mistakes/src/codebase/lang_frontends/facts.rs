@@ -69,6 +69,8 @@ pub(crate) enum HandlerTarget {
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct KotlinSymbols {
+    pub extensions: BTreeSet<(String, String)>,
+    pub accesses: BTreeSet<String>,
     pub namespace: String,
     pub imports: BTreeMap<String, (String, String)>,
     pub star_imports: BTreeSet<String>,

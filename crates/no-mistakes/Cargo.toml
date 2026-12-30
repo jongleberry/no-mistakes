@@ -100,6 +100,7 @@ apple-plist = { version = "1.0", default-features = false, features = ["openstep
 oxc_allocator = "0.164.0"
 oxc_ast = "0.164.0"
 oxc_ast_visit = "0.164.0"
+oxc_jsdoc = "0.164.0"
 oxc_parser = "0.164.0"
 oxc_span = "0.164.0"
 oxc_syntax = { version = "0.164.0", features = ["to_js_string"] }

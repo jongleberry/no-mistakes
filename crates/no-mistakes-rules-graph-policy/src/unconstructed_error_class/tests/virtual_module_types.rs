@@ -4,6 +4,7 @@ use super::*;
 
 #[test]
 fn tsconfig_visible_virtual_modules_prove_declared_bases_only() {
+    crate::tests::ensure_installed();
     let source = fixture()
         .parent()
         .unwrap()
@@ -11,7 +12,9 @@ fn tsconfig_visible_virtual_modules_prove_declared_bases_only() {
     // A private copy keeps parser counts from colliding with the parity test.
     let saved = no_mistakes_core::test_support::materialize_saved_fixture(&source);
     // Canonical, because the macOS temporary directory is a symlink.
-    let root = no_mistakes_core::codebase::ts_resolver::normalize_path(&saved.path().canonicalize().unwrap());
+    let root = no_mistakes_core::codebase::ts_resolver::normalize_path(
+        &saved.path().canonicalize().unwrap(),
+    );
     // An `extends` path without a json suffix must load inherited `types`. The included
     // declaration is also a `types` entry and must not be parsed again.
     let observer = no_mistakes_core::diagnostics::InvocationObserver::new(true);

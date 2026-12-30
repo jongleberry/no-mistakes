@@ -14,7 +14,7 @@ fn jest_project_mapper_selects_only_the_owner_of_the_adjacent_manual_mock() {
     let mut args = framework_args(&root, TestFramework::Jest);
     for changed in ["src/__mocks__/clock.ts", "src/__mocks__/clock.js"] {
         args.changed_file = vec![RepoPath::resolve_os_path(&root, changed)];
-        let plan = no_mistakes_core::tests::plan::generate_plan(&args).unwrap();
+        let plan = no_mistakes_test_plan::plan::generate_plan(&args).unwrap();
         assert_eq!(plan.selected_tests.len(), 1);
         assert_eq!(plan.selected_tests[0].test_file, "primary.test.ts");
         assert!(!plan.fallback_triggered);
@@ -34,7 +34,7 @@ fn local_manual_mock_follows_only_its_owning_jest_mapper() {
     let mut args = framework_args(&root, TestFramework::Jest);
     for (changed, expected) in [("dawn.ts", "fern.test.ts"), ("dusk.ts", "ash.test.ts")] {
         args.changed_file = vec![RepoPath::resolve_os_path(&root, changed)];
-        let plan = no_mistakes_core::tests::plan::generate_plan(&args).unwrap();
+        let plan = no_mistakes_test_plan::plan::generate_plan(&args).unwrap();
         assert_eq!(plan.selected_tests.len(), 1, "{changed}");
         assert_eq!(plan.selected_tests[0].test_file, expected);
         assert!(!plan.fallback_triggered);
@@ -54,7 +54,7 @@ fn workspace_manual_mock_includes_its_dependencies_without_factory_consumers() {
     let mut args = framework_args(&root, TestFramework::Vitest);
     for changed in ["src/__mocks__/clock.ts", "src/tick.ts"] {
         args.changed_file = vec![RepoPath::resolve_os_path(&root, changed)];
-        let plan = no_mistakes_core::tests::plan::generate_plan(&args).unwrap();
+        let plan = no_mistakes_test_plan::plan::generate_plan(&args).unwrap();
         assert_eq!(plan.selected_tests.len(), 1, "{changed}");
         assert_eq!(plan.selected_tests[0].test_file, "willow.test.ts");
         assert!(!plan.fallback_triggered);
@@ -81,7 +81,7 @@ fn nested_manual_mocks_keep_all_visible_extensions_without_factory_consumers() {
         let mut args = framework_args(&root, framework);
         for changed in ["__mocks__/clock.ts", "__mocks__/clock.js"] {
             args.changed_file = vec![RepoPath::resolve_os_path(&root, changed)];
-            let plan = no_mistakes_core::tests::plan::detailed_plan(&args).unwrap();
+            let plan = no_mistakes_test_plan::plan::detailed_plan(&args).unwrap();
             let mut selected: Vec<_> = plan
                 .selected_tests
                 .iter()
@@ -132,7 +132,7 @@ fn deleted_manual_mocks_select_only_consumers_in_the_owning_project() {
         args.changed_file.clear();
         args.base = Some("HEAD~1".to_owned());
         args.head = Some("HEAD".to_owned());
-        let plan = no_mistakes_core::tests::plan::generate_plan(&args).unwrap();
+        let plan = no_mistakes_test_plan::plan::generate_plan(&args).unwrap();
         assert_eq!(plan.selected_tests.len(), 1, "{fixture_name} {expected}");
         assert_eq!(plan.selected_tests[0].test_file, expected);
         assert_eq!(plan.selected_tests[0].reasons[0].changed_file, changed);
@@ -153,7 +153,7 @@ fn playwright_plan_parses_each_page_object_once() {
     args.changed_file = vec![root.join("app/settings/page.tsx")];
 
     no_mistakes_core::ast::begin_parse_count(&root);
-    let plan = no_mistakes_core::tests::plan::generate_plan(&args).unwrap();
+    let plan = no_mistakes_test_plan::plan::generate_plan(&args).unwrap();
     let counts = no_mistakes_core::ast::finish_parse_count(&root);
 
     let selected: Vec<_> = plan
@@ -179,7 +179,7 @@ fn vitest_plan_parses_injected_require_files_once() {
     args.changed_file = vec![root.join("reader/captions.ts")];
 
     no_mistakes_core::ast::begin_parse_count(&root);
-    let plan = no_mistakes_core::tests::plan::generate_plan(&args).unwrap();
+    let plan = no_mistakes_test_plan::plan::generate_plan(&args).unwrap();
     let counts = no_mistakes_core::ast::finish_parse_count(&root);
 
     let selected: Vec<_> = plan
@@ -209,7 +209,7 @@ fn generic_plan_repository_graph_parses_each_playwright_page_object_once() {
     args.changed_file = vec![root.join("app/settings/page.tsx")];
 
     no_mistakes_core::ast::begin_parse_count(&root);
-    let plan = no_mistakes_core::tests::plan::generate_plan(&args).unwrap();
+    let plan = no_mistakes_test_plan::plan::generate_plan(&args).unwrap();
     let counts = no_mistakes_core::ast::finish_parse_count(&root);
 
     let selected: Vec<_> = plan
@@ -256,7 +256,7 @@ fn skipped_import_plans_follow_only_reachable_files_in_both_scopes() {
         let mut args = framework_args(&root, TestFramework::Vitest);
         args.changed_file = vec![root.join("app/leaf.ts")];
         args.config = config.map(|file| root.join(file));
-        let plan = no_mistakes_core::tests::plan::detailed_plan(&args).unwrap();
+        let plan = no_mistakes_test_plan::plan::detailed_plan(&args).unwrap();
         let selected: Vec<_> = plan
             .selected_tests
             .iter()
@@ -287,7 +287,7 @@ fn skipped_import_jest_plan_prefers_first_mapped_target() {
     );
     let mut args = framework_args(&root, TestFramework::Jest);
     args.changed_file = vec![root.join("seed.ts")];
-    let plan = no_mistakes_core::tests::plan::generate_plan(&args).unwrap();
+    let plan = no_mistakes_test_plan::plan::generate_plan(&args).unwrap();
     assert_eq!(plan.selected_tests.len(), 1);
     assert_eq!(plan.selected_tests[0].test_file, "mapped.test.ts");
 }

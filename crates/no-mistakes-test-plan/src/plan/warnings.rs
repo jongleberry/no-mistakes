@@ -1,0 +1,142 @@
+use super::{warning_key, TestPlan, Warning, WarningKey};
+use no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest;
+use no_mistakes_core::tests::TestFramework;
+use std::collections::HashSet;
+
+#[path = "warnings_php.rs"]
+mod php;
+
+fn warn(kind: &str, file: &str, message: String) -> Warning {
+    Warning {
+        r#type: kind.into(),
+        file: file.to_owned(),
+        line: None,
+        message,
+    }
+}
+
+pub(super) fn extend_analysis_warnings(
+    prepared: &PreparedTestPlanRequest,
+    warnings: &mut Vec<Warning>,
+    warnings_seen: &mut HashSet<WarningKey>,
+) {
+    for warning in prepared
+        .lockfile_analysis
+        .warnings
+        .iter()
+        .chain(prepared.package_manifest_analysis.warnings.iter())
+        .chain(prepared.swift_resolved_analysis.warnings.iter())
+        .chain(prepared.swift_manifest_analysis.warnings.iter())
+        .chain(prepared.dotnet_dependency_analysis.warnings.iter())
+    {
+        if warnings_seen.insert(warning_key(warning)) {
+            warnings.push(warning.clone());
+        }
+    }
+}
+
+pub(super) fn warn_unaccounted_environment(
+    framework: TestFramework,
+    prepared: &PreparedTestPlanRequest,
+    plan: &mut TestPlan,
+) -> anyhow::Result<()> {
+    let source_suffixes: &[&str] = match framework {
+        TestFramework::Go => &[".go"],
+        TestFramework::Python => &[".py"],
+        TestFramework::Java => &[".java"],
+        TestFramework::Php => &[".php"],
+        _ => &[],
+    };
+    if !source_suffixes.is_empty() {
+        let php = (framework == TestFramework::Php)
+            .then(|| php::php_test_data(prepared))
+            .transpose()?;
+        // Language inputs already have import and deletion diagnostics.
+        for file in plan
+            .unaccounted_changed_files
+            .iter()
+            .filter(|path| !source_suffixes.iter().any(|suffix| path.ends_with(suffix)))
+        {
+            if no_mistakes_core::tests::lockfile_changes::native_framework(file).is_some()
+                && plan.warnings.iter().any(|w| w.file == *file)
+            {
+                continue;
+            }
+            if let Some(in_scope) = &php {
+                if !in_scope(file)? {
+                    continue;
+                }
+            }
+            plan.warnings.push(warn(
+                "unaccounted-change",
+                file,
+                format!("No test accounts for `{file}`. Dynamic file reads may be missing. Run the affected suite or enable fallback for unaccounted changes."),
+            ));
+        }
+    }
+    if framework == TestFramework::Rails {
+        // A gem can expose a different require path, so an empty plan cannot
+        // rule out readers of a changed Bundler dependency.
+        for file in &plan.unaccounted_changed_files {
+            if std::path::Path::new(file).ends_with("Gemfile.lock") || file.ends_with(".gemspec") {
+                plan.warnings.push(warn(
+                    "unaccounted-change",
+                    file,
+                    format!("No test accounts for `{file}`. Tests that load a changed gem may be missing. Run the affected suite or enable fallback for unaccounted changes."),
+                ));
+            }
+        }
+    }
+    if !no_mistakes_core::tests::prepared_plan::javascript_dependency_framework(Some(framework)) {
+        return Ok(());
+    }
+    for file in &plan.unaccounted_changed_files {
+        if matches!(framework, TestFramework::Vitest | TestFramework::Bun)
+            && matches!(
+                file.as_str(),
+                ".env" | ".env.local" | ".env.test" | ".env.test.local"
+            )
+        {
+            plan.warnings.push(warn(
+                "runner-environment-unaccounted",
+                file,
+                format!("No test accounts for `{file}`. The runner may load it before tests start. Run the affected suite or enable fallback for unaccounted changes."),
+            ));
+            continue;
+        }
+        let input = if file.ends_with(".prisma") {
+            "Prisma schema"
+        } else if file.ends_with(".sql") && file.split('/').any(|part| part == "migrations") {
+            "SQL migration"
+        } else if file.ends_with("package.json")
+            && prepared
+                .package_manifest_analysis
+                .changed_test_scripts
+                .contains(file)
+        {
+            "package test script (`scripts.test`)"
+        } else {
+            continue;
+        };
+        let runner =
+            no_mistakes_core::tests::configured_plan::environment::framework_name(framework);
+        plan.warnings.push(warn(
+            "unaccounted-change",
+            file,
+            format!("No test accounts for the changed {input} in `{file}`. Set paths and targets in `testPlan.{runner}.fullSuiteTriggers` to select the affected test projects."),
+        ));
+    }
+    Ok(())
+}
+
+// One matched distribution cannot account for the rest of a grouped upgrade.
+pub(super) fn account_lockfile_gaps(plan: &TestPlan, accounted: &mut HashSet<&String>) {
+    for warning in plan.warnings.iter().filter(|w| lockfile_gap(w)) {
+        accounted.remove(&warning.file);
+    }
+}
+
+fn lockfile_gap(warning: &Warning) -> bool {
+    warning.r#type == "package-dependency-untraceable"
+        && no_mistakes_core::tests::lockfile_changes::native_framework(&warning.file).is_some()
+}

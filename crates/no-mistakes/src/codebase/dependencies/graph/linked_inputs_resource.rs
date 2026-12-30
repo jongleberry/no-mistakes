@@ -13,15 +13,22 @@ impl LinkedInputs {
 
     // Keep the original call site and key for diagnostics. Only the lookup
     // changes, and expansion still runs against the safe candidate list.
-    fn resource(&self, key: &ResourceResolutionKey) -> Option<ResourceResolutionKey> {
+    fn resource(
+        &self,
+        key: &ResourceResolutionKey,
+        followed: &mut Vec<PathBuf>,
+    ) -> Option<ResourceResolutionKey> {
         use ResourceResolutionKey as Key;
+        let mut project = |path: &Path| {
+            self.project_walk(path, false, |link| followed.push(link.to_owned())).pop()
+        };
         match key {
-            Key::Directory(path) => self.project(path).map(Key::Directory),
+            Key::Directory(path) => project(path).map(Key::Directory),
             Key::Glob { cwd, pattern } => {
                 let prefix = literal_directory(pattern);
                 let dir = crate::codebase::ts_resolver::normalize_path(&cwd.join(prefix));
                 Some(Key::Glob {
-                    cwd: self.project(&dir)?,
+                    cwd: project(&dir)?,
                     pattern: pattern[prefix.len()..].to_string(),
                 })
             }
@@ -29,91 +36,69 @@ impl LinkedInputs {
         }
     }
 
-    fn resource_targets_or(&self, path: &Path) -> Vec<PathBuf> {
-        Self::file_candidates(path.to_path_buf(), Some(self))
-    }
-
-    fn expand_first_match(
-        &self,
-        paths: &[PathBuf],
-        mut resolve: impl FnMut(&Path) -> Vec<PathBuf>,
-    ) -> Option<Vec<PathBuf>> {
-        let out = paths.iter().find_map(|place| {
-            let mut found: Vec<_> = self
-                .resource_targets_or(place)
-                .iter()
-                .flat_map(|p| resolve(p))
-                .collect();
-            if found.is_empty() {
-                None
-            } else {
-                found.sort();
-                found.dedup();
-                Some(found)
-            }
-        });
-        Some(out.unwrap_or_default())
-    }
-
-    fn expand_html_bundle(
-        &self,
-        page: &Path,
-        candidates: &[PathBuf],
-        session: &crate::codebase::analysis_session::AnalysisSession,
-    ) -> Option<Vec<PathBuf>> {
-        let (mut out, mut ok) = (Vec::new(), false);
-        for p in self.resource_targets_or(page) {
-            if let Some(path) = exact_candidate(&p, candidates).first() {
-                if let Some(mut scripts) = html_scripts::targets(path, candidates, session) {
-                    ok = true;
-                    out.append(&mut scripts);
-                }
-            }
-        }
-        if ok {
-            out.sort();
-            out.dedup();
-            Some(out)
-        } else {
-            None
-        }
-    }
-
+    // A failed probe still depends on every directory link it crossed. Keep
+    // those separate until first-match precedence and diagnostics are settled.
     fn expand_resource(
         &self,
         key: &ResourceResolutionKey,
         candidates: &[PathBuf],
         session: &crate::codebase::analysis_session::AnalysisSession,
-    ) -> Option<Vec<PathBuf>> {
+    ) -> ResourceExpansion {
         use ResourceResolutionKey as Key;
-        let linked = match key {
-            Key::Glob { .. } if self.directory_links.is_empty() => {
-                return expand_resource_key(key, candidates);
-            }
-            Key::Glob { .. } | Key::Directory(_) => self.resource(key),
-            _ => None,
+        let mut followed = Vec::new();
+        let mut places = |path: &Path| {
+            Self::file_candidates(path.to_owned(), Some(self), |link| followed.push(link.to_owned()))
         };
-        match key {
-            Key::Exact(path) => {
-                let mut out: Vec<_> = self
-                    .resource_targets_or(path)
-                    .iter()
-                    .flat_map(|p| exact_candidate(p, candidates))
-                    .cloned()
-                    .collect();
-                out.sort();
-                out.dedup();
-                Some(out)
+        let targets = match key {
+            Key::Exact(path) => Some(places(path).iter()
+                .flat_map(|p| exact_candidate(p, candidates)).cloned().collect()),
+            Key::FirstExisting(paths) | Key::Emitted(paths) => {
+                let found = paths.iter().map(|path| {
+                    places(path).iter().flat_map(|p| {
+                        if matches!(key, Key::Emitted(_)) {
+                            emitted_targets(p, candidates)
+                        } else {
+                            exact_candidate(p, candidates).to_vec()
+                        }
+                    }).collect::<Vec<_>>()
+                }).find(|found| !found.is_empty());
+                Some(found.unwrap_or_default())
             }
-            Key::FirstExisting(paths) => {
-                self.expand_first_match(paths, |p| exact_candidate(p, candidates).to_vec())
+            Key::HtmlBundle(page) => {
+                let mut scripts = None;
+                for path in places(page) {
+                    if let Some(targets) = exact_candidate(&path, candidates).first()
+                        .and_then(|p| html_scripts::targets(p, candidates, session))
+                    {
+                        scripts.get_or_insert_with(Vec::new).extend(targets);
+                    }
+                }
+                scripts
             }
-            Key::Emitted(paths) => self.expand_first_match(paths, |p| emitted_targets(p, candidates)),
-            Key::HtmlBundle(page) => self.expand_html_bundle(page, candidates, session),
-            Key::Glob { .. } | Key::Directory(_) => match linked.as_ref().unwrap_or(key) {
-                Key::Glob { cwd, pattern } => glob_targets(candidates, cwd, pattern, Some(self)),
-                probe => expand_resource_key(probe, candidates),
-            },
-        }
+            Key::Glob { .. } | Key::Directory(_) => {
+                let linked = self.resource(key, &mut followed);
+                match linked.as_ref().unwrap_or(key) {
+                    Key::Glob { cwd, pattern } => glob_targets(candidates, cwd, pattern, Some(self)),
+                    probe => expand_resource_key(probe, candidates),
+                }
+            }
+        };
+        let mut expansion = ResourceExpansion::from(targets);
+        expansion.targets.extend(followed);
+        expansion.targets.sort();
+        expansion.targets.dedup();
+        expansion
+    }
+}
+
+#[derive(Debug, PartialEq, Eq)]
+struct ResourceExpansion {
+    targets: Vec<PathBuf>,
+    unresolved: bool,
+}
+
+impl From<Option<Vec<PathBuf>>> for ResourceExpansion {
+    fn from(targets: Option<Vec<PathBuf>>) -> Self {
+        Self { unresolved: targets.is_none(), targets: targets.unwrap_or_default() }
     }
 }

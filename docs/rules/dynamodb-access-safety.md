@@ -233,6 +233,15 @@ On TypeScript reads, inspecting or logging a continuation key still leaves
 the items unpaginated. A returned continuation key or a cursor carried into
 the next request provides evidence that the result can be continued.
 
+A local query helper can receive the key from its own previous page.
+For example, after `const { Items, LastEvaluatedKey } = await page(10)`,
+`page(10, LastEvaluatedKey)` might use that key as `ExclusiveStartKey`.
+The rule reports uncertainty for the earlier page because the helper could
+also ignore its argument. This includes options objects such as
+`page({ size: 10, key: res.LastEvaluatedKey })`. An earlier
+`if (early) return res.Items` still drops the key on that path, even if a
+later call receives it. Logging the final key alone still drops it.
+
 API code rarely returns the key as it is, so the key counts as returned when
 the returned value is built from it: encoded, inside an object or array, or
 passed to the function whose result is returned. The value must hold the key

@@ -8,6 +8,8 @@ use super::super::correspondence_symbols::parsed;
 mod bindings;
 #[path = "kotlin_declarations.rs"]
 mod declaration_facts;
+#[path = "kotlin_receivers.rs"]
+mod receivers;
 use bindings::{
     is_bound, is_bound_during_initialization, own_namespace_type, record_binding,
     record_primary_parameter, unqualified_type_name, Bindings,
@@ -20,7 +22,7 @@ pub(super) fn collect(source: &str) -> Option<KotlinSymbols> {
     })
 }
 
-fn collect_symbols(root: Node<'_>, source: &str) -> KotlinSymbols {
+pub(super) fn collect_symbols(root: Node<'_>, source: &str) -> KotlinSymbols {
     let mut symbols = KotlinSymbols::default();
     declarations(root, source, &mut symbols);
     let mut local_bindings: Bindings = BTreeMap::new();
@@ -31,6 +33,7 @@ fn collect_symbols(root: Node<'_>, source: &str) -> KotlinSymbols {
     let mut type_parameters: BTreeMap<usize, BTreeSet<&str>> = BTreeMap::new();
     let mut nodes = vec![root];
     while let Some(node) = nodes.pop() {
+        receivers::collect(node, source, &mut symbols);
         match node.kind() {
             "call_expression" | "callable_reference"
                 if node.kind() == "call_expression" || text(node, source).starts_with("::") =>

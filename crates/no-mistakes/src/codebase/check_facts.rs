@@ -1,9 +1,9 @@
 mod accepted_bounds;
 pub use accepted_bounds::AcceptedStatementBound;
 mod companion_imports;
+pub(crate) use companion_imports::merge_companion_import_plans;
 #[doc(hidden)]
-pub use companion_imports::PreparedCompanionImportPlan;
-pub(crate) use companion_imports::{merge_companion_import_plans, CompanionImportSourceCheck};
+pub use companion_imports::{CompanionImportSourceCheck, PreparedCompanionImportPlan};
 mod batch;
 mod collect;
 mod collect_helpers;
@@ -24,7 +24,8 @@ mod runner;
 mod sql_scope;
 mod staged_playwright;
 pub mod workspace_setup;
-pub(crate) use staged_playwright::{collect_precollected_route_facts, PrecollectedRouteFacts};
+#[doc(hidden)]
+pub use staged_playwright::{collect_precollected_route_facts, PrecollectedRouteFacts};
 pub mod sql_source_prerequisites;
 mod stats;
 pub(crate) use sql_source_prerequisites::SqlSourcePrerequisites;

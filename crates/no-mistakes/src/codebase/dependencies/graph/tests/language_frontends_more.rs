@@ -288,3 +288,71 @@ fn elixir_exact_imports_cross_configured_packages() {
             && to.as_file().is_some_and(|path| path.ends_with("user.ex"))
     }));
 }
+
+#[test]
+fn java_reference_projection_keeps_references_without_emitting_imports() {
+    let mut caller = lang_file("/repo/Caller.java", Some("app"), None);
+    caller.declarations.clear();
+    let mut target = lang_file("/repo/Decl.java", Some("app"), Some("dep"));
+    target.references.clear();
+    caller.resolved_imports.push(target.path.clone());
+    let facts = facts_from(vec![caller, target]);
+    let interner = PathInterner::new();
+    let mut full = Vec::new();
+    super::emit_lang_edges(
+        &facts,
+        EdgeKind::JavaImport,
+        EdgeKind::JavaReference,
+        &mut full,
+        &interner,
+        None,
+    );
+    assert!(full.iter().any(|edge| edge.2 == EdgeKind::JavaImport));
+    full.retain(|edge| edge.2 == EdgeKind::JavaReference);
+    assert_eq!(full.len(), 1);
+
+    let mut selected = Vec::new();
+    super::emit_selected_lang_edges(
+        &facts,
+        None,
+        EdgeKind::JavaReference,
+        &mut selected,
+        &interner,
+        Some(&crate::codebase::lang_frontends::CorrespondenceFacts::default()),
+    );
+    assert_eq!(selected, full);
+}
+
+#[test]
+fn linked_sources_bounds_java_work() {
+    use crate::diagnostics::{with_observer, InvocationObserver};
+
+    // Each caller imports dep and sees two other declarations of Decl
+    // that require a namespace check. None has a parsed subject.
+    let mut dep = lang_file("/repo/Decl.java", Some("app"), Some("dep"));
+    dep.imports.clear();
+    dep.references.clear();
+    let target = dep.path.clone();
+    let facts = facts_from(vec![
+        lang_file("/repo/A.java", Some("app"), Some("a")),
+        lang_file("/repo/B.java", Some("app"), Some("b")),
+        lang_file("/repo/C.java", Some("app"), Some("c")),
+        dep,
+    ]);
+    let query = super::ReferenceFacts::Lang(&facts, EdgeKind::JavaImport, EdgeKind::JavaReference);
+    let symbols = crate::codebase::lang_frontends::CorrespondenceFacts::default();
+    let observer = InvocationObserver::new(true);
+    let linked = with_observer(Some(observer.clone()), || {
+        query.linked_sources_map(&Default::default(), Some(&symbols))
+    });
+    assert_eq!(linked[&target].len(), 3);
+    let work = observer.snapshot().work;
+    assert_eq!(work.get("graph.java_import_edges").copied().unwrap_or(0), 0);
+    // One qualified-name scan plus one namespace probe per subjectless source.
+    assert_eq!(work["graph.subject_lookups"], 2 * facts.files.len() as u64);
+
+    // The full graph must exercise the import counter on the same input.
+    let full = InvocationObserver::new(true);
+    with_observer(Some(full.clone()), || query.reverse_adjacency());
+    assert_eq!(full.snapshot().work["graph.java_import_edges"], 3);
+}

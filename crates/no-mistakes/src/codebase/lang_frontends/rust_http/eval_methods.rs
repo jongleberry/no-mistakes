@@ -99,10 +99,6 @@ fn apply_route(
     }
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "Passes shared router evaluation context"
-)]
 fn apply_nest(
     mc: &ExprMethodCall,
     routes: &mut Vec<NativeRouteFact>,
@@ -127,10 +123,6 @@ fn apply_nest(
     }
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "Passes shared router evaluation context"
-)]
 fn apply_merge(
     mc: &ExprMethodCall,
     routes: &mut Vec<NativeRouteFact>,

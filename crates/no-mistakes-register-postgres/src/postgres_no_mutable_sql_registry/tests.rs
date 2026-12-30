@@ -41,10 +41,19 @@ fn member_writes_abstain_without_facts_or_when_the_writer_did_not_parse() {
 
 #[test]
 fn check_with_graph_reports_mutated_registry_identifier() {
-    assert_registry_finding("fail-member-write", 5);
+    let (root, config, graph, facts) = registry_fixture("fail-member-write");
+    let findings = check_with_graph(&root, &config, Some(&graph), &facts).unwrap();
+    assert_registry_finding(&findings, 5);
 }
 
-pub(super) fn assert_registry_finding(case: &str, line: usize) {
+pub(super) fn registry_fixture(
+    case: &str,
+) -> (
+    PathBuf,
+    super::NoMistakesConfig,
+    super::DepGraph,
+    CheckFactMap,
+) {
     use no_mistakes_core::codebase::check_facts::{collect_check_facts, CheckFactPlan};
     use no_mistakes_core::codebase::dependencies::graph::DepGraph;
     use no_mistakes_core::codebase::rules::postgres_sql_cross_file::graph_plan;
@@ -88,7 +97,10 @@ pub(super) fn assert_registry_finding(case: &str, line: usize) {
         &facts,
     )
     .unwrap();
-    let findings = check_with_graph(&root, &config, Some(&graph), &facts).unwrap();
+    (root, config, graph, facts)
+}
+
+pub(super) fn assert_registry_finding(findings: &[super::RuleFinding], line: usize) {
     assert_eq!(findings.len(), 1, "{findings:?}");
     assert_eq!(findings[0].rule, super::RULE_ID);
     assert_eq!(findings[0].file, "src/query.ts");

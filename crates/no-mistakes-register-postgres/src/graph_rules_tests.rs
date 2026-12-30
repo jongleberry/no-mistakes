@@ -1,4 +1,6 @@
+use no_mistakes_core::codebase::analysis_session::AnalysisSession;
 use no_mistakes_core::codebase::check_facts::CheckFactMap;
+use no_mistakes_core::codebase::check_outcome::CheckFailure;
 use no_mistakes_core::codebase::dependencies::graph::test_support::from_raw_maps;
 use no_mistakes_core::codebase::rules::rule_set::PostgresGraphRequest;
 use no_mistakes_core::codebase::rules::run::GraphRuleRequest;
@@ -112,9 +114,7 @@ fn propagates_sql_cross_file_filter_errors() {
 
 #[test]
 fn fragment_escape_skips_when_graph_prerequisite_failed_with_partial_checks_off() {
-    use no_mistakes_core::codebase::analysis_session::AnalysisSession;
     use no_mistakes_core::codebase::check_facts::{collect_check_facts, CheckFactPlan};
-    use no_mistakes_core::codebase::check_outcome::CheckFailure;
     use no_mistakes_core::codebase::ts_resolver::{normalize_path, TsConfig, TsConfigCatalog};
     use no_mistakes_core::codebase::ts_source::facts::TsFactPlan;
     use no_mistakes_core::config::v2::load_v2_config;
@@ -153,23 +153,7 @@ fn fragment_escape_skips_when_graph_prerequisite_failed_with_partial_checks_off(
     let catalog = TsConfigCatalog::forced(&root, tsconfig, None);
     let mut request = GraphRuleRequest::for_test(&root, &config, &shared, None);
     request.tsconfig_catalog = Some(&catalog);
-    let projection = OnceLock::new();
-    let mut findings = Vec::new();
-    let mut advisories = Vec::new();
-    crate::graph_rules::collect(
-        PostgresGraphRequest {
-            request: &request,
-            prepared_graph: None,
-            session: Some(&session),
-            projection: &projection,
-        },
-        &mut findings,
-        &mut advisories,
-    )
-    .expect("skipped consumer does not re-fail");
-    assert!(findings.is_empty());
-    assert!(advisories.is_empty());
-    assert_eq!(session.check_failures(), vec![prerequisite]);
+    assert_skipped(&request, &session, prerequisite);
 }
 
 #[test]
@@ -183,9 +167,6 @@ fn failed_identifier_consumer_skips_dispatch_without_a_graph() {
 }
 
 fn assert_failed_consumer_skips_dispatch(consumer: &str) {
-    use no_mistakes_core::codebase::analysis_session::AnalysisSession;
-    use no_mistakes_core::codebase::check_outcome::CheckFailure;
-
     let root = Path::new("/repo");
     let config = invalid_filter_config(consumer, "importSpecifier: \"@example/db\"");
     let shared = CheckFactMap::default();
@@ -199,14 +180,23 @@ fn assert_failed_consumer_skips_dispatch(consumer: &str) {
     };
     session.record_check_failure(recorded.clone());
     let request = GraphRuleRequest::for_test(root, &config, &shared, None);
+    assert_skipped(&request, &session, recorded);
+}
+
+fn assert_skipped(
+    request: &GraphRuleRequest<'_>,
+    session: &AnalysisSession,
+    recorded: CheckFailure,
+) {
+    let consumer = recorded.consumer.clone();
     let projection = OnceLock::new();
     let mut findings = Vec::new();
     let mut advisories = Vec::new();
     crate::graph_rules::collect(
         PostgresGraphRequest {
-            request: &request,
+            request,
             prepared_graph: None,
-            session: Some(&session),
+            session: Some(session),
             projection: &projection,
         },
         &mut findings,

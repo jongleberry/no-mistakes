@@ -1,4 +1,5 @@
 use super::super::postgres_sql_cross_file::{registry_route, RegistryRoutes};
+use super::check_with_graph;
 use super::writes::writer_index;
 use no_mistakes_core::codebase::check_facts::{CheckFactMap, CheckFileFacts};
 use no_mistakes_core::codebase::dependencies::extract::ValueExpression;
@@ -155,5 +156,7 @@ fn ordinary_esm_lookup_does_not_build_require_or_export_indexes() {
 
 #[test]
 fn check_with_graph_reports_mutated_commonjs_registry() {
-    super::tests::assert_registry_finding("fail-many-const-requires", 3);
+    let (root, config, graph, facts) = super::tests::registry_fixture("fail-many-const-requires");
+    let findings = check_with_graph(&root, &config, Some(&graph), &facts).unwrap();
+    super::tests::assert_registry_finding(&findings, 3);
 }

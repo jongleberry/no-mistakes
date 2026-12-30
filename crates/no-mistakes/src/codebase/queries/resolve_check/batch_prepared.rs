@@ -40,6 +40,14 @@ pub fn batch_report_from_prepared_facts(
         .iter()
         .map(|path| crate::codebase::ts_resolver::normalize_path(path))
         .collect::<crate::fx::PathSet>();
+    // The traversal has already prepared the query projection. Keep the
+    // ordinary inventory for config ownership and non-import checks.
+    let linked = source_store
+        .query_links
+        .get()
+        .filter(|inputs| !inputs.links.is_empty())
+        .map(|inputs| inputs.resolver_scope(session.prepared_visible(visible)));
+    let resolution_visible = linked.as_deref().unwrap_or(visible);
     let resolver_caches = dashmap::DashMap::new();
     let configs = super::import_configs(
         root,
@@ -51,7 +59,8 @@ pub fn batch_report_from_prepared_facts(
     let rows = files
         .par_iter()
         .zip(configs)
-        .map(|(file, (tsconfig, emit, conditions))| {
+        .map(|(file, selected)| {
+            let (tsconfig, emit, conditions) = selected.resolution;
             let file_facts = facts
                 .get(file)
                 .ok_or_else(|| anyhow::anyhow!("missing prepared facts for {}", file.display()))?;
@@ -69,11 +78,13 @@ pub fn batch_report_from_prepared_facts(
             let mode = emit.resolution_mode();
             let resolver_cache = resolver_caches
                 .entry((tsconfig.clone(), mode.map(str::to_owned)))
-                .or_insert_with(|| session.resolver_cache_for_mode(&tsconfig, Some(visible), mode))
+                .or_insert_with(|| {
+                    session.resolver_cache_for_mode(&tsconfig, Some(resolution_visible), mode)
+                })
                 .clone();
             let resolver = ImportResolver::new_in_session_with_cache(
                 &tsconfig,
-                Some(visible),
+                Some(resolution_visible),
                 resolver_cache,
                 session,
                 mode,
@@ -83,10 +94,11 @@ pub fn batch_report_from_prepared_facts(
                 file,
                 root,
                 emit: &emit,
+                role_emit: &selected.roles,
                 facts: file_facts,
                 sources: source_store,
             };
-            let mut rows = import_rows(importer, &resolver, workspace, visible);
+            let mut rows = import_rows(importer, &resolver, workspace, resolution_visible);
             rows.extend(unresolved_glob_alias_rows(
                 &file_facts.namespaces.import_meta_globs,
                 &resolver,

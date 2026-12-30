@@ -8,7 +8,7 @@ use rustc_hash::FxHashMap;
 // Keep read evidence separate by result until all short-circuit successors run.
 #[derive(Clone)]
 pub(super) struct State {
-    mutations: FxHashMap<usize, crate::flow_index::Fields>,
+    pub(super) mutations: FxHashMap<usize, crate::flow_index::Fields>,
     pub(super) bindings: Vec<FxHashMap<String, Option<Binding>>>,
     paths: Vec<Path>,
     pub(super) items: Vec<Binding>,
@@ -102,6 +102,7 @@ impl FlowIndex {
             .then(|| self.return_binding(expr))
             .flatten()
             .filter(|binding| matches!(binding, Binding::SavedItems(_)));
+        let presence = self.presence_test(expr);
         let mut outcomes = Outcomes::default();
         match expr {
             Expression::NullLiteral(_) => outcomes.nullish = Some(self.expression_state()),
@@ -130,9 +131,18 @@ impl FlowIndex {
                 outcomes.truthy = Some(state);
             }
         }
+        if let Some((call, present)) = presence {
+            let absent = if present {
+                [outcomes.falsy.as_mut(), outcomes.nullish.as_mut()]
+            } else {
+                [outcomes.truthy.as_mut(), None]
+            };
+            for state in absent.into_iter().flatten() {
+                state.mutations.entry(call).or_default().cursor_absent = true;
+            }
+        }
         outcomes
     }
-
     fn branch_outcomes(
         &mut self,
         incoming: Option<State>,

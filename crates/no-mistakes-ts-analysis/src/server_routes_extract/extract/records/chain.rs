@@ -1,14 +1,16 @@
 use super::{object_identifier, CallExpression, Expression, Framework, ServerRouteVisitor};
 impl ServerRouteVisitor<'_> {
     // Only follow methods that return the Express receiver. A one-argument
-    // app.get reads a setting, so subsequent calls belong to the returned value.
+    // app.get or app.set reads a setting, so subsequent calls belong to the returned value.
     pub(super) fn express_chain_owner(&self, mut object: &Expression<'_>) -> Option<String> {
         while let Expression::CallExpression(call) = object.get_inner_expression() {
             let Expression::StaticMemberExpression(member) = &call.callee else {
                 return None;
             };
             let name = member.property.name.as_str();
-            let registration = super::VERBS.contains(&name) && call.arguments.len() >= 2;
+            let registration = (super::VERBS.contains(&name)
+                || matches!(name, "set" | "engine" | "param"))
+                && call.arguments.len() >= 2;
             if !registration && !matches!(name, "use" | "disable" | "enable") {
                 return None;
             }
@@ -34,10 +36,13 @@ impl ServerRouteVisitor<'_> {
                 id.name.to_string()
             }
             Expression::StaticMemberExpression(member) => {
-                if !matches!(member.property.name.as_str(), "route" | "basePath") {
-                    return self.record_chain(call, &member.object, method);
-                }
-                let Some(binding) = object_identifier(&member.object) else {
+                let owner = match member.property.name.as_str() {
+                    "route" => object_identifier(&member.object)
+                        .or_else(|| self.express_chain_owner(&member.object)),
+                    "basePath" => object_identifier(&member.object),
+                    _ => return self.record_chain(call, &member.object, method),
+                };
+                let Some(binding) = owner else {
                     return false;
                 };
                 binding

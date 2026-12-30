@@ -23,7 +23,7 @@ impl FlowIndex {
         let Some(frame) = self.cursor_catches.last() else {
             return;
         };
-        if frame.function_base != self.function_base || !self.in_cursor_switch() {
+        if frame.function_base != self.function_base {
             return;
         }
         let depth = frame.scope_depth;

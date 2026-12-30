@@ -12,15 +12,29 @@ impl PreparedTestProjects {
         };
         let changed: crate::fx::FxHashSet<_> = files.iter().collect();
         for project in projects {
-            if let Some(RunConfig::AlsoReads(list)) = &project.run_config {
-                if changed.contains(&resolve_config_path(&self.root, list)) {
-                    project.run_config = Some(RunConfig::LaunchWith(list.clone()));
+            match &project.run_config {
+                Some(RunConfig::AlsoReads(list)) => {
+                    if changed.contains(&resolve_config_path(&self.root, list)) {
+                        project.run_config = Some(RunConfig::LaunchWith(list.clone()));
+                    }
                 }
+                Some(RunConfig::WithImported { listing, imported }) => {
+                    if let RunConfig::AlsoReads(list) = listing.as_ref() {
+                        if changed.contains(&resolve_config_path(&self.root, list)) {
+                            project.run_config = Some(RunConfig::WithImported {
+                                listing: Box::new(RunConfig::LaunchWith(list.clone())),
+                                imported: imported.clone(),
+                            });
+                        }
+                    }
+                }
+                _ => {}
             }
         }
     }
 
-    pub(crate) fn jest_mappers(&self) -> Vec<BoundMapper> {
+    #[doc(hidden)]
+    pub fn jest_mappers(&self) -> Vec<BoundMapper> {
         self.bound_mappers
             .iter()
             .filter(|((runner, _), _)| *runner == TestRunner::Jest)
@@ -31,7 +45,8 @@ impl PreparedTestProjects {
     /// Re-resolve setup modules after parsed project scopes seed the final
     /// importer-scoped catalog. Runner config source/AST facts remain cached;
     /// this only refreshes resolver-derived setup paths and candidates.
-    pub(crate) fn reresolve_vitest_setups(
+    #[doc(hidden)]
+    pub fn reresolve_vitest_setups(
         &mut self,
         root: &std::path::Path,
         catalog: &crate::codebase::ts_resolver::TsConfigCatalog,

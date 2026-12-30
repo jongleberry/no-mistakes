@@ -92,11 +92,8 @@ pub(crate) fn collect_with_postgres(
     let semantic = prepared.semantic.as_ref().map(|built| &built.semantic);
     let fused = program_walk::collect_fused_check_program(path, source, program, plan, semantic);
     let server_route_client_boundary = plan.server_route_client_boundary.then(|| {
-        if crate::codebase::check_facts::family_scope::applies(&plan.boundary_paths, path) {
-            (react_analysis::hooks().extract_server_route_client_boundary)(path, source, program)
-        } else {
-            Default::default()
-        }
+        let scoped = super::super::family_scope::applies(&plan.boundary_paths, path);
+        react_analysis::boundary_facts(path, source, program, scoped, &ts)
     });
     let playwright_fetch = prepared.playwright_fetch;
     let evidence = (prepared.semantic.as_ref(), prepared.visit_targets);

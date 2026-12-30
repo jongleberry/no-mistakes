@@ -7,6 +7,11 @@ pub(super) enum RouterState {
     Prefix(String),
     // A group parameter can already carry a mount from another file.
     PartialGroup(String),
+    // Keep the declaration's receiver semantics when tracing a parameter.
+    Parameter(usize, Box<RouterState>),
+    Variadic(usize),
+    Bound(Vec<RouterState>),
+    UnknownParameter,
     Inline(String),
     Tainted,
     NotRouter,
@@ -17,6 +22,8 @@ impl RouterState {
         match self {
             Self::Prefix(base) => Self::Prefix(join_route_prefix(&base, segment)),
             Self::PartialGroup(base) => Self::PartialGroup(join_route_prefix(&base, segment)),
+            Self::Parameter(i, base) => Self::Parameter(i, Box::new(base.nested(segment))),
+            Self::UnknownParameter => Self::UnknownParameter,
             _ => Self::Tainted,
         }
     }
@@ -24,8 +31,7 @@ impl RouterState {
 
 #[derive(Clone)]
 pub(super) struct GoHelper<'a> {
-    pub(super) param_index: usize,
-    pub(super) param_name: String,
+    pub(super) params: HashMap<String, RouterState>,
     pub(super) body: Node<'a>,
     pub(super) returns_router: bool,
 }
@@ -104,30 +110,7 @@ pub(super) fn is_router_type(raw: &str) -> bool {
     )
 }
 
-pub(super) fn seed_params(func: Node<'_>, source: &str) -> HashMap<String, RouterState> {
-    let mut env = HashMap::new();
-    let Some(params) = func.child_by_field_name("parameters") else {
-        return env;
-    };
-    let mut cursor = params.walk();
-    for param in params
-        .named_children(&mut cursor)
-        .filter(|n| n.kind() == "parameter_declaration")
-    {
-        let ty = param
-            .child_by_field_name("type")
-            .and_then(|t| source.get(t.byte_range()))
-            .unwrap_or("");
-        let state = super::fields::declared_router(ty);
-        let mut inner = param.walk();
-        for name in param.children_by_field_name("name", &mut inner) {
-            if let Some(id) = source.get(name.byte_range()) {
-                env.insert(id.to_string(), state.clone());
-            }
-        }
-    }
-    env
-}
+include!("parameters.rs");
 
 pub(super) fn eval_receiver(
     expr: Node<'_>,
@@ -135,6 +118,10 @@ pub(super) fn eval_receiver(
     env: &HashMap<String, RouterState>,
 ) -> RouterState {
     match expr.kind() {
+        "index_expression" => indexed_group(expr, source, env),
+        "variadic_argument" => expr
+            .named_child(0)
+            .map_or(RouterState::NotRouter, |n| eval_receiver(n, source, env)),
         "selector_expression" => env
             .get(&source[expr.byte_range()])
             .cloned()

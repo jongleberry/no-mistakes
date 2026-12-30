@@ -62,7 +62,8 @@ impl PreparedTestProjects {
 
     #[doc(hidden)]
     pub fn project_filters(&self) -> Vec<(TestRunner, ProjectTestFilter)> {
-        self.projects
+        let mut filters: Vec<_> = self
+            .projects
             .iter()
             .filter_map(|(runner, projects)| {
                 projects.as_ref().ok().map(|projects| (*runner, projects))
@@ -74,7 +75,14 @@ impl PreparedTestProjects {
                     .flat_map(move |project| classification_filters(runner, project))
                     .map(move |filter| (runner, filter))
             })
-            .collect()
+            .collect();
+        if !self.linked_discovery_tests.is_empty() {
+            filters.extend(linked_discovery::linked_test_filters(
+                &self.root,
+                &self.linked_discovery_tests,
+            ));
+        }
+        filters
     }
 
     #[doc(hidden)]
@@ -83,7 +91,7 @@ impl PreparedTestProjects {
     }
 
     #[doc(hidden)]
-    pub(crate) fn graph_route_occurrences(&self) -> &BTreeMap<PathBuf, Vec<crate::codebase::playwright_facts::integration::RouteOccurrence>> {
+    pub fn graph_route_occurrences(&self) -> &BTreeMap<PathBuf, Vec<crate::codebase::playwright_facts::integration::RouteOccurrence>> {
         &self.graph_route_occurrences
     }
 
@@ -91,7 +99,7 @@ impl PreparedTestProjects {
     /// Callers must not fall back to reparsing configuration when this returns
     /// `None`; the runner was simply not requested for this invocation.
     #[doc(hidden)]
-    pub(crate) fn prepared_projects(&self, runner: TestRunner) -> Option<&[ConfigProject]> {
+    pub fn prepared_projects(&self, runner: TestRunner) -> Option<&[ConfigProject]> {
         self.projects
             .get(&runner)
             .and_then(|projects| projects.as_ref().ok())
@@ -122,11 +130,13 @@ impl PreparedTestProjects {
         }
     }
 
-    pub(crate) fn dotnet_facts(&self) -> Option<&crate::codebase::dotnet::DotnetFactMap> {
+    #[doc(hidden)]
+    pub fn dotnet_facts(&self) -> Option<&crate::codebase::dotnet::DotnetFactMap> {
         self.dotnet_facts.as_ref()
     }
 
-    pub(crate) fn swift_facts(&self) -> Option<&crate::codebase::swift::SwiftFactMap> {
+    #[doc(hidden)]
+    pub fn swift_facts(&self) -> Option<&crate::codebase::swift::SwiftFactMap> {
         self.swift_facts.as_ref()
     }
 

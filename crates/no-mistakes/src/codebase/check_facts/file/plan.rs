@@ -154,11 +154,18 @@ pub(super) fn requires_parse(
 
 impl CheckFactPlan {
     pub(in crate::codebase::check_facts) fn accepts_script(&self, path: &Path) -> bool {
-        crate::codebase::dependencies::extract::is_indexable(path) || self.component_arguments(path)
+        crate::codebase::dependencies::extract::is_indexable(path) || self.component_script(path)
     }
 
-    pub(super) fn component_arguments(&self, path: &Path) -> bool {
-        crate::codebase::ts_source::is_component(path) && self.requires_arguments(path)
+    pub(super) fn component_script(&self, path: &Path) -> bool {
+        crate::codebase::ts_source::is_component(path)
+            && ((self.graph.function_calls || self.requires_call_sites(path))
+                && self
+                    .component_calls
+                    .as_ref()
+                    // Excluded owners can load included external scripts.
+                    .is_some_and(|scope| !super::is_mdx_file(path) || scope.applies(path))
+                || self.requires_arguments(path))
     }
 
     fn requires_arguments(&self, path: &Path) -> bool {
@@ -190,4 +197,8 @@ fn scoped_rule_requires_parse(plan: &CheckFactPlan, path: &Path) -> bool {
         || plan.test_body_paths.contains(path)
         || plan.test_reliability_paths.contains_key(path)
         || crate::codebase::postgres_analysis::identifier_plan::member_evidence(plan)
+}
+
+pub(super) fn needs_fixture_exports(plan: &CheckFactPlan, has_export: bool) -> bool {
+    has_export && (plan.playwright_fixture_support || plan.playwright_test_flow)
 }

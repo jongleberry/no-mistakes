@@ -470,3 +470,6 @@ fn setup_write_plan(runner: &str, form: &str, changed: &str) -> Value {
 
 #[path = "cli_partial_runner_settings/runtime.rs"]
 mod runtime;
+
+#[path = "cli_partial_runner_settings/setup_reads.rs"]
+mod setup_reads;

@@ -38,7 +38,7 @@ pub(in crate::integration_tests::test_config) fn evaluate<'a>(
 
 /// A setup file that is written relative to the config file: `require.resolve("./setup.js")`
 /// or `path.join(__dirname, "setup.js")`.
-pub(in super::super) fn evaluate_file<'a>(
+pub(in crate::integration_tests::test_config) fn evaluate_file<'a>(
     value: &'a Expression<'a>,
     bindings: Bindings<'_, 'a>,
 ) -> Option<String> {

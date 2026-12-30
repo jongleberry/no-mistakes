@@ -1,5 +1,6 @@
 use super::alias_fallthrough::is_provided_without_alias;
 use super::ignored::import_candidates;
+use super::roles::{resolve_target_roles, RoleRequest};
 use super::{ImportRow, Status};
 use crate::codebase::dependencies::extract::{ExtractedImport, ImportKind};
 use crate::codebase::ts_resolver::{ImportResolver, VisiblePathLookup};
@@ -7,22 +8,12 @@ use crate::codebase::ts_source::{facts::TsFileFacts, SourceStore};
 use crate::codebase::workspace_resolution::IndexedWorkspaceMap;
 use std::path::Path;
 
-pub(super) fn kind_str(kind: ImportKind) -> &'static str {
-    match kind {
-        ImportKind::Static => "static",
-        ImportKind::Type => "type",
-        ImportKind::Dynamic => "dynamic",
-        ImportKind::Require => "require",
-        ImportKind::RequireResolve => "require-resolve",
-    }
-}
-
 include!("importer.rs");
 
 /// Both standalone and prepared reports resolve the same collected facts.
 pub(super) fn classify(
     imp: &ExtractedImport,
-    equals_index: Option<usize>,
+    index: usize,
     source: &str,
     importer: Importer<'_>,
     resolver: &ImportResolver,
@@ -30,25 +21,15 @@ pub(super) fn classify(
     visible: &dyn VisiblePathLookup,
 ) -> ImportRow {
     if imp.computed {
-        return ImportRow {
-            specifier: source.to_owned(),
-            kind: kind_str(imp.kind),
-            status: Status::Unresolved,
-            resolved: None,
-            computed: true,
-            ignored_by: None,
-            candidates: Vec::new(),
-        };
+        return computed(source, imp.kind);
     }
     let specifier = imp.specifier.as_str();
+    let equals_index = index
+        .checked_sub(importer.facts.imports.len())
+        .filter(|&i| i < importer.facts.namespaces.import_equals.len());
     let equals = equals_index.is_some();
-    let ambient = equals_index.is_some_and(|index| {
-        importer
-            .facts
-            .namespaces
-            .ambient_import_equals
-            .contains(&index)
-    });
+    let ambient_imports = &importer.facts.namespaces.ambient_import_equals;
+    let ambient = equals_index.is_some_and(|index| ambient_imports.contains(&index));
     let erased = ambient || importer.is_erased(imp, equals);
     let operation = if equals {
         ImportKind::Require
@@ -68,28 +49,8 @@ pub(super) fn classify(
     } else {
         resolver.classify_import(specifier, importer.file, workspace, visible, operation)
     };
-    // An alias with a file comes before a workspace package of the same name.
-    // Workspace targets use the graph's visible projection.
-    let answers = |path: &&Path| !is_declaration_file(path) || erased;
-    // A declaration file answers only an erased import, so a value load whose
-    // TypeScript target is a declaration still needs the runtime entry that
-    // carries the implementation. The fallback cannot leak a mode-inconsistent
-    // answer: it fires only when TypeScript resolution did select the package.
-    let typescript_owned = erased || matches!(imp.kind, ImportKind::Static | ImportKind::Type);
-    let selected = classification.resolver_path();
-    let runtime = classification.workspace_path().filter(answers);
-    let target_path = if !classification.typescript_workspace_checked() {
-        selected.filter(answers).or(runtime)
-    } else if typescript_owned {
-        selected.and_then(|path| Some(path).filter(answers).or(runtime))
-    } else {
-        runtime
-    };
-    let ambiguous_export = erased
-        && !ambient
-        && imp.kind != ImportKind::Type
-        && !is_declaration_file(importer.file)
-        && importer.facts.erased_imports.exported_alias(specifier)
+    let target_path = selected_target(&classification, imp.kind, erased);
+    let ambiguous_export = importer.ambiguous_export(imp, erased, ambient)
         && target_path.is_some_and(is_declaration_file);
     let status = if ambiguous_export {
         Status::UnknownAlias
@@ -117,8 +78,10 @@ pub(super) fn classify(
         } else {
             Status::Unresolved
         }
-    } else if resolver.matches_alias(specifier)
-        && !is_provided_without_alias(specifier, importer.file, workspace, importer.sources)
+    } else if (!erased
+        && resolver.rejects_runtime_subpath(specifier, importer.file, importer.sources))
+        || (resolver.matches_alias(specifier)
+            && !is_provided_without_alias(specifier, importer.file, workspace, importer.sources))
     {
         Status::Unresolved
     } else {
@@ -137,6 +100,22 @@ pub(super) fn classify(
     } else {
         Vec::new()
     };
+    let roles = resolve_target_roles(RoleRequest {
+        specifier,
+        require_load: imp.kind == ImportKind::Require,
+        compiler_reference: importer
+            .facts
+            .compiler_reference(importer.file, imp.kind, index),
+        status,
+        erased: ambient
+            || importer
+                .facts
+                .import_is_erased(importer.file, imp, equals, importer.role_emit),
+        importer,
+        classification: &classification,
+        target_path,
+        visible,
+    });
     ImportRow {
         specifier: source.to_owned(),
         kind: kind_str(imp.kind),
@@ -144,6 +123,8 @@ pub(super) fn classify(
         resolved: target_path
             .filter(|_| !ambiguous_export)
             .map(|path| super::super::shared::rel_str(path, importer.root)),
+        compiler_target: roles.compiler,
+        runtime_target: roles.runtime,
         computed: false,
         ignored_by: None,
         candidates,
@@ -158,52 +139,53 @@ pub(super) fn import_rows(
     workspace: &IndexedWorkspaceMap,
     visible: &dyn VisiblePathLookup,
 ) -> Vec<ImportRow> {
-    let row = |imp: &ExtractedImport, source: &str, equals| {
-        classify(imp, equals, source, importer, resolver, workspace, visible)
+    let row = |imp: &ExtractedImport, source: &str, index| {
+        classify(imp, index, source, importer, resolver, workspace, visible)
     };
     let mut rows = Vec::new();
-    for (imp, source) in importer.facts.imports_with_source() {
-        rows.push(row(imp, source, None));
+    for (index, (imp, source)) in importer.facts.imports_with_source().enumerate() {
+        rows.push(row(imp, source, index));
         if let Some(type_import) = imp.mixed_type_operation() {
-            rows.push(row(&type_import, source, None));
+            rows.push(row(&type_import, source, index));
         }
     }
-    for (index, imp) in importer.facts.namespaces.import_equals.iter().enumerate() {
-        rows.push(row(imp, &imp.specifier, Some(index)));
+    for (index, imp) in importer
+        .facts
+        .namespaces
+        .import_equals
+        .iter()
+        .chain(&importer.facts.jsdoc.imports)
+        .enumerate()
+    {
+        rows.push(row(
+            imp,
+            &imp.specifier,
+            importer.facts.imports.len() + index,
+        ));
     }
     rows
 }
 
-/// Rows for `import.meta.glob` alias patterns or bases that no tsconfig path
-/// names. A resolvable alias glob is an ordinary import and gets no row.
-pub(super) fn unresolved_glob_alias_rows(
-    globs: &[no_mistakes_ts_facts::extract::ImportMetaGlob],
-    resolver: &ImportResolver,
-) -> Vec<ImportRow> {
-    // The visitor reaches a call twice, so one call's inputs can repeat in
-    // order (`a, b, a, b`); deduplicate by `(line, input)` while keeping order.
-    let mut seen = crate::fx::fx_set();
-    globs
-        .iter()
-        .flat_map(|glob| {
-            glob.alias_inputs
-                .iter()
-                .map(move |input| (glob.line, input))
-        })
-        .filter(|(_, input)| !resolver.matches_alias(input.strip_prefix('!').unwrap_or(input)))
-        .filter(|(line, input)| seen.insert((*line, input.as_str())))
-        .map(|(_, input)| ImportRow {
-            specifier: input.clone(),
-            kind: kind_str(ImportKind::Dynamic),
-            status: Status::Unresolved,
-            resolved: None,
-            computed: true,
-            ignored_by: None,
-            candidates: Vec::new(),
-        })
-        .collect()
+pub(super) fn computed(specifier: &str, kind: ImportKind) -> ImportRow {
+    ImportRow {
+        specifier: specifier.to_owned(),
+        kind: kind_str(kind),
+        status: Status::Unresolved,
+        resolved: None,
+        compiler_target: None,
+        runtime_target: None,
+        computed: true,
+        ignored_by: None,
+        candidates: Vec::new(),
+    }
 }
 
-#[cfg(test)]
-#[path = "classification_tests.rs"]
-mod classification_tests;
+pub(super) fn kind_str(kind: ImportKind) -> &'static str {
+    match kind {
+        ImportKind::Static => "static",
+        ImportKind::Type => "type",
+        ImportKind::Dynamic => "dynamic",
+        ImportKind::Require => "require",
+        ImportKind::RequireResolve => "require-resolve",
+    }
+}

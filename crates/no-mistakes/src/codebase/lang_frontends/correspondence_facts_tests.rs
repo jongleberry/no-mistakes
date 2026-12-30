@@ -72,3 +72,109 @@ fn each_go_file_is_parsed_once_for_the_graph_and_the_rule() {
         .keys()
         .all(|path| names.subject(path).is_some()));
 }
+
+#[test]
+fn php_java_and_kotlin_reuse_discovery_trees_and_parse_each_file_once() {
+    let root = fixture("../../test-cases/codebase-analysis/lang-frontend-single-parse/fixture");
+    let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::new(&root);
+    let visible = snapshot.paths_for(&root);
+    let sources = snapshot.source_store_for(&root);
+    let config =
+        crate::config::v2::load_v2_config_from_source_store(&root, None, &visible, &sources)
+            .expect("load fixture config");
+    let lang_config = LangFrontendConfig {
+        php_apps: config.tests.php.apps.clone(),
+        java_packages: config.tests.java.packages.clone(),
+        kotlin_packages: config.tests.kotlin.packages.clone(),
+        ..Default::default()
+    };
+
+    crate::ast::begin_parse_count(&root);
+    let php_discovered = crate::codebase::test_discovery::discover_tests_with_snapshot(
+        &root,
+        &config,
+        crate::codebase::test_discovery::TestRunner::Php,
+        &snapshot,
+    )
+    .expect("discover php");
+    let _java_discovered = crate::codebase::test_discovery::discover_tests_with_snapshot(
+        &root,
+        &config,
+        crate::codebase::test_discovery::TestRunner::Java,
+        &snapshot,
+    )
+    .expect("discover java");
+    let _kotlin_discovered = crate::codebase::test_discovery::discover_tests_with_snapshot(
+        &root,
+        &config,
+        crate::codebase::test_discovery::TestRunner::Kotlin,
+        &snapshot,
+    )
+    .expect("discover kotlin");
+
+    let facts = collect_all_lang_facts(&root, &visible, &lang_config, &sources);
+    let parsed = facts.correspondence(&sources);
+    let counts = crate::ast::finish_parse_count(&root);
+
+    let php_base = root.join("php/tests/LedgerBase.php");
+    let php_test = root.join("php/tests/LedgerTest.php");
+    assert!(php_discovered.support.contains(&php_base));
+    assert!(php_discovered.tests.contains(&php_test));
+
+    let expected_parsed: Vec<_> = visible
+        .iter()
+        .filter(|path| {
+            matches!(
+                path.extension().and_then(|ext| ext.to_str()),
+                Some("php" | "java" | "kt")
+            )
+        })
+        .cloned()
+        .collect();
+    assert_eq!(expected_parsed.len(), 9, "{expected_parsed:?}");
+    for path in &expected_parsed {
+        assert_eq!(counts.get(path).copied(), Some(1), "{path:?}: {counts:?}");
+    }
+    assert!(!counts.contains_key(&root.join("php/composer.json")));
+
+    let php_symbols = parsed.subject(&php_test).expect("php test symbols");
+    assert!(
+        php_symbols.references.contains("demo.tests.ledgerbase"),
+        "{php_symbols:?}"
+    );
+    assert!(
+        php_symbols.php_imports.contains("demo.ledger"),
+        "{php_symbols:?}"
+    );
+    assert!(
+        php_symbols.declarations.contains("demo.tests.ledgertest"),
+        "{php_symbols:?}"
+    );
+    assert!(facts
+        .php
+        .files
+        .get(&root.join("php/src/Ledger.php"))
+        .is_some_and(|file| file.declarations.iter().any(|name| name == "Ledger")));
+
+    let java_test = root.join("java/src/test/java/demo/LedgerTest.java");
+    let java_symbols = parsed.subject(&java_test).expect("java test symbols");
+    assert!(
+        java_symbols.references.contains("LedgerBase"),
+        "{java_symbols:?}"
+    );
+    assert!(
+        java_symbols.references.contains("Ledger"),
+        "{java_symbols:?}"
+    );
+
+    let kotlin_test = root.join("kotlin/src/test/kotlin/demo/LedgerTest.kt");
+    let kotlin_symbols = parsed.kotlin(&kotlin_test).expect("kotlin test symbols");
+    assert!(
+        kotlin_symbols.type_references.contains("LedgerBase"),
+        "{kotlin_symbols:?}"
+    );
+    assert!(
+        kotlin_symbols.calls.contains("Ledger"),
+        "{kotlin_symbols:?}"
+    );
+}

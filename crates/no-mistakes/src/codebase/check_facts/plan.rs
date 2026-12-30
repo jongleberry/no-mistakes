@@ -2,6 +2,7 @@ mod call_sites;
 mod collected;
 mod location_demand;
 mod rule_scans;
+
 use std::sync::Arc;
 use std::{collections::HashSet, path::PathBuf};
 
@@ -47,6 +48,8 @@ pub struct CheckFactPlan {
     /// Exact call-source demand; broad `graph.call_sites` remains independent.
     #[doc(hidden)]
     pub call_site_paths: Arc<std::collections::BTreeSet<PathBuf>>,
+    #[doc(hidden)]
+    pub component_calls: Option<Arc<crate::codebase::rules::call_policy::ArgumentFactScope>>,
     #[doc(hidden)]
     pub forbidden_call_arguments:
         Option<Arc<crate::codebase::rules::call_policy::ArgumentFactScope>>,
@@ -177,12 +180,10 @@ pub struct CheckFactPlan {
     pub graph_context: crate::codebase::ts_source::facts::TsFactContext,
 }
 mod head_calls_only;
+mod lint_suppressions;
 mod merge;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;
-
-mod lint_suppressions;
-
 impl CheckFactPlan {
     // Graph and supplemental projections parse their own files. Include the
     // importer proof on that same program without adding executor scans.

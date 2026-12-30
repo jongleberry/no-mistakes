@@ -62,7 +62,6 @@ pub(super) fn apply_property(
     })?;
     Ok(())
 }
-
 pub(super) fn apply_method_property(
     options: &mut Options,
     property: &ObjectMethodProperty<'_>,
@@ -117,6 +116,7 @@ fn apply_accessor(
             ));
         }
         Some("test") => {
+            options.clear_test_root();
             options.test_aliases = Unknown;
             options.concurrent = Some(true);
             options.nested_test_scope = true;
@@ -143,6 +143,7 @@ fn apply_accessor(
 }
 
 fn clear_replaced_test_fields(options: &mut Options) {
+    options.clear_test_root();
     options.test_aliases = Default::default();
     options.test_alias_sources.clear();
     options.suites = Default::default();

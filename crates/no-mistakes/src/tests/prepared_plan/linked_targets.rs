@@ -1,4 +1,4 @@
-use super::{PreparedDependencies, PreparedTestPlanInputs, PreparedTestPlanRequest};
+use super::{PreparedTestPlanInputs, PreparedTestPlanRequest};
 use crate::tests::TestPlan;
 use no_mistakes::codebase::dependencies::graph::{DepGraph, EdgeKind, LinkedInputs, NodeId};
 use no_mistakes::codebase::ts_source::{is_under_configured_skip_directories, relative_slash_path};
@@ -13,32 +13,32 @@ pub(super) struct LinkedTargets {
 }
 
 impl PreparedTestPlanInputs {
-    pub(super) fn expand_links(&mut self, deps: &mut PreparedDependencies) -> LinkedTargets {
-        let mut links = no_mistakes::fx::fx_map();
-        let inventory = deps.sources.inventory();
-        for link in inventory.symlink_paths() {
-            // Manual inputs already resolved their target during validation.
-            // For other links the OS follows chains and rejects cycles.
-            let resolved = self
-                .collected
-                .manual_aliases
-                .get(&relative_slash_path(&self.root, link))
-                .map(|target| self.root.join(target))
-                .or_else(|| link.canonicalize().ok())
-                .or_else(|| resolve_dangling_link(link));
-            if let Some(target) = resolved.filter(|path| path.starts_with(&self.root)) {
-                links.insert(link.to_path_buf(), target);
-            }
-        }
-        if links.is_empty() || (deps.changed_files.is_empty() && self.collected.deleted.is_empty())
-        {
+    pub(super) fn expand_links_for(
+        &mut self,
+        sources: &no_mistakes::codebase::ts_source::SourceStore,
+        changed_files: &mut Vec<PathBuf>,
+    ) -> LinkedTargets {
+        if changed_files.is_empty() && self.collected.deleted.is_empty() {
             return LinkedTargets::default();
         }
+        let Some(inputs) = LinkedInputs::prepare(
+            sources,
+            &self.root,
+            &self.config.filesystem.skip_directories,
+            Some(&|link| {
+                self.collected
+                    .manual_aliases
+                    .get(&relative_slash_path(&self.root, link))
+                    .map(|target| self.root.join(target))
+            }),
+        ) else {
+            return LinkedTargets::default();
+        };
         // File links are inventory nodes with their own reverse edges. Directory
         // descendants are resolved by consumers without expanding the change set.
-        let changed: std::collections::HashSet<_> = deps.changed_files.iter().cloned().collect();
+        let changed: std::collections::HashSet<_> = changed_files.iter().cloned().collect();
         let mut aliases = BTreeMap::new();
-        for (link, target) in &links {
+        for (link, target) in &inputs.links {
             if changed.contains(target)
                 && !changed.contains(link)
                 && !is_under_configured_skip_directories(
@@ -54,41 +54,18 @@ impl PreparedTestPlanInputs {
         self.collected
             .authoritative_files
             .extend(aliases.keys().cloned());
-        deps.changed_files.extend(aliases.keys().cloned());
+        changed_files.extend(aliases.keys().cloned());
         let aliases = aliases
             .into_iter()
             .map(|(path, target)| (relative_slash_path(&self.root, &path), target))
             .collect();
         // Patch diagnostics are collected before the graph emits linked imports.
         // Both stages need the same request's bounded projection.
-        let inputs = deps.sources.plan_links.get_or_init(|| {
-            std::sync::Arc::new(LinkedInputs {
-                root: self.root.clone(),
-                directory_links: inventory.non_file_path_entry_paths().into_iter().collect(),
-                links,
-                skip: self.config.filesystem.skip_directories.clone(),
-            })
-        });
         LinkedTargets {
             aliases,
-            inputs: Some(inputs.clone()),
+            inputs: Some(inputs),
         }
     }
-}
-
-fn resolve_dangling_link(link: &Path) -> Option<PathBuf> {
-    let raw = std::fs::read_link(link).ok()?;
-    let joined = if raw.is_absolute() {
-        raw
-    } else {
-        link.parent()?.join(raw)
-    };
-    // Let the OS follow links before interpreting parent components.
-    let ancestor = joined.ancestors().find(|p| p.exists())?;
-    let rest = joined.strip_prefix(ancestor).ok()?;
-    Some(no_mistakes::codebase::ts_resolver::normalize_path(
-        &ancestor.canonicalize().ok()?.join(rest),
-    ))
 }
 
 impl PreparedTestPlanRequest {

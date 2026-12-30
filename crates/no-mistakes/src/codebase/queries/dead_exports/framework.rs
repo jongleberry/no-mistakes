@@ -1,15 +1,13 @@
 use super::super::shared::Target;
 use super::next;
-use crate::codebase::config::VITE_CONFIG_NAMES;
-use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_symbols::Export;
-use crate::config::v2::schema::{NoMistakesConfig, ProjectType};
+use crate::config::v2::schema::NoMistakesConfig;
 use crate::integration_tests::project_config::{resolve_config_path, vitest_root_config};
 use crate::integration_tests::runner_config::{
-    prepare_vitest_configs_with_catalog, RunnerConfigSpec,
+    prepare_vitest_configs_with_catalog, ParsedRunnerConfigs, PreparedIntegrationRunnerConfigs,
+    RunnerConfigSpec,
 };
 use crate::integration_tests::types::Framework;
-use std::path::Path;
 use std::sync::Arc;
 
 pub(super) fn contract(
@@ -24,20 +22,47 @@ pub(super) fn contract(
     if vitest_active {
         return Some("vitest-config");
     }
-    vite_config(target, config).then_some("vite-config")
+    super::vite::vite_config(target, config).then_some("vite-config")
 }
 
-/// Whether the configured Vitest selection consumes this config file, either
-/// directly or as a static project config another selected config names.
-pub(super) fn vitest_config(
+#[derive(PartialEq)]
+pub(super) enum Selection {
+    Active,
+    Unknown,
+    Inactive,
+}
+
+pub(super) fn analyze(
+    target: &Target,
+    config: &NoMistakesConfig,
+) -> anyhow::Result<(super::super::reverse::ReverseAnalysis, Selection)> {
+    use super::super::reverse;
+    let vitest = &config.tests.vitest;
+    // A local name can resolve to the default export. Apply selection to the
+    // resolved value in contract(), after the shared runner and symbol pass.
+    if vitest.configs.is_none() && vitest.projects.is_empty() {
+        return Ok((
+            reverse::build_reverse_analysis(target)?,
+            Selection::Inactive,
+        ));
+    }
+    let mut owner = target.prepare_reverse()?;
+    let (prepared, selected) = prepare(target, config, &owner.tsconfig_catalog);
+    let (facts, selection) = collect(target, owner.graph_files.indexable(), prepared, selected);
+    let plan = facts.plan();
+    let (facts, omitted) = reverse::complete_reverse_facts(target, &mut owner, facts, plan)?;
+    Ok((
+        reverse::finish_reverse_analysis(target, &owner, facts, omitted),
+        selection,
+    ))
+}
+
+fn prepare(
     target: &Target,
     config: &NoMistakesConfig,
     tsconfig_catalog: &Arc<crate::codebase::ts_resolver::TsConfigCatalog>,
-) -> bool {
+) -> (PreparedIntegrationRunnerConfigs, bool) {
     let vitest = &config.tests.vitest;
-    if vitest.configs.is_none() && vitest.projects.is_empty() {
-        return false;
-    }
     let visible = target.visible_paths.paths_for(&target.root);
     let mut prepared = prepare_vitest_configs_with_catalog(
         &target.root,
@@ -55,7 +80,7 @@ pub(super) fn vitest_config(
         if let Some(raw) = vitest_root_config(&target.root, target.visible_files()) {
             let path = resolve_config_path(&target.root, &raw);
             if path == target.abs_file {
-                return true;
+                return (prepared, true);
             }
             // A workspace owns project discovery even when a root config supplies options.
             if prepared.specs.is_empty() {
@@ -67,70 +92,84 @@ pub(super) fn vitest_config(
             }
         }
     }
-    if prepared
+    let selected = prepared
         .specs
         .iter()
-        .any(|spec| spec.path == target.abs_file)
-    {
-        return true;
-    }
-    if prepared.specs.is_empty() {
-        return false;
-    }
-    let projects = prepared
-        .parse_all()
-        .and_then(|parsed| parsed.projects_for(&prepared, Framework::Vitest));
-    projects.is_ok_and(|projects| {
-        projects.iter().any(|project| {
-            project
-                .additional_config()
-                .is_some_and(|path| resolve_config_path(&target.root, path) == target.abs_file)
-        })
-    })
+        .any(|spec| spec.path == target.abs_file);
+    (prepared, selected)
 }
 
-fn vite_config(target: &Target, config: &NoMistakesConfig) -> bool {
-    if !target
-        .abs_file
-        .file_name()
-        .and_then(|name| name.to_str())
-        .is_some_and(|name| VITE_CONFIG_NAMES.contains(&name))
-    {
-        return false;
-    }
-    let Some(parent) = target.abs_file.parent() else {
-        return false;
+// Runner configs and their imported helpers contribute ordinary reverse facts
+// from the same programs used to expand the project list.
+fn collect(
+    target: &Target,
+    files: &[std::path::PathBuf],
+    prepared: PreparedIntegrationRunnerConfigs,
+    selected: bool,
+) -> (crate::codebase::ts_source::facts::TsFactMap, Selection) {
+    use crate::codebase::check_facts::{
+        collect_check_facts_with_graph_files_playwright_sources_and_session, CheckFactPlan,
     };
-    let parent = normalize_path(parent);
-    // Vite loads the first existing default config in its search order.
-    if VITE_CONFIG_NAMES
-        .iter()
-        .map(|name| parent.join(name))
-        .find(|path| target.visible_files().contains(path))
-        .as_ref()
-        != Some(&target.abs_file)
-    {
-        return false;
+    use crate::codebase::ts_source::facts::{TsFactMap, TsFactPlan};
+    let graph = TsFactPlan {
+        module_reads: true,
+        ..TsFactPlan::imports_and_symbols()
+    };
+    if selected || prepared.specs.is_empty() {
+        return (
+            super::super::reverse::collect_reverse_facts(target, files, graph),
+            if selected {
+                Selection::Active
+            } else {
+                Selection::Inactive
+            },
+        );
     }
-    let inferred = target
-        .sources
-        .inferred_roots_for_projects(&target.root, config.projects.values());
-    config
-        .projects
-        .values()
-        .filter(|project| project.type_.as_ref() == Some(&ProjectType::Vitejs))
-        .any(|project| {
-            project_root(&target.root, project.root.as_deref(), &inferred)
-                .is_some_and(|root| root == parent)
-        })
+    let prepared = Arc::new(prepared);
+    let shared = collect_check_facts_with_graph_files_playwright_sources_and_session(
+        &target.session,
+        &target.root,
+        (Vec::new(), files.to_vec()),
+        CheckFactPlan {
+            graph,
+            integration_runner_configs: Some(Arc::clone(&prepared)),
+            ..Default::default()
+        },
+        None,
+        Arc::clone(&target.sources),
+    );
+    let facts = TsFactMap::from_shared_iter_with_plan(
+        shared
+            .ts
+            .iter()
+            .map(|(path, file)| (path.clone(), Arc::clone(&file.ts))),
+        graph,
+    );
+    let parsed = ParsedRunnerConfigs::with_files(shared.integration_runner_configs);
+    let selection = match parsed.projects_for(&prepared, Framework::Vitest) {
+        Ok(projects)
+            if projects.iter().any(|project| {
+                project
+                    .additional_config()
+                    .is_some_and(|path| resolve_config_path(&target.root, path) == target.abs_file)
+            }) =>
+        {
+            Selection::Active
+        }
+        Ok(_) if parsed.unread_vitest(&prepared).is_empty() => Selection::Inactive,
+        _ if project_config_name(&target.abs_file) => Selection::Unknown,
+        _ => Selection::Inactive,
+    };
+    (facts, selection)
 }
 
-fn project_root(
-    root: &Path,
-    configured: Option<&str>,
-    inferred: &crate::codebase::config::InferredRoots,
-) -> Option<std::path::PathBuf> {
-    configured
-        .map(|path| normalize_path(&crate::config::resolve(root, Path::new(path))))
-        .or_else(|| inferred.vitejs.as_ref().and_then(|root| root.clone()))
+// Vitest's resolveTestProjectConfigs applies CONFIG_REGEXP to both explicit
+// files and glob matches. Directory discovery uses a narrower extension list.
+fn project_config_name(path: &std::path::Path) -> bool {
+    static NAME: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        regex::Regex::new(r"^vite(?:st)?(?:\.[a-zA-Z0-9_-]+)?\.config\.").unwrap()
+    });
+    path.file_name()
+        .and_then(|name| name.to_str())
+        .is_some_and(|name| NAME.is_match(name))
 }

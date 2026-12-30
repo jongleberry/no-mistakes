@@ -336,7 +336,7 @@ test(
       ["main.ts", ["dew.css.js", "flow.scss.js", "twig.tsx.js"]],
       ["literal.ts", ["real.tsx"]],
       ["types.ts", ["rain.css.d.ts"]],
-      ["value.ts", ["rain.css.js"]],
+      ["value.ts", ["rain.css.d.ts", "rain.css.js"]],
       ["implicit/entry.ts", ["dew.css.js"]],
       ["birch/barrel.mts", ["dew.css.js"]],
       ["elm/barrel.mts", ["dew.css.js"]],

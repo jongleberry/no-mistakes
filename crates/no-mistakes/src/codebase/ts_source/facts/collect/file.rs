@@ -101,7 +101,11 @@ fn collect_file_facts_unchecked(
                             facts
                         },
                     )
-                } else if let Some(proj) = super::components::script(path, &source) {
+                } else if let Some(proj) = super::components::project(
+                    path,
+                    &source,
+                    plan.function_calls || plan.call_sites || plan.call_arguments,
+                ) {
                     let projected = Arc::<str>::from(proj.text);
                     session.with_recovered_component_program(
                         path,
@@ -118,6 +122,7 @@ fn collect_file_facts_unchecked(
                                 None,
                                 stored_source,
                             );
+                            facts.component_scripts = proj.scripts;
                             if facts.component_resource_gap.is_none() {
                                 facts.component_resource_gap = proj.gap.or(parse_error);
                             }

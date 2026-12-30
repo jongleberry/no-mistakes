@@ -39,6 +39,10 @@ impl Timers {
         self.bindings.get(&id.span.start).copied()
     }
 
+    pub(crate) fn same_binding_at(&self, start: usize, binding: u32) -> bool {
+        u32::try_from(start).is_ok_and(|offset| self.bindings.get(&offset) == Some(&binding))
+    }
+
     pub fn global_undefined(&self, id: &oxc_ast::ast::IdentifierReference<'_>) -> bool {
         id.name == "undefined" && !self.bindings.contains_key(&id.span.start)
     }

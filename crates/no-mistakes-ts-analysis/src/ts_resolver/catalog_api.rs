@@ -73,6 +73,7 @@ impl TsConfigCatalog {
             forced: true,
             covering_ownership: false,
             has_emit_layouts,
+            has_linked_configs: false,
             build_diagnostics,
             diagnostics: Mutex::new(BTreeSet::new()),
             runtime_diagnostics_gate: Mutex::new(()),
@@ -153,6 +154,12 @@ impl TsConfigCatalog {
     /// request-local and is only meaningful with this catalog instance.
     pub fn resolver_scope_index_for(&self, importing_file: &Path) -> Option<usize> {
         self.selection(importing_file)
+    }
+
+    fn scoped_selection(&self, file: &Path, session: &dyn ResolverSession) -> Option<usize> {
+        self.select(file, |p| session.importer_alias(p).map(|alias| alias.to_path_buf()), &|file, candidates| {
+            self.push_diagnostic(self.ambiguity(file, candidates));
+        })
     }
 
     pub fn resolver_scope_at(

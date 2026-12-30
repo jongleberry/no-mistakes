@@ -1,7 +1,7 @@
 pub(crate) mod integration {
     pub use no_mistakes_playwright::facts::integration::*;
 
-    pub(crate) fn configured(config: &crate::config::v2::NoMistakesConfig) -> bool {
+    pub fn configured(config: &crate::config::v2::NoMistakesConfig) -> bool {
         !config.tests.playwright.route_coverage_sources.is_empty()
             || config
                 .tests

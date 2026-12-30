@@ -1,0 +1,13 @@
+rules:
+  - name: restricted-mode
+    rule: forbidden-calls
+    scope: repository
+    options:
+      unanalyzable: advise
+      roots: [{ file: Panel.vue }, { file: Panel.astro }, { file: Panel.svelte }, { file: External.vue }, { file: Missing.vue }]
+      traversal: file
+      unknownArguments: ignore
+      targets:
+        - moduleExport: { module: 'example-api', export: execute }
+          whenArguments:
+            all: [{ position: 0, equals: restricted }]

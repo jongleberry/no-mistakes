@@ -1,5 +1,5 @@
 //! Checks native HTML controls nested in JSX, directly or through components.
-pub mod extract;
+mod extract;
 mod link;
 mod report;
 #[cfg(test)]

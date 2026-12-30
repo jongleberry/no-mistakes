@@ -137,7 +137,8 @@ pub(super) fn setup_dependency(
     let declaration_line =
         crate::codebase::ts_source::line_number(ctx.source, expression.span().start) as u32;
     let resolved_expression = shared::expression_value(expression, &ctx.bindings);
-    let specifier = shared::optional_string(resolved_expression, ctx.source);
+    let specifier = shared::optional_string(resolved_expression, ctx.source)
+        .or_else(|| super::setup_paths::filename(resolved_expression, ctx));
     let trigger_paths = if specifier.is_none() {
         super::dynamic_triggers::dynamic_trigger_paths(expression, ctx)
     } else {

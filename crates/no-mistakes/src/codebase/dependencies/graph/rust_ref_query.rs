@@ -108,14 +108,16 @@ fn rust_name_matches(
     {
         return fallback();
     }
+    // A Cargo override makes the package closure open. A written path
+    // still identifies a candidate for the reference-only projection.
+    let unraw = name.strip_prefix("r#").unwrap_or(name);
+    if src_members.has_named_item(&target.path, unraw) {
+        return true;
+    }
     let source_pkgs = compiling_packages(EdgeKind::RustUse, facts, file, &[]);
     let target_pkgs = compiling_packages(EdgeKind::RustUse, facts, target, &[]);
     if name_match(facts, source_pkgs.as_deref(), target_pkgs.as_deref()) == NameMatch::Open {
         return fallback();
-    }
-    let unraw = name.strip_prefix("r#").unwrap_or(name);
-    if src_members.has_named_item(&target.path, unraw) {
-        return true;
     }
     if dst_members.has_impl_member(name)
         && Written::new(facts, file).impl_proven_with(

@@ -1,0 +1,4 @@
+tests: {jest: {configs: [jest.pass.config.cjs]}}
+rules:
+  - rule: test-no-unmocked-dynamic-imports
+    scope: repository

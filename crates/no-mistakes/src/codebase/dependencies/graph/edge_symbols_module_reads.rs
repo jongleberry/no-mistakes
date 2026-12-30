@@ -49,14 +49,21 @@ fn collect_module_read_edges(
     edges: &[Edge],
     members: &NamespaceMembers,
     facts: &dyn TsFactLookup,
+    jsdoc_imports: bool,
     resolve: impl Fn(&str, ImportKind, &Path) -> Option<(NodeId, EdgeKind)> + Sync,
 ) -> Vec<Edge> {
     let reads: Vec<_> = files
         .par_iter()
         .flat_map_iter(|path| {
-            let reads = facts.get_ts_facts(path).map(untraced_module_reads);
-            reads.into_iter().flatten().filter_map(|read| {
-                let (target, kind) = resolve(&read.specifier, read.kind, path)?;
+            let file = facts.get_ts_facts(path);
+            let reads = file.into_iter().flat_map(untraced_module_reads)
+                .map(|read| (read.specifier.as_str(), read.kind, Some(read)));
+            let whole = file.filter(|_| jsdoc_imports).into_iter()
+                .flat_map(|file| &file.jsdoc.symbol_imports)
+                .filter(|import| import.imported == "*" && import.members.is_none())
+                .map(|import| (import.source.as_str(), ImportKind::Type, None));
+            reads.chain(whole).filter_map(|(source, kind, read)| {
+                let (target, kind) = resolve(source, kind, path)?;
                 let target = target.as_file().filter(|target| {
                     is_indexable(target) || crate::codebase::ts_source::is_component(target)
                 })?;
@@ -87,7 +94,7 @@ fn collect_module_read_edges(
     };
     let mut found = namespace_read_edges(edges, &exports, members);
     for (path, target, kind, read) in &reads {
-        let names = read_members(path, target, read, &exports, members);
+        let names = read.and_then(|read| read_members(path, target, read, &exports, members));
         let names = names.as_ref();
         let names = names.map(|names| names.iter().map(String::as_str).collect());
         for symbol in exports.read(target, names) {

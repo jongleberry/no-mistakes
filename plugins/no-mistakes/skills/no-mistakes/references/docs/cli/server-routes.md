@@ -7,6 +7,36 @@ forms, Symfony, Rust, ASP.NET, Spring Java/Kotlin, Phoenix verb literals and
 (`app/routes/users.$id.tsx` → `/users/:id`). Remix is not a Playwright
 frontend app: this index does not change Next.js coverage or fetches.
 
+FastAPI `APIRouter` and `include_router`, Gin and Echo group helpers, Actix
+scopes, Axum nesting and Rocket `mount` calls contribute one row per known
+mounted path. A Go helper can take multiple routers. Each route uses its
+receiver's argument, including groups derived from that parameter and
+forwarded to another helper in the same file, package or an explicitly
+imported package. For a Go import without an alias, the package declaration
+can supply the local name even when the import path ends in `/v2`.
+
+Rocket mounts and Actix services resolve handlers in the Cargo target
+that owns the registration. A test or example can have its own imports
+and handlers without redirecting a binary's routes. A binary can also
+refer to its library's handlers by crate name.
+
+When a known router or handler has an unreadable mount prefix, the report
+warns and keeps its unmounted path alongside any readable mounts. FastAPI
+uses `fastapi-route-unresolved`. A Go route whose parameter cannot be
+identified also keeps its raw path with a warning.
+
+Rocket recognizes `routes![...]` and builder chains starting with
+`rocket::build()` or `rocket::custom()`. An unreadable route list on a
+recognized mount produces a warning. It cannot identify which handlers to
+keep unmounted, so a handler mounted elsewhere may appear only at the known
+path. A variable receiver and variable route list alone do not identify a
+Rocket mount. Handlers with no visible mount keep their original paths.
+
+Check the warning location before using a raw route as an endpoint. For
+Go, match the argument at the receiver parameter's position. For Rust,
+check the module and block imports, including `use crate::handlers::{self}`,
+and disambiguate competing globs with an explicit import.
+
 A destructured router from a fixed awaited import keeps its Express mount
 prefix. For example, `const { default: child } = await import("./items")`
 can supply the router to `app.use("/api", child)`.
@@ -95,9 +125,12 @@ The router declaration can be exported. Chaining also works, as in
 When checking a GET registration, look for the handler. A direct one-argument
 Express or unknown receiver lookup such as `fields.get("shade")` contributes
 no route. A chained `router.route("/cloth").get(list)` has a handler.
-An Express app can chain a handler after `use`, `enable`, `disable` or a
-previous registration. For example, `app.use(auth).get("/cloth", list)`
-registers a GET route for `/cloth`.
+On a known Express app, chain a handler after `use`, `enable`, `disable`,
+two-argument `set`, `engine`, `param` or a previous registration such as `all`.
+Both `app.set('view engine', 'pug').get('/users', handler)` and
+`app.use(express.json()).route('/users').get(handler)` register `GET /users`.
+One-argument `set` and `get` read settings. Start a new chain on the app
+after either lookup or after `listen`, which returns a server.
 
 For Express, include the path constants, barrel files and router factories
 in the configured route sources. Use a string or a template without

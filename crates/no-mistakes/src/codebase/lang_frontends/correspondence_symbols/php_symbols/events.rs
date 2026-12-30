@@ -1,4 +1,4 @@
-use super::{children, resolve_class, text};
+use super::{children, class_spelling, resolve_class, text};
 use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::Node;
 
@@ -9,7 +9,7 @@ type Receiver<'a> = (usize, &'a str);
 #[derive(Default)]
 pub(super) struct Events<'a> {
     properties: BTreeSet<Receiver<'a>>,
-    calls: Vec<(Option<Receiver<'a>>, &'a str)>,
+    calls: Vec<(Option<Receiver<'a>>, String)>,
 }
 
 impl<'a> Events<'a> {
@@ -48,7 +48,10 @@ impl<'a> Events<'a> {
             | "function_call_expression"
             | "scoped_call_expression" => {
                 if let Some(message) = message(node, source) {
-                    self.calls.push((property(node, source), message));
+                    self.calls.push((
+                        property(node, source),
+                        class_spelling(namespace, message, imports),
+                    ));
                 }
             }
             _ => {}
@@ -60,7 +63,7 @@ impl<'a> Events<'a> {
             if receiver.is_some_and(|key| self.properties.contains(&key)) {
                 return None;
             }
-            Some(name.replace('\\', "."))
+            Some(name)
         })
     }
 }

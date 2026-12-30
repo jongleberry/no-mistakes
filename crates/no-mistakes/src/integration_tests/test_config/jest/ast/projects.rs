@@ -1,7 +1,12 @@
+use super::spreads::Scope;
 use super::{
-    line_number, parse_object_options, shared, unwrap_ts_wrappers, BTreeMap, BTreeSet, Expression,
-    GetSpan, JestProjectEntry, Result, Scope,
+    assign, parse_object_options, shared, unwrap_ts_wrappers, JestProjectEntry, JestRawOptions,
 };
+use crate::codebase::ts_source::line_number;
+use anyhow::Result;
+use oxc_ast::ast::Expression;
+use oxc_span::GetSpan;
+use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) fn extract_projects(
     value: &Expression<'_>,
@@ -22,6 +27,19 @@ pub(super) fn extract_projects(
         let resolved = unwrap_ts_wrappers(shared::expression_value(expr, bindings));
         if let Some(path_str) = shared::optional_string(resolved, source) {
             entries.push(JestProjectEntry::Path(path_str));
+            continue;
+        }
+        if let Some(call) = assign::as_object_assign(resolved) {
+            let mut child = JestRawOptions::default();
+            assign::apply_object_assign(
+                call,
+                bindings,
+                source,
+                scope,
+                &mut BTreeSet::new(),
+                &mut child,
+            )?;
+            entries.push(JestProjectEntry::Inline(Box::new(child)));
             continue;
         }
         let mut seen = BTreeSet::new();

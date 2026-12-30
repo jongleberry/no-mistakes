@@ -40,7 +40,8 @@ pub(crate) mod native_syntax_gaps;
 pub(crate) mod package_scope;
 mod partition;
 mod php;
-pub(crate) mod pytest;
+#[doc(hidden)]
+pub mod pytest;
 mod python;
 mod python_method_refs;
 mod python_symbol_types;

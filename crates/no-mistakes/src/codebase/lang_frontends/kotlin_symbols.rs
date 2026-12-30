@@ -22,7 +22,7 @@ pub(super) fn collect(source: &str) -> Option<KotlinSymbols> {
     })
 }
 
-fn collect_symbols(root: Node<'_>, source: &str) -> KotlinSymbols {
+pub(super) fn collect_symbols(root: Node<'_>, source: &str) -> KotlinSymbols {
     let mut symbols = KotlinSymbols::default();
     declarations(root, source, &mut symbols);
     let mut local_bindings: Bindings = BTreeMap::new();

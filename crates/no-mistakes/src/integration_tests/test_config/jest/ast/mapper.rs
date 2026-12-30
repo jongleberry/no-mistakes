@@ -26,7 +26,8 @@ impl JestRawOptions {
         &mut self,
         jest: &mut Option<Box<crate::integration_tests::types::JestMatchers>>,
     ) {
-        if self.mapper_unread || !self.module_extensions.is_empty() {
+        if self.mapper_unread || !matches!(self.module_extensions, super::ModuleExtensions::Inherit)
+        {
             let settings = jest.get_or_insert_default();
             settings.module_extensions = std::mem::take(&mut self.module_extensions);
             settings.unread_mapper_patterns = self.unread_mapper_patterns.take();

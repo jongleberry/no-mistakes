@@ -8,7 +8,8 @@ mod facade;
 #[path = "scoped_paths_alias.rs"]
 mod paths_alias;
 pub use facade::{
-    ImportResolution, ImportResolverFacade, MappedPrefixEntry, WorkspaceFallbackResolver,
+    compiler_local_target, ImportResolution, ImportResolverFacade, MappedPrefixEntry,
+    WorkspaceFallbackResolver,
 };
 
 include!("scoped_classify.rs");

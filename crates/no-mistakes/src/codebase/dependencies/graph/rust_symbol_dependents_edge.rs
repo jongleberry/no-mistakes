@@ -4,14 +4,14 @@ impl RustSymbolWalk<'_> {
         let mut onward_queue: VecDeque<(NodeId, usize)> = VecDeque::new();
         let mut onward_visited: FxHashMap<NodeId, usize> = fx_map();
         for (node, (depth, via)) in barrels {
-            merged.insert(node.clone(), NodeEntry { node, depth, via });
+            merged.insert(node.clone(), NodeEntry { node, depth, via, roles: ImportRoles::EMPTY });
         }
         let mut user_seeds: Vec<_> = users.into_iter().collect();
         user_seeds.sort_by(|a, b| (a.1 .0, &a.0).cmp(&(b.1 .0, &b.0)));
         for (node, (depth, via)) in user_seeds {
             onward_visited.insert(node.clone(), depth);
             onward_queue.push_back((node.clone(), depth));
-            merged.insert(node.clone(), NodeEntry { node, depth, via });
+            merged.insert(node.clone(), NodeEntry { node, depth, via, roles: ImportRoles::EMPTY });
         }
         while let Some((node, depth)) = onward_queue.pop_front() {
             if self.max_depth.is_some_and(|max| depth >= max) {
@@ -66,6 +66,7 @@ impl RustSymbolWalk<'_> {
                 node: neighbor.clone(),
                 depth: next_depth,
                 via: vec![*kind],
+                roles: ImportRoles::EMPTY,
             };
             merge_symbol_dependent(merged, entry);
         }

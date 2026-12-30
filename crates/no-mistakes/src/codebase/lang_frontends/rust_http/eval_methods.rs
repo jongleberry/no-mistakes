@@ -1,23 +1,19 @@
 use super::eval::{eval_expr, lit_str, RouterValue};
 use super::eval_mount::{apply_mount, apply_service};
+use super::resolve::EvalCtx;
 use crate::codebase::lang_frontends::http_evidence::{
     join_route_prefix, normalize_http_method, normalize_route_path, NativeRouteFact,
 };
 use std::collections::{HashMap, HashSet};
 use syn::{Expr, ExprMethodCall};
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "Dispatches router method evaluation over shared immutable context"
-)]
 pub(super) fn apply_method(
     method_name: &str,
     line: usize,
     mc: &ExprMethodCall,
     base: &mut RouterValue,
-    attrs: &HashMap<String, Vec<NativeRouteFact>>,
-    helpers: &HashMap<String, Vec<NativeRouteFact>>,
-    env: &HashMap<String, RouterValue>,
+    ctx: EvalCtx<'_>,
+    env: &mut HashMap<String, RouterValue>,
     mounted: &mut HashSet<String>,
 ) {
     let RouterValue::Routes(routes) = base else {
@@ -33,18 +29,10 @@ pub(super) fn apply_method(
         .map(|r| r.path.clone());
     match method_name {
         "route" => apply_route(line, mc, routes, active_resource, active_scope),
-        "nest" => apply_nest(mc, routes, attrs, helpers, env, mounted),
-        "merge" => apply_merge(mc, routes, attrs, helpers, env, mounted),
-        "service" => apply_service(
-            mc,
-            routes,
-            active_scope.as_deref(),
-            attrs,
-            helpers,
-            env,
-            mounted,
-        ),
-        "mount" => apply_mount(mc, routes, attrs, mounted),
+        "nest" => apply_nest(mc, routes, ctx, env, mounted),
+        "merge" => apply_merge(mc, routes, ctx, env, mounted),
+        "service" => apply_service(mc, routes, active_scope.as_deref(), ctx, env, mounted),
+        "mount" => apply_mount(mc, routes, ctx, mounted),
         _ => {}
     }
 }
@@ -100,9 +88,8 @@ fn apply_route(
 fn apply_nest(
     mc: &ExprMethodCall,
     routes: &mut Vec<NativeRouteFact>,
-    attrs: &HashMap<String, Vec<NativeRouteFact>>,
-    helpers: &HashMap<String, Vec<NativeRouteFact>>,
-    env: &HashMap<String, RouterValue>,
+    ctx: EvalCtx<'_>,
+    env: &mut HashMap<String, RouterValue>,
     mounted: &mut HashSet<String>,
 ) {
     let (Some(prefix), Some(sub_expr)) = (mc.args.first().and_then(lit_str), mc.args.get(1)) else {
@@ -111,7 +98,7 @@ fn apply_nest(
     if !prefix.starts_with('/') {
         return;
     }
-    let sub = eval_expr(sub_expr, attrs, helpers, env, mounted);
+    let sub = eval_expr(sub_expr, ctx, env, mounted);
     for mut r in sub.into_routes() {
         if !r.method.starts_with("__ACTIX_") {
             r.path = join_route_prefix(&prefix, &r.path);
@@ -123,13 +110,12 @@ fn apply_nest(
 fn apply_merge(
     mc: &ExprMethodCall,
     routes: &mut Vec<NativeRouteFact>,
-    attrs: &HashMap<String, Vec<NativeRouteFact>>,
-    helpers: &HashMap<String, Vec<NativeRouteFact>>,
-    env: &HashMap<String, RouterValue>,
+    ctx: EvalCtx<'_>,
+    env: &mut HashMap<String, RouterValue>,
     mounted: &mut HashSet<String>,
 ) {
     if let Some(sub_expr) = mc.args.first() {
-        let sub = eval_expr(sub_expr, attrs, helpers, env, mounted);
+        let sub = eval_expr(sub_expr, ctx, env, mounted);
         routes.extend(
             sub.into_routes()
                 .into_iter()

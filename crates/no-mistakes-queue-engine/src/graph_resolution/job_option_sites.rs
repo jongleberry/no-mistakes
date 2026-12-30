@@ -37,9 +37,27 @@ pub(crate) fn resolve_job_option_sites<R: ImportResolverFacade>(
         resolver,
         remapper,
     };
+    let mut gaps = Vec::new();
     let mut slots = Vec::new();
     let mut unnamed = Vec::new();
     for (path, file) in facts.iter() {
+        for (line, source) in &file.forwarding.namespace_calls {
+            let target = |path: &Path, source: &str| {
+                resolver
+                    .resolve(source, path)
+                    .and_then(|p| remapper.remap(&p))
+            };
+            let Some(module) = target(path, source) else {
+                continue;
+            };
+            let Some(exports) = facts.get(&module) else {
+                continue;
+            };
+            if !exports.queue_exports.is_empty() || !exports.forwarding.queue_namespaces.is_empty()
+            {
+                gaps.push((path.clone(), *line));
+            }
+        }
         let local = local_queues(path, file, queue_defs, definitions, resolver, remapper);
         for (index, site) in file.job_option_sites.iter().enumerate() {
             if let Some(resolved) = ctx.resolve_site(path, file, site, &local) {
@@ -47,6 +65,13 @@ pub(crate) fn resolve_job_option_sites<R: ImportResolverFacade>(
             } else if let (Some(binding), Some(_)) = (&site.binding, &file.required_job_options) {
                 let declared = receiver_declaration(facts, resolver, remapper, path, binding);
                 unnamed.extend(declared.map(|declared| (path.clone(), index, declared)));
+            }
+        }
+    }
+    for (path, line) in gaps {
+        if let Some(file) = facts.get_mut(&path) {
+            if file.required_job_options.is_some() || file.unbounded_job_retention.is_some() {
+                file.policy_notes.push((line, "Job options could not be judged because the receiver may be a queue from a module namespace. Import the queue by name.", crate::types::DiagnosticKind::PolicyNote));
             }
         }
     }

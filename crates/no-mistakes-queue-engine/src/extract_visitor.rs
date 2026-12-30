@@ -29,7 +29,6 @@ pub(super) use rate_limit::State as RateLimitState;
 mod wait_wrappers;
 mod waits;
 mod worker_sites;
-
 pub(super) struct QueueVisitor<'a> {
     pub path: &'a Path,
     pub source: &'a str,
@@ -138,10 +137,12 @@ impl<'a> Visit<'a> for QueueVisitor<'a> {
         walk::walk_export_default_declaration(self, decl);
     }
     fn visit_function(&mut self, func: &Function<'a>, flags: ScopeFlags) {
+        self.note_namespace_params(func.span, &func.params);
         self.note_wait_function(func);
         super::extract_factory::visit_function(self, func, flags);
     }
     fn visit_arrow_function_expression(&mut self, arrow: &ArrowFunctionExpression<'a>) {
+        self.note_namespace_params(arrow.span, &arrow.params);
         super::extract_factory::visit_arrow(self, arrow);
     }
     fn visit_switch_statement(&mut self, stmt: &SwitchStatement<'a>) {
@@ -179,6 +180,7 @@ impl<'a> Visit<'a> for QueueVisitor<'a> {
         super::extract_factory::visit_catch(self, clause);
     }
     fn visit_class(&mut self, class: &Class<'a>) {
+        self.note_namespace_fields(class);
         super::extract_factory::visit_class(self, class);
     }
     fn visit_static_block(&mut self, block: &StaticBlock<'a>) {

@@ -10,13 +10,16 @@ pub struct ModuleNameMapping {
     pub replacements: Vec<String>,
 }
 
+mod extensions;
+pub use extensions::ModuleExtensions;
+
 /// What rules read from one Jest project. The `include` of the project itself is wider
 /// when an option cannot be read, so that a test plan misses nothing.
 #[derive(Debug, Clone, Default)]
 pub struct JestMatchers {
     /// Known keys with runtime replacements. None means the keys are unknown too.
     pub unread_mapper_patterns: Option<Vec<String>>,
-    pub module_extensions: Vec<String>,
+    pub module_extensions: ModuleExtensions,
     pub include: Vec<String>,
     pub exclude: Vec<String>,
     /// Whether a `testMatch` or `testRegex` pattern is written, even one that cannot be

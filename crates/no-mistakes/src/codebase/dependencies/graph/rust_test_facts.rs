@@ -2,6 +2,8 @@ use super::{Edge, EdgeKind, NodeId, PathInterner};
 use crate::codebase::ts_source::SourceStore;
 use crate::fx::{fx_map, FxHashMap, PathSet};
 use std::path::{Path, PathBuf};
+/// File to its Cargo roots and module paths, for files with HTTP facts.
+pub(crate) type RouteScopes = std::collections::BTreeMap<PathBuf, Vec<(PathBuf, Vec<String>)>>;
 mod cargo_config;
 pub(crate) mod default_features;
 pub(crate) mod invocations;

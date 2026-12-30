@@ -1,83 +1,43 @@
-use crate::codebase::ts_source::relative_slash_path;
+use crate::codebase::analysis_session::AnalysisSession;
+use crate::codebase::ts_source::SourceStore;
+use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use anyhow::Result;
-use globset::{Glob, GlobSet, GlobSetBuilder};
-use no_mistakes_rule_kernel::finding::RuleFinding;
-
-use regex::Regex;
-use serde::Deserialize;
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use std::path::{Path, PathBuf};
-
-mod prefix;
-mod runner;
-use prefix::shell_pattern;
-
-use runner::is_managed_runner_only;
 
 pub const RULE_ID: &str = "no-git-identity-mutation";
 
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-pub(crate) struct Options {
-    pub(crate) exclude_paths: Vec<String>,
-    pub(crate) conditionally_allowed_workflows: Vec<String>,
+pub(crate) fn validate_rule(rule: &RuleDef) -> Result<()> {
+    (super::rule_set::ops_inline().no_git_identity_mutation_validate)(rule)
 }
 
-mod audit;
-mod commands;
-mod parsed;
-mod scan;
-pub use audit::diagnostics_prepared;
-use scan::{check_source, is_read_only_config_match};
-
-super::source_rule_entrypoints!(standalone);
+super::source_rule_entrypoints!();
 
 // The raw rule API leaves directive suppression to its caller.
 pub(crate) fn check_with_files_and_sources(
     root: &Path,
-    config: &crate::config::v2::NoMistakesConfig,
+    config: &NoMistakesConfig,
     files: &[PathBuf],
-    sources: &crate::codebase::ts_source::SourceStore,
+    sources: &SourceStore,
 ) -> Result<Vec<super::RuleFinding>> {
     diagnostics_prepared(root, config, files, sources, None, true).map(|result| result.findings)
 }
 
-pub(crate) fn build_exclude_globset(patterns: &[String]) -> GlobSet {
-    let mut builder = GlobSetBuilder::new();
-    for pat in patterns {
-        if let Ok(glob) = Glob::new(pat) {
-            builder.add(glob);
-        }
-    }
-    builder.build().expect("compiled globset")
-}
-
-pub(crate) fn build_patterns() -> [Regex; 3] {
-    [
-        // Allow line continuations (\<newline>) between `git config` and `user.`
-        shell_pattern(),
-        // Array form: ['git', 'config', ..., 'user.name|email', 'value']
-        Regex::new(
-            r#"(?ms)[`"']git[`"'].{0,500}?[`"']config[`"']\s*,\s*(?:[`"']--[a-zA-Z0-9-]+[`"']\s*,\s*)*[`"']user\.(name|email)[`"']\s*,\s*[^,\]\)]"#,
-        )
-        .expect("array pattern"),
-        // Helper form: git('config', ..., 'user.name|email', 'value')
-        Regex::new(
-            r#"(?m)(^|[^a-zA-Z0-9_])git\s*\(\s*[`"']config[`"']\s*,\s*(?:[`"']--[a-zA-Z0-9-]+[`"']\s*,\s*)*[`"']user\.(name|email)[`"']\s*,\s*[^,\]\)]"#,
-        )
-        .expect("helper pattern"),
-    ]
-}
-
-pub(crate) fn has_shell_shebang(content: &str) -> bool {
-    matches!(
-        no_mistakes_actions_engine::shebang::interpreter(content).as_deref(),
-        Some("sh" | "bash" | "zsh" | "fish" | "dash" | "ash" | "ksh")
+#[doc(hidden)]
+pub fn diagnostics_prepared(
+    root: &Path,
+    config: &NoMistakesConfig,
+    files: &[PathBuf],
+    sources: &SourceStore,
+    session: Option<&AnalysisSession>,
+    defer_suppression: bool,
+) -> Result<AnalysisDiagnostics> {
+    (super::rule_set::ops_inline().no_git_identity_mutation_diagnostics)(
+        root,
+        config,
+        files,
+        sources,
+        session,
+        defer_suppression,
     )
 }
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-mod prefix_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod runner_tests;
-#[cfg(test)]
-mod tests;

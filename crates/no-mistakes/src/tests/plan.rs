@@ -22,7 +22,6 @@ pub mod symfony;
 pub mod threshold;
 pub use threshold::FullSuiteThreshold;
 pub mod trace_changed;
-pub mod unread_sources;
 pub use global_config::global_config_trigger;
 
 /// Key `selected_map` with native OS path semantics so distinct Unix backslash filenames stay separate.

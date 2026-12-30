@@ -1,0 +1,5 @@
+{
+  "name": "demo/ledger",
+  "autoload": { "psr-4": { "Demo\\": "src/" } },
+  "autoload-dev": { "psr-4": { "Demo\\Tests\\": "tests/" } }
+}

@@ -1,7 +1,7 @@
 /// Each load has its own ordered fallback list. Interleaving the two lists
 /// would let a successful require replacement mask an import replacement.
 #[derive(Clone)]
-pub(crate) struct BoundMapper {
+pub struct BoundMapper {
     mappings: Vec<CompiledModuleNameMapping>,
     load: Option<ImportKind>,
 }

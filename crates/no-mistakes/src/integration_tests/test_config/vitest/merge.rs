@@ -2,7 +2,6 @@ use super::{Extends, Options};
 use crate::integration_tests::types::VitestSetupDependency;
 use no_mistakes_testing_engine::vitest_project_merge::RuntimeAliases;
 use std::{collections::BTreeMap, path::PathBuf};
-
 pub(super) fn projects(root: &Options, entries: Vec<Options>, modern: bool) -> Vec<Options> {
     entries
         .into_iter()
@@ -90,6 +89,7 @@ pub(super) fn merge_options(root: &Options, mut project: Options, modern: bool) 
         concurrent,
         deadlines,
         name: project.name.or_else(|| root.name.clone()),
+        shadowed_root: project.shadowed_root,
         root: match project.root {
             None if !project.unread_root => root.root.clone(),
             own => own,

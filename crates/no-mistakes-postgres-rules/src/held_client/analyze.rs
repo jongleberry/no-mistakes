@@ -38,6 +38,7 @@ pub(super) fn collect_findings(
 
     for file_id in ordered_files {
         let file = project.file(file_id);
+        super::report_unknown_arguments(project, &helpers, file_id, &mut findings);
         let held_callbacks = collect_held_callbacks(project, &helpers, pools, summaries, file_id);
         let held_checkouts = collect_held_checkouts(project, &helpers, pools, summaries, file_id);
         if held_callbacks.is_empty() && held_checkouts.is_empty() {

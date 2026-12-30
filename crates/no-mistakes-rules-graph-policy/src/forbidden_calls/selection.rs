@@ -14,6 +14,7 @@ use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
 
 mod callbacks;
+mod components;
 mod invocations;
 mod native;
 mod native_validation;
@@ -82,19 +83,16 @@ fn check_application<'a>(input: ApplicationCheck<'a>) -> Result<Vec<RuleFinding>
     if options.native() {
         return native::check(&input, &target_roots);
     }
-    let (roots, unknown) = callbacks::expand(&input, &target_roots)?;
-    if matches!(options.traversal, Traversal::Transitive) {
-        no_mistakes_core::codebase::rules::graph_source_prerequisites::require_import_sources(
-            RULE_ID, graph, &roots, None,
-        )?;
-    }
     let path_filter = no_mistakes_core::codebase::rules::path_filter::RulePathFilter::new(
         root,
         config,
         application,
     )?;
+    let mut scripts = components::Scripts::new(&input, &path_filter);
+    let (roots, unknown) = callbacks::expand(&input, &target_roots, &mut scripts)?;
+    let (gaps, loads) = scripts.select(&input, &roots)?;
     let mock_reach = matches!(options.traversal, Traversal::Transitive)
-        .then(|| graph.mock_export_reach(&roots, options.max_depth));
+        .then(|| graph.mock_export_reach(&roots, options.max_depth, &loads));
     let source_nodes = if let Some(reach) = &mock_reach {
         reach.sources()
     } else {
@@ -145,6 +143,7 @@ fn check_application<'a>(input: ApplicationCheck<'a>) -> Result<Vec<RuleFinding>
             .map(|finding| (site.offset, finding))
         })
         .collect::<Vec<_>>();
+    findings.extend(gaps);
     for site in unknown {
         if path_filter.is_match(&site.file) {
             let finding =
@@ -180,3 +179,7 @@ fn matches_path(
     }
     filter.is_match(file)
 }
+
+#[cfg(test)]
+#[path = "selection_tests.rs"]
+mod tests;

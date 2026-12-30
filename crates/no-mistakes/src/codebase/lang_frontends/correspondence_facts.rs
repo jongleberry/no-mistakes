@@ -4,7 +4,6 @@ use super::facts::{KotlinSymbols, SubjectSymbols};
 use super::jvm::JvmSymbols;
 use super::{CollectedLangFacts, LangFileFacts};
 use crate::codebase::ts_source::SourceStore;
-use no_mistakes_rule_kernel::source_access::reread_source;
 use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -17,7 +16,6 @@ pub(crate) struct CorrespondenceFacts {
     java: BTreeMap<PathBuf, Arc<SubjectSymbols>>,
     kotlin: BTreeMap<PathBuf, Arc<KotlinSymbols>>,
 }
-
 impl CorrespondenceFacts {
     pub(super) fn collect(facts: &CollectedLangFacts, sources: &SourceStore) -> Self {
         // Go names come from the tree the fact pass already parsed.
@@ -148,8 +146,11 @@ impl CorrespondenceFacts {
             .get(package)
             .is_some_and(|names| names.contains(name))
     }
-
     pub(crate) fn subject(&self, path: &Path) -> Option<&SubjectSymbols> {
+        #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+        if let Some(observer) = crate::diagnostics::current() {
+            observer.increment("graph.subject_lookups", 1);
+        }
         self.subjects
             .get(path)
             .or_else(|| self.java.get(path).map(Arc::as_ref))
@@ -160,31 +161,16 @@ impl CorrespondenceFacts {
 }
 
 fn symbols<'a>(file: &'a LangFileFacts, sources: &SourceStore) -> Option<&'a JvmSymbols> {
-    let path = &file.path;
     file.jvm
         .as_ref()?
         .symbols
-        .get_or_init(|| {
-            let source = reread_source(sources, path)?;
-            #[cfg(any(test, feature = "test-support"))]
-            crate::ast::record_parse_path(path);
-            match path.extension()?.to_str()? {
-                "java" => Some(JvmSymbols::Java(Arc::new(
-                    super::correspondence_symbols::java(&source)?,
-                ))),
-                "kt" => Some(JvmSymbols::Kotlin(Arc::new(
-                    super::kotlin::collect_correspondence_symbols(&source)?,
-                ))),
-                _ => None,
-            }
-        })
+        .get_or_init(|| super::jvm::parse_jvm_symbols(&file.path, sources))
         .as_ref()
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 #[path = "correspondence_facts_tests.rs"]
 mod tests;
-
 impl CollectedLangFacts {
     pub(crate) fn php_subjects(&self) -> &CorrespondenceFacts {
         self.correspondence.get().unwrap_or_else(|| {
@@ -192,7 +178,6 @@ impl CollectedLangFacts {
                 .get_or_init(|| CorrespondenceFacts::php_only(self))
         })
     }
-
     pub(crate) fn correspondence(&self, sources: &SourceStore) -> &CorrespondenceFacts {
         self.correspondence
             .get_or_init(|| CorrespondenceFacts::collect(self, sources))

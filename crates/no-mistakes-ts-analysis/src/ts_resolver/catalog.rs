@@ -20,3 +20,4 @@ include!("catalog_held.rs");
 include!("catalog_loader.rs");
 include!("catalog_by_folder.rs");
 include!("catalog_resolution.rs");
+include!("catalog_links.rs");

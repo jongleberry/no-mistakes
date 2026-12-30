@@ -55,10 +55,12 @@ impl SkippedTiers {
         session: &crate::codebase::analysis_session::AnalysisSession,
     ) -> &std::sync::Arc<dyn crate::codebase::ts_resolver::VisiblePathLookup> {
         self.reachable_visible.get_or_init(|| {
-            let base: std::sync::Arc<dyn crate::codebase::ts_resolver::VisiblePathLookup> =
-                session.normalized_visible(&self.ordinary);
-            let extra: std::sync::Arc<dyn crate::codebase::ts_resolver::VisiblePathLookup> =
-                session.normalized_visible(&self.candidates);
+            let base = session.normalized_visible(&self.ordinary);
+            let extra = session.normalized_visible(&self.candidates);
+            // Reuse both frozen memberships for reverse canonical lookups.
+            // A skipped target need not trigger a scan of every ordinary file.
+            let _ = self.ordinary.scoped_visible.set(base.paths_arc().clone());
+            let _ = self.candidates.scoped_visible.set(extra.paths_arc().clone());
             std::sync::Arc::new(UnionVisible::new(base, extra))
         })
     }
@@ -69,7 +71,8 @@ impl SkippedTiers {
 }
 
 impl GraphFiles {
-    pub(crate) fn set_deferred_skipped_candidates(
+    #[doc(hidden)]
+    pub fn set_deferred_skipped_candidates(
         &mut self,
         root: &Path,
         visible_paths: std::sync::Arc<Vec<PathBuf>>,

@@ -1,7 +1,7 @@
 use super::env::{eval_receiver, string_literal, GoHelper, RouterState};
-use super::walk::visit_node;
+use super::walk::{visit_node, WalkSink};
 use crate::codebase::lang_frontends::http_evidence::{join_route_prefix, NativeRouteFact};
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use tree_sitter::Node;
 
 #[expect(
@@ -16,8 +16,7 @@ pub(super) fn handle_mount(
     helpers: &HashMap<String, GoHelper<'_>>,
     env: &mut HashMap<String, RouterState>,
     depth: usize,
-    mounted: &mut HashSet<String>,
-    owners: &mut Vec<Option<String>>,
+    sink: &mut WalkSink,
     out: &mut Vec<NativeRouteFact>,
 ) {
     let (parent, Some(prefix), Some(sub)) = (
@@ -31,7 +30,7 @@ pub(super) fn handle_mount(
         return;
     }
     let child = parent.nested(&prefix);
-    let (RouterState::Prefix(full_prefix) | RouterState::PartialGroup(full_prefix)) = &child else {
+    let Some(full_prefix) = child.prefix() else {
         return;
     };
     if sub.kind() == "identifier" {
@@ -39,10 +38,11 @@ pub(super) fn handle_mount(
             return;
         };
         env.insert(sub_name.to_owned(), child.clone());
-        for (route, route_owner) in out.iter_mut().zip(owners.iter_mut()) {
+        for (route, (route_owner, slot)) in out.iter_mut().zip(sink.owners.iter_mut()) {
             if route_owner.as_deref() == Some(sub_name) {
                 route.path = join_route_prefix(full_prefix, &route.path);
                 *route_owner = owner.clone();
+                *slot = child.slot();
             }
         }
         return;
@@ -57,21 +57,44 @@ pub(super) fn handle_mount(
     let Some(helper) = helpers.get(callee).filter(|h| h.returns_router) else {
         return;
     };
-    mounted.insert(callee.to_string());
-    let (mut sub_out, mut sub_owners, mut sub_env) = (Vec::new(), Vec::new(), HashMap::new());
+    sink.mounted.insert(callee.to_string());
+    let (mut sub_out, mut sub_env) = (Vec::new(), HashMap::new());
+    let prev = std::mem::take(&mut sink.owners);
     visit_node(
         helper.body,
         source,
         helpers,
         &mut sub_env,
         depth + 1,
-        mounted,
-        &mut sub_owners,
+        sink,
         &mut sub_out,
     );
+    sink.owners = prev;
     for mut r in sub_out {
         r.path = join_route_prefix(full_prefix, &r.path);
         out.push(r);
-        owners.push(owner.clone());
+        sink.owners.push((owner.clone(), child.slot()));
+    }
+}
+
+pub(super) fn handler_name(node: Node<'_>, source: &str) -> Option<String> {
+    if node.kind() == "func_literal" {
+        return Some(String::new());
+    }
+    matches!(
+        node.kind(),
+        "identifier" | "selector_expression" | "call_expression"
+    )
+    .then(|| source.get(node.byte_range()).map(str::trim))
+    .flatten()
+    .filter(|text| !text.is_empty())
+    .map(str::to_string)
+}
+
+pub(super) fn join_if(base: &str, path: &str) -> String {
+    if base.is_empty() {
+        crate::codebase::lang_frontends::http_evidence::normalize_route_path(path)
+    } else {
+        join_route_prefix(base, path)
     }
 }

@@ -1,0 +1,151 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "bun-star-retries": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "example.test.ts",
+          "line": 2,
+          "message": "Bun retry configures a retry count of 3. Keep retries at or below 1 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "test(\"retry\", () => {}, { retry: 3 });",
+          "target": "Bun retry"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-retries"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "client-factory-results": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/routes/use.ts",
+          "line": 10,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "remote.get(\"/imported\");"
+        },
+        {
+          "file": "src/routes/use.ts",
+          "line": 13,
+          "message": "cannot verify server-route-client-boundary: cannot determine the imported receiver’s export. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "replaced.get(\"x\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/routes/use.ts",
+          "line": 15,
+          "message": "cannot verify server-route-client-boundary: cannot determine the imported receiver’s export. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "unknown.get(\"/indirect\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/routes/use.ts",
+          "line": 4,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "make().get(\"/function\");"
+        },
+        {
+          "file": "src/routes/use.ts",
+          "line": 5,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "build().get(\"/arrow\");"
+        },
+        {
+          "file": "src/routes/use.ts",
+          "line": 6,
+          "message": "cannot verify server-route-client-boundary: cannot determine whether the factory returns an HTTP client. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "uncertain().get(\"/unknown\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/routes/use.ts",
+          "line": 7,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "editable.get(\"/let\");"
+        },
+        {
+          "file": "src/routes/use.ts",
+          "line": 8,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "legacy.get(\"/var\");"
+        },
+        {
+          "file": "src/routes/use.ts",
+          "line": 9,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "local.get(\"/local\");"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "server-route-client-boundary"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "inferred-transaction-pool": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/use.ts",
+          "import": "begin",
+          "line": 3,
+          "message": "The configured transaction entry has an unknown argument prefix. Export a function with explicit parameters and pass its arguments directly so the client lifetime can be checked.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "const client = await begin(...args);",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-held-client-imported-calls"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

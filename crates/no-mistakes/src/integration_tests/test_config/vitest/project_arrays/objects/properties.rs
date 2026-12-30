@@ -9,7 +9,6 @@ use anyhow::Result;
 use no_mistakes_testing_engine::vitest_project_merge::RuntimeAliases;
 use oxc_ast::ast::{Expression, ObjectPropertyKind};
 use oxc_span::GetSpan;
-
 pub(super) fn merge_property(
     options: &mut Options,
     name: Option<String>,
@@ -35,8 +34,9 @@ pub(super) fn merge_property(
         Some("name") => options.name = static_project_name(resolved, ctx.source),
         Some("root") => {
             let root = super::config_root::config_root(value, ctx);
-            options.unread_root = root.is_err();
-            options.root = root.unwrap_or_default();
+            let unread = root.is_err();
+            let nested = ctx.test_scope.is_nested();
+            options.set_root(nested, (root.unwrap_or_default(), unread));
         }
         Some("extends") => {
             options.extends = match unwrap_ts_wrappers(resolved) {

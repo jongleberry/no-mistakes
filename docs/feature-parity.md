@@ -812,6 +812,16 @@ query those with
 those language `RouteRef` facts into the existing server report. Do not invent
 a second route graph.
 
+**HTTP mounts.** FastAPI `APIRouter` and `include_router`, Gin and Echo
+group helpers (including multiple router arguments across files), Actix
+scopes, Axum nesting and Rocket `routes!` mounts preserve known prefixes.
+Rust handler lookup follows aliases, grouped `self` imports and unambiguous
+globs. For an identified handler with an unreadable Rocket prefix, or a
+Go or FastAPI router with an unresolved mount prefix, `server routes`
+warns and retains the unmounted path. FastAPI reports
+`fastapi-route-unresolved`. An unreadable Rocket route list can warn
+without identifying any handler to retain.
+
 **Queues.** `queues edges`, `queues related`, and `queues check` connect
 TS/JS producers to virtual job nodes to workers. `queues.requiredJobOptions`
 adds `missing-job-option` when a producer omits a configured key;
@@ -1354,7 +1364,7 @@ Sidekiq extractors.
 
 | Feature          | TS/JS reference     | Rails equivalent                                                                                          |
 | ---------------- | ------------------- | --------------------------------------------------------------------------------------------------------- |
-| Module graph     | `import`            | `require`, `require_relative`, Zeitwerk-constant references inside configured app roots                   |
+| Module graph     | `import`            | `require`, `require_relative`, literal `autoload` paths, `ActiveSupport::Autoload` default paths, and Zeitwerk constant references in configured apps |
 | Package identity | workspace packages  | configured engine/app roots and `Gemfile` path gems                                                       |
 | Tests            | `tests plan vitest` | `tests plan rails` over Minitest / RSpec files                                                            |
 | HTTP routes      | `server routes`     | configured `config/routes.rb` (and engine routes) → controller#action, including bare `resources :name`   |
@@ -1366,7 +1376,8 @@ Zeitwerk inference uses the innermost configured app. Each direct child
 directory of `app/` and its `concerns` subdirectory are autoload roots.
 A spec using `Price` can therefore
 trace to `app/models/price.rb` alongside a spec that requires it explicitly.
-The path heuristic does not model custom inflections or autoload roots.
+Numbered files such as `app/services/report_2025.rb` can supply `Report2025`.
+The path heuristic does not model custom inflections or custom autoload roots.
 Dynamic `constantize`,
 `send(:"#{name}_path")`, and `perform_later` / `perform_async` on a computed
 job class produce no edge. `only:` / `except:`, singular `resource`, and
@@ -1528,7 +1539,10 @@ A receiver call can use a Kotlin extension even when the caller never names
 the file that defines it. Kotlin plans include possible users of visible
 extension functions and properties at low confidence, including safe calls,
 infix calls, implicit receiver calls and property reads, callable references,
-operator expressions and imported object or companion extensions. A Kotlin package
+operator expressions and imported object or companion extensions. A loop
+can call iterator, hasNext and next. Destructuring can call component functions
+except at skipped positions. Delegated properties can call provideDelegate
+and getValue, and mutable ones can also call setValue. A Kotlin package
 can span configured source roots. A member with the same name does not rule
 out an extension caller, because the name alone does not establish the
 receiver type or the selected overload. Stronger evidence keeps its

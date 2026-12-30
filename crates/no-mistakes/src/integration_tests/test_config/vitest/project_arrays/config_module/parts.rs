@@ -138,6 +138,7 @@ pub(super) fn read_object(
     }
     let mut config = Config::from_object(options, projects, offset);
     if scope.unstable.changes(object, ctx) {
+        super::callback::setups::module_writes(&mut config, object, scope.unstable, ctx);
         config.mark_incomplete(offset);
     }
     Ok(config)

@@ -25,12 +25,17 @@ threshold in `fallbackReason`. When it recommends running the full suite,
 `selectedTests` is empty and the result omits groups and execution targets.
 Check the fallback before deciding to skip a run. Edge and resource warnings
 remain available. A compacted full-suite recommendation omits
-`unaccountedChangedFiles` and warnings about unaccounted changes. Use
-`fullSuiteThreshold: "off"` and `reportSizeLimit: "off"` to check whether
-every change has a corresponding test. A compacted full-suite recommendation
-lacks the evidence needed by `testsAudit()`, `testsWhy()`, `testsGraph()` and
-`testsGraphMermaid()`. These calls reject it with the recommendation and a
-hint to regenerate with both limits set to `"off"`.
+`unaccountedChangedFiles`. A selection that already exceeds the file threshold
+skips unaccounted accounting, so the plan can lack the
+`runner-environment-unaccounted`, `typescript-config-unaccounted` and
+`unaccounted-change` warnings produced by that step. Warnings produced while
+analyzing the input, such as .NET copied-file warnings, remain after
+file-threshold compaction. Report-size compaction removes all three warning
+types. Use `fullSuiteThreshold: "off"` and `reportSizeLimit: "off"` to check
+whether every change has a corresponding test. A compacted full-suite
+recommendation lacks the evidence needed by `testsAudit()`, `testsWhy()`,
+`testsGraph()` and `testsGraphMermaid()`. These calls reject it with the
+recommendation and a hint to regenerate with both limits set to `"off"`.
 
 Live Cargo explanations preserve the dependency and fallback paths recorded by Cargo planning.
 Cargo fallback steps carry the plan reason in `fallbackReason`, including files that could not be parsed.

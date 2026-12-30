@@ -128,7 +128,36 @@ impl FlowIndex {
         self.join_mutations(then_state);
     }
 
-    fn join_mutations(
+    pub(super) fn walk_cursor_while(&mut self, stmt: &oxc_ast::ast::WhileStatement<'_>) {
+        self.visit_expression(&stmt.test);
+        if !matches!(unwrap_ast(&stmt.test), Expression::BooleanLiteral(value) if value.value) {
+            self.save_skipped_body(&stmt.test);
+        }
+        self.visit_statement(&stmt.body);
+    }
+
+    pub(super) fn save_skipped_body(&mut self, test: &Expression<'_>) {
+        let mut skipped = self.mutations.clone();
+        if let Some((call, present)) = self.presence_test(test) {
+            let absent = if present {
+                &mut skipped
+            } else {
+                &mut self.mutations
+            };
+            absent.entry(call).or_default().cursor_absent = true;
+        }
+        if let Some(scope) = self.active() {
+            scope.cursor_exits.push(skipped);
+        }
+    }
+
+    pub(in crate::ts) fn save_cursor_exit(&mut self) {
+        if let Some(scope) = self.current.and_then(|key| self.loops.get_mut(&key)) {
+            scope.cursor_exits.push(self.mutations.clone());
+        }
+    }
+
+    pub(in crate::ts) fn join_mutations(
         &mut self,
         mut then_state: rustc_hash::FxHashMap<usize, crate::flow_index::Fields>,
     ) {

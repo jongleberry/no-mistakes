@@ -23,6 +23,16 @@ pub use resolve::looks_like_file_path;
 #[derive(Debug, Default)]
 pub struct SpawnFacts {
     pub edges: Vec<SpawnEdge>,
+    pub pending: Vec<PendingShell>,
+    pub gaps: Vec<LaunchGap>,
+}
+
+/// A local tag only counts when the graph can verify its runtime export.
+#[derive(Debug, Clone)]
+pub struct PendingShell {
+    pub source: String,
+    pub name: String,
+    pub edges: Vec<SpawnEdge>,
     pub gaps: Vec<LaunchGap>,
 }
 
@@ -101,8 +111,24 @@ pub fn extract_spawn_facts_from_program(
     root: &Path,
     visible_files: Option<&dyn crate::ts_resolver::VisiblePathLookup>,
 ) -> SpawnFacts {
+    extract_spawn_facts_with_probes(program, source, file_path, root, visible_files, &|_| false)
+}
+
+/// Retain failed script probes that still cross a tracked directory link.
+/// Resolution can fall back to a script in the repository root.
+pub fn extract_spawn_facts_with_probes(
+    program: &Program<'_>,
+    source: &str,
+    file_path: &Path,
+    root: &Path,
+    visible_files: Option<&dyn crate::ts_resolver::VisiblePathLookup>,
+    keep_probe: &dyn Fn(&Path) -> bool,
+) -> SpawnFacts {
     // Only Bun launches need bindings.
-    let semantic = (source.contains("Bun") || source.contains("bun")).then(|| {
+    let semantic = (source.contains("Bun")
+        || source.contains("bun")
+        || (source.contains('`') && source.contains("import")))
+    .then(|| {
         oxc_semantic::SemanticBuilder::new()
             .with_build_nodes(true)
             .build(program)
@@ -114,16 +140,19 @@ pub fn extract_spawn_facts_from_program(
             source,
             root,
             visible_files,
+            keep_probe,
             semantic: semantic.as_ref(),
             at: Default::default(),
             gaps: Default::default(),
         },
         chained: Vec::new(),
+        pending: Vec::new(),
         edges: Vec::new(),
     };
     visitor.visit_program(program);
     SpawnFacts {
         edges: visitor.edges,
+        pending: visitor.pending,
         gaps: visitor.ctx.gaps.into_inner(),
     }
 }

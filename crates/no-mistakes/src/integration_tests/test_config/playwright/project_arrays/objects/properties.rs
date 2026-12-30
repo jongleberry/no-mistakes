@@ -133,11 +133,13 @@ fn project_spread_omits<'a>(expression: &'a Expression<'a>, key: &str, ctx: &Ctx
 }
 
 fn extend_unknown_urls(prev: Option<&BrowserSetting>, urls: &mut Vec<String>) {
-    if let Some(BrowserSetting::Unknown(reading)) = prev {
-        urls.extend(reading.written_urls.iter().cloned());
-        urls.sort();
-        urls.dedup();
+    match prev {
+        Some(BrowserSetting::Override(Some(url))) => urls.push(url.clone()),
+        Some(BrowserSetting::Unknown(reading)) => urls.extend(reading.written_urls.iter().cloned()),
+        _ => return,
     }
+    urls.sort();
+    urls.dedup();
 }
 
 fn obscure_browser_settings<'a>(

@@ -37,6 +37,31 @@ impl TsFactSlot {
     }
 }
 
+impl TsFileFacts {
+    /// A unique named value re-export, either direct or via an imported binding.
+    /// A computed initializer or a namespace is not proof of the exported value.
+    pub(crate) fn runtime_reexport(&self, name: &str) -> Option<(&str, &str)> {
+        let mut exports = self.exported_bindings.iter().filter(|b| b.exported == name);
+        let binding = exports.next()?;
+        if exports.next().is_some() {
+            return None;
+        }
+        if let Some(source) = &binding.specifier {
+            return Some((source, &binding.local));
+        }
+        let import = self.imported_bindings.iter().find(|b| {
+            b.local == binding.local
+                && !b.is_type_only
+                && b.kind != crate::codebase::dependencies::extract::ImportedBindingKind::Namespace
+        })?;
+        Some((&import.specifier, &import.imported))
+    }
+
+    pub fn has_jsdoc_imports(&self) -> bool {
+        !self.jsdoc.imports.is_empty()
+    }
+}
+
 impl std::fmt::Debug for TsFactMap {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         formatter.debug_map().entries(self.iter()).finish()

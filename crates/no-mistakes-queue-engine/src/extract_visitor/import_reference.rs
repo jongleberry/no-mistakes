@@ -95,10 +95,10 @@ impl QueueVisitor<'_> {
     }
 }
 
-impl QueueVisitor<'_> {
+impl<'a> QueueVisitor<'a> {
     /// `export default new Queue("name")` has no binding. Only a held default
     /// import looks it up.
-    pub(crate) fn note_default_queue(&mut self, value: &Expression<'_>) {
+    pub(crate) fn note_default_queue(&mut self, value: &Expression<'a>) {
         let Expression::NewExpression(queue) = value else {
             return;
         };
@@ -107,8 +107,69 @@ impl QueueVisitor<'_> {
         }
         let name = queue.arguments.first().and_then(Argument::as_expression);
         if let Some(name) = name.and_then(|name| literal_expr(name, &self.const_strings)) {
+            self.fields.claimed.insert(queue.span.start);
+            self.facts
+                .queue_declarations
+                .insert(queue.span.start, LocalQueue::Known(name.clone()));
+            crate::job_options::note_constructed_defaults(self, queue.span.start, queue);
+            // The export resolver uses this reserved name for an inline default.
+            self.facts
+                .queue_bindings
+                .insert("default".into(), name.clone());
             let exports = &mut self.facts.queue_exports;
             exports.insert(BOUND_DEFAULT.to_string(), name);
+        }
+    }
+}
+
+impl QueueVisitor<'_> {
+    pub(super) fn note_namespace_params(
+        &mut self,
+        span: oxc_span::Span,
+        params: &oxc_ast::ast::FormalParameters<'_>,
+    ) {
+        use oxc_ast::ast::{BindingPattern, TSType, TSTypeQueryExprName};
+        for param in &params.items {
+            let BindingPattern::BindingIdentifier(binding) = &param.pattern else {
+                continue;
+            };
+            let Some(annotation) = &param.type_annotation else {
+                continue;
+            };
+            let TSType::TSTypeQuery(query) = &annotation.type_annotation else {
+                continue;
+            };
+            let TSTypeQueryExprName::IdentifierReference(id) = &query.expr_name else {
+                continue;
+            };
+            if let Some(source) = self.namespace_imports.get(id.name.as_str()) {
+                self.facts.forwarding.namespace_aliases.push((
+                    span,
+                    binding.name.to_string(),
+                    source.clone(),
+                ));
+            }
+        }
+    }
+
+    pub(super) fn note_namespace_fields(&mut self, class: &oxc_ast::ast::Class<'_>) {
+        for element in &class.body.body {
+            let oxc_ast::ast::ClassElement::PropertyDefinition(field) = element else {
+                continue;
+            };
+            let Some(Expression::Identifier(id)) = &field.value else {
+                continue;
+            };
+            if let (Some(name), Some(source)) = (
+                field.key.static_name(),
+                self.namespace_imports.get(id.name.as_str()),
+            ) {
+                self.facts.forwarding.namespace_aliases.push((
+                    class.span,
+                    format!("this.{}", name.as_str().unwrap_or_default()),
+                    source.clone(),
+                ));
+            }
         }
     }
 }

@@ -1,0 +1,19 @@
+id: no-java-symbol-parent
+language: rust
+severity: error
+message: >-
+  Node::parent() searches from the root for each child. Pass the parent
+  from walk_children to the visitor to avoid a quadratic Java symbol walk.
+files:
+  - "crates/no-mistakes/src/codebase/lang_frontends/correspondence_symbols.rs"
+rule:
+  all:
+    - any:
+        - pattern: $NODE.parent()
+        - pattern: Node::parent($NODE)
+    - inside:
+        kind: function_item
+        has:
+          field: name
+          regex: '^(java_symbols|walk_children)$'
+        stopBy: end

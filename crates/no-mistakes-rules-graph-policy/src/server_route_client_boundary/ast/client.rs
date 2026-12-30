@@ -23,12 +23,17 @@ fn is_client_method_name(name: &str) -> bool {
 pub(in crate::server_route_client_boundary) fn client_call_lines_from_program(
     source: &str,
     program: &Program<'_>,
-) -> Vec<usize> {
+) -> super::super::FileFacts {
     let mut visitor = ClientHttpVisitor::new(source);
     visitor.visit_program(program);
     visitor.lines.sort_unstable();
     visitor.lines.dedup();
-    visitor.lines
+    super::super::FileFacts {
+        client_call_lines: visitor.lines,
+        pending_clients: visitor.pending,
+        default_client: visitor.default_client,
+        ..Default::default()
+    }
 }
 
 struct ClientHttpVisitor<'a> {
@@ -36,6 +41,8 @@ struct ClientHttpVisitor<'a> {
     scopes: ClientScopes,
     in_var_declaration: bool,
     lines: Vec<usize>,
+    default_client: Option<bool>,
+    pending: Vec<(usize, String)>,
 }
 
 impl<'a> ClientHttpVisitor<'a> {
@@ -45,7 +52,29 @@ impl<'a> ClientHttpVisitor<'a> {
             scopes: ClientScopes::new(),
             in_var_declaration: false,
             lines: Vec::new(),
+            pending: Vec::new(),
+            default_client: None,
         }
+    }
+
+    fn default_export(&self, decl: &oxc_ast::ast::ExportDefaultDeclaration<'_>) -> Option<bool> {
+        let expr = decl.declaration.as_expression()?;
+        if let Expression::ConditionalExpression(choice) = expr.get_inner_expression() {
+            let left = self.client_expr(&choice.consequent);
+            let right = self.client_expr(&choice.alternate);
+            return (left || right).then_some(left && right);
+        }
+        self.client_expr(expr).then_some(true)
+    }
+
+    fn pending_client(&self, expr: &Expression<'_>) -> Option<String> {
+        let member = expr.get_inner_expression().as_member_expression()?;
+        let Expression::Identifier(id) = member.object().get_inner_expression() else {
+            return None;
+        };
+        let method = no_mistakes_core::ast::member_property_name(member)?;
+        (is_client_method_name(&method) && !self.is_shadowed_name(id.name.as_str()))
+            .then(|| id.name.to_string())
     }
 
     fn enter_scope(&mut self, tracks_var_bindings: bool) {

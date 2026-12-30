@@ -24,12 +24,10 @@ pub mod json_assets;
 pub mod lockfile_changes;
 pub mod package_manifest_changes;
 pub mod plan;
-pub mod plan_output;
 pub mod prepared_plan;
 mod search_strength;
 pub mod setup_candidates;
 pub mod storage_candidates;
-pub mod storage_dependents;
 pub mod swift_manifest_changes;
 pub mod swift_resolved_changes;
 #[doc(hidden)]
@@ -46,10 +44,8 @@ pub mod timing;
 mod plan_finish;
 mod plan_incompleteness;
 mod plan_inventory;
-mod python_warnings;
-pub(crate) mod queue_globs;
 #[doc(hidden)]
-pub mod stderr_warnings;
+pub mod queue_globs;
 #[doc(hidden)]
 pub mod unread_markdown;
 #[doc(hidden)]
@@ -73,7 +69,7 @@ pub use crate::playwright::plan_warnings::{
 
 pub fn run(args: TestsArgs) -> Result<ExitCode> {
     match args.command {
-        TestsCommand::Plan(sub_args) => plan::run(*sub_args),
+        TestsCommand::Plan(sub_args) => (hooks::installed().run_plan)(*sub_args),
         TestsCommand::Targets(sub_args) => (hooks::installed().run_targets)(sub_args),
         TestsCommand::Impact(sub_args) => (hooks::installed().run_impact)(sub_args),
         TestsCommand::Why(sub_args) => (hooks::installed().run_why)(sub_args),
@@ -89,11 +85,6 @@ pub(crate) fn run_reverse_query_test_impact(
 ) -> Result<(Vec<String>, crate::codebase::ts_source::facts::TsFactMap)> {
     (hooks::installed().run_reverse_query_test_impact)(input)
 }
-
-pub use impact_graph::{
-    build_test_impact_graph, build_test_impact_graph_for_reverse_query_with_prepared,
-    ReverseQueryImpactRequest,
-};
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 #[path = "mod_serde_tests.rs"]

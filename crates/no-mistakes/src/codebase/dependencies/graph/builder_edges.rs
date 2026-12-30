@@ -136,6 +136,7 @@ fn collect_import_edges_for_core(
         resolver,
         workspace,
         edge_inputs.graph_files,
+        edge_inputs.plan.jsdoc_imports,
         &edge_inputs.interner,
     );
     append_possible_module_urls(edge_inputs, parsed_imports, resolver, workspace, &mut pass);
@@ -174,11 +175,8 @@ fn collect_workspace_edges_for_core(
         return Vec::new();
     }
     collect_workspace_edges(
-        parsed_imports,
-        resolver,
-        workspace,
-        edge_inputs.graph_files,
-        edge_inputs.plan.runtime_workspace_entries,
+        parsed_imports, resolver, workspace, edge_inputs.graph_files,
+        edge_inputs.plan.runtime_workspace_entries, edge_inputs.plan.jsdoc_imports,
         &edge_inputs.interner,
     )
 }

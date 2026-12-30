@@ -29,6 +29,22 @@ const CHECKS: &[(&str, SelectedSourceCheck)] = &[
 
 const SESSION_CHECKS: &[(&str, SessionSourceCheck)] = &[
     (
+        rules::NO_GIT_IDENTITY_MUTATION,
+        |root, config, files, p, _, defer| {
+            rules::no_git_identity_mutation::diagnostics_prepared(
+                root, config, files, &p.sources, p.session, defer,
+            )
+        },
+    ),
+    (
+        rules::DOC_CONSISTENCY,
+        |root, config, files, p, _, defer| {
+            rules::doc_consistency::diagnostics_prepared(
+                root, config, files, &p.sources, p.session, defer,
+            )
+        },
+    ),
+    (
         rules::NO_TEST_GIT_SHA,
         |root, config, files, p, _, defer| {
             rules::no_test_git_sha::diagnostics_prepared(

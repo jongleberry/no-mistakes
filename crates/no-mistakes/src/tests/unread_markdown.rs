@@ -15,7 +15,7 @@ pub const WARNING_TYPE: &str = "unreadable-markdown";
 pub type UnreadPage = (PathBuf, String);
 
 /// Pages that nothing depends on cannot lead to a test, so they stay out.
-pub(crate) fn unread_pages_with_dependents(
+pub fn unread_pages_with_dependents(
     files: &[PathBuf],
     sources: &SourceStore,
     graph: &DepGraph,

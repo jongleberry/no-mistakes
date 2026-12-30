@@ -1799,6 +1799,7 @@ dependencies = [
  "oxc_allocator",
  "oxc_ast",
  "oxc_ast_visit",
+ "oxc_jsdoc",
  "oxc_parser",
  "oxc_semantic",
  "oxc_span",
@@ -2124,7 +2125,11 @@ name = "no-mistakes-register-ops"
 version = "0.119.1"
 dependencies = [
  "anyhow",
+ "dashmap",
  "git2",
+ "globset",
+ "hcl-rs",
+ "no-mistakes-actions-engine",
  "no-mistakes-core",
  "no-mistakes-dynamodb-engine",
  "no-mistakes-invocation",
@@ -2132,12 +2137,18 @@ dependencies = [
  "no-mistakes-rules-actions",
  "no-mistakes-rules-queues",
  "no-mistakes-rules-tsconfig-gate",
+ "oxc_allocator",
  "oxc_ast",
+ "oxc_ast_visit",
+ "oxc_semantic",
  "rayon",
+ "regex",
  "ruff_python_ast",
  "ruff_text_size",
  "serde",
  "serde_json",
+ "tempfile",
+ "toml",
  "tree-sitter",
  "yaml_serde",
 ]
@@ -2823,6 +2834,18 @@ checksum = "191884bee6c3744909a51acc7d78d4ae370d817b25875b10642f632327b6296e"
 dependencies = [
  "nonmax",
  "serde",
+]
+
+[[package]]
+name = "oxc_jsdoc"
+version = "0.164.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5741cee2267ec1107019b7b770cc2570f488036c8bec8b53d5e97f6a2edc1861"
+dependencies = [
+ "oxc_ast",
+ "oxc_span",
+ "oxc_syntax",
+ "rustc-hash",
 ]
 
 [[package]]

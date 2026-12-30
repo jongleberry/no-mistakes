@@ -12,8 +12,7 @@ impl FlowIndex {
         }
         let continues = self.batch_paths().map_or(0, |paths| paths.continuing.len());
         let switch_breaks = self.pending_switch_breaks();
-        let track_catch = self.current.is_none() && stmt.handler.is_some();
-        if track_catch {
+        if stmt.handler.is_some() {
             self.begin_cursor_catch();
         }
         let protected = self.enter_cursor_try();
@@ -35,11 +34,7 @@ impl FlowIndex {
             self.visit_block_statement(&stmt.block);
         }
         if let Some(handler) = &stmt.handler {
-            if track_catch {
-                self.visit_cursor_catch(stmt, handler);
-            } else {
-                self.visit_catch_clause(handler);
-            }
+            self.visit_cursor_catch(stmt, handler);
         }
         self.leave_cursor_try(protected);
         if let Some(scope) = self.active() {

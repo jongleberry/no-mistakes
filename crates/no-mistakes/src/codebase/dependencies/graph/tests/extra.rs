@@ -242,7 +242,7 @@ fn graph_helpers_cover_test_markdown_ci_symbol_and_queue_paths() {
         .collect();
     assert_eq!(
         resolve_cargo_bin_source(&nested_root, "nested", "missing.rs", &nested_visible, None),
-        Some(nested_root.join("src/bin/nested/main.rs"))
+        vec![nested_root.join("src/bin/nested/main.rs")]
     );
     let mut nested_forward = EdgeMap::default();
     let nested_files = [

@@ -8,7 +8,6 @@ use no_mistakes_rule_kernel::config::queues::QueuesTopLevelConfig;
 use no_mistakes_ts_analysis::ts_resolver::ImportResolverFacade;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-
 #[path = "job_state_actions.rs"]
 mod actions;
 #[path = "job_state_expr.rs"]
@@ -21,19 +20,15 @@ mod item;
 mod listing;
 #[path = "job_state_stmts.rs"]
 mod stmts;
-
 pub(crate) use extract::collect;
-
 const UNRESOLVED_RECEIVER_MESSAGE: &str =
     "job-state-as-record was not judged because the queue receiver did not resolve";
-
 pub(crate) fn stamp(facts: &mut HashMap<PathBuf, FileFacts>, queues: &QueuesTopLevelConfig) {
     for file in facts.values_mut() {
         file.job_state_as_record
             .clone_from(&queues.job_state_as_record);
     }
 }
-
 pub(crate) fn resolve_sites<R: ImportResolverFacade>(
     facts: &mut HashMap<PathBuf, FileFacts>,
     queue_defs: &HashMap<PathBuf, HashMap<String, String>>,
@@ -95,7 +90,6 @@ pub(crate) fn resolve_sites<R: ImportResolverFacade>(
         site.queue_evidence = evidence;
     }
 }
-
 pub(super) fn findings_and_diagnostics(
     root: &Path,
     facts: &HashMap<PathBuf, FileFacts>,
@@ -115,6 +109,12 @@ pub(super) fn findings_and_diagnostics(
     let mut receiver_notes = std::collections::BTreeMap::new();
     for (path, file) in facts {
         if test_scope.is_match(root, path)
+            || !crate::file_scope::policy_in_scope(
+                root,
+                path,
+                crate::QueueSide::Enqueues,
+                test_scope,
+            )
             || file.job_state_as_record.is_none()
             || file.job_state_sites.is_empty()
         {
@@ -176,7 +176,6 @@ pub(super) fn findings_and_diagnostics(
     }
     (out, diags)
 }
-
 fn receiver_note(file: String, line: usize, kind: DiagnosticKind) -> Diagnostic {
     Diagnostic {
         severity: Severity::Warning,
@@ -186,7 +185,6 @@ fn receiver_note(file: String, line: usize, kind: DiagnosticKind) -> Diagnostic 
         kind,
     }
 }
-
 fn message(pattern: JobStatePattern) -> &'static str {
     match pattern {
         JobStatePattern::GetJobStateGuard => {

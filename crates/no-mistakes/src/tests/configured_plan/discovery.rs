@@ -9,7 +9,7 @@ use no_mistakes_rule_kernel::paths::without_dot_slash;
 use std::collections::HashSet;
 use std::path::PathBuf;
 
-pub(crate) fn discover_framework_tests_from_prepared(
+pub fn discover_framework_tests_from_prepared(
     args: &PlanArgs,
     framework: TestFramework,
     prepared: &super::super::prepared_plan::PreparedTestPlanRequest,
@@ -34,7 +34,7 @@ pub(crate) fn discover_framework_tests_from_prepared(
     Ok(discovered)
 }
 
-pub(crate) fn compile_globset(patterns: &[String]) -> Result<Option<GlobSet>> {
+pub fn compile_globset(patterns: &[String]) -> Result<Option<GlobSet>> {
     if patterns.is_empty() {
         return Ok(None);
     }

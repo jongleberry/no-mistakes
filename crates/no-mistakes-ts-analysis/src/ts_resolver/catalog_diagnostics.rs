@@ -28,7 +28,7 @@ impl TsConfigCatalog {
         }
         let found = std::cell::RefCell::new(BTreeSet::new());
         for file in files.into_iter().filter(|file| is_config_source(file, true)) {
-            self.select(file, &|file, candidates| {
+            self.select(file, real_path, &|file, candidates| {
                 found.borrow_mut().insert(self.ambiguity(file, candidates));
             });
         }

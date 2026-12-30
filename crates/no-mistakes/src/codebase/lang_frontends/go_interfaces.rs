@@ -11,7 +11,9 @@ mod retention_resolve;
 #[path = "go_retention_sort.rs"]
 mod retention_sort;
 pub(crate) use matching::matches;
-use parse::{interface_method_names, method, primitive, receiver, record_embeds};
+use parse::{
+    inline_interface_methods, interface_method_names, method, primitive, receiver, record_embeds,
+};
 pub(crate) use retention::contracts;
 #[path = "go_aliases.rs"]
 mod aliases;
@@ -161,5 +163,8 @@ pub(crate) fn extract(tree: &Tree, source: &str) -> Option<Types> {
             _ => {}
         }
     }
+    inline_interface_methods(root, source, &mut facts.opaque_requirements);
+    facts.opaque_requirements.sort();
+    facts.opaque_requirements.dedup();
     (!facts.package.is_empty()).then_some(facts)
 }

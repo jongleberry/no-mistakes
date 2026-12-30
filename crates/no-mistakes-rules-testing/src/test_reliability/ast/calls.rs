@@ -21,6 +21,7 @@ enum TestCall {
     JestRetry,
 }
 
+#[derive(Default)]
 struct PendingPlaywright {
     import: Option<ImportRef>,
     candidates: Vec<ImportRef>,
@@ -38,6 +39,7 @@ impl<'ast> Collector<'_, 'ast> {
             };
             if let Some((kind, origin, pending)) = self
                 .test_call(call)
+                .or_else(|| self.local_registration(call))
                 .filter(|(_, origin, _)| self.demand.includes(*origin))
             {
                 let choices = self.call_enclosing_choices(node.id());

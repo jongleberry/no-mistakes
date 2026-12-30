@@ -1,4 +1,15 @@
 impl GraphFiles {
+    pub(crate) fn universe_identity(&self) -> &std::sync::Arc<()> {
+        self.canonical_visible.universe()
+    }
+
+    /// Join a cache-sharing cohort only after `same_universe_content` proves
+    /// the universes equal. A later mutation mints a fresh identity again.
+    pub(crate) fn share_universe_identity_from(&mut self, other: &Self) {
+        self.canonical_visible
+            .share_universe(other.canonical_visible.universe());
+    }
+
     /// Add one existing, explicitly requested file to the request graph.
     ///
     /// This grants authority only to the root target itself. Imports still
@@ -84,6 +95,9 @@ impl GraphFiles {
         let canonical = crate::codebase::ts_resolver::normalize_path(&path.canonicalize().ok()?);
         if let Some(index) = self.visible_index(&canonical) {
             return Some(self.all[index].as_path());
+        }
+        if self.scoped_visible.get().is_some_and(|set| !set.contains(&canonical)) {
+            return None;
         }
         let original = self
             .canonical_visible
@@ -183,4 +197,5 @@ include!("skipped_state.rs");
 include!("skipped_build_output.rs");
 include!("skipped_resolver.rs");
 mod skipped_imports;
-pub(crate) use skipped_imports::SkippedImportProbe;
+#[doc(hidden)]
+pub use skipped_imports::SkippedImportProbe;

@@ -44,9 +44,7 @@ pub(super) fn collect<'a>(
             .as_module_declaration()
             .is_some_and(ModuleDeclaration::is_export)
     });
-    let fixture_support = (plan.request.playwright_fixture_support
-        || plan.request.playwright_test_flow)
-        && has_export;
+    let fixture_support = super::plan::needs_fixture_exports(plan.request, has_export);
     let project_list_exports = plan.request.test_reliability_project_lists && has_export;
     let local_project_lists = plan.request.test_reliability_project_lists
         && (testing_analysis::hooks().has_local_project_list_exports)(program);
@@ -61,7 +59,9 @@ pub(super) fn collect<'a>(
         .map(|_| no_mistakes_playwright::playwright_urls::visits::targets(program))
         .unwrap_or_default();
     let has_specs = playwright.is_some_and(|plan| plan.paths().next().is_some());
-    let options = has_specs && super::super::playwright_facts::has_options(program);
+    let options = has_specs
+        && playwright.is_some_and(|plan| !plan.skip_suite_bindings)
+        && super::super::playwright_facts::has_options(program);
     let semantic = (collect_vitest
         || !visit_targets.is_empty()
         || options
@@ -91,8 +91,12 @@ pub(super) fn collect<'a>(
     ts_plan.symbols |= support.is_some();
     // A read-only module can still load a writer through a side-effect import.
     // Preserve the whole path from each spec independently of semantic demand.
-    ts_plan.imports |=
-        has_specs || support.is_some() || fixture_support || project_list_exports || plan.flow_test;
+    ts_plan.imports |= has_specs
+        || support.is_some()
+        || fixture_support
+        || project_list_exports
+        || plan.flow_test
+        || plan.request.server_route_client_boundary;
     let ts = facts::collect_file_facts_from_program_with_semantic(
         path,
         ts_plan,

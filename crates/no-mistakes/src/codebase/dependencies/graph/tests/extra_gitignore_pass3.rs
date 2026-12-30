@@ -9,7 +9,7 @@ fn cargo_ci_edges_exclude_ignored_manifests_and_bin_targets() {
     let bins = collect_cargo_bins(&root, graph_files.all(), None);
     assert_eq!(
         bins.by_name.get("visible"),
-        Some(&root.join("src/bin/visible.rs"))
+        Some(&vec![root.join("src/bin/visible.rs")])
     );
     assert!(!bins.by_name.contains_key("ignored"));
     assert!(!bins.by_name.contains_key("member"));

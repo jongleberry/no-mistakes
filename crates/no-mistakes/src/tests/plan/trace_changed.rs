@@ -5,7 +5,7 @@ use super::{
     TestFileFilter, Warning, WarningKey,
 };
 
-pub(super) struct TraceChangedContext<'a> {
+pub struct TraceChangedContext<'a> {
     pub limit: usize,
     pub args: &'a PlanArgs,
     pub graph: &'a DepGraph,
@@ -14,13 +14,13 @@ pub(super) struct TraceChangedContext<'a> {
     pub changed_files: &'a [PathBuf],
 }
 
-pub(super) struct TraceChangedState<'a> {
+pub struct TraceChangedState<'a> {
     pub selected_map: &'a mut HashMap<PathBuf, SelectedTest>,
     pub warnings: &'a mut Vec<Warning>,
     pub warnings_seen: &'a mut HashSet<WarningKey>,
 }
 
-pub(super) fn trace_changed_files(context: TraceChangedContext<'_>, state: TraceChangedState<'_>) {
+pub fn trace_changed_files(context: TraceChangedContext<'_>, state: TraceChangedState<'_>) {
     let TraceChangedContext {
         limit,
         args,

@@ -79,3 +79,10 @@ mod tests;
 pub(super) fn collect_correspondence_symbols(source: &str) -> Option<super::facts::KotlinSymbols> {
     symbols::collect(source)
 }
+
+pub(super) fn collect_correspondence_symbols_from_root(
+    root: tree_sitter::Node<'_>,
+    source: &str,
+) -> super::facts::KotlinSymbols {
+    symbols::collect_symbols(root, source)
+}

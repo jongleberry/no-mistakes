@@ -12,6 +12,7 @@ pub(super) fn discover_plan_scope_files(
     root_visible_paths: &[std::path::PathBuf],
     collected: &crate::tests::changed_files::ChangedFiles,
     excluded_configs: &std::collections::HashSet<std::path::PathBuf>,
+    links: Option<&no_mistakes::codebase::dependencies::graph::LinkedInputs>,
 ) -> PlanScopeFiles {
     let unskipped_files = no_mistakes::codebase::ts_source::discover_files_from_visible(
         root,
@@ -57,6 +58,17 @@ pub(super) fn discover_plan_scope_files(
             })
             .cloned(),
     );
+    // A diff may name a visible child of a directory link even when
+    // discovery skips its physical parent. Keep the written node.
+    if let Some(links) = links {
+        resource_candidates.extend(
+            collected
+                .authoritative_files
+                .iter()
+                .filter(|path| !links.links.contains_key(*path) && links.project(path).is_some())
+                .cloned(),
+        );
+    }
     let mut runner_graph_indexable: Vec<std::path::PathBuf> = discovery_files
         .iter()
         .filter(|path| {

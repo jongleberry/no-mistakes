@@ -24,11 +24,9 @@ fn unsupported_runnable_test_identifiers_block_narrowing_and_keep_files_selected
         "EmojiXCTests.swift must stay selected in swift test-targets"
     );
 
-    let suite_plan = no_mistakes_core::tests::plan::generate_plan(&plan_args(
-        &root,
-        "ios/Tests/EmojiSuite.swift",
-    ))
-    .expect("generate EmojiSuite plan");
+    let suite_plan =
+        no_mistakes_test_plan::plan::generate_plan(&plan_args(&root, "ios/Tests/EmojiSuite.swift"))
+            .expect("generate EmojiSuite plan");
     assert_eq!(suite_plan.selected_tests.len(), 1);
     assert_eq!(
         suite_plan.selected_tests[0].native_scope.full_suite,
@@ -47,7 +45,7 @@ fn unsupported_runnable_test_identifiers_block_narrowing_and_keep_files_selected
         ]
     );
 
-    let xc_plan = no_mistakes_core::tests::plan::generate_plan(&plan_args(
+    let xc_plan = no_mistakes_test_plan::plan::generate_plan(&plan_args(
         &root,
         "ios/Tests/EmojiXCTests.swift",
     ))
@@ -89,7 +87,7 @@ fn shared_target_name_in_workspace_resolves_binding_per_owning_project() {
     let report = swift_api::analyze_project(&root, None).expect("analyze shared target fixture");
     assert!(report.warnings().is_empty(), "{:?}", report.warnings());
 
-    let alpha_plan = no_mistakes_core::tests::plan::generate_plan(&plan_args(
+    let alpha_plan = no_mistakes_test_plan::plan::generate_plan(&plan_args(
         &root,
         "ios/AlphaTests/CaseTests.swift",
     ))
@@ -108,7 +106,7 @@ fn shared_target_name_in_workspace_resolves_binding_per_owning_project() {
         ]
     );
 
-    let beta_plan = no_mistakes_core::tests::plan::generate_plan(&plan_args(
+    let beta_plan = no_mistakes_test_plan::plan::generate_plan(&plan_args(
         &root,
         "ios/BetaTests/CaseTests.swift",
     ))

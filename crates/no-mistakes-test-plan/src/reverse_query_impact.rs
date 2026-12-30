@@ -8,8 +8,8 @@ pub(crate) fn run_reverse_query_test_impact(
     no_mistakes_core::codebase::ts_source::facts::TsFactMap,
 )> {
     let prepared_impact =
-        no_mistakes_core::tests::build_test_impact_graph_for_reverse_query_with_prepared(
-            no_mistakes_core::tests::ReverseQueryImpactRequest {
+        crate::impact_graph::build_test_impact_graph_for_reverse_query_with_prepared(
+            crate::impact_graph::ReverseQueryImpactRequest {
                 root: input.root,
                 tsconfig_path: input.tsconfig_path,
                 config: input.config,

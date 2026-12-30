@@ -19,7 +19,7 @@ impl TsConfigCatalog {
     }
 
     fn selection(&self, importing_file: &Path) -> Option<usize> {
-        self.select(importing_file, &|file, candidates| {
+        self.select(importing_file, real_path, &|file, candidates| {
             self.push_diagnostic(self.ambiguity(file, candidates));
         })
     }
@@ -27,14 +27,14 @@ impl TsConfigCatalog {
     /// Select without recording an ambiguity, for callers that compare or
     /// inspect owners instead of resolving a file's imports.
     fn silent_selection(&self, importing_file: &Path) -> Option<usize> {
-        self.select(importing_file, &|_, _| {})
+        self.select(importing_file, real_path, &|_, _| {})
     }
 
-    fn select(&self, importing_file: &Path, ambiguous: ReportAmbiguity<'_>) -> Option<usize> {
+    fn select(&self, importing_file: &Path, canonical: impl FnOnce(&Path) -> Option<PathBuf>, ambiguous: ReportAmbiguity<'_>) -> Option<usize> {
         if self.forced {
             return (!self.configs.is_empty()).then_some(0);
         }
-        let importing_file = real_path(importing_file).unwrap_or_else(|| normalize_path(importing_file));
+        let importing_file = canonical(importing_file).unwrap_or_else(|| normalize_path(importing_file));
         let applicable = self.applicable_configs(&importing_file);
         let contested = std::cell::RefCell::new(Vec::new());
         let selected = self.deepest_unique(&importing_file, &applicable, &|_, candidates| {
@@ -111,7 +111,7 @@ impl TsConfigCatalog {
         }
     }
 
-    fn push_diagnostic(&self, diagnostic: TsConfigDiagnostic) {
+    pub fn push_diagnostic(&self, diagnostic: TsConfigDiagnostic) {
         self.diagnostics
             .lock()
             .expect("tsconfig catalog diagnostics mutex poisoned")

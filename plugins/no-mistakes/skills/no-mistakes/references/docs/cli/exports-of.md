@@ -17,7 +17,10 @@ importing config's `compilerOptions.customConditions` when its effective
 resolution mode is `bundler`, `Node16`, or `NodeNext` (including TypeScript 6
 defaults, inheritance, replacement, and clearing with `null` or `[]`). A
 malformed `customConditions` value counts as unset while the rest of the config
-still applies. A namespace import (`import * as ns`) is listed for every export.
+still applies. A runtime namespace import (`import * as ns`) is listed for
+every export. A type-only namespace import (`import type * as ns`) is listed
+only for the members read, such as `ns.Color`, unless the code uses the
+whole namespace (`typeof ns`), which counts every export.
 
 An export's `importers` list also holds files that load the module with `import()`, a
 whole-module `require()`, `import.meta.glob` or an inline `import("./x")` type, by the same rules as
@@ -34,8 +37,8 @@ Node API: `exportsOf(options)`.
 The reverse scan adds `partial` and `incompleteFiles` to structured output.
 Each incomplete file reports a root-relative `file`, a `reason`
 (`operational-error`, `parse-error`, `component-resource-gap`, `missing-facts`, `missing-symbols`,
-`computed-created-require`, `computed-import`, `unresolved-glob`, or
-`incomplete-cjs-exports`), and a `message`. The
+`computed-created-require`, `computed-import`, `unresolved-glob`,
+`jsdoc-import`, or `incomplete-cjs-exports`), and a `message`. The
 list covers the prepared
 TS/JS candidate inventory: a failed file
 may contain an import that cannot be recovered, so its relevance can be unknown.

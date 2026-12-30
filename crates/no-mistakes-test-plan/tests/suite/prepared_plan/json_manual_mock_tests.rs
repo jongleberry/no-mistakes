@@ -56,7 +56,7 @@ fn changed_json_manual_mock_selects_only_mocking_consumer_and_keeps_ts_precedenc
     ] {
         let mut args = framework_args(&root, framework);
         args.changed_file = vec![RepoPath::resolve_os_path(&root, changed)];
-        let plan = no_mistakes_core::tests::plan::generate_plan(&args).unwrap();
+        let plan = no_mistakes_test_plan::plan::generate_plan(&args).unwrap();
         assert_selected(&plan, &[expected], &format!("{framework:?} {changed}"));
     }
 }
@@ -113,7 +113,7 @@ fn added_json_manual_mock_selects_consumer_when_untracked_and_when_committed() {
     ] {
         let mut args = framework_args(&root, framework);
         args.changed_file = vec![RepoPath::resolve_os_path(&root, changed)];
-        let plan = no_mistakes_core::tests::plan::generate_plan(&args).unwrap();
+        let plan = no_mistakes_test_plan::plan::generate_plan(&args).unwrap();
         assert_selected(
             &plan,
             &[expected],
@@ -133,7 +133,7 @@ fn added_json_manual_mock_selects_consumer_when_untracked_and_when_committed() {
         args.changed_file.clear();
         args.base = Some("HEAD~1".to_owned());
         args.head = Some("HEAD".to_owned());
-        let plan = no_mistakes_core::tests::plan::generate_plan(&args).unwrap();
+        let plan = no_mistakes_test_plan::plan::generate_plan(&args).unwrap();
         assert_selected(&plan, &expected, &format!("committed add {framework:?}"));
     }
 }
@@ -169,7 +169,7 @@ fn deleted_json_manual_mock_selects_consumer_in_worktree_and_in_git_diff() {
     ] {
         let mut args = framework_args(&root, framework);
         args.changed_file = vec![RepoPath::resolve_os_path(&root, changed)];
-        let plan = no_mistakes_core::tests::plan::generate_plan(&args).unwrap();
+        let plan = no_mistakes_test_plan::plan::generate_plan(&args).unwrap();
         assert_selected(
             &plan,
             &[expected],
@@ -179,7 +179,7 @@ fn deleted_json_manual_mock_selects_consumer_in_worktree_and_in_git_diff() {
 
     let mut missing_args = framework_args(&root, TestFramework::Jest);
     missing_args.changed_file = vec![RepoPath::resolve_os_path(&root, "__mocks__/missing.json")];
-    let missing_plan = no_mistakes_core::tests::plan::generate_plan(&missing_args).unwrap();
+    let missing_plan = no_mistakes_test_plan::plan::generate_plan(&missing_args).unwrap();
     assert_selected(&missing_plan, &[], "unknown missing json mock");
     assert!(missing_plan
         .warnings
@@ -199,7 +199,192 @@ fn deleted_json_manual_mock_selects_consumer_in_worktree_and_in_git_diff() {
         args.changed_file.clear();
         args.base = Some("HEAD~1".to_owned());
         args.head = Some("HEAD".to_owned());
-        let plan = no_mistakes_core::tests::plan::generate_plan(&args).unwrap();
+        let plan = no_mistakes_test_plan::plan::generate_plan(&args).unwrap();
         assert_selected(&plan, &expected, &format!("committed delete {framework:?}"));
+    }
+}
+
+#[test]
+fn manual_mock_paths_and_forwarded_runners() {
+    let source = RepoPath::resolve_os_path(
+        Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../fixtures/test-plan/unknown-manual",
+    );
+    let fixture = no_mistakes_core::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    for (framework, suffix, module, second, unrelated) in [
+        (
+            TestFramework::Vitest,
+            "vitest.test.js",
+            "leaf.js",
+            "other.js",
+            "vbridge.js",
+        ),
+        (
+            TestFramework::Jest,
+            "jest.test.ts",
+            "leaf-j.cjs",
+            "other-j.cjs",
+            "bridge.js",
+        ),
+    ] {
+        for (changed, names) in [
+            (
+                format!("__mocks__/{module}"),
+                vec!["constant", "forwarded", "literal", "union"],
+            ),
+            (format!("__mocks__/{second}"), vec!["union"]),
+            (
+                module.to_owned(),
+                vec!["constant", "dynamic", "forwarded", "literal", "union"],
+            ),
+            (unrelated.to_owned(), vec!["forwarded"]),
+        ] {
+            let mut args = framework_args(&root, framework);
+            args.changed_file = vec![root.join(&changed)];
+            let plan = no_mistakes_test_plan::plan::detailed_plan(&args).unwrap();
+            let expected: Vec<_> = names
+                .iter()
+                .map(|name| format!("{name}-{suffix}"))
+                .collect();
+            assert_selected(
+                &plan,
+                &expected.iter().map(String::as_str).collect::<Vec<_>>(),
+                &changed,
+            );
+            let warnings: Vec<_> = plan
+                .warnings
+                .iter()
+                .filter(|warning| warning.r#type == "dynamic-resource-path")
+                .collect();
+            assert_eq!(
+                warnings.len(),
+                usize::from(changed != unrelated),
+                "{changed}"
+            );
+            for warning in warnings {
+                assert_eq!(warning.file, format!("dynamic-{suffix}"));
+                assert!(warning.line.is_some());
+            }
+        }
+    }
+}
+
+#[test]
+fn manual_mock_paths_require_runner_identity_through_local_exports() {
+    let source = RepoPath::resolve_os_path(
+        Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../fixtures/test-plan/manual-binding",
+    );
+    let fixture = no_mistakes_core::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    let mut args = framework_args(&root, TestFramework::Vitest);
+    args.changed_file = vec![root.join("__mocks__/clock.ts")];
+    let plan = no_mistakes_test_plan::plan::detailed_plan(&args).unwrap();
+    assert_selected(&plan, &["named.test.ts"], "only the imported runner");
+    assert!(plan.warnings.is_empty(), "{:?}", plan.warnings);
+}
+
+#[test]
+fn manual_mock_paths_preserve_partial_evidence_and_warn_per_line() {
+    let source = RepoPath::resolve_os_path(
+        Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../fixtures/test-plan/manual-partial",
+    );
+    let fixture = no_mistakes_core::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    let mixed = [("mixed.test.cjs", 2), ("nested.test.cjs", 2)];
+    let wrapped = [("helper.ts", 2), ("helper.ts", 3)];
+    for (framework, changed, selected, expected) in [
+        (
+            TestFramework::Jest,
+            "__mocks__/leaf.cjs",
+            vec!["mixed.test.cjs", "nested.test.cjs"],
+            mixed.as_slice(),
+        ),
+        (
+            TestFramework::Jest,
+            "__mocks__/other.cjs",
+            vec!["nested.test.cjs"],
+            &mixed,
+        ),
+        (
+            TestFramework::Vitest,
+            "__mocks__/clock.ts",
+            vec!["alias.test.ts", "star.test.ts"],
+            &wrapped,
+        ),
+        (
+            TestFramework::Vitest,
+            "clock.ts",
+            vec![
+                "alias.test.ts",
+                "ordinary.test.ts",
+                "star.test.ts",
+                "wrapped.test.ts",
+            ],
+            &wrapped,
+        ),
+        (TestFramework::Jest, "README.md", vec![], &[]),
+        (TestFramework::Vitest, "unrelated.ts", vec![], &[]),
+    ] {
+        let mut args = framework_args(&root, framework);
+        args.changed_file = vec![root.join(changed)];
+        let plan = no_mistakes_test_plan::plan::detailed_plan(&args).unwrap();
+        assert_selected(&plan, &selected, changed);
+        let mut warnings: Vec<_> = plan
+            .warnings
+            .iter()
+            .filter(|w| w.r#type == "dynamic-resource-path")
+            .map(|w| (w.file.as_str(), w.line.unwrap()))
+            .collect();
+        warnings.sort_unstable();
+        assert_eq!(warnings, expected, "{changed}");
+    }
+}
+
+#[test]
+fn manual_runner_aliases_and_competing_stars() {
+    for (project, changed, selected, warnings) in [
+        (
+            "manual-runners",
+            "__mocks__/clock.ts",
+            vec![
+                "chain.test.ts",
+                "forwarded.test.ts",
+                "local.test.ts",
+                "stars.test.ts",
+            ],
+            vec!["ambiguous.test.ts", "wrapped.test.ts"],
+        ),
+        ("manual-runners", "__mocks__/other.ts", vec![], vec![]),
+        (
+            "runner-control",
+            "clock.ts",
+            vec!["control.test.ts"],
+            vec![],
+        ),
+    ] {
+        let source = RepoPath::resolve_os_path(
+            Path::new(env!("CARGO_MANIFEST_DIR")),
+            &format!("../../fixtures/test-plan/{project}"),
+        );
+        let fixture = no_mistakes_core::test_support::materialize_saved_fixture(&source);
+        let root = fixture.path().canonicalize().unwrap();
+        let mut args = framework_args(&root, TestFramework::Vitest);
+        args.changed_file = vec![root.join(changed)];
+        let plan = no_mistakes_test_plan::plan::detailed_plan(&args).unwrap();
+        assert_selected(&plan, &selected, changed);
+        let mut actual: Vec<_> = plan
+            .warnings
+            .iter()
+            .filter(|w| w.r#type == "dynamic-resource-path")
+            .map(|w| {
+                assert!(w.message.contains("runner"), "{w:?}");
+                w.file.as_str()
+            })
+            .collect();
+        actual.sort_unstable();
+        assert_eq!(actual, warnings, "{changed}");
     }
 }

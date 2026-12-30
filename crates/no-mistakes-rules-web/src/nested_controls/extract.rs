@@ -18,9 +18,7 @@ use props::Ancestor;
 
 use no_mistakes_core::fx::FxHashSet;
 
-#[doc(hidden)]
-pub use facts::FileControls;
-pub(crate) use facts::{Component, DynamicLoad, Export, Item, Loaded, Target};
+pub(crate) use facts::{Component, DynamicLoad, Export, FileControls, Item, Loaded, Target};
 pub(crate) use props::{Kind, Location, UnanalyzableReason};
 
 struct Owner<'p, 'a> {

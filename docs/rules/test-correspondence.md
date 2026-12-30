@@ -92,3 +92,7 @@ the directory level. [`vitest-test-correspondence`](vitest-test-correspondence.m
 retains the original Vitest configuration and findings.
 
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/test-correspondence.md).
+
+A Go test can name a function provided by several build variants in the same
+package directory. A reference to that function counts for each candidate
+source file. Sharing the directory alone does not count.

@@ -46,7 +46,7 @@ impl FileAllow {
         ));
     }
 
-    pub(crate) fn is_match(&self, rel: &str) -> bool {
+    pub fn is_match(&self, rel: &str) -> bool {
         self.matchers.iter().any(|matcher| matcher.is_match(rel))
     }
 
@@ -67,16 +67,13 @@ impl FileAllow {
         }
     }
 
-    pub(crate) fn audits_missing_files(&self) -> bool {
+    pub fn audits_missing_files(&self) -> bool {
         self.audit
             .as_ref()
             .is_some_and(AllowAudit::audits_missing_files)
     }
 
-    pub(crate) fn finish_missing_selected(
-        &self,
-        selected: impl Fn(&str) -> bool,
-    ) -> Vec<RuleFinding> {
+    pub fn finish_missing_selected(&self, selected: impl Fn(&str) -> bool) -> Vec<RuleFinding> {
         self.audit.as_ref().map_or_else(Vec::new, |audit| {
             audit.finish_files(
                 |_| false,
@@ -96,7 +93,7 @@ impl FileAllow {
         self.finish_selected(root, sources, |_| true)
     }
 
-    pub(crate) fn finish_selected(
+    pub fn finish_selected(
         &self,
         root: &Path,
         sources: &SourceStore,

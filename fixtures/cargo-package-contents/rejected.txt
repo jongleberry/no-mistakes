@@ -12,3 +12,4 @@ no-mistakes-example-1.2.3/src/integration_tests/mod.rs
 no-mistakes-example-1.2.3/src/playwright/playwright_tests.rs
 no-mistakes-core-1.2.3/src/tests/prepared_plan/tests.rs
 no-mistakes-core-1.2.3/src/integration_tests/test_support.rs
+no-mistakes-core-1.2.3/src/codebase/dependencies/graph/rust_test_facts/test_modules/fixtures/seed.txt

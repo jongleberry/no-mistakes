@@ -64,8 +64,7 @@ pub struct CheckFactMap {
     pub accepted_statement_bounds: Arc<Mutex<Vec<super::accepted_bounds::AcceptedStatementBound>>>,
     pub companion_import_plans: Arc<Vec<Arc<super::PreparedCompanionImportPlan>>>,
     pub postgres_payload: crate::codebase::postgres_analysis::MapPayload,
-    pub(crate) integration_route_links:
-        crate::codebase::playwright_facts::integration::PreparedLinks,
+    pub integration_route_links: crate::codebase::playwright_facts::integration::PreparedLinks,
     pub(crate) playwright_resolution: Option<Arc<super::PlaywrightModuleResolution>>,
     pub files: Vec<PathBuf>,
     pub(crate) export_projection:

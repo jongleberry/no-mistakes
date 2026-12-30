@@ -104,6 +104,34 @@ pub(super) fn extract_package(source: &str, pattern: &Regex) -> Option<String> {
     Some(capture.get(1)?.as_str().to_string())
 }
 
+pub(super) fn parse_jvm_symbols(path: &Path, sources: &SourceStore) -> Option<JvmSymbols> {
+    let source = no_mistakes_rule_kernel::source_access::reread_source(sources, path)?;
+    let ext = path.extension()?.to_str()?;
+    let cached = sources.existing_queue_tree(path);
+    if ext == "java" {
+        if let Some(tree) = cached {
+            return Some(JvmSymbols::Java(std::sync::Arc::new(
+                super::correspondence_symbols::java_symbols(tree.root_node(), &source),
+            )));
+        }
+        #[cfg(any(test, feature = "test-support"))]
+        crate::ast::record_parse_path(path);
+        return Some(JvmSymbols::Java(std::sync::Arc::new(
+            super::correspondence_symbols::java(&source)?,
+        )));
+    }
+    if let Some(tree) = cached {
+        return Some(JvmSymbols::Kotlin(std::sync::Arc::new(
+            super::kotlin::collect_correspondence_symbols_from_root(tree.root_node(), &source),
+        )));
+    }
+    #[cfg(any(test, feature = "test-support"))]
+    crate::ast::record_parse_path(path);
+    Some(JvmSymbols::Kotlin(std::sync::Arc::new(
+        super::kotlin::collect_correspondence_symbols(&source)?,
+    )))
+}
+
 pub(super) fn primary_type(declarations: &[String], file_stem: Option<&str>) -> Option<String> {
     if let Some(stem) = file_stem.filter(|stem| declarations.iter().any(|name| name == *stem)) {
         Some(stem.to_string())

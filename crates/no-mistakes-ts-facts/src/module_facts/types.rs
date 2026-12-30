@@ -116,15 +116,6 @@ pub struct ModuleDiagnostic {
     pub message: String,
     pub span: Option<ModuleSpan>,
 }
-#[derive(Debug, Clone)]
-pub struct ModuleMockCall {
-    pub automock: bool,
-    pub hoisted: bool,
-    pub import_kind: crate::extract::ImportKind,
-    pub specifier: Option<String>,
-    pub factory_span: Option<ModuleSpan>,
-    pub full: bool,
-}
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct TypeScriptModuleFacts {
     #[serde(rename = "sourceFacts", skip_serializing_if = "Option::is_none")]
@@ -134,7 +125,9 @@ pub struct TypeScriptModuleFacts {
     #[serde(skip)]
     pub receiver_safe_exports: crate::fx::FxHashSet<String>,
     #[serde(skip)]
-    pub module_mock_calls: Vec<ModuleMockCall>,
+    pub module_mock_calls: Vec<super::ModuleMockCall>,
+    #[serde(skip)]
+    pub manual_mocks: Vec<super::ManualMock>,
     #[serde(skip)]
     pub module_mock_actual_spans: Vec<ModuleSpan>,
     /// Potential Node-origin calls, consumed only as unresolved loader findings.

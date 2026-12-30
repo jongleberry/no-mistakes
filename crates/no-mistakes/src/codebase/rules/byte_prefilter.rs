@@ -4,7 +4,7 @@
 
 use memchr::memmem;
 
-pub(crate) fn contains_bytes(haystack: &[u8], needle: &[u8]) -> bool {
+pub fn contains_bytes(haystack: &[u8], needle: &[u8]) -> bool {
     memmem::Finder::new(needle).find(haystack).is_some()
 }
 

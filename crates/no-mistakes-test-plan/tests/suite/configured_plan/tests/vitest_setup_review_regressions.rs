@@ -7,7 +7,7 @@ fn union_plan_applies_dynamic_setup_warnings_and_owner_fallback() {
     let (_fixture, root) = vitest_setup_fixture();
     let mut args = vitest_setup_args(root.clone(), vec![root.join("config/setup-selector.ts")]);
     args.framework = None;
-    let plan = no_mistakes_core::tests::plan::generate_plan(&args).unwrap();
+    let plan = no_mistakes_test_plan::plan::generate_plan(&args).unwrap();
 
     assert!(plan.fallback_triggered, "{plan:#?}");
     assert!(plan
@@ -36,7 +36,7 @@ fn union_plan_applies_unresolved_setup_deletion_fallback() {
 -export const missing = true\n"
             .to_string(),
     );
-    let plan = no_mistakes_core::tests::plan::generate_plan(&args).unwrap();
+    let plan = no_mistakes_test_plan::plan::generate_plan(&args).unwrap();
 
     assert!(plan.fallback_triggered, "{plan:#?}");
     assert!(plan
@@ -58,7 +58,7 @@ fn conditional_setup_branches_and_selector_keep_owner_provenance() {
     let mut branch_args =
         vitest_setup_args(root.clone(), vec![root.join("setup/conditional-a.ts")]);
     branch_args.framework = None;
-    let branch = no_mistakes_core::tests::plan::generate_plan(&branch_args).unwrap();
+    let branch = no_mistakes_test_plan::plan::generate_plan(&branch_args).unwrap();
     assert_eq!(
         branch
             .selected_tests
@@ -72,7 +72,7 @@ fn conditional_setup_branches_and_selector_keep_owner_provenance() {
     let mut selector_args =
         vitest_setup_args(root.clone(), vec![root.join("config/branch-selector.ts")]);
     selector_args.framework = None;
-    let selector = no_mistakes_core::tests::plan::generate_plan(&selector_args).unwrap();
+    let selector = no_mistakes_test_plan::plan::generate_plan(&selector_args).unwrap();
     assert_eq!(
         selector
             .selected_tests
@@ -93,7 +93,7 @@ fn conditional_setup_branches_and_selector_keep_owner_provenance() {
 -export const conditionalB = true\n"
             .to_string(),
     );
-    let deleted = no_mistakes_core::tests::plan::generate_plan(&deleted_args).unwrap();
+    let deleted = no_mistakes_test_plan::plan::generate_plan(&deleted_args).unwrap();
     assert_eq!(
         deleted
             .selected_tests
@@ -117,7 +117,7 @@ fn commonjs_literal_setup_exports_create_owner_scoped_setup_edges() {
         "commonjs-values/setup/commonjs-named-template.ts",
         "commonjs-require/setup/commonjs-required.ts",
     ] {
-        let plan = no_mistakes_core::tests::plan::generate_plan(&vitest_setup_args(
+        let plan = no_mistakes_test_plan::plan::generate_plan(&vitest_setup_args(
             root.clone(),
             vec![root.join(setup)],
         ))
@@ -149,7 +149,7 @@ fn named_imported_setup_member_changes_and_deletions_keep_exact_owner_edges() {
         "named-member-commonjs.ts",
     ] {
         let relative = format!("shared-setup/{setup}");
-        let changed = no_mistakes_core::tests::plan::generate_plan(&vitest_setup_args(
+        let changed = no_mistakes_test_plan::plan::generate_plan(&vitest_setup_args(
             root.clone(),
             vec![root.join(&relative)],
         ))
@@ -158,7 +158,7 @@ fn named_imported_setup_member_changes_and_deletions_keep_exact_owner_edges() {
         deleted_args.diff_content = Some(format!(
             "diff --git a/{relative} b/{relative}\n--- a/{relative}\n+++ /dev/null\n@@ -1 +0,0 @@\n-export const removed = true\n"
         ));
-        let deleted = no_mistakes_core::tests::plan::generate_plan(&deleted_args).unwrap();
+        let deleted = no_mistakes_test_plan::plan::generate_plan(&deleted_args).unwrap();
 
         for plan in [changed, deleted] {
             assert_eq!(
@@ -181,7 +181,7 @@ fn named_imported_setup_member_changes_and_deletions_keep_exact_owner_edges() {
 #[test]
 fn named_imported_setup_member_helper_provenance_keeps_its_owner() {
     let (_fixture, root) = vitest_setup_fixture();
-    let changed = no_mistakes_core::tests::plan::generate_plan(&vitest_setup_args(
+    let changed = no_mistakes_test_plan::plan::generate_plan(&vitest_setup_args(
         root.clone(),
         vec![root.join("config/named-member-setups.ts")],
     ))
@@ -197,7 +197,7 @@ fn named_imported_setup_member_helper_provenance_keeps_its_owner() {
 -}\n"
             .to_string(),
     );
-    let deleted = no_mistakes_core::tests::plan::generate_plan(&deleted_args).unwrap();
+    let deleted = no_mistakes_test_plan::plan::generate_plan(&deleted_args).unwrap();
 
     for plan in [&changed, &deleted] {
         assert_eq!(
@@ -224,7 +224,7 @@ fn resolved_setup_runtime_loader_deletion_uses_its_owner_fallback() {
         args.diff_content = Some(format!(
             "diff --git a/runtime-owner/setup/{helper}.ts b/runtime-owner/setup/{helper}.ts\n--- a/runtime-owner/setup/{helper}.ts\n+++ /dev/null\n@@ -1 +0,0 @@\n-export const {helper} = true\n"
         ));
-        let plan = no_mistakes_core::tests::plan::generate_plan(&args).unwrap();
+        let plan = no_mistakes_test_plan::plan::generate_plan(&args).unwrap();
 
         assert_eq!(
             plan.selected_tests
@@ -251,7 +251,7 @@ fn resolved_setup_runtime_loader_deletion_uses_its_owner_fallback() {
 -export const nonliteral = true\n"
             .to_string(),
     );
-    let plan = no_mistakes_core::tests::plan::generate_plan(&nonliteral).unwrap();
+    let plan = no_mistakes_test_plan::plan::generate_plan(&nonliteral).unwrap();
     assert!(plan.selected_tests.is_empty(), "{plan:#?}");
     assert!(!plan.fallback_triggered, "{plan:#?}");
 }
@@ -267,7 +267,7 @@ fn setup_fallback_respects_the_existing_dependency_group_budget() {
         ],
     );
     args.config = Some(root.join("dependency-limit.no-mistakes.yml"));
-    let plan = no_mistakes_core::tests::plan::generate_plan(&args).unwrap();
+    let plan = no_mistakes_test_plan::plan::generate_plan(&args).unwrap();
 
     assert!(plan.fallback_triggered, "{plan:#?}");
     assert_eq!(plan.groups.len(), 1, "{plan:#?}");
@@ -282,7 +282,7 @@ fn setup_fallback_uses_later_dependency_group_capacity() {
     let (_fixture, root) = vitest_setup_fixture();
     let mut args = vitest_setup_args(root.clone(), vec![root.join("config/setup-selector.ts")]);
     args.config = Some(root.join("dependency-multiple-groups.no-mistakes.yml"));
-    let plan = no_mistakes_core::tests::plan::generate_plan(&args).unwrap();
+    let plan = no_mistakes_test_plan::plan::generate_plan(&args).unwrap();
 
     assert!(plan.fallback_triggered, "{plan:#?}");
     assert_eq!(plan.groups.len(), 2, "{plan:#?}");
@@ -302,7 +302,7 @@ fn setup_fallback_uses_later_dependency_group_capacity() {
 #[test]
 fn resolved_setup_config_helpers_fall_back_but_setup_modules_keep_graph_edges() {
     let (_fixture, root) = vitest_setup_fixture();
-    let config_helper = no_mistakes_core::tests::plan::generate_plan(&vitest_setup_args(
+    let config_helper = no_mistakes_test_plan::plan::generate_plan(&vitest_setup_args(
         root.clone(),
         vec![root.join("config/imported-setup-values.ts")],
     ))
@@ -322,7 +322,7 @@ fn resolved_setup_config_helpers_fall_back_but_setup_modules_keep_graph_edges() 
         Some("Vitest setup configuration changed; selected owning project tests")
     );
 
-    let setup_module = no_mistakes_core::tests::plan::generate_plan(&vitest_setup_args(
+    let setup_module = no_mistakes_test_plan::plan::generate_plan(&vitest_setup_args(
         root.clone(),
         vec![root.join("imported-values/setup/imported-value.ts")],
     ))
@@ -344,7 +344,7 @@ fn explicit_policy_override_keeps_dynamic_setup_fallback_in_parsed_owner_scope()
     let (_fixture, root) = vitest_setup_fixture();
     let mut args = vitest_setup_args(root.clone(), vec![root.join("inherits/dynamic-only.ts")]);
     args.config = Some(root.join("policy.no-mistakes.yml"));
-    let plan = no_mistakes_core::tests::plan::generate_plan(&args).unwrap();
+    let plan = no_mistakes_test_plan::plan::generate_plan(&args).unwrap();
 
     assert_eq!(
         plan.selected_tests
@@ -366,7 +366,7 @@ fn explicit_policy_dynamic_setup_does_not_treat_the_repository_root_as_its_owner
     let (_fixture, root) = vitest_setup_fixture();
     let mut args = vitest_setup_args(root.clone(), vec![root.join("outside-policy-owner.ts")]);
     args.config = Some(root.join("policy.no-mistakes.yml"));
-    let plan = no_mistakes_core::tests::plan::generate_plan(&args).unwrap();
+    let plan = no_mistakes_test_plan::plan::generate_plan(&args).unwrap();
 
     assert!(plan.selected_tests.is_empty(), "{plan:#?}");
     assert!(!plan.fallback_triggered, "{plan:#?}");
@@ -384,7 +384,7 @@ fn deleted_resolved_setup_config_helper_uses_owner_fallback() {
 -export const importedSetupFiles = []\n"
             .to_string(),
     );
-    let plan = no_mistakes_core::tests::plan::generate_plan(&args).unwrap();
+    let plan = no_mistakes_test_plan::plan::generate_plan(&args).unwrap();
     assert_eq!(
         plan.selected_tests
             .iter()
@@ -403,7 +403,7 @@ fn deleted_resolved_setup_config_helper_uses_owner_fallback() {
 #[test]
 fn imported_setup_barrel_provenance_changes_and_deletions_use_owner_fallback() {
     let (_fixture, root) = vitest_setup_fixture();
-    let changed = no_mistakes_core::tests::plan::generate_plan(&vitest_setup_args(
+    let changed = no_mistakes_test_plan::plan::generate_plan(&vitest_setup_args(
         root.clone(),
         vec![root.join("config/setup-barrel.ts")],
     ))
@@ -417,7 +417,7 @@ fn imported_setup_barrel_provenance_changes_and_deletions_use_owner_fallback() {
 -export * from './setup-barrel-leaf'\n"
             .to_string(),
     );
-    let deleted = no_mistakes_core::tests::plan::generate_plan(&deleted_args).unwrap();
+    let deleted = no_mistakes_test_plan::plan::generate_plan(&deleted_args).unwrap();
 
     for plan in [changed, deleted] {
         assert_eq!(
@@ -439,7 +439,7 @@ fn imported_setup_barrel_provenance_changes_and_deletions_use_owner_fallback() {
 #[test]
 fn declaration_only_setup_helper_is_not_a_runtime_fallback_trigger() {
     let (_fixture, root) = vitest_setup_fixture();
-    let plan = no_mistakes_core::tests::plan::generate_plan(&vitest_setup_args(
+    let plan = no_mistakes_test_plan::plan::generate_plan(&vitest_setup_args(
         root.clone(),
         vec![root.join("config/declaration-only-setups.d.ts")],
     ))
@@ -460,7 +460,7 @@ fn deleted_missing_barrel_runtime_leaf_uses_its_owner_fallback() {
 -export const missingBarrelSetups = []\n"
             .to_string(),
     );
-    let plan = no_mistakes_core::tests::plan::generate_plan(&args).unwrap();
+    let plan = no_mistakes_test_plan::plan::generate_plan(&args).unwrap();
     assert_eq!(
         plan.selected_tests
             .iter()

@@ -16,7 +16,7 @@ fn test_plan_selected_and_skipped_tests_filter_classes_and_methods() {
         1,
         "BillingTests still has runnable testCharge"
     );
-    let billing_plan = no_mistakes_core::tests::plan::detailed_plan(&plan_args(
+    let billing_plan = no_mistakes_test_plan::plan::detailed_plan(&plan_args(
         &root,
         "ios/Tests/BillingTests.swift",
     ))
@@ -39,7 +39,7 @@ fn test_plan_selected_and_skipped_tests_filter_classes_and_methods() {
     assert!(report
         .test_targets("ios/Tests/ProfileTests.swift")
         .is_empty());
-    let profile_plan = no_mistakes_core::tests::plan::detailed_plan(&plan_args(
+    let profile_plan = no_mistakes_test_plan::plan::detailed_plan(&plan_args(
         &root,
         "ios/Tests/ProfileTests.swift",
     ))
@@ -51,7 +51,7 @@ fn test_plan_selected_and_skipped_tests_filter_classes_and_methods() {
         report.test_targets("ios/Tests/CheckoutSuite.swift").len(),
         1
     );
-    let checkout_plan = no_mistakes_core::tests::plan::detailed_plan(&plan_args(
+    let checkout_plan = no_mistakes_test_plan::plan::detailed_plan(&plan_args(
         &root,
         "ios/Tests/CheckoutSuite.swift",
     ))
@@ -73,7 +73,7 @@ fn test_plan_selected_and_skipped_tests_filter_classes_and_methods() {
     assert!(report
         .test_targets("ios/Tests/SearchTests.swift")
         .is_empty());
-    let search_plan = no_mistakes_core::tests::plan::detailed_plan(&plan_args(
+    let search_plan = no_mistakes_test_plan::plan::detailed_plan(&plan_args(
         &root,
         "ios/Tests/SearchTests.swift",
     ))
@@ -85,7 +85,7 @@ fn test_plan_selected_and_skipped_tests_filter_classes_and_methods() {
         report.test_targets("ios/Tests/InheritedTests.swift").len(),
         1
     );
-    let inherited_plan = no_mistakes_core::tests::plan::detailed_plan(&plan_args(
+    let inherited_plan = no_mistakes_test_plan::plan::detailed_plan(&plan_args(
         &root,
         "ios/Tests/InheritedTests.swift",
     ))
@@ -93,11 +93,9 @@ fn test_plan_selected_and_skipped_tests_filter_classes_and_methods() {
     assert_eq!(inherited_plan.selected_tests.len(), 1);
 
     // Module-level source change selects only the 3 runnable test files (omitting ProfileTests and SearchTests).
-    let source_plan = no_mistakes_core::tests::plan::detailed_plan(&plan_args(
-        &root,
-        "ios/Sources/Billing.swift",
-    ))
-    .expect("generate module source plan");
+    let source_plan =
+        no_mistakes_test_plan::plan::detailed_plan(&plan_args(&root, "ios/Sources/Billing.swift"))
+            .expect("generate module source plan");
     let source_files: Vec<&str> = source_plan
         .selected_tests
         .iter()

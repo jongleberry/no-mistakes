@@ -191,3 +191,7 @@ fn scoped_rule_requires_parse(plan: &CheckFactPlan, path: &Path) -> bool {
         || plan.test_reliability_paths.contains_key(path)
         || crate::codebase::postgres_analysis::identifier_plan::member_evidence(plan)
 }
+
+pub(super) fn needs_fixture_exports(plan: &CheckFactPlan, has_export: bool) -> bool {
+    has_export && (plan.playwright_fixture_support || plan.playwright_test_flow)
+}

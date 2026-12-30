@@ -65,7 +65,12 @@ fn read_use_settings<'a>(
             // spells out stay recorded, so a spec with that absolute URL does
             // not lose its match without a warning.
             let use_urls = |key: &'static str| {
-                scan_spreads(object, |spread| project_use_urls(spread, key, bindings))
+                scan_settings(
+                    object,
+                    "use",
+                    |spread| project_use_urls(spread, key, bindings),
+                    |value| supplied_urls(value, key, bindings),
+                )
             };
             let read = |key: &'static str| unreadable(key, path, source, span.start, use_urls(key));
             (read("baseURL"), read("testIdAttribute"))
@@ -115,26 +120,9 @@ fn read_use_settings<'a>(
     }
 }
 
-// What the opaque spreads of the object spell out, through `collect`: a
-// spread cannot be proven not to carry the setting, so the origins it writes
-// stay origins of the app.
-fn scan_spreads<'a>(
-    object: &'a ObjectExpression<'a>,
-    collect: impl Fn(&'a Expression<'a>) -> Vec<String>,
-) -> Vec<String> {
-    let mut urls: Vec<String> = object
-        .properties
-        .iter()
-        .filter_map(|property| match property {
-            oxc_ast::ast::ObjectPropertyKind::SpreadProperty(spread) => Some(&spread.argument),
-            _ => None,
-        })
-        .flat_map(collect)
-        .collect();
-    urls.sort();
-    urls.dedup();
-    urls
-}
+#[path = "scan_settings.rs"]
+mod scan_settings;
+use scan_settings::scan_settings;
 
 fn read_lookup<'a>(
     object: &'a ObjectExpression<'a>,
@@ -151,7 +139,14 @@ fn read_lookup<'a>(
         Property::Absent => BrowserSetting::Missing,
         Property::Unknown(span) | Property::Accessor(span) => {
             let urls = used.map_or_else(
-                || scan_spreads(object, |spread| supplied_urls(spread, key, bindings)),
+                || {
+                    scan_settings(
+                        object,
+                        key,
+                        |spread| supplied_urls(spread, key, bindings),
+                        |value| written_urls(value, bindings),
+                    )
+                },
                 |used| supplied_urls(used, key, bindings),
             );
             unreadable(key, path, source, span.start, urls)

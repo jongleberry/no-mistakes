@@ -10,7 +10,7 @@ use no_mistakes::codebase::ts_resolver::TsConfigDiagnostic;
 use std::path::{Path, PathBuf};
 
 impl PreparedTestPlanRequest {
-    pub(in crate::tests) fn warn_unaccounted_tsconfigs(&self, plan: &mut crate::tests::TestPlan) {
+    pub fn warn_unaccounted_tsconfigs(&self, plan: &mut crate::tests::TestPlan) {
         if plan.unaccounted_changed_files.is_empty() {
             return;
         }
@@ -71,7 +71,7 @@ impl PreparedTestPlanRequest {
     /// the same way under any config. Any other plan filters tsconfig problems
     /// to files its tests reach and configured route files, and reports script
     /// parse errors whenever it can depend on TypeScript or JavaScript files.
-    pub(crate) fn tsconfig_warnings(&self, framework: Option<TestFramework>) -> Vec<Warning> {
+    pub fn tsconfig_warnings(&self, framework: Option<TestFramework>) -> Vec<Warning> {
         let prepared = self.graph.get().and_then(|graph| graph.as_ref().ok());
         let diagnostics = match framework {
             Some(native) if !javascript_dependency_framework(framework) => {
@@ -128,7 +128,7 @@ impl PreparedTestPlanRequest {
     }
 }
 
-pub(in crate::tests) fn is_compiler_config_name(path: &Path) -> bool {
+pub fn is_compiler_config_name(path: &Path) -> bool {
     path.file_name()
         .and_then(|name| name.to_str())
         .is_some_and(|name| {
@@ -138,7 +138,7 @@ pub(in crate::tests) fn is_compiler_config_name(path: &Path) -> bool {
         })
 }
 
-pub(in crate::tests) fn is_compiler_config_source(source: &str) -> bool {
+pub fn is_compiler_config_source(source: &str) -> bool {
     let Ok(Some(serde_json::Value::Object(map))) =
         jsonc_parser::parse_to_serde_value(source, &crate::config::jsonc_parse_options())
     else {

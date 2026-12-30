@@ -8,6 +8,10 @@ no-mistakes dead-exports src/utils.mts --format json
 no-mistakes dead-exports src/utils.mts oldHelper legacyFn --format json
 ```
 
+JavaScript JSDoc `@import` and inline `import()` types count even without
+`checkJs`. Inspect `incompleteFiles` for `jsdoc-import` before removing a type.
+Use `dependents --relationship import-type` to isolate the type consumers.
+
 With no names, every export of the file is checked. A name the file is known
 not to export gives ``FILE exports no `NAME` `` and exit 2. Node `deadExports`
 rejects the same input. For TypeScript and JavaScript, an explicit importer
@@ -36,21 +40,40 @@ possible use. Neither case sets `anyDead` or contributes a name to paths output.
   config list, Vitest loads the first root `vitest.config.*` or falls back to
   the first `vite.config.*` in Vitest order. A workspace or projects file
   can supply the project list alongside that root config. Shadowed configs
-  and named helpers remain subject to the check.
+  and named helpers remain subject to the check. Looking up a default by
+  its local name gives the same result as asking for `default`.
+  When the project list cannot be resolved, an unused default is uncertain
+  only if Vitest accepts the filename as a project config. Explicit paths
+  and globs accept names starting with `vite.config.` or `vitest.config.`,
+  optionally with one label before `.config.` (for example,
+  `vite.unit.config.ts`). The label accepts ASCII letters, digits, underscores
+  and hyphens. An unused default in `Button.tsx` still counts as dead.
 - Go package-level test, benchmark, example and fuzz functions in a
   `_test.go` file of a configured module have reason `go-test`. A similarly
   named method, type, variable or constant gets no exemption. Functions
   must match the runner signature. The last comment group in an example
   body must specify expected output, even inside a nested block. Later
   statements do not change that group.
-- Go methods in a complete local interface implementation or a method set
-  passed to `sort.Sort` in the same package or another analyzed package have
-  reason `go-interface`. When a local interface signature cannot be checked
-  (including generic interfaces and aliases of interface literals), a method
-  with the required name stays uncertain. Methods promoted by struct embedding,
-  sort method sets on generic types, and unresolved or interface-typed sort
-  arguments leave plausible matches uncertain (`uncertain: true`). A method
-  named `Less` alone is insufficient.
+- Go methods in a complete local production interface implementation or a
+  method set passed to `sort.Sort` in the same package (including its tests)
+  or another analyzed package or related test have reason `go-interface`. When
+  a local interface signature cannot be checked (including generic interfaces,
+  aliases of interface literals, and unnamed or function-local interfaces), or
+  when a named or anonymous interface (in parameters, results, struct fields,
+  or inside functions) in a related package (a consumer or an import of a
+  consumer) or related test requires that method name—for a plain method or one
+  promoted through a wrapper, including across platform-specific overrides—a
+  method with that name stays uncertain (`uncertain: true`). Methods promoted
+  by struct embedding (including partial sort wrappers declared in
+  same-package tests), sort method sets on generic types, and unresolved or
+  interface-typed `sort.Sort` arguments (from production code, or from tests
+  belonging to or transitively importing the queried package; unrelated tests
+  do not count) leave plausible matches uncertain (`uncertain: true`). When Go
+  declarations in a related file cannot be parsed, the report sets
+  `partial: true`, lists the file in `incompleteFiles` with `parse-error`, and
+  keeps methods whose names appear in that file's lexical facts uncertain
+  (`uncertain: true`, `reason: "go-interface"`). A method named `Less` alone
+  is insufficient.
 - A bound C# extension call counts its file (`importerCount`) once for the
   method and the declaring static class (`csharp-extension`) only for
   primitive receiver and argument types (`string`, `int`, `bool`, or `char`),
@@ -102,10 +125,14 @@ importer, but the other patterns of the call still do. When an exclusion or the
 `base` uses such an alias, the whole call gives none, because each match is in
 doubt. The file is listed with the reason `unresolved-glob`, unless the patterns
 in doubt end in another extension: an `@assets/*.svg` glob leaves a `.ts` file
-certain. To fix it, add the alias to `paths`. Wildcard edges are counted conservatively: an
-`export *` barrel or `import * as ns` that may forward a symbol keeps it
-"referenced" even if that specific symbol is shadowed or unused through the
-barrel — `dead-exports` favors a false "referenced" over a false "dead".
+certain. To fix it, add the alias to `paths`.
+
+A runtime namespace import (`import * as ns`) counts every export as
+referenced. An `export *` barrel keeps forwarded names referenced even if
+unused. A type-only namespace import (`import type * as ns`) counts only
+the members read. For example, `type Paint = ns.Color` keeps only `Color`
+referenced, while `type Module = typeof ns` counts the whole namespace.
+
 Consumers that import through a recognized **workspace package name** such as
 `@scope/pkg` are resolved through the workspace package's visible entry points,
 so cross-package imports can keep exports alive. A configured tsconfig `paths`
@@ -123,7 +150,7 @@ The reverse scan adds `partial` and `incompleteFiles` to structured output.
 Each incomplete file reports a root-relative `file`, a `reason`
 (`operational-error`, `parse-error`, `component-resource-gap`, `missing-facts`, `missing-symbols`,
 `computed-created-require`, `computed-import`, `unresolved-glob`,
-`incomplete-cjs-exports`, or `unread-include`), and a `message`. The list covers the prepared TS/JS candidate inventory as well as reached
+`jsdoc-import`, `incomplete-cjs-exports`, or `unread-include`), and a `message`. The list covers the prepared TS/JS candidate inventory as well as reached
 component scripts (`.vue`, `.svelte`, `.astro`, `.mdx`) and Angular resource
 metadata: external `<script src>`, unsupported script `lang`, markup or script
 syntax errors, unresolved workspace component imports, and builder-dependent,

@@ -1,23 +1,23 @@
 fn extend_scoped_seed_diagnostics(
     runtime_diagnostics: &mut Vec<crate::codebase::ts_resolver::TsConfigDiagnostic>,
     seed: &[crate::codebase::ts_resolver::TsConfigDiagnostic],
+    roots: &[NodeId],
     entries: &[graph::NodeEntry],
+    allowed: Option<&std::collections::HashSet<EdgeKind>>,
+    max_depth: Option<usize>,
 ) {
-    let reachable = entries
-        .iter()
-        .filter_map(|entry| entry.node.as_file())
-        .collect::<Vec<_>>();
+    let reachable: Vec<_> = roots.iter().chain(entries.iter().map(|e| &e.node)).filter_map(NodeId::as_file).collect();
+    let expanded: Vec<_> = roots.iter()
+        .chain(entries.iter().filter(|e| max_depth.is_none_or(|m| e.depth < m)).map(|e| &e.node))
+        .filter_map(NodeId::as_file).collect();
+    let wants_type = allowed.is_none_or(|k| k.contains(&EdgeKind::TypeImport) || k.contains(&EdgeKind::WorkspaceTypeImport));
     for diagnostic in seed {
-        if runtime_diagnostics.contains(diagnostic) {
-            continue;
-        }
-        let Some(file) = diagnostic.file.as_deref() else {
-            runtime_diagnostics.push(diagnostic.clone());
-            continue;
-        };
-        if reachable.iter().any(|path| same_source_file(path, file)) {
-            runtime_diagnostics.push(diagnostic.clone());
-        }
+        if runtime_diagnostics.contains(diagnostic) { continue; }
+        let is_jsdoc = diagnostic.kind == crate::codebase::ts_resolver::TsConfigDiagnosticKind::JsdocImport;
+        if is_jsdoc && (max_depth == Some(0) || !wants_type) { continue; }
+        let Some(file) = diagnostic.file.as_deref() else { runtime_diagnostics.push(diagnostic.clone()); continue; };
+        let scope = if is_jsdoc { &expanded } else { &reachable };
+        if scope.iter().any(|path| same_source_file(path, file)) { runtime_diagnostics.push(diagnostic.clone()); }
     }
 }
 

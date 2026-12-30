@@ -95,6 +95,12 @@ The router declaration can be exported. Chaining also works, as in
 When checking a GET registration, look for the handler. A direct one-argument
 Express or unknown receiver lookup such as `fields.get("shade")` contributes
 no route. A chained `router.route("/cloth").get(list)` has a handler.
+On a known Express app, chain a handler after `use`, `enable`, `disable`,
+two-argument `set`, `engine`, `param` or a previous registration such as `all`.
+Both `app.set('view engine', 'pug').get('/users', handler)` and
+`app.use(express.json()).route('/users').get(handler)` register `GET /users`.
+One-argument `set` and `get` read settings. Start a new chain on the app
+after either lookup or after `listen`, which returns a server.
 
 For Express, include the path constants, barrel files and router factories
 in the configured route sources. Use a string or a template without

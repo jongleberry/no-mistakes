@@ -3,6 +3,8 @@ use crate::cli::Format;
 use crate::codebase::queries::render::render;
 use std::path::PathBuf;
 
+mod jsdoc;
+
 fn compute(args: &DeadExportsArgs) -> Result<DeadExportsReport> {
     compute_with_config(args, None)
 }
@@ -444,4 +446,57 @@ fn generated_sources_invalid_config_fails_immediately() {
         err.contains("add the schema, spec, or generator config paths"),
         "{err}"
     );
+}
+
+#[test]
+fn blank_comment_before_output_keeps_go_example() {
+    let names = ["Example_blank", "Example_block", "Example_slash"];
+    let mut query = args("blank_test.go", &names);
+    query.root = Some(retained_fixture("order"));
+    let report = compute(&query).unwrap();
+    let reasons: Vec<_> = report.results.iter().map(|r| r.reason).collect();
+    assert_eq!(reasons, [Some("go-test"), Some("go-test"), None]);
+}
+
+#[test]
+fn unread_vitest_projects_keep_possible_config_with_one_parse() {
+    let mut query = args("nested/vitest.config.ts", &["default"]);
+    let root = retained_fixture("vitest-dynamic").canonicalize().unwrap();
+    query.root = Some(root.clone());
+    crate::ast::begin_parse_count(&root);
+    let report = compute(&query).unwrap();
+    let counts = crate::ast::finish_parse_count(&root);
+    assert_eq!(
+        (
+            report.any_dead,
+            report.results[0].uncertain,
+            counts.get(&root.join("vitest.config.ts")).copied()
+        ),
+        (false, true, Some(1))
+    );
+}
+
+#[test]
+fn vitest_selected_default_by_local_name() {
+    let mut query = args("vitest.config.ts", &["config"]);
+    query.root = Some(retained_fixture("vitest-names"));
+    let report = compute(&query).unwrap();
+    assert_eq!(report.results[0].reason, Some("vitest-config"));
+}
+
+#[test]
+fn vitest_unknown_projects_only_affect_config_names() {
+    for (file, possible) in [("Button.tsx", false), ("vite.unit.config.ts", true)] {
+        let mut query = args(file, &["default"]);
+        query.root = Some(retained_fixture("vitest-names"));
+        let report = compute(&query).unwrap();
+        assert_eq!(report.any_dead, !possible, "{file}");
+        assert_eq!(report.results[0].uncertain, possible, "{file}");
+    }
+}
+
+fn retained_fixture(name: &str) -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/retained-exports")
+        .join(name)
 }

@@ -36,9 +36,8 @@ pub fn extract_program(
 ) -> FileFacts {
     FileFacts {
         has_server_route_shape: ast::has_server_like_route_call_from_program(path, source, program),
-        client_call_lines: ast::client_call_lines_from_program(source, program),
         disabled: has_disable_file_comment(source, RULE_ID),
-        ..Default::default()
+        ..ast::client_call_lines_from_program(source, program)
     }
 }
 

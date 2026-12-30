@@ -333,3 +333,41 @@ fn without_a_graph_only_same_file_uses_are_followed() {
         "an exported component keeps its advisory when its uses cannot be followed"
     );
 }
+
+#[test]
+fn supplemental_nested_controls_preserve_their_scoped_facts() {
+    let root = fixture_root();
+    let jsx = root.join("variants.jsx");
+    let sources = Arc::new(SourceStore::new(Arc::new(
+        no_mistakes_core::codebase::ts_source::FileInventory::from_paths(std::slice::from_ref(
+            &jsx,
+        )),
+    )));
+    let plan = CheckFactPlan {
+        nested_control_paths: Arc::new([jsx.clone()].into_iter().collect()),
+        ..Default::default()
+    };
+    let facts =
+        no_mistakes_core::codebase::check_facts::collect_check_facts_with_supplemental_call_sites(
+            &AnalysisSession::disabled(),
+            &root,
+            (Vec::new(), Vec::new()),
+            Vec::new(),
+            plan,
+            None,
+            sources,
+        );
+    let locations = facts
+        .ts
+        .get(&jsx)
+        .and_then(|file| file.nested_controls.as_deref())
+        .and_then(|payload| payload.downcast_ref::<extract::FileControls>())
+        .expect("supplemental nested-control facts");
+    assert!(locations
+        .locations
+        .iter()
+        .any(|location| location.line == 9));
+    assert_eq!(facts.stats.files_parsed, 1);
+    assert!(facts.files().is_empty());
+    assert!(facts.graph_file_universe().is_empty());
+}

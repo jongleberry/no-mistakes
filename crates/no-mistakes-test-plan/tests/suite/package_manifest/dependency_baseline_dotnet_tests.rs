@@ -17,7 +17,7 @@ fn plan(
     base: Option<&str>,
     changed_file: Vec<PathBuf>,
 ) -> no_mistakes_core::tests::TestPlan {
-    no_mistakes_core::tests::plan::generate_plan(&PlanArgs {
+    no_mistakes_test_plan::plan::generate_plan(&PlanArgs {
         framework: Some(TestFramework::Dotnet),
         root: root.to_path_buf(),
         config: None,

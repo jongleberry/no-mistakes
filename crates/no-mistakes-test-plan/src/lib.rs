@@ -4,8 +4,14 @@ pub mod audit;
 pub mod comment;
 pub mod graph;
 pub mod impact;
+pub mod impact_graph;
 pub mod impacted_checks;
+pub mod plan;
+pub mod plan_output;
+pub mod python_warnings;
 mod reverse_query_impact;
+pub mod stderr_warnings;
+pub mod storage_dependents;
 pub mod targets;
 pub mod why;
 
@@ -13,6 +19,7 @@ pub mod why;
 pub static CLI_HOOKS: no_mistakes_core::tests::hooks::TestPlanCliHooks =
     no_mistakes_core::tests::hooks::TestPlanCliHooks {
         run_impacted_checks: impacted_checks::run,
+        run_plan: plan::run,
         run_impact: impact::run,
         run_reverse_query_test_impact: reverse_query_impact::run_reverse_query_test_impact,
         run_why: why::run,

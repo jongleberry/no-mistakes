@@ -7,7 +7,7 @@ mod common;
 mod csharp;
 mod swift;
 
-pub(crate) use csharp::csharp_code_mask;
+pub use csharp::csharp_code_mask;
 pub fn swift_code_mask(source: &str) -> String {
     swift::mask(source, false)
 }

@@ -70,6 +70,10 @@ impl no_mistakes_ts_analysis::ts_resolver::ResolverSession for AnalysisSession {
         AnalysisSession::resolver_cache_for_scope(self, scope)
     }
 
+    fn importer_alias(&self, normalized: &Path) -> Option<Arc<Path>> {
+        self.canonical_alias_for(normalized)
+    }
+
     fn normalized_visible(&self, visible: &dyn VisiblePathLookup) -> Arc<dyn VisiblePathLookup> {
         AnalysisSession::normalized_visible(self, visible)
     }

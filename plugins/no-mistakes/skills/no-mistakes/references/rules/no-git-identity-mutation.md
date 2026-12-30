@@ -80,9 +80,9 @@ git config user.email ci@example.com
 
 ### Unanalyzable inputs
 
-Nothing this rule cannot prove is treated as clean, and it has no such inputs.
+Nothing this rule cannot prove is treated as clean.
 
-- This rule has no unanalyzable inputs: it judges literal identity-changing commands in scripts and workflows. Nothing is routed through `options.unanalyzable`.
+- For a selected file that cannot be read, `options.unanalyzable` defaults to `report` (a failing finding). Use `advise` for a non-failing advisory or `ignore` to omit it.
 
 ## Suppression
 
@@ -127,4 +127,4 @@ See [allow-entry hygiene](../docs/configuration/suppressions.md#allow-entry-hygi
 
 ## Invalid UTF-8
 
-Invalid UTF-8 is decoded lossily and scanned, so a violation next to a stray byte is still reported. A file that cannot be read for any other reason is skipped and produces no finding.
+Invalid UTF-8 is decoded lossily and scanned, so a violation next to a stray byte is still reported. Other read failures follow `options.unanalyzable` (default `report`).

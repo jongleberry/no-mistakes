@@ -32,16 +32,11 @@ pub fn run(args: ImpactArgs) -> Result<ExitCode> {
             .map(PlanFormat::from)
             .unwrap_or(PlanFormat::Json)
     };
-    let output = no_mistakes_core::tests::plan_output::prepare(
-        &plan,
-        format,
-        "tests impact",
-        Default::default(),
-    );
+    let output = crate::plan_output::prepare(&plan, format, "tests impact", Default::default());
     no_mistakes_core::invocation::commit_timeout()?;
     // Before a failed render: the warning can name the tests that made it fail.
     if matches!(format, PlanFormat::Commands | PlanFormat::Paths) {
-        no_mistakes_core::tests::stderr_warnings::print(&plan.warnings);
+        crate::stderr_warnings::print(&plan.warnings);
     }
     output?.write(std::io::BufWriter::new(std::io::stdout().lock()))?;
 
@@ -58,7 +53,7 @@ pub fn generate_impact_plan(args: &ImpactArgs) -> Result<TestPlan> {
     let root = no_mistakes_core::codebase::ts_resolver::normalize_path(&root);
     let root = root.canonicalize().unwrap_or(root);
 
-    let (config, impact_graph) = no_mistakes_core::tests::build_test_impact_graph(
+    let (config, impact_graph) = crate::impact_graph::build_test_impact_graph(
         root.as_path(),
         args.tsconfig.as_deref(),
         args.config.as_deref(),

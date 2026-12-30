@@ -1,17 +1,21 @@
-//! Resolve only names present in the parsed imports. The target must belong
-//! to this frontend's file set, including its package and build filters.
+//! Resolve names from parsed imports. Package and build filters constrain
+//! destination files. Traversed links can lie outside the frontend's file set.
 use super::{push_file_edges, Edge, EdgeKind, LangFactMap, LinkedInputs, PathInterner};
 use crate::codebase::lang_frontends::CollectedLangFacts;
 use no_mistakes_invocation::RepoPath;
 use std::path::{Path, PathBuf};
 
 pub(super) fn emit(
-    links: &LinkedInputs,
+    files: &super::GraphFiles,
     facts: &CollectedLangFacts,
     edges: &mut Vec<Edge>,
     interner: &PathInterner,
 ) {
-    linked_python::emit(links, &facts.python, edges, interner);
+    let Some(links) = files.import_links() else { return };
+    // Retargeting a directory affects planning, but the directory itself
+    // is not a module imported by an ordinary query.
+    let track_links = files.linked_inputs.is_some();
+    linked_python::emit(links, &facts.python, edges, interner, track_links);
     for (language, kind) in [
         (&facts.ruby, EdgeKind::RubyRequire),
         (&facts.dart, EdgeKind::DartImport),
@@ -19,16 +23,15 @@ pub(super) fn emit(
     ] {
         for file in language.files.values() {
             let mut probe = |path: &Path| {
-                let projected = links.project_targets(path);
-                let candidates = if kind == EdgeKind::RubyRequire {
-                    LinkedInputs::candidates(path.to_owned(), projected)
-                } else {
-                    projected
-                };
-                let targets: Vec<_> = candidates
-                    .into_iter()
-                    .filter(|target| language.files.contains_key(target))
-                    .collect();
+                let (mut targets, followed) = links.matched_projection(path, |target| {
+                    language.files.contains_key(target)
+                });
+                if track_links {
+                    targets.extend(followed);
+                }
+                if kind == EdgeKind::RubyRequire && language.files.contains_key(path) {
+                    targets.push(path.to_owned());
+                }
                 if !targets.is_empty() {
                     push_file_edges(edges, &file.path, &targets, kind, interner);
                 }
@@ -45,7 +48,7 @@ pub(super) fn emit(
             }
         }
     }
-    go(links, &facts.go, edges, interner);
+    go(links, &facts.go, edges, interner, track_links);
 }
 
 fn probe_import(
@@ -71,12 +74,12 @@ fn probe_import(
             if facts.files.contains_key(&own_probe) {
                 return;
             }
+            probe(&own_probe);
             if links
                 .project_targets(&own_probe)
                 .into_iter()
                 .any(|target| facts.files.contains_key(&target))
             {
-                probe(&own_probe);
                 return;
             }
             let mut matched_dests = Vec::new();
@@ -125,7 +128,7 @@ fn probe_import(
 mod linked_python;
 
 // A Go import names a directory, so index the prepared package members by folder.
-fn go(links: &LinkedInputs, facts: &LangFactMap, edges: &mut Vec<Edge>, interner: &PathInterner) {
+fn go(links: &LinkedInputs, facts: &LangFactMap, edges: &mut Vec<Edge>, interner: &PathInterner, track_links: bool) {
     let mut members: crate::fx::FxHashMap<&Path, Vec<&PathBuf>> = Default::default();
     for path in facts.files.keys() {
         if path
@@ -139,13 +142,14 @@ fn go(links: &LinkedInputs, facts: &LangFactMap, edges: &mut Vec<Edge>, interner
             members.entry(dir).or_default().push(path);
         }
     }
-    if members.is_empty() {
-        return;
-    }
     for file in facts.files.values() {
         for import in &file.imports {
             let mut probe = |dir: &Path| {
-                let Some(target) = links.project(dir) else {
+                let Some(target) = links.project_walk(dir, false, |link| {
+                    if track_links {
+                        push_file_edges(edges, &file.path, [&link.to_owned()], EdgeKind::GoImport, interner);
+                    }
+                }).pop() else {
                     return;
                 };
                 if let Some(paths) = members.get(target.as_path()) {

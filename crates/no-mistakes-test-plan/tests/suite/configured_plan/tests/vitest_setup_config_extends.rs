@@ -13,7 +13,7 @@ fn config_extends_fixture() -> (tempfile::TempDir, PathBuf) {
 #[test]
 fn static_vitest_config_extends_keeps_setup_ownership_exact() {
     let (_fixture, root) = config_extends_fixture();
-    let plan = no_mistakes_core::tests::plan::generate_plan(&vitest_setup_args(
+    let plan = no_mistakes_test_plan::plan::generate_plan(&vitest_setup_args(
         root.clone(),
         vec![root.join("base-setup.ts")],
     ))
@@ -38,7 +38,7 @@ fn static_vitest_config_extends_keeps_setup_ownership_exact() {
 #[test]
 fn cleared_static_vitest_extends_keeps_config_provenance_but_not_setup_ownership() {
     let (_fixture, root) = config_extends_fixture();
-    let setup_plan = no_mistakes_core::tests::plan::generate_plan(&vitest_setup_args(
+    let setup_plan = no_mistakes_test_plan::plan::generate_plan(&vitest_setup_args(
         root.clone(),
         vec![root.join("base-setup.ts")],
     ))
@@ -48,7 +48,7 @@ fn cleared_static_vitest_extends_keeps_config_provenance_but_not_setup_ownership
         .iter()
         .any(|test| test.test_file == "cleared-extends/owned.test.ts"));
 
-    let config_plan = no_mistakes_core::tests::plan::generate_plan(&vitest_setup_args(
+    let config_plan = no_mistakes_test_plan::plan::generate_plan(&vitest_setup_args(
         root.clone(),
         vec![root.join("vite.config.js")],
     ))
@@ -74,7 +74,7 @@ fn deleted_extended_config_keeps_cleared_project_owner_fallback() {
 -export default {}\n"
             .to_string(),
     );
-    let deleted_plan = no_mistakes_core::tests::plan::generate_plan(&deleted_config).unwrap();
+    let deleted_plan = no_mistakes_test_plan::plan::generate_plan(&deleted_config).unwrap();
     assert!(deleted_plan
         .selected_tests
         .iter()
@@ -93,7 +93,7 @@ fn unresolved_static_vitest_config_extends_uses_owner_fallback() {
 -export default {}\n"
             .to_string(),
     );
-    let plan = no_mistakes_core::tests::plan::generate_plan(&args).unwrap();
+    let plan = no_mistakes_test_plan::plan::generate_plan(&args).unwrap();
 
     assert_eq!(
         plan.selected_tests

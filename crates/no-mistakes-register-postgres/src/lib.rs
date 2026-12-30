@@ -15,6 +15,7 @@ mod simple_schema_rule;
 mod sql_glob_rules;
 mod validate;
 mod validate_embedded;
+mod validate_graph;
 
 // Schema and catalog rules
 pub mod postgres_array_columns;
@@ -62,6 +63,9 @@ pub mod postgres_require_query_annotation;
 pub mod postgres_required_predicates;
 pub mod postgres_sql_shape_policy;
 
+// Graph, cross-file, diagnostic, and executor rules
+pub mod postgres_sql_statement_policy;
+
 pub(crate) use entrypoints::{prepared_rule_entrypoints, schema_rule_with_config_entries};
 pub(crate) use no_mistakes_core::codebase::rules::selected_files::{
     selected_rule_files, RuleGlobFilter,
@@ -105,6 +109,9 @@ pub static RULES: PostgresRules = PostgresRules {
     test_state_mutation_matcher: embedded_rules::test_state_mutation_matcher,
     benchmark_bounds: postgres_bounded_statements::benchmark_offenders,
 };
+
+#[doc(hidden)]
+pub use no_mistakes_core::codebase::rules::suppress_rule_findings_with_sources;
 
 #[cfg(test)]
 mod tests;

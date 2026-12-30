@@ -1312,8 +1312,6 @@
     {"file":"crates/no-mistakes/src/codebase/rules/postgres_sql_fragment_escape/tests/resolver_coverage.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/rules/postgres_sql_fragment_escape/tests/support.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/rules/postgres_sql_fragment_escape/tests/writes.rs","check":"test-location","target":null},
-    {"file":"crates/no-mistakes/src/codebase/rules/postgres_sql_statement_policy/context_tests.rs","check":"test-subject","target":"crates/no-mistakes/src/codebase/rules/postgres_sql_statement_policy.rs"},
-    {"file":"crates/no-mistakes/src/codebase/rules/postgres_sql_statement_policy/parse_failure_tests.rs","check":"test-subject","target":"crates/no-mistakes/src/codebase/rules/postgres_sql_statement_policy.rs"},
     {"file":"crates/no-mistakes/src/codebase/rules/postgres_unanalyzable_schema/tests/body_policy.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/rules/postgres_unanalyzable_schema/tests/copy_tests.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/rules/postgres_unanalyzable_schema/tests/original_heads.rs","check":"test-location","target":null},

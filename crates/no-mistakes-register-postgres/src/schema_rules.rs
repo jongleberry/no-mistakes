@@ -13,11 +13,10 @@ use crate::{
     postgres_redundant_index, postgres_relational_storage, postgres_require_fk_on_delete,
     postgres_require_named_constraints, postgres_require_query_annotation,
     postgres_required_comments, postgres_required_predicates, postgres_sql_shape_policy,
-    postgres_status_with_lifecycle_timestamps, postgres_table_shape,
+    postgres_sql_statement_policy, postgres_status_with_lifecycle_timestamps, postgres_table_shape,
 };
 use anyhow::Result;
 use no_mistakes_core::codebase::check_facts::CheckFactMap;
-use no_mistakes_core::codebase::rules::postgres_hooks;
 use no_mistakes_core::codebase::rules::rule_set::PostgresFilesystemRequest;
 use no_mistakes_core::codebase::ts_source::SourceStore;
 use no_mistakes_core::config::v2::NoMistakesConfig;
@@ -48,6 +47,27 @@ pub(crate) fn run_filesystem(
         return crate::embedded_rules::run_diagnostics(request)
             .map(|result| result.map(|diagnostics| diagnostics.findings));
     }
+    let result = if request.rule_id == postgres_sql_statement_policy::RULE_ID {
+        postgres_sql_statement_policy::run_in_scope(
+            request.root,
+            request.config,
+            request.files,
+            request.sources,
+            request.facts,
+            request.import_scope,
+        )
+    } else if let Some(result) = dispatch_registered_rule(
+        request.rule_id,
+        request.root,
+        request.config,
+        request.files,
+        request.sources,
+        request.facts,
+    ) {
+        result
+    } else {
+        return no_mistakes_core::codebase::rules::postgres_hooks::run_filesystem(request);
+    };
     let PostgresFilesystemRequest {
         rule_id,
         root,
@@ -57,10 +77,6 @@ pub(crate) fn run_filesystem(
         facts,
         ..
     } = request;
-    let Some(result) = dispatch_registered_rule(rule_id, root, config, files, sources, facts)
-    else {
-        return postgres_hooks::run_filesystem(request);
-    };
     Some(result.and_then(|mut findings| {
         // This advisory judges literal JSON writes only; opaque SQL is explicitly out of scope.
         if rule_id != postgres_json_relation_ids::RULE_ID

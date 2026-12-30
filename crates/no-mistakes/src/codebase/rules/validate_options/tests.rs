@@ -101,6 +101,7 @@ fn every_registered_configurable_rule_id_has_a_unique_option_validator() {
         crate::codebase::rules::POSTGRES_REQUIRED_COMMENTS,
         crate::codebase::rules::POSTGRES_REQUIRED_PREDICATES,
         crate::codebase::rules::POSTGRES_SQL_SHAPE_POLICY,
+        crate::codebase::rules::POSTGRES_SQL_STATEMENT_POLICY,
         crate::codebase::rules::POSTGRES_STATUS_WITH_LIFECYCLE_TIMESTAMPS,
         crate::codebase::rules::POSTGRES_TABLE_SHAPE,
     ]

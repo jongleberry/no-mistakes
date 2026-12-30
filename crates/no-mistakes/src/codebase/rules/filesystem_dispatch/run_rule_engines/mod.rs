@@ -12,7 +12,6 @@ use crate::codebase::rules::{
 };
 
 mod deferred;
-mod postgres;
 mod postgres_dispatch;
 mod sourced;
 mod sourced_actions;

@@ -9,6 +9,8 @@ use std::path::{Path, PathBuf};
 use tree_sitter::Node;
 
 mod php;
+mod suite;
+use suite::suite_annotation;
 
 pub(super) fn split(request: DiscoveryRequest<'_>, discovered: &mut DiscoveredTests) {
     let Some(sources) = request.sources else {
@@ -82,10 +84,9 @@ fn jvm_support(root: Node<'_>, source: &str, kotlin: bool) -> bool {
         return false;
     }
     // A nested test or a suite runner can supply its own discovery semantics.
-    let Some(body) = children(class).find(|n| n.kind() == "class_body") else {
-        return false;
-    };
-    if children(body).any(|n| match n.kind() {
+    // Kotlin permits an abstract class with no body.
+    let body = children(class).find(|n| n.kind() == "class_body");
+    if body.into_iter().flat_map(children).any(|n| match n.kind() {
         // A Kotlin companion supplies static utilities, and enum and
         // annotation declarations cannot be concrete JUnit subclasses.
         "class_declaration" if kotlin && non_test_type(n, source) => false,
@@ -120,7 +121,7 @@ fn jvm_support(root: Node<'_>, source: &str, kotlin: bool) -> bool {
         return false;
     }
     let mut methods = false;
-    for member in children(body) {
+    for member in body.into_iter().flat_map(children) {
         if !matches!(member.kind(), "method_declaration" | "function_declaration") {
             return false;
         }
@@ -160,23 +161,6 @@ fn empty_nested_type(node: Node<'_>) -> bool {
         "class_body" => children(part).next().is_some(),
         _ => false,
     })
-}
-
-// JUnit suite annotations and custom runners can make an abstract
-// declaration an entry point. Parameterized runs its concrete subclasses.
-fn suite_annotation(node: Node<'_>, source: &str, kotlin: bool) -> bool {
-    if !kotlin {
-        // Spring properties and extension arguments can themselves mention suites.
-        return node.child_by_field_name("name").is_some_and(|name| {
-            matches!(
-                source[name.byte_range()].rsplit('.').next(),
-                Some("Suite" | "RunWith")
-            )
-        });
-    }
-    let annotation = &source[node.byte_range()];
-    annotation.contains("Suite")
-        || (annotation.contains("RunWith") && !annotation.contains("Parameterized::class"))
 }
 
 fn non_test_type(class: Node<'_>, source: &str) -> bool {

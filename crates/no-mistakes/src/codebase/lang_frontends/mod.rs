@@ -116,7 +116,8 @@ pub(crate) use kotlin::collect_kotlin_facts;
 pub(crate) use php::collect_php_facts;
 pub(crate) use python::collect_python_facts;
 pub(crate) use python_method_refs::{
-    python_method_matches, python_method_target, PythonMethodMatches, PythonMethodTarget,
+    python_method_matches, python_method_target, PythonMethodMatches, PythonMethodResolver,
+    PythonMethodTarget,
 };
 pub(crate) use ruby::collect_ruby_facts;
 pub use rustlang::extract_rust_routes_from_file;
@@ -184,22 +185,5 @@ pub(crate) fn collect_all_lang_facts(
         dart: collect_dart_facts(root, &parts.dart, &config.dart_packages, sources),
         correspondence: std::sync::OnceLock::new(),
         php_subjects: std::sync::OnceLock::new(),
-    }
-}
-
-impl CollectedLangFacts {
-    pub(crate) fn php_subjects(&self) -> &CorrespondenceFacts {
-        self.correspondence.get().unwrap_or_else(|| {
-            self.php_subjects
-                .get_or_init(|| CorrespondenceFacts::php_only(self))
-        })
-    }
-
-    pub(crate) fn correspondence(
-        &self,
-        sources: &crate::codebase::ts_source::SourceStore,
-    ) -> &CorrespondenceFacts {
-        self.correspondence
-            .get_or_init(|| CorrespondenceFacts::collect(self, sources))
     }
 }

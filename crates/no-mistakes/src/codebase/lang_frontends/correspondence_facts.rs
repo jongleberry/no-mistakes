@@ -127,3 +127,17 @@ impl CorrespondenceFacts {
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 #[path = "correspondence_facts_tests.rs"]
 mod tests;
+
+impl CollectedLangFacts {
+    pub(crate) fn php_subjects(&self) -> &CorrespondenceFacts {
+        self.correspondence.get().unwrap_or_else(|| {
+            self.php_subjects
+                .get_or_init(|| CorrespondenceFacts::php_only(self))
+        })
+    }
+
+    pub(crate) fn correspondence(&self, sources: &SourceStore) -> &CorrespondenceFacts {
+        self.correspondence
+            .get_or_init(|| CorrespondenceFacts::collect(self, sources))
+    }
+}

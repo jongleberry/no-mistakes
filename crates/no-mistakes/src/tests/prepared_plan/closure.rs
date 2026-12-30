@@ -50,6 +50,7 @@ pub(super) fn build_prepared_graph(
             .and_then(super::super::plan::changes::ChangesInput::fixture_reads),
     );
     fact_context.injected_require = true;
+    fact_context.plan_links = request.sources.plan_links.get().cloned();
     fact_context.json_key_uses = request.json_assets.uses.clone();
     let discovery_lookup = super::skipped::discovery_lookup(request);
     if !request.seed_inventory.needs_import_closure && !discovery_lookup.has_skipped_candidates() {

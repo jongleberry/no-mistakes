@@ -1,7 +1,7 @@
 use super::call_sites::CallSiteFact;
 use super::TsFactPlan;
 use crate::codebase::ts_http_calls::HttpCall;
-use crate::codebase::ts_process_spawn::{extract_spawn_facts_from_program, LaunchGap, SpawnEdge};
+use crate::codebase::ts_process_spawn::{LaunchGap, SpawnEdge};
 use crate::codebase::ts_routes::defs_backend::extract_backend_routes_with_semantic;
 use crate::codebase::ts_routes::refs::{
     extract_route_ref_facts_from_program_with_env, RouteHelper, RouteHelperImport, RouteHelperRef,
@@ -113,8 +113,7 @@ pub(crate) fn collect_domain_facts(
         &fetch_env,
     );
     let spawns = if plan.process_spawns {
-        let visible = context.visible_files.as_deref().map(|files| files as _);
-        extract_spawn_facts_from_program(program, source, path, &context.root, visible)
+        context.launch_facts(program, source, path)
     } else {
         Default::default()
     };

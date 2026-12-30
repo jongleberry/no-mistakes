@@ -138,3 +138,121 @@ fn linked_regression_file_inside_linked_folder() {
     );
     assert_eq!(plan["changed_files"], json!(["unrelated.ts"]));
 }
+
+#[test]
+fn linked_chains_many_globstar_triggers_succeed() {
+    let dir = tempfile::tempdir().unwrap();
+    copy_dir_all(&fixture_dir("linked-target/many-triggers"), dir.path());
+    symlink("src", dir.path().join("alias")).unwrap();
+    let plan = report(
+        dir.path(),
+        &["tests", "plan", "vitest", "--full-suite-threshold", "off"],
+        &["--changed-file", "src/t20/data.json"],
+    );
+    assert_eq!(plan["fallback_triggered"], true, "{plan}");
+    let files: Vec<_> = plan["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|test| &test["test_file"])
+        .collect();
+    assert_eq!(files, ["app.test.ts"], "{plan}");
+}
+
+#[test]
+fn wildcard_read_crosses_directory_link_into_file_link() {
+    let dir = tempfile::tempdir().unwrap();
+    copy_dir_all(&fixture_dir("linked-target/wildcard-file-link"), dir.path());
+    symlink("../vendor/foo", dir.path().join("packages/foo")).unwrap();
+    symlink(
+        "../../shared/config.json",
+        dir.path().join("vendor/foo/config.json"),
+    )
+    .unwrap();
+    setup_git_repo(dir.path());
+    let edited = report(
+        dir.path(),
+        &["tests", "plan", "vitest", "--full-suite-threshold", "off"],
+        &["--changed-file", "shared/config.json"],
+    );
+    assert_eq!(edited["fallback_triggered"], false, "{edited}");
+    let selected: Vec<_> = edited["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|t| t["test_file"].as_str().unwrap())
+        .collect();
+    assert_eq!(selected, ["wildcard.test.ts"], "{edited}");
+
+    std::fs::remove_file(dir.path().join("vendor/foo/config.json")).unwrap();
+    symlink(
+        "../../other.json",
+        dir.path().join("vendor/foo/config.json"),
+    )
+    .unwrap();
+    git_commit_all(dir.path(), "retarget inner config");
+    let retargeted = report(
+        dir.path(),
+        &["tests", "plan", "vitest", "--full-suite-threshold", "off"],
+        &["--base", "HEAD~1"],
+    );
+    assert_eq!(retargeted["fallback_triggered"], false, "{retargeted}");
+    let selected: Vec<_> = retargeted["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|t| t["test_file"].as_str().unwrap())
+        .collect();
+    assert_eq!(selected, ["wildcard.test.ts"], "{retargeted}");
+}
+
+#[test]
+fn workflow_package_script_resolves_from_manifest_link_directory() {
+    let dir = tempfile::tempdir().unwrap();
+    copy_dir_all(&fixture_dir("linked-target/workflow-package"), dir.path());
+    symlink("pkgs/app", dir.path().join("app")).unwrap();
+    symlink(
+        "../../shared/package.json",
+        dir.path().join("pkgs/app/package.json"),
+    )
+    .unwrap();
+    let plan = report(
+        dir.path(),
+        &["tests", "plan", "vitest", "--full-suite-threshold", "off"],
+        &["--changed-file", "pkgs/app/run.js"],
+    );
+    assert_eq!(plan["fallback_triggered"], false, "{plan}");
+    assert_eq!(
+        plan["selected_tests"][0]["test_file"], "workflow.test.ts",
+        "{plan}"
+    );
+    let unrelated = report(
+        dir.path(),
+        &["tests", "plan", "vitest", "--full-suite-threshold", "off"],
+        &["--changed-file", "shared/run.js"],
+    );
+    assert_eq!(unrelated["fallback_triggered"], false, "{unrelated}");
+    assert_eq!(unrelated["selected_tests"], json!([]), "{unrelated}");
+}
+
+#[test]
+fn linked_src_proxy_triggers_global_config_fallback() {
+    let dir = tempfile::tempdir().unwrap();
+    copy_dir_all(&fixture_dir("linked-target/linked-proxy"), dir.path());
+    symlink("shared_src", dir.path().join("src")).unwrap();
+    let plan = report(
+        dir.path(),
+        &[
+            "tests",
+            "plan",
+            "vitest",
+            "--environment",
+            "ci",
+            "--full-suite-threshold",
+            "off",
+        ],
+        &["--changed-file", "shared_src/proxy.ts"],
+    );
+    assert_eq!(plan["fallback_triggered"], true, "{plan}");
+    assert_eq!(plan["selected_tests"][0]["test_file"], "app.test.ts", "{plan}");
+}

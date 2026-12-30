@@ -8,8 +8,8 @@ pub use run_config::RunConfig;
 pub struct ModuleNameMapping {
     pub pattern: String,
     pub replacements: Vec<String>,
+    pub require_from: Option<std::path::PathBuf>,
 }
-
 mod extensions;
 pub use extensions::ModuleExtensions;
 

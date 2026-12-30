@@ -8,7 +8,7 @@ use super::{
 };
 use crate::integration_tests::test_config::shared_project_arrays::parameterless_functions;
 pub(super) use entries::extract;
-use entries::mapper_entry;
+use entries::{mapper_entry, upsert_entry};
 
 impl JestRawOptions {
     pub(in super::super) fn record_mapper_pattern(&mut self, property: &ObjectPropertyKind<'_>) {
@@ -53,6 +53,7 @@ pub(super) fn recover<'a>(
     let functions = parameterless_functions(program);
     let reassigned = shared::reassigned_program_names(program);
     let mut entries = Vec::new();
+    let mut require_froms = BTreeMap::new();
     for item in &map.properties {
         if let ObjectPropertyKind::SpreadProperty(spread) = item {
             let Expression::CallExpression(call) = &spread.argument else {
@@ -72,13 +73,16 @@ pub(super) fn recover<'a>(
                 return None;
             };
             for property in &extra.properties {
-                entries.push(mapper_entry(property, bindings, source, scope)?);
+                let (entry, require_from) = mapper_entry(property, bindings, source, scope)?;
+                upsert_entry(&mut entries, &mut require_froms, entry, require_from);
             }
         } else {
-            entries.push(mapper_entry(item, bindings, source, scope)?);
+            let (entry, require_from) = mapper_entry(item, bindings, source, scope)?;
+            upsert_entry(&mut entries, &mut require_froms, entry, require_from);
         }
     }
     options.module_name_mapper = entries;
+    options.require_resolve_mappers = require_froms;
     options.mapper_unread = false;
     Some(())
 }

@@ -1,7 +1,10 @@
 //! Expand only a ts-jest helper whose input comes from a known JSON import.
 //! The config can import a different tsconfig from the one that owns a test.
 use super::super::Scope;
-use super::{entries::Entry, shared, BTreeMap, Expression, JestRawOptions};
+use super::{
+    entries::{upsert_entry, Entry},
+    shared, BTreeMap, Expression, JestRawOptions,
+};
 use crate::integration_tests::runner_config::{cached_sources, read_request_source};
 use crate::integration_tests::test_config::jest::mapper::slash_path;
 use serde_json::Value;
@@ -34,11 +37,13 @@ pub(super) fn expand(
             else {
                 return None;
             };
-            let value = shared::property_expression_deep(opts, "prefix", bindings)?;
-            shared::optional_string(shared::expression_value(value, bindings), source)?
+            parse_options(opts, bindings, source)?
         }
         None => String::new(),
     };
+    if args.next().is_some() {
+        return None;
+    }
     let (config, field) = config_import(input, scope)?;
     let path = scope.resolver().resolve(config, scope.path)?;
     let json = read_config(&path)?;
@@ -48,8 +53,41 @@ pub(super) fn expand(
         .map(|(key, targets)| entry(key, targets, &prefix))
         .collect::<Option<Vec<_>>>()?;
     options.imported_configs.insert(path);
-    options.module_name_mapper.extend(entries);
+    for item in entries {
+        upsert_entry(
+            &mut options.module_name_mapper,
+            &mut options.require_resolve_mappers,
+            item,
+            None,
+        );
+    }
     Some(())
+}
+
+fn parse_options(
+    opts: &oxc_ast::ast::ObjectExpression<'_>,
+    bindings: &BTreeMap<String, &Expression<'_>>,
+    source: &str,
+) -> Option<String> {
+    let mut prefix = String::new();
+    for prop in &opts.properties {
+        let oxc_ast::ast::ObjectPropertyKind::ObjectProperty(prop) = prop else {
+            return None;
+        };
+        if prop.key.is_computed() {
+            return None;
+        }
+        let value = shared::expression_value(&prop.value, bindings);
+        match shared::property_key_name(&prop.key)?.as_str() {
+            "prefix" => prefix = shared::optional_string(value, source)?,
+            "useESM" => match value {
+                Expression::BooleanLiteral(flag) if !flag.value => {}
+                _ => return None,
+            },
+            _ => return None,
+        }
+    }
+    Some(prefix)
 }
 
 fn config_import<'a>(

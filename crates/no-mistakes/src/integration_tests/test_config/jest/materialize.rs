@@ -115,12 +115,16 @@ pub(super) fn materialize_project(
                 .compile("moduleNameMapper", pattern, pattern)
                 .is_some()
         })
-        .map(|(pattern, replacements)| ModuleNameMapping {
-            pattern,
-            replacements: replacements
-                .into_iter()
-                .map(|r| expand_root_dir_in_value(&r, &effective_root_dir))
-                .collect(),
+        .map(|(pattern, replacements)| {
+            let require_from = options.require_resolve_mappers.remove(&pattern);
+            ModuleNameMapping {
+                pattern,
+                replacements: replacements
+                    .into_iter()
+                    .map(|r| expand_root_dir_in_value(&r, &effective_root_dir))
+                    .collect(),
+                require_from,
+            }
         })
         .collect::<Vec<_>>();
     let mapper_resolver = ModuleNameMapperResolver::new(ctx.resolver, &module_name_mapper)?;

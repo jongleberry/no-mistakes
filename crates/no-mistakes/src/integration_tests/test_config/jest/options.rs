@@ -32,6 +32,8 @@ pub(in crate::integration_tests::test_config) struct JestRawOptions {
     pub(in crate::integration_tests::test_config) imported_configs: BTreeSet<PathBuf>,
     pub(in crate::integration_tests::test_config) mapper_unread: bool,
     pub(in crate::integration_tests::test_config) module_name_mapper: Vec<(String, Vec<String>)>,
+    pub(in crate::integration_tests::test_config) require_resolve_mappers:
+        BTreeMap<String, PathBuf>,
     pub(in crate::integration_tests::test_config) deadlines: DeclaredDeadlines,
     pub(in crate::integration_tests::test_config) projects: Option<Vec<JestProjectEntry>>,
     pub(in crate::integration_tests::test_config) unread: Vec<UnreadJestOption>,

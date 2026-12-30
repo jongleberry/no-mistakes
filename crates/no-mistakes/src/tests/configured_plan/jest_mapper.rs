@@ -1,5 +1,5 @@
-//! A runtime Jest alias has no proven graph edge. Follow reverse dependencies
-//! from unresolved loads and retain only tests owned by an affected mapper.
+//! A runtime Jest alias has no proven graph edge. Follow reverse dependencies from
+//! imports matching a known key (else unresolved loads); keep only affected mappers' tests.
 use super::{relative_path, DiscoveredTests, SelectedTest, TestFramework};
 use crate::codebase::dependencies::graph::{DepGraph, NodeId};
 use crate::codebase::test_discovery::{runner_candidate_filter, TestRunner};

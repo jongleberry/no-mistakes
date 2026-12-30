@@ -144,3 +144,86 @@ fn unread_mapper_skips_declared_packages_builtins_and_metadata() {
     assert_eq!(tests[0]["test_file"], "virtual.test.js");
     assert_eq!(tests[1]["test_file"], "workspace.test.js");
 }
+
+#[test]
+fn mapper_overrides_replace_earlier_entries_and_keep_key_position() {
+    for (form, new_file, old_file, expected, warning) in [
+        (
+            "helper",
+            "src/new.js",
+            "src/old.js",
+            "helper.test.js",
+            "moduleNameMapper",
+        ),
+        (
+            "paths",
+            "src/new/mod.js",
+            "src/old/mod.js",
+            "paths.test.js",
+            "",
+        ),
+    ] {
+        let tests = run_plan("jest", "mapper-override", new_file, warning, Some(form));
+        let paths: Vec<_> = tests
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|t| t["test_file"].as_str().unwrap())
+            .collect();
+        assert_eq!(paths, [expected], "{form} {new_file} {tests}");
+        let old_tests = run_plan("jest", "mapper-override", old_file, warning, Some(form));
+        assert_eq!(
+            old_tests,
+            serde_json::json!([]),
+            "{form} {old_file} {old_tests}"
+        );
+    }
+}
+
+#[test]
+fn paths_to_module_name_mapper_warns_when_use_esm_is_enabled() {
+    let tests = run_plan(
+        "jest",
+        "mapper-override",
+        "src/new/mod.js",
+        "moduleNameMapper",
+        Some("use-esm"),
+    );
+    let paths: Vec<_> = tests
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|t| t["test_file"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        paths,
+        ["dual.test.js", "helper.test.js", "paths.test.js"],
+        "{tests}"
+    );
+}
+
+#[test]
+fn require_resolve_mapper_uses_require_export_condition() {
+    let cjs_tests = run_plan(
+        "jest",
+        "mapper-override",
+        "packages/dual-lib/cjs.js",
+        "",
+        Some("dual"),
+    );
+    let cjs_paths: Vec<_> = cjs_tests
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|t| t["test_file"].as_str().unwrap())
+        .collect();
+    assert_eq!(cjs_paths, ["dual.test.js"], "{cjs_tests}");
+    let esm_tests = run_plan(
+        "jest",
+        "mapper-override",
+        "packages/dual-lib/esm.js",
+        "",
+        Some("dual"),
+    );
+    assert_eq!(esm_tests, serde_json::json!([]), "{esm_tests}");
+}

@@ -16,6 +16,12 @@ if [[ -n "${NEXTEST_STARTS:-}" ]]; then
   attempt=$(wc -l < "$NEXTEST_STARTS")
 fi
 
+if [[ "${STALL:-}" == unreadable ]]; then
+  # A regular file makes readdir fail with ENOTDIR even as root.
+  echo "$$" > "$extract_to/target"
+  kill -STOP "$$"
+fi
+
 if [[ "${STALL:-}" == slow ]]; then
   echo "  Extracting 2 binaries" >&2
   deps_dir="${extract_to}/target/debug/deps"

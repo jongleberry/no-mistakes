@@ -2,7 +2,7 @@ import { once } from "node:events";
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { closeSync, mkdirSync, openSync, readFileSync, readSync, writeFileSync } from "node:fs";
-import { lstat, mkdir, readdir, rm } from "node:fs/promises";
+import { lstat, readdir, rm } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { stripVTControlCharacters } from "node:util";
@@ -252,7 +252,7 @@ function annotate(message, log = process.stderr) {
 }
 
 const DEFAULT_LIST_STALL_MS = 60_000;
-const DEFAULT_LIST_MAX_MS = 3 * 60_000;
+const DEFAULT_LIST_MAX_MS = 2 * 60_000;
 const DEFAULT_LIST_POLL_MS = 10_000;
 
 function formatBytes(bytes) {
@@ -262,9 +262,9 @@ function formatBytes(bytes) {
   return `${(bytes / 1024 ** 3).toFixed(2)} GiB`;
 }
 
-function extractToDir(args) {
+function extractedTarget(args) {
   const index = args.indexOf("--extract-to");
-  return index === -1 ? null : args[index + 1];
+  return index === -1 ? null : join(args[index + 1], "target");
 }
 
 function listingLimits(limits) {
@@ -358,18 +358,18 @@ function createExtractionTracker(extractDir) {
 async function resetExtractDir(extractDir) {
   if (!extractDir) return;
   await rm(extractDir, { recursive: true, force: true });
-  await mkdir(extractDir, { recursive: true });
 }
 
 async function attemptListing(args, env, { stallMs, maxMs, pollMs }, log) {
   const start = performance.now();
-  const tracker = createExtractionTracker(extractToDir(args));
+  const tracker = createExtractionTracker(extractedTarget(args));
   const child = spawn("cargo", args, { env, detached: true, stdio: ["ignore", "pipe", "pipe"] });
   let stdout = "";
   let stderr = "";
   let lastOutputAt = start;
   let lastGrowthAt = 0;
   let closed = false;
+  let progressError;
   let stuck;
   let timer;
   child.stdout.setEncoding("utf8").on("data", (chunk) => {
@@ -384,6 +384,9 @@ async function attemptListing(args, env, { stallMs, maxMs, pollMs }, log) {
   const abortListing = (reason, now) => {
     if (closed || stuck) return;
     stuck = `${listingProcesses(child.pid, stderr)}; ${tracker.summary(now)}; ${reason}`;
+    stopListing();
+  };
+  const stopListing = () => {
     // A child outside the group must not keep the listing pipes open indefinitely.
     child.stdout.destroy();
     child.stderr.destroy();
@@ -395,7 +398,13 @@ async function attemptListing(args, env, { stallMs, maxMs, pollMs }, log) {
     const remainingStall = stallMs - (now - Math.max(lastOutputAt, lastGrowthAt));
     const waitMs = Math.max(1, Math.min(pollMs, remainingMax, remainingStall));
     timer = setTimeout(() => {
-      void checkProgress();
+      void checkProgress().catch((error) => {
+        if (closed || stuck) return;
+        progressError = new Error(`cargo nextest list progress check failed: ${error.message}`, {
+          cause: error,
+        });
+        stopListing();
+      });
     }, waitMs);
   };
   const checkProgress = async () => {
@@ -422,6 +431,7 @@ async function attemptListing(args, env, { stallMs, maxMs, pollMs }, log) {
   scheduleNext(start);
   try {
     const [code, signal] = await once(child, "close");
+    if (progressError) throw progressError;
     const elapsed = Math.round(performance.now() - start);
     if (stuck)
       return { hang: `cargo nextest list timed out after ${elapsed} ms (${stuck})`, stderr };
@@ -436,14 +446,14 @@ async function attemptListing(args, env, { stallMs, maxMs, pollMs }, log) {
 
 // nextest can hang here in the same way as before its first test (nextest-rs/nextest#3444).
 // Listing runs no test, so one more start hides no failure. Limit idle time without progress
-// (60s, matching normal hang detection) plus a hard 3-minute per-attempt cap so a slow disk
+// (60s, matching normal hang detection) plus a hard 2-minute per-attempt cap so a slow disk
 // finishes while a stuck or runaway listing still fails well inside the 15-minute step.
 async function listCargo(args, env, limits = {}, log = process.stderr) {
   const resolved = listingLimits(limits);
   const first = await attemptListing(args, env, resolved, log);
   if (!first.hang) return first.stdout;
   annotate(`${first.hang}; starting it once more`, log);
-  await resetExtractDir(extractToDir(args));
+  await resetExtractDir(extractedTarget(args));
   const second = await attemptListing(args, env, resolved, log);
   if (second.hang)
     throw new Error(`${second.hang}, for the second time\nstderr: ${second.stderr.trim()}`);
@@ -518,11 +528,12 @@ async function attemptNextest(args, env, startMs, delayMs) {
 
 // A normal run starts its first test within a second. nextest can hang before that, while it lists
 // the tests (nextest-rs/nextest#3444). No test ran then, so one more start hides no failure.
-// The limits leave room for two listings, both starts and both diagnoses within the 15-minute step.
+// Budget 240s for two listings, 95s for a failed start (60s + 30s diagnosis + 5s drain),
+// then 480s from restart plus 30s for stacks. That leaves 55s of the 900s step for overhead.
 export async function runNextest(
   args,
   env,
-  { startMs = 60_000, delayMs = 10 * 60_000 }: { startMs?: number; delayMs?: number } = {},
+  { startMs = 60_000, delayMs = 8 * 60_000 }: { startMs?: number; delayMs?: number } = {},
 ) {
   const first = await attemptNextest(args, env, startMs, delayMs);
   if (!first.repeat) return first.code;

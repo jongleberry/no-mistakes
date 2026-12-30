@@ -445,7 +445,7 @@ test("a slow listing whose extracted files keep growing passes without warning",
     const listed = await listCargo(
       ["nextest", "list", "--extract-to", extractDir],
       env,
-      { stallMs: 300, maxMs: 3000, pollMs: 50 },
+      { stallMs: 300, pollMs: 50 },
       { write: (chunk) => log.push(chunk) },
     );
     assert.deepEqual(JSON.parse(listed), { "rust-suites": {} });
@@ -493,10 +493,10 @@ test("a stopped extraction logs extracted size, growth age, processes, and clean
 
 test("a retry after a half-written extraction starts from a clean directory and succeeds", async () => {
   const root = mkdtempSync(path.join(tmpdir(), "mq-list-clean-retry-"));
-  const extractDir = path.join(root, "extract");
   const starts = path.join(root, "starts");
   const log = [];
   try {
+    writeFileSync(path.join(root, "sibling"), "keep");
     const env = {
       ...process.env,
       PATH: `${import.meta.dirname}/fixtures/nextest-list:${process.env.PATH}`,
@@ -507,17 +507,40 @@ test("a retry after a half-written extraction starts from a clean directory and 
       NEXTEST_STARTS: starts,
     };
     const listed = await listCargo(
-      ["nextest", "list", "--extract-to", extractDir],
+      ["nextest", "list", "--extract-to", root],
       env,
       { stallMs: 250, maxMs: 3000, pollMs: 40 },
       { write: (chunk) => log.push(chunk) },
     );
+    assert.equal(readFileSync(path.join(root, "sibling"), "utf8"), "keep");
     assert.deepEqual(JSON.parse(listed), { "rust-suites": {} });
     assert.equal(readFileSync(starts, "utf8").trim().split("\n").length, 2);
     assert.match(
       log.join(""),
       /^::warning::cargo nextest list timed out .*extracted 8\.0 KiB, last grew \d+ ms ago; no progress for \d+ ms\); starting it once more$/m,
     );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a progress read error kills the listing group and rejects with the cause", async () => {
+  const root = mkdtempSync(path.join(tmpdir(), "mq-list-read-error-"));
+  try {
+    await assert.rejects(
+      listCargo(
+        ["nextest", "list", "--extract-to", root],
+        {
+          ...process.env,
+          PATH: `${import.meta.dirname}/fixtures/nextest-list:${process.env.PATH}`,
+          STALL: "unreadable",
+        },
+        { stallMs: 2000, pollMs: 40 },
+      ),
+      /cargo nextest list progress check failed: ENOTDIR/,
+    );
+    const pid = Number(readFileSync(path.join(root, "target"), "utf8"));
+    assert.throws(() => process.kill(-pid, 0), { code: "ESRCH" });
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

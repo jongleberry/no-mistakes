@@ -1774,7 +1774,6 @@ dependencies = [
  "no-mistakes-metrics",
  "no-mistakes-playwright",
  "no-mistakes-postgres-engine",
- "no-mistakes-postgres-rules",
  "no-mistakes-postgres-sql",
  "no-mistakes-queue-engine",
  "no-mistakes-rule-kernel",

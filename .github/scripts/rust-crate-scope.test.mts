@@ -183,6 +183,11 @@ test("workspace graph loads Cargo manifests and transitive reverse dependencies"
   const fromInvocation = expandReverseDeps(["no-mistakes-invocation"], graph);
   assert.ok(fromInvocation.has("no-mistakes-lockfile") && fromInvocation.has("no-mistakes"));
   assert.ok(!fromInvocation.has("no-mistakes-coverage"));
+  const fromPostgresRules = expandReverseDeps(["no-mistakes-postgres-rules"], graph);
+  assert.ok(
+    fromPostgresRules.has("no-mistakes-register-postgres") && fromPostgresRules.has("no-mistakes"),
+  );
+  assert.ok(!fromPostgresRules.has("no-mistakes-core"));
 });
 
 test("leaf crate and no-mistakes changes select crates plus transitive reverse dependencies", () => {

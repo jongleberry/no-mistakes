@@ -1,0 +1,1 @@
+{"name":"widget","main":"dist/index.mjs","types":"src/index.d.ts","exports":{".":{"types":"./src/index.d.ts","default":"./dist/index.mjs"}}}

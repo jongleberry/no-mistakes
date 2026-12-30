@@ -14,15 +14,15 @@ use native_imports::NativeImports;
 type DirectoryImporters = HashMap<PathBuf, BTreeSet<(NodeId, EdgeKind)>>;
 type Targets = HashMap<String, BTreeSet<NodeId>>;
 
-pub(in crate::tests) struct PackageSubpaths {
-    pub(in crate::tests) native: NativeImports,
+pub struct PackageSubpaths {
+    pub native: NativeImports,
     modules: Targets,
     files: Targets,
     directories: DirectoryImporters,
 }
 
 impl PackageSubpaths {
-    pub(in crate::tests) fn of(
+    pub fn of(
         graph: &DepGraph,
         prepared: &crate::tests::prepared_plan::PreparedTestPlanRequest,
         changes: &[LockfileChangedPackage],
@@ -101,14 +101,14 @@ impl PackageSubpaths {
         }
     }
 
-    pub(super) fn directory_importers(
+    pub fn directory_importers(
         &self,
         dir: &std::path::Path,
     ) -> impl Iterator<Item = &(NodeId, EdgeKind)> {
         self.directories.get(dir).into_iter().flatten()
     }
 
-    pub(super) fn nodes(&self, change: &LockfileChangedPackage) -> impl Iterator<Item = &NodeId> {
+    pub fn nodes(&self, change: &LockfileChangedPackage) -> impl Iterator<Item = &NodeId> {
         let modules = self.modules.get(&change.package_name);
         let files = self
             .files

@@ -13,7 +13,7 @@ pub(super) fn emit(
         let Some(package) = &file.package else {
             continue;
         };
-        let mut emit = |_: &str, target: &PathBuf| {
+        let mut emit = |_: Option<&str>, target: &PathBuf| {
             push_file_edges(
                 edges,
                 &file.path,
@@ -54,6 +54,7 @@ impl LinkedInputs {
     ) -> Option<(String, PathBuf)> {
         let mut best: Option<(String, PathBuf)> = None;
         self.probe_python(facts, package, name, true, &mut |prefix, target| {
+            let Some(prefix) = prefix else { return };
             if best
                 .as_ref()
                 .is_none_or(|(current, _)| prefix.len() > current.len())
@@ -70,7 +71,7 @@ impl LinkedInputs {
         package: &str,
         name: &str,
         string_target: bool,
-        emit: &mut impl FnMut(&str, &PathBuf),
+        emit: &mut impl FnMut(Option<&str>, &PathBuf),
     ) {
         let own_roots = facts.import_roots.get(package);
         if self.probe_python_roots(facts, own_roots, name, string_target, true, emit) {
@@ -113,7 +114,7 @@ impl LinkedInputs {
         name: &str,
         string_target: bool,
         allow_top_level_module: bool,
-        emit: &mut impl FnMut(&str, &PathBuf),
+        emit: &mut impl FnMut(Option<&str>, &PathBuf),
     ) -> bool {
         let module = name.replace('.', "/");
         let mut matched = false;
@@ -124,26 +125,33 @@ impl LinkedInputs {
                 let base = RepoPath::resolve_os_path(root, &module[..part.len()]);
                 // Walk lexical parents, including ordinary packages above the link.
                 let init = base.join("__init__.py");
-                let init_targets = self.python_files(facts, &init);
+                // Link edges do not establish module ownership or a patch prefix.
+                let (init_targets, dirs) = self.matched_projection(&init, |p| facts.files.contains_key(p));
+                for dir in &dirs {
+                    emit(None, dir);
+                }
                 if !init_targets.is_empty() {
                     for target in &init_targets {
-                        emit(part, target);
+                        emit(Some(part), target);
                         matched = true;
                     }
                     linked_child = true;
                 } else if facts.files.contains_key(&init) {
                     // An ordinary initializer shadows even a linked sibling module.
                     if linked_child {
-                        emit(part, &init);
+                        emit(Some(part), &init);
                         matched = true;
                     }
                 } else if (string_target || part == name)
                     && (allow_top_level_module || part.contains('.'))
                 {
-                    let mod_targets = self.python_files(facts, &base.with_extension("py"));
+                    let (mod_targets, dirs) = self.matched_projection(&base.with_extension("py"), |p| facts.files.contains_key(p));
+                    for dir in &dirs {
+                        emit(None, dir);
+                    }
                     if !mod_targets.is_empty() {
                         for target in &mod_targets {
-                            emit(part, target);
+                            emit(Some(part), target);
                             matched = true;
                         }
                         linked_child = true;

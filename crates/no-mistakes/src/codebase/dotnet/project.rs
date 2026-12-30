@@ -71,7 +71,7 @@ pub(in crate::codebase::dotnet) fn parse_project(
         .map(|mut facts| {
             // The SDK query omits output items. Read copy declarations
             // from the project even when MSBuild succeeds.
-            facts.read_copied_files(&source, all_files);
+            facts.read_copied_files(&source, all_files, sources);
             facts
         })
         .unwrap_or_else(|_| read_project_file());
@@ -97,6 +97,7 @@ pub(in crate::codebase::dotnet) fn parse_project(
             }
         }
     }
+    super::linked_items::project(&mut facts, inventory_set, sources);
     finalize_project_facts(
         &mut facts,
         &root,

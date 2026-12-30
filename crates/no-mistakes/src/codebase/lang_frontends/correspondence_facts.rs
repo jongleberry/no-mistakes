@@ -1,3 +1,5 @@
+#[path = "kotlin_extension_users.rs"]
+mod extension_users;
 use super::facts::{KotlinSymbols, SubjectSymbols};
 use super::jvm::JvmSymbols;
 use super::{CollectedLangFacts, LangFileFacts};
@@ -7,9 +9,9 @@ use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-
 #[derive(Default)]
 pub(crate) struct CorrespondenceFacts {
+    possible: std::sync::OnceLock<BTreeMap<PathBuf, BTreeSet<PathBuf>>>,
     subjects: BTreeMap<PathBuf, SubjectSymbols>,
     php_declarations: BTreeMap<Option<String>, BTreeSet<String>>,
     java: BTreeMap<PathBuf, Arc<SubjectSymbols>>,

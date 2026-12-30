@@ -140,7 +140,7 @@ fn default_forbidden_dependency_graph_retains_render_edges_and_skips_empty_react
     let plan = forbidden_dependencies::try_graph_plan(&config)
         .unwrap()
         .unwrap();
-    assert_eq!(plan, GraphBuildPlan::all());
+    assert_eq!(plan, GraphBuildPlan::all().without_jsdoc_imports());
     assert!(plan.react);
     let observer = InvocationObserver::new(true);
     let result = with_observer(Some(observer.clone()), || {

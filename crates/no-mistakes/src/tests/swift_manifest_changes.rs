@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 #[derive(Clone, Default)]
 pub struct SwiftManifestAnalysis {
     pub(crate) seeds: Vec<PathBuf>,
-    pub(crate) warnings: Vec<Warning>,
+    pub warnings: Vec<Warning>,
     pub fallback_triggered: bool,
     handled_files: HashSet<PathBuf>,
     dependency_only_files: HashSet<PathBuf>,

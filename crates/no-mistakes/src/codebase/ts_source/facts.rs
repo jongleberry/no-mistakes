@@ -61,6 +61,8 @@ pub use domain::{
 };
 #[derive(Debug, Clone, Default)]
 pub struct TsFileFacts {
+    /// Type imports, symbol uses, and unreadable gaps collected from JavaScript JSDoc.
+    pub(crate) jsdoc: collect::JsdocFacts,
     #[doc(hidden)]
     pub literal_sets: Option<Arc<literal_sets::Sets>>,
     /// Call start offsets whose receiver is a provable built-in value.
@@ -109,7 +111,8 @@ pub struct TsFileFacts {
     pub unknown_calls: Vec<UnknownCall>,
     pub call_sites: Vec<CallSiteFact>,
     pub call_owners: Vec<CallOwnerFact>,
-    pub manual_mock_specifiers: Vec<(String, no_mistakes_ts_facts::extract::ImportKind)>,
+    pub manual_mock_specifiers: Vec<no_mistakes_ts_facts::module_facts::ManualMock>,
+    pub manual_forwards: Vec<no_mistakes_ts_facts::module_facts::ManualForward>,
     pub resource_calls: Vec<ResourceCall>,
     pub resource_diagnostics: Vec<ResourceDiagnostic>,
     pub symbol_references: DemandVec<FunctionCall>,

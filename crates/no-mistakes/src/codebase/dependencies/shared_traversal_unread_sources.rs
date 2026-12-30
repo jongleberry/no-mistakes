@@ -44,6 +44,7 @@ fn unread_source_diagnostics(
             SourceLanguage::Java => RelationshipArg::Java,
             SourceLanguage::Kotlin => RelationshipArg::Kotlin,
             SourceLanguage::Elixir => RelationshipArg::Elixir,
+            SourceLanguage::Csharp => RelationshipArg::Dotnet,
             SourceLanguage::Dart => RelationshipArg::Dart,
         };
         shared || language_relationship_edges(&relationship).is_some_and(follows)

@@ -39,11 +39,9 @@ fn unowned_sync_exceptions_phase_exceptions_and_variant_groups_assign_target_mem
         "{localized_targets:?}"
     );
 
-    let helper_plan = no_mistakes_core::tests::plan::generate_plan(&plan_args(
-        &root,
-        "ios/UnitTests/Helper.swift",
-    ))
-    .expect("generate plan for shared sync helper");
+    let helper_plan =
+        no_mistakes_test_plan::plan::generate_plan(&plan_args(&root, "ios/UnitTests/Helper.swift"))
+            .expect("generate plan for shared sync helper");
     let planned_targets: Vec<&str> = helper_plan
         .execution_targets
         .iter()
@@ -97,7 +95,7 @@ fn workspace_resolves_member_project_shared_scheme_and_diagnoses_edge_cases() {
     );
 
     let plan =
-        no_mistakes_core::tests::plan::detailed_plan(&plan_args(&root, "ios/Sources/Engine.swift"))
+        no_mistakes_test_plan::plan::detailed_plan(&plan_args(&root, "ios/Sources/Engine.swift"))
             .expect("generate plan for workspace member scheme");
     assert!(plan.warnings.is_empty(), "{:?}", plan.warnings);
     assert_eq!(

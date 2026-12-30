@@ -45,7 +45,7 @@ pub fn escape_finding(rule: &str, configured: &Path, config_file: &str) -> RuleF
 ///
 /// `check` canonicalizes the repository root. On Windows that adds a `\\?\`
 /// prefix, so a lexical config path would otherwise stay absolute.
-pub(crate) fn config_file_for_finding(
+pub fn config_file_for_finding(
     root: &Path,
     config: &crate::config::v2::NoMistakesConfig,
 ) -> String {

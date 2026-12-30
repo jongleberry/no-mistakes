@@ -103,28 +103,39 @@ pub(super) fn is_comment_kind(kind: &str) -> bool {
     )
 }
 
-pub(super) fn is_non_substantive_context(
+pub(super) fn is_header_boundary(
     language: DuplicationLanguage,
-    ancestors: &[&str],
-    text: &str,
+    node: tree_sitter::Node<'_>,
+    kind: &str,
+    parent: Option<&str>,
+    grandparent: Option<&str>,
 ) -> bool {
-    (language == DuplicationLanguage::Ruby && text == "end")
+    matches!(
+        kind,
+        "import_declaration"
+            | "package_clause"
+            | "package_declaration"
+            | "package_header"
+            | "import_header"
+            | "import_list"
+            | "using_directive"
+            | "namespace_use_declaration"
+            | "php_tag"
+    ) || (language == DuplicationLanguage::Kotlin && kind == "import")
         || (language == DuplicationLanguage::Php
-            && ancestors.contains(&"namespace_definition")
-            && !ancestors.contains(&"compound_statement"))
-        || ancestors.iter().any(|kind| {
-            matches!(
-                *kind,
-                "import_declaration"
-                    | "import_spec"
-                    | "package_clause"
-                    | "package_declaration"
-                    | "package_header"
-                    | "import_header"
-                    | "import_list"
-                    | "using_directive"
-                    | "namespace_use_declaration"
-                    | "php_tag"
-            )
-        })
+            && kind == "namespace_definition"
+            && node.child_by_field_name("body").is_none())
+        || (language == DuplicationLanguage::Php
+            && parent == Some("namespace_definition")
+            && kind != "compound_statement")
+        || (language == DuplicationLanguage::CSharp
+            && (kind == "file_scoped_namespace_declaration"
+                || (parent == Some("namespace_declaration") && kind != "declaration_list")
+                || (parent == Some("declaration_list")
+                    && grandparent == Some("namespace_declaration")
+                    && matches!(kind, "{" | "}"))))
+}
+
+pub(super) fn is_non_substantive_context(language: DuplicationLanguage, text: &str) -> bool {
+    language == DuplicationLanguage::Ruby && text == "end"
 }

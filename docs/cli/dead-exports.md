@@ -34,14 +34,26 @@ possible use. Neither case sets `anyDead` or contributes a name to paths output.
   must match the runner signature. The last comment group in an example
   body must specify expected output, even inside a nested block. Later
   statements do not change that group.
-- Go methods in a complete local interface implementation or a method set
-  passed to `sort.Sort` in the same package or another analyzed package have
-  reason `go-interface`. When a local interface signature cannot be checked
-  (including generic interfaces and aliases of interface literals), a method
-  with the required name stays uncertain. Methods promoted by struct embedding,
-  sort method sets on generic types, and unresolved or interface-typed sort
-  arguments leave plausible matches uncertain (`uncertain: true`). A method
-  named `Less` alone is insufficient.
+- Go methods in a complete local production interface implementation or a
+  method set passed to `sort.Sort` in the same package (including its tests)
+  or another analyzed package or related test have reason `go-interface`. When
+  a local interface signature cannot be checked (including generic interfaces,
+  aliases of interface literals, and unnamed or function-local interfaces), or
+  when a named or anonymous interface (in parameters, results, struct fields,
+  or inside functions) in a related package (a consumer or an import of a
+  consumer) or related test requires that method name—for a plain method or one
+  promoted through a wrapper, including across platform-specific overrides—a
+  method with that name stays uncertain (`uncertain: true`). Methods promoted
+  by struct embedding (including partial sort wrappers declared in
+  same-package tests), sort method sets on generic types, and unresolved or
+  interface-typed `sort.Sort` arguments (from production code, or from tests
+  belonging to or transitively importing the queried package; unrelated tests
+  do not count) leave plausible matches uncertain (`uncertain: true`). When Go
+  declarations in a related file cannot be parsed, the report sets
+  `partial: true`, lists the file in `incompleteFiles` with `parse-error`, and
+  keeps methods whose names appear in that file's lexical facts uncertain
+  (`uncertain: true`, `reason: "go-interface"`). A method named `Less` alone
+  is insufficient.
 - A bound C# extension call counts its file (`importerCount`) once for the
   method and the declaring static class (`csharp-extension`) only for
   primitive receiver and argument types (`string`, `int`, `bool`, or `char`),
@@ -59,6 +71,12 @@ with `{ import: "name" }` only that export counts. They count
 conservatively: a namespace import (`import * as ns`) or an `export *` barrel
 keeps every forwarded named export marked `referenced` even when a specific
 export is never read through it. A reference does not prove a read.
+
+A JavaScript file can depend on a type only in a comment. Both
+`@import { Credit as Balance } from "./ledger.js"` and
+`@type {import("./ledger.js").Credit}` keep `Credit` live without counting
+other exports from the same file. A `jsdoc-import` gap marks a partial report
+when a type import is unsupported or its local target cannot be resolved.
 
 An explicit name that the file is known not to export fails with exit 2 (and
 Node `deadExports()` rejects) instead of looking dead. In TypeScript and

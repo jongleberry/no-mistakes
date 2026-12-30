@@ -103,3 +103,9 @@ export function Page(url: string) {
 ```
 
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/csp-allowed-origins.md).
+
+A policy passed to a helper can escape even when the caller only tests the
+return value. A computed header name can also select a report-only header.
+When enforcement is uncertain, the rule reports the gap through
+`unanalyzable`. An enforced Terraform header whose value is `var.csp` also
+remains unreadable when another header supplies a literal policy.

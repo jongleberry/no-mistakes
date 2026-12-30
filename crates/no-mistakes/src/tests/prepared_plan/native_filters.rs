@@ -4,7 +4,7 @@ use std::collections::{BTreeSet, HashMap};
 use std::path::Path;
 
 impl PreparedTestPlanRequest {
-    pub(crate) fn swift_facts(&self) -> Option<&no_mistakes::codebase::swift::SwiftFactMap> {
+    pub fn swift_facts(&self) -> Option<&no_mistakes::codebase::swift::SwiftFactMap> {
         self.prepared_test_projects.swift_facts()
     }
 

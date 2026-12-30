@@ -17,7 +17,8 @@ pub(super) fn check_with_prepared_facts_and_session(
         .iter()
         .map(|rule| rule.try_rule_options())
         .collect::<Result<Vec<Options>>>()?;
-    let plan = GraphBuildPlan::from_allowed(union_allowed_set(&options).as_ref());
+    let plan =
+        GraphBuildPlan::from_allowed(union_allowed_set(&options).as_ref()).without_jsdoc_imports();
     shared::validate_shared_graph_plan(root, config_path, shared, prepared_graph, plan)?;
     let tsconfig_catalog = no_mistakes_core::codebase::ts_resolver::TsConfigCatalog::forced(
         root,

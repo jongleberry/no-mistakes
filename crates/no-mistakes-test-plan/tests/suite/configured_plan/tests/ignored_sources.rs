@@ -14,7 +14,7 @@ fn explicit_ignored_changed_sources_impact_visible_tests_without_ignored_shadows
     ];
 
     for (changed_file, diff_content) in inputs {
-        let plan = no_mistakes_core::tests::plan::generate_plan(&PlanArgs {
+        let plan = no_mistakes_test_plan::plan::generate_plan(&PlanArgs {
             framework: None,
             root: root.clone(),
             config: None,

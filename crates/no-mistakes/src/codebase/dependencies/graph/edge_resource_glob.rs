@@ -41,15 +41,18 @@ fn glob_targets(
         };
         push(key_candidates(&key, candidates));
         for (target_dir, prefix) in paths.prefixes() {
+            inputs.project_walk(prefix, false, |link| found.push(link.to_owned()));
             for candidate in paths_with_prefix(candidates, target_dir) {
                 let Ok(rest) = candidate.strip_prefix(target_dir) else {
                     continue;
                 };
                 let alias = prefix.join(rest);
                 if accepts(&alias) {
-                    for node in inputs.project_targets(&alias) {
-                        found.extend(exact_candidate(&node, candidates).iter().cloned());
-                    }
+                    let (nodes, followed) = inputs.matched_projection(&alias, |node| {
+                        !exact_candidate(node, candidates).is_empty()
+                    });
+                    found.extend(nodes);
+                    found.extend(followed);
                 }
             }
         }

@@ -46,7 +46,7 @@ impl FileAllow {
         ));
     }
 
-    pub(crate) fn is_match(&self, rel: &str) -> bool {
+    pub fn is_match(&self, rel: &str) -> bool {
         self.matchers.iter().any(|matcher| matcher.is_match(rel))
     }
 

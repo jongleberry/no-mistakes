@@ -118,7 +118,17 @@ pub(super) fn native_fallback_selection(
             "native source fallback",
             Some(trigger_file),
         ) {
-            if used.contains(&candidate.test_file) {
+            // Let append_native_fallback_picks merge stronger module evidence
+            // into possible callers without counting the test a second time.
+            if used.contains(&candidate.test_file)
+                && !(framework == TestFramework::Kotlin
+                    && selected_map
+                        .get(&no_mistakes::config::resolve(
+                            root,
+                            Path::new(&candidate.test_file),
+                        ))
+                        .is_some_and(|test| test.confidence < candidate.confidence))
+            {
                 continue;
             }
             native_candidates

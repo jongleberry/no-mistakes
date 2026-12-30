@@ -37,10 +37,14 @@ fn relative_ruby_load() {
 #[test]
 fn skipped_target() {
     let result = plan("skip", &[("a", "real")], &["--diff", "change.diff"]);
-    assert_eq!(
-        result["selected_tests"][0]["test_file"], "workflow.test.ts",
-        "{result}"
-    );
+    let mut selected: Vec<_> = result["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|t| t["test_file"].as_str().unwrap())
+        .collect();
+    selected.sort_unstable();
+    assert_eq!(selected, ["direct.test.ts", "workflow.test.ts"], "{result}");
 }
 
 #[test]

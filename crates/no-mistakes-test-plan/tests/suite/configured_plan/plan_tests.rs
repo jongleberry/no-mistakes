@@ -11,7 +11,7 @@ fn assert_selection(fixture: &str, changed: &str, expected: &str) {
         .unwrap();
     let mut args = vitest_setup_args(root, vec![changed.into()]);
     args.framework = Some(TestFramework::Playwright);
-    let plan = no_mistakes_core::tests::plan::generate_plan(&args).unwrap();
+    let plan = no_mistakes_test_plan::plan::generate_plan(&args).unwrap();
     assert_eq!(plan.selected_tests.len(), 1, "{changed}: {plan:?}");
     assert_eq!(
         plan.selected_tests[0].test_file, expected,
@@ -72,7 +72,7 @@ fn playwright_missing_hooks_trigger_only_the_owning_project() {
         args.diff_content = Some(format!(
             "diff --git a/{removed} b/{removed}\n--- a/{removed}\n+++ /dev/null\n@@ -1 +0,0 @@\n-export default function hook() {{}}\n"
         ));
-        let plan = no_mistakes_core::tests::plan::generate_plan(&args).unwrap();
+        let plan = no_mistakes_test_plan::plan::generate_plan(&args).unwrap();
         assert!(plan.fallback_triggered, "{fixture}: {plan:?}");
         assert!(plan
             .fallback_reason
@@ -110,7 +110,7 @@ fn reassigned_playwright_global_setup_and_teardown_preserve_recall_without_edges
     ] {
         let mut args = vitest_setup_args(root.clone(), vec![changed.into()]);
         args.framework = Some(TestFramework::Playwright);
-        let plan = no_mistakes_core::tests::plan::generate_plan(&args).unwrap();
+        let plan = no_mistakes_test_plan::plan::generate_plan(&args).unwrap();
         assert!(
             plan.selected_tests
                 .iter()
@@ -128,7 +128,7 @@ fn reassigned_playwright_global_setup_and_teardown_preserve_recall_without_edges
     for clean in ["cove/active-setup.ts", "cove/shadowed-setup.ts"] {
         let mut args = vitest_setup_args(root.clone(), vec![clean.into()]);
         args.framework = Some(TestFramework::Playwright);
-        let plan = no_mistakes_core::tests::plan::generate_plan(&args).unwrap();
+        let plan = no_mistakes_test_plan::plan::generate_plan(&args).unwrap();
         assert_eq!(plan.selected_tests.len(), 1, "{clean}: {plan:?}");
         assert_eq!(plan.selected_tests[0].test_file, "cove/e2e/bay.spec.ts");
         assert_eq!(

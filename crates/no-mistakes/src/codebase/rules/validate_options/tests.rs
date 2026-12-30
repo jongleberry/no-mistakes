@@ -25,33 +25,6 @@ fn in_memory_rule_options_still_validate_shared_policies() {
         .contains("does not support options.unanalyzable"));
 }
 
-fn source_rule_errors(name: &str) -> String {
-    let root = rule_fixture_root("options-audit").join("issue-4110");
-    let config = saved_config(name);
-    let docs =
-        crate::codebase::rules::required_local_docs::check_required_doc_section(&root, &config)
-            .unwrap_err();
-    format!("{docs:#}")
-}
-
-#[test]
-fn in_memory_source_rule_calls_report_invalid_options() {
-    let docs = source_rule_errors("semantic-errors.yml");
-    assert!(docs.contains("options.glob"), "{docs}");
-}
-
-#[test]
-fn in_memory_source_rules_report_invalid_application_scope() {
-    let docs = source_rule_errors("legacy-policies.yml");
-    assert!(docs.contains("include contains invalid glob"), "{docs}");
-}
-
-#[test]
-fn in_memory_source_rules_reject_malformed_option_types() {
-    let docs = source_rule_errors("malformed-source-options.yml");
-    assert!(docs.contains("at options.glob: invalid type"), "{docs}");
-}
-
 #[test]
 fn every_registered_configurable_rule_id_has_a_unique_option_validator() {
     let mut validated = std::collections::BTreeSet::new();

@@ -1,12 +1,59 @@
 use super::{TestPlan, Warning};
+use no_mistakes::codebase::ts_resolver::TsConfigDiagnosticKind;
+
+pub fn warning_type(kind: TsConfigDiagnosticKind) -> &'static str {
+    config_or_source_warning_type(kind)
+        .or_else(|| extra_warning_type(kind))
+        .expect("every TsConfigDiagnosticKind has a warning type")
+}
+
+fn config_or_source_warning_type(kind: TsConfigDiagnosticKind) -> Option<&'static str> {
+    Some(match kind {
+        TsConfigDiagnosticKind::AmbiguousOwnership => "tsconfig-ambiguous-ownership",
+        TsConfigDiagnosticKind::InvalidConfig => "tsconfig-invalid-config",
+        TsConfigDiagnosticKind::InvalidExtends => "tsconfig-invalid-extends",
+        TsConfigDiagnosticKind::InvalidReference => "tsconfig-invalid-reference",
+        TsConfigDiagnosticKind::UnresolvedPlaywrightProjects => super::WARNING_TYPE,
+        TsConfigDiagnosticKind::DotnetMsbuildFallback => "dotnet-msbuild-fallback",
+        TsConfigDiagnosticKind::SourceParseError => "source-parse-error",
+        TsConfigDiagnosticKind::UnanalyzableGoSource => "unanalyzable-go-source",
+        TsConfigDiagnosticKind::UnreadableSource => "unreadable-source",
+        TsConfigDiagnosticKind::UnreadRustInclude => "unread-rust-include",
+        TsConfigDiagnosticKind::UnconfiguredLanguage => "unconfigured-language",
+        TsConfigDiagnosticKind::UnreadableLaunchFolder => "unreadable-launch-folder",
+        TsConfigDiagnosticKind::JsdocImport => "jsdoc-import",
+        _ => return None,
+    })
+}
+
+fn extra_warning_type(kind: TsConfigDiagnosticKind) -> Option<&'static str> {
+    Some(match kind {
+        TsConfigDiagnosticKind::ComputedImport => "computed-import",
+        TsConfigDiagnosticKind::OmittedServerRoute => "omitted-server-route",
+        TsConfigDiagnosticKind::UnplacedRustName => "unplaced-rust-name",
+        TsConfigDiagnosticKind::UnprovenPythonReceiver => "unproven-python-receiver",
+        TsConfigDiagnosticKind::DeletedEntrypoint => "deleted-entrypoint",
+        TsConfigDiagnosticKind::MissingTraversalRoot => "missing-traversal-root",
+        TsConfigDiagnosticKind::UnknownTypesVersion => "unknown-types-version",
+        TsConfigDiagnosticKind::SwiftManifestIncomplete => "swift-manifest-incomplete",
+        TsConfigDiagnosticKind::SwiftXcodeIncomplete => "swift-xcode-incomplete",
+        TsConfigDiagnosticKind::EmptyQueueGlob => super::super::queue_globs::WARNING_TYPE,
+        TsConfigDiagnosticKind::UnreadableMarkdown => "unreadable-markdown",
+        TsConfigDiagnosticKind::IncompleteCheckout => "incomplete-checkout",
+        TsConfigDiagnosticKind::BuildOutputImportsSkipped => "build-output-imports-skipped",
+        _ => return None,
+    })
+}
 
 pub fn apply_project_warnings(
     root: &std::path::Path,
     configs: &[no_mistakes::codebase::playwright_hooks::UnresolvedPlaywrightProject],
     plan: &mut TestPlan,
 ) {
+    use no_mistakes::codebase::playwright_hooks::UnresolvedPlaywrightCause::StorageState;
     let entries = configs
         .iter()
+        .filter(|issue| issue.cause != StorageState)
         .map(|issue| (issue.path.as_path(), issue.line, issue.plan_message()));
     push_runner_warnings(
         root,
@@ -14,6 +61,24 @@ pub fn apply_project_warnings(
         "Playwright projects could not be resolved statically",
         plan,
     );
+    // Project discovery succeeded. An unknown dependency path is advisory
+    // even when the caller rejects unresolved runner configurations.
+    let mut paths = configs
+        .iter()
+        .filter(|issue| issue.cause == StorageState)
+        .peekable();
+    if paths.peek().is_some() {
+        mark_fallback(
+            plan,
+            "Playwright storageState paths could not be resolved statically",
+        );
+        plan.warnings.extend(paths.map(|issue| Warning {
+            r#type: "playwright-storage-state-unresolved".into(),
+            file: crate::tests::plan::relative_path(root, &issue.path),
+            line: Some(issue.line),
+            message: issue.plan_message(),
+        }));
+    }
 }
 
 pub fn apply_vitest_project_warnings(

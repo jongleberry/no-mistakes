@@ -1,63 +1,18 @@
-pub(in crate::codebase::rules) mod doc_section;
-mod scan_pkg;
-
-pub use doc_section::{check_required_doc_section, DocSectionOptions};
-pub(crate) use doc_section::check_required_doc_section_with_files;
-#[doc(hidden)]
-pub use doc_section::diagnostics_with_files_and_sources;
-
-use no_mistakes_rule_kernel::finding::RuleFinding;
-use crate::codebase::ts_source::{discover_files, relative_slash_path};
+use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
-use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
-use rayon::prelude::*;
-use serde::Deserialize;
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
 
 pub const RULE_ID: &str = "required-local-docs";
 pub const REQUIRED_DOC_SECTION_RULE_ID: &str = "required-doc-section";
 
-pub(crate) const DEFAULT_CODE_EXTENSIONS: &[&str] =
-    &["ts", "mts", "cts", "js", "jsx", "tsx", "sql", "rs"];
-pub(crate) const DEFAULT_TEST_EXCLUDE: &[&str] = &["*.test.*", "*.spec.*", "__tests__"];
-const DEFAULT_REQUIRED_FILE: &str = "README.md";
-
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-pub(crate) struct Options {
-    pub(crate) roots: Vec<PathBuf>,
-    pub(crate) required_file: String,
-    pub(crate) code_extensions: Vec<String>,
-    pub(crate) test_exclude_patterns: Vec<String>,
-}
-
-fn make_scan_config(opts: &Options) -> (String, Vec<String>, Vec<String>, GlobSet) {
-    let req = if opts.required_file.is_empty() {
-        DEFAULT_REQUIRED_FILE.to_string()
-    } else {
-        opts.required_file.clone()
-    };
-    let ext = if opts.code_extensions.is_empty() {
-        DEFAULT_CODE_EXTENSIONS
-            .iter()
-            .map(|&s| s.to_string())
-            .collect()
-    } else {
-        opts.code_extensions.clone()
-    };
-    let excl: Vec<String> = if opts.test_exclude_patterns.is_empty() {
-        DEFAULT_TEST_EXCLUDE.iter().map(|s| s.to_string()).collect()
-    } else {
-        opts.test_exclude_patterns.clone()
-    };
-    let globs = build_exclude_globs(&excl.iter().map(String::as_str).collect::<Vec<_>>());
-    (req, ext, excl, globs)
-}
-
 pub fn check(root: &Path, config: &NoMistakesConfig) -> Result<Vec<RuleFinding>> {
-    let files = discover_files(root, &config.filesystem.skip_directories);
-    check_with_files(root, config, &files)
+    if config.rule_applications(RULE_ID).is_empty() {
+        return Ok(Vec::new());
+    }
+    (super::rule_set::quality().docs.required_local_docs_check)(root, config)
 }
 
 pub(crate) fn check_with_files(
@@ -65,103 +20,52 @@ pub(crate) fn check_with_files(
     config: &NoMistakesConfig,
     all_files: &[PathBuf],
 ) -> Result<Vec<RuleFinding>> {
-    super::selected_files::run_parallel_rule_applications(config, RULE_ID, &|rule| {
-        let opts: Options = rule.try_rule_options()?;
-        let files = super::selected_rule_files(root, config, rule, all_files)?;
-        Ok(scan_with_config_file(
-            root,
-            &opts,
-            &files,
-            super::configured_root::config_file_for_rule(root, config, rule),
-        ))
-    })
-}
-
-pub(crate) fn build_exclude_globs(patterns: &[&str]) -> GlobSet {
-    let mut builder = GlobSetBuilder::new();
-    for p in patterns {
-        if let Ok(glob) = GlobBuilder::new(p).literal_separator(false).build() {
-            builder.add(glob);
-        }
+    if config.rule_applications(RULE_ID).is_empty() {
+        return Ok(Vec::new());
     }
-    builder.build().unwrap_or_default()
+    (super::rule_set::quality()
+        .docs
+        .required_local_docs_check_with_files)(root, config, all_files)
 }
 
-pub(crate) fn is_code_file(
+pub fn check_required_doc_section(
     root: &Path,
-    file: &Path,
-    extensions: &[&str],
-    excl_literals: &[&str],
-    excl_globs: &GlobSet,
-) -> bool {
-    let ext_ok = file
-        .extension()
-        .and_then(|e| e.to_str())
-        .is_some_and(|e| extensions.contains(&e));
-    if !ext_ok {
-        return false;
+    config: &NoMistakesConfig,
+) -> Result<Vec<RuleFinding>> {
+    if config
+        .rule_applications(REQUIRED_DOC_SECTION_RULE_ID)
+        .is_empty()
+    {
+        return Ok(Vec::new());
     }
-    let name = file.file_name().and_then(|n| n.to_str()).unwrap_or("");
-    let rel = relative_slash_path(root, file);
-    if excl_globs.is_match(rel.as_str()) || excl_globs.is_match(name) {
-        return false;
-    }
-    excl_literals.is_empty()
-        || !file.components().any(|c| {
-            c.as_os_str()
-                .to_str()
-                .is_some_and(|s| excl_literals.contains(&s))
-        })
+    (super::rule_set::quality().docs.required_doc_section_check)(root, config)
 }
 
-fn scan_with_config_file(
+pub(crate) fn check_required_doc_section_with_files(
     root: &Path,
-    opts: &Options,
-    files: &[PathBuf],
-    config_file: String,
-) -> Vec<RuleFinding> {
-    if opts.roots.is_empty() {
-        return Vec::new();
-    }
-    let (req_file, ext_s, excl_s, globs) = make_scan_config(opts);
-    let ext: Vec<&str> = ext_s.iter().map(String::as_str).collect();
-    let excl: Vec<&str> = excl_s.iter().map(String::as_str).collect();
-    let excl_literals: Vec<&str> = excl
-        .iter()
-        .copied()
-        .filter(|p| !p.contains('*') && !p.contains('?'))
-        .collect();
-    let ctx = scan_pkg::ScanCtx {
-        req_file,
-        ext,
-        excl_literals,
-        globs,
-        file_set: files.iter().collect(),
-        files,
-        config_file,
-    };
-    opts.roots
-        .par_iter()
-        .flat_map(|root_rel| scan_root(root, root_rel, &ctx))
-        .collect()
+    config: &NoMistakesConfig,
+    all_files: &[PathBuf],
+) -> Result<Vec<RuleFinding>> {
+    let sources = super::source_store_for_files(all_files);
+    diagnostics_with_files_and_sources(root, config, all_files, &sources, true)
+        .map(|output| output.findings)
 }
 
-fn scan_root(root: &Path, root_rel: &Path, ctx: &scan_pkg::ScanCtx<'_>) -> Vec<RuleFinding> {
-    let pkg_root = super::configured_root::normalize_configured_root(root, root_rel);
-    if super::configured_root::escapes_repository(root, &pkg_root) {
-        return vec![super::configured_root::escape_finding(
-            RULE_ID,
-            root_rel,
-            &ctx.config_file,
-        )];
+#[doc(hidden)]
+pub fn diagnostics_with_files_and_sources(
+    root: &Path,
+    config: &NoMistakesConfig,
+    all_files: &[PathBuf],
+    sources: &SourceStore,
+    defer_suppression: bool,
+) -> Result<AnalysisDiagnostics> {
+    if config
+        .rule_applications(REQUIRED_DOC_SECTION_RULE_ID)
+        .is_empty()
+    {
+        return Ok(AnalysisDiagnostics::default());
     }
-    scan_pkg::scan_pkg(root, &pkg_root, ctx)
+    (super::rule_set::quality()
+        .docs
+        .required_doc_section_diagnostics)(root, config, all_files, sources, defer_suppression)
 }
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod recall_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-mod tests;
-
-#[cfg(test)]
-mod test_support;

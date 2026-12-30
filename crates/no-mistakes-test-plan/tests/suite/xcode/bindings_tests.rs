@@ -22,7 +22,7 @@ fn workspace_bound_test_plan_omits_targets_from_unlisted_project() {
         "omitted BetaTests must not be returned: {beta_targets:?}"
     );
 
-    let alpha_plan = no_mistakes_core::tests::plan::detailed_plan(&plan_args(
+    let alpha_plan = no_mistakes_test_plan::plan::detailed_plan(&plan_args(
         &root,
         "ios/AlphaSources/Alpha.swift",
     ))
@@ -33,11 +33,9 @@ fn workspace_bound_test_plan_omits_targets_from_unlisted_project() {
         "ios/AlphaTests/AlphaTests.swift"
     );
 
-    let beta_plan = no_mistakes_core::tests::plan::detailed_plan(&plan_args(
-        &root,
-        "ios/BetaSources/Beta.swift",
-    ))
-    .expect("generate beta plan");
+    let beta_plan =
+        no_mistakes_test_plan::plan::detailed_plan(&plan_args(&root, "ios/BetaSources/Beta.swift"))
+            .expect("generate beta plan");
     assert!(
         beta_plan.selected_tests.is_empty(),
         "omitted BetaTests must not be planned: {:?}",
@@ -112,7 +110,7 @@ fn shared_project_across_two_workspaces_keeps_separate_bindings() {
     );
 
     let plan =
-        no_mistakes_core::tests::plan::detailed_plan(&plan_args(&root, "ios/Sources/Core.swift"))
+        no_mistakes_test_plan::plan::detailed_plan(&plan_args(&root, "ios/Sources/Core.swift"))
             .expect("generate plan for shared project");
     let exec_args: Vec<&[String]> = plan
         .execution_targets

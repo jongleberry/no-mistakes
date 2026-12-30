@@ -95,6 +95,9 @@ The router declaration can be exported. Chaining also works, as in
 When checking a GET registration, look for the handler. A direct one-argument
 Express or unknown receiver lookup such as `fields.get("shade")` contributes
 no route. A chained `router.route("/cloth").get(list)` has a handler.
+An Express app can chain a handler after `use`, `enable`, `disable` or a
+previous registration. For example, `app.use(auth).get("/cloth", list)`
+registers a GET route for `/cloth`.
 
 For Express, include the path constants, barrel files and router factories
 in the configured route sources. Use a string or a template without

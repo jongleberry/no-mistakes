@@ -10,12 +10,12 @@ pub fn complete_source_store_for_files(files: &[PathBuf]) -> Arc<SourceStore> {
     Arc::new(SourceStore::new(Arc::new(FileInventory::from_paths(files))).with_complete_inventory())
 }
 
+pub(crate) use no_mistakes_rule_kernel::source_access::invalid_utf8;
 pub use no_mistakes_rule_kernel::source_access::{
-    checked_source, read_failure, read_language_source,
+    checked_source, read_failure, read_language_source, unanalyzable_source,
 };
-pub(crate) use no_mistakes_rule_kernel::source_access::{invalid_utf8, unanalyzable_source};
 
-pub(crate) fn read_selected_source(
+pub fn read_selected_source(
     root: &std::path::Path,
     path: &std::path::Path,
     rule_id: &str,

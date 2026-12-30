@@ -322,6 +322,9 @@ fn callback_reachability_keeps_literal_settings_and_bounds_setup_changes() {
             };
             assert_eq!(files, expected, "{config} {changed}: {plan}");
             let warnings = plan["warnings"].as_array().unwrap();
+            if config == "escape.yml" && changed == "source.js" {
+                assert!(warnings.iter().any(|w| w["message"].as_str().unwrap().contains("setupFiles")), "{plan}");
+            }
             if case["warning"].is_null() {
                 assert!(warnings.is_empty(), "{config}: {plan}");
             } else if changed == "source.js" {

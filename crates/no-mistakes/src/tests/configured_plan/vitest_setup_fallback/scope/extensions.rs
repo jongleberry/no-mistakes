@@ -1,6 +1,20 @@
 use super::{ConfigProject, Path};
 
-pub(super) fn is_module(project: &ConfigProject, changed: &Path) -> bool {
+use crate::tests::TestFramework;
+
+pub(super) fn candidate(
+    framework: TestFramework,
+    project: &ConfigProject,
+    setup: &super::VitestSetupDependency,
+    changed: &Path,
+) -> bool {
+    // Synthetic callback dependencies cover possible module additions. Explicit
+    // triggers and dynamic expressions keep their own broader input scope.
+    if framework != TestFramework::Jest
+        && (framework != TestFramework::Vitest || setup.dynamic_expression.is_some())
+    {
+        return true;
+    }
     oxc_span::SourceType::from_path(changed).is_ok()
         || changed
             .extension()

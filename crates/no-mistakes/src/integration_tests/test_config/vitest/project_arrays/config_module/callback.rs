@@ -163,31 +163,27 @@ fn read_return(
     if let Some(input) = argument.filter(|_| body.is_none_or(|body| body.statements.len() == 1)) {
         forwarded::resolve(input, params, value, &scoped, &mut config.options);
     }
-    if let Some(body) = body.filter(|body| {
-        use objects::spread_keys::{ROOT_KEYS, TEST_KEYS};
+    use objects::spread_keys::{ROOT_KEYS, TEST_KEYS};
+    let changes = |body, selects: fn(&str) -> bool| {
         shared::callback::changed(
             body,
             value,
             &scoped.bindings,
             &scoped.functions,
-            |key| ROOT_KEYS.contains(&key) || TEST_KEYS.contains(&key),
-            |callee| {
-                let Expression::Identifier(id) = unwrap_ts_wrappers(callee) else {
-                    return false;
-                };
-                scoped.imports.get(id.name.as_str()).is_some_and(|import| {
-                    matches!(import.source.as_str(), "vitest/config" | "vite")
-                        && matches!(
-                            import.imported.as_str(),
-                            "mergeConfig" | "defineConfig" | "defineProject"
-                        )
-                })
-            },
+            selects,
+            |callee| effects::config_reader(callee, &scoped),
             |name| effects::is_constant(name, &scoped),
         )
+    };
+    if let Some(body) = body.filter(|body| {
+        changes(body, |key| {
+            ROOT_KEYS.contains(&key) || TEST_KEYS.contains(&key)
+        })
     }) {
         // Keep literal candidates, but no root or exclude can narrow this plan.
-        setups::retain_unread(&mut config, value, &scoped);
+        setups::retain_unread(&mut config, value, &scoped, |selects| {
+            changes(body, selects)
+        });
         config.mark_partial(value.span().start);
         config.options.root = None;
         config.options.unread_exclude = true;

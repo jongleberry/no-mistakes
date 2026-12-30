@@ -101,6 +101,7 @@ fn resolve_exports(
         let mut endpoints = 0;
         let mut value = None;
         let mut unreadable = false;
+        let mut called_factory = false;
         for key in lookup.reachable_exports(relationships, &root) {
             let Some(file) = support.get(&key.file).or_else(|| files.get(&key.file)) else {
                 continue;
@@ -128,6 +129,10 @@ fn resolve_exports(
             if binding.is_none() && key.name.as_ref() != "default" {
                 continue;
             }
+            if lookup.is_factory_result(&key) {
+                called_factory = true;
+                continue;
+            }
             endpoints += 1;
             let local = binding.map_or(key.name.as_ref(), |b| b.local.as_str());
             if let Some((_, kind, certain)) =
@@ -140,7 +145,14 @@ fn resolve_exports(
                 value = Some((*kind, *certain));
             }
         }
-        if endpoints > 1 || unreadable {
+        if called_factory {
+            value = match value {
+                Some((ClientKind::Factory, true)) => Some((ClientKind::Client, true)),
+                Some((ClientKind::Factory, false)) => Some((ClientKind::Uncertain, false)),
+                _ => None,
+            };
+        }
+        if called_factory || endpoints > 1 || unreadable {
             proven.remove(&request);
         }
         if unreadable || ((endpoints > 1 || import.name.contains(COMPUTED)) && value.is_some()) {
@@ -165,11 +177,17 @@ fn apply_clients(files: &mut FileIdMap<CheckFileFacts>, clients: Clients, values
             continue;
         };
         match value {
-            None => boundary.unresolved_receivers.push((
+            None | Some((ClientKind::Uncertain, _)) => boundary.unresolved_receivers.push((
                 line,
                 "cannot determine the imported receiver’s export".into(),
             )),
             Some((kind, _)) if kind != expected => continue,
+            Some((_, false)) if expected == ClientKind::Factory => {
+                boundary.unresolved_receivers.push((
+                    line,
+                    "cannot determine whether the factory returns an HTTP client".into(),
+                ))
+            }
             Some((_, false)) => boundary
                 .unresolved_receivers
                 .push((line, "only one branch exports an HTTP client".into())),

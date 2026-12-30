@@ -7,6 +7,7 @@ use crate::codebase::ts_resolver::ImportResolution;
 use crate::edge_index::{CanonicalEdge, EdgeIndex};
 use std::sync::Arc;
 
+mod client;
 mod members;
 mod proof;
 mod uncertain;
@@ -20,7 +21,6 @@ pub(super) struct ExportKey {
     pub(super) file: PathBuf,
     pub(super) name: Arc<str>,
 }
-
 enum Export {
     Playwright(Option<u32>, Vec<(ExportKey, usize)>),
     Local(ExportKey, Option<u32>, Vec<(ExportKey, usize)>),
@@ -34,6 +34,7 @@ enum ExportProof {
     Playwright(Option<u32>, Vec<(ExportKey, usize)>),
     Alias(Option<u32>, Vec<(ExportKey, usize)>),
     Stars,
+    FactoryResult,
     Unknown,
 }
 
@@ -47,7 +48,6 @@ pub(super) struct ExportLookup<'a> {
     wrappers: FxHashMap<ExportKey, WrapperProof>,
     edges: Vec<CanonicalEdge<ExportKey, EdgeKind>>,
 }
-
 impl<'a> ExportLookup<'a> {
     pub(super) fn new(resolver: &'a dyn ImportResolution, visible: &'a PathSet) -> Self {
         Self {
@@ -86,7 +86,7 @@ impl<'a> ExportLookup<'a> {
                 self.uncertain.insert(key.clone(), UNRESOLVED_EXPORT);
                 (ExportProof::Unknown, Vec::new())
             }
-            Export::Unknown => (ExportProof::Unknown, Vec::new()),
+            Export::Unknown => self.factory_proof(facts, &key),
         };
         let wrapper_proof = self.wrapper_export(facts, &key);
         match &wrapper_proof {

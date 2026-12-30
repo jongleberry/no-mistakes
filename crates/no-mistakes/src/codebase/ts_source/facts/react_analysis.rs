@@ -15,6 +15,7 @@ pub(crate) mod usages;
 pub enum ClientKind {
     Client,
     Factory,
+    Uncertain,
 }
 
 #[doc(hidden)]
@@ -28,6 +29,8 @@ pub struct ServerRouteClientBoundaryFacts {
     pub client_call_lines: Vec<usize>,
     /// Module binding, value kind, and whether both conditional arms agree.
     pub client_exports: Vec<(String, ClientKind, bool)>,
+    /// Module bindings initialized by calling a factory, paired with the callee.
+    pub client_results: Vec<(String, String)>,
     pub pending_clients: Vec<(usize, String, ClientKind)>,
     pub disabled: bool,
 }
@@ -94,6 +97,7 @@ pub(crate) fn boundary_facts(
     let facts = (hooks().extract_server_route_client_boundary)(path, source, program);
     ServerRouteClientBoundaryFacts {
         client_exports: facts.client_exports,
+        client_results: facts.client_results,
         ..Default::default()
     }
 }

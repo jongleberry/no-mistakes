@@ -1,8 +1,6 @@
 use super::{is_client_factory_member, is_client_method_name, ClientHttpVisitor};
 use no_mistakes_core::codebase::ts_source::facts::react_analysis::ClientKind;
-use oxc_ast::ast::{
-    BindingPattern, Expression, FormalParameters, FunctionBody, Statement, VariableDeclarator,
-};
+use oxc_ast::ast::{BindingPattern, Expression, VariableDeclarator};
 
 impl ClientHttpVisitor<'_> {
     pub(super) fn record_default(&mut self, decl: &oxc_ast::ast::ExportDefaultDeclaration<'_>) {
@@ -16,15 +14,14 @@ impl ClientHttpVisitor<'_> {
     }
 
     pub(super) fn record_function(&mut self, name: &str, f: &oxc_ast::ast::Function<'_>) {
-        if self.scopes.module_scope() {
-            if let Some(certain) = self.factory(f) {
-                self.exports
-                    .push((name.into(), ClientKind::Factory, certain));
+        if self.scopes.module_scope() && !f.r#async && !f.generator {
+            if let Some(body) = &f.body {
+                self.register_factory(name, body);
             }
         }
     }
 
-    fn client_value(&self, expr: &Expression<'_>) -> Option<bool> {
+    pub(super) fn client_value(&self, expr: &Expression<'_>) -> Option<bool> {
         if let Expression::ConditionalExpression(choice) = expr.get_inner_expression() {
             let left = self.client_expr(&choice.consequent);
             let right = self.client_expr(&choice.alternate);
@@ -33,35 +30,11 @@ impl ClientHttpVisitor<'_> {
         self.client_expr(expr).then_some(true)
     }
 
-    fn factory_body(
-        &mut self,
-        params: &FormalParameters<'_>,
-        body: &FunctionBody<'_>,
-    ) -> Option<bool> {
-        let value = match body.statements.as_slice() {
-            [Statement::ReturnStatement(ret)] => ret.argument.as_ref()?,
-
-            _ => return None,
-        };
-        self.enter_scope(true);
-        self.mark_parameters_shadowed(params);
-        let result = self.client_value(value);
-        self.leave_scope();
-        result
-    }
-
-    pub(super) fn factory(&mut self, function: &oxc_ast::ast::Function<'_>) -> Option<bool> {
-        if function.r#async || function.generator {
-            return None;
-        }
-        self.factory_body(&function.params, function.body.as_ref()?)
-    }
-
     pub(super) fn exported_value(&mut self, name: &str, init: &Expression<'_>) {
         let factory = match init.get_inner_expression() {
             Expression::ArrowFunctionExpression(arrow) if !arrow.r#async => match &arrow.body {
                 oxc_ast::ast::ArrowFunctionBody::FunctionBody(body) => {
-                    self.factory_body(&arrow.params, body)
+                    return self.register_factory(name, body);
                 }
                 body => {
                     self.enter_scope(true);
@@ -73,7 +46,9 @@ impl ClientHttpVisitor<'_> {
                     value
                 }
             },
-            Expression::FunctionExpression(function) => self.factory(function),
+            Expression::FunctionExpression(function) => {
+                return self.record_function(name, function)
+            }
             _ if self.client_factory_method_expr(init) => Some(true),
             _ => None,
         };
@@ -83,11 +58,20 @@ impl ClientHttpVisitor<'_> {
         } else if let Some(certain) = self.client_value(init) {
             self.exports
                 .push((name.into(), ClientKind::Client, certain));
+        } else if let Expression::CallExpression(call) = init.get_inner_expression() {
+            if let Expression::Identifier(id) = call.callee.get_inner_expression() {
+                self.results.push((name.into(), id.name.to_string()));
+            }
         }
     }
 
-    pub(super) fn record_constants(&mut self, declaration: &oxc_ast::ast::VariableDeclaration<'_>) {
-        if declaration.kind == oxc_ast::ast::VariableDeclarationKind::Const {
+    pub(super) fn record_declarations(
+        &mut self,
+        declaration: &oxc_ast::ast::VariableDeclaration<'_>,
+    ) {
+        if self.scopes.module_scope()
+            || declaration.kind == oxc_ast::ast::VariableDeclarationKind::Const
+        {
             for decl in &declaration.declarations {
                 if let Some(init) = &decl.init {
                     self.record_binding(decl, init);

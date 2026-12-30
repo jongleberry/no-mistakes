@@ -475,3 +475,6 @@ mod linked_classifiers;
 mod linked_nested_files;
 #[path = "linked_parity.rs"]
 mod linked_parity;
+
+#[path = "directory_audit.rs"]
+mod directory_audit;

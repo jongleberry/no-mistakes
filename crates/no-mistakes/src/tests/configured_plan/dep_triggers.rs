@@ -27,7 +27,7 @@ pub(super) struct DependencyTriggers {
     /// Changed files that selected each runner-project name. A `BTree*` shape
     /// makes both selection and rendered reasons deterministic.
     pub(super) targeted: BTreeMap<PathBuf, BTreeSet<String>>,
-    /// Structured warnings emitted while evaluating opt-in task inputs.
+    /// Warnings from trigger pattern and task input analysis.
     pub(super) warnings: Vec<crate::tests::Warning>,
 }
 
@@ -77,10 +77,10 @@ pub(super) fn dependency_triggers(
         };
         let patterns = project_dependency_patterns(project_name, project, trigger);
         let compiled_patterns = compile_ordered_patterns(&patterns)?;
-        let aliases = linked_patterns(sources, &compiled_patterns, None)?;
+        let aliases = linked_patterns(sources, &compiled_patterns, None, project_name, &mut result.warnings);
         for changed in &dependency_only_changed_files {
             let rel = relative_path(root, changed);
-            if !matches_change(aliases.as_ref(), changed, &rel, |path| {
+            if !matches_change(&aliases, changed, &rel, |path| {
                 matches_ordered(&compiled_patterns, path)
             }) {
                 continue;

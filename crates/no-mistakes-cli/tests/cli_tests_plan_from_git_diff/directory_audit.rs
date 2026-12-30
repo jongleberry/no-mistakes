@@ -1,0 +1,87 @@
+use super::{copy_dir_all, fixture_dir, report, symlink, Value};
+
+fn plan(case: &str, links: &[(&str, &str)], change: &[&str]) -> Value {
+    let dir = tempfile::tempdir().unwrap();
+    copy_dir_all(
+        &fixture_dir(&format!("linked-target/audit/{case}")),
+        dir.path(),
+    );
+    for (name, target) in links {
+        symlink(target, dir.path().join(name)).unwrap();
+    }
+    let runner = if case == "ruby" { "rails" } else { "vitest" };
+    report(
+        dir.path(),
+        &["tests", "plan", runner, "--full-suite-threshold", "off"],
+        change,
+    )
+}
+
+#[test]
+fn relative_ruby_load() {
+    let result = plan(
+        "ruby",
+        &[("shared_link", "shared")],
+        &["--changed-file", "shared/price.rb"],
+    );
+    assert_eq!(
+        result["selected_tests"][0]["test_file"], "apps/a/test/a_test.rb",
+        "{result}"
+    );
+}
+
+#[test]
+fn skipped_target() {
+    let result = plan("skip", &[("a", "real")], &["--diff", "change.diff"]);
+    assert_eq!(
+        result["selected_tests"][0]["test_file"], "workflow.test.ts",
+        "{result}"
+    );
+}
+
+#[test]
+fn visible_second_alias() {
+    let result = plan(
+        "hidden",
+        &[(".a/.hidden", "../shared"), ("a/.hidden", "../shared")],
+        &["--changed-file", "shared/value.ts"],
+    );
+    assert_eq!(
+        result["selected_tests"][0]["test_file"], "glob.test.ts",
+        "{result}"
+    );
+}
+
+#[test]
+fn expensive_trigger() {
+    let result = plan(
+        "limit",
+        &[("a", "shared")],
+        &["--changed-file", "shared/value.ts"],
+    );
+    assert_eq!(
+        result["selected_tests"][0]["test_file"], "unit.test.ts",
+        "{result}"
+    );
+    assert!(
+        result["warnings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|warning| {
+                warning["type"] == "linked-trigger-unanalyzable"
+                    && warning["message"].as_str().unwrap().contains("costly")
+            }),
+        "{result}"
+    );
+}
+
+#[test]
+fn parent_after_link() {
+    let result = plan(
+        "parent",
+        &[("a", "dirlink/../target"), ("dirlink", "shared/subdir")],
+        &["--changed-file", "target/value.ts"],
+    );
+    assert_eq!(result["selected_tests"], serde_json::json!([]), "{result}");
+}

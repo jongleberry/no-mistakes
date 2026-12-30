@@ -29,23 +29,13 @@ fn extract_params<'a>(
 ) -> Option<Vec<Param<'a>>> {
     let mut params = Vec::with_capacity(items.len());
     for item in items {
-        let param = match &item.pattern {
-            BindingPattern::BindingIdentifier(id) => Param {
-                name: id.name.as_str(),
-                default: item.initializer.as_deref(),
-            },
-            BindingPattern::AssignmentPattern(assign) => {
-                let BindingPattern::BindingIdentifier(id) = &assign.left else {
-                    return None;
-                };
-                Param {
-                    name: id.name.as_str(),
-                    default: Some(&assign.right),
-                }
-            }
-            _ => return None,
+        let BindingPattern::BindingIdentifier(id) = &item.pattern else {
+            return None;
         };
-        params.push(param);
+        params.push(Param {
+            name: id.name.as_str(),
+            default: item.initializer.as_deref(),
+        });
     }
     Some(params)
 }

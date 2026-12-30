@@ -24,23 +24,30 @@ pub(super) struct FactoryCtx<'a> {
     pub(super) target: EvalEnv<'a>,
 }
 
+fn resolve_param<'a>(expr: &Expression<'_>, ctx: &FactoryCtx<'a>) -> Option<ParamValue<'a>> {
+    let raw = unwrap_ts_wrappers(expr);
+    if let Expression::Identifier(id) = raw {
+        if let Some(param) = ctx.params.get(id.name.as_str()).copied() {
+            return Some(param);
+        }
+    }
+    let resolved = unwrap_ts_wrappers(shared::expression_value(expr, ctx.target.bindings));
+    let Expression::Identifier(id) = resolved else {
+        return None;
+    };
+    ctx.params.get(id.name.as_str()).copied()
+}
+
 pub(super) fn apply_factory_body(
     expr: &Expression<'_>,
     ctx: &FactoryCtx<'_>,
     seen: &mut BTreeSet<String>,
     options: &mut JestRawOptions,
 ) -> Result<bool> {
-    if let Expression::Identifier(id) = unwrap_ts_wrappers(expr) {
-        if let Some(param) = ctx.params.get(id.name.as_str()).copied() {
-            return apply_param_object(param, ctx, seen, options);
-        }
+    if let Some(param) = resolve_param(expr, ctx) {
+        return apply_param_object(param, ctx, seen, options);
     }
     let resolved = unwrap_ts_wrappers(shared::expression_value(expr, ctx.target.bindings));
-    if let Expression::Identifier(id) = resolved {
-        if let Some(param) = ctx.params.get(id.name.as_str()).copied() {
-            return apply_param_object(param, ctx, seen, options);
-        }
-    }
     if let Some(assign_call) = assign::as_object_assign(resolved) {
         for argument in &assign_call.arguments {
             let Some(arg_expr) = argument.as_expression() else {
@@ -97,71 +104,59 @@ fn apply_factory_object(
     for property in &object.properties {
         match property {
             ObjectPropertyKind::SpreadProperty(spread) => {
-                if let Expression::Identifier(id) = unwrap_ts_wrappers(&spread.argument) {
-                    if let Some(param) = ctx.params.get(id.name.as_str()).copied() {
-                        if !apply_param_object(param, ctx, seen, options)? {
-                            return Ok(false);
-                        }
-                        continue;
-                    }
-                }
-                let resolved = unwrap_ts_wrappers(shared::expression_value(
-                    &spread.argument,
-                    ctx.target.bindings,
-                ));
-                if let Expression::Identifier(id) = resolved {
-                    if let Some(param) = ctx.params.get(id.name.as_str()).copied() {
-                        if !apply_param_object(param, ctx, seen, options)? {
-                            return Ok(false);
-                        }
-                        continue;
-                    }
-                }
-                if assign::as_object_assign(resolved).is_some() {
-                    if !apply_factory_body(&spread.argument, ctx, seen, options)? {
-                        return Ok(false);
-                    }
-                } else if let Some(target_obj) =
-                    shared::expression_config_object(&spread.argument, ctx.target.bindings, seen)
-                {
-                    if !apply_factory_object(target_obj, ctx, seen, options)? {
-                        return Ok(false);
-                    }
-                } else if !ctx.target.scope.apply_import(&spread.argument, options)? {
+                if !apply_factory_spread(&spread.argument, ctx, seen, options)? {
                     return Ok(false);
                 }
             }
             ObjectPropertyKind::ObjectProperty(prop) => {
-                let Some(key) = shared::property_key_name(&prop.key) else {
-                    continue;
-                };
-                if let Expression::Identifier(id) = unwrap_ts_wrappers(&prop.value) {
-                    if let Some(param) = ctx.params.get(id.name.as_str()).copied() {
-                        apply_param_property(&key, param, ctx, options)?;
-                        continue;
-                    }
-                }
-                let value =
-                    unwrap_ts_wrappers(shared::expression_value(&prop.value, ctx.target.bindings));
-                if let Expression::Identifier(id) = value {
-                    if let Some(param) = ctx.params.get(id.name.as_str()).copied() {
-                        apply_param_property(&key, param, ctx, options)?;
-                        continue;
-                    }
-                }
-                apply_property(
-                    &key,
-                    value,
-                    ctx.target.bindings,
-                    ctx.target.source,
-                    ctx.target.scope,
-                    options,
-                )?;
+                apply_factory_property(prop, ctx, options)?;
             }
             ObjectPropertyKind::MethodProperty(_) => {}
         }
     }
     Ok(true)
+}
+
+fn apply_factory_spread(
+    argument: &Expression<'_>,
+    ctx: &FactoryCtx<'_>,
+    seen: &mut BTreeSet<String>,
+    options: &mut JestRawOptions,
+) -> Result<bool> {
+    if let Some(param) = resolve_param(argument, ctx) {
+        return apply_param_object(param, ctx, seen, options);
+    }
+    let resolved = unwrap_ts_wrappers(shared::expression_value(argument, ctx.target.bindings));
+    if assign::as_object_assign(resolved).is_some() {
+        return apply_factory_body(argument, ctx, seen, options);
+    }
+    if let Some(target_obj) = shared::expression_config_object(argument, ctx.target.bindings, seen)
+    {
+        return apply_factory_object(target_obj, ctx, seen, options);
+    }
+    ctx.target.scope.apply_import(argument, options)
+}
+
+fn apply_factory_property(
+    prop: &oxc_ast::ast::ObjectProperty<'_>,
+    ctx: &FactoryCtx<'_>,
+    options: &mut JestRawOptions,
+) -> Result<()> {
+    let Some(key) = shared::property_key_name(&prop.key) else {
+        return Ok(());
+    };
+    if let Some(param) = resolve_param(&prop.value, ctx) {
+        return apply_param_property(&key, param, ctx, options);
+    }
+    let value = unwrap_ts_wrappers(shared::expression_value(&prop.value, ctx.target.bindings));
+    apply_property(
+        &key,
+        value,
+        ctx.target.bindings,
+        ctx.target.source,
+        ctx.target.scope,
+        options,
+    )
 }
 
 fn apply_param_property(

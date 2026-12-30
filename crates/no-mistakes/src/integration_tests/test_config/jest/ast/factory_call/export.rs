@@ -11,6 +11,8 @@ use oxc_ast::ast::{
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
+mod named;
+
 #[derive(Clone, Copy)]
 pub(super) enum Callee<'a> {
     Arrow(&'a ArrowFunctionExpression<'a>),
@@ -46,7 +48,7 @@ pub(super) fn top_level_functions<'a>(
     fns
 }
 
-fn resolve_callee_expr<'a>(
+pub(super) fn resolve_callee_expr<'a>(
     expr: &'a Expression<'a>,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
     fn_decls: &BTreeMap<String, &'a Function<'a>>,
@@ -76,7 +78,7 @@ pub(super) fn lookup_export<'a>(
         }
         return lookup_default_reexport(program, bindings, scope);
     }
-    if let Some(callee) = lookup_named_local(program, imported, bindings, fn_decls) {
+    if let Some(callee) = named::lookup_named_local(program, imported, bindings, fn_decls) {
         return ExportLookup::Local(callee);
     }
     lookup_named_reexport(program, imported, bindings, scope)
@@ -107,75 +109,4 @@ fn lookup_default_local<'a>(
             let expr = factory::exported_expression(program)?;
             resolve_callee_expr(expr, bindings, fn_decls)
         })
-}
-
-fn lookup_named_local<'a>(
-    program: &'a Program<'a>,
-    imported: &str,
-    bindings: &BTreeMap<String, &'a Expression<'a>>,
-    fn_decls: &BTreeMap<String, &'a Function<'a>>,
-) -> Option<Callee<'a>> {
-    for statement in program.body.iter().rev() {
-        match statement {
-            Statement::ExportDeclaration(export) => match &export.declaration {
-                Declaration::FunctionDeclaration(func)
-                    if func.id.as_ref().is_some_and(|id| id.name == imported) =>
-                {
-                    return Some(Callee::Function(func));
-                }
-                Declaration::VariableDeclaration(decl) => {
-                    for declarator in &decl.declarations {
-                        if let oxc_ast::ast::BindingPattern::BindingIdentifier(id) = &declarator.id
-                        {
-                            if id.name == imported {
-                                if let Some(init) = &declarator.init {
-                                    return resolve_callee_expr(init, bindings, fn_decls);
-                                }
-                            }
-                        }
-                    }
-                }
-                _ => {}
-            },
-            Statement::ExportNamedDeclaration(export) if !export.export_kind.is_type() => {
-                for spec in &export.specifiers {
-                    if !spec.export_kind.is_type()
-                        && crate::ast::module_export_name(&spec.exported) == imported
-                    {
-                        let local = crate::ast::module_export_name(&spec.local);
-                        if let Some(func) = fn_decls.get(local.as_ref()) {
-                            return Some(Callee::Function(func));
-                        }
-                        if let Some(expr) = bindings.get(local.as_ref()) {
-                            return resolve_callee_expr(expr, bindings, fn_decls);
-                        }
-                    }
-                }
-            }
-            _ => {}
-        }
-    }
-    if let Some(expr) = cjs_named_export_expr(program, imported) {
-        if let Some(callee) = resolve_callee_expr(expr, bindings, fn_decls) {
-            return Some(callee);
-        }
-    }
-    if let Some(obj) = cjs_exported_object(program, bindings) {
-        for prop in &obj.properties {
-            match prop {
-                ObjectPropertyKind::ObjectProperty(prop) => {
-                    if shared::property_key_name(&prop.key).as_deref() == Some(imported) {
-                        return resolve_callee_expr(&prop.value, bindings, fn_decls);
-                    }
-                }
-                ObjectPropertyKind::MethodProperty(method) => {
-                    if shared::property_key_name(&method.key).as_deref() == Some(imported) {
-                        return Some(Callee::Function(&method.value));
-                    }
-                }
-                ObjectPropertyKind::SpreadProperty(_) => {}
-            }
-        }
-    }
-    None
 }

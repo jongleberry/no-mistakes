@@ -86,6 +86,8 @@ mod shared_traversal_tests;
 mod traversal;
 
 #[cfg(test)]
+mod args_test_globs_tests;
+#[cfg(test)]
 mod root_dependency_test_helpers;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

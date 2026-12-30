@@ -1,29 +1,26 @@
 use super::test_runner;
 use crate::codebase::rules::path_filter::GlobMatcher;
-use crate::codebase::test_discovery::{
-    discover_tests_from_prepared_projects, PreparedTestProjects, TestRunner,
-};
-use crate::codebase::ts_resolver::TsConfig;
-use crate::codebase::ts_source::{
-    is_under_configured_skip_directories, relative_slash_path, VisiblePathSnapshot,
-};
-use crate::config::v2::NoMistakesConfig;
+use crate::codebase::test_discovery::{discover_tests_from_prepared_projects, TestRunner};
+use crate::codebase::ts_source::{is_under_configured_skip_directories, relative_slash_path};
 use crate::tests::configured_plan::compile_globset;
 use crate::tests::configured_plan::environment::configured_environment;
-use crate::tests::PlanArgs;
 use anyhow::Result;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 pub(super) fn collect_runner_tests(
-    root: &Path,
-    args: &PlanArgs,
-    config: &NoMistakesConfig,
-    tsconfig: &TsConfig,
-    visible_paths: &VisiblePathSnapshot,
-    root_visible_paths: &[PathBuf],
-    prepared_test_projects: &PreparedTestProjects,
-    sources: &crate::codebase::ts_source::SourceStore,
+    request: &super::scope::SeedScopeRequest<'_>,
 ) -> Result<Vec<PathBuf>> {
+    let super::scope::SeedScopeRequest {
+        root,
+        args,
+        config,
+        tsconfig,
+        visible_paths,
+        root_visible_paths,
+        prepared_test_projects,
+        sources,
+        ..
+    } = *request;
     let mut tests = Vec::new();
     if let Some(framework) = args.framework {
         let Ok(discovered) = discover_tests_from_prepared_projects(
@@ -111,14 +108,5 @@ pub(super) fn collect_runner_tests(
 }
 
 pub(super) fn runner_tests(request: &super::scope::SeedScopeRequest<'_>) -> Result<Vec<PathBuf>> {
-    collect_runner_tests(
-        request.root,
-        request.args,
-        request.config,
-        request.tsconfig,
-        request.visible_paths,
-        request.root_visible_paths,
-        request.prepared_test_projects,
-        request.sources,
-    )
+    collect_runner_tests(request)
 }

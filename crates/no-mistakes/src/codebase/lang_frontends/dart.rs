@@ -153,7 +153,7 @@ pub(crate) fn declares_top_level_main(source: &str) -> bool {
     let mut depth = 0usize;
     let bytes = masked.as_bytes();
     let mut positions = Vec::new();
-    for &byte in bytes.iter() {
+    for &byte in bytes {
         match byte {
             b'{' => depth += 1,
             b'}' => depth = depth.saturating_sub(1),

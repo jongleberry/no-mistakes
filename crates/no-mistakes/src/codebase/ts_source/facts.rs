@@ -49,11 +49,11 @@ pub mod react_analysis;
 pub use call_sites::CallSiteFact;
 pub(crate) use collect::{
     collect_file_facts_from_program, collect_file_facts_from_program_with_semantic,
-    collect_ts_facts_with_context_sources_and_session,
-    collect_ts_facts_with_context_sources_and_session_serializing_paths,
 };
 pub use collect::{
     collect_ts_facts, collect_ts_facts_with_context, collect_ts_facts_with_context_and_sources,
+    collect_ts_facts_with_context_sources_and_session,
+    collect_ts_facts_with_context_sources_and_session_serializing_paths,
     collect_ts_facts_with_session_and_context,
 };
 pub use domain::{
@@ -61,6 +61,8 @@ pub use domain::{
 };
 #[derive(Debug, Clone, Default)]
 pub struct TsFileFacts {
+    /// Type imports, symbol uses, and unreadable gaps collected from JavaScript JSDoc.
+    pub(crate) jsdoc: collect::JsdocFacts,
     #[doc(hidden)]
     pub literal_sets: Option<Arc<literal_sets::Sets>>,
     /// Call start offsets whose receiver is a provable built-in value.
@@ -110,7 +112,8 @@ pub struct TsFileFacts {
     pub unknown_calls: Vec<UnknownCall>,
     pub call_sites: Vec<CallSiteFact>,
     pub call_owners: Vec<CallOwnerFact>,
-    pub manual_mock_specifiers: Vec<(String, no_mistakes_ts_facts::extract::ImportKind)>,
+    pub manual_mock_specifiers: Vec<no_mistakes_ts_facts::module_facts::ManualMock>,
+    pub manual_forwards: Vec<no_mistakes_ts_facts::module_facts::ManualForward>,
     pub resource_calls: Vec<ResourceCall>,
     pub resource_diagnostics: Vec<ResourceDiagnostic>,
     pub symbol_references: DemandVec<FunctionCall>,
@@ -180,8 +183,7 @@ impl TsFileFacts {
 }
 #[derive(Clone)]
 pub struct TsFactMap {
-    pub(crate) integration_route_links:
-        crate::codebase::playwright_facts::integration::PreparedLinks,
+    pub integration_route_links: crate::codebase::playwright_facts::integration::PreparedLinks,
     facts: crate::codebase::ts_source::FileIdMap<TsFactSlot>,
     plan: TsFactPlan,
     /// Unique generations keep independently mutated clones from sharing stale cache entries.

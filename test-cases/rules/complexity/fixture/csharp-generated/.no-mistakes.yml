@@ -1,0 +1,9 @@
+version: 2
+rules:
+  - rule: complexity
+    scope: repository
+    include:
+      - "**/*.cs"
+    options:
+      max: 1
+      unanalyzable: report

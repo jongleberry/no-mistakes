@@ -186,6 +186,15 @@ name or dependency list cannot be read statically. The report warns with
 `playwright-project-dependency-unresolved`. Projects without dependencies
 stay out of this expansion.
 
+A test source can supply inherited methods without providing its own
+runnable test. Java, Kotlin and PHP plans keep identifiable abstract bases
+and helpers in dependency paths and omit their standalone commands and
+runnable counts. Changing a base can still select concrete descendants in
+other packages. Spring annotations on a Java base and custom PHPUnit
+suite layouts do not make an abstract class runnable. Discovery keeps
+explicitly listed concrete tests and ambiguous files, including Java files
+with multiple top-level classes and PHP files with Pest registrations.
+
 Kotlin Multiplatform tests use the JVM task declared in the package's
 `build.gradle.kts`. A default JVM target runs `jvmTest` and a target named
 `desktop` runs `desktopTest`. A shared test needs a single identifiable JVM

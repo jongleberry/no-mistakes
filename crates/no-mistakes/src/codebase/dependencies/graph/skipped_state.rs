@@ -69,7 +69,8 @@ impl SkippedTiers {
 }
 
 impl GraphFiles {
-    pub(crate) fn set_deferred_skipped_candidates(
+    #[doc(hidden)]
+    pub fn set_deferred_skipped_candidates(
         &mut self,
         root: &Path,
         visible_paths: std::sync::Arc<Vec<PathBuf>>,

@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-pub(crate) fn global_config_trigger(
+pub fn global_config_trigger(
     root: &Path,
     changed_files: &[PathBuf],
     framework: Option<crate::tests::TestFramework>,
@@ -18,7 +18,7 @@ pub(crate) fn global_config_trigger(
 /// an unrelated framework's formatting-only edit does not invalidate them.
 /// All other historical global configuration triggers retain their existing
 /// unconditional behavior.
-pub(super) fn excluding_v2_config(
+pub fn excluding_v2_config(
     root: &Path,
     changed_files: &[PathBuf],
     framework: Option<crate::tests::TestFramework>,
@@ -147,7 +147,7 @@ fn is_global_config_path(root: &Path, absolute: &Path, relative: &str) -> bool {
         .is_some_and(|parent| parent == root || super::next_project_root(parent))
 }
 
-pub(super) fn discover_all_tests_from_prepared(
+pub fn discover_all_tests_from_prepared(
     prepared: &super::super::prepared_plan::PreparedTestPlanRequest,
 ) -> Vec<PathBuf> {
     no_mistakes::codebase::ts_source::discover_files_from_visible(

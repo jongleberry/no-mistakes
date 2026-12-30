@@ -2,20 +2,15 @@ use super::correspondence_symbols::{java, php};
 
 #[test]
 fn java_keeps_identifier_receivers_and_drops_call_receivers() {
-    let source = r#"
-class A {
-    void run(java.util.List<String> items) {
-        Outer$Inner.field.call();
-        items.get(0).name.length();
-        Registry.lookup(items);
-        java.util.Map.Entry<String, String> entry = null;
-    }
-}
-"#;
+    let source = include_str!("../../../../../fixtures/symbols/java-parent-references/A.java");
     let symbols = java(source).expect("symbols");
     for name in [
         "Outer$Inner.field",
         "Registry",
+        "Marker",
+        "util.Helpers",
+        "Nested",
+        "Nested.Type",
         "java.util.List",
         "java.util.Map.Entry",
     ] {

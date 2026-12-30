@@ -4,6 +4,7 @@ mod dependencies;
 mod directory_build;
 mod import_condition;
 mod imports;
+mod linked_globs;
 mod membership;
 mod prefix;
 mod properties;
@@ -18,6 +19,7 @@ use std::path::{Path, PathBuf};
 
 #[derive(Default)]
 pub(super) struct Metadata {
+    pub(super) item_links: BTreeSet<PathBuf>,
     pub(super) copied_files: BTreeSet<PathBuf>,
     pub(super) copy_patterns: Vec<super::super::types::CopyPattern>,
     pub(super) speculative: BTreeSet<PathBuf>,
@@ -121,8 +123,9 @@ pub(super) fn apply<'a>(
     let Some(project) = project else {
         return;
     };
-    (items.metadata.copied_files, items.metadata.copy_patterns) =
-        copied_files::collect(&project, directory, inventory.files);
+    items
+        .metadata
+        .read_items(&project, directory, inventory.files, sources);
     let root = project.root_element();
     let implicit = attribute(root, "Sdk").is_some()
         || !root.children().any(|node| {

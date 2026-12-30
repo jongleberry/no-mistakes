@@ -39,6 +39,7 @@ impl CargoPlanView {
             changed_files,
             graph,
             all_tests: &view.filtered_discovered.tests,
+            support: &view.filtered_discovered.support,
             all_test_set: &view.candidate_test_set,
             test_filter: &impact.test_filter,
             used: &HashSet::new(),

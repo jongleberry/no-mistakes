@@ -2,15 +2,17 @@ use super::{CheckFactMap, CheckFactPlan, PlaywrightFactPlan};
 use crate::codebase::ts_source::FileIdMap;
 use std::path::{Path, PathBuf};
 
-pub(crate) struct PrecollectedRouteFacts {
-    pub(crate) ts: crate::codebase::ts_source::facts::TsFactMap,
-    pub(crate) routes: std::collections::BTreeMap<
+#[doc(hidden)]
+pub struct PrecollectedRouteFacts {
+    pub ts: crate::codebase::ts_source::facts::TsFactMap,
+    pub routes: std::collections::BTreeMap<
         PathBuf,
         Vec<crate::codebase::playwright_facts::integration::RouteOccurrence>,
     >,
 }
 
-pub(crate) fn collect_precollected_route_facts(
+#[doc(hidden)]
+pub fn collect_precollected_route_facts(
     session: &crate::codebase::analysis_session::AnalysisSession,
     root: &Path,
     file_scope: (Vec<PathBuf>, Vec<PathBuf>, bool),

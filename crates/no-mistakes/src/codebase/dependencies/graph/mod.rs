@@ -115,6 +115,7 @@ include!("edge_emitted_outputs.rs");
 include!("edge_calls.rs");
 include!("root_mocks.rs");
 include!("root_mocks_finish.rs");
+mod manual_binding;
 include!("root_mocks_automock.rs");
 include!("root_mocks_initializers.rs");
 include!("root_mocks_proof.rs");

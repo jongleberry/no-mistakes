@@ -91,15 +91,7 @@ pub(super) fn collect_playwright_closure(
     let final_visible = request
         .visible_paths
         .with_request_paths(&request.root, graph_files.all());
-    let final_playwright = request
-        .prepared_graph_config
-        .scoped_playwright_fact_plan(
-            &request.root,
-            &request.tsconfig,
-            &final_visible,
-            Some(&request.tsconfig_catalog),
-        )
-        .map_err(|error| format!("{error:#}"))?;
+    let final_playwright = request.planning_playwright_facts(&final_visible)?;
     let final_plan = CheckFactPlan {
         graph: fact_plan,
         graph_context: fact_context,

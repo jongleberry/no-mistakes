@@ -139,7 +139,7 @@ fn graph_plan_with_forbidden(
         plan.include(demand);
         needed = true;
     }
-    needed.then_some(plan)
+    needed.then_some(plan.without_jsdoc_imports())
 }
 
 /// Whether configured graph-backed rules require files outside the filesystem check scope.

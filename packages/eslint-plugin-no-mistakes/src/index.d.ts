@@ -1,11 +1,11 @@
 import type * as Policy from "./local-policy-options";
-import type { ESLint } from "eslint";
+import type { NoMistakesPlugin } from "./plugin-surface";
 import type { OpenAiNoChatCompletionsOptions as OpenAiChatOptions } from "./openai-no-chat-completions-options";
 import type { PaginationNoExactLimitHasNextOptions as PaginationOptions } from "./pagination-options";
 import type * as PgOptions from "./postgres-options";
 import type { TestNoUnfailableAssertionCode as UnfailableAssertionCode } from "./unfailable-assertion-options";
 
-declare const plugin: ESLint.Plugin;
+declare const plugin: NoMistakesPlugin;
 declare namespace plugin {
   export type PlaywrightNoMetaChordOptions = import("./portable-options").MetaChordOptions & {
     pageCallbackFixtures?: string[];

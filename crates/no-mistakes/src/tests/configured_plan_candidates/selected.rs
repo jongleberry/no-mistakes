@@ -42,7 +42,7 @@ fn stable_test_key(path: &str) -> (u64, &str) {
     }
     (hash, path)
 }
-pub(super) fn selected_from_paths(
+pub fn selected_from_paths(
     root: &Path,
     tests: &[PathBuf],
     via: &str,
@@ -71,7 +71,7 @@ pub(super) fn selected_from_paths(
         })
         .collect()
 }
-pub(super) fn merge_selected(existing: &mut SelectedTest, next: &SelectedTest) {
+pub fn merge_selected(existing: &mut SelectedTest, next: &SelectedTest) {
     if next.confidence > existing.confidence {
         existing.confidence = next.confidence;
     }

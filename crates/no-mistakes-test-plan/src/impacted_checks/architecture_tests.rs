@@ -21,7 +21,7 @@ fn impacted_fanout_prepares_and_builds_the_graph_once() {
     );
     let plan = concat!(
         include_str!("../../../no-mistakes/src/tests/plan.rs"),
-        include_str!("../../../no-mistakes/src/tests/plan/generate.rs"),
+        include_str!("../plan/generate.rs"),
     );
 
     assert_eq!(

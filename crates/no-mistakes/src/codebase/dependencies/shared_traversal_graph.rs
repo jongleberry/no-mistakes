@@ -102,7 +102,6 @@ impl SharedTraversalContext {
         );
         use crate::codebase::ts_source::facts::collect::components;
         let req = components::ExpandMissingRequest {
-            // A component can be a query root or an importer without an inbound edge.
             seed_paths: self.graph_files.all(),
             lookup: self.facts.as_ref().expect("TS facts initialized"),
             resolver: &resolver,
@@ -178,6 +177,7 @@ impl SharedTraversalContext {
     fn invalidate_analysis_caches(&mut self) {
         self.graph = None;
         self.lazy_import_graph = None;
+        self.lazy_seed_diagnostics.clear();
         self.bounded_lazy_import_graphs.clear();
         self.bounded_seed_diagnostics.clear();
         self.graph_ambiguities = Default::default();

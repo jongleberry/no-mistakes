@@ -79,7 +79,7 @@ pub(super) fn warning(
 }
 
 impl PreparedTestPlanRequest {
-    pub(crate) fn skipped_warnings(&self) -> Vec<Warning> {
+    pub fn skipped_warnings(&self) -> Vec<Warning> {
         if let Some(warning) = self
             .graph
             .get()

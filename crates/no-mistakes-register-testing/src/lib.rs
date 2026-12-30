@@ -141,7 +141,7 @@ pub static RULES: TestingRules = TestingRules {
         },
         scope_and_scan: |root, rule, config_file, files| {
             let opts: test_correspondence::Options = rule.try_rule_options()?;
-            let mut findings = test_correspondence::scope_findings(&opts, config_file);
+            let mut findings = test_correspondence::scope_findings(root, &opts, config_file);
             findings.extend(test_correspondence::scan(root, &opts, files)?);
             Ok(findings)
         },

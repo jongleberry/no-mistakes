@@ -18,22 +18,13 @@ pub fn application(
     defer_suppression: bool,
     uncertainty: InputUncertainty,
 ) -> Result<AnalysisDiagnostics> {
-    if !defer_suppression {
-        super::suppress_rule_findings_with_sources(root, &mut findings, sources);
-        findings.retain(|finding| {
-            if finding.target.as_deref() != Some("unanalyzable") {
-                return true;
-            }
-            let path = crate::config::resolve(root, Path::new(&finding.file));
-            if let Err(error) = sources.read_path(&path) {
-                // SourceStore retains invalid bytes in its cached failure; no filesystem retry.
-                let mut candidate = vec![finding.clone()];
-                super::source_access::suppress_invalid_utf8(&mut candidate, &error);
-                return !candidate.is_empty();
-            }
-            true
-        });
-    }
+    #[cfg(any(test, feature = "test-support"))]
+    assert!(
+        super::entry_messages::applies_entry_message_itself(&rule.rule),
+        "{} must be in SELF_PREFIXED_RULES to use file_diagnostics::application",
+        rule.rule
+    );
+    applications::suppress(root, sources, &mut findings, defer_suppression);
     route_application(config, rule, findings, |finding| match uncertainty {
         InputUncertainty::Read => sources
             .read_path(&crate::config::resolve(root, Path::new(&finding.file)))
@@ -191,6 +182,6 @@ pub fn collect_prepared_applications<App: Send>(
 
 mod applications;
 #[doc(hidden)]
-pub use applications::{classified_applications, FileRuleInputs};
+pub use applications::{classified_applications, unprefixed_read_application, FileRuleInputs};
 #[doc(hidden)]
 pub use no_mistakes_rule_kernel::file_diagnostics::ClassifiedInputFindings;

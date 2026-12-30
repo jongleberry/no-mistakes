@@ -5,8 +5,8 @@ use std::path::{Path, PathBuf};
 
 pub struct PreparedFactDemand {
     test_import_files: Vec<PathBuf>,
-    companion_import_files: Vec<PathBuf>,
-    has_companion_plan: bool,
+    pub companion_import_files: Vec<PathBuf>,
+    pub has_companion_plan: bool,
     call_site_files: Vec<PathBuf>,
     comment_files: Vec<PathBuf>,
     vitest_default_exclude_files: Vec<PathBuf>,

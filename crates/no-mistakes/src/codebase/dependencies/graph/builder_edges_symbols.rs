@@ -30,6 +30,7 @@ fn collect_symbol_edges_for_core(
             all: graph_files.all(),
             visible: graph_files,
             graph_files,
+            jsdoc_imports: edge_inputs.plan.jsdoc_imports,
         },
         facts,
         resolver,
@@ -57,10 +58,17 @@ fn collect_symbol_edges_for_core(
 
 type ManualMockLoads = Vec<(String, ImportKind)>;
 
+struct ManualWarning {
+    line: u32,
+    // None means the path itself is dynamic or unresolved.
+    targets: Option<Vec<PathBuf>>,
+    uncertain_runner: bool,
+}
+
 #[derive(Default)]
 struct TestEdgePass {
     edges: Vec<Edge>,
-    manual_mocks: Vec<(PathBuf, ManualMockLoads)>,
+    manual_mocks: Vec<(PathBuf, ManualMockLoads, Vec<ManualWarning>)>,
 }
 
 fn collect_test_edges_for_core(

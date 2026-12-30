@@ -347,21 +347,27 @@ fn follow_build_output_parses_tracked_output_and_keeps_emitted_edge() {
 
 #[test]
 fn skip_directories_excludes_emitted_output_links() {
-    let root = fixture("skip-dist");
-    let deps = run_cli(
-        &root,
-        &[
-            "dependents",
-            "--root",
-            ".",
-            "src/index.ts",
-            "--format",
-            "json",
-        ],
-    );
-    assert!(deps.status.success());
-    let deps_json: serde_json::Value = serde_json::from_slice(&deps.stdout).unwrap();
-    assert_eq!(deps_json["files"], serde_json::json!([]), "{deps_json}");
+    for case in ["skip-dist", "skip-custom-outdir"] {
+        let root = fixture(case);
+        let deps = run_cli(
+            &root,
+            &[
+                "dependents",
+                "--root",
+                ".",
+                "src/index.ts",
+                "--format",
+                "json",
+            ],
+        );
+        assert!(deps.status.success(), "{case}");
+        let deps_json: serde_json::Value = serde_json::from_slice(&deps.stdout).unwrap();
+        assert_eq!(
+            deps_json["files"],
+            serde_json::json!([]),
+            "{case}: {deps_json}"
+        );
+    }
 }
 
 #[test]

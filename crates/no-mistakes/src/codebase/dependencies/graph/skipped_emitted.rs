@@ -88,6 +88,7 @@ impl GraphFiles {
             unparsed_outputs: std::sync::Arc::new(unparsed_outputs),
         };
         if next.is_empty() && self.skipped.emitted.is_empty() {
+            self.skipped.emitted = next;
             return;
         }
         self.skipped.emitted = next;

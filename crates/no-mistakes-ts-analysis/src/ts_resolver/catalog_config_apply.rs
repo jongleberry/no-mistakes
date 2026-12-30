@@ -73,37 +73,27 @@ impl EffectiveConfig {
             self.allow_js = Some(parsed);
         }
         if let Some(out_dir) = compiler.get("outDir") {
-            self.out_dir = Some(config_relative_path(
-                out_dir,
-                dir,
-                &self.config_dir,
-                "compilerOptions.outDir",
-            )?);
+            self.out_dir = Some(
+                config_relative_path(out_dir, dir, &self.config_dir, "compilerOptions.outDir").ok(),
+            );
         }
         if let Some(root_dir) = compiler.get("rootDir") {
-            self.root_dir = Some(if root_dir.is_null() {
-                None
-            } else {
-                Some(config_relative_path(
-                    root_dir,
-                    dir,
-                    &self.config_dir,
-                    "compilerOptions.rootDir",
-                )?)
-            });
+            self.root_dir = Some(
+                config_relative_path(root_dir, dir, &self.config_dir, "compilerOptions.rootDir")
+                    .ok(),
+            );
         }
         if let Some(no_emit) = compiler.get("noEmit") {
-            self.no_emit = Some(parse_optional_bool(no_emit, path, "noEmit")?);
+            self.no_emit = Some(no_emit.as_bool().unwrap_or(false));
         }
         if let Some(decl_only) = compiler.get("emitDeclarationOnly") {
-            self.emit_declaration_only = Some(parse_optional_bool(decl_only, path, "emitDeclarationOnly")?);
+            self.emit_declaration_only = Some(decl_only.as_bool().unwrap_or(false));
         }
         if let Some(jsx) = compiler.get("jsx") {
-            self.jsx_preserve = match jsx {
-                serde_json::Value::Null => Some(false),
-                serde_json::Value::String(mode) => Some(mode.eq_ignore_ascii_case("preserve")),
-                _ => return Err(format!("{} compilerOptions.jsx must be a string or null", path.display())),
-            };
+            self.jsx_preserve = Some(
+                jsx.as_str()
+                    .is_some_and(|mode| mode.eq_ignore_ascii_case("preserve")),
+            );
         }
         if let Some(resolution) = compiler.get("moduleResolution") {
             self.module_resolution = match resolution {

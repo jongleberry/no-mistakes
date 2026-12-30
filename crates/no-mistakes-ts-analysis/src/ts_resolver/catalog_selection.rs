@@ -144,7 +144,7 @@ impl ConfigMatcher {
         // when `include` is absent.
         let excluded_by_out_dir = self.out_dir.as_ref().is_some_and(|out| {
             file.starts_with(out) && !self.root_dir.as_ref().is_some_and(|root| {
-                root != out && root.starts_with(out) && file.starts_with(root)
+                root.starts_with(out) && file.starts_with(root) && (root != out || is_ts_only_source(file))
             })
         });
         if (self.files.is_some() && self.includes.is_none())
@@ -193,4 +193,9 @@ impl GlobRule {
         normalize_path(path).strip_prefix(&self.base)
             .is_ok_and(|relative| self.matcher.is_match(relative))
     }
+}
+
+fn is_ts_only_source(file: &Path) -> bool {
+    file.extension().and_then(|ext| ext.to_str())
+        .is_some_and(|ext| matches!(ext.to_ascii_lowercase().as_str(), "ts" | "tsx" | "mts" | "cts"))
 }

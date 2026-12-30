@@ -137,3 +137,30 @@ fn dual_emit_configs_link_both_outputs_for_same_source() {
         vec![dir.join("dist/cjs/calc.js"), dir.join("dist/esm/calc.js")]
     );
 }
+
+#[test]
+fn mistyped_emit_options_are_treated_as_unset_for_auto_and_forced_catalogs() {
+    let dir = fixture_root("catalog-layouts/mistyped-emit-options");
+    let tsconfig_path = dir.join("tsconfig.json");
+    let src = dir.join("src/a.ts");
+    let visible = [tsconfig_path.clone(), src.clone()];
+    let auto = TsConfigCatalog::from_visible_covering(&dir, std::slice::from_ref(&dir), &visible);
+    assert!(auto.request_diagnostics().is_empty(), "{:?}", auto.request_diagnostics());
+    assert_eq!(auto.config_for(&src).paths.len(), 1);
+    assert_eq!(first_emitted(&auto, src.clone()), Some(dir.join("dist/a.js")));
+
+    let forced_cfg = load_tsconfig(&tsconfig_path).unwrap();
+    let forced = TsConfigCatalog::forced(&dir, forced_cfg, Some(tsconfig_path));
+    assert!(forced.request_diagnostics().is_empty(), "{:?}", forced.request_diagnostics());
+    assert_eq!(first_emitted(&forced, src), Some(dir.join("dist/a.js")));
+}
+
+#[test]
+fn rootdir_equal_to_outdir_links_ts_sources_and_skips_js_siblings() {
+    let dir = fixture_root("catalog-layouts/rootdir-eq-outdir");
+    let visible = [dir.join("tsconfig.json"), dir.join("src/calc.ts")];
+    let catalog = TsConfigCatalog::from_visible_covering(&dir, std::slice::from_ref(&dir), &visible);
+    assert!(catalog.has_emit_layouts());
+    assert_eq!(first_emitted(&catalog, dir.join("src/calc.ts")), Some(dir.join("src/calc.js")));
+    assert_eq!(first_emitted(&catalog, dir.join("src/calc.js")), None);
+}

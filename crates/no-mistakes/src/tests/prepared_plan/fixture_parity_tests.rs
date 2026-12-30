@@ -133,3 +133,55 @@ fn unknown_package_keeps_unrelated_fixture_edges() {
         .flatten()
         .any(|(node, _)| node == &reader));
 }
+
+fn runtime_root() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/rust-fixture-runtime")
+        .canonicalize()
+        .unwrap()
+}
+
+#[test]
+fn linked_fixture_directory_selects_rust_reader() {
+    let root = runtime_root();
+    let mut args = framework_args(&root, TestFramework::Cargo);
+    args.framework = None;
+    args.changed_file = vec![root.join("shared/sample.txt")];
+    let full = compare_plans(&args);
+    assert_eq!(full.selected_tests.len(), 1, "{full:?}");
+    assert_eq!(full.selected_tests[0].test_file, "tests/linked.rs");
+}
+
+#[test]
+fn shared_json_keeps_vitest_barrel_initialization() {
+    let root = runtime_root();
+    let mut args = framework_args(&root, TestFramework::Vitest);
+    args.changed_file = vec![root.join("fixtures/settings.json")];
+    let plan = |full: bool| {
+        let mut request = PreparedTestPlanRequest::prepare(&args).unwrap();
+        assert!(request.graph_plan.vitest_barrel_runtime);
+        assert!(request.prepared_test_projects.plain_vitest_json);
+        // Exercise both consumers on the same graph, as in a combined plan.
+        request.graph_plan.rust_test_facts = true;
+        request.graph_plan.rust_test_plan = true;
+        if full {
+            request.collected.deleted.push(root.join("unused.txt"));
+        }
+        let graph = request.graph().unwrap();
+        let json = super::NodeId::file(&args.changed_file[0]);
+        let reader = super::NodeId::file(root.join("tests/reader.rs"));
+        assert!(graph
+            .dependents_of_node(&json)
+            .into_iter()
+            .flatten()
+            .any(|(node, _)| node == &reader));
+        request.collected.deleted.clear();
+        generate_plan_with_prepared(&args, &request, None).unwrap()
+    };
+    let full = plan(true);
+    assert_eq!(
+        full.groups[0].selected,
+        ["tests/settings.test.ts", "tests/version.test.ts"]
+    );
+    assert_eq!(plan(false), full);
+}

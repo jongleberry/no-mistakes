@@ -174,14 +174,6 @@ pub(super) fn build_dep_graph(
         graph.link_name_gaps();
         graph.link_route_gaps();
         graph.link_possible_type_readers();
-        if request.graph_plan.vitest_barrel_runtime
-            && request.prepared_test_projects.plain_vitest_json
-        {
-            graph.classify_json_data(&request.changed_files, &request.sources, facts);
-        }
-        if request.graph_plan.barrel_reexport_selectors {
-            request.retain_removed_initializers(&mut graph, graph_files, facts);
-        }
         let mut graph = graph
             .with_vitest_setup_projects(request.prepared_test_projects.vitest_setup_projects());
         if !request.args.direct_test_owner
@@ -192,6 +184,15 @@ pub(super) fn build_dep_graph(
         // Reachability must see both gap links and the final lazy setup overlay.
         if let Some(seeds) = fixture_seeds {
             seeds.materialize(request, graph_files, &mut graph, session.interner());
+        }
+        // A Rust resource reader rules out a default-import-only JSON module.
+        if request.graph_plan.vitest_barrel_runtime
+            && request.prepared_test_projects.plain_vitest_json
+        {
+            graph.classify_json_data(&request.changed_files, &request.sources, facts);
+        }
+        if request.graph_plan.barrel_reexport_selectors {
+            request.retain_removed_initializers(&mut graph, graph_files, facts);
         }
         request.package_manifest_analysis.clear_resolutions();
         Ok(graph)

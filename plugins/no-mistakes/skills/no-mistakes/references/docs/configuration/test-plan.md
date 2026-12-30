@@ -313,6 +313,9 @@ triggers. A negated path must include a pattern after `!`. A target-scoped
 trigger selects only tests owned by the named runner projects:
 
 ```yaml
+projects:
+  database-resources:
+    root: .
 testPlan:
   vitest:
     fullSuiteTriggers:

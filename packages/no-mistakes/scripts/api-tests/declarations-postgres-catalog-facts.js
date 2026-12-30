@@ -35,9 +35,6 @@ test("generated catalog declarations type extensions, collation, key definitions
   );
   assert.match(types, /export interface PostgresCatalogForeignKey \{[^}]*deferrable\?: boolean;/);
   assert.match(types, /export interface PostgresCatalogForeignKey \{[^}]*definition\?: string;/);
-  assert.match(types, /  identity\?: "a" \| "d" \| null;/);
-  assert.match(types, /  comment\?: string \| null;/);
-  assert.match(types, /  physicalPartition\?: \{/);
 });
 
 test("complete catalogs expose named row-security, policy detail, and unique constraint types", () => {

@@ -17,13 +17,13 @@ pub(in super::super) struct DeclaredFile<'a> {
     pub(super) link_alias: bool,
 }
 
-pub(super) struct ModuleFiles<'a, 'b> {
-    pub(super) inventory: &'a PathSet,
-    pub(super) links: Option<&'b super::super::super::LinkedInputs>,
+pub(in super::super) struct ModuleFiles<'a, 'b> {
+    pub(in super::super) inventory: &'a PathSet,
+    pub(in super::super) links: Option<&'b super::super::super::LinkedInputs>,
 }
 
 impl<'a> ModuleFiles<'a, '_> {
-    pub(super) fn get_all(&self, path: &Path) -> Vec<&'a PathBuf> {
+    pub(in super::super) fn get_all(&self, path: &Path) -> Vec<&'a PathBuf> {
         if let Some(found) = self.inventory.get(path) {
             return vec![found];
         }
@@ -39,7 +39,7 @@ impl<'a> ModuleFiles<'a, '_> {
     }
     /// Every file `declaration` may stand for: the one read without a `cfg_attr`,
     /// and, for a plan, each one a `cfg_attr` can name instead.
-    pub(super) fn declared_files(
+    pub(in super::super) fn declared_files(
         &self,
         file: &Path,
         declaration: &Module,

@@ -1,8 +1,7 @@
 use super::{
-    modules::{declared_files, ParsedFile},
+    modules::{ModuleFiles, ParsedFile},
     syntax, Package,
 };
-use crate::codebase::lang_frontends::source_text::{read_or_record, SourceLanguage};
 use crate::codebase::ts_source::SourceStore;
 use crate::fx::{FxHashMap, FxHashSet, PathSet};
 use rayon::prelude::*;
@@ -11,8 +10,10 @@ use std::path::{Path, PathBuf};
 pub(super) mod build;
 mod dispatch;
 mod origins;
+mod parse;
 mod records;
 mod shadows;
+pub(super) use parse::parse;
 #[cfg(any(test, feature = "test-support"))]
 pub use records::parse_rust_for_test;
 pub(super) use records::{find_owner, record_owner, TargetOwners};
@@ -25,6 +26,7 @@ pub(super) struct OwnershipInput<'a, 'b> {
     pub(super) graph: &'b super::WorkspaceDepGraph,
     pub(super) raw: &'b FxHashMap<PathBuf, toml::Value>,
     pub(super) packages: &'a FxHashMap<PathBuf, Package>,
+    pub(super) links: Option<&'b super::super::LinkedInputs>,
 }
 
 pub(super) fn owned_files<'a>(
@@ -41,7 +43,9 @@ pub(super) fn owned_files<'a>(
         packages,
         raw,
         graph,
+        links,
     } = input;
+    let module_files = ModuleFiles { inventory, links };
     let mut parsed: FxHashMap<&'a Path, Option<syntax::Parsed>> = files
         .par_iter()
         .filter(|file| file.extension().is_some_and(|ext| ext == "rs"))
@@ -79,7 +83,7 @@ pub(super) fn owned_files<'a>(
             macros.record(file, source);
             for declaration in &source.modules {
                 let children =
-                    declared_files(file, declaration, inventory, directory_owned, plan_mode);
+                    module_files.declared_files(file, declaration, directory_owned, plan_mode);
                 for child in children {
                     pending.push((child.file, roots.contains(child.file) || child.by_path));
                 }
@@ -103,10 +107,11 @@ pub(super) fn owned_files<'a>(
                 } else {
                     file.parent().unwrap_or(file).to_path_buf()
                 };
-                if let Some(child) = inventory
-                    .get(&crate::codebase::ts_resolver::normalize_path(
+                for child in module_files
+                    .get_all(&crate::codebase::ts_resolver::normalize_path(
                         &base.join(&inc.path),
                     ))
+                    .into_iter()
                     .map(PathBuf::as_path)
                 {
                     macros.attach(file, child);
@@ -127,7 +132,7 @@ pub(super) fn owned_files<'a>(
         for (dir, meta) in &graph.packages {
             if let Some(script) = meta.build_script.as_ref().and_then(|s| inventory.get(s)) {
                 let build =
-                    build::BuildFiles::collect(dir, script, inventory, &mut parsed, sources);
+                    build::BuildFiles::collect(dir, script, &module_files, &mut parsed, sources);
                 owners.builds.insert(dir.clone(), build);
             }
         }
@@ -177,22 +182,6 @@ pub(super) fn owned_files<'a>(
             Some((file, owner, parsed))
         })
         .collect()
-}
-
-pub(super) fn parse(file: &Path, sources: &SourceStore) -> Option<syntax::Parsed> {
-    if let Some(parsed) = sources.take_rust_projection(file) {
-        return parsed.map(|projection| projection.0);
-    }
-    let source = read_or_record(file, SourceLanguage::Rust, sources)?;
-    sources.record_rust_parse();
-    let syntax = syn::parse_file(&source);
-    if let Err(error) = &syntax {
-        sources.record_rust_parse_error_line(file, error.span().start().line);
-    }
-    if let Some(plan) = sources.rust_scans.get() {
-        plan.project(file, syntax.as_ref());
-    }
-    syntax.ok().as_ref().map(syntax::project)
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

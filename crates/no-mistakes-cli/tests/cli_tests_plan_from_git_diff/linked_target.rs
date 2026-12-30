@@ -469,6 +469,8 @@ fn linked_directory_path_parity() {
 
 #[path = "linked_chains.rs"]
 mod linked_chains;
+#[path = "linked_classifiers.rs"]
+mod linked_classifiers;
 #[path = "linked_nested_files.rs"]
 mod linked_nested_files;
 #[path = "linked_parity.rs"]

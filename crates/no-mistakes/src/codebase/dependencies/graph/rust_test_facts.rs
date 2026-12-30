@@ -107,6 +107,7 @@ pub(super) fn collect_with_links(
             packages: &prep.crates,
             raw: &prep.raw,
             graph: &workspace_deps,
+            links,
         },
         &mut facts.target_owners,
         sources,

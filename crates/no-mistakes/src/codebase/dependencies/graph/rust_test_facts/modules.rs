@@ -8,6 +8,7 @@ mod glob_names;
 mod included;
 mod indexing;
 mod missing;
+pub(super) use files::ModuleFiles;
 
 pub(super) type ParsedFile<'a> = (&'a PathBuf, &'a Path, Option<Parsed>);
 /// Scope, included file, and whether only a test build includes it.

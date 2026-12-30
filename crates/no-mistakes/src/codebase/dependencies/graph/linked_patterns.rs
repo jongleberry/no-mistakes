@@ -134,21 +134,45 @@ impl LinkedInputs {
         self.project_targets(path)
     }
 
-    /// Map one path through each directory link once, without chaining aliases.
+    /// Map one path through directory links, including nested links, with a
+    /// bounded BFS visiting each (link directory, classifier-segment flag) once.
     pub(crate) fn directory_aliases(&self, path: &Path) -> Vec<PathBuf> {
+        let mut directories: Vec<_> = self
+            .links
+            .iter()
+            .filter(|(link, _)| self.directory_links.contains(*link))
+            .collect();
+        directories.sort_unstable();
+        let has_classifier_segment = |candidate: &Path| {
+            candidate.components().any(|part| {
+                matches!(
+                    part.as_os_str().to_str(),
+                    Some("testdata" | "fixtures" | "test-cases" | "src")
+                )
+            })
+        };
+        let mut queue = VecDeque::from([path.to_path_buf()]);
+        let mut visited = FxHashSet::default();
         let mut aliases = Vec::new();
-        for link in &self.directory_links {
-            let Some(target) = self.links.get(link) else {
-                continue;
-            };
-            let Ok(rest) = path.strip_prefix(target) else {
-                continue;
-            };
-            let alias = link.join(rest);
-            if !crate::codebase::ts_source::is_under_configured_skip_directories(
-                &self.root, &alias, &self.skip,
-            ) {
-                aliases.push(alias);
+        while let Some(current) = queue.pop_front() {
+            for &(link, target) in &directories {
+                let Ok(rest) = current.strip_prefix(target) else {
+                    continue;
+                };
+                let alias = link.join(rest);
+                if crate::codebase::ts_source::is_under_configured_skip_directories(
+                    &self.root, &alias, &self.skip,
+                ) {
+                    continue;
+                }
+                if self.project(&alias).as_deref() != Some(path) {
+                    continue;
+                }
+                let state = (link.as_path(), has_classifier_segment(&alias));
+                if visited.insert(state) {
+                    aliases.push(alias.clone());
+                    queue.push_back(alias);
+                }
             }
         }
         aliases.sort();

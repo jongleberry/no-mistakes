@@ -60,7 +60,12 @@ fn probe_import(
     match kind {
         EdgeKind::RubyRequire => {
             let rel_rb = format!("{}.rb", name.trim_end_matches(".rb"));
-            let own_probe = RepoPath::resolve_os_path(&package_path(), &rel_rb);
+            let own_probe = crate::codebase::ts_resolver::normalize_path(
+                &RepoPath::resolve_os_path(&package_path(), &rel_rb),
+            );
+            if facts.files.contains_key(&own_probe) {
+                return;
+            }
             if links
                 .project_targets(&own_probe)
                 .into_iter()
@@ -69,7 +74,7 @@ fn probe_import(
                 probe(&own_probe);
                 return;
             }
-            let mut matched_targets = Vec::new();
+            let mut matched_dests = Vec::new();
             let mut matched_probe = None;
             for other in facts.files_by_package.keys() {
                 if other == package {
@@ -79,14 +84,17 @@ fn probe_import(
                     &RepoPath::resolve_os_path(&links.root, other),
                 );
                 let candidate = RepoPath::resolve_os_path(&root, &rel_rb);
-                for target in links.project_targets(&candidate) {
-                    if facts.files.contains_key(&target) && !matched_targets.contains(&target) {
-                        matched_targets.push(target);
-                        matched_probe = Some(candidate.clone());
+                if let Some(dest) = links
+                    .project(&candidate)
+                    .filter(|target| facts.files.contains_key(target))
+                {
+                    if !matched_dests.contains(&dest) {
+                        matched_dests.push(dest);
+                        matched_probe = Some(candidate);
                     }
                 }
             }
-            if matched_targets.len() == 1 {
+            if matched_dests.len() == 1 {
                 if let Some(candidate) = matched_probe {
                     probe(&candidate);
                 }

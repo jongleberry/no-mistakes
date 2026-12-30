@@ -1,6 +1,6 @@
 //! Build scripts are entry points only in their own compilation. A library
 //! can mount the same file as a module and resolve its children differently.
-use super::{declared_files, syntax, Path, PathBuf, PathSet};
+use super::{syntax, ModuleFiles, Path, PathBuf, PathSet};
 use crate::codebase::lang_frontends::source_text::{read_or_record, SourceLanguage};
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::SourceStore;
@@ -19,7 +19,7 @@ impl BuildFiles {
     pub(super) fn collect<'a>(
         owner: &Path,
         script: &'a Path,
-        inventory: &'a PathSet,
+        module_files: &ModuleFiles<'a, '_>,
         parsed: &mut FxHashMap<&'a Path, Option<syntax::Parsed>>,
         sources: &SourceStore,
     ) -> Self {
@@ -71,9 +71,9 @@ impl BuildFiles {
             }
             if let Some(dir) = &inc_mod_dir {
                 let mod_file = dir.join("mod.rs");
-                build.modules(&mod_file, source, inventory, true, &mut pending);
+                build.modules(&mod_file, source, module_files, true, &mut pending);
             } else {
-                build.modules(file, source, inventory, directory_owned, &mut pending);
+                build.modules(file, source, module_files, directory_owned, &mut pending);
             }
             let effective_dir_owned =
                 directory_owned || file.file_name().is_some_and(|name| name == "mod.rs");
@@ -95,15 +95,15 @@ impl BuildFiles {
                 for seg in &inc.scope {
                     inc_base.push(seg);
                 }
-                if let Some(child) = inventory
-                    .get(&normalize_path(&base.join(&inc.path)))
-                    .map(PathBuf::as_path)
-                {
-                    let same_dir = child.parent() == Some(inc_base.as_path());
-                    let next_mod_dir = (!same_dir).then_some(inc_base);
-                    pending.push((child, same_dir, inc.expr_position, next_mod_dir));
-                } else {
+                let children = module_files.get_all(&normalize_path(&base.join(&inc.path)));
+                if children.is_empty() {
                     build.incomplete = true;
+                } else {
+                    for child in children.into_iter().map(PathBuf::as_path) {
+                        let same_dir = child.parent() == Some(inc_base.as_path());
+                        let next_mod_dir = (!same_dir).then_some(inc_base.clone());
+                        pending.push((child, same_dir, inc.expr_position, next_mod_dir));
+                    }
                 }
             }
         }
@@ -114,7 +114,7 @@ impl BuildFiles {
         &mut self,
         file: &Path,
         source: &syntax::Parsed,
-        inventory: &'a PathSet,
+        module_files: &ModuleFiles<'a, '_>,
         directory_owned: bool,
         pending: &mut Vec<(&'a Path, bool, bool, Option<PathBuf>)>,
     ) {
@@ -128,7 +128,7 @@ impl BuildFiles {
                 _ => None,
             });
         for declaration in source.modules.iter().chain(extra).filter(|m| !m.test_only) {
-            let children = declared_files(file, declaration, inventory, directory_owned, true);
+            let children = module_files.declared_files(file, declaration, directory_owned, true);
             let expected = 1 + declaration
                 .conditional_paths
                 .iter()
@@ -145,7 +145,7 @@ impl BuildFiles {
                     file,
                     declaration,
                     directory_owned,
-                    inventory,
+                    module_files.inventory,
                     &mut self.files,
                 );
             }

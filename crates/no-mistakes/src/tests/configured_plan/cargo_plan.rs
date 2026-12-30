@@ -91,13 +91,14 @@ pub(super) fn cargo_fallback_selection(inputs: CargoFallbackInputs<'_>) -> Cargo
     for path in changes.chain(uncertain) {
         let deleted = deleted_files.contains(path);
         let mut triggered =
-            classify_cargo_trigger(&ctx, path, deleted, &mut global, &mut pkg_triggers);
+            classify_cargo_trigger(&ctx, path, path, deleted, &mut global, &mut pkg_triggers);
         if let Some(inputs) = ctx.links {
             for alias in inputs.directory_aliases(path) {
-                triggered |= super::cargo_plan_classify::classify_cargo_alias(
+                triggered |= classify_cargo_trigger(
                     &ctx,
-                    path,
                     &alias,
+                    path,
+                    deleted,
                     &mut global,
                     &mut pkg_triggers,
                 );

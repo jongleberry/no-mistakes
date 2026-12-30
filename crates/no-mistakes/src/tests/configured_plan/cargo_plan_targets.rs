@@ -13,7 +13,7 @@ use no_mistakes::fx::PathSet;
 use std::collections::{BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 
-pub(in crate::tests) struct CargoPlanView {
+pub struct CargoPlanView {
     pub(super) workspace_config_fallback: bool,
     pub(super) filtered_discovered: DiscoveredTests,
     pub(in crate::tests) unfiltered_discovered: DiscoveredTests,
@@ -30,7 +30,7 @@ pub(in crate::tests) fn build_cargo_plan_view(
     base: &DiscoveredTests,
     changed_files: &[PathBuf],
 ) -> Result<CargoPlanView> {
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     prepared
         .cargo_view_builds
         .fetch_add(1, std::sync::atomic::Ordering::Relaxed);

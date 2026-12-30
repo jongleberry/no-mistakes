@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 /// Generic planning and impact need recall even when no resource edge is proven.
-pub(super) fn select(
+pub fn select(
     root: &Path,
     graph: &DepGraph,
     filter: &TestFileFilter,

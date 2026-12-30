@@ -8,7 +8,7 @@ use super::lockfile_seeds::merge_lockfile_seed_candidates;
 use super::targeted_triggers::{merge_targeted_candidates, TargetedOverlapRecovery};
 use super::vitest_setup_groups::VitestSetupSelection;
 use no_mistakes::config::v2::schema::{TestPlanGroupType, TestPlanLimit};
-fn effective_limit(
+pub fn effective_limit(
     configured: Option<&TestPlanLimit>,
     inventory: usize,
     remaining: usize,
@@ -192,6 +192,3 @@ pub(super) fn select_configured_groups(
         lockfile_seeds_injected,
     })
 }
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod tests;

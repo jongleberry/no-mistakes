@@ -46,10 +46,7 @@ impl PreparedTestPlanRequest {
         }
         let mut warnings = self.warnings_for(self.tsconfig_catalog.diagnostics_for(&files));
         if self.native_can_depend_on_scripts(framework, reached_indexable) {
-            warnings.extend(super::super::super::impact::script_parse_error_warnings(
-                &self.root,
-                &prepared.graph,
-            ));
+            warnings.extend(script_parse_error_warnings(&self.root, &prepared.graph));
         }
         warnings
     }
@@ -85,4 +82,51 @@ impl PreparedTestPlanRequest {
             _ => true,
         }
     }
+}
+
+pub fn script_parse_error_warnings(
+    root: &Path,
+    graph: &no_mistakes::codebase::dependencies::graph::DepGraph,
+) -> Vec<Warning> {
+    let mut warnings: Vec<_> = graph
+        .script_parse_errors()
+        .into_iter()
+        .map(|(path, error)| Warning {
+            r#type: "source-parse-error".into(),
+            file: no_mistakes_invocation::RepoPath::slash_os_display(
+                path.strip_prefix(root).unwrap_or(path),
+            ),
+            line: None,
+            message: format!("{error}. Test selection may be incomplete."),
+        })
+        .collect();
+    for (path, gap) in graph.component_resource_gaps() {
+        warnings.push(Warning {
+            r#type: "source-parse-error".into(),
+            file: no_mistakes_invocation::RepoPath::slash_os_display(
+                path.strip_prefix(root).unwrap_or(path),
+            ),
+            line: None,
+            message: format!("{gap}. Test selection may be incomplete."),
+        });
+    }
+    warnings
+}
+
+pub fn script_graph_warnings(
+    root: &Path,
+    graph: &no_mistakes::codebase::dependencies::graph::DepGraph,
+) -> Vec<Warning> {
+    let mut warnings = script_parse_error_warnings(root, graph);
+    for gap in graph.version_gaps() {
+        warnings.push(Warning {
+            r#type: "unknown-types-version".into(),
+            file: no_mistakes_invocation::RepoPath::slash_os_display(
+                gap.reader.strip_prefix(root).unwrap_or(&gap.reader),
+            ),
+            line: None,
+            message: format!("The compiler version is unknown. The plan includes possible targets from typesVersions or types@ conditions of '{}'.", gap.specifier),
+        });
+    }
+    warnings
 }

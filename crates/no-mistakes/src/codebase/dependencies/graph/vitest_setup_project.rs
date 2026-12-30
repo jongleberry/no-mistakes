@@ -52,7 +52,7 @@ pub(crate) struct StorageState {
 }
 
 impl DepGraph {
-    pub(crate) fn is_playwright_prerequisite(&self, file: &Path) -> bool {
+    pub fn is_playwright_prerequisite(&self, file: &Path) -> bool {
         self.playwright_setup_projects().next().is_some()
             && self.dependents_of_node(&NodeId::file(file)).is_some_and(|edges| {
                 edges.iter().any(|(_, kind)| *kind == EdgeKind::PlaywrightProjectDependency)

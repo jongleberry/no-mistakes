@@ -1044,3 +1044,305 @@ export async function switchLoopLabeledBreakAcceptDirect(mode: number) {
   } while (key);
   return all;
 }
+
+// Reused response variable, capped loop returning remaining key, and local state object property.
+export async function reuseResponseVarWhileDirect() {
+  const all = [];
+  let r = await page(); // reuseResponseVarWhilePre Direct
+  all.push(...(r.Items ?? []));
+  while (r.LastEvaluatedKey) {
+    r = await page(r.LastEvaluatedKey); // reuseResponseVarWhile Direct
+    all.push(...(r.Items ?? []));
+  }
+  return all;
+}
+
+export async function reuseResponseDoWhileOptionalDirect() {
+  const all = [];
+  let r: Awaited<ReturnType<typeof page>> | undefined;
+  do {
+    r = await page(r?.LastEvaluatedKey); // reuseResponseDoWhileOptional Direct
+    all.push(...(r.Items ?? []));
+  } while (r.LastEvaluatedKey);
+  return all;
+}
+
+export async function cappedForReturnKeyDirect() {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  for (let i = 0; i < 10; i++) {
+    const r = await page(key); // cappedForReturnKey Direct
+    all.push(...(r.Items ?? []));
+    key = r.LastEvaluatedKey;
+    if (!key) break;
+  }
+  return { all, next: key };
+}
+
+export async function cappedForAssignAfterBreakReturnKeyDirect() {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  for (let i = 0; i < 10; i++) {
+    const r = await page(key); // cappedForAssignAfterBreakReturnKey Direct
+    all.push(...(r.Items ?? []));
+    if (!r.LastEvaluatedKey) break;
+    key = r.LastEvaluatedKey;
+  }
+  return { all, next: key };
+}
+
+export async function cappedWhileReturnEncodedKeyDirect(
+  start?: QueryCommandInput["ExclusiveStartKey"],
+) {
+  const all = [];
+  let key = start;
+  let pages = 0;
+  while (pages < 5 && key) {
+    const r = await page(key); // cappedWhileReturnEncodedKey Direct
+    all.push(...(r.Items ?? []));
+    key = r.LastEvaluatedKey;
+    pages++;
+  }
+  return { all, next: key ? JSON.stringify(key) : undefined };
+}
+
+export async function stateObjectPropDoWhileDirect() {
+  const all = [];
+  const st: { key?: QueryCommandInput["ExclusiveStartKey"] } = { key: undefined };
+  do {
+    const r = await page(st.key); // stateObjectPropDoWhile Direct
+    all.push(...(r.Items ?? []));
+    st.key = r.LastEvaluatedKey;
+  } while (st.key);
+  return all;
+}
+
+export async function stateObjectPropInitDirect(start?: QueryCommandInput["ExclusiveStartKey"]) {
+  const all = [];
+  const st: { key?: QueryCommandInput["ExclusiveStartKey"] } = { key: start };
+  while (st.key) {
+    const r = await page(st.key); // stateObjectPropInit Direct
+    all.push(...(r.Items ?? []));
+    st.key = r.LastEvaluatedKey;
+  }
+  return all;
+}
+
+export async function stateObjectPropCappedReturnDirect() {
+  const all = [];
+  const st: { key?: QueryCommandInput["ExclusiveStartKey"] } = { key: undefined };
+  for (let i = 0; i < 10; i++) {
+    const r = await page(st.key); // stateObjectPropCappedReturn Direct
+    all.push(...(r.Items ?? []));
+    st.key = r.LastEvaluatedKey;
+    if (!st.key) break;
+  }
+  return { all, next: st.key };
+}
+
+// Losing twins for reused response variable, capped loop return, and state object property.
+export async function reuseResponseVarNoArgDropDirect() {
+  const all = [];
+  let r = await page(); // reuseResponseVarNoArgPre Direct
+  all.push(...(r.Items ?? []));
+  while (r.LastEvaluatedKey) {
+    r = await page(); // reuseResponseVarNoArgDrop Direct
+    all.push(...(r.Items ?? []));
+  }
+  return all;
+}
+
+export async function reuseResponseVarBreakFirstDropDirect() {
+  const all = [];
+  let r = await page(); // reuseResponseVarBreakFirstPre Direct
+  all.push(...(r.Items ?? []));
+  while (r.LastEvaluatedKey) {
+    r = await page(r.LastEvaluatedKey); // reuseResponseVarBreakFirstDrop Direct
+    all.push(...(r.Items ?? []));
+    break;
+  }
+  return all;
+}
+
+export async function reuseResponseVarDeleteKeyDropDirect() {
+  const all = [];
+  let r = await page(); // reuseResponseVarDeleteKeyPre Direct
+  all.push(...(r.Items ?? []));
+  while (r.LastEvaluatedKey) {
+    r = await page(r.LastEvaluatedKey); // reuseResponseVarDeleteKeyDrop Direct
+    all.push(...(r.Items ?? []));
+    delete r.LastEvaluatedKey;
+  }
+  return all;
+}
+
+export async function cappedForDropKeyDirect() {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  for (let i = 0; i < 10; i++) {
+    const r = await page(key); // cappedForDropKey Direct
+    all.push(...(r.Items ?? []));
+    key = r.LastEvaluatedKey;
+    if (!key) break;
+  }
+  return all;
+}
+
+export async function cappedForNeverPassedDropDirect() {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  for (let i = 0; i < 10; i++) {
+    const r = await page(); // cappedForNeverPassedDrop Direct
+    all.push(...(r.Items ?? []));
+    key = r.LastEvaluatedKey;
+    if (!key) break;
+  }
+  return { all, next: key };
+}
+
+export async function cappedForClobberBeforeReturnDropDirect() {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  for (let i = 0; i < 10; i++) {
+    const r = await page(key); // cappedForClobberBeforeReturnDrop Direct
+    all.push(...(r.Items ?? []));
+    key = r.LastEvaluatedKey;
+    if (!key) break;
+  }
+  key = undefined;
+  return { all, next: key };
+}
+
+export async function stateObjectPropNeverPassedDropDirect() {
+  const all = [];
+  const st: { key?: QueryCommandInput["ExclusiveStartKey"] } = { key: undefined };
+  do {
+    const r = await page(); // stateObjectPropNeverPassedDrop Direct
+    all.push(...(r.Items ?? []));
+    st.key = r.LastEvaluatedKey;
+  } while (st.key);
+  return all;
+}
+
+export async function stateObjectPropAliasedDropDirect() {
+  const all = [];
+  const st: { key?: QueryCommandInput["ExclusiveStartKey"] } = { key: undefined };
+  const alias = st;
+  do {
+    const r = await page(st.key); // stateObjectPropAliasedDrop Direct
+    all.push(...(r.Items ?? []));
+    st.key = r.LastEvaluatedKey;
+    alias.key = undefined;
+  } while (st.key);
+  return all;
+}
+
+export async function stateObjectPropEscapedCallDropDirect() {
+  const all = [];
+  const st: { key?: QueryCommandInput["ExclusiveStartKey"] } = { key: undefined };
+  do {
+    const r = await page(st.key); // stateObjectPropEscapedCallDrop Direct
+    all.push(...(r.Items ?? []));
+    st.key = r.LastEvaluatedKey;
+    console.log(st);
+  } while (st.key);
+  return all;
+}
+
+export async function stateObjectPropParamDropDirect(st: {
+  key?: QueryCommandInput["ExclusiveStartKey"];
+}) {
+  const all = [];
+  do {
+    const r = await page(st.key); // stateObjectPropParamDrop Direct
+    all.push(...(r.Items ?? []));
+    st.key = r.LastEvaluatedKey;
+  } while (st.key);
+  return all;
+}
+
+export async function stateObjectPropDeletedDropDirect() {
+  const all = [];
+  const st: { key?: QueryCommandInput["ExclusiveStartKey"] } = { key: undefined };
+  do {
+    const r = await page(st.key); // stateObjectPropDeletedDrop Direct
+    all.push(...(r.Items ?? []));
+    st.key = r.LastEvaluatedKey;
+    delete st.key;
+  } while (st.key);
+  return all;
+}
+
+export async function stateObjectPropReplayOpsAcceptDirect() {
+  const all = [];
+  let st: { key?: QueryCommandInput["ExclusiveStartKey"] } = { key: undefined };
+  let holder: { key?: QueryCommandInput["ExclusiveStartKey"] } = { key: undefined };
+  do {
+    const fresh = { key: st.key };
+    holder = { key: fresh.key };
+    if (holder.key) {
+      st.key = holder.key;
+    }
+    const r = await page(st.key); // stateObjectPropReplayOpsAccept Direct
+    all.push(...(r.Items ?? []));
+    st = { key: r.LastEvaluatedKey };
+  } while (st.key);
+  return all;
+}
+
+export async function stateObjectPropComputedWriteDropDirect(k: string, flag: boolean) {
+  const all = [];
+  const st: Record<string, any> = { key: undefined, nested: { key: undefined, count: 0 } };
+  do {
+    st[k].key = undefined;
+    if (flag) st.nested.key = undefined;
+    st.nested.count++;
+    const r = await page(st.key); // stateObjectPropComputedWriteDrop Direct
+    all.push(...(r.Items ?? []));
+    st.key = r.LastEvaluatedKey;
+  } while (st.key);
+  return all;
+}
+
+export async function stateObjectPropObjectShapeDropDirect(
+  k: string,
+  extra: Record<string, unknown>,
+  other: { key?: QueryCommandInput["ExclusiveStartKey"] },
+  flag: boolean,
+) {
+  const all = [];
+  let st: Record<string, any> = { key: undefined };
+  let alt: Record<string, any> = { key: undefined };
+  do {
+    const r = await page(st.key); // stateObjectPropObjectShapeDrop Direct
+    all.push(...(r.Items ?? []));
+    st.key = r.LastEvaluatedKey;
+    st = { ...extra, [k]: 1, reset() {}, [k + "m"]() {} };
+    if (flag) alt = other;
+    if (alt.key) console.log(alt.key);
+    if (flag) {
+      return all;
+      st.key = undefined;
+    }
+  } while (st.key);
+  return all;
+}
+
+export async function stateObjectPropCapturedWriteDropDirect() {
+  const all = [];
+  let st: { key?: QueryCommandInput["ExclusiveStartKey"]; nested: { a: number } } = {
+    key: undefined,
+    nested: { a: 0 },
+  };
+  const clear = () => {
+    st.nested.a = 1;
+    st = { key: undefined, nested: { a: 0 } };
+  };
+  do {
+    const r = await page(st.key); // stateObjectPropCapturedWriteDrop Direct
+    all.push(...(r.Items ?? []));
+    st.key = r.LastEvaluatedKey;
+    clear();
+  } while (st.key);
+  return all;
+}

@@ -95,9 +95,9 @@ impl BackEdgeReplay<'_> {
         let after_try = self.state.clone();
         if let Some(handler) = &stmt.handler {
             let mut catch_in = before;
-            for b in written {
-                catch_in.keys.remove(&b);
-            }
+            catch_in
+                .keys
+                .retain(|slot, _| !written.contains(&slot.binding()));
             for t in self.thrown.pop().unwrap_or_default() {
                 catch_in.join_with(t, &self.tracked);
             }

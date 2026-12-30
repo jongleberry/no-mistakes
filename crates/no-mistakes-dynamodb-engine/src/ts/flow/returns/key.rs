@@ -39,12 +39,16 @@ impl FlowIndex {
         for arg in call.arguments.iter().filter_map(|arg| arg.as_expression()) {
             // Reuse the return-value analysis for object literals so a later
             // property can replace a cursor under the same name.
+            let carried_slot = self
+                .static_prop_slot(arg)
+                .and_then(|slot| self.cursor_flow.keys.get(&slot).copied());
             let keys = match unwrap_ast(arg) {
                 Expression::ObjectExpression(_) => self.carried(arg),
+                _ if carried_slot.is_some() => Vec::new(),
                 _ => self.bare_key(arg).into_iter().collect(),
             };
             let carried_id = if keys.is_empty() {
-                self.exact_carried_key(arg)
+                carried_slot.or_else(|| self.exact_carried_key(arg))
             } else {
                 None
             };
@@ -160,6 +164,7 @@ impl FlowIndex {
             call,
             whole,
             possibly_stripped: !detached && state.possible_cursor_strip,
+            helper_loop_return: false,
         })
     }
 }

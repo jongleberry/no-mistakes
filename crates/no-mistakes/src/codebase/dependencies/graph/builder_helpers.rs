@@ -84,7 +84,6 @@ fn collect_http_process_edges(
             inputs.root,
             facts,
             &[],
-            inputs.graph_files.indexable(),
             inputs.graph_files,
             &inputs.interner,
         ));
@@ -148,12 +147,12 @@ fn merge_language_frontend_edges(
 ) {
     let files = inputs.graph_files.all_shared();
     let edges = collect_language_frontend_edges(
-        inputs.root, &files,
-        inputs.config_options,
+        inputs.root, &files, inputs.config_options,
         sources,
         &inputs.interner,
         session,
         FrontendEdgeFlags {
+            links: inputs.graph_files.linked_inputs.as_deref(),
             resources: inputs.graph_files.resource_candidates(),
             correspondence: inputs.plan.correspondence_frontends,
             skip_rust: inputs.plan.rust_test_plan,
@@ -190,7 +189,7 @@ fn collect_terraform_edges_for_plan(inputs: &GraphEdgeBuildInputs<'_>, sources: 
     collect_terraform_edges(
         inputs.root,
         inputs.graph_files.all(),
-        inputs.config_options, Some(sources),
+        inputs.config_options, Some(sources), inputs.graph_files.linked_inputs.as_deref(),
         &inputs.interner,
     )
 }

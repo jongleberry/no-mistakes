@@ -68,6 +68,7 @@ impl CargoPlanView {
             selected_map: &mut picks,
             // Both groups are already present and neither has a limit.
             dependencies: Vec::new(),
+            links: None,
         });
         for warning in cargo.warnings {
             if seen.insert(crate::tests::warning_key(&warning)) {

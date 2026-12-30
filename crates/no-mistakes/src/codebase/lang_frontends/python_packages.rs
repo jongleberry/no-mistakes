@@ -1,10 +1,18 @@
+fn regular_packages(files: &[PathBuf]) -> FxHashSet<&Path> {
+    files
+        .iter()
+        .filter(|path| path.ends_with("__init__.py"))
+        .filter_map(|path| path.parent())
+        .collect()
+}
+
 fn packages(
     root: &Path,
     dirs: &[PathBuf],
     names: &[String],
     regular: &FxHashSet<&Path>,
     absolute: &FxHashSet<String>,
-    facts: &LangFactMap,
+    facts: &mut LangFactMap,
 ) -> Vec<Package> {
     let mut packages: Vec<Package> = dirs
         .iter()
@@ -56,10 +64,32 @@ fn packages(
             }
         }
     }
+    for package in &packages {
+        let paths = package.roots.iter().map(|(dir, _)| dir.clone());
+        facts
+            .import_roots
+            .insert(package.name.clone(), paths.collect());
+    }
     packages
 }
 
 impl Package {
+    // The repository prefilter can also match unrelated services. A missing
+    // patch needs a top-level name on this importer's path.
+    fn local_patch(
+        &self,
+        facts: &LangFactMap,
+        folders: &FxHashSet<(&str, &Path)>,
+        name: &str,
+    ) -> bool {
+        let top = name.split('.').next().unwrap_or_default();
+        !self.find(facts, top, true).is_empty()
+            || self
+                .roots
+                .iter()
+                .any(|(dir, _)| folders.contains(&(self.name.as_str(), dir.join(top).as_path())))
+    }
+
     /// The package's files that `import` can name. Another package's top-level
     /// modules are left out: `import redis` there means the library.
     pub(super) fn find<'a>(
@@ -92,4 +122,22 @@ pub(super) fn locate<'a>(facts: &'a LangFactMap, dir: &Path, import: &str) -> Op
         .iter()
         .find_map(|path| facts.files.get_key_value(path))
         .map(|(path, _)| path)
+}
+
+// Namespace packages need no initializer. An unrelated service cannot establish locality.
+fn namespace_folders<'a>(
+    root: &Path,
+    files: impl Iterator<Item = &'a super::super::facts::LangFileFacts>,
+) -> FxHashSet<(&'a str, &'a Path)> {
+    let mut folders = FxHashSet::default();
+    for file in files {
+        if let Some(package) = file.package.as_deref() {
+            for dir in file.path.ancestors().skip(1) {
+                if dir == root || !folders.insert((package, dir)) {
+                    break;
+                }
+            }
+        }
+    }
+    folders
 }

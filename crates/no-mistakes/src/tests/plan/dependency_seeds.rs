@@ -4,8 +4,7 @@ use super::{
 };
 use crate::tests::configured_plan::lockfile_seeds::{
     native_unreached::{self, untraceable_package_importer_warning},
-    package_scope::PackageSubpaths,
-    walks::Walks,
+    walks::{package_starts, Walks},
 };
 use crate::tests::configured_plan::native_semantic_seeds::NativeSemanticSeedResult;
 use crate::tests::prepared_plan::PreparedTestPlanRequest;
@@ -37,17 +36,16 @@ pub(super) fn trace_and_fallback(
     let (root, workspace_map) = (&ctx.prepared.root, &ctx.prepared.workspace_map);
     let mut untraceable_dependencies = BTreeSet::new();
     let mut unreached_importers = BTreeSet::new();
-    let packages = ctx
-        .prepared
-        .package_manifest_analysis
-        .with_resolution_seeds(&ctx.prepared.lockfile_changed_packages);
-    let subpaths = PackageSubpaths::of(ctx.graph, ctx.prepared, &packages);
+    let packages = ctx.prepared.package_changes();
     // Only a plan without a framework can have symbol nodes in its graph.
     let one_search = ctx.args.framework.is_some() || !ctx.args.include_symbols;
-    let starts: Vec<_> = packages
-        .iter()
-        .map(|change| subpaths.start_nodes(ctx.graph, change, workspace_map, one_search))
-        .collect();
+    let (subpaths, starts) = package_starts(
+        ctx.graph,
+        ctx.prepared,
+        &packages,
+        workspace_map,
+        one_search,
+    );
     let mut reasons = crate::tests::plan_types::PackageReasons::with_limit(
         ctx.prepared.output.trace_limit(ctx.args),
     );

@@ -1,7 +1,7 @@
 use super::postgres_held_client::project::ProjectedGraph;
 use anyhow::Result;
 use no_mistakes_core::codebase::check_facts::CheckFactMap;
-use no_mistakes_core::codebase::dependencies::graph::{DepGraph, GraphBuildPlan};
+use no_mistakes_core::codebase::dependencies::graph::DepGraph;
 use no_mistakes_core::codebase::ts_source::{relative_slash_path, SourceStore};
 use no_mistakes_core::config::v2::{schema::RuleDef, NoMistakesConfig, Unanalyzable};
 pub(crate) use no_mistakes_postgres_rules::explain_write_rollback::{
@@ -19,7 +19,6 @@ pub use no_mistakes_postgres_rules::explain_write_rollback::RULE_ID;
 mod factories;
 mod selection;
 pub(crate) use factories::diagnostics_with_graph;
-pub use factories::graph_plan;
 pub use selection::required_files;
 use selection::{selected_embedded_for_rule, selected_sql_for_rule};
 

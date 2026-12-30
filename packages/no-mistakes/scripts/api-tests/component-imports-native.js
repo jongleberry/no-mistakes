@@ -117,8 +117,8 @@ test(
       config: join(forbiddenRoot, ".no-mistakes.yml"),
     });
     assert.ok(
-      checkReport.findings?.some(
-        (f) => f.rule === "forbidden-dependencies" && f.message?.includes("secret.ts"),
+      checkReport.rules?.some(
+        (f) => f.rule === "forbidden-dependencies" && f.target === "src/secret.ts",
       ),
       `expected forbidden-dependencies finding through Panel.vue: ${JSON.stringify(checkReport)}`,
     );

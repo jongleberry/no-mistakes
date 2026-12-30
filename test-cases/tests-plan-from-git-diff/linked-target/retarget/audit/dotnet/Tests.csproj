@@ -1,0 +1,1 @@
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><IsTestProject>true</IsTestProject></PropertyGroup><ItemGroup><Content Include="alias/*.txt" CopyToOutputDirectory="Always" /></ItemGroup></Project>

@@ -17,9 +17,31 @@ impl LinkedInputs {
         paths
     }
 
-    fn file_candidates(path: PathBuf, links: Option<&Self>) -> Vec<PathBuf> {
-        let targets = links.map(|links| links.descendant_targets(&path)).unwrap_or_default();
+    fn file_candidates(path: PathBuf, links: Option<&Self>, mut followed: impl FnMut(&Path)) -> Vec<PathBuf> {
+        let targets = links.filter(|links| !links.links.contains_key(&path))
+            .map(|links| links.project_walk(&path, false, &mut followed)).unwrap_or_default();
         Self::candidates(path, targets)
+    }
+
+    fn import_links(&self, importer: &Path, imp: &ExtractedImport, kind: EdgeKind,
+        classification: &crate::codebase::ts_resolver::ImportClassification,
+        interner: &PathInterner, edges: &mut Vec<Edge>) {
+        let (primary, fallback) = raw_import_candidates(kind, classification, imp);
+        let mut record = |path: &Path| {
+            self.project_walk(path, false, |link| {
+                edges.push((NodeId::file_in(interner, importer), NodeId::file_in(interner, link), kind));
+            });
+        };
+        if let Some(path) = primary.or(fallback) {
+            record(path);
+        } else if imp.specifier.starts_with("./") || imp.specifier.starts_with("../") {
+            if let Some(dir) = importer.parent() {
+                record(&crate::codebase::ts_resolver::normalize_path(&dir.join(&imp.specifier)));
+            }
+        }
+        if let Some(path) = classification.additional_runtime_path(imp.kind) {
+            record(path);
+        }
     }
 
     // Go imports and directory reads name a folder. Resolve that prefix first,
@@ -30,6 +52,18 @@ impl LinkedInputs {
 
     pub(crate) fn project_targets(&self, path: &Path) -> Vec<PathBuf> {
         self.project_walk(path, false, |_| {})
+    }
+
+    // The reader depends on the traversal even if the destination disappeared.
+    fn matched_projection(
+        &self,
+        path: &Path,
+        mut accepts: impl FnMut(&Path) -> bool,
+    ) -> (Vec<PathBuf>, Vec<PathBuf>) {
+        let mut followed = Vec::new();
+        let mut files = self.project_walk(path, false, |link| followed.push(link.to_owned()));
+        files.retain(|file| accepts(file));
+        (files, followed)
     }
 
     pub(crate) fn route_root_targets(&self, path: &Path) -> Vec<PathBuf> {

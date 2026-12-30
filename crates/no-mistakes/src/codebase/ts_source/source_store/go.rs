@@ -62,3 +62,6 @@ impl SourceStore {
         .clone()
     }
 }
+
+#[cfg(test)]
+mod test_support;

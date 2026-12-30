@@ -1,5 +1,5 @@
 //! Helpers for parsing Go interface signatures, receivers, and embedded structs.
-use super::{children, retention_sort, text, Method};
+use super::{children, retention_sort, text, EmbedTarget, Method};
 use tree_sitter::Node;
 
 pub(super) fn primitive(name: &str) -> bool {
@@ -94,7 +94,7 @@ pub(super) fn record_embeds(
     owner: &str,
     ty: Node<'_>,
     source: &str,
-    out: &mut Vec<(String, Option<String>)>,
+    out: &mut Vec<(String, EmbedTarget)>,
 ) {
     let Some(list) = children(ty)
         .into_iter()
@@ -111,19 +111,29 @@ pub(super) fn record_embeds(
         };
         if ft.kind() == "pointer_type" {
             let Some(inner) = ft.named_child(0) else {
-                out.push((owner.to_owned(), None));
+                out.push((owner.to_owned(), EmbedTarget::Opaque));
                 continue;
             };
             ft = inner;
         }
         if ft.kind() == "generic_type" {
             let Some(inner) = ft.child_by_field_name("type") else {
-                out.push((owner.to_owned(), None));
+                out.push((owner.to_owned(), EmbedTarget::Opaque));
                 continue;
             };
             ft = inner;
         }
-        let embedded = (ft.kind() == "type_identifier").then(|| text(ft, source).to_owned());
-        out.push((owner.to_owned(), embedded));
+        let target = match ft.kind() {
+            "type_identifier" => EmbedTarget::Local(text(ft, source).to_owned()),
+            "qualified_type" => match (
+                retention_sort::field(ft, "package", source),
+                retention_sort::field(ft, "name", source),
+            ) {
+                (Some(pkg), Some(name)) => EmbedTarget::Qualified(pkg.to_owned(), name.to_owned()),
+                _ => EmbedTarget::Opaque,
+            },
+            _ => EmbedTarget::Opaque,
+        };
+        out.push((owner.to_owned(), target));
     }
 }

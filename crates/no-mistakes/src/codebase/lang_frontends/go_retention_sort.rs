@@ -1,4 +1,5 @@
 //! Parse Go sort.Sort calls and classify their argument owners.
+use super::super::facts::{LangFactMap, LangFileFacts};
 use super::{children, text, Method};
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -143,4 +144,34 @@ pub(super) fn is_exported(name: &str) -> bool {
 pub(super) fn is_test_go(path: &Path) -> bool {
     path.file_name()
         .is_some_and(|name| name.as_encoded_bytes().ends_with(b"_test.go"))
+}
+
+pub(super) fn match_import(
+    facts: &LangFactMap,
+    caller: &LangFileFacts,
+    module: &str,
+    pkg_name: &str,
+    alias_needed: Option<&str>,
+) -> Option<bool> {
+    let names = caller.go_names.as_deref()?;
+    let mut matched = false;
+    let mut unique = true;
+    for (import_path, aliases) in &names.go_import_aliases {
+        let alias_ok = match alias_needed {
+            Some(want) => {
+                aliases.contains(&Some(want.to_owned()))
+                    || (aliases.contains(&None) && pkg_name == want)
+            }
+            None => aliases.contains(&Some(".".to_owned())),
+        };
+        if !alias_ok {
+            continue;
+        }
+        let mods = facts.go_modules(&caller.path, import_path);
+        if mods.contains(&module) {
+            matched = true;
+            unique &= mods.len() == 1 && !facts.suffix_modules.contains(mods[0]);
+        }
+    }
+    matched.then_some(unique)
 }

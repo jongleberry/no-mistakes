@@ -4,6 +4,8 @@ mod matching;
 mod parse;
 #[path = "go_retention.rs"]
 mod retention;
+#[path = "go_retention_embed.rs"]
+mod retention_embed;
 #[path = "go_retention_resolve.rs"]
 mod retention_resolve;
 #[path = "go_retention_sort.rs"]
@@ -18,12 +20,19 @@ pub(crate) use aliases::normalize;
 use std::collections::BTreeSet;
 use tree_sitter::{Node, Tree};
 
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(super) enum EmbedTarget {
+    Local(String),
+    Qualified(String, String),
+    Opaque,
+}
+
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub(crate) struct Types {
     package: String,
     sort_calls: Vec<retention_sort::SortArg>,
     concrete: Vec<String>,
-    embeds: Vec<(String, Option<String>)>,
+    embeds: Vec<(String, EmbedTarget)>,
     generic_owners: BTreeSet<String>,
     pub(crate) unsupported_interfaces: Vec<String>,
     interfaces: Vec<(String, Vec<Method>)>,
@@ -79,6 +88,9 @@ fn record_type_spec(facts: &mut Types, spec: Node<'_>, source: &str) -> Option<(
         record_embeds(name, ty, source, &mut facts.embeds);
     }
     if generic || alias {
+        if generic && !alias {
+            facts.generic_owners.insert(name.into());
+        }
         if ty.kind() == "interface_type" {
             facts
                 .opaque_requirements

@@ -17,7 +17,7 @@ fn rule(rule_id: &str) -> RuleDef {
         scope: Some(RuleScope::Repository),
         include: Vec::new(),
         exclude: Vec::new(),
-        options: serde_yaml::Value::Null,
+        options: Default::default(),
         severity: RuleSeverity::Error,
         report_unused_allow_entries: None,
     }

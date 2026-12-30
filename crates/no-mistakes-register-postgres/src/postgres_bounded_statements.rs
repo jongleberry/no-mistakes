@@ -23,11 +23,13 @@ pub(crate) use no_mistakes_postgres_rules::bounded_statements::{
     compile_options, RuleOptions as Options,
 };
 
-pub(crate) fn application_advice_requested(options: &serde_yaml::Value) -> bool {
+pub(crate) fn application_advice_requested(
+    options: &no_mistakes_core::config::v2::schema::RuleOptions,
+) -> bool {
     body_advice_requested(options)
         || options
             .get("reportUnverifiedColumnBounds")
-            .and_then(serde_yaml::Value::as_bool)
+            .and_then(|value| value.as_bool())
             == Some(true)
 }
 

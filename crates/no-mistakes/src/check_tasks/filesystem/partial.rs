@@ -62,7 +62,7 @@ pub fn run(
                 .filter(|(_, rule)| {
                     rule.options
                         .get("language")
-                        .and_then(serde_yaml::Value::as_str)
+                        .and_then(|value| value.as_str())
                         == Some("rust")
                 })
                 .map(|(index, _)| index + 1)
@@ -131,8 +131,8 @@ fn needs_inventory(consumer: &str, config: &NoMistakesConfig) -> bool {
             config.rule_applications(consumer).iter().any(|rule| {
                 rule.options
                     .get("allow")
-                    .and_then(serde_yaml::Value::as_sequence)
-                    .is_some_and(|entries| !entries.is_empty())
+                    .and_then(|value| value.as_sequence())
+                    .is_some_and(|entries| entries.len() != 0)
             })
         }
         _ => false,

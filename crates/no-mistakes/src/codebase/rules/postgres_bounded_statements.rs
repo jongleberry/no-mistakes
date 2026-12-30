@@ -10,9 +10,9 @@ enum BodyPolicy {
 }
 
 #[doc(hidden)]
-pub fn body_bounds_requested(options: &serde_yaml::Value) -> bool {
+pub fn body_bounds_requested(options: &crate::config::v2::schema::RuleOptions) -> bool {
     options
         .get("materializedBodies")
-        .and_then(|value| serde_yaml::from_value::<BodyPolicy>(value.clone()).ok())
+        .and_then(|value| value.decode::<BodyPolicy>().ok())
         .is_some_and(|policy| policy != BodyPolicy::Ignore)
 }

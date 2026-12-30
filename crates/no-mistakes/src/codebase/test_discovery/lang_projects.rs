@@ -58,6 +58,10 @@ pub(super) fn language_projects(
         .collect()
 }
 
+pub(super) fn normalized_root(root: &Path, entry: &str) -> PathBuf {
+    crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(root, Path::new(entry)))
+}
+
 fn project_for(
     root: &Path,
     runner: TestRunner,
@@ -67,10 +71,7 @@ fn project_for(
     rails_roots: &std::collections::BTreeSet<PathBuf>,
 ) -> ConfigProject {
     let slash = entry.trim_end_matches('/');
-    let package_root = crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(
-        root,
-        Path::new(slash),
-    ));
+    let package_root = normalized_root(root, slash);
     let runner_project_arg = match runner {
         TestRunner::Cargo => Some(cargo_package_name(&package_root, slash)),
         TestRunner::Php => project_arg.map(str::to_string),

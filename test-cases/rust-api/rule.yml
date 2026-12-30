@@ -1,0 +1,5 @@
+rule: synthetic-limit
+options:
+  effort: low
+  limit: 7
+  labels: [on, "007"]

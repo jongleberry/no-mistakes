@@ -1,6 +1,5 @@
 use crate::config::v2::schema::NoMistakesConfig;
 use no_mistakes_register_quality::ts_graph::csp_allowed_origins::options::applications;
-use serde_yaml::Value;
 use std::path::PathBuf;
 
 fn loaded() -> (PathBuf, NoMistakesConfig) {
@@ -14,7 +13,7 @@ fn loaded() -> (PathBuf, NoMistakesConfig) {
 #[test]
 fn rejects_bad_effort_unanalyzable_origin_and_include_glob() {
     let (root, mut config) = loaded();
-    config.rules[0].options["effort"] = Value::String("nope".into());
+    config.rules[0].options["effort"] = "nope".into();
     let effort = applications(&root, &config, &[]).err().expect("bad effort");
     assert!(
         effort.to_string().contains("invalid options.effort"),
@@ -22,7 +21,7 @@ fn rejects_bad_effort_unanalyzable_origin_and_include_glob() {
     );
 
     let (root, mut config) = loaded();
-    config.rules[0].options["unanalyzable"] = Value::String("nope".into());
+    config.rules[0].options["unanalyzable"] = "nope".into();
     let mode = applications(&root, &config, &[])
         .err()
         .expect("bad unanalyzable");
@@ -32,8 +31,10 @@ fn rejects_bad_effort_unanalyzable_origin_and_include_glob() {
     );
 
     let (root, mut config) = loaded();
-    config.rules[0].options["selfOrigins"] =
-        Value::Sequence(vec![Value::String("not-an-origin".into())]);
+    config.rules[0]
+        .options
+        .set("selfOrigins", ["not-an-origin"])
+        .unwrap();
     let origin = applications(&root, &config, &[]).err().expect("bad origin");
     assert!(
         origin.to_string().contains("must be a valid origin"),
@@ -50,8 +51,10 @@ fn rejects_bad_effort_unanalyzable_origin_and_include_glob() {
 fn dedups_repeated_csp_file_paths() {
     let (root, mut config) = loaded();
     let path = "../headers-text/public/_headers";
-    config.rules[0].options["cspFiles"] =
-        Value::Sequence(vec![Value::String(path.into()), Value::String(path.into())]);
+    config.rules[0]
+        .options
+        .set("cspFiles", [path, path])
+        .unwrap();
     let apps = applications(&root, &config, &[]).unwrap();
     assert_eq!(apps.len(), 1);
     assert_eq!(apps[0].csp_files.len(), 1);

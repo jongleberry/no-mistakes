@@ -2,6 +2,7 @@ use super::findings::{source_findings, RuleContext};
 use super::unread::unreadable;
 use super::{options, scope::ConfigPaths, Allowlist, Inputs, TEST_NO_RETRIES};
 use anyhow::Result;
+use no_mistakes_core::codebase::ci_workflows::WorkflowYamlSource;
 use no_mistakes_core::codebase::ts_source::{relative_slash_path, SourceStore};
 use no_mistakes_core::config::v2::schema::RuleDef;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
@@ -15,7 +16,9 @@ pub(super) fn collect_workflow(
     sources: &SourceStore,
     commands: &[Vec<String>],
 ) -> Result<Vec<Location>> {
-    let document = sources.parse_yaml_path(path)?;
+    let document = sources
+        .parse_workflow_yaml(path)
+        .map_err(|error| anyhow::anyhow!(error.message))?;
     let source = sources.read_path(path)?;
     Ok(workflow::collect_from_parsed(&document, &source, commands))
 }

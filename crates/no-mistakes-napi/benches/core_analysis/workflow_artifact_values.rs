@@ -1,5 +1,5 @@
 use criterion::{black_box, Criterion};
-use no_mistakes::codebase::workflow_topology::{
+use no_mistakes_workflow_topology::workflow_topology::{
     artifact_types::ArtifactValue,
     artifact_values::{artifact_value, static_matrix_instance_count},
     value_primitives,

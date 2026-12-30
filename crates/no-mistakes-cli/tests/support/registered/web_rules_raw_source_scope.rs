@@ -13,7 +13,7 @@ fn run_all(
 fn fixture() -> tempfile::TempDir {
     let saved = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/performance/nextjs-raw-source-scope");
-    no_mistakes::test_support::materialize_saved_fixture(&saved)
+    no_mistakes_core::test_support::materialize_saved_fixture(&saved)
 }
 
 fn files(results: &CheckResults) -> Vec<String> {
@@ -43,7 +43,7 @@ fn assert_unknown_rule_directive(result: &CheckResults) {
 fn api_route_demand_keeps_react_parse_failures_incomplete_without_candidates() {
     let saved = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/check/react-analyze-suppressed-parse-error");
-    let fixture = no_mistakes::test_support::materialize_saved_fixture(&saved);
+    let fixture = no_mistakes_core::test_support::materialize_saved_fixture(&saved);
     let root = fixture.path().canonicalize().unwrap();
     let react_only = run_all(root.clone(), Some(root.join(".no-mistakes.yml")), None).unwrap();
     let with_api = run_all(root.clone(), Some(root.join("with-api.yml")), None).unwrap();

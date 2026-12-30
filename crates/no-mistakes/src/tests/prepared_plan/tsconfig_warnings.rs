@@ -34,9 +34,11 @@ impl PreparedTestPlanRequest {
             let absolute = no_mistakes::codebase::ts_resolver::normalize_path(
                 &crate::config::resolve(&self.root, Path::new(file)),
             );
+            let is_missing = deleted.contains(&absolute) || !absolute.exists();
             if configs.contains(&absolute)
+                || (!is_missing && is_compiler_config_name(&absolute))
                 || (file.ends_with(".json")
-                    && (deleted.contains(&absolute) || !absolute.exists())
+                    && is_missing
                     && self.is_deleted_compiler_config(&absolute, hunks.get(&absolute).copied()))
             {
                 plan.warnings.push(Warning {

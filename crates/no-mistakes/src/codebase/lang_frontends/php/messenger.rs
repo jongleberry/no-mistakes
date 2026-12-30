@@ -11,8 +11,9 @@ pub(super) fn link(facts: &mut LangFactMap, declarations: &Declarations) {
             continue;
         };
         let mut messages = BTreeSet::new();
+        let mut unknown = BTreeSet::new();
         for ty in names.messenger.values().filter(|ty| !ty.is_trait) {
-            let methods = effective_methods(ty, facts, declarations, &file.package);
+            let (methods, incomplete) = effective_methods(ty, facts, declarations, &file.package);
             let mut registered = false;
             for target in ty
                 .registrations
@@ -26,10 +27,18 @@ pub(super) fn link(facts: &mut LangFactMap, declarations: &Declarations) {
                     }
                     HandlerTarget::Method(name) => {
                         if let Some(method) = methods.get(name.as_str()) {
+                            if method.messages.is_empty() {
+                                unknown.insert(ty.line);
+                            }
                             messages.extend(method.messages.iter().cloned());
+                        } else if incomplete {
+                            // An unavailable base or trait may supply the selected method.
+                            unknown.insert(ty.line);
                         }
                     }
-                    HandlerTarget::Unknown => {}
+                    HandlerTarget::Unknown => {
+                        unknown.insert(ty.line);
+                    }
                 }
             }
             if !registered {
@@ -38,13 +47,16 @@ pub(super) fn link(facts: &mut LangFactMap, declarations: &Declarations) {
                 }
             }
         }
-        if !messages.is_empty() {
-            workers.push((file.path.clone(), messages));
+        if !messages.is_empty() || !unknown.is_empty() {
+            workers.push((file.path.clone(), messages, unknown));
         }
     }
-    for (path, messages) in workers {
+    for (path, messages, unknown) in workers {
         if let Some(file) = facts.files.get_mut(&path) {
             file.queue_workers.extend(messages);
+            if let Some(names) = &mut file.php_names {
+                names.unknown_handlers = unknown;
+            }
         }
     }
 }
@@ -54,7 +66,7 @@ pub(super) fn effective_methods<'a>(
     facts: &'a LangFactMap,
     declarations: &Declarations,
     package: &Option<String>,
-) -> BTreeMap<&'a str, &'a MessengerMethod> {
+) -> (BTreeMap<&'a str, &'a MessengerMethod>, bool) {
     let lookup = |name: &str| {
         let (_, path) = declarations
             .get(name)?
@@ -68,7 +80,9 @@ pub(super) fn effective_methods<'a>(
             .messenger
             .get(name)
     };
-    methods(ty, &lookup, &mut BTreeSet::new())
+    let mut incomplete = false;
+    let resolved = methods(ty, &lookup, &mut BTreeSet::new(), &mut incomplete);
+    (resolved, incomplete)
 }
 
 // PHP gives a class's own methods precedence over traits, then the parent.
@@ -77,18 +91,23 @@ fn methods<'a>(
     ty: &'a MessengerType,
     lookup: &impl Fn(&str) -> Option<&'a MessengerType>,
     visiting: &mut BTreeSet<*const MessengerType>,
+    incomplete: &mut bool,
 ) -> BTreeMap<&'a str, &'a MessengerMethod> {
     let mut result = BTreeMap::new();
     if !visiting.insert(std::ptr::from_ref(ty)) {
         return result;
     }
-    if let Some(parent) = ty.parent.as_deref().and_then(lookup) {
-        result = methods(parent, lookup, visiting);
+    if let Some(name) = ty.parent.as_deref() {
+        if let Some(parent) = lookup(name) {
+            result = methods(parent, lookup, visiting, incomplete);
+        } else {
+            *incomplete = true;
+        }
     }
     let mut selected = BTreeMap::new();
     for name in &ty.traits {
         if let Some(used) = lookup(name) {
-            let supplied = methods(used, lookup, visiting);
+            let supplied = methods(used, lookup, visiting, incomplete);
             for (alias, (owner, original)) in &ty.aliases {
                 if owner.as_ref().is_none_or(|owner| owner == name) {
                     if let Some(method) = supplied.get(original.as_str()) {
@@ -97,6 +116,8 @@ fn methods<'a>(
                 }
             }
             result.extend(supplied);
+        } else {
+            *incomplete = true;
         }
     }
     result.extend(selected);

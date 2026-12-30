@@ -9,12 +9,21 @@ impl Options {
         mut self,
         path: &Path,
     ) -> Self {
+        let path = self.standalone_config_path.as_deref().unwrap_or(path);
         let include_gap = retain_readable(&mut self.include);
         let exclude_gap = retain_readable(&mut self.exclude);
         if include_gap || exclude_gap {
             record_unresolved_vitest_projects(path, 1);
             self.unread_include |= include_gap;
             self.unread_exclude |= exclude_gap;
+        }
+        for (key, unread) in [
+            ("include", self.unread_include && self.include.is_some()),
+            ("exclude", self.unread_exclude),
+        ] {
+            if unread {
+                crate::integration_tests::runner_config::record_vitest_pattern_gap(path, key);
+            }
         }
         self
     }

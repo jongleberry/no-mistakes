@@ -28,6 +28,8 @@ pub(crate) struct SubjectSymbols {
     pub laravel_workers: Vec<String>,
     pub laravel_events: BTreeSet<String>,
     pub messenger: BTreeMap<String, MessengerType>,
+    pub unknown_dispatches: BTreeSet<usize>,
+    pub unknown_handlers: BTreeSet<usize>,
     pub php_dispatches: BTreeSet<String>,
     pub php_imports: BTreeSet<String>,
     pub php_function_declarations: BTreeSet<String>,
@@ -48,6 +50,8 @@ pub(crate) struct SubjectSymbols {
 pub(crate) struct MessengerType {
     pub start: usize,
     pub is_trait: bool,
+    pub line: usize,
+    pub interfaces: Vec<String>,
     pub traits: Vec<String>,
     pub aliases: BTreeMap<String, (Option<String>, String)>,
     pub parent: Option<String>,

@@ -122,6 +122,7 @@ pub fn run_application(
         root,
         &paths,
         options.limits.count_optional_chaining,
+        options.limits.include_generated,
         facts,
         sources,
     )?

@@ -21,12 +21,10 @@ export function queueEdges(
 export function queueRelated(
   options: WithInvocationOptions<QueueRelatedOptions>,
 ): Promise<QueueEdge[]>;
+export type QueueCheckResult = QueueCheckFinding[] | WithInvocationResult<QueueCheckReport>;
 export function queueCheck(
   options: WithInvocationOptions<QueueCheckOptions & { includeDiagnostics: true }>,
 ): Promise<WithInvocationResult<QueueCheckReport>>;
 export function queueCheck(
-  options?: WithInvocationOptions<QueueCheckOptions & { includeDiagnostics?: false }>,
-): Promise<QueueCheckFinding[]>;
-export function queueCheck(
   options?: WithInvocationOptions<QueueCheckOptions>,
-): Promise<QueueCheckFinding[] | WithInvocationResult<QueueCheckReport>>;
+): Promise<QueueCheckResult>;

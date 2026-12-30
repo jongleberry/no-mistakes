@@ -34,6 +34,14 @@ setup adds tests to a plan or impact report. The diagnostic identifies the
 expression and suggests a static rewrite. In generic plans, `--include-glob`
 limits this diagnostic to setup fallbacks that contribute a matching test.
 
+When `jest-callback-scope` appears, compare the returned settings with
+`jest --listTests --config <config>`. A readable callback can narrow the
+default matches. Both runners fall back if a statement before the return
+can change or expose a returned setting, or if the planner cannot rule
+that out. Check aliases, containing objects and helpers, including helpers
+passed to other functions. Keep the returned settings separate from that
+work. Unrelated logging, environment loading and plugin setup can stay.
+
 ## Wide plans
 
 All frameworks and the combined plan recommend running the full suite
@@ -277,8 +285,9 @@ Key flags:
   config file changes (package.json, tsconfig.json, etc.) or when a lockfile
   diff cannot be parsed; does not trigger for ordinary source files that happen
   to have no test dependents.
-- `--format paths|json|commands|explain|markdown|md` — `paths` for shell
-  substitution, `json` for agents, `commands` for runnable invocations,
+- `--format paths|json|compact-json|commands|explain|markdown|md` — `paths`
+  for shell substitution, `json` for agents, `compact-json` for opt-in compact
+  JSON v1 (`compactVersion: 1`), `commands` for runnable invocations,
   `explain` for deterministic changed-file inventory (including files with no
   selected tests), confidence, dependency-path, edge provenance, fallback, and
   warning output, and `markdown` (alias `md`) for a rendered summary.
@@ -295,6 +304,9 @@ Key flags:
 `fullSuiteTriggers.projects` can scope a configured trigger to runner projects:
 
 ```yaml
+projects:
+  database-resources:
+    root: .
 testPlan:
   vitest:
     fullSuiteTriggers:

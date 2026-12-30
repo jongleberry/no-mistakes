@@ -28,15 +28,23 @@ pub fn collect_report(
     root: &Path,
     files: &[PathBuf],
     count_optional_chaining: bool,
+    include_generated: bool,
     facts: Option<&CheckFactMap>,
     sources: &SourceStore,
 ) -> Result<ComplexityReport> {
-    let inputs = collect_inputs(root, files, count_optional_chaining, facts, sources)?;
+    let inputs = collect_inputs(
+        root,
+        files,
+        count_optional_chaining,
+        include_generated,
+        facts,
+        sources,
+    )?;
     let mut functions = Vec::new();
     let mut unanalyzable = Vec::new();
     let mut files_analyzed = 0usize;
     for input in inputs {
-        files_analyzed += usize::from(input.unanalyzable.is_empty());
+        files_analyzed += usize::from(!input.skipped_generated && input.unanalyzable.is_empty());
         functions.extend(input.functions);
         unanalyzable.extend(input.unanalyzable.into_iter().map(|finding| {
             ComplexityUnanalyzableFile {

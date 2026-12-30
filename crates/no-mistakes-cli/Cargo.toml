@@ -36,26 +36,11 @@ no-mistakes-register-postgres.workspace = true
 no-mistakes-rules-graph-policy.workspace = true
 no-mistakes-register-ops.workspace = true
 no-mistakes-test-plan.workspace = true
-no-mistakes-ts-facts.workspace = true
-oxc_ast = "0.164.0"
 no-mistakes-invocation.workspace = true
-serde = { version = "1", features = ["derive", "rc"] }
-serde_json = "1"
-serde_yaml.workspace = true
-toml = { version = "1.1", default-features = false, features = ["std", "parse", "serde"] }
-ruff_python_ast = "0.0.25"
-ruff_text_size = "0.0.25"
-syn = { version = "3", default-features = false, features = ["parsing", "printing", "full", "visit"] }
-tree-sitter = "=0.27.3"
 no-mistakes-core.workspace = true
-no-mistakes-rule-kernel = { workspace = true, features = ["clap"] }
 anyhow = "1"
 clap = { version = "4", features = ["derive"] }
 ctor = { version = "1.0.6", default-features = false }
-globset = "0.4"
-ignore = "0.4"
-rayon = "1.10"
-regex = "1"
 
 [target.'cfg(unix)'.dev-dependencies]
 libc = "0.2"
@@ -75,8 +60,15 @@ no-mistakes-rules-tsconfig-gate.workspace = true
 no-mistakes-postgres-rules.workspace = true
 no-mistakes-postgres-sql.workspace = true
 no-mistakes-rules-testing.workspace = true
-no-mistakes-ts-facts = { workspace = true, features = ["keyset-sql"] }
+no-mistakes-rule-kernel = { workspace = true, features = ["clap"] }
 no-mistakes-ts-analysis = { workspace = true }
+globset = "0.4"
+ignore = "0.4"
+rayon = "1.10"
+regex = "1"
+serde = { version = "1", features = ["derive", "rc"] }
+serde_yaml.workspace = true
+toml = { version = "1.1", default-features = false, features = ["std", "parse", "serde"] }
 oxc_allocator = "0.164.0"
 oxc_ast = "0.164.0"
 oxc_ast_visit = "0.164.0"

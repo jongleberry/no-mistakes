@@ -3,6 +3,7 @@ use super::ast_extract::literal_setup;
 use super::{JestProjectEntry, JestRawOptions};
 use crate::integration_tests::types::VitestSetupField;
 use anyhow::{Context, Result};
+use no_mistakes_testing_engine::vitest_project_merge::ModuleExtensions;
 use serde_json::{Map, Value};
 use std::path::Path;
 
@@ -39,6 +40,10 @@ pub(super) fn package_json_is_project(source: &str) -> bool {
 
 fn parse_json_object(object: &Map<String, Value>, path: &Path) -> Result<JestRawOptions> {
     let mut options = JestRawOptions::default();
+    if let Some(value) = object.get("moduleFileExtensions") {
+        options.module_extensions =
+            ModuleExtensions::Known(json_string_array(value, "moduleFileExtensions")?);
+    }
     parse_json_matchers(object, &mut options, path);
     parse_json_setups(object, path, &mut options)?;
     if let Some(mapper) = object.get("moduleNameMapper") {

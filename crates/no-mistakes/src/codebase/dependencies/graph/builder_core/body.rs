@@ -122,14 +122,11 @@
         let sources = graph_files.import_sources(facts);
         let files = sources.as_ref();
         for file in files {
-            edge_state
-                .forward
-                .entry(NodeId::file_in(&edge_inputs.interner, file))
-                .or_default();
+            edge_state.forward.entry(NodeId::file_in(&edge_inputs.interner, file)).or_default();
         }
         let parsed_imports = parsed_imports_for_plan(plan, files, facts)?;
         crate::invocation::check_timeout()?;
-        let mut fact_diagnostics = graph_fact_diagnostics(fact_plan, files, facts);
+        let mut fact_diagnostics = graph_fact_diagnostics(fact_plan, files, facts, root, graph_files, &resolver);
         for (path, gap) in component_gaps {
             fact_diagnostics.component_resource_gaps.entry(path).or_insert(gap);
         }
@@ -151,7 +148,7 @@
             interner: edge_inputs.interner.clone(),
             ..edge_inputs
         };
-        let (import_targets, edge_roles, dotnet_diagnostics) = collect_and_merge_all_edges(
+        let (import_targets, mut edge_roles, dotnet_diagnostics) = collect_and_merge_all_edges(
             &edge_inputs,
             playwright_snapshot,
             facts,
@@ -164,6 +161,11 @@
             workspace,
             edge_state.as_maps(),
         )?;
+        if plan.imports {
+            builder_core_components::add_script_edges(
+                &fact_diagnostics, &mut edge_state.forward, &mut edge_roles,
+            );
+        }
         let class_ancestry = if plan.extends || plan.calls {
             class_ancestry_for_graph(
                 &edge_inputs,

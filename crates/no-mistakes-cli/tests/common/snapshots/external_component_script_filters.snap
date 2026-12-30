@@ -1,0 +1,261 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "asset": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "Inline.vue",
+          "line": 1,
+          "message": "cannot check dependencies in component script: 1:15: syntax error: Unexpected token",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "<script>const = ;</script>",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "both": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "Broken.vue",
+          "line": 1,
+          "message": "cannot check calls in component script: 1:7: syntax error: Unexpected token",
+          "rule": "forbidden-calls",
+          "sourceLine": "<script src=\"./scripts/broken.ts\"></script>",
+          "target": "unknown component script"
+        },
+        {
+          "file": "Missing.vue",
+          "line": 1,
+          "message": "cannot check calls in component script: cannot resolve external component script ./scripts/missing.ts",
+          "rule": "forbidden-calls",
+          "sourceLine": "<script src=\"./scripts/missing.ts\"></script>",
+          "target": "unknown component script"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "entry.ts",
+          "import": "fetch",
+          "line": 4,
+          "message": "forbidden call: global `fetch`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "fetch('control')",
+          "target": "global `fetch`"
+        },
+        {
+          "file": "scripts/view.ts",
+          "import": "fetch",
+          "line": 1,
+          "message": "forbidden call: global `fetch`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "fetch('active')",
+          "target": "global `fetch`"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "component": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "entry.ts",
+          "import": "fetch",
+          "line": 4,
+          "message": "forbidden call: global `fetch`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "fetch('control')",
+          "target": "global `fetch`"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "direct": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "scripts/broken.ts",
+          "line": 1,
+          "message": "cannot check calls in component script: 1:7: syntax error: Unexpected token",
+          "rule": "forbidden-calls",
+          "sourceLine": "const = ;",
+          "target": "unknown component script"
+        },
+        {
+          "file": "scripts/missing.ts",
+          "line": 1,
+          "message": "cannot check calls in component script: cannot resolve external component script ./scripts/missing.ts",
+          "rule": "forbidden-calls",
+          "target": "unknown component script"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "scripts/view.ts",
+          "import": "fetch",
+          "line": 1,
+          "message": "forbidden call: global `fetch`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "fetch('active')",
+          "target": "global `fetch`"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "import": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "Broken.vue",
+          "line": 1,
+          "message": "cannot check dependencies in component script: 1:7: syntax error: Unexpected token",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "<script src=\"./scripts/broken.ts\"></script>",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Inline.vue",
+          "line": 1,
+          "message": "cannot check dependencies in component script: 1:15: syntax error: Unexpected token",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "<script>const = ;</script>",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Missing.vue",
+          "line": 1,
+          "message": "cannot check dependencies in component script: cannot resolve external component script ./scripts/missing.ts",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "<script src=\"./scripts/missing.ts\"></script>",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "import-type": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "Inline.vue",
+          "line": 1,
+          "message": "cannot check dependencies in component script: 1:15: syntax error: Unexpected token",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "<script>const = ;</script>",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "neither": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "entry.ts",
+          "import": "fetch",
+          "line": 4,
+          "message": "forbidden call: global `fetch`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "fetch('control')",
+          "target": "global `fetch`"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "script": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "scripts/broken.ts",
+          "line": 1,
+          "message": "cannot check calls in component script: 1:7: syntax error: Unexpected token",
+          "rule": "forbidden-calls",
+          "sourceLine": "const = ;",
+          "target": "unknown component script"
+        },
+        {
+          "file": "scripts/missing.ts",
+          "line": 1,
+          "message": "cannot check calls in component script: cannot resolve external component script ./scripts/missing.ts",
+          "rule": "forbidden-calls",
+          "target": "unknown component script"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "entry.ts",
+          "import": "fetch",
+          "line": 4,
+          "message": "forbidden call: global `fetch`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "fetch('control')",
+          "target": "global `fetch`"
+        },
+        {
+          "file": "scripts/view.ts",
+          "import": "fetch",
+          "line": 1,
+          "message": "forbidden call: global `fetch`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "fetch('active')",
+          "target": "global `fetch`"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

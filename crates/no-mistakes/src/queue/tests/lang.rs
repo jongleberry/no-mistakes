@@ -170,6 +170,15 @@ fn symfony_handlers_match_only_their_messages() {
         "parent-invoke",
         "external-handles",
         "conditional",
+        "implements",
+        "extends",
+        "constant",
+        "inherited",
+        "envelope",
+        "wrap",
+        "local",
+        "local-envelope",
+        "case",
         "anonymous",
         "enum",
         "trait-precedence",
@@ -178,6 +187,10 @@ fn symfony_handlers_match_only_their_messages() {
             .join("../../fixtures/server-queues-lang")
             .join(format!("symfony-{case}"));
         let report = analyze_project(&root, None, &[]).unwrap();
+        if case == "local-envelope" {
+            assert_eq!(report.producers.len(), 2);
+            assert!(report.diagnostics.is_empty());
+        }
         let findings: Vec<_> = report
             .check
             .iter()
@@ -192,10 +205,84 @@ fn symfony_handlers_match_only_their_messages() {
             report.workers.len(),
             match case {
                 "multiple" | "method-pair" => 2,
-                "unknown-method" | "missing-method" => 0,
+                "missing-method" => 0,
                 _ => 1,
             },
             "{case}"
         );
     }
+}
+
+#[test]
+fn symfony_opaque_messages_abstain_only_on_the_opposite_side() {
+    for case in [
+        "opaque-dispatch",
+        "reassigned",
+        "opaque-handler",
+        "typed-opaque-handler",
+        "opaque-selector",
+    ] {
+        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/server-queues-lang")
+            .join(format!("symfony-{case}"));
+        let report = analyze_project(&root, None, &[]).unwrap();
+        let notes = report
+            .diagnostics
+            .iter()
+            .filter(|note| note.kind == crate::queue::DiagnosticKind::MessengerGap)
+            .count();
+        assert_eq!(notes, 1, "{case}");
+        if matches!(
+            case,
+            "opaque-handler" | "typed-opaque-handler" | "opaque-selector"
+        ) {
+            assert!(report.workers.is_empty());
+            assert!(report.check.is_empty());
+        } else {
+            assert_eq!(report.check.len(), 1, "{case}");
+            assert_eq!(report.check[0].job.as_deref(), Some("App.Missing"));
+        }
+    }
+}
+
+#[test]
+fn symfony_uncertain_bindings_and_factory_results_are_unknown() {
+    for (case, count) in [("factory", 4), ("bindings", 9)] {
+        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/server-queues-lang")
+            .join(format!("symfony-{case}"));
+        let report = analyze_project(&root, None, &[]).unwrap();
+        assert!(
+            report.producers.is_empty(),
+            "{case}: {:?}",
+            report.producers
+        );
+        assert!(report.check.is_empty(), "{case}: {:?}", report.check);
+        assert_eq!(report.diagnostics.len(), count, "{case}");
+        assert!(report
+            .diagnostics
+            .iter()
+            .all(|d| d.message.contains("unmatched-worker")));
+    }
+}
+
+#[test]
+fn symfony_event_receivers_leave_unmatched_workers_visible() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/server-queues-lang/symfony-receivers");
+    let report = analyze_project(&root, None, &[]).unwrap();
+    assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
+    let findings: Vec<_> = report
+        .check
+        .iter()
+        .map(|f| (f.kind.as_str(), f.job.as_deref()))
+        .collect();
+    assert_eq!(
+        findings,
+        [
+            ("unmatched-producer", Some("App.TypedJob")),
+            ("unmatched-producer", Some("App.UntypedJob")),
+            ("unmatched-worker", Some("App.Work")),
+        ]
+    );
 }

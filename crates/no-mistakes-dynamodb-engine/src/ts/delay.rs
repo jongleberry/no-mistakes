@@ -39,6 +39,17 @@ impl Timers {
         self.bindings.get(&id.span.start).copied()
     }
 
+    pub(crate) fn binding_at(&self, start: u32) -> Option<u32> {
+        self.bindings.get(&start).copied()
+    }
+
+    pub(crate) fn binding_id(&self, decl_start: u32) -> u32 {
+        self.bindings
+            .get(&decl_start)
+            .copied()
+            .unwrap_or(decl_start)
+    }
+
     pub(crate) fn same_binding_at(&self, start: usize, binding: u32) -> bool {
         u32::try_from(start).is_ok_and(|offset| self.bindings.get(&offset) == Some(&binding))
     }

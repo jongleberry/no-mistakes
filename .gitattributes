@@ -135,3 +135,8 @@ test-cases/rules/test-no-duplicate-bodies/review/include-scope/spec/lf.test.js t
 # The embedded skill copies are parsed at runtime; CRLF would break their frontmatter.
 crates/no-mistakes/skills/**/SKILL.md text eol=lf
 plugins/*/skills/*/SKILL.md text eol=lf
+
+# Preserve the mixed C# line breaks used to check generated headers.
+test-cases/rules/complexity/fixture/declaration-headers/mixed.cs -text -whitespace
+# Store readable text in Git and check out a BOM-marked UTF-16 C# source.
+test-cases/rules/complexity/fixture/declaration-headers/generated.cs text working-tree-encoding=UTF-16 eol=crlf

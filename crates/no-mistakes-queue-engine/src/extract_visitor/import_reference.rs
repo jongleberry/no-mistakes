@@ -96,8 +96,8 @@ impl QueueVisitor<'_> {
 }
 
 impl<'a> QueueVisitor<'a> {
-    /// `export default new Queue("name")` has no binding. Only a held default
-    /// import looks it up.
+    /// `export default new Queue("name")` has no binding. Both held default imports
+    /// and direct namespace calls such as `queues.default.add(...)` look it up.
     pub(crate) fn note_default_queue(&mut self, value: &Expression<'a>) {
         let Expression::NewExpression(queue) = value else {
             return;

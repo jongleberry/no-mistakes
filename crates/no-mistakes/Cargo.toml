@@ -31,7 +31,6 @@ exclude = [
     "!/src/codebase/rules/markdown_eval_tests/mod.rs",
     "!/src/codebase/testing_analysis/discovered_tests.rs",
     "!/src/integration_tests.rs",
-    "!/src/playwright/playwright_tests.rs",
 ]
 
 [lints]
@@ -101,7 +100,6 @@ oxc_allocator = "0.164.0"
 oxc_ast = "0.164.0"
 oxc_ast_visit = "0.164.0"
 oxc_jsdoc = "0.164.0"
-oxc_parser = "0.164.0"
 oxc_span = "0.164.0"
 oxc_syntax = { version = "0.164.0", features = ["to_js_string"] }
 proc-macro2 = { version = "1", default-features = false, features = ["span-locations"] }
@@ -141,11 +139,10 @@ tree-sitter-go = "=0.25.0"
 peg = "0.8.6"
 tree-sitter-java = "=0.23.5"
 tree-sitter-kotlin-ng = "=1.1.0"
-tree-sitter-php = "=0.25.2"
+tree-sitter-php = "=0.26.0"
 tree-sitter-ruby = "=0.23.1"
 tree-sitter-rust = "=0.24.2"
 tree-sitter-swift = "=0.7.4"
-wait-timeout = "0.2"
 tempfile = "3"
 # Keep aligned with the OXC group above; its AST/string types are shared.
 oxc_semantic = "0.164.0"
@@ -161,3 +158,5 @@ signal-hook = "0.4"
 [dev-dependencies]
 criterion = { package = "codspeed-criterion-compat", version = "=5.0.1", default-features = false, features = ["cargo_bench_support", "rayon"] }
 insta = "1.49.0"
+oxc_parser = "0.164.0"
+wait-timeout = "0.2"

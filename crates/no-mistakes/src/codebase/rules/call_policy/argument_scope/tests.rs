@@ -285,8 +285,19 @@ fn component_arguments_share_one_parse_and_require_selected_facts() {
     let maps = collect_check_fact_batch_with_session(&session, vec![request(), request()]);
     let counts = crate::ast::finish_parse_count(root);
     assert_eq!(counts.get(&selected), Some(&1), "{counts:?}");
-    assert!(!counts.contains_key(&excluded));
+    // An excluded owner can load an included script. Share its graph parse
+    // across requests while keeping argument collection scoped to the target.
+    assert_eq!(counts.get(&excluded), Some(&1), "{counts:?}");
     for mut facts in maps {
+        assert!(facts
+            .ts
+            .get(&excluded)
+            .unwrap()
+            .ts
+            .module_bindings
+            .as_ref()
+            .is_none_or(|module| module.call_arguments.is_none()));
+        facts.ts.remove(&excluded);
         assert!(argument_facts_covered(root, &config, &facts));
         facts.ts.remove(&selected);
         assert!(!argument_facts_covered(root, &config, &facts));

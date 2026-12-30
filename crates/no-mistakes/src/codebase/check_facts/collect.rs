@@ -59,6 +59,7 @@ fn collect_check_facts_inner(
     let playwright = playwright.as_ref();
     let mut graph_plan = CheckFactPlan {
         postgres_importer_evidence: plan.needs_sql_importers(),
+        component_calls: plan.component_calls.clone(),
         forbidden_call_arguments: plan.forbidden_call_arguments.clone(),
         graph: plan.graph,
         call_site_paths: plan.call_site_paths.clone(),

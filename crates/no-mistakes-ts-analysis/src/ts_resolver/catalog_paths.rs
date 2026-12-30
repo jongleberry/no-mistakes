@@ -130,6 +130,14 @@ impl CatalogBuilder<'_> {
         if self.reference_visibility.unwrap_or(&self.visible).contains(path) {
             return true;
         }
+        if let Some(sources) = self.sources.filter(|s| s.has_directory_links()) {
+            if sources
+                .project_linked_path(path)
+                .is_some_and(|target| self.visible.contains(&target))
+            {
+                return true;
+            }
+        }
         // Only a path that is its own real path can be the target of a visible
         // symlink. Most misses do not exist, so they never canonicalize the inventory.
         real_path(path).is_some_and(|real| real == path) && self.visible_real().contains(path)

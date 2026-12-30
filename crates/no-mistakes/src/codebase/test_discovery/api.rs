@@ -93,7 +93,8 @@ pub fn discover_tests_from_prepared_projects(
     let mut discovered = discover_from_projects_from_files(
         DiscoveryRequest::new(root, config, runner, visible_paths, tsconfig)
             .with_swift_facts(prepared.swift_facts.as_ref())
-            .with_sources(sources),
+            .with_sources(sources)
+            .with_linked_tests((!prepared.linked_discovery_tests.is_empty()).then_some(&prepared.linked_discovery_tests)),
         projects,
         match runner {
             TestRunner::Vitest => Some(TestRunner::Playwright),

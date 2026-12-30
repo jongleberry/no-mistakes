@@ -121,3 +121,44 @@ pub(super) fn reaches_unread_markdown(
                 .is_empty()
         })
 }
+
+pub(super) fn component_gaps(
+    root: &std::path::Path,
+    graph: &no_mistakes_core::codebase::dependencies::graph::DepGraph,
+    reached: &no_mistakes_core::fx::PathSet,
+    allowed: Option<&std::collections::HashSet<EdgeKind>>,
+) -> Vec<RuleFinding> {
+    use no_mistakes_core::codebase::ts_source::{is_component, relative_slash_path};
+    if allowed.is_some_and(|edges| {
+        !edges.iter().any(|kind| {
+            matches!(
+                kind,
+                EdgeKind::Import
+                    | EdgeKind::Require
+                    | EdgeKind::DynamicImport
+                    | EdgeKind::WorkspaceImport
+                    | EdgeKind::TypeImport
+                    | EdgeKind::WorkspaceTypeImport
+                    | EdgeKind::Call
+                    | EdgeKind::AssetImport
+            )
+        })
+    }) {
+        return Vec::new();
+    }
+    graph
+        .component_script_gaps(allowed.is_none_or(|edges| edges.contains(&EdgeKind::Import)))
+        .into_iter()
+        .filter(|(path, _, _)| is_component(path) && reached.contains(*path))
+        .map(|(path, _, reason)| RuleFinding {
+            rule: RULE_ID.into(),
+            file: relative_slash_path(root, path),
+            line: 1,
+            message: format!("cannot check dependencies in component script: {reason}"),
+            target: Some("unanalyzable".into()),
+            import: None,
+            causes: Vec::new(),
+            uncovered_lines: Vec::new(),
+        })
+        .collect()
+}

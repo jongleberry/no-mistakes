@@ -67,7 +67,7 @@ impl Loads {
         let constant = source[name.byte_range()].strip_prefix(':')?;
         valid_constant(constant).then_some(())?;
         let namespace = namespace(source, scope)?;
-        Some(super::zeitwerk::zeitwerk_rel(&format!(
+        Some(super::zeitwerk::autoload_rel(&format!(
             "{namespace}::{constant}"
         )))
     }

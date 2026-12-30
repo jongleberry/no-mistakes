@@ -77,7 +77,8 @@ pub(super) fn link(
             .expect("recorded controller")
             .messenger[&controller.qualified];
         let mut output = LangFileFacts::default();
-        for (name, method) in effective_methods(ty, facts, declarations, &file.package) {
+        let (methods, _) = effective_methods(ty, facts, declarations, &file.package);
+        for (name, method) in methods {
             if name == "__invoke" && method.routes.is_empty() {
                 for prefix in &controller.prefixes {
                     prefix.emit(&empty, &controller.name, &mut output);

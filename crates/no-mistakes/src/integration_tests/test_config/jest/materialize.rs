@@ -9,8 +9,10 @@ use crate::integration_tests::types::{
     ConfigProject, DeadlineInheritance, ModuleNameMapping, VitestSetupDependency,
 };
 use anyhow::Result;
+use no_mistakes_testing_engine::vitest_project_merge::{
+    ModuleExtensions, RunConfig, RuntimeAliases,
+};
 use std::path::{Path, PathBuf};
-
 pub(super) struct MaterializeContext<'a> {
     pub(super) root: &'a Path,
     pub(super) raw_config: &'a str,
@@ -33,6 +35,12 @@ pub(super) fn inherit_root_options(
     parent_path: &Path,
     parent_root_dir: &Path,
 ) {
+    if matches!(child.module_extensions, ModuleExtensions::Inherit) {
+        child.module_extensions = parent.module_extensions.clone();
+    }
+    child
+        .imported_configs
+        .extend(parent.imported_configs.iter().cloned());
     for setup in &parent.global_setup {
         let mut inherited = setup.clone();
         inherited.resolution_base = parent_root_dir.to_path_buf();
@@ -65,17 +73,19 @@ pub(super) fn materialize_project(
     let effective_root_dir =
         resolve_effective_root_dir(ctx.config_dir, options.root_dir.as_deref());
     let effective_roots = resolve_roots(ctx.root, &effective_root_dir, options.roots.as_deref());
-    let scope_dir = if effective_roots.len() == 1 {
-        &effective_roots[0]
-    } else {
-        &effective_root_dir
+    let linked = crate::integration_tests::runner_config::linked_visible_files(
+        "jest",
+        ctx.raw_config,
+        options.display_name.as_deref(),
+        &effective_roots,
+        ctx.visible_files,
+    );
+    let scope_dir = match effective_roots.as_slice() {
+        [only] => only,
+        _ => &effective_root_dir,
     };
     let scope = relative_slash_path(ctx.root, scope_dir);
-    let scope = if scope.is_empty() {
-        ".".to_string()
-    } else {
-        scope
-    };
+    let scope = if scope.is_empty() { ".".into() } else { scope };
 
     let mut compiler = super::matchers::JestPatterns {
         path: ctx.root.join(ctx.raw_config),
@@ -86,7 +96,7 @@ pub(super) fn materialize_project(
         &effective_root_dir,
         &effective_roots,
         &options,
-        ctx.visible_files,
+        linked.as_ref().or(ctx.visible_files),
         &mut compiler,
     )?;
     let unproven_include = if options.widen_for_plan {
@@ -115,13 +125,20 @@ pub(super) fn materialize_project(
         })
         .collect::<Vec<_>>();
     let mapper_resolver = ModuleNameMapperResolver::new(ctx.resolver, &module_name_mapper)?;
-
-    let jest = ctx
+    let mut jest = ctx
         .with_matchers
         .then(|| super::judged::judged(&ctx, for_rules, &mapper_resolver))
         .transpose()?
         .map(Box::new);
 
+    if !matches!(options.module_extensions, ModuleExtensions::Inherit) {
+        jest.get_or_insert_default().module_extensions = options.module_extensions;
+    }
+    let imported = options
+        .imported_configs
+        .iter()
+        .map(|p| relative_slash_path(ctx.root, p))
+        .collect();
     let mut setups = Vec::new();
     for mut setup in options.setup_files.into_iter().chain(options.global_setup) {
         let base = if setup.resolution_base.as_os_str().is_empty() {
@@ -135,7 +152,7 @@ pub(super) fn materialize_project(
 
     Ok(ConfigProject {
         config: Some(ctx.raw_config.to_string()),
-        run_config: None,
+        run_config: RunConfig::with_imported(None, imported),
         workspace: false,
         policy_name: options.display_name.clone(),
         runner_project_arg: options.display_name,
@@ -149,7 +166,7 @@ pub(super) fn materialize_project(
         any_folder: Default::default(),
         matcher_warnings: compiler.warnings,
         runtime_aliases: if options.mapper_unread || mapper_count != module_name_mapper.len() {
-            no_mistakes_testing_engine::vitest_project_merge::RuntimeAliases::Unknown
+            RuntimeAliases::Unknown
         } else {
             Default::default()
         },
@@ -164,32 +181,6 @@ pub(super) fn materialize_project(
     })
 }
 
-pub(super) fn normalize_and_resolve_setup(
-    setup: &mut VitestSetupDependency,
-    base: &Path,
-    root: &Path,
-    resolver: &dyn ImportResolution,
-) {
-    if let Some(specifier) = setup.specifier.as_mut() {
-        *specifier = expand_setup_specifier(specifier, base);
-    }
-    crate::integration_tests::resolve_setup_dependencies(
-        std::iter::once(setup),
-        base,
-        root,
-        resolver,
-    );
-}
-
-fn expand_setup_specifier(specifier: &str, root_dir: &Path) -> String {
-    if let Some(rest) = specifier.strip_prefix("<rootDir>/") {
-        if rest.starts_with("../") || rest.starts_with("./") {
-            return rest.to_string();
-        }
-        return format!("./{rest}");
-    }
-    if specifier.contains("<rootDir>") {
-        return expand_root_dir_in_value(specifier, root_dir);
-    }
-    specifier.to_string()
-}
+mod setup;
+use setup::expand_setup_specifier;
+pub(super) use setup::normalize_and_resolve_setup;

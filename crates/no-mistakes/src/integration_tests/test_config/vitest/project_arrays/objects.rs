@@ -29,6 +29,7 @@ mod properties;
 mod property_options;
 mod setup_dependencies;
 mod setup_imports;
+mod setup_paths;
 pub(super) mod spread_keys;
 mod static_members;
 

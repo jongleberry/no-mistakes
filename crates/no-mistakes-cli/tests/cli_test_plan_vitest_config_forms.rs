@@ -1,8 +1,7 @@
 // no-mistakes-disable-file test-correspondence: CLI subprocess test exercises the compiled no-mistakes binary
 use crate::common::{run, stdout};
 use no_mistakes::tests::TestPlan;
-use std::fmt::Write;
-use std::path::PathBuf;
+use std::{fmt::Write, path::PathBuf};
 
 const FORMS: &str = "vitest-config-forms";
 const ROOTS: &str = "vitest-config-roots";
@@ -72,7 +71,11 @@ fn every_vitest_config_form_is_read_or_reported() {
     for form in forms(FORMS) {
         writeln!(text, "## {form}").unwrap();
         for changed in ["src/price.ts", "vitest.setup.ts"] {
-            text.push_str(&describe(FORMS, &form, changed));
+            let output = describe(FORMS, &form, changed);
+            if matches!(form.as_str(), "function" | "function-changed" | "function-initializer" | "function-initializer-push") {
+                assert!(!output.contains("vitest-setup-dynamic"), "{form}: {output}");
+            }
+            text.push_str(&output);
         }
     }
     insta::assert_snapshot!("vitest_config_forms_plan", text);
@@ -148,6 +151,8 @@ fn an_ordinary_vitest_config_keeps_the_tests_planned_before() {
         "vitest.setup.ts",
     ];
     let text = describe_against_saved(ORDINARY, &kept, &[]);
+    let asset = describe(ORDINARY, "env-dotenv", "theme.css");
+    assert!(asset.contains("vitest-setup-dynamic") && asset.contains("lib/money.test.ts"), "{asset}");
     insta::assert_snapshot!("vitest_config_ordinary_plan", text);
 }
 

@@ -1,3 +1,19 @@
+fn record_fastapi_mount_handlers(
+    facts: &mut LangFactMap,
+    file: &Path,
+    line: usize,
+    source: &Path,
+    raw_routes: &[&crate::codebase::lang_frontends::http_evidence::NativeRouteFact],
+) {
+    if let Some(owner) = facts.files.get_mut(file) {
+        owner.mount_handlers.entry(line).or_default().extend(
+            raw_routes
+                .iter()
+                .map(|route| (source.to_path_buf(), (*route).clone())),
+        );
+    }
+}
+
 fn fastapi_prefixes_for(
     node: &(PathBuf, String),
     names: &BTreeMap<PathBuf, Names>,
@@ -7,7 +23,7 @@ fn fastapi_prefixes_for(
     gaps: &mut FastApiGaps,
 ) -> (BTreeSet<String>, bool) {
     use crate::codebase::lang_frontends::http_evidence::join_route_prefix;
-    let mut keep_raw = unreadable.contains(node);
+    let mut keep_raw = unreadable.contains_key(node);
     let Some(edges) = incoming.get(node) else {
         return (BTreeSet::new(), keep_raw);
     };
@@ -68,80 +84,6 @@ fn fastapi_prefixes_for(
     (out, keep_raw)
 }
 
-fn collect_fastapi_mounts(
-    facts: &LangFactMap,
-    names: &BTreeMap<PathBuf, Names>,
-    modules: &Modules,
-) -> (FastApiIncoming, FastApiUnreadable, FastApiGaps) {
-    let mut incoming: FastApiIncoming = BTreeMap::new();
-    let mut unreadable: FastApiUnreadable = BTreeSet::new();
-    let mut gaps = Vec::new();
-    for (source, scope) in names {
-        for inc in &scope.fastapi.includes {
-            let child = resolve_fastapi_ref(facts, names, modules, source, &inc.child);
-            let parent = resolve_fastapi_ref(facts, names, modules, source, &inc.parent);
-            if parent.is_none() && child.is_none() && scope.fastapi.routers.is_empty() {
-                continue;
-            }
-            let prefix = match &inc.prefix {
-                FastApiPrefix::Unreadable(line) => {
-                    if let Some(child) = child {
-                        unreadable.insert(child);
-                    }
-                    gaps.push((source.clone(), *line, format!(
-                        "Cannot resolve FastAPI include_router prefix on line {line}. Mounted route prefixes may be missing."
-                    )));
-                    continue;
-                }
-                FastApiPrefix::Literal(prefix) => prefix,
-            };
-            match (parent, child) {
-                (Some(parent), Some(child)) => incoming.entry(child).or_default().push((
-                    Some(parent),
-                    prefix.clone(),
-                    source.clone(),
-                    inc.line,
-                )),
-                (Some(_), None) => gaps.push((source.clone(), inc.line, format!(
-                    "Cannot resolve FastAPI include_router target on line {}. Mounted route prefixes may be missing.",
-                    inc.line
-                ))),
-                (None, Some(child)) => {
-                    gaps.push((source.clone(), inc.line, format!(
-                        "Cannot resolve FastAPI include_router receiver on line {}; applying known prefix only.",
-                        inc.line
-                    )));
-                    incoming.entry(child).or_default().push((
-                        None,
-                        prefix.clone(),
-                        source.clone(),
-                        inc.line,
-                    ));
-                }
-                (None, None) => gaps.push((source.clone(), inc.line, format!(
-                    "Cannot resolve FastAPI include_router receiver or target on line {}. Mounted route prefixes may be missing.",
-                    inc.line
-                ))),
-            }
-        }
-        for (name, info) in &scope.fastapi.routers {
-            if let FastApiPrefix::Unreadable(line) = info.prefix {
-                unreadable.insert((source.clone(), name.clone()));
-                gaps.push((source.clone(), line, format!(
-                    "Cannot resolve FastAPI router prefix on line {line}. Mounted route prefixes may be missing."
-                )));
-            }
-        }
-        for (name, line) in &scope.fastapi.unfollowed_passes {
-            unreadable.insert((source.clone(), name.clone()));
-            gaps.push((source.clone(), *line, format!(
-                "FastAPI router {name} is passed to a call that cannot be followed on line {line}. Mounted route prefixes may be missing."
-            )));
-        }
-    }
-    (incoming, unreadable, gaps)
-}
-
 fn link_fastapi_mounts(
     facts: &mut LangFactMap,
     names: &BTreeMap<PathBuf, Names>,
@@ -162,22 +104,49 @@ fn link_fastapi_mounts(
     if !active {
         return;
     }
-    let (incoming, unreadable, mut gaps) = collect_fastapi_mounts(facts, names, modules);
+    let (incoming, mut unreadable, mut gaps) = collect_fastapi_mounts(facts, names, modules);
+    inherit_fastapi_unreadable(&incoming, &mut unreadable);
     for (source, scope) in names {
-        if scope.fastapi.local_routes.is_empty() {
-            continue;
-        }
-        let mut by_router: BTreeMap<&str, Vec<&NativeRouteFact>> = BTreeMap::new();
+        let mut by_router: BTreeMap<_, Vec<&NativeRouteFact>> = BTreeMap::new();
         for (router, route) in &scope.fastapi.local_routes {
-            by_router.entry(router.as_str()).or_default().push(route);
+            by_router
+                .entry((source.clone(), router.clone()))
+                .or_default()
+                .push(route);
+        }
+        // link_routes already verified the decorator. Keep its file as the
+        // handler location while using the provider's router for mounts.
+        for (receiver, route) in &scope.imported_routes {
+            let reference = FastApiRouterRef::Qualified(receiver.receiver.clone());
+            if let Some(node) = resolve_fastapi_ref(facts, names, modules, source, &reference) {
+                if facts
+                    .files
+                    .get(source)
+                    .is_some_and(|file| file.routes.contains(route))
+                {
+                    by_router.entry(node).or_default().push(route);
+                }
+            }
         }
         let mut replacements = Vec::new();
-        for (router, raw_routes) in by_router {
-            let node = (source.clone(), router.to_owned());
+        for (node, raw_routes) in by_router {
+            for (file, line) in unreadable.get(&node).into_iter().flatten() {
+                record_fastapi_mount_handlers(facts, file, *line, source, &raw_routes);
+            }
             let mut seen = BTreeSet::from([node.clone()]);
+            let gaps_before = gaps.len();
             let (prefixes, keep_raw) =
                 fastapi_prefixes_for(&node, names, &incoming, &unreadable, &mut seen, &mut gaps);
-            if prefixes.is_empty() { continue; }
+            let cycle_sites: BTreeSet<_> = gaps[gaps_before..]
+                .iter()
+                .map(|(file, line, _)| (file.clone(), *line))
+                .collect();
+            for (file, line) in cycle_sites {
+                record_fastapi_mount_handlers(facts, &file, line, source, &raw_routes);
+            }
+            if prefixes.is_empty() {
+                continue;
+            }
             for raw in raw_routes {
                 let mut mounted: Vec<_> = prefixes
                     .iter()

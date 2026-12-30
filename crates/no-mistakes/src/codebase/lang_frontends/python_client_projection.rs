@@ -4,6 +4,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
 struct Call {
+    method: String,
+    direct: bool,
     value: formats::Value,
     bases: Vec<Option<String>>,
     line: usize,
@@ -88,6 +90,16 @@ pub(in super::super) fn project(
                     } else {
                         local_path(&raw, base)
                     };
+                    if let Ok(Some(path)) = &result {
+                        facts
+                            .python_mount_calls
+                            .entry(file.clone())
+                            .or_default()
+                            .push((call.method.clone(), path.clone()));
+                    }
+                    if call.direct {
+                        continue;
+                    }
                     match result {
                         Ok(Some(path)) => {
                             facts

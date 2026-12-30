@@ -55,8 +55,8 @@ impl FlowIndex {
 
     pub(in crate::ts) fn walk_cursor_switch(&mut self, stmt: &SwitchStatement<'_>) {
         self.visit_expression(&stmt.discriminant);
-        let presence = self.presence_test(&stmt.discriminant);
-        let boolean = self.key_call(&stmt.discriminant).is_none();
+        let presence = self.carried_presence_test(&stmt.discriminant);
+        let boolean = self.exact_carried_key(&stmt.discriminant).is_none();
         self.push();
         self.cursor_switches.push(CursorSwitch {
             function_base: self.function_base,

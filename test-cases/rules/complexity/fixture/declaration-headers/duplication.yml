@@ -1,0 +1,6 @@
+version: 2
+rules:
+  - rule: duplication
+    scope: repository
+    include: ["*.cs"]
+    options: { minTokens: 10, minLines: 1, includeGenerated: true }

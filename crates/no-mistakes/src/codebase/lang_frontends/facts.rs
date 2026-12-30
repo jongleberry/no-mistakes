@@ -28,6 +28,8 @@ pub(crate) struct SubjectSymbols {
     pub laravel_workers: Vec<String>,
     pub laravel_events: BTreeSet<String>,
     pub messenger: BTreeMap<String, MessengerType>,
+    pub unknown_dispatches: BTreeSet<usize>,
+    pub unknown_handlers: BTreeSet<usize>,
     pub php_dispatches: BTreeSet<String>,
     pub php_imports: BTreeSet<String>,
     pub php_function_declarations: BTreeSet<String>,
@@ -47,6 +49,8 @@ pub(crate) struct SubjectSymbols {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct MessengerType {
     pub is_trait: bool,
+    pub line: usize,
+    pub interfaces: Vec<String>,
     pub traits: Vec<String>,
     pub aliases: BTreeMap<String, (Option<String>, String)>,
     pub parent: Option<String>,
@@ -84,6 +88,8 @@ pub(crate) struct LangFactMap {
     /// Visible Dart and Python declarations, keyed by source file and referenced type.
     pub resolved_references: BTreeMap<PathBuf, BTreeMap<String, BTreeSet<PathBuf>>>,
     pub reference_lines: BTreeMap<PathBuf, BTreeMap<PathBuf, BTreeMap<String, u32>>>,
+    /// Method and path for warning relevance only, never additional edges.
+    pub python_mount_calls: BTreeMap<PathBuf, Vec<(String, String)>>,
     pub python_clients: BTreeMap<PathBuf, Vec<String>>,
     pub unresolved_modules: BTreeMap<PathBuf, Vec<String>>,
     pub unresolved_loads: BTreeMap<PathBuf, Vec<PathBuf>>,

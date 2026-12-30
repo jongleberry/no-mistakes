@@ -50,7 +50,7 @@ fn complexity_shares_single_oxc_parse_with_other_ts_rules() {
         facts.stats.files_parsed, 1,
         "TS file must be parsed exactly once even when imports, symbols, and complexity are all demanded"
     );
-    let report = collect_report(&root, &files, false, Some(&facts), &sources).unwrap();
+    let report = collect_report(&root, &files, false, false, Some(&facts), &sources).unwrap();
     assert_eq!(report.files_analyzed, 1);
     assert!(report.unanalyzable.is_empty());
     assert!(report
@@ -233,6 +233,7 @@ rules:
         include: vec!["ts_decision_points.ts".to_string()],
         exclude: vec!["rust_*".to_string()],
         count_optional_chaining: false,
+        include_generated: false,
     })
     .unwrap();
     assert_eq!(api_discovered.files_analyzed, 1);
@@ -243,6 +244,7 @@ rules:
         include: Vec::new(),
         exclude: Vec::new(),
         count_optional_chaining: false,
+        include_generated: false,
     })
     .unwrap();
     assert_eq!(api_abs.files_analyzed, 1);
@@ -281,7 +283,15 @@ rules:
     let bad_max: NoMistakesConfig = serde_yaml::from_str(bad_configs[2]).unwrap();
     assert!(check_with_files(&root, &bad_max, &[]).is_err());
 
-    assert!(collect_report(&root, std::slice::from_ref(&ts_file), false, None, &sources).is_err());
+    assert!(collect_report(
+        &root,
+        std::slice::from_ref(&ts_file),
+        false,
+        false,
+        None,
+        &sources
+    )
+    .is_err());
 
     let mut plan_a = CheckFactPlan::default();
     let mut demand_a = BTreeMap::new();
@@ -333,4 +343,26 @@ fn a_same_line_comment_needs_no_second_parse_without_the_audit() {
     for metric in ["parse.files", "parse.files_after_extract"] {
         assert_eq!(work.get(metric), Some(&1), "{metric}: {work:#?}");
     }
+}
+
+#[test]
+fn complexity_api_filters_generated_headers_before_parse() {
+    let mut options = ComplexityApiOptions {
+        root: Some(metrics_fixture_dir().join("csharp-generated")),
+        include: vec!["generated*.cs".into()],
+        ..Default::default()
+    };
+    let skipped = analyze_complexity(&options).unwrap();
+    assert_eq!(skipped.files_analyzed, 0);
+    assert!(skipped.unanalyzable.is_empty());
+    options.include_generated = true;
+    let included = analyze_complexity(&options).unwrap();
+    assert!(included
+        .functions
+        .iter()
+        .any(|f| f.file == "generated_ok.cs"));
+    assert!(included
+        .unanalyzable
+        .iter()
+        .any(|f| f.file == "generated_if_header.cs"));
 }

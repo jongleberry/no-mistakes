@@ -200,3 +200,257 @@ fn dynamodb_helper_exit_matrix() {
         },
     );
 }
+
+#[test]
+fn dynamodb_helper_loop_matrix() {
+    let root = fixture("helper-loops");
+    let policies = ["report", "advise", "ignore"];
+    let cases = policies.map(|policy| (policy, root.clone(), root.join(format!("{policy}.yml"))));
+    let accepted_direct = [
+        "doWhile",
+        "whileTrue",
+        "asyncGen",
+        "whileTrueAssignFirst",
+        "whileTrueReturn",
+        "forEver",
+        "whileKeyStart",
+        "destructuredDoWhile",
+        "ifElseKey",
+        "asyncGenWhileTrue",
+        "forUpdateKey",
+        "keyGuardTernary",
+        "keyCoalesceArg",
+        "forOfItems",
+        "continueAfterAssign",
+        "tryFinallyAssign",
+        "switchPassAllArmsAccept",
+        "tryCatchBeforeCallAccept",
+        "branchAssignAccept",
+        "absentGuardBranchAccept",
+        "destructuredVarAccept",
+        "labeledContinueAccept",
+        "whileLogicalAccept",
+        "doWhileAssignTestAccept",
+        "logicalArgAccept",
+        "innerLoopsAccept",
+        "innerLabeledContinueAccept",
+        "innerLabeledBreakAccept",
+        "nonLoopTryReturnCatchHandoff",
+        "switchLoopThrowBeforeAssignAccept",
+        "switchLoopContinueAccept",
+        "switchLoopReturnAccept",
+        "switchLoopDefaultThrowAccept",
+        "switchLoopLabeledBreakAccept",
+        "reuseResponseVarWhilePre",
+        "reuseResponseVarWhile",
+        "reuseResponseDoWhileOptional",
+        "cappedForReturnKey",
+        "cappedForAssignAfterBreakReturnKey",
+        "cappedWhileReturnEncodedKey",
+        "stateObjectPropDoWhile",
+        "stateObjectPropInit",
+        "stateObjectPropCappedReturn",
+        "stateObjectPropReplayOpsAccept",
+        "reuseResponseVarBreakFirstPre",
+        "reuseResponseVarDeleteKeyPre",
+    ];
+    let accepted_options = [
+        "doWhile",
+        "whileTrue",
+        "asyncGen",
+        "constOpts",
+        "spreadNested",
+        "argEvalOrderAccept",
+        "spread",
+        "spreadKeep",
+        "stateObjectProp",
+        "cappedForReturnKey",
+    ];
+    let shared_drops = [
+        "doWhileLogOnly",
+        "doWhileBreakFirst",
+        "doWhileNeverPassed",
+        "doWhileSomeAssign",
+        "doWhileSomeArg",
+        "whileTrueLogOnly",
+        "whileTrueBreakFirst",
+        "whileTrueNeverPassed",
+        "whileTrueSomeAssign",
+        "whileTrueSomeArg",
+        "asyncGenLogOnly",
+        "asyncGenBreakFirst",
+        "asyncGenNeverPassed",
+        "asyncGenSomeAssign",
+        "asyncGenSomeArg",
+    ];
+    let extra_drops_direct = [
+        "earlyBreak",
+        "continueSkip",
+        "preBreak",
+        "clobber",
+        "guardedStop",
+        "capturedWrite",
+        "deletedKey",
+        "caughtContinue",
+        "conditionalCall",
+        "itemsLengthBreak",
+        "evalPresent",
+        "switchMissingArmDrop",
+        "tryCatchClobberKeyDrop",
+        "tryReturnFinallyDrop",
+        "branchAssignDrop",
+        "destructureAssignClobberDrop",
+        "labeledBreakDrop",
+        "forOfOverwriteDrop",
+        "forUpdateOverwriteDrop",
+        "compoundOverwriteDrop",
+        "infiniteNoBreakPartialDrop",
+        "whileTestResetDrop",
+        "innerDoWhileTestDrop",
+        "switchCaseTestResetDrop",
+        "innerContinueResetDrop",
+        "classFieldResetDrop",
+        "paramDefaultCaptureDrop",
+        "tryAssignedKeyLeakDrop",
+        "deleteKeyAliasDrop",
+        "reuseResponseVarNoArgPre",
+        "reuseResponseVarNoArgDrop",
+        "reuseResponseVarBreakFirstDrop",
+        "reuseResponseVarDeleteKeyDrop",
+        "cappedForDropKey",
+        "cappedForNeverPassedDrop",
+        "cappedForClobberBeforeReturnDrop",
+        "stateObjectPropNeverPassedDrop",
+        "stateObjectPropAliasedDrop",
+        "stateObjectPropEscapedCallDrop",
+        "stateObjectPropParamDrop",
+        "stateObjectPropDeletedDrop",
+        "stateObjectPropComputedWriteDrop",
+        "stateObjectPropObjectShapeDrop",
+        "stateObjectPropCapturedWriteDrop",
+    ];
+    let extra_drops_options = [
+        "overwritten",
+        "mutateConstOpts",
+        "methodOverrideDrop",
+        "tryCatchMutateOptsDrop",
+        "capturedOptionsMutateDrop",
+        "capturedOptionsDeleteDrop",
+        "argEvalOrderDrop",
+        "destructureMemberTargetDrop",
+        "forOfMemberTargetDrop",
+        "memberUpdateDrop",
+        "aliasMutateDrop",
+        "spreadOverrideDrop",
+        "stateObjectPropNeverPassedDrop",
+        "cappedForDropKey",
+    ];
+    crate::check_json_snapshot::assert_saved_fixture_checked(
+        "dynamodb_helper_loop_matrix",
+        &cases,
+        &[],
+        false,
+        &[],
+        &mut |reports| {
+            for policy in policies {
+                let result = &mut reports[policy];
+                assert_eq!(result["exitCode"], 1);
+                let mut loop_advice = 0;
+                let mut retry_findings = 0;
+                let mut outcomes = std::collections::BTreeMap::new();
+                for category in ["rules", "advisories"] {
+                    for finding in result["report"][category].as_array().unwrap() {
+                        if finding["target"] == "per-row-read" {
+                            assert_eq!(category, "advisories");
+                            loop_advice += 1;
+                            continue;
+                        }
+                        let line = finding["sourceLine"].as_str().unwrap();
+                        let (_, site) = line.split_once("// ").unwrap();
+                        let target = finding["target"].as_str().unwrap();
+                        if target == "unbounded-retry-loop" {
+                            assert!(
+                                matches!(
+                                    site,
+                                    "caughtContinue Direct"
+                                        | "tryCatchBeforeCallAccept Direct"
+                                        | "tryCatchClobberKeyDrop Direct"
+                                        | "tryCatchMutateOptsDrop Options"
+                                ),
+                                "unexpected retry finding at {site}"
+                            );
+                            assert_eq!(category, "rules");
+                            retry_findings += 1;
+                            continue;
+                        }
+                        assert!(
+                            outcomes
+                                .insert(site.to_owned(), format!("{category}/{target}"))
+                                .is_none(),
+                            "duplicate finding at {site} ({policy})"
+                        );
+                    }
+                }
+                assert_eq!(retry_findings, 4, "{policy}");
+                // 4 loops containing try/catch are flagged as retry loops (so
+                // they do not emit per-row-read advice), 6 call sites are not
+                // inside a loop, and innerDoWhileTestDrop + switchLoopReturnAccept
+                // each call page() twice.
+                let expected_advice = accepted_direct.len()
+                    + accepted_options.len()
+                    + 1
+                    + shared_drops.len() * 2
+                    + extra_drops_direct.len()
+                    + extra_drops_options.len()
+                    - 4
+                    - 6
+                    + 2;
+                assert_eq!(loop_advice, expected_advice, "{policy}");
+                let mut expected = std::collections::BTreeMap::new();
+                expected.insert(
+                    "directLoop Direct".to_owned(),
+                    "rules/unbounded-paginator".to_owned(),
+                );
+                for form in shared_drops {
+                    for style in ["Direct", "Options"] {
+                        expected.insert(
+                            format!("{form} {style}"),
+                            "rules/dropped-continuation-token".to_owned(),
+                        );
+                    }
+                }
+                for form in extra_drops_direct {
+                    expected.insert(
+                        format!("{form} Direct"),
+                        "rules/dropped-continuation-token".to_owned(),
+                    );
+                }
+                for form in extra_drops_options {
+                    expected.insert(
+                        format!("{form} Options"),
+                        "rules/dropped-continuation-token".to_owned(),
+                    );
+                }
+                if policy != "ignore" {
+                    let category = if policy == "report" {
+                        "rules"
+                    } else {
+                        "advisories"
+                    };
+                    for form in accepted_direct {
+                        expected
+                            .insert(format!("{form} Direct"), format!("{category}/unanalyzable"));
+                    }
+                    for form in accepted_options {
+                        expected.insert(
+                            format!("{form} Options"),
+                            format!("{category}/unanalyzable"),
+                        );
+                    }
+                }
+                assert_eq!(outcomes, expected, "{policy}");
+                *result = serde_json::json!(outcomes);
+            }
+        },
+    );
+}

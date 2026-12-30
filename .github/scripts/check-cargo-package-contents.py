@@ -42,10 +42,12 @@ def is_excluded(path: PurePosixPath, is_directory: bool) -> bool:
         # Judge the paths inside these runtime trees by the usual exclusions.
         if directories[:2] in (["src", "tests"], ["src", "integration_tests"]):
             directories = directories[2:]
+        if relative == ["src", "runner_config_access.rs"]:
+            return True
         if relative[:2] == ["src", "integration_tests"]:
             if len(relative) > 2 and relative[2].startswith("tests_"):
                 return True
-            if relative[2:] in (["test_support.rs"], ["runner_config", "tests_access.rs"]):
+            if relative[2:] == ["test_support.rs"]:
                 return True
 
     return (

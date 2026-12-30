@@ -23,6 +23,20 @@ run `git update-index --no-skip-worktree -- <path>` and `git restore -- <path>`.
 Repeat the query. If a base commit is missing in a shallow clone,
 run `git fetch --unshallow` and retry.
 
+For configured Go and Rust roots, `omitted-server-route` names the file and
+line of an unresolved registration. FastAPI uses `fastapi-route-unresolved`.
+These warnings apply when a changed file or a file on a selected test's
+path is the registration, an affected handler, or a possible client. A
+matching HTTP method and path suffix can identify a possible client when
+the prefix is unknown. A root route (`/`) under an unknown prefix cannot
+identify its clients through this suffix match: `/v1` and `/v1/users` have
+no suffix equal to the root pattern, so only the registration and handler
+files carry the warning. For an unreadable FastAPI include target, possible
+handlers belong to routers without a known include in the configured Python
+package. For an unreadable Rocket list, they are unmounted attribute handlers
+in the same Cargo target or its package library. This warning alone selects
+no extra tests.
+
 When a Fastify prefix hides a changed handler, the plan follows possible
 links from configured clients so their tests remain eligible. The
 `omitted-server-route` warning explains why the plan includes these links.
@@ -931,6 +945,15 @@ even when `roots` restricts test discovery to a subdirectory.
 Empty `configs: []` disables Jest discovery; there is no default-on
 `jest.config.*` scan. Jest plans do not copy Vitest `setupFiles` / `globalSetup`
 edges.
+If an unread setup list selects tests after a documentation or asset edit,
+check whether a callback adds or changes `setupFiles` or `globalSetup`.
+Vitest keeps any change in the owning scope. Jest also does so when
+`moduleFileExtensions` contains a spread or cannot be read. Use a literal
+extension list to restrict Jest to module changes. Logging a setup list or
+loading dotenv alongside `require.resolve("./setup.js")` does not make the
+list unreadable. Both runners also read `path.join(__dirname, "setup.js")`.
+Vitest retains its existing fallback for `path.resolve` setup entries.
+
 Vitest `setupFiles` and `globalSetup` are included in the test dependency
 graph automatically. Literal setup paths resolve from each effective Vitest project
 root, with or without a leading `./`; package and tsconfig alias resolution takes

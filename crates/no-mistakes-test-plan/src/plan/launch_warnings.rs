@@ -61,18 +61,50 @@ pub(super) fn graph_warnings(
         extend(&prepared.root, graph, plan);
         names(&prepared.root, graph, plan);
     }
+    if graph.route_omissions().is_empty() && graph.mount_gaps().is_empty() {
+        return Ok(());
+    }
+    let reached_files = |include_fallback: bool| {
+        plan.selected_tests
+            .iter()
+            .flat_map(|test| &test.reasons)
+            // A package fallback may select every client without reaching any
+            // of them through the change.
+            .filter(|reason| {
+                include_fallback || !reason.via.iter().any(|via| via.ends_with(" fallback"))
+            })
+            .flat_map(|reason| &reason.path)
+            .map(|node| node.as_str())
+            .chain(plan.changed_files.iter().map(String::as_str))
+            .map(|file| file.split('#').next().unwrap_or_default())
+            .collect::<std::collections::HashSet<_>>()
+    };
+    let reached = reached_files(false);
+    for gap in graph.mount_gaps() {
+        if gap
+            .affected_files
+            .iter()
+            .any(|file| reached.contains(file.as_str()))
+        {
+            plan.warnings.push(Warning {
+                r#type: if gap.file.ends_with(".py") || gap.file.ends_with(".pyi") {
+                    "fastapi-route-unresolved".into()
+                } else {
+                    no_mistakes_core::tests::unresolved_config::warning_type(
+                        TsConfigDiagnosticKind::OmittedServerRoute,
+                    )
+                    .into()
+                },
+                message: gap.message.clone(),
+                file: gap.file.clone(),
+                line: Some(gap.line as u32),
+            });
+        }
+    }
     if graph.route_omissions().is_empty() {
         return Ok(());
     }
-    let reached: std::collections::HashSet<_> = plan
-        .selected_tests
-        .iter()
-        .flat_map(|test| &test.reasons)
-        .flat_map(|reason| &reason.path)
-        .map(|node| node.as_str())
-        .chain(plan.changed_files.iter().map(String::as_str))
-        .map(|file| file.split('#').next().unwrap_or_default())
-        .collect();
+    let reached = reached_files(true);
     for gap in graph.route_omissions() {
         if gap.affected_files.is_empty()
             || reached.contains(gap.file.as_str())

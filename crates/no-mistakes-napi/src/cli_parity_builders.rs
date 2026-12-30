@@ -79,6 +79,9 @@ pub(crate) fn build_plan_args(options: TestsPlanOptions) -> AnyhowResult<no_mist
     })
 }
 
+const TEST_FRAMEWORK_VALUES: &str =
+    "dotnet, playwright, vitest, swift, python, go, cargo, rails, php, java, kotlin, elixir, dart, bun, node, jest";
+
 pub(crate) fn parse_test_framework(value: &str) -> AnyhowResult<no_mistakes::tests::TestFramework> {
     match value {
         "dotnet" => Ok(no_mistakes::tests::TestFramework::Dotnet),
@@ -97,7 +100,7 @@ pub(crate) fn parse_test_framework(value: &str) -> AnyhowResult<no_mistakes::tes
         "bun" => Ok(no_mistakes::tests::TestFramework::Bun),
         "node" => Ok(no_mistakes::tests::TestFramework::Node),
         "jest" => Ok(no_mistakes::tests::TestFramework::Jest),
-        _ => bail!("unknown test framework: {value}"),
+        _ => bail!("unknown test framework: {value}; expected one of: {TEST_FRAMEWORK_VALUES}"),
     }
 }
 

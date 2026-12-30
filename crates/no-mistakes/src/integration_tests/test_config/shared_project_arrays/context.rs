@@ -1,6 +1,6 @@
-use super::{ImportBinding, ImportContext};
+use super::{FnMap, ImportBinding, ImportContext};
 use crate::codebase::ts_resolver::ImportResolution;
-use oxc_ast::ast::{Expression, FunctionBody};
+use oxc_ast::ast::Expression;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -13,8 +13,6 @@ use require::{
 
 pub(in crate::integration_tests::test_config) type ExprMap<'a> =
     BTreeMap<String, &'a Expression<'a>>;
-pub(in crate::integration_tests::test_config) type FnMap<'a> =
-    BTreeMap<String, &'a FunctionBody<'a>>;
 
 #[derive(Clone, Copy)]
 pub(in crate::integration_tests::test_config) struct ModuleScope<'a, 'r> {

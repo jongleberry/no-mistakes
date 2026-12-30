@@ -27,6 +27,7 @@ pub(crate) fn link_cross_file(
     let mut mounted: BTreeMap<(PathBuf, String), BTreeSet<String>> = BTreeMap::new();
     let mut unreadable: BTreeSet<(PathBuf, String)> = BTreeSet::new();
 
+    let mut unknown = Vec::new();
     for (caller, sum) in summaries {
         for (root, module) in &scopes[caller] {
             for mount in &sum.mounts {
@@ -34,6 +35,7 @@ pub(crate) fn link_cross_file(
                     RouteMountTargets::Handlers(h) => h,
                     RouteMountTargets::Service(s) => std::slice::from_ref(s),
                     RouteMountTargets::Unreadable => {
+                        unknown.push((root, caller, mount.line));
                         gaps.push((caller.clone(), mount.line, format!(
                         "Cannot resolve Rocket mount routes![] target on line {}. Mounted route prefixes may be missing.",
                         mount.line
@@ -85,8 +87,41 @@ pub(crate) fn link_cross_file(
                             .or_default()
                             .insert(p.clone());
                     } else {
+                        if let Some(file) = facts.files.get_mut(caller) {
+                            file.mount_handlers.entry(mount.line).or_default().extend(
+                                summaries[&target_path].attr_routes[&fn_name]
+                                    .iter()
+                                    .map(|route| (target_path.clone(), route.clone())),
+                            );
+                        }
                         unreadable.insert((target_path, fn_name));
                     }
+                }
+            }
+        }
+    }
+    // A mutable list provides no handler identity. Keep possible handlers
+    // local to this target and its library, and never infer a route edge.
+    for (root, caller, line) in unknown {
+        let library = workspace
+            .owner_dir(root)
+            .and_then(|dir| workspace.packages[dir].library.as_ref());
+        let Some(file) = facts.files.get_mut(caller) else {
+            continue;
+        };
+        let candidates = file.mount_handlers.entry(line).or_default();
+        for target in std::iter::once(root)
+            .chain(library)
+            .filter_map(|r| targets.get(r))
+        {
+            for handler in target.handlers.values().flatten() {
+                if !mounted.contains_key(handler) {
+                    let (path, name) = handler;
+                    candidates.extend(
+                        summaries[path].attr_routes[name]
+                            .iter()
+                            .map(|route| (path.clone(), route.clone())),
+                    );
                 }
             }
         }

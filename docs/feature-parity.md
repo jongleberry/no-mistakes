@@ -815,12 +815,17 @@ a second route graph.
 **HTTP mounts.** FastAPI `APIRouter` and `include_router`, Gin and Echo
 group helpers (including multiple router arguments across files), Actix
 scopes, Axum nesting and Rocket `routes!` mounts preserve known prefixes.
+Gin and Echo helpers can register the group root with an empty path.
 Rust handler lookup follows aliases, grouped `self` imports and unambiguous
-globs. For an identified handler with an unreadable Rocket prefix, or a
+globs, including re-exports in the package library or a workspace dependency.
+For an identified handler with an unreadable Rocket prefix, or a
 Go or FastAPI router with an unresolved mount prefix, `server routes`
 warns and retains the unmounted path. FastAPI reports
-`fastapi-route-unresolved`. An unreadable Rocket route list can warn
-without identifying any handler to retain.
+`fastapi-route-unresolved`. Imported FastAPI routers retain their
+known prefixes across decorator files. A direct Rocket builder chain can
+use an immutable local `routes!` list in the same block. Other unreadable
+lists can warn without identifying a handler. Go and Rust mount gaps reach
+`dependents` and affected test plans as `omitted-server-route`.
 
 **Queues.** `queues edges`, `queues related`, and `queues check` connect
 TS/JS producers to virtual job nodes to workers. `queues.requiredJobOptions`
@@ -1419,8 +1424,13 @@ class HealthController {}
 $bus->dispatch(new WelcomeMessage());
 ```
 
-`__DIR__ . '/' . $name`, `app($abstract)`, `#[Route($prefix . '/users')]`,
-and `$bus->dispatch($message)` lookups are non-edges. Static
+Symfony Messenger resolves `$bus->dispatch($message)` when the local has
+one definite assignment such as `$message = new WelcomeMessage();` before
+dispatch. Parameters, dynamic values and ambiguous assignments produce no
+message edge.
+
+`__DIR__ . '/' . $name`, `app($abstract)` and `#[Route($prefix . '/users')]`
+are non-edges. Static
 `Route::resource` / `Route::apiResource` forms with an `only` or `except`
 list (an options array or `->only([...])` / `->except([...])`, including
 after `->names([...])`), nested dotted names such as `photos.comments`,

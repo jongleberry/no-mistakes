@@ -155,8 +155,10 @@ fn apply_links(
             let key = (path.clone(), helper.name.clone());
             for (&slot, routes) in &helper.routes {
                 let mut seen = BTreeSet::from([(key.clone(), slot)]);
+                let start = gaps.len();
                 let (prefixes, keep_raw) =
                     collect_prefixes(&key, slot, incoming, &mut seen, &mut gaps);
+                record_handlers(facts, &gaps[start..], path, routes);
                 if prefixes.is_empty() && !keep_raw {
                     continue;
                 }

@@ -9,10 +9,14 @@ pub(in crate::ts::flow) struct ReturnCursor {
     pub(in crate::ts::flow) call: usize,
     pub(in crate::ts::flow) whole: bool,
     pub(in crate::ts::flow) possibly_stripped: bool,
+    pub(in crate::ts::flow) helper_loop_return: bool,
 }
 
 impl FlowIndex {
     pub(in crate::ts) fn record_pending_cursor_loss(&mut self) {
+        if !self.cursor_flow.live {
+            return;
+        }
         for (call, state) in &self.mutations {
             if !state.owes_key() {
                 continue;
@@ -86,6 +90,11 @@ impl FlowIndex {
             .partition(|cursor| !cursor.possibly_stripped);
         for cursor in intact {
             let state = self.mutations.entry(cursor.call).or_default();
+            if cursor.helper_loop_return {
+                state.pass_key();
+                state.removed &= !CURSOR;
+                continue;
+            }
             let response = self.calls.entry(cursor.call).or_default();
             state.read |= CURSOR;
             state.pending_items = false;

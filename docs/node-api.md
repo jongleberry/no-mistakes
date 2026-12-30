@@ -176,7 +176,7 @@ Async `check()` and `analyzeProject()` apply configured `forbidden-calls` callba
 
 Configured `lint-rule-enforcement` and `forbidden-lint-suppressions` share Biome, legacy ESLint and TypeScript findings across asynchronous `check()` and `analyzeProject()` check reports. The latter rule also checks Python and Go suppression comments in selected files.
 
-`complexity()` returns per-function McCabe scores for JavaScript, TypeScript, Rust, C#, Swift, PHP, Ruby, Java, Kotlin, Go and Python. The CLI and async `check()` and `analyzeProject()` check reports use the same scores for `complexity` and coverage-based `crap` findings. Both `CrapRuleOptions` and `CoveragePatchRuleOptions` accept `lcovProviders?: LcovProviders`, a mapping from report globs to `LcovProvider` (Bun or Vitest V8).
+`complexity()` returns per-function McCabe scores for JavaScript, TypeScript, Rust, C#, Swift, PHP, Ruby, Java, Kotlin, Go and Python. Generated headers are skipped by default. The `includeGenerated` boolean enables them for direct scores and independently for the complexity and CRAP rules. The CLI and async `check()` and `analyzeProject()` check reports use the same scores for `complexity` and coverage-based `crap` findings. Both `CrapRuleOptions` and `CoveragePatchRuleOptions` accept `lcovProviders?: LcovProviders`, a mapping from report globs to `LcovProvider` (Bun or Vitest V8).
 
 `postgresLockInventory()` returns the same report as `postgres lock-inventory`.
 With reason tracking enabled, optional `reasonCounts` summarizes declared
@@ -353,6 +353,12 @@ without dropping results from readable files. Both standalone calls and
 their shape and send warnings to stderr. A batched `check` retains its own
 input scope and completeness report.
 
+When Symfony Messenger cannot determine a message type, both `queueCheck()`
+and its batched equivalent return a report with `findings` and `diagnostics`
+even without requesting diagnostics. The warning identifies which side of
+the queue could not be checked. Other default results remain arrays.
+The exported `QueueCheckResult` covers both shapes.
+
 The asynchronous `queueCheck` API reports the same `single-flight-ordering`
 findings as `queues check`. Each `QueueCheckFinding` identifies one enqueue
 and names both sites and keys in its message. The aggregate check includes
@@ -370,8 +376,11 @@ them. [SQL output facts](node-api/postgres-extraction.md#sql-output-facts)
 distinguish a discarded call from a fragment that reaches an output.
 
 The asynchronous `postgresIdempotentInsert` API runs `postgres-idempotent-insert`
-over ordered `{ fileName, sql }` inputs and a `PostgresCompleteCatalog` without
-executing SQL or caller code. It accepts the rule's trigger exceptions
+over ordered `{ fileName, sql }` inputs and a catalog typed as
+`PostgresCompleteCatalogInput` without executing SQL or caller code. A generated
+`PostgresCompleteCatalog` satisfies that input type; saved or hand-written
+catalogs may omit the serde-defaulted `comment`, `identity`, and
+`physicalPartition` facts. It accepts the rule's trigger exceptions
 (`replaySafeTriggerFunctions`, `triggerWrittenColumns`) and check toggles, and
 returns `PostgresIdempotentInsertReport` (`{ findings, advisories, diagnostics }`)
 with source attribution and explicit `PostgresIdempotentInsertDiagnostic`

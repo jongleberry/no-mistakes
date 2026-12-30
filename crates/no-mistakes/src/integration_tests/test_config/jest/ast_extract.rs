@@ -108,28 +108,43 @@ pub(super) fn extract_module_name_mapper(
     value: &Expression<'_>,
     bindings: &BTreeMap<String, &Expression<'_>>,
     source: &str,
-) -> Result<Vec<(String, Vec<String>)>> {
-    let mut seen = BTreeSet::new();
-    let Some(object) = shared::expression_config_object(value, bindings, &mut seen) else {
-        anyhow::bail!("expected object literal for Jest `moduleNameMapper`");
-    };
-    let mut entries = Vec::new();
-    for property in &object.properties {
-        let ObjectPropertyKind::ObjectProperty(prop) = property else {
-            anyhow::bail!("unsupported spread in Jest `moduleNameMapper`");
-        };
-        let Some(pattern) = shared::property_key_name(&prop.key) else {
-            anyhow::bail!("unsupported computed key in Jest `moduleNameMapper`");
-        };
-        let target = unwrap_ts_wrappers(shared::expression_value(&prop.value, bindings));
-        let replacements = if let Some(single) = shared::optional_string(target, source) {
-            vec![single]
+    path: &Path,
+    options: &mut super::JestRawOptions,
+) {
+    let object = shared::expression_config_object(value, bindings, &mut BTreeSet::new());
+    options.mapper_unread = object.is_none();
+    options.module_name_mapper.clear();
+    for property in object.into_iter().flat_map(|object| &object.properties) {
+        if let Some(entry) = mapper_entry(property, bindings, source) {
+            options.module_name_mapper.push(entry);
         } else {
-            extract_string_array(target, bindings, source, "moduleNameMapper")?
-        };
-        entries.push((pattern, replacements));
+            options.mapper_unread = true;
+        }
     }
-    Ok(entries)
+    if options.mapper_unread {
+        crate::integration_tests::runner_config::record_jest_gap(
+            path,
+            crate::integration_tests::types::JestGap::Setting("moduleNameMapper".into()),
+        );
+    }
+}
+
+fn mapper_entry(
+    property: &ObjectPropertyKind<'_>,
+    bindings: &BTreeMap<String, &Expression<'_>>,
+    source: &str,
+) -> Option<(String, Vec<String>)> {
+    let ObjectPropertyKind::ObjectProperty(prop) = property else {
+        return None;
+    };
+    let pattern = shared::property_key_name(&prop.key)?;
+    let target = unwrap_ts_wrappers(shared::expression_value(&prop.value, bindings));
+    let replacements = if let Some(single) = shared::optional_string(target, source) {
+        vec![single]
+    } else {
+        extract_string_array(target, bindings, source, "moduleNameMapper").ok()?
+    };
+    Some((pattern, replacements))
 }
 
 pub(super) fn literal_setup(

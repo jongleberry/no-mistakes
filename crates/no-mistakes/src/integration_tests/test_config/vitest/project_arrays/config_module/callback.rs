@@ -12,7 +12,10 @@ use oxc_span::{GetSpan, Span};
 
 mod effects;
 mod forwarded;
+mod includes;
+pub(super) mod setups;
 pub(super) use forwarded::argument;
+pub(in super::super) use includes::{extend_literals, for_each_addition};
 mod selecting;
 mod unstable;
 pub(in super::super) use unstable::changed_names;
@@ -149,10 +152,7 @@ fn read_return(
         object_seen: ctx.object_seen,
         reassigned,
     };
-    if let Some(body) = body {
-        unstable.extend(effects::changed_names(body, &scoped));
-        unstable.forget(&mut scoped);
-    }
+    unstable.forget(&mut scoped);
     let argument = scope.argument;
     let scope = Scope {
         argument: None,
@@ -162,6 +162,33 @@ fn read_return(
     let mut config = read(value, Want::Object, scope, &mut scoped)?;
     if let Some(input) = argument.filter(|_| body.is_none_or(|body| body.statements.len() == 1)) {
         forwarded::resolve(input, params, value, &scoped, &mut config.options);
+    }
+    use objects::spread_keys::{ROOT_KEYS, TEST_KEYS};
+    let changes = |body, selects: fn(&str) -> bool| {
+        shared::callback::changed(
+            body,
+            value,
+            &scoped.bindings,
+            &scoped.functions,
+            selects,
+            |callee| effects::config_reader(callee, &scoped),
+            |name| effects::is_constant(name, &scoped),
+        )
+    };
+    if let Some(body) = body.filter(|body| {
+        changes(body, |key| {
+            ROOT_KEYS.contains(&key) || TEST_KEYS.contains(&key)
+        })
+    }) {
+        // Keep literal candidates, but no root or exclude can narrow this plan.
+        setups::retain_unread(&mut config, body, value, &scoped, |selects| {
+            changes(body, selects)
+        });
+        config.mark_partial(value.span().start);
+        config.options.root = None;
+        config.options.unread_exclude = true;
+        config.options.exclude = None;
+        includes::retain_literals(body, &scoped.bindings, &mut config.options, scoped.source);
     }
     obscure_deadlines(&mut config.options, value.span(), &scoped);
     Ok(config)

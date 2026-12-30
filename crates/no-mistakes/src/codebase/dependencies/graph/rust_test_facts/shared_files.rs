@@ -50,12 +50,13 @@ pub(in super::super) fn rust_names(
     let mut packages = config.rust_packages;
     let roots = crate::codebase::lang_frontends::configured_roots(inputs.root, &packages);
     // Reuse the source store. This is a prefilter only, never evidence of a mount.
+    use no_mistakes_rule_kernel::source_access::reread_source;
     use rayon::prelude::*;
     let web = !roots.is_empty()
         && files.par_iter().any(|path| {
             (path.extension().is_some_and(|ext| ext == "rs") || path.ends_with("Cargo.toml"))
                 && roots.iter().any(|root| path.starts_with(root))
-                && sources.read_path(path).is_ok_and(|text| {
+                && reread_source(sources.as_ref(), path).is_some_and(|text| {
                     text.contains("rocket") || text.contains("actix") || text.contains("routes!")
                 })
         });

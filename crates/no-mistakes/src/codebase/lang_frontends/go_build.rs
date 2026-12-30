@@ -53,9 +53,11 @@ pub(crate) fn collect(
             }
         });
     }
-    let mut facts = collect_files_parallel(files, SourceLanguage::Go, sources, |path, source| {
-        parse_go_file(path, &roots, modules, &manifests, root, source)
-    });
+    let hs = dashmap::DashMap::new();
+    let parse =
+        |p: &Path, s: &str| parse_go_file(p, &roots, modules, &manifests, root, s, Some(&hs));
+    let mut facts = collect_files_parallel(files, SourceLanguage::Go, sources, parse);
+    super::http::link_cross_file(&mut facts, hs.into_iter().collect());
     facts.suffix_modules = folder_only_modules(&facts, &roots, &manifests, root);
     facts.vendored_modules = vendored_modules(&facts, root);
     super::super::go_interfaces::normalize(&mut facts);

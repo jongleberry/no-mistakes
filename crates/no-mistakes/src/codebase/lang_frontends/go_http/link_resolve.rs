@@ -1,0 +1,177 @@
+use crate::codebase::lang_frontends::facts::LangFactMap;
+use crate::codebase::lang_frontends::http_evidence::{join_route_prefix, route_pairs_from_facts};
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
+
+type HelperKey = (PathBuf, String);
+type Edge = (Option<HelperKey>, String);
+
+fn resolve_target(
+    caller: &Path,
+    call: &GoHelperCall,
+    summaries: &BTreeMap<PathBuf, GoFileHttpSummary>,
+    by_dir_pkg: &HashMap<(PathBuf, String, String), HelperKey>,
+    facts: &LangFactMap,
+) -> Option<HelperKey> {
+    let caller_sum = summaries.get(caller)?;
+    if let Some(alias) = &call.callee_pkg {
+        let import_path = caller_sum.imports.get(alias)?;
+        let files = facts.files_by_module.get(import_path)?;
+        for file in files {
+            if let Some(sum) = summaries.get(file) {
+                if sum.helpers.iter().any(|h| h.name == call.callee_name) {
+                    return Some((file.clone(), call.callee_name.clone()));
+                }
+            }
+        }
+        return None;
+    }
+    let dir = caller.parent()?.to_path_buf();
+    let pkg = caller_sum.package_name.as_deref()?;
+    by_dir_pkg
+        .get(&(dir, pkg.to_owned(), call.callee_name.clone()))
+        .cloned()
+}
+
+fn collect_prefixes(
+    node: &HelperKey,
+    incoming: &BTreeMap<HelperKey, Vec<Edge>>,
+    seen: &mut BTreeSet<HelperKey>,
+    depth: usize,
+) -> BTreeSet<String> {
+    let Some(edges) = incoming.get(node).filter(|_| depth < 8) else {
+        return BTreeSet::new();
+    };
+    let mut out = BTreeSet::new();
+    for (caller_opt, seg) in edges {
+        let Some(caller_key) = caller_opt else {
+            out.insert(seg.clone());
+            continue;
+        };
+        if !seen.insert(caller_key.clone()) {
+            continue;
+        }
+        let outer = collect_prefixes(caller_key, incoming, seen, depth + 1);
+        seen.remove(caller_key);
+        if outer.is_empty() {
+            out.insert(seg.clone());
+        } else {
+            for p in outer {
+                out.insert(join_route_prefix(&p, seg));
+            }
+        }
+    }
+    out
+}
+
+pub(crate) fn link_cross_file(
+    facts: &mut LangFactMap,
+    summaries: BTreeMap<PathBuf, GoFileHttpSummary>,
+) {
+    if !summaries.values().any(|s| !s.calls.is_empty()) {
+        return;
+    }
+    let mut by_dir_pkg = HashMap::new();
+    for (path, sum) in &summaries {
+        let (Some(dir), Some(pkg)) = (path.parent(), sum.package_name.as_deref()) else {
+            continue;
+        };
+        for h in &sum.helpers {
+            by_dir_pkg.insert(
+                (dir.to_path_buf(), pkg.to_owned(), h.name.clone()),
+                (path.clone(), h.name.clone()),
+            );
+        }
+    }
+    let mut incoming: BTreeMap<HelperKey, Vec<Edge>> = BTreeMap::new();
+    let mut gaps = Vec::new();
+    for (caller, sum) in &summaries {
+        if caller
+            .file_name()
+            .and_then(|n| n.to_str())
+            .is_some_and(|n| n.ends_with("_test.go"))
+        {
+            continue;
+        }
+        for call in &sum.calls {
+            let target = resolve_target(caller, call, &summaries, &by_dir_pkg, facts);
+            match (&call.prefix, target) {
+                (GoCallPrefix::Unreadable, Some(_)) => {
+                    gaps.push((
+                        caller.clone(),
+                        call.line,
+                        format!(
+                            "Cannot resolve Go router group prefix passed to {} on line {}. Mounted route prefixes may be missing.",
+                            call.callee_name, call.line
+                        ),
+                    ));
+                }
+                (GoCallPrefix::Known(seg), Some(target_key)) if target_key.0 != *caller => {
+                    let caller_key = call
+                        .caller_helper
+                        .as_ref()
+                        .map(|h| (caller.clone(), h.clone()));
+                    incoming
+                        .entry(target_key)
+                        .or_default()
+                        .push((caller_key, seg.clone()));
+                }
+                _ => {}
+            }
+        }
+    }
+    if incoming.is_empty() && gaps.is_empty() {
+        return;
+    }
+    apply_links(facts, &summaries, &incoming, gaps);
+}
+
+fn apply_links(
+    facts: &mut LangFactMap,
+    summaries: &BTreeMap<PathBuf, GoFileHttpSummary>,
+    incoming: &BTreeMap<HelperKey, Vec<Edge>>,
+    gaps: Vec<(PathBuf, usize, String)>,
+) {
+    for (path, sum) in summaries {
+        let mut replacements = Vec::new();
+        for helper in &sum.helpers {
+            if helper.locally_mounted || helper.routes.is_empty() {
+                continue;
+            }
+            let key = (path.clone(), helper.name.clone());
+            let mut seen = BTreeSet::from([key.clone()]);
+            let prefixes = collect_prefixes(&key, incoming, &mut seen, 0);
+            if prefixes.is_empty() {
+                continue;
+            }
+            for raw in &helper.routes {
+                let mounted: Vec<_> = prefixes
+                    .iter()
+                    .map(|p| NativeRouteFact {
+                        path: join_route_prefix(p, &raw.path),
+                        ..raw.clone()
+                    })
+                    .collect();
+                replacements.push((raw.clone(), mounted));
+            }
+        }
+        if !replacements.is_empty() {
+            if let Some(file) = facts.files.get_mut(path) {
+                for (raw, mounted) in replacements {
+                    file.routes.retain(|r| r != &raw);
+                    file.routes.extend(mounted);
+                }
+                file.routes.sort();
+                file.routes.dedup();
+                file.route_handlers = route_pairs_from_facts(&file.routes);
+            }
+        }
+    }
+    for (file, line, message) in gaps {
+        if let Some(entry) = facts.files.get_mut(&file) {
+            entry.route_diagnostics.push((line, message));
+            entry.route_diagnostics.sort();
+            entry.route_diagnostics.dedup();
+        }
+    }
+}

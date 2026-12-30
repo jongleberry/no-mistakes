@@ -1,12 +1,10 @@
 use super::env::{
     eval_receiver, mux_verb, parse_go_pattern, seed_params, string_literal, GoHelper, RouterState,
 };
-use super::mount::handle_mount;
-use super::walk::visit_node;
-use crate::codebase::lang_frontends::http_evidence::{
-    join_route_prefix, normalize_route_path, NativeRouteFact,
-};
-use std::collections::{HashMap, HashSet};
+use super::mount::{handle_mount, handler_name};
+use super::walk::{visit_node, WalkSink};
+use crate::codebase::lang_frontends::http_evidence::NativeRouteFact;
+use std::collections::HashMap;
 use tree_sitter::Node;
 
 #[expect(
@@ -19,8 +17,7 @@ pub(super) fn handle_call(
     helpers: &HashMap<String, GoHelper<'_>>,
     env: &mut HashMap<String, RouterState>,
     depth: usize,
-    mounted: &mut HashSet<String>,
-    owners: &mut Vec<Option<String>>,
+    sink: &mut WalkSink,
     out: &mut Vec<NativeRouteFact>,
 ) {
     let Some(func) = node.child_by_field_name("function") else {
@@ -60,7 +57,7 @@ pub(super) fn handle_call(
                         line: node.start_position().row + 1,
                         implicit_head,
                     });
-                    owners.push(owner);
+                    sink.owners.push(owner);
                 }
             }
             return;
@@ -83,7 +80,7 @@ pub(super) fn handle_call(
                         line: node.start_position().row + 1,
                         implicit_head: false,
                     });
-                    owners.push(owner);
+                    sink.owners.push(owner);
                 }
             }
             return;
@@ -105,17 +102,18 @@ pub(super) fn handle_call(
                     }
                     if let Some(body) = cb.child_by_field_name("body") {
                         let mut nested = Vec::new();
+                        let prev = std::mem::take(&mut sink.owners);
                         visit_node(
                             body,
                             source,
                             helpers,
                             &mut sub_env,
                             depth + 1,
-                            mounted,
-                            &mut Vec::new(),
+                            sink,
                             &mut nested,
                         );
-                        owners.resize(out.len() + nested.len(), owner);
+                        sink.owners = prev;
+                        sink.owners.resize(out.len() + nested.len(), owner);
                         out.extend(nested);
                     }
                 }
@@ -123,11 +121,21 @@ pub(super) fn handle_call(
             return;
         }
         if field == "Mount" && depth < 4 {
-            handle_mount(
-                recv, &args, owner, source, helpers, env, depth, mounted, owners, out,
-            );
+            handle_mount(recv, &args, owner, source, helpers, env, depth, sink, out);
             return;
         }
+    }
+    if depth == 0 {
+        super::link::record_call(
+            func,
+            &args,
+            source,
+            helpers,
+            env,
+            node.start_position().row + 1,
+            sink.caller.as_deref(),
+            &mut sink.calls,
+        );
     }
     if depth >= 4 || func.kind() != "identifier" {
         return;
@@ -138,26 +146,29 @@ pub(super) fn handle_call(
                 .get(helper.param_index)
                 .map(|a| eval_receiver(*a, source, env))
             {
-                mounted.insert(source[func.byte_range()].to_owned());
+                sink.mounted.insert(source[func.byte_range()].to_owned());
                 let mut sub_env = HashMap::new();
                 sub_env.insert(helper.param_name.clone(), state);
                 let mut nested = Vec::new();
+                let prev = std::mem::take(&mut sink.owners);
                 visit_node(
                     helper.body,
                     source,
                     helpers,
                     &mut sub_env,
                     depth + 1,
-                    mounted,
-                    &mut Vec::new(),
+                    sink,
                     &mut nested,
                 );
-                owners.resize(out.len() + nested.len(), None);
+                sink.owners = prev;
+                sink.owners.resize(out.len() + nested.len(), None);
                 out.extend(nested);
             }
         }
     }
 }
+
+pub(super) use super::mount::join_if;
 
 fn call_args(node: Node<'_>) -> Vec<Node<'_>> {
     node.child_by_field_name("arguments")
@@ -170,27 +181,4 @@ fn first_param_name(func: Node<'_>, source: &str) -> Option<String> {
     source
         .get(param.child_by_field_name("name")?.byte_range())
         .map(str::to_string)
-}
-
-fn handler_name(node: Node<'_>, source: &str) -> Option<String> {
-    // A function literal has a registration site but no named declaration.
-    if node.kind() == "func_literal" {
-        return Some(String::new());
-    }
-    matches!(
-        node.kind(),
-        "identifier" | "selector_expression" | "call_expression"
-    )
-    .then(|| source.get(node.byte_range()).map(str::trim))
-    .flatten()
-    .filter(|text| !text.is_empty())
-    .map(str::to_string)
-}
-
-pub(super) fn join_if(base: &str, path: &str) -> String {
-    if base.is_empty() {
-        normalize_route_path(path)
-    } else {
-        join_route_prefix(base, path)
-    }
 }

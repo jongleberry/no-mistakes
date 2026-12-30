@@ -1,16 +1,33 @@
 use super::calls::handle_call;
 use super::env::{eval_receiver, is_router_type, seed_params, GoHelper, RouterState};
+use super::link::{populate_file_meta, GoExportedHelper, GoFileHttpSummary, GoHelperCall};
 use crate::codebase::lang_frontends::http_evidence::NativeRouteFact;
 use std::collections::{HashMap, HashSet};
 use tree_sitter::{Node, Tree};
 
-pub(super) fn extract(tree: &Tree, source: &str) -> Vec<NativeRouteFact> {
+pub(super) struct WalkSink {
+    pub(super) mounted: HashSet<String>,
+    pub(super) owners: Vec<Option<String>>,
+    pub(super) calls: Vec<GoHelperCall>,
+    pub(super) caller: Option<String>,
+}
+
+pub(super) fn extract_with_summary(
+    tree: &Tree,
+    source: &str,
+) -> (Vec<NativeRouteFact>, GoFileHttpSummary) {
     let root = tree.root_node();
     let helpers = collect_helpers(root, source);
     let fields = super::fields::collect(root, source);
+    let mut summary = GoFileHttpSummary::default();
+    populate_file_meta(tree, source, &mut summary);
     let mut out = Vec::new();
-    let mut owners: Vec<Option<String>> = Vec::new();
-    let mut mounted = HashSet::new();
+    let mut sink = WalkSink {
+        mounted: HashSet::new(),
+        owners: Vec::new(),
+        calls: Vec::new(),
+        caller: None,
+    };
     let mut top_env = HashMap::new();
     let mut cursor = root.walk();
     let top_nodes: Vec<_> = root.named_children(&mut cursor).collect();
@@ -21,19 +38,14 @@ pub(super) fn extract(tree: &Tree, source: &str) -> Vec<NativeRouteFact> {
                 let mut routes = Vec::new();
                 let mut env = seed_params(child, source);
                 super::fields::seed(child, source, &fields, &mut env);
-                visit_node(
-                    body,
-                    source,
-                    &helpers,
-                    &mut env,
-                    0,
-                    &mut mounted,
-                    &mut Vec::new(),
-                    &mut routes,
-                );
                 let name = child
                     .child_by_field_name("name")
                     .map(|n| &source[n.byte_range()]);
+                let prev_owners = std::mem::take(&mut sink.owners);
+                sink.caller = name.filter(|n| helpers.contains_key(*n)).map(str::to_owned);
+                visit_node(body, source, &helpers, &mut env, 0, &mut sink, &mut routes);
+                sink.caller = None;
+                sink.owners = prev_owners;
                 groups.push((name, routes));
             }
         } else {
@@ -43,18 +55,26 @@ pub(super) fn extract(tree: &Tree, source: &str) -> Vec<NativeRouteFact> {
                 &helpers,
                 &mut top_env,
                 0,
-                &mut mounted,
-                &mut owners,
+                &mut sink,
                 &mut out,
             );
         }
     }
     for (name, routes) in groups {
-        if !name.is_some_and(|name| mounted.contains(name)) {
+        let locally_mounted = name.is_some_and(|n| sink.mounted.contains(n));
+        if let Some(n) = name.filter(|n| helpers.contains_key(*n)) {
+            summary.helpers.push(GoExportedHelper {
+                name: n.to_owned(),
+                routes: routes.clone(),
+                locally_mounted,
+            });
+        }
+        if !locally_mounted {
             out.extend(routes);
         }
     }
-    out
+    summary.calls = sink.calls;
+    (out, summary)
 }
 
 fn collect_helpers<'a>(root: Node<'a>, source: &str) -> HashMap<String, GoHelper<'a>> {
@@ -131,8 +151,7 @@ pub(super) fn visit_node(
     helpers: &HashMap<String, GoHelper<'_>>,
     env: &mut HashMap<String, RouterState>,
     depth: usize,
-    mounted: &mut HashSet<String>,
-    owners: &mut Vec<Option<String>>,
+    sink: &mut WalkSink,
     out: &mut Vec<NativeRouteFact>,
 ) {
     match node.kind() {
@@ -155,11 +174,11 @@ pub(super) fn visit_node(
                 }
             }
         }
-        "call_expression" => handle_call(node, source, helpers, env, depth, mounted, owners, out),
+        "call_expression" => handle_call(node, source, helpers, env, depth, sink, out),
         _ => {
             let mut cursor = node.walk();
             for child in node.named_children(&mut cursor) {
-                visit_node(child, source, helpers, env, depth, mounted, owners, out);
+                visit_node(child, source, helpers, env, depth, sink, out);
             }
         }
     }

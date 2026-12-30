@@ -31,9 +31,13 @@ pub(super) fn route_macro_handlers(mac: &ExprMacro) -> Option<Vec<String>> {
     let tokens = mac.mac.tokens.to_string();
     let handlers = tokens
         .split(',')
-        .map(|part| part.trim())
+        .map(str::trim)
         .filter(|part| !part.is_empty())
-        .map(|part| part.rsplit("::").next().unwrap_or(part).trim().to_string())
+        .filter_map(|part| match part.strip_prefix("self::") {
+            Some(rest) if !rest.contains("::") => Some(rest.trim().to_owned()),
+            None if !part.contains("::") => Some(part.to_owned()),
+            _ => None,
+        })
         .collect();
     Some(handlers)
 }

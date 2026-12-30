@@ -55,10 +55,10 @@ pub(crate) fn collect_rust_facts(
         .into_iter()
         .filter(|path| !workspace.is_excluded_file(path))
         .collect();
+    let hs = dashmap::DashMap::new();
+    let parse = |p: &Path| parse_rust_file(root, p, &roots, packages, &workspace, sources, &hs);
     let (parsed, include_gaps) =
-        includes::parse_files(files, sources.inventory(), &roots, &workspace, |path| {
-            parse_rust_file(root, path, &roots, packages, &workspace, sources)
-        });
+        includes::parse_files(files, sources.inventory(), &roots, &workspace, parse);
     let scanned_files = parsed.len();
     let mut unread_files = Vec::new();
     let mut file_facts = Vec::new();
@@ -78,6 +78,7 @@ pub(crate) fn collect_rust_facts(
         }
     }
     let mut facts = super::facts::index_parsed_files(file_facts);
+    http::link_cross_file(&mut facts, &hs.into_iter().collect());
     facts.rust_origins = sources.needs_rust_origins();
     facts.scanned_files = scanned_files;
     facts.include_gaps = include_gaps;
@@ -102,6 +103,7 @@ fn parse_rust_file(
     packages: &[String],
     workspace: &OrdinaryWorkspace,
     sources: &SourceStore,
+    http_summaries: &dashmap::DashMap<PathBuf, http::RustFileHttpSummary>,
 ) -> Result<(LangFileFacts, ExternalPaths, RustMembers), Arc<std::io::Error>> {
     // Rust requires UTF-8 even when the included file has a different extension.
     let source = sources.read_path(path).inspect_err(|error| {
@@ -145,7 +147,7 @@ fn parse_rust_file(
         .as_ref()
         .map(|f| {
             (
-                http::extract_from_file(f),
+                http::extract_and_record(f, path, http_summaries),
                 super::http_clients::extract_rust_facts_from_file(f),
             )
         })

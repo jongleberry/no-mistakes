@@ -10,11 +10,30 @@ mod eval_helpers;
 mod eval_methods;
 #[path = "rust_http/eval_mount.rs"]
 mod eval_mount;
+#[path = "rust_http/link.rs"]
+mod link;
 #[path = "rust_http/routers.rs"]
 mod routers;
 
-pub fn extract_from_file(parsed: &syn::File) -> Vec<NativeRouteFact> {
+pub(crate) use link::{link_cross_file, RustFileHttpSummary};
+
+pub(super) fn extract_and_record(
+    parsed: &syn::File,
+    path: &std::path::Path,
+    summaries: &dashmap::DashMap<std::path::PathBuf, RustFileHttpSummary>,
+) -> Vec<NativeRouteFact> {
+    let (routes, summary) = extract_with_summary(parsed);
+    if !summary.is_empty() {
+        summaries.insert(path.to_path_buf(), summary);
+    }
+    routes
+}
+
+pub(super) fn extract_with_summary(
+    parsed: &syn::File,
+) -> (Vec<NativeRouteFact>, RustFileHttpSummary) {
     let attr_routes = attrs::collect_attr_routes(parsed);
+    let summary = link::extract_summary(parsed, attr_routes.clone());
     let (mut routes, mounted) = routers::extract_router_routes(parsed, &attr_routes);
     for (handler, facts) in attr_routes {
         if !mounted.contains(&handler) {
@@ -24,7 +43,11 @@ pub fn extract_from_file(parsed: &syn::File) -> Vec<NativeRouteFact> {
     routes.retain(|r| !r.method.starts_with("__ACTIX_"));
     routes.sort();
     routes.dedup();
-    routes
+    (routes, summary)
+}
+
+pub fn extract_from_file(parsed: &syn::File) -> Vec<NativeRouteFact> {
+    extract_with_summary(parsed).0
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

@@ -18,6 +18,15 @@ or `fields.get("color")` has no handler and contributes no endpoint.
 Both `app.get("/colors", list)` and `app.route("/colors").get(list)`
 register a GET route.
 
+For FastAPI `APIRouter`/`include_router`, Echo and Gin group helpers passed
+across files in the same package or through an explicit import, and Rocket
+`mount("/v1", routes![mod::handler])`, routes with statically known mounts
+appear under each full mounted path (one row per mount). When a mount prefix
+or target cannot be determined statically (such as a computed prefix or an
+unfollowed router pass), the report keeps the unmounted path and emits a
+warning diagnostic. Routers and handlers with no visible mount keep their
+unmounted paths without a warning.
+
 Express paths and mount prefixes can come from imported string constants.
 A named re-export keeps the original router's mount, as does a factory that
 returns a local router directly. For example, mounting a factory at `/api`

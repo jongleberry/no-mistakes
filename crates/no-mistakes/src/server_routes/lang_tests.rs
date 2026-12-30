@@ -167,3 +167,6 @@ fn kotlin_spring_fixture_lists_literal_routes() {
 
 #[path = "lang_resource_tests.rs"]
 mod resource_tests;
+
+#[path = "mount_prefixes_tests.rs"]
+mod mount_prefixes_tests;

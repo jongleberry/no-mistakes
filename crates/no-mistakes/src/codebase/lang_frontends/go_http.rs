@@ -9,16 +9,28 @@ mod constructors;
 mod env;
 #[path = "go_http/fields.rs"]
 mod fields;
+#[path = "go_http/link.rs"]
+mod link;
 #[path = "go_http/mount.rs"]
 mod mount;
 #[path = "go_http/walk.rs"]
 mod walk;
 
-pub(super) fn extract_from_tree(tree: &Tree, source: &str) -> Vec<NativeRouteFact> {
-    let mut routes = walk::extract(tree, source);
+pub(crate) use link::{link_cross_file, GoFileHttpSummary};
+
+pub(super) fn extract_with_summary(
+    tree: &Tree,
+    source: &str,
+) -> (Vec<NativeRouteFact>, GoFileHttpSummary) {
+    let (mut routes, summary) = walk::extract_with_summary(tree, source);
     routes.sort();
     routes.dedup();
-    routes
+    (routes, summary)
+}
+
+#[cfg(test)]
+pub(super) fn extract_from_tree(tree: &Tree, source: &str) -> Vec<NativeRouteFact> {
+    extract_with_summary(tree, source).0
 }
 
 pub(super) fn parse_go(source: &str) -> Option<Tree> {

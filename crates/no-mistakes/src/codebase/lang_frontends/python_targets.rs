@@ -185,8 +185,7 @@ impl Reader<'_> {
         if self.patch_qualified(&call.func).as_deref() == Some("pytest.MonkeyPatch") {
             return Some((targets, "<context>".into(), self.star_guards(&call.func)));
         }
-        self.route_receiver(call)
-            .map(|tag| (targets, tag.into(), vec![]))
+        self.route_receiver_target(call, targets)
     }
 }
 

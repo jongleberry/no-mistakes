@@ -1,5 +1,9 @@
 //! JSDoc comment-margin stripping and `import(` / identifier offset discovery.
-//! All JS/TS syntax parsing is delegated to `oxc`.
+//! `oxc` parses TypeScript types, but not Closure/JSDoc-only wrappers
+//! (`Array.<T>`, `T=`, `...T`, `function(T=): R`, trailing prose), so this
+//! module locates `import(` and fallback identifier offsets outside quotes and
+//! flags skipped template interpolations as gaps while all syntax parsing goes
+//! through `oxc`.
 
 pub(super) fn has_margin_star(source: &str, byte_offset: usize) -> bool {
     let prefix = &source[..byte_offset.min(source.len())];
@@ -78,33 +82,49 @@ fn match_import_call(bytes: &[u8], i: usize) -> Option<usize> {
     (bytes.get(j) == Some(&b'(')).then_some(j + 1)
 }
 
+pub(super) struct IdentScan {
+    pub(super) offsets: Vec<usize>,
+    pub(super) skipped_template_ident: bool,
+}
+
 /// Byte offsets of word-bounded `ident` outside quoted/template literals,
 /// excluding member accesses (`.ident`) and object-type property keys
 /// (`{ ident: ... }`, `{ ident?: ... }`).
-pub(super) fn find_ident_offsets(text: &str, ident: &str) -> Vec<usize> {
-    let bytes = text.as_bytes();
-    let needle = ident.as_bytes();
-    let mut out = Vec::new();
-    let mut i = 0;
+/// Flags when a skipped template literal contains `${` and `ident`.
+pub(super) fn scan_ident_offsets(text: &str, ident: &str) -> IdentScan {
+    let (bytes, needle) = (text.as_bytes(), ident.as_bytes());
+    let (mut offsets, mut skipped_template_ident, mut i) = (Vec::new(), false, 0);
     while i < bytes.len() {
-        if matches!(bytes[i], b'\'' | b'"' | b'`') {
+        if matches!(bytes[i], b'\'' | b'"') {
             i = skip_quoted(bytes, i);
-            continue;
-        }
-        let end = i + needle.len();
-        if !needle.is_empty()
-            && bytes[i..].starts_with(needle)
-            && (i == 0 || !is_ident(bytes[i - 1]))
-            && (end >= bytes.len() || !is_ident(bytes[end]))
-            && !is_member_or_property_key(bytes, i, end)
-        {
-            out.push(i);
+        } else if bytes[i] == b'`' {
+            let end = skip_quoted(bytes, i);
+            let inner = &text[i + 1..end.min(bytes.len())];
+            skipped_template_ident |= inner.contains("${")
+                && (0..inner.len()).any(|j| match_ident_token(inner.as_bytes(), j, needle, true));
             i = end;
-            continue;
+        } else if match_ident_token(bytes, i, needle, false)
+            && !is_member_or_property_key(bytes, i, i + needle.len())
+        {
+            offsets.push(i);
+            i += needle.len();
+        } else {
+            i += 1;
         }
-        i += 1;
     }
-    out
+    IdentScan {
+        offsets,
+        skipped_template_ident,
+    }
+}
+
+fn match_ident_token(bytes: &[u8], start: usize, needle: &[u8], reject_dot: bool) -> bool {
+    let end = start + needle.len();
+    !needle.is_empty()
+        && bytes[start..].starts_with(needle)
+        && (start == 0
+            || (!is_ident(bytes[start - 1]) && !(reject_dot && bytes[start - 1] == b'.')))
+        && (end >= bytes.len() || !is_ident(bytes[end]))
 }
 
 fn is_member_or_property_key(bytes: &[u8], start: usize, end: usize) -> bool {
@@ -130,30 +150,6 @@ fn is_member_or_property_key(bytes: &[u8], start: usize, end: usize) -> bool {
         }
     }
     bytes.get(next) == Some(&b':')
-}
-
-/// True when an unbraced type tag begins with an `import(...)` type expression
-/// (optionally preceded by `?`, `!`, `...`, or `typeof`).
-pub(super) fn starts_with_unbraced_import_type(text: &str) -> bool {
-    let mut s = text.trim_start();
-    loop {
-        if let Some(rest) = s.strip_prefix("...") {
-            s = rest.trim_start();
-        } else if let Some(rest) = s.strip_prefix(['?', '!']) {
-            s = rest.trim_start();
-        } else if let Some(rest) = s
-            .strip_prefix("typeof")
-            .filter(|r| r.starts_with(char::is_whitespace))
-        {
-            s = rest.trim_start();
-        } else {
-            break;
-        }
-    }
-    let Some(rest) = s.strip_prefix("import") else {
-        return false;
-    };
-    rest.trim_start().starts_with('(')
 }
 
 pub(super) fn first_unquoted_angle(text: &str) -> Option<usize> {

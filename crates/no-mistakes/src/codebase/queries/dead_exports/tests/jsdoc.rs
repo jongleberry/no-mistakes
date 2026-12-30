@@ -330,6 +330,9 @@ fn jsdoc_matrix_valid_and_gaps() {
         ("StarProp", true),
         ("TypeofTarget", true),
         ("UnbracedEnum", true),
+        ("UnbracedNestedEnum", true),
+        ("UnbracedNestedThis", true),
+        ("UnbracedNestedType", true),
         ("UnbracedThis", true),
         ("UnbracedType", true),
         ("UnbracedTypeof", true),
@@ -366,6 +369,9 @@ fn jsdoc_matrix_valid_and_gaps() {
             ("NamespaceIndexed", true),
             ("NamespaceSub", true),
             ("NamespaceTarget", true),
+            ("NamespaceTemplate", true),
+            ("NamespaceTemplateIndexed", true),
+            ("NamespaceTemplateTypeof", true),
             ("NamespaceUnused", false),
         ]
     );
@@ -447,6 +453,11 @@ fn jsdoc_matrix_valid_and_gaps() {
             "Unsupported JSDoc type import on line 1: import(path).Entry".to_string(),
         ),
         (
+            "namespace_template_gap.js".to_string(),
+            "jsdoc-import".to_string(),
+            "Unsupported JSDoc type import on line 2: Array.<`id-${t.TemplateGap}`>".to_string(),
+        ),
+        (
             "side_effect_import.js".to_string(),
             "jsdoc-import".to_string(),
             "Unsupported JSDoc type import on line 1: \"./targets.js\"".to_string(),
@@ -460,6 +471,11 @@ fn jsdoc_matrix_valid_and_gaps() {
             "unbraced_dynamic.js".to_string(),
             "jsdoc-import".to_string(),
             "Unsupported JSDoc type import on line 1: import(path).Entry".to_string(),
+        ),
+        (
+            "unbraced_nested_dynamic.js".to_string(),
+            "jsdoc-import".to_string(),
+            "Unsupported JSDoc type import on line 1: Array<import(path).Entry>".to_string(),
         ),
         (
             "unclosed.js".to_string(),

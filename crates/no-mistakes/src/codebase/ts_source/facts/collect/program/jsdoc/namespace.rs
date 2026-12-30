@@ -1,9 +1,10 @@
 //! Resolve local JSDoc `@import` bindings (including `* as ns` member reads)
 //! against collected JSDoc type payloads using `oxc`.
 use super::collector::with_jsdoc_ts;
-use super::{scan, JsdocSymbolImport};
+use super::namespace_visit::{qualified_root_and_member, BindingRefVisitor, BindingUsage};
+use super::{scan, JsdocImportGap, JsdocSymbolImport};
 use oxc_ast::ast::{Statement, TSIndexedAccessType, TSType, TSTypeName};
-use std::collections::BTreeSet;
+use oxc_ast_visit::Visit;
 
 const TYPE_PREFIX: &str = "type T = ";
 const TYPE_PREFIX_LEN: usize = TYPE_PREFIX.len();
@@ -21,36 +22,78 @@ enum NamespaceRef {
 
 pub(super) fn resolve_imported_bindings(
     symbol_imports: &mut [JsdocSymbolImport],
+    gaps: &mut Vec<JsdocImportGap>,
     bindings: &[ImportedBinding],
-    payloads: &[String],
+    payloads: &[(u32, String)],
 ) {
-    for binding in bindings {
-        if !binding.is_namespace {
-            symbol_imports[binding.index].used_in_jsdoc = payloads
-                .iter()
-                .any(|payload| !scan::find_ident_offsets(payload, &binding.local).is_empty());
+    let mut usages = vec![BindingUsage::default(); bindings.len()];
+    for &(line, ref payload) in payloads {
+        if !bindings.iter().any(|b| payload.contains(&b.local)) {
             continue;
         }
-        let mut members = BTreeSet::new();
-        let mut whole = false;
-        let mut seen = false;
-        for payload in payloads {
-            for pos in scan::find_ident_offsets(payload, &binding.local) {
-                seen = true;
+        if !collect_parsed_payload(payload, bindings, &mut usages) {
+            collect_fallback_payload(line, payload, bindings, &mut usages, gaps);
+        }
+    }
+    for (binding, usage) in bindings.iter().zip(usages) {
+        symbol_imports[binding.index].used_in_jsdoc = usage.seen;
+        if binding.is_namespace {
+            symbol_imports[binding.index].members = if usage.whole {
+                None
+            } else {
+                Some(usage.members.into_iter().collect())
+            };
+        }
+    }
+}
+
+fn collect_parsed_payload(
+    payload: &str,
+    bindings: &[ImportedBinding],
+    usages: &mut [BindingUsage],
+) -> bool {
+    let fragment = format!("{TYPE_PREFIX}{payload}");
+    with_jsdoc_ts(&fragment, |program, _, ok| {
+        if !ok {
+            return false;
+        }
+        let [Statement::TSTypeAliasDeclaration(alias)] = program.body.as_slice() else {
+            return false;
+        };
+        let mut visitor = BindingRefVisitor::new(bindings, usages);
+        visitor.visit_ts_type(&alias.type_annotation);
+        true
+    })
+}
+
+fn collect_fallback_payload(
+    line: u32,
+    payload: &str,
+    bindings: &[ImportedBinding],
+    usages: &mut [BindingUsage],
+    gaps: &mut Vec<JsdocImportGap>,
+) {
+    let mut skipped_template_ref = false;
+    for (bi, binding) in bindings.iter().enumerate() {
+        let found = scan::scan_ident_offsets(payload, &binding.local);
+        for pos in found.offsets {
+            usages[bi].seen = true;
+            if binding.is_namespace {
                 match parse_namespace_ref(&payload[pos..], &binding.local) {
                     NamespaceRef::Member(name) => {
-                        members.insert(name);
+                        usages[bi].members.insert(name);
                     }
-                    NamespaceRef::Whole => whole = true,
+                    NamespaceRef::Whole => usages[bi].whole = true,
                 }
             }
         }
-        symbol_imports[binding.index].used_in_jsdoc = seen;
-        symbol_imports[binding.index].members = if whole {
-            None
-        } else {
-            Some(members.into_iter().collect())
-        };
+        skipped_template_ref |= found.skipped_template_ident;
+    }
+    if skipped_template_ref && !gaps.iter().any(|g| g.line == line && g.text == *payload) {
+        gaps.push(JsdocImportGap {
+            line,
+            text: payload.to_owned(),
+        });
     }
 }
 
@@ -130,19 +173,9 @@ fn type_name_namespace_ref(name: &TSTypeName<'_>, ns: &str) -> Option<NamespaceR
         TSTypeName::IdentifierReference(id) => {
             (id.name.as_str() == ns).then_some(NamespaceRef::Whole)
         }
-        TSTypeName::QualifiedName(qn) => {
-            let mut cur = qn.as_ref();
-            loop {
-                match &cur.left {
-                    TSTypeName::IdentifierReference(id) => {
-                        return (id.name.as_str() == ns)
-                            .then(|| NamespaceRef::Member(cur.right.name.to_string()));
-                    }
-                    TSTypeName::QualifiedName(inner) => cur = inner.as_ref(),
-                    TSTypeName::ThisExpression(_) => return None,
-                }
-            }
-        }
+        TSTypeName::QualifiedName(qn) => qualified_root_and_member(qn)
+            .filter(|(root, _)| *root == ns)
+            .map(|(_, member)| NamespaceRef::Member(member.to_owned())),
         TSTypeName::ThisExpression(_) => None,
     }
 }

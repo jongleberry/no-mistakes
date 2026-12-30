@@ -13,6 +13,15 @@ export const unbracedEnum = {};
 /** @type typeof import("./targets.js").UnbracedTypeof */
 export const unbracedTypeof = null;
 
+/** @type Array<import("./targets.js").UnbracedNestedType> */
+export const unbracedNestedType = [];
+
+/** @this Readonly<import("./targets.js").UnbracedNestedThis> */
+export function unbracedNestedThis() { return this; }
+
+/** @enum Record<string, import("./targets.js").UnbracedNestedEnum> */
+export const unbracedNestedEnum = {};
+
 /** @param {import("./targets.js").PostfixQ?} v */
 export function postfixQ(v) { return v; }
 
@@ -103,6 +112,15 @@ export const nsGenericRef = null;
 /** @type {ns.NamespaceSub.Inner["field"]} */
 export const nsSubRef = "";
 
+/** @type {`id-${ns.NamespaceTemplate}`} */
+export const nsTemplateRef = "id-1";
+
+/** @type {`idx-${ns["NamespaceTemplateIndexed"]}`} */
+export const nsTemplateIndexedRef = "idx-1";
+
+/** @type {`ty-${typeof ns.NamespaceTemplateTypeof}`} */
+export const nsTemplateTypeofRef = "ty-1";
+
 /** @type {{ ns: string }} */
 export const nsPropKey = { ns: "not-a-namespace-ref" };
 
@@ -137,5 +155,7 @@ export const plainNonImport = { importName: "x", value: null };
 /**
  * Prose mentioning import("./targets.js").Dormant should not count.
  * @param {string} note mentions import("./targets.js").Dormant
+ * @param note2 mentions import("./targets.js").Dormant
+ * @returns description mentioning import("./targets.js").Dormant
  */
 export function proseOnly(note) { return note; }

@@ -106,7 +106,13 @@ fn signature_impact_tracks_jsdoc_named_namespace_and_unqualified_imports() {
     let credit = report("Credit");
     assert_eq!(
         files(&credit["productionCallers"]),
-        vec!["inline.js", "named.js", "namespace.js", "unqualified-typeof.js"],
+        vec![
+            "inline.js",
+            "named.js",
+            "namespace-template.js",
+            "namespace.js",
+            "unqualified-typeof.js",
+        ],
         "{credit:#}"
     );
     assert_eq!(

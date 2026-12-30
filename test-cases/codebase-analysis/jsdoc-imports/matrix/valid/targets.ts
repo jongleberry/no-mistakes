@@ -3,6 +3,9 @@ export interface UnbracedType { a: number; }
 export interface UnbracedThis { a: number; }
 export interface UnbracedEnum { a: number; }
 export interface UnbracedTypeof { a: number; }
+export interface UnbracedNestedType { a: number; }
+export interface UnbracedNestedThis { a: number; }
+export interface UnbracedNestedEnum { a: number; }
 export interface PostfixQ { a: number; }
 export interface PostfixQEq { a: number; }
 export interface DotQ { a: number; }

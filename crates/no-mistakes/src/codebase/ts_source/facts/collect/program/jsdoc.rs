@@ -6,6 +6,7 @@ use oxc_ast::ast::Program;
 mod collector;
 mod collector_type;
 mod namespace;
+mod namespace_visit;
 mod scan;
 
 #[derive(Debug, Clone, Default)]
@@ -69,6 +70,18 @@ const JSDOC_TYPE_TAGS: &[&str] = &[
     "yields",
 ];
 
+/// Tags where TypeScript allows the type braces to be omitted (unlike tags
+/// whose unbraced text is a parameter/property name or prose description).
+const UNBRACED_TYPE_TAGS: &[&str] = &[
+    "type",
+    "this",
+    "enum",
+    "satisfies",
+    "extends",
+    "augments",
+    "implements",
+];
+
 pub(super) fn collect(program: &Program<'_>, plan: super::TsFactPlan) -> JsdocFacts {
     let source = program.source_text;
     let mut out = JsdocFacts::default();
@@ -79,7 +92,7 @@ pub(super) fn collect(program: &Program<'_>, plan: super::TsFactPlan) -> JsdocFa
         return out;
     }
     let has_at_import = source.contains("@import");
-    let mut type_payloads: Vec<String> = Vec::new();
+    let mut type_payloads: Vec<(u32, String)> = Vec::new();
     let mut collector = collector::Collector {
         out: &mut out,
         line: 0,
@@ -118,7 +131,7 @@ pub(super) fn collect(program: &Program<'_>, plan: super::TsFactPlan) -> JsdocFa
                     .trim();
                 let is_type_tag = JSDOC_TYPE_TAGS.contains(&kind);
                 if has_at_import && is_type_tag {
-                    type_payloads.push(inner.to_owned());
+                    type_payloads.push((collector.line, inner.to_owned()));
                 }
                 let found = scan::scan_import_types(inner);
                 if found.offsets.is_empty() && !found.skipped_template_import {
@@ -139,24 +152,31 @@ pub(super) fn collect(program: &Program<'_>, plan: super::TsFactPlan) -> JsdocFa
                 if !found.offsets.is_empty() || found.skipped_template_import {
                     collector.push_gap(trimmed);
                 }
-            } else if JSDOC_TYPE_TAGS.contains(&kind) {
+            } else if UNBRACED_TYPE_TAGS.contains(&kind) {
                 if has_at_import && !trimmed.is_empty() {
-                    type_payloads.push(trimmed.to_owned());
+                    type_payloads.push((collector.line, trimmed.to_owned()));
                 }
-                if scan::starts_with_unbraced_import_type(trimmed) {
-                    let found = scan::scan_import_types(trimmed);
+                let found = scan::scan_import_types(trimmed);
+                if !found.offsets.is_empty() {
                     collector.parse_type_expr(
                         trimmed,
                         &found.offsets,
                         found.skipped_template_import,
                     );
+                } else if found.skipped_template_import {
+                    collector.push_gap(trimmed);
                 }
             }
         }
     }
     let bindings = collector.bindings;
     if !bindings.is_empty() {
-        namespace::resolve_imported_bindings(&mut out.symbol_imports, &bindings, &type_payloads);
+        namespace::resolve_imported_bindings(
+            &mut out.symbol_imports,
+            &mut out.gaps,
+            &bindings,
+            &type_payloads,
+        );
     }
     out
 }

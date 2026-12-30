@@ -3,6 +3,7 @@ use super::{
 };
 use no_mistakes::codebase::test_discovery::{self, compile_any_folder_filter, TestRunner};
 
+mod extensions;
 pub(super) fn resolved_config_trigger_paths(
     setup: &VitestSetupDependency,
     changed_files: &[PathBuf],
@@ -78,8 +79,7 @@ pub(super) fn trigger_paths(
         let dynamic_owner_scope = setup.specifier.is_none()
             && setup.unresolved_config_extends.is_none()
             && !setup.config_extends_provenance
-            && (framework != TestFramework::Jest
-                || oxc_span::SourceType::from_path(&changed).is_ok())
+            && (framework != TestFramework::Jest || extensions::is_module(project, &changed))
             && (changed == scope || changed.starts_with(&scope));
         if config_or_helper || dynamic_owner_scope {
             triggered.insert(changed);

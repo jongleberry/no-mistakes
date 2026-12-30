@@ -13,6 +13,7 @@ use oxc_span::{GetSpan, Span};
 mod effects;
 mod forwarded;
 mod includes;
+mod setups;
 pub(super) use forwarded::argument;
 pub(in super::super) use includes::{extend_literals, for_each_addition};
 mod selecting;
@@ -186,6 +187,7 @@ fn read_return(
         )
     }) {
         // Keep literal candidates, but no root or exclude can narrow this plan.
+        setups::retain_unread(&mut config, value, &scoped);
         config.mark_partial(value.span().start);
         config.options.root = None;
         config.options.unread_exclude = true;

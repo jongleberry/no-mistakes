@@ -50,6 +50,9 @@ pub(super) fn parse_program_options(
         let changed = factory::changed(program, body, &bindings);
         factory::lists::apply(body, object, &bindings, source, path, &mut options, changed);
     }
+    if let Some(object) = found {
+        setup::module_writes(program, object, &bindings, source, path, &mut options);
+    }
     options.partly_read |= changed || found.is_none();
     if options.partly_read || written::merges_objects(program, &bindings) {
         let written = written::options(program, &names, &bindings, source, &scope, &options)?;
@@ -155,6 +158,10 @@ fn apply_property(
             if unread.is_some() {
                 record_unresolved_jest_config(path, line);
             }
+        }
+        "moduleFileExtensions" => {
+            options.module_extensions =
+                extract_string_array(value, bindings, source, key).unwrap_or_default();
         }
         "roots" => {
             options.roots = extract_string_array(value, bindings, source, "roots")

@@ -183,3 +183,6 @@ impl<'a> Visit<'a> for Names<'a, '_> {
         self.nested(|this| walk::walk_arrow_function_expression(this, f));
     }
 }
+
+mod module;
+pub(in crate::integration_tests::test_config) use module::module_changes;

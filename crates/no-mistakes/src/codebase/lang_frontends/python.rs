@@ -127,6 +127,12 @@ pub(crate) fn collect_python_facts(
     http::mount(&mut facts, urls.into_iter().collect(), &packages);
     sources.record_unknown_fixture_users(unknown_users);
     names::link(&mut facts, &bindings, &modules, &active, &mut gaps);
+    for file in facts.files.values_mut() {
+        if let Some(symbols) = file.python_symbols.take() {
+            let path = file.path.clone();
+            facts.python_methods.add_file(&path, *symbols);
+        }
+    }
     gaps.extend(std::collections::BTreeMap::from_iter(parse_gaps));
     sources.record_python_import_gaps(root, gaps);
     facts
@@ -159,6 +165,13 @@ fn parse_python_file(
     let (declarations, declaration_lines) = declaration_lines.into_iter().unzip();
     let file = LangFileFacts {
         path: path.to_path_buf(),
+        python_symbols: tree.map(|tree| {
+            Box::new(super::python_symbols::read(
+                tree,
+                source,
+                scope.as_ref().map(|scope| &scope.relative_modules),
+            ))
+        }),
         package,
         module,
         imports,

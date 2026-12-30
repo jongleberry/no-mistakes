@@ -1,3 +1,4 @@
+// no-mistakes-disable-file test-correspondence: CLI integration test harness exercises the compiled no-mistakes binary
 //! Cli postgres integration tests, linked in one harness.
 
 use no_mistakes::postgres_lock_inventory;

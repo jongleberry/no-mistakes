@@ -2,6 +2,7 @@ use super::function_returns::{line_for_offset, unresolved_entry};
 use super::{config_module, import_bindings, shared, top_level_function_bodies, Ctx, Options};
 use anyhow::Result;
 use globset::GlobBuilder;
+use no_mistakes_invocation::RepoPath;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
@@ -58,9 +59,7 @@ pub(in crate::integration_tests::test_config::vitest) fn string_project_paths_wi
         }
         return paths.into_iter().collect();
     };
-    let pattern = crate::codebase::ts_resolver::normalize_path(
-        &base.join(specifier.trim_start_matches("./")),
-    );
+    let pattern = project_pattern(base, specifier);
     let has_glob = specifier.contains(['*', '?', '[', '{']);
     let direct_glob = has_glob.then(|| {
         GlobBuilder::new(&slash_path(&pattern))
@@ -83,13 +82,22 @@ pub(in crate::integration_tests::test_config::vitest) fn string_project_paths_wi
     paths.into_iter().collect()
 }
 
+// Keep native components until `..` resolves. Only the specifier is a glob.
+fn project_pattern(base: &Path, specifier: &str) -> PathBuf {
+    let escaped = specifier
+        .contains(['*', '?', '[', '{'])
+        .then(|| PathBuf::from(globset::escape(&RepoPath::slash_os_display(base))));
+    let base = escaped.as_deref().unwrap_or(base);
+    crate::codebase::ts_resolver::normalize_path(&base.join(specifier.trim_start_matches("./")))
+}
+
 fn is_file_like_project_specifier(specifier: &str) -> bool {
     let path = Path::new(specifier);
     is_runtime_project_source(path) || crate::integration_tests::is_vitest_project_array_path(path)
 }
 
 fn slash_path(path: &Path) -> String {
-    no_mistakes_invocation::RepoPath::slash_portable_display(path)
+    RepoPath::slash_portable_display(path)
 }
 
 pub(in crate::integration_tests::test_config::vitest) fn parse_string_project_with_resolver(
@@ -161,9 +169,7 @@ fn parse_string_project_program(
         seen,
         local_seen: &mut local_seen,
         object_seen: &mut object_seen,
-        reassigned: crate::integration_tests::test_config::shared::reassigned_program_names(
-            program,
-        ),
+        reassigned: shared::reassigned_program_names(program),
     };
     let Some(config) = config_module::exported_config(program, &mut project_ctx)? else {
         return Ok(Vec::new());

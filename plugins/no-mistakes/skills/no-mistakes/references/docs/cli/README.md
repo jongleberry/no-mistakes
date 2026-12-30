@@ -241,8 +241,8 @@ replacement.
 ## Shared Output Formats
 
 Most commands accept `--format json|yml|md|paths|human` plus `--json`.
-`human` is for reading, `json` is compact JSON for agents, and `paths` is for follow-up test
-or lint commands.
+`human` is for reading, `json` is machine-readable JSON for agents, and `paths` is for
+follow-up test or lint commands.
 
 In Markdown check reports, findings and advisories render paths as literal
 code spans, including paths containing backticks. Diagnostic text is escaped

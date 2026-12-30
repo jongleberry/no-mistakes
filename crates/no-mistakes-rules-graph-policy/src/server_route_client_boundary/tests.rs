@@ -18,7 +18,7 @@ fn fixture(name: &str) -> PathBuf {
         .join(name)
 }
 
-fn fixture_options(name: &str) -> serde_yaml::Value {
+fn fixture_options(name: &str) -> no_mistakes_core::config::v2::schema::RuleOptions {
     let source = std::fs::read_to_string(fixture(name)).unwrap();
     serde_yaml::from_str(&source).unwrap()
 }

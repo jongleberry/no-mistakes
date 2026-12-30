@@ -26,6 +26,6 @@ project boundaries. Explicitly excluded directories stay outside the chain.
 Ordinary source targets keep priority over tracked output files. Predicted
 emitted JS outputs from a tsconfig with `rootDir` and `outDir` can be added as
 virtual nodes even when not yet built or gitignored, while `filesystem.skipDirectories`
-still excludes them.
+still excludes those outputs and their sources.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/discovery.md)

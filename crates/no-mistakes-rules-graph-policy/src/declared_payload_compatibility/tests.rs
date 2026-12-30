@@ -213,7 +213,7 @@ fn file_line_and_next_line_suppression_ignore_directive_looking_string_data() {
 
 #[test]
 fn strict_options_reject_wrong_shapes_and_unknown_fields() {
-    let options: Vec<serde_yaml::Value> =
+    let options: Vec<no_mistakes_core::config::v2::schema::RuleOptions> =
         serde_yaml::from_str(&std::fs::read_to_string(fixture("invalid-options.yml")).unwrap())
             .unwrap();
     for options in options {

@@ -180,7 +180,7 @@ fn discover_from_projects_from_files(
     );
     discovered.additional_configs = additional_configs;
     discovered.matcher_fallback_projects_by_path = matcher_fallback_projects_by_path;
-    targets::narrow_filters(request.root, request.runner, &mut discovered)?;
+    targets::narrow_filters(request, &mut discovered)?;
     Ok(discovered)
 }
 

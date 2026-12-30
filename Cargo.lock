@@ -1346,6 +1346,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "libyaml-rs"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2e126dda6f34391ab7b444f9922055facc83c07a910da3eb16f1e4d9c45dc777"
+
+[[package]]
 name = "libz-sys"
 version = "1.1.33"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1686,7 +1692,6 @@ dependencies = [
  "ruff_text_size",
  "serde",
  "serde_json",
- "serde_yaml",
  "signal-hook",
  "sqlparser",
  "syn 3.0.10",
@@ -1695,6 +1700,7 @@ dependencies = [
  "tree-sitter",
  "url",
  "wait-timeout",
+ "yaml_serde",
 ]
 
 [[package]]
@@ -1708,10 +1714,10 @@ dependencies = [
  "parse-dockerfile",
  "rustc-hash",
  "serde_json",
- "serde_yaml",
  "tree-sitter",
  "tree-sitter-bash",
  "tree-sitter-containerfile",
+ "yaml_serde",
 ]
 
 [[package]]
@@ -1731,8 +1737,8 @@ dependencies = [
  "serde",
  "serde_json",
  "serde_path_to_error",
- "serde_yaml",
  "tree-sitter",
+ "yaml_serde",
 ]
 
 [[package]]
@@ -1806,7 +1812,6 @@ dependencies = [
  "serde",
  "serde_json",
  "serde_path_to_error",
- "serde_yaml",
  "shlex",
  "signal-hook",
  "sqlparser",
@@ -1827,9 +1832,11 @@ dependencies = [
  "tree-sitter-ruby",
  "tree-sitter-rust",
  "tree-sitter-swift",
+ "unicode-ident",
  "url",
  "wait-timeout",
  "wax",
+ "yaml_serde",
 ]
 
 [[package]]
@@ -1861,12 +1868,12 @@ dependencies = [
  "rustc-hash",
  "serde",
  "serde_json",
- "serde_yaml",
  "syn 3.0.10",
  "tree-sitter",
  "tree-sitter-c-sharp",
  "tree-sitter-go",
  "tree-sitter-swift",
+ "yaml_serde",
 ]
 
 [[package]]
@@ -1879,7 +1886,7 @@ dependencies = [
  "no-mistakes-rule-kernel",
  "serde",
  "serde_json",
- "serde_yaml",
+ "yaml_serde",
 ]
 
 [[package]]
@@ -1916,10 +1923,10 @@ dependencies = [
  "roxmltree",
  "serde",
  "serde_json",
- "serde_yaml",
  "toml",
  "url",
  "uv-pep440",
+ "yaml_serde",
 ]
 
 [[package]]
@@ -1956,6 +1963,7 @@ dependencies = [
  "napi-derive",
  "no-mistakes",
  "no-mistakes-invocation",
+ "no-mistakes-workflow-topology",
  "num_cpus",
  "oxc_allocator",
  "oxc_parser",
@@ -1963,9 +1971,9 @@ dependencies = [
  "rayon",
  "serde",
  "serde_json",
- "serde_yaml",
  "tempfile",
  "wait-timeout",
+ "yaml_serde",
 ]
 
 [[package]]
@@ -2055,8 +2063,8 @@ dependencies = [
  "rustc-hash",
  "serde",
  "serde_json",
- "serde_yaml",
  "sqlparser",
+ "yaml_serde",
 ]
 
 [[package]]
@@ -2072,8 +2080,8 @@ dependencies = [
  "rustc-hash",
  "serde",
  "serde_json",
- "serde_yaml",
  "sqlparser",
+ "yaml_serde",
 ]
 
 [[package]]
@@ -2096,7 +2104,7 @@ dependencies = [
  "oxc_syntax",
  "serde",
  "serde_json",
- "serde_yaml",
+ "yaml_serde",
 ]
 
 [[package]]
@@ -2118,8 +2126,8 @@ dependencies = [
  "ruff_text_size",
  "serde",
  "serde_json",
- "serde_yaml",
  "tree-sitter",
+ "yaml_serde",
 ]
 
 [[package]]
@@ -2145,8 +2153,8 @@ dependencies = [
  "rustc-hash",
  "serde",
  "serde_json",
- "serde_yaml",
  "tempfile",
+ "yaml_serde",
 ]
 
 [[package]]
@@ -2170,11 +2178,11 @@ dependencies = [
  "rustc-hash",
  "serde",
  "serde_json",
- "serde_yaml",
  "syn 3.0.10",
  "toml",
  "tree-sitter",
  "tree-sitter-swift",
+ "yaml_serde",
 ]
 
 [[package]]
@@ -2197,9 +2205,9 @@ dependencies = [
  "ruff_text_size",
  "serde",
  "serde_json",
- "serde_yaml",
  "tempfile",
  "tree-sitter",
+ "yaml_serde",
 ]
 
 [[package]]
@@ -2215,17 +2223,18 @@ dependencies = [
  "no-mistakes-ts-facts",
  "pulldown-cmark",
  "rayon",
+ "ref-cast",
  "regex",
  "regex-syntax",
  "rustc-hash",
  "serde",
  "serde_json",
  "serde_path_to_error",
- "serde_yaml",
  "tempfile",
  "tree-sitter",
  "tree-sitter-c-sharp",
  "tree-sitter-swift",
+ "yaml_serde",
 ]
 
 [[package]]
@@ -2249,11 +2258,11 @@ dependencies = [
  "rustc-hash",
  "serde",
  "serde_json",
- "serde_yaml",
  "tempfile",
  "tree-sitter",
  "tree-sitter-bash",
  "tree-sitter-powershell",
+ "yaml_serde",
 ]
 
 [[package]]
@@ -2265,6 +2274,7 @@ dependencies = [
  "globset",
  "ignore",
  "jsonc-parser",
+ "no-mistakes-config",
  "no-mistakes-core",
  "no-mistakes-invocation",
  "no-mistakes-lockfile",
@@ -2284,7 +2294,6 @@ dependencies = [
  "semver",
  "serde",
  "serde_json",
- "serde_yaml",
  "spdx",
  "syn 3.0.10",
  "tempfile",
@@ -2292,6 +2301,7 @@ dependencies = [
  "tree-sitter",
  "tree-sitter-swift",
  "url",
+ "yaml_serde",
 ]
 
 [[package]]
@@ -2330,7 +2340,6 @@ dependencies = [
  "ruff_python_parser",
  "serde",
  "serde_json",
- "serde_yaml",
  "syn 3.0.10",
  "toml",
  "tree-sitter",
@@ -2344,6 +2353,7 @@ dependencies = [
  "tree-sitter-ruby",
  "tree-sitter-swift",
  "unicode-id-start",
+ "yaml_serde",
 ]
 
 [[package]]
@@ -2356,7 +2366,7 @@ dependencies = [
  "rayon",
  "serde",
  "serde_json",
- "serde_yaml",
+ "yaml_serde",
 ]
 
 [[package]]
@@ -2391,7 +2401,6 @@ dependencies = [
  "rustc-hash",
  "serde",
  "serde_json",
- "serde_yaml",
  "syn 3.0.10",
  "tempfile",
  "toml",
@@ -2400,6 +2409,7 @@ dependencies = [
  "tree-sitter-go",
  "tree-sitter-swift",
  "url",
+ "yaml_serde",
 ]
 
 [[package]]
@@ -2415,9 +2425,9 @@ dependencies = [
  "rayon",
  "serde",
  "serde_json",
- "serde_yaml",
  "tree-sitter",
  "tree-sitter-bash",
+ "yaml_serde",
 ]
 
 [[package]]
@@ -2440,8 +2450,8 @@ dependencies = [
  "rayon",
  "serde",
  "serde_json",
- "serde_yaml",
  "tempfile",
+ "yaml_serde",
 ]
 
 [[package]]
@@ -2465,9 +2475,9 @@ dependencies = [
  "rustc-hash",
  "serde",
  "serde_json",
- "serde_yaml",
  "syn 3.0.10",
  "tree-sitter",
+ "yaml_serde",
 ]
 
 [[package]]
@@ -2542,9 +2552,9 @@ dependencies = [
  "rustc-hash",
  "serde",
  "serde_json",
- "serde_yaml",
  "tempfile",
  "toml",
+ "yaml_serde",
 ]
 
 [[package]]
@@ -3597,19 +3607,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "serde_yaml"
-version = "0.9.34+deprecated"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6a8b1a1a2ebf674015cc02edccce75287f1a0130d394307b36743c2f5d504b47"
-dependencies = [
- "indexmap",
- "itoa",
- "ryu",
- "serde",
- "unsafe-libyaml",
-]
-
-[[package]]
 name = "shlex"
 version = "2.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4227,12 +4224,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ebc1c04c71510c7f702b52b7c350734c9ff1295c464a03335b00bb84fc54f853"
 
 [[package]]
-name = "unsafe-libyaml"
-version = "0.2.11"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "673aac59facbab8a9007c7f6108d11f63b603f7cabff99fabf650fea5c32b861"
-
-[[package]]
 name = "unscanny"
 version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4425,6 +4416,19 @@ name = "xxhash-rust"
 version = "0.8.21"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "40de123dbb523ebcc00d61ec01840ad192578afc378d859f3429caa38308fad5"
+
+[[package]]
+name = "yaml_serde"
+version = "0.10.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "33b729a08a9a6be689bbad3e2bf8015926db54b6622cc89c3a5f7dc174b9e918"
+dependencies = [
+ "indexmap",
+ "itoa",
+ "libyaml-rs",
+ "ryu",
+ "serde",
+]
 
 [[package]]
 name = "yoke"

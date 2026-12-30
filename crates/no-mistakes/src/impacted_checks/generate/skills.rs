@@ -134,7 +134,9 @@ fn is_actions_file(config: &NoMistakesConfig, file: &str) -> bool {
 /// A package manifest or a lockfile of a package manager the planner understands.
 fn is_dependency_file(file: &str) -> bool {
     let name = file.rsplit('/').next().unwrap_or(file);
-    name == "package.json" || detect_planning_manager(name).is_some()
+    name == "package.json"
+        || detect_planning_manager(name).is_some()
+        || crate::tests::lockfile_changes::native_manager(name).is_some()
 }
 
 /// Matches a file against the repository-relative globs `select` resolves for each project.

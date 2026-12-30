@@ -94,7 +94,7 @@ fn scope_planning_and_projection_reject_invalid_request_inputs() {
         .to_string()
         .contains("non-empty reason"));
     let mut config = load_v2_config(&root, Some(&fixture("saved.yml"))).unwrap();
-    config.rules[0].options["schemaCatalogPath"] = serde_yaml::Value::String(String::new());
+    config.rules[0].options["schemaCatalogPath"] = String::new().into();
     config.postgres_catalog.sql_include = vec!["[".into()];
     assert!(prepare(&config).is_err());
 }

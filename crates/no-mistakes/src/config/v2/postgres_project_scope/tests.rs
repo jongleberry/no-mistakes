@@ -14,7 +14,6 @@ fn strings(config: &NoMistakesConfig, index: usize, key: &str) -> Vec<String> {
     config.rules[index].options[key]
         .as_sequence()
         .unwrap_or_else(|| panic!("{key} should be a list"))
-        .iter()
         .map(|value| value.as_str().unwrap().to_string())
         .collect()
 }

@@ -1,3 +1,4 @@
+// no-mistakes-disable-file test-correspondence: CLI integration test harness exercises the compiled no-mistakes binary
 //! CLI query and test-planning integration tests.
 
 // Share stateless fixture helpers across the modules in this harness.
@@ -44,6 +45,8 @@ mod cli_diagnostics;
 mod cli_dot_slash_globs;
 #[path = "cli_emitted_test_sources.rs"]
 mod cli_emitted_test_sources;
+#[path = "cli_emitted_test_sources_forced_skipped.rs"]
+mod cli_emitted_test_sources_forced_skipped;
 #[path = "cli_exported_value_receivers.rs"]
 mod cli_exported_value_receivers;
 #[path = "cli_extra.rs"]

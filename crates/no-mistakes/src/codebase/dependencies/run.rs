@@ -72,6 +72,7 @@ pub fn run(mut args: TraverseArgs, direction: Direction) -> Result<()> {
             crate::codebase::ts_resolver::TsConfigDiagnosticKind::SwiftManifestIncomplete
                 | crate::codebase::ts_resolver::TsConfigDiagnosticKind::SwiftXcodeIncomplete
                 | crate::codebase::ts_resolver::TsConfigDiagnosticKind::OmittedServerRoute
+                | crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnprovenPythonReceiver
         ) {
             if let Some(file) = &diagnostic.file {
                 let line = diagnostic

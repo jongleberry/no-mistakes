@@ -41,6 +41,9 @@ mod partition;
 mod php;
 pub(crate) mod pytest;
 mod python;
+mod python_method_refs;
+mod python_symbol_types;
+mod python_symbols;
 pub(super) use python::package_initializers;
 mod ruby;
 pub(crate) mod rust_members;
@@ -110,6 +113,9 @@ pub use kafka::topic_identity;
 pub(crate) use kotlin::collect_kotlin_facts;
 pub(crate) use php::collect_php_facts;
 pub(crate) use python::collect_python_facts;
+pub(crate) use python_method_refs::{
+    python_method_matches, python_method_target, PythonMethodMatches, PythonMethodTarget,
+};
 pub(crate) use ruby::collect_ruby_facts;
 pub use rustlang::extract_rust_routes_from_file;
 pub(crate) use rustlang::{collect_compiled_files, collect_rust_facts};

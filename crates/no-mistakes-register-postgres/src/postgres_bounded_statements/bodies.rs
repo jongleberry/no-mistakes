@@ -3,14 +3,16 @@ use no_mistakes_core::codebase::check_facts::SqlFactContext;
 use no_mistakes_core::codebase::postgres::{SqlObligationVerdict, SqlVerdictStatus};
 pub(super) use no_mistakes_postgres_rules::bounded_statements::BodyPolicy as Policy;
 
-pub(crate) fn body_advice_requested(options: &serde_yaml::Value) -> bool {
+pub(crate) fn body_advice_requested(
+    options: &no_mistakes_core::config::v2::schema::RuleOptions,
+) -> bool {
     policy(options) == Some(Policy::Advise)
 }
 
-fn policy(options: &serde_yaml::Value) -> Option<Policy> {
+fn policy(options: &no_mistakes_core::config::v2::schema::RuleOptions) -> Option<Policy> {
     options
         .get("materializedBodies")
-        .and_then(|value| serde_yaml::from_value(value.clone()).ok())
+        .and_then(|value| value.decode().ok())
 }
 
 pub(super) fn advise(

@@ -626,6 +626,8 @@ dependency artifacts participate in semantic native test planning. `symbols`,
 CLI, standalone N-API, and batched `analyzeProject()`. Symbols use declaration
 locations, and call sites use one row per proven referencing file. Python and Go
 symbol dependents use these same references, including lowercase Python functions.
+Qualified Python methods also match receiver calls whose receiver and method
+owner are statically proven; unproven receivers are reported rather than guessed.
 For Rust,
 Swift, and .NET, `symbols` reports accurate declaration kinds (supporting
 `--kind` filtering), masks string literals so literal text never creates false
@@ -872,9 +874,10 @@ known path adds a warning while retaining candidate routes.
 package name, version, fingerprint, and resolution kind. `go.sum` is not parsed;
 Go package-change impact reads require directives from `go.mod`. `pom.xml`,
 Gradle lockfiles, `mix.lock`, and `pubspec.yaml` stay native fallback only.
-Test planning also understands SwiftPM `Package.resolved` pins and NuGet
-`packages.lock.json` (including TFM/RID variants), project `PackageReference`,
-and central `PackageVersion` changes.
+Test planning also traces upgrades in `uv.lock`, `poetry.lock`, and
+`composer.lock` to importing tests, and understands SwiftPM `Package.resolved`
+pins and NuGet `packages.lock.json` (including TFM/RID variants), project
+`PackageReference`, and central `PackageVersion` changes.
 
 **Checks, CLI, and N-API.** Every stable CLI capability needs an async N-API
 equivalent, fixture-backed tests, and docs. CLI `--format json` emits compact
@@ -999,7 +1002,7 @@ are configured domain extractors on top of it.
 | HTTP routes      | Express / Hono / Koa      | Django URLconf → view, plus configured Flask / FastAPI decorator paths |
 | HTTP clients     | `fetch` `http` edge       | `requests` / `httpx`, sessions, Django and Flask test clients with literal, formatted or concatenated paths         |
 | Queues           | BullMQ / glide-mq         | Celery `@shared_task` / `@app.task`, `.delay(` / `.apply_async(`          |
-| Lockfile         | pnpm / npm / yarn / bun   | `poetry.lock`, `uv.lock`, and `Pipfile.lock` (`lockfile diff`)            |
+| Lockfile         | pnpm / npm / yarn / bun   | `poetry.lock` and `uv.lock` (`lockfile diff` and `tests plan`), `Pipfile.lock` (`lockfile diff`) |
 
 Python plans follow scripts and modules launched by Python subprocesses.
 A change to a module, a package’s `__main__.py`, or one of their imports
@@ -1386,7 +1389,7 @@ framework from files, and do not enable both extractors from a missing value.
 | HTTP routes      | `server routes`     | configured Laravel `Route::` / static `Route::resource` / `Route::apiResource` / `Route::apiResources` or Symfony attribute/YAML routes |
 | HTTP clients     | `fetch` `http` edge | Laravel `Http::get` or `->request("GET", ...)` static literals; computed URLs are non-edges                                             |
 | Queues           | BullMQ              | Laravel `SomeJob::dispatch()` / `ShouldQueue` or `ShouldQueueAfterCommit`, or Symfony Messenger handlers; Kafka static topics                                       |
-| Lockfile         | npm-family          | `composer.lock` packages (`lockfile diff`)                                                                                              |
+| Lockfile         | npm-family          | `composer.lock` packages (`lockfile diff` and `tests plan`)                                                                             |
 
 ```php
 Route::get('/api/users', [UserController::class, 'index']);
@@ -1580,7 +1583,7 @@ it), stay non-edges.
 | ---------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | Module graph     | `import`            | Exact and brace imports, qualified calls, captures and structs                                                               |
 | Package identity | workspace packages  | configured `tests.elixir.apps`                                                                                               |
-| Tests            | `tests plan vitest` | `tests plan elixir` over `*_test.exs`; `mix test <path>` from the Mix project root (umbrella child paths stay repo-relative) |
+| Tests            | `tests plan vitest` | `tests plan elixir` over `*_test.exs`; `mix test <path>` from the Mix project root (nested app targets carry that root as `cwd`) |
 | HTTP routes      | `server routes`     | Phoenix verb literals, literal `scope` prefixes, and static `resources` macros                                               |
 | HTTP clients     | `fetch` `http` edge | `HTTPoison` / `Req` / `Tesla` static literals; computed URLs are non-edges                                                   |
 | Queues           | BullMQ              | declined: no documented language-specific producer or worker; Kafka static topics                                            |
@@ -1631,7 +1634,7 @@ non-edges.
 | ---------------- | ------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | Module graph     | `import`                        | exact `import 'package:app/user.dart'` / relative `lib/` URIs                                                    |
 | Package identity | workspace packages              | configured `tests.dart.packages` + `pubspec.yaml` `name:`                                                        |
-| Tests            | `tests plan vitest`             | `tests plan dart` over `*_test.dart`; `dart test <path>` or `dart pub --directory <package> run test <rel-path>` |
+| Tests            | `tests plan vitest`             | `tests plan dart` over `*_test.dart`; `dart test <path>` from the package root (nested package targets carry that root as `cwd`) |
 | HTTP routes      | Next.js / Express client `http` | client `Uri.parse` / `http.*` literals to TS backend routes                                                      |
 | Queues           | BullMQ                          | declined: no documented language-specific producer or worker; Kafka static topics                                |
 | Lockfile         | npm-family                      | later (`pubspec.yaml` native fallback only)                                                                      |

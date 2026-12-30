@@ -87,7 +87,7 @@ pub(super) fn parse_jsonc_body(
     expected_msg: &str,
 ) -> Result<serde_json::Value, (usize, String)> {
     let body = source.strip_prefix('\u{FEFF}').unwrap_or(source);
-    let parse_options = no_mistakes_core::config::jsonc_parse_options();
+    let parse_options = no_mistakes_config::jsonc_parse_options();
     match jsonc_parser::parse_to_serde_value(body, &parse_options) {
         Ok(Some(value)) => Ok(value),
         Ok(None) => Err((1, format!("{expected_msg} (empty input)"))),

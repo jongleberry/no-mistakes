@@ -191,7 +191,7 @@ fn vitest_mapping_reports_vitest_imports_despite_playwright() {
 
 #[test]
 fn vitest_mapping_prepares_playwright_in_the_shared_store() {
-    use no_mistakes::codebase::{rules, ts_resolver, ts_source::VisiblePathSnapshot};
+    use no_mistakes_core::codebase::{rules, ts_resolver, ts_source::VisiblePathSnapshot};
     let (_, root, path) = super::check_json_case::case(
         "mixed",
         "test-cases/rules/vitest-project-mapping/playwright",

@@ -70,7 +70,7 @@ mod tsconfig_gate_contract;
 #[path = "workflow_topology_contract.rs"]
 mod workflow_topology_contract;
 
-use no_mistakes::{check_runner, codebase, config, test_support};
+use no_mistakes_core::{check_runner, codebase, config, test_support};
 #[path = "support/registered/mod.rs"]
 mod registered;
 #[path = "../src/registration/mod.rs"]

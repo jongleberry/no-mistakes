@@ -53,7 +53,7 @@ pub(in crate::tests) fn deleted_import_tests(
         }
     }
     // Unconfigured plans already walk every deleted node. Runner plans need
-    // phantom resource edges too, even when setup recovery is disabled.
+    // phantom resource and generator edges too, even when setup recovery is disabled.
     if let Some((framework, _)) = catalog {
         let include_setup_edges = framework == TestFramework::Bun;
         use no_mistakes::codebase::dependencies::graph::{EdgeKind, NodeId};
@@ -61,7 +61,11 @@ pub(in crate::tests) fn deleted_import_tests(
             let relative = relative_path(&prepared.root, path);
             if let Some(neighbors) = graph.dependents_of_node(&NodeId::file(path)) {
                 for (neighbor, kind) in neighbors {
-                    if let (NodeId::File(neighbor_path), EdgeKind::Resource, _)
+                    if let (
+                        NodeId::File(neighbor_path),
+                        EdgeKind::Resource | EdgeKind::GeneratedSource,
+                        _,
+                    )
                     | (NodeId::File(neighbor_path), EdgeKind::VitestSetup(_), true) =
                         (neighbor, kind, include_setup_edges)
                     {

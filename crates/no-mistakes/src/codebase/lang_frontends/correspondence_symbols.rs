@@ -4,8 +4,6 @@ use tree_sitter::{Language, Node, Parser};
 mod go_symbols;
 mod php_symbols;
 pub(super) use go_symbols::go_names;
-#[cfg(test)]
-pub(super) use php_symbols::php;
 pub(super) use php_symbols::php_symbols;
 pub use php_symbols::phpunit_classes;
 

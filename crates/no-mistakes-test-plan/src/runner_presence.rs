@@ -88,10 +88,10 @@ fn runner_configured(
         || test_plan_configured(test_plan_for(config, framework))
 }
 
-fn test_plan_for<'a>(
-    config: &'a NoMistakesConfig,
+fn test_plan_for(
+    config: &NoMistakesConfig,
     framework: TestFramework,
-) -> &'a TestPlanFrameworkConfig {
+) -> &TestPlanFrameworkConfig {
     match framework {
         TestFramework::Dotnet => &config.test_plan.dotnet,
         TestFramework::Playwright => &config.test_plan.playwright,

@@ -32,6 +32,7 @@ export interface NextLineParenDesc { a: number; }
 export interface Wrapped { a: number; }
 export interface Named { a: number; }
 export interface NamedAlias { a: number; }
+export interface NamedRest { a: number; }
 export interface WithClause { a: number; }
 export interface WithClauseDesc { a: number; }
 export interface InlineWith { a: number; }

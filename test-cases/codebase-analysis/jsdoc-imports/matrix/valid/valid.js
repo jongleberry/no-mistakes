@@ -121,6 +121,39 @@ export const nsTemplateIndexedRef = "idx-1";
 /** @type {`ty-${typeof ns.NamespaceTemplateTypeof}`} */
 export const nsTemplateTypeofRef = "ty-1";
 
+/** @param {...ns.NamespaceRest} a */
+export function nsRestRef(...a) { return a; }
+
+/** @param {... ns.NamespaceRestSpace} a */
+export function nsRestSpaceRef(...a) { return a; }
+
+/** @param {...ns.NamespaceRestOptional=} a */
+export function nsRestOptionalRef(...a) { return a; }
+
+/** @type {function(...ns.NamespaceFnRest): void} */
+export const nsFnRestRef = () => {};
+
+/** @param {?ns.NamespacePrefixQ} a */
+export function nsPrefixQRef(a) { return a; }
+
+/** @param {!ns.NamespacePrefixBang} a */
+export function nsPrefixBangRef(a) { return a; }
+
+/** @param {ns.NamespacePostfixEq=} a */
+export function nsPostfixEqRef(a) { return a; }
+
+/** @type {Array.<ns.NamespaceArrayAngle>} */
+export const nsArrayAngleRef = [];
+
+/** @type {Object.<string, ns.NamespaceObjectAngle>} */
+export const nsObjectAngleRef = {};
+
+/** @type {other.ns.NamespaceSkipped} */
+export const nsSkippedRef = null;
+
+/** @type {Array.<other.ns.NamespaceSkipped>} */
+export const nsSkippedClosureRef = [];
+
 /** @type {{ ns: string }} */
 export const nsPropKey = { ns: "not-a-namespace-ref" };
 
@@ -151,6 +184,10 @@ export const plainTemplate = "plain-template";
 
 /** @import { Named, NamedAlias as Alias } from "./targets.js" */
 export const namedRef = /** @type {Named & Alias} */ (null);
+
+/** @import { NamedRest as RestAlias } from "./targets.js" */
+/** @param {...RestAlias} items */
+export function namedRestRef(...items) { return items; }
 
 /** @import { WithClause } from "./targets.js" with { type: "json" } */
 export const withClause = /** @type {WithClause} */ (null);

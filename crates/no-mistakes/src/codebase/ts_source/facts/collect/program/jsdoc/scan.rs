@@ -123,7 +123,8 @@ fn match_ident_token(bytes: &[u8], start: usize, needle: &[u8], reject_dot: bool
     !needle.is_empty()
         && bytes[start..].starts_with(needle)
         && (start == 0
-            || (!is_ident(bytes[start - 1]) && !(reject_dot && bytes[start - 1] == b'.')))
+            || (!is_ident(bytes[start - 1])
+                && !(reject_dot && bytes[start - 1] == b'.' && !bytes[..start].ends_with(b"..."))))
         && (end >= bytes.len() || !is_ident(bytes[end]))
 }
 
@@ -134,7 +135,7 @@ fn is_member_or_property_key(bytes: &[u8], start: usize, end: usize) -> bool {
     }
     let prev_byte = prev.checked_sub(1).map(|idx| bytes[idx]);
     if prev_byte == Some(b'.') {
-        return true;
+        return !bytes[..prev].ends_with(b"...");
     }
     if !matches!(prev_byte, Some(b'{' | b',' | b';')) {
         return false;

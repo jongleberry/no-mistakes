@@ -6,4 +6,14 @@ export namespace NamespaceSub { export interface Inner { field: string; } }
 export interface NamespaceTemplate { t: string; }
 export interface NamespaceTemplateIndexed { ti: string; }
 export interface NamespaceTemplateTypeof { tt: string; }
+export interface NamespaceRest { r: number; }
+export interface NamespaceRestSpace { rs: number; }
+export interface NamespaceRestOptional { ro: number; }
+export interface NamespaceFnRest { fr: number; }
+export interface NamespacePrefixQ { pq: number; }
+export interface NamespacePrefixBang { pb: number; }
+export interface NamespacePostfixEq { pe: number; }
+export interface NamespaceArrayAngle { aa: number; }
+export interface NamespaceObjectAngle { oa: number; }
+export interface NamespaceSkipped { sk: number; }
 export interface NamespaceUnused { u: number; }

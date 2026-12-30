@@ -108,7 +108,12 @@ fn signature_impact_tracks_jsdoc_named_namespace_and_unqualified_imports() {
         files(&credit["productionCallers"]),
         vec![
             "inline.js",
+            "named-rest.js",
             "named.js",
+            "namespace-jsdoc-forms.js",
+            "namespace-rest-fn.js",
+            "namespace-rest-space.js",
+            "namespace-rest.js",
             "namespace-template.js",
             "namespace.js",
             "unqualified-typeof.js",

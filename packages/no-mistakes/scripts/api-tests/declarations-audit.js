@@ -69,6 +69,7 @@ test("reverse query declarations export bounded collection diagnostics", () => {
   for (const reason of [
     "operational-error",
     "parse-error",
+    "component-resource-gap",
     "missing-facts",
     "missing-symbols",
     "computed-created-require",

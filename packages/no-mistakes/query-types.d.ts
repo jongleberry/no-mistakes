@@ -21,6 +21,7 @@ export interface ImportersTestImpact {
 export type QueryIncompleteReason =
   | "operational-error"
   | "parse-error"
+  | "component-resource-gap"
   | "missing-facts"
   | "missing-symbols"
   | "computed-created-require"
@@ -86,6 +87,7 @@ export type DeadExportReason = "next-page" | "next-config" | "go-interface" | "c
 export interface DeadExportResult {
   name: string;
   referenced: boolean;
+  /** Includes imports from reachable Vue, Svelte and Astro scripts. */
   importerCount: number;
   /** Implicit use, or a possible use when uncertain. Excluded from anyDead. */
   reason?: DeadExportReason;

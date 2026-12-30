@@ -1,5 +1,9 @@
 # Node/N-API Guide
 
+`testsPlan()` follows [component imports](graph-edges.md#component-imports) and
+Angular template and style assets. `deadExports()` counts script imports even
+when the binding appears only in markup.
+
 For `dependents()`, `dependencies()`, `related()` and their `analyzeProject()` reports,
 a root still listed in the Git index or `HEAD` but absent from the working
 tree gets a `missing-traversal-root` diagnostic. This can happen after a

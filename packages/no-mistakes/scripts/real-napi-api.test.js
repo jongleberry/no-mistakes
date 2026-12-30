@@ -451,5 +451,6 @@ require("./api-tests/kotlin-jvm-native");
 require("./api-tests/resource-paths-native");
 require("./api-tests/json-types-native");
 require("./api-tests/vitest-directory-native");
+require("./api-tests/component-imports-native");
 
 require("./api-tests/native-plan-selectors");

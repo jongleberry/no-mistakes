@@ -19,40 +19,36 @@ pub(super) struct Options {
 }
 
 pub(super) fn parse(path: &Path, text: &str) -> Option<Options> {
-    let read = |words: &dyn Fn(&str) -> Option<Vec<String>>, marker: bool| {
+    let read = |words: &dyn Fn(&str) -> Option<Vec<String>>| {
         let args = words("addopts");
-        let django = marker || args.as_deref().is_some_and(has_settings_option);
+        let settings = words("DJANGO_SETTINGS_MODULE")
+            .is_some_and(|values| values.iter().any(|v| !v.is_empty()))
+            || args.as_deref().is_some_and(has_settings_option);
+        let plugins = args.and_then(plugins);
+        let django = settings
+            || plugins.iter().flatten().any(|name| {
+                matches!(name.as_str(), "pytest_django" | "pytest-django")
+                    || name.starts_with("pytest_django.")
+            });
         Options {
             django,
-            plugins: args.and_then(plugins),
+            plugins,
             testpaths: words("testpaths").unwrap_or_default(),
         }
     };
     if path.extension()?.to_str()? == "toml" {
         let config: toml::Value = toml::from_str(text).ok()?;
-        Some(read(
-            &|key| toml_options(&config, key),
-            toml_marker(&config),
-        ))
+        Some(read(&|key| toml_options(&config, key)))
     } else {
         let mut ini = configparser::ini::Ini::new();
         ini.set_multiline(true);
         ini.read(text.to_owned()).ok()?;
-        let marker = ini.get_map_ref().values().any(|section| {
-            section.iter().any(|(key, value)| {
-                key.eq_ignore_ascii_case("DJANGO_SETTINGS_MODULE")
-                    || value.as_deref().is_some_and(django_marker)
-            })
-        });
-        Some(read(
-            &|key| {
-                let options = ini
-                    .get("pytest", key)
-                    .or_else(|| ini.get("tool:pytest", key));
-                shlex::split(&options.unwrap_or_default())
-            },
-            marker,
-        ))
+        Some(read(&|key| {
+            let options = ini
+                .get("pytest", key)
+                .or_else(|| ini.get("tool:pytest", key));
+            shlex::split(&options.unwrap_or_default())
+        }))
     }
 }
 
@@ -90,23 +86,6 @@ fn toml_options(config: &toml::Value, key: &str) -> Option<Vec<String>> {
             .map(|word| word.as_str().map(str::to_owned))
             .collect(),
         _ => None,
-    }
-}
-
-pub(super) fn django_marker(value: &str) -> bool {
-    ["DJANGO_SETTINGS_MODULE", "pytest-django", "pytest_django"]
-        .iter()
-        .any(|marker| value.contains(marker))
-}
-
-fn toml_marker(value: &toml::Value) -> bool {
-    match value {
-        toml::Value::Table(table) => table
-            .iter()
-            .any(|(key, val)| django_marker(key) || toml_marker(val)),
-        toml::Value::Array(items) => items.iter().any(toml_marker),
-        toml::Value::String(value) => django_marker(value),
-        _ => false,
     }
 }
 

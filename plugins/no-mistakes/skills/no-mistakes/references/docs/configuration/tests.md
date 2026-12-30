@@ -213,11 +213,16 @@ Each `tests.python.packages` entry also sets where absolute imports resolve; see
 
 ## Python runner
 
-Set [`tests.python.runner`](../../tests.md#python-runner) to `pytest`, `unittest`
-or `django`. All listed packages use this choice. For Django also set
-`tests.python.settingsModule` to a dotted module name. Explicit commands run
-from each owning package. With no runner, `tests.py` uses unittest and other
-files use pytest from the repository root.
+Set [`tests.python.runner`](../../tests.md#python-runner) to `pytest` for file
+selection with pytest, `unittest` for standard library tests, or `django` to
+initialize Django before running tests. For `django`, set
+`tests.python.settingsModule` to the dotted settings module. All listed packages
+use the same choice. Run each group from its `cwd` with the shared options
+followed by the paths or Django module labels in `testFiles`.
+
+With no runner, `tests.py` uses unittest and other files use pytest from the
+repository root. A test importing `django.test` warns under inferred unittest
+even if pytest has Django settings.
 
 ## Unsupported Vitest keys
 

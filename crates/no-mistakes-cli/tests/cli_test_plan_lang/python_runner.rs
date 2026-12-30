@@ -96,6 +96,8 @@ fn python_runner_recognizes_pytest_setup_but_not_comments() {
         "plugin_list",
         "plugin_arg",
         "comments",
+        "disabled",
+        "dependency_only",
     ] {
         let file = format!("{package}/test_setup.py");
         let output = invoke(".no-mistakes.yml", &file, "json");
@@ -104,8 +106,76 @@ fn python_runner_recognizes_pytest_setup_but_not_comments() {
         let warnings = report["warnings"].as_array().unwrap();
         assert_eq!(
             warnings.len(),
-            usize::from(package == "comments"),
+            usize::from(matches!(
+                package,
+                "comments" | "disabled" | "dependency_only"
+            )),
             "{package}: {report}"
         );
+    }
+}
+
+#[test]
+fn python_runner_unittest_ignores_pytest_settings() {
+    let output = invoke(".no-mistakes.yml", "ini_options/tests.py", "commands");
+    assert_eq!(stdout(&output), "python -m unittest ini_options.tests\n");
+    let warning = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        warning.contains("unittest") && warning.contains("tests.python.runner"),
+        "{warning}"
+    );
+}
+
+#[test]
+fn python_runner_groups_two_tests_from_the_package_directory() {
+    use serde_json::json;
+    let root = fixture("python-runner");
+    for (config, base, args) in [
+        ("pytest.yml", json!(["pytest"]), json!([])),
+        (
+            "unittest.yml",
+            json!(["python", "-m", "unittest"]),
+            json!([]),
+        ),
+        (
+            "django.yml",
+            json!(["python", "-m", "django", "test"]),
+            json!(["--settings=settings"]),
+        ),
+    ] {
+        let files = if config == "django.yml" {
+            json!(["tests.test_alpha", "tests.test_beta"])
+        } else {
+            json!(["tests/test_alpha.py", "tests/test_beta.py"])
+        };
+        for package in [".", "service"] {
+            let mut group = json!({"runner":"python", "config":package,
+                "base_command":base, "runner_args":args, "test_files":files});
+            let (config, prefix) = if package == "service" {
+                group["cwd"] = json!(package);
+                (config.to_owned(), "service/")
+            } else if config == "django.yml" {
+                ("root.yml".to_owned(), "")
+            } else {
+                (format!("root-{config}"), "")
+            };
+            let output = run(&[
+                "tests",
+                "plan",
+                "python",
+                "--root",
+                root.to_str().unwrap(),
+                "--config",
+                &config,
+                "--changed-file",
+                &format!("{prefix}tests/test_alpha.py"),
+                "--changed-file",
+                &format!("{prefix}tests/test_beta.py"),
+                "--format",
+                "json",
+            ]);
+            let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+            assert_eq!(plan["execution_targets"], json!([group]), "{config}");
+        }
     }
 }

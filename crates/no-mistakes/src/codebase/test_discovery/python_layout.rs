@@ -162,7 +162,8 @@ impl<'a> PythonLayout<'a> {
                 configs.use_fixtures |= text.contains("usefixtures");
                 let plan_links = sources.plan_links.get();
                 let links = plan_links.filter(|_| text.contains("testpaths"));
-                if links.is_none() && !text.contains("addopts") && !options::django_marker(&text) {
+                let django = text.contains("DJANGO_SETTINGS_MODULE");
+                if links.is_none() && !text.contains("addopts") && !django {
                     continue;
                 }
                 let options = options::parse(path, &text).unwrap_or_default();

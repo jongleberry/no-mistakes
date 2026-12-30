@@ -30,18 +30,34 @@ pub fn configure_python_tests(
                     config.settings_module.as_deref(),
                 );
             }
-        } else if uses_django_test(path, sources)
-            && !layout.has_django_setup(path)
-            && !path.ancestors().any(|parent| {
-                setup
-                    .get_or_init(|| django_setup_dirs(root, sources, &mut discovered.warnings))
-                    .contains(parent)
-            })
-        {
+        } else if uses_django_test(path, sources) {
+            let pytest = targets.iter().any(|target| {
+                target
+                    .base_command
+                    .first()
+                    .is_some_and(|cmd| cmd == "pytest")
+            });
+            if pytest
+                && (layout.has_django_setup(path)
+                    || path.ancestors().any(|parent| {
+                        setup
+                            .get_or_init(|| {
+                                django_setup_dirs(root, sources, &mut discovered.warnings)
+                            })
+                            .contains(parent)
+                    }))
+            {
+                continue;
+            }
+            let reason = if pytest {
+                "no Django pytest setup was found"
+            } else {
+                "the inferred unittest command does not initialize Django"
+            };
             discovered.command_warnings.insert(path.clone(), DiscoveryProjectWarning {
                 r#type: "python-django-runner".into(),
                 file,
-                message: "This test imports django.test and no Django pytest setup was found. Set tests.python.runner to django with tests.python.settingsModule, or select pytest or unittest explicitly.".into(),
+                message: format!("This test imports django.test and {reason}. Set tests.python.runner to django with tests.python.settingsModule, or select pytest or unittest explicitly."),
             });
         }
     }

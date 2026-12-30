@@ -109,7 +109,12 @@ finds the module there.
 
 ## Python test commands
 
-An explicit Python runner lets test plans and direct targets use the same
-environment as the application. Django tests need initialized settings before
-collection. Without an explicit runner, the existing filename convention stays
-in effect and a warning flags Django tests without apparent pytest integration.
+Set `tests.python.runner` to choose the command used by test plans and direct
+targets. Use `pytest` to run files with pytest, `unittest` to run standard
+library test cases, or `django` to initialize Django before running tests.
+For `django`, set `tests.python.settingsModule` to the dotted settings module
+importable from the package directory.
+
+Omitting the runner keeps the existing filename convention. Tests importing
+`django.test` warn when the inferred command runs unittest or when it runs
+pytest without apparent Django setup.

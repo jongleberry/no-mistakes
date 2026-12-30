@@ -7,7 +7,8 @@ const IGNORED: &str = "Jest projects of a listed config are not planned";
 const MISSING_ROOT_DIR: &str = "A Jest project `rootDir` names no folder";
 const UNRUNNABLE: &str = "A Jest config cannot be run from the plan root";
 
-/// The plan's fallback reason and the warning for one gap of `config`.
+/// The plan's fallback reason and warning for one gap of `config`. `None` for `CallbackScope`,
+/// which `append` reports without a fallback.
 fn describe(gap: &JestGap, config: &str) -> Option<(&'static str, String)> {
     Some(match gap {
         JestGap::CallbackScope => return None,

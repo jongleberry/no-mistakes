@@ -1,5 +1,40 @@
-use super::FnMap;
-use oxc_ast::ast::{Declaration, Program, Statement};
+use oxc_ast::ast::{Declaration, FunctionBody, Program, Statement};
+use oxc_span::Span;
+use std::cell::OnceCell;
+use std::collections::BTreeMap;
+use std::rc::Rc;
+
+mod declarations;
+
+/// Keep the declaring module even when a project entry filters the callable
+/// bodies. Missing bodies alone cannot establish that a name is external.
+#[derive(Clone)]
+pub(in crate::integration_tests::test_config) struct FnMap<'a> {
+    declarations: Rc<OnceCell<BTreeMap<String, Option<Span>>>>,
+    program: &'a Program<'a>,
+    bodies: BTreeMap<String, &'a FunctionBody<'a>>,
+}
+
+impl<'a> std::ops::Deref for FnMap<'a> {
+    type Target = BTreeMap<String, &'a FunctionBody<'a>>;
+
+    fn deref(&self) -> &Self::Target {
+        &self.bodies
+    }
+}
+
+impl<'a> FnMap<'a> {
+    pub(in crate::integration_tests::test_config) fn declarations(
+        &self,
+    ) -> &BTreeMap<String, Option<Span>> {
+        self.declarations
+            .get_or_init(|| declarations::collect(self.program))
+    }
+
+    pub(in crate::integration_tests::test_config) fn remove(&mut self, name: &str) {
+        self.bodies.remove(name);
+    }
+}
 
 pub(in crate::integration_tests::test_config) fn top_level_function_bodies<'a>(
     program: &'a Program<'a>,
@@ -15,7 +50,7 @@ pub(in crate::integration_tests::test_config) fn parameterless_functions<'a>(
 
 fn collect<'a>(program: &'a Program<'a>, require_empty: bool) -> FnMap<'a> {
     let accepts = empty_call_check(program);
-    let mut bodies = FnMap::new();
+    let mut bodies = BTreeMap::new();
     for statement in &program.body {
         let function = match statement {
             Statement::FunctionDeclaration(function) => function,
@@ -36,7 +71,11 @@ fn collect<'a>(program: &'a Program<'a>, require_empty: bool) -> FnMap<'a> {
             bodies.insert(id.name.to_string(), body.as_ref());
         }
     }
-    bodies
+    FnMap {
+        program,
+        bodies,
+        declarations: Rc::default(),
+    }
 }
 
 // The runner calls these helpers without arguments. A default still executes,
@@ -140,6 +179,6 @@ pub(super) fn imported_scope<'a>(
     );
     filter_helpers(program, &mut bindings);
     let mut functions = parameterless_functions(program);
-    functions.retain(|name, _| !written.contains(name));
+    functions.bodies.retain(|name, _| !written.contains(name));
     (bindings, functions, written)
 }

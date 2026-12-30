@@ -7,6 +7,7 @@ use oxc_ast::ast::{
     IdentifierReference, ObjectProperty, ReturnStatement, Statement,
 };
 use oxc_ast_visit::{walk, Visit};
+use oxc_span::GetSpan;
 use oxc_syntax::scope::ScopeFlags;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -35,6 +36,7 @@ pub(in crate::integration_tests::test_config) fn changed<'a>(
     }
     exposed.early_return
         || exposed.opaque
+        || exposed.has_unfollowed_binding()
         || exposed
             .seen
             .intersection(&returned.seen)
@@ -89,6 +91,26 @@ impl<'a, 'b> Names<'a, 'b> {
             early_return: false,
             opaque: false,
         }
+    }
+
+    // Missing values can be globals or module declarations we cannot follow.
+    // Compare spans because a callback local can shadow a module binding
+    // referenced inside a helper.
+    fn has_unfollowed_binding(&self) -> bool {
+        self.seen.iter().any(|name| {
+            let Some(expected) = self.functions.declarations().get(name) else {
+                return false;
+            };
+            expected.is_none_or(|span| {
+                self.bindings
+                    .get(name)
+                    .is_none_or(|init| init.span() != span)
+                    && self
+                        .functions
+                        .get(name)
+                        .is_none_or(|body| body.span != span)
+            })
+        })
     }
 
     fn nested(&mut self, visit: impl FnOnce(&mut Self)) {

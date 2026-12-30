@@ -361,9 +361,32 @@ fn callback_invocations_follow_settings_and_ignore_unrelated_work() {
                 );
             }
         }
-        let opaque = run_plan(runner, case, "source.js", warning, Some("invoke-eval"));
-        assert_eq!(opaque[0]["test_file"], "added/case.test.js");
-        for form in ["env", "log", "plugin", "ci"] {
+        for form in [
+            "eval",
+            "destructure",
+            "rename",
+            "nested",
+            "default",
+            "array",
+            "static",
+            "instance",
+            "late",
+            "method",
+        ] {
+            let name = format!("invoke-{form}");
+            let tests = run_plan(runner, case, "source.js", warning, Some(&name));
+            assert_eq!(
+                tests[0]["test_file"], "added/case.test.js",
+                "{runner} {name}"
+            );
+            assert_eq!(
+                tests[1]["test_file"], "known/case.test.js",
+                "{runner} {name}"
+            );
+        }
+        for form in [
+            "env", "log", "plugin", "ci", "constant", "path", "preset", "process",
+        ] {
             let name = format!("ordinary-{form}");
             let tests = run_plan(runner, case, "source.js", notice, Some(&name));
             assert_eq!(tests.as_array().unwrap().len(), 1, "{runner} {name}");

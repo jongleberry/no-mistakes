@@ -27,10 +27,10 @@ pub struct ServerRouteClientBoundaryFacts {
     pub mvc_attribute_lines: Vec<usize>,
     pub has_server_route_shape: bool,
     pub client_call_lines: Vec<usize>,
-    /// Module binding, value kind, and whether both conditional arms agree.
+    /// Module binding, value kind, and whether the value is certainly a client or client factory.
     pub client_exports: Vec<(String, ClientKind, bool)>,
-    /// Module bindings initialized by calling a factory, paired with the callee.
-    pub client_results: Vec<(String, String)>,
+    /// Binding, dependency and resulting kind for factory calls and returned imports.
+    pub client_results: Vec<(String, String, ClientKind)>,
     pub pending_clients: Vec<(usize, String, ClientKind)>,
     pub disabled: bool,
 }

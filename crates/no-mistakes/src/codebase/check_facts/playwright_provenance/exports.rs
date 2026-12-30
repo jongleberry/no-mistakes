@@ -7,7 +7,7 @@ use crate::codebase::ts_resolver::ImportResolution;
 use crate::edge_index::{CanonicalEdge, EdgeIndex};
 use std::sync::Arc;
 
-mod client;
+pub(super) mod client;
 mod members;
 mod proof;
 mod uncertain;
@@ -34,7 +34,7 @@ enum ExportProof {
     Playwright(Option<u32>, Vec<(ExportKey, usize)>),
     Alias(Option<u32>, Vec<(ExportKey, usize)>),
     Stars,
-    FactoryResult,
+    FactoryResult(crate::codebase::ts_source::facts::react_analysis::ClientKind),
     Unknown,
 }
 

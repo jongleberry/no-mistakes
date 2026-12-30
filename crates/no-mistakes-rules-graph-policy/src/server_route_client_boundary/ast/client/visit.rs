@@ -40,9 +40,9 @@ impl<'a> Visit<'a> for ClientHttpVisitor<'a> {
     }
 
     fn visit_variable_declaration(&mut self, declaration: &oxc_ast::ast::VariableDeclaration<'a>) {
-        self.record_declarations(declaration);
         let previous_in_var_declaration = self.in_var_declaration;
         self.in_var_declaration = declaration.kind == VariableDeclarationKind::Var;
+        self.record_declarations(declaration);
         walk::walk_variable_declaration(self, declaration);
         self.in_var_declaration = previous_in_var_declaration;
     }
@@ -117,7 +117,7 @@ impl<'a> Visit<'a> for ClientHttpVisitor<'a> {
             self.mark_var_declarations_shadowed(statements);
             self.mark_lexical_declarations_shadowed(statements);
         }
-        walk::walk_arrow_function_expression(self, arrow);
+        self.walk_arrow(arrow);
         self.leave_scope();
     }
 

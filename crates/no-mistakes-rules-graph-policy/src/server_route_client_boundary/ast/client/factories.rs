@@ -1,5 +1,7 @@
 use super::{assignment::assignment_target_names, ClientHttpVisitor, ClientKind};
-use oxc_ast::ast::{AssignmentTarget, FunctionBody, Statement};
+use oxc_ast::ast::{
+    ArrowFunctionExpression, AssignmentTarget, Expression, FunctionBody, Statement,
+};
 
 impl<'a> ClientHttpVisitor<'a> {
     pub(super) fn note_reassignment(&mut self, target: &AssignmentTarget<'_>) {
@@ -13,7 +15,10 @@ impl<'a> ClientHttpVisitor<'a> {
     pub(super) fn finish_exports(&mut self) {
         // Resolve local factories after visiting declarations, including hoisted
         // functions. Imported factories are resolved by the export graph.
-        for (result, callee) in &self.results {
+        for (result, callee, kind) in &self.results {
+            if *kind != ClientKind::Client {
+                continue;
+            }
             if let Some((_, _, certain)) = self
                 .exports
                 .iter()
@@ -32,12 +37,12 @@ impl<'a> ClientHttpVisitor<'a> {
             }
         }
         self.results
-            .retain(|(name, _)| !self.reassigned.contains(name));
+            .retain(|(name, _, _)| !self.reassigned.contains(name));
     }
 
-    pub(super) fn register_factory(&mut self, name: &str, body: &FunctionBody<'_>) {
+    pub(super) fn register_factory(&mut self, name: &str, start: u32) {
         self.factory_bodies
-            .entry(body.span.start)
+            .entry(start)
             .or_default()
             .push(name.into());
     }
@@ -51,21 +56,52 @@ impl<'a> ClientHttpVisitor<'a> {
         let Some(names) = self.factory_bodies.remove(&body.span.start) else {
             return;
         };
-        let result = match body.statements.split_last() {
-            Some((Statement::ReturnStatement(ret), setup)) => {
-                let straight_line = setup.iter().all(|statement| {
+        let (value, straight_line) = match body.statements.split_last() {
+            Some((Statement::ReturnStatement(ret), setup)) => (
+                ret.argument.as_ref(),
+                setup.iter().all(|statement| {
                     matches!(
                         statement,
                         Statement::VariableDeclaration(_) | Statement::ExpressionStatement(_)
                     )
-                });
-                ret.argument
-                    .as_ref()
-                    .and_then(|expr| self.client_value(expr))
-                    .map(|certain| certain && straight_line)
-            }
-            _ => None,
+                }),
+            ),
+            _ => (None, false),
         };
+        self.factory_return(names, value, straight_line, created);
+    }
+
+    pub(super) fn walk_arrow(&mut self, arrow: &ArrowFunctionExpression<'a>) {
+        let outer = std::mem::take(&mut self.created_client);
+        oxc_ast_visit::walk::walk_arrow_function_expression(self, arrow);
+        let created = std::mem::replace(&mut self.created_client, outer);
+        if let Some(names) = self.factory_bodies.remove(&arrow.span.start) {
+            self.factory_return(names, arrow.body.as_expression(), true, created);
+        }
+    }
+
+    fn factory_return(
+        &mut self,
+        names: Vec<String>,
+        value: Option<&Expression<'_>>,
+        straight_line: bool,
+        created: bool,
+    ) {
+        let result = value
+            .and_then(|expr| self.client_value(expr))
+            .map(|certain| certain && straight_line);
+        if result.is_none() && straight_line {
+            if let Some(Expression::Identifier(id)) = value.map(Expression::get_inner_expression) {
+                if !self.is_shadowed_name(&id.name) {
+                    self.results.extend(
+                        names
+                            .into_iter()
+                            .map(|name| (name, id.name.to_string(), ClientKind::Factory)),
+                    );
+                    return;
+                }
+            }
+        }
         if let Some(certain) = result.or(created.then_some(false)) {
             self.exports.extend(
                 names

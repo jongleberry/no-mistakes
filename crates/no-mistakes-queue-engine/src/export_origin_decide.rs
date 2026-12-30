@@ -26,6 +26,9 @@ pub(super) fn decide(file: &FileFacts, export: &str, stable: bool) -> Step {
             _ => Step::Done,
         };
     }
+    if file.forwarding.namespace_exports.contains_key(export) {
+        return Step::Done;
+    }
     if file.exported_values.contains(export) {
         if has_local_definition(file, export, export) {
             return Step::Origin {

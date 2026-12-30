@@ -2,6 +2,87 @@
 source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
 ---
 {
+  "followups": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/send.ts",
+          "line": 5,
+          "message": "Job options could not be judged because the receiver may be a queue from a module namespace. Import the queue by name.",
+          "rule": "queues-check",
+          "sourceLine": "queues[name].add(\"ship\", {});",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/routes/read.ts",
+          "line": 10,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "client.get(\"/let\");"
+        },
+        {
+          "file": "src/routes/read.ts",
+          "line": 12,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "legacy.get(\"/var\");"
+        },
+        {
+          "file": "src/routes/read.ts",
+          "line": 14,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "fixed.get(\"/const\");"
+        },
+        {
+          "file": "src/routes/read.ts",
+          "line": 2,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "imported().get(\"/imported\");"
+        },
+        {
+          "file": "src/routes/read.ts",
+          "line": 22,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "forwarded().get(\"/forwarded\");"
+        },
+        {
+          "file": "src/routes/read.ts",
+          "line": 4,
+          "message": "cannot verify server-route-client-boundary: cannot determine whether the factory returns an HTTP client. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "wrapped().get(\"/wrapped\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/routes/read.ts",
+          "line": 5,
+          "message": "cannot verify server-route-client-boundary: cannot determine whether the factory returns an HTTP client. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "block().get(\"/block\");",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "server-route-client-boundary"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "members": {
     "exitCode": 1,
     "report": {

@@ -39,11 +39,18 @@ fn unreported_clients_11105() {
 
 #[test]
 fn namespace_receivers() {
-    let cases = [case(
-        "members",
-        "test-cases/codebase-analysis/namespace-receivers/fixture",
-        ".no-mistakes.yml",
-    )];
+    let cases = [
+        case(
+            "followups",
+            "test-cases/codebase-analysis/namespace-followups/fixture",
+            ".no-mistakes.yml",
+        ),
+        case(
+            "members",
+            "test-cases/codebase-analysis/namespace-receivers/fixture",
+            ".no-mistakes.yml",
+        ),
+    ];
     assert_saved_fixture("namespace_receivers", &cases);
 }
 

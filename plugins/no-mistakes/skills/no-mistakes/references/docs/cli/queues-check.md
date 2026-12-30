@@ -2,6 +2,12 @@
 
 Check queue producers, workers, and the enqueue calls those workers make.
 
+For job options, a static path such as `all.jobs.mail.add("send", {})`
+resolves through namespace imports and exports. Replace a dynamic key with
+the queue name to check its options. A CommonJS barrel can expose a queue
+through `module.exports = require("./warehouse")`. A named namespace export
+hides a same-named star export. Set operations stay quiet.
+
 For an imported worker, inspect the selected export's first parameter in
 the defining file, including through barrels. A function literal before
 `||` or `??` makes the right processor unreachable.

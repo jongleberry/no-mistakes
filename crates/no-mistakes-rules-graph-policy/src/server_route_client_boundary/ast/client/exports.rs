@@ -16,7 +16,7 @@ impl ClientHttpVisitor<'_> {
     pub(super) fn record_function(&mut self, name: &str, f: &oxc_ast::ast::Function<'_>) {
         if self.scopes.module_scope() && !f.r#async && !f.generator {
             if let Some(body) = &f.body {
-                self.register_factory(name, body);
+                self.register_factory(name, body.span.start);
             }
         }
     }
@@ -34,17 +34,9 @@ impl ClientHttpVisitor<'_> {
         let factory = match init.get_inner_expression() {
             Expression::ArrowFunctionExpression(arrow) if !arrow.r#async => match &arrow.body {
                 oxc_ast::ast::ArrowFunctionBody::FunctionBody(body) => {
-                    return self.register_factory(name, body);
+                    return self.register_factory(name, body.span.start);
                 }
-                body => {
-                    self.enter_scope(true);
-                    self.mark_parameters_shadowed(&arrow.params);
-                    let value = body
-                        .as_expression()
-                        .and_then(|expr| self.client_value(expr));
-                    self.leave_scope();
-                    value
-                }
+                _ => return self.register_factory(name, arrow.span.start),
             },
             Expression::FunctionExpression(function) => {
                 return self.record_function(name, function)
@@ -60,7 +52,8 @@ impl ClientHttpVisitor<'_> {
                 .push((name.into(), ClientKind::Client, certain));
         } else if let Expression::CallExpression(call) = init.get_inner_expression() {
             if let Expression::Identifier(id) = call.callee.get_inner_expression() {
-                self.results.push((name.into(), id.name.to_string()));
+                self.results
+                    .push((name.into(), id.name.to_string(), ClientKind::Client));
             }
         }
     }
@@ -69,13 +62,9 @@ impl ClientHttpVisitor<'_> {
         &mut self,
         declaration: &oxc_ast::ast::VariableDeclaration<'_>,
     ) {
-        if self.scopes.module_scope()
-            || declaration.kind == oxc_ast::ast::VariableDeclarationKind::Const
-        {
-            for decl in &declaration.declarations {
-                if let Some(init) = &decl.init {
-                    self.record_binding(decl, init);
-                }
+        for decl in &declaration.declarations {
+            if let Some(init) = &decl.init {
+                self.record_binding(decl, init);
             }
         }
     }

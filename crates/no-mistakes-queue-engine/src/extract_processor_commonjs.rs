@@ -51,6 +51,15 @@ pub(super) fn processor(
         let Some(value) = value(assign) else {
             return CommonJs::Unknown;
         };
+        // Only the whole module forwards named exports. A default property or
+        // an unrelated require does not make this module a queue barrel.
+        if matches!(&assign.left, AssignmentTarget::StaticMemberExpression(m) if m.property.name == "exports")
+            && globals.contains_key("require")
+        {
+            if let Some(source) = forwarded_module(assign.right.get_inner_expression()) {
+                visitor.facts.star_exports.push(source);
+            }
+        }
         if value.is_function() {
             names.insert(value.span().start, "default".into());
             return CommonJs::Binding("default".into());
@@ -155,4 +164,14 @@ fn value<'b, 'a>(assign: &'b AssignmentExpression<'a>) -> Option<&'b Expression<
     (matches!(&assign.left, AssignmentTarget::StaticMemberExpression(m) if m.property.name == "exports")
         && !prop.key.is_computed() && property_key_name(&prop.key).as_deref() == Some("default"))
         .then(|| prop.value.get_inner_expression())
+}
+
+fn forwarded_module(value: &Expression<'_>) -> Option<String> {
+    let Expression::CallExpression(call) = value else {
+        return None;
+    };
+    if !call.callee.is_specific_id("require") || call.arguments.len() != 1 {
+        return None;
+    }
+    crate::extract_helpers::static_string(call.arguments[0].as_expression()?)
 }

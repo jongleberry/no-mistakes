@@ -10,7 +10,9 @@ complete list; structured output keeps one entry per finding.
 Job option checks follow a queue through namespace imports and re-exports.
 For example, `all.jobs.mail.add("send", {})` uses the defaults from the
 `mail` queue. A computed member that could select a queue produces an
-advisory. Calling `add` on a Set in the same namespace stays quiet.
+advisory, including through `module.exports = require("./warehouse")`.
+An explicit namespace export hides a same-named queue from a star export.
+Calling `add` on a Set in the same namespace stays quiet.
 
 For imported processors, the analyzer follows the selected export through
 re-exports and tracks its first parameter regardless of its name. A filter in

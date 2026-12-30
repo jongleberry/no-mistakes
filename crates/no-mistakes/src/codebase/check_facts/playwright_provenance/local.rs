@@ -101,7 +101,7 @@ fn resolve_exports(
         let mut endpoints = 0;
         let mut value = None;
         let mut unreadable = false;
-        let mut called_factory = false;
+        let mut conversions = Vec::new();
         for key in lookup.reachable_exports(relationships, &root) {
             let Some(file) = support.get(&key.file).or_else(|| files.get(&key.file)) else {
                 continue;
@@ -129,8 +129,8 @@ fn resolve_exports(
             if binding.is_none() && key.name.as_ref() != "default" {
                 continue;
             }
-            if lookup.is_factory_result(&key) {
-                called_factory = true;
+            if let Some(kind) = lookup.factory_result(&key) {
+                conversions.push(kind);
                 continue;
             }
             endpoints += 1;
@@ -145,14 +145,8 @@ fn resolve_exports(
                 value = Some((*kind, *certain));
             }
         }
-        if called_factory {
-            value = match value {
-                Some((ClientKind::Factory, true)) => Some((ClientKind::Client, true)),
-                Some((ClientKind::Factory, false)) => Some((ClientKind::Uncertain, false)),
-                _ => None,
-            };
-        }
-        if called_factory || endpoints > 1 || unreadable {
+        value = super::exports::client::apply_conversions(value, &conversions);
+        if !conversions.is_empty() || endpoints > 1 || unreadable {
             proven.remove(&request);
         }
         if unreadable || ((endpoints > 1 || import.name.contains(COMPUTED)) && value.is_some()) {

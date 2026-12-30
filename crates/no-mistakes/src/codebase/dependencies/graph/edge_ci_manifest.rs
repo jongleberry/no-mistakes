@@ -47,7 +47,7 @@ fn resolve_cargo_bin_source(
 ) -> Vec<PathBuf> {
     let declared = crate::codebase::ts_resolver::normalize_path(&manifest_dir.join(rel_path));
     let mut sources = Vec::new();
-    for path in [declared, manifest_dir.join("src/bin").join(name).join("main.rs")] {
+    for path in [declared, manifest_dir.join("src").join("bin").join(name).join("main.rs")] {
         let found = LinkedInputs::file_candidates(path, links, |link| sources.push(link.to_owned()))
             .into_iter()
             .find(|p| visible_files.contains(p));

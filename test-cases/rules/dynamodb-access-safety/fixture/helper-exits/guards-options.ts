@@ -257,3 +257,61 @@ async function returnedKeyOptions(early: boolean) {
   if (!key) return res.Items;
   return { items: res.Items, cursor: key };
 }
+
+async function derivedLossOptions(early: boolean) {
+  const res = await byOptions({ size: 10 }); // derivedLoss Options
+  const key = res.LastEvaluatedKey;
+  const part = key?.sk;
+  if (!part && early) return res.Items;
+  await byOptions({ size: 10, key });
+}
+
+async function deletedLossOptions(early: boolean) {
+  const res = await byOptions({ size: 10 }); // deletedLoss Options
+  const key = res.LastEvaluatedKey;
+  delete res.LastEvaluatedKey;
+  if (!res.LastEvaluatedKey) return res.Items;
+  await byOptions({ size: 10, key });
+}
+
+async function caughtLossOptions(early: boolean) {
+  const res = await byOptions({ size: 10 }); // caughtLoss Options
+  const key = res.LastEvaluatedKey;
+  try { if (early) throw Error(); await byOptions({ size: 10, key }); } catch { return res.Items; }
+}
+
+async function breakLossOptions(early: boolean) {
+  const res = await byOptions({ size: 10 }); // breakLoss Options
+  const key = res.LastEvaluatedKey;
+  while (key) { if (early) break; await byOptions({ size: 10, key }); break; }
+  return res.Items;
+}
+
+async function forOfLossOptions(retries: number[]) {
+  const res = await byOptions({ size: 10 }); // forOfLoss Options
+  const key = res.LastEvaluatedKey;
+  for (const retry of retries) { await byOptions({ size: 10, key }); }
+  return res.Items;
+}
+
+async function countedLossOptions(retries: number[]) {
+  const res = await byOptions({ size: 10 }); // countedLoss Options
+  const key = res.LastEvaluatedKey;
+  for (let i = 0; i < retries.length; i++) { await byOptions({ size: 10, key }); }
+  return res.Items;
+}
+
+async function forInLossOptions(retries: number[]) {
+  const res = await byOptions({ size: 10 }); // forInLoss Options
+  const key = res.LastEvaluatedKey;
+  for (const i in retries) { await byOptions({ size: 10, key }); }
+  return res.Items;
+}
+
+async function mixedReturnOptions(early: boolean) {
+  const res = await byOptions({ size: 10 }); // mixedReturn Options
+  const key = res.LastEvaluatedKey;
+  await byOptions({ size: 10, key });
+  if (early) return res.Items;
+  return res;
+}

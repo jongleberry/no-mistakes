@@ -19,6 +19,14 @@ impl FlowIndex {
         &mut self,
         call: &oxc_ast::ast::CallExpression<'_>,
     ) {
+        // A call receiving the mutable response may install a new key.
+        for arg in call.arguments.iter().filter_map(|arg| arg.as_expression()) {
+            if let Some(Binding::Call(call)) = name(arg).and_then(|id| self.binding(&id)) {
+                if let Some(state) = self.mutations.get_mut(&call) {
+                    state.cursor_absent = false;
+                }
+            }
+        }
         let Expression::Identifier(id) = &call.callee else {
             return;
         };
@@ -44,6 +52,19 @@ impl FlowIndex {
         }
     }
 
+    // Returning a projection can carry cursor data, but a missing projected
+    // field says nothing about whether the original key exists.
+    fn exact_key(&self, value: &Expression<'_>) -> Option<usize> {
+        let value = self.cursor_return_value(value);
+        if let Expression::Identifier(id) = unwrap_ast(value) {
+            if !matches!(self.binding(id.name.as_str()), Some(Binding::Token(_))) {
+                return None;
+            }
+        }
+        let key = self.bare_key(value)?;
+        (!key.possibly_stripped).then_some(key.call)
+    }
+
     // The response whose key `test` asks about, and whether a true test
     // means that the key is there.
     pub(in crate::ts) fn presence_test(&self, test: &Expression<'_>) -> Option<(usize, bool)> {
@@ -65,14 +86,14 @@ impl FlowIndex {
                 } else {
                     return None;
                 };
-                Some((self.key_call(key)?.0, present))
+                Some((self.exact_key(key)?, present))
             }
             Expression::CallExpression(call)
                 if self.timers.global(unwrap_ast(&call.callee), "Boolean") =>
             {
                 self.presence_test(call.arguments.first()?.as_expression()?)
             }
-            test => Some((self.key_call(test)?.0, true)),
+            test => Some((self.exact_key(test)?, true)),
         }
     }
 

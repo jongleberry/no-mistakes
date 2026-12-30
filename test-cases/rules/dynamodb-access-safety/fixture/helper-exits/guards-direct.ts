@@ -257,3 +257,61 @@ async function returnedKeyDirect(early: boolean) {
   if (!key) return res.Items;
   return { items: res.Items, cursor: key };
 }
+
+async function derivedLossDirect(early: boolean) {
+  const res = await page(10); // derivedLoss Direct
+  const key = res.LastEvaluatedKey;
+  const part = key?.sk;
+  if (!part && early) return res.Items;
+  await page(10, key);
+}
+
+async function deletedLossDirect(early: boolean) {
+  const res = await page(10); // deletedLoss Direct
+  const key = res.LastEvaluatedKey;
+  delete res.LastEvaluatedKey;
+  if (!res.LastEvaluatedKey) return res.Items;
+  await page(10, key);
+}
+
+async function caughtLossDirect(early: boolean) {
+  const res = await page(10); // caughtLoss Direct
+  const key = res.LastEvaluatedKey;
+  try { if (early) throw Error(); await page(10, key); } catch { return res.Items; }
+}
+
+async function breakLossDirect(early: boolean) {
+  const res = await page(10); // breakLoss Direct
+  const key = res.LastEvaluatedKey;
+  while (key) { if (early) break; await page(10, key); break; }
+  return res.Items;
+}
+
+async function forOfLossDirect(retries: number[]) {
+  const res = await page(10); // forOfLoss Direct
+  const key = res.LastEvaluatedKey;
+  for (const retry of retries) { await page(10, key); }
+  return res.Items;
+}
+
+async function countedLossDirect(retries: number[]) {
+  const res = await page(10); // countedLoss Direct
+  const key = res.LastEvaluatedKey;
+  for (let i = 0; i < retries.length; i++) { await page(10, key); }
+  return res.Items;
+}
+
+async function forInLossDirect(retries: number[]) {
+  const res = await page(10); // forInLoss Direct
+  const key = res.LastEvaluatedKey;
+  for (const i in retries) { await page(10, key); }
+  return res.Items;
+}
+
+async function mixedReturnDirect(early: boolean) {
+  const res = await page(10); // mixedReturn Direct
+  const key = res.LastEvaluatedKey;
+  await page(10, key);
+  if (early) return res.Items;
+  return res;
+}

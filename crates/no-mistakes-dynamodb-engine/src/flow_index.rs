@@ -52,6 +52,7 @@ pub(crate) struct CountedUpdate {
 
 #[derive(Default)]
 pub(crate) struct Loop {
+    pub cursor_exits: Vec<FxHashMap<usize, fields::Fields>>,
     pub batch_paths: batch_paths::BatchPaths,
     pub discarded_request: Option<Request>,
     pub exits_after_update: bool,

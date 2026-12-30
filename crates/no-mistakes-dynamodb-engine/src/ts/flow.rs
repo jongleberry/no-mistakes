@@ -22,7 +22,6 @@ use oxc_ast::ast::{
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_span::GetSpan;
-
 impl<'a> Visit<'a> for FlowIndex {
     fn visit_function(&mut self, func: &Function<'a>, flags: oxc_syntax::scope::ScopeFlags) {
         self.response_scope(&func.params, |flow| walk::walk_function(flow, func, flags));
@@ -62,6 +61,7 @@ impl<'a> Visit<'a> for FlowIndex {
             self.record_switch_break();
             return;
         }
+        self.save_cursor_exit();
         self.record_discarded_leftovers();
         if let Some(paths) = self.batch_paths() {
             paths.unsupported |= stmt.label.is_some();
@@ -170,6 +170,7 @@ impl<'a> Visit<'a> for FlowIndex {
     fn visit_for_in_statement(&mut self, stmt: &ForInStatement<'a>) {
         self.push();
         let outer = self.enter_loop(stmt.span.start as usize);
+        self.save_cursor_exit();
         walk::walk_for_in_statement(self, stmt);
         self.finish_loop(&stmt.body, None, None);
         self.pop();

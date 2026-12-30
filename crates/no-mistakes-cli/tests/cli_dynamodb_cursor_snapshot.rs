@@ -82,6 +82,13 @@ fn dynamodb_helper_exit_matrix() {
     let policies = ["report", "advise", "ignore"];
     let cases = policies.map(|policy| (policy, root.clone(), root.join(format!("{policy}.yml"))));
     let drops = [
+        "derivedLoss",
+        "deletedLoss",
+        "caughtLoss",
+        "breakLoss",
+        "forOfLoss",
+        "countedLoss",
+        "forInLoss",
         "bare",
         "optional",
         "coalesce",
@@ -158,7 +165,7 @@ fn dynamodb_helper_exit_matrix() {
                             .is_none());
                     }
                 }
-                assert_eq!(loop_advice, 8);
+                assert_eq!(loop_advice, 16);
                 let mut expected = std::collections::BTreeMap::new();
                 for style in ["Direct", "Options"] {
                     for form in drops {
@@ -179,7 +186,7 @@ fn dynamodb_helper_exit_matrix() {
                         } else {
                             "advisories"
                         };
-                        for form in guards.into_iter().chain(["forwarded"]) {
+                        for form in guards.into_iter().chain(["forwarded", "mixedReturn"]) {
                             expected.insert(
                                 format!("{form} {style}"),
                                 format!("{category}/unanalyzable"),

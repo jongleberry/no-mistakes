@@ -110,6 +110,11 @@ impl FlowIndex {
         test: Option<&Expression<'_>>,
         update: Option<&Expression<'_>>,
     ) {
+        if let Some(scope) = self.active() {
+            for exit in std::mem::take(&mut scope.cursor_exits) {
+                self.join_mutations(exit);
+            }
+        }
         let Some(scope) = self.current.and_then(|key| self.loops.get(&key)) else {
             return;
         };

@@ -83,8 +83,7 @@ impl NativeFactsCache {
         get_or_upgrade(
             &self.swift,
             key,
-            include_invocations,
-            |f| f.invocations_collected,
+            |f| !include_invocations || f.invocations_collected,
             || {
                 let facts = collect_swift_facts_with_options(
                     root,
@@ -104,17 +103,6 @@ impl NativeFactsCache {
         )
     }
 
-    pub(super) fn dotnet(
-        &self,
-        session: &AnalysisSession,
-        root: &Path,
-        files: &Arc<Vec<PathBuf>>,
-        projects: &[DotnetConfigProject],
-        sources: &Arc<SourceStore>,
-    ) -> Arc<DotnetFactMap> {
-        self.dotnet_with_options(session, root, files, projects, sources, false)
-    }
-
     pub(super) fn dotnet_with_options(
         &self,
         session: &AnalysisSession,
@@ -122,7 +110,7 @@ impl NativeFactsCache {
         files: &Arc<Vec<PathBuf>>,
         projects: &[DotnetConfigProject],
         sources: &Arc<SourceStore>,
-        include_invocations: bool,
+        demand: crate::codebase::dotnet::InvocationDemand<'_>,
     ) -> Arc<DotnetFactMap> {
         let key = NativeKey {
             root: root.to_path_buf(),
@@ -133,16 +121,10 @@ impl NativeFactsCache {
         get_or_upgrade(
             &self.dotnet,
             key,
-            include_invocations,
-            |f| f.invocations_collected,
+            |f| demand.satisfied_by(f),
             || {
-                let facts = collect_dotnet_facts_with_options(
-                    root,
-                    files,
-                    projects,
-                    Some(sources),
-                    include_invocations,
-                );
+                let facts =
+                    collect_dotnet_facts_with_options(root, files, projects, Some(sources), demand);
                 session.record_work(
                     "dotnet_frontends.file_extractions",
                     (facts.files.len() + facts.unread_files.len()) as u64,
@@ -156,8 +138,7 @@ impl NativeFactsCache {
 fn get_or_upgrade<C: Eq + Hash + Clone, V>(
     cache: &CacheMap<C, V>,
     key: NativeKey<C>,
-    require_invocations: bool,
-    has_invocations: impl Fn(&V) -> bool,
+    satisfied: impl Fn(&V) -> bool,
     build: impl Fn() -> Arc<V>,
 ) -> Arc<V> {
     let upgrade_key = NativeKey {
@@ -175,7 +156,7 @@ fn get_or_upgrade<C: Eq + Hash + Clone, V>(
         }
     };
     let cached = Arc::clone(cell.get_or_init(&build));
-    if require_invocations && !has_invocations(&cached) {
+    if !satisfied(&cached) {
         let upgraded = build();
         let cell = Arc::new(OnceLock::new());
         let _ = cell.set(Arc::clone(&upgraded));

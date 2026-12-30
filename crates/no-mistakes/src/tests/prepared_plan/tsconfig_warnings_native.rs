@@ -64,16 +64,20 @@ impl PreparedTestPlanRequest {
         }
         match framework {
             TestFramework::Swift => self.swift_facts().is_some_and(|facts| {
-                facts
-                    .files
-                    .values()
-                    .any(|file| !file.http_call_facts.is_empty() || !file.endpoint_paths.is_empty())
+                !facts.unread_files.is_empty()
+                    || facts.files.values().any(|file| {
+                        file.has_parse_error
+                            || !file.http_call_facts.is_empty()
+                            || !file.endpoint_paths.is_empty()
+                    })
             }),
             TestFramework::Dotnet => self.dotnet_facts().is_some_and(|facts| {
-                facts
-                    .files
-                    .values()
-                    .any(|file| !file.http_calls.is_empty() || !file.http_call_facts.is_empty())
+                !facts.unread_files.is_empty()
+                    || facts.files.values().any(|file| {
+                        file.has_parse_error
+                            || !file.http_calls.is_empty()
+                            || !file.http_call_facts.is_empty()
+                    })
             }),
             _ => true,
         }

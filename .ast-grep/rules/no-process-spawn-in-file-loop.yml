@@ -39,7 +39,6 @@ ignores:
   - "crates/no-mistakes-playwright/src/tests/**"
   - "crates/*/src/**/*_tests.rs"
   - "crates/*/src/**/*_tests/**"
-  - "crates/*/src/**/tests_*.rs"
   - "crates/*/src/**/tests.rs"
   - "crates/*/src/**/test_support.rs"
   - "crates/*/src/**/test_support/**"

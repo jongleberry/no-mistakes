@@ -261,3 +261,29 @@ fn isolated_native_plans_stay_quiet_about_unrelated_broken_typescript() {
         assert!(!stderr.contains("web/broken.ts"), "{framework}: {stderr}");
     }
 }
+
+#[test]
+fn native_route_warning_distinguishes_broken_clients_from_no_http() {
+    for framework in ["swift", "dotnet"] {
+        let args = [
+            "tests",
+            "plan",
+            framework,
+            "--changed-file",
+            "api/lib/catalog.ts",
+        ];
+        for (case, expected) in [
+            ("native-client-broken", &["api/routes/items.ts"][..]),
+            ("native-no-http", &[][..]),
+        ] {
+            let (plan, _) = run(case, &args, "json", 0);
+            assert_eq!(
+                parse_error_files(&plan),
+                expected,
+                "{case} {framework}: {plan}"
+            );
+            assert_eq!(plan["selected_tests"], serde_json::json!([]), "{plan}");
+            assert_eq!(plan["fallback_triggered"], false, "{plan}");
+        }
+    }
+}

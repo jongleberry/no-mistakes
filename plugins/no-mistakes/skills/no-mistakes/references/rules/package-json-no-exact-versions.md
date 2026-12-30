@@ -109,9 +109,11 @@ and keep fixture or eval workspaces in `excludePaths`.
 ## Suppression
 
 Prefer `allowedPackages` or `excludePaths`: they make the exception visible in
-configuration. Like every `no-mistakes` rule, this rule honors
-`no-mistakes-disable-file package-json-no-exact-versions` and line directives
-where the manifest parser accepts comments.
+configuration. This rule parses `package.json` as strict JSON, so a comment
+directive cannot appear in a valid manifest and line directives cannot suppress
+exact-version findings. In a readable malformed manifest, the leading file
+directive `// no-mistakes-disable-file package-json-no-exact-versions` is
+detected before parsing and can suppress the unanalyzable diagnostic.
 
 ## Analysis
 

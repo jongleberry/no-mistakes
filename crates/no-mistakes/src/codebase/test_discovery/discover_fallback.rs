@@ -59,7 +59,9 @@ fn discover_with_fallback(
             let normalized = crate::codebase::ts_resolver::normalize_path(path);
             let rails = normalized.ancestors().any(|dir| roots.contains(dir));
             if !rel.ends_with("_spec.rb") {
-                if !rel.ends_with("_test.rb") && (rails || !filters::minitest_prefix(&rel)) {
+                // Standalone suites already matched their configured glob or
+                // the fallback basename rule. Rails apps require the suffix.
+                if rails && !rel.ends_with("_test.rb") {
                     return false;
                 }
                 if !rails {
@@ -128,6 +130,17 @@ fn to_discovered(
     }
 }
 
+fn suite_filter(
+    runner: TestRunner,
+    suite: &no_mistakes_testing_engine::vitest_project_merge::SuitePatterns,
+) -> Result<ProjectTestFilter> {
+    if runner == TestRunner::Rails {
+        ProjectTestFilter::minitest(&suite.include, &suite.exclude)
+    } else {
+        ProjectTestFilter::vitest(&suite.include, &suite.exclude, &[])
+    }
+}
+
 fn compile_discovery_projects(
     runner: TestRunner,
     projects: &[ConfigProject],
@@ -138,8 +151,7 @@ fn compile_discovery_projects(
             let mut project_filters = vec![runner_candidate_filter(runner, project)?];
             if runner == TestRunner::Rails {
                 for suite in &project.additional_suites {
-                    project_filters
-                        .push(ProjectTestFilter::from_patterns(&suite.include, &suite.exclude)?);
+                    project_filters.push(suite_filter(runner, suite)?);
                 }
             }
             Ok((project, project_filters))

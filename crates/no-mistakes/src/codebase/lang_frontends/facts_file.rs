@@ -1,6 +1,7 @@
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct LangFileFacts {
     pub path: PathBuf,
+    pub jvm: Option<Box<super::jvm::JvmFile>>,
     pub go_types: Option<Box<super::go_interfaces::Types>>,
     pub php_names: Option<Box<SubjectSymbols>>,
     pub go_names: Option<Box<SubjectSymbols>>,
@@ -37,4 +38,12 @@ pub(crate) struct LangFileFacts {
     /// Links traversed by resolve(), independent of the final read target.
     pub runtime_links: Vec<PathBuf>,
     pub runtime_dirs: Vec<PathBuf>,
+}
+
+impl LangFileFacts {
+    pub(crate) fn jvm_namespace(&self) -> Option<&str> {
+        self.module
+            .as_deref()
+            .map(|module| module.rsplit_once('.').map_or("", |(ns, _)| ns))
+    }
 }

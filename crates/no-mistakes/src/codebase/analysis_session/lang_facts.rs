@@ -166,34 +166,18 @@ impl AnalysisSession {
         )
     }
 
-    pub(crate) fn dotnet_facts(
+    pub(crate) fn dotnet_facts_with_options<'a>(
         &self,
         root: &Path,
         files: &Arc<Vec<PathBuf>>,
         projects: &[crate::codebase::dotnet::DotnetConfigProject],
         sources: &Arc<SourceStore>,
+        demand: impl Into<crate::codebase::dotnet::InvocationDemand<'a>>,
     ) -> Arc<crate::codebase::dotnet::DotnetFactMap> {
+        let demand = demand.into();
         self.lang_facts
             .native
-            .dotnet(self, root, files, projects, sources)
-    }
-
-    pub(crate) fn dotnet_facts_with_options(
-        &self,
-        root: &Path,
-        files: &Arc<Vec<PathBuf>>,
-        projects: &[crate::codebase::dotnet::DotnetConfigProject],
-        sources: &Arc<SourceStore>,
-        include_invocations: bool,
-    ) -> Arc<crate::codebase::dotnet::DotnetFactMap> {
-        self.lang_facts.native.dotnet_with_options(
-            self,
-            root,
-            files,
-            projects,
-            sources,
-            include_invocations,
-        )
+            .dotnet_with_options(self, root, files, projects, sources, demand)
     }
 }
 
@@ -205,15 +189,10 @@ fn compute(
     sources: &SourceStore,
 ) -> Arc<Facts> {
     let facts = collect_all_lang_facts(root, files, config, sources);
-    let scanned = facts.python.scanned_files
-        + facts.go.scanned_files
-        + facts.rust.scanned_files
-        + facts.ruby.scanned_files
-        + facts.php.scanned_files
-        + facts.java.scanned_files
-        + facts.kotlin.scanned_files
-        + facts.elixir.scanned_files
-        + facts.dart.scanned_files;
+    let scanned: usize = crate::codebase::lang_frontends::each_lang_map(&facts)
+        .into_iter()
+        .map(|map| map.scanned_files)
+        .sum();
     session.record_work("lang_frontends.file_extractions", scanned as u64);
     Arc::new(facts)
 }

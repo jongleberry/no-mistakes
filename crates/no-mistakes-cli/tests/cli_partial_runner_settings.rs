@@ -5,7 +5,8 @@ use std::process::Command;
 
 fn plan(runner: &str, case: &str, changed: &str, setting: &str) -> Value {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join(format!("../../fixtures/test-plan/partial-{runner}-{case}"));
+        .join("../../fixtures/test-plan")
+        .join(format!("partial-{runner}-{case}"));
     let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
         .args(["tests", "plan", runner, "--root"])
         .arg(root)
@@ -60,6 +61,7 @@ fn partial_settings_keep_readable_tests_and_cover_unread_entries() {
     for (runner, case, change, setting) in [
         ("vitest", "include-callback", "source.js", "include"),
         ("vitest", "workspace-import", "source.js", "projects"),
+        ("vitest", "projects-barrel", "source.js", "projects"),
         ("vitest", "projects-package", "source.js", "projects"),
         (
             "jest",

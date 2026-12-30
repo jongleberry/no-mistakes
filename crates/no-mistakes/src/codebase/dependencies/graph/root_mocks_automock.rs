@@ -106,10 +106,21 @@ fn collect_manual_mocks(
         if file.manual_mock_specifiers.is_empty() {
             return None;
         }
-        let proven: Vec<_> = file.manual_mock_specifiers.iter().filter(|call| {
-            call.binding.as_ref().is_none_or(|binding| manual_binding::runner(path,binding,resolver,facts))
-        }).collect();
-        let lines = proven.iter().filter(|call| call.unknown).map(|call| call.line).collect();
+        use manual_binding::Runner;
+        let mut proven = Vec::new();
+        let mut lines = Vec::new();
+        for call in &file.manual_mock_specifiers {
+            match call.binding.as_ref().map(|binding| manual_binding::runner(path, binding, resolver, facts)) {
+                Some(Runner::Unrelated) => continue,
+                Some(Runner::Uncertain) => lines.push(call.line),
+                Some(Runner::Proven) | None => {
+                    proven.push(call);
+                    if call.unknown {
+                        lines.push(call.line);
+                    }
+                }
+            }
+        }
         let targets = files.adjacent_targets(proven.iter().copied(), |specifier, kind| resolver.resolve_for_load(specifier, path, kind));
         let calls: Vec<_> = proven.iter().flat_map(|call| call.paths.iter().map(|name| (name.clone(), resolver.emitted_load(path, call.kind))))
             .collect();

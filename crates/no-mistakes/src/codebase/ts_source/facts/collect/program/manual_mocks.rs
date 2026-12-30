@@ -26,3 +26,64 @@ pub(super) fn specifiers(
     };
     facts.manual_mocks.clone()
 }
+
+/// Preserve evidence that a runner reached a wrapper, without assuming the
+/// wrapper returns its argument. Only module-level value imports can qualify.
+pub(super) fn forwards(
+    program: &Program<'_>,
+    facts: &crate::codebase::dependencies::extract::ImportFacts,
+    resources: bool,
+) -> Vec<module_facts::ManualForward> {
+    use oxc_ast::ast::{Declaration, Expression, Statement};
+    if !resources || facts.imported_bindings.is_empty() || facts.exported_bindings.is_empty() {
+        return Vec::new();
+    }
+    let mut result = Vec::new();
+    for statement in &program.body {
+        let vars = match statement {
+            Statement::VariableDeclaration(vars) => vars,
+            Statement::ExportDeclaration(export) => {
+                let Declaration::VariableDeclaration(vars) = &export.declaration else {
+                    continue;
+                };
+                vars
+            }
+            _ => continue,
+        };
+        if !vars.kind.is_const() {
+            continue;
+        }
+        for decl in &vars.declarations {
+            let Some(local) = decl.id.get_binding_identifier() else {
+                continue;
+            };
+            let (input, wrapped) = match decl.init.as_ref().map(Expression::get_inner_expression) {
+                Some(Expression::Identifier(id)) => (id, false),
+                Some(Expression::CallExpression(call)) => {
+                    let [arg] = call.arguments.as_slice() else {
+                        continue;
+                    };
+                    let Some(Expression::Identifier(id)) =
+                        arg.as_expression().map(Expression::get_inner_expression)
+                    else {
+                        continue;
+                    };
+                    (id, true)
+                }
+                _ => continue,
+            };
+            if facts
+                .imported_bindings
+                .iter()
+                .any(|i| !i.is_type_only && i.local == input.name.as_str())
+            {
+                result.push(module_facts::ManualForward {
+                    local: local.name.to_string(),
+                    input: input.name.to_string(),
+                    wrapped,
+                });
+            }
+        }
+    }
+    result
+}

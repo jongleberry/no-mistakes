@@ -6,7 +6,7 @@ pub mod arguments;
 mod importer_precision;
 mod legacy_references;
 mod manual;
-pub use manual::{ManualMock, ModuleMockCall};
+pub use manual::{ManualForward, ManualMock, ModuleMockCall};
 mod modules;
 mod node_loaders;
 mod reads;

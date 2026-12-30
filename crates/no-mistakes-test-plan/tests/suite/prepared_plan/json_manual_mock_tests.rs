@@ -284,3 +284,61 @@ fn manual_mock_paths_require_runner_identity_through_local_exports() {
     assert_selected(&plan, &["named.test.ts"], "only the imported runner");
     assert!(plan.warnings.is_empty(), "{:?}", plan.warnings);
 }
+
+#[test]
+fn manual_mock_paths_preserve_partial_evidence_and_warn_per_line() {
+    let source = RepoPath::resolve_os_path(
+        Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../fixtures/test-plan/manual-partial",
+    );
+    let fixture = no_mistakes_core::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    let mixed = [("mixed.test.cjs", 2), ("nested.test.cjs", 2)];
+    let wrapped = [("helper.ts", 2), ("helper.ts", 3)];
+    for (framework, changed, selected, expected) in [
+        (
+            TestFramework::Jest,
+            "__mocks__/leaf.cjs",
+            vec!["mixed.test.cjs", "nested.test.cjs"],
+            mixed.as_slice(),
+        ),
+        (
+            TestFramework::Jest,
+            "__mocks__/other.cjs",
+            vec!["nested.test.cjs"],
+            &mixed,
+        ),
+        (
+            TestFramework::Vitest,
+            "__mocks__/clock.ts",
+            vec!["alias.test.ts", "star.test.ts"],
+            &wrapped,
+        ),
+        (
+            TestFramework::Vitest,
+            "clock.ts",
+            vec![
+                "alias.test.ts",
+                "ordinary.test.ts",
+                "star.test.ts",
+                "wrapped.test.ts",
+            ],
+            &wrapped,
+        ),
+        (TestFramework::Jest, "README.md", vec![], &[]),
+        (TestFramework::Vitest, "unrelated.ts", vec![], &[]),
+    ] {
+        let mut args = framework_args(&root, framework);
+        args.changed_file = vec![root.join(changed)];
+        let plan = no_mistakes_core::tests::plan::detailed_plan(&args).unwrap();
+        assert_selected(&plan, &selected, changed);
+        let mut warnings: Vec<_> = plan
+            .warnings
+            .iter()
+            .filter(|w| w.r#type == "dynamic-resource-path")
+            .map(|w| (w.file.as_str(), w.line.unwrap()))
+            .collect();
+        warnings.sort_unstable();
+        assert_eq!(warnings, expected, "{changed}");
+    }
+}

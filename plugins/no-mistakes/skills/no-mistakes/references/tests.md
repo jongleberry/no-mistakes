@@ -120,8 +120,11 @@ factory-free `mock` or `doMock` call when changing an adjacent `__mocks__`
 file or its module. Run the named test or its consumers explicitly if the
 path depends on runtime data. The plan adds no edge for an unknown path
 and does not expand the suite for it. Use a literal, a local constant, or
-a conditional with literal alternatives. Named value re-exports must trace
-back to `vitest` or `@jest/globals`.
+a conditional with literal alternatives. A partially dynamic conditional
+keeps its known edges and still warns. The plan follows named value exports,
+a single star re-export, and plain constant aliases of imports back to `vitest`
+or `@jest/globals`. If a wrapper such as `identity(vi)` hides the runner,
+export the imported value directly to make its identity clear.
 
 For Vitest 4 and 5, `test.typecheck.enabled: true` adds the project's
 `typecheck.include` matches to ordinary targets after `typecheck.exclude`.

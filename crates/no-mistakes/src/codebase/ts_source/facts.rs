@@ -110,6 +110,7 @@ pub struct TsFileFacts {
     pub call_sites: Vec<CallSiteFact>,
     pub call_owners: Vec<CallOwnerFact>,
     pub manual_mock_specifiers: Vec<no_mistakes_ts_facts::module_facts::ManualMock>,
+    pub manual_forwards: Vec<no_mistakes_ts_facts::module_facts::ManualForward>,
     pub resource_calls: Vec<ResourceCall>,
     pub resource_diagnostics: Vec<ResourceDiagnostic>,
     pub symbol_references: DemandVec<FunctionCall>,

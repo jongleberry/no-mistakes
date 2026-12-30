@@ -102,8 +102,9 @@ fn values(
             out.push(crate::ast::template_quasi_text(value).into_owned());
         }
         Expression::ConditionalExpression(c) => {
+            // Evaluate both arms even when the first is unknown. Either can add an edge.
             return values(&c.consequent, semantic, out, budget)
-                | values(&c.alternate, semantic, out, budget)
+                & values(&c.alternate, semantic, out, budget);
         }
         Expression::Identifier(id) => {
             let Some(symbol) = id
@@ -137,4 +138,11 @@ pub struct ModuleMockCall {
     pub specifier: Option<String>,
     pub factory_span: Option<super::ModuleSpan>,
     pub full: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct ManualForward {
+    pub local: String,
+    pub input: String,
+    pub wrapped: bool,
 }

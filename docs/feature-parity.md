@@ -1408,8 +1408,13 @@ class HealthController {}
 $bus->dispatch(new WelcomeMessage());
 ```
 
-`__DIR__ . '/' . $name`, `app($abstract)`, `#[Route($prefix . '/users')]`,
-and `$bus->dispatch($message)` lookups are non-edges. Static
+Symfony Messenger resolves `$bus->dispatch($message)` when the local has
+one definite assignment such as `$message = new WelcomeMessage();` before
+dispatch. Parameters, dynamic values and ambiguous assignments produce no
+message edge.
+
+`__DIR__ . '/' . $name`, `app($abstract)` and `#[Route($prefix . '/users')]`
+are non-edges. Static
 `Route::resource` / `Route::apiResource` forms with an `only` or `except`
 list (an options array or `->only([...])` / `->except([...])`, including
 after `->names([...])`), nested dotted names such as `photos.comments`,

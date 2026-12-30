@@ -104,6 +104,10 @@ The check recognizes direct constructors, `Envelope` constructors,
 It excludes known event dispatchers. A factory call on a local leaves the
 message unknown because the factory and its product can have different types.
 
+A registered method inherited from a class or trait outside the analyzed
+source has an unknown message type unless an explicit `handles` identifies it.
+Kafka topics in the same file keep their own findings.
+
 One unknown dispatch withholds all `unmatched-worker` findings for that queue.
 One unknown handler withholds all `unmatched-producer` findings for it.
 The other direction and other queues remain checkable. A warning on stderr

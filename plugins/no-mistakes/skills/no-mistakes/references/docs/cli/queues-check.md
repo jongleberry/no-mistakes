@@ -721,7 +721,13 @@ attribute, or `#[AsMessageHandler(method: self::RUN)]` with a literal method
 name in the constant. Use `handles: Work::class` to override the parameter.
 Remove an unreadable override or set it to `null` to use the parameter.
 
-Read stderr even on exit 0. One unknown dispatch withholds all
+Read stderr even on exit 0.
+
+A registered method inherited from a class or trait outside the analyzed
+source has an unknown message type unless an explicit `handles` identifies it.
+Kafka topics in the same file keep their own findings.
+
+One unknown dispatch withholds all
 `unmatched-worker` findings for its queue. One unknown handler withholds all
 `unmatched-producer` findings for its queue. Fix the location in the warning
 and rerun. Use `--include-diagnostics` for structured diagnostics. Node

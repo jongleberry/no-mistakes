@@ -10,7 +10,7 @@ use std::path::Path;
 #[derive(Default)]
 pub(in crate::queue) struct Gaps {
     notes: Vec<Diagnostic>,
-    blocked: BTreeSet<(String, String)>,
+    blocked: BTreeSet<(String, String, String)>,
 }
 
 impl Gaps {
@@ -19,9 +19,11 @@ impl Gaps {
             return;
         }
         report.check.retain(|finding| {
-            !self
-                .blocked
-                .contains(&(finding.kind.clone(), finding.file.clone()))
+            finding.job.as_ref().is_none_or(|job| {
+                !self
+                    .blocked
+                    .contains(&(finding.kind.clone(), finding.file.clone(), job.clone()))
+            })
         });
         report.diagnostics.extend(self.notes.iter().cloned());
         report.diagnostics.sort();
@@ -103,6 +105,7 @@ pub(super) fn project(
             sites.gaps.blocked.insert((
                 "unmatched-producer".into(),
                 relative_string(root, &file.path),
+                job.clone(),
             ));
         }
         let prefix = job.strip_suffix(raw).unwrap_or_default();
@@ -125,12 +128,6 @@ pub(super) fn project(
             continue;
         };
         let Some(queue) = &worker.queue else { continue };
-        if opaque.contains(&(&file.package, queue.queue_name.clone(), "unmatched-worker")) {
-            sites
-                .gaps
-                .blocked
-                .insert(("unmatched-worker".into(), relative_string(root, &file.path)));
-        }
         let mut handled = BTreeSet::new();
         for name in &worker.site.jobs {
             let (prefix, raw) = name.rsplit_once(':').unwrap_or(("", name.as_str()));
@@ -140,6 +137,16 @@ pub(super) fn project(
             } else {
                 handled.insert(name.clone());
             }
+        }
+        // Kafka sites are appended later, possibly from the same PHP file.
+        // Block only the projected jobs the queue checker will actually report.
+        if opaque.contains(&(&file.package, queue.queue_name.clone(), "unmatched-worker")) {
+            let path = relative_string(root, &file.path);
+            sites.gaps.blocked.extend(
+                handled
+                    .iter()
+                    .map(|job| ("unmatched-worker".into(), path.clone(), job.clone())),
+            );
         }
         worker.site.jobs = handled.into_iter().collect();
     }

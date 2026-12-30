@@ -1,5 +1,6 @@
 use super::ServerRouteVisitor;
-use oxc_ast::ast::{Argument, ArrayExpressionElement};
+use crate::server_routes_extract::model::Framework;
+use oxc_ast::ast::{Argument, ArrayExpressionElement, Expression};
 
 impl ServerRouteVisitor<'_> {
     pub(super) fn route_args(&self, args: &[Argument<'_>], allow_named: bool) -> Vec<String> {
@@ -86,4 +87,26 @@ impl ServerRouteVisitor<'_> {
             _ => None,
         }
     }
+}
+
+pub(super) fn is_lookup_or_delete_call(framework: Framework, args: &[Argument<'_>]) -> bool {
+    if args.len() == 1 {
+        return true;
+    }
+    framework == Framework::Heuristic
+        && args.len() >= 2
+        && args[1..].iter().all(|arg| {
+            matches!(
+                arg.as_expression().map(Expression::get_inner_expression),
+                Some(
+                    Expression::ObjectExpression(_)
+                        | Expression::StringLiteral(_)
+                        | Expression::NumericLiteral(_)
+                        | Expression::BooleanLiteral(_)
+                        | Expression::NullLiteral(_)
+                        | Expression::BigIntLiteral(_)
+                        | Expression::TemplateLiteral(_)
+                )
+            )
+        })
 }

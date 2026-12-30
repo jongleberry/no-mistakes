@@ -15,6 +15,10 @@ destructured from a fixed awaited import.
 
 A direct Express or unrecognized receiver call such as `app.get("theme")`
 or `fields.get("color")` has no handler and contributes no endpoint.
+On an unrecognized receiver, `.get()` and `.delete()` calls whose remaining
+arguments are only options objects or literals (such as
+`configService.get("mail.host", { infer: true })` or
+`cookies.delete("session", { path: "/" })`) likewise contribute no endpoint.
 Both `app.get("/colors", list)` and `app.route("/colors").get(list)`
 register a GET route.
 

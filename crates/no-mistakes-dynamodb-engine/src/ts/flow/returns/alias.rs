@@ -2,7 +2,7 @@
 
 use super::super::super::literals::unwrap_ast;
 use super::super::response::mask;
-use crate::flow_index::{Binding, FlowIndex};
+use crate::flow_index::{Binding, DerivedCursor, FlowIndex};
 use oxc_ast::ast::{
     BindingIdentifier, Expression, MemberExpression, VariableDeclaration, VariableDeclarationKind,
 };
@@ -50,9 +50,11 @@ impl FlowIndex {
         {
             return;
         }
-        self.returnable_cursor_aliases.insert(position, Some(call));
+        let whole = keys.iter().any(|key| key.whole);
+        self.returnable_cursor_aliases
+            .insert(position, Some(DerivedCursor { call, whole }));
         // A copy of the key, or of a `const` built from it, can also resume a loop.
-        if self.key_call(self.cursor_return_value(value)).is_some() {
+        if whole && self.key_call(self.cursor_return_value(value)).is_some() {
             let cursor = self.ts_response_field(call, "LastEvaluatedKey");
             self.bind_value(id.name.to_string(), cursor);
         }

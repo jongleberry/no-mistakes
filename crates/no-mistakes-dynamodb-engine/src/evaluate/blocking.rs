@@ -57,7 +57,7 @@ pub(super) fn check_blocking(
         emit(
             "dropped-continuation-token",
             fact.line,
-            "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.".to_owned(),
+            "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; return LastEvaluatedKey with the items. Use Limit: 1 only for a single-item lookup.".to_owned(),
         );
     }
 

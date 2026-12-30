@@ -131,11 +131,10 @@ pub fn collect_and_filter_entries_prepared(
                 .collect();
             Ok((entries, tsconfig_provenance))
         })?;
-    extend_scoped_seed_diagnostics(
-        &mut runtime_diagnostics,
-        shared.bounded_seed_diagnostics(args),
-        &entries,
-    );
+    extend_scoped_seed_diagnostics(&mut runtime_diagnostics, shared.bounded_seed_diagnostics(args), &roots, &entries, allowed.as_ref(), args.depth);
+    if import_only && matches!(direction, Direction::Deps) && shared.lazy_import_graph().is_some() {
+        extend_scoped_seed_diagnostics(&mut runtime_diagnostics, shared.lazy_seed_diagnostics(), &roots, &entries, allowed.as_ref(), args.depth);
+    }
     let use_symbols = args.include_symbols
         || (matches!(direction, Direction::Dependents) && entrypoints.iter().any(is_rust_item));
     let reached = (roots.as_slice(), entries.as_slice());
@@ -153,7 +152,7 @@ pub fn collect_and_filter_entries_prepared(
     let before = reached_before_filters(&entries);
     runtime_diagnostics.extend(import_source_diagnostics(
         args, shared, allowed.as_ref(), direction, &roots, &entries,
-    ));
+    )?);
     runtime_diagnostics.extend(checkout_diagnostic(args, shared, allowed.as_ref(), direction, &roots));
     runtime_diagnostics.extend(build_output_skip_diagnostics(
         args, shared, allowed.as_ref(), direction, &roots, &entries,

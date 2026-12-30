@@ -91,9 +91,7 @@ pub fn graph_plan(config: &NoMistakesConfig) -> Option<GraphBuildPlan> {
         .iter()
         .map(|rule| rule.rule_options())
         .collect();
-    Some(GraphBuildPlan::from_allowed(
-        union_allowed_set(&opts_list).as_ref(),
-    ))
+    Some(GraphBuildPlan::from_allowed(union_allowed_set(&opts_list).as_ref()).without_jsdoc_imports())
 }
 
 /// Fallible graph-plan construction for check, CLI, and N-API request paths.
@@ -106,9 +104,10 @@ pub fn try_graph_plan(config: &NoMistakesConfig) -> Result<Option<GraphBuildPlan
         .iter()
         .map(|rule| rule.try_rule_options())
         .collect::<Result<_>>()?;
-    Ok(Some(GraphBuildPlan::from_allowed(
-        union_allowed_set(&opts_list).as_ref(),
-    )))
+    Ok(Some(
+        GraphBuildPlan::from_allowed(union_allowed_set(&opts_list).as_ref())
+            .without_jsdoc_imports(),
+    ))
 }
 
 pub fn eligible_partial_graph_plan(config: &NoMistakesConfig) -> Option<GraphBuildPlan> {

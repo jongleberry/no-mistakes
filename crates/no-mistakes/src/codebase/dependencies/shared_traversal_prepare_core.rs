@@ -144,6 +144,7 @@ impl SharedTraversalContext {
             test_filter,
             graph: None,
             lazy_import_graph: None,
+            lazy_seed_diagnostics: Vec::new(),
             bounded_lazy_import_graphs: HashMap::new(),
             bounded_seed_diagnostics: HashMap::new(),
             graph_ambiguities: std::sync::OnceLock::new(),

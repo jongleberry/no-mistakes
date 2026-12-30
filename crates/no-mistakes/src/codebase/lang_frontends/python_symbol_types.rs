@@ -28,6 +28,7 @@ pub(crate) struct PythonClass {
     pub name: String,
     pub bases: Vec<PythonTypeRef>,
     pub unknown_bases: bool,
+    pub explicit_metaclass: bool,
     pub methods: BTreeSet<String>,
     pub generic: bool,
     pub identity_subscript: bool,

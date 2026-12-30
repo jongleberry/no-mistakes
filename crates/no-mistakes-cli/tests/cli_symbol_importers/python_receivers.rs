@@ -44,6 +44,7 @@ fn python_method_dependents_report_proven_receivers_and_unproven_calls() {
     assert_eq!(
         rows,
         vec![
+            ("alias.py", 14),
             ("bases.py", 21),
             ("bases.py", 26),
             ("bases.py", 39),
@@ -67,6 +68,8 @@ fn python_method_dependents_report_proven_receivers_and_unproven_calls() {
             ("loose.py", 2),
             ("nonlocal_rebind.py", 12),
             ("returned.py", 10),
+            ("shop.py", 15),
+            ("shop.py", 29),
         ],
         "{report}"
     );
@@ -123,6 +126,7 @@ fn python_method_call_sites_report_proven_receivers_and_unproven_calls() {
     assert_eq!(
         rows,
         vec![
+            ("alias.py", 14),
             ("bases.py", 21),
             ("bases.py", 26),
             ("bases.py", 39),
@@ -146,6 +150,8 @@ fn python_method_call_sites_report_proven_receivers_and_unproven_calls() {
             ("loose.py", 2),
             ("nonlocal_rebind.py", 12),
             ("returned.py", 10),
+            ("shop.py", 15),
+            ("shop.py", 29),
         ],
         "{report}"
     );

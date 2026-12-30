@@ -74,11 +74,9 @@ fn python_receiver_method_matches_are_certain_only_when_owner_proven() {
         vec![
             ("alias.py".into(), 5),
             ("alias.py".into(), 10),
-            ("alias.py".into(), 14),
             ("bases.py".into(), 9),
             ("bindings.py".into(), 84),
             ("bindings.py".into(), 91),
-            ("cart.py".into(), 6),
             ("definitions.py".into(), 12),
             ("definitions.py".into(), 16),
             ("definitions.py".into(), 21),
@@ -92,9 +90,7 @@ fn python_receiver_method_matches_are_certain_only_when_owner_proven() {
             ("shadow.py".into(), 13),
             ("shop.py".into(), 6),
             ("shop.py".into(), 11),
-            ("shop.py".into(), 15),
             ("shop.py".into(), 20),
-            ("shop.py".into(), 29),
             ("shop.py".into(), 34),
             ("shop.py".into(), 40),
         ]
@@ -102,6 +98,7 @@ fn python_receiver_method_matches_are_certain_only_when_owner_proven() {
     assert_eq!(
         rows(&matches.uncertain, &root),
         vec![
+            ("alias.py".into(), 14),
             ("bases.py".into(), 21),
             ("bases.py".into(), 26),
             ("bases.py".into(), 39),
@@ -121,10 +118,13 @@ fn python_receiver_method_matches_are_certain_only_when_owner_proven() {
             ("bindings.py".into(), 90),
             ("bindings.py".into(), 99),
             ("bindings.py".into(), 112),
+            ("cart.py".into(), 6),
             ("external_use.py".into(), 6),
             ("loose.py".into(), 2),
             ("nonlocal_rebind.py".into(), 12),
             ("returned.py".into(), 10),
+            ("shop.py".into(), 15),
+            ("shop.py".into(), 29),
         ]
     );
 
@@ -176,4 +176,36 @@ fn python_receiver_method_matches_are_certain_only_when_owner_proven() {
     let matches = python_method_matches(&facts, &target);
     assert!(matches.certain.is_empty());
     assert!(matches.uncertain.is_empty());
+}
+
+#[test]
+fn python_receiver_dispatch_distinguishes_construction_from_declared_types() {
+    let root = fixture_root("python-dispatch");
+    let facts = python_facts(&root);
+    for (file, method, lines) in [
+        ("base.py", "Base.price", vec![8]),
+        ("child.py", "Child.price", vec![7, 10]),
+    ] {
+        let target = python_method_target(&facts, &root.join(file), method).unwrap();
+        let matches = python_method_matches(&facts, &target);
+        let expected: Vec<_> = lines
+            .into_iter()
+            .map(|line| ("use.py".to_owned(), line))
+            .collect();
+        assert_eq!(rows(&matches.certain, &root), expected, "{method}");
+        assert_eq!(
+            rows(&matches.uncertain, &root),
+            vec![
+                ("base.py".into(), 6),
+                ("base.py".into(), 14),
+                ("child.py".into(), 10),
+                ("child.py".into(), 14),
+                ("child.py".into(), 15),
+                ("child.py".into(), 16),
+                ("use.py".into(), 23),
+                ("use.py".into(), 36),
+            ],
+            "{method}"
+        );
+    }
 }

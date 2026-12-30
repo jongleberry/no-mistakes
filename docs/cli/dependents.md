@@ -100,6 +100,12 @@ name whose receiver class or resolved method owner cannot be proven adds no
 dependent. It is reported as `unproven-python-receiver` with the call's file
 and line, so an empty or short list is not read as exhaustive.
 
+A known subclass can change which method runs for `self` or an annotated
+parameter, even when the method is inherited. Such calls are unproven.
+In `item: Base = Child()`, the constructor determines the receiver. A
+constructor default on a parameter leaves the receiver unproven because
+the caller can supply another value.
+
 <!-- cspell:ignore unconfigured -->
 
 ### Files outside language configuration

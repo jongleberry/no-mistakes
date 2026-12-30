@@ -12,15 +12,20 @@ impl Reader<'_> {
         });
         let instance_method = direct_method && !descriptor_method;
         let implicit_class = self.classes.last().cloned();
-        let positional: Vec<_> = function
+        let parameters: Vec<_> = function
             .parameters
             .posonlyargs
             .iter()
             .chain(&function.parameters.args)
+            .chain(&function.parameters.kwonlyargs)
             .collect();
-        let positional_owners: Vec<_> = positional
+        let owners: Vec<_> = parameters
             .iter()
             .map(|parameter| {
+                // A caller can supply a different instance from the default.
+                if matches!(parameter.default(), Some(Expr::Call(_))) {
+                    return None;
+                }
                 parameter
                     .annotation()
                     .and_then(|annotation| self.annotation_type(annotation))
@@ -35,11 +40,13 @@ impl Reader<'_> {
         });
         self.definition_path
             .push(format!("{}.<locals>", function.name));
-        for (index, parameter) in positional.iter().enumerate() {
+        for (index, parameter) in parameters.iter().enumerate() {
             let parameter = &parameter.parameter;
-            let mut owner = positional_owners.get(index).cloned().flatten();
+            let mut owner = owners.get(index).cloned().flatten();
             if instance_method
                 && index == 0
+                && (!function.parameters.posonlyargs.is_empty()
+                    || !function.parameters.args.is_empty())
                 && parameter.name.as_str() == "self"
                 && parameter.annotation.is_none()
             {
@@ -49,16 +56,6 @@ impl Reader<'_> {
                 parameter.name.as_str(),
                 owner,
                 parameter.name.start().to_u32(),
-            );
-        }
-        for parameter in &function.parameters.kwonlyargs {
-            let owner = parameter
-                .annotation()
-                .and_then(|annotation| self.annotation_type(annotation));
-            self.bind(
-                parameter.parameter.name.as_str(),
-                owner,
-                parameter.parameter.name.start().to_u32(),
             );
         }
         for parameter in [&function.parameters.vararg, &function.parameters.kwarg]

@@ -56,4 +56,10 @@ and line. If no code calls that method name, no such diagnostic appears.
 Receiver rows and receiver-gap diagnostics cover calls outside the queried
 file; calls in the queried file itself remain excluded from `call-sites`.
 
+A known subclass can change which method runs for `self` or an annotated
+parameter, even when the method is inherited. Such calls are unproven.
+In `item: Base = Child()`, the constructor determines the receiver. A
+constructor default on a parameter leaves the receiver unproven because
+the caller can supply another value.
+
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/call-sites.md)

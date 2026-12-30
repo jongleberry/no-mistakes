@@ -42,6 +42,7 @@ fn python_receiver_call_sites_are_exact_and_unproven_calls_are_partial() {
     assert_eq!(
         rows,
         vec![
+            ("alias.py", 14),
             ("bases.py", 21),
             ("bases.py", 26),
             ("bases.py", 39),
@@ -65,6 +66,8 @@ fn python_receiver_call_sites_are_exact_and_unproven_calls_are_partial() {
             ("loose.py", 2),
             ("nonlocal_rebind.py", 12),
             ("returned.py", 10),
+            ("shop.py", 15),
+            ("shop.py", 29),
         ]
     );
     assert!(gaps

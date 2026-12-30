@@ -163,3 +163,9 @@ code with the reason `unread-include`: check by hand which file it compiles or
 which declaration it uses, or write the path as a literal and the re-export
 outside the macro. See
 [Names that repeat](../graph-edges.md#names-that-repeat).
+
+For Python methods, check `incompleteFiles` for `unproven-python-receiver`
+before removing a method. Inspect the call at the reported file and line.
+A proven receiver in another file counts toward `importerCount`. If only
+unproven same-named calls exist, the method is `uncertain` and does not
+count toward `anyDead`.

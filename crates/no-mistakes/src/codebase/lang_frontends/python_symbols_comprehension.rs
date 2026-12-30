@@ -23,6 +23,7 @@ impl Reader<'_> {
             _ => walk_expr(self, expr),
         }
         for generator in generators {
+            self.visit_expr(&generator.target);
             for condition in &generator.ifs {
                 self.visit_expr(condition);
             }

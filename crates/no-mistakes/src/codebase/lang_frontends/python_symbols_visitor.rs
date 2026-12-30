@@ -11,12 +11,10 @@ impl<'a> Visitor<'a> for Reader<'_> {
                 walk_stmt(self, stmt);
             }
             Stmt::AnnAssign(assign) => {
-                let owner = self.annotation_type(&assign.annotation).or_else(|| {
-                    assign
-                        .value
-                        .as_deref()
-                        .and_then(|value| self.constructor_value(value))
-                });
+                let owner = match assign.value.as_deref() {
+                    Some(value @ Expr::Call(_)) => self.constructor_value(value),
+                    _ => self.annotation_type(&assign.annotation),
+                };
                 self.bind_target(&assign.target, owner, stmt.start().to_u32());
                 walk_stmt(self, stmt);
             }

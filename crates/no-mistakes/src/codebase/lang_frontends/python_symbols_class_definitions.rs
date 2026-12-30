@@ -42,6 +42,10 @@ impl Reader<'_> {
             ..PythonClass::default()
         };
         if let Some(arguments) = &class.arguments {
+            info.explicit_metaclass = arguments
+                .keywords
+                .iter()
+                .any(|keyword| keyword.arg.as_deref() == Some("metaclass"));
             for base in &arguments.args {
                 if let Some((base, subscripted)) = base_type(base) {
                     if let Some(base) = self.type_string_in_scope(&base, true) {

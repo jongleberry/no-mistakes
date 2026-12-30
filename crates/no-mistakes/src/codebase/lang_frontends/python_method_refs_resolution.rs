@@ -14,21 +14,29 @@ pub(crate) fn python_method_matches(
         return matches;
     };
     let mut c3_cache = BTreeMap::new();
+    let mut polymorphic = None;
     for call in calls {
         let resolution = match call.owner.as_ref() {
             Some(owner) => match resolve_type(facts, &call.file, owner) {
                 Some(class) => {
-                    let constructor_replaced = matches!(owner, PythonTypeRef::Constructed(_))
-                        && constructor_replacement_uncertain(facts, &class, &mut c3_cache);
-                    let resolution = if constructor_replaced {
-                        MethodResolution::Unknown
+                    let uncertain = if matches!(owner, PythonTypeRef::Constructed(_)) {
+                        constructor_replacement_uncertain(facts, &class, &mut c3_cache)
                     } else {
-                        resolve_method(facts, &class, &target.method, &mut c3_cache)
+                        polymorphic
+                            .get_or_insert_with(|| {
+                                overridden_receivers(facts, &target.method, &mut c3_cache)
+                            })
+                            .contains(&class)
                     };
-                    if matches!(resolution, MethodResolution::Absent) && call.self_receiver {
+                    if uncertain {
                         MethodResolution::Unknown
                     } else {
-                        resolution
+                        match resolve_method(facts, &class, &target.method, &mut c3_cache) {
+                            MethodResolution::Absent if call.self_receiver => {
+                                MethodResolution::Unknown
+                            }
+                            resolution => resolution,
+                        }
                     }
                 }
                 None => MethodResolution::Unknown,
@@ -91,7 +99,34 @@ fn constructor_replacement_uncertain(
             return false;
         }
         facts.python_methods.classes.get(&id).is_none_or(|class| {
-            class.methods.contains("__new__") || class.unknown_methods.contains("__new__")
+            class.explicit_metaclass
+                || class.methods.contains("__new__")
+                || class.unknown_methods.contains("__new__")
         })
     })
+}
+
+// A subclass can change dispatch even without defining the method itself
+// when its C3 order puts a different base first.
+fn overridden_receivers(
+    facts: &LangFactMap,
+    method: &str,
+    cache: &mut C3Cache,
+) -> BTreeSet<PythonClassId> {
+    let mut changed = BTreeSet::new();
+    for (id, class) in &facts.python_methods.classes {
+        if class.bases.is_empty() {
+            continue;
+        }
+        let Some(order) = c3_linearization(facts, id, &mut Vec::new(), cache) else {
+            continue;
+        };
+        let dispatch = resolve_method(facts, id, method, cache);
+        for base in order.into_iter().skip(1).filter(|base| !is_object(base)) {
+            if resolve_method(facts, &base, method, cache) != dispatch {
+                changed.insert(base);
+            }
+        }
+    }
+    changed
 }

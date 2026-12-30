@@ -171,7 +171,7 @@ test("local Rust validation runs both Actions packages for parser changes", () =
 
 test("workspace graph loads Cargo manifests and transitive reverse dependencies", () => {
   const expectedMembers =
-    "no-mistakes no-mistakes-core no-mistakes-napi no-mistakes-lockfile no-mistakes-invocation no-mistakes-metrics no-mistakes-rules-quality no-mistakes-coverage no-mistakes-rule-kernel no-mistakes-config no-mistakes-queue-engine no-mistakes-rules-queues no-mistakes-testing-engine no-mistakes-rules-testing no-mistakes-rules-graph-policy no-mistakes-rules-web no-mistakes-playwright no-mistakes-impacted-checks no-mistakes-rules-tsconfig-gate no-mistakes-workflow-topology no-mistakes-dynamodb-engine no-mistakes-ts-facts no-mistakes-register-postgres no-mistakes-register-ops";
+    "no-mistakes no-mistakes-core no-mistakes-napi no-mistakes-lockfile no-mistakes-invocation no-mistakes-metrics no-mistakes-rules-quality no-mistakes-coverage no-mistakes-rule-kernel no-mistakes-config no-mistakes-queue-engine no-mistakes-rules-queues no-mistakes-testing-engine no-mistakes-rules-testing no-mistakes-register-testing no-mistakes-rules-graph-policy no-mistakes-rules-web no-mistakes-playwright no-mistakes-impacted-checks no-mistakes-rules-tsconfig-gate no-mistakes-workflow-topology no-mistakes-dynamodb-engine no-mistakes-ts-facts no-mistakes-register-postgres no-mistakes-register-ops";
   for (const m of expectedMembers.split(" ")) assert.ok(graph.names.has(m), m);
   for (const { dir } of graph.members) assert.match(dir, /^crates\//);
   const fromCoverage = expandReverseDeps(["no-mistakes-coverage"], graph);
@@ -328,9 +328,15 @@ test("leaf crate and no-mistakes changes select crates plus transitive reverse d
     "no-mistakes-napi",
     "no-mistakes-register-ops",
     "no-mistakes-register-postgres",
+    "no-mistakes-register-testing",
     "no-mistakes-rules-graph-policy",
     "no-mistakes-rules-web",
   ]);
+  assert.deepEqual(
+    [...select(["crates/no-mistakes-register-testing/src/lib.rs"]).selectedCrates].sort(),
+    ["no-mistakes", "no-mistakes-napi", "no-mistakes-register-testing"],
+  );
+  assert.deepEqual(select(["crates/no-mistakes-register-testing/src/lib.rs"]).jobs, withNapi());
 });
 
 test("workspace inputs, shared fixtures, and unknown paths fail open to every crate", () => {
@@ -628,6 +634,7 @@ test("rust-pr-scope CLI emits coverage packages and per-crate outputs", () => {
           "no-mistakes-napi",
           "no-mistakes-register-ops",
           "no-mistakes-register-postgres",
+          "no-mistakes-register-testing",
           "no-mistakes-rules-graph-policy",
           "no-mistakes-rules-web",
         ],
@@ -645,6 +652,7 @@ test("rust-pr-scope CLI emits coverage packages and per-crate outputs", () => {
           "no-mistakes-napi",
           "no-mistakes-register-ops",
           "no-mistakes-register-postgres",
+          "no-mistakes-register-testing",
           "no-mistakes-rules-graph-policy",
           "no-mistakes-rules-web",
         ],
@@ -677,6 +685,7 @@ test("rust-pr-scope CLI emits coverage packages and per-crate outputs", () => {
           "no-mistakes-queue-engine",
           "no-mistakes-register-ops",
           "no-mistakes-register-postgres",
+          "no-mistakes-register-testing",
           "no-mistakes-rules-graph-policy",
           "no-mistakes-rules-web",
         ],
@@ -694,6 +703,7 @@ test("rust-pr-scope CLI emits coverage packages and per-crate outputs", () => {
           "no-mistakes-napi",
           "no-mistakes-register-ops",
           "no-mistakes-register-postgres",
+          "no-mistakes-register-testing",
           "no-mistakes-rules-actions",
           "no-mistakes-rules-graph-policy",
           "no-mistakes-rules-web",
@@ -722,6 +732,7 @@ test("rust-pr-scope CLI emits coverage packages and per-crate outputs", () => {
           "no-mistakes-playwright",
           "no-mistakes-register-ops",
           "no-mistakes-register-postgres",
+          "no-mistakes-register-testing",
           "no-mistakes-rules-graph-policy",
           "no-mistakes-rules-web",
         ],
@@ -1506,6 +1517,7 @@ test("pruned shared containers still attribute child fixtures loaded via contain
     "no-mistakes-napi",
     "no-mistakes-register-ops",
     "no-mistakes-register-postgres",
+    "no-mistakes-register-testing",
     "no-mistakes-rules-graph-policy",
     "no-mistakes-rules-web",
   ]);
@@ -1527,6 +1539,7 @@ test("pruned shared containers still attribute child fixtures loaded via contain
     "no-mistakes-napi",
     "no-mistakes-register-ops",
     "no-mistakes-register-postgres",
+    "no-mistakes-register-testing",
     "no-mistakes-rules-graph-policy",
     "no-mistakes-rules-queues",
     "no-mistakes-rules-web",

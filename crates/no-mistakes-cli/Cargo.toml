@@ -28,7 +28,7 @@ test-instrumentation = [
 
 [dependencies]
 no-mistakes-rules-quality.workspace = true
-no-mistakes-rules-testing.workspace = true
+no-mistakes-register-testing.workspace = true
 no-mistakes-rules-web.workspace = true
 no-mistakes-register-postgres.workspace = true
 no-mistakes-rules-graph-policy.workspace = true
@@ -43,7 +43,6 @@ serde_json = "1"
 serde_yaml = "0.9"
 toml = { version = "1.1", default-features = false, features = ["std", "parse", "serde"] }
 ruff_python_ast = "0.0.25"
-ruff_python_parser = "0.0.25"
 ruff_text_size = "0.0.25"
 syn = { version = "3", default-features = false, features = ["parsing", "printing", "full", "visit"] }
 tree-sitter = "=0.27.3"
@@ -54,7 +53,6 @@ no-mistakes-rule-kernel = { workspace = true, features = ["clap"] }
 anyhow = "1"
 clap = { version = "4", features = ["derive"] }
 ctor = { version = "1.0.6", default-features = false }
-dashmap = "6.2.1"
 globset = "0.4"
 ignore = "0.4"
 rayon = "1.10"
@@ -78,6 +76,7 @@ no-mistakes-rules-queues.workspace = true
 no-mistakes-rules-tsconfig-gate.workspace = true
 no-mistakes-postgres-rules.workspace = true
 no-mistakes-postgres-sql.workspace = true
+no-mistakes-rules-testing.workspace = true
 no-mistakes-ts-facts = { workspace = true, features = ["keyset-sql"] }
 no-mistakes-ts-analysis = { workspace = true }
 oxc_allocator = "0.164.0"

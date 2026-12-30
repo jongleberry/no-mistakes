@@ -1,6 +1,5 @@
-mod lcov;
+pub(crate) use no_mistakes_core::codebase::rules::lcov_reports as lcov;
 pub(crate) mod quality;
-pub(crate) mod testing;
 
 use no_mistakes_core::codebase::rules::rule_set::RuleSet;
 
@@ -11,7 +10,7 @@ pub(crate) fn rules() -> &'static RuleSet {
         postgres: &no_mistakes_register_postgres::RULES,
         graph_policy: &no_mistakes_rules_graph_policy::RULES,
         quality: &quality::RULES,
-        testing: &testing::RULES,
+        testing: &no_mistakes_register_testing::RULES,
         web: &no_mistakes_rules_web::RULES,
         queue_no_enqueue_in_transaction: no_mistakes_register_ops::queues::transaction::RULE,
         queue_rate_limit_error_delay: no_mistakes_register_ops::queues::rate_limit::RULE,

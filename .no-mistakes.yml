@@ -1895,6 +1895,7 @@ tests:
       - crates/no-mistakes-rules-queues
       - crates/no-mistakes-testing-engine
       - crates/no-mistakes-rules-testing
+      - crates/no-mistakes-register-testing
       - crates/no-mistakes-rules-graph-policy
       - crates/no-mistakes-rules-web
       - crates/no-mistakes-impacted-checks

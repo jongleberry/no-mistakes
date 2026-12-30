@@ -363,3 +363,28 @@ fn manifest_suffixes_match_without_relaxing_test_exclusions() {
         &test_store(),
     ));
 }
+
+#[test]
+fn dart_fallback_matches_equivalent_checkout_roots() {
+    use no_mistakes::codebase::test_discovery::{discover_tests, TestRunner};
+
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/dart-runner-config-fallback/fixture");
+    let fixture = crate::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path();
+    let mut config = NoMistakesConfig::default();
+    for entry in [root.to_str().unwrap(), "lib/.."] {
+        config.tests.dart.packages = vec![entry.to_string()];
+        let discovered = discover_tests(root, &config, TestRunner::Dart).unwrap();
+        let tests = language_fallback_tests(
+            TestFramework::Dart,
+            root,
+            &config,
+            &root.join("build.yaml"),
+            None,
+            &discovered.tests,
+            &discovered,
+        );
+        assert_eq!(tests, [root.join("test/value_test.dart")], "{entry}");
+    }
+}

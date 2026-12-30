@@ -89,13 +89,20 @@ pub(super) fn language_fallback_tests(
             discovered
                 .targets_by_path
                 .get(*test)
-                .is_some_and(|targets| {
-                    targets.iter().any(|target| {
-                        target
-                            .config
-                            .as_deref()
-                            .is_some_and(|config| owners.contains(&normalize_root(config)))
-                    })
+                .into_iter()
+                .flatten()
+                .filter_map(|target| target.config.as_ref())
+                .any(|entry| {
+                    if framework != TestFramework::Dart {
+                        return owners.contains(&normalize_root(entry));
+                    }
+                    // Discovery preserves the configured spelling of the checkout root.
+                    crate::codebase::dependencies::dart_package_roots(
+                        root,
+                        std::slice::from_ref(entry),
+                    )
+                    .iter()
+                    .any(|path| owners.contains(path))
                 })
         })
         .cloned()

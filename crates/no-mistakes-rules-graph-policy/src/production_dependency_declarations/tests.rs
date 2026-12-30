@@ -342,6 +342,7 @@ fn disable_line_suppression_is_honored() {
     assert_eq!(raw[0].target.as_deref(), Some("@acme/tool"));
 
     // The full filesystem dispatch path strips suppressed findings.
+    crate::tests::ensure_installed();
     let dispatched = no_mistakes_core::codebase::rules::run_filesystem_rules_with_config(
         &root,
         &config(""),

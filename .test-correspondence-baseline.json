@@ -780,7 +780,6 @@
     {"file":"crates/no-mistakes/src/check_discovery/tests/mixed_availability.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/check_discovery/tests/path_entries.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/check_runner/coverage_effort/tests.rs","check":"test-subject","target":"crates/no-mistakes/src/check_runner.rs"},
-    {"file":"crates/no-mistakes/src/check_runner/payload_compatibility_effort/tests.rs","check":"test-subject","target":"crates/no-mistakes/src/check_runner.rs"},
     {"file":"crates/no-mistakes/src/check_runner/run_all/discovery_deadline_tests.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/check_runner/tests/architecture.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/check_runner/tests/architecture_ci.rs","check":"test-location","target":null},

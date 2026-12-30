@@ -154,6 +154,23 @@ test("local Rust test plans cover all workspace libraries with unit tests", () =
   assert.deepEqual(config.tests.rust.packages.toSorted(), libraries.toSorted());
 });
 
+test("literal check command includes name tracked files", () => {
+  const config = YAML.parse(readFileSync(path.join(REPO_ROOT, ".no-mistakes.yml"), "utf8"));
+  const listing = spawnSync("git", ["ls-files", "-z"], {
+    cwd: REPO_ROOT,
+    encoding: "utf8",
+    maxBuffer: 256 * 1024 * 1024,
+  });
+  assert.equal(listing.status, 0, listing.error?.message ?? listing.stderr);
+  const tracked = new Set(listing.stdout.split("\0").filter(Boolean));
+  const missing = config.checks.commands.flatMap(({ name, include = [] }) =>
+    include
+      .filter((entry) => !/[*?{\[]/.test(entry) && !tracked.has(entry))
+      .map((entry) => ({ name, entry })),
+  );
+  assert.deepEqual(missing, []);
+});
+
 test("local Rust validation runs both Actions packages for parser changes", () => {
   const config = YAML.parse(readFileSync(path.join(REPO_ROOT, ".no-mistakes.yml"), "utf8"));
   const validation = config.checks.commands.find(

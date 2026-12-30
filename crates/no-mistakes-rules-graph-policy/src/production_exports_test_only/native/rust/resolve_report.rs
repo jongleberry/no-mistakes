@@ -1,14 +1,12 @@
-use super::parse::RustPathRef;
+use super::parse::{RustPathRef, RustVisibility};
 use super::resolve_index::{DeclKey, ModIndex, ModKey};
 use super::resolve_modules::module_bindings;
-use super::resolve_paths::{
-    follow_reexports_all, is_affected_by_broken_crate, resolve_item_path_all,
-};
+use super::resolve_paths::{follow_reexports_all, resolve_item_path_all};
 use super::resolve_reexports::descend_modules;
 use super::resolve_scope::FileScopes;
 use crate::production_exports_test_only::native::NativeContext;
 use no_mistakes_core::codebase::dependencies::graph::rust_test_facts::OrdinaryWorkspace;
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 
 pub(super) struct Consumed<'a> {
@@ -108,3 +106,21 @@ pub(super) fn resolve_qualified_ref(
     }
     out
 }
+
+fn is_affected_by_broken_crate(
+    key: &DeclKey,
+    vis: &RustVisibility,
+    ws: &OrdinaryWorkspace,
+    broken: &BTreeSet<PathBuf>,
+) -> bool {
+    broken.contains(&key.module.crate_dir)
+        || (matches!(vis, RustVisibility::Public)
+            && broken.iter().any(|b| {
+                ws.packages
+                    .get(b)
+                    .is_some_and(|pkg| pkg.dep_packages.contains(&key.module.crate_dir))
+            }))
+}
+
+#[cfg(test)]
+mod tests;

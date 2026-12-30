@@ -1,6 +1,6 @@
-use super::bindings::{
-    binding_names, import_binding, register_require_binding, require_member_binding,
-    require_module_or_promises, Binding,
+use super::bindings::{binding_names, import_binding, Binding};
+use super::bindings_require::{
+    register_require_binding, require_member_binding, require_module_or_promises,
 };
 use super::ResourceVisitor;
 use oxc_ast::ast::{

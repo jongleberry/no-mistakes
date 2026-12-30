@@ -28,6 +28,7 @@ no-mistakes-rules-quality.workspace = true
 no-mistakes-rules-testing.workspace = true
 no-mistakes-rules-web.workspace = true
 no-mistakes-register-postgres.workspace = true
+no-mistakes-rules-graph-policy.workspace = true
 no-mistakes-register-ops.workspace = true
 # Merman 0.8 requires explicit diagram selection; validation supports every family.
 merman-analysis = { version = "=0.13.1", optional = true, features = ["all-diagrams"] }

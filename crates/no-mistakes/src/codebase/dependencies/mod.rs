@@ -7,7 +7,7 @@ mod module_matcher;
 pub mod output;
 pub mod query;
 
-pub(crate) use module_matcher::ModuleGlobMatcher;
+pub use module_matcher::ModuleGlobMatcher;
 
 use anyhow::{bail, Context, Result};
 use is_terminal::IsTerminal;

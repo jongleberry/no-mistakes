@@ -174,8 +174,6 @@ fn collect_application(
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod postgres_identifier_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod prerequisite_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;
 
 #[cfg(feature = "test-support")]

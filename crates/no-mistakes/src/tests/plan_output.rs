@@ -10,6 +10,7 @@ mod explain;
 /// the deadline commits, so a timeout cannot leave half a document on stdout.
 pub(super) enum Output<'a> {
     Json(&'a TestPlan),
+    CompactJson(&'a TestPlan),
     Text(String),
 }
 
@@ -19,6 +20,9 @@ impl Output<'_> {
             Self::Json(plan) => {
                 serde_json::to_writer(&mut out, plan)?;
                 writeln!(out)?;
+            }
+            Self::CompactJson(plan) => {
+                no_mistakes::cli::write_compact_json(&mut out, plan)?;
             }
             Self::Text(text) => out.write_all(text.as_bytes())?,
         }
@@ -41,6 +45,9 @@ pub(super) fn prepare<'a>(
     if format == PlanFormat::Json {
         return Ok(Output::Json(plan));
     }
+    if format == PlanFormat::CompactJson {
+        return Ok(Output::CompactJson(plan));
+    }
     render_text(plan, format, command_name, &mut output)?;
     Ok(Output::Text(output))
 }
@@ -52,7 +59,7 @@ fn render_text(
     output: &mut impl Write,
 ) -> Result<()> {
     match format {
-        PlanFormat::Json => unreachable!(),
+        PlanFormat::Json | PlanFormat::CompactJson => unreachable!(),
         PlanFormat::Paths => {
             for test in &plan.selected_tests {
                 writeln!(output, "{}", test.test_file)?;
@@ -110,6 +117,10 @@ pub(super) fn limited(
 ) -> Result<Option<String>> {
     if matches!(format, PlanFormat::Json) {
         limit.check_cli_json(plan)?;
+        return Ok(None);
+    }
+    if matches!(format, PlanFormat::CompactJson) {
+        limit.check_cli_compact_json(plan)?;
         return Ok(None);
     }
     if matches!(format, PlanFormat::Commands)

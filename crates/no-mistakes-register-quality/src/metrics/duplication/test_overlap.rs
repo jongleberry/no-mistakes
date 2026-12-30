@@ -1,5 +1,5 @@
 use no_mistakes_metrics::duplication::{CloneSpan, SourceToken};
-use no_mistakes_rules_testing::test_no_duplicate_bodies::{ReportedTest, TestSpan};
+use no_mistakes_testing_engine::test_no_duplicate_bodies::{ReportedTest, TestSpan};
 use rustc_hash::{FxHashMap, FxHashSet};
 
 pub(super) struct CoveredTestIndex<'a> {

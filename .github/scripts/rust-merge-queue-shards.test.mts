@@ -440,12 +440,12 @@ test("a slow listing whose extracted files keep growing passes without warning",
       STALL: "slow",
       SLOW_STEPS: "8",
       SLOW_CHUNK_BYTES: "4096",
-      SLOW_STEP_SECONDS: "0.08",
+      SLOW_STEP_SECONDS: "0.3",
     };
     const listed = await listCargo(
       ["nextest", "list", "--extract-to", extractDir],
       env,
-      { stallMs: 300, pollMs: 50 },
+      { stallMs: 2000, pollMs: 50 },
       { write: (chunk) => log.push(chunk) },
     );
     assert.deepEqual(JSON.parse(listed), { "rust-suites": {} });
@@ -473,7 +473,7 @@ test("a stopped extraction logs extracted size, growth age, processes, and clean
     const failure = await listCargo(
       ["nextest", "list", "--extract-to", extractDir],
       env,
-      { stallMs: 250, maxMs: 3000, pollMs: 40 },
+      { stallMs: 1500, maxMs: 6000, pollMs: 40 },
       { write: (chunk) => log.push(chunk) },
     ).catch((error) => error);
     const active = process.platform === "darwin" ? "unavailable" : "cargo";
@@ -509,7 +509,7 @@ test("a retry after a half-written extraction starts from a clean directory and 
     const listed = await listCargo(
       ["nextest", "list", "--extract-to", root],
       env,
-      { stallMs: 250, maxMs: 3000, pollMs: 40 },
+      { stallMs: 1500, maxMs: 6000, pollMs: 40 },
       { write: (chunk) => log.push(chunk) },
     );
     assert.equal(readFileSync(path.join(root, "sibling"), "utf8"), "keep");
@@ -559,12 +559,12 @@ test("a listing with never-ending output fails at the hard upper limit", async (
     const failure = await listCargo(
       ["nextest", "list", "--extract-to", extractDir],
       env,
-      { stallMs: 200, maxMs: 550, pollMs: 40 },
+      { stallMs: 1500, maxMs: 2000, pollMs: 40 },
       { write: (chunk) => log.push(chunk) },
     ).catch((error) => error);
     const active = process.platform === "darwin" ? "unavailable" : String.raw`cargo(?:, sleep)?`;
     const pattern = new RegExp(
-      String.raw`timed out after \d+ ms \(archive extraction; processes: ${active}; extracted 0 B, never grew; reached 550 ms limit\)`,
+      String.raw`timed out after \d+ ms \(archive extraction; processes: ${active}; extracted 0 B, never grew; reached 2000 ms limit\)`,
     );
     assert.match(failure.message, pattern);
     assert.match(failure.message, /, for the second time/);

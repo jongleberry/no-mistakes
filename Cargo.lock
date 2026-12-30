@@ -1833,6 +1833,7 @@ dependencies = [
  "tree-sitter-ruby",
  "tree-sitter-rust",
  "tree-sitter-swift",
+ "unicode-ident",
  "url",
  "wait-timeout",
  "wax",

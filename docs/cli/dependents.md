@@ -91,6 +91,27 @@ even for unexported names. These candidates add no file-level edges.
 
 Python re-exports count as direct uses. Transitive results include all
 importers of the re-exporting file, even those that import only another name.
+For a method root such as `cart.py#Cart.total`, a receiver call counts when
+the receiver's class is written as a parameter annotation, a constructor call,
+or `self` in the queried class or a subclass, and the method resolved through
+that receiver belongs to the queried owner. An overriding subclass's `self.total()`
+therefore does not count as a use of `Cart.total`. A call to the same method
+name whose receiver class or resolved method owner cannot be proven adds no
+dependent. It is reported as `unproven-python-receiver` with the call's file
+and line, so an empty or short list is not read as exhaustive.
+
+<!-- cspell:ignore getattr getattribute -->
+
+A known subclass can change which method runs for `self` or an annotated
+parameter, even when the method is inherited. Known ancestry still counts
+when another base cannot be read. If an override or an unread mixin could
+change dispatch, the call is unproven. A missing method is also unproven
+when `__getattr__` or `__getattribute__` could supply it. Methods defined
+under `if` or `try` can be queried, but their dispatch remains uncertain.
+
+In `item: Base = Child()`, the constructor determines the receiver. A
+constructor default on a parameter leaves the receiver unproven because
+the caller can supply another value.
 
 <!-- cspell:ignore unconfigured -->
 

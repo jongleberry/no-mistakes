@@ -31,9 +31,9 @@ fn default_run_working_directory(value: &serde_yaml::Value) -> Option<&str> {
 }
 
 impl WorkflowRunResolver<'_> {
-    fn visible_targets(&self, path: PathBuf) -> Vec<PathBuf> {
+    fn visible_targets(&self, path: PathBuf, targets: &mut HashSet<PathBuf>) -> Vec<PathBuf> {
         let links = self.sources.and_then(|sources| sources.plan_links.get()).map(AsRef::as_ref);
-        let candidates = LinkedInputs::file_candidates(path, links);
+        let candidates = LinkedInputs::file_candidates(path, links, |link| { targets.insert(link.to_owned()); });
         candidates.into_iter().filter(|target| target.starts_with(&self.root) && self.universe.contains(target)).collect()
     }
 }

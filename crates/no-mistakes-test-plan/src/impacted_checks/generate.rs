@@ -82,7 +82,7 @@ fn generate_impacted_checks_with_timing_and_cache(
                 let framework_args = plan_args_for(args, Some(*framework));
                 let phase = select_phase(*framework);
                 let started = timing.start_phase(phase);
-                let plan_result = no_mistakes_core::tests::plan::generate_plan_with_prepared(
+                let plan_result = crate::plan::generate_plan_with_prepared(
                     &framework_args,
                     request,
                     Some(timing),

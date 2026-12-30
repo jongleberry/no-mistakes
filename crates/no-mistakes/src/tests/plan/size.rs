@@ -7,7 +7,7 @@ mod compact;
 #[derive(Clone, Copy, Debug)]
 pub struct ReportSizeLimit(pub usize);
 
-pub(in crate::tests) use comment::ReportSizePolicy;
+pub use comment::ReportSizePolicy;
 
 impl Default for ReportSizeLimit {
     fn default() -> Self {
@@ -31,7 +31,7 @@ impl std::str::FromStr for ReportSizeLimit {
 }
 
 impl ReportSizeLimit {
-    pub(in crate::tests) fn compact(self, plan: &mut TestPlan) {
+    pub fn compact(self, plan: &mut TestPlan) {
         let size = self.0 + 1;
         let reason = format!("Run the full suite. Selected test report needs at least {size} characters, exceeding the report size limit of {}.", self.0);
         plan.compact(reason);
@@ -49,7 +49,7 @@ impl ReportSizeLimit {
         }
     }
 
-    pub(in crate::tests) fn check_cli_json(self, plan: &mut TestPlan) -> anyhow::Result<()> {
+    pub fn check_cli_json(self, plan: &mut TestPlan) -> anyhow::Result<()> {
         if self.0 == usize::MAX || plan.suite_instruction().is_some() {
             return Ok(());
         }

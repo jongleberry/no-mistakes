@@ -49,6 +49,7 @@ pub(super) struct Parsed {
     pub(super) includes: Vec<IncludeDecl>,
     /// Other files that this one names in plain tokens or a computed path.
     pub(super) unexpanded: unexpanded::Unexpanded,
+    pub(super) rerun_paths: Vec<String>,
     pub(super) fixture_refs: Vec<String>,
     pub(super) inline: Vec<Inline>,
     pub(super) inline_modules: Vec<(Vec<String>, String)>,

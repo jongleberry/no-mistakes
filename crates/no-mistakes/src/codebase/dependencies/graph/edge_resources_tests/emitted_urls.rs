@@ -99,7 +99,7 @@ fn linked_resource_expansion_covers_directory_first_existing_emitted_and_html_bu
             &candidates,
             &session,
         ),
-        Some(candidates.clone())
+        Some([vec![alias.clone()], candidates.clone()].concat()).into()
     );
     assert_eq!(
         links.expand_resource(
@@ -110,7 +110,7 @@ fn linked_resource_expansion_covers_directory_first_existing_emitted_and_html_bu
             &candidates,
             &session,
         ),
-        Some(vec![src.join("data.json")])
+        Some(vec![alias.clone(), src.join("data.json")]).into()
     );
     assert_eq!(
         links.expand_resource(
@@ -118,7 +118,7 @@ fn linked_resource_expansion_covers_directory_first_existing_emitted_and_html_bu
             &candidates,
             &session,
         ),
-        Some(vec![src.join("price.ts")])
+        Some(vec![alias.clone(), src.join("price.ts")]).into()
     );
     assert_eq!(
         links.expand_resource(
@@ -126,7 +126,7 @@ fn linked_resource_expansion_covers_directory_first_existing_emitted_and_html_bu
             &candidates,
             &session,
         ),
-        Some(vec![src.join("price.ts")])
+        Some(vec![alias.clone(), src.join("price.ts")]).into()
     );
     assert_eq!(
         links.expand_resource(
@@ -134,6 +134,9 @@ fn linked_resource_expansion_covers_directory_first_existing_emitted_and_html_bu
             &candidates,
             &session,
         ),
-        None
+        ResourceExpansion {
+            targets: vec![alias],
+            unresolved: true
+        }
     );
 }

@@ -6,7 +6,7 @@ use no_mistakes_impacted_checks::{SelectedTestTarget, TestTarget};
 mod list;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 pub(crate) use list::command_list_size;
-pub(crate) use list::command_list_size_exceeds;
+pub use list::command_list_size_exceeds;
 pub use list::commands_for_plan;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

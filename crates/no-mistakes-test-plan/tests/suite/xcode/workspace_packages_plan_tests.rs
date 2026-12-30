@@ -11,7 +11,7 @@ fn plan(case: &str, config: Option<&str>, changed: &str) -> TestPlan {
     let root = fixture_root(case);
     let mut args = plan_args(&root, changed);
     args.config = config.map(|name| root.join(name));
-    no_mistakes_core::tests::plan::detailed_plan(&args).expect("generate plan")
+    no_mistakes_test_plan::plan::detailed_plan(&args).expect("generate plan")
 }
 
 fn selected(plan: &TestPlan) -> Vec<&str> {
@@ -69,8 +69,7 @@ fn narrowing_options_limit_the_linked_packages() {
     assert!(selected(&skipped).is_empty(), "{skipped:?}");
     let mut args = plan_args(&fixture_root(WORKSPACE), product);
     args.limit_files = Some(1);
-    let limited =
-        no_mistakes_core::tests::plan::generate_plan(&args).expect("generate limited plan");
+    let limited = no_mistakes_test_plan::plan::generate_plan(&args).expect("generate limited plan");
     assert_eq!(selected(&limited).len(), 1, "{limited:?}");
 }
 

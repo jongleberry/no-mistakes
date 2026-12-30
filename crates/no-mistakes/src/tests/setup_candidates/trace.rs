@@ -27,7 +27,7 @@ impl<'a> Trace<'a> {
         self
     }
 
-    pub(in crate::tests) fn package(
+    pub fn package(
         start: &'a ScopedImporterStart,
         parents: &'a plan::PathParents,
         changed: &'a str,

@@ -25,7 +25,7 @@ fn commonjs_project_arrays_keep_resolved_setup_owners_exact() {
             "cjs-named-replacement-owner/cjs-named-replacement.test.ts",
         ),
     ] {
-        let plan = no_mistakes_core::tests::plan::generate_plan(&vitest_setup_args(
+        let plan = no_mistakes_test_plan::plan::generate_plan(&vitest_setup_args(
             root.clone(),
             vec![root.join(setup)],
         ))
@@ -51,7 +51,7 @@ fn commonjs_project_exclusions_and_default_members_have_no_owner() {
         "cjs-commonjs-excluded-owner/setup/named-object-excluded.ts",
         "cjs-commonjs-excluded-owner/setup/named-reexport-excluded.ts",
     ] {
-        let plan = no_mistakes_core::tests::plan::generate_plan(&vitest_setup_args(
+        let plan = no_mistakes_test_plan::plan::generate_plan(&vitest_setup_args(
             root.clone(),
             vec![root.join(setup)],
         ))

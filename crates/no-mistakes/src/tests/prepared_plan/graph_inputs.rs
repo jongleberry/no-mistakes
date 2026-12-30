@@ -3,6 +3,7 @@ use super::{
     scope, test_runner, Arc, GraphInputs, JsonAssetChanges, PreparedTestPlanInputs, Result,
     SourceStore, TsConfig, WorkspaceMap,
 };
+use no_mistakes::codebase::test_discovery::FrameworkPreparationPlan;
 
 impl PreparedTestPlanInputs {
     pub(super) fn prepare_graph(
@@ -47,14 +48,11 @@ impl PreparedTestPlanInputs {
                 root_visible_paths,
                 sources,
             );
-            let framework_plan = args.framework.map_or_else(
-                no_mistakes::codebase::test_discovery::FrameworkPreparationPlan::all,
-                |framework| {
-                    no_mistakes::codebase::test_discovery::FrameworkPreparationPlan::for_runners([
-                        test_runner(framework),
-                    ])
-                },
-            );
+            let framework_plan = args
+                .framework
+                .map_or_else(FrameworkPreparationPlan::all, |framework| {
+                    FrameworkPreparationPlan::for_runners([test_runner(framework)])
+                });
             let excluded_configs =
                 framework_plan.excluded_config_paths(root, config, root_visible_paths);
             let super::helpers::PlanScopeFiles {
@@ -69,6 +67,7 @@ impl PreparedTestPlanInputs {
                 root_visible_paths,
                 collected,
                 &excluded_configs,
+                sources.plan_links.get().map(AsRef::as_ref),
             );
             let graph_plan = self.graph_plan;
             if graph_plan.rust_test_plan {

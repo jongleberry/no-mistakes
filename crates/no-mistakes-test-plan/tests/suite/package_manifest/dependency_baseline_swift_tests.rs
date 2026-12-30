@@ -13,7 +13,7 @@ fn fixture_root() -> (tempfile::TempDir, PathBuf) {
 }
 
 fn plan(root: &Path) -> no_mistakes_core::tests::TestPlan {
-    no_mistakes_core::tests::plan::generate_plan(&PlanArgs {
+    no_mistakes_test_plan::plan::generate_plan(&PlanArgs {
         framework: Some(TestFramework::Swift),
         root: root.to_path_buf(),
         config: None,

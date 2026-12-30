@@ -53,8 +53,8 @@ fn runtime_edges<'a>(
     edges: &mut Vec<Edge>,
 ) {
     let mut readers: FxHashMap<Cow<'_, Path>, Vec<&Path>> = FxHashMap::default();
-    // Keep the lexical dependency and follow only links whose target is
-    // also present in this request. Resolve each referenced link once.
+    // Keep edges to traversed directory links even when the target file
+    // is absent. Only visible files receive destination edges.
     let directories = sources
         .plan_links
         .get()
@@ -72,11 +72,16 @@ fn runtime_edges<'a>(
         for path in &file.runtime_files {
             if visible(path).is_none() {
                 if let Some(inputs) = directories {
-                    let targets = inputs.descendant_targets(path);
+                    if inputs.links.contains_key(path) {
+                        continue;
+                    }
+                    let (mut targets, followed) =
+                        inputs.matched_projection(path, |p| visible(p).is_some());
+                    targets.extend(followed);
                     push_file_edges(
                         edges,
                         &file.path,
-                        targets.iter().filter(|p| visible(p).is_some()),
+                        &targets,
                         EdgeKind::Resource,
                         interner,
                     );
@@ -105,7 +110,11 @@ fn runtime_edges<'a>(
         }
         for dir in &file.runtime_dirs {
             let dir = directories
-                .and_then(|inputs| inputs.project(dir))
+                .and_then(|inputs| {
+                    inputs.project_walk(dir, false, |link| {
+                        push_file_edges(edges, &file.path, [&link.to_owned()], EdgeKind::Resource, interner);
+                    }).pop()
+                })
                 .map_or(Cow::Borrowed(dir.as_path()), Cow::Owned);
             readers.entry(dir).or_default().push(&file.path);
         }

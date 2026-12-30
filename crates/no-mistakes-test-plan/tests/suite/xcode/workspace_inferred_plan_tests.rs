@@ -22,7 +22,7 @@ fn workspace_plan_is_inferred_once_for_all_members_and_never_guesses_on_ambiguit
         "inferred workspace plan must exclude unlisted BetaTests just like explicit testPlan"
     );
 
-    let alpha_plan = no_mistakes_core::tests::plan::detailed_plan(&plan_args(
+    let alpha_plan = no_mistakes_test_plan::plan::detailed_plan(&plan_args(
         &root,
         "ios/AlphaSources/Alpha.swift",
     ))
@@ -40,11 +40,9 @@ fn workspace_plan_is_inferred_once_for_all_members_and_never_guesses_on_ambiguit
             "-only-testing:AlphaTests/AlphaTests",
         ]
     );
-    let beta_plan = no_mistakes_core::tests::plan::detailed_plan(&plan_args(
-        &root,
-        "ios/BetaSources/Beta.swift",
-    ))
-    .expect("generate beta plan");
+    let beta_plan =
+        no_mistakes_test_plan::plan::detailed_plan(&plan_args(&root, "ios/BetaSources/Beta.swift"))
+            .expect("generate beta plan");
     assert!(
         beta_plan.selected_tests.is_empty(),
         "inferred workspace plan must exclude BetaTests: {:?}",

@@ -9,11 +9,9 @@ use ruff_python_ast::{
 };
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-
 #[path = "python_clients.rs"]
 mod clients;
 pub(super) use clients::project;
-
 pub(super) fn extract(
     file: &Path,
     tree: &ModModule,
@@ -23,6 +21,7 @@ pub(super) fn extract(
     let mut reads = Reads {
         clients: Default::default(),
         scope: scope.as_deref(),
+        package_data: Vec::new(),
         launches: Vec::new(),
         file,
         inventory,
@@ -37,9 +36,10 @@ pub(super) fn extract(
     };
     reads.scope(&tree.body);
     reads.clients.finish(reads.imports);
-    let launches = reads.launches;
+    let (package_data, launches) = (reads.package_data, reads.launches);
     let result = (reads.files, reads.links, reads.clients);
     if let Some(scope) = scope {
+        scope.package_data = package_data;
         scope.launches = launches;
     }
     result
@@ -47,6 +47,7 @@ pub(super) fn extract(
 
 struct Reads<'a, 'ast> {
     clients: clients::Clients,
+    package_data: Vec<PathBuf>,
     launches: Vec<Launch>,
     scope: Option<&'a super::Names>,
     deferred: Vec<&'ast StmtFunctionDef>,

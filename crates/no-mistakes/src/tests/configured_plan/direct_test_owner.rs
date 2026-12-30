@@ -11,7 +11,7 @@ use std::path::PathBuf;
 /// directly depend on a changed file. This is intentionally separate from
 /// configured planning: its meaning is a one-edge owner query, so group
 /// ordering, limits, samples, and fallback policy must not affect it.
-pub(crate) fn generate_direct_test_owner_plan_with_prepared(
+pub fn generate_direct_test_owner_plan_with_prepared(
     framework: TestFramework,
     prepared: &super::super::prepared_plan::PreparedTestPlanRequest,
 ) -> Result<TestPlan> {

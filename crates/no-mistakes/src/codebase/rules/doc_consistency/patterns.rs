@@ -1,13 +1,13 @@
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use super::options::BannedPattern;
 use super::RULE_ID;
 use crate::codebase::ts_source::byte_offset_to_line;
 use anyhow::{bail, Result};
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use regex::{Regex, RegexBuilder};
 
 pub(super) struct CompiledPattern {
     regex: Regex,
-    globs: super::super::path_filter::GlobMatcher,
+    pub(super) globs: super::super::path_filter::GlobMatcher,
     message: String,
 }
 

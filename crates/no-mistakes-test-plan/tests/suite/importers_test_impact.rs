@@ -191,3 +191,79 @@ fn skipped_import_plans_preserve_direct_importers_with_test_impact() {
         assert_eq!(expanded.test_impact.unwrap().tests, tests, "{config:?}");
     }
 }
+
+fn test_case_root(name: &str) -> PathBuf {
+    no_mistakes_core::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases")
+            .join(name),
+    )
+}
+
+#[test]
+fn importers_with_tests_matches_direct_importers_and_diagnostics() {
+    use no_mistakes_core::codebase::queries::importers::run_json;
+
+    ensure_hooks();
+    let run = |root: PathBuf, file: &str, tests: bool| -> serde_json::Value {
+        let json = run_json(ImportersArgs {
+            file: PathBuf::from(file),
+            tests,
+            root: Some(root),
+            tsconfig: None,
+            format: None,
+            json: true,
+        })
+        .expect("importers run_json");
+        serde_json::from_str(&json).unwrap()
+    };
+
+    let alias_root = test_case_root("component-alias-and-routes");
+    let plain = run(alias_root.clone(), "src/pigment.ts", false);
+    let with_tests = run(alias_root, "src/pigment.ts", true);
+    assert_eq!(with_tests["directImporters"], plain["directImporters"]);
+    assert_eq!(with_tests["dependentsCount"], plain["dependentsCount"]);
+    assert!(
+        plain["directImporters"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|v| v == "src/components/Panel.vue"),
+        "expected src/components/Panel.vue in {plain}"
+    );
+    assert!(
+        with_tests["testImpact"]["tests"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|v| v == "src/display.test.ts"),
+        "expected src/display.test.ts in {with_tests}"
+    );
+
+    let gaps_root = test_case_root("component-gaps");
+    let gaps_plain = run(gaps_root.clone(), "sample.ts", false);
+    let gaps_tests = run(gaps_root, "sample.ts", true);
+    assert_eq!(gaps_tests["partial"], gaps_plain["partial"]);
+    assert_eq!(gaps_tests["incompleteFiles"], gaps_plain["incompleteFiles"]);
+    assert_eq!(gaps_plain["partial"], true);
+    let mut rows: Vec<_> = gaps_tests["incompleteFiles"]
+        .as_array()
+        .expect("incompleteFiles array")
+        .iter()
+        .map(|item| {
+            (
+                item["file"].as_str().unwrap_or_default().to_owned(),
+                item["reason"].as_str().unwrap_or_default().to_owned(),
+            )
+        })
+        .collect();
+    rows.sort();
+    assert_eq!(
+        rows,
+        vec![
+            ("Sketch.vue".into(), "component-resource-gap".into()),
+            ("entry.ts".into(), "component-resource-gap".into()),
+        ],
+        "importers --tests component gaps"
+    );
+}

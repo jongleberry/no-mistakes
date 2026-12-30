@@ -29,6 +29,11 @@ It follows TypeScript, so that a reported import is one to fix. A path alias tha
 matches every name does not make packages and builtins missing, and an import that
 TypeScript removes from the output needs no runtime file.
 
+A runtime import of `widget/internal` fails when the nearest installed package
+hides that subpath with `exports` in `bundler`, `node16` or `nodenext` mode. A
+file on disk cannot override the package boundary. Legacy `node` mode keeps
+treating the bare import as external when no alias matches.
+
 When a missing TypeScript base config could decide the resolution mode, the
 check leaves the mode unknown. For example, it cannot assume that an import
 of `./shimmer.css` resolves to `shimmer.css.js` through bundler suffix lookup.

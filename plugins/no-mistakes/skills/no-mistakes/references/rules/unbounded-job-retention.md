@@ -13,6 +13,11 @@ code while storing durable work records in the database.
 
 ## What it catches
 
+A computed receiver such as `queues[name].add("ship", {})` prevents the
+check from identifying the queue defaults. When the namespace exposes a queue
+through named or star re-exports, the check reports an `unanalyzable` advisory.
+A barrel that exports only sets stays quiet.
+
 When enabled under `queues.unboundedJobRetention`, [`queues check`](../docs/cli/queues-check.md#unbounded-job-retention)
 and aggregate `no-mistakes check` report `unbounded-job-retention` for:
 

@@ -163,7 +163,7 @@ impl CheckFactPlan {
                 && self
                     .component_calls
                     .as_ref()
-                    .is_none_or(|scope| scope.applies(path))
+                    .is_some_and(|scope| scope.applies(path))
                 || self.requires_arguments(path))
     }
 

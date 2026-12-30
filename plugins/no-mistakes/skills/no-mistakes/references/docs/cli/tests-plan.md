@@ -178,7 +178,8 @@ A literal or wildcard `Include` or `Update` on `None`, `Content`, or
 `EmbeddedResource` with `CopyToOutputDirectory` as an attribute or child
 element selects the project’s tests through dependencies. A linked item uses
 its `Include` source path, and `Exclude` on that `Include` removes matching
-inputs. Run that suite because individual readers are unknown. MSBuild
+inputs. Pass the deleted source path even if the wildcard no longer matches
+any files. Run that suite because individual readers are unknown. MSBuild
 expressions in copy paths are not expanded; check them separately.
 
 Detailed plans highlight high-impact unaccounted changes when fallback for

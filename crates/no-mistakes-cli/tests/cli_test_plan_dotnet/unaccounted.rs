@@ -134,3 +134,51 @@ fn copied_data_selects_only_the_copying_project_and_warns_once_per_input() {
         assert!(warnings[0]["message"].as_str().unwrap().contains(changed));
     }
 }
+
+#[test]
+fn deleted_copied_data_selects_only_the_matching_project() {
+    let root =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/test-plan/dotnet-copied-data");
+    let output = run(&[
+        "tests",
+        "plan",
+        "dotnet",
+        "--root",
+        root.to_str().unwrap(),
+        "--diff",
+        root.join("deleted.diff").to_str().unwrap(),
+        "--full-suite-threshold=off",
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    let report: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    assert_eq!(report["fallback_triggered"], false);
+    let selected: Vec<_> = report["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|test| test["test_file"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        selected,
+        ["suite/MenuTests.cs", "suite/PriceTests.cs"],
+        "{report}"
+    );
+    let mut copied: Vec<_> = report["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|warning| warning["type"] == "unaccounted-change")
+        .map(|warning| warning["file"].as_str().unwrap())
+        .collect();
+    copied.sort_unstable();
+    assert_eq!(
+        copied,
+        ["retired/nested/last.json", "suite/data/glob/deleted.json"]
+    );
+    assert_eq!(
+        report["unaccounted_changed_files"],
+        json!(["retired/excluded/skip.json"])
+    );
+}

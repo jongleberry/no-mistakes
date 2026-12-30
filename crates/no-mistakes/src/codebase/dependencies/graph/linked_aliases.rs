@@ -1,5 +1,6 @@
 use super::LinkedInputs;
-use crate::fx::FxHashSet;
+use crate::fx::fx_map;
+use std::collections::hash_map::Entry;
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 
@@ -43,10 +44,11 @@ impl LinkedInputs {
                     _ => None,
                 })
         };
-        let mut queue = VecDeque::from([path.to_path_buf()]);
-        let mut visited = FxHashSet::default();
+        let mut queue = VecDeque::from([(path.to_path_buf(), None)]);
+        let mut visited = fx_map();
         let mut aliases = Vec::new();
-        while let Some(current) = queue.pop_front() {
+        while let Some((current, incoming)) = queue.pop_front() {
+            let mut emitted_sibling = false;
             for &(link, target) in directories {
                 let Ok(rest) = current.strip_prefix(target) else {
                     continue;
@@ -61,9 +63,21 @@ impl LinkedInputs {
                     continue;
                 }
                 let state = (link.as_path(), classifier_segment(rest));
-                if visited.insert(state) {
-                    aliases.push(alias.clone());
-                    queue.push_back(alias);
+                match visited.entry(state) {
+                    Entry::Vacant(slot) => {
+                        slot.insert(incoming);
+                        aliases.push(alias.clone());
+                        queue.push_back((alias, Some((link.as_path(), target.as_path()))));
+                    }
+                    Entry::Occupied(slot) => {
+                        // outer/b and outer/c reach the same traversal state, but
+                        // a glob can name just one. Emit at most one extra spelling
+                        // per queued route, never a product of sibling sets.
+                        if !emitted_sibling && sibling_links(*slot.get(), incoming) {
+                            aliases.push(alias);
+                            emitted_sibling = true;
+                        }
+                    }
                 }
             }
         }
@@ -71,4 +85,9 @@ impl LinkedInputs {
         aliases.dedup();
         aliases
     }
+}
+
+fn sibling_links(first: Option<(&Path, &Path)>, next: Option<(&Path, &Path)>) -> bool {
+    matches!((first, next), (Some((a, left)), Some((b, right)))
+        if a != b && a.parent() == b.parent() && left == right)
 }

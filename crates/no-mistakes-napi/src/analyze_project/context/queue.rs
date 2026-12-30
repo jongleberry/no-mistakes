@@ -84,8 +84,9 @@ fn render_queue_report(
     report: &ProjectReport,
     indexed: Option<&PreparedProjectReport>,
 ) -> Result<Box<RawValue>> {
+    let diagnostics = crate::queue::check_diagnostics(report, options.include_diagnostics);
     if matches!(report_type, "queueEdges" | "queueRelated")
-        || report_type == "queueCheck" && !options.include_diagnostics
+        || report_type == "queueCheck" && !diagnostics
     {
         crate::queue::warn_unread(report);
     }
@@ -108,7 +109,7 @@ fn render_queue_report(
             let files = indexed.resolve_roots(root, &files)?;
             Ok(json_raw(&indexed.related(&files, direction)))
         }
-        "queueCheck" if options.include_diagnostics => Ok(json_raw(&CheckReport {
+        "queueCheck" if diagnostics => Ok(json_raw(&CheckReport {
             findings: &report.check,
             diagnostics: &report.diagnostics,
         })),

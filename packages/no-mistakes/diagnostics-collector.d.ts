@@ -128,14 +128,8 @@ export function collectDiagnostics(
 ): Promise<DiagnosticsResult<Api.WithInvocationResult<Api.QueueCheckReport>>>;
 export function collectDiagnostics(
   operation: "queueCheck",
-  options?: Api.WithInvocationOptions<Api.QueueCheckOptions & { includeDiagnostics?: false }>,
-): Promise<DiagnosticsResult<Api.QueueCheckFinding[]>>;
-export function collectDiagnostics(
-  operation: "queueCheck",
   options?: Api.WithInvocationOptions<Api.QueueCheckOptions>,
-): Promise<
-  DiagnosticsResult<Api.QueueCheckFinding[] | Api.WithInvocationResult<Api.QueueCheckReport>>
->;
+): Promise<DiagnosticsResult<Api.QueueCheckResult>>;
 
 export function collectDiagnostics(
   operation: "reactAnalyze",

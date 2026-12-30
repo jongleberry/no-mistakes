@@ -10,12 +10,15 @@ use globset::GlobSet;
 use std::path::{Path, PathBuf};
 
 mod input_failures;
+mod messenger;
+pub(super) use messenger::Gaps;
 
 pub(super) const DEFAULT_CLUSTER: &str = "default";
 
 /// The queue code of the files that are not TypeScript or JavaScript.
 #[derive(Default)]
 pub(super) struct LanguageSites {
+    pub(super) gaps: Gaps,
     pub(super) producers: Vec<InternalProducer>,
     pub(super) workers: Vec<InternalWorker>,
     /// Files that could not be read. Their failures are recorded already.
@@ -39,32 +42,44 @@ pub(super) fn language_queue_sites(
     let selected_inputs = input_failures::selected_inputs(root, &all_files, &lang, &globs);
     let failures = input_failures::read_failures(&selected_inputs, &sources);
     crate::queue::outcomes::record_source_failures(session, selected_inputs, failures.clone())?;
-    let mut producers = Vec::new();
-    let mut workers = Vec::new();
+    let mut sites = LanguageSites {
+        failures,
+        ..Default::default()
+    };
     if !lang_config_is_empty(&lang) {
         let collected = session.lang_frontend_facts(root, &all_files, &lang, &sources);
         for map in crate::codebase::lang_frontends::each_lang_map(&collected) {
             for file in map.files.values() {
-                extend_file(root, file, &globs, cli_filter, &mut producers, &mut workers);
+                extend_file(
+                    root,
+                    file,
+                    &globs,
+                    cli_filter,
+                    &mut sites.producers,
+                    &mut sites.workers,
+                );
             }
+        }
+        if lang
+            .php_framework
+            .as_deref()
+            .is_some_and(|f| f.eq_ignore_ascii_case("symfony"))
+        {
+            messenger::project(root, &collected.php, &globs, cli_filter, &mut sites);
         }
     }
     if !globs.enqueues.is_empty() || !globs.workers.is_empty() {
-        extend_kafka(
+        kafka::extend_kafka(
             root,
             &all_files,
             &sources,
             &globs,
             cli_filter,
-            &mut producers,
-            &mut workers,
+            &mut sites.producers,
+            &mut sites.workers,
         );
     }
-    Ok(LanguageSites {
-        producers,
-        workers,
-        failures,
-    })
+    Ok(sites)
 }
 
 fn extend_file(
@@ -94,40 +109,7 @@ fn extend_file(
     }
 }
 
-fn extend_kafka(
-    root: &Path,
-    all_files: &[PathBuf],
-    sources: &crate::codebase::ts_source::SourceStore,
-    globs: &QueueGlobMatchers,
-    cli_filter: Option<&GlobSet>,
-    producers: &mut Vec<InternalProducer>,
-    workers: &mut Vec<InternalWorker>,
-) {
-    for path in all_files {
-        if !cli_allows(root, path, cli_filter) {
-            continue;
-        }
-        let enqueue = matching_cluster(root, path, &globs.enqueues, globs);
-        let worker = matching_cluster(root, path, &globs.workers, globs);
-        if enqueue.is_none() && worker.is_none() {
-            continue;
-        }
-        let Some((prod, cons)) = crate::codebase::lang_frontends::scan_kafka_file(path, sources)
-        else {
-            continue;
-        };
-        if let Some(cluster) = enqueue {
-            for topic in prod {
-                producers.push(language_producer(root, path, &topic, cluster.as_deref()));
-            }
-        }
-        if let Some(cluster) = worker {
-            for topic in cons {
-                workers.push(language_worker(root, path, &topic, cluster.as_deref()));
-            }
-        }
-    }
-}
+mod kafka;
 
 fn language_producer(
     root: &Path,

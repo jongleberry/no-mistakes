@@ -58,8 +58,8 @@ pub(super) fn returned_expression<'a>(value: &'a Expression<'a>) -> Option<&'a E
 }
 
 fn single_return<'a>(body: &'a FunctionBody<'a>) -> Option<&'a Expression<'a>> {
-    // A straight-line callback can still expose literal fields. Local values
-    // stay unresolved so setup and matcher readers retain their scoped fallback.
+    // A straight-line callback can still expose literal fields. Matcher and setup
+    // lists built from local arrays are recovered later by `lists::apply`.
     let (last, prefix) = body.statements.split_last()?;
     if !prefix.iter().all(|item| {
         matches!(

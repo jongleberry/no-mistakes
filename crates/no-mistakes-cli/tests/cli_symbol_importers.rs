@@ -497,3 +497,5 @@ fn a_relationship_narrows_the_importers_and_not_the_barrels() {
 mod awaited;
 #[path = "cli_symbol_importers/python.rs"]
 mod python;
+#[path = "cli_symbol_importers/python_receivers.rs"]
+mod python_receivers;

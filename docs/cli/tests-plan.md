@@ -41,7 +41,11 @@ A test path can be a pattern to a runner. For example, Node can interpret
 literal paths and narrow ambiguous filters where the runner supports it.
 Vitest matches substrings, so a filter for `auth.test.js` can also run
 `oauth.test.js`. The `vitest-substring-filter` warning identifies an extra
-match while keeping the selected test in the command.
+match using the filter as printed, including when a working directory shortens it.
+Bun uses an explicit path for collisions across projects sharing a config.
+Playwright matches absolute paths, so even a filter anchored to `/auth.test.js`
+at the end of a path can match `admin/auth.test.js`. The
+`playwright-suffix-filter` warning names that extra match.
 
 A Jest or Vitest configuration change can break tests without changing any
 import, for example when the runner stops providing globals. The plan selects
@@ -60,9 +64,10 @@ the report size limit still applies. `--format compact-json` emits opt-in
 compact JSON v1 (`compactVersion: 1`) with repeated warning templates hoisted
 into a top-level `messages` map keyed by warning `type`; default `--format json`
 stays unchanged. Compact JSON output retains requested Markdown comments and
-counts the compact payload toward the size limit. The comment, graph and why
-commands restore hoisted warning messages when they read a saved compact JSON
-plan that still contains individual test details.
+counts the compact payload toward the size limit. The commands restore hoisted warning
+messages when reading a saved compact JSON plan. `tests comment` can also
+summarize a compacted full-suite plan. Only `tests why`, `tests graph` and
+`tests audit` require individual test details.
 
 An empty `selected_tests` array with a full-suite recommendation means the runner should run the suite. Omitting paths and reasons keeps
 the report small even when many dependencies reach the same tests. The planner still
@@ -293,6 +298,8 @@ or `EmbeddedResource` item with `CopyToOutputDirectory` set to `Always`,
 tests when that file changes. `Include` and `Update` paths can use MSBuild
 `*`, `?`, and `**` wildcards. A linked item connects through its `Include`
 source path, and an `Exclude` on that `Include` removes matching inputs.
+A deletion still selects the copying project’s tests even when the deleted
+file was the last match for a wildcard.
 MSBuild expressions in those paths are not expanded. `tests plan dotnet`
 without `--direct-test-owner` and `impacted-checks` emit the copied-file
 warning (`unaccounted-change`). The copy identifies the project but leaves

@@ -31,6 +31,7 @@ export type QueryIncompleteReason =
   | "unknown-types-version"
   | "unread-include"
   | "unresolved-glob"
+  | "unproven-python-receiver"
   | "build-output-imports-skipped";
 
 export interface QueryIncompleteFile {
@@ -38,6 +39,8 @@ export interface QueryIncompleteFile {
   file: string;
   reason: QueryIncompleteReason;
   message: string;
+  /** One-based source line when the gap is tied to a call or statement. */
+  line?: number;
 }
 
 export interface QueryDiagnostics {

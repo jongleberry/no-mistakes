@@ -1,0 +1,4 @@
+tests:
+  dart:
+    packages:
+      - packages/app

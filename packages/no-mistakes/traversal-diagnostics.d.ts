@@ -15,6 +15,7 @@ export type TsConfigDiagnosticKind =
   | "computed-import"
   | "jsdoc-import"
   | "unplaced-rust-name"
+  | "unproven-python-receiver"
   | "omitted-server-route"
   | "dotnet-msbuild-fallback"
   | "deleted-entrypoint"

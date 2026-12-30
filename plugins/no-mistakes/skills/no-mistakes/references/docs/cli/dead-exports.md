@@ -31,15 +31,22 @@ possible use. Neither case sets `anyDead` or contributes a name to paths output.
   (`next-page`) or package-level Next config default (`next-config`) has a
   framework consumer. A named helper in the same file gets no exemption.
 - Go methods in a complete local interface implementation or a method set
-  passed to `sort.Sort` in the same package have reason `go-interface`.
-  When a local interface signature cannot be checked, a method with the
-  required name stays uncertain. An unresolved or interface-typed sort
-  argument leaves matching method sets uncertain. A method named `Less` alone
-  is insufficient.
-- A bound C# extension call counts its file once for the method and the
-  declaring static class (`csharp-extension`). A call on an integer cannot keep
-  a string extension alive. Unresolved receivers, conversions and competing
-  viable overloads can leave a candidate uncertain.
+  passed to `sort.Sort` in the same package or another analyzed package have
+  reason `go-interface`. When a local interface signature cannot be checked
+  (including generic interfaces and aliases of interface literals), a method
+  with the required name stays uncertain. Methods promoted by struct embedding,
+  sort method sets on generic types, and unresolved or interface-typed sort
+  arguments leave plausible matches uncertain (`uncertain: true`). A method
+  named `Less` alone is insufficient.
+- A bound C# extension call counts its file (`importerCount`) once for the
+  method and the declaring static class (`csharp-extension`) only for
+  primitive receiver and argument types (`string`, `int`, `bool`, or `char`),
+  including extension classes imported with `using static`. A call on an
+  integer cannot keep a string extension alive, and numeric receiver
+  conversions stay excluded. Non-primitive types, unresolved receivers,
+  ordinary argument conversions (such as `char` to `int`), and competing
+  viable overloads leave a candidate uncertain without inventing an importer
+  count.
 
 For a known export, `referenced` and `importerCount` describe its consumers.
 Exit 1 means at least one checked export is dead; exit 0 means no checked
@@ -167,3 +174,9 @@ code with the reason `unread-include`: check by hand which file it compiles or
 which declaration it uses, or write the path as a literal and the re-export
 outside the macro. See
 [Names that repeat](../graph-edges.md#names-that-repeat).
+
+For Python methods, check `incompleteFiles` for `unproven-python-receiver`
+before removing a method. Inspect the call at the reported file and line.
+A proven receiver in another file counts toward `importerCount`. If only
+unproven same-named calls exist, the method is `uncertain` and does not
+count toward `anyDead`.

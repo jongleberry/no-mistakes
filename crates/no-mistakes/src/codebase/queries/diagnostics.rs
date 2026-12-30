@@ -13,12 +13,8 @@ pub struct QueryDiagnostics {
     incomplete_files: Vec<QueryIncompleteFile>,
 }
 
-#[derive(Debug, PartialEq, Eq, Clone, Serialize)]
-struct QueryIncompleteFile {
-    file: String,
-    reason: Reason,
-    message: String,
-}
+include!("diagnostics/incomplete_file.rs");
+include!("diagnostics/recording.rs");
 
 impl QueryDiagnostics {
     pub(crate) fn from_prepared(files: &[PathBuf], facts: &TsFactMap, root: &Path) -> Self {
@@ -26,11 +22,11 @@ impl QueryDiagnostics {
             .iter()
             .filter_map(|file| {
                 let (reason, message) = incomplete_reason(facts.get(file))?;
-                Some(QueryIncompleteFile {
-                    file: rel_str(file, root),
+                Some(QueryIncompleteFile::new(
+                    rel_str(file, root),
                     reason,
                     message,
-                })
+                ))
             })
             .collect();
         incomplete_files.sort_by(|a, b| a.file.cmp(&b.file));
@@ -45,11 +41,7 @@ impl QueryDiagnostics {
     pub(crate) fn from_entries(entries: Vec<(String, Reason, String)>) -> Self {
         let incomplete_files: Vec<_> = entries
             .into_iter()
-            .map(|(file, reason, message)| QueryIncompleteFile {
-                file,
-                reason,
-                message,
-            })
+            .map(|(file, reason, message)| QueryIncompleteFile::new(file, reason, message))
             .collect();
         Self {
             partial: !incomplete_files.is_empty(),
@@ -70,11 +62,11 @@ impl QueryDiagnostics {
         {
             return;
         }
-        self.incomplete_files.push(QueryIncompleteFile {
-            file: rel,
-            reason: Reason::IncompleteCjsExports,
-            message: INCOMPLETE_CJS_EXPORTS_MESSAGE.into(),
-        });
+        self.incomplete_files.push(QueryIncompleteFile::new(
+            rel,
+            Reason::IncompleteCjsExports,
+            INCOMPLETE_CJS_EXPORTS_MESSAGE.into(),
+        ));
         self.incomplete_files.sort_by(|a, b| a.file.cmp(&b.file));
         self.partial = true;
     }
@@ -84,11 +76,20 @@ impl QueryDiagnostics {
     }
 
     pub(crate) fn record_gap(&mut self, file: &Path, root: &Path, reason: Reason, message: String) {
-        self.incomplete_files.push(QueryIncompleteFile {
-            file: rel_str(file, root),
-            reason,
-            message,
-        });
+        self.record_gap_at_line(file, root, reason, message, None);
+    }
+
+    fn record_gap_at_line(
+        &mut self,
+        file: &Path,
+        root: &Path,
+        reason: Reason,
+        message: String,
+        line: Option<u32>,
+    ) {
+        let mut entry = QueryIncompleteFile::new(rel_str(file, root), reason, message);
+        entry.line = line;
+        self.incomplete_files.push(entry);
         self.incomplete_files.sort_by(|a, b| a.file.cmp(&b.file));
         self.partial = true;
     }
@@ -97,25 +98,13 @@ impl QueryDiagnostics {
         if count == 0 {
             return;
         }
-        self.incomplete_files.push(QueryIncompleteFile {
-            file: ".".into(),
-            reason: Reason::BuildOutputImportsSkipped,
-            message: crate::codebase::dependencies::graph::build_output_imports_skipped_message(
-                count,
-            ),
-        });
+        self.incomplete_files.push(QueryIncompleteFile::new(
+            ".".into(),
+            Reason::BuildOutputImportsSkipped,
+            crate::codebase::dependencies::graph::build_output_imports_skipped_message(count),
+        ));
         self.incomplete_files.sort_by(|a, b| a.file.cmp(&b.file));
         self.partial = true;
-    }
-
-    pub(crate) fn write_human(&self, w: &mut dyn Write) -> io::Result<()> {
-        if self.partial {
-            writeln!(w, "Partial analysis: references may be missing.")?;
-            for file in &self.incomplete_files {
-                writeln!(w, "  {} [{}]: {}", file.file, file.reason, file.message)?;
-            }
-        }
-        Ok(())
     }
 }
 
@@ -174,6 +163,8 @@ fn without_file(error: &str) -> String {
 
 const INCOMPLETE_CJS_EXPORTS_MESSAGE: &str =
     "CommonJS export writes cannot be statically enumerated; export and reverse results may be incomplete";
+
+include!("diagnostics/human.rs");
 
 mod computed;
 mod jsdoc;

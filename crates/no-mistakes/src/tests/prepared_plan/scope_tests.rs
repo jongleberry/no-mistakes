@@ -463,6 +463,7 @@ fn playwright_and_tsconfig_diagnostics_keep_distinct_warning_types() {
         (Kind::UnknownTypesVersion, "unknown-types-version"),
         (Kind::UnreadableLaunchFolder, "unreadable-launch-folder"),
         (Kind::UnplacedRustName, "unplaced-rust-name"),
+        (Kind::UnprovenPythonReceiver, "unproven-python-receiver"),
         (Kind::EmptyQueueGlob, "empty-queue-glob"),
         (Kind::UnreadableMarkdown, "unreadable-markdown"),
     ] {

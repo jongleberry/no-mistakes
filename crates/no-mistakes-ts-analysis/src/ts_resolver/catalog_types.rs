@@ -30,6 +30,7 @@ pub enum TsConfigDiagnosticKind {
     ComputedImport,
     JsdocImport,
     UnplacedRustName,
+    UnprovenPythonReceiver,
     OmittedServerRoute,
     DotnetMsbuildFallback,
     DeletedEntrypoint,

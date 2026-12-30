@@ -1,9 +1,9 @@
 use no_mistakes::check_runner::{run_all_with_evidence, CheckResults};
 use no_mistakes::check_tasks::run_filesystem_rules_check_with_facts;
-use no_mistakes::codebase::rules;
 use no_mistakes::codebase::ts_source::{walk_files, VisiblePathSnapshot};
 use no_mistakes::config::v2::schema::{RuleDef, RuleScope};
 use no_mistakes::config::v2::NoMistakesConfig;
+use no_mistakes_core::codebase::rules;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -92,8 +92,9 @@ fn redirect_task_keeps_standalone_preparation_suppression_and_disabled_paths() {
 
 #[test]
 fn aggregate_storybook_resolves_visible_package_tsconfigs_independently() {
-    let dir =
-        no_mistakes::test_support::materialize_gitignore_fixture("storybook-project-tsconfigs");
+    let dir = no_mistakes_core::test_support::materialize_gitignore_fixture(
+        "storybook-project-tsconfigs",
+    );
     initialize_git(dir.path());
 
     let results = run_all(dir.path().to_path_buf(), None, None).unwrap();
@@ -113,7 +114,8 @@ fn aggregate_storybook_resolves_visible_package_tsconfigs_independently() {
 
 #[test]
 fn aggregate_storybook_resolves_package_local_story_and_reexport_aliases() {
-    let dir = no_mistakes::test_support::materialize_gitignore_fixture("storybook-workspace-alias");
+    let dir =
+        no_mistakes_core::test_support::materialize_gitignore_fixture("storybook-workspace-alias");
     initialize_git(dir.path());
 
     let results = run_all(dir.path().to_path_buf(), None, None).unwrap();
@@ -130,7 +132,7 @@ fn aggregate_storybook_resolves_package_local_story_and_reexport_aliases() {
 fn aggregate_next_config_uses_the_importing_packages_path_alias() {
     let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/check/nextjs-config-path-alias");
-    let fixture = no_mistakes::test_support::materialize_saved_fixture(&source);
+    let fixture = no_mistakes_core::test_support::materialize_saved_fixture(&source);
     let results = run_all(fixture.path().to_path_buf(), None, None).unwrap();
     assert_eq!(results.rules.len(), 1, "{:?}", results.rules);
     let finding = &results.rules[0];
@@ -142,7 +144,7 @@ fn aggregate_next_config_uses_the_importing_packages_path_alias() {
 fn aggregate_next_config_admits_configured_project_tsconfig_without_a_workspace() {
     let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/check/nextjs-config-path-alias-project");
-    let fixture = no_mistakes::test_support::materialize_saved_fixture(&source);
+    let fixture = no_mistakes_core::test_support::materialize_saved_fixture(&source);
     let results = run_all(fixture.path().to_path_buf(), None, None).unwrap();
     assert_eq!(results.rules.len(), 1, "{:?}", results.rules);
     assert_eq!(results.rules[0].file, "packages/web/next-shared.ts");

@@ -28,7 +28,7 @@ impl RuleDef {
     /// Texts set inside `options`, such as a `message` on one banned path.
     pub fn option_messages(&self) -> Vec<&str> {
         let mut messages = Vec::new();
-        collect(&self.options, &mut messages);
+        collect(&self.options.0, &mut messages);
         messages
     }
 }

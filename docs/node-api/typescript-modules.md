@@ -208,11 +208,14 @@ entry contains its root-relative path, a reason (`operational-error`,
 `parse-error`, `component-resource-gap`, `missing-facts`, `missing-symbols`,
 `computed-created-require`, `computed-import`, `unresolved-glob`, `unknown-types-version`,
 `jsdoc-import` (unsupported or unresolved local JSDoc type import),
-`incomplete-cjs-exports`, or, for Rust in `deadExports()` and `callSites()`,
-`unread-include`), and a message. `component-resource-gap` covers external
-component `<script src>`, unsupported script languages, component markup or
-script parse errors, and non-literal, computed-key, or missing Angular resource
-metadata. Parser
+`incomplete-cjs-exports`, `build-output-imports-skipped`, `unread-include`, or
+`unproven-python-receiver`), a message, and an optional one-based `line`.
+Python receiver gaps use `unproven-python-receiver` and include the call's
+`line`. Rust include gaps in `deadExports()` and `callSites()` use
+`unread-include`. The file-level warning `component-resource-gap` omits
+`line`. It covers external component `<script src>`, unsupported script
+languages, component markup or script parse errors, and non-literal,
+computed-key, or missing Angular resource metadata. Parser
 recovery can retain known imports while marking the result partial. These
 warnings cover the prepared candidate inventory, including files whose relevance
 cannot be determined from failed import facts. `partial: false` only means no

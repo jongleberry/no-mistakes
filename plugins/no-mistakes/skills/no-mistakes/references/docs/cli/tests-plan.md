@@ -33,8 +33,9 @@ by warning `type`. Omitted or `--format json` output stays unchanged.
 Keep a warning's inline `message` when present. Otherwise look up
 `messages[warning.type]`, replace every `{file}` with the warning's `file`,
 then replace every `line {line}` with `line <line>` when the row has a line number.
-Saved compact JSON plans with individual test details work with `tests comment`,
-`tests why`, `tests graph` and Node `planJson`. Use `--include-comment` to embed Markdown in compact output.
+Saved compact JSON plans work with `tests comment` even for compacted full-suite
+plans, and with Node `planJson`. Only `tests why`, `tests graph` and `tests audit`
+require individual test details. Use `--include-comment` to embed Markdown in compact output.
 The size limit counts the compact report including the escaped comment.
 
 Select tests to run from changed files, diffs, configured environments, and
@@ -178,7 +179,8 @@ A literal or wildcard `Include` or `Update` on `None`, `Content`, or
 `EmbeddedResource` with `CopyToOutputDirectory` as an attribute or child
 element selects the project’s tests through dependencies. A linked item uses
 its `Include` source path, and `Exclude` on that `Include` removes matching
-inputs. Run that suite because individual readers are unknown. MSBuild
+inputs. Pass the deleted source path even if the wildcard no longer matches
+any files. Run that suite because individual readers are unknown. MSBuild
 expressions in copy paths are not expanded; check them separately.
 
 Detailed plans highlight high-impact unaccounted changes when fallback for

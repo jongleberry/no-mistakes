@@ -196,7 +196,10 @@ fn cycle_and_allow_audits_construct_one_workspace() {
                 .unwrap();
         config.rules.retain(|rule| rule.rule == RULE_ID);
         if !allow {
-            config.rules[0].options["allowlist"] = serde_yaml::Value::Sequence(Vec::new());
+            config.rules[0]
+                .options
+                .set("allowlist", Vec::<String>::new())
+                .unwrap();
         }
         let files = crate::codebase::ts_source::discover_files(root, &[]);
         let sources = super::super::source_store_for_files(&files);

@@ -18,15 +18,22 @@ possible use. Neither case sets `anyDead` or contributes a name to paths output.
   (`next-page`) or package-level Next config default (`next-config`) has a
   framework consumer. A named helper in the same file gets no exemption.
 - Go methods in a complete local interface implementation or a method set
-  passed to `sort.Sort` in the same package have reason `go-interface`.
-  When a local interface signature cannot be checked, a method with the
-  required name stays uncertain. An unresolved or interface-typed sort
-  argument leaves matching method sets uncertain. A method named `Less` alone
-  is insufficient.
-- A bound C# extension call counts its file once for the method and the
-  declaring static class (`csharp-extension`). A call on an integer cannot keep
-  a string extension alive. Unresolved receivers, conversions and competing
-  viable overloads can leave a candidate uncertain.
+  passed to `sort.Sort` in the same package or another analyzed package have
+  reason `go-interface`. When a local interface signature cannot be checked
+  (including generic interfaces and aliases of interface literals), a method
+  with the required name stays uncertain. Methods promoted by struct embedding,
+  sort method sets on generic types, and unresolved or interface-typed sort
+  arguments leave plausible matches uncertain (`uncertain: true`). A method
+  named `Less` alone is insufficient.
+- A bound C# extension call counts its file (`importerCount`) once for the
+  method and the declaring static class (`csharp-extension`) only for
+  primitive receiver and argument types (`string`, `int`, `bool`, or `char`),
+  including extension classes imported with `using static`. A call on an
+  integer cannot keep a string extension alive, and numeric receiver
+  conversions stay excluded. Non-primitive types, unresolved receivers,
+  ordinary argument conversions (such as `char` to `int`), and competing
+  viable overloads leave a candidate uncertain without inventing an importer
+  count.
 
 For TypeScript and JavaScript, imports, re-exports, `import()`, whole-module
 `require()` and `import.meta.glob` count, so code behind a lazy page is not
@@ -67,3 +74,10 @@ Python imports count even for lowercase functions. For example, importing
 `pack` from `helpers.picking` keeps it live. When the resolver reports a gap
 such as a conditional module binding, the report is partial and unconfirmed
 names are uncertain. They do not count toward `anyDead`.
+
+A proven Python method call in another file counts toward `referenced` and
+`importerCount`. If the only possible use of a method is a same-named call
+through an unproven receiver, the method is `uncertain`. The partial report
+lists the call's file and line with `unproven-python-receiver`. For example,
+`Base().price()` keeps `Base.price` live, while `item.price()` alone cannot
+establish which implementation runs.

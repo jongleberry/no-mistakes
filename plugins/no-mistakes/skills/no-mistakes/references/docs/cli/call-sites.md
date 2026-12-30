@@ -88,3 +88,15 @@ For Rust, use `call-sites src/parser.rs Parser::parse` to restrict the result
 to one owner. A bare name can return `ambiguous: true`. Inspect each
 `candidates[].references` list for locations and uncertainty, including
 trait implementations. See [Rust members](../../symbols.md#rust-members).
+
+For a Python method, use the qualified form `call-sites cart.py Cart.total`.
+Receiver calls count only when both the receiver class and the method owner are
+statically proven; an inherited method with a computed or unresolved base is
+unproven. A same-named call with an unproven receiver or owner is not a row; it
+makes the result partial with reason `unproven-python-receiver` and the call's
+file and line. These rows and diagnostics cover calls outside the queried file;
+calls in the queried file itself remain excluded.
+
+Use the same qualified form for a method defined under `if` or `try`. Check
+`incompleteFiles` for calls whose dispatch depends on the branch. For a missing
+method, inspect `__getattr__` and `__getattribute__` on the class and its bases.

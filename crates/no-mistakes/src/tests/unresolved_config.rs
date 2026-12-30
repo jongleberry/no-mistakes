@@ -22,6 +22,7 @@ pub(super) fn warning_type(kind: TsConfigDiagnosticKind) -> &'static str {
         TsConfigDiagnosticKind::ComputedImport => "computed-import",
         TsConfigDiagnosticKind::OmittedServerRoute => "omitted-server-route",
         TsConfigDiagnosticKind::UnplacedRustName => "unplaced-rust-name",
+        TsConfigDiagnosticKind::UnprovenPythonReceiver => "unproven-python-receiver",
         TsConfigDiagnosticKind::DeletedEntrypoint => "deleted-entrypoint",
         TsConfigDiagnosticKind::MissingTraversalRoot => "missing-traversal-root",
         TsConfigDiagnosticKind::UnknownTypesVersion => "unknown-types-version",

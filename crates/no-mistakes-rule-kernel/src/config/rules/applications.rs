@@ -35,9 +35,7 @@ impl RuleDef {
         &self,
         strict: bool,
     ) -> Result<T> {
-        if matches!(&self.options, serde_yaml::Value::Null)
-            || matches!(&self.options, serde_yaml::Value::Mapping(options) if options.is_empty())
-        {
+        if self.options.is_empty() {
             return Ok(T::default());
         }
         if !legacy_sql_options(&self.rule) {
@@ -64,7 +62,7 @@ impl RuleDef {
     }
 
     pub(super) fn decoder_input(&self) -> serde_yaml::Value {
-        let mut options = self.options.clone();
+        let mut options = self.options.0.clone();
         if let Some(options) = options.as_mapping_mut() {
             options.remove("effort");
             options.remove("unanalyzable");

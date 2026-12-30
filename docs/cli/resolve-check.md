@@ -5,7 +5,10 @@ identifies imports whose targets could not be resolved.
 
 JavaScript JSDoc `@import` clauses and inline import types appear as `type`
 rows. A resolved local type can have a `compilerTarget`. The comment never
-loads the module, so its row omits `runtimeTarget`.
+loads the module, so its row omits `runtimeTarget`. An unresolved JSDoc type
+import sets `allResolve` to `false` and the CLI exits with code 1. A previously
+passing JavaScript file can now fail until you correct the import path or
+restore the missing declaration.
 
 A Node launch such as `spawnSync('node', [join(import.meta.dirname, 'cli.mts')])`
 can also explain a dependency. Its `url` row shows whether the script beside

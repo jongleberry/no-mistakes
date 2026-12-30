@@ -72,12 +72,8 @@ impl<'a> ImportRoleContext<'a> {
         index: usize,
         emit: Option<&EmitOptions>,
     ) -> Self {
-        // module_references chains import-equals after ordinary imports.
         let erased = if let Some(emit) = emit {
-            let equals = index.checked_sub(facts.imports.len())
-                .filter(|&i| i < facts.namespaces.import_equals.len());
-            equals.is_some_and(|i| facts.namespaces.ambient_import_equals.contains(&i))
-                || facts.import_is_erased(importer, import, equals.is_some(), emit)
+            facts.module_reference_is_erased(importer, import, index, emit)
         } else {
             import.kind == ImportKind::Type || is_declaration_path(importer)
         };

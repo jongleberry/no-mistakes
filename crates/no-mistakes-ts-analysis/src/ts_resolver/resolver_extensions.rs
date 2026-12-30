@@ -15,8 +15,8 @@ pub(crate) fn strip_specifier_query_fragment(specifier: &str) -> &str {
     }
 }
 
-/// True when `specifier` carried a bundler `?query` or `#fragment` suffix that
-/// was stripped to reach `resolved` rather than matching part of its filename.
+/// Any `?query` suffix counts as a bundler query. A `#fragment` counts only
+/// when the resolved filename does not contain that suffix.
 pub fn is_stripped_query_or_fragment(specifier: &str, resolved: &Path) -> bool {
     let stripped = strip_specifier_query_fragment(specifier);
     if stripped == specifier {

@@ -4,7 +4,10 @@ Check whether every import in one or more files resolves.
 
 JavaScript JSDoc `@import` clauses and inline import types appear as `type`
 rows. A resolved local type can have a `compilerTarget`. The comment never
-loads the module, so its row omits `runtimeTarget`.
+loads the module, so its row omits `runtimeTarget`. An unresolved JSDoc type
+import sets `allResolve` to `false` and the CLI exits with code 1. A previously
+passing JavaScript file can now fail until you correct the import path or
+restore the missing declaration.
 
 ```sh
 no-mistakes resolve-check src/new-feature.test.ts --format json

@@ -22,7 +22,8 @@ When TypeScript selects a sibling `.d.ts` for a local `.js` import, the
 declaration gets its own compiler edge. The JavaScript edge has only the
 runtime role, or no role if TypeScript erases the import. JSON imports get
 the compiler role only when the importer enables `resolveJsonModule`.
-Only reports requesting roles add the sibling declaration edge. Even in
+All output formats of `dependencies` and `dependents` follow the sibling
+declaration edge. JSON and YAML also show the role labels. Even in
 an `analyzeProject` batch with `dependencies`, `check` follows the original
 import graph.
 

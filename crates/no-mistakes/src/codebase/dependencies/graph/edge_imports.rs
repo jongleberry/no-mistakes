@@ -131,7 +131,7 @@ fn collect_asset_edges(
                     && !crate::codebase::ts_resolver::is_stripped_query_or_fragment(&imp.specifier, target)
                 {
                     if let Some(emit) = graph_files.role_emit(path, report_roles) {
-                        let erased = facts.import_is_erased(path, imp, false, &emit);
+                        let erased = facts.module_reference_is_erased(path, imp, index, &emit);
                         let role = json_import_roles(erased, emit.resolves_json() && facts.compiler_reference(path, imp.kind, index));
                         merge_edge_role(&mut roles, &edge.0, &edge.1, edge.2, role);
                     }

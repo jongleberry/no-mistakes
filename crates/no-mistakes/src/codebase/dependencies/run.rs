@@ -5,7 +5,7 @@ pub fn run(mut args: TraverseArgs, direction: Direction) -> Result<()> {
     let mut timings = crate::codebase::timing::PhaseTimings::start();
 
     let format = resolve_format(args.json, args.format, io::stdout().is_terminal());
-    let (result, shared) = collect_with_context(&args, direction, &cwd_early, &mut timings, format)?;
+    let (result, shared) = collect_with_context(&args, direction, &cwd_early, &mut timings)?;
     #[expect(
         clippy::mem_forget,
         reason = "the CLI exits after the output; freeing millions of facts one by one only delays it"

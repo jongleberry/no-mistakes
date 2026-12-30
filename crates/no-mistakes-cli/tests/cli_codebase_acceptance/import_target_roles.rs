@@ -339,3 +339,113 @@ fn dependent_roles_do_not_reload_unrelated_template_options() {
         .iter()
         .any(|d| d["kind"] == "invalid-extends"));
 }
+
+#[test]
+fn parity_across_output_formats() {
+    use super::common::{assert_success, run_in, stdout};
+    use std::collections::BTreeSet;
+    let root = fixture("import-target-roles").join("split");
+    for (query, file) in [("dependencies", "value.ts"), ("dependents", "foo.d.ts")] {
+        let paths = |report: Value| -> BTreeSet<String> {
+            report["files"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|entry| entry["path"].as_str().unwrap().to_owned())
+                .collect()
+        };
+        let expected = paths(run_json(&root, &[query, file]));
+        assert!(!expected.is_empty());
+        for format in ["paths", "md", "human", "yml"] {
+            let output = run_in(&root, &[query, file, "--root", ".", "--format", format]);
+            assert_success(&output);
+            let text = stdout(&output);
+            let actual = match format {
+                "yml" => paths(serde_yaml::from_str(&text).unwrap()),
+                "md" => text
+                    .lines()
+                    .filter_map(|line| line.trim().strip_prefix("- `"))
+                    .map(|path| path.trim_end_matches('`').to_owned())
+                    .collect(),
+                "human" => text
+                    .lines()
+                    .skip(1)
+                    .map(|line| line.trim().to_owned())
+                    .collect(),
+                _ => text.lines().map(str::to_owned).collect(),
+            };
+            assert_eq!(actual, expected, "{query} {format}");
+        }
+    }
+}
+
+#[test]
+fn parity_across_import_forms_and_emit_modes() {
+    let root = fixture("import-target-roles").join("parity");
+    for verbatim in [false, true] {
+        let config = if verbatim {
+            "verbatim.json"
+        } else {
+            "tsconfig.json"
+        };
+        let query =
+            |command: &str, file: &str| run_json(&root, &[command, file, "--tsconfig", config]);
+        for (importer, target, compiler, runtime) in [
+            ("value.ts", "model.ts", true, true),
+            ("type.ts", "model.ts", true, false),
+            ("inline.ts", "model.ts", true, false),
+            ("erased.ts", "model.ts", true, verbatim),
+            ("export-type.ts", "model.ts", true, false),
+            ("export.ts", "model.ts", true, true),
+            ("equals.ts", "model.ts", true, verbatim),
+            ("require.ts", "model.ts", false, true),
+            ("require.js", "model.ts", true, true),
+            ("inline.js", "model.ts", true, false),
+            ("clause.js", "model.ts", true, false),
+            ("json.ts", "data.json", true, true),
+            ("alias.ts", "data.json", true, verbatim),
+            ("json-type.ts", "data.json", true, false),
+            ("json-used.ts", "data.json", true, true),
+            ("json-call.ts", "data.json", false, true),
+            ("json-call.js", "data.json", true, true),
+            ("ambient.ts", "data.json", true, false),
+        ] {
+            let resolve = query("resolve-check", importer);
+            let rows = resolve["imports"].as_array().unwrap();
+            assert!(!rows.is_empty(), "{config} {resolve}");
+            let mut roles = Vec::new();
+            for (role, present) in [("compiler", compiler), ("runtime", runtime)] {
+                for row in rows {
+                    assert_eq!(
+                        row.get(format!("{role}Target")).and_then(Value::as_str),
+                        present.then_some(target),
+                        "{config} {resolve}"
+                    );
+                }
+                if present {
+                    roles.push(role);
+                }
+            }
+            let forward = query("dependencies", importer);
+            assert_eq!(forward["files"].as_array().unwrap().len(), 1, "{forward}");
+            let reverse = query("dependents", target);
+            for edge in [entry(&forward, target), entry(&reverse, importer)] {
+                assert_eq!(edge["roles"], json!(roles), "{config} {importer} {edge}");
+            }
+        }
+    }
+}
+
+#[test]
+fn parity_unresolved_jsdoc_fails_the_cli() {
+    let root = fixture("import-target-roles").join("parity");
+    let output = super::common::run_in(
+        &root,
+        &["resolve-check", "--root", ".", "--json", "stale.js"],
+    );
+    assert_eq!(output.status.code(), Some(1));
+    let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(report["allResolve"], false);
+    assert_eq!(report["imports"][0]["kind"], "type");
+    assert_eq!(report["imports"][0]["status"], "unresolved");
+}

@@ -1,3 +1,5 @@
 {await import("./widget.js")}
 
 <Loader load={() => import("./lazy.js")} />
+
+{await import("./nested.js", (await import("./options.js") ).default)}

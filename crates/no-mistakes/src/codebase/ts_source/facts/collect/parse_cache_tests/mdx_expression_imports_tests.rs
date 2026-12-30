@@ -33,7 +33,7 @@ fn mdx_expressions_follow_literal_imports_and_preserve_offsets() {
     assert!(!proj.text.contains("commented.js"));
 
     let root = fixture_root("mdx-expression-imports");
-    for target in ["widget.js", "lazy.js"] {
+    for target in ["widget.js", "lazy.js", "nested.js", "options.js"] {
         let json = run_json(ImportersArgs {
             file: PathBuf::from(target),
             tests: false,

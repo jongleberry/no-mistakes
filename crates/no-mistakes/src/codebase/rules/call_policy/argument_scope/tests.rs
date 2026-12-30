@@ -255,3 +255,40 @@ fn argument_scope_alone_requests_parsing_only_for_selected_sources() {
     assert!(argument_facts_covered(root, &config, &facts));
     assert!(!facts.graph_plan().call_arguments);
 }
+
+#[test]
+fn component_arguments_share_one_parse_and_require_selected_facts() {
+    use crate::codebase::check_facts::{
+        collect_check_fact_batch_with_session, BatchCheckFactRequest, FamilyPathScope,
+    };
+    let fixture = crate::test_support::rule_fixture_root("forbidden-calls/component-arguments");
+    let saved = crate::test_support::materialize_saved_fixture(&fixture);
+    let root = saved.path();
+    let mut config =
+        crate::config::v2::load_v2_config(root, Some(&root.join(".no-mistakes.yml"))).unwrap();
+    config.rules[0].include = vec!["**/*.vue".into()];
+    let selected = root.join("Panel.vue");
+    let excluded = root.join("Panel.svelte");
+    let files = vec![selected.clone(), excluded.clone()];
+    let sources = crate::codebase::rules::source_store_for_files(&files);
+    let request = || BatchCheckFactRequest {
+        integration_discovery: FamilyPathScope::All,
+        root: root.into(),
+        files: Vec::new(),
+        graph_files: files.clone(),
+        plan: plan(root, &config),
+        playwright: None,
+        sources: Arc::clone(&sources),
+    };
+    let session = crate::codebase::analysis_session::AnalysisSession::disabled();
+    crate::ast::begin_parse_count(root);
+    let maps = collect_check_fact_batch_with_session(&session, vec![request(), request()]);
+    let counts = crate::ast::finish_parse_count(root);
+    assert_eq!(counts.get(&selected), Some(&1), "{counts:?}");
+    assert!(!counts.contains_key(&excluded));
+    for mut facts in maps {
+        assert!(argument_facts_covered(root, &config, &facts));
+        facts.ts.remove(&selected);
+        assert!(!argument_facts_covered(root, &config, &facts));
+    }
+}

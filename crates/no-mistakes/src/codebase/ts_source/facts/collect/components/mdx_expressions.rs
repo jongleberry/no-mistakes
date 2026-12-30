@@ -98,6 +98,7 @@ fn inspect_expression(
         return;
     }
     let mut visitor = ImportVisitor {
+        copied_until: 0,
         value_len: value.len(),
         prefix,
         stops,
@@ -109,6 +110,7 @@ fn inspect_expression(
 }
 
 struct ImportVisitor<'a> {
+    copied_until: usize,
     value_len: usize,
     prefix: usize,
     stops: &'a [Stop],
@@ -166,7 +168,12 @@ impl<'a> Visit<'a> for ImportVisitor<'_> {
             let rel_end = (span.end as usize)
                 .saturating_sub(self.prefix)
                 .min(self.value_len);
-            self.copy_span(rel_start, rel_end);
+            // A literal outer import already copied its options. Still visit
+            // nested imports to report non-literal specifiers.
+            if rel_start >= self.copied_until {
+                self.copy_span(rel_start, rel_end);
+                self.copied_until = rel_end;
+            }
         } else {
             self.gap.get_or_insert_with(|| {
                 "dynamic import with non-literal specifier in MDX expression".into()

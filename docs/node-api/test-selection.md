@@ -7,6 +7,11 @@ directory. Both `config` and paths in `runnerArgs` use that directory.
 Grouped `executionTargets` also use it for `testFiles`. The selected test's
 `testFile` remains repository-relative. Absent `cwd` means the repository root.
 
+`testsPlan()`, `testsTargets()` and `impactedChecks()` warn when another
+discovered test matches the Vitest substring or Playwright path suffix.
+The warning identifies the selected file by repository path even when
+Vitest runs with a shorter filter.
+
 By default, selecting more than half the scoped test files recommends the
 full suite, including one of one or two of two. Exactly half keeps the list.
 
@@ -14,13 +19,13 @@ A wide `testsPlan()` result reports the selected count, suite size and
 threshold in `fallbackReason`. When it recommends running the full suite,
 `selectedTests` is empty and the result omits groups and execution targets.
 Check the fallback before deciding to skip a run. Edge and resource warnings
-remain available. Compact plans omit `unaccountedChangedFiles` and warnings
-about unaccounted changes. Use `fullSuiteThreshold: "off"` and
-`reportSizeLimit: "off"` to check whether
-every change has a corresponding test. A compact plan lacks the evidence needed by `testsAudit()`,
-`testsWhy()`, `testsGraph()` and `testsGraphMermaid()`. These calls reject it
-with the recommendation and a hint to regenerate with both limits
-set to `"off"`.
+remain available. A compacted full-suite recommendation omits
+`unaccountedChangedFiles` and warnings about unaccounted changes. Use
+`fullSuiteThreshold: "off"` and `reportSizeLimit: "off"` to check whether
+every change has a corresponding test. A compacted full-suite recommendation
+lacks the evidence needed by `testsAudit()`, `testsWhy()`, `testsGraph()` and
+`testsGraphMermaid()`. These calls reject it with the recommendation and a
+hint to regenerate with both limits set to `"off"`.
 
 Live Cargo explanations preserve the dependency and fallback paths recorded by Cargo planning.
 Cargo fallback steps carry the plan reason in `fallbackReason`, including files that could not be parsed.

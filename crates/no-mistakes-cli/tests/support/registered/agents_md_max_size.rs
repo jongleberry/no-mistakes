@@ -37,7 +37,7 @@ fn check_prepared(
     sources: &SourceStore,
     defer_suppression: bool,
 ) -> anyhow::Result<Vec<codebase::rules::RuleFinding>> {
-    crate::registration::quality::markdown::agents_md_max_size::check_prepared(
+    no_mistakes_register_quality::markdown::agents_md_max_size::check_prepared(
         root,
         config,
         files,

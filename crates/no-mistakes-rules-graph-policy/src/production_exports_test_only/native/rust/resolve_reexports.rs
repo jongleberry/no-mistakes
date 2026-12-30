@@ -1,5 +1,4 @@
 use super::parse::{ParsedRustFile, RustUse};
-pub(super) use super::resolve_exports_scc::ImportPrefixes;
 use super::resolve_index::{DeclKey, ModIndex, ModKey};
 use super::resolve_paths::{
     extend_mod, follow_all_visited, is_local_or_ws_path, module_candidate, resolve_mod_path,

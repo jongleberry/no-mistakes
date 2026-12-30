@@ -1,0 +1,22 @@
+---
+source: crates/no-mistakes-cli/tests/cli_queries/generated_sources.rs
+expression: "serde_json::to_string_pretty(&json(&output)).unwrap()"
+---
+{
+  "advisories": [],
+  "codebase": [],
+  "integration": [],
+  "queues": [],
+  "react": [],
+  "rules": [
+    {
+      "file": "view.ts",
+      "import": "generated-source",
+      "line": 1,
+      "message": "view.ts reaches forbidden file 'schema.json' via generated-source, from the import on line 1. Reproduce: no-mistakes dependencies 'view.ts' --filter 'schema.json' --relationship all --format json",
+      "rule": "forbidden-dependencies",
+      "target": "schema.json"
+    }
+  ],
+  "warnings": []
+}

@@ -52,3 +52,6 @@ pub fn argument_facts_required(config: &NoMistakesConfig) -> bool {
         .iter()
         .any(|application| super::call_policy::requires_arguments(application))
 }
+
+#[cfg(test)]
+mod argument_rule_tests;

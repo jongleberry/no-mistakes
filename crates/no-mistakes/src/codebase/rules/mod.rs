@@ -24,6 +24,8 @@ pub mod graph_source_prerequisites;
 pub mod host;
 mod ids;
 #[doc(hidden)]
+pub mod lcov_reports;
+#[doc(hidden)]
 pub mod lexical_mask;
 #[doc(hidden)]
 pub mod runtime_aliases;

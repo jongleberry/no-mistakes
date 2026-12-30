@@ -1,0 +1,6 @@
+diff --git a/spec/old.json b/spec/old.json
+deleted file mode 100644
+--- a/spec/old.json
++++ /dev/null
+@@ -1 +0,0 @@
+-{}

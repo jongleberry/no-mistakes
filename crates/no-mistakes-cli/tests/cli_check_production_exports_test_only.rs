@@ -437,3 +437,36 @@ fn merged_exports_check_json_snapshot() {
         )],
     );
 }
+
+#[test]
+fn separate_namespaces_report_the_test_only_function() {
+    let output = check("separate-namespaces");
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(output.status.code(), Some(1), "{report}");
+    let cases = [
+        ("src/alias.ts", 3, "Caption"),
+        ("src/default-function.ts", 2, "Label"),
+        ("src/default-name.ts", 3, "Label"),
+        ("src/named.ts", 3, "Label"),
+        ("src/view.ts", 2, "Label"),
+    ];
+    let findings = report["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), cases.len(), "{report}");
+    for (finding, (file, line, target)) in findings.iter().zip(cases) {
+        assert_eq!(finding["file"], file, "{report}");
+        assert_eq!(finding["line"], line);
+        assert_eq!(finding["target"], target);
+    }
+    let root = crate::check_json_snapshot::rules_path(RULE, "fixture", "separate-namespaces");
+    crate::check_json_snapshot::assert_saved_fixture(
+        "production_exports_separate_namespaces",
+        &[(
+            "separate_namespaces",
+            root.clone(),
+            root.join(".no-mistakes.yml"),
+        )],
+    );
+}
+
+#[path = "cli_check_production_exports_test_only/split.rs"]
+mod split;

@@ -10,6 +10,20 @@ discovery cause the check to fail with the excluded paths.
 The `no-mistakes` npm package exposes async functions backed by the same Rust
 analysis as the CLI. Use it for repeated structured queries without subprocess overhead.
 
+`stringLiterals()`, `flow()`, `resolveCheck()`, `testsPlan()`, and
+`testsTargets()` (plus their matching reports in `analyzeProject()`) accept
+`format?: "json" | "compact-json"`. Omitting `format` or passing `"json"`
+preserves the existing output shape. Passing `"compact-json"` emits versioned
+compact JSON v1 (`compactVersion: 1`) using the exported types
+`JsonOutputFormat`, `CompactJsonVersion`, `CompactStringLiteralsResult`,
+`CompactFlowReport`, `CompactResolveCheckResult`,
+`CompactResolveCheckBatchResult`, `CompactTestPlan`, and
+`CompactTestsTargetsReport`. Existing typed options still return full reports.
+`CompactJsonOptions<T>` selects compact output, including through
+`collectDiagnostics()`. Single-file results carry a required version while
+batch entries use `CompactResolveCheckRow`. Saved compact JSON plans restore
+hoisted warning messages when read by the comment, graph and why APIs.
+
 When [`baselineRatchet`](configuration/baseline-ratchet.md) is configured,
 `check()` and check reports from `analyzeProject()` include
 `CheckReport.baselineRatchet`. The async `writeCheckBaseline(options)` function
@@ -366,7 +380,7 @@ it.
 | `reactCheck` | `ReactCheckOptions` | those of `reactAnalyze`, `assertNoFetch` |
 | `reactUsages` | `ReactUsagesOptions` | `root`, `tsconfig`, `config`, `targets`, `files`, `target`, `include` |
 | `resolveConfig` | `ConfigResolveOptions` | `root`, `config`, `view`; `tsconfig` (no effect) |
-| `check` | `CheckOptions` | the project and the `check` flags; no `files`, `targets` or `filters` |
+| `check` | `CheckOptions` | `root`, `tsconfig`, `config`, `files`, `base`, `connectionEnv`, `catalogConflicts`, `catalogConflictTreatment`, `timings`, `effort`, `only`, `skip`, `includeSuppressed`, `includeRunnerConfigDeadlines`, `includeSqlVerdicts`; no `targets` or `filters` |
 | `playwrightEdges` | `PlaywrightOptions` | `root`, `config`, `playwrightConfig`, `project`, `app`, `assertConditionalTests`, `allowSkippedTests` |
 | `playwrightCheck` | `PlaywrightCheckOptions` | those of `playwrightEdges`, `assertUniqueTestIds`, `assertUniqueHtmlIds` |
 | `playwrightTests`, `playwrightRelated` | `PlaywrightTestsOptions`, `PlaywrightRelatedOptions` | those of `playwrightEdges`, `files` |
@@ -425,6 +439,12 @@ applies a failed .NET project only to a test it could own (a C# test, or a file
 under its folder or in its compile items): the path carries it in
 `fallbackReason`, and the call rejects only when there is no path. With
 `framework: "cargo"`, it treats each `unreadable-source` warning the same way.
+
+For a root listed in the index or `HEAD` but absent from the working tree,
+check `diagnostics` for `missing-traversal-root`. Its `file` identifies the
+missing path. Restore it, include it in the sparse checkout or query the new
+name after a rename. An empty `files` list cannot rule out dependencies or
+dependents.
 
 For `dependencies()`, `dependents()`, `related()`, and their batched
 `analyzeProject()` reports, a file deleted in an earlier Git commit (or a
@@ -818,6 +838,9 @@ Python f-strings such as `requests.get(f"/users/{uid}")` also link when the
 client and local path are known. Calls using `.format()`, `%` or `+` retain possible local routes. URLs on external
 hosts produce no edge. Both entrypoints are the async functions the CLI JSON commands
 call.
+Read `DeadExportResult.reason` alongside `uncertain` for [implicit consumers](cli/dead-exports.md).
+Use `anyDead` for the gate in both direct and batched reports.
+
 `symbols`, `deadExports`, and `callSites` return the same JSON rows as the
 CLI for a configured Swift, .NET, Python, Go, Rust, Rails, PHP, Java, Kotlin,
 Elixir, or Dart file. Language symbols report the recorded declaration line.
@@ -865,7 +888,7 @@ and `importers` stay TypeScript.
 | `effects`                                  | `effects(options)`                                                                                                                                                                                                                                                         |
 | `rsc-callers`                              | `rscCallers(options)`                                                                                                                                                                                                                                                      |
 | `registry-extension`                       | `registryExtension(options)`                                                                                                                                                                                                                                               |
-| `tests plan`                               | `testsPlan(options)`; `framework` accepts `vitest`, `playwright`, `dotnet`, `swift`, `python`, `go`, `cargo`, `rails`, `php`, `java`, `kotlin`, `elixir`, `dart`, or `jest`. Import `TestPlanFramework` for that union instead of indexing `TestExecutionTarget['runner']`. Returns `inventory` (`TestPlanInventory`, `TestPlanInventoryScope`, `TestPlanInventorySources`, `TestPlanInventoryProject`) describing the analyzed scope and per-source file counts |
+| `tests plan`                               | `testsPlan(options)`; `framework` accepts `vitest`, `playwright`, `dotnet`, `swift`, `python`, `go`, `cargo`, `rails`, `php`, `java`, `kotlin`, `elixir`, `dart`, `bun`, `node`, or `jest`. Import `TestPlanFramework` for that union instead of indexing `TestExecutionTarget['runner']`. Returns `inventory` (`TestPlanInventory`, `TestPlanInventoryScope`, `TestPlanInventorySources`, `TestPlanInventoryProject`) describing the analyzed scope and per-source file counts |
 | `tests targets`                            | `testsTargets(options)`                                                                                                                                                                                                                                                    |
 | `tests impact`                             | `testsImpact(options)`                                                                                                                                                                                                                                                     |
 | `tests why`                                | `testsWhy(options)`                                                                                                                                                                                                                                                        |

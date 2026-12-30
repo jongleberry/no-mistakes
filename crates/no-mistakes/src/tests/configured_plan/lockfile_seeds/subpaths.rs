@@ -7,10 +7,15 @@ use no_mistakes::codebase::workspace_resolution::package_name_and_subpath;
 use std::collections::{BTreeSet, HashMap};
 use std::path::PathBuf;
 
+#[path = "native_imports.rs"]
+mod native_imports;
+use native_imports::NativeImports;
+
 type DirectoryImporters = HashMap<PathBuf, BTreeSet<(NodeId, EdgeKind)>>;
 type Targets = HashMap<String, BTreeSet<NodeId>>;
 
 pub(in crate::tests) struct PackageSubpaths {
+    pub(in crate::tests) native: NativeImports,
     modules: Targets,
     files: Targets,
     directories: DirectoryImporters,
@@ -22,10 +27,14 @@ impl PackageSubpaths {
         prepared: &crate::tests::prepared_plan::PreparedTestPlanRequest,
         changes: &[LockfileChangedPackage],
     ) -> Self {
+        let mut native = NativeImports::default();
         let mut modules = Targets::new();
         let mut files = Targets::new();
         let mut directories = DirectoryImporters::new();
         for change in changes {
+            if native.add(prepared, change) {
+                continue;
+            }
             if let ResolutionChange::Directory(dir) = &change.resolution_change {
                 directories.entry(dir.clone()).or_default();
                 continue;
@@ -35,8 +44,11 @@ impl PackageSubpaths {
                 files.entry(change.package_name.clone()).or_default();
             }
         }
-        if !modules.is_empty() {
+        if !modules.is_empty() || !native.is_empty() {
             for (node, specifier) in graph.imported_modules() {
+                if native.record(node, specifier) || modules.is_empty() {
+                    continue;
+                }
                 // assert/strict belongs to Node, not the npm package.
                 if alternate_node_builtin_specifier(specifier).is_none() {
                     record(&mut modules, specifier, || node.clone());
@@ -82,6 +94,7 @@ impl PackageSubpaths {
             }
         }
         Self {
+            native,
             modules,
             files,
             directories,

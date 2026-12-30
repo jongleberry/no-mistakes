@@ -1,0 +1,7 @@
+{
+  "name": "@synth/follow-pkg",
+  "type": "module",
+  "exports": {
+    ".": "./dist/index.js"
+  }
+}

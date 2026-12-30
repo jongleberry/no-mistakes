@@ -1,6 +1,6 @@
-pub(crate) type CallEdgeExclusions = FxHashMap<NodeId, FxHashSet<NodeId>>;
+pub type CallEdgeExclusions = FxHashMap<NodeId, FxHashSet<NodeId>>;
 
-pub(crate) struct CallSinkSearch {
+pub struct CallSinkSearch {
     pub traces: Vec<CallTrace>,
     pub reached: FxHashSet<NodeId>,
 }
@@ -8,7 +8,7 @@ pub(crate) struct CallSinkSearch {
 impl DepGraph {
     /// Traverse canonical calls in FIFO order, materializing only requested sink paths.
     /// The root itself remains the consumer's responsibility, as in `call_traces`.
-    pub(crate) fn call_traces_to_sinks_excluding(
+    pub fn call_traces_to_sinks_excluding(
         &self,
         root: &NodeId,
         sinks: &FxHashSet<&NodeId>,
@@ -22,7 +22,7 @@ impl DepGraph {
     /// Edge exclusions are keyed by their canonical source node and are sparse:
     /// consumers index only the edges their policy proves unreachable, never a
     /// parallel copy of the graph's forward adjacency.
-    pub(crate) fn call_sink_search_to_sinks_excluding_edges(
+    pub fn call_sink_search_to_sinks_excluding_edges(
         &self,
         root: &NodeId,
         sinks: &FxHashSet<&NodeId>,

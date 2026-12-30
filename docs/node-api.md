@@ -1,5 +1,15 @@
 # Node/N-API Guide
 
+`testsPlan()` follows [component imports](graph-edges.md#component-imports) and
+Angular template and style assets. `deadExports()` counts script imports even
+when the binding appears only in markup.
+
+For `dependents()`, `dependencies()`, `related()` and their `analyzeProject()` reports,
+a root still listed in the Git index or `HEAD` but absent from the working
+tree gets a `missing-traversal-root` diagnostic. This can happen after a
+deletion, a staged rename or a sparse checkout. Only resolved edges count,
+so an empty `files` list cannot rule out dependencies or dependents.
+
 For TypeScript and JavaScript, `symbols()` and the corresponding `analyzeProject()`
 report return usable files alongside optional `unanalyzed` entries with a
 `file` and `reason`. The request still fails when no file has an answer.
@@ -9,6 +19,20 @@ diagnostics and test plan or impacted check warnings before trusting an empty re
 
 The async `testsPlan()` and `testsTargets()` APIs expose the same optional
 Vitest `cwd` as `tests plan` and `tests targets`. See [test selection](node-api/test-selection.md).
+
+`stringLiterals()`, `flow()`, `resolveCheck()`, `testsPlan()`, and
+`testsTargets()` (plus their matching reports in `analyzeProject()`) accept
+`format?: "json" | "compact-json"`. Omitting `format` or passing `"json"`
+preserves the existing output shape. Passing `"compact-json"` emits versioned
+compact JSON v1 (`compactVersion: 1`) using the exported types
+`JsonOutputFormat`, `CompactJsonVersion`, `CompactStringLiteralsResult`,
+`CompactFlowReport`, `CompactResolveCheckResult`,
+`CompactResolveCheckBatchResult`, `CompactTestPlan`, and
+`CompactTestsTargetsReport`. Existing typed options still return full reports.
+`CompactJsonOptions<T>` selects compact output, including through
+`collectDiagnostics()`. Single-file results carry a required version while
+batch entries use `CompactResolveCheckRow`. Saved compact JSON plans restore
+hoisted warning messages when read by the comment, graph and why APIs.
 
 `testsPlan()` and each `testsPlan` report in `analyzeProject()` accept
 `reportSizeLimit` (a finite nonnegative integer or `"off"`). After the file
@@ -82,6 +106,10 @@ uncertain callers with a `computed-import` diagnostic. An
 `omitted-server-route` diagnostic identifies a registration whose public
 path is unknown. Its `candidates` list names the affected handler files.
 
+`deadExports()` and its `analyzeProject()` report expose the same optional
+`reason` as [dead-exports](cli/dead-exports.md). A retained or uncertain
+result can have zero importers without setting `anyDead`.
+
 `importers()`, `exportsOf()`, `deadExports()` and `callSites()` resolve callers
 with the nested project's `baseUrl` and effective `paths`. Mapped files can
 lie outside that directory. When only an inapplicable root alias reached the
@@ -141,6 +169,8 @@ Playwright project selectors for `integration-test-no-mocks` and
 `analyzeProject()` use the same runner ownership and diagnostics as the CLI.
 
 Async `check()` and `analyzeProject()` use the same `playwright-test-flow` registrationPackages configuration as CLI `check` for wrapped fixture registrars.
+
+Full `check()` and `analyzeProject()` check reports list unmatched and unreadable test patterns in `warnings`. Vitest includes use test planning semantics. The same reports flag leading bangs that test discovery, project rule scopes and check commands read literally. They skip project includes inherited by full-suite triggers, where a leading bang subtracts files. Directory warnings account for command glob normalization. Pattern warnings identify the setting before exclusions and test filters apply. They also flag literal leading bangs in impact, category and Playwright test paths. A rule warning identifies a selected Bun or Vitest project when exclusions remove every match.
 
 Async `check()` and `analyzeProject()` apply configured `forbidden-calls` callback roots. The package exports `ForbiddenCallCallbackRoot` and `ForbiddenCallCallbackSelector` for configuration authors.
 

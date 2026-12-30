@@ -48,7 +48,43 @@ fn shared_diagnostics(
     facts: &crate::codebase::ts_source::facts::TsFactMap,
 ) -> super::QueryDiagnostics {
     target.session.record_work("query_diagnostics.builds", 1);
-    super::QueryDiagnostics::from_prepared(files.indexable(), facts, &target.root)
+    let sources = files.import_sources(Some(facts));
+    let mut diagnostics =
+        super::QueryDiagnostics::from_prepared(sources.as_ref(), facts, &target.root);
+    super::super::reverse::record_missing_angular_resource_gaps(
+        files,
+        facts,
+        &target.root,
+        &mut diagnostics,
+    );
+    diagnostics
+}
+
+/// Expand component imports for an ordinary `call-sites` projection.
+fn expand_ordinary_components(
+    owner: &Target,
+    catalog: &crate::codebase::ts_resolver::TsConfigCatalog,
+    files: &crate::codebase::dependencies::graph::GraphFiles,
+    facts: &crate::codebase::ts_source::facts::TsFactMap,
+    plan: TsFactPlan,
+) -> crate::codebase::ts_source::facts::TsFactMap {
+    let resolver = crate::codebase::dependencies::graph::GraphImportResolver::new(
+        catalog.config_for(&owner.abs_file),
+        Some(catalog),
+        files,
+        None,
+        None,
+        &owner.session,
+    );
+    crate::codebase::ts_source::facts::collect::components::expand_missing_with_resolver(
+        files.indexable(),
+        facts,
+        &resolver,
+        &owner.session,
+        plan,
+        &crate::codebase::ts_source::facts::TsFactContext::default(),
+        &owner.sources,
+    )
 }
 
 /// Adds the computed loads that may name this target.

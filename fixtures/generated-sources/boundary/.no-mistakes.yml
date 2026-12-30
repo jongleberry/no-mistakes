@@ -1,0 +1,10 @@
+version: 2
+generatedSources:
+  - inputs: [schema.json]
+    outputs: [model.ts]
+rules:
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots: [view.ts]
+      forbiddenFiles: [schema.json]

@@ -4,13 +4,13 @@ use crate::fx::PathSet;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-pub(crate) struct ManualWorkspace {
-    pub(crate) workspace: WorkspaceMap,
+pub struct ManualWorkspace {
+    pub workspace: WorkspaceMap,
     pub(crate) visible: PathSet,
 }
 
 /// Load manifests selected by ordered roots, independent of workspace globs.
-pub(crate) fn load_manual_workspace_from_source_store<'a>(
+pub fn load_manual_workspace_from_source_store<'a>(
     roots: impl IntoIterator<Item = &'a Path>,
     files: &[PathBuf],
     sources: &SourceStore,

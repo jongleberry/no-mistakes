@@ -384,6 +384,7 @@ fn advance_frontier_covers_missing_facts_computed_imports_assets_and_vitest_call
             lookup: &discovery_lookup,
             explicit_set: &explicit_set,
             excluded_configs: &prepared.excluded_configs,
+            emitted_sources: &crate::fx::fx_map(),
         },
         &mut files,
     );
@@ -457,6 +458,7 @@ fn playwright_and_tsconfig_diagnostics_keep_distinct_warning_types() {
         (Kind::UnconfiguredLanguage, "unconfigured-language"),
         (Kind::ComputedImport, "computed-import"),
         (Kind::DeletedEntrypoint, "deleted-entrypoint"),
+        (Kind::MissingTraversalRoot, "missing-traversal-root"),
         (Kind::UnknownTypesVersion, "unknown-types-version"),
         (Kind::UnreadableLaunchFolder, "unreadable-launch-folder"),
         (Kind::UnplacedRustName, "unplaced-rust-name"),

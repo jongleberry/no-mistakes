@@ -3,7 +3,9 @@ use std::collections::BTreeMap;
 use tree_sitter::Node;
 
 mod events;
+mod laravel;
 mod phpunit;
+mod values;
 pub use phpunit::phpunit_classes;
 
 pub(crate) fn php(source: &str) -> Option<SubjectSymbols> {
@@ -51,22 +53,49 @@ fn collect_namespace(
     symbols: &mut SubjectSymbols,
 ) {
     let mut events = events::Events::default();
-    let mut imported = BTreeMap::new();
+    let mut imports = values::PhpImports {
+        classes: BTreeMap::new(),
+        functions: BTreeMap::new(),
+        consts: BTreeMap::new(),
+    };
     for &node in nodes {
         if node.kind() == "namespace_use_declaration" {
-            imports(node, source, |alias, full| {
-                symbols.php_imports.insert(full.clone());
-                imported.insert(alias, full);
+            values::imports(node, source, |kind, alias, full| match kind {
+                values::ImportKind::Function => {
+                    symbols
+                        .php_function_imports
+                        .insert(full.to_ascii_lowercase());
+                    imports.functions.insert(alias, full);
+                }
+                values::ImportKind::Const => {
+                    symbols.php_const_imports.insert(full.to_ascii_lowercase());
+                    imports.consts.insert(alias, full);
+                }
+                values::ImportKind::Class => {
+                    symbols.php_imports.insert(full.to_ascii_lowercase());
+                    imports.classes.insert(alias, full);
+                }
             });
             continue;
         }
         if node.kind() == "class_declaration" {
-            if let Some(class) = phpunit::class(node, namespace, source, &imported) {
+            laravel::record(node, namespace, source, &imports.classes, symbols);
+            if let Some(class) = phpunit::class(node, namespace, source, &imports.classes) {
                 symbols.php_classes.push(class);
             }
         }
         walk(node, |node| {
-            events.record(node, source, namespace, &imported);
+            if node.kind() == "scoped_call_expression" {
+                symbols.laravel_dispatches.extend(laravel::dispatch(
+                    node,
+                    source,
+                    namespace,
+                    &imports.classes,
+                ));
+            }
+            events.record(node, source, namespace, &imports.classes);
+            values::record_declarations(node, source, namespace, &imports.functions, symbols);
+            values::record_reference(node, source, namespace, &imports, symbols);
             if matches!(
                 node.kind(),
                 "class_declaration"
@@ -86,7 +115,7 @@ fn collect_namespace(
                     if !matches!(part.kind(), "name" | "qualified_name" | "relative_name") {
                         continue;
                     }
-                    let target = resolve_class(namespace, value, &imported);
+                    let target = resolve_class(namespace, value, &imports.classes);
                     symbols.php_imports.insert(target);
                 }
             }
@@ -110,11 +139,11 @@ fn collect_namespace(
             for name in names {
                 let value = text(name, source);
                 let reference = match name.kind() {
-                    "name" if !imported.contains_key(&value.to_ascii_lowercase()) => {
+                    "name" if !imports.classes.contains_key(&value.to_ascii_lowercase()) => {
                         Some(qualified(namespace, value))
                     }
                     "qualified_name" | "relative_name" => {
-                        Some(resolve_class(namespace, value, &imported))
+                        Some(resolve_class(namespace, value, &imports.classes))
                     }
                     _ => None,
                 };
@@ -126,55 +155,38 @@ fn collect_namespace(
 }
 
 fn resolve_class(namespace: &str, value: &str, imported: &BTreeMap<String, String>) -> String {
+    class_spelling(namespace, value, imported).to_ascii_lowercase()
+}
+
+fn class_spelling(namespace: &str, value: &str, imported: &BTreeMap<String, String>) -> String {
     if let Some(full) = value.strip_prefix('\\') {
-        return qualified("", full);
+        return spelling("", full);
     }
     let Some((first, rest)) = value.split_once('\\') else {
         return imported
             .get(&value.to_ascii_lowercase())
             .cloned()
-            .unwrap_or_else(|| qualified(namespace, value));
+            .unwrap_or_else(|| spelling(namespace, value));
     };
     if first.eq_ignore_ascii_case("namespace") {
-        return qualified(namespace, rest);
+        return spelling(namespace, rest);
     }
     if let Some(prefix) = imported.get(&first.to_ascii_lowercase()) {
-        return qualified(prefix, rest);
+        return spelling(prefix, rest);
     }
-    qualified(namespace, value)
+    spelling(namespace, value)
 }
 
 fn qualified(namespace: &str, name: &str) -> String {
+    spelling(namespace, name).to_ascii_lowercase()
+}
+
+fn spelling(namespace: &str, name: &str) -> String {
     let namespace = namespace.replace('\\', ".");
     let name = name.replace('\\', ".");
     if namespace.is_empty() {
-        name.to_ascii_lowercase()
+        name
     } else {
-        format!("{namespace}.{name}").to_ascii_lowercase()
+        format!("{namespace}.{name}")
     }
-}
-
-fn imports(node: Node<'_>, source: &str, mut visit: impl FnMut(String, String)) {
-    if node.child_by_field_name("type").is_some() {
-        return;
-    }
-    let declaration = node;
-    walk(declaration, |node| {
-        if node.kind() != "namespace_use_clause" || node.child_by_field_name("type").is_some() {
-            return;
-        }
-        let Some(target) = children(node).next() else {
-            return;
-        };
-        let path = text(target, source).trim_start_matches('\\');
-        let alias = node.child_by_field_name("alias").map_or_else(
-            || path.rsplit('\\').next().unwrap_or(path),
-            |alias| text(alias, source),
-        );
-        let prefix = children(declaration)
-            .find(|part| part.kind() == "namespace_name")
-            .map_or("", |part| text(part, source).trim_start_matches('\\'));
-        let full = qualified(prefix, path);
-        visit(alias.to_ascii_lowercase(), full);
-    });
 }

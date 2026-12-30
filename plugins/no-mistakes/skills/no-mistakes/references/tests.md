@@ -53,6 +53,12 @@ overflow, so the recommendation reports a lower bound and can itself exceed
 the budget. Disable both limits with `--full-suite-threshold off --report-size-limit off`
 or `fullSuiteThreshold: "off", reportSizeLimit: "off"` to require details.
 
+Pass the generated runner arguments through unchanged. A file in
+`checks[].files` can have a different spelling in `command` because a runner
+interprets its argument as a glob or regular expression. Check warnings for
+`vitest-substring-filter` (stderr with `--format commands`). Vitest can run
+additional files whose paths contain the selected path.
+
 For scripts using Node’s `execFile` or `execFileSync`, the default
 `maxBuffer` is 1,048,576 bytes. Raise it or leave room for multibyte text.
 For `--format commands` and paths passed to runners, check `getconf ARG_MAX`
@@ -65,12 +71,14 @@ list is empty. Paths and commands exit with an error for this result.
 Selection limits still apply before the output threshold. Edge and resource
 warnings remain available after compaction. Generate plans for `tests audit`,
 `tests why --plan` and `tests graph` with both limits off. These
-readers reject a compact plan with the recommendation and regeneration hint.
+readers reject a compacted full-suite recommendation with the recommendation
+and regeneration hint.
 
-Compact plans omit `unaccounted_changed_files` and the warnings
-`runner-environment-unaccounted`, `typescript-config-unaccounted` and
-`unaccounted-change`. Use `--full-suite-threshold off --report-size-limit off`
-to verify which changes the selection accounts for.
+A compacted full-suite recommendation omits `unaccounted_changed_files` and
+the warnings `runner-environment-unaccounted`, `typescript-config-unaccounted`
+and `unaccounted-change`. Use
+`--full-suite-threshold off --report-size-limit off` to verify which changes
+the selection accounts for.
 
 ## `tests plan`
 
@@ -103,6 +111,16 @@ For Go modules configured in `tests.go.modules`, pass the embedded file to
 `tests plan go --changed-file store/queries/Get.sql`. To see which source
 or test files embed it, run
 `no-mistakes dependents store/queries/Get.sql --root . --relationship resource`.
+
+For Vitest 4 and 5, `test.typecheck.enabled: true` adds the project's
+`typecheck.include` matches to ordinary targets after `typecheck.exclude`.
+The defaults match `**/*.{test,spec}-d.?(c|m)[jt]s?(x)` and exclude
+`**/node_modules/**` and `**/.git/**`. Specifying patterns alone leaves
+type checking opt-in. Inline projects inherit root type checking with
+`extends: true` or by default in Vitest 5. Set `extends: false` to opt out.
+Policy `include` replaces runtime patterns only. Policy `exclude` also filters
+type tests. Use a literal boolean for `typecheck.enabled` to avoid a
+`vitest-suite-unresolved` warning.
 
 Runner selection is applied to test endpoints before impact traversal:
 Vitest plans terminate only at Vitest-owned tests and Playwright plans only at
@@ -145,6 +163,22 @@ Key flags:
   and also selects `tooling/direct.test.ts` (package → test) and
   `tooling/indirect.test.ts` (package → `tooling/helper.ts` → test). Do not
   infer a base, and do not expect the missing baseline to select the full suite.
+- For `uv.lock`, `poetry.lock` and `composer.lock`, inspect each
+  `package-dependency-untraceable` warning even if tests were selected.
+  Python matches normalized distribution names against dotted import prefixes.
+  Composer uses declared autoload namespaces (PSR-4 and PSR-0, including
+  function/constant imports and qualified calls/constant reads; PSR-0 prefixes
+  match underscore-separated classes with or without a trailing `_`) and links
+  local PHP function and constant helpers (imports, qualified calls/reads, and
+  global fallbacks). A matching file that reaches no configured test warns with
+  `package-dependency-untraceable` even if other files do. Neither
+  reads installed packages. Gaps for these lockfiles (unmatched packages,
+  missing baselines, malformed revisions) do not trigger
+  `globalConfigFallback`; run the affected suite or set
+  `unaccountedChangedFilesFallback: true` in the runner's test plan
+  environment to cover them. Non-owning runners still emit
+  `unaccounted-change` unless the owning runner is configured and planned in
+  the same request (or the plan already warns for the file).
 - `--from-git-diff <BASE...HEAD>` — single-argument sugar for `--base`/`--head`.
   The lookup is `git -c core.quotePath=true diff --relative -M --unified=3
   --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/
@@ -249,6 +283,13 @@ that target, reports `configured-trigger`, and does not mark the plan as a
 fallback. Environment filters and limits run afterward. Legacy `true` and path
 list entries remain broad fallbacks. Trigger paths are ordered: later `!`
 patterns exclude earlier matches and later positive patterns can re-include.
+
+For an `unaccounted-change` warning about a Prisma schema, SQL migration or
+package test script, add the relevant paths to the owning project's trigger.
+For example, use `paths: ["db/**/*.prisma", "db/migrations/**/*.sql", "package.json"]`
+only if that project uses all three inputs. Supply `--base HEAD` for a working
+tree edit to compare `scripts.test`. The trigger matches the manifest path,
+so it can also select tests for other manifest edits.
 
 If the matching changed file is a discovered test, a structured target trigger
 does not expand by default. The changed test and tests that depend on it still

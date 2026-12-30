@@ -5,7 +5,7 @@ use super::reverse::{
 use super::shared::{rel_str, resolve_target_with_config};
 use crate::cli::Format;
 use crate::codebase::ts_symbols::Export;
-use anyhow::Result;
+use anyhow::{Context, Result};
 use is_terminal::IsTerminal;
 use serde::Serialize;
 use std::io;
@@ -13,8 +13,8 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 mod language;
+mod next;
 mod render;
-use language::language_dead_report;
 pub use language::language_report_with_prepared;
 
 /// `dead-exports`: check whether other files reference exports (imports and
@@ -54,12 +54,16 @@ struct DeadResult {
     importer_count: usize,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     uncertain: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    reason: Option<&'static str>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    generated: bool,
 }
 
 impl DeadResult {
     /// An uncertain export is reported, but it is not a finding.
     fn dead(&self) -> bool {
-        !self.referenced && !self.uncertain
+        !self.referenced && !self.uncertain && self.reason.is_none()
     }
 }
 
@@ -67,20 +71,12 @@ impl DeadResult {
 #[serde(rename_all = "camelCase")]
 pub struct DeadExportsReport {
     file: String,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    generated: bool,
     results: Vec<DeadResult>,
     any_dead: bool,
     #[serde(flatten)]
     diagnostics: super::diagnostics::QueryDiagnostics,
-}
-
-impl DeadExportsReport {
-    fn exit_code(&self) -> ExitCode {
-        if self.any_dead {
-            ExitCode::FAILURE
-        } else {
-            ExitCode::SUCCESS
-        }
-    }
 }
 
 fn compute_with_config(
@@ -88,9 +84,9 @@ fn compute_with_config(
     config: Option<&std::path::Path>,
 ) -> Result<DeadExportsReport> {
     if let Some(rows) =
-        super::lang_refs::language_dead_rows(&args.file, &args.names, args.root.as_deref(), None)?
+        super::lang_refs::language_dead_rows(&args.file, &args.names, args.root.as_deref(), config)?
     {
-        return Ok(language_dead_report(rows));
+        return Ok(language::language_dead_report(rows));
     }
     let target = resolve_target_with_config(
         &args.file,
@@ -98,6 +94,17 @@ fn compute_with_config(
         args.tsconfig.as_deref(),
         config,
     )?;
+    let v2_config = target.config(target.explicit_config.as_deref())?;
+    let source = target
+        .sources
+        .read_source_path(&target.abs_file)
+        .with_context(|| format!("reading {}", target.abs_file.display()))?;
+    let generated = crate::codebase::generated_sources::is_generated_file(
+        &target.root,
+        &target.abs_file,
+        Some(&source),
+        &v2_config.generated_sources,
+    );
     let analysis = build_reverse_analysis(&target)?;
     let symbols = analysis.symbols(&target)?;
     // Each entry pairs the display name with the matching export (when one
@@ -105,8 +112,7 @@ fn compute_with_config(
     // names are passed explicitly.
     let entries: Vec<(String, Option<&Export>)> = if args.names.is_empty() {
         symbols
-            .exports
-            .iter()
+            .listed_exports()
             .map(|export| (export.name.clone(), Some(export)))
             .collect()
     } else {
@@ -115,6 +121,7 @@ fn compute_with_config(
             .map(|name| (name.clone(), find_export(&symbols, name)))
             .collect()
     };
+    let contract = next::contract(&target);
     let mut results: Vec<DeadResult> = entries
         .iter()
         .map(|(name, export)| {
@@ -138,17 +145,19 @@ fn compute_with_config(
                 );
             }
             Ok(DeadResult {
+                reason: contract.filter(|_| export.is_some_and(next::is_default_value)),
                 name: name.clone(),
                 referenced: !importers.is_empty(),
                 importer_count: importers.len(),
                 uncertain: export.is_none() && importers.is_empty(),
+                generated,
             })
         })
         .collect::<Result<_>>()?;
 
     if analysis.diagnostics.has_versioned_reader() {
         for row in &mut results {
-            row.uncertain |= !row.referenced;
+            row.uncertain |= row.dead();
         }
     }
     let any_dead = results.iter().any(DeadResult::dead);
@@ -158,6 +167,7 @@ fn compute_with_config(
     }
     Ok(DeadExportsReport {
         file: rel_str(&target.abs_file, &target.root),
+        generated,
         results,
         any_dead,
         diagnostics,

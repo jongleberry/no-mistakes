@@ -1,33 +1,34 @@
 <!-- cspell:ignore rustc -->
+
 ## Workspace crates
-- `no-mistakes` in `no-mistakes-cli/` — CLI, public library, rule registration and integration suites.
-- `no-mistakes-core` in `no-mistakes/` — graph, analysis and check runner ([public API policy](../docs/development/change-classes.md#breaking)).
+
+- `no-mistakes` in `no-mistakes-cli/` — CLI, public lib, rule registration, integration suites.
+- `no-mistakes-core` in `no-mistakes/` — graph, analysis, check runner ([public API policy](../docs/development/change-classes.md#breaking)).
 - `no-mistakes-napi` — unpublished N-API `cdylib`.
 - `no-mistakes-invocation` — locks, deadlines, trees, `platform`, `RepoPath`, `macos_invocation` (`hooks.rs`).
 - `no-mistakes-lockfile` — lockfiles, `pnpm_lock`, `swift_resolved`, `keyed_diff`.
 - `no-mistakes-postgres-sql` — PostgreSQL SQL parsing, statement/lock/bound facts, idents.
 - `no-mistakes-postgres-engine` — embedded SQL, catalog, conflict/lock/verdict (`SourceAccess`, `hooks`).
-- `no-mistakes-rule-kernel` — findings, context, suppression, paths. `no-mistakes-config` — config (`ConfigValidationHooks`).
-- `no-mistakes-ts-facts` — OXC TS AST & value-flow (`hooks`). `no-mistakes-ts-analysis` — TS/JS graph & facts (`SourceAccess`, `hooks`).
-- `no-mistakes-postgres-rules`, `no-mistakes-register-postgres` (above core). `no-mistakes-queue-engine`, `no-mistakes-rules-queues`, `no-mistakes-rules-tsconfig-gate`. `no-mistakes-testing-engine`, `no-mistakes-rules-testing`.
-- `no-mistakes-playwright` — Playwright/Next.js. `no-mistakes-workflow-topology` — CI. `no-mistakes-dynamodb-engine`. `no-mistakes-register-ops` (above core).
-- `no-mistakes-coverage` — LCOV. `no-mistakes-actions-engine` — workflows, Dockerfiles, shell. `no-mistakes-rules-actions`. `no-mistakes-metrics`. `no-mistakes-rules-quality`.
+- `no-mistakes-rule-kernel` — findings, context, suppression, paths. `no-mistakes-config` (`ConfigValidationHooks`).
+- `no-mistakes-ts-facts` — OXC TS AST/value-flow (`hooks`). `no-mistakes-ts-analysis` — TS/JS graph/facts (`SourceAccess`, `hooks`).
+- `no-mistakes-postgres-rules`, `no-mistakes-queue-engine`, `no-mistakes-rules-queues`, `no-mistakes-rules-tsconfig-gate`, `no-mistakes-testing-engine`, `no-mistakes-rules-testing`.
+- `no-mistakes-playwright` (Next.js), `no-mistakes-workflow-topology` (CI), `no-mistakes-dynamodb-engine`, `no-mistakes-coverage` (LCOV), `no-mistakes-actions-engine` (workflows/Docker/shell), `no-mistakes-rules-actions`, `no-mistakes-metrics`, `no-mistakes-rules-quality`.
+- Above core: `no-mistakes-register-postgres`, `no-mistakes-register-ops`, `no-mistakes-register-quality`, `no-mistakes-register-testing`, `no-mistakes-rules-web` (React/Next/Vite/Storybook), `no-mistakes-rules-graph-policy`.
+
 ## Performance Guidelines
+
 [Core rules](no-mistakes/AGENTS.md). [Rust Markdown inputs](../docs/development/ci-builds.md#rust-markdown-inputs).
+
 ### Core architecture invariants
-- Discover files once per invocation, parse TS/JS once for the requested `TsFactPlan`, and share `TsFactMap`.
+
+- Discover files once per invocation, parse TS/JS once for the `TsFactPlan`, and share `TsFactMap`.
 - In-memory only: use invocation-scoped fact maps, resolver/traversal caches, and dependency maps. No disk caches, daemons, databases, or cross-run state.
 - Canonical graph: project-level relationships belong in `DepGraph` as typed `EdgeKind` edges unless purely file-local.
-- Fully parallel: per-file extraction and independent checks run through rayon or concurrent maps, with deterministic sorting before output.
-- No hardcoded domain defaults: route roots, HTTP prefixes, queue factories, and
-  worker locations must be configured instead of inferred from repo conventions.
-- Max workers: pools size `jobs` > `RAYON_NUM_THREADS` > all logical CPUs, and
-  secondary pools honor `jobs`. Never duplicate immutable per-root data per
-  worker (share via `Arc`/copy-on-write); measure RSS at `--jobs 1`/`4`/default.
-- Change the algorithm before trimming copies: when a hot path stays dominant
-  after copy/clone PRs, demand-prune inputs (recall-safe), compute shared
-  summaries once bottom-up, or make restores cost writes, not state size.
-  [Perf milestones](https://github.com/jongleberry/no-mistakes/milestones).
+- Parallel: per-file extraction and independent checks use rayon or concurrent maps, sorted deterministically before output.
+- No hardcoded domain defaults: route roots, HTTP prefixes, queue factories, and worker locations must be configured, never inferred from repo conventions.
+- Max workers: pools size `jobs` > `RAYON_NUM_THREADS` > all logical CPUs, and secondary pools honor `jobs`. Never duplicate immutable per-root data per worker (share via `Arc`/copy-on-write); measure RSS at `--jobs 1`/`4`/default.
+- Change the algorithm before trimming copies: when a hot path stays dominant after copy/clone PRs, demand-prune inputs (recall-safe), compute shared summaries once bottom-up, or make restores cost writes, not state size. [Perf milestones](https://github.com/jongleberry/no-mistakes/milestones).
+
 ### Prepared analysis, source-session ownership, and relationship projection
 
 The public check, query, N-API, or integration runner owns one request-scoped
@@ -42,37 +43,20 @@ text and read failures under one identity and accounting path. Pass the store to
 
 Keep layer responsibilities declarative:
 
-1. Extract syntactic imports, exports, routes, selectors, queues, HTTP calls,
-   and other per-file facts for the plan; do not choose report traversals.
-2. Resolve facts through the prepared resolver/catalog and workspace using the
-   request's file universe. This layer owns path/config variation; commands
-   must not rebuild resolvers or indexes.
-3. Project relationships into one typed `DepGraph`/`EdgeIndex`. Queries and
-   rules filter/traverse it; never create parallel forward/reverse maps.
-4. Renderers shape computed results. Renderer/CLI leaves must not discover
-   files, read sources, parse programs, or call extractors.
+1. Extract syntactic imports, exports, routes, selectors, queues, HTTP calls, and other per-file facts for the plan; do not choose report traversals.
+2. Resolve facts through the prepared resolver/catalog and workspace using the request's file universe. This layer owns path/config variation; commands must not rebuild resolvers or indexes.
+3. Project relationships into one typed `DepGraph`/`EdgeIndex`. Queries and rules filter/traverse it; never create parallel forward/reverse maps.
+4. Renderers shape computed results. Renderer/CLI leaves must not discover files, read sources, parse programs, or call extractors.
 
-Keep facts in final ownership form: `Arc` is for retained sharing, never an owned
-value recovered with `as_deref().cloned()` by its sole consumer, copying nested data.
+Keep facts in final ownership form: `Arc` is for retained sharing, never an owned value recovered with `as_deref().cloned()` by its sole consumer, copying nested data.
 
-Cache immutable selection work at the coarsest stable request key. A scoped
-resolver selects once per importing file, including negative results; assert
-the selection-computation count in tests.
+Cache immutable selection work at the coarsest stable request key. A scoped resolver selects once per importing file, including negative results; assert the selection-computation count in tests.
 
-Reverse symbol queries consume the owner's symbol catalog/reverse projection.
-`importers`, `exports-of`, `dead-exports`, and `call-sites` must not rediscover
-graph files, collect TS facts, or build `SymbolIndex` ad hoc. Domain edge
-producers request facts through the plan and never call `collect_domain_facts`.
+Reverse symbol queries consume the owner's symbol catalog/reverse projection. `importers`, `exports-of`, `dead-exports`, and `call-sites` must not rediscover graph files, collect TS facts, or build `SymbolIndex` ad hoc. Domain edge producers request facts through the plan and never call `collect_domain_facts`.
 
-Protect "one prepared symbol catalog per run" with fixture-backed semantic
-architecture tests that assert the catalog is reused. Add a structural
-(ast-grep) rule for it only once the catalog type has a stable owner and
-public API; a rule written before then either misses aliases or bans the
-legitimate constructor.
+Protect "one prepared symbol catalog per run" with fixture-backed semantic architecture tests that assert the catalog is reused. Add a structural (ast-grep) rule for it only once the catalog type has a stable owner and public API; a rule written before then either misses aliases or bans the legitimate constructor.
 
-N-API JSON bindings must use `json_binding!`, never a handwritten
-`AsyncTask::new(JsonTask::new(...))`. JS facades must use `callJson`/
-`createJsonApis`. ast-grep guards boilerplate; parity tests guard aliases/re-exports.
+N-API JSON bindings must use `json_binding!`, never a handwritten `AsyncTask::new(JsonTask::new(...))`. JS facades must use `callJson`/`createJsonApis`. ast-grep guards boilerplate; parity tests guard aliases/re-exports.
 
 ### Canonical edge finalization
 
@@ -159,6 +143,7 @@ once per test file (or per any other O(N) entity). Instead, compute the
 invariant data once before the loop and pass it in.
 
 Common violations to watch for:
+
 - Calling `discover_files` (which runs `git ls-files`) per test file
 - Reading and parsing config files per test file
 - Building `GlobSet`/`Regex` per test file
@@ -177,6 +162,7 @@ awareness beyond hardcoded denylists, so it can visit huge generated trees
 (`node_modules`, `.next`) that `git ls-files` would skip.
 
 Prefer, in order:
+
 1. Derive candidate paths from the already-discovered git-visible file list (tracked
    files plus untracked files not excluded by `.gitignore`) instead of walking the
    filesystem at all — a candidate only matters if it can contain a file that discovery
@@ -192,4 +178,5 @@ once, memoize per `(base, pattern)`, and early-return when nothing to expand.
 `.gitignore`-blind walk and a git-aware one disagree (gitignored nested match).
 
 ### Pre-compute BFS before per-entity loops
+
 Cache shared BFS results up front in one `par_iter()` before per-entity work.

@@ -12,6 +12,42 @@ the `include` and `exclude` globs of runner projects. Playwright route coverage
 sources require nonempty `include`, `routes`, and `helpers` lists and valid
 include globs, including sources declared per app.
 
+For a “matches no visible files” warning, check the indexed project `include`,
+`tests.playwright.testInclude`, `tests.impact.alwaysIncludeTests`, or
+`changes.categories.<name>.tests` entry against visible repository paths.
+Correct stale entries or leave intentional future paths in place. A complete
+check evaluates positive patterns before exclusions and test filters.
+For a rule warning that a Bun or Vitest project matches no files, compare
+its `include` with `exclude`. Narrow the exclusion if it covers every match.
+Remove leading `!` entries from `tests.impact.alwaysIncludeTests`,
+`changes.categories.*.tests` and `tests.playwright.testInclude` unless
+the path literally starts with `!`. Use `tests.playwright.testExclude` to
+exclude Playwright tests.
+
+For nested Vitest tests use `src/**/*.test.ts`. A single `*` stays in one
+directory in test planning even when a rule accepts nested files. If the
+pattern could not be read, check for unclosed groups.
+
+In runner projects and `checks.commands`, move `!**/*.spec.ts` from
+`include` to `exclude` as `**/*.spec.ts` to exclude specs. Test discovery
+reads the leading `!` literally. Vitest CI path coverage treats it as
+subtraction and also honors runner excludes. Runner warnings leave
+`!(...)` alone.
+
+For top-level `projects`, check `testPlan.*.fullSuiteTriggers.projects`
+first. A `true` entry inherits the project's ordered includes. Keep the
+leading `!` there to subtract files from triggers and Vitest CI path
+coverage. Moving it to `exclude` would lose that subtraction. Rule scoping
+reads `!` literally, so add a separate exclude for rules if needed.
+
+Use `src/**` or `**/dist/**` to exclude a subtree. In project rule scopes
+and check commands, `src/*.ts` includes nested files too. Commands drop
+trailing slashes, so `dist/**/`, `src/*`, `**` and `{dist/**,build/**}`
+still exclude descendants while `**/dist/`, `packages/*/dist/` and
+`{dist,build}/` miss files below the directory. For brace lists with a
+dead branch such as `{dist/**,build}/` or `{dist/**,build/}`, end each
+directory branch with `/**`. Project rule scopes keep the trailing slash.
+
 A leading `./` is ignored, so `./tests/**` matches the same files as `tests/**`,
 in the globs of runner projects and `configs`, `testPlan` environments,
 `tests.impact.alwaysIncludeTests`, `tests.impact.registries`, route coverage
@@ -161,10 +197,17 @@ Language test plans follow the same native shape. Configure
 `tests.python.packages`, `tests.go.modules`, `tests.rust.packages`,
 `tests.rails.apps`, `tests.php.apps`, `tests.java.packages`, `tests.kotlin.packages`, `tests.elixir.apps`, or `tests.dart.packages`. Empty lists disable that frontend.
 `tests plan python|go|cargo|rails|php|java|kotlin|elixir|dart` then emits `pytest` /
-`python -m unittest`, `go [-C <module>] test`, `cargo test -p`, `bin/rails test` / `rspec`,
+`python -m unittest`, `go [-C <module>] test`, `cargo test -p`, `bin/rails test` / `rspec` / `ruby -I<dir>lib -I<dir>test -e 'ARGV.shift(ARGV.length).each { |path| require File.expand_path(path) }' --`,
 `phpunit` / `php artisan test`, `mvn test [-f <package>/pom.xml] -Dtest=`,
 `gradle [-p <package>] test --tests`, `mix test <path>`, or `dart test` / `dart pub --directory <package> run test` targets. Untraceable source under those
 roots falls back to discovered tests in the owning package, module, or app.
+For `tests.rails.apps`, a directory containing `bin/rails`, `config/application.rb`, or
+`config/routes.rb` (or a subdirectory inside one) is treated as a Rails app: it uses
+suffix-only discovery (`*_spec.rb` under `spec/`, `*_test.rb` under `test/`) and runs
+Minitest files with `bin/rails test`. Without those markers, it is a standalone Minitest
+suite: discovery also matches `test/**/test_*.rb` (excluding `test_helper.rb`) and runs
+Minitest files with `ruby -I<dir>lib -I<dir>test -e 'ARGV.shift(ARGV.length).each { |path| require File.expand_path(path) }' --`
+so batched files all execute; `*_spec.rb` files stay on `rspec`.
 Each `tests.python.packages` entry also sets where absolute imports resolve; see
 [Python import roots](../../tests.md#python-import-roots).
 

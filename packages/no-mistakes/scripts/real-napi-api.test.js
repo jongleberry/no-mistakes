@@ -1,5 +1,5 @@
 const assert = require("node:assert/strict");
-const { fork } = require("node:child_process");
+const { fork, spawnSync } = require("node:child_process");
 const { once } = require("node:events");
 const { readFileSync } = require("node:fs");
 const { copyFile, cp, mkdtemp, mkdir, rm, stat, utimes } = require("node:fs/promises");
@@ -47,6 +47,69 @@ beforeAll(async () => {
     await import("../index.mjs");
   }
 });
+
+for (const [flag, value, guidance] of [
+  ["--lock-timeout", "1", /--lock-timeout.*--timeout/u],
+  ["--invocation-timeout-ms", "100", /--invocation-timeout-ms/u],
+]) {
+  test(
+    `planning-impact reports ${flag} in stderr and failure artifacts while waiting for the lock`,
+    // Planning impact artifacts are unavailable on Windows (Node cannot verify private ACLs).
+    { skip: process.platform === "win32" || !compiledAddonPath, timeout: 20_000 },
+    async () => {
+      const native = require(compiledAddonPath);
+      const root = await mkdtemp(join(tmpdir(), "planning-impact-"));
+      try {
+        const output = join(root, "output");
+        await mkdir(output, { mode: 0o700 });
+        const manifest = join(output, "changed.txt");
+        await copyFile(
+          join(repositoryRoot, "fixtures/napi/planning-impact-artifacts/changed.txt"),
+          manifest,
+        );
+        const token = await native.acquirePlanningArtifactLock(join(root, "invocation.lock"));
+        try {
+          const env = { ...process.env, NO_MISTAKES_LOCK_DIR: root };
+          delete env["CARGO_BIN_EXE_no-mistakes"];
+          const result = spawnSync(
+            process.execPath,
+            [
+              join(__dirname, "../bin/no-mistakes.js"),
+              "planning-impact",
+              "--changed-files",
+              manifest,
+              "--output-dir",
+              output,
+              flag,
+              value,
+            ],
+            {
+              cwd: fixtureRoot,
+              encoding: "utf8",
+              timeout: 10_000,
+              env,
+            },
+          );
+          assert.ifError(result.error);
+          assert.equal(result.status, 1, result.stderr);
+          assert.match(result.stderr, guidance);
+          assert.doesNotMatch(
+            result.stderr,
+            /lockTimeout|invocationTimeoutMs|\btimeout in seconds/u,
+          );
+          const diagnostic = result.stderr.slice(result.stderr.lastIndexOf("Error: "));
+          for (const report of ["dependencies", "dependents", "symbols", "plan"]) {
+            assert.equal(readFileSync(join(output, `${report}.stderr`), "utf8"), diagnostic);
+          }
+        } finally {
+          await native.releasePlanningArtifactLock(token);
+        }
+      } finally {
+        await rm(root, { recursive: true, force: true });
+      }
+    },
+  );
+}
 
 test(
   "compiled async N-API dependencies API matches the CLI fixture contract",
@@ -388,5 +451,6 @@ require("./api-tests/kotlin-jvm-native");
 require("./api-tests/resource-paths-native");
 require("./api-tests/json-types-native");
 require("./api-tests/vitest-directory-native");
+require("./api-tests/component-imports-native");
 
 require("./api-tests/native-plan-selectors");

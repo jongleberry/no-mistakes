@@ -115,3 +115,9 @@ fn runner_glob_preset_only_requires_literal_configs() {
         &[("mixed_paths", root, PathBuf::new())],
     );
 }
+
+#[test]
+fn test_pattern_warnings_precede_exclusions() {
+    let root = rules_path(RULE, "fixture", "test-patterns");
+    assert_saved_fixture("test_pattern_warnings", &[("mixed", root, PathBuf::new())]);
+}

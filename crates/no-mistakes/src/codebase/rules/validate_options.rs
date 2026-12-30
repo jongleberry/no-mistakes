@@ -6,38 +6,33 @@ use locations::display_config_path;
 use std::collections::BTreeSet;
 use std::path::Path;
 
-pub(crate) use no_mistakes_rule_kernel::validate_options::{finish, format_invalid_option};
+pub use no_mistakes_rule_kernel::validate_options::{finish, format_invalid_option};
 use no_mistakes_rule_kernel::validate_options::{semantic_option_path, NoOptions};
 
 mod allow_shrink;
 pub use allow_shrink::validate as validate_allow_shrink;
 mod applications;
-pub(super) use applications::{
-    collect_config_errors, indexed_rule_applications, push_application_errors,
-};
+#[doc(hidden)]
+pub use applications::{collect_config_errors, indexed_rule_applications, push_application_errors};
 
 mod compiled;
 mod compiled_misc;
 mod locations;
 mod message;
 mod no_options;
-mod postgres;
-mod postgres_compiled;
-mod postgres_dispatch;
 mod rule_paths;
 mod selectors;
 mod standard;
 mod targets;
 mod workflow;
 
-mod postgres_sql;
 mod session;
 
-pub(in crate::codebase::rules) use postgres_dispatch::validate_postgres_rule;
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-use postgres_dispatch::POSTGRES_VALIDATORS;
-
 pub use session::validate_rule_options_for_session;
+#[doc(hidden)]
+pub fn validate_low_alias(rule: &RuleDef) -> Result<()> {
+    crate::config::v2::validate_low_alias(rule)
+}
 pub use targets::rule_target_errors;
 pub(super) use targets::ASSERT_NO_FETCH;
 

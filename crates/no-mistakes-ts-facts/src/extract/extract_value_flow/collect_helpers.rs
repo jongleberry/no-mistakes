@@ -29,7 +29,7 @@ impl ImportCollector {
         );
         for declarator in &declaration.declarations {
             self.record_value_binding(declarator, immutable);
-            self.note_identifier_local(declaration.kind, declarator);
+            self.note_identifier_local(declaration.kind, declaration.declare, declarator);
             // `const { sort } = options` reads a member, as `options.sort` does.
             if let (BindingPattern::ObjectPattern(_), Some(init)) =
                 (&declarator.id, &declarator.init)

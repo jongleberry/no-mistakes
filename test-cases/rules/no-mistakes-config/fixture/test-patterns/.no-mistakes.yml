@@ -1,0 +1,62 @@
+projects:
+  app:
+    include: ["src/*.ts", "!**/*.spec.ts"]
+    exclude: ["src/"]
+  triggered:
+    root: "."
+    include: ["src/**/*.ts", "!**/*.spec.ts"]
+    exclude: ["dist/**/"]
+testPlan:
+  vitest:
+    fullSuiteTriggers:
+      projects:
+        triggered: true
+checks:
+  commands:
+    - name: verify
+      command: ["verify"]
+      include: ["src/*.ts", "!**/*.spec.ts"]
+      exclude:
+        - "src/"
+        - "dist/**/"
+        - "src/*/"
+        - "**/"
+        - "**/dist/"
+        - "packages/*/dist/"
+        - "*/generated/"
+        - "{dist,build}/"
+        - "{dist/**,build}/"
+        - "{dist/**,build/}"
+        - "dist/**"
+        - "src/*"
+        - "**"
+        - "{dist/**,build/**}"
+        - "{dist/**,build/**}/"
+tests:
+  vitest:
+    projects:
+      unit:
+        include: ["./src/**/*.test.ts", "!**/skip.test.ts", "typo/*.test.ts", "src/**/@(a|b).test.ts", "src/*.test.ts", "src/**/@(a|b.test.ts"]
+        exclude: ["src/**"]
+  bun:
+    projects:
+      unit:
+        include: ["src/*.test.ts", "!**/skip.test.ts"]
+        exclude: ["src/**"]
+  dotnet:
+    projects:
+      unit:
+        project: Unit.csproj
+        include: ["legacy/*.cs"]
+  playwright:
+    testInclude: ["**/*.test.ts", "missing/*.spec.ts", "!**/*.spec.ts"]
+    testExclude: ["**/*.ts"]
+  impact:
+    alwaysIncludeTests: ["./src/nested/a.test.ts", "old/**", "!**/*.spec.ts"]
+rules:
+  - rule: integration-test-no-mocks
+    tests: {bun: [unit]}
+changes:
+  categories:
+    sample:
+      tests: ["./src/**/*.ts", "gone/*.ts", "!**/*.spec.ts"]

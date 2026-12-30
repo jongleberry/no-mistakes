@@ -3,13 +3,13 @@ use crate::config::v2::schema::{EffectKindConfig, EffectTargetConfig};
 use crate::fx::FxHashMap;
 
 /// Index configured provenance once; consumers project the canonical call sites.
-pub(crate) struct EffectProvenance {
+pub struct EffectProvenance {
     typed: FxHashMap<(String, String), EffectTargetConfig>,
     members: FxHashMap<(String, String, String), EffectTargetConfig>,
 }
 
 impl EffectProvenance {
-    pub(crate) fn new(config: &EffectKindConfig, categories: &[String]) -> Self {
+    pub fn new(config: &EffectKindConfig, categories: &[String]) -> Self {
         let selected = |category: &Option<String>| {
             categories.is_empty()
                 || category
@@ -54,7 +54,7 @@ impl EffectProvenance {
         self.typed.is_empty() && self.members.is_empty()
     }
 
-    pub(crate) fn match_site(&self, site: &ResolvedCallSite) -> Option<&EffectTargetConfig> {
+    pub fn match_site(&self, site: &ResolvedCallSite) -> Option<&EffectTargetConfig> {
         site.typed_from
             .iter()
             .find_map(|origin| self.typed.get(origin))
@@ -80,7 +80,7 @@ impl EffectProvenance {
     }
 }
 
-pub(crate) fn validate(config: &EffectKindConfig, kind: &str) -> anyhow::Result<()> {
+pub fn validate(config: &EffectKindConfig, kind: &str) -> anyhow::Result<()> {
     anyhow::ensure!(
         config
             .typed_executors

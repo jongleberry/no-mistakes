@@ -7,14 +7,11 @@ mod sort;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum EdgeKind {
-    /// Statically resolved lexical function invocation. This opt-in edge is
-    /// intentionally excluded from the default graph until callers request it.
+    /// Statically resolved lexical function invocation. Opt-in.
     Call,
     /// Explicit configured producer dispatch to an assertion owner. Opt-in.
     AssertionOwner,
-    /// Statically resolved class `extends` relationship: derived class ->
-    /// base class. Nothing is invoked at an `extends` clause, so this is not a
-    /// `Call`. Opt-in like `Call`, and excluded from the default graph.
+    /// Statically resolved class `extends` relationship: derived -> base. Opt-in.
     Extends,
     /// Regular TS/JS static import.
     Import,
@@ -62,6 +59,8 @@ pub enum EdgeKind {
     WorkspaceImport,
     /// Type-only cross-workspace package import.
     WorkspaceTypeImport,
+    /// Emitted JS file -> TS/JS source file (via tsconfig rootDir/outDir).
+    EmittedOutput,
     /// Dependency declared in a package.json dependency field.
     PackageDependency,
     /// CI workflow invokes a binary: `*.yml` → `src/bin/*.rs`.
@@ -78,6 +77,8 @@ pub enum EdgeKind {
     AssetImport,
     /// File that TS/JS reads or globs, or names with a literal `new URL("./x", import.meta.url)`.
     Resource,
+    /// Declared generated output file → generator input file.
+    GeneratedSource,
     /// React component render relationship: parent component file → rendered child component file.
     ReactRender,
     /// Playwright selector coverage: test file → app/component file matched by selector analysis.
@@ -134,9 +135,7 @@ pub enum EdgeKind {
     WorkflowRun,
     /// An upload-artifact step produces an artifact consumed by a download step.
     WorkflowArtifact,
-    /// A Vitest test file depends on a project setup module. The direction is
-    /// deliberately test → setup so reverse impact traversal reaches the
-    /// owning tests after following ordinary setup-module imports.
+    /// Vitest test -> setup module (so reverse impact reaches owning tests).
     VitestSetup(VitestSetupField),
     /// Playwright spec → tests in a statically named prerequisite project.
     PlaywrightProjectDependency,
@@ -172,6 +171,7 @@ impl EdgeKind {
             Self::MarkdownLink => Some("md"),
             Self::WorkspaceImport => Some("workspace"),
             Self::WorkspaceTypeImport => Some("workspace-type-import"),
+            Self::EmittedOutput => Some("emitted-output"),
             Self::PackageDependency => Some("package"),
             Self::CiInvocation => Some("ci"),
             Self::VitestSetup(_) => Some("vitest-setup"),

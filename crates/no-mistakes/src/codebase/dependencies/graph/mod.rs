@@ -59,11 +59,10 @@ include!("selector_folded_dynamic_imports.rs");
 include!("vitest_setup_project.rs");
 include!("builder.rs");
 include!("import_targets.rs");
-#[path = "import_targets_lookup.rs"]
 mod import_targets_lookup;
-pub(crate) use import_targets_lookup::SupplementalImportKind;
-mod vitest_import_calls;
-pub(crate) use vitest_import_calls::{vitest_import_calls, VitestReceiver};
+pub use import_targets_lookup::SupplementalImportKind;
+pub mod vitest_import_calls;
+pub use vitest_import_calls::{vitest_import_calls, VitestReceiver};
 include!("builder_class_ancestry.rs");
 include!("builder_session.rs");
 include!("builder_check_facts.rs");
@@ -107,10 +106,10 @@ include!("bfs.rs");
 include!("sort.rs");
 include!("edge_import_reachability_scopes.rs");
 include!("edge_import_reachability.rs");
-#[path = "edge_import_operations.rs"]
 mod edge_import_operations;
 use edge_import_operations::for_each_import_operation;
 include!("edge_imports.rs");
+include!("edge_emitted_outputs.rs");
 include!("edge_calls.rs");
 include!("root_mocks.rs");
 include!("root_mocks_finish.rs");
@@ -171,6 +170,7 @@ include!("edge_playwright_http_process.rs");
 include!("edge_react.rs");
 include!("edge_resource_types.rs");
 include!("edge_resources.rs");
+include!("edge_generated_sources.rs");
 include!("edge_resource_resolution.rs");
 include!("edge_dotnet_scope.rs");
 include!("edge_dotnet_diagnostics.rs");
@@ -186,15 +186,12 @@ include!("symbol_index.rs");
 include!("symbol_index_intern.rs");
 include!("symbol_index_build.rs");
 include!("symbol_index_readers.rs");
-impl DepGraph {
-    #[doc(hidden)]
-    pub fn rust_test_facts(&self) -> &rust_test_facts::RustTestFacts {
-        &self.rust_test_facts
-    }
-}
 #[cfg(any(test, feature = "test-support"))]
 include!("raw_maps.rs");
 #[cfg(test)]
-pub(crate) mod test_support;
+pub mod test_support;
+#[cfg(all(not(test), feature = "test-support"))]
+#[path = "test_support/external.rs"]
+pub mod test_support;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

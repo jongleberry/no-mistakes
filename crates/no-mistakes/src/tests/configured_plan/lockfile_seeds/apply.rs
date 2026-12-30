@@ -20,7 +20,8 @@ pub(in crate::tests::configured_plan) struct LockfileSeedSelection<'a> {
 
 /// Merge lockfile-seeded candidates into `selected_map` and `group_results`, or return
 /// a full-suite fallback plan when `global_config_fallback` is set and there are
-/// genuinely untraceable tooling deps.
+/// genuinely untraceable tooling deps. Gaps from `uv.lock`, `poetry.lock`, and
+/// `composer.lock` never return a full-suite plan.
 pub(in crate::tests::configured_plan) fn apply_lockfile_seeds(
     seed_result: LockfileSeedResult,
     application: LockfileSeedApplication<'_>,
@@ -39,27 +40,32 @@ pub(in crate::tests::configured_plan) fn apply_lockfile_seeds(
         used,
         group_results,
     } = selection;
-    if !seed_result.untraceable_dependencies.is_empty() && global_config_fallback {
-        let dependency = &seed_result.untraceable_dependencies[0];
-        let changed_file = crate::config::resolve(root, Path::new(&dependency.lockfile));
-        let msg = format!(
-            "`{}` changed transitive dependency `{}`; falling back to full test suite",
-            dependency.lockfile, dependency.package_name,
-        );
-        let mut plan = fallback_plan(
-            root,
-            all_tests,
-            FallbackRequest {
-                group_type: "dependencies",
-                via: "transitive dependency",
-                changed_file: Some(&changed_file),
-                limit: global_limit,
-                has_limit: has_global_limit,
-                reason: msg,
-            },
-        );
-        super::super::attach_targets(&mut plan, root, discovered_tests);
-        return Ok(Some(plan));
+    if global_config_fallback {
+        if let Some(dependency) = seed_result
+            .untraceable_dependencies
+            .iter()
+            .find(|dep| crate::tests::lockfile_changes::native_framework(&dep.lockfile).is_none())
+        {
+            let changed_file = crate::config::resolve(root, Path::new(&dependency.lockfile));
+            let msg = format!(
+                "`{}` changed transitive dependency `{}`; falling back to full test suite",
+                dependency.lockfile, dependency.package_name,
+            );
+            let mut plan = fallback_plan(
+                root,
+                all_tests,
+                FallbackRequest {
+                    group_type: "dependencies",
+                    via: "transitive dependency",
+                    changed_file: Some(&changed_file),
+                    limit: global_limit,
+                    has_limit: has_global_limit,
+                    reason: msg,
+                },
+            );
+            super::super::attach_targets(&mut plan, root, discovered_tests);
+            return Ok(Some(plan));
+        }
     }
     let mut max_to_add = if has_global_limit {
         global_limit.saturating_sub(used.len())

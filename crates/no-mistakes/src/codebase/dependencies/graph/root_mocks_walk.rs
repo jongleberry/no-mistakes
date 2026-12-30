@@ -1,5 +1,5 @@
 impl DepGraph {
-    pub(crate) fn call_source_nodes_with_root_mocks(
+    pub fn call_source_nodes_with_root_mocks(
         &self,
         roots: &[NodeId],
         max_depth: Option<usize>,

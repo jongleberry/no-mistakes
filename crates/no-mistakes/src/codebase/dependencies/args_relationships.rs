@@ -19,6 +19,7 @@ pub enum RelationshipArg {
     ImportRequire,
     RouteImport,
     Workspace,
+    EmittedOutput,
     Package,
     Test,
     Route,
@@ -49,6 +50,7 @@ pub enum RelationshipArg {
     Elixir,
     Dart,
     Resource,
+    GeneratedSource,
     Trpc,
     All,
 }
@@ -103,6 +105,7 @@ impl RelationshipArg {
             Self::ImportRequire => "import-require",
             Self::RouteImport => "route-import",
             Self::Workspace => "workspace",
+            Self::EmittedOutput => "emitted-output",
             Self::Package => "package",
             Self::Test => "test",
             Self::Route => "route",
@@ -114,6 +117,7 @@ impl RelationshipArg {
             Self::Asset => "asset",
             Self::React => "react",
             Self::Resource => "resource",
+            Self::GeneratedSource => "generated-source",
             Self::All => "all",
             _ => unreachable!("workflow and language relationships are handled first"),
         }

@@ -69,6 +69,7 @@ test("reverse query declarations export bounded collection diagnostics", () => {
   for (const reason of [
     "operational-error",
     "parse-error",
+    "component-resource-gap",
     "missing-facts",
     "missing-symbols",
     "computed-created-require",
@@ -90,6 +91,14 @@ test("reverse query declarations export bounded collection diagnostics", () => {
   const deadExport = /^export interface DeadExportResult \{([^}]+)\}/m.exec(declarations);
   assert.ok(deadExport);
   assert.match(deadExport[1], /^  uncertain\?: boolean;$/m);
+  assert.match(deadExport[1], /^  generated\?: boolean;$/m);
+  const deadExports =
+    /^export interface DeadExportsResult extends QueryDiagnostics \{([^}]+)\}/m.exec(declarations);
+  assert.ok(deadExports);
+  assert.match(deadExports[1], /^  generated\?: boolean;$/m);
+  const traversal = readFileSync(join(packageRoot, "traversal-types.d.ts"), "utf8");
+  assert.ok(traversal.includes('| "generated-source"'));
+  assert.ok(traversal.includes('| "emitted-output"'));
   const callSite = /^export interface CallSite \{([^}]+)\}/m.exec(declarations);
   assert.ok(callSite);
   const members = callSite[1].replace(/\/\*[\s\S]*?\*\/|\/\/[^\r\n]*/g, "");

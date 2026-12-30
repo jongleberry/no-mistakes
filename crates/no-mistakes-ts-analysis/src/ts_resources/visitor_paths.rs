@@ -69,6 +69,26 @@ impl ResourceVisitor<'_> {
         cwd.transpose()
     }
 
+    pub(super) fn static_proto_path(&self, expr: &Expression<'_>) -> Option<ResourcePath> {
+        let value = match expr {
+            Expression::ParenthesizedExpression(inner) => {
+                return self.static_proto_path(&inner.expression)
+            }
+            Expression::Identifier(_) => self.directory_path(expr)?,
+            Expression::CallExpression(_) => match self.directory_path(expr) {
+                Some(value) => value,
+                None => return self.static_resource_expression(expr),
+            },
+            // import.meta.dirname alone is a glob cwd, not a contract file.
+            Expression::StaticMemberExpression(_) => return None,
+            _ => return self.static_resource_expression(expr),
+        };
+        Some(ResourcePath {
+            value,
+            base: ResourcePathBase::SourceModule,
+        })
+    }
+
     fn static_resource_expression(&self, expression: &Expression<'_>) -> Option<ResourcePath> {
         match expression {
             Expression::StringLiteral(value) => Some(ResourcePath {

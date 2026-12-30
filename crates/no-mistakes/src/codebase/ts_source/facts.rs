@@ -16,8 +16,9 @@ mod cache_types;
 mod call_demand;
 mod call_demand_injected;
 mod demand_vec;
+pub use call_demand::VitestReceiverRef;
 pub(crate) use call_demand::{
-    classify_vitest_receiver_ref, ImportReachability, VitestImportReceiver, VitestReceiverRef,
+    classify_vitest_receiver_ref, ImportReachability, VitestImportReceiver,
 };
 pub use demand_vec::DemandVec;
 #[doc(hidden)]
@@ -33,8 +34,8 @@ pub(crate) use no_mistakes_ts_analysis::call_sites;
 pub use sql_relations::SqlRelationTargets;
 pub(crate) use string_literals::collect as collect_string_literals;
 pub use string_literals::StringLiteralFact;
-mod collect;
-pub(crate) mod cross_module;
+pub(crate) mod collect;
+pub mod cross_module;
 pub(crate) mod domain;
 mod map;
 mod map_iter;
@@ -74,15 +75,15 @@ pub struct TsFileFacts {
     /// Parser diagnostic for this source file. Facts may contain the parser's
     /// recovered AST, but consumers that require sound syntax can reject it.
     pub parse_error: Option<String>,
-    /// Whether [`Self::parse_error`] came from a parser panic rather than a
-    /// recoverable diagnostic. Such partial facts must not answer sound
-    /// symbol queries.
+    /// A parser panic prevents sound symbol queries even with recovered facts.
     pub fatal_parse_error: bool,
     pub source: Option<std::sync::Arc<str>>,
     pub string_literals: Option<Arc<Vec<StringLiteralFact>>>,
     pub erased_imports: no_mistakes_ts_facts::erased_imports::Candidates,
     pub static_calls: Option<Arc<Vec<static_calls::StaticCallFact>>>,
     pub(crate) sql_relations: Option<Arc<Vec<sql_relations::SqlRelationFact>>>,
+    pub(crate) angular_resources: Vec<String>,
+    pub(crate) component_resource_gap: Option<String>,
     pub imports: Vec<ExtractedImport>,
     /// Sorted indices into imports evaluated on instance construction.
     pub instance_field_imports: Vec<usize>,
@@ -144,7 +145,7 @@ pub struct TsFileFacts {
     pub(crate) inert_module_body: bool,
     pub(crate) has_goto_member: bool,
     pub symbols: Option<Arc<FileSymbols>>,
-    pub(crate) cross_module: Option<Arc<cross_module::FileFacts>>,
+    pub cross_module: Option<Arc<cross_module::FileFacts>>,
     pub route_refs: Vec<RouteRef>,
     pub route_helpers: Vec<RouteHelper>,
     pub route_helper_imports: Vec<RouteHelperImport>,
@@ -168,16 +169,13 @@ pub struct TsFileFacts {
     pub next_mappings:
         Option<Box<no_mistakes_playwright::nextjs_redirect_destinations::mappings::Mappings>>,
 }
-
 include!("facts/slots.rs");
-
 impl TsFileFacts {
     pub fn cached_dynamic_import_reachers(&self) -> Option<&std::collections::HashSet<CallableId>> {
         let reachability = self.call_demand.import_reachability.as_ref()?;
         Some(&reachability.dynamic_import_reachers)
     }
 }
-
 #[derive(Clone)]
 pub struct TsFactMap {
     pub(crate) integration_route_links:

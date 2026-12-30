@@ -34,7 +34,7 @@ pub struct PostgresFileFacts {
     pub query_annotation_heads: Option<Arc<query_annotation::heads::AnnotationHeads>>,
     pub lock_reason_syntax: Option<LockReasonSyntax>,
     pub sql_identifier_syntax: sql_identifier_syntax::FileFacts,
-    pub(crate) raw_sql_literals: Vec<(
+    pub raw_sql_literals: Vec<(
         Vec<no_mistakes_postgres_engine::sql_statement_policy::RawSqlExemptCall>,
         Vec<super::super::raw_sql_literals::RawSqlLiteralSite>,
     )>,
@@ -65,7 +65,7 @@ impl PostgresFileFacts {
         Arc::make_mut(&mut self.embedded_sql[index].1)
     }
 
-    pub(crate) fn into_payload(self) -> FilePayload {
+    pub fn into_payload(self) -> FilePayload {
         std::sync::OnceLock::from(Box::new(self) as Box<dyn std::any::Any + Send + Sync>)
     }
 }
@@ -77,7 +77,7 @@ impl CheckFileFacts {
         self.postgres_mut().embedded_mut(index)
     }
 
-    pub(crate) fn postgres_if_present(&self) -> Option<&PostgresFileFacts> {
+    pub fn postgres_if_present(&self) -> Option<&PostgresFileFacts> {
         self.postgres_file
             .get()
             .map(|facts| facts.downcast_ref().expect("Postgres file fact payload"))

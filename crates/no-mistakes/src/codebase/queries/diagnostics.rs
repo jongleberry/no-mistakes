@@ -138,6 +138,9 @@ fn incomplete_reason(facts: Option<&TsFileFacts>) -> Option<(Reason, String)> {
     if facts.fatal_parse_error {
         return Some((Reason::ParseError, "Fatal parser failure".into()));
     }
+    if let Some(error) = &facts.component_resource_gap {
+        return Some((Reason::ComponentResourceGap, without_file(error)));
+    }
     if facts.symbols.is_none() {
         return Some((
             Reason::MissingSymbols,
@@ -174,7 +177,7 @@ const INCOMPLETE_CJS_EXPORTS_MESSAGE: &str =
 
 mod computed;
 mod versioned;
-pub(crate) use computed::{glob_may_load, may_load};
+pub use computed::{glob_may_load, may_load};
 mod reason;
 pub(crate) use reason::Reason;
 

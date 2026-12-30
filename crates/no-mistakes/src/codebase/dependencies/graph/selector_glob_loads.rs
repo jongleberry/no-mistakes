@@ -9,9 +9,9 @@ struct GlobLoads {
 }
 
 /// The part of a glob in `importer` whose matches cannot be named.
-pub(crate) struct UnreadGlob {
-    pub(crate) importer: PathBuf,
-    pub(crate) glob: crate::codebase::dependencies::extract::ComputedGlob,
+pub struct UnreadGlob {
+    pub importer: PathBuf,
+    pub glob: crate::codebase::dependencies::extract::ComputedGlob,
 }
 
 impl GlobLoads {
@@ -28,16 +28,16 @@ impl DepGraph {
     /// Files whose `import.meta.glob` loads the module of `export` as a whole.
     /// They are kept apart from `SymbolImport` edges: a glob in a test loads
     /// every export, but does not show that the test is about each of them.
-    pub(crate) fn glob_readers(&self, export: &NodeId) -> impl Iterator<Item = &PathBuf> {
+    pub fn glob_readers(&self, export: &NodeId) -> impl Iterator<Item = &PathBuf> {
         let readers = &self.selector_import_sites.glob_loads.readers;
         readers.get(export).into_iter().flatten()
     }
 
-    pub(crate) fn unknown_glob_loads(&self) -> &[(PathBuf, usize, &'static str)] {
+    pub fn unknown_glob_loads(&self) -> &[(PathBuf, usize, &'static str)] {
         &self.selector_import_sites.glob_loads.unknown
     }
 
-    pub(crate) fn unread_globs(&self) -> &[UnreadGlob] {
+    pub fn unread_globs(&self) -> &[UnreadGlob] {
         &self.selector_import_sites.glob_loads.unread
     }
 }
@@ -151,7 +151,8 @@ fn may_match_code(pattern: &str) -> bool {
     })
 }
 
-pub(crate) fn glob_may_match_code(glob: &no_mistakes_ts_facts::extract::ComputedGlob) -> bool {
+#[doc(hidden)]
+pub fn glob_may_match_code(glob: &no_mistakes_ts_facts::extract::ComputedGlob) -> bool {
     glob.patterns.is_empty() || glob.patterns.iter().any(|raw| may_match_code(raw))
 }
 

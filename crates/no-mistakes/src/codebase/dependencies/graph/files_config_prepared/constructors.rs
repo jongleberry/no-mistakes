@@ -24,26 +24,27 @@ impl PreparedGraphConfig {
             .is_some_and(|options| options.project_route_globset.is_some())
     }
 
+    /// True when configuration can expose TypeScript or JavaScript server
+    /// routes to a native HTTP client.
+    pub(crate) fn has_ts_route_targets(&self) -> bool {
+        self.options.as_ref().is_some_and(|options| {
+            options.project_route_globset.is_some()
+                || (resolved_backend_pattern(options).is_some()
+                    && resolved_backend_register_object(options).is_some())
+                || !options.route.frontend_root.is_empty()
+        })
+    }
+
     /// True when configuration lets a Swift HTTP call resolve to a non-Swift
     /// route: configured project or backend routes, a Next.js frontend root,
     /// or another language's configured frontend. .NET routes depend on
     /// extracted facts and are decided separately.
     pub(crate) fn has_non_swift_route_targets_configured(&self) -> bool {
-        let Some(options) = self.options.as_ref() else {
-            return false;
-        };
-        if options.project_route_globset.is_some() {
-            return true;
-        }
-        if resolved_backend_pattern(options).is_some()
-            && resolved_backend_register_object(options).is_some()
-        {
-            return true;
-        }
-        if !options.route.frontend_root.is_empty() {
-            return true;
-        }
-        !config_is_empty(&lang_config_from_options(options))
+        self.has_ts_route_targets()
+            || self
+                .options
+                .as_ref()
+                .is_some_and(|options| !config_is_empty(&lang_config_from_options(options)))
     }
 
     /// Mirror of the graph's route-file eligibility: without configured

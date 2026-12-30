@@ -43,11 +43,13 @@ fn edge_kind_str_all_variants() {
         EdgeKind::WorkspaceTypeImport.as_str(),
         "workspace-type-import"
     );
+    assert_eq!(EdgeKind::EmittedOutput.as_str(), "emitted-output");
     assert_eq!(EdgeKind::PackageDependency.as_str(), "package");
     assert_eq!(EdgeKind::CiInvocation.as_str(), "ci");
     assert_eq!(EdgeKind::HttpCall.as_str(), "http");
     assert_eq!(EdgeKind::ProcessSpawn.as_str(), "process");
     assert_eq!(EdgeKind::AssetImport.as_str(), "asset");
+    assert_eq!(EdgeKind::GeneratedSource.as_str(), "generated-source");
     assert_eq!(EdgeKind::ReactRender.as_str(), "react-render");
     assert_eq!(EdgeKind::Selector.as_str(), "selector");
     assert_eq!(EdgeKind::SwiftImport.as_str(), "swift-import");
@@ -87,6 +89,7 @@ fn serialized_edge_kinds_are_documented() {
         EdgeKind::MarkdownLink,
         EdgeKind::WorkspaceImport,
         EdgeKind::WorkspaceTypeImport,
+        EdgeKind::EmittedOutput,
         EdgeKind::PackageDependency,
         EdgeKind::CiInvocation,
         EdgeKind::HttpCall,
@@ -94,6 +97,7 @@ fn serialized_edge_kinds_are_documented() {
         EdgeKind::UnreadableLaunch,
         EdgeKind::AssetImport,
         EdgeKind::Resource,
+        EdgeKind::GeneratedSource,
         EdgeKind::ReactRender,
         EdgeKind::Selector,
         EdgeKind::DotnetUsing,
@@ -165,6 +169,7 @@ fn serialized_edge_kinds_are_documented() {
             | EdgeKind::MarkdownLink
             | EdgeKind::WorkspaceImport
             | EdgeKind::WorkspaceTypeImport
+            | EdgeKind::EmittedOutput
             | EdgeKind::PackageDependency
             | EdgeKind::CiInvocation
             | EdgeKind::HttpCall
@@ -172,6 +177,7 @@ fn serialized_edge_kinds_are_documented() {
             | EdgeKind::UnreadableLaunch
             | EdgeKind::AssetImport
             | EdgeKind::Resource
+            | EdgeKind::GeneratedSource
             | EdgeKind::ReactRender
             | EdgeKind::Selector
             | EdgeKind::DotnetUsing

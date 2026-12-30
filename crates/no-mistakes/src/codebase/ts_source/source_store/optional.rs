@@ -6,10 +6,8 @@ use std::sync::Arc;
 
 impl SourceStore {
     /// Read through a prepared store, or a one-file store when tests omit a session.
-    pub(crate) fn read_prepared_or_open(
-        sources: Option<&Self>,
-        path: &Path,
-    ) -> super::SourceReadOutcome {
+    #[doc(hidden)]
+    pub fn read_prepared_or_open(sources: Option<&Self>, path: &Path) -> super::SourceReadOutcome {
         let read = |store: &Self| {
             if crate::codebase::dependencies::extract::is_indexable(path) {
                 store.read_source_path(path)
@@ -55,7 +53,7 @@ impl SourceStore {
     }
 
     /// Parse JSON through a prepared store, or a one-file store when tests omit a session.
-    pub(crate) fn parse_json_optional(
+    pub fn parse_json_optional(
         sources: Option<&Self>,
         path: &Path,
     ) -> Option<Arc<serde_json::Value>> {

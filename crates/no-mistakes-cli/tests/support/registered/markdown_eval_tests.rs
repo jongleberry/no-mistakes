@@ -1,4 +1,3 @@
-use crate::registration::quality::markdown::eval_tests::check_with_files_and_sources;
 use crate::{codebase, config};
 use codebase::rules::{source_store_for_files, RuleFinding};
 use codebase::ts_source::{discover_files, relative_slash_path};
@@ -6,6 +5,7 @@ use config::v2::{
     schema::{RuleDef, RuleScope},
     NoMistakesConfig,
 };
+use no_mistakes_register_quality::markdown::eval_tests::check_with_files_and_sources;
 use no_mistakes_rules_quality::markdown_eval_tests::{Options, RULE_ID};
 use std::path::{Path, PathBuf};
 

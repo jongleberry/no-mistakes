@@ -1,5 +1,10 @@
 # `no-mistakes dependencies`
 
+For a root listed in the index or `HEAD` but absent from the working tree,
+check `diagnostics` for `missing-traversal-root`. Its `file` identifies the
+missing path. Restore it, include it in the sparse checkout or query the new
+name after a rename. An empty `files` list cannot rule out dependencies.
+
 A workspace value import can reach two files. The TypeScript target supplies
 the compiler's view of the package, and the runtime entry supplies the code
 that executes. For example, a package with both `main` and `module` can expose

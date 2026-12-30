@@ -148,8 +148,8 @@ impl LinkedInputs {
     }
 
     fn sorted_directories(&self) -> Vec<(&PathBuf, &PathBuf)> {
-        #[cfg(test)]
-        tests::DIRECTORY_SORTS.with(|count| count.set(count.get() + 1));
+        #[cfg(any(test, feature = "test-instrumentation"))]
+        probe::DIRECTORY_SORTS.with(|count| count.set(count.get() + 1));
         let mut directories: Vec<_> = self
             .links
             .iter()
@@ -162,3 +162,7 @@ impl LinkedInputs {
 
 #[path = "linked_aliases.rs"]
 mod aliases;
+
+#[cfg(any(test, feature = "test-instrumentation"))]
+#[path = "linked_alias_probe.rs"]
+mod probe;

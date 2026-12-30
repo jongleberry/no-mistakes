@@ -197,7 +197,9 @@ gaps remain visible so callers can tell why selection expanded. Playwright
 matcher validation covers projects added by this fallback.
 
 `tests plan dotnet` without `--direct-test-owner` and `impacted-checks`
-emit the `unaccounted-change` warning for files copied to output by a project.
+emit the `unaccounted-change` warning for copied files and explicit embedded
+resources. For `EmbeddedResource Include`, the assembly contains the input
+even without `CopyToOutputDirectory`.
 A literal or wildcard `Include` or `Update` on `None`, `Content`, or
 `EmbeddedResource` with `CopyToOutputDirectory` as an attribute or child
 element selects the project’s tests through dependencies. A linked item uses

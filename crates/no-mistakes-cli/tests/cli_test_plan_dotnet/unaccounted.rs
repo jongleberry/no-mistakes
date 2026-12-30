@@ -96,6 +96,7 @@ fn copied_data_selects_only_the_copying_project_and_warns_once_per_input() {
         "suite/data/runtime/changed.json",
         "suite/data/static.json",
         "suite/data/tea.json",
+        "suite/data/price.txt",
         "coffee.json",
         "suite/data/glob/nested/oolong.json",
         "linked/nested/chai.json",

@@ -61,7 +61,9 @@ fn copy_item(item: Node<'_, '_>) -> Option<CopyPattern> {
         (
             paths,
             CopyAction::Include {
-                copies: copies_to_output(item),
+                // Embedded resources travel inside the assembly even when
+                // MSBuild never copies a loose file to the output directory.
+                copies: kind == "EmbeddedResource" || copies_to_output(item),
             },
         )
     } else {

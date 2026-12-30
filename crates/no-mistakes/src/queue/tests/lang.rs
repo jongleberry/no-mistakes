@@ -170,6 +170,14 @@ fn symfony_handlers_match_only_their_messages() {
         "parent-invoke",
         "external-handles",
         "conditional",
+        "implements",
+        "extends",
+        "constant",
+        "inherited",
+        "envelope",
+        "wrap",
+        "local",
+        "case",
         "anonymous",
         "enum",
         "trait-precedence",
@@ -192,10 +200,38 @@ fn symfony_handlers_match_only_their_messages() {
             report.workers.len(),
             match case {
                 "multiple" | "method-pair" => 2,
-                "unknown-method" | "missing-method" => 0,
+                "missing-method" => 0,
                 _ => 1,
             },
             "{case}"
         );
+    }
+}
+
+#[test]
+fn symfony_opaque_messages_abstain_only_on_the_opposite_side() {
+    for case in [
+        "opaque-dispatch",
+        "reassigned",
+        "opaque-handler",
+        "opaque-selector",
+    ] {
+        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/server-queues-lang")
+            .join(format!("symfony-{case}"));
+        let report = analyze_project(&root, None, &[]).unwrap();
+        let notes: Vec<_> = report
+            .diagnostics
+            .iter()
+            .filter(|note| note.kind == crate::queue::DiagnosticKind::PolicyNote)
+            .collect();
+        assert_eq!(notes.len(), 1, "{case}");
+        if matches!(case, "opaque-handler" | "opaque-selector") {
+            assert!(report.workers.is_empty());
+            assert!(report.check.is_empty());
+        } else {
+            assert_eq!(report.check.len(), 1, "{case}");
+            assert_eq!(report.check[0].job.as_deref(), Some("App.Missing"));
+        }
     }
 }

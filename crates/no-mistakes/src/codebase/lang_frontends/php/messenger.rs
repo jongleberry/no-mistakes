@@ -24,6 +24,7 @@ pub(super) fn link(facts: &mut LangFactMap, declarations: &Declarations) {
                 .get(name)
         };
         let mut messages = BTreeSet::new();
+        let mut unknown = BTreeSet::new();
         for ty in names.messenger.values().filter(|ty| !ty.is_trait) {
             let methods = methods(ty, &lookup, &mut BTreeSet::new());
             let mut registered = false;
@@ -39,10 +40,15 @@ pub(super) fn link(facts: &mut LangFactMap, declarations: &Declarations) {
                     }
                     HandlerTarget::Method(name) => {
                         if let Some(method) = methods.get(name.as_str()) {
+                            if method.messages.is_empty() {
+                                unknown.insert(ty.line);
+                            }
                             messages.extend(method.messages.iter().cloned());
                         }
                     }
-                    HandlerTarget::Unknown => {}
+                    HandlerTarget::Unknown => {
+                        unknown.insert(ty.line);
+                    }
                 }
             }
             if !registered {
@@ -51,13 +57,16 @@ pub(super) fn link(facts: &mut LangFactMap, declarations: &Declarations) {
                 }
             }
         }
-        if !messages.is_empty() {
-            workers.push((file.path.clone(), messages));
+        if !messages.is_empty() || !unknown.is_empty() {
+            workers.push((file.path.clone(), messages, unknown));
         }
     }
-    for (path, messages) in workers {
+    for (path, messages, unknown) in workers {
         if let Some(file) = facts.files.get_mut(&path) {
             file.queue_workers.extend(messages);
+            if let Some(names) = &mut file.php_names {
+                names.unknown_handlers = unknown;
+            }
         }
     }
 }

@@ -158,7 +158,8 @@ fn analyze_project_inner<T>(
         &visible_set,
     );
     let lang = crate::queue::lang::language_queue_sites(root, &session, &config, filter.as_ref())?;
-    let test_scope = ConfiguredTestScope::from_session(root, &config, &visible_paths, &session);
+    let mut test_scope = ConfiguredTestScope::from_session(root, &config, &visible_paths, &session);
+    test_scope.gaps = lang.gaps;
     let report = resolve_queue_relationships_with_resolver(
         root,
         &mut facts,

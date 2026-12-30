@@ -2,6 +2,7 @@ use super::{children, parsed, text, walk, SubjectSymbols};
 use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::Node;
 
+mod dispatch;
 mod events;
 mod laravel;
 mod messenger;
@@ -155,7 +156,7 @@ fn collect_namespace(
             }
         });
     }
-    symbols.php_dispatches.extend(events.jobs());
+    events.finish(symbols);
 }
 
 fn resolve_class(namespace: &str, value: &str, imported: &BTreeMap<String, String>) -> String {

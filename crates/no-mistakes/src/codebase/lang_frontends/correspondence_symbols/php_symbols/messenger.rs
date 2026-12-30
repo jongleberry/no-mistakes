@@ -3,12 +3,17 @@ use super::{children, class_spelling, resolve_class, text};
 use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::Node;
 
+mod constants;
 type Imports = BTreeMap<String, String>;
 
 pub(super) fn is_type(node: Node<'_>) -> bool {
     matches!(
         node.kind(),
-        "class_declaration" | "trait_declaration" | "anonymous_class" | "enum_declaration"
+        "class_declaration"
+            | "interface_declaration"
+            | "trait_declaration"
+            | "anonymous_class"
+            | "enum_declaration"
     )
 }
 
@@ -25,7 +30,16 @@ pub(super) fn record(
         .unwrap_or_else(|| format!("@{}", class.start_byte()));
     let resolve = |n| resolve_class(namespace, text(n, source), imports);
     let mut ty = MessengerType {
-        is_trait: class.kind() == "trait_declaration",
+        line: class.start_position().row + 1,
+        interfaces: children(class)
+            .filter(|n| {
+                n.kind() == "class_interface_clause"
+                    || (class.kind() == "interface_declaration" && n.kind() == "base_clause")
+            })
+            .flat_map(children)
+            .map(resolve)
+            .collect(),
+        is_trait: matches!(class.kind(), "trait_declaration" | "interface_declaration"),
         parent: children(class)
             .find(|n| n.kind() == "base_clause")
             .and_then(|n| children(n).next())
@@ -41,15 +55,17 @@ pub(super) fn record(
                 if method.is_some() && selected.is_some() {
                     return None;
                 }
-                if let Some(message) = handles(attr, source, namespace, imports) {
+                if let Some(message) = handles(class, attr, source, namespace, imports) {
                     return Some(HandlerTarget::Message(message));
                 }
                 Some(match selected {
                     None => HandlerTarget::Method(method.unwrap_or("__invoke").to_owned()),
-                    Some(value) => literal_method(value, source)
-                        .map_or(HandlerTarget::Unknown, |name| {
-                            HandlerTarget::Method(name.to_ascii_lowercase())
-                        }),
+                    Some(value) => {
+                        constants::literal_method(constants::resolve(class, value, source), source)
+                            .map_or(HandlerTarget::Unknown, |name| {
+                                HandlerTarget::Method(name.to_ascii_lowercase())
+                            })
+                    }
                 })
             })
             .collect()
@@ -137,15 +153,6 @@ fn argument<'a>(attr: Node<'a>, source: &str, key: &str, position: usize) -> Opt
     children(arg).last()
 }
 
-fn literal_method<'a>(value: Node<'_>, source: &'a str) -> Option<&'a str> {
-    let quote = match value.kind() {
-        "string" => '\'',
-        "encapsed_string" => '"',
-        _ => return None,
-    };
-    text(value, source).strip_prefix(quote)?.strip_suffix(quote)
-}
-
 fn parameter(
     method: Node<'_>,
     source: &str,
@@ -168,8 +175,14 @@ fn parameter(
     }
 }
 
-fn handles(attr: Node<'_>, source: &str, namespace: &str, imports: &Imports) -> Option<String> {
-    let value = argument(attr, source, "handles", 2)?;
+fn handles<'a>(
+    class: Node<'a>,
+    attr: Node<'a>,
+    source: &str,
+    namespace: &str,
+    imports: &Imports,
+) -> Option<String> {
+    let value = constants::resolve(class, argument(attr, source, "handles", 2)?, source);
     match value.kind() {
         "class_constant_access_expression" => {
             let mut parts = children(value);

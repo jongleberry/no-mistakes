@@ -1,4 +1,4 @@
-use super::{children, class_spelling, resolve_class, text};
+use super::{children, dispatch, resolve_class, text, SubjectSymbols};
 use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::Node;
 
@@ -9,7 +9,8 @@ type Receiver<'a> = (usize, &'a str);
 #[derive(Default)]
 pub(super) struct Events<'a> {
     properties: BTreeSet<Receiver<'a>>,
-    calls: Vec<(Option<Receiver<'a>>, String)>,
+    calls: Vec<(Option<Receiver<'a>>, usize, dispatch::Message<'a>)>,
+    locals: dispatch::Locals<'a>,
 }
 
 impl<'a> Events<'a> {
@@ -21,6 +22,11 @@ impl<'a> Events<'a> {
         imports: &BTreeMap<String, String>,
     ) {
         match node.kind() {
+            "assignment_expression"
+            | "augmented_assignment_expression"
+            | "reference_assignment_expression" => {
+                self.locals.record(node, source, namespace, imports)
+            }
             "property_promotion_parameter" => {
                 let Some(ty) = node.child_by_field_name("type") else {
                     return;
@@ -47,10 +53,11 @@ impl<'a> Events<'a> {
             | "nullsafe_member_call_expression"
             | "function_call_expression"
             | "scoped_call_expression" => {
-                if let Some(message) = message(node, source) {
+                if let Some(message) = dispatch::message(node, source, namespace, imports) {
                     self.calls.push((
                         property(node, source),
-                        class_spelling(namespace, message, imports),
+                        node.start_position().row + 1,
+                        message,
                     ));
                 }
             }
@@ -58,13 +65,17 @@ impl<'a> Events<'a> {
         }
     }
 
-    pub(super) fn jobs(self) -> impl Iterator<Item = String> + 'a {
-        self.calls.into_iter().filter_map(move |(receiver, name)| {
+    pub(super) fn finish(self, symbols: &mut SubjectSymbols) {
+        for (receiver, line, message) in self.calls {
             if receiver.is_some_and(|key| self.properties.contains(&key)) {
-                return None;
+                continue;
             }
-            Some(name)
-        })
+            if let Some(name) = self.locals.resolve(message) {
+                symbols.php_dispatches.insert(name);
+            } else {
+                symbols.unknown_dispatches.insert(line);
+            }
+        }
     }
 }
 
@@ -89,31 +100,6 @@ fn dispatcher_type<'t>(ty: Node<'t>, source: &str) -> Option<Node<'t>> {
         }
         _ => Some(ty),
     }
-}
-
-// The PHP parser distinguishes executable interpolation from dispatch text
-// in documentation strings, and skips comments between the name and arguments.
-fn message<'a>(node: Node<'_>, source: &'a str) -> Option<&'a str> {
-    let method = node
-        .child_by_field_name("name")
-        .or_else(|| node.child_by_field_name("function"))?;
-    if text(method, source).rsplit('\\').next() != Some("dispatch") {
-        return None;
-    }
-    let argument = children(node.child_by_field_name("arguments")?).next()?;
-    let mut value = children(argument).next()?;
-    // PHP 8.4 allows new Job()->prepare() without wrapping the constructor.
-    while matches!(
-        value.kind(),
-        "member_call_expression" | "nullsafe_member_call_expression"
-    ) {
-        value = value.child_by_field_name("object")?;
-    }
-    if value.kind() != "object_creation_expression" {
-        return None;
-    }
-    let class = children(value).next()?;
-    matches!(class.kind(), "name" | "qualified_name" | "relative_name").then(|| text(class, source))
 }
 
 fn property<'a>(node: Node<'_>, source: &'a str) -> Option<Receiver<'a>> {

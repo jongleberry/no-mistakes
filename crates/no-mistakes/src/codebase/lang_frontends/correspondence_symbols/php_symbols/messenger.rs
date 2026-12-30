@@ -55,8 +55,14 @@ pub(super) fn record(
                 if method.is_some() && selected.is_some() {
                     return None;
                 }
-                if let Some(message) = handles(class, attr, source, namespace, imports) {
-                    return Some(HandlerTarget::Message(message));
+                if let Some(value) = argument(attr, source, "handles", 2)
+                    .map(|n| constants::resolve(class, n, source))
+                    .filter(|n| n.kind() != "null")
+                {
+                    return Some(
+                        handles(value, source, namespace, imports)
+                            .map_or(HandlerTarget::Unknown, HandlerTarget::Message),
+                    );
                 }
                 Some(match selected {
                     None => HandlerTarget::Method(method.unwrap_or("__invoke").to_owned()),
@@ -175,14 +181,7 @@ fn parameter(
     }
 }
 
-fn handles<'a>(
-    class: Node<'a>,
-    attr: Node<'a>,
-    source: &str,
-    namespace: &str,
-    imports: &Imports,
-) -> Option<String> {
-    let value = constants::resolve(class, argument(attr, source, "handles", 2)?, source);
+fn handles(value: Node<'_>, source: &str, namespace: &str, imports: &Imports) -> Option<String> {
     match value.kind() {
         "class_constant_access_expression" => {
             let mut parts = children(value);

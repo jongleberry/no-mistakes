@@ -353,6 +353,12 @@ without dropping results from readable files. Both standalone calls and
 their shape and send warnings to stderr. A batched `check` retains its own
 input scope and completeness report.
 
+When Symfony Messenger cannot determine a message type, both `queueCheck()`
+and its batched equivalent return a report with `findings` and `diagnostics`
+even without requesting diagnostics. The warning identifies which side of
+the queue could not be checked. Other default results remain arrays.
+The exported `QueueCheckResult` covers both shapes.
+
 The asynchronous `queueCheck` API reports the same `single-flight-ordering`
 findings as `queues check`. Each `QueueCheckFinding` identifies one enqueue
 and names both sites and keys in its message. The aggregate check includes

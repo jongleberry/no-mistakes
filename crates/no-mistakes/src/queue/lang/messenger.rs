@@ -80,7 +80,7 @@ pub(super) fn project(
                     severity: Severity::Warning,
                     file: relative_string(root, &file.path),
                     line,
-                    kind: DiagnosticKind::PolicyNote,
+                    kind: DiagnosticKind::MessengerGap,
                     message: format!(
                         "Cannot determine the Symfony Messenger {what} message type. {kind} cannot be judged for this queue."
                     ),

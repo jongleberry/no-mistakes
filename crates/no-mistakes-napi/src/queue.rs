@@ -63,7 +63,7 @@ pub(crate) fn queue_check_json_impl(options: serde_json::Value) -> napi::Result<
     let config = options.config.as_deref().map(Path::new);
     let report = analyze_project_with_config(&root, tsconfig.as_deref(), config, &options.filters)
         .map_err(to_napi_error)?;
-    if options.include_diagnostics {
+    if check_diagnostics(&report, options.include_diagnostics) {
         Ok(no_mistakes::cli::json_string(&CheckReport {
             findings: &report.check,
             diagnostics: &report.diagnostics,
@@ -72,6 +72,17 @@ pub(crate) fn queue_check_json_impl(options: serde_json::Value) -> napi::Result<
         warn_unread(&report);
         Ok(no_mistakes::cli::json_string(&report.check))
     }
+}
+
+pub(crate) fn check_diagnostics(
+    report: &no_mistakes::queue::ProjectReport,
+    requested: bool,
+) -> bool {
+    requested
+        || report
+            .diagnostics
+            .iter()
+            .any(|d| d.kind == no_mistakes::queue::DiagnosticKind::MessengerGap)
 }
 
 pub(crate) fn warn_unread(report: &no_mistakes::queue::ProjectReport) {

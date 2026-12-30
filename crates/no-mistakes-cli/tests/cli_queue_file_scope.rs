@@ -403,3 +403,17 @@ fn celery_star_import_matches_the_explicit_import() {
         "kind": "queue-enqueue",
     })));
 }
+
+#[test]
+fn symfony_unknown_handler_warns_on_stderr_by_default() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/server-queues-lang/symfony-typed-opaque-handler");
+    let (findings, stderr) = run_with_stderr(&root, &["queues", "check"]);
+    assert_eq!(findings, json!([]));
+    assert!(stderr.contains("src/Handler/Receive.php:"), "{stderr}");
+    assert!(stderr.contains("Cannot determine the Symfony Messenger handler message type. unmatched-producer cannot be judged for this queue."), "{stderr}");
+
+    let aggregate = run(&root, &["check"]);
+    assert_eq!(aggregate["queues"][0]["kind"], "unanalyzable");
+    assert_eq!(aggregate["queues"][0]["file"], "src/Handler/Receive.php");
+}

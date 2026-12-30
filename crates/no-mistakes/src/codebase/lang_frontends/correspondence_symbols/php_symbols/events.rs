@@ -3,13 +3,13 @@ use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::Node;
 
 // An event dispatcher and a message bus both expose dispatch(). Only exclude
-// calls whose receiver can be tied to a typed property in the same class.
+// receivers tied to a dispatcher declaration or a known dispatcher constructor.
 type Receiver<'a> = (usize, &'a str);
 
 #[derive(Default)]
 pub(super) struct Events<'a> {
-    properties: BTreeSet<Receiver<'a>>,
-    calls: Vec<(Option<Receiver<'a>>, usize, dispatch::Message<'a>)>,
+    dispatchers: BTreeSet<Receiver<'a>>,
+    calls: Vec<(dispatch::Message<'a>, usize, dispatch::Message<'a>)>,
     locals: dispatch::Locals<'a>,
 }
 
@@ -22,30 +22,30 @@ impl<'a> Events<'a> {
         imports: &BTreeMap<String, String>,
     ) {
         match node.kind() {
-            "assignment_expression"
-            | "augmented_assignment_expression"
-            | "reference_assignment_expression" => {
-                self.locals.record(node, source, namespace, imports);
-            }
-            "property_promotion_parameter" => {
-                let Some(ty) = node.child_by_field_name("type") else {
+            "variable_name" => self.locals.record(node, source, namespace, imports),
+            "simple_parameter" | "property_promotion_parameter" | "property_declaration" => {
+                let Some(ty) = node
+                    .child_by_field_name("type")
+                    .and_then(|ty| dispatcher_type(ty, source))
+                else {
                     return;
                 };
-                let Some(ty) = dispatcher_type(ty, source) else {
+                if !is_dispatcher(&resolve_class(namespace, text(ty, source), imports)) {
                     return;
-                };
-                let class = resolve_class(namespace, text(ty, source), imports);
-                if matches!(
-                    class.as_str(),
-                    "symfony.component.eventdispatcher.eventdispatcherinterface"
-                        | "symfony.contracts.eventdispatcher.eventdispatcherinterface"
-                        | "psr.eventdispatcher.eventdispatcherinterface"
-                ) {
-                    if let (Some(owner), Some(name)) =
-                        (owner(node), node.child_by_field_name("name"))
-                    {
-                        self.properties
-                            .insert((owner, text(name, source).trim_start_matches('$')));
+                }
+                if let Some(name) = node.child_by_field_name("name") {
+                    self.dispatchers.insert(dispatch::local(name, source));
+                }
+                if node.kind() != "simple_parameter" {
+                    if let Some(owner) = owner(node) {
+                        let properties = children(node).filter(|n| n.kind() == "property_element");
+                        for name in std::iter::once(node)
+                            .chain(properties)
+                            .filter_map(|n| n.child_by_field_name("name"))
+                        {
+                            self.dispatchers
+                                .insert((owner, text(name, source).trim_start_matches('$')));
+                        }
                     }
                 }
             }
@@ -55,7 +55,10 @@ impl<'a> Events<'a> {
             | "scoped_call_expression" => {
                 if let Some(message) = dispatch::message(node, source, namespace, imports) {
                     self.calls.push((
-                        property(node, source),
+                        node.child_by_field_name("object")
+                            .map_or(dispatch::Message::Unknown, |object| {
+                                dispatch::read(object, source, namespace, imports)
+                            }),
                         node.start_position().row + 1,
                         message,
                     ));
@@ -67,7 +70,7 @@ impl<'a> Events<'a> {
 
     pub(super) fn finish(self, symbols: &mut SubjectSymbols) {
         for (receiver, line, message) in self.calls {
-            if receiver.is_some_and(|key| self.properties.contains(&key)) {
+            if self.locals.is_event_receiver(&receiver, &self.dispatchers) {
                 continue;
             }
             if let Some(name) = self.locals.resolve(message) {
@@ -102,15 +105,22 @@ fn dispatcher_type<'t>(ty: Node<'t>, source: &str) -> Option<Node<'t>> {
     }
 }
 
-fn property<'a>(node: Node<'_>, source: &'a str) -> Option<Receiver<'a>> {
-    let property = node.child_by_field_name("object")?;
-    if property.kind() != "member_access_expression"
-        || text(property.child_by_field_name("object")?, source) != "$this"
-    {
+pub(super) fn is_dispatcher(class: &str) -> bool {
+    matches!(
+        class,
+        "symfony.component.eventdispatcher.eventdispatcherinterface"
+            | "symfony.component.eventdispatcher.eventdispatcher"
+            | "symfony.contracts.eventdispatcher.eventdispatcherinterface"
+            | "psr.eventdispatcher.eventdispatcherinterface"
+    )
+}
+
+pub(super) fn property_key<'a>(property: Node<'_>, source: &'a str) -> Option<Receiver<'a>> {
+    if text(property.child_by_field_name("object")?, source) != "$this" {
         return None;
     }
     let name = property.child_by_field_name("name")?;
-    Some((owner(node)?, text(name, source)))
+    Some((owner(property)?, text(name, source)))
 }
 
 fn owner(mut node: Node<'_>) -> Option<usize> {

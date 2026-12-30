@@ -52,7 +52,9 @@ impl Diagnostic {
     pub fn is_standalone_policy(&self) -> bool {
         matches!(
             self.kind,
-            DiagnosticKind::PolicyAbstention | DiagnosticKind::PolicyNote
+            DiagnosticKind::PolicyAbstention
+                | DiagnosticKind::PolicyNote
+                | DiagnosticKind::MessengerGap
         )
     }
 }
@@ -76,6 +78,7 @@ pub fn is_check_warning(diagnostic: &Diagnostic) -> bool {
         diagnostic.kind,
         DiagnosticKind::UnreadSource
             | DiagnosticKind::WorkerRateLimitUnresolved
+            | DiagnosticKind::MessengerGap
             | DiagnosticKind::CheckAbstention
             | DiagnosticKind::PolicyAbstention
     )

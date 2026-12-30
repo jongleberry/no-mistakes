@@ -2,70 +2,25 @@ use super::{children, class_spelling, resolve_class, text};
 use std::collections::BTreeMap;
 use tree_sitter::Node;
 
-type Local<'a> = (usize, &'a str);
+mod locals;
+pub(super) use locals::{local, Locals};
+pub(super) type Local<'a> = (usize, &'a str);
 type Imports = BTreeMap<String, String>;
 const ENVELOPE: &str = "symfony.component.messenger.envelope";
 
 pub(super) enum Message<'a> {
-    Job(String),
-    Variable(Local<'a>, usize),
+    Job {
+        name: String,
+        envelope: bool,
+    },
+    Variable {
+        key: Local<'a>,
+        pos: usize,
+        needs_envelope: bool,
+        wrapped: bool,
+    },
+    Property(Local<'a>),
     Unknown,
-}
-
-#[derive(Default)]
-pub(super) struct Locals<'a>(BTreeMap<Local<'a>, Option<(usize, String)>>);
-
-impl<'a> Locals<'a> {
-    pub(super) fn record(
-        &mut self,
-        node: Node<'_>,
-        source: &'a str,
-        namespace: &str,
-        imports: &Imports,
-    ) {
-        let Some(left) = node
-            .child_by_field_name("left")
-            .filter(|n| n.kind() == "variable_name")
-        else {
-            return;
-        };
-        let key = local(left, source);
-        // The walk is not in execution order. Any second write invalidates
-        // the inference, including writes seen before the initializer.
-        let value = node.child_by_field_name("right").and_then(|right| {
-            if node.kind() != "assignment_expression" {
-                return None;
-            }
-            match read(right, source, namespace, imports) {
-                Message::Job(name) => Some((node.end_byte(), name)),
-                _ => None,
-            }
-        });
-        self.0.entry(key).and_modify(|v| *v = None).or_insert(value);
-    }
-
-    pub(super) fn resolve(&self, message: Message<'a>) -> Option<String> {
-        match message {
-            Message::Job(name) => Some(name),
-            Message::Variable(key, pos) => self
-                .0
-                .get(&key)?
-                .as_ref()
-                .filter(|(end, _)| *end <= pos)
-                .map(|(_, name)| name.clone()),
-            Message::Unknown => None,
-        }
-    }
-}
-
-fn local<'a>(node: Node<'_>, source: &'a str) -> Local<'a> {
-    let owner = std::iter::successors(node.parent(), |n| n.parent()).find(|n| {
-        matches!(
-            n.kind(),
-            "method_declaration" | "function_definition" | "anonymous_function" | "arrow_function"
-        )
-    });
-    (owner.map_or(0, |n| n.id()), text(node, source))
 }
 
 pub(super) fn message<'a>(
@@ -92,19 +47,42 @@ fn first<'t>(node: Node<'t>, source: &str) -> Option<Node<'t>> {
     children(arg).last()
 }
 
-fn read<'a>(
+pub(super) fn read<'a>(
     mut value: Node<'_>,
     source: &'a str,
     namespace: &str,
     imports: &Imports,
 ) -> Message<'a> {
+    let mut envelope = false;
+    let mut method = false;
     loop {
         match value.kind() {
-            "variable_name" => return Message::Variable(local(value, source), value.start_byte()),
+            "member_access_expression" | "nullsafe_member_access_expression"
+                if !method && !envelope =>
+            {
+                return super::events::property_key(value, source)
+                    .map_or(Message::Unknown, Message::Property);
+            }
+            "variable_name" => {
+                return Message::Variable {
+                    key: local(value, source),
+                    pos: value.start_byte(),
+                    needs_envelope: method,
+                    wrapped: envelope,
+                }
+            }
+            "parenthesized_expression" => {
+                let Some(inner) = children(value).next() else {
+                    break;
+                };
+                value = inner;
+                continue;
+            }
             "member_call_expression" | "nullsafe_member_call_expression" => {
                 let Some(object) = value.child_by_field_name("object") else {
                     break;
                 };
+                method = true;
                 value = object;
                 continue;
             }
@@ -117,7 +95,7 @@ fn read<'a>(
                 };
                 let name = class_spelling(namespace, text(class, source), imports);
                 if !name.eq_ignore_ascii_case(ENVELOPE) {
-                    return Message::Job(name);
+                    return Message::Job { name, envelope };
                 }
             }
             "scoped_call_expression"
@@ -129,6 +107,8 @@ fn read<'a>(
                     }) => {}
             _ => break,
         }
+        envelope = true;
+        method = false;
         let Some(inner) = first(value, source) else {
             break;
         };

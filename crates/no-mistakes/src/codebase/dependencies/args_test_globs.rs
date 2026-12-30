@@ -58,12 +58,36 @@ pub(crate) fn test_globs(framework: &str) -> Vec<String> {
         "php" => globs_to_strings(&["**/*Test.php", "**/tests/**/*.php"]),
         "java" => globs_to_strings(&["**/*Test.java", "**/*Tests.java", "**/*IT.java"]),
         "kotlin" => globs_to_strings(&["**/*Test.kt", "**/*Tests.kt", "**/*IT.kt"]),
-        "elixir" => globs_to_strings(&["**/test/**/*_test.exs"]),
-        "dart" => globs_to_strings(&["**/test/**/*_test.dart"]),
+        "elixir" => globs_to_strings(&["**/*_test.exs"]),
+        "dart" => globs_to_strings(&["**/*_test.dart"]),
         _ => vec![],
     }
 }
 
 fn globs_to_strings(globs: &[&str]) -> Vec<String> {
     globs.iter().map(|&s| s.to_string()).collect()
+}
+
+/// Whether a slash-separated repository-relative path is library code of its
+/// package rather than a test, for languages whose packages keep sources in a
+/// top-level `lib/` (Dart and Elixir). `dart test` and `mix test` run a
+/// `*_test` file from any folder they are pointed at, so a test anywhere else
+/// stays a test — including a test directory inside `lib/`, which both runners
+/// execute when it is passed explicitly. Library code itself is not a test:
+/// `dart test lib/sample_test.dart` fails to load it for a missing `main`.
+pub(crate) fn in_package_library(rel: &str) -> bool {
+    let segments: Vec<&str> = rel.split('/').collect();
+    let Some(lib) = segments.iter().position(|segment| *segment == "lib") else {
+        return false;
+    };
+    if segments[..lib]
+        .iter()
+        .any(|segment| *segment == "test" || *segment == "integration_test")
+    {
+        return false;
+    }
+    !matches!(
+        segments.get(lib + 1),
+        Some(&"test") | Some(&"integration_test")
+    )
 }

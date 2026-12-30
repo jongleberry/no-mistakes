@@ -74,6 +74,30 @@ fn language_fallback_matches_configured_test_shapes() {
         "test/user_test.dart"
     ));
     assert!(!fallback_runner_match(TestRunner::Dart, "lib/user.dart"));
+    assert!(!fallback_runner_match(
+        TestRunner::Dart,
+        "lib/user_test.dart"
+    ));
+    assert!(!fallback_runner_match(
+        TestRunner::Elixir,
+        "apps/app/lib/user_test.exs"
+    ));
+    assert!(fallback_runner_match(
+        TestRunner::Dart,
+        "integration_test/user_test.dart"
+    ));
+    assert!(fallback_runner_match(
+        TestRunner::Elixir,
+        "integration_test/user_test.exs"
+    ));
+    assert!(fallback_runner_match(
+        TestRunner::Dart,
+        "lib/test/inside_test.dart"
+    ));
+    assert!(fallback_runner_match(
+        TestRunner::Elixir,
+        "lib/test/inside_test.exs"
+    ));
     assert!(!fallback_runner_match(TestRunner::Python, "app/users.py"));
     assert!(!fallback_runner_match(TestRunner::Cargo, "app/src/lib.rs"));
     assert!(fallback_runner_match(TestRunner::Jest, "src/value.test.ts"));

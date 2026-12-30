@@ -103,3 +103,43 @@ fn elixir_qualified_modules_trace_without_an_import() {
         ])
     );
 }
+
+#[test]
+fn elixir_integration_test_plan_selects_tests_outside_test_dir() {
+    let root = fixture("elixir-integration-test-plan");
+    let root = root.to_str().unwrap();
+    let output = run(&[
+        "tests",
+        "plan",
+        "elixir",
+        "--root",
+        root,
+        "--changed-file",
+        "lib/my_app/value.ex",
+        "--full-suite-threshold",
+        "off",
+        "--format",
+        "json",
+    ]);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let report = serde_json::from_str::<serde_json::Value>(&stdout(&output)).unwrap();
+    let selected: Vec<_> = report["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|test| test["test_file"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        selected,
+        [
+            "integration_test/my_app/value_test.exs",
+            "lib/test/inside_test.exs",
+            "test/my_app/value_test.exs"
+        ],
+        "{report}"
+    );
+}

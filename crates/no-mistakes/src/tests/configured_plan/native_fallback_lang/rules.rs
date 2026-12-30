@@ -129,6 +129,11 @@ fn in_folder(rel: &str, folder: &str) -> bool {
 }
 
 fn is_rule_test(rel: &str, name: &str, rule: &LanguageFallbackRule) -> bool {
+    if (name.ends_with("_test.dart") || name.ends_with("_test.exs"))
+        && crate::codebase::dependencies::in_package_library(rel)
+    {
+        return false;
+    }
     rule.test_suffixes.iter().any(|s| name.ends_with(s))
         || rule.test_name_fn.is_some_and(|f| f(name))
         || rule.test_rel_suffixes.iter().any(|s| rel.ends_with(s))

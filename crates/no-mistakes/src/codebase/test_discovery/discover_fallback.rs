@@ -140,6 +140,11 @@ fn match_compiled_project(
     rel: &str,
 ) -> (bool, bool, bool) {
     let mut scoped = false;
+    if matches!(runner, TestRunner::Elixir | TestRunner::Dart)
+        && crate::codebase::dependencies::in_package_library(rel)
+    {
+        return (false, false, false);
+    }
     for filter in project_filters {
         if !filter.includes(rel) {
             if runner == TestRunner::Swift && filters::swift_target_covers(project, filter, rel) {

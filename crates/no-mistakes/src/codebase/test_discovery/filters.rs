@@ -166,17 +166,16 @@ fn is_kotlin_test_path(rel: &str) -> bool {
 }
 
 fn is_elixir_test_path(rel: &str) -> bool {
-    rel.split('/').any(|part| part == "test")
-        && rel.rsplit('/').next().unwrap_or(rel).ends_with("_test.exs")
+    rel.rsplit('/').next().unwrap_or(rel).ends_with("_test.exs")
+        && !crate::codebase::dependencies::in_package_library(rel)
 }
 
 fn is_dart_test_path(rel: &str) -> bool {
-    rel.split('/').any(|part| part == "test")
-        && rel
-            .rsplit('/')
-            .next()
-            .unwrap_or(rel)
-            .ends_with("_test.dart")
+    rel.rsplit('/')
+        .next()
+        .unwrap_or(rel)
+        .ends_with("_test.dart")
+        && !crate::codebase::dependencies::in_package_library(rel)
 }
 
 fn has_path_segment_pair(path: &str, first: &str, second: &str) -> bool {

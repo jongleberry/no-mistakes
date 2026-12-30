@@ -25,9 +25,7 @@ pub(super) fn split(request: DiscoveryRequest<'_>, discovered: &mut DiscoveredTe
     let support: BTreeSet<_> = discovered
         .tests
         .par_iter()
-        .filter(|path| {
-            !custom.iter().any(|dir| path.starts_with(dir)) && is_support(path, sources, runner)
-        })
+        .filter(|path| is_support(path, sources, runner, &custom))
         .cloned()
         .collect();
     discovered.tests.retain(|path| !support.contains(path));
@@ -37,7 +35,7 @@ pub(super) fn split(request: DiscoveryRequest<'_>, discovered: &mut DiscoveredTe
     discovered.support.extend(support);
 }
 
-fn is_support(path: &Path, sources: &SourceStore, runner: TestRunner) -> bool {
+fn is_support(path: &Path, sources: &SourceStore, runner: TestRunner, custom: &[PathBuf]) -> bool {
     let Ok(source) = read_frontend_source(path, sources) else {
         return false;
     };
@@ -49,7 +47,11 @@ fn is_support(path: &Path, sources: &SourceStore, runner: TestRunner) -> bool {
         return false;
     }
     if runner == TestRunner::Php {
-        return php::only_support(root, &source);
+        return php::only_support(
+            root,
+            &source,
+            custom.iter().any(|dir| path.starts_with(dir)),
+        );
     }
     jvm_support(root, &source, runner == TestRunner::Kotlin)
 }
@@ -87,21 +89,19 @@ fn jvm_support(root: Node<'_>, source: &str, kotlin: bool) -> bool {
         // A Kotlin companion supplies static utilities, and enum and
         // annotation declarations cannot be concrete JUnit subclasses.
         "class_declaration" if kotlin && non_test_type(n, source) => false,
+        // Non-static Java inner classes need a concrete enclosing instance.
+        "class_declaration" if !kotlin && !has_modifier(n, source, "static") => false,
         "class_declaration" => !empty_nested_type(n),
         "object_declaration" | "interface_declaration" => true,
         _ => false,
     }) {
         return false;
     }
-    let mut cursor = class.walk();
     let modifiers = children(class).find(|n| n.kind() == "modifiers");
     if let Some(modifiers) = modifiers {
-        let is_abstract = modifiers
-            .children(&mut cursor)
-            .any(|n| &source[n.byte_range()] == "abstract");
+        let is_abstract = has_modifier(class, source, "abstract");
         if children(modifiers).any(|n| {
-            n.kind().contains("annotation")
-                && (!is_abstract || !kotlin || suite_annotation(&source[n.byte_range()]))
+            n.kind().contains("annotation") && (!is_abstract || suite_annotation(n, source, kotlin))
         }) {
             return false;
         }
@@ -141,6 +141,16 @@ fn jvm_support(root: Node<'_>, source: &str, kotlin: bool) -> bool {
     methods
 }
 
+fn has_modifier(class: Node<'_>, source: &str, keyword: &str) -> bool {
+    children(class)
+        .filter(|n| n.kind() == "modifiers")
+        .any(|modifiers| {
+            modifiers
+                .children(&mut modifiers.walk())
+                .any(|part| &source[part.byte_range()] == keyword)
+        })
+}
+
 // Generic placeholder types with empty bodies cannot run tests. Preserve a
 // second top-level class, or a nested type with members, annotations or bases.
 fn empty_nested_type(node: Node<'_>) -> bool {
@@ -154,7 +164,17 @@ fn empty_nested_type(node: Node<'_>) -> bool {
 
 // JUnit suite annotations and custom runners can make an abstract
 // declaration an entry point. Parameterized runs its concrete subclasses.
-fn suite_annotation(annotation: &str) -> bool {
+fn suite_annotation(node: Node<'_>, source: &str, kotlin: bool) -> bool {
+    if !kotlin {
+        // Spring properties and extension arguments can themselves mention suites.
+        return node.child_by_field_name("name").is_some_and(|name| {
+            matches!(
+                source[name.byte_range()].rsplit('.').next(),
+                Some("Suite" | "RunWith")
+            )
+        });
+    }
+    let annotation = &source[node.byte_range()];
     annotation.contains("Suite")
         || (annotation.contains("RunWith") && !annotation.contains("Parameterized::class"))
 }

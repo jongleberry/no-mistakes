@@ -784,8 +784,8 @@ export async function compoundOverwriteDropDirect() {
   return all;
 }
 
-// Review-finding regressions: back-edge, test writes, switch test order,
-// inner continue/labels, class fields, param defaults, and try/catch keys.
+// Back-edge, test writes, switch test order, inner continue/labels, class fields,
+// param defaults, and try/catch keys.
 export async function infiniteNoBreakPartialDropDirect(flag: boolean) {
   const all = [];
   let key: QueryCommandInput["ExclusiveStartKey"];
@@ -940,5 +940,107 @@ export async function tryAssignedKeyLeakDropDirect(flag: boolean) {
   } catch {
     await page(key);
   }
+  return all;
+}
+
+export async function switchLoopThrowBeforeAssignAcceptDirect(mode: number) {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    const r = await page(key); // switchLoopThrowBeforeAssignAccept Direct
+    all.push(...(r.Items ?? []));
+    switch (mode) {
+      case 0:
+        throw new Error("bad");
+      case 1:
+        break;
+      default:
+        break;
+    }
+    key = r.LastEvaluatedKey;
+  } while (key);
+  return all;
+}
+
+export async function switchLoopContinueAcceptDirect(mode: number) {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    const r = await page(key); // switchLoopContinueAccept Direct
+    all.push(...(r.Items ?? []));
+    switch (mode) {
+      case 0:
+        key = r.LastEvaluatedKey;
+        continue;
+      default:
+        break;
+    }
+    key = r.LastEvaluatedKey;
+  } while (key);
+  return all;
+}
+
+export async function switchLoopReturnAcceptDirect(mode: number) {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    const r = await page(key); // switchLoopReturnAccept Direct
+    all.push(...(r.Items ?? []));
+    switch (mode) {
+      case 0:
+        await page(r.LastEvaluatedKey);
+        return all;
+      default:
+        break;
+    }
+    key = r.LastEvaluatedKey;
+  } while (key);
+  return all;
+}
+
+export async function deleteKeyAliasDropDirect() {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    const r = await page(key); // deleteKeyAliasDrop Direct
+    all.push(...(r.Items ?? []));
+    key = r.LastEvaluatedKey;
+    const alias = key;
+    if (alias) delete alias.id;
+  } while (key);
+  return all;
+}
+
+export async function switchLoopDefaultThrowAcceptDirect(mode: number) {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    const r = await page(key); // switchLoopDefaultThrowAccept Direct
+    all.push(...(r.Items ?? []));
+    switch (mode) {
+      case 0:
+        break;
+      default:
+        throw new Error("bad");
+    }
+    key = r.LastEvaluatedKey;
+  } while (key);
+  return all;
+}
+
+export async function switchLoopLabeledBreakAcceptDirect(mode: number) {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    const r = await page(key); // switchLoopLabeledBreakAccept Direct
+    all.push(...(r.Items ?? []));
+    sw: switch (mode) {
+      case 0:
+        break sw;
+      default:
+        throw new Error("bad");
+    }
+    key = r.LastEvaluatedKey;
+  } while (key);
   return all;
 }

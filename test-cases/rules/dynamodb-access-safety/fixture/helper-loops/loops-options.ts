@@ -402,3 +402,27 @@ export async function aliasMutateDropOptions() {
   } while (key);
   return all;
 }
+
+export async function spreadOverrideDropOptions() {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    const opts: Options = { size: 10, key };
+    const r = await byOptions({ ...opts, key: undefined }); // spreadOverrideDrop Options
+    all.push(...(r.Items ?? []));
+    key = r.LastEvaluatedKey;
+  } while (key);
+  return all;
+}
+
+export async function spreadKeepOptions() {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    const opts: Options = { size: 10, key };
+    const r = await byOptions({ ...opts, size: 20 }); // spreadKeep Options
+    all.push(...(r.Items ?? []));
+    key = r.LastEvaluatedKey;
+  } while (key);
+  return all;
+}

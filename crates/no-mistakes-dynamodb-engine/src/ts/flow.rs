@@ -57,14 +57,14 @@ impl<'a> Visit<'a> for FlowIndex {
     }
 
     fn visit_break_statement(&mut self, stmt: &oxc_ast::ast::BreakStatement<'a>) {
-        if stmt.label.is_none() && self.switch_loop == self.current {
-            self.record_switch_break();
+        let label = stmt.label.as_ref().map(|id| id.name.as_str());
+        if self.record_switch_break(label) {
             return;
         }
-        self.save_cursor_break(stmt.label.as_ref().map(|id| id.name.as_str()));
+        self.save_cursor_break(label);
         self.record_discarded_leftovers();
         if let Some(paths) = self.batch_paths() {
-            paths.unsupported |= stmt.label.is_some();
+            paths.unsupported |= label.is_some();
             paths.break_to(None);
         }
     }

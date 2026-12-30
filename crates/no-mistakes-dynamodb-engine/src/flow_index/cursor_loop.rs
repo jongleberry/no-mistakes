@@ -23,6 +23,7 @@ pub(crate) struct CursorFlow {
     pub live: bool,
     pub local_decls: FxHashSet<u32>,
     pub captured_writes: FxHashSet<u32>,
+    pub switch_breaks: Vec<(usize, Vec<CursorExit>)>,
     pub has_eval: bool,
 }
 
@@ -33,6 +34,7 @@ impl Default for CursorFlow {
             live: true,
             local_decls: FxHashSet::default(),
             captured_writes: FxHashSet::default(),
+            switch_breaks: Vec::new(),
             has_eval: false,
         }
     }

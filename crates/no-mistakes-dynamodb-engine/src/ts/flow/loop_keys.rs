@@ -4,6 +4,7 @@ mod replay;
 mod replay_args;
 mod replay_cf;
 mod replay_loops;
+mod replay_state;
 mod replay_visit;
 mod replay_writes;
 pub(in crate::ts::flow) use replay_writes::collect_written_bindings;
@@ -164,7 +165,11 @@ impl FlowIndex {
             cur = unwrap_ast(member.object());
         }
         if let Expression::Identifier(id) = cur {
-            self.clear_carried_at(id.span.start);
+            if let Some(binding) = self.timers.binding_at(id.span.start) {
+                if let Some(call) = self.cursor_flow.keys.remove(&binding) {
+                    self.cursor_flow.keys.retain(|_, &mut c| c != call);
+                }
+            }
         }
     }
 

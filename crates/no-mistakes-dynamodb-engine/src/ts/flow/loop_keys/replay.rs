@@ -1,67 +1,12 @@
 use super::super::super::literals::unwrap_ast;
-use super::replay_args::replay_presence;
+use super::replay_state::replay_presence;
+pub(super) use super::replay_state::{KeyBinding, ReplayState};
 use crate::flow_index::cursor_loop::CursorExit;
 use crate::flow_index::FlowIndex;
 use oxc_ast::ast::{Expression, Statement};
 use oxc_ast_visit::Visit;
 use oxc_span::Span;
-use rustc_hash::{FxHashMap, FxHashSet};
-
-#[derive(Clone, Default)]
-pub(super) struct ReplayState {
-    /// binding_id -> (call_span, exact_key). Only `exact_key == true` entries
-    /// participate in presence tests; object literals carrying a key have
-    /// `exact_key == false`.
-    pub(super) keys: FxHashMap<u32, (usize, bool)>,
-    pub(super) passed: FxHashSet<usize>,
-    pub(super) absent: FxHashSet<usize>,
-    pub(super) live: bool,
-}
-
-impl ReplayState {
-    pub(super) fn join_with(&mut self, other: Self, tracked: &FxHashSet<usize>) {
-        match (self.live, other.live) {
-            (true, false) | (false, false) => {}
-            (false, true) => *self = other,
-            (true, true) => {
-                let mut keys = FxHashMap::default();
-                for (&b, &(call, exact)) in &self.keys {
-                    if let Some(&(oc, oe)) = other.keys.get(&b) {
-                        if oc == call {
-                            keys.insert(b, (call, exact && oe));
-                        }
-                    } else if other.absent.contains(&call) {
-                        keys.insert(b, (call, exact));
-                    }
-                }
-                for (b, (call, exact)) in other.keys {
-                    if !keys.contains_key(&b)
-                        && !self.keys.contains_key(&b)
-                        && self.absent.contains(&call)
-                    {
-                        keys.insert(b, (call, exact));
-                    }
-                }
-                let mut passed = FxHashSet::default();
-                let mut absent = FxHashSet::default();
-                for &call in tracked {
-                    let s_abs = self.absent.contains(&call);
-                    let o_abs = other.absent.contains(&call);
-                    let s_ok = self.passed.contains(&call) || s_abs;
-                    let o_ok = other.passed.contains(&call) || o_abs;
-                    if s_abs && o_abs {
-                        absent.insert(call);
-                    } else if s_ok && o_ok {
-                        passed.insert(call);
-                    }
-                }
-                self.keys = keys;
-                self.passed = passed;
-                self.absent = absent;
-            }
-        }
-    }
-}
+use rustc_hash::FxHashSet;
 
 pub(super) struct BackEdgeReplay<'a> {
     pub(super) flow: &'a FlowIndex,
@@ -112,8 +57,8 @@ impl BackEdgeReplay<'_> {
         }
         if let Expression::Identifier(id) = cur {
             if let Some(binding) = self.flow.timers.binding_at(id.span.start) {
-                if let Some((call, _)) = self.state.keys.remove(&binding) {
-                    self.state.keys.retain(|_, &mut (c, _)| c != call);
+                if let Some(kb) = self.state.keys.remove(&binding) {
+                    self.state.keys.retain(|_, other| other.call != kb.call);
                 }
             }
         }
@@ -149,7 +94,7 @@ impl FlowIndex {
             .keys
             .iter()
             .filter(|(_, call)| tracked.contains(call))
-            .map(|(&b, &call)| (b, (call, true)))
+            .map(|(&b, &call)| (b, KeyBinding::exact(call)))
             .collect();
         let mut replay = BackEdgeReplay {
             flow: self,

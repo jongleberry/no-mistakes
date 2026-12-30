@@ -1,60 +1,10 @@
 use super::super::super::literals::{prop_key_name, unwrap_ast};
 use super::replay::BackEdgeReplay;
-use crate::flow_index::FlowIndex;
+use super::replay_state::{replay_exact_key, replay_presence, split_logical_op, KeyBinding};
 use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind};
 use oxc_ast_visit::Visit;
-use oxc_syntax::operator::{BinaryOperator, LogicalOperator, UnaryOperator};
-use rustc_hash::FxHashMap;
 
 type Entries = Vec<(Option<String>, Vec<usize>)>;
-
-pub(super) fn replay_exact_key(
-    flow: &FlowIndex,
-    keys: &FxHashMap<u32, (usize, bool)>,
-    expr: &Expression<'_>,
-) -> Option<usize> {
-    let val = flow.cursor_return_value(expr);
-    let Expression::Identifier(id) = unwrap_ast(val) else {
-        return None;
-    };
-    let binding = flow.timers.declaration(id)?;
-    let &(call, exact) = keys.get(&binding)?;
-    exact.then_some(call)
-}
-
-pub(super) fn replay_presence(
-    flow: &FlowIndex,
-    keys: &FxHashMap<u32, (usize, bool)>,
-    test: &Expression<'_>,
-) -> Option<(usize, bool)> {
-    match unwrap_ast(test) {
-        Expression::UnaryExpression(expr) if expr.operator == UnaryOperator::LogicalNot => {
-            let (call, present) = replay_presence(flow, keys, &expr.argument)?;
-            Some((call, !present))
-        }
-        Expression::BinaryExpression(expr) => {
-            let present = match expr.operator {
-                BinaryOperator::Inequality | BinaryOperator::StrictInequality => true,
-                BinaryOperator::Equality | BinaryOperator::StrictEquality => false,
-                _ => return None,
-            };
-            let key = if flow.absence_literal(&expr.right) {
-                &expr.left
-            } else if flow.absence_literal(&expr.left) {
-                &expr.right
-            } else {
-                return None;
-            };
-            Some((replay_exact_key(flow, keys, key)?, present))
-        }
-        Expression::CallExpression(call)
-            if flow.timers.global(unwrap_ast(&call.callee), "Boolean") =>
-        {
-            replay_presence(flow, keys, call.arguments.first()?.as_expression()?)
-        }
-        other => Some((replay_exact_key(flow, keys, other)?, true)),
-    }
-}
 
 impl BackEdgeReplay<'_> {
     pub(super) fn eval_arg_keys(&mut self, expr: &Expression<'_>) -> Vec<usize> {
@@ -65,7 +15,7 @@ impl BackEdgeReplay<'_> {
                 .timers
                 .declaration(id)
                 .and_then(|b| self.state.keys.get(&b))
-                .map(|&(call, _)| call)
+                .map(|kb| kb.call)
                 .into_iter()
                 .collect(),
             Expression::ObjectExpression(obj) => {
@@ -77,19 +27,20 @@ impl BackEdgeReplay<'_> {
                 let left = self.eval_arg_keys(&logical.left);
                 let tested = replay_presence(self.flow, &self.state.keys, &logical.left);
                 let (truthy, falsy) = self.split_test(&logical.left);
-                let (run, skip) = match logical.operator {
-                    LogicalOperator::And => (truthy, falsy),
-                    LogicalOperator::Or | LogicalOperator::Coalesce => (falsy, truthy),
+                let is_and = split_logical_op(logical.operator);
+                let (run, skip) = if is_and {
+                    (truthy, falsy)
+                } else {
+                    (falsy, truthy)
                 };
                 self.state = run;
                 let mut right = self.eval_arg_keys(&logical.right);
                 self.state.join_with(skip, &self.tracked);
-                match logical.operator {
-                    LogicalOperator::Coalesce | LogicalOperator::Or => left,
-                    LogicalOperator::And => {
-                        right.retain(|&call| tested == Some((call, true)));
-                        right
-                    }
+                if is_and {
+                    right.retain(|&call| tested == Some((call, true)));
+                    right
+                } else {
+                    left
                 }
             }
             Expression::ConditionalExpression(cond) => {
@@ -128,6 +79,25 @@ impl BackEdgeReplay<'_> {
                         self.eval_object_entries(inner, entries);
                         continue;
                     }
+                    if let Expression::Identifier(id) = unwrap_ast(&spread.argument) {
+                        if let Some(kb) = self
+                            .flow
+                            .timers
+                            .declaration(id)
+                            .and_then(|b| self.state.keys.get(&b))
+                        {
+                            if let Some(props) = kb.props.clone() {
+                                let call = kb.call;
+                                for name in props {
+                                    if let Some(ref n) = name {
+                                        entries.retain(|(other, _)| other.as_ref() != Some(n));
+                                    }
+                                    entries.push((name, vec![call]));
+                                }
+                                continue;
+                            }
+                        }
+                    }
                     (None, Some(&spread.argument))
                 }
                 ObjectPropertyKind::ObjectProperty(prop) => {
@@ -144,9 +114,10 @@ impl BackEdgeReplay<'_> {
                 }
             };
             let carried = value.map(|v| self.eval_arg_keys(v));
-            match &key {
-                Some(name) => entries.retain(|(other, _)| other.as_ref() != Some(name)),
-                None => entries.clear(),
+            // Only a known property name definitely replaces an earlier entry;
+            // an unknown spread or computed key preserves prior entries.
+            if let Some(ref name) = key {
+                entries.retain(|(other, _)| other.as_ref() != Some(name));
             }
             if let Some(carried) = carried {
                 entries.push((key, carried));
@@ -154,15 +125,42 @@ impl BackEdgeReplay<'_> {
         }
     }
 
-    pub(super) fn eval_single_key(&mut self, expr: &Expression<'_>) -> Option<(usize, bool)> {
+    pub(super) fn eval_single_key(&mut self, expr: &Expression<'_>) -> Option<KeyBinding> {
         if let Some(call) = replay_exact_key(self.flow, &self.state.keys, expr) {
-            return Some((call, true));
+            return Some(KeyBinding::exact(call));
+        }
+        if let Expression::Identifier(id) = unwrap_ast(expr) {
+            return self
+                .flow
+                .timers
+                .declaration(id)
+                .and_then(|b| self.state.keys.get(&b).cloned());
+        }
+        if let Expression::ObjectExpression(obj) = unwrap_ast(expr) {
+            let mut entries = Entries::new();
+            self.eval_object_entries(obj, &mut entries);
+            let first = *entries.iter().flat_map(|(_, v)| v).next()?;
+            if !entries.iter().flat_map(|(_, v)| v).all(|&c| c == first) {
+                return None;
+            }
+            let mut props = Vec::new();
+            for (name, v) in entries {
+                if v.contains(&first) && !props.contains(&name) {
+                    props.push(name);
+                }
+            }
+            return Some(KeyBinding {
+                call: first,
+                exact: false,
+                props: Some(props),
+            });
         }
         let carried = self.eval_arg_keys(expr);
         let first = *carried.first()?;
-        carried
-            .iter()
-            .all(|&c| c == first)
-            .then_some((first, false))
+        carried.iter().all(|&c| c == first).then_some(KeyBinding {
+            call: first,
+            exact: false,
+            props: None,
+        })
     }
 }

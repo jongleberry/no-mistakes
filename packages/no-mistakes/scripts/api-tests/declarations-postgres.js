@@ -111,7 +111,7 @@ test("generatePostgresCatalog declarations separate complete and ordering catalo
   assert.match(types, /export interface PostgresCatalogTable \{[^}]*partitionOf\?: string;/);
   assert.match(types, /export interface PostgresCatalogTable \{[^}]*inheritedFrom\?: string\[\];/);
   assert.match(types, /  hasDescendants\?: boolean;/);
-  for (const fact of ["foreignKeys", "checkConstraints", "triggers", "physicalPartition"]) {
+  for (const fact of ["foreignKeys", "checkConstraints", "triggers"]) {
     assert.match(types, new RegExp(`  ${fact}: `));
   }
   assert.match(

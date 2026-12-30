@@ -38,7 +38,7 @@ struct ValueFlowResolution<'a, 'b> {
     initializing: Vec<(std::path::PathBuf, CallableId, usize)>,
     cache: &'a ParameterCache,
     visiting: FxHashSet<(std::path::PathBuf, usize, String)>,
-    calls_visiting: FxHashSet<(std::path::PathBuf, u32, u32)>,
+    calls_visiting: FxHashSet<(std::path::PathBuf, returned::ActiveCall)>,
     // Immutable object/array fields retain identity throughout one projection.
     fields_visiting: FxHashSet<usize>,
     callback_failures: std::collections::BTreeSet<std::path::PathBuf>,

@@ -2,7 +2,7 @@ use super::super::{collect, reads_non_ts, EmbeddedSqlOptions, EmbeddedSqlRuleOpt
 use super::{NoMistakesConfig, Path, Result, RuleDef, SqlOptions};
 
 /// SQL outside an executor glob cannot establish that the glob is useful.
-pub(crate) fn source_matcher(
+pub fn source_matcher(
     config: &NoMistakesConfig,
     rule: &RuleDef,
 ) -> Result<impl Fn(&Path, &str) -> bool> {

@@ -55,8 +55,8 @@ pub const ALL_RULE_IDS: &[&str] = &[
 
 pub fn validate(rule: &RuleDef) -> Result<()> {
     if ALL_RULE_IDS.contains(&rule.rule.as_str())
-        && rule.options.get("executorNames").is_some()
-        && rule.options.get("extraExecutorNames").is_some()
+        && rule.options.0.get("executorNames").is_some()
+        && rule.options.0.get("extraExecutorNames").is_some()
     {
         anyhow::bail!("{} options executorNames and extraExecutorNames cannot both be set; use extraExecutorNames to extend the defaults", rule.rule);
     }
@@ -64,10 +64,10 @@ pub fn validate(rule: &RuleDef) -> Result<()> {
         return Ok(());
     }
     // Inspect the raw options: deserialized defaults erase an explicit empty list.
-    let import = rule.options.get("importSpecifier");
-    let names = rule.options.get("executorNames");
-    let extras = rule.options.get("extraExecutorNames");
-    let helpers = rule.options.get("helpers");
+    let import = rule.options.0.get("importSpecifier");
+    let names = rule.options.0.get("executorNames");
+    let extras = rule.options.0.get("extraExecutorNames");
+    let helpers = rule.options.0.get("helpers");
     if matches!(
         rule.rule.as_str(),
         "postgres-lock-inventory" | "postgres-lock-reason"

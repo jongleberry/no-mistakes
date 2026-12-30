@@ -44,6 +44,7 @@ license = "MIT"
 repository = "https://github.com/jongleberry/no-mistakes"
 
 [workspace.dependencies]
+serde_yaml = { package = "yaml_serde", version = "0.10.7" }
 no-mistakes-core = { version = "=0.119.1", path = "crates/no-mistakes", default-features = false }
 no-mistakes-metrics = { version = "=0.119.1", path = "crates/no-mistakes-metrics" }
 no-mistakes-rule-kernel = { version = "=0.119.1", path = "crates/no-mistakes-rule-kernel" }
@@ -217,7 +218,7 @@ opt-level = "z"
 [profile.release.package.merman-model]
 opt-level = "z"
 
-[profile.release.package.serde_yaml]
+[profile.release.package.yaml_serde]
 opt-level = "z"
 
 [profile.release.package.spdx]

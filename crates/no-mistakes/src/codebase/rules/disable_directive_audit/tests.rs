@@ -88,7 +88,7 @@ fn provenance_accounting_uses_source_file_instead_of_public_finding_target() {
     ))
     .unwrap();
     config.rules[0].enabled = true;
-    config.rules[0].options = serde_yaml::Value::Null;
+    config.rules[0].options = Default::default();
     let sources = super::super::source_store_for_files(&files);
     let consumed = SuppressedFinding {
         native_advisory: false,
@@ -132,7 +132,7 @@ fn invalid_utf8_retained_bytes_share_used_and_unused_directive_semantics() {
     ))
     .unwrap();
     config.rules[0].enabled = true;
-    config.rules[0].options = serde_yaml::Value::Null;
+    config.rules[0].options = Default::default();
     config.rules[0].include = vec!["invalid-utf8.sql".into()];
     let sources = super::super::source_store_for_files(&files);
     assert!(sources.read_path(&files[0]).is_err());
@@ -330,7 +330,7 @@ fn rust_doc_directives_are_invalid_without_suppressing_findings_or_fenced_exampl
     config.rules[0].rule = "rust-max-lines-per-file".into();
     config.rules[0].include = vec!["rust-docs.rs".into()];
     config.rules[0].enabled = true;
-    config.rules[0].options = serde_yaml::Value::Null;
+    config.rules[0].options = Default::default();
     let sources = super::super::source_store_for_files(std::slice::from_ref(&file));
     let prepared =
         PreparedDisableDirectives::prepare(&root, &config, std::slice::from_ref(&file), &sources)

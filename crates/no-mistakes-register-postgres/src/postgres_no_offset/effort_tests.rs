@@ -95,10 +95,7 @@ fn mixed_max_application_keeps_max_profile_and_borrows_its_sql_projection() {
     crate::tests::install_for_test();
     let mut cfg = load(".no-mistakes.low-ignore.yml");
     let mut max = cfg.rules[0].clone();
-    max.options
-        .as_mapping_mut()
-        .unwrap()
-        .insert("effort".into(), "max".into());
+    max.options["effort"] = "max".into();
     cfg.rules.push(max);
     let (cfg, files, sources, facts) = prepared(cfg);
     assert!(facts
@@ -135,15 +132,8 @@ fn malformed_sql_is_uncertainty_and_never_proven_clear() {
     crate::tests::install_for_test();
     let mut cfg = load(".no-mistakes.low-advise.yml");
     // This assertion covers embedded executor verdicts only.
-    cfg.rules[0]
-        .options
-        .as_mapping_mut()
-        .unwrap()
-        .remove("sqlInclude");
-    cfg.rules[0].options.as_mapping_mut().unwrap().insert(
-        "include".into(),
-        serde_yaml::from_str("[src/invalid.ts]").unwrap(),
-    );
+    cfg.rules[0].options.remove("sqlInclude");
+    cfg.rules[0].options["include"] = serde_yaml::from_str("[src/invalid.ts]").unwrap();
     let (cfg, files, sources, mut facts) = prepared(cfg);
     facts.enable_sql_verdicts();
     check_with_files_sources_and_facts(&root(), &cfg, &files, &sources, &facts).unwrap();

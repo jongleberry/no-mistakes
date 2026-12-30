@@ -89,7 +89,7 @@ fn nextjs_scope_preserves_findings_and_exact_application_filters() {
 #[test]
 fn nextjs_standalone_preserves_skipped_primary_file_behavior() {
     let root = fixture("check-facts/family-scope-nextjs");
-    let findings = no_mistakes::codebase::rules::run_check(
+    let findings = no_mistakes_core::codebase::rules::run_check(
         &root,
         Some(&resolve_under(&root, "graph.yml")),
         None,

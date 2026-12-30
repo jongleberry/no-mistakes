@@ -42,4 +42,4 @@ sqlparser = { version = "0.64", features = ["visitor", "serde"] }
 
 [dev-dependencies]
 insta = "1.49.0"
-serde_yaml = "0.9"
+serde_yaml.workspace = true

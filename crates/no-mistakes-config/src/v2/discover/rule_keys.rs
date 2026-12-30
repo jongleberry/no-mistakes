@@ -114,7 +114,9 @@ impl<'a> Validation<'a> {
                             self.rule_entry(entry, &origin, index)?;
                         }
                         Value::Mapping(entry) => {
-                            if let Some((key, id)) = RuleDef::id_field(entry) {
+                            if let Some((key, id)) =
+                                RuleDef::id_field(|key| entry.get(key)?.as_str())
+                            {
                                 self.rule_id(id, &origin.clone().key(key))?;
                             }
                         }
@@ -124,7 +126,8 @@ impl<'a> Validation<'a> {
                 }
             }
             Some(Value::Mapping(entries))
-                if !applications || RuleDef::id_field(entries).is_none() =>
+                if !applications
+                    || RuleDef::id_field(|key| entries.get(key)?.as_str()).is_none() =>
             {
                 for id in entries.keys().filter_map(Value::as_str) {
                     self.rule_id(id, &origin.clone().key(id))?;

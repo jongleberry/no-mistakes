@@ -27,8 +27,10 @@ fn ordering_catalog_proves_ddl_without_inventing_trigger_writes() {
 fn ignored_checks_do_not_consume_an_invalid_catalog() {
     let mut options = mixed_config("mixed-ddl-trigger-complete.yml");
     options.rules[0].options["schemaCatalogPath"] = "missing.json".into();
-    options.rules[0].options["checks"] =
-        serde_yaml::to_value(BTreeMap::from(CHECKS.map(|check| (check, "ignore")))).unwrap();
+    options.rules[0].options["checks"] = no_mistakes_rule_kernel::config::rules::RuleOptions::new(
+        BTreeMap::from(CHECKS.map(|check| (check, "ignore"))),
+    )
+    .unwrap();
     let findings = check(&fixture("mixed-ddl-trigger"), &options).unwrap();
     assert!(findings.is_empty(), "{findings:?}");
 }

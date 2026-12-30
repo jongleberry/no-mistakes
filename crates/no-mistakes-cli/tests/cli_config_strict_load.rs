@@ -111,6 +111,20 @@ fn legacy_guardrails_configs_exit_two_before_analysis() {
             "{directory}: {stderr}"
         );
     }
+
+    let out = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["--jobs", "1", "react", "check", "--root"])
+        .arg(base.join("yaml"))
+        .output()
+        .unwrap();
+    let stderr = String::from_utf8(out.stderr).unwrap();
+    assert_eq!(out.status.code(), Some(2), "react check: {stderr}");
+    assert!(out.stdout.is_empty(), "react check printed a report");
+    assert!(
+        stderr.contains(".guardrailsrc.yaml"),
+        "react check: {stderr}"
+    );
+    assert!(stderr.contains("no longer read"), "react check: {stderr}");
 }
 
 #[test]

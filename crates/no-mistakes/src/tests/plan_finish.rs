@@ -133,7 +133,12 @@ fn grouped_execution_targets(
                 .as_ref()
                 .and_then(|_| target.runner_args.last())
                 .unwrap_or(&test.test_file);
-            let (runner_args, _) = split_runner_file_arg(target, file);
+            let (runner_args, selector) = split_runner_file_arg(target, file);
+            let execution_file = if matches!(target.runner.as_str(), "vitest" | "jest") {
+                selector.as_deref().unwrap_or(file.as_str())
+            } else {
+                file.as_str()
+            };
             let key = (
                 target.cwd.clone(),
                 target.runner.clone(),
@@ -153,8 +158,12 @@ fn grouped_execution_targets(
                 runner_args,
                 test_files: Vec::new(),
             });
-            if !group.test_files.contains(file) {
-                group.test_files.push(file.clone());
+            if !group
+                .test_files
+                .iter()
+                .any(|existing| existing == execution_file)
+            {
+                group.test_files.push(execution_file.to_owned());
             }
         }
     }

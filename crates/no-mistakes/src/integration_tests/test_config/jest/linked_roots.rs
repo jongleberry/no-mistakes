@@ -14,7 +14,7 @@ pub(super) fn project_effective_roots(
 ) -> Vec<PathBuf> {
     let Some(links) = cached_sources()
         .and_then(|s| s.plan_links.get().cloned())
-        .filter(|l| !l.directory_links.is_empty())
+        .filter(|l| l.has_directory_links())
     else {
         return effective_roots;
     };

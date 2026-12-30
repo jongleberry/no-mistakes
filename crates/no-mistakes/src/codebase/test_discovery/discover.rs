@@ -113,6 +113,7 @@ fn discover_from_projects_from_files(
     })?;
     let mut additional_configs = BTreeMap::<PathBuf, Vec<_>>::new();
     let mut project_scoped_paths = BTreeSet::new();
+    let linked_tests = request.linked_tests.filter(|m| !m.is_empty());
     for path in files {
         let rel = crate::codebase::ts_source::relative_slash_path(request.root, path);
         if crate::codebase::testing_analysis::snapshot_files::is_snapshot_path(&rel) {
@@ -127,7 +128,7 @@ fn discover_from_projects_from_files(
             }
             if is_match {
                 matched.push((index, *project, confirmed));
-            } else if request.linked_tests.is_some_and(|m| m.contains_key(&(request.runner, index, path.clone()))) {
+            } else if linked_tests.is_some_and(|m| m.contains_key(&(request.runner, index, path.clone()))) {
                 if !inferred { project_scoped_paths.insert(path.clone()); }
                 matched.push((index, *project, true));
             }
@@ -150,8 +151,7 @@ fn discover_from_projects_from_files(
                     path: input.to_owned(),
                 });
             }
-            let target_rel = request
-                .linked_tests
+            let target_rel = linked_tests
                 .and_then(|m| m.get(&(request.runner, index, path.clone())))
                 .map_or(rel.as_str(), |(alias, _)| alias.as_str());
             swift_projects::xcode::insert_project_targets(

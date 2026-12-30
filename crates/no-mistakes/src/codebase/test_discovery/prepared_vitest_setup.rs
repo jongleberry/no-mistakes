@@ -66,12 +66,16 @@ impl PreparedTestProjects {
                 }
                 setups.sort();
                 setups.dedup();
-                let linked_tests: std::collections::BTreeMap<PathBuf, (String, Vec<PathBuf>)> = self
-                    .linked_discovery_tests
-                    .range((runner, index, PathBuf::new())..)
-                    .take_while(|((r, i, _), _)| *r == runner && *i == index)
-                    .map(|((_, _, path), value)| (path.clone(), value.clone()))
-                    .collect();
+                let linked_tests: std::collections::BTreeMap<PathBuf, (String, Vec<PathBuf>)> =
+                    if self.linked_discovery_tests.is_empty() {
+                        std::collections::BTreeMap::new()
+                    } else {
+                        self.linked_discovery_tests
+                            .range((runner, index, PathBuf::new())..)
+                            .take_while(|((r, i, _), _)| *r == runner && *i == index)
+                            .map(|((_, _, path), value)| (path.clone(), value.clone()))
+                            .collect()
+                    };
                 (runner == TestRunner::Playwright || !setups.is_empty() || !project.module_name_mapper.is_empty() || !linked_tests.is_empty()).then(|| {
                     let mut tests: Vec<_> = self
                         .discovery_files

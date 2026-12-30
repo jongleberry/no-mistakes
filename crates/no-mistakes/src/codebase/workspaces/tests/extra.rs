@@ -10,7 +10,7 @@ fn expand_workspace_globs_from_files(
     glob_strs: &[String],
     files: &[PathBuf],
 ) -> Vec<PathBuf> {
-    expand_workspace_globs_with_links(root, glob_strs, files, None).0
+    expand_workspace_globs_with_links(root, glob_strs, files, &[]).0
 }
 
 #[test]

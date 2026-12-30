@@ -64,7 +64,7 @@ fn prepare_projects(
         .contains(TestRunner::Go)
         .then(|| go_commands::read_go_work(root, visible_paths, &sources))
         .flatten();
-    let plan_links = sources.plan_links.get().cloned();
+    let sources_ref = std::sync::Arc::clone(&sources);
     let runner_configs = crate::integration_tests::runner_config::prepare_with_catalog_and_sources(
         root,
         config,
@@ -160,7 +160,11 @@ fn prepare_projects(
         )
     });
     let linked_discovery_tests = linked_discovery::collect_all_linked_tests(
-        root, &projects, &discovery_files, &linked_roots, plan_links.as_deref(),
+        root,
+        &projects,
+        &discovery_files,
+        &linked_roots,
+        sources_ref.linked_visible_aliases(),
     );
     PreparedTestProjects {
         plain_vitest_json,

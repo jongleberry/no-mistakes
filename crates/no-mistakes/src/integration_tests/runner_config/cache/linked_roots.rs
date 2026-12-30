@@ -37,7 +37,7 @@ pub(in crate::integration_tests) fn project_linked_dir(
 ) -> PathBuf {
     let Some(links) = super::cached_sources()
         .and_then(|s| s.plan_links.get().cloned())
-        .filter(|l| !l.directory_links.is_empty())
+        .filter(|l| l.has_directory_links())
     else {
         return written_dir;
     };

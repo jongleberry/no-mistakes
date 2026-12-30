@@ -117,7 +117,7 @@ fn import_file_pass(
                 },
             ));
             if let Some(kind) = kind {
-                if let Some(links) = graph_files.linked_inputs.as_ref().filter(|l| !l.directory_links.is_empty()) {
+                if let Some(links) = graph_files.linked_inputs.as_ref().filter(|l| l.has_directory_links()) {
                     links.import_links((path, imp, kind), &classification, workspace, interner, &mut edges);
                 }
                 if let Some(raw_targets) =

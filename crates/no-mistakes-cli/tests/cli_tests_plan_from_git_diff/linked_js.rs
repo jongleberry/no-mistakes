@@ -1,4 +1,4 @@
-use super::{copy_dir_all, fixture_dir, report, symlink};
+use super::{bin, copy_dir_all, fixture_dir, git_commit_all, report, setup_git_repo, symlink};
 
 fn selected_files(plan: &serde_json::Value) -> Vec<&str> {
     let mut selected: Vec<_> = plan["selected_tests"]
@@ -75,6 +75,15 @@ fn runner_discovery_follows_links_only_where_each_tool_does() {
                 args.iter().any(|arg| arg.as_str() == Some(expected_arg)),
                 "{case} {changed}: expected runner arg {expected_arg} in {args:?}"
             );
+            if matches!(runner, "vitest" | "jest") {
+                let execution_targets = plan["execution_targets"].as_array().unwrap();
+                assert_eq!(execution_targets.len(), 1, "{case} {changed}: {plan}");
+                assert_eq!(
+                    execution_targets[0]["test_files"],
+                    serde_json::json!([expected_arg]),
+                    "{case} {changed}: {plan}"
+                );
+            }
             if *changed == link_name {
                 let via = plan["selected_tests"][0]["reasons"][0]["via"]
                     .as_array()
@@ -204,4 +213,84 @@ fn tsconfig_include_files_extends_and_references_track_directory_links() {
             );
         }
     }
+}
+
+#[test]
+fn vitest_retarget_linked_emits_one_scoped_execution_target() {
+    let root = tempfile::tempdir().unwrap();
+    copy_dir_all(
+        &fixture_dir("linked-target/retarget/js-links/vitest-retarget-linked"),
+        root.path(),
+    );
+    let link = root.path().join("packages/linked");
+    symlink("../real-a", &link).unwrap();
+    setup_git_repo(root.path());
+    std::fs::remove_file(&link).unwrap();
+    symlink("../real-b", &link).unwrap();
+    git_commit_all(root.path(), "retarget linked package");
+
+    let output = std::process::Command::new(bin())
+        .current_dir(root.path())
+        .args(["tests", "plan", "vitest", "--base", "HEAD~1", "--root", ".", "--json"])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let plan: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(plan["fallback_triggered"], false, "{plan}");
+    assert_eq!(plan["selected_tests"].as_array().unwrap().len(), 1, "{plan}");
+    assert_eq!(
+        plan["selected_tests"][0]["test_file"],
+        "real-b/src/index.test.ts",
+        "{plan}"
+    );
+    assert_eq!(
+        plan["selected_tests"][0]["targets"].as_array().unwrap().len(),
+        1,
+        "{plan}"
+    );
+    assert_eq!(
+        plan["selected_tests"][0]["targets"][0]["runner_args"],
+        serde_json::json!([
+            "--config",
+            "vitest.config.ts",
+            "packages/linked/src/index.test.ts"
+        ]),
+        "{plan}"
+    );
+    assert_eq!(
+        plan["execution_targets"].as_array().unwrap().len(),
+        1,
+        "{plan}"
+    );
+    assert_eq!(
+        plan["execution_targets"][0]["runner_args"],
+        serde_json::json!(["--config", "vitest.config.ts"]),
+        "{plan}"
+    );
+    assert_eq!(
+        plan["execution_targets"][0]["test_files"],
+        serde_json::json!(["packages/linked/src/index.test.ts"]),
+        "{plan}"
+    );
+
+    let commands = std::process::Command::new(bin())
+        .current_dir(root.path())
+        .args([
+            "tests",
+            "plan",
+            "vitest",
+            "--base",
+            "HEAD~1",
+            "--root",
+            ".",
+            "--format",
+            "commands",
+        ])
+        .output()
+        .unwrap();
+    assert!(commands.status.success(), "{commands:?}");
+    assert_eq!(
+        String::from_utf8(commands.stdout).unwrap().trim(),
+        "vitest --config vitest.config.ts packages/linked/src/index.test.ts"
+    );
 }

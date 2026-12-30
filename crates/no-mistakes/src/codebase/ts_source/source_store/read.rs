@@ -111,7 +111,7 @@ impl no_mistakes_ts_analysis::source_access::SourceAccess for SourceStore {
     fn has_directory_links(&self) -> bool {
         self.plan_links
             .get()
-            .is_some_and(|links| !links.directory_links.is_empty())
+            .is_some_and(|links| links.has_directory_links())
     }
 
     fn project_linked_path(&self, path: &Path) -> Option<std::path::PathBuf> {
@@ -130,15 +130,49 @@ impl no_mistakes_ts_analysis::source_access::SourceAccess for SourceStore {
         (targets, followed)
     }
 
-    fn linked_directory_aliases(&self, path: &Path) -> Vec<std::path::PathBuf> {
-        self.plan_links
-            .get()
-            .map(|links| links.directory_aliases(path))
-            .unwrap_or_default()
+    fn linked_visible_aliases(
+        &self,
+    ) -> &[no_mistakes_ts_analysis::source_access::LinkedDirectoryAlias] {
+        SourceStore::linked_visible_aliases(self)
     }
 }
 
 impl super::SourceStore {
+    #[doc(hidden)]
+    pub fn linked_visible_aliases(
+        &self,
+    ) -> &[no_mistakes_ts_analysis::source_access::LinkedDirectoryAlias] {
+        let Some(links) = self
+            .plan_links
+            .get()
+            .filter(|links| links.has_directory_links())
+        else {
+            return &[];
+        };
+        self.linked_visible_aliases
+            .get_or_init(|| {
+                self.linked_alias_index_builds
+                    .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                links.collect_visible_aliases(&self.inventory.paths(), || {
+                    self.linked_alias_resolutions
+                        .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                })
+            })
+            .as_slice()
+    }
+
+    #[doc(hidden)]
+    pub fn linked_alias_index_build_count(&self) -> usize {
+        self.linked_alias_index_builds
+            .load(std::sync::atomic::Ordering::Relaxed)
+    }
+
+    #[doc(hidden)]
+    pub fn linked_alias_resolution_count(&self) -> usize {
+        self.linked_alias_resolutions
+            .load(std::sync::atomic::Ordering::Relaxed)
+    }
+
     #[doc(hidden)]
     pub fn physical_read_count(&self) -> usize {
         self.physical_reads

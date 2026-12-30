@@ -111,7 +111,7 @@ fn expand_workspace_globs_with_links(
     root: &Path,
     glob_strs: &[String],
     files: &[PathBuf],
-    links: Option<&crate::codebase::dependencies::graph::LinkedInputs>,
+    linked_aliases: &[no_mistakes_ts_analysis::source_access::LinkedDirectoryAlias],
 ) -> (
     Vec<PathBuf>,
     std::collections::BTreeMap<PathBuf, Vec<PathBuf>>,
@@ -134,21 +134,36 @@ fn expand_workspace_globs_with_links(
         if let Ok(rel) = dir.strip_prefix(root) {
             if include.is_match_path(rel) && !exclude.is_match_path(rel) {
                 dirs.push(dir.to_path_buf());
-                continue;
             }
         }
-        let Some(links) = links else {
-            continue;
-        };
-        let normalized_dir = normalize_path(dir);
-        for alias in links.directory_aliases(&normalized_dir) {
-            let Ok(rel) = alias.strip_prefix(root) else {
+    }
+    if !linked_aliases.is_empty() {
+        let matched_dirs: crate::fx::PathSet = dirs.iter().map(|dir| normalize_path(dir)).collect();
+        for entry in linked_aliases {
+            if entry.followed.is_empty()
+                || entry.target.file_name().and_then(|name| name.to_str()) != Some("package.json")
+            {
+                continue;
+            }
+            let Some(target_dir) = entry.target.parent() else {
+                continue;
+            };
+            let normalized_dir = normalize_path(target_dir);
+            if matched_dirs.contains(&normalized_dir) {
+                continue;
+            }
+            let Some(alias_dir) = entry.alias.parent() else {
+                continue;
+            };
+            let Ok(rel) = alias_dir.strip_prefix(root) else {
                 continue;
             };
             if include.is_match_path(rel) && !exclude.is_match_path(rel) {
-                dirs.push(dir.to_path_buf());
-                let entry = linked_dirs.entry(normalized_dir.clone()).or_default();
-                links.project_walk(&alias, false, |link| entry.push(link.to_path_buf()));
+                dirs.push(target_dir.to_path_buf());
+                linked_dirs
+                    .entry(normalized_dir)
+                    .or_default()
+                    .extend(entry.followed.iter().cloned());
             }
         }
     }

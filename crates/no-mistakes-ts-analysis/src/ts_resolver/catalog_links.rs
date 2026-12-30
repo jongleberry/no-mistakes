@@ -71,22 +71,24 @@ impl CatalogBuilder<'_> {
                 }
             }
         }
-        if matcher.includes.is_some() {
-            for path in self.visible_paths {
-                let file = normalize_path(path);
-                if matcher.owns_source(&file) {
-                    continue;
-                }
-                for alias in sources.linked_directory_aliases(&file) {
-                    let alias = normalize_path(&alias);
-                    if matcher.owns(&alias) {
-                        let (_, followed) = sources.project_linked_walk(&alias);
-                        if !followed.is_empty() {
-                            let slot = linked.included.entry(file.clone()).or_default();
-                            slot.extend(followed);
-                            slot.sort();
-                            slot.dedup();
-                        }
+        if let Some(includes) = &matcher.includes {
+            let aliases = sources.linked_visible_aliases();
+            if !aliases.is_empty() {
+                for entry in aliases {
+                    if entry.followed.is_empty()
+                        || !includes
+                            .iter()
+                            .any(|rule| rule.absolute || entry.alias.starts_with(&rule.base))
+                        || !self.visible.contains(&entry.target)
+                        || matcher.owns_source(&entry.target)
+                    {
+                        continue;
+                    }
+                    if matcher.owns(&entry.alias) {
+                        let slot = linked.included.entry(entry.target.clone()).or_default();
+                        slot.extend(entry.followed.iter().cloned());
+                        slot.sort();
+                        slot.dedup();
                     }
                 }
             }

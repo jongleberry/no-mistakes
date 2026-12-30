@@ -130,6 +130,7 @@
             dotnet_solution_errors,
             dotnet_project_diagnostics,
             edges: edge_index_from_forward_map(forward),
+            edge_roles,
             callable_nodes_by_file,
             callable_export_resolutions,
             module_files,

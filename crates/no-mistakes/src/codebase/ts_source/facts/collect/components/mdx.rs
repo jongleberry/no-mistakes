@@ -4,9 +4,9 @@ use oxc_span::{GetSpan, SourceType};
 use std::path::Path;
 
 // Preserve byte offsets and line breaks for OXC and all downstream consumers.
-// Parse MDX ESM blocks (top-level and nested in JSX) and literal `import()`
-// calls (all expressions for call consumers) using markdown-rs's MDX grammar and OXC's parser
-// so fenced code, block quotes, and lists stay excluded.
+// Parse ESM at the top level and inside JSX. Block quotes and lists exclude
+// ESM syntax but still contribute expressions, including literal import() calls.
+// Fenced code stays excluded.
 pub(super) fn script(
     path: &Path,
     source: &str,

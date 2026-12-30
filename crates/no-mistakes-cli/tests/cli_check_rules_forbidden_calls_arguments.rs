@@ -284,9 +284,13 @@ fn external_component_import_queries_agree() {
             .collect();
         assert_eq!(imports["files"], Value::Array(import_edges));
         assert!(
-            imports["files"].as_array().unwrap().iter().any(
-                |item| item["path"] == expected && item["via"] == serde_json::json!(["import"])
-            ),
+            imports["files"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|item| item["path"] == expected
+                    && item["via"] == serde_json::json!(["import"])
+                    && item["roles"] == serde_json::json!(["runtime"])),
             "{imports}"
         );
         if command == "dependencies" {
@@ -298,6 +302,10 @@ fn external_component_import_queries_agree() {
         }
         if file == "External.vue" {
             let missing = query("Missing.vue", &["--relationship", "import"]);
+            assert_eq!(
+                missing["diagnostics"],
+                query("Missing.vue", &[])["diagnostics"]
+            );
             assert_eq!(missing["diagnostics"][0]["file"], "Missing.vue");
             assert!(missing["diagnostics"][0]["detail"]
                 .as_str()

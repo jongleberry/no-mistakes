@@ -56,19 +56,28 @@ published version exits without an upload. The sparse index, rather than the
 crates.io version API, is the state Cargo needs when resolving dependencies
 between workspace crates.
 
-The helper uses Cargo metadata to group crates whose normal and build
-dependencies are already indexed. Development dependencies can point back
-to a dependent, so they do not determine upload order. After each successful
-batch with more work pending, the helper polls the sparse index for the
-accepted versions before releasing the next batch. A slow index costs time
-without forcing a manual rerun or a duplicate upload.
+The helper uses Cargo metadata to group crates whose normal, build and
+versioned development dependencies are already indexed. Cargo drops path-only
+development dependencies when packaging. After each successful batch with
+more work pending, the helper polls the sparse index for the accepted versions
+before releasing the next batch.
 
-If Cargo itself times out waiting for the index, the helper also checks its
-upload confirmations and timeout warning and checks missing versions again. Each
-wait allows five minutes of backoff. Five consecutive publish attempts that
-time out stop the release. A successful batch resets that counter. The
-ten-minute publish step bounds all lookups, uploads and waits within the
-fifteen-minute job. Upload conflicts and other publish errors stop immediately.
+A missing index entry counts as a new name. Five new names can go out at
+once across batches, then one more every ten minutes. Existing names can
+ship as soon as their dependencies are ready. A release with only existing
+names keeps its usual batches and error handling.
+
+When a release includes new names and Cargo reports HTTP 429, the helper
+waits until the registry's retry time, or ten minutes without a usable hint.
+After a rate limit or Cargo index timeout it checks confirmed uploads and
+refreshes pending versions before retrying. Each indexing wait allows five
+minutes. Five consecutive failed attempts stop the release. A successful
+batch resets that counter. Other publish errors stop immediately.
+
+Eight new names need up to thirty minutes of planned waits. Rate waits
+including retries are capped at forty minutes in total. The publish step
+allows fifty minutes and the job allows sixty including setup. Resume the
+same tagged version if the budget runs out.
 
 The root npm package waits until all four platform packages have been installed
 and have loaded their addons. That keeps `latest` off a version whose platform

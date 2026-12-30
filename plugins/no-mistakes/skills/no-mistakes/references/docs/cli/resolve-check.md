@@ -2,6 +2,13 @@
 
 Check whether every import in one or more files resolves.
 
+JavaScript JSDoc `@import` clauses and inline import types appear as `type`
+rows. A resolved local type can have a `compilerTarget`. The comment never
+loads the module, so its row omits `runtimeTarget`. An unresolved JSDoc type
+import sets `allResolve` to `false` and the CLI exits with code 1. A previously
+passing JavaScript file can now fail until you correct the import path or
+restore the missing declaration.
+
 ```sh
 no-mistakes resolve-check src/new-feature.test.ts --format json
 no-mistakes resolve-check src/new-feature.test.ts src/changed-module.ts --format json
@@ -184,6 +191,28 @@ Key options: `--root`, `--tsconfig`, `--format`, and `--json`.
 `--format compact-json` emits compact JSON v1 (`compactVersion: 1`), omitting
 default `computed: false` and empty `unresolved` / `unresolvedFiles` arrays.
 Omitted `--format` is human when stdout is a terminal and JSON otherwise.
+
+Each row keeps `resolved`, `status`, and `allResolve` as before, and adds:
+
+- `compilerTarget`: root-relative file the TypeScript compiler reads. It is
+  `null` when TypeScript module resolution was checked and found no physical
+  file (for example a missing relative import, `./example.js?raw`, `./site.css?raw`, `./site.css`, a JSON
+  file when `resolveJsonModule` is off, or a `module`-only package). It is
+  omitted when compiler resolution does not apply (`url`, `require-resolve`,
+  plain TypeScript `require()` calls, `createRequire` loads, computed imports,
+  unconfigured workspace packages with no owning tsconfig,
+  and external targets). An unresolved or unknown row can still carry a
+  declaration file that TypeScript selected. Import-equals and ordinary
+  JavaScript `require()` calls can have compiler targets. Emit settings come
+  from the owning tsconfig unless a config is forced.
+- `runtimeTarget`: root-relative file loaded or referenced by path at runtime,
+  when known locally. A `require.resolve()` or URL row can name a path even if
+  no code loads it. Erased imports and bundler-only transformations have no
+  runtime target.
+
+A resolved `require("./addon.node")` reports the native file as its
+`runtimeTarget` in both JavaScript and TypeScript. JavaScript reports
+`compilerTarget: null` and TypeScript omits that field.
 
 Node API: `resolveCheck({ file, ... })` returns the single-file result;
 `resolveCheck({ files, ... })` always returns the batch result, including for a

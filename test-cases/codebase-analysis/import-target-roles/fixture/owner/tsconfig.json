@@ -1,0 +1,1 @@
+{"compilerOptions":{"module":"esnext","moduleResolution":"bundler","verbatimModuleSyntax":false,"resolveJsonModule":true},"include":["nested/*.ts"]}

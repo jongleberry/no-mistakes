@@ -109,3 +109,19 @@ impl super::DepGraph {
         gaps
     }
 }
+
+pub(super) fn add_script_edges(
+    diagnostics: &GraphFactDiagnostics,
+    forward: &mut EdgeMap,
+    roles: &mut super::EdgeRoles,
+) {
+    use super::{merge_edge_role, EdgeKind, ImportRoles, NodeId};
+    for (owner, scripts) in &diagnostics.component_scripts {
+        let from = NodeId::file(owner);
+        for script in &scripts.resolved {
+            let to = NodeId::file(script);
+            merge_edge_role(roles, &from, &to, EdgeKind::Import, ImportRoles::RUNTIME);
+            forward.entry(from.clone()).or_default().push((to, EdgeKind::Import));
+        }
+    }
+}

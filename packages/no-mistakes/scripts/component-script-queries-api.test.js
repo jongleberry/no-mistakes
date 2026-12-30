@@ -54,6 +54,7 @@ test(
     for (const file of files) {
       const result = await api.dependencies({ root, files: [file], relationships: ["import"] });
       assert.deepEqual(result.diagnostics, []);
+      for (const row of result.files) assert.deepEqual(row.roles, ["runtime"]);
       const local = file === "Alias.vue" || file === "Linked.svelte";
       assert.deepEqual(
         result.files.map((row) => row.path),

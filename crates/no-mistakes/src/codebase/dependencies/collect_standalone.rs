@@ -17,6 +17,7 @@ fn collect_with_context(
     let root = crate::codebase::ts_resolver::normalize_path(&root);
     let allowed = relationship_filter(&args.relationships);
     let build_plan = graph::GraphBuildPlan::from_allowed(allowed.as_ref())
+        .with_import_roles(true)
         .with_symbols(traversal_needs_symbol_facts(args));
     let mut framework_plan =
         crate::codebase::testing_analysis::plan::FrameworkPreparationPlan::for_graph(build_plan);

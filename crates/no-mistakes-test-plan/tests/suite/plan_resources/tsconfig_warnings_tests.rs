@@ -190,3 +190,23 @@ fn compiler_config_helpers_classify_names_and_sources() {
     assert!(!is_compiler_config_source(r#"{"references":[]}"#));
     assert!(!is_compiler_config_source(r#"{"name":"pkg"}"#));
 }
+
+#[test]
+fn warn_on_existing_non_catalog_tsconfig_spec_json() {
+    use no_mistakes_invocation::RepoPath;
+    let source = RepoPath::resolve_os_path(
+        Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../fixtures/test-plan/jest-ts-jest-tsconfig-spec",
+    );
+    let fixture = no_mistakes_core::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    let mut args =
+        resource_plan_args(&root, RepoPath::resolve_os_path(&root, "tsconfig.spec.json"));
+    args.config = Some(RepoPath::resolve_os_path(&root, ".no-mistakes.yml"));
+    args.framework = Some(TestFramework::Jest);
+    let plan = generate_plan(&args).unwrap();
+    assert!(!plan.fallback_triggered);
+    assert!(plan.warnings.iter().any(|warning| {
+        warning.r#type == "typescript-config-unaccounted" && warning.file == "tsconfig.spec.json"
+    }));
+}

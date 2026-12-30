@@ -1,6 +1,7 @@
 include!("linked_inputs.rs");
 
 pub struct GraphFiles {
+    role_configs: Option<Arc<RoleConfigs>>,
     // Standalone queries only project imports. Resource and Cargo edges
     // retain the planner's separate opt-in below.
     pub(crate) query_imports: Option<Arc<LinkedInputs>>,
@@ -14,9 +15,7 @@ pub struct GraphFiles {
     /// Resolver visibility is normalized and canonicalized at most once per
     /// graph universe, then shared by scoped resolver facades.
     scoped_visible: std::sync::OnceLock<std::sync::Arc<crate::fx::PathSet>>,
-    /// The visible files (tracked, and untracked files that Git does not
-    /// ignore) eligible for runtime resource edges. Explicit request roots
-    /// are not in it.
+    /// Runtime resource candidates exclude ignored files and explicit-only roots.
     resource_candidates: std::sync::Arc<Vec<PathBuf>>,
     skipped: SkippedFiles,
 }
@@ -99,6 +98,7 @@ impl GraphFiles {
             linked_inputs: None,
             query_imports: None,
             canonical_visible: CanonicalVisible::empty(),
+            role_configs: None,
             scoped_visible: std::sync::OnceLock::new(),
             resource_candidates,
             skipped: SkippedFiles::default(),
@@ -183,6 +183,7 @@ impl GraphFiles {
             .cloned()
             .collect();
         let mut subset = Self::from_files_with_resource_candidates(paths, resource_candidates);
+        subset.role_configs.clone_from(&self.role_configs);
         subset.query_imports = self.query_imports.clone();
         subset.linked_inputs = self.linked_inputs.clone();
         subset.skipped.root = self.skipped.root.clone();

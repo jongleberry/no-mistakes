@@ -172,17 +172,19 @@ fn workspace_target_outside_prepared_visibility_is_unresolved() {
     let facts =
         super::super::reverse::collect_target_import_facts(&target, std::slice::from_ref(&target));
     let file_facts = &facts[&target.abs_file];
-    let import = file_facts
+    let (index, import) = file_facts
         .imports
         .iter()
-        .find(|imp| imp.specifier == "@fx/lib/target")
+        .enumerate()
+        .find(|(_, imp)| imp.specifier == "@fx/lib/target")
         .unwrap();
     let row = classify(
         import,
-        None,
+        index,
         &import.specifier,
         Importer {
             emit: &Default::default(),
+            role_emit: &Default::default(),
             file: &target.abs_file,
             root: &root,
             facts: file_facts,

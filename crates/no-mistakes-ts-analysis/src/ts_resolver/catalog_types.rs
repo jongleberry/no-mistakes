@@ -118,6 +118,7 @@ struct PossibleBundler {
 }
 
 struct CatalogConfig {
+    emit: EmitOptions,
     path: PathBuf,
     config: TsConfig,
     matcher: ConfigMatcher,
@@ -150,8 +151,9 @@ impl CatalogConfig {
         let possible_bundler = effective.as_ref().and_then(EffectiveConfig::possible_bundler);
         let configured = effective.as_ref().is_some_and(EffectiveConfig::mode_is_known);
         let emit_layout = effective.as_ref().and_then(EffectiveConfig::emit_layout);
+        let emit = effective.as_ref().map(|c| c.emit.clone()).unwrap_or_default();
         let module = effective.and_then(|config| config.module.flatten());
-        Self { path, config, matcher, configured, possible_bundler, custom_conditions, possible_custom_conditions, module_resolution, module, resolves_json, verbatim_module_syntax, identity: Vec::new(), references: Vec::new(), emit_layout, ancestor_only: false, rooted: true }
+        Self { path, config, matcher, emit, configured, possible_bundler, custom_conditions, possible_custom_conditions, module_resolution, module, resolves_json, verbatim_module_syntax, identity: Vec::new(), references: Vec::new(), emit_layout, ancestor_only: false, rooted: true }
     }
 
     fn automatic(path: PathBuf, effective: EffectiveConfig, ancestor_only: bool, rooted: bool) -> Self {
@@ -166,9 +168,10 @@ impl CatalogConfig {
         let possible_bundler = effective.possible_bundler();
         let configured = effective.mode_is_known();
         let emit_layout = effective.emit_layout();
+        let emit = effective.emit;
         let identity = effective.identity.into_iter().collect();
         let references = effective.references.iter().map(|reference| normalize_path(reference)).collect();
-        Self { path, config, matcher, configured, possible_bundler, custom_conditions, possible_custom_conditions, module_resolution, module, resolves_json, verbatim_module_syntax, identity, references, emit_layout, ancestor_only, rooted }
+        Self { path, config, matcher, emit, configured, possible_bundler, custom_conditions, possible_custom_conditions, module_resolution, module, resolves_json, verbatim_module_syntax, identity, references, emit_layout, ancestor_only, rooted }
     }
 
     fn owns_source(&self, file: &Path) -> bool {

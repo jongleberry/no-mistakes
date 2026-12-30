@@ -148,7 +148,7 @@
             interner: edge_inputs.interner.clone(),
             ..edge_inputs
         };
-        let (import_targets, dotnet_diagnostics) = collect_and_merge_all_edges(
+        let (import_targets, mut edge_roles, dotnet_diagnostics) = collect_and_merge_all_edges(
             &edge_inputs,
             playwright_snapshot,
             facts,
@@ -162,11 +162,9 @@
             edge_state.as_maps(),
         )?;
         if plan.imports {
-            for (owner, scripts) in &fact_diagnostics.component_scripts {
-                for script in &scripts.resolved {
-                    edge_state.forward.entry(NodeId::file(owner)).or_default().push((NodeId::file(script), EdgeKind::Import));
-                }
-            }
+            builder_core_components::add_script_edges(
+                &fact_diagnostics, &mut edge_state.forward, &mut edge_roles,
+            );
         }
         let class_ancestry = if plan.extends || plan.calls {
             class_ancestry_for_graph(

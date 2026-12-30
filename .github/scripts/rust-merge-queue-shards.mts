@@ -105,6 +105,9 @@ function resolveSelection(group, env, loadMetadata) {
 
 function codegenOverrides() {
   return [
+    // Omit repeated static symbol tables at link time. Panic locations live in the code.
+    "--config",
+    'profile.test.strip="symbols"',
     "--config",
     "profile.dev.package.no-mistakes-core.codegen-units=64",
     "--config",

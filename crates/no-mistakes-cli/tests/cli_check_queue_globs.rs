@@ -402,3 +402,21 @@ fn playwright_test_glob_that_does_not_compile_stops_every_reader() {
         }
     }
 }
+
+#[test]
+fn typescript_positional_send_does_not_report_unmatched_kafka_producer() {
+    let root = fixture("test-cases/queue-ast-hop/kafka-ts-send-string/fixture");
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["--lock-timeout", "0", "queues", "--root"])
+        .arg(&root)
+        .args(["--format", "json", "check"])
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let findings: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(findings, serde_json::json!([]));
+}

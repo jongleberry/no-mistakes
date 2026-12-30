@@ -1,0 +1,8 @@
+projects:
+  api:
+    root: .
+    queues:
+      enqueues:
+        - "src/**/*.ts"
+      workers:
+        - "src/**/*.ts"

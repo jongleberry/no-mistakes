@@ -35,6 +35,19 @@ fn typescript_and_python_kafka_fixtures_keep_their_topics() {
     assert!(python_consumes.is_empty());
 }
 
+#[test]
+fn typescript_kafka_skips_positional_send_strings() {
+    let (produces, consumes) = topics("kafka-topics", "http-send.ts");
+    assert_eq!(produces, welcome());
+    assert!(consumes.is_empty());
+    let (js_produces, js_consumes) = extract_kafka_topics_for(
+        &source("kafka-topics", "http-send.ts"),
+        KafkaFile::from_path(Path::new("http-send.js")),
+    );
+    assert_eq!(js_produces, welcome());
+    assert!(js_consumes.is_empty());
+}
+
 fn assert_static_pair(produce: &str, consume: &str) {
     let (produces, produce_consumes) = topics("kafka-languages", produce);
     let (consume_produces, consumes) = topics("kafka-languages", consume);

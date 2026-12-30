@@ -56,6 +56,7 @@ pub(super) fn extend_topics(
             );
         }
         KafkaFile::Shared
+        | KafkaFile::TypeScript
         | KafkaFile::Rust
         | KafkaFile::Dart
         | KafkaFile::CSharp
@@ -174,6 +175,16 @@ fn elixir_subscribe_re() -> &'static CodePattern {
         CodePattern::new(
             r":brod\.subscribe\(",
             r#"\s*[^,\n]+,\s*[^,\n]+,\s*["']([^"'\r\n]+)["']"#,
+        )
+    })
+}
+
+pub(super) fn kafka_object_produce_re() -> &'static CodePattern {
+    static RE: OnceLock<CodePattern> = OnceLock::new();
+    RE.get_or_init(|| {
+        CodePattern::new(
+            r"(?:\.|#)\s*send\s*\(",
+            r#"\s*\{[^}]*topic\s*:\s*["']([^"'\r\n]+)["']"#,
         )
     })
 }

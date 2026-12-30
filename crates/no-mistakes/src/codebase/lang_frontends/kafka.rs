@@ -17,6 +17,7 @@ pub(crate) enum KafkaFile {
     Dart,
     CSharp,
     Swift,
+    TypeScript,
     Shared,
 }
 
@@ -33,6 +34,7 @@ impl KafkaFile {
             Some("dart") => Self::Dart,
             Some("cs") => Self::CSharp,
             Some("swift") => Self::Swift,
+            Some("ts" | "tsx" | "mts" | "cts" | "js" | "jsx" | "mjs" | "cjs") => Self::TypeScript,
             _ => Self::Shared,
         }
     }
@@ -72,10 +74,15 @@ pub(crate) fn extract_kafka_topics_for(
         mut produces,
         consumes: parsed_consumes,
     } = prepare_source(source, file);
+    let produce_re = if matches!(file, KafkaFile::TypeScript) {
+        super::kafka_literals::kafka_object_produce_re()
+    } else {
+        super::kafka_literals::kafka_produce_re()
+    };
     produces.extend(extract_named(
         &source,
         &code,
-        super::kafka_literals::kafka_produce_re(),
+        produce_re,
         file.dollar_scope(),
     ));
     let mut consumes = extract_kafka_consumes(&source, &code, file.dollar_scope());
@@ -101,7 +108,7 @@ fn prepare_source(source: &str, file: KafkaFile) -> super::kafka_named_produce::
     let stripped = file.strip(source);
     let code = if matches!(
         file,
-        KafkaFile::Shared | KafkaFile::Kotlin | KafkaFile::Elixir
+        KafkaFile::Shared | KafkaFile::TypeScript | KafkaFile::Kotlin | KafkaFile::Elixir
     ) {
         stripped.clone()
     } else {

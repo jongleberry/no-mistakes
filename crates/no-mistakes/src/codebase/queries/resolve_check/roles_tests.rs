@@ -9,7 +9,7 @@ use crate::codebase::ts_source::facts::{collect_ts_facts, TsFactPlan};
 use serde_json::{json, Value};
 use std::path::PathBuf;
 
-#[path = "roles_ownership_tests.rs"]
+#[path = "roles_tests/ownership.rs"]
 mod ownership;
 
 fn roles_root(subcase: &str) -> PathBuf {

@@ -1,3 +1,4 @@
+use no_mistakes_core::codebase::rules::postgres_explain_write_rollback::graph_plan;
 mod fragment_escape;
 
 use crate::{
@@ -116,7 +117,7 @@ fn collect_explain_write(
     advisories: &mut Vec<RuleFinding>,
     projection: &PostgresGraphProjection,
 ) -> Result<()> {
-    if postgres_explain_write_rollback::graph_plan(request.config).is_none() {
+    if graph_plan(request.config).is_none() {
         return Ok(());
     }
     let sources = request

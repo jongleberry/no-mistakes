@@ -33,7 +33,7 @@ fn detailed_plan(rows: usize, width: usize) -> TestPlan {
 #[test]
 fn json_comment_rendering_does_not_allocate_the_oversized_comment() {
     let mut plan = detailed_plan(64, 1024);
-    let full_comment = crate::tests::comment::render_markdown_plan(&plan);
+    let full_comment = crate::tests::comment_render::render_markdown_plan(&plan);
     assert!(full_comment.len() > 100_000);
     let limit = ReportSizeLimit(4096);
     let (result, bytes) = crate::test_support::allocations::observe_bytes(|| {
@@ -55,7 +55,7 @@ fn json_comment_rendering_does_not_allocate_the_oversized_comment() {
 #[test]
 fn json_comment_rendering_preserves_the_complete_comment_when_it_fits() {
     let mut plan = detailed_plan(2, 8);
-    let expected = crate::tests::comment::render_markdown_plan(&plan);
+    let expected = crate::tests::comment_render::render_markdown_plan(&plan);
     let policy = ReportSizePolicy::node(ReportSizeLimit(usize::MAX));
     policy
         .limit

@@ -44,6 +44,8 @@ pub struct GraphBuildPlan {
     pub imports: bool,
     /// Structured traversals distinguish compiler-only edges from runtime loads.
     pub import_roles: bool,
+    /// Test planning follows injected loaders, including in late component imports.
+    pub injected_require: bool,
     pub route_imports: bool,
     pub workspace: bool,
     /// Emitted JS output -> TS/JS source links when tsconfig names rootDir and outDir.

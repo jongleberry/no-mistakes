@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 
 /// The slash path that leads from the directory `from` to `to`, `.` when they
 /// are the same. Both paths must already be normalized.
-pub(crate) fn relative_path_between(from: &Path, to: &Path) -> String {
+pub fn relative_path_between(from: &Path, to: &Path) -> String {
     let from_parts: Vec<_> = from.components().collect();
     let to_parts: Vec<_> = to.components().collect();
     let common = from_parts

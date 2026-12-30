@@ -9,8 +9,15 @@ fn collect_dotnet_edges_with_diagnostics(
     let Some(config_options) = config_options else {
         return (Vec::new(), Vec::new());
     };
+    let mut edges = Vec::new();
     if config_options.dotnet_projects.is_empty() {
-        return (Vec::new(), Vec::new());
+        if let Some(facts) = prepared_facts {
+            for owner in &facts.discovered_copy_owners {
+                push_dotnet_copy_edges(owner, &mut edges, interner);
+                push_dotnet_compile_edges(owner, &mut edges, interner);
+            }
+        }
+        return (edges, Vec::new());
     }
     let owned_facts = prepared_facts.is_none().then(|| {
         crate::codebase::dotnet::collect_dotnet_facts_with_sources(
@@ -25,7 +32,6 @@ fn collect_dotnet_edges_with_diagnostics(
         .expect("Dotnet facts are prepared or collected");
     let diagnostics = dotnet_project_diagnostics(facts);
 
-    let mut edges = Vec::new();
     collect_dotnet_using_edges(facts, &mut edges, interner);
     collect_dotnet_reference_edges(facts, &mut edges, interner);
     collect_dotnet_project_edges(facts, &mut edges, interner);
@@ -60,14 +66,7 @@ fn collect_dotnet_dependency_file_edges(
     }
 
     for project in facts.projects.values() {
-        for source in &project.compile_files {
-            edges.push((
-                NodeId::file_in(interner, source),
-                NodeId::file_in(interner, &project.project_path),
-                EdgeKind::DotnetProjectDependency,
-            ));
-        }
-
+        push_dotnet_compile_edges(project, edges, interner);
         if let Some(lockfiles) = lockfiles_by_directory.get(project.project_dir.as_path()) {
             for lock in lockfiles {
                 edges.push((

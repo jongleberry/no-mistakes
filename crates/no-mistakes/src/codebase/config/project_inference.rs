@@ -12,12 +12,12 @@ const REMIX_CONFIG_NAMES: &[&str] = &[
     "remix.config.cjs",
     "remix.config.cts",
 ];
-const VITE_CONFIG_NAMES: &[&str] = &[
+pub(crate) const VITE_CONFIG_NAMES: &[&str] = &[
     "vite.config.js",
-    "vite.config.ts",
     "vite.config.mjs",
-    "vite.config.mts",
+    "vite.config.ts",
     "vite.config.cjs",
+    "vite.config.mts",
     "vite.config.cts",
 ];
 

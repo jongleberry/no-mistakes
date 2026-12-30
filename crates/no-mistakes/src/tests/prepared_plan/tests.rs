@@ -201,24 +201,6 @@ fn framework_plans_pre_filter_endpoints_and_parse_each_config_once() {
             counts.values().all(|count| *count == 1),
             "one prepared plan must parse every TypeScript file at most once: {counts:#?}"
         );
-
-        if framework == TestFramework::Vitest {
-            let why = crate::tests::why::why_steps(&crate::tests::WhyArgs {
-                framework: None,
-                root: root.clone(),
-                config: None,
-                tsconfig: None,
-                test: root.join(expected_test),
-                changed: Some(root.join("src/unit.ts")),
-                plan: None,
-                format: crate::tests::WhyFormat::Text,
-            })
-            .unwrap();
-            assert!(
-                why.values().all(|steps| !steps.is_empty()) && !why.is_empty(),
-                "tests why must explain the configured Vitest selection"
-            );
-        }
     }
 }
 

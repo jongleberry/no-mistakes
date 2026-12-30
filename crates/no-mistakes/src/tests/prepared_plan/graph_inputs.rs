@@ -100,7 +100,6 @@ impl PreparedTestPlanInputs {
                     .as_ref()
                     .and_then(super::super::plan::changes::ChangesInput::fixture_reads),
             );
-            runner_graph_context.injected_require = true;
             runner_graph_context.plan_links = sources.plan_links.get().cloned();
             runner_graph_context.json_key_uses = json_assets.uses.clone();
             let playwright_fact_plan =
@@ -146,7 +145,8 @@ impl PreparedTestPlanInputs {
                 },
             )
         });
-        projects.match_changed_dotnet_copies(&collected.files);
+        let dotnet = args.framework == Some(crate::tests::TestFramework::Dotnet);
+        projects.match_changed_dotnet_copies(&collected.files, config, sources, dotnet);
         projects.launch_changed_jest_lists(&collected.files);
         let (tsconfig_catalog, prepared_test_projects, test_filter, prepared_graph_config) =
             crate::perf_trace::trace("tests_plan.resolver", || {
@@ -168,7 +168,6 @@ impl PreparedTestPlanInputs {
                     },
                 )
             })?;
-
         let seed_inventory = crate::perf_trace::trace("tests_plan.resolver", || {
             scope::build_seed_inventory(scope::SeedScopeRequest {
                 root,

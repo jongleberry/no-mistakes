@@ -52,3 +52,21 @@ fn is_compact(value: &Value) -> bool {
         .and_then(Value::as_u64)
         == Some(u64::from(crate::cli::COMPACT_JSON_VERSION))
 }
+
+impl no_mistakes_impacted_checks::WarningRecord for super::Warning {
+    fn warning_type(&self) -> &str {
+        &self.r#type
+    }
+
+    fn file(&self) -> &str {
+        &self.file
+    }
+
+    fn line(&self) -> Option<u32> {
+        self.line
+    }
+
+    fn message(&self) -> &str {
+        &self.message
+    }
+}

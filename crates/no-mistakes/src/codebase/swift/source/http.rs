@@ -10,7 +10,7 @@ mod routes_calls;
 mod routes_env;
 mod routes_helpers;
 
-pub(crate) fn extract_routes_from_tree(
+pub fn extract_routes_from_tree(
     tree: &tree_sitter::Tree,
     source: &str,
 ) -> Vec<crate::codebase::lang_frontends::NativeRouteFact> {
@@ -24,7 +24,7 @@ pub(super) fn collect(tree: &tree_sitter::Tree, source: &str, file: &mut SwiftFi
     file.endpoint_paths = endpoints;
 }
 
-pub(crate) fn labeled_args<'a>(node: Node<'a>, source: &str) -> Vec<(Option<String>, Node<'a>)> {
+pub fn labeled_args<'a>(node: Node<'a>, source: &str) -> Vec<(Option<String>, Node<'a>)> {
     let Some(suffix) = node
         .named_children(&mut node.walk())
         .find(|n| matches!(n.kind(), "call_suffix" | "constructor_suffix"))
@@ -57,7 +57,7 @@ pub(crate) fn labeled_args<'a>(node: Node<'a>, source: &str) -> Vec<(Option<Stri
     out
 }
 
-pub(crate) fn trailing_closure(node: Node<'_>) -> Option<Node<'_>> {
+pub fn trailing_closure(node: Node<'_>) -> Option<Node<'_>> {
     let mut cursor = node.walk();
     let suffix = node
         .named_children(&mut cursor)

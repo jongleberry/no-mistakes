@@ -11,13 +11,13 @@ use std::path::{Path, PathBuf};
 use std::sync::{atomic::Ordering, Arc};
 
 impl PreparedTestPlanRequest {
-    pub(crate) fn prepare(args: &PlanArgs) -> Result<Self> {
+    pub fn prepare(args: &PlanArgs) -> Result<Self> {
         PreparedTestPlanInputs::prepare(args)?.finish()
     }
-    pub(crate) fn args(&self) -> &PlanArgs {
+    pub fn args(&self) -> &PlanArgs {
         &self.args
     }
-    pub(crate) fn dotnet_facts(&self) -> Option<&no_mistakes::codebase::dotnet::DotnetFactMap> {
+    pub fn dotnet_facts(&self) -> Option<&no_mistakes::codebase::dotnet::DotnetFactMap> {
         self.prepared_test_projects.dotnet_facts()
     }
 
@@ -62,7 +62,7 @@ impl PreparedTestPlanRequest {
         &self.seed_inventory.warnings
     }
 
-    pub(crate) fn graph(&self) -> Result<&DepGraph> {
+    pub fn graph(&self) -> Result<&DepGraph> {
         self.prepared_graph().map(|prepared| &prepared.graph)
     }
 
@@ -123,10 +123,10 @@ impl PreparedTestPlanRequest {
             }
         }
     }
-    pub(crate) fn graph_is_initialized(&self) -> bool {
+    pub fn graph_is_initialized(&self) -> bool {
         self.graph.get().is_some()
     }
-    pub(crate) fn deleted_import_dependents(
+    pub fn deleted_import_dependents(
         &self,
         deleted: impl IntoIterator<Item = PathBuf>,
     ) -> Result<BTreeMap<PathBuf, BTreeSet<PathBuf>>> {
@@ -157,7 +157,7 @@ impl PreparedTestPlanRequest {
         }
         Ok(importers)
     }
-    pub(crate) fn graph_build_count(&self) -> usize {
+    pub fn graph_build_count(&self) -> usize {
         self.graph_builds.load(Ordering::Relaxed)
     }
     pub(in crate::tests) fn unresolved_playwright_projects(

@@ -13,7 +13,7 @@ use crate::tests::swift_manifest_changes::analyze_swift_manifest_changes;
 use crate::tests::swift_resolved_changes::analyze_swift_resolved_changes;
 use anyhow::Context;
 impl PreparedTestPlanInputs {
-    pub(crate) fn prepare(args: &PlanArgs) -> Result<Self> {
+    pub fn prepare(args: &PlanArgs) -> Result<Self> {
         crate::perf_trace::trace("tests_plan.inventory", || {
             let args = resolve_args(args)?;
             let cwd = std::env::current_dir().context("cwd must be accessible")?;
@@ -66,10 +66,10 @@ impl PreparedTestPlanInputs {
             })
         })
     }
-    pub(crate) fn root_visible_paths(&self) -> &[PathBuf] {
+    pub fn root_visible_paths(&self) -> &[PathBuf] {
         &self.root_visible_paths
     }
-    pub(crate) fn finish(mut self) -> Result<PreparedTestPlanRequest> {
+    pub fn finish(mut self) -> Result<PreparedTestPlanRequest> {
         let mut deps = crate::perf_trace::trace("tests_plan.dependencies", || -> Result<_> {
             let Self {
                 args,

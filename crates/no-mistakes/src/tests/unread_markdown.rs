@@ -8,7 +8,8 @@ use no_mistakes::codebase::ts_source::SourceStore;
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 
-pub(crate) const WARNING_TYPE: &str = "unreadable-markdown";
+#[doc(hidden)]
+pub const WARNING_TYPE: &str = "unreadable-markdown";
 
 /// A page that something depends on and whose own links are unknown.
 pub(crate) type UnreadPage = (PathBuf, String);
@@ -87,7 +88,8 @@ pub(crate) fn unread_page_tests(
 
 /// Pages that a plan names as the `changed_file` of a reason although nobody
 /// changed them.
-pub(crate) fn unchanged_pages(plan: &TestPlan) -> HashSet<&str> {
+#[doc(hidden)]
+pub fn unchanged_pages(plan: &TestPlan) -> HashSet<&str> {
     plan.warnings
         .iter()
         .filter(|warning| warning.r#type == WARNING_TYPE)

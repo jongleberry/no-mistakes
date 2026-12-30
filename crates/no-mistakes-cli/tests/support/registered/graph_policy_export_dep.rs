@@ -8,7 +8,7 @@ use no_mistakes_core::codebase::dependencies::graph::{
 use no_mistakes_core::codebase::rules::host::GraphRuleRequest;
 use no_mistakes_core::codebase::rules::{
     forbidden_dependencies, run_check, run_check_with_facts, run_filesystem_rules,
-    try_canonical_graph_plan, FORBIDDEN_CALLS, FORBIDDEN_DEPENDENCIES,
+    try_canonical_graph_plan, FORBIDDEN_CALLS, FORBIDDEN_DEPENDENCIES, FORBIDDEN_WORKSPACE_CLOSURE,
 };
 use no_mistakes_core::codebase::ts_resolver::{normalize_path, TsConfig};
 use no_mistakes_core::codebase::ts_source::discover_files;
@@ -73,6 +73,22 @@ fn run_all_skips_discovery_for_forbidden_deps_only() {
         .rules
         .iter()
         .any(|f| f.rule == FORBIDDEN_DEPENDENCIES));
+}
+
+#[test]
+fn forbidden_workspace_closure_preserves_repo_workspace_for_project_rules() {
+    let root = normalize_path(&PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
+        "../../test-cases/rules/filesystem-dispatch/forbidden-workspace-project-root/fixture",
+    ));
+    let config = root.join(".no-mistakes.yml");
+    let findings = run_filesystem_rules(&root, Some(&config)).unwrap();
+    assert_eq!(findings.len(), 1, "{findings:#?}");
+    assert_eq!(findings[0].rule, FORBIDDEN_WORKSPACE_CLOSURE);
+    assert_eq!(findings[0].file, "packages/domain/package.json");
+    assert_eq!(
+        findings[0].import.as_deref(),
+        Some("@acme/app -> @acme/domain -> @acme/secret")
+    );
 }
 
 #[test]

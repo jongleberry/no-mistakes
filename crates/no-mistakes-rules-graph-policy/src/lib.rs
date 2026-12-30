@@ -1,8 +1,10 @@
 //! Graph and policy rule implementations registered directly above `no-mistakes-core`.
 
 pub(crate) mod call_site_allow;
+pub mod cross_module;
 pub mod entrypoint_effect_barrier;
 pub mod forbidden_dependencies;
+pub mod forbidden_workspace_closure;
 pub mod no_cross_package_relative_imports;
 pub mod no_single_enqueue_in_loop;
 pub mod query_reached_per_item;
@@ -28,10 +30,15 @@ pub static RULES: GraphPolicyRules = GraphPolicyRules {
     required_entrypoint_reachability_check:
         required_entrypoint_reachability::check_with_graph_and_inferred,
     export_dep: ExportDepRules {
+        forbidden_workspace_closure_validate: forbidden_dependencies::validate::workspace_closure,
+        forbidden_workspace_closure_check:
+            forbidden_workspace_closure::check_with_files_and_sources,
         forbidden_dependencies_validate: forbidden_dependencies::validate::dependencies,
         forbidden_dependencies_check_with_config: forbidden_dependencies::check_with_config,
         forbidden_dependencies_diagnostics:
             forbidden_dependencies::diagnostics_with_prepared_facts_and_graph,
+        cross_module_validate_component_spreads: cross_module::validate_component_spreads,
+        cross_module_check: cross_module::check,
         relative_imports_accept_options: no_cross_package_relative_imports::accept_declared_options,
         relative_imports_validate_options: no_cross_package_relative_imports::validate_options,
         relative_imports_check: no_cross_package_relative_imports::check,

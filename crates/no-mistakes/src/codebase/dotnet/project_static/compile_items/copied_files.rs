@@ -1,18 +1,24 @@
-use super::{attribute, scope, BTreeSet, Node, Path, PathBuf};
-use crate::codebase::dotnet::{
-    msbuild_paths::has_msbuild_expression, resolve_msbuild_path, DotnetProjectFacts,
-};
+use super::{attribute, compile_patterns, scope, BTreeSet, Node, Path, PathBuf};
+use crate::codebase::dotnet::{msbuild_paths::has_msbuild_expression, DotnetProjectFacts};
 use roxmltree::Document;
 
 impl DotnetProjectFacts {
-    pub(in crate::codebase::dotnet) fn read_copied_files(&mut self, source: &str) {
+    pub(in crate::codebase::dotnet) fn read_copied_files(
+        &mut self,
+        source: &str,
+        inventory: &[PathBuf],
+    ) {
         if let Ok(project) = Document::parse(source) {
-            self.copied_files = collect(&project, &self.project_dir);
+            self.copied_files = collect(&project, &self.project_dir, inventory);
         }
     }
 }
 
-pub(super) fn collect(project: &Document<'_>, directory: &Path) -> BTreeSet<PathBuf> {
+pub(super) fn collect(
+    project: &Document<'_>,
+    directory: &Path,
+    inventory: &[PathBuf],
+) -> BTreeSet<PathBuf> {
     let mut files = BTreeSet::new();
     for item in project.descendants().filter(Node::is_element) {
         if !["None", "Content", "EmbeddedResource"]
@@ -26,18 +32,30 @@ pub(super) fn collect(project: &Document<'_>, directory: &Path) -> BTreeSet<Path
         {
             continue;
         }
-        let paths = attribute(item, "Include").or_else(|| attribute(item, "Update"));
-        for path in paths
-            .into_iter()
-            .flat_map(|paths| paths.split(';'))
-            .map(str::trim)
-        {
-            if !path.is_empty() && !path.contains(['*', '?']) && !has_msbuild_expression(path) {
-                files.insert(resolve_msbuild_path(directory, path));
-            }
-        }
+        let include = attribute(item, "Include");
+        let paths = expand_paths(
+            directory,
+            include.or_else(|| attribute(item, "Update")),
+            inventory,
+        );
+        let excluded = if include.is_some() {
+            expand_paths(directory, attribute(item, "Exclude"), inventory)
+        } else {
+            BTreeSet::new()
+        };
+        files.extend(paths.difference(&excluded).cloned());
     }
     files
+}
+
+fn expand_paths(directory: &Path, paths: Option<&str>, inventory: &[PathBuf]) -> BTreeSet<PathBuf> {
+    paths
+        .into_iter()
+        .flat_map(|paths| paths.split(';'))
+        .map(str::trim)
+        .filter(|path| !path.is_empty() && !has_msbuild_expression(path))
+        .flat_map(|path| compile_patterns::expand(directory, path, inventory))
+        .collect()
 }
 
 fn copies_to_output(item: Node<'_, '_>) -> bool {

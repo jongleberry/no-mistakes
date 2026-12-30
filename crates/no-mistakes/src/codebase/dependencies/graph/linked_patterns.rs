@@ -92,8 +92,13 @@ impl<'a> LinkedPatterns<'a> {
                     continue;
                 }
                 let alias = prefix.join(rest);
+                let has_hidden = alias
+                    .strip_prefix(&links.root)
+                    .unwrap_or(&alias)
+                    .components()
+                    .any(|c| c.as_os_str().to_str().is_some_and(|s| s.starts_with('.')));
                 if links.project(&alias).as_ref() == Some(target)
-                    && seen.insert((target.as_path(), next.clone()))
+                    && seen.insert((target.as_path(), has_hidden, next.clone()))
                 {
                     pending.push_back((target.as_path(), alias.clone(), next));
                     result.prefixes.push((target.as_path(), alias));
@@ -117,7 +122,7 @@ impl<'a> LinkedPatterns<'a> {
                 return false;
             };
             let alias = prefix.join(rest);
-            accepts(&alias) && self.links.project(&alias).as_deref() == Some(path)
+            accepts(&alias) && self.links.project_targets(&alias).iter().any(|t| t == path)
         })
     }
 }
@@ -143,12 +148,13 @@ impl LinkedInputs {
             .filter(|(link, _)| self.directory_links.contains(*link))
             .collect();
         directories.sort_unstable();
-        let has_classifier_segment = |candidate: &Path| {
-            candidate.components().any(|part| {
-                matches!(
-                    part.as_os_str().to_str(),
-                    Some("testdata" | "fixtures" | "test-cases" | "src")
-                )
+        let classifier_segment = |below: &Path| {
+            below.components().find_map(|part| match part.as_os_str().to_str() {
+                Some("testdata") => Some("testdata"),
+                Some("fixtures") => Some("fixtures"),
+                Some("test-cases") => Some("test-cases"),
+                Some("src") => Some("src"),
+                _ => None,
             })
         };
         let mut queue = VecDeque::from([path.to_path_buf()]);
@@ -165,10 +171,10 @@ impl LinkedInputs {
                 ) {
                     continue;
                 }
-                if self.project(&alias).as_deref() != Some(path) {
+                if !self.project_targets(&alias).iter().any(|t| t == path) {
                     continue;
                 }
-                let state = (link.as_path(), has_classifier_segment(&alias));
+                let state = (link.as_path(), classifier_segment(rest));
                 if visited.insert(state) {
                     aliases.push(alias.clone());
                     queue.push_back(alias);

@@ -1,3 +1,4 @@
+// no-mistakes-disable-file test-correspondence: unit tests for prepared_plan fixture reachability under src/tests/
 use super::{framework_args, PreparedTestPlanRequest, TestFramework};
 use crate::tests::plan::generate_plan_with_prepared;
 use std::path::PathBuf;

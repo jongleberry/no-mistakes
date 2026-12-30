@@ -1,7 +1,7 @@
 use super::classification::is_declaration_file;
 use super::classification::Importer;
 use super::Status;
-use crate::codebase::dependencies::extract::{is_indexable, ImportKind};
+use crate::codebase::dependencies::extract::is_indexable;
 use crate::codebase::queries::shared::rel_str;
 use crate::codebase::ts_resolver::{
     compiler_local_target, is_stripped_query_or_fragment, EmitOptions, ImportClassification,
@@ -25,7 +25,7 @@ impl TargetRoles {
 
 pub(super) struct RoleRequest<'a> {
     pub(super) specifier: &'a str,
-    pub(super) kind: ImportKind,
+    pub(super) compiler_reference: bool,
     pub(super) status: Status,
     pub(super) erased: bool,
     pub(super) importer: Importer<'a>,
@@ -50,7 +50,7 @@ fn is_runtime_module_file(path: &Path) -> bool {
 
 pub(super) fn resolve_target_roles(req: RoleRequest<'_>) -> TargetRoles {
     let rel = |path: &Path| rel_str(path, req.importer.root);
-    if req.kind == ImportKind::RequireResolve {
+    if !req.compiler_reference {
         let runtime = (req.status == Status::Resolved)
             .then_some(req.target_path)
             .flatten()

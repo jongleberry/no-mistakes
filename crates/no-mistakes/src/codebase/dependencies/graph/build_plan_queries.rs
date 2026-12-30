@@ -34,7 +34,7 @@ impl GraphBuildPlan {
     /// even an unfiltered traversal excludes, such as symbol nodes or calls.
     /// The standard relationships of `all()` never count.
     pub fn adds_opt_in_projection(self, mut narrower: Self) -> bool {
-        // Import labels annotate existing edges without changing reachability.
+        // Sibling declarations are part of the standard structured import report.
         narrower.include(Self::all().with_import_roles(true));
         let mut widened = narrower;
         widened.include(self);

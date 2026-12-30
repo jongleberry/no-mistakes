@@ -127,10 +127,9 @@ fn conditions_fixture_and_prepared_batch_agree_on_roles() {
     assert_eq!(main_imports[1]["compilerTarget"], "plain.ts");
     assert_eq!(main_imports[1]["runtimeTarget"], "sync.ts");
     assert_eq!(direct["results"][1]["imports"][0]["resolved"], "sync.ts");
-    assert_eq!(
-        direct["results"][1]["imports"][0]["compilerTarget"],
-        "plain.ts"
-    );
+    assert!(direct["results"][1]["imports"][0]
+        .get("compilerTarget")
+        .is_none());
     assert_eq!(
         direct["results"][1]["imports"][0]["runtimeTarget"],
         "sync.ts"

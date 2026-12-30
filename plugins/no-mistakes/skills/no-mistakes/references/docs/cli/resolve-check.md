@@ -192,9 +192,12 @@ Each row keeps `resolved`, `status`, and `allResolve` as before, and adds:
   file (for example a missing relative import, `./example.js?raw`, `./site.css?raw`, `./site.css`, a JSON
   file when `resolveJsonModule` is off, or a `module`-only package). It is
   omitted when compiler resolution does not apply (`url`, `require-resolve`,
-  computed imports, unconfigured workspace packages with no owning tsconfig,
+  plain TypeScript `require()` calls, `createRequire` loads, computed imports,
+  unconfigured workspace packages with no owning tsconfig,
   and external targets). An unresolved or unknown row can still carry a
-  declaration file that TypeScript selected.
+  declaration file that TypeScript selected. Import-equals and ordinary
+  JavaScript `require()` calls can have compiler targets. Emit settings come
+  from the owning tsconfig unless a config is forced.
 - `runtimeTarget`: root-relative file loaded or referenced by path at runtime,
   when known locally. A `require.resolve()` or URL row can name a path even if
   no code loads it. Erased imports and bundler-only transformations have no

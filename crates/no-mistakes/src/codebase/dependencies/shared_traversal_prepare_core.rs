@@ -53,9 +53,6 @@ impl SharedTraversalContext {
                 graph_resource_candidates,
                 &excluded_configs,
             );
-        if build_plan.import_roles {
-            graph_files.prepare_role_configs(dataset.clone(), tsconfig_path, &root_visible_paths)?;
-        }
         graph_files.set_deferred_skipped_candidates(
             &root,
             std::sync::Arc::clone(&root_visible_paths),
@@ -100,6 +97,9 @@ impl SharedTraversalContext {
                 covering_ownership,
                 framework_plan: &framework_plan,
             })?;
+        if build_plan.import_roles {
+            graph_files.prepare_role_configs(dataset.clone(), tsconfig_path, &root_visible_paths, tsconfig_catalog.clone())?;
+        }
         if build_plan.emitted_outputs {
             graph_files.set_emitted_outputs(&tsconfig_catalog);
         }

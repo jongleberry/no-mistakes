@@ -20,6 +20,12 @@ When TypeScript selects a sibling `.d.ts` for a local `.js` import, the
 declaration gets its own compiler edge. The JavaScript edge has only the
 runtime role, or no role if TypeScript erases the import. JSON imports get
 the compiler role only when the importer enables `resolveJsonModule`.
+Only reports requesting roles add the sibling declaration edge. A plain
+`check` still follows the original import graph.
+
+A plain `require()` in TypeScript and calls through a `createRequire` loader
+are runtime references only. TypeScript also resolves `import x = require(...)`
+and ordinary `require()` calls in JavaScript.
 A runtime role can also mean a path reference such as `require.resolve()`.
 
 Node10 ignores `exports` and still uses `typesVersions` for package roots and

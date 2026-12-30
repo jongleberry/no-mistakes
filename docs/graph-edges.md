@@ -1681,20 +1681,28 @@ files even when both share identical `via` labels (for example
 `["import", "workspace"]`). Structured `dependencies`, `dependents`, and
 `related` output serializes these as optional `roles` on file entries in
 deterministic order (`["compiler"]`, `["runtime"]`, or
-`["compiler", "runtime"]` `roles` is omitted when empty (non-module assets, resources,
+`["compiler", "runtime"]`). `roles` is omitted when empty (non-module assets, resources,
 routes, tests, queues, workflows, tRPC, and non-TS/JS edges).
 When the installed TypeScript version is unknown, a fallback edge to a
 candidate declaration keeps its dependency and diagnostic without claiming
 that the compiler selected that file.
 
 An import used only as a type has no runtime role when TypeScript erases it.
-The graph and `resolve-check` use the same emit settings, including
-`verbatimModuleSyntax`. For symbol dependents reached through re-exports, each
-file shows the roles of its own import or re-export edge, even across multiple
-barrels.
+The graph and `resolve-check` use the emit settings of the tsconfig that owns
+the importer, including `verbatimModuleSyntax`. An explicit tsconfig takes
+precedence. For symbol dependents, roles describe the whole connection between
+each pair of files, including each re-export in a chain. If a file imports
+`Shape` as a type and `size` as a value from the same module, a query for
+`Shape` can show both roles because the value import loads that module.
 
 When TypeScript selects a sibling `.d.ts` for a local `.js` import, the
 declaration gets its own compiler edge. The JavaScript edge has only the
 runtime role, or no role if TypeScript erases the import. JSON imports get
 the compiler role only when the importer enables `resolveJsonModule`.
+Only reports requesting roles add the sibling declaration edge. A plain
+`check` still follows the original import graph.
+
+A plain `require()` in TypeScript and calls through a `createRequire` loader
+are runtime references only. TypeScript also resolves `import x = require(...)`
+and ordinary `require()` calls in JavaScript.
 A runtime role can also mean a path reference such as `require.resolve()`.

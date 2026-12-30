@@ -113,3 +113,159 @@ fn json_target_roles_follow_importer_options() {
         }
     }
 }
+
+#[test]
+fn require_roles_follow_the_source_form_in_both_directions() {
+    let root = fixture("import-target-roles").join("requires");
+    let compiler = run_json(&root, &["dependents", "foo.d.ts"]);
+    let runtime = run_json(&root, &["dependents", "foo.js"]);
+    for (importer, typed) in [
+        ("plain.ts", false),
+        ("loader.ts", false),
+        ("equals.ts", true),
+        ("plain.js", true),
+    ] {
+        let resolve = run_json(&root, &["resolve-check", importer]);
+        let row = resolve["imports"].as_array().unwrap().last().unwrap();
+        assert_eq!(row["runtimeTarget"], "foo.js", "{resolve}");
+        assert_eq!(
+            row.get("compilerTarget").cloned(),
+            typed.then(|| json!("foo.d.ts")),
+            "{resolve}"
+        );
+        for mode in [&[][..], &["--relationship", "import"][..]] {
+            let report = run_json(&root, &[&["dependencies", importer][..], mode].concat());
+            assert_eq!(
+                entry(&report, "foo.js")["roles"],
+                json!(["runtime"]),
+                "{report}"
+            );
+            let files = report["files"].as_array().unwrap();
+            assert_eq!(
+                files.iter().any(|file| file["path"] == "foo.d.ts"),
+                typed,
+                "{report}"
+            );
+            if typed {
+                assert_eq!(entry(&report, "foo.d.ts")["roles"], json!(["compiler"]));
+            }
+        }
+        assert_eq!(
+            entry(&runtime, importer)["roles"],
+            json!(["runtime"]),
+            "{runtime}"
+        );
+        assert_eq!(
+            compiler["files"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|file| file["path"] == importer),
+            typed,
+            "{compiler}"
+        );
+    }
+}
+
+#[test]
+fn runtime_only_require_targets_include_workspace_and_json_loads() {
+    let root = fixture("import-target-roles").join("requires");
+    for (importer, target, compiler) in [
+        ("workspace.cts", "run.js", false),
+        ("json.ts", "data.json", false),
+        ("json.js", "data.json", true),
+    ] {
+        let resolve = run_json(&root, &["resolve-check", importer]);
+        let row = &resolve["imports"][0];
+        assert_eq!(row["runtimeTarget"], target, "{resolve}");
+        assert_eq!(row.get("compilerTarget").is_some(), compiler, "{resolve}");
+        let report = run_json(&root, &["dependencies", importer]);
+        let expected = if compiler {
+            json!(["compiler", "runtime"])
+        } else {
+            json!(["runtime"])
+        };
+        assert_eq!(entry(&report, target)["roles"], expected, "{report}");
+        assert!(
+            report["files"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|file| file["path"] != "api.d.ts"),
+            "{report}"
+        );
+        if importer == "workspace.cts" {
+            let lazy = run_json(
+                &root,
+                &["dependencies", importer, "--relationship", "import"],
+            );
+            assert_eq!(lazy["files"].as_array().unwrap().len(), 1, "{lazy}");
+            assert_eq!(entry(&lazy, target)["roles"], expected);
+        }
+        let reverse = run_json(&root, &["dependents", target]);
+        assert_eq!(entry(&reverse, importer)["roles"], expected, "{reverse}");
+    }
+}
+
+#[test]
+fn excluded_importer_uses_owning_emit_options() {
+    let root = fixture("import-target-roles").join("owner");
+    let included = run_json(&root, &["resolve-check", "nested/included.ts"]);
+    assert_eq!(
+        included["imports"][0]["runtimeTarget"], "nested/model.ts",
+        "{included}"
+    );
+    assert_eq!(
+        included["imports"][1].get("compilerTarget"),
+        Some(&Value::Null),
+        "{included}"
+    );
+    let nested = run_json(&root, &["dependencies", "nested/included.ts"]);
+    assert_eq!(
+        entry(&nested, "nested/data.json")["roles"],
+        json!(["runtime"]),
+        "{nested}"
+    );
+    let resolve = run_json(&root, &["resolve-check", "nested/use.ts"]);
+    assert!(
+        resolve["imports"][0].get("runtimeTarget").is_none(),
+        "{resolve}"
+    );
+    assert_eq!(
+        resolve["imports"][1]["compilerTarget"], "nested/data.json",
+        "{resolve}"
+    );
+    let report = run_json(&root, &["dependencies", "nested/use.ts"]);
+    assert_eq!(
+        entry(&report, "nested/model.ts")["roles"],
+        json!(["compiler"]),
+        "{report}"
+    );
+    assert_eq!(
+        entry(&report, "nested/data.json")["roles"],
+        json!(["compiler", "runtime"]),
+        "{report}"
+    );
+}
+
+#[test]
+fn symbol_roles_describe_the_connection_between_files() {
+    let root = fixture("import-target-roles").join("mixed-symbols");
+    let report = run_json(&root, &["dependents", "model.ts#Shape"]);
+    for file in ["user.ts", "barrel.ts"] {
+        assert_eq!(
+            entry(&report, file)["roles"],
+            json!(["compiler", "runtime"]),
+            "{report}"
+        );
+    }
+}
+
+#[test]
+fn compiler_sibling_is_not_a_forbidden_dependency_in_plain_checks() {
+    let root = fixture("import-target-roles").join("split");
+    let graph = run_json(&root, &["dependencies", "value.ts"]);
+    assert_eq!(entry(&graph, "foo.d.ts")["roles"], json!(["compiler"]));
+    let check = run_json(&root, &["check", "--config", "rules.yml"]);
+    assert_eq!(check["rules"], json!([]), "{check}");
+}

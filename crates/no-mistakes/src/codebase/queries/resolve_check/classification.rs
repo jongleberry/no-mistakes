@@ -23,7 +23,7 @@ include!("importer.rs");
 /// Both standalone and prepared reports resolve the same collected facts.
 pub(super) fn classify(
     imp: &ExtractedImport,
-    equals_index: Option<usize>,
+    index: usize,
     source: &str,
     importer: Importer<'_>,
     resolver: &ImportResolver,
@@ -44,6 +44,7 @@ pub(super) fn classify(
         };
     }
     let specifier = imp.specifier.as_str();
+    let equals_index = index.checked_sub(importer.facts.imports.len());
     let equals = equals_index.is_some();
     let ambient = equals_index.is_some_and(|index| {
         importer
@@ -142,7 +143,9 @@ pub(super) fn classify(
     };
     let roles = resolve_target_roles(RoleRequest {
         specifier,
-        kind: imp.kind,
+        compiler_reference: importer
+            .facts
+            .compiler_reference(importer.file, imp.kind, index),
         status,
         erased,
         importer,
@@ -173,18 +176,22 @@ pub(super) fn import_rows(
     workspace: &IndexedWorkspaceMap,
     visible: &dyn VisiblePathLookup,
 ) -> Vec<ImportRow> {
-    let row = |imp: &ExtractedImport, source: &str, equals| {
-        classify(imp, equals, source, importer, resolver, workspace, visible)
+    let row = |imp: &ExtractedImport, source: &str, index| {
+        classify(imp, index, source, importer, resolver, workspace, visible)
     };
     let mut rows = Vec::new();
-    for (imp, source) in importer.facts.imports_with_source() {
-        rows.push(row(imp, source, None));
+    for (index, (imp, source)) in importer.facts.imports_with_source().enumerate() {
+        rows.push(row(imp, source, index));
         if let Some(type_import) = imp.mixed_type_operation() {
-            rows.push(row(&type_import, source, None));
+            rows.push(row(&type_import, source, index));
         }
     }
     for (index, imp) in importer.facts.namespaces.import_equals.iter().enumerate() {
-        rows.push(row(imp, &imp.specifier, Some(index)));
+        rows.push(row(
+            imp,
+            &imp.specifier,
+            importer.facts.imports.len() + index,
+        ));
     }
     rows
 }

@@ -99,7 +99,7 @@ export interface DependencyFile {
   module?: string;
   depth: number;
   via?: string[];
-  /** Which projection(s) reached this file: the TypeScript compiler, runtime (loaded or referenced by path), or both. */
+  /** Which projection(s) reached this file: the TypeScript compiler, runtime (loaded or referenced by path), or both. Symbol queries describe the whole file pair. */
   roles?: ImportRole[];
 }
 

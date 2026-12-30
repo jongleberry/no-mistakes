@@ -7,6 +7,18 @@ pub(crate) fn resolve_module_reads(
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
     visible: &dyn crate::codebase::ts_resolver::VisiblePathLookup,
 ) -> [Option<(PathBuf, EdgeKind)>; 2] {
+    resolve_module_reads_with_roles((specifier, kind), importer, resolver, workspace, visible, false)
+}
+
+/// Only role-reporting symbol traversals follow local compiler siblings.
+fn resolve_module_reads_with_roles(
+    (specifier, kind): (&str, ImportKind),
+    importer: &Path,
+    resolver: &dyn ImportResolution,
+    workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
+    visible: &dyn crate::codebase::ts_resolver::VisiblePathLookup,
+    report: bool,
+) -> [Option<(PathBuf, EdgeKind)>; 2] {
     let found = resolver.classify_import(specifier, importer, workspace, visible, kind);
     let package = !specifier.starts_with('.') && found.workspace_path().is_some();
     let edge = match (kind, package) {
@@ -17,7 +29,7 @@ pub(crate) fn resolve_module_reads(
         (ImportKind::Static, false) => EdgeKind::Import,
         (ImportKind::Require | ImportKind::RequireResolve, false) => EdgeKind::Require,
     };
-    let sibling = found.local_compiler_sibling(specifier, kind, visible);
+    let sibling = report.then(|| found.local_compiler_sibling(specifier, kind, visible)).flatten();
     [
         found.typescript_preferred_path(),
         found.additional_runtime_path(kind).or(sibling.as_deref()),

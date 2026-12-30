@@ -38,7 +38,9 @@ impl SymbolIndex {
 
                     let classify = |source: &str, kind| {
                         let found = resolver.classify_import(source, path, workspace, graph_files, kind);
-                        let sibling = found.local_compiler_sibling(source, kind, graph_files);
+                        let sibling = graph_files.role_configs.as_ref()
+                            .filter(|_| file.has_compiler_reference(path, source, kind))
+                            .and_then(|_| found.local_compiler_sibling(source, kind, graph_files));
                         [found.typescript_preferred_path(), found.additional_runtime_path(kind).or(sibling.as_deref())]
                             .map(|target| target.and_then(|file| graph_files.visible_path(file)))
                             .into_iter()
@@ -117,7 +119,8 @@ impl SymbolIndex {
                         intern: &mut intern,
                         file: &importer,
                         resolve: &|source, kind| {
-                            resolve_module_reads((source, kind), path, resolver, workspace, graph_files)
+                            resolve_module_reads_with_roles((source, kind), path, resolver, workspace, graph_files,
+                                graph_files.role_configs.is_some() && file.has_compiler_reference(path, source, kind))
                                 .map(|entry| {
                                     let (target, edge) = entry?;
                                     Some((graph_files.visible_path(&target)?, edge))

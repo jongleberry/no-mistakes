@@ -16,6 +16,7 @@ fn is_json_path(path: &Path) -> bool {
 
 struct RoleConfigs {
     dataset: Arc<crate::codebase::analysis_dataset::AnalysisDataset>,
+    catalog: Arc<crate::codebase::ts_resolver::TsConfigCatalog>,
     explicit: Option<EmitOptions>,
     visible: crate::fx::PathSet,
 }
@@ -26,24 +27,27 @@ impl GraphFiles {
         dataset: Arc<crate::codebase::analysis_dataset::AnalysisDataset>,
         explicit: Option<&Path>,
         paths: &[PathBuf],
+        catalog: Arc<crate::codebase::ts_resolver::TsConfigCatalog>,
     ) -> Result<()> {
         let explicit = explicit.map(|path| dataset.tsconfig_with_emit(Some(path)))
             .transpose()?.map(|config| config.1.clone());
         let visible = paths.iter()
             .filter(|path| matches!(path.file_name().and_then(|s| s.to_str()), Some("tsconfig.json" | "jsconfig.json")))
             .cloned().collect();
-        self.role_configs = Some(Arc::new(RoleConfigs { dataset, explicit, visible }));
+        self.role_configs = Some(Arc::new(RoleConfigs { dataset, explicit, visible, catalog }));
         Ok(())
     }
 
     fn role_emit(&self, path: &Path) -> Option<EmitOptions> {
         self.role_configs.as_ref().map(|configs| {
-            configs.explicit.clone().unwrap_or_else(|| configs.dataset.nearest_config(path, &configs.visible).1)
+            configs.explicit.clone().unwrap_or_else(|| configs.dataset.importer_config(path, &configs.visible, &configs.catalog).1)
         })
     }
 }
 
 struct ImportRoleContext<'a> {
+    compiler_reference: bool,
+    report: bool,
     erased: bool,
     resolves_json: bool,
     importer: &'a Path,
@@ -69,7 +73,10 @@ impl<'a> ImportRoleContext<'a> {
             import.kind == ImportKind::Type || is_declaration_path(importer)
         };
         let resolves_json = emit.is_some_and(EmitOptions::resolves_json);
-        Self { importer, import, workspace, erased, resolves_json }
+        Self { importer, import, workspace, erased, resolves_json,
+            compiler_reference: facts.compiler_reference(importer, import.kind, index),
+            report: emit.is_some(),
+        }
     }
 }
 
@@ -83,23 +90,25 @@ fn edge_roles_for_target(
     visible: &dyn crate::codebase::ts_resolver::VisiblePathLookup,
     matches_target: impl Fn(Option<&Path>) -> bool,
     add_compiler: impl FnOnce(&Path),
-) -> ImportRoles {
-    let ImportRoleContext { importer, import, workspace, erased, resolves_json } = context;
+) -> Option<ImportRoles> {
+    let ImportRoleContext { importer, import, workspace, erased, resolves_json, compiler_reference, report } = context;
     let specifier = &import.specifier;
     let import_kind = import.kind;
+    if !compiler_reference {
+        // A workspace can offer distinct type and runtime entries. A plain
+        // TypeScript require reads only the runtime entry.
+        if report && import_kind == ImportKind::Require && classification.typescript_workspace_checked()
+            && !matches_target(classification.workspace_path()) {
+            return None;
+        }
+        return Some(if erased || is_declaration_path(target) { ImportRoles::EMPTY } else { ImportRoles::RUNTIME });
+    }
     // A legacy fallback can keep a dependency visible without establishing
     // which declaration an unknown TypeScript version would select.
     if is_declaration_path(target)
         && workspace.version_candidates(importer, specifier).iter().any(|path| path == target)
     {
-        return ImportRoles::EMPTY;
-    }
-    if import_kind == ImportKind::RequireResolve {
-        return if is_declaration_path(target) {
-            ImportRoles::EMPTY
-        } else {
-            ImportRoles::RUNTIME
-        };
+        return Some(ImportRoles::EMPTY);
     }
     if classification.typescript_workspace_checked() {
         let mut roles = ImportRoles::EMPTY;
@@ -113,35 +122,35 @@ fn edge_roles_for_target(
         if runtime_match {
             roles = roles.union(ImportRoles::RUNTIME);
         }
-        return roles;
+        return Some(roles);
     }
     if matches_target(classification.resolver_path()) {
         if crate::codebase::ts_resolver::is_stripped_query_or_fragment(specifier, target) {
-            return ImportRoles::EMPTY;
+            return Some(ImportRoles::EMPTY);
         }
         if is_json_path(target) {
-            return json_import_roles(erased, resolves_json);
+            return Some(json_import_roles(erased, resolves_json));
         }
         if !is_indexable(target) {
-            return ImportRoles::EMPTY;
+            return Some(ImportRoles::EMPTY);
         }
-        if let Some(sibling) = classification.local_compiler_sibling(specifier, import_kind, visible) {
+        if let Some(sibling) = report.then(|| classification.local_compiler_sibling(specifier, import_kind, visible)).flatten() {
             add_compiler(&sibling);
-            return if erased { ImportRoles::EMPTY } else { ImportRoles::RUNTIME };
+            return Some(if erased { ImportRoles::EMPTY } else { ImportRoles::RUNTIME });
         }
-        return if erased || is_declaration_path(target) {
+        return Some(if erased || is_declaration_path(target) {
             ImportRoles::COMPILER
         } else {
             ImportRoles::BOTH
-        };
+        });
     }
-    if erased {
+    Some(if erased {
         ImportRoles::COMPILER
     } else if !is_declaration_path(target) {
         ImportRoles::RUNTIME
     } else {
         ImportRoles::EMPTY
-    }
+    })
 }
 
 fn json_import_roles(erased: bool, resolves_json: bool) -> ImportRoles {
@@ -165,11 +174,11 @@ fn append_import_edge(
         let matches = |candidate: Option<&Path>| candidate.is_some_and(|path| {
             path == target || files.visible_paths(path).contains(&target)
         });
-        let role = edge_roles_for_target(context, target, classification, files, matches, |sibling| {
+        let Some(role) = edge_roles_for_target(context, target, classification, files, matches, |sibling| {
             let node = NodeId::file_in(interner, sibling);
             merge_edge_role(roles, &edge.0, &node, edge.2, ImportRoles::COMPILER);
             edges.push((edge.0.clone(), node, edge.2));
-        });
+        }) else { return };
         merge_edge_role(roles, &edge.0, &edge.1, edge.2, role);
     }
     edges.push(edge);

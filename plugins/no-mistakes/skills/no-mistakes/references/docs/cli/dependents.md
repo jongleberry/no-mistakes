@@ -168,7 +168,9 @@ File entries in JSON and YAML include `roles` (`["compiler"]`, `["runtime"]`,
 or `["compiler", "runtime"]`) when reached by import-family or workspace edges,
 leaving `via` unchanged. `roles` is omitted for non-import edges.
 For symbol queries through a chain of re-exports, each dependent shows the
-roles of its own connection to the preceding module.
+roles of its own connection to the preceding module. Roles apply to the
+whole file pair. A separate value import or re-export from the same module
+can add `runtime` even when the queried symbol is a type.
 
 Changes to tracked JSON modules in a `fixtures` folder reach their importing
 files. Nested TypeScript callers use their own covering configuration.

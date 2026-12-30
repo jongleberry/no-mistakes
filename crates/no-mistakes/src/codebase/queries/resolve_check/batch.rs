@@ -75,7 +75,7 @@ fn target_imports<'a>(
 }
 
 /// Collect the union import demand once, then classify independent inputs in
-/// parallel against their nearest (or explicit) tsconfig. The source facts are
+/// parallel against their owning (or explicit) tsconfig. The source facts are
 /// recovered parser facts, retaining imports from syntactically malformed
 /// files exactly like the project-wide analysis pipeline.
 pub(super) fn compute_many(args: &ResolveCheckArgs) -> Result<Vec<ResolveCheckReport>> {

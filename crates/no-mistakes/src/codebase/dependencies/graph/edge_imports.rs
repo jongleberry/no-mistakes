@@ -110,18 +110,18 @@ fn collect_asset_edges(
     parsed_imports.par_iter().fold(
         || (Vec::new(), fx_map()),
         |(mut edges, mut roles), (path, facts, reachable)| {
-            for (imp, target) in module_references(facts)
-                .filter(|imp| import_is_reachable(imp, facts, reachable))
-                .filter(|imp| !matches!(imp.kind, ImportKind::Type | ImportKind::RequireResolve))
-                .filter(|imp| {
+            for (index, imp, target) in module_references(facts).enumerate()
+                .filter(|(_, imp)| import_is_reachable(imp, facts, reachable))
+                .filter(|(_, imp)| !matches!(imp.kind, ImportKind::Type | ImportKind::RequireResolve))
+                .filter(|(_, imp)| {
                     imp.specifier.starts_with('.')
                         || imp.specifier.starts_with('/')
                         || resolver.matches_paths_alias(&imp.specifier, path)
                 })
-                .flat_map(|imp| resolver.resolve(&imp.specifier, path).into_iter()
+                .flat_map(|(index, imp)| resolver.resolve(&imp.specifier, path).into_iter()
                     .flat_map(|raw| graph_files.visible_paths(&raw))
                     .filter(|target| !is_indexable(target))
-                    .map(move |target| (imp, target)))
+                    .map(move |target| (index, imp, target)))
             {
                 let edge = (
                     NodeId::file_in(interner, *path),
@@ -133,7 +133,7 @@ fn collect_asset_edges(
                 {
                     if let Some(emit) = graph_files.role_emit(path) {
                         let erased = facts.import_is_erased(path, imp, false, &emit);
-                        let role = json_import_roles(erased, emit.resolves_json());
+                        let role = json_import_roles(erased, emit.resolves_json() && facts.compiler_reference(path, imp.kind, index));
                         merge_edge_role(&mut roles, &edge.0, &edge.1, edge.2, role);
                     }
                 }

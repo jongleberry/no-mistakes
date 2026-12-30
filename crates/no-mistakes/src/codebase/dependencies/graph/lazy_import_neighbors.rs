@@ -157,7 +157,7 @@ fn import_neighbors_from_facts(
                                  node: NodeId,
                                  edge_kind: EdgeKind,
                                  target: Option<&Path>| {
-                let role = target.map_or(ImportRoles::EMPTY, |target| {
+                let role = target.map_or(Some(ImportRoles::EMPTY), |target| {
                     edge_roles_for_target(
                         ImportRoleContext::new(path, imp, workspace, file_facts, index, emit.as_ref()),
                         target,
@@ -167,7 +167,7 @@ fn import_neighbors_from_facts(
                         |sibling| neighbors.push((NodeId::file_in(interner, sibling), edge_kind, ImportRoles::COMPILER)),
                     )
                 });
-                neighbors.push((node, edge_kind, role));
+                if let Some(role) = role { neighbors.push((node, edge_kind, role)); }
             };
             if classification.additional_runtime_path(imp.kind).is_some() {
                 for entry in entries.iter().flatten().filter(|entry| links_target(kind, entry)) {

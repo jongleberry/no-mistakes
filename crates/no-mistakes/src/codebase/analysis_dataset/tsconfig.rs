@@ -36,6 +36,22 @@ impl AnalysisDataset {
         )
     }
 
+    /// Match the resolver's ownership decision. Keep automatic discovery's
+    /// fallback for loose files with no catalog entry.
+    pub(crate) fn importer_config(
+        &self,
+        file: &Path,
+        visible: &crate::fx::PathSet,
+        catalog: &ts_resolver::TsConfigCatalog,
+    ) -> ConfigWithEmit {
+        catalog
+            .provenance_for(file)
+            .config
+            .and_then(|path| self.tsconfig_with_emit(Some(&path)).ok())
+            .map(|selected| (*selected).clone())
+            .unwrap_or_else(|| self.nearest_config(file, visible))
+    }
+
     pub(crate) fn tsconfig(
         &self,
         tsconfig_path: Option<&Path>,

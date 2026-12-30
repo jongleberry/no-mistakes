@@ -101,11 +101,7 @@ impl Selector<'_> {
         inferred: &mut InferredRoots,
     ) -> Result<bool> {
         if rule.rule == lint::RULE_ID {
-            let options = rule.try_rule_options()?;
-            return Ok(!lint::application_files_with_inferred(
-                root, config, rule, &options, files, inferred,
-            )?
-            .is_empty());
+            return lint::application_has_files_with_inferred(root, config, rule, files, inferred);
         }
         let filter = RulePathFilter::new_with_inferred(root, config, rule, inferred)?;
         let id = rule.rule.as_str();

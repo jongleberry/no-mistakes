@@ -13,8 +13,8 @@ pub(super) struct SortOutcome<'a> {
     pub unresolved_cross_pkg: bool,
 }
 
-fn match_import<'a>(
-    facts: &'a LangFactMap,
+fn match_import(
+    facts: &LangFactMap,
     caller: &LangFileFacts,
     module: &str,
     pkg_name: &str,

@@ -68,7 +68,7 @@ fn directory_aliases_follows_nested_links_and_bounds_cycles() {
     for i in 0..10 {
         add(root.join(format!("loop{i}")), root.clone());
     }
-    let inputs = LinkedInputs {
+    let mut inputs = LinkedInputs {
         root: root.clone(),
         links,
         directory_links,
@@ -80,12 +80,21 @@ fn directory_aliases_follows_nested_links_and_bounds_cycles() {
         aliases.contains(&testdata.join("sub/x.json")),
         "{aliases:?}"
     );
-    // Bounded by 2 * |directory_links|.
-    assert!(
-        aliases.len() <= 2 * 12,
-        "len={}: {aliases:?}",
-        aliases.len()
-    );
+    assert!(aliases.len() <= 2 * 12, "{aliases:?}");
+
+    // Each sibling keeps its spelling through testdata, even with root cycles.
+    for i in 0..64 {
+        let link = mid.join(format!("link{i}"));
+        inputs.directory_links.insert(link.clone());
+        inputs.links.insert(link, shared.clone());
+    }
+    let aliases = inputs.directory_aliases(&shared.join("x.json"));
+    for i in 0..64 {
+        let suffix = format!("link{i}/x.json");
+        assert!(aliases.contains(&mid.join(&suffix)));
+        assert!(aliases.contains(&testdata.join(suffix)));
+    }
+    assert!(aliases.len() <= 2 * inputs.directory_links.len());
 }
 
 #[test]
@@ -186,6 +195,3 @@ impl LinkedInputs {
         super::probe::DIRECTORY_SORTS.get()
     }
 }
-
-#[path = "linked_sibling_tests.rs"]
-mod siblings;

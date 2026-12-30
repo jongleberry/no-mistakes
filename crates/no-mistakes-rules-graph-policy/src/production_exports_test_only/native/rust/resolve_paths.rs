@@ -1,8 +1,5 @@
 use super::resolve_index::{DeclKey, ModIndex, ModKey};
 use super::resolve_reexports::imported_modules;
-pub(super) use super::resolve_vis::{
-    is_affected_by_broken_crate, is_local_or_ws_path, resolve_platform_exports, ScopedMap,
-};
 use no_mistakes_core::codebase::dependencies::graph::rust_test_facts::OrdinaryWorkspace;
 use std::collections::HashSet;
 
@@ -169,4 +166,15 @@ pub(super) fn follow_all_visited(
             }
         }
     }
+}
+
+pub(super) fn is_local_or_ws_path(cur: &ModKey, segs: &[String], ws: &OrdinaryWorkspace) -> bool {
+    let Some(first) = segs.first() else {
+        return false;
+    };
+    matches!(first.as_str(), "crate" | "super" | "self")
+        || ws
+            .packages
+            .get(&cur.crate_dir)
+            .is_some_and(|pkg| first == &pkg.library_name || pkg.dep_aliases.contains_key(first))
 }

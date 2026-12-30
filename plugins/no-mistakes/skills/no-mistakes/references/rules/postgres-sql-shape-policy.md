@@ -62,7 +62,7 @@ SQL alternative of an executed
 branching call is checked, up to 16 versions. A banned shape in one version,
 such as `NOT IN (SELECT ...)`, is reported even when its sibling version uses
 an allowed shape. Branch-fragment lines retain their suppression locations.
-A `sql`-tagged constant appended conditionally is reported on the append line, so a disable comment belongs there.
+A `sql`-tagged constant appended conditionally is reported on the constant's SQL-token line, so a disable comment belongs there.
 An executor-line suppression also covers findings from the append occurrences
 that contributed to that execution. Another append occurrence that reuses the
 same SQL constant or fragment remains checked, including when its findings

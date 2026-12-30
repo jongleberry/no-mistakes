@@ -31,7 +31,16 @@ pub enum DirectoryBuildPath {
 }
 
 #[derive(Debug, Clone)]
+pub(crate) enum CopyAction {
+    Include { copies: bool },
+    Update,
+    Remove,
+}
+
+#[derive(Debug, Clone)]
 pub(crate) struct CopyPattern {
+    pub kind: &'static str,
+    pub action: CopyAction,
     pub paths: String,
     pub exclude: Option<String>,
 }

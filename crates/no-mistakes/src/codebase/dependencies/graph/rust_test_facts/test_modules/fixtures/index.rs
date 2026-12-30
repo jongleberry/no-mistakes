@@ -9,7 +9,7 @@ type DirectoryIndex<'a> = FxHashMap<PathBuf, Vec<&'a Path>>;
 pub(super) fn build_fixture_indexes<'a>(
     root: &Path,
     files: &'a [PathBuf],
-    links: Option<&LinkedInputs>,
+    links: Option<&'a LinkedInputs>,
 ) -> (SuffixIndex<'a>, DirectoryIndex<'a>) {
     let mut suffix_index: SuffixIndex<'a> = fx_map();
     let mut dir_index: DirectoryIndex<'a> = fx_map();
@@ -66,6 +66,8 @@ pub(super) fn build_fixture_indexes<'a>(
         {
             for alias in links.directory_aliases(file) {
                 index(&alias, file);
+                // Retargeting any traversed directory changes the same reads.
+                links.project_walk(&alias, false, |link| index(&alias, link));
             }
         }
         // The inventory also contains the link itself. Keep that dependency

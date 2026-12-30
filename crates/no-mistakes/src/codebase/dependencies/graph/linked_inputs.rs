@@ -16,14 +16,19 @@ impl LinkedInputs {
     }
 
     pub(crate) fn project_targets(&self, path: &Path) -> Vec<PathBuf> {
-        self.project_walk(path, false)
+        self.project_walk(path, false, |_| {})
     }
 
     pub(crate) fn route_root_targets(&self, path: &Path) -> Vec<PathBuf> {
-        self.project_walk(path, true)
+        self.project_walk(path, true, |_| {})
     }
 
-    fn project_walk(&self, path: &Path, include_final_dir_link: bool) -> Vec<PathBuf> {
+    pub(crate) fn project_walk<'a>(
+        &'a self,
+        path: &Path,
+        include_final_dir_link: bool,
+        mut followed: impl FnMut(&'a Path),
+    ) -> Vec<PathBuf> {
         let Some(link) = path.ancestors().find(|p| self.links.contains_key(*p)) else {
             return Vec::new();
         };
@@ -35,12 +40,18 @@ impl LinkedInputs {
         let Ok(rest) = path.strip_prefix(link) else {
             return Vec::new();
         };
+        if let Some(dir) = self.directory_links.get(link) {
+            followed(dir);
+        }
         let mut target = self.links[link].clone();
         let mut out = Vec::new();
         let mut parts = rest.iter().peekable();
         while let Some(part) = parts.next() {
             target.push(part);
             if let Some(next) = self.links.get(&target) {
+                if let Some(dir) = self.directory_links.get(&target) {
+                    followed(dir);
+                }
                 let keep_dir = include_final_dir_link && parts.peek().is_none();
                 if (keep_dir || !self.directory_links.contains(&target)) && !out.contains(&target) {
                     out.push(target.clone());

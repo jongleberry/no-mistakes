@@ -43,7 +43,8 @@ fn discover_with_fallback(
         if exclude_dist && rel.split('/').any(|component| component == "dist") {
             continue;
         }
-        if filters::fallback_runner_match(request.runner, &rel) {
+        if filters::fallback_runner_match(request.runner, &rel) || inferred_type_test(request, &rel)
+        {
             used_fallback = true;
             targets_by_path
                 .entry(path.clone())
@@ -170,4 +171,25 @@ fn match_compiled_project(
         }
     }
     (scoped, false, false)
+}
+
+// A secondary package config may enable Vitest's default type suite.
+fn inferred_type_test(request: DiscoveryRequest<'_>, rel: &str) -> bool {
+    if request.runner != TestRunner::Vitest {
+        return false;
+    }
+    let vitest = &request.config.tests.vitest;
+    let Some((stem, ext)) = rel.rsplit_once('.') else {
+        return false;
+    };
+    vitest.configs.is_none()
+        && (stem.ends_with(".test-d") || stem.ends_with(".spec-d"))
+        && matches!(
+            ext.strip_prefix(['m', 'c']).unwrap_or(ext),
+            "js" | "jsx" | "ts" | "tsx"
+        )
+        && vitest
+            .working_directories
+            .values()
+            .any(|dir| Path::new(rel).starts_with(dir))
 }

@@ -391,3 +391,25 @@ fn linked_native_reads_and_cargo_binary_select_consumers() {
         assert_eq!(selected_names(&plan), expected, "{plan}");
     }
 }
+
+#[test]
+fn retargeted_fixture_directory_tracks_all_readers() {
+    let dir = tempfile::tempdir().unwrap();
+    copy_dir_all(&fixture_dir("linked-target/cargo-retarget"), dir.path());
+    symlink("data", dir.path().join("fixtures")).unwrap();
+    let plan = report(
+        dir.path(),
+        &["tests", "plan", "cargo", "--full-suite-threshold", "off"],
+        &["--diff", "change.diff"],
+    );
+    assert_eq!(
+        selected_names(&plan),
+        [
+            "tests/direct.rs",
+            "tests/file.rs",
+            "tests/folder.rs",
+            "tests/repo.rs"
+        ],
+        "{plan}"
+    );
+}

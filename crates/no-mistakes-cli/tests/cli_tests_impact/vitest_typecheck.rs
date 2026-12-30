@@ -280,3 +280,47 @@ fn vitest_workspace_typecheck_keeps_filename_matches_with_a_warning() {
         );
     }
 }
+
+fn package_type_plan(fixture: &str) -> serde_json::Value {
+    typecheck_report(
+        fixture,
+        &[
+            "plan",
+            "vitest",
+            "--changed-file",
+            "pkg/value.ts",
+            "--full-suite-threshold=off",
+        ],
+    )
+}
+
+#[test]
+fn secondary_package_typecheck_warns_for_filename_match() {
+    let plan = package_type_plan("secondary");
+    assert_eq!(
+        plan["selected_tests"][0]["test_file"],
+        "pkg/tests/x.test-d.ts"
+    );
+    assert!(plan["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|warning| warning["type"] == "vitest-filename-fallback"
+            && warning["file"] == "pkg/tests/x.test-d.ts"));
+}
+
+#[test]
+fn package_project_array_owns_type_tests() {
+    let plan = package_type_plan("array");
+    let test = &plan["selected_tests"][0];
+    assert_eq!(test["test_file"], "pkg/tests/x.test-d.ts");
+    assert_eq!(
+        test["targets"][0]["config"], "vitest.workspace.ts",
+        "{plan}"
+    );
+    assert_eq!(test["targets"][0]["cwd"], "pkg");
+    assert_eq!(
+        plan["selected_tests"][1]["test_file"],
+        "pkg/tests/y.unit.ts"
+    );
+}

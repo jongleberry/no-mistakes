@@ -98,8 +98,7 @@ pub(super) fn copied_inputs(
     changed: &[std::path::PathBuf],
 ) {
     let copied: std::collections::HashSet<_> = facts
-        .projects
-        .values()
+        .copy_projects()
         .flat_map(|project| &project.copied_files)
         .collect();
     for path in changed.iter().filter(|path| copied.contains(path)) {

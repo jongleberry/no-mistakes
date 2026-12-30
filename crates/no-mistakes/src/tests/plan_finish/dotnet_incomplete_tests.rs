@@ -24,7 +24,7 @@ fn dotnet_missing_baseline_shares_one_kind_when_files_differ() {
         ],
         ..Default::default()
     };
-    plan.finish(None, &[]);
+    plan.finish(false, &[]);
 
     assert_eq!(plan.incomplete.len(), 1);
     assert_eq!(
@@ -65,7 +65,7 @@ fn swift_missing_baseline_shares_one_kind_when_files_differ() {
         ],
         ..Default::default()
     };
-    plan.finish(None, &[]);
+    plan.finish(false, &[]);
 
     assert_eq!(plan.incomplete.len(), 1);
     assert_eq!(

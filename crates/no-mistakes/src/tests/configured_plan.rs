@@ -28,7 +28,7 @@ pub(crate) struct ConfiguredPlanInputs<'a> {
     pub(crate) forced_fallback: Option<(String, PathBuf)>,
     pub(crate) discovered_tests: &'a DiscoveredTests,
     pub(crate) prepared: &'a super::prepared_plan::PreparedTestPlanRequest,
-    pub(crate) timing: Option<&'a mut crate::impacted_checks::timing::TimingTracker>,
+    pub(crate) timing: Option<&'a mut crate::tests::timing::TimingTracker>,
 }
 
 mod cargo_plan;

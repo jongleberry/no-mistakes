@@ -56,7 +56,7 @@ pub(super) fn plan_graph_build_plan(args: &PlanArgs, config: &NoMistakesConfig) 
 
 impl PreparedTestPlanInputs {
     /// A shared request has no single framework, even when it runs Cargo discovery.
-    pub(crate) fn include_cargo_plan(&mut self) {
+    pub fn include_cargo_plan(&mut self) {
         self.graph_plan
             .include(super::helpers::framework_graph_plan(TestFramework::Cargo));
     }
@@ -64,7 +64,7 @@ impl PreparedTestPlanInputs {
     /// Runs the input checks `finish` performs (explicit `--tsconfig`, graph
     /// and Playwright config) without discovery, so a run that never needs the
     /// graph still fails early on invalid input.
-    pub(crate) fn validate_inputs(&self) -> Result<()> {
+    pub fn validate_inputs(&self) -> Result<()> {
         let Self {
             args,
             root,

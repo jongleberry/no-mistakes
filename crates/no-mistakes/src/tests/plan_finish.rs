@@ -28,7 +28,16 @@ impl TestPlan {
         }
     }
 
-    pub(super) fn finish(&mut self, comment: Option<super::WarningFiles>, prefixes: &[String]) {
+    #[doc(hidden)]
+    pub fn finish(&mut self, include_comment: bool, prefixes: &[String]) {
+        self.finish_with_files(include_comment.then(Default::default), prefixes);
+    }
+
+    pub(super) fn finish_with_files(
+        &mut self,
+        comment: Option<super::WarningFiles>,
+        prefixes: &[String],
+    ) {
         self.warn_unresolved_cargo_targets();
         for test in &mut self.selected_tests {
             retain_specific_manifest_reasons(&mut test.reasons);
@@ -36,7 +45,7 @@ impl TestPlan {
         self.incomplete = dependency_baseline_incomplete(&self.warnings);
         self.execution_targets = grouped_execution_targets(&self.selected_tests, prefixes);
         if let Some(files) = comment {
-            self.comment = Some(super::comment::markdown_with_files(self, files));
+            self.comment = Some(super::comment_render::markdown_with_files(self, files));
         }
     }
 }

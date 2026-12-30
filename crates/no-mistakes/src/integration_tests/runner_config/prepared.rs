@@ -27,7 +27,9 @@ pub use roots::{configured_runner_config_dirs, configured_runner_config_dirs_fro
 #[doc(hidden)]
 pub use setup::prepare_dynamic_configs;
 pub use setup::prepare_runner_configs_with_deadline_evidence;
-pub(crate) use setup::{prepare, prepare_with_catalog_and_sources};
+pub(crate) use setup::{
+    prepare, prepare_vitest_configs_with_catalog, prepare_with_catalog_and_sources,
+};
 
 /// Prepare configured runner files with the request's importer-scoped
 /// TypeScript catalog and source store.

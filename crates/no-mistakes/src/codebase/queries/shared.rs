@@ -34,7 +34,7 @@ pub(crate) struct Target {
 /// of [`Target`] lets single-file queries stay single-file queries.
 pub(crate) struct ReversePrepared {
     pub graph_files: crate::codebase::dependencies::graph::GraphFiles,
-    pub tsconfig_catalog: crate::codebase::ts_resolver::TsConfigCatalog,
+    pub tsconfig_catalog: Arc<crate::codebase::ts_resolver::TsConfigCatalog>,
     pub workspace: Arc<crate::codebase::workspace_resolution::IndexedWorkspaceMap>,
     pub runtime_workspace: Arc<crate::codebase::workspace_resolution::IndexedWorkspaceMap>,
 }
@@ -144,7 +144,7 @@ impl Target {
         };
         Ok(ReversePrepared {
             graph_files,
-            tsconfig_catalog,
+            tsconfig_catalog: Arc::new(tsconfig_catalog),
             workspace,
             runtime_workspace,
         })

@@ -51,7 +51,16 @@ fn parse_ruby_file(
 ) -> (LangFileFacts, (PathBuf, zeitwerk::Reads, Vec<PathBuf>)) {
     let text = strip_comments_keep_strings(source);
     let mut reads = zeitwerk::Reads::default();
-    let code = super::syntax_mask::ruby(source, |node| reads.record(source, node));
+    let mut imports = Vec::new();
+    let code = super::syntax_mask::ruby(source, |node| {
+        reads.record(source, node);
+        if let Some(load) = autoload_path(source, node) {
+            // Standalone Minitest puts the configured suite’s lib on LOAD_PATH.
+            let feature = load.strip_suffix(".rb").unwrap_or(load);
+            imports.push(feature.to_owned());
+            imports.push(format!("lib/{feature}"));
+        }
+    });
 
     let declaration_lines = extract_ruby_declarations(&code);
     let (declarations, declaration_lines) = declaration_lines.into_iter().unzip();
@@ -62,7 +71,7 @@ fn parse_ruby_file(
         // `files_under` already scoped this path to a configured root, so the
         // module key is always present.
         module: ruby_module_key(path, roots),
-        imports: extract_requires(&text, path, roots, sources, &mut linked),
+        imports: extract_requires(&text, path, roots, sources, &mut linked, imports),
         declarations,
         declaration_lines,
         references: reads.names.keys().cloned().collect(),
@@ -77,6 +86,10 @@ fn parse_ruby_file(
     };
     (facts, (path.to_owned(), reads, linked))
 }
+
+#[path = "ruby_autoload.rs"]
+mod autoload;
+use autoload::autoload_path;
 
 fn ruby_module_key(path: &Path, roots: &[PathBuf]) -> Option<String> {
     let root = roots
@@ -94,8 +107,9 @@ fn extract_requires(
     roots: &[PathBuf],
     sources: &SourceStore,
     linked: &mut Vec<PathBuf>,
+    mut imports: Vec<String>,
 ) -> Vec<String> {
-    let mut imports = extract_named(source, ruby_require_re());
+    imports.extend(extract_named(source, ruby_require_re()));
     for rel in extract_named(source, ruby_require_relative_re()) {
         let parent = path.parent().unwrap_or(path);
         let resolved =

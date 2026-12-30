@@ -227,3 +227,15 @@ fn minitest_load_paths_follow_the_owning_suite() {
         assert_eq!(command[2], format!("-I{base}/test"), "{result}");
     }
 }
+
+#[test]
+fn ruby_autoload_keeps_indirect_callers_alongside_direct_tests() {
+    let root = fixture("ruby-autoload");
+    let result = plan("rails", &root, "lib/parcel/rate.rb");
+    assert_eq!(
+        selected_files(&result),
+        ["test/quote_test.rb", "test/rate_test.rb"]
+    );
+    let other = plan("rails", &root, "lib/parcel/other.rb");
+    assert_eq!(selected_files(&other), ["test/other_test.rb"]);
+}

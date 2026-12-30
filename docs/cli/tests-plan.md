@@ -60,9 +60,10 @@ the report size limit still applies. `--format compact-json` emits opt-in
 compact JSON v1 (`compactVersion: 1`) with repeated warning templates hoisted
 into a top-level `messages` map keyed by warning `type`; default `--format json`
 stays unchanged. Compact JSON output retains requested Markdown comments and
-counts the compact payload toward the size limit. The comment, graph and why
-commands restore hoisted warning messages when they read a saved compact JSON
-plan that still contains individual test details.
+counts the compact payload toward the size limit. The commands restore hoisted warning
+messages when reading a saved compact JSON plan. `tests comment` can also
+summarize a compacted full-suite plan. Only `tests why`, `tests graph` and
+`tests audit` require individual test details.
 
 An empty `selected_tests` array with a full-suite recommendation means the runner should run the suite. Omitting paths and reasons keeps
 the report small even when many dependencies reach the same tests. The planner still

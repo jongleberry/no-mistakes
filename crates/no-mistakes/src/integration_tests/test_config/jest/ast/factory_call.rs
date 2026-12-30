@@ -52,14 +52,21 @@ pub(super) fn parse_exported_factory_call(
                 return Ok(false);
             };
             let mut seen = BTreeSet::new();
-            apply_factory_body(
-                body_expr,
-                param_name.as_deref(),
-                (caller_arg, bindings, source, scope),
-                (&callee_bindings, callee_source, &callee_scope),
-                &mut seen,
-                &mut options,
-            )
+            let ctx = FactoryCtx {
+                param_name: param_name.as_deref(),
+                arg: caller_arg,
+                site: EvalEnv {
+                    bindings,
+                    source,
+                    scope,
+                },
+                target: EvalEnv {
+                    bindings: &callee_bindings,
+                    source: callee_source,
+                    scope: &callee_scope,
+                },
+            };
+            apply_factory_body(body_expr, &ctx, &mut seen, &mut options)
         })
         .unwrap_or(false)
     } else {
@@ -103,35 +110,38 @@ fn exported_callee<'a>(
     bindings.get(imported).copied()
 }
 
-#[allow(clippy::too_many_arguments)]
+struct EvalEnv<'a> {
+    bindings: &'a BTreeMap<String, &'a Expression<'a>>,
+    source: &'a str,
+    scope: &'a Scope<'a>,
+}
+
+struct FactoryCtx<'a> {
+    param_name: Option<&'a str>,
+    arg: Option<&'a Expression<'a>>,
+    site: EvalEnv<'a>,
+    target: EvalEnv<'a>,
+}
+
 fn apply_factory_body(
     expr: &Expression<'_>,
-    param_name: Option<&str>,
-    caller: (
-        Option<&Expression<'_>>,
-        &BTreeMap<String, &Expression<'_>>,
-        &str,
-        &Scope<'_>,
-    ),
-    callee: (&BTreeMap<String, &Expression<'_>>, &str, &Scope<'_>),
+    ctx: &FactoryCtx<'_>,
     seen: &mut BTreeSet<String>,
     options: &mut JestRawOptions,
 ) -> Result<bool> {
-    let (caller_arg, caller_bindings, caller_source, caller_scope) = caller;
-    let (callee_bindings, callee_source, callee_scope) = callee;
-    let resolved = unwrap_ts_wrappers(shared::expression_value(expr, callee_bindings));
+    let resolved = unwrap_ts_wrappers(shared::expression_value(expr, ctx.target.bindings));
     if let Expression::Identifier(id) = resolved {
-        if param_name == Some(id.name.as_str()) {
-            let Some(arg) = caller_arg else {
+        if ctx.param_name == Some(id.name.as_str()) {
+            let Some(arg) = ctx.arg else {
                 return Ok(true);
             };
-            let arg_resolved = unwrap_ts_wrappers(shared::expression_value(arg, caller_bindings));
+            let arg_resolved = unwrap_ts_wrappers(shared::expression_value(arg, ctx.site.bindings));
             if let Some(assign_call) = assign::as_object_assign(arg_resolved) {
                 assign::apply_object_assign(
                     assign_call,
-                    caller_bindings,
-                    caller_source,
-                    caller_scope,
+                    ctx.site.bindings,
+                    ctx.site.source,
+                    ctx.site.scope,
                     seen,
                     options,
                 )?;
@@ -140,15 +150,15 @@ fn apply_factory_body(
             if let Expression::ObjectExpression(obj) = arg_resolved {
                 apply_object_properties(
                     obj,
-                    caller_bindings,
-                    caller_source,
-                    caller_scope,
+                    ctx.site.bindings,
+                    ctx.site.source,
+                    ctx.site.scope,
                     seen,
                     options,
                 )?;
                 return Ok(true);
             }
-            return caller_scope.apply_import(arg, options);
+            return ctx.site.scope.apply_import(arg, options);
         }
     }
     if let Some(assign_call) = assign::as_object_assign(resolved) {
@@ -156,7 +166,7 @@ fn apply_factory_body(
             let Some(arg_expr) = argument.as_expression() else {
                 return Ok(false);
             };
-            if !apply_factory_body(arg_expr, param_name, caller, callee, seen, options)? {
+            if !apply_factory_body(arg_expr, ctx, seen, options)? {
                 return Ok(false);
             }
         }
@@ -165,9 +175,9 @@ fn apply_factory_body(
     if let Expression::ObjectExpression(obj) = resolved {
         apply_object_properties(
             obj,
-            callee_bindings,
-            callee_source,
-            callee_scope,
+            ctx.target.bindings,
+            ctx.target.source,
+            ctx.target.scope,
             seen,
             options,
         )?;

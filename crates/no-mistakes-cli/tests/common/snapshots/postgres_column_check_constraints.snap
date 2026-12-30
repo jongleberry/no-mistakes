@@ -556,7 +556,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
   },
   "bad_mode": {
     "exitCode": 2,
-    "stderr": "error: ../../configs/bad-mode.yml:11: invalid options for rule `postgres-column-check-constraints` at options.mode: unknown field `mode`, expected one of `schemaCatalogPath`, `columns`, `allow`\n"
+    "stderr": "error: ../../configs/bad-mode.yml:11: invalid options for rule `postgres-column-check-constraints` at options.mode: unknown field `mode`, expected one of `schemaCatalogPath`, `columns`, `allow`, `effort`, `unanalyzable`\n"
   },
   "bad_predicate": {
     "exitCode": 2,

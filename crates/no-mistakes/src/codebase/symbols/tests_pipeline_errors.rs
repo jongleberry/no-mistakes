@@ -114,3 +114,13 @@ fn collect_entries_accepts_a_relative_tsconfig_path() {
     let SymbolBatch { entries, .. } = collect_entries(&args).expect("relative tsconfig is joined to root");
     assert_eq!(entries.len(), 1);
 }
+
+#[test]
+fn symbols_explains_unsupported_vue_components() {
+    let args = fixture_args(vec!["src/Card.vue"], Format::Json);
+    let error = collect_entries(&args).unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        "src/Card.vue: symbols does not support Vue single-file components (.vue). Use dependents to find importers."
+    );
+}

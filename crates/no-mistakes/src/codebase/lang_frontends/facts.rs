@@ -88,6 +88,8 @@ pub(crate) struct LangFactMap {
     /// Visible Dart and Python declarations, keyed by source file and referenced type.
     pub resolved_references: BTreeMap<PathBuf, BTreeMap<String, BTreeSet<PathBuf>>>,
     pub reference_lines: BTreeMap<PathBuf, BTreeMap<PathBuf, BTreeMap<String, u32>>>,
+    /// Method and path for warning relevance only, never additional edges.
+    pub python_mount_calls: BTreeMap<PathBuf, Vec<(String, String)>>,
     pub python_clients: BTreeMap<PathBuf, Vec<String>>,
     pub unresolved_modules: BTreeMap<PathBuf, Vec<String>>,
     pub unresolved_loads: BTreeMap<PathBuf, Vec<PathBuf>>,

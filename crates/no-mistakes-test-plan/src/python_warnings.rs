@@ -82,7 +82,12 @@ pub fn python_warnings(
         .map(|(path, message)| warning(request, "python-import-unresolved", path, message.clone()));
     fixtures
         .chain(imports)
-        .chain(route_warnings(request))
+        // FastAPI warnings are scoped to reached files by graph_warnings.
+        .chain(
+            route_warnings(request)
+                .into_iter()
+                .filter(|w| w.r#type != "fastapi-route-unresolved"),
+        )
         .collect()
 }
 

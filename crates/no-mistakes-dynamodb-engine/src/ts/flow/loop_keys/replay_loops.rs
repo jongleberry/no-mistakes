@@ -23,9 +23,9 @@ impl BackEdgeReplay<'_> {
     pub(super) fn clear_target_bindings(&mut self, target: &AssignmentTarget<'_>) {
         let mut written = FxHashSet::default();
         collect_target_bindings(self.flow, target, &mut written);
-        for b in written {
-            self.state.keys.remove(&b);
-        }
+        self.state
+            .keys
+            .retain(|slot, _| !written.contains(&slot.binding()));
     }
 
     pub(super) fn clear_for_left(&mut self, left: &ForStatementLeft<'_>) {
@@ -36,7 +36,7 @@ impl BackEdgeReplay<'_> {
                 .flat_map(|d| d.id.get_binding_identifiers())
             {
                 let binding = self.flow.timers.binding_id(id.span.start);
-                self.state.keys.remove(&binding);
+                self.state.keys.retain(|slot, _| slot.binding() != binding);
             }
         } else if let Some(target) = left.as_assignment_target() {
             self.clear_target_bindings(target);

@@ -32,6 +32,7 @@ fn reexports_namespaces_and_imported_jobs_are_not_dead_handlers() {
         "vFromStar",
         "vAlias3",
         "vNamespace",
+        "nsjob",
         "vImported",
         "vLocal",
         "vTemplate",
@@ -123,7 +124,7 @@ fn star_target_outside_the_fact_set_does_not_invent_a_queue() {
 #[test]
 fn unresolved_queue_producers_do_not_make_handlers_dead() {
     let report = analyze_project(&fixture("factory-reexports"), None, &[]).unwrap();
-    for (job, line) in [("nsjob", 5), ("ext", 7), ("cyc", 8)] {
+    for (job, line) in [("ext", 7), ("cyc", 8)] {
         let finding = report
             .check
             .iter()

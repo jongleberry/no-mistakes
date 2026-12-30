@@ -426,3 +426,49 @@ export async function spreadKeepOptions() {
   } while (key);
   return all;
 }
+
+export async function stateObjectPropOptions() {
+  const all = [];
+  const st: { key?: QueryCommandInput["ExclusiveStartKey"] } = { key: undefined };
+  do {
+    const r = await byOptions({ size: 10, key: st.key }); // stateObjectProp Options
+    all.push(...(r.Items ?? []));
+    st.key = r.LastEvaluatedKey;
+  } while (st.key);
+  return all;
+}
+
+export async function cappedForReturnKeyOptions() {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  for (let i = 0; i < 10; i++) {
+    const r = await byOptions({ size: 10, key }); // cappedForReturnKey Options
+    all.push(...(r.Items ?? []));
+    key = r.LastEvaluatedKey;
+    if (!key) break;
+  }
+  return { all, next: key };
+}
+
+export async function stateObjectPropNeverPassedDropOptions() {
+  const all = [];
+  const st: { key?: QueryCommandInput["ExclusiveStartKey"] } = { key: undefined };
+  do {
+    const r = await byOptions({ size: 10 }); // stateObjectPropNeverPassedDrop Options
+    all.push(...(r.Items ?? []));
+    st.key = r.LastEvaluatedKey;
+  } while (st.key);
+  return all;
+}
+
+export async function cappedForDropKeyOptions() {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  for (let i = 0; i < 10; i++) {
+    const r = await byOptions({ size: 10, key }); // cappedForDropKey Options
+    all.push(...(r.Items ?? []));
+    key = r.LastEvaluatedKey;
+    if (!key) break;
+  }
+  return all;
+}

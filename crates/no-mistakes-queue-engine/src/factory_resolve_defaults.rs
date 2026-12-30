@@ -70,6 +70,7 @@ fn queue_name<R: ImportResolverFacade>(
 pub(super) fn export_star_copies(file: &FileFacts, name: &str) -> bool {
     name != "default"
         && name != BOUND_DEFAULT
+        && !file.forwarding.namespace_exports.contains_key(name)
         && !file.queue_exports.contains_key(name)
         && !file.export_from.contains_key(name)
         && !file.exported_values.contains(name)

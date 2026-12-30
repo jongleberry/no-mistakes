@@ -6,9 +6,10 @@ For a framework-specific explanation, use the runner named in the hint,
 for example `no-mistakes tests plan php --base HEAD --changed-file composer.lock --format explain`.
 
 An `incomplete-checkout` warning counts missing tracked JavaScript and
-TypeScript sources in the plan's ordinary discovery scope. The plan counts
-them as skipped. An empty selection can mean that Git left out a test or an
-intermediate import.
+TypeScript sources in the plan's ordinary discovery scope. Python and Cargo
+plans count missing tracked `.py` and `.rs` sources in their configured
+packages respectively. The plan counts these files as skipped. An empty
+selection can mean that Git left out a test or an intermediate import.
 
 In project mode the warning covers project seeds and matching runner tests.
 It can miss a shared module outside all project roots that only enters the
@@ -22,6 +23,20 @@ manually, inspect `git ls-files -t` for `S` entries. For each absent path,
 run `git update-index --no-skip-worktree -- <path>` and `git restore -- <path>`.
 Repeat the query. If a base commit is missing in a shallow clone,
 run `git fetch --unshallow` and retry.
+
+For configured Go and Rust roots, `omitted-server-route` names the file and
+line of an unresolved registration. FastAPI uses `fastapi-route-unresolved`.
+These warnings apply when a changed file or a file on a selected test's
+path is the registration, an affected handler, or a possible client. A
+matching HTTP method and path suffix can identify a possible client when
+the prefix is unknown. A root route (`/`) under an unknown prefix cannot
+identify its clients through this suffix match: `/v1` and `/v1/users` have
+no suffix equal to the root pattern, so only the registration and handler
+files carry the warning. For an unreadable FastAPI include target, possible
+handlers belong to routers without a known include in the configured Python
+package. For an unreadable Rocket list, they are unmounted attribute handlers
+in the same Cargo target or its package library. This warning alone selects
+no extra tests.
 
 When a Fastify prefix hides a changed handler, the plan follows possible
 links from configured clients so their tests remain eligible. The

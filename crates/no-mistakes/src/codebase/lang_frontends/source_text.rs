@@ -138,14 +138,14 @@ pub(super) fn collect_with_details<T: Send>(
     let scanned_files = files.len();
     let parsed: Vec<_> = files
         .into_par_iter()
+        .with_max_len(1)
         .map(|path| match read_or_record(&path, language, sources) {
             Some(source) => Ok(parse(&path, &source)),
             None => Err(path),
         })
         .collect();
-    let mut details = Vec::new();
-    let mut parsed_files = Vec::new();
-    let mut unread_files = BTreeSet::new();
+    let (mut details, mut parsed_files, mut unread_files) =
+        (Vec::new(), Vec::new(), BTreeSet::new());
     for file in parsed {
         match file {
             Ok((file, detail)) => {

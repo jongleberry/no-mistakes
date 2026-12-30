@@ -53,6 +53,7 @@ impl GraphBuildPlan {
         facts.needs_value_flow()
     }
 
+    #[doc(hidden)]
     pub fn ts_fact_plan(self) -> TsFactPlan {
         TsFactPlan {
             module_bindings: self.symbol_import_selectors || self.mock_boundaries,
@@ -62,6 +63,7 @@ impl GraphBuildPlan {
                 || self.resources
                 || self.route_imports
                 || self.workspace
+                || self.emitted_outputs
                 || self.assets
                 || self.symbol_import_selectors
                 || self.barrel_reexport_selectors

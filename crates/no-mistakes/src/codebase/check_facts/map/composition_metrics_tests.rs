@@ -37,5 +37,5 @@ fn compose_view_filters_vitest_exclude_imports_for_filling_and_overwrite() {
     assert!(overwritten.vitest_exclude_imports.contains_key(&a));
     assert!(overwritten.vitest_exclude_imports.contains_key(&b));
     assert!(overwritten.vitest_exclude_imports.contains_key(&p));
-    assert!(composition_metrics::count() >= before);
+    assert_eq!(composition_metrics::count(), before + 2);
 }

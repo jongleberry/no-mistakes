@@ -228,7 +228,7 @@ checks:
         - crates/no-mistakes/src/codebase/ts_source/discovery/git_ls.rs
         - crates/no-mistakes/src/codebase/rules/changed_lines/candidates.rs
         - crates/no-mistakes/src/codebase/rules/shell_compatibility.rs
-        - crates/no-mistakes/src/codebase/rules/forbidden_dependencies/selectors/path_selector.rs
+        - crates/no-mistakes-rules-graph-policy/src/forbidden_dependencies/selectors/path_selector.rs
         - crates/no-mistakes-napi/src/filesystem.rs
         - crates/no-mistakes/src/codebase/posix_path.rs
         - crates/no-mistakes/src/codebase/rules/file_extension_policy.rs
@@ -1889,12 +1889,14 @@ tests:
       - crates/no-mistakes-dynamodb-engine
       - crates/no-mistakes-coverage
       - crates/no-mistakes-rules-quality
+      - crates/no-mistakes-register-quality
       - crates/no-mistakes-actions-engine
       - crates/no-mistakes-rules-actions
       - crates/no-mistakes-queue-engine
       - crates/no-mistakes-rules-queues
       - crates/no-mistakes-testing-engine
       - crates/no-mistakes-rules-testing
+      - crates/no-mistakes-register-testing
       - crates/no-mistakes-rules-graph-policy
       - crates/no-mistakes-rules-web
       - crates/no-mistakes-impacted-checks

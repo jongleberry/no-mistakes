@@ -1,6 +1,7 @@
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
+mod cov_p2_callback_tests;
 mod freeze_phase2;
 mod low_max_bind_parity;
 mod metadata;

@@ -109,6 +109,7 @@ include!("edge_import_reachability.rs");
 mod edge_import_operations;
 use edge_import_operations::for_each_import_operation;
 include!("edge_imports.rs");
+include!("edge_emitted_outputs.rs");
 include!("edge_calls.rs");
 include!("root_mocks.rs");
 include!("root_mocks_finish.rs");
@@ -185,15 +186,12 @@ include!("symbol_index.rs");
 include!("symbol_index_intern.rs");
 include!("symbol_index_build.rs");
 include!("symbol_index_readers.rs");
-impl DepGraph {
-    #[doc(hidden)]
-    pub fn rust_test_facts(&self) -> &rust_test_facts::RustTestFacts {
-        &self.rust_test_facts
-    }
-}
 #[cfg(any(test, feature = "test-support"))]
 include!("raw_maps.rs");
 #[cfg(test)]
-pub(crate) mod test_support;
+pub mod test_support;
+#[cfg(all(not(test), feature = "test-support"))]
+#[path = "test_support/external.rs"]
+pub mod test_support;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

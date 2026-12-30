@@ -16,6 +16,8 @@ pub use no_mistakes_postgres_sql::dml;
 pub(crate) use no_mistakes_postgres_sql::function_calls;
 pub use no_mistakes_postgres_sql::idents;
 pub(crate) use no_mistakes_postgres_sql::locking;
+#[doc(hidden)]
+pub mod manifest_mutation;
 pub(crate) use no_mistakes_postgres_sql::migration;
 #[doc(hidden)]
 pub mod query_annotation;
@@ -125,7 +127,8 @@ pub use profiles::{
     configured_embedded_sql_options_for_checks, configured_schema_catalog_paths,
     PREPARED_EMBEDDED_SQL_RULE_IDS, SCHEMA_CATALOG_RULE_IDS,
 };
-pub(crate) use profiles::{
+#[doc(hidden)]
+pub use profiles::{
     configured_embedded_sql_options, embedded_profile_for_rule, load_schema_catalogs,
     prepare_embedded_sql_facts, source_matcher,
 };

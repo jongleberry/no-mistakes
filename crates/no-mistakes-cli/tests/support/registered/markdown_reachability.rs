@@ -1,5 +1,3 @@
-use crate::registration::quality::markdown::reachability::check_with_files_sources_and_facts;
-use crate::registration::quality::markdown::scope::{markdown_files, scope_roots};
 use crate::{codebase, config};
 use anyhow::Result;
 use codebase::rules::{source_store_for_files, RuleFinding};
@@ -7,6 +5,8 @@ use config::v2::{
     schema::{Project, RuleDef, RuleScope},
     NoMistakesConfig,
 };
+use no_mistakes_register_quality::markdown::reachability::check_with_files_sources_and_facts;
+use no_mistakes_register_quality::markdown::scope::{markdown_files, scope_roots};
 use no_mistakes_rules_quality::markdown_facts::{MarkdownFactMap, MarkdownFactPlan};
 use no_mistakes_rules_quality::markdown_reachability::RULE_ID;
 use std::path::{Path, PathBuf};

@@ -95,6 +95,9 @@ fn copied_data_selects_only_the_copying_project_and_warns_once_per_input() {
     for changed in [
         "suite/data/tea.json",
         "coffee.json",
+        "suite/data/glob/nested/oolong.json",
+        "linked/nested/chai.json",
+        "linked/excluded/nested/mint.json",
         "suite/data/unused.json",
     ] {
         let output = run(&[
@@ -119,7 +122,7 @@ fn copied_data_selects_only_the_copying_project_and_warns_once_per_input() {
             .filter(|warning| warning["type"] == "unaccounted-change")
             .collect();
         assert_eq!(report["fallback_triggered"], false);
-        if changed == "suite/data/unused.json" {
+        if changed == "suite/data/unused.json" || changed == "linked/excluded/nested/mint.json" {
             assert!(selected.is_empty() && warnings.is_empty(), "{report}");
             continue;
         }

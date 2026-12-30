@@ -11,6 +11,7 @@ mod append_static_invalid_tests;
 mod low_assignment_tests;
 mod low_loop_header_tests;
 mod low_reference_tests;
+mod mutable_registry_low_tests;
 mod parse_failure_locations_tests;
 mod sql_verdict_annotation_tests;
 mod sql_verdict_catalog_coverage_tests;
@@ -30,3 +31,4 @@ mod sql_verdict_tests;
 #[path = "postgres_check_runner/transformed_uuid_predicates/tests.rs"]
 mod transformed_uuid_predicates;
 mod truncated_append_parity_tests;
+mod unbounded_effort_tests;

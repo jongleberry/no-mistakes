@@ -9,20 +9,11 @@ use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-pub const RULE_ID: &str = "postgres-lock-written-rows-only";
-pub(crate) const REDUNDANT_PRELOCK: &str = "redundant-prelock";
-pub(crate) const SHARE_LOCK_THEN_WRITE: &str = "share-lock-then-write";
-
-const DEFAULT_EMBEDDED_CHECKS: &[&str] = &[
-    "lock-without-write",
-    "lock-without-key-predicate",
-    "lock-before-unrelated-work",
-    "wide-table-lock",
-    "explicit-table-lock",
-    "lock-without-timeout",
-    "annotation-claims-lock",
-];
-const OPT_IN_EMBEDDED_CHECKS: &[&str] = &[REDUNDANT_PRELOCK, SHARE_LOCK_THEN_WRITE];
+pub use no_mistakes_postgres_engine::lock_written_rows_only::RULE_ID;
+use no_mistakes_postgres_engine::lock_written_rows_only::{embedded_checks_enabled, Mode};
+pub(crate) use no_mistakes_postgres_engine::lock_written_rows_only::{
+    REDUNDANT_PRELOCK, SHARE_LOCK_THEN_WRITE,
+};
 
 #[derive(Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -30,18 +21,7 @@ struct LockCatalogOptions {
     schema_catalog_path: String,
     include: Vec<String>,
     exclude: Vec<String>,
-    checks: BTreeMap<String, String>,
-}
-
-fn embedded_checks_enabled(checks: &BTreeMap<String, String>) -> bool {
-    DEFAULT_EMBEDDED_CHECKS
-        .iter()
-        .any(|check| checks.get(*check).map(String::as_str) != Some("ignore"))
-        || OPT_IN_EMBEDDED_CHECKS.iter().any(|check| {
-            checks
-                .get(*check)
-                .is_some_and(|mode| mode.as_str() != "ignore")
-        })
+    checks: BTreeMap<String, Mode>,
 }
 
 fn selects_embedded_files(

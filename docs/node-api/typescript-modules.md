@@ -38,7 +38,6 @@ across parser upgrades, including lone surrogate escapes; they are not converted
 through diagnostic display text. Source spans remain offsets into the original
 UTF-8 bytes. See the [parser boundary](../architecture.md#literal-identity-at-the-parser-boundary).
 
-
 ## Calls and object literals
 
 Pass `files: []` and `sources: [{ fileName: "draft.ts", text }]` for unsaved
@@ -89,8 +88,6 @@ incomplete; any recovered facts remain available for inspection. Empty `files`
 returns an empty report, without a global fallback.
 
 <!-- cspell:ignore subarray -->
-
-
 
 `parsePostgresSql()` preserves safely attributed constraint occurrences inside
 nested conditional `DO` bodies, including original global spans, typed foreign
@@ -208,11 +205,16 @@ the project rules; no additional Node export is needed.
 collection diagnostics: `partial` and `incompleteFiles` (exported types
 `QueryDiagnostics`, `QueryIncompleteFile`, and `QueryIncompleteReason`). A file
 entry contains its root-relative path, a reason (`operational-error`,
-`parse-error`, `missing-facts`, `missing-symbols`,
+`parse-error`, `component-resource-gap`, `missing-facts`, `missing-symbols`,
 `computed-created-require`, `computed-import`, `unresolved-glob`, `unknown-types-version`,
-`incomplete-cjs-exports`, or, for Rust in `deadExports()` and `callSites()`,
-`unread-include`; Python receiver gaps use `unproven-python-receiver`), a message,
-and, when tied to one statement, a one-based `line`. Parser
+`incomplete-cjs-exports`, `build-output-imports-skipped`, `unread-include`, or
+`unproven-python-receiver`), a message, and an optional one-based `line`.
+Python receiver gaps use `unproven-python-receiver` and include the call's
+`line`. Rust include gaps in `deadExports()` and `callSites()` use
+`unread-include`. The file-level warning `component-resource-gap` omits
+`line`. It covers external component `<script src>`, unsupported script
+languages, component markup or script parse errors, and non-literal,
+computed-key, or missing Angular resource metadata. Parser
 recovery can retain known imports while marking the result partial. These
 warnings cover the prepared candidate inventory, including files whose relevance
 cannot be determined from failed import facts. `partial: false` only means no

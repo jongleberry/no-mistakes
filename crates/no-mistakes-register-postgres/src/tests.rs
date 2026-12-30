@@ -201,4 +201,11 @@ fn every_registered_executor_rule_decodes_extensions_with_its_actual_option_type
     check!(postgres_sql_statement_policy);
     check!(postgres_json_relation_ids);
     check!(postgres_grouping_not_aggregation);
+    for id in [
+        "postgres-no-mutable-sql-registry",
+        "postgres-no-unbounded-sql-identifier",
+    ] {
+        rule.rule = id.into();
+        decode::<crate::postgres_sql_cross_file::Options>(&rule);
+    }
 }

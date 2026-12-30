@@ -29,7 +29,6 @@ mod standard;
 mod targets;
 mod workflow;
 
-mod postgres_sql;
 mod session;
 
 pub(in crate::codebase::rules) use postgres_dispatch::validate_postgres_rule;
@@ -37,6 +36,10 @@ pub(in crate::codebase::rules) use postgres_dispatch::validate_postgres_rule;
 use postgres_dispatch::POSTGRES_VALIDATORS;
 
 pub use session::validate_rule_options_for_session;
+#[doc(hidden)]
+pub fn validate_low_alias(rule: &RuleDef) -> Result<()> {
+    crate::config::v2::validate_low_alias(rule)
+}
 pub use targets::rule_target_errors;
 pub(super) use targets::ASSERT_NO_FETCH;
 

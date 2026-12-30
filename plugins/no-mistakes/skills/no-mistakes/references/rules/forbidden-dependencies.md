@@ -9,9 +9,11 @@ Only a reached file whose script could supply a selected relationship can
 make that part of the check inconclusive. A package-only check does not need
 the script.
 
-The rule follows local script sources. Missing relative sources, unsupported
-script languages and syntax errors go through `unanalyzable` with the component
-file named. A root-relative URL counts only when it names a visible JavaScript
+The rule follows local script sources through `import` edges. Missing and
+broken external scripts go through `unanalyzable` only when the traversal
+allows that edge. An asset-only or type-only check still reports an unreadable
+inline script that could supply a selected relationship.
+A root-relative URL counts only when it names a visible JavaScript
 or TypeScript source in the project.
 
 Browser scripts add no dependencies or diagnostics. These include URLs with

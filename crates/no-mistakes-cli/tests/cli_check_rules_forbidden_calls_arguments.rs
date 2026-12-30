@@ -189,3 +189,120 @@ fn component_reach_keeps_call_depth_independent_of_imports() {
     assert_eq!(sites("broken"), [("Broken.vue", 1)]);
     assert_eq!(sites("attributes"), [("Page.mdx", 3), ("Page.mdx", 5)]);
 }
+
+#[test]
+fn external_component_script_filters() {
+    let root =
+        crate::check_json_snapshot::rules_path("forbidden-calls", "component-filters", "fixture");
+    let cases = [
+        "both",
+        "neither",
+        "component",
+        "script",
+        "direct",
+        "asset",
+        "import-type",
+        "import",
+    ]
+    .map(|name| (name, root.clone(), root.join(format!("{name}.yml"))));
+    let results = crate::check_json_snapshot::assert_saved_fixture_report(
+        "external_component_script_filters",
+        &cases,
+        &[],
+        &[],
+    );
+    let files = |name: &str, field: &str| {
+        let mut names = results[name]["report"][field]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|item| item["file"].as_str().unwrap())
+            .collect::<Vec<_>>();
+        names.sort_unstable();
+        names
+    };
+    for name in ["both", "script"] {
+        assert_eq!(files(name, "rules"), ["entry.ts", "scripts/view.ts"]);
+    }
+    assert_eq!(files("direct", "rules"), ["scripts/view.ts"]);
+    for name in ["direct", "script"] {
+        assert_eq!(
+            files(name, "advisories"),
+            ["scripts/broken.ts", "scripts/missing.ts"]
+        );
+    }
+    for name in ["component", "neither"] {
+        assert_eq!(files(name, "rules"), ["entry.ts"]);
+        assert!(files(name, "advisories").is_empty());
+    }
+    for name in ["asset", "import-type"] {
+        assert_eq!(files(name, "advisories"), ["Inline.vue"]);
+    }
+    assert_eq!(
+        files("import", "advisories"),
+        ["Broken.vue", "Inline.vue", "Missing.vue"]
+    );
+}
+
+#[test]
+fn external_component_import_queries_agree() {
+    let root =
+        crate::check_json_snapshot::rules_path("forbidden-calls", "component-gaps", "fixture");
+    for (command, file, expected) in [
+        ("dependencies", "External.vue", "external.ts"),
+        ("dependents", "external.ts", "External.vue"),
+        ("dependencies", "Standalone.vue", "standalone.ts"),
+        ("dependents", "standalone.ts", "Standalone.vue"),
+    ] {
+        let query = |file: &str, extra: &[&str]| {
+            let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+                .current_dir(&root)
+                .args([
+                    "--lock-timeout",
+                    "0",
+                    command,
+                    file,
+                    "--root",
+                    ".",
+                    "--format",
+                    "json",
+                ])
+                .args(extra)
+                .output()
+                .unwrap();
+            assert!(output.status.success(), "{output:?}");
+            serde_json::from_slice::<Value>(&output.stdout).unwrap()
+        };
+        let full = query(file, &[]);
+        let imports = query(file, &["--relationship", "import"]);
+        let import_edges: Vec<_> = full["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|item| item["via"] == serde_json::json!(["import"]))
+            .cloned()
+            .collect();
+        assert_eq!(imports["files"], Value::Array(import_edges));
+        assert!(
+            imports["files"].as_array().unwrap().iter().any(
+                |item| item["path"] == expected && item["via"] == serde_json::json!(["import"])
+            ),
+            "{imports}"
+        );
+        if command == "dependencies" {
+            assert_eq!(
+                imports["files"][1],
+                serde_json::json!({"module":"example-api","depth":2,"via":["import"]})
+            );
+            assert_eq!(imports["diagnostics"], serde_json::json!([]));
+        }
+        if file == "External.vue" {
+            let missing = query("Missing.vue", &["--relationship", "import"]);
+            assert_eq!(missing["diagnostics"][0]["file"], "Missing.vue");
+            assert!(missing["diagnostics"][0]["detail"]
+                .as_str()
+                .unwrap()
+                .contains("./missing.ts"));
+        }
+    }
+}

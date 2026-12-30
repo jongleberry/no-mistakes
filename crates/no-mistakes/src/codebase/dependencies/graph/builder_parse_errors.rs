@@ -10,7 +10,7 @@ struct GraphFactDiagnostics {
     launch_gaps: Vec<LaunchGap>,
     name_gaps: Vec<NameGap>,
     parse_errors: HashMap<PathBuf, String>,
-    component_scripts: HashMap<PathBuf, Vec<PathBuf>>,
+    component_scripts: HashMap<PathBuf, builder_core_components::Scripts>,
     component_resource_gaps: HashMap<PathBuf, String>,
     skipped_http_helpers: Vec<(PathBuf, Vec<SkippedHttpHelperCall>)>,
 }

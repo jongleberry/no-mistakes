@@ -163,7 +163,8 @@ impl CheckFactPlan {
                 && self
                     .component_calls
                     .as_ref()
-                    .is_some_and(|scope| scope.applies(path))
+                    // Excluded owners can load included external scripts.
+                    .is_some_and(|scope| !super::is_mdx_file(path) || scope.applies(path))
                 || self.requires_arguments(path))
     }
 

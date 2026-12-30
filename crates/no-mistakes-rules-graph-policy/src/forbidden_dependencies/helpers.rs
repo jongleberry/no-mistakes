@@ -147,10 +147,10 @@ pub(super) fn component_gaps(
         return Vec::new();
     }
     graph
-        .component_script_gaps()
+        .component_script_gaps(allowed.is_none_or(|edges| edges.contains(&EdgeKind::Import)))
         .into_iter()
-        .filter(|(path, _)| is_component(path) && reached.contains(*path))
-        .map(|(path, reason)| RuleFinding {
+        .filter(|(path, _, _)| is_component(path) && reached.contains(*path))
+        .map(|(path, _, reason)| RuleFinding {
             rule: RULE_ID.into(),
             file: relative_slash_path(root, path),
             line: 1,

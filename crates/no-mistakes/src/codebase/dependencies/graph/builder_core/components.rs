@@ -103,24 +103,14 @@ pub(super) fn record_missing_angular_resources(
 
 impl super::DepGraph {
     pub fn component_scripts(&self) -> impl Iterator<Item = (&PathBuf, &Vec<PathBuf>)> {
-        self.component_scripts.iter()
+        self.component_scripts
+            .iter()
+            .map(|(owner, scripts)| (owner, &scripts.resolved))
     }
     pub fn scripts_for_component(&self, path: &std::path::Path) -> &[PathBuf] {
-        self.component_scripts.get(path).map_or(&[], Vec::as_slice)
-    }
-
-    pub fn component_script_gaps(&self) -> Vec<(&std::path::Path, &str)> {
-        let mut gaps = self.component_resource_gaps();
-        for (owner, scripts) in self.component_scripts() {
-            for script in scripts {
-                if let Some(reason) = self.parse_error(script) {
-                    gaps.push((owner.as_path(), reason));
-                }
-            }
-        }
-        gaps.sort_unstable();
-        gaps.dedup();
-        gaps
+        self.component_scripts
+            .get(path)
+            .map_or(&[], |s| s.resolved.as_slice())
     }
 
     pub fn has_component_inputs(&self) -> bool {
@@ -147,50 +137,14 @@ impl super::DepGraph {
             .iter()
             .map(|(p, g)| (p.as_path(), g.as_str()))
             .collect();
+        for (owner, scripts) in &self.component_scripts {
+            for (_, reason) in &scripts.missing {
+                gaps.push((owner.as_path(), reason.as_str()));
+            }
+        }
         gaps.sort_unstable();
         gaps
     }
 }
 
-pub(super) fn resolve_scripts(
-    diagnostics: &mut GraphFactDiagnostics,
-    path: &std::path::Path,
-    file_facts: &crate::codebase::ts_source::facts::TsFileFacts,
-    root: &std::path::Path,
-    inventory: &GraphFiles,
-    resolver: &dyn ImportResolution,
-) {
-    // Inline scripts execute on import even when no external edge exists.
-    if crate::codebase::ts_source::is_component(path) {
-        diagnostics
-            .component_scripts
-            .entry(path.to_owned())
-            .or_default();
-    }
-    for spec in &file_facts.component_scripts {
-        // A web-root URL is a browser resource unless it names a visible source.
-        let web_root = spec.strip_prefix('/');
-        let target = match web_root {
-            Some(relative) => Some(crate::codebase::ts_resolver::normalize_path(
-                &no_mistakes_invocation::RepoPath::resolve_os_path(root, relative),
-            )),
-            None => resolver.resolve(spec, path),
-        };
-        if let Some(target) = target.filter(|p| {
-            p.starts_with(root)
-                && inventory.contains_visible(p)
-                && crate::codebase::dependencies::extract::is_indexable(p)
-        }) {
-            diagnostics
-                .component_scripts
-                .entry(path.to_owned())
-                .or_default()
-                .push(target);
-        } else if web_root.is_none() {
-            diagnostics
-                .component_resource_gaps
-                .entry(path.to_owned())
-                .or_insert_with(|| format!("cannot resolve external component script {spec}"));
-        }
-    }
-}
+include!("scripts.rs");

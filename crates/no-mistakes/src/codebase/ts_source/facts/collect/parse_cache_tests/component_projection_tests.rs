@@ -45,10 +45,11 @@ return Astro.redirect("/next");
     assert!(jsx.gap.is_none());
     assert!(jsx.text.contains("<b />"));
 
-    // Verify empty external script still produces a gap.
+    // Resolution belongs to the graph, after the projection.
     let ext =
         components::script(Path::new("Ext.vue"), r#"<script src="./a.ts"></script>"#).unwrap();
-    assert_eq!(ext.gap.as_deref(), Some("external component script"));
+    assert!(ext.gap.is_none());
+    assert_eq!(ext.scripts, ["./a.ts"]);
 
     // A script syntax error in a component lands in component_resource_gap, never parse_error.
     let bad_path = fixture_root("component-script-syntax-error").join("Bad.vue");

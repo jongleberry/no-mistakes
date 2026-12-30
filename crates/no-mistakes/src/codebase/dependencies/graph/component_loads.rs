@@ -121,7 +121,7 @@ impl DepGraph {
                     && !deferred.is_some_and(|set| set.contains(target))
                 {
                     let active = scripts.is_some_and(|paths| {
-                        paths.iter().any(|path| {
+                        paths.resolved.iter().any(|path| {
                             target.as_file() == Some(path) && self.parse_error(path).is_none()
                         })
                     });

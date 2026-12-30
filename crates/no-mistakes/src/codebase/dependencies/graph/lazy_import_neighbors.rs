@@ -7,55 +7,50 @@ fn import_neighbors(
     fact_source: LazyImportFacts<'_>,
     session: &crate::codebase::analysis_session::AnalysisSession,
 ) -> (Vec<(NodeId, EdgeKind)>, Option<TsFileFacts>) {
-    if let Some(facts) = fact_source
-        .prepared
-        .and_then(|facts| facts.get_ts_facts(path))
-    {
-        return (
-            import_neighbors_from_facts(
-                path,
-                facts,
-                resolver,
-                workspace,
-                visibility,
-                allowed,
-                session.interner(),
-            ),
-            None,
+    let inventory = visibility.graph_files;
+    let resolve = |facts: &TsFileFacts| {
+        builder_core_components::Scripts::resolve(
+            &fact_source.context.root, path, facts, inventory, resolver,
+        )
+    };
+    let neighbors = |facts: &TsFileFacts, scripts: Option<builder_core_components::Scripts>| {
+        let mut edges = import_neighbors_from_facts(
+            path, facts, resolver, workspace, visibility, allowed, session.interner(),
         );
+        if !facts.component_scripts.is_empty() && allowed.is_none_or(|a| a.contains(&EdgeKind::Import)) {
+            for target in scripts.unwrap_or_else(|| resolve(facts)).resolved {
+                edges.push((NodeId::file_in(session.interner(), &target), EdgeKind::Import));
+            }
+            edges.sort_by_cached_key(|(node, kind)| (cached_node_sort_key(node), kind.sort_key()));
+            edges.dedup();
+        }
+        edges
+    };
+    if let Some(facts) = fact_source.prepared.and_then(|facts| facts.get_ts_facts(path)) {
+        return (neighbors(facts, None), None);
     }
+    // The first walk retains real source gaps for diagnostics and reuses the
+    // same resolution for edges. Cached facts keep their original specifiers.
+    let mut scripts = None;
+    let mut collect = || {
+        let mut facts = collect_lazy_file_facts(path, fact_source, session);
+        if !facts.component_scripts.is_empty() {
+            let resolved = resolve(&facts);
+            if let Some((_, reason)) = resolved.missing.first() {
+                facts.component_resource_gap.get_or_insert_with(|| reason.clone());
+            }
+            scripts = Some(resolved);
+        }
+        facts
+    };
     if let Some(cache) = fact_source.live_cache {
-        let facts = cache
-            .entry(path.to_path_buf())
-            .or_insert_with(|| {
-                std::sync::Arc::new(collect_lazy_file_facts(path, fact_source, session))
-            })
+        let facts = cache.entry(path.to_path_buf())
+            .or_insert_with(|| Arc::new(collect()))
             .clone();
-        return (
-            import_neighbors_from_facts(
-                path,
-                facts.as_ref(),
-                resolver,
-                workspace,
-                visibility,
-                allowed,
-                session.interner(),
-            ),
-            fact_source.retain_collected.then(|| facts.as_ref().clone()),
-        );
+        return (neighbors(&facts, scripts), fact_source.retain_collected.then(|| facts.as_ref().clone()));
     }
-
-    let facts = collect_lazy_file_facts(path, fact_source, session);
-    let neighbors = import_neighbors_from_facts(
-        path,
-        &facts,
-        resolver,
-        workspace,
-        visibility,
-        allowed,
-        session.interner(),
-    );
-    (neighbors, Some(facts))
+    let facts = collect();
+    (neighbors(&facts, scripts), Some(facts))
 }
 
 fn collect_lazy_file_facts(
@@ -85,6 +80,7 @@ fn collect_lazy_file_facts(
             let mut facts = crate::codebase::ts_source::facts::collect_file_facts_from_program(
                 path, fact_source.collect_plan, fact_source.context, parsed, program, None, stored.clone(),
             );
+            facts.component_scripts = proj.scripts;
             if facts.component_resource_gap.is_none() {
                 facts.component_resource_gap = proj.gap.or(error);
             }

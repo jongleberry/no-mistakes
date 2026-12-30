@@ -128,15 +128,9 @@ fn is_script_type(value: Option<&str>) -> bool {
 }
 
 // Preserve byte offsets and line breaks for OXC and all downstream consumers.
-// An import-only projection without a graph cannot resolve external scripts.
+// Only the graph knows whether each external script is available.
 pub(crate) fn script(path: &Path, source: &str) -> Option<ScriptProjection> {
-    let mut projection = project(path, source, false)?;
-    if !projection.scripts.is_empty() {
-        projection
-            .gap
-            .get_or_insert_with(|| "external component script".into());
-    }
-    Some(projection)
+    project(path, source, false)
 }
 pub(crate) fn project(path: &Path, source: &str, calls: bool) -> Option<ScriptProjection> {
     if super::is_mdx(path) {

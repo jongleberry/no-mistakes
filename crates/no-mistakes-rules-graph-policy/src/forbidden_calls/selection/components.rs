@@ -14,7 +14,7 @@ pub(super) struct Scripts<'a> {
     graph: &'a DepGraph,
     filter: &'a RulePathFilter,
     configured: BTreeSet<PathBuf>,
-    gaps: Vec<(&'a Path, &'a str)>,
+    gaps: Vec<(&'a Path, Option<&'a Path>, &'a str)>,
 }
 
 impl<'a> Scripts<'a> {
@@ -23,7 +23,7 @@ impl<'a> Scripts<'a> {
             graph: input.graph,
             filter,
             configured: BTreeSet::new(),
-            gaps: input.graph.component_script_gaps(),
+            gaps: input.graph.component_script_gaps(true),
         }
     }
 
@@ -48,7 +48,7 @@ impl<'a> Scripts<'a> {
             if let Some(selector) = callback {
                 nodes.extend(select(file, selector)?);
             }
-            if !is_component(file) || !self.filter.is_match(file) {
+            if !is_component(file) {
                 continue;
             }
             self.configured.insert(file.clone());
@@ -75,7 +75,7 @@ impl<'a> Scripts<'a> {
             && self
                 .gaps
                 .iter()
-                .any(|(path, _)| files.iter().any(|file| file == *path))
+                .any(|(path, _, _)| files.iter().any(|file| file == *path))
         {
             return Ok(None);
         }
@@ -103,7 +103,7 @@ impl<'a> Scripts<'a> {
         let mut imported = fx_set();
         let mut handled = fx_set();
         for (owner, scripts) in graph.component_scripts() {
-            if required.contains(owner) && self.filter.is_match(owner) {
+            if required.contains(owner) {
                 if transitive {
                     imported.insert(NodeId::file(owner));
                 }
@@ -120,12 +120,17 @@ impl<'a> Scripts<'a> {
         let gaps = self
             .gaps
             .into_iter()
-            .filter(|(path, _)| {
+            .filter(|(path, script, _)| {
                 is_component(path)
                     && (self.configured.contains(*path) || required.contains(*path))
-                    && self.filter.is_match(path)
+                    && self.filter.is_match(script.unwrap_or(path))
             })
-            .map(|(path, reason)| {
+            .map(|(owner, script, reason)| {
+                let path = if self.filter.is_match(owner) {
+                    owner
+                } else {
+                    script.unwrap_or(owner)
+                };
                 (
                     0,
                     RuleFinding {

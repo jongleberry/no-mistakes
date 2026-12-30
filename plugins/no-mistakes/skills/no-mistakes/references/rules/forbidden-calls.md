@@ -10,9 +10,13 @@ if the first argument must equal `restricted`, `{execute('restricted')}`
 matches on its MDX line and `{execute('safe')}` does not. Fenced examples
 and component tags do not count as calls.
 
-The rule follows local script sources. Missing relative sources, unsupported
-script languages and syntax errors go through `unanalyzable` with the component
-file named. A root-relative URL counts only when it names a visible JavaScript
+A component can load a local script even when the component is outside the
+report filter. For example, a TypeScript-only policy follows an import of
+`View.vue` to `view.ts`. The script's path decides whether to report its
+calls or a missing or broken source. Script gaps go through `unanalyzable`
+on the component when both paths match, or on the script when only it matches.
+Inline script errors and unsupported languages use the component path.
+A root-relative URL counts only when it names a visible JavaScript
 or TypeScript source in the project.
 
 With `traversal: transitive`, imports do not consume call hops. An imported

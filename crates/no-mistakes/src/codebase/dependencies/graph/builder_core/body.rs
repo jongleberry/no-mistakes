@@ -159,7 +159,7 @@
         )?;
         if plan.imports {
             for (owner, scripts) in &fact_diagnostics.component_scripts {
-                for script in scripts {
+                for script in &scripts.resolved {
                     edge_state.forward.entry(NodeId::file(owner)).or_default().push((NodeId::file(script), EdgeKind::Import));
                 }
             }

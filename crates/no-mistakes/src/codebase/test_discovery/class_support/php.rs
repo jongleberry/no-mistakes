@@ -17,9 +17,11 @@ pub(super) fn custom_roots(request: DiscoveryRequest<'_>, sources: &SourceStore)
                 .any(|name| {
                     let path = dir.join(name);
                     request.visible_paths.contains(&path)
-                        && sources
-                            .read_path(&path)
-                            .map_or(true, |xml| custom_suite(&xml))
+                        && match sources.read_path(&path) {
+                            Ok(xml) => custom_suite(&xml),
+                            // Without readable suite rules every candidate must stay.
+                            Err(_) => true,
+                        }
                 })
         })
         .collect()
@@ -93,7 +95,10 @@ fn plain_helper(class: Node<'_>, source: &str) -> bool {
                 let label = &source[name.byte_range()];
                 if label.starts_with("test")
                     || label == "suite"
-                    || children(item).any(|n| n.kind() == "attribute_list")
+                    || children(item).any(|n| {
+                        n.kind() == "attribute_list"
+                            && !matches!(&source[n.byte_range()], "#[Override]" | "#[\\Override]")
+                    })
                 {
                     return false;
                 }

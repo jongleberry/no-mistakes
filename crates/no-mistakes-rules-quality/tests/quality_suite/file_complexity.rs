@@ -71,7 +71,7 @@ fn file_ratchet_counts_every_callable_and_reports_only_three_contributors() {
             file: file.into(),
             functions: (1..=n)
                 .map(|line| FunctionComplexity {
-                    alternate_line: None,
+                    alternate_lines: [None; 2],
                     file: file.into(),
                     name: format!("f{line}"),
                     start_line: line,
@@ -121,7 +121,7 @@ fn total_limit_is_inclusive_and_does_not_replace_function_limits() {
         let file = format!("src/score{complexity}.rs");
         FileComplexityInput {
             functions: vec![FunctionComplexity {
-                alternate_line: None,
+                alternate_lines: [None; 2],
                 file: file.clone(),
                 name: "parse".into(),
                 start_line: 1,

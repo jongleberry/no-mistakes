@@ -72,7 +72,7 @@ impl Walk<'_> {
             FunctionComplexity {
                 file: self.file.into(),
                 name: self.scope.join("::"),
-                alternate_line: decorator.map(line),
+                alternate_lines: [decorator.map(line), None],
                 start_line: line(range.start().to_usize()),
                 end_line: line(range.end().to_usize().saturating_sub(1)),
                 complexity: 1,

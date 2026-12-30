@@ -11,6 +11,7 @@ use crate::model::{
 use naming::{is_anonymous_callable, is_anonymous_class, property_key_name};
 use oxc_ast::ast::{Decorator, Expression, Program, PropertyKey};
 use oxc_ast_visit::{walk, Visit};
+use oxc_span::GetSpan;
 
 pub(super) struct Frame {
     pub(super) name: String,
@@ -80,7 +81,7 @@ impl TsComplexityCollector<'_> {
             FunctionComplexity {
                 file: self.file.to_string(),
                 name: frame.name,
-                alternate_line: None,
+                alternate_lines: [None; 2],
                 start_line: frame.start_line,
                 end_line: frame.end_line,
                 complexity: frame.complexity,
@@ -114,7 +115,6 @@ impl TsComplexityCollector<'_> {
         it: &oxc_ast::ast::MethodDefinition<'_>,
         body: &oxc_ast::ast::FunctionBody<'_>,
     ) {
-        use oxc_span::GetSpan;
         let local = property_key_name(&it.key, self.source).unwrap_or_else(|| "method".to_string());
         let start = if it.decorators.is_empty() {
             it.span.start
@@ -125,13 +125,13 @@ impl TsComplexityCollector<'_> {
             walk::walk_formal_parameters(this, &it.value.params);
             walk::walk_function_body(this, body);
         });
-        self.record_decorator(&it.decorators);
+        self.record_decorator(&it.decorators, None);
     }
 
     // The callable finishes after its nested functions.
-    fn record_decorator(&mut self, decorators: &[Decorator<'_>]) {
+    fn record_decorator(&mut self, decorators: &[Decorator<'_>], field: Option<u32>) {
         if let (Some(first), Some((function, _))) = (decorators.first(), self.finished.last_mut()) {
-            function.alternate_line = Some(self.lines.line_of(first.span.start));
+            function.alternate_lines = [Some(self.lines.line_of(first.span.start)), field];
         }
     }
 
@@ -159,7 +159,7 @@ impl TsComplexityCollector<'_> {
             naming::unwrap_function_expr(value),
             Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_)
         ) {
-            self.record_decorator(decorators);
+            self.record_decorator(decorators, Some(self.lines.line_of(key.span().start)));
         }
     }
 }

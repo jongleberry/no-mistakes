@@ -54,25 +54,18 @@ pub fn collect_inputs(
         .par_iter()
         .filter(|path| is_supported_source(path))
         .map(|path| {
-            // Keep an empty entry for baseline auditing. Unreadable inputs
-            // still reach collect_single_file for their normal diagnostic.
-            if !include_generated
-                && reread_source(sources, path).is_some_and(|source| {
-                    crate::codebase::generated_sources::has_generated_header_marker(path, &source)
-                })
-            {
-                return Ok(CollectedFileComplexity {
-                    file: relative_slash_path(root, path),
-                    skipped_generated: true,
-                    functions: Vec::new(),
-                    unanalyzable: Vec::new(),
-                });
-            }
-            let input = collect_single_file(root, path, count_optional_chaining, facts, sources)?;
+            let input = collect_single_file(
+                root,
+                path,
+                count_optional_chaining,
+                include_generated,
+                facts,
+                sources,
+            )?;
             if let Some(index) = input
                 .functions
                 .iter()
-                .find(|f| f.alternate_line.is_some())
+                .find(|f| f.alternate_lines.iter().any(Option::is_some))
                 .and_then(|_| sources.suppressions_for_path(path))
             {
                 index.record_complexity_lines(&input.functions);
@@ -86,11 +79,19 @@ fn collect_single_file(
     root: &Path,
     path: &Path,
     count_optional_chaining: bool,
+    include_generated: bool,
     facts: Option<&CheckFactMap>,
     sources: &SourceStore,
 ) -> Result<CollectedFileComplexity> {
     let file = relative_slash_path(root, path);
+    let generated = |source: &str| {
+        crate::codebase::generated_sources::has_generated_header_marker(path, source)
+    };
     if is_ts_js_source(path) {
+        // TS scoring uses prepared facts. Leave unreadable files to the fact diagnostics.
+        if !include_generated && reread_source(sources, path).is_some_and(|text| generated(&text)) {
+            return Ok(skipped(file));
+        }
         let Some(file_facts) = facts.and_then(|facts| facts.ts.get(path)) else {
             bail!("{RULE_ID}: missing prepared facts for {file}");
         };
@@ -142,10 +143,24 @@ fn collect_single_file(
             });
         }
     };
+    // Match against the scorer's decoded text, including UTF-16 C#.
+    if !include_generated && generated(&source) {
+        return Ok(skipped(file));
+    }
     if !is_rust_source(path) {
         let result = sources.native_complexity(path, &source, &file, count_optional_chaining);
         return Ok(native_input(root, path, file, result));
     }
     let result = sources.rust_complexity(path, &source, &file);
     Ok(rust_input(root, path, file, result))
+}
+
+/// Keep the path for stale baseline auditing without scoring any functions.
+fn skipped(file: String) -> CollectedFileComplexity {
+    CollectedFileComplexity {
+        file,
+        skipped_generated: true,
+        functions: Vec::new(),
+        unanalyzable: Vec::new(),
+    }
 }

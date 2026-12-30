@@ -84,8 +84,11 @@ pub(super) fn collect(
                         file: file.into(),
                         name: format!("{namespace}{}", scope.join("::")),
                         complexity: 1,
-                        alternate_line: native::declaration_line(node)
-                            .or_else(|| kotlin::detached_annotation(node)),
+                        alternate_lines: [
+                            native::declaration_line(node)
+                                .or_else(|| kotlin::detached_annotation(node)),
+                            None,
+                        ],
                         start_line: node.start_position().row as u32 + 1,
                         end_line: node.end_position().row as u32 + 1,
                     },

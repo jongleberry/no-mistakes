@@ -111,7 +111,11 @@ impl RustComplexityCollector<'_> {
             frame.start_line = start_line;
             frame.annotation = attrs
                 .iter()
-                .find(|a| matches!(a.style, syn::AttrStyle::Outer))
+                .find(|a| {
+                    // syn lowers /// comments to #[doc = "..."]. Keep #[doc(hidden)].
+                    matches!(a.style, syn::AttrStyle::Outer)
+                        && !matches!(&a.meta, syn::Meta::NameValue(v) if v.path.is_ident("doc"))
+                })
                 .map(|a| a.pound_token.span.start().line as u32);
         }
         self.visit_block(block);
@@ -125,7 +129,7 @@ impl RustComplexityCollector<'_> {
             FunctionComplexity {
                 file: self.file.to_string(),
                 name: frame.name,
-                alternate_line: frame.annotation,
+                alternate_lines: [frame.annotation, None],
                 start_line: frame.start_line,
                 end_line: frame.end_line,
                 complexity: frame.complexity,

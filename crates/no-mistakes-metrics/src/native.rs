@@ -60,7 +60,7 @@ pub fn collect(source: &str, file: &str) -> Result<Projections, String> {
                 FunctionComplexity {
                     file: file.into(),
                     name: scope.join("::"),
-                    alternate_line: declaration_line(node),
+                    alternate_lines: [declaration_line(node), None],
                     start_line: node.start_position().row as u32 + 1,
                     end_line: node.end_position().row as u32 + 1,
                     complexity: 1,

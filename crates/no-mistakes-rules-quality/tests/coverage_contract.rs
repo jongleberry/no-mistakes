@@ -75,7 +75,7 @@ fn crap_line_coverage_keeps_valid_records_around_invalid_utf8_record() {
     let files = [FileComplexityInput {
         file: "src/before.ts".to_owned(),
         functions: vec![no_mistakes_metrics::FunctionComplexity {
-            alternate_line: None,
+            alternate_lines: [None; 2],
             file: "src/before.ts".to_owned(),
             name: "before".to_owned(),
             start_line: 1,

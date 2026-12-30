@@ -2,21 +2,47 @@ use crate::codebase::analysis_dataset::ConfigWithEmit;
 use crate::codebase::analysis_session::AnalysisSession;
 use std::path::Path;
 
-/// Use the same nearest visible configuration for alias and emit decisions.
+pub(super) struct ImportConfig {
+    pub(super) resolution: ConfigWithEmit,
+    pub(super) roles: crate::codebase::ts_resolver::EmitOptions,
+}
+
+/// Resolve aliases, modes and conditions even for excluded files.
+/// Only role labels use the owning project's emit options.
 /// An explicit configuration is authoritative, even when ignored by Git.
 pub(super) fn import_configs<'a>(
     root: &Path,
     session: &AnalysisSession,
     explicit: Option<&Path>,
-    files: impl Iterator<Item = &'a Path>,
+    files: impl Iterator<Item = &'a Path> + Clone,
     visible: &crate::fx::PathSet,
-) -> anyhow::Result<Vec<ConfigWithEmit>> {
+) -> anyhow::Result<Vec<ImportConfig>> {
     let dataset = session.dataset(root);
     if let Some(path) = explicit {
         let selected = dataset.tsconfig_with_emit(Some(path))?;
-        return Ok(files.map(|_| (*selected).clone()).collect());
+        return Ok(files
+            .map(|_| ImportConfig {
+                resolution: (*selected).clone(),
+                roles: selected.1.clone(),
+            })
+            .collect());
     }
+    let catalog = crate::codebase::ts_resolver::CatalogBuilder::competing_importer_projects(
+        root,
+        files.clone(),
+        visible,
+        dataset.sources_for(root).as_ref(),
+        &dataset.workspace(),
+    );
     Ok(files
-        .map(|file| dataset.nearest_config(file, visible))
+        .map(|file| {
+            let resolution = dataset.nearest_config(file, visible);
+            let roles = catalog
+                .as_ref()
+                .and_then(|projects| projects.emit_for(file))
+                .unwrap_or(&resolution.1)
+                .clone();
+            ImportConfig { resolution, roles }
+        })
         .collect())
 }

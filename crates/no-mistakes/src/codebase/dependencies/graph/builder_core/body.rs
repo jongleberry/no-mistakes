@@ -151,7 +151,7 @@
             interner: edge_inputs.interner.clone(),
             ..edge_inputs
         };
-        let (import_targets, dotnet_diagnostics) = collect_and_merge_all_edges(
+        let (import_targets, edge_roles, dotnet_diagnostics) = collect_and_merge_all_edges(
             &edge_inputs,
             playwright_snapshot,
             facts,

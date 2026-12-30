@@ -42,6 +42,8 @@ pub struct GraphBuildPlan {
     /// out unless `calls` is also set. Excluded from `all()`.
     pub extends: bool,
     pub imports: bool,
+    /// Structured traversals distinguish compiler-only edges from runtime loads.
+    pub import_roles: bool,
     pub jsdoc_imports: bool,
     /// Test planning follows injected loaders, including in late component imports.
     pub injected_require: bool,

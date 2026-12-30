@@ -6,7 +6,9 @@ JavaScript files in scope contribute type-only edges for JSDoc `@import`
 clauses and inline import types such as `@param {import("./ledger.js").Credit}`.
 This includes files without `checkJs` or `@ts-check`. A type-inclusive traversal
 can reach these files even when a runtime-only traversal cannot. Examples and
-ordinary prose do not create imports.
+ordinary prose do not create imports. A local JSDoc type import contributes
+only the compiler role. In a batch, dependency reports can show this edge
+without changing which files existing `check` rules visit.
 
 Rust call edges connect a caller to a declaration identified by its source
 file and scope. An imported alias can lead to a declaration in another
@@ -1711,3 +1713,39 @@ resolver:
   produced conflicting `ImportTarget` outcomes within one graph build.
 
 When Rust [`test-correspondence`](rules/test-correspondence.md) runs, the shared check graph projects parsed module declarations and resolved uses into `rust-mod` and `rust-use` edges. The rule uses those edges to check module attachments and test subjects.
+
+### Compiler and runtime roles
+
+Import-family and workspace edges also carry a role set (`compiler`, `runtime`,
+or both) so callers can distinguish TypeScript compiler targets from runtime
+files even when both share identical `via` labels (for example
+`["import", "workspace"]`). Structured `dependencies`, `dependents`, and
+`related` output serializes these as optional `roles` on file entries in
+deterministic order (`["compiler"]`, `["runtime"]`, or
+`["compiler", "runtime"]`). `roles` is omitted when empty (non-module assets, resources,
+routes, tests, queues, workflows, tRPC, and non-TS/JS edges).
+When the installed TypeScript version is unknown, a fallback edge to a
+candidate declaration keeps its dependency and diagnostic without claiming
+that the compiler selected that file.
+
+An import used only as a type has no runtime role when TypeScript erases it.
+The graph and `resolve-check` use the emit settings of the tsconfig that owns
+the importer, including `verbatimModuleSyntax`. An explicit tsconfig takes
+precedence. For symbol dependents, roles describe the whole connection between
+each pair of files, including each re-export in a chain. If a file imports
+`Shape` as a type and `size` as a value from the same module, a query for
+`Shape` can show both roles because the value import loads that module.
+
+When TypeScript selects a sibling `.d.ts` for a local `.js` import, the
+declaration gets its own compiler edge. The JavaScript edge has only the
+runtime role, or no role if TypeScript erases the import. JSON imports get
+the compiler role only when the importer enables `resolveJsonModule`.
+All output formats of `dependencies` and `dependents` follow the sibling
+declaration edge. JSON and YAML also show the role labels. Even in
+an `analyzeProject` batch with `dependencies`, `check` follows the original
+import graph.
+
+A plain `require()` in TypeScript and calls through a `createRequire` loader
+are runtime references only. TypeScript also resolves `import x = require(...)`
+and ordinary `require()` calls in JavaScript.
+A runtime role can also mean a path reference such as `require.resolve()`.

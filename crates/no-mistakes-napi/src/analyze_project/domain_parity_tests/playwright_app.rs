@@ -75,7 +75,7 @@ fn reassigned_playwright_setup_bindings_match_standalone_and_batch() {
             analyze_project_json_impl(crate::options::test_json_arg(deps_req)).unwrap();
         assert_eq!(report_results(&deps_batch), std::slice::from_ref(&deps));
         let expected_deps = if stale == "shared/ext-helper.ts" {
-            json!([{ "path": "shared/ext-setup.ts", "depth": 1, "via": ["import"] }])
+            json!([{ "path": "shared/ext-setup.ts", "depth": 1, "via": ["import"], "roles": ["compiler", "runtime"] }])
         } else {
             json!([])
         };

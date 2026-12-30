@@ -1,6 +1,7 @@
 /// The resolve inputs a glob match needs, shared by the edge builder, the
 /// reverse symbol index and the reverse query diagnostics.
 pub(crate) struct GlobMatchInputs<'a> {
+    report_roles: bool,
     pub(crate) root: &'a Path,
     tsconfig: &'a TsConfig,
     tsconfig_catalog: Option<&'a crate::codebase::ts_resolver::TsConfigCatalog>,
@@ -8,6 +9,11 @@ pub(crate) struct GlobMatchInputs<'a> {
 }
 
 impl<'a> GlobMatchInputs<'a> {
+    pub(crate) fn with_import_roles(mut self, report: bool) -> Self {
+        self.report_roles = report;
+        self
+    }
+
     pub(crate) fn new(
         root: &'a Path,
         tsconfig: &'a TsConfig,
@@ -15,6 +21,7 @@ impl<'a> GlobMatchInputs<'a> {
         graph_files: &'a GraphFiles,
     ) -> Self {
         Self {
+            report_roles: false,
             root,
             tsconfig,
             tsconfig_catalog,
@@ -68,6 +75,11 @@ fn append_glob_edges(
         unresolved_globs,
     } in per_file
     {
+        for edge in &edges {
+            if edge.1.as_file().is_some_and(is_indexable) {
+                merge_edge_role(&mut pass.edge_roles, &edge.0, &edge.1, edge.2, ImportRoles::RUNTIME);
+            }
+        }
         pass.edges.extend(edges);
         if !unresolved.is_empty() || !glob_targets.is_empty() || !unresolved_globs.is_empty() {
             let entry = pass.targets.entry(path).or_default();

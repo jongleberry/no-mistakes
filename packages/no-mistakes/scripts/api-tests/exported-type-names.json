@@ -287,6 +287,7 @@
   "ImpactedWorkflow",
   "ImportClosureResult",
   "ImportResolutionStatus",
+  "ImportRole",
   "ImportUsage",
   "ImportUsageFile",
   "ImportUsageKind",

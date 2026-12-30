@@ -28,10 +28,7 @@ fn collect_and_merge_all_edges(
     parsed_imports: &ParsedImports<'_>,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
     maps: EdgeMaps<'_>,
-) -> Result<(
-    ImportTargetMap,
-    Vec<crate::codebase::dotnet::DotnetSolutionDiagnostic>,
-)> {
+) -> Result<(ImportTargetMap, EdgeRoles, Vec<crate::codebase::dotnet::DotnetSolutionDiagnostic>)> {
     let EdgeMaps {
         supplemental_references,
         forward,
@@ -55,6 +52,7 @@ fn collect_and_merge_all_edges(
     );
     selector_import_sites.extend(std::mem::take(&mut core.symbols.1));
     let mut import_targets = std::mem::take(&mut core.import_targets);
+    let edge_roles = std::mem::take(&mut core.edge_roles);
     merge_independent_core_edges(forward, core);
     merge_barrel_reexport_selectors(
         edge_inputs, facts, resolution.resolver, workspace, &import_targets,
@@ -120,7 +118,7 @@ fn collect_and_merge_all_edges(
         },
     )?;
     merge_http_owner_selectors(edge_inputs, facts, resolver, workspace, forward, selector_import_sites);
-    Ok((import_targets, dotnet_diagnostics))
+    Ok((import_targets, edge_roles, dotnet_diagnostics))
 }
 fn collect_import_edges_for_core(
     edge_inputs: &GraphEdgeBuildInputs<'_>,
@@ -136,7 +134,7 @@ fn collect_import_edges_for_core(
         resolver,
         workspace,
         edge_inputs.graph_files,
-        edge_inputs.plan.jsdoc_imports,
+        edge_inputs.plan,
         &edge_inputs.interner,
     );
     append_possible_module_urls(edge_inputs, parsed_imports, resolver, workspace, &mut pass);
@@ -170,13 +168,16 @@ fn collect_workspace_edges_for_core(
     parsed_imports: &ParsedImports<'_>,
     resolver: &dyn ImportResolution,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
-) -> Vec<Edge> {
+) -> (Vec<Edge>, EdgeRoles) {
     if !edge_inputs.plan.workspace {
-        return Vec::new();
+        return (Vec::new(), fx_map());
     }
     collect_workspace_edges(
-        parsed_imports, resolver, workspace, edge_inputs.graph_files,
-        edge_inputs.plan.runtime_workspace_entries, edge_inputs.plan.jsdoc_imports,
+        parsed_imports,
+        resolver,
+        workspace,
+        edge_inputs.graph_files,
+        edge_inputs.plan,
         &edge_inputs.interner,
     )
 }

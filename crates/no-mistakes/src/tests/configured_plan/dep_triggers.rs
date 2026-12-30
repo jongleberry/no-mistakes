@@ -22,16 +22,16 @@ mod dep_triggers_named;
 mod dep_triggers_validate;
 
 #[derive(Debug, Default)]
-pub(super) struct DependencyTriggers {
-    pub(super) fallback: Option<(String, PathBuf)>,
+pub struct DependencyTriggers {
+    pub fallback: Option<(String, PathBuf)>,
     /// Changed files that selected each runner-project name. A `BTree*` shape
     /// makes both selection and rendered reasons deterministic.
-    pub(super) targeted: BTreeMap<PathBuf, BTreeSet<String>>,
+    pub targeted: BTreeMap<PathBuf, BTreeSet<String>>,
     /// Structured warnings emitted while evaluating opt-in task inputs.
-    pub(super) warnings: Vec<crate::tests::Warning>,
+    pub warnings: Vec<crate::tests::Warning>,
 }
 
-pub(super) fn dependency_triggers(
+pub fn dependency_triggers(
     root: &Path,
     config: &NoMistakesConfig,
     framework: TestFramework,
@@ -121,7 +121,7 @@ pub(super) fn dependency_triggers(
     Ok(result)
 }
 
-pub(super) fn structured_trigger_skips_changed_test(
+pub fn structured_trigger_skips_changed_test(
     changed: &Path,
     discovered_test_files: &HashSet<PathBuf>,
     ignored_sets: &[HashSet<PathBuf>],

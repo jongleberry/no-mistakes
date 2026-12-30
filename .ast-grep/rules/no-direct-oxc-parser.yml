@@ -19,9 +19,13 @@ ignores:
   # Covered by no-direct-oxc-parser-owner, which permits construction only
   # inside the parser adapter owner function.
   - "crates/no-mistakes-ts-facts/src/**"
-  - "crates/*/src/**/tests/**"
+  # Keep crates/no-mistakes/src/tests/** (production `tests` CLI command modules) in scope.
+  - "crates/*/src/?*/**/tests/**"
+  - "crates/no-mistakes-napi/src/tests/**"
+  - "crates/no-mistakes-playwright/src/tests/**"
   - "crates/*/src/**/*_tests.rs"
   - "crates/*/src/**/*_tests/**"
+  - "crates/*/src/**/tests_*.rs"
   - "crates/*/src/**/tests.rs"
   - "crates/*/src/**/test_support.rs"
   - "crates/*/src/**/test_support/**"

@@ -365,18 +365,16 @@ fn impact_shares_discovery_without_skipping_intermediate_imports() {
     let root = discovery_fixture("shared-impact-discovery");
     let observer = no_mistakes_core::diagnostics::InvocationObserver::new(true);
     let _guard = no_mistakes_core::diagnostics::InvocationGuard::install(observer.clone());
-    let plan = no_mistakes_core::tests::impact::generate_impact_plan(
-        &no_mistakes_core::tests::ImpactArgs {
-            entrypoints: vec!["total.ts".into()],
-            entrypoint_symbols: Vec::new(),
-            include_symbols: false,
-            root: root.clone(),
-            config: None,
-            tsconfig: None,
-            format: None,
-            json: true,
-        },
-    )
+    let plan = crate::impact::generate_impact_plan(&no_mistakes_core::tests::ImpactArgs {
+        entrypoints: vec!["total.ts".into()],
+        entrypoint_symbols: Vec::new(),
+        include_symbols: false,
+        root: root.clone(),
+        config: None,
+        tsconfig: None,
+        format: None,
+        json: true,
+    })
     .unwrap();
     assert_eq!(plan.selected_tests.len(), 1);
     assert_eq!(plan.selected_tests[0].test_file, "sum.test.ts");

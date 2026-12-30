@@ -1,4 +1,8 @@
-use super::{AuditArgs, CommentArgs, GraphArgs, ImpactedChecksArgs, TargetsArgs, WhyArgs};
+use super::{
+    AuditArgs, CommentArgs, GraphArgs, ImpactArgs, ImpactedChecksArgs, TargetsArgs, WhyArgs,
+};
+use crate::codebase::testing_analysis::ReverseQueryTestImpactInput;
+use crate::codebase::ts_source::facts::TsFactMap;
 use anyhow::Result;
 use std::process::ExitCode;
 use std::sync::OnceLock;
@@ -6,6 +10,9 @@ use std::sync::OnceLock;
 /// CLI dispatch hooks implemented by `no-mistakes-test-plan` and installed by `no-mistakes`.
 pub struct TestPlanCliHooks {
     pub run_impacted_checks: fn(ImpactedChecksArgs) -> Result<ExitCode>,
+    pub run_impact: fn(ImpactArgs) -> Result<ExitCode>,
+    pub run_reverse_query_test_impact:
+        fn(ReverseQueryTestImpactInput<'_>) -> Result<(Vec<String>, TsFactMap)>,
     pub run_why: fn(WhyArgs) -> Result<ExitCode>,
     pub run_comment: fn(CommentArgs) -> Result<ExitCode>,
     pub run_graph: fn(GraphArgs) -> Result<ExitCode>,

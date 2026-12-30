@@ -1,7 +1,6 @@
 use super::*;
 use no_mistakes::codebase::dependencies::graph::NodeId;
 
-mod closure_tests;
 mod scope_tests;
 
 pub(super) fn framework_args(root: &Path, framework: TestFramework) -> PlanArgs {

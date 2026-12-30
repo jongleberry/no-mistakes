@@ -1,5 +1,5 @@
 /// The name of a graph node in a plan and its reasons, with `/` separators.
-pub(crate) fn slash_node_name(node: &NodeId, root: &Path) -> String {
+pub fn slash_node_name(node: &NodeId, root: &Path) -> String {
     match node {
         NodeId::File(p) => no_mistakes::codebase::ts_source::relative_slash_path(root, p),
         NodeId::Symbol { file, symbol, .. } => {

@@ -8,14 +8,14 @@ mod explain;
 
 /// Only text formats need a prepared buffer. JSON is emitted directly after
 /// the deadline commits, so a timeout cannot leave half a document on stdout.
-pub(super) enum Output<'a> {
+pub enum Output<'a> {
     Json(&'a TestPlan),
     CompactJson(&'a TestPlan),
     Text(String),
 }
 
 impl Output<'_> {
-    pub(super) fn write(self, mut out: impl std::io::Write) -> Result<()> {
+    pub fn write(self, mut out: impl std::io::Write) -> Result<()> {
         match self {
             Self::Json(plan) => {
                 serde_json::to_writer(&mut out, plan)?;
@@ -31,7 +31,7 @@ impl Output<'_> {
     }
 }
 
-pub(super) fn prepare<'a>(
+pub fn prepare<'a>(
     plan: &'a TestPlan,
     format: PlanFormat,
     command_name: &str,
@@ -80,8 +80,8 @@ fn render_text(
     Ok(())
 }
 
-#[cfg(test)]
-pub(crate) fn render(plan: &TestPlan, format: PlanFormat, command_name: &str) -> Result<String> {
+#[cfg(any(test, feature = "test-support"))]
+pub fn render(plan: &TestPlan, format: PlanFormat, command_name: &str) -> Result<String> {
     let mut out = Vec::new();
     prepare(plan, format, command_name)?.write(&mut out)?;
     Ok(String::from_utf8(out)?)

@@ -11,7 +11,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 impl CargoPlanView {
     /// Impact has no plan environment, group budget or user include filter.
     /// Use the same Cargo ownership and uncertainty decisions on the prepared graph.
-    pub(in crate::tests) fn add_impact(
+    pub fn add_impact(
         root: &Path,
         config: &NoMistakesConfig,
         impact: &ImpactGraph,

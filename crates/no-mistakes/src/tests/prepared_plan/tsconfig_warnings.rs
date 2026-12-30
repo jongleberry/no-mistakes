@@ -1,5 +1,6 @@
 #[path = "tsconfig_warnings_native.rs"]
 mod native;
+pub use native::script_graph_warnings;
 
 use super::{javascript_dependency_framework, PreparedTestPlanRequest, TestFramework};
 use crate::fx::{FxHashMap, FxHashSet};
@@ -97,10 +98,7 @@ impl PreparedTestPlanRequest {
         };
         let mut warnings = self.warnings_for(diagnostics);
         if let Some(prepared) = prepared.filter(|_| javascript_dependency_framework(framework)) {
-            warnings.extend(super::super::impact::script_graph_warnings(
-                &self.root,
-                &prepared.graph,
-            ));
+            warnings.extend(native::script_graph_warnings(&self.root, &prepared.graph));
         }
         warnings
     }

@@ -137,7 +137,7 @@ fn an_unread_page_is_drawn_as_changed_only_when_it_changed() {
         let plan = PlanCli::parse_from(["plan", "--root", root, "--changed-file", changed]);
         let plan = no_mistakes_core::tests::plan::detailed_plan(&plan.args).unwrap();
         let impact = ImpactCli::parse_from(["impact", "--root", root, changed]);
-        let impact = no_mistakes_core::tests::impact::generate_impact_plan(&impact.args).unwrap();
+        let impact = crate::impact::generate_impact_plan(&impact.args).unwrap();
         for plan in [plan, impact] {
             let graph = graph_json(&plan).unwrap();
             let page = graph

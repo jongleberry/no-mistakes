@@ -4,6 +4,7 @@ description = "Test planning, impacted checks, and test-plan reporting above no-
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
+autotests = false
 license.workspace = true
 repository.workspace = true
 exclude = [
@@ -43,3 +44,11 @@ insta = "1.49.0"
 no-mistakes-core = { workspace = true, features = ["test-support"] }
 serde_yaml.workspace = true
 tempfile = "3"
+
+[[test]]
+name = "suite"
+path = "tests/suite/mod.rs"
+
+[[test]]
+name = "suite_observed"
+path = "tests/suite_observed/mod.rs"

@@ -33,9 +33,9 @@ pub(super) fn warning_type(kind: TsConfigDiagnosticKind) -> &'static str {
         TsConfigDiagnosticKind::BuildOutputImportsSkipped => "build-output-imports-skipped",
     }
 }
-pub(super) mod jest;
+pub mod jest;
 pub(super) mod runner_warnings;
-pub(in crate::tests) use runner_warnings::{apply_project_warnings, apply_vitest_project_warnings};
+pub use runner_warnings::{apply_project_warnings, apply_vitest_project_warnings};
 const WARNING_TYPE: &str = "test-config-fallback";
 
 pub(super) fn warning(file: String, line: u32, message: String) -> Warning {

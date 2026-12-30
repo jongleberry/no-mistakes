@@ -80,3 +80,16 @@ fn correspondence_import_equals_exports_are_not_local_declarations() {
         assert_eq!(result["advisories"][0]["target"], "unanalyzable");
     }
 }
+
+#[test]
+fn correspondence_origin_vue_import_keeps_layout_finding() {
+    let root = "test-cases/rules/test-correspondence/vue-import";
+    let report = assert_saved_fixture_report(
+        "correspondence_origin_vue_import",
+        &[case("vue", root, ".no-mistakes.yml")],
+        &[],
+        &[],
+    );
+    let vue = &report["vue"]["report"];
+    assert_eq!(vue["rules"][0]["file"], "Button.spec.ts", "{vue}");
+}

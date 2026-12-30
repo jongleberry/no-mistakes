@@ -1,12 +1,12 @@
 //! Shared call-graph root selection, argument scope, and call-site helpers.
 
 pub(crate) mod argument_scope;
-pub(crate) mod root;
+pub mod root;
 mod root_files;
-pub(crate) mod roots;
+pub mod roots;
 mod shared;
 
-pub(crate) use argument_scope::{argument_facts_covered, requires_arguments};
+pub use argument_scope::{argument_facts_covered, requires_arguments};
 pub use argument_scope::{configure_argument_facts, ArgumentFactScope};
 pub(crate) use shared::root_options;
 #[doc(hidden)]
@@ -18,7 +18,7 @@ use crate::codebase::ts_source::facts::TsFileFacts;
 use crate::codebase::ts_source::module_facts::arguments::ArgumentValues;
 use crate::config::v2::NoMistakesConfig;
 
-pub(crate) const FORBIDDEN_CALLS_RULE_ID: &str = "forbidden-calls";
+pub const FORBIDDEN_CALLS_RULE_ID: &str = "forbidden-calls";
 pub(crate) use no_mistakes_testing_engine::ids::TEST_NO_LIVE_REPOSITORY_SCAN as TEST_NO_LIVE_REPOSITORY_SCAN_RULE_ID;
 
 #[doc(hidden)]
@@ -52,7 +52,7 @@ pub fn playwright_roots_configured(config: &NoMistakesConfig) -> bool {
 }
 
 /// Report the Vitest configs that a call root of this rule needs and that were not read.
-pub(crate) fn report_unresolved_vitest(
+pub fn report_unresolved_vitest(
     config: &NoMistakesConfig,
     rule: &str,
     catalog: Option<&super::PreparedVitestProjectCatalog>,

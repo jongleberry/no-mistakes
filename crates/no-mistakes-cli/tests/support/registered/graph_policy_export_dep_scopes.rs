@@ -1,12 +1,25 @@
-use no_mistakes_core::codebase::dependencies::graph::{DepGraph, GraphBuildPlan, NodeId};
+use no_mistakes_core::codebase::analysis_session::AnalysisSession;
+use no_mistakes_core::codebase::check_facts::{
+    collect_check_facts_with_graph_files_and_playwright, CheckFactPlan,
+};
+use no_mistakes_core::codebase::dependencies::graph::{
+    ts_fact_plan_and_context_for_plan, CompleteCheckFactGraphBuildRequest, DepGraph,
+    GraphBuildPlan, NodeId,
+};
 use no_mistakes_core::codebase::dependencies::EdgeKind;
+use no_mistakes_core::codebase::rules::call_policy::{
+    argument_facts_covered, configure_argument_facts,
+};
 use no_mistakes_core::codebase::rules::forbidden_dependencies;
-use no_mistakes_core::codebase::ts_resolver::normalize_path;
-use no_mistakes_core::config::v2::load_v2_config;
+use no_mistakes_core::codebase::ts_resolver::{normalize_path, TsConfig, TsConfigCatalog};
+use no_mistakes_core::codebase::ts_source::discover_files;
+use no_mistakes_core::codebase::ts_source::facts::TsFactPlan;
+use no_mistakes_core::config::v2::{load_v2_config, NoMistakesConfig};
 use no_mistakes_core::diagnostics::{with_observer, InvocationObserver};
-use no_mistakes_core::test_support::{check_json, materialize_saved_fixture};
+use no_mistakes_core::test_support::{check_json, materialize_saved_fixture, rule_fixture_root};
+use no_mistakes_rules_graph_policy::forbidden_calls;
 use std::collections::HashSet;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 fn react_fixture(group: &str, case: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -14,6 +27,109 @@ fn react_fixture(group: &str, case: &str) -> PathBuf {
         .join(group)
         .join(case)
         .join("fixture")
+}
+
+fn argument_scope_plan(root: &Path, config: &NoMistakesConfig) -> CheckFactPlan {
+    let mut plan = CheckFactPlan {
+        graph: ts_fact_plan_and_context_for_plan(
+            root,
+            GraphBuildPlan {
+                calls: true,
+                ..Default::default()
+            },
+        )
+        .0,
+        ..Default::default()
+    };
+    configure_argument_facts(root, config, &mut plan);
+    plan
+}
+
+#[test]
+fn scoped_arguments_reduce_actual_collection_and_preserve_findings() {
+    let saved = materialize_saved_fixture(&rule_fixture_root("forbidden-calls/argument-scope"));
+    let root = saved.path();
+    let config = load_v2_config(root, Some(&root.join(".no-mistakes.yml"))).unwrap();
+    let files = discover_files(root, &[]);
+    let tsconfig = TsConfig {
+        dir: root.into(),
+        paths_dir: root.into(),
+        ..Default::default()
+    };
+    let catalog = TsConfigCatalog::forced(root, tsconfig.clone(), None);
+    let mut plans = [
+        argument_scope_plan(root, &config),
+        argument_scope_plan(root, &config),
+    ];
+    plans[1].graph.call_arguments = true;
+    let mut reports = Vec::new();
+    let mut graph_sites = Vec::new();
+    let mut counts = Vec::new();
+    for plan in plans {
+        let observer = InvocationObserver::new(true);
+        let facts = with_observer(Some(observer.clone()), || {
+            collect_check_facts_with_graph_files_and_playwright(
+                root,
+                vec![],
+                files.clone(),
+                plan,
+                None,
+            )
+        });
+        counts.push(observer.snapshot().work["facts.call_arguments.collections"]);
+        assert!(argument_facts_covered(root, &config, &facts));
+        let empty = &facts.ts.get(&root.join("src/a/empty.mjs")).unwrap().ts;
+        assert!(empty
+            .module_bindings
+            .as_ref()
+            .unwrap()
+            .call_arguments
+            .as_ref()
+            .unwrap()
+            .is_empty());
+        let invalid = &facts.ts.get(&root.join("src/a/invalid.mjs")).unwrap().ts;
+        assert!(invalid.parse_error.is_some());
+        let graph = DepGraph::build_with_complete_check_facts_and_session(
+            CompleteCheckFactGraphBuildRequest {
+                root,
+                tsconfig: &tsconfig,
+                tsconfig_catalog: &catalog,
+                plan: GraphBuildPlan {
+                    calls: true,
+                    ..Default::default()
+                },
+                files: files.clone(),
+                config_path: None,
+                facts: &facts,
+            },
+            AnalysisSession::disabled(),
+        )
+        .unwrap();
+        graph_sites.push(graph.resolved_call_sites().to_vec());
+        reports.push(
+            forbidden_calls::check_with_graph(
+                root,
+                &config,
+                &graph,
+                None,
+                None,
+                &files,
+                Some(&facts),
+            )
+            .unwrap()
+            .findings,
+        );
+        if !facts.graph_plan().call_arguments {
+            assert!(!facts.graph_plan().covers(TsFactPlan {
+                call_arguments: true,
+                ..Default::default()
+            }));
+        }
+    }
+    assert_eq!(counts, [4, 6]);
+    assert_eq!(reports[0], reports[1]);
+    assert_eq!(graph_sites[0], graph_sites[1]);
+    assert_eq!(reports[0].len(), 3, "{:?}", reports[0]);
 }
 
 #[test]

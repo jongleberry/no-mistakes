@@ -4,6 +4,7 @@ mod kind;
 mod lines;
 mod load;
 mod native;
+mod python_receivers;
 pub(crate) mod rust_selection;
 mod signature_impact;
 mod symbols;

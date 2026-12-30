@@ -294,6 +294,12 @@ package, including when pytest loads a plugin through its options. The
 test correspondence check still uses the directly named module as its
 subject. An implicit initializer alone does not change a saved baseline.
 
+For a Python `FILE.py#Class.method` symbol query, `python-ref` includes a receiver
+call only when the receiver's class is proven from an annotation, a constructor
+call, or `self` in the class or a subclass. A same-named method call with an
+unproven receiver adds no edge and is reported as `unproven-python-receiver`
+with the call location.
+
 Python, Go, Rust, Ruby, PHP, Java, Kotlin, Elixir, and Dart edges require matching `tests.<lang>` package,
 module, or app lists. Empty lists disable that frontend. See
 [Tests and selectors](configuration/tests.md).

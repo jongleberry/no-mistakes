@@ -32,6 +32,11 @@ fn collect_with_context(
         direction,
     );
     let mut shared = shared?;
+    // This private traversal owns its session and answers only this command.
+    shared
+        .dataset
+        .sources_for(&shared.root)
+        .declare_no_rust_item_queries();
     validate_candidate_bounds(args, direction)?;
     if args.has_candidate_bounds() {
         shared.apply_candidate_inventory(args)?;

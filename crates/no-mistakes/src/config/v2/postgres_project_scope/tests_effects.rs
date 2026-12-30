@@ -178,7 +178,7 @@ rules:
     );
     assert_eq!(
         config.rules[1].options["allowedTypes"],
-        serde_yaml::Value::Sequence(vec![serde_yaml::Value::String("uuid".into())])
+        crate::config::v2::schema::RuleOptions::new(["uuid"]).unwrap()
     );
     assert!(config.postgres_project_scope_materialized);
     super::materialize(&mut config).unwrap();

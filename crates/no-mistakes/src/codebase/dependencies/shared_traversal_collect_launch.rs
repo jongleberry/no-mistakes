@@ -41,9 +41,14 @@ fn graph_gap_diagnostics(
 ) -> Result<Vec<crate::codebase::ts_resolver::TsConfigDiagnostic>> {
     let wants = |kind| allowed.is_none_or(|kinds| kinds.contains(&kind));
     let (launches, names) = (wants(EdgeKind::ProcessSpawn), wants(EdgeKind::RustUse));
+    let python = matches!(direction, Direction::Dependents)
+        && wants(EdgeKind::PythonReference)
+        && entrypoints.iter().any(|ep| {
+            ep.symbol.is_some() && ep.file.extension().is_some_and(|ext| ext == "py")
+        });
     let mut diagnostics = Vec::new();
     let routes = wants(EdgeKind::RouteRef) || wants(EdgeKind::HttpCall);
-    if launches || names || routes || wants(EdgeKind::Resource) {
+    if launches || names || python || routes || wants(EdgeKind::Resource) {
         let graph = report_graph(use_symbols, shared, allowed)?;
         if wants(EdgeKind::Resource) {
             let answered = answered_files([roots, before], entries);
@@ -68,6 +73,9 @@ fn graph_gap_diagnostics(
             if matches!(direction, Direction::Dependents) {
                 diagnostics.extend(receiver_gaps(shared, entrypoints));
             }
+        }
+        if python {
+            diagnostics.extend(python_receiver_gaps(shared, entrypoints));
         }
     }
     Ok(diagnostics)
@@ -185,3 +193,5 @@ fn name_diagnostics(
 }
 
 include!("shared_traversal_computed.rs");
+
+include!("shared_traversal_python_receivers.rs");

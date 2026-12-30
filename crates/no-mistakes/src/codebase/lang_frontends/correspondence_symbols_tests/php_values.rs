@@ -36,10 +36,10 @@ class Holder {
         "{symbols:?}"
     );
     for expected in [
-        "harbor.lamp_ttl",
-        "harbor.extra_ttl",
-        "harbor.defined_ttl",
-        "globaldefined",
+        "harbor.LAMP_TTL",
+        "harbor.EXTRA_TTL",
+        "harbor.DEFINED_TTL",
+        "GlobalDefined",
     ] {
         assert!(
             symbols.php_const_declarations.contains(expected),
@@ -49,12 +49,12 @@ class Holder {
     assert!(
         !symbols
             .php_const_declarations
-            .contains("harbor.class_const"),
+            .contains("harbor.CLASS_CONST"),
         "class const leaked into namespace const decls: {symbols:?}"
     );
     assert_eq!(
-        symbols.php_const_fallbacks.get("harbor.other_ttl"),
-        Some(&"other_ttl".to_string()),
+        symbols.php_const_fallbacks.get("harbor.OTHER_TTL"),
+        Some(&"OTHER_TTL".to_string()),
         "{symbols:?}"
     );
 }
@@ -102,10 +102,10 @@ class Sample extends BaseClass implements Marker {
         "{symbols:?}"
     );
     for expected in [
-        "prop_default",
-        "param_default",
-        "fallback_const",
-        "arg_const",
+        "PROP_DEFAULT",
+        "PARAM_DEFAULT",
+        "FALLBACK_CONST",
+        "ARG_CONST",
     ] {
         assert_eq!(
             symbols
@@ -120,16 +120,16 @@ class Sample extends BaseClass implements Marker {
         "prop",
         "obj",
         "x",
-        "attrname",
-        "baseclass",
-        "marker",
-        "own",
-        "imported_const",
-        "prop_read",
+        "AttrName",
+        "BaseClass",
+        "Marker",
+        "OWN",
+        "IMPORTED_CONST",
+        "PROP_READ",
         "method_call",
-        "class_const",
+        "CLASS_CONST",
         "label",
-        "foo",
+        "Foo",
         "int",
     ] {
         assert!(

@@ -107,7 +107,8 @@ fn relation_site_and_key_exceptions_only_consume_matching_entries() {
             .to_vec()
     );
     let mut config = failing_config("allow-call");
-    config.rules[0].options["allow"][0]["line"] = serde_yaml::to_value(99).unwrap();
+    config.rules[0].options["allow"][0]["line"] =
+        no_mistakes_rule_kernel::config::rules::RuleOptions::new(99).unwrap();
     let findings = check(&root("row-unwritten"), &config).unwrap();
     assert_eq!(findings.len(), 2);
     assert!(findings.iter().any(|finding| finding.rule == RULE_ID
@@ -123,7 +124,8 @@ fn relation_site_and_key_exceptions_only_consume_matching_entries() {
 #[test]
 fn asserted_relation_write_does_not_excuse_a_proven_key_mismatch() {
     let mut config = failing_config("write-sets");
-    config.rules[0].options["writeSets"][0]["relations"] = serde_yaml::to_value(["items"]).unwrap();
+    config.rules[0].options["writeSets"][0]["relations"] =
+        no_mistakes_rule_kernel::config::rules::RuleOptions::new(["items"]).unwrap();
     let findings = check(&root("row-key-mismatch"), &config).unwrap();
     assert!(
         findings.iter().any(|finding| finding.rule == RULE_ID

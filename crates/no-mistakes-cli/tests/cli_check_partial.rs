@@ -297,9 +297,9 @@ fn fallback_keeps_forbidden_import() {
     use no_mistakes::codebase::analysis_session::AnalysisSession;
     use no_mistakes::codebase::check_facts::{collect_prepared_check_facts, CheckFactPlan};
     use no_mistakes::codebase::check_outcome::Prerequisite;
-    use no_mistakes::codebase::rules;
     use no_mistakes::codebase::ts_resolver::{TsConfig, TsConfigCatalog};
     use no_mistakes::codebase::ts_source::VisiblePathSnapshot;
+    use no_mistakes_core::codebase::rules;
     use std::sync::Arc;
 
     let root = fixture("partial-export-fallback");

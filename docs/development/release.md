@@ -241,7 +241,7 @@ Paired measurements at `5bbbfa1ef8e` on macOS arm64 (`lto = thin`,
 `opt-level = 3` (`171.0 MB` CLI, 6m34s build) against keeping `opt-level = 3`
 globally while setting `opt-level = "z"` on cold third-party crates (`merman-*`,
 `hcl-*`, `granit-parser`, `clap_builder`, `apple-plist`, `spdx`, `jiff`,
-`html5ever`, `cssparser`, `serde_yaml`, `toml*`, and the 13 non-Rust
+`html5ever`, `cssparser`, `yaml_serde`, `toml*`, and the 13 non-Rust
 `tree-sitter-*` C grammars) plus `-Wl,-exported_symbol,_main` on macOS to
 prevent non-inlined monomorphizations from bloating the Mach-O export trie.
 The cold-crate profile cut the CLI binary by 4.02 MB to `167.0 MB`

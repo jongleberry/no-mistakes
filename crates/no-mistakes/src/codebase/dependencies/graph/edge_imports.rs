@@ -82,20 +82,20 @@ fn project_injected_paths(
             _ => None,
         },
         |path, source| {
-            let classification =
-                resolver.classify_import(source, path, workspace, files, ImportKind::Require);
-            classification
-                .resolver_path()
-                .or_else(|| classification.workspace_path())
-                .and_then(|target| files.visible_path(target))
+            let c = resolver.classify_import(source, path, workspace, files, ImportKind::Require);
+            c.resolver_path().or_else(|| c.workspace_path())
+                .filter(|target| files.visible_path(target).is_some())
                 .map(Path::to_owned)
         },
     );
     for (path, target) in edges {
-        let edge = (NodeId::file_in(interner, &path), NodeId::file_in(interner, &target), EdgeKind::Require);
-        merge_edge_role(&mut pass.edge_roles, &edge.0, &edge.1, edge.2, ImportRoles::RUNTIME);
-        pass.edges.push(edge);
-        pass.targets.entry(path).or_default().injected.push(target);
+        for visible in files.visible_paths(&target) {
+            let edge = (NodeId::file_in(interner, &path), NodeId::file_in(interner, visible), EdgeKind::Require);
+            merge_edge_role(&mut pass.edge_roles, &edge.0, &edge.1, edge.2, ImportRoles::RUNTIME);
+            pass.edges.push(edge);
+        }
+        let recorded = files.visible_path(&target).map(Path::to_owned).unwrap_or(target);
+        pass.targets.entry(path).or_default().injected.push(recorded);
     }
 }
 include!("edge_import_pass.rs");
@@ -110,7 +110,7 @@ fn collect_asset_edges(
     parsed_imports.par_iter().fold(
         || (Vec::new(), fx_map()),
         |(mut edges, mut roles), (path, facts, reachable)| {
-            for imp in module_references(facts)
+            for (imp, target) in module_references(facts)
                 .filter(|imp| import_is_reachable(imp, facts, reachable))
                 .filter(|imp| !matches!(imp.kind, ImportKind::Type | ImportKind::RequireResolve))
                 .filter(|imp| {
@@ -118,10 +118,11 @@ fn collect_asset_edges(
                         || imp.specifier.starts_with('/')
                         || resolver.matches_paths_alias(&imp.specifier, path)
                 })
+                .flat_map(|imp| resolver.resolve(&imp.specifier, path).into_iter()
+                    .flat_map(|raw| graph_files.visible_paths(&raw))
+                    .filter(|target| !is_indexable(target))
+                    .map(move |target| (imp, target)))
             {
-                let Some(target) = resolver.resolve(&imp.specifier, path)
-                    .and_then(|target| graph_files.visible_path(&target))
-                    .filter(|target| !is_indexable(target)) else { continue };
                 let edge = (
                     NodeId::file_in(interner, *path),
                     NodeId::file_in(interner, target),

@@ -7,21 +7,27 @@ fn go_testdata(
 ) -> Vec<SelectedTest> {
     use crate::tests::configured_plan_candidates::selected_from_paths;
     let mut inputs = std::collections::BTreeMap::new();
+    let links = prepared.source_store().plan_links.get();
     for file in prepared
         .changed_files
         .iter()
         .chain(&prepared.collected.deleted)
     {
-        for dir in file
-            .ancestors()
-            .skip(1)
-            .filter(|dir| dir.ends_with("testdata"))
-        {
-            if let Some(package) = dir.parent() {
-                inputs
-                    .entry(package)
-                    .or_insert_with(std::collections::BTreeSet::new)
-                    .insert(file);
+        let aliases = links
+            .into_iter()
+            .flat_map(|inputs| inputs.directory_aliases(file));
+        for candidate in std::iter::once(file.clone()).chain(aliases) {
+            for dir in candidate
+                .ancestors()
+                .skip(1)
+                .filter(|dir| dir.ends_with("testdata"))
+            {
+                if let Some(package) = dir.parent() {
+                    inputs
+                        .entry(package.to_path_buf())
+                        .or_insert_with(std::collections::BTreeSet::new)
+                        .insert(file);
+                }
             }
         }
     }

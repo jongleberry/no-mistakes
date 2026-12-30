@@ -40,7 +40,7 @@ fn collect_workspace_edges(
                     for entry in entries
                         .into_iter()
                         .flatten()
-                        .filter_map(|p| graph_files.visible_path(p))
+                        .flat_map(|p| graph_files.visible_paths(p))
                     {
                         let edge = (
                             NodeId::file_in(interner, *path),

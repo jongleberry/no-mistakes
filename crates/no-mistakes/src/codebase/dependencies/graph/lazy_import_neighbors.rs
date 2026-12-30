@@ -44,7 +44,6 @@ fn import_neighbors(
             fact_source.retain_collected.then(|| facts.as_ref().clone()),
         );
     }
-
     let facts = collect_lazy_file_facts(path, fact_source, session);
     let neighbors = import_neighbors_from_facts(
         path,
@@ -57,7 +56,6 @@ fn import_neighbors(
     );
     (neighbors, Some(facts))
 }
-
 fn collect_lazy_file_facts(
     path: &Path,
     fact_source: LazyImportFacts<'_>,
@@ -165,6 +163,7 @@ fn import_neighbors_from_facts(
                         target,
                         &classification,
                         visibility.lookup(),
+                        |candidate| path_matches_classification_target(target, candidate, visibility.lookup()),
                         |sibling| neighbors.push((NodeId::file_in(interner, sibling), edge_kind, ImportRoles::COMPILER)),
                     )
                 });

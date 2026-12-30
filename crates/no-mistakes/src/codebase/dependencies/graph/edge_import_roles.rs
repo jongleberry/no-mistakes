@@ -81,6 +81,7 @@ fn edge_roles_for_target(
     target: &Path,
     classification: &ImportClassification,
     visible: &dyn crate::codebase::ts_resolver::VisiblePathLookup,
+    matches_target: impl Fn(Option<&Path>) -> bool,
     add_compiler: impl FnOnce(&Path),
 ) -> ImportRoles {
     let ImportRoleContext { importer, import, workspace, erased, resolves_json } = context;
@@ -102,23 +103,19 @@ fn edge_roles_for_target(
     }
     if classification.typescript_workspace_checked() {
         let mut roles = ImportRoles::EMPTY;
-        let compiler_match = path_matches_classification_target(
-            target,
-            classification.resolver_path(),
-            visible,
-        ) && !crate::codebase::ts_resolver::is_stripped_query_or_fragment(specifier, target);
+        let compiler_match = matches_target(classification.resolver_path()) && !crate::codebase::ts_resolver::is_stripped_query_or_fragment(specifier, target);
         if compiler_match && (!is_json_path(target) || resolves_json) {
             roles = roles.union(ImportRoles::COMPILER);
         }
         let runtime_match = !erased
             && !is_declaration_path(target)
-            && path_matches_classification_target(target, classification.workspace_path(), visible);
+            && matches_target(classification.workspace_path());
         if runtime_match {
             roles = roles.union(ImportRoles::RUNTIME);
         }
         return roles;
     }
-    if path_matches_classification_target(target, classification.resolver_path(), visible) {
+    if matches_target(classification.resolver_path()) {
         if crate::codebase::ts_resolver::is_stripped_query_or_fragment(specifier, target) {
             return ImportRoles::EMPTY;
         }
@@ -165,7 +162,10 @@ fn append_import_edge(
     interner: &PathInterner,
 ) {
     if let Some(target) = edge.1.as_file() {
-        let role = edge_roles_for_target(context, target, classification, files, |sibling| {
+        let matches = |candidate: Option<&Path>| candidate.is_some_and(|path| {
+            path == target || files.visible_paths(path).contains(&target)
+        });
+        let role = edge_roles_for_target(context, target, classification, files, matches, |sibling| {
             let node = NodeId::file_in(interner, sibling);
             merge_edge_role(roles, &edge.0, &node, edge.2, ImportRoles::COMPILER);
             edges.push((edge.0.clone(), node, edge.2));

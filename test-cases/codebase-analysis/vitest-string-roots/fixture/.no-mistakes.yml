@@ -1,0 +1,10 @@
+tests:
+  vitest:
+    configs:
+      - 'pkg/first/vitest.config.ts'
+      - 'pkg/last/vitest.config.ts'
+      - 'pkg/brackets.config.ts'
+    workingDirectories:
+      'pkg/first/vitest.config.ts': 'pkg/first'
+      'pkg/last/vitest.config.ts': 'pkg/last'
+      'pkg/brackets.config.ts': 'pkg/[app]'

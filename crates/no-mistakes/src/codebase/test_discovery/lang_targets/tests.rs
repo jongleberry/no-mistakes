@@ -152,7 +152,7 @@ fn elixir_target_uses_mix_test() {
 }
 
 #[test]
-fn elixir_nested_app_keeps_repo_relative_mix_test_path() {
+fn elixir_nested_app_runs_mix_test_from_the_app() {
     let target = target_for(
         TestRunner::Elixir,
         Some("apps/web"),
@@ -161,10 +161,8 @@ fn elixir_nested_app_keeps_repo_relative_mix_test_path() {
         "apps/web/test/my_app/user_test.exs",
     );
     assert_eq!(target.base_command, vec!["mix", "test"]);
-    assert_eq!(
-        target.runner_args,
-        vec!["apps/web/test/my_app/user_test.exs"]
-    );
+    assert_eq!(target.runner_args, vec!["test/my_app/user_test.exs"]);
+    assert_eq!(target.cwd.as_deref(), Some("apps/web"));
 }
 
 #[test]
@@ -182,7 +180,7 @@ fn dart_target_uses_dart_test_relative_path() {
 }
 
 #[test]
-fn dart_nested_package_keeps_the_invocation_relative_path() {
+fn dart_nested_package_runs_dart_test_from_the_package() {
     let target = target_for(
         TestRunner::Dart,
         Some("packages/app"),
@@ -190,11 +188,9 @@ fn dart_nested_package_keeps_the_invocation_relative_path() {
         None,
         "packages/app/test/user_test.dart",
     );
-    assert_eq!(
-        target.base_command,
-        vec!["dart", "pub", "--directory", "packages/app", "run", "test"]
-    );
-    assert_eq!(target.runner_args, vec!["packages/app/test/user_test.dart"]);
+    assert_eq!(target.base_command, vec!["dart", "test"]);
+    assert_eq!(target.runner_args, vec!["test/user_test.dart"]);
+    assert_eq!(target.cwd.as_deref(), Some("packages/app"));
 }
 
 #[test]

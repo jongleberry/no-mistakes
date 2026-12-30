@@ -1,30 +1,58 @@
 //! Early pytest plugin imports and configured collection paths.
 use std::path::Path;
 
+pub(super) const PYTEST_CONFIGS: [&str; 7] = [
+    "pytest.toml",
+    ".pytest.toml",
+    "pytest.ini",
+    ".pytest.ini",
+    "pyproject.toml",
+    "tox.ini",
+    "setup.cfg",
+];
+
 #[derive(Default)]
 pub(super) struct Options {
+    pub(super) django: bool,
     pub(super) plugins: Option<Vec<String>>,
     pub(super) testpaths: Vec<String>,
 }
 
 pub(super) fn parse(path: &Path, text: &str) -> Option<Options> {
-    let read = |words: &dyn Fn(&str) -> Option<Vec<String>>| Options {
-        plugins: words("addopts").and_then(plugins),
-        testpaths: words("testpaths").unwrap_or_default(),
+    let read = |words: &dyn Fn(&str) -> Option<Vec<String>>, marker: bool| {
+        let args = words("addopts");
+        let django = marker || args.as_deref().is_some_and(has_settings_option);
+        Options {
+            django,
+            plugins: args.and_then(plugins),
+            testpaths: words("testpaths").unwrap_or_default(),
+        }
     };
     if path.extension()?.to_str()? == "toml" {
         let config: toml::Value = toml::from_str(text).ok()?;
-        Some(read(&|key| toml_options(&config, key)))
+        Some(read(
+            &|key| toml_options(&config, key),
+            toml_marker(&config),
+        ))
     } else {
         let mut ini = configparser::ini::Ini::new();
         ini.set_multiline(true);
         ini.read(text.to_owned()).ok()?;
-        Some(read(&|key| {
-            let options = ini
-                .get("pytest", key)
-                .or_else(|| ini.get("tool:pytest", key));
-            shlex::split(&options.unwrap_or_default())
-        }))
+        let marker = ini.get_map_ref().values().any(|section| {
+            section.iter().any(|(key, value)| {
+                key.eq_ignore_ascii_case("DJANGO_SETTINGS_MODULE")
+                    || value.as_deref().is_some_and(django_marker)
+            })
+        });
+        Some(read(
+            &|key| {
+                let options = ini
+                    .get("pytest", key)
+                    .or_else(|| ini.get("tool:pytest", key));
+                shlex::split(&options.unwrap_or_default())
+            },
+            marker,
+        ))
     }
 }
 
@@ -63,4 +91,40 @@ fn toml_options(config: &toml::Value, key: &str) -> Option<Vec<String>> {
             .collect(),
         _ => None,
     }
+}
+
+fn django_marker(value: &str) -> bool {
+    ["DJANGO_SETTINGS_MODULE", "pytest-django", "pytest_django"]
+        .iter()
+        .any(|marker| value.contains(marker))
+}
+
+fn toml_marker(value: &toml::Value) -> bool {
+    match value {
+        toml::Value::Table(table) => table
+            .iter()
+            .any(|(key, val)| django_marker(key) || toml_marker(val)),
+        toml::Value::Array(items) => items.iter().any(toml_marker),
+        toml::Value::String(value) => django_marker(value),
+        _ => false,
+    }
+}
+
+fn has_settings_option(args: &[String]) -> bool {
+    let mut words = args.iter();
+    while let Some(word) = words.next() {
+        if word == "--" {
+            break;
+        }
+        if word == "--ds" {
+            return words.next().is_some_and(|value| !value.starts_with('-'));
+        }
+        if word
+            .strip_prefix("--ds=")
+            .is_some_and(|value| !value.is_empty())
+        {
+            return true;
+        }
+    }
+    false
 }

@@ -16,7 +16,8 @@ pub fn configure_python_tests(
     config: &PythonConfig,
     discovered: &mut DiscoveredTests,
 ) {
-    super::split_python_support(root, sources, discovered);
+    let layout = super::python_layout::PythonLayout::new(root, sources);
+    super::python_support::split_with_layout(&layout, sources, discovered);
     let setup = std::cell::OnceCell::new();
     for (path, targets) in &mut discovered.targets_by_path {
         let file = relative_slash_path(root, path);
@@ -30,6 +31,7 @@ pub fn configure_python_tests(
                 );
             }
         } else if uses_django_test(path, sources)
+            && !layout.has_django_setup(path)
             && !path.ancestors().any(|parent| {
                 setup
                     .get_or_init(|| django_setup_dirs(root, sources, &mut discovered.warnings))
@@ -56,7 +58,7 @@ fn django_setup_dirs<'a>(
         .iter()
         .filter_map(|path| {
             match path.file_name()?.to_str()? {
-                "pytest.ini" | "pyproject.toml" | "tox.ini" | "setup.cfg" | "conftest.py" => {
+                "conftest.py" => {
                     let source = match sources.read_source_path(path) {
                         Ok(source) => source,
                         Err(error) => {
@@ -69,8 +71,8 @@ fn django_setup_dirs<'a>(
                             return path.parent();
                         }
                     };
-                    // These are hints, not a claim that pytest can boot Django.
-                    (source.contains("DJANGO_SETTINGS_MODULE") || source.contains("pytest-django"))
+                    let module = sources.python_module(path, &source).ok()?;
+                    conftest::configures_django(&module)
                         .then(|| path.parent())
                         .flatten()
                 }
@@ -115,3 +117,6 @@ impl<'a> StatementVisitor<'a> for DjangoImports {
         }
     }
 }
+
+#[path = "python_conftest.rs"]
+mod conftest;

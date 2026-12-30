@@ -78,6 +78,34 @@ fn python_runner_warning_requires_an_import() {
     ] {
         let report: Value =
             serde_json::from_str(&stdout(&invoke(".no-mistakes.yml", file, "json"))).unwrap();
-        assert_eq!(report["warnings"].as_array().unwrap().len(), count, "{file}");
+        assert_eq!(
+            report["warnings"].as_array().unwrap().len(),
+            count,
+            "{file}"
+        );
+    }
+}
+
+#[test]
+fn python_runner_recognizes_pytest_setup_but_not_comments() {
+    for package in [
+        "ini_options",
+        "toml_options",
+        "configure",
+        "bootstrap",
+        "plugin_list",
+        "plugin_arg",
+        "comments",
+    ] {
+        let file = format!("{package}/test_setup.py");
+        let output = invoke(".no-mistakes.yml", &file, "json");
+        let report: Value = serde_json::from_str(&stdout(&output)).unwrap();
+        assert_eq!(report["tests"][0]["testFile"], file, "{report}");
+        let warnings = report["warnings"].as_array().unwrap();
+        assert_eq!(
+            warnings.len(),
+            usize::from(package == "comments"),
+            "{package}: {report}"
+        );
     }
 }

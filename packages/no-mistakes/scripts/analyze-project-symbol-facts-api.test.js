@@ -365,3 +365,36 @@ test(
     );
   },
 );
+
+test(
+  "Rust dependents and owner queries share facts in either order",
+  { skip: !compiled },
+  async () => {
+    const api = require("../index.js");
+    const root = join(__dirname, "../../../fixtures/rust-binding-paths");
+    const file = "src/parser.rs";
+    const deps = { type: "dependents", files: [file] };
+    const calls = { type: "callSites", file, exportName: "paint" };
+    const impact = { type: "symbols", files: [file], mode: "signature-impact", symbol: "paint" };
+    const expected = new Map();
+    for (const report of [deps, calls, impact]) {
+      const { type, ...options } = report;
+      expected.set(type, await api[type]({ root, ...options }));
+    }
+    for (const report of [calls, impact]) {
+      assert.equal(expected.get(report.type).candidates[0].references[0].file, "src/screen.rs");
+    }
+    for (const reports of [
+      [deps],
+      [deps, calls, impact, deps],
+      [impact, deps, calls, impact],
+      [calls, deps, impact, calls],
+    ]) {
+      const batch = await api.analyzeProject({ root, reports });
+      assert.deepEqual(
+        batch.reports.map((entry) => entry.result),
+        reports.map((report) => expected.get(report.type)),
+      );
+    }
+  },
+);

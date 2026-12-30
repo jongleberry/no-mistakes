@@ -119,12 +119,29 @@ fn unambiguous_commands_are_unchanged() {
 }
 
 #[test]
-fn dart_pub_uses_the_callers_path() {
+fn dart_nested_package_runs_dart_test_from_the_package() {
     let file = "app/test/User_test.dart";
-    check(
-        "dart",
-        &[file],
-        &["dart", "pub", "--directory", "app", "run", "test", file],
+    let root = fixture("runnable-commands").join("dart");
+    let output = run(&[
+        "impacted-checks",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+        file,
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    let report: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    assert_eq!(
+        report["checks"],
+        json!([{
+            "name": "dart",
+            "kind": "test",
+            "cwd": "app",
+            "command": ["dart", "test", "test/User_test.dart"],
+            "files": [file]
+        }]),
+        "{report}"
     );
 }
 
@@ -165,4 +182,98 @@ fn playwright_narrows_the_selector_before_the_project_flag() {
             "chrome",
         ],
     );
+}
+
+#[test]
+fn bun_narrows_filters_across_projects_sharing_a_config() {
+    let warnings = check_fixture(
+        "bun-projects",
+        "bun",
+        &["auth.test.js"],
+        &["bun", "test", "--config=bunfig.toml", "./auth.test.js"],
+    );
+    assert_eq!(warnings, json!([]));
+}
+
+#[test]
+fn playwright_warns_when_an_anchored_filter_still_matches_a_nested_test() {
+    let command = &[
+        "playwright",
+        "test",
+        "--config",
+        "playwright.config.js",
+        r"/auth\.test\.js$",
+    ];
+    let warnings = check_fixture("playwright-depth", "playwright", &["auth.test.js"], command);
+    assert_eq!(warnings[0]["type"], "playwright-suffix-filter");
+    assert_eq!(warnings[0]["file"], "auth.test.js");
+    let message = warnings[0]["message"].as_str().unwrap();
+    assert!(message.contains("admin/auth.test.js"));
+
+    let root = fixture("runnable-commands").join("playwright-depth");
+    let output = run(&[
+        "tests",
+        "targets",
+        "playwright",
+        "auth.test.js",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "commands",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    assert!(stdout(&output).contains(r"/auth\.test\.js$"));
+    assert!(String::from_utf8_lossy(&output.stderr).contains(message));
+
+    // The same anchor excludes oauth.test.js in the original fixture.
+    let warnings = check("playwright", &["auth.test.js"], command);
+    assert_eq!(warnings, json!([]));
+}
+
+#[test]
+fn vitest_checks_the_shortened_working_directory_filter() {
+    let root = fixture("runnable-commands").join("vitest-cwd");
+    let output = run(&[
+        "tests",
+        "plan",
+        "vitest",
+        "--root",
+        root.to_str().unwrap(),
+        "--changed-file",
+        "app/auth.test.js",
+        "--format",
+        "commands",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    assert_eq!(
+        stdout(&output).trim(),
+        "(cd ./app && vitest --config vitest.config.mjs auth.test.js)"
+    );
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("app/auth.test.js"), "{stderr}");
+    assert!(stderr.contains("app/oauth.test.js"), "{stderr}");
+}
+
+#[test]
+fn vitest_checks_collisions_outside_the_working_directory() {
+    let root = fixture("runnable-commands").join("vitest-cwd-outside");
+    let output = run(&[
+        "tests",
+        "plan",
+        "vitest",
+        "--root",
+        root.to_str().unwrap(),
+        "--changed-file",
+        "shared/auth.test.ts",
+        "--format",
+        "commands",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    assert_eq!(
+        stdout(&output).trim(),
+        "(cd ./app && vitest --config vitest.config.mjs ../shared/auth.test.ts)"
+    );
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("shared/auth.test.ts"), "{stderr}");
+    assert!(stderr.contains("shared/auth.test.tsx"), "{stderr}");
 }

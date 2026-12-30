@@ -1,6 +1,6 @@
 use super::parse::ParsedRustFile;
 use super::resolve_index::{build_index, DeclKey, ModIndex, ModKey};
-use super::resolve_paths::{extend_mod, resolve_platform_exports};
+use super::resolve_paths::{extend_mod, follow_reexports_all};
 use super::resolve_report::{findings, resolve_qualified_ref, Consumed};
 use super::resolve_scope::{FileScopes, IdentResolution};
 use super::resolve_vis::can_see;
@@ -143,4 +143,24 @@ impl ConsumerSets {
         };
         set.insert(decl_key.clone());
     }
+}
+
+fn resolve_platform_exports(ctx: &NativeContext<'_>, idx: &ModIndex) -> HashSet<DeclKey> {
+    let mut consumed = HashSet::new();
+    for (file, names) in ctx.options.platform_exports() {
+        for (mk, _, _) in idx.file_mod.get(file).into_iter().flatten() {
+            for name in names {
+                for (found, _) in follow_reexports_all(
+                    DeclKey {
+                        module: mk.clone(),
+                        name: name.clone(),
+                    },
+                    idx,
+                ) {
+                    consumed.insert(found);
+                }
+            }
+        }
+    }
+    consumed
 }

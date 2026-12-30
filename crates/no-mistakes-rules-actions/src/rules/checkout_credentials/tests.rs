@@ -149,7 +149,10 @@ fn unreadable_sources_use_policy_and_retained_bytes_only_for_suppression() {
             Unanalyzable::Ignore,
         ] {
             host.config.rules[0].options = serde_yaml::from_str("{}").unwrap();
-            host.config.rules[0].options["unanalyzable"] = serde_yaml::to_value(policy).unwrap();
+            host.config.rules[0]
+                .options
+                .set("unanalyzable", policy)
+                .unwrap();
             let output = diagnostics_with_files_and_sources(&host, &files, deferred).unwrap();
             let count = if deferred { 3 } else { 2 };
             assert_eq!(

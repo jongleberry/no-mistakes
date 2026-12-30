@@ -29,7 +29,7 @@ pub(crate) fn prepare_with_session(
             && rule
                 .options
                 .get("allowOnlyShrinks")
-                .and_then(serde_yaml::Value::as_bool)
+                .and_then(|value| value.as_bool())
                 == Some(true)
     });
     config.postgres_lock_inventory_configured_once = config

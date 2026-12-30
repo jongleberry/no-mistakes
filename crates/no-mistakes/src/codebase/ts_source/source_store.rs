@@ -35,6 +35,7 @@ pub use no_mistakes_ts_analysis::source_access::SourceReadOutcome;
 use read::once_lock_slot;
 pub(crate) use read::resolve_path_preserving_symlinks;
 use validation::ValidatedPathCache;
+pub(crate) use yaml::yaml_error_line;
 type JsonParseSlots = DashMap<PathBuf, Arc<OnceLock<JsonParseOutcome>>>;
 type YamlDocumentSlots = DashMap<(PathBuf, yaml::YamlProjection), Arc<OnceLock<yaml::CachedYaml>>>;
 /// Request-local inventory retaining successful reads and failures until drop.

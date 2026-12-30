@@ -1,5 +1,5 @@
 use super::*;
-use no_mistakes_core::config::v2::schema::{RuleDef, RuleScope};
+use no_mistakes_core::config::v2::schema::{RuleDef, RuleOptions, RuleScope};
 use no_mistakes_core::config::v2::{EffectiveRuleAnalysis, Effort, Unanalyzable};
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 
@@ -37,7 +37,7 @@ fn rule(
     RuleDef {
         rule: RULE_ID.into(),
         scope: Some(RuleScope::Repository),
-        options: serde_yaml::to_value(DeclaredPayloadCompatibilityOptions { contracts }).unwrap(),
+        options: RuleOptions::new(DeclaredPayloadCompatibilityOptions { contracts }).unwrap(),
         resolved_analysis: Some(EffectiveRuleAnalysis {
             effort,
             unanalyzable,

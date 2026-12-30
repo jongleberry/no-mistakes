@@ -1,0 +1,8 @@
+generatedSources:
+  - inputs: ["spec/*.json"]
+    outputs: [model.ts]
+tests:
+  jest:
+    configs: [jest.config.json]
+  vitest:
+    configs: [vitest.config.ts]

@@ -364,13 +364,11 @@ fn explicit_input_path_outside_root_and_in_skip_dir_is_still_evaluated() {
     let clean_root = fixture_dir("clean");
     let external_report = fixture_dir("main").join("licenses.json");
     let mut config = load_v2_config(&clean_root, Some(&config_file("default.yml"))).unwrap();
-    config.rules[0].options["inputPath"] =
-        serde_yaml::Value::String(external_report.to_string_lossy().into_owned());
+    config.rules[0].options["inputPath"] = external_report.to_string_lossy().into_owned().into();
     let external_findings = check(&clean_root, &config).unwrap();
     assert_eq!(external_findings.len(), 8);
 
-    config.rules[0].options["inputPath"] =
-        serde_yaml::Value::String("../main/licenses.json".to_owned());
+    config.rules[0].options["inputPath"] = "../main/licenses.json".into();
     let relative_external_findings = check(&clean_root, &config).unwrap();
     assert_eq!(relative_external_findings.len(), 8);
 
@@ -380,8 +378,7 @@ fn explicit_input_path_outside_root_and_in_skip_dir_is_still_evaluated() {
         .filesystem
         .skip_directories
         .push("main".to_owned());
-    skip_config.rules[0].options["inputPath"] =
-        serde_yaml::Value::String("main/licenses.json".to_owned());
+    skip_config.rules[0].options["inputPath"] = "main/licenses.json".into();
     let skip_findings = check(&parent_root, &skip_config).unwrap();
     assert_eq!(skip_findings.len(), 8);
 }

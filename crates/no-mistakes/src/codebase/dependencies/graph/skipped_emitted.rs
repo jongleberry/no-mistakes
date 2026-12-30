@@ -19,6 +19,47 @@ fn contains_sorted_path(paths: &[PathBuf], target: &Path) -> bool {
 }
 
 impl GraphFiles {
+    pub(crate) fn emitted_source_candidates(&self) -> std::borrow::Cow<'_, [PathBuf]> {
+        let SkippedCandidateSource::Deferred {
+            visible_paths,
+            skip_directories,
+            ..
+        } = &self.skipped.source
+        else {
+            return std::borrow::Cow::Borrowed(self.indexable());
+        };
+        let root = self.skipped.root.as_path();
+        let has_skipped_sources = self.skipped.candidate_dir_mask != 0
+            || self.skipped.withheld_build_output_mask != 0
+            || self.skipped.fixtures_outside_build_output;
+        let skipped = if has_skipped_sources {
+            crate::codebase::ts_source::discover_skipped_import_candidates(
+                root,
+                skip_directories,
+                true,
+                visible_paths,
+            )
+        } else {
+            Vec::new()
+        };
+        if skipped.is_empty() && skip_directories.is_empty() {
+            return std::borrow::Cow::Borrowed(self.indexable());
+        }
+        let skip_matcher = crate::codebase::ts_source::SkipDirMatcher::from_slice(skip_directories);
+        let mut sources: Vec<PathBuf> = self
+            .indexable()
+            .iter()
+            .filter(|path| {
+                skip_directories.is_empty() || !skip_matcher.matches(root, path, false)
+            })
+            .cloned()
+            .collect();
+        sources.extend(skipped);
+        crate::codebase::ts_source::sort_os_str_paths(&mut sources);
+        sources.dedup();
+        std::borrow::Cow::Owned(sources)
+    }
+
     /// Register emitted JS output paths for sources whose owning tsconfig
     /// declares both `rootDir` and `outDir`. Outputs under configured
     /// `skipDirectories` are dropped. Only outputs with no real file in the
@@ -43,8 +84,9 @@ impl GraphFiles {
             ),
         };
         let root = &self.skipped.root;
+        let source_candidates = self.emitted_source_candidates();
         let pairs: Vec<(PathBuf, PathBuf)> = catalog
-            .emitted_outputs(self.indexable())
+            .emitted_outputs(source_candidates.as_ref())
             .into_iter()
             .filter(|(_, out)| {
                 skip_directories.is_empty()

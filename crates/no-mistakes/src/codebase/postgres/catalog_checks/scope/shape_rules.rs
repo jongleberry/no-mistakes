@@ -50,7 +50,7 @@ pub(in crate::codebase::postgres::catalog_checks) fn report_incomplete(
                 && rule
                     .options
                     .get("allowEnumElements")
-                    .and_then(serde_yaml::Value::as_bool)
+                    .and_then(|value| value.as_bool())
                     .unwrap_or(false)));
     if unresolved_view_presence
         || ordering_partial
@@ -75,7 +75,7 @@ fn uncertain_type_checks(
             if rule
                 .options
                 .get("allowEnumElements")
-                .and_then(serde_yaml::Value::as_bool)
+                .and_then(|value| value.as_bool())
                 == Some(true) =>
         {
             true

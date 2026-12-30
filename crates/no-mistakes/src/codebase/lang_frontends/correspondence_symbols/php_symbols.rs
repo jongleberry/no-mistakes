@@ -1,5 +1,5 @@
 use super::{children, parsed, text, walk, SubjectSymbols};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::Node;
 
 mod events;
@@ -53,39 +53,49 @@ fn collect_namespace(
     symbols: &mut SubjectSymbols,
 ) {
     let mut events = events::Events::default();
-    let mut imported = BTreeMap::new();
+    let mut imports = values::PhpImports {
+        classes: BTreeMap::new(),
+        functions: BTreeMap::new(),
+        consts: BTreeSet::new(),
+    };
     for &node in nodes {
         if node.kind() == "namespace_use_declaration" {
-            values::imports(node, source, |is_value, alias, full| {
-                if is_value {
-                    symbols.php_value_imports.insert(full.to_ascii_lowercase());
-                } else {
+            values::imports(node, source, |kind, alias, full| match kind {
+                values::ImportKind::Function => {
+                    symbols
+                        .php_function_imports
+                        .insert(full.to_ascii_lowercase());
+                    imports.functions.insert(alias, full);
+                }
+                values::ImportKind::Const => {
+                    symbols.php_const_imports.insert(full);
+                    imports.consts.insert(alias);
+                }
+                values::ImportKind::Class => {
                     symbols.php_imports.insert(full.to_ascii_lowercase());
-                    imported.insert(alias, full);
+                    imports.classes.insert(alias, full);
                 }
             });
             continue;
         }
         if node.kind() == "class_declaration" {
-            laravel::record(node, namespace, source, &imported, symbols);
-            if let Some(class) = phpunit::class(node, namespace, source, &imported) {
+            laravel::record(node, namespace, source, &imports.classes, symbols);
+            if let Some(class) = phpunit::class(node, namespace, source, &imports.classes) {
                 symbols.php_classes.push(class);
             }
         }
         walk(node, |node| {
             if node.kind() == "scoped_call_expression" {
-                symbols
-                    .laravel_dispatches
-                    .extend(laravel::dispatch(node, source, namespace, &imported));
+                symbols.laravel_dispatches.extend(laravel::dispatch(
+                    node,
+                    source,
+                    namespace,
+                    &imports.classes,
+                ));
             }
-            events.record(node, source, namespace, &imported);
-            values::record_reference(
-                node,
-                source,
-                namespace,
-                &imported,
-                &mut symbols.php_value_references,
-            );
+            events.record(node, source, namespace, &imports.classes);
+            values::record_declarations(node, source, namespace, &imports.functions, symbols);
+            values::record_reference(node, source, namespace, &imports, symbols);
             if matches!(
                 node.kind(),
                 "class_declaration"
@@ -105,7 +115,7 @@ fn collect_namespace(
                     if !matches!(part.kind(), "name" | "qualified_name" | "relative_name") {
                         continue;
                     }
-                    let target = resolve_class(namespace, value, &imported);
+                    let target = resolve_class(namespace, value, &imports.classes);
                     symbols.php_imports.insert(target);
                 }
             }
@@ -129,11 +139,11 @@ fn collect_namespace(
             for name in names {
                 let value = text(name, source);
                 let reference = match name.kind() {
-                    "name" if !imported.contains_key(&value.to_ascii_lowercase()) => {
+                    "name" if !imports.classes.contains_key(&value.to_ascii_lowercase()) => {
                         Some(qualified(namespace, value))
                     }
                     "qualified_name" | "relative_name" => {
-                        Some(resolve_class(namespace, value, &imported))
+                        Some(resolve_class(namespace, value, &imports.classes))
                     }
                     _ => None,
                 };

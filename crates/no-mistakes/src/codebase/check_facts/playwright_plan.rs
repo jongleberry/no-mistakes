@@ -36,6 +36,37 @@ pub struct PlaywrightFactPlan {
     pub(crate) navigation_closure: bool,
 }
 
+impl PlaywrightFactPlan {
+    /// Playwright follows aliases below app and package roots. Keep this projection
+    /// local to Playwright so sibling reports retain their own ownership policy.
+    #[doc(hidden)]
+    pub fn configure_report_resolution(
+        &mut self,
+        root: &std::path::Path,
+        snapshot: &crate::codebase::ts_source::VisiblePathSnapshot,
+        workspace: Arc<crate::codebase::workspace_resolution::IndexedWorkspaceMap>,
+        catalog: Option<Arc<crate::codebase::ts_resolver::TsConfigCatalog>>,
+    ) {
+        let catalog = catalog
+            .filter(|catalog| catalog.is_forced())
+            .unwrap_or_else(|| {
+                let paths = snapshot.paths_for(root);
+                let sources = snapshot.source_store_for(root);
+                let catalog = crate::codebase::ts_resolver::CatalogBuilder::new(
+                    root,
+                    &[],
+                    &paths,
+                    Some(sources.as_ref()),
+                    Some(&workspace),
+                )
+                .with_visible_covering_ownership()
+                .build();
+                Arc::new(catalog)
+            });
+        self.configure_module_resolution_with_catalog(catalog, workspace, snapshot, root);
+    }
+}
+
 #[derive(Clone)]
 pub struct PlaywrightSourceFactPlan {
     pub app_source_files: Arc<crate::fx::PathSet>,

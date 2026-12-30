@@ -59,7 +59,7 @@ fn body_policy_yaml_probes_match_materialized_bodies_settings() {
         ("!advise null", true, true),
         ("!report null", true, false),
     ] {
-        let value: serde_yaml::Value =
+        let value: no_mistakes_core::config::v2::schema::RuleOptions =
             serde_yaml::from_str(&format!("materializedBodies: {name}")).unwrap();
         assert_eq!(
             no_mistakes_core::codebase::rules::postgres_bounded_statements::body_bounds_requested(
@@ -71,7 +71,8 @@ fn body_policy_yaml_probes_match_materialized_bodies_settings() {
         assert_eq!(super::body_advice_requested(&value), advice, "{name}");
     }
     for raw in ["{}", "materializedBodies: unexpected"] {
-        let value: serde_yaml::Value = serde_yaml::from_str(raw).unwrap();
+        let value: no_mistakes_core::config::v2::schema::RuleOptions =
+            serde_yaml::from_str(raw).unwrap();
         assert!(
             !no_mistakes_core::codebase::rules::postgres_bounded_statements::body_bounds_requested(
                 &value

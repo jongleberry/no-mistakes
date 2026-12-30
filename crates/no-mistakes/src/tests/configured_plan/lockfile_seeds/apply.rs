@@ -20,7 +20,8 @@ pub(in crate::tests::configured_plan) struct LockfileSeedSelection<'a> {
 
 /// Merge lockfile-seeded candidates into `selected_map` and `group_results`, or return
 /// a full-suite fallback plan when `global_config_fallback` is set and there are
-/// genuinely untraceable tooling deps.
+/// genuinely untraceable tooling deps. Gaps from `uv.lock`, `poetry.lock`, and
+/// `composer.lock` never return a full-suite plan.
 pub(in crate::tests::configured_plan) fn apply_lockfile_seeds(
     seed_result: LockfileSeedResult,
     application: LockfileSeedApplication<'_>,

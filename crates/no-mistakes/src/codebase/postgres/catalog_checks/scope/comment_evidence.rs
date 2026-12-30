@@ -4,9 +4,9 @@ use no_mistakes_postgres_engine::SchemaCoverageCategory as Category;
 pub(in crate::codebase::postgres::catalog_checks) fn checks(rule: &RuleDef, kind: &str) -> bool {
     rule.options
         .get("objects")
-        .and_then(serde_yaml::Value::as_sequence)
-        .map_or(kind == "table", |kinds| {
-            kinds.iter().any(|value| value.as_str() == Some(kind))
+        .and_then(|value| value.as_sequence())
+        .map_or(kind == "table", |mut kinds| {
+            kinds.any(|value| value.as_str() == Some(kind))
         })
 }
 

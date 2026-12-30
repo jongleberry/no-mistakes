@@ -1,0 +1,26 @@
+use super::check_json_case::case;
+use super::check_json_snapshot::assert_saved_fixture;
+
+#[test]
+fn review_8908_rule_reports() {
+    let cases = ["20", "98", "135", "136", "142", "205", "283"].map(|row| {
+        case(
+            row,
+            &format!("test-cases/codebase-analysis/review-{row}/fixture"),
+            ".no-mistakes.yml",
+        )
+    });
+    assert_saved_fixture("review_8908", &cases);
+}
+
+#[test]
+fn review_8908_terraform_references() {
+    let cases = ["conditional", "direct"].map(|name| {
+        case(
+            name,
+            "test-cases/rules/csp-allowed-origins/fixture/report-only",
+            &format!("{name}.yml"),
+        )
+    });
+    assert_saved_fixture("review_8908_terraform", &cases);
+}

@@ -41,12 +41,7 @@ impl<'a> LinkedPatterns<'a> {
         if expressions.is_empty() || links.directory_links.is_empty() {
             return Ok(result);
         }
-        let mut directories: Vec<_> = links
-            .links
-            .iter()
-            .filter(|(link, _)| links.directory_links.contains(*link))
-            .collect();
-        directories.sort_unstable();
+        let directories = links.sorted_directories();
         // Build one DFA per expression so independent **/<name>/** patterns
         // never multiply into one oversized automaton, then walk their state
         // tuple together so exclusions distinguish links to the same target.
@@ -143,3 +138,24 @@ impl<'a> LinkedPatterns<'a> {
 #[cfg(test)]
 #[path = "linked_patterns_tests.rs"]
 mod tests;
+
+impl LinkedInputs {
+    pub(super) fn sorted_directories(&self) -> Vec<(&PathBuf, &PathBuf)> {
+        #[cfg(any(test, feature = "test-instrumentation"))]
+        probe::DIRECTORY_SORTS.with(|count| count.set(count.get() + 1));
+        let mut directories: Vec<_> = self
+            .links
+            .iter()
+            .filter(|(link, _)| self.directory_links.contains(*link))
+            .collect();
+        directories.sort_unstable();
+        directories
+    }
+}
+
+#[path = "linked_aliases.rs"]
+mod aliases;
+
+#[cfg(any(test, feature = "test-instrumentation"))]
+#[path = "linked_alias_probe.rs"]
+mod probe;

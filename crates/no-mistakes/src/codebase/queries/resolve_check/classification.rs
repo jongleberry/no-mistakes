@@ -7,16 +7,6 @@ use crate::codebase::ts_source::{facts::TsFileFacts, SourceStore};
 use crate::codebase::workspace_resolution::IndexedWorkspaceMap;
 use std::path::Path;
 
-pub(super) fn kind_str(kind: ImportKind) -> &'static str {
-    match kind {
-        ImportKind::Static => "static",
-        ImportKind::Type => "type",
-        ImportKind::Dynamic => "dynamic",
-        ImportKind::Require => "require",
-        ImportKind::RequireResolve => "require-resolve",
-    }
-}
-
 include!("importer.rs");
 
 /// Both standalone and prepared reports resolve the same collected facts.
@@ -30,25 +20,12 @@ pub(super) fn classify(
     visible: &dyn VisiblePathLookup,
 ) -> ImportRow {
     if imp.computed {
-        return ImportRow {
-            specifier: source.to_owned(),
-            kind: kind_str(imp.kind),
-            status: Status::Unresolved,
-            resolved: None,
-            computed: true,
-            ignored_by: None,
-            candidates: Vec::new(),
-        };
+        return computed(source, imp.kind);
     }
     let specifier = imp.specifier.as_str();
     let equals = equals_index.is_some();
-    let ambient = equals_index.is_some_and(|index| {
-        importer
-            .facts
-            .namespaces
-            .ambient_import_equals
-            .contains(&index)
-    });
+    let ambient_imports = &importer.facts.namespaces.ambient_import_equals;
+    let ambient = equals_index.is_some_and(|index| ambient_imports.contains(&index));
     let erased = ambient || importer.is_erased(imp, equals);
     let operation = if equals {
         ImportKind::Require
@@ -71,10 +48,7 @@ pub(super) fn classify(
     // An alias with a file comes before a workspace package of the same name.
     // Workspace targets use the graph's visible projection.
     let answers = |path: &&Path| !is_declaration_file(path) || erased;
-    // A declaration file answers only an erased import, so a value load whose
-    // TypeScript target is a declaration still needs the runtime entry that
-    // carries the implementation. The fallback cannot leak a mode-inconsistent
-    // answer: it fires only when TypeScript resolution did select the package.
+    // Only fall back to the runtime entry if TypeScript selected this package.
     let typescript_owned = erased || matches!(imp.kind, ImportKind::Static | ImportKind::Type);
     let selected = classification.resolver_path();
     let runtime = classification.workspace_path().filter(answers);
@@ -85,11 +59,7 @@ pub(super) fn classify(
     } else {
         runtime
     };
-    let ambiguous_export = erased
-        && !ambient
-        && imp.kind != ImportKind::Type
-        && !is_declaration_file(importer.file)
-        && importer.facts.erased_imports.exported_alias(specifier)
+    let ambiguous_export = importer.ambiguous_export(imp, erased, ambient)
         && target_path.is_some_and(is_declaration_file);
     let status = if ambiguous_export {
         Status::UnknownAlias
@@ -117,8 +87,10 @@ pub(super) fn classify(
         } else {
             Status::Unresolved
         }
-    } else if resolver.matches_alias(specifier)
-        && !is_provided_without_alias(specifier, importer.file, workspace, importer.sources)
+    } else if (!erased
+        && resolver.rejects_runtime_subpath(specifier, importer.file, importer.sources))
+        || (resolver.matches_alias(specifier)
+            && !is_provided_without_alias(specifier, importer.file, workspace, importer.sources))
     {
         Status::Unresolved
     } else {
@@ -192,18 +164,32 @@ pub(super) fn unresolved_glob_alias_rows(
         })
         .filter(|(_, input)| !resolver.matches_alias(input.strip_prefix('!').unwrap_or(input)))
         .filter(|(line, input)| seen.insert((*line, input.as_str())))
-        .map(|(_, input)| ImportRow {
-            specifier: input.clone(),
-            kind: kind_str(ImportKind::Dynamic),
-            status: Status::Unresolved,
-            resolved: None,
-            computed: true,
-            ignored_by: None,
-            candidates: Vec::new(),
-        })
+        .map(|(_, input)| computed(input, ImportKind::Dynamic))
         .collect()
 }
 
 #[cfg(test)]
 #[path = "classification_tests.rs"]
 mod classification_tests;
+
+fn computed(specifier: &str, kind: ImportKind) -> ImportRow {
+    ImportRow {
+        specifier: specifier.to_owned(),
+        kind: kind_str(kind),
+        status: Status::Unresolved,
+        resolved: None,
+        computed: true,
+        ignored_by: None,
+        candidates: Vec::new(),
+    }
+}
+
+pub(super) fn kind_str(kind: ImportKind) -> &'static str {
+    match kind {
+        ImportKind::Static => "static",
+        ImportKind::Type => "type",
+        ImportKind::Dynamic => "dynamic",
+        ImportKind::Require => "require",
+        ImportKind::RequireResolve => "require-resolve",
+    }
+}

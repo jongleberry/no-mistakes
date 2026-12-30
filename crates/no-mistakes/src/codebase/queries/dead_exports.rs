@@ -1,7 +1,5 @@
 use super::render::{render, resolve_format, to_json};
-use super::reverse::{
-    build_reverse_analysis, direct_importer_paths, export_importer_paths, find_export,
-};
+use super::reverse::{direct_importer_paths, export_importer_paths, find_export};
 use super::shared::{rel_str, resolve_target_with_config};
 use crate::codebase::ts_symbols::Export;
 use anyhow::{Context, Result};
@@ -15,6 +13,7 @@ mod framework;
 mod language;
 mod next;
 mod render;
+mod vite;
 pub use args::DeadExportsArgs;
 pub use language::language_report_with_prepared;
 
@@ -77,7 +76,7 @@ fn compute_with_config(
         Some(&source),
         &v2_config.generated_sources,
     );
-    let analysis = build_reverse_analysis(&target)?;
+    let (analysis, vitest) = framework::analyze(&target, &v2_config)?;
     let symbols = analysis.symbols(&target)?;
     // Each entry pairs the display name with the matching export (when one
     // exists), so default and `export *` rows are looked up correctly even when
@@ -93,10 +92,6 @@ fn compute_with_config(
             .map(|name| (name.clone(), find_export(&symbols, name)))
             .collect()
     };
-    let vitest_active = entries
-        .iter()
-        .any(|(_, export)| export.is_some_and(next::is_default_value))
-        && framework::vitest_config(&target, &v2_config, &analysis.tsconfig_catalog);
     let mut results: Vec<DeadResult> = entries
         .iter()
         .map(|(name, export)| {
@@ -121,13 +116,22 @@ fn compute_with_config(
             }
             Ok(DeadResult {
                 reason: (*export).and_then(|export| {
-                    next::contract(&target, export)
-                        .or_else(|| framework::contract(&target, export, &v2_config, vitest_active))
+                    next::contract(&target, export).or_else(|| {
+                        framework::contract(
+                            &target,
+                            export,
+                            &v2_config,
+                            vitest == framework::Selection::Active,
+                        )
+                    })
                 }),
                 name: name.clone(),
                 referenced: !importers.is_empty(),
                 importer_count: importers.len(),
-                uncertain: export.is_none() && importers.is_empty(),
+                uncertain: importers.is_empty()
+                    && (export.is_none()
+                        || (vitest == framework::Selection::Unknown
+                            && export.is_some_and(next::is_default_value))),
                 generated,
             })
         })

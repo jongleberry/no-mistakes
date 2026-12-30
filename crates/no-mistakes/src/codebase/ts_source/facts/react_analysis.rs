@@ -20,6 +20,8 @@ pub struct ServerRouteClientBoundaryFacts {
     pub mvc_attribute_lines: Vec<usize>,
     pub has_server_route_shape: bool,
     pub client_call_lines: Vec<usize>,
+    pub default_client: Option<bool>,
+    pub pending_clients: Vec<(usize, String)>,
     pub disabled: bool,
 }
 

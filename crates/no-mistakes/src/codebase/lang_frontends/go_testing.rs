@@ -117,7 +117,7 @@ fn testing_parameter(
 // Go only runs examples whose final comment group specifies expected output.
 fn has_output(body: Node<'_>, source: &str) -> bool {
     let mut cursor = body.walk();
-    let mut output = false;
+    let mut output = None;
     let mut previous = None;
     // Traverse leaves in source order, including comments nested in blocks.
     // Statements end a group but only a later comment can replace its result.
@@ -128,26 +128,32 @@ fn has_output(body: Node<'_>, source: &str) -> bool {
         let child = cursor.node();
         if child.kind() == "comment" {
             if previous != Some(child.start_position().row) {
-                output = output_marker(&source[child.byte_range()]);
+                output = None;
             }
+            // Go removes leading empty lines from the final comment group.
+            output = output.or_else(|| output_marker(&source[child.byte_range()]));
             previous = Some(child.end_position().row + 1);
         } else {
             previous = None;
         }
         while !cursor.goto_next_sibling() {
             if !cursor.goto_parent() {
-                return output;
+                return output.unwrap_or(false);
             }
         }
     }
 }
 
-fn output_marker(comment: &str) -> bool {
+fn output_marker(comment: &str) -> Option<bool> {
     let text = comment
         .strip_prefix("//")
-        .or_else(|| comment.strip_prefix("/*"))
+        .or_else(|| {
+            comment
+                .strip_prefix("/*")
+                .and_then(|body| body.strip_suffix("*/"))
+        })
         .unwrap_or(comment)
         .trim_start()
         .to_ascii_lowercase();
-    text.starts_with("output:") || text.starts_with("unordered output:")
+    (!text.is_empty()).then(|| text.starts_with("output:") || text.starts_with("unordered output:"))
 }

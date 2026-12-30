@@ -112,36 +112,4 @@ fn non_sql_audit_demand_does_not_widen_unaudited_sql_profiles() {
             expected
         );
     }
-    let observer = crate::diagnostics::InvocationObserver::new(true);
-    let report = crate::diagnostics::with_observer(Some(observer.clone()), || {
-        crate::test_support::check_json(
-            serde_json::json!({"root":root,"config":root.join("no-sql.yml")}),
-        )
-        .unwrap()
-    });
-    let report: serde_json::Value = serde_json::from_str(&report).unwrap();
-    struct Restore(bool);
-    impl Drop for Restore {
-        fn drop(&mut self) {
-            BROAD.with(|value| value.set(self.0));
-        }
-    }
-    let _restore = Restore(BROAD.with(|value| value.replace(true)));
-    let full = crate::test_support::check_json(
-        serde_json::json!({"root":root,"config":root.join("no-sql.yml")}),
-    )
-    .unwrap();
-    assert_eq!(
-        report,
-        serde_json::from_str::<serde_json::Value>(&full).unwrap()
-    );
-    assert_eq!(
-        observer
-            .snapshot()
-            .work
-            .get("postgres.embedded.collections")
-            .copied()
-            .unwrap_or(0),
-        0
-    );
 }

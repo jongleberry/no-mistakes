@@ -136,7 +136,7 @@ impl FlowIndex {
         let state = self.mutations.entry(key).or_default();
         let response = self.calls.entry(key).or_default();
         if field == "Items" {
-            state.pending_items |= state.read & CURSOR == 0;
+            state.read_items();
             response.ambiguous_items |= state.read & CURSOR == 0
                 && state.possible_cursor_strip
                 && state.attempted_cursor_read;

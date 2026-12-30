@@ -22,19 +22,26 @@ fn resolve_calls(
         return matches;
     };
     let mut polymorphic = None;
+    let intercepted = intercepted_classes(facts);
     for call in calls {
         let resolution = match call.owner.as_ref() {
             Some(owner) => match resolve_type(facts, &call.file, owner) {
                 Some(class) => {
-                    let uncertain = if matches!(owner, PythonTypeRef::Constructed(_)) {
-                        constructor_replacement_uncertain(facts, &class, c3_cache)
-                    } else {
-                        polymorphic
-                            .get_or_insert_with(|| {
-                                overridden_receivers(facts, &target.method, c3_cache)
-                            })
-                            .contains(&class)
-                    };
+                    let uncertain = intercepted.contains(&class)
+                        || if matches!(owner, PythonTypeRef::Constructed(_)) {
+                            constructor_replacement_uncertain(facts, &class, c3_cache)
+                        } else {
+                            polymorphic
+                                .get_or_insert_with(|| {
+                                    overridden_receivers(
+                                        facts,
+                                        &target.method,
+                                        c3_cache,
+                                        &intercepted,
+                                    )
+                                })
+                                .contains(&class)
+                        };
                     if uncertain {
                         MethodResolution::Unknown
                     } else {
@@ -119,6 +126,7 @@ fn overridden_receivers(
     facts: &LangFactMap,
     method: &str,
     cache: &mut C3Cache,
+    intercepted: &BTreeSet<PythonClassId>,
 ) -> BTreeSet<PythonClassId> {
     let mut changed = BTreeSet::new();
     let mut incomplete = Vec::new();
@@ -127,12 +135,14 @@ fn overridden_receivers(
             continue;
         }
         let Some(order) = c3_linearization(facts, id, &mut Vec::new(), cache) else {
-            // A sole, unchanged parent cannot introduce a new dispatch path.
+            // The class still precedes its bases for its own definitions.
+            // Only flag ancestors whose dispatch this subclass may change.
             if class.unknown_bases
                 || class.bases.len() > 1
                 || class.methods.contains(method)
                 || class.unknown_methods.contains(method)
                 || dynamic_lookup(class)
+                || intercepted.contains(id)
             {
                 incomplete.push((&id.file, class));
             }
@@ -140,7 +150,7 @@ fn overridden_receivers(
         };
         let dispatch = resolve_method(facts, id, method, cache);
         for base in order.into_iter().skip(1).filter(|base| !is_object(base)) {
-            if resolve_method(facts, &base, method, cache) != dispatch {
+            if intercepted.contains(id) || resolve_method(facts, &base, method, cache) != dispatch {
                 changed.insert(base);
             }
         }

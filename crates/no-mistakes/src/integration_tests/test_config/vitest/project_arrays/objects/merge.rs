@@ -27,9 +27,16 @@ pub(super) fn merge_options(base: &mut Options, next: Options) {
     if next.name.is_some() {
         base.name = next.name;
     }
-    if next.root.is_some() || next.unread_root {
-        base.root = next.root;
-        base.unread_root = next.unread_root;
+    if next.nested_test_scope {
+        base.clear_test_root();
+    }
+    if let Some((outer, unread)) = next.shadowed_root {
+        if outer.is_some() || unread {
+            base.set_root(false, (outer, unread));
+        }
+        base.set_root(true, (next.root, next.unread_root));
+    } else if next.root.is_some() || next.unread_root {
+        base.set_root(false, (next.root, next.unread_root));
     }
     if next.include.is_some() {
         base.include = next.include;
@@ -74,4 +81,37 @@ pub(super) fn merge_options(base: &mut Options, next: Options) {
     base.hidden_fields |= next.hidden_fields;
     base.hidden_root |= next.hidden_root;
     base.replaced_fields |= next.replaced_fields;
+}
+
+impl Options {
+    // Keep the outer root (including an unread value) while test.root wins.
+    // An undefined test.root is absent, so it clears any earlier nested value
+    // and leaves the outer root visible. A shallow replacement of test does too.
+    pub(super) fn set_root(
+        &mut self,
+        nested: bool,
+        (root, unread): (Option<std::path::PathBuf>, bool),
+    ) {
+        if nested {
+            if root.is_none() && !unread {
+                self.clear_test_root();
+                return;
+            }
+            if self.shadowed_root.is_none() {
+                self.shadowed_root = Some((self.root.take(), self.unread_root));
+            }
+        } else if let Some(outer) = &mut self.shadowed_root {
+            *outer = (root, unread);
+            return;
+        }
+        self.root = root;
+        self.unread_root = unread;
+    }
+
+    pub(super) fn clear_test_root(&mut self) {
+        if let Some((root, unread)) = self.shadowed_root.take() {
+            self.root = root;
+            self.unread_root = unread;
+        }
+    }
 }

@@ -127,7 +127,8 @@ fn unread_settings_stay_quiet_when_no_match_is_lost() {
     assert_eq!(report.get("warnings"), None, "{report}");
 
     let plan = plan(".no-mistakes.yml");
-    assert_eq!(plan["warnings"], json!([]), "{plan}");
+    assert_eq!(plan["warnings"].as_array().unwrap().len(), 1, "{plan}");
+    assert_eq!(plan["warnings"][0]["type"], "playwright-storage-state-unresolved");
 }
 
 #[test]

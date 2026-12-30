@@ -72,13 +72,16 @@ impl FlowIndex {
         self.visit_for_statement_left(&stmt.left);
         self.visit_expression(&stmt.right);
         self.record_chunk_binding(&stmt.left);
+        let iterable = unwrap_ast(&stmt.right);
+        let nonempty = matches!(iterable, Expression::ArrayExpression(a)
+            if a.elements.iter().any(|item| !matches!(item, ArrayExpressionElement::SpreadElement(_))));
+        if !nonempty {
+            self.save_cursor_exit();
+        }
         self.visit_statement(&stmt.body);
         self.finish_loop(&stmt.body, None, None);
         self.pop();
-        let iterable = unwrap_ast(&stmt.right);
         if !matches!(iterable, Expression::ArrayExpression(a) if a.elements.is_empty()) {
-            let nonempty = matches!(iterable, Expression::ArrayExpression(a)
-                if a.elements.iter().any(|item| !matches!(item, ArrayExpressionElement::SpreadElement(_))));
             self.complete_child(nonempty, super::retry_paths::direct_target(&stmt.body));
         }
         self.current = outer;

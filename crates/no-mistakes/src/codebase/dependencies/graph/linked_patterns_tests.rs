@@ -149,3 +149,34 @@ fn directory_aliases_keeps_distinct_classifier_segments_under_src_root() {
         "{aliases:?}"
     );
 }
+
+#[test]
+fn inventory_aliases_sort_links_once_and_keep_file_order() {
+    let root = PathBuf::from("/repo");
+    let shared = root.join("shared");
+    let link = root.join("alias");
+    let mut links = fx_map();
+    links.insert(link.clone(), shared.clone());
+    let inputs = LinkedInputs {
+        root,
+        links,
+        directory_links: [link.clone()].into_iter().collect(),
+        skip: Vec::new(),
+    };
+    let files = [shared.join("z.py"), shared.join("a.py")];
+    super::probe::DIRECTORY_SORTS.set(0);
+    let aliases: Vec<_> = inputs.aliases_for_files(&files).collect();
+    assert_eq!(aliases, [link.join("z.py"), link.join("a.py")]);
+    assert_eq!(super::probe::DIRECTORY_SORTS.get(), 1);
+
+    super::probe::DIRECTORY_SORTS.set(0);
+    let visible = inputs.collect_visible_aliases(&files, || {});
+    assert_eq!(
+        visible
+            .into_iter()
+            .map(|entry| entry.alias)
+            .collect::<Vec<_>>(),
+        aliases
+    );
+    assert_eq!(super::probe::DIRECTORY_SORTS.get(), 1);
+}

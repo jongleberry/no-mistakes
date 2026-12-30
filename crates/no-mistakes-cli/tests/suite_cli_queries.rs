@@ -284,3 +284,7 @@ fn structured_dependents_keep_selectors_with_their_files() {
     let report: serde_json::Value = serde_json::from_str(&json).unwrap();
     assert_eq!(report["roots"], serde_json::json!(["a.mjs#a", "b.mjs#b"]));
 }
+
+// Regressions across graph queries and import resolution.
+#[path = "cli_review_8908.rs"]
+mod cli_review_8908;

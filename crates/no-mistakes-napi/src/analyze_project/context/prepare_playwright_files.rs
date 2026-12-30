@@ -14,8 +14,8 @@ fn merge_playwright_fact_files(
     }
     if let Some(plan) = &mut playwright_fact_plan {
         // A prepared Playwright check already owns the resolver used by its report views.
-        // Graph-only check plans can carry the traversal's rooted catalog instead.
-        if !playwright.is_empty() && check.is_none_or(|check| check.prepared.playwright.is_none()) {
+        // Graph-only checks need the same alias ownership with or without a sibling report.
+        if check.is_none_or(|check| check.prepared.playwright.is_none()) {
             plan.configure_report_resolution(
                 traversal.root(),
                 traversal.visible_paths(),

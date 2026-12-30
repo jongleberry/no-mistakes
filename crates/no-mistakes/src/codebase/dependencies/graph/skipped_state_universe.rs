@@ -38,6 +38,8 @@ impl GraphFiles {
             return;
         }
         ordinary.canonical_visible.bump_universe();
+        // Another ordinary link may still own the same real path.
+        ordinary.scoped_visible.take();
         self.skipped.root = discovery.skipped.root.clone();
         self.skipped.candidate_dir_mask = discovery.candidate_dir_mask();
         self.skipped.emitted = discovery.skipped.emitted.clone();
@@ -130,6 +132,16 @@ impl GraphFiles {
         universe.visible = visible;
         universe.indexable = std::sync::Arc::new(indexable);
         universe.canonical_visible.bump_universe();
+        if let Some(prepared) = universe.scoped_visible.get_mut() {
+            // Preserve the ordinary tier and normalize only newly admitted files.
+            std::sync::Arc::make_mut(prepared).extend(
+                crate::codebase::ts_resolver::normalized_visible_path_set(files.iter().cloned()),
+            );
+        }
         universe
     }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "skipped_state_universe_tests.rs"]
+mod linked_admission;

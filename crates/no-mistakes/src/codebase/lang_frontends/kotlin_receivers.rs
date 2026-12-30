@@ -62,6 +62,12 @@ fn declaration(node: Node<'_>, source: &str, symbols: &mut KotlinSymbols) {
 pub(super) fn collect(node: Node<'_>, source: &str, symbols: &mut KotlinSymbols) {
     match node.kind() {
         "function_declaration" | "property_declaration" => declaration(node, source, symbols),
+        "multi_variable_declaration" => components(node, source, symbols),
+        "string_content" if text(node, source) == "$" => {
+            if let Some(label) = template_label(node, source) {
+                symbols.accesses.insert(label.to_owned());
+            }
+        }
         "identifier" if expression_name(node) => {
             symbols.accesses.insert(text(node, source).to_owned());
         }
@@ -109,6 +115,11 @@ fn operators(node: Node<'_>) -> &'static [&'static str] {
             let op = node.child_by_field_name("operator").map(|n| n.kind());
             operator_names(op, node.kind() == "unary_expression")
         }
+        "for_statement" => &["iterator", "hasNext", "next"],
+        "property_delegate" if node.parent().is_some_and(|p| has_token(p, "var")) => {
+            &["provideDelegate", "getValue", "setValue"]
+        }
+        "property_delegate" => &["provideDelegate", "getValue"],
         "in_expression" | "range_test" => &["contains"],
         "range_expression" if has_token(node, "..<") => &["rangeUntil"],
         "range_expression" => &["rangeTo"],
@@ -137,5 +148,32 @@ fn operator_names(op: Option<&str>, unary: bool) -> &'static [&'static str] {
         Some("!") => &["not"],
         Some("<" | ">" | "<=" | ">=") => &["compareTo"],
         _ => &[],
+    }
+}
+
+// The grammar can emit two string_content tokens for a short template.
+// Only inspect the token after an unescaped dollar. Braced expressions
+// and raw string interpolations already have their own expression nodes.
+fn template_label<'a>(node: Node<'_>, source: &'a str) -> Option<&'a str> {
+    static LABEL: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+    let next = node
+        .next_named_sibling()
+        .filter(|n| n.kind() == "string_content")?;
+    LABEL
+        .get_or_init(|| regex::Regex::new(r"^(?:[\p{L}_][\p{L}_\p{Nd}]*|`[^`\r\n]+`)").unwrap())
+        .find(text(next, source))
+        .map(|m| m.as_str())
+}
+
+fn components(node: Node<'_>, source: &str, symbols: &mut KotlinSymbols) {
+    for (index, binding) in named_children(node)
+        .into_iter()
+        .filter(|n| n.kind() == "variable_declaration")
+        .enumerate()
+    {
+        // An underscore consumes a position without calling that component.
+        if identifier(binding, source) != Some("_") {
+            symbols.accesses.insert(format!("component{}", index + 1));
+        }
     }
 }

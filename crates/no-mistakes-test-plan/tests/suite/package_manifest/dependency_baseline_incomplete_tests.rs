@@ -22,7 +22,7 @@ fn upgraded_fixture() -> (tempfile::TempDir, PathBuf) {
 }
 
 fn plan(root: &Path, base: Option<&str>) -> no_mistakes_core::tests::TestPlan {
-    no_mistakes_core::tests::plan::detailed_plan(&PlanArgs {
+    no_mistakes_test_plan::plan::detailed_plan(&PlanArgs {
         framework: Some(TestFramework::Vitest),
         root: root.to_path_buf(),
         config: None,

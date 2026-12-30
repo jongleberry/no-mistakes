@@ -7,7 +7,7 @@ use std::path::Path;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod assignment_tests;
-mod ast;
+pub(super) mod ast;
 mod ast_extract;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod extglob_tests;

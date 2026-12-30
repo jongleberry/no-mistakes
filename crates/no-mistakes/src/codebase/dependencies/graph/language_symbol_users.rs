@@ -1,5 +1,8 @@
 impl DepGraph {
-    pub(crate) fn java_module_files(&self, name: &str) -> impl Iterator<Item = &Path> {
+    pub fn possible_kotlin_callers(&self, path: &Path) -> impl Iterator<Item = &PathBuf> {
+        self.language_symbols.as_ref().and_then(|facts| facts.kotlin_callers(path)).into_iter().flatten()
+    }
+    pub fn java_module_files(&self, name: &str) -> impl Iterator<Item = &Path> {
         self.language_symbols.as_ref()
             .and_then(|facts| facts.java.files_by_module.get(name))
             .into_iter()

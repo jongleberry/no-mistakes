@@ -3,7 +3,7 @@ use crate::codebase::dotnet::DotnetFactMap;
 use crate::codebase::ts_source::relative_slash_path;
 use std::path::Path;
 
-pub(crate) fn evaluation(
+pub fn evaluation(
     root: &Path,
     sources: &crate::codebase::ts_source::SourceStore,
     facts: &DotnetFactMap,
@@ -33,7 +33,7 @@ pub(crate) fn extend(warnings: &mut Vec<Warning>, root: &Path, facts: &DotnetFac
     extend_with_files(warnings, root, facts, Default::default());
 }
 
-pub(in crate::tests) fn extend_with_files(
+pub fn extend_with_files(
     warnings: &mut Vec<Warning>,
     root: &Path,
     facts: &DotnetFactMap,
@@ -91,7 +91,7 @@ pub(in crate::tests) fn extend_with_files(
     }
 }
 
-pub(super) fn copied_inputs(
+pub fn copied_inputs(
     warnings: &mut Vec<Warning>,
     root: &Path,
     facts: &DotnetFactMap,

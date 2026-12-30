@@ -1,5 +1,23 @@
 use super::{object_identifier, CallExpression, Expression, Framework, ServerRouteVisitor};
 impl ServerRouteVisitor<'_> {
+    // Only follow methods that return the Express receiver. A one-argument
+    // app.get reads a setting, so subsequent calls belong to the returned value.
+    pub(super) fn express_chain_owner(&self, mut object: &Expression<'_>) -> Option<String> {
+        while let Expression::CallExpression(call) = object.get_inner_expression() {
+            let Expression::StaticMemberExpression(member) = &call.callee else {
+                return None;
+            };
+            let name = member.property.name.as_str();
+            let registration = super::VERBS.contains(&name) && call.arguments.len() >= 2;
+            if !registration && !matches!(name, "use" | "disable" | "enable") {
+                return None;
+            }
+            object = &member.object;
+        }
+        let binding = object_identifier(object)?;
+        (self.framework_for(&binding) == Framework::Express).then_some(binding)
+    }
+
     pub(super) fn record_chain(
         &mut self,
         call: &CallExpression<'_>,

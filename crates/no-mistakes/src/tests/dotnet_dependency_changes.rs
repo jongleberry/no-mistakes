@@ -22,10 +22,10 @@ pub(crate) struct DotnetDependencyArtifact {
     pub(crate) owning_project: Option<PathBuf>,
 }
 #[derive(Clone, Default)]
-pub(crate) struct DotnetDependencyAnalysis {
+pub struct DotnetDependencyAnalysis {
     pub(crate) artifacts: Vec<DotnetDependencyArtifact>,
-    pub(crate) warnings: Vec<Warning>,
-    pub(crate) fallback_triggered: bool,
+    pub warnings: Vec<Warning>,
+    pub fallback_triggered: bool,
     handled: HashSet<PathBuf>,
 }
 impl DotnetDependencyAnalysis {

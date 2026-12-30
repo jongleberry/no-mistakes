@@ -146,8 +146,10 @@ fn collect_independent_core_edges(
     let mut edge_roles = imports.edge_roles;
     merge_edge_roles_map(&mut edge_roles, workspace_edges.1);
     merge_edge_roles_map(&mut edge_roles, assets.1);
-    for (path, specifiers) in tests.manual_mocks {
-        import_targets.entry(path).or_default().manual_mocks = specifiers;
+    for (path, specifiers, lines) in tests.manual_mocks {
+        let entry = import_targets.entry(path).or_default();
+        entry.manual_mocks = specifiers;
+        entry.unknown_mock_lines = lines;
     }
     let emitted_outputs = traced_parallel_edges(observer, "graph.emitted_outputs", || {
         collect_emitted_output_edges(edge_inputs)

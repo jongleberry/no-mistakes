@@ -119,7 +119,7 @@ fn changed_php_helper_selects_the_test_that_uses_it() {
     );
     assert_eq!(
         output.lines().collect::<Vec<_>>(),
-        [changed, "tests/Unit/CartTest.php"]
+        ["tests/Unit/CartTest.php"]
     );
 }
 

@@ -1,0 +1,10 @@
+tests:
+  go:
+    modules: [app, unused]
+testPlan:
+  go:
+    environments:
+      ci:
+        unaccountedChangedFilesFallback: true
+        groups:
+          - type: dependencies

@@ -18,7 +18,8 @@ use std::path::Path;
 
 /// An assigned `rootDir` is only marked as unread: a plan keeps the folder that it has.
 const ROOT_DIR: &str = "rootDir";
-const KEYS: [&str; 7] = [
+const KEYS: [&str; 8] = [
+    "moduleNameMapper",
     "testMatch",
     "testRegex",
     "setupFiles",
@@ -53,8 +54,14 @@ pub(super) fn apply(
             continue;
         };
         if let Some(key) = option_key(member).filter(|key| *key != ROOT_DIR) {
-            let mut one = JestRawOptions::default();
             let value = shared::expression_value(&assignment.right, bindings);
+            // A mapper assignment replaces the entire ordered map, including an empty one.
+            if key == "moduleNameMapper" {
+                apply_property(key, value, bindings, source, scope, options)?;
+                applied.insert(assignment.span.start);
+                continue;
+            }
+            let mut one = JestRawOptions::default();
             apply_property(key, value, bindings, source, scope, &mut one)?;
             if one.test_match_has_dynamic || one.test_regex_has_dynamic {
                 one.widen_for_plan = true;
@@ -144,7 +151,8 @@ impl<'a> Visit<'a> for Others<'_> {
             let name = member.static_property_name();
             self.changed |= name.is_some_and(|name| name == "projects" || name == "roots")
                 && is_config(member.object(), self.names);
-            let key = option_key(member);
+            let key = option_key(member)
+                .filter(|key| *key != "moduleNameMapper" || is_config(member.object(), self.names));
             let computed =
                 member.static_property_name().is_none() && is_config(member.object(), self.names);
             if (key.is_some() || computed) && !self.applied.contains(&assignment.span.start) {

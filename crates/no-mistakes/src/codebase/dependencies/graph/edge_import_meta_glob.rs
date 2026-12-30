@@ -41,6 +41,20 @@ impl<'a> From<&GraphEdgeBuildInputs<'a>> for GlobMatchInputs<'a> {
     }
 }
 
+fn failed_linked_glob(
+    glob: &no_mistakes_ts_facts::extract::ImportMetaGlob,
+    import_name: Option<&str>,
+) -> no_mistakes_ts_facts::extract::ComputedGlob {
+    no_mistakes_ts_facts::extract::ComputedGlob {
+        line: glob.line,
+        specifier: String::new(),
+        patterns: glob.patterns.clone(),
+        rooted: false,
+        import_name: import_name.map(str::to_owned),
+        asset_query: glob.asset_query,
+    }
+}
+
 include!("edge_import_meta_glob_targets.rs");
 
 fn append_glob_edges(
@@ -83,13 +97,17 @@ struct GlobRule {
     negative: bool,
 }
 
+impl GlobRule {
+    fn matches(&self, target: &Path, exhaustive: bool) -> bool {
+        target.strip_prefix(&self.base).is_ok_and(|relative| self.matcher.matches(relative, exhaustive))
+    }
+}
+
 fn glob_includes(rules: &[GlobRule], target: &Path, exhaustive: bool) -> bool {
     let mut included = false;
     for rule in rules {
         // Vite's ignore list skips dot files exactly as its positive patterns do.
-        if target
-            .strip_prefix(&rule.base)
-            .is_ok_and(|relative| rule.matcher.matches(relative, exhaustive))
+        if rule.matches(target, exhaustive)
         {
             if rule.negative {
                 return false;

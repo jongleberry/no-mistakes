@@ -10,10 +10,10 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 #[derive(Clone, Default)]
-pub(crate) struct SwiftResolvedAnalysis {
+pub struct SwiftResolvedAnalysis {
     pub(crate) seeds: Vec<(PathBuf, PathBuf)>,
-    pub(crate) warnings: Vec<Warning>,
-    pub(crate) fallback_triggered: bool,
+    pub warnings: Vec<Warning>,
+    pub fallback_triggered: bool,
     handled_files: HashSet<PathBuf>,
 }
 

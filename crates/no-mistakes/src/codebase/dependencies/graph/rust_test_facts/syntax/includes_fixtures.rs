@@ -110,6 +110,7 @@ pub(super) fn record_expr_macro(parsed: &mut Parsed, mac: &Macro, expr_position:
         parsed.unresolved_read(mac);
     }
     match last.as_deref() {
+        Some("println") => refs::record_rerun(parsed, mac),
         Some("include") => record_include(parsed, mac, expr_position && !shadowed),
         Some("include_str") | Some("include_bytes") => {
             if let Some((path, manifest_relative)) = extract_include_path(&mac.tokens) {

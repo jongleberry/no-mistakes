@@ -5,20 +5,20 @@ use std::fmt;
 use std::io;
 
 #[derive(Clone, Copy, Debug)]
-pub(in crate::tests) struct ReportSizePolicy {
+pub struct ReportSizePolicy {
     pub(in crate::tests) limit: ReportSizeLimit,
     pub(in crate::tests) json_newline: bool,
 }
 
 impl ReportSizePolicy {
-    pub(in crate::tests) fn cli(limit: ReportSizeLimit) -> Self {
+    pub fn cli(limit: ReportSizeLimit) -> Self {
         Self {
             limit,
             json_newline: true,
         }
     }
 
-    pub(in crate::tests) fn node(limit: ReportSizeLimit) -> Self {
+    pub fn node(limit: ReportSizeLimit) -> Self {
         Self {
             limit,
             json_newline: false,
@@ -37,7 +37,7 @@ fn json_format(args: &PlanArgs) -> bool {
 }
 
 impl PlanOutput {
-    pub(in crate::tests) fn finish_prepared(
+    pub fn finish_prepared(
         &self,
         prepared: &crate::tests::prepared_plan::PreparedTestPlanRequest,
         plan: &mut TestPlan,

@@ -46,7 +46,7 @@ pub fn run(args: ImpactedChecksArgs) -> Result<ExitCode> {
     )
     .map(|()| {
         if matches!(format, Format::Paths) {
-            no_mistakes_core::tests::stderr_warnings::print(&report.warnings);
+            crate::stderr_warnings::print(&report.warnings);
         }
         if args.diagnose_empty {
             if let Some(empty_result) = &report.empty_result {

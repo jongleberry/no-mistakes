@@ -10,7 +10,7 @@ pub(super) fn effective_global_config_fallback(env: &TestPlanEnvironment, args: 
         .unwrap_or(false)
 }
 
-pub(crate) fn configured_environment(
+pub fn configured_environment(
     args: &PlanArgs,
     framework: TestFramework,
     config: &NoMistakesConfig,
@@ -84,7 +84,7 @@ fn default_groups(framework: TestFramework) -> Vec<TestPlanGroup> {
     groups
 }
 
-pub(in crate::tests) fn framework_name(framework: TestFramework) -> &'static str {
+pub fn framework_name(framework: TestFramework) -> &'static str {
     match framework {
         TestFramework::Playwright => "playwright",
         TestFramework::Vitest => "vitest",

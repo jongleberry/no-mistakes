@@ -53,7 +53,7 @@ struct BfsState(
 );
 
 /// One search from several starts, as if they were one node.
-pub(crate) fn bfs_path_find_from(
+pub fn bfs_path_find_from(
     graph: &DepGraph,
     starts: &[NodeId],
     test_filter: &TestFileFilter,
@@ -70,7 +70,7 @@ pub(crate) fn bfs_path_find_from(
 }
 
 /// One search from scoped importer files entered via `(package, importer, kind)`.
-pub(crate) fn bfs_path_find_prefixed(
+pub fn bfs_path_find_prefixed(
     graph: &DepGraph,
     prefixed: &[(NodeId, NodeId, EdgeKind)],
     test_filter: &TestFileFilter,

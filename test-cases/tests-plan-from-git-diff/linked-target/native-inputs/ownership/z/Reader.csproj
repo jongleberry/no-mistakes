@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <Compile Include="../alias/Item.cs;../alias/Both.cs" Condition="'$(Mode)' == 'Extra'" />
+    <Compile Include="../a/Both.cs;../alias/Removed.cs" />
+    <Compile Remove="../alias/Removed.cs" Condition="'$(Mode)' == 'Lite'" />
+    <Compile Include="../alias/$(Part).cs" />
+  </ItemGroup>
+</Project>

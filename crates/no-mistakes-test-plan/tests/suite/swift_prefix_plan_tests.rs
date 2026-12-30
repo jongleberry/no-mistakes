@@ -4,7 +4,7 @@ use no_mistakes_core::tests::{PlanArgs, TestFramework};
 use std::path::{Path, PathBuf};
 
 fn plan(root: &Path, changed: &str) -> no_mistakes_core::tests::TestPlan {
-    no_mistakes_core::tests::plan::generate_plan(&plan_args(root, changed)).unwrap()
+    no_mistakes_test_plan::plan::generate_plan(&plan_args(root, changed)).unwrap()
 }
 
 fn plan_args(root: &Path, changed: &str) -> PlanArgs {
@@ -120,7 +120,7 @@ fn swift_resource_exclusions_follow_merged_targets_and_copy_boundaries() {
             args.base = Some("HEAD~1".into());
             args.head = Some("HEAD".into());
         }
-        let result = no_mistakes_core::tests::plan::generate_plan(&args).unwrap();
+        let result = no_mistakes_test_plan::plan::generate_plan(&args).unwrap();
         assert_eq!(result.changed_files, [input.as_str()]);
         let files: Vec<_> = result
             .selected_tests
@@ -146,7 +146,7 @@ fn assert_manual_resource_deletion(from_list: bool) {
         args.changed_file.clear();
         args.changed_files = Some(root.join("changed-files.txt"));
     }
-    let result = no_mistakes_core::tests::plan::generate_plan(&args).unwrap();
+    let result = no_mistakes_test_plan::plan::generate_plan(&args).unwrap();
     assert_eq!(result.changed_files, [input]);
     assert_eq!(result.selected_tests.len(), 1);
     assert_eq!(
@@ -191,7 +191,7 @@ fn assert_direct_resource_owner(from_list: bool) {
         args.changed_file.clear();
         args.changed_files = Some(root.join("changed-files.txt"));
     }
-    let result = no_mistakes_core::tests::plan::generate_plan(&args).unwrap();
+    let result = no_mistakes_test_plan::plan::generate_plan(&args).unwrap();
     assert_eq!(result.changed_files, [input]);
     assert_eq!(result.selected_tests.len(), 1);
     assert_eq!(

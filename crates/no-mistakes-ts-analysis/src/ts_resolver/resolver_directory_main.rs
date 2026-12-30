@@ -20,11 +20,12 @@ impl ImportResolver<'_> {
         if !CandidateKind::File.matches(self, &manifest) {
             return None;
         }
-        let main = self.read_package_main(&manifest)?;
-        Self::try_directory_main_target(dir, &main, accepts)
+        let json = self.read_directory_manifest(&manifest)?;
+        let main = directory_package_main(&json)?;
+        Self::try_directory_main_target(dir, main, accepts)
     }
 
-    fn read_package_main(&self, manifest: &Path) -> Option<String> {
+    fn read_directory_manifest(&self, manifest: &Path) -> Option<Arc<serde_json::Value>> {
         let json = match &self.sources {
             Some(sources) => sources.parse_json_path(manifest).ok()?,
             // Request-scoped callers supply a SourceStore via ResolverSession or
@@ -37,7 +38,23 @@ impl ImportResolver<'_> {
                 Arc::new(crate::source_access::parse_manifest_json(&text).ok()?)
             }
         };
-        directory_package_main(&json).map(str::to_owned)
+        Some(json)
+    }
+
+    // A paths mapping to a directory uses the manifest's declaration entry
+    // even when the runtime entry has not been built.
+    fn alias_type_entry(&self, base: &Path) -> Option<PathBuf> {
+        let dir = normalize_path(base);
+        let manifest = dir.join("package.json");
+        if !CandidateKind::File.matches(self, &manifest) {
+            return None;
+        }
+        let json = self.read_directory_manifest(&manifest)?;
+        let entry = json.get("typings").or_else(|| json.get("types"))?.as_str()?;
+        Self::try_directory_main_target(&dir, entry, &mut |file, _| {
+            matches!(explicit_extension(file), Some("ts" | "tsx" | "mts" | "cts"))
+                && CandidateKind::File.matches(self, file)
+        })
     }
 
     fn try_directory_main_target(

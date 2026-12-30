@@ -89,6 +89,27 @@ fn call_sites_finds_calls_inside_component_scripts_and_reports_gaps() {
     assert_eq!(sites[0]["line"], 3);
     assert_eq!(sites[0]["argCount"], 1);
     assert_eq!(sites[0]["args"], serde_json::json!(["string"]));
+
+    let gaps_json = run_json(CallSitesArgs {
+        file: PathBuf::from("sample.ts"),
+        export_name: "sample".into(),
+        root: Some(fixture_root("component-gaps")),
+        tsconfig: None,
+        format: None,
+        json: true,
+    })
+    .expect("call-sites on component-gaps");
+    let gaps_report: serde_json::Value = serde_json::from_str(&gaps_json).unwrap();
+    assert_eq!(gaps_report["partial"], true, "{gaps_report}");
+    assert!(
+        gaps_report["incompleteFiles"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|entry| entry["file"] == "Sketch.vue"
+                && entry["reason"] == "component-resource-gap"),
+        "expected Sketch.vue component-resource-gap in {gaps_report}"
+    );
 }
 
 #[test]

@@ -149,8 +149,8 @@ pub(crate) fn expand_missing_with_resolver(req: ExpandMissingRequest<'_>) -> Com
     ComponentExpansion { extra, gaps }
 }
 
-// Follow only imports of discovered files. Deduplicating each frontier bounds
-// cycles and diamonds to one collection per component.
+// Seed every `.mdx` file in the inventory and follow relative component imports
+// of discovered files; deduplicating each frontier bounds cycles and diamonds.
 pub(crate) fn expand(
     mut facts: TsFactMap,
     session: &AnalysisSession,

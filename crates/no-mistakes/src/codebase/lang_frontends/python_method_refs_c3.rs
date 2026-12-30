@@ -18,6 +18,7 @@ fn resolve_method(
     let Some(order) = c3_linearization(facts, class_id, &mut Vec::new(), cache) else {
         return MethodResolution::Unknown;
     };
+    let mut dynamic = dynamic_lookup(class);
     for id in order.into_iter().skip(1) {
         if is_object(&id) {
             continue;
@@ -25,6 +26,7 @@ fn resolve_method(
         let Some(class) = facts.python_methods.classes.get(&id) else {
             return MethodResolution::Unknown;
         };
+        dynamic |= dynamic_lookup(class);
         if class.unknown_methods.contains(method) {
             return MethodResolution::Unknown;
         }
@@ -32,7 +34,17 @@ fn resolve_method(
             return MethodResolution::Owner(id);
         }
     }
-    MethodResolution::Absent
+    if dynamic {
+        MethodResolution::Unknown
+    } else {
+        MethodResolution::Absent
+    }
+}
+
+fn dynamic_lookup(class: &PythonClass) -> bool {
+    ["__getattr__", "__getattribute__"]
+        .iter()
+        .any(|name| class.methods.contains(*name) || class.unknown_methods.contains(*name))
 }
 
 fn c3_linearization(

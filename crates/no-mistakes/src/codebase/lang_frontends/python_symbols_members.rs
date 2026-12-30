@@ -31,11 +31,12 @@ fn collect_member_statement(info: &mut PythonClass, stmt: &Stmt, conditional: bo
 }
 
 fn collect_method_member(info: &mut PythonClass, method: &StmtFunctionDef, conditional: bool) {
+    // A declaration is queryable even when the branch may not run.
+    info.methods.insert(method.name.to_string());
     if conditional {
         info.unknown_methods.insert(method.name.to_string());
         return;
     }
-    info.methods.insert(method.name.to_string());
     if method.name.as_str() == "__class_getitem__" {
         if identity_subscript_method(method) {
             info.identity_subscript = true;

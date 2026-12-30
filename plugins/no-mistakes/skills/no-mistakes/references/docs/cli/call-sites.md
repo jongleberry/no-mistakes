@@ -96,3 +96,7 @@ unproven. A same-named call with an unproven receiver or owner is not a row; it
 makes the result partial with reason `unproven-python-receiver` and the call's
 file and line. These rows and diagnostics cover calls outside the queried file;
 calls in the queried file itself remain excluded.
+
+Use the same qualified form for a method defined under `if` or `try`. Check
+`incompleteFiles` for calls whose dispatch depends on the branch. For a missing
+method, inspect `__getattr__` and `__getattribute__` on the class and its bases.

@@ -57,7 +57,12 @@ Receiver rows and receiver-gap diagnostics cover calls outside the queried
 file; calls in the queried file itself remain excluded from `call-sites`.
 
 A known subclass can change which method runs for `self` or an annotated
-parameter, even when the method is inherited. Such calls are unproven.
+parameter, even when the method is inherited. Known ancestry still counts
+when another base cannot be read. If an override or an unread mixin could
+change dispatch, the call is unproven. A missing method is also unproven
+when `__getattr__` or `__getattribute__` could supply it. Methods defined
+under `if` or `try` can be queried, but their dispatch remains uncertain.
+
 In `item: Base = Child()`, the constructor determines the receiver. A
 constructor default on a parameter leaves the receiver unproven because
 the caller can supply another value.

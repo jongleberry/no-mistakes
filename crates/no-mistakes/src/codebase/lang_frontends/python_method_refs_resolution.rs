@@ -114,11 +114,21 @@ fn overridden_receivers(
     cache: &mut C3Cache,
 ) -> BTreeSet<PythonClassId> {
     let mut changed = BTreeSet::new();
+    let mut incomplete = Vec::new();
     for (id, class) in &facts.python_methods.classes {
         if class.bases.is_empty() {
             continue;
         }
         let Some(order) = c3_linearization(facts, id, &mut Vec::new(), cache) else {
+            // A sole, unchanged parent cannot introduce a new dispatch path.
+            if class.unknown_bases
+                || class.bases.len() > 1
+                || class.methods.contains(method)
+                || class.unknown_methods.contains(method)
+                || dynamic_lookup(class)
+            {
+                incomplete.push((&id.file, class));
+            }
             continue;
         };
         let dispatch = resolve_method(facts, id, method, cache);
@@ -128,5 +138,23 @@ fn overridden_receivers(
             }
         }
     }
+
+    // A failed C3 order loses precedence, not the known ancestry. Walk each
+    // reachable class once, even for cycles or overlapping incomplete chains.
+    let mut visited = BTreeSet::new();
+    while let Some((file, class)) = incomplete.pop() {
+        for base in &class.bases {
+            let Some(parent) = resolve_type(facts, file, base) else {
+                continue;
+            };
+            let Some((id, ancestor)) = facts.python_methods.classes.get_key_value(&parent) else {
+                continue;
+            };
+            if visited.insert(id) {
+                incomplete.push((&id.file, ancestor));
+            }
+        }
+    }
+    changed.extend(visited.into_iter().cloned());
     changed
 }

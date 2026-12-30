@@ -209,3 +209,93 @@ fn python_receiver_dispatch_distinguishes_construction_from_declared_types() {
         );
     }
 }
+
+#[test]
+fn python_incomplete_dispatch_keeps_known_ancestors_and_exact_receivers_separate() {
+    let root = fixture_root("python-incomplete-dispatch");
+    let facts = python_facts(&root);
+    let bases = root.join("bases.py");
+    let children = root.join("children.py");
+    for (file, method) in [
+        (&children, "Discount.price"),
+        (&children, "Refund.price"),
+        (&children, "Special.price"),
+        (&bases, "Catalog.price"),
+        (&bases, "ChargeError.price"),
+        (&bases, "Product.price"),
+        (&bases, "Plain.price"),
+    ] {
+        let target = python_method_target(&facts, file, method).unwrap();
+        let matches = python_method_matches(&facts, &target);
+        assert_eq!(
+            rows(&matches.uncertain, &root),
+            vec![
+                ("bases.py".into(), 9),
+                ("bases.py".into(), 14),
+                ("bases.py".into(), 22),
+                ("bases.py".into(), 27),
+                ("bases.py".into(), 35),
+                ("bases.py".into(), 40),
+                ("calls.py".into(), 5),
+                ("calls.py".into(), 6),
+                ("calls.py".into(), 7),
+            ],
+            "{method}"
+        );
+        let certain = match method {
+            "Plain.price" => vec![
+                ("bases.py".into(), 48),
+                ("bases.py".into(), 53),
+                ("calls.py".into(), 8),
+            ],
+            "Product.price" => vec![("calls.py".into(), 9)],
+            _ => vec![],
+        };
+        assert_eq!(rows(&matches.certain, &root), certain, "{method}");
+    }
+
+    let stable = python_method_target(&facts, &bases, "Stable.code").unwrap();
+    let matches = python_method_matches(&facts, &stable);
+    assert_eq!(rows(&matches.certain, &root), vec![("bases.py".into(), 61)]);
+    assert!(matches.uncertain.is_empty());
+
+    // An unread sibling base may supply the method without a local override.
+    let target = python_method_target(&facts, &children, "Local.label").unwrap();
+    let matches = python_method_matches(&facts, &target);
+    assert_eq!(
+        rows(&matches.uncertain, &root),
+        vec![("children.py".into(), 25)]
+    );
+    assert_eq!(rows(&matches.certain, &root), vec![("calls.py".into(), 15)]);
+}
+
+#[test]
+fn python_incomplete_dispatch_distinguishes_dynamic_missing_and_conditional_methods() {
+    let root = fixture_root("python-incomplete-dispatch");
+    let facts = python_facts(&root);
+    let file = root.join("dynamic.py");
+    let target = python_method_target(&facts, &file, "Target.send").unwrap();
+    let matches = python_method_matches(&facts, &target);
+    assert_eq!(rows(&matches.certain, &root), vec![("use.py".into(), 8)]);
+    assert_eq!(
+        rows(&matches.uncertain, &root),
+        vec![
+            ("use.py".into(), 4),
+            ("use.py".into(), 5),
+            ("use.py".into(), 6)
+        ]
+    );
+    for (symbol, line) in [
+        ("Conditional.check", 9),
+        ("check", 9),
+        ("Conditional.validate", 10),
+    ] {
+        let target = python_method_target(&facts, &file, symbol).unwrap();
+        let matches = python_method_matches(&facts, &target);
+        assert!(matches.certain.is_empty());
+        assert_eq!(
+            rows(&matches.uncertain, &root),
+            vec![("use.py".into(), line)]
+        );
+    }
+}

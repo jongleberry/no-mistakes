@@ -1,4 +1,4 @@
 #[test]
 fn bins_client() {
-    let _ = reqwest::blocking::get("http://example.test/v1/bins");
+    let _ = reqwest::get("http://localhost/v1/bins");
 }

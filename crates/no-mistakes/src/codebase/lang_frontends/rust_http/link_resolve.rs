@@ -85,6 +85,13 @@ pub(crate) fn link_cross_file(
                             .or_default()
                             .insert(p.clone());
                     } else {
+                        if let Some(file) = facts.files.get_mut(caller) {
+                            file.mount_handlers.entry(mount.line).or_default().extend(
+                                summaries[&target_path].attr_routes[&fn_name]
+                                    .iter()
+                                    .map(|route| (target_path.clone(), route.clone())),
+                            );
+                        }
                         unreadable.insert((target_path, fn_name));
                     }
                 }

@@ -5,4 +5,4 @@ import users as views
 app = FastAPI()
 app.include_router(catalog, prefix="/api")
 register(views.router)
-register(catalog)
+register(router=catalog)

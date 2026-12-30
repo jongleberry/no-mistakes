@@ -30,7 +30,8 @@ pub(in super::super) fn rust_names(
     session: &AnalysisSession,
 ) -> Option<RustNames> {
     let plan = inputs.plan;
-    let config = lang_config_from_options(inputs.config_options?);
+    let options = inputs.config_options?;
+    let config = lang_config_from_options(options);
     let sources = || graph_edge_sources(session, inputs);
     let files = inputs.graph_files.all_shared();
     if plan.collects_language_frontends() {
@@ -40,15 +41,25 @@ pub(in super::super) fn rust_names(
         let facts = session.lang_frontend_facts(inputs.root, &files, &config, &sources());
         return Some(RustNames::Collected(facts));
     }
+    // A Cargo-only plan has no HTTP edges. Project warnings from the same
+    // configured Rust pass that supplies ownership, without adding links.
+    if plan.rust_test_plan && !config.rust_packages.is_empty() {
+        let rust = super::super::LangFrontendConfig {
+            rust_packages: config.rust_packages,
+            ..Default::default()
+        };
+        let facts = session.lang_frontend_facts(inputs.root, &files, &rust, &sources());
+        inputs
+            .route_projection
+            .mounts
+            .get_or_init(|| super::super::mount_gaps(inputs.root, options, &facts));
+        return Some(RustNames::Collected(facts));
+    }
     plan.rust_test_plan.then(|| {
-        let mut packages = config.rust_packages;
-        if packages.is_empty() {
-            packages.push(".".to_string());
-        }
         RustNames::Files(Box::new(collect_compiled_files(
             inputs.root,
             &files,
-            &packages,
+            &[".".to_owned()],
             &sources(),
         )))
     })

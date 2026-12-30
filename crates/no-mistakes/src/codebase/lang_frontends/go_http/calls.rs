@@ -69,8 +69,11 @@ pub(super) fn handle_call(
                 let Some(base) = state.prefix() else {
                     return;
                 };
-                let accept_empty =
-                    matches!(state.concrete(), RouterState::Prefix(p) if !p.is_empty());
+                // An empty path names the group itself. A parameter's outer
+                // prefix becomes known when the caller is linked.
+                let accept_empty = !base.is_empty()
+                    || (state.slot().is_some()
+                        && matches!(state.concrete(), RouterState::PartialGroup(_)));
                 if raw.starts_with('/') || (accept_empty && raw.is_empty()) {
                     out.push(NativeRouteFact {
                         method: method.to_string(),

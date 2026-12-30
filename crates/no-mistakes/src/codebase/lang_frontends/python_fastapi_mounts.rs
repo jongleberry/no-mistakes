@@ -30,12 +30,12 @@ struct FastApiFileMounts {
     routers: BTreeMap<String, FastApiRouterInfo>,
     local_routes: Vec<(String, super::super::http_evidence::NativeRouteFact)>,
     includes: Vec<FastApiInclude>,
-    unfollowed_passes: Vec<(String, usize)>,
+    unfollowed_passes: Vec<(FastApiRouterRef, usize)>,
 }
 
 type FastApiEdge = (Option<(PathBuf, String)>, String, PathBuf, usize);
 type FastApiIncoming = BTreeMap<(PathBuf, String), Vec<FastApiEdge>>;
-type FastApiUnreadable = BTreeSet<(PathBuf, String)>;
+type FastApiUnreadable = BTreeMap<(PathBuf, String), Vec<(PathBuf, usize)>>;
 type FastApiGaps = Vec<(PathBuf, usize, String)>;
 
 fn resolve_fastapi_ref(
@@ -59,6 +59,101 @@ fn resolve_fastapi_ref(
         }
         FastApiRouterRef::Unresolvable => None,
     }
+}
+
+fn collect_fastapi_mounts(
+    facts: &LangFactMap,
+    names: &BTreeMap<PathBuf, Names>,
+    modules: &Modules,
+) -> (FastApiIncoming, FastApiUnreadable, FastApiGaps) {
+    let mut incoming: FastApiIncoming = BTreeMap::new();
+    let mut unreadable = FastApiUnreadable::new();
+    let mut gaps = Vec::new();
+    for (source, scope) in names {
+        for inc in &scope.fastapi.includes {
+            let child = resolve_fastapi_ref(facts, names, modules, source, &inc.child);
+            let parent = resolve_fastapi_ref(facts, names, modules, source, &inc.parent);
+            if parent.is_none() && child.is_none() && scope.fastapi.routers.is_empty() {
+                continue;
+            }
+            let prefix = match &inc.prefix {
+                FastApiPrefix::Unreadable(line) => {
+                    if let Some(child) = child {
+                        unreadable
+                            .entry(child)
+                            .or_default()
+                            .push((source.clone(), *line));
+                    }
+                    gaps.push((source.clone(), *line, format!(
+                        "Cannot resolve FastAPI include_router prefix on line {line}. Mounted route prefixes may be missing."
+                    )));
+                    continue;
+                }
+                FastApiPrefix::Literal(prefix) => prefix,
+            };
+            match (parent, child) {
+                (Some(parent), Some(child)) => incoming.entry(child).or_default().push((
+                    Some(parent),
+                    prefix.clone(),
+                    source.clone(),
+                    inc.line,
+                )),
+                (Some(_), None) => gaps.push((source.clone(), inc.line, format!(
+                    "Cannot resolve FastAPI include_router target on line {}. Mounted route prefixes may be missing.",
+                    inc.line
+                ))),
+                (None, Some(child)) => {
+                    gaps.push((source.clone(), inc.line, format!(
+                        "Cannot resolve FastAPI include_router receiver on line {}; applying known prefix only.",
+                        inc.line
+                    )));
+                    incoming.entry(child).or_default().push((
+                        None,
+                        prefix.clone(),
+                        source.clone(),
+                        inc.line,
+                    ));
+                }
+                (None, None) => gaps.push((source.clone(), inc.line, format!(
+                    "Cannot resolve FastAPI include_router receiver or target on line {}. Mounted route prefixes may be missing.",
+                    inc.line
+                ))),
+            }
+        }
+        for (name, info) in &scope.fastapi.routers {
+            if let FastApiPrefix::Unreadable(line) = info.prefix {
+                unreadable
+                    .entry((source.clone(), name.clone()))
+                    .or_default()
+                    .push((source.clone(), line));
+                gaps.push((source.clone(), line, format!(
+                    "Cannot resolve FastAPI router prefix on line {line}. Mounted route prefixes may be missing."
+                )));
+            }
+        }
+        for (reference, line) in &scope.fastapi.unfollowed_passes {
+            let Some((owner, name)) = resolve_fastapi_ref(facts, names, modules, source, reference)
+            else {
+                continue;
+            };
+            if names[&owner]
+                .fastapi
+                .routers
+                .get(&name)
+                .is_none_or(|info| info.is_app)
+            {
+                continue;
+            }
+            unreadable
+                .entry((owner, name.clone()))
+                .or_default()
+                .push((source.clone(), *line));
+            gaps.push((source.clone(), *line, format!(
+                "FastAPI router `{name}` is passed to a call that cannot be followed on line {line}. Mounted route prefixes may be missing."
+            )));
+        }
+    }
+    (incoming, unreadable, gaps)
 }
 
 include!("python_fastapi_link.rs");

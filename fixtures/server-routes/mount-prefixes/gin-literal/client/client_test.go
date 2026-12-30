@@ -6,5 +6,5 @@ import (
 )
 
 func TestBins(t *testing.T) {
-	http.Get("http://example.test/v1/bins")
+	http.Get("http://localhost/v1/bins")
 }

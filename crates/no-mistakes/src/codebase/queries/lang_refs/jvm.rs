@@ -20,9 +20,12 @@ pub(super) fn siblings<'a>(view: &'a View, declaration: &Path) -> Option<Sibling
         Frontend::Kotlin => (&all.java, EdgeKind::JavaReference),
         _ => return None,
     };
+    let target = project(all).files.get(declaration)?;
     Some(Siblings {
-        symbols: all.correspondence(&view.sources),
-        target: project(all).files.get(declaration)?,
+        symbols: view
+            .jvm_symbols
+            .get_or_init(|| CorrespondenceFacts::siblings(all, &view.sources, target)),
+        target,
         other,
         kind,
     })
@@ -50,8 +53,12 @@ impl<'a> Siblings<'a> {
 
 pub(super) fn unread(view: &View, primary: &LangFactMap) -> Vec<PathBuf> {
     let mut files = primary.unread_files.iter().cloned().collect::<Vec<_>>();
-    if let Some(jvm) = siblings(view, &view.abs_file) {
-        files.extend(jvm.other.unread_files.iter().cloned());
+    if let Facts::Lang(all, _, _) = &view.facts {
+        match view.frontend() {
+            Frontend::Java => files.extend(all.kotlin.unread_files.iter().cloned()),
+            Frontend::Kotlin => files.extend(all.java.unread_files.iter().cloned()),
+            _ => {}
+        }
     }
     files
 }

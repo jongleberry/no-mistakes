@@ -4,6 +4,7 @@ use std::ops::Range;
 use tree_sitter::{Node, Tree};
 
 pub(super) struct CSharpDeclarations {
+    pub has_extension: bool,
     pub records: DeclarationRecords,
     pub member_owners: BTreeMap<String, BTreeSet<String>>,
     pub masked_source: String,
@@ -28,9 +29,18 @@ struct DeclSink {
 
 pub(super) fn extract_csharp_declarations(tree: &Tree, source: &str) -> CSharpDeclarations {
     let mut sink = DeclSink::default();
+    let mut has_extension = false;
     let mut stack = vec![tree.root_node()];
 
     while let Some(node) = stack.pop() {
+        if !has_extension
+            && matches!(
+                node.kind(),
+                "method_declaration" | "constructor_declaration" | "local_function_statement"
+            )
+        {
+            has_extension = super::csharp_invocations::MethodShape::parse(node, source).extension;
+        }
         if let Some((kind, priority, mask)) = classify_declaration(node, source) {
             record_named(node, source, kind, priority, mask, &mut sink);
         } else if node.kind() == "field_declaration"
@@ -48,6 +58,7 @@ pub(super) fn extract_csharp_declarations(tree: &Tree, source: &str) -> CSharpDe
 
     let masked_source = mask_ranges_in_source(source, &sink.mask_ranges);
     CSharpDeclarations {
+        has_extension,
         records: sink.records,
         member_owners: sink.member_owners,
         masked_source,

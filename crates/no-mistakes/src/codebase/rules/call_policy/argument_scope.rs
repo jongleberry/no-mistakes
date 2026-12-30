@@ -12,7 +12,7 @@ pub struct ArgumentFactScope {
     filters: Option<Vec<Arc<RulePathFilter>>>,
 }
 
-pub(crate) fn requires_arguments(application: &RuleDef) -> bool {
+pub fn requires_arguments(application: &RuleDef) -> bool {
     application
         .options
         .get("targets")
@@ -85,7 +85,7 @@ pub fn configure_argument_facts(root: &Path, config: &NoMistakesConfig, plan: &m
         ArgumentFactScope::merge(plan.forbidden_call_arguments.as_ref(), requested.as_ref());
 }
 
-pub(crate) fn argument_facts_covered(
+pub fn argument_facts_covered(
     root: &Path,
     config: &NoMistakesConfig,
     facts: &CheckFactMap,

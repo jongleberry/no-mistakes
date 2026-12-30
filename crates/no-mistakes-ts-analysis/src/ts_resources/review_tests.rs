@@ -1,5 +1,5 @@
 use super::tests::facts;
-use super::ResourcePathBase;
+use super::{ResourceDiagnosticKind, ResourcePathBase};
 
 #[test]
 fn preserves_arrow_hoisting_assignment_invalidation_and_nested_object_scopes() {
@@ -76,7 +76,7 @@ fn supports_nested_require_aliases_and_named_url_constructor_bindings() {
     let paths = facts
         .calls
         .iter()
-        .map(|call| (call.path.value.as_str(), call.path.base))
+        .map(|call| (call.path.value.as_str(), call.path.base.clone()))
         .collect::<Vec<_>>();
     assert_eq!(
         paths,
@@ -96,4 +96,68 @@ fn supports_nested_require_aliases_and_named_url_constructor_bindings() {
         .calls
         .iter()
         .any(|call| call.path.value.contains("shadowed-url")));
+}
+
+#[test]
+fn only_grpc_relative_files_use_the_ordered_include_directories() {
+    let facts = facts(include_str!(
+        "../../../../fixtures/test-plan/resource-impact/extractor-proto-options.ts"
+    ));
+    let search = |name: &str| {
+        ["..", "../..", ".", ".", "./schemas"]
+            .map(|dir| format!("{dir}/{name}"))
+            .to_vec()
+    };
+    let calls: Vec<_> = facts
+        .calls
+        .iter()
+        .map(|call| {
+            let paths = call
+                .path
+                .include_paths()
+                .map(|path| path.value)
+                .collect::<Vec<_>>();
+            (call.path.value.as_str(), paths)
+        })
+        .collect();
+    assert_eq!(
+        calls,
+        [
+            (
+                "a.proto",
+                vec!["first/a.proto".to_string(), "second/a.proto".to_string()]
+            ),
+            (
+                "b.proto",
+                vec!["first/b.proto".to_string(), "second/b.proto".to_string()]
+            ),
+            ("c.proto", vec!["./schemas/c.proto".to_string()]),
+            ("d.proto", vec!["schemas/d.proto".to_string()]),
+            ("./absolute.proto", vec![]),
+            ("empty.proto", vec![]),
+            ("ordinary.proto", vec![]),
+            ("pb.proto", vec![]),
+            ("namespace.proto", vec![]),
+            ("inline.proto", vec![]),
+            ("root.proto", vec![]),
+            (
+                "local.proto",
+                vec![
+                    "./local.proto".to_string(),
+                    "./local.proto".to_string(),
+                    "local.proto".to_string()
+                ]
+            ),
+            ("inline.proto", search("inline.proto")),
+            ("saved.proto", search("saved.proto")),
+        ]
+    );
+    assert_eq!(
+        facts
+            .diagnostics
+            .iter()
+            .map(|d| (d.kind, d.line))
+            .collect::<Vec<_>>(),
+        [11, 12, 13, 14, 15, 36, 37].map(|line| (ResourceDiagnosticKind::DynamicPath, line))
+    );
 }

@@ -80,6 +80,24 @@ impl EffectiveConfig {
                 "compilerOptions.outDir",
             )?);
         }
+        if let Some(root_dir) = compiler.get("rootDir") {
+            self.root_dir = Some(
+                config_relative_path(root_dir, dir, &self.config_dir, "compilerOptions.rootDir")
+                    .ok(),
+            );
+        }
+        if let Some(no_emit) = compiler.get("noEmit") {
+            self.no_emit = Some(no_emit.as_bool().unwrap_or(false));
+        }
+        if let Some(decl_only) = compiler.get("emitDeclarationOnly") {
+            self.emit_declaration_only = Some(decl_only.as_bool().unwrap_or(false));
+        }
+        if let Some(jsx) = compiler.get("jsx") {
+            self.jsx_preserve = Some(
+                jsx.as_str()
+                    .is_some_and(|mode| mode.eq_ignore_ascii_case("preserve")),
+            );
+        }
         if let Some(resolution) = compiler.get("moduleResolution") {
             self.module_resolution = match resolution {
                 serde_json::Value::Null => Some(None),
@@ -110,18 +128,16 @@ impl EffectiveConfig {
             self.resolve_json = Some(json.as_bool());
         }
         if let Some(verbatim) = compiler.get("verbatimModuleSyntax") {
-            let parsed = match verbatim {
-                serde_json::Value::Null => false,
-                serde_json::Value::Bool(value) => *value,
-                _ => {
-                    return Err(format!(
-                        "{} compilerOptions.verbatimModuleSyntax must be a boolean",
-                        path.display()
-                    ));
-                }
-            };
-            self.verbatim_module_syntax = Some(parsed);
+            self.verbatim_module_syntax = Some(parse_optional_bool(verbatim, path, "verbatimModuleSyntax")?);
         }
         Ok(())
+    }
+}
+
+fn parse_optional_bool(value: &serde_json::Value, path: &Path, name: &str) -> Result<bool, String> {
+    match value {
+        serde_json::Value::Null => Ok(false),
+        serde_json::Value::Bool(parsed) => Ok(*parsed),
+        _ => Err(format!("{} compilerOptions.{name} must be a boolean", path.display())),
     }
 }

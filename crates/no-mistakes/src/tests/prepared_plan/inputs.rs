@@ -1,9 +1,9 @@
 use super::helpers::{lockfile_packages, resolve_args};
 use super::revisions::RevisionSources;
 use super::{
-    Arc, AtomicUsize, GraphInputs, HashMap, JsonAssetChanges, LockfileChangedPackage, Mutex,
-    OnceLock, Path, PathBuf, PlanArgs, PreparedDependencies, PreparedTestPlanInputs,
-    PreparedTestPlanRequest, Result, VisiblePathSnapshot,
+    Arc, AtomicUsize, GraphInputs, HashMap, JsonAssetChanges, Mutex, OnceLock, Path, PathBuf,
+    PlanArgs, PreparedDependencies, PreparedTestPlanInputs, PreparedTestPlanRequest, Result,
+    VisiblePathSnapshot,
 };
 use crate::tests::changed_files::{collect_changed_files, existing_changed_files};
 use crate::tests::dotnet_dependency_changes::analyze_dotnet_dependency_changes;
@@ -110,18 +110,8 @@ impl PreparedTestPlanInputs {
                 analyze_swift_manifest_changes(root, config, &collected.files, &revisions);
             let dotnet_dependency_analysis =
                 analyze_dotnet_dependency_changes(root, &collected.files, &revisions);
-            let mut lockfile_changed_packages = lockfile_packages(root, &lockfile_analysis);
-            lockfile_changed_packages.extend(
-                package_manifest_analysis.changed_packages.iter().map(
-                    |(package, changed_file, manifest)| LockfileChangedPackage {
-                        package_name: package.clone(),
-                        lockfile_rel: changed_file.clone(),
-                        manifest_scope: vec![manifest.clone()],
-                        resolution_change: super::ResolutionChange::None,
-                        warn_if_untraceable: true,
-                    },
-                ),
-            );
+            let lockfile_changed_packages =
+                lockfile_packages(root, &lockfile_analysis, &package_manifest_analysis);
             Ok(PreparedDependencies {
                 tsconfig,
                 sources,
@@ -145,7 +135,7 @@ impl PreparedTestPlanInputs {
             resource_candidates,
             seed_inventory,
             graph_plan,
-            prepared_graph_config,
+            mut prepared_graph_config,
             prepared_test_projects,
             test_filter,
         } = self.prepare_graph(
@@ -154,6 +144,12 @@ impl PreparedTestPlanInputs {
             &deps.workspace_map,
             &deps.json_assets,
         )?;
+        prepared_graph_config.enable_lock_imports(
+            deps.lockfile_analysis
+                .diff_by_lockfile
+                .iter()
+                .map(|(path, _)| path.as_path()),
+        );
         deps.sources.report_python_import_gaps();
         Ok(PreparedTestPlanRequest {
             output: Default::default(),

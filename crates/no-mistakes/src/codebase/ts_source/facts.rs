@@ -16,8 +16,9 @@ mod cache_types;
 mod call_demand;
 mod call_demand_injected;
 mod demand_vec;
+pub use call_demand::VitestReceiverRef;
 pub(crate) use call_demand::{
-    classify_vitest_receiver_ref, ImportReachability, VitestImportReceiver, VitestReceiverRef,
+    classify_vitest_receiver_ref, ImportReachability, VitestImportReceiver,
 };
 pub use demand_vec::DemandVec;
 #[doc(hidden)]
@@ -34,7 +35,7 @@ pub use sql_relations::SqlRelationTargets;
 pub(crate) use string_literals::collect as collect_string_literals;
 pub use string_literals::StringLiteralFact;
 mod collect;
-pub(crate) mod cross_module;
+pub mod cross_module;
 pub(crate) mod domain;
 mod map;
 mod map_iter;
@@ -144,7 +145,7 @@ pub struct TsFileFacts {
     pub(crate) inert_module_body: bool,
     pub(crate) has_goto_member: bool,
     pub symbols: Option<Arc<FileSymbols>>,
-    pub(crate) cross_module: Option<Arc<cross_module::FileFacts>>,
+    pub cross_module: Option<Arc<cross_module::FileFacts>>,
     pub route_refs: Vec<RouteRef>,
     pub route_helpers: Vec<RouteHelper>,
     pub route_helper_imports: Vec<RouteHelperImport>,
@@ -168,16 +169,13 @@ pub struct TsFileFacts {
     pub next_mappings:
         Option<Box<no_mistakes_playwright::nextjs_redirect_destinations::mappings::Mappings>>,
 }
-
 include!("facts/slots.rs");
-
 impl TsFileFacts {
     pub fn cached_dynamic_import_reachers(&self) -> Option<&std::collections::HashSet<CallableId>> {
         let reachability = self.call_demand.import_reachability.as_ref()?;
         Some(&reachability.dynamic_import_reachers)
     }
 }
-
 #[derive(Clone)]
 pub struct TsFactMap {
     pub(crate) integration_route_links:

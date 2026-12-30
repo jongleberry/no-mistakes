@@ -16,7 +16,6 @@ use anyhow::Result;
 use std::path::Path;
 
 mod execution;
-pub(in crate::codebase::rules) use execution::collect_postgres_graph_rules;
 #[cfg(feature = "test-support")]
 pub(crate) use execution::graph_rule_findings_with_session;
 pub use execution::partial_graph_plan;

@@ -90,10 +90,12 @@ Every other position is listed, including `require.resolve('x')`,
 templates and abstract member names.
 
 Key options: `--pattern`, `--prefix`, `--root`, `--format` and `--json`.
+`--format compact-json` emits opt-in compact JSON v1 (`compactVersion: 1`) with
+consecutive `literals` runs grouped as `{ file, items: [{ line, value }] }`.
 `--format human` prints `file:line "value"`; `--format paths` prints the files
 that have a row. Omitted `--format` is human when stdout is a terminal and JSON
 otherwise.
 
-Node API: `stringLiterals({ files, pattern, prefixes, root })`, or a
-`{ type: "stringLiterals", files }` report in `analyzeProject()`, which shares
-the parse with the other reports.
+Node API: `stringLiterals({ files, pattern, prefixes, root, format })`, or a
+`{ type: "stringLiterals", files, format }` report in `analyzeProject()`, which
+shares the parse with the other reports.

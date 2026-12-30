@@ -84,19 +84,20 @@ pub use no_mistakes_rule_kernel::finding::{FindingCause, RuleFinding};
 pub use super::catalog_rule::run_catalog_rule;
 pub(crate) use super::entrypoints::{
     borrowed_source_rule_entrypoints, diagnostic_source_rule_entrypoints,
-    prepared_rule_entrypoints, prepared_source_rule_entrypoints,
-    registered_borrowed_source_rule_entrypoints, registered_prepared_check_entrypoints,
-    source_rule_entrypoints,
+    prepared_source_rule_entrypoints, registered_borrowed_source_rule_entrypoints,
+    registered_prepared_check_entrypoints, source_rule_entrypoints,
 };
 pub(crate) use super::masked_source::{scan_masked_file, scan_masked_files, MaskedFileContext};
 #[doc(hidden)]
 pub use super::postgres_findings::{LocatedRuleFinding, PostgresFindings};
-pub(crate) use super::prepared_facts::schema_options;
+#[doc(hidden)]
+pub use super::prepared_facts::schema_options;
 #[doc(hidden)]
 pub use super::prepared_facts::{
-    check_prepared_schema_rule, check_prepared_sql_rule, check_with_borrowed_source_store,
-    check_with_source_store, prepare_sql_rule_facts, run_included_postgres_rule,
-    run_prepared_file_rule, run_rule_applications, selected_schema_catalog,
+    check_prepared_schema_rule, check_prepared_sql_rule, check_prepared_sql_rule_with_hooks,
+    check_with_borrowed_source_store, check_with_source_store, prepare_sql_rule_facts,
+    run_included_postgres_rule, run_prepared_file_rule, run_rule_applications,
+    selected_schema_catalog,
 };
 #[doc(hidden)]
 pub use super::prepared_postgres_scan::{
@@ -107,7 +108,6 @@ pub use super::rule_context::PreparedRuleContext;
 pub(crate) use super::selected_files::*;
 #[doc(hidden)]
 pub use super::sort_findings::{sort_by_file, sort_findings};
-pub(crate) use super::sql_glob_rules::run_sql_rule_with_glob_filters;
 pub(crate) use super::target_roots::target_project_root;
 #[doc(hidden)]
 pub use super::target_roots::{

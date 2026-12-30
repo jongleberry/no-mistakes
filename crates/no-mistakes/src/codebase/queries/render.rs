@@ -1,4 +1,4 @@
-use crate::cli::Format;
+use crate::cli::{write_compact_json, CompactJsonFormat, Format};
 use anyhow::{Context, Result};
 use serde::Serialize;
 use std::io::{self, Write};
@@ -58,9 +58,31 @@ where
     Ok(())
 }
 
+/// Write `report` in the requested `format` (including `compact-json`) to `w`.
+pub(crate) fn render_compact<R: Report>(
+    report: &R,
+    format: CompactJsonFormat,
+    w: &mut dyn Write,
+) -> Result<()> {
+    if let Some(shared) = format.into_format() {
+        return render(report, shared, w);
+    }
+    crate::invocation::check_timeout()?;
+    let mut output = Vec::new();
+    write_compact_json(&mut output, report).context("serializing compact query JSON")?;
+    crate::invocation::check_timeout()?;
+    w.write_all(&output).context("publishing query output")?;
+    Ok(())
+}
+
 /// Serialize a report as compact JSON (the N-API parity surface).
 pub(crate) fn to_json<R: Report>(report: &R) -> Result<String> {
     serde_json::to_string(report).context("serializing query JSON")
+}
+
+/// Serialize a report as compact JSON v1 (the N-API parity surface).
+pub(crate) fn to_compact_json<R: Report>(report: &R) -> Result<String> {
+    crate::cli::to_compact_json_string(report).context("serializing compact query JSON")
 }
 
 /// Pick the effective format: `--json` wins, then `--format`, then human on a
@@ -75,6 +97,14 @@ pub(crate) fn resolve_format(json: bool, format: Option<Format>, is_tty: bool) -
     } else {
         Format::Json
     }
+}
+
+pub(crate) fn resolve_compact_format(
+    json: bool,
+    format: Option<CompactJsonFormat>,
+    is_tty: bool,
+) -> CompactJsonFormat {
+    crate::cli::resolve_compact_format(json, format, is_tty)
 }
 
 #[cfg(test)]

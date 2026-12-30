@@ -171,7 +171,5 @@ mod real_catalog_fixture_tests;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod cov_p2_budget_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-mod cov_p2_callback_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod cov_p2_catalog_tests;

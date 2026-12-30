@@ -24,6 +24,8 @@ mod cli_changes_diff;
 mod cli_ci;
 #[path = "cli_codebase_acceptance.rs"]
 mod cli_codebase_acceptance;
+#[path = "cli_compact_json.rs"]
+mod cli_compact_json;
 #[path = "cli_computed_created_require.rs"]
 mod cli_computed_created_require;
 #[path = "cli_computed_import.rs"]
@@ -40,6 +42,8 @@ mod cli_diagnostic_resources;
 mod cli_diagnostics;
 #[path = "cli_dot_slash_globs.rs"]
 mod cli_dot_slash_globs;
+#[path = "cli_emitted_test_sources.rs"]
+mod cli_emitted_test_sources;
 #[path = "cli_exported_value_receivers.rs"]
 mod cli_exported_value_receivers;
 #[path = "cli_extra.rs"]

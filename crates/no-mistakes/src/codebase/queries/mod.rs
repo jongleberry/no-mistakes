@@ -24,7 +24,8 @@ pub mod string_literals;
 
 mod diagnostics;
 pub use diagnostics::QueryDiagnostics;
-pub(crate) use diagnostics::{glob_may_load, may_load};
+#[doc(hidden)]
+pub use diagnostics::{glob_may_load, may_load};
 mod file_facts;
 mod render;
 mod reverse;

@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 pub use crate::config::v2::schema::postgres_executors::PREPARED_EMBEDDED_SQL_RULE_IDS;
 
-pub(crate) use no_mistakes_postgres_engine::profiles::load_schema_catalogs;
+pub use no_mistakes_postgres_engine::profiles::load_schema_catalogs;
 use no_mistakes_postgres_engine::profiles::EmbeddedSqlRuleOptions;
 pub use no_mistakes_postgres_engine::profiles::SCHEMA_CATALOG_RULE_IDS;
 
@@ -56,7 +56,7 @@ pub fn validate_embedded_sql_rule_options(rule: &RuleDef) -> Result<()> {
     Ok(())
 }
 
-pub(crate) fn embedded_profile_for_rule(rule: &RuleDef) -> Result<EmbeddedSqlOptions> {
+pub fn embedded_profile_for_rule(rule: &RuleDef) -> Result<EmbeddedSqlOptions> {
     let options = rule.try_rule_options()?;
     Ok(collect::embedded_profile(&rule.rule, &options))
 }
@@ -64,7 +64,7 @@ pub(crate) fn embedded_profile_for_rule(rule: &RuleDef) -> Result<EmbeddedSqlOpt
 /// Resolve every distinct embedded-SQL projection requested by the supplied
 /// configured rules. Unknown rule-specific options are deliberately ignored;
 /// their owning rule validates the complete option object.
-pub(crate) fn configured_embedded_sql_options(
+pub fn configured_embedded_sql_options(
     config: &NoMistakesConfig,
     rule_ids: &[&str],
 ) -> Result<Vec<EmbeddedSqlOptions>> {
@@ -131,7 +131,7 @@ pub fn configured_schema_catalog_paths(
 /// Build one standalone request-scoped fact map for callers that do not
 /// already own aggregate check facts. Every configured projection is derived
 /// from the same parsed program for each file.
-pub(crate) fn prepare_embedded_sql_facts(
+pub fn prepare_embedded_sql_facts(
     root: &Path,
     files: &[PathBuf],
     sources: Arc<crate::codebase::ts_source::SourceStore>,
@@ -158,7 +158,7 @@ mod sql_include;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;
 pub(super) use sql_include::has_query_input;
-pub(crate) use sql_include::source_matcher;
+pub use sql_include::source_matcher;
 use sql_include::sql_patterns;
 mod prepare;
 mod prepare_requests;

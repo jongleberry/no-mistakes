@@ -34,7 +34,7 @@ pub(super) struct UntraceableLockfileDependency {
 pub(crate) fn first_untraceable_lockfile_dependency(
     prepared: &crate::tests::prepared_plan::PreparedTestPlanRequest,
     discovered: &DiscoveredTests,
-    include_playwright: bool,
+    framework: Option<crate::tests::TestFramework>,
 ) -> Option<String> {
     if prepared.lockfile_changed_packages.is_empty() {
         return None;
@@ -43,21 +43,30 @@ pub(crate) fn first_untraceable_lockfile_dependency(
         return Some("Failed to build dependency graph for lockfile check".to_string());
     };
     let all_test_set: HashSet<PathBuf> = discovered.tests.iter().cloned().collect();
+    let packages = framework.map(|runner| prepared.framework_packages(runner));
     let result = lockfile_seed_candidates(
-        &prepared.lockfile_changed_packages,
+        packages
+            .as_deref()
+            .unwrap_or(&prepared.lockfile_changed_packages),
         &prepared.workspace_map,
         graph,
         prepared,
         &all_test_set,
-        include_playwright.then_some(discovered),
+        framework
+            .is_none_or(|f| f == crate::tests::TestFramework::Playwright)
+            .then_some(discovered),
         usize::MAX,
     );
-    result.untraceable_dependencies.into_iter().next().map(|dep| {
-        format!(
-            "`{}` changed a dependency without a causal path to a configured test; full-suite selection requires global fallback opt-in",
-            dep.lockfile
-        )
-    })
+    result
+        .untraceable_dependencies
+        .into_iter()
+        .find(|dep| crate::tests::lockfile_changes::native_framework(&dep.lockfile).is_none())
+        .map(|dep| {
+            format!(
+                "`{}` changed a dependency without a causal path to a configured test; full-suite selection requires global fallback opt-in",
+                dep.lockfile
+            )
+        })
 }
 
 pub(super) fn lockfile_seed_candidates(

@@ -76,7 +76,7 @@ fn compute_with_config(
         Some(&source),
         &v2_config.generated_sources,
     );
-    let (analysis, vitest) = framework::analyze(&target, &v2_config, &args.names)?;
+    let (analysis, vitest) = framework::analyze(&target, &v2_config)?;
     let symbols = analysis.symbols(&target)?;
     // Each entry pairs the display name with the matching export (when one
     // exists), so default and `export *` rows are looked up correctly even when

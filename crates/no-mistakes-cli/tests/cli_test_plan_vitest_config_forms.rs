@@ -491,10 +491,5 @@ fn vitest_string_cwd_root_check_matches_implicit_root() {
     assert_eq!(checks[0]["kind"], "test");
 }
 
-#[test]
-fn merged_test_root_wins_in_both_orders() {
-    for form in ["forward", "reverse"] {
-        let output = describe("vitest-test-root", form, "apps/a/price.test.ts");
-        assert!(output.contains(" apps/a/price.test.ts"), "{output}");
-    }
-}
+#[path = "vitest_root_precedence.rs"]
+mod vitest_root_precedence;

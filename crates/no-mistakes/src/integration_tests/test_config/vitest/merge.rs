@@ -89,7 +89,7 @@ pub(super) fn merge_options(root: &Options, mut project: Options, modern: bool) 
         concurrent,
         deadlines,
         name: project.name.or_else(|| root.name.clone()),
-        test_root: project.test_root,
+        shadowed_root: project.shadowed_root,
         root: match project.root {
             None if !project.unread_root => root.root.clone(),
             own => own,

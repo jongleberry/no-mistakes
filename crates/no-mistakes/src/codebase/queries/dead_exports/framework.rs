@@ -35,13 +35,12 @@ pub(super) enum Selection {
 pub(super) fn analyze(
     target: &Target,
     config: &NoMistakesConfig,
-    names: &[String],
 ) -> anyhow::Result<(super::super::reverse::ReverseAnalysis, Selection)> {
     use super::super::reverse;
     let vitest = &config.tests.vitest;
-    if (vitest.configs.is_none() && vitest.projects.is_empty())
-        || (!names.is_empty() && !names.iter().any(|name| name == "default"))
-    {
+    // A local name can resolve to the default export. Apply selection to the
+    // resolved value in contract(), after the shared runner and symbol pass.
+    if vitest.configs.is_none() && vitest.projects.is_empty() {
         return Ok((
             reverse::build_reverse_analysis(target)?,
             Selection::Inactive,
@@ -158,7 +157,19 @@ fn collect(
             Selection::Active
         }
         Ok(_) if parsed.unread_vitest(&prepared).is_empty() => Selection::Inactive,
-        _ => Selection::Unknown,
+        _ if project_config_name(&target.abs_file) => Selection::Unknown,
+        _ => Selection::Inactive,
     };
     (facts, selection)
+}
+
+// Vitest's resolveTestProjectConfigs applies CONFIG_REGEXP to both explicit
+// files and glob matches. Directory discovery uses a narrower extension list.
+fn project_config_name(path: &std::path::Path) -> bool {
+    static NAME: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        regex::Regex::new(r"^vite(?:st)?(?:\.[a-zA-Z0-9_-]+)?\.config\.").unwrap()
+    });
+    path.file_name()
+        .and_then(|name| name.to_str())
+        .is_some_and(|name| NAME.is_match(name))
 }

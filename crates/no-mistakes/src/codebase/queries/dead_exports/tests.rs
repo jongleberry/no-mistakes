@@ -459,10 +459,7 @@ fn blank_comment_before_output_keeps_go_example() {
 #[test]
 fn unread_vitest_projects_keep_possible_config_with_one_parse() {
     let mut query = args("nested/vitest.config.ts", &["default"]);
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/retained-exports/vitest-dynamic")
-        .canonicalize()
-        .unwrap();
+    let root = retained_fixture("vitest-dynamic").canonicalize().unwrap();
     query.root = Some(root.clone());
     crate::ast::begin_parse_count(&root);
     let report = compute(&query).unwrap();
@@ -475,4 +472,29 @@ fn unread_vitest_projects_keep_possible_config_with_one_parse() {
         ),
         (false, true, Some(1))
     );
+}
+
+#[test]
+fn vitest_selected_default_by_local_name() {
+    let mut query = args("vitest.config.ts", &["config"]);
+    query.root = Some(retained_fixture("vitest-names"));
+    let report = compute(&query).unwrap();
+    assert_eq!(report.results[0].reason, Some("vitest-config"));
+}
+
+#[test]
+fn vitest_unknown_projects_only_affect_config_names() {
+    for (file, possible) in [("Button.tsx", false), ("vite.unit.config.ts", true)] {
+        let mut query = args(file, &["default"]);
+        query.root = Some(retained_fixture("vitest-names"));
+        let report = compute(&query).unwrap();
+        assert_eq!(report.any_dead, !possible, "{file}");
+        assert_eq!(report.results[0].uncertain, possible, "{file}");
+    }
+}
+
+fn retained_fixture(name: &str) -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/retained-exports")
+        .join(name)
 }

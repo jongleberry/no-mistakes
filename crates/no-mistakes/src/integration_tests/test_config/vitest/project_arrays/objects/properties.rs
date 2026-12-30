@@ -32,11 +32,11 @@ pub(super) fn merge_property(
                 .map_or(RuntimeAliases::Unknown, RuntimeAliases::Vite);
         }
         Some("name") => options.name = static_project_name(resolved, ctx.source),
-        Some("root") if !options.test_root || ctx.test_scope.is_nested() => {
-            options.test_root = ctx.test_scope.is_nested();
+        Some("root") => {
             let root = super::config_root::config_root(value, ctx);
-            options.unread_root = root.is_err();
-            options.root = root.unwrap_or_default();
+            let unread = root.is_err();
+            let nested = ctx.test_scope.is_nested();
+            options.set_root(nested, (root.unwrap_or_default(), unread));
         }
         Some("extends") => {
             options.extends = match unwrap_ts_wrappers(resolved) {

@@ -36,7 +36,14 @@ possible use. Neither case sets `anyDead` or contributes a name to paths output.
   config list, Vitest loads the first root `vitest.config.*` or falls back to
   the first `vite.config.*` in Vitest order. A workspace or projects file
   can supply the project list alongside that root config. Shadowed configs
-  and named helpers remain subject to the check.
+  and named helpers remain subject to the check. Looking up a default by
+  its local name gives the same result as asking for `default`.
+  When the project list cannot be resolved, an unused default is uncertain
+  only if Vitest accepts the filename as a project config. Explicit paths
+  and globs accept names starting with `vite.config.` or `vitest.config.`,
+  optionally with one label before `.config.` (for example,
+  `vite.unit.config.ts`). The label accepts ASCII letters, digits, underscores
+  and hyphens. An unused default in `Button.tsx` still counts as dead.
 - Go package-level test, benchmark, example and fuzz functions in a
   `_test.go` file of a configured module have reason `go-test`. A similarly
   named method, type, variable or constant gets no exemption. Functions

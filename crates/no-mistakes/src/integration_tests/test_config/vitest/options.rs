@@ -16,7 +16,7 @@ pub(in crate::integration_tests::test_config) struct Options {
     pub(in crate::integration_tests::test_config) deadlines:
         crate::integration_tests::types::DeclaredDeadlines,
     pub(in crate::integration_tests::test_config) name: Option<String>,
-    pub(super) test_root: bool,
+    pub(super) shadowed_root: Option<(Option<PathBuf>, bool)>,
     pub(in crate::integration_tests::test_config) root: Option<PathBuf>,
     pub(in crate::integration_tests::test_config) include: Option<Vec<String>>,
     pub(in crate::integration_tests::test_config) exclude: Option<Vec<String>>,

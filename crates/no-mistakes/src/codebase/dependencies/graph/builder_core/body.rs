@@ -122,10 +122,7 @@
         let sources = graph_files.import_sources(facts);
         let files = sources.as_ref();
         for file in files {
-            edge_state
-                .forward
-                .entry(NodeId::file_in(&edge_inputs.interner, file))
-                .or_default();
+            edge_state.forward.entry(NodeId::file_in(&edge_inputs.interner, file)).or_default();
         }
         let parsed_imports = parsed_imports_for_plan(plan, files, facts)?;
         crate::invocation::check_timeout()?;

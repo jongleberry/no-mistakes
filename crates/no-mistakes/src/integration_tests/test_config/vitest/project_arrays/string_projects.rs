@@ -2,6 +2,7 @@ use super::function_returns::{line_for_offset, unresolved_entry};
 use super::{config_module, import_bindings, shared, top_level_function_bodies, Ctx, Options};
 use anyhow::Result;
 use globset::GlobBuilder;
+use no_mistakes_invocation::RepoPath;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
@@ -81,12 +82,11 @@ pub(in crate::integration_tests::test_config::vitest) fn string_project_paths_wi
     paths.into_iter().collect()
 }
 
-// Only the project specifier is a glob. Escape the literal directory before
-// joining so that parent components still remove the right directory.
+// Keep native components until `..` resolves. Only the specifier is a glob.
 fn project_pattern(base: &Path, specifier: &str) -> PathBuf {
     let escaped = specifier
         .contains(['*', '?', '[', '{'])
-        .then(|| PathBuf::from(globset::escape(&slash_path(base))));
+        .then(|| PathBuf::from(globset::escape(&RepoPath::slash_os_display(base))));
     let base = escaped.as_deref().unwrap_or(base);
     crate::codebase::ts_resolver::normalize_path(&base.join(specifier.trim_start_matches("./")))
 }
@@ -97,7 +97,7 @@ fn is_file_like_project_specifier(specifier: &str) -> bool {
 }
 
 fn slash_path(path: &Path) -> String {
-    no_mistakes_invocation::RepoPath::slash_portable_display(path)
+    RepoPath::slash_portable_display(path)
 }
 
 pub(in crate::integration_tests::test_config::vitest) fn parse_string_project_with_resolver(

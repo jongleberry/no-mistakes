@@ -46,8 +46,7 @@ pub fn validate_rule(rule: &RuleDef) -> Result<()> {
     rule.strict_rule_options::<Options>()?.validate()
 }
 
-#[cfg(test)]
-pub(crate) fn check_with_files(
+pub fn check_with_files(
     root: &Path,
     config: &NoMistakesConfig,
     all_files: &[PathBuf],

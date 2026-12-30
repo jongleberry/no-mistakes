@@ -7,6 +7,7 @@ use rustc_hash::FxHashSet;
 #[derive(Clone, Copy)]
 pub(in crate::ts::flow) struct ReturnCursor {
     pub(in crate::ts::flow) call: usize,
+    pub(in crate::ts::flow) whole: bool,
     pub(in crate::ts::flow) possibly_stripped: bool,
 }
 

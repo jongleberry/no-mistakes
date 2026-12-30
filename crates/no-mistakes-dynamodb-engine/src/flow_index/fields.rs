@@ -90,3 +90,10 @@ impl Response {
         )
     }
 }
+
+/// A projection may carry cursor data without proving the whole key is present.
+#[derive(Clone, Copy)]
+pub(crate) struct DerivedCursor {
+    pub call: usize,
+    pub whole: bool,
+}

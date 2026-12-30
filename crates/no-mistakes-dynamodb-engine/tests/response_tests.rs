@@ -79,3 +79,20 @@ fn bounded_retry_pairs_separate_delay_from_exhaustion() {
         }
     }
 }
+
+#[test]
+fn cursor_presence_requires_the_whole_key() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-safety/fixture/cursor-presence/pages.ts");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let facts = extract_file_facts(&path, "pages.ts", &source, &[]).unwrap();
+    let pages: Vec<_> = facts.operations.iter().map(|op| op.pagination).collect();
+    assert_eq!(
+        pages,
+        [
+            vec![Page::SinglePageExplicit; 13],
+            vec![Page::ContinuationTokenDropped; 5]
+        ]
+        .concat()
+    );
+}

@@ -4,7 +4,7 @@ mod children;
 mod continuing;
 mod fields;
 mod untracked;
-pub(crate) use fields::{response_mask, subset_mask, Fields, CURSOR, ITEMS, KEYS};
+pub(crate) use fields::{response_mask, subset_mask, DerivedCursor, Fields, CURSOR, ITEMS, KEYS};
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
@@ -85,7 +85,7 @@ pub(crate) struct FlowIndex {
     callback: untracked::Callback,
     pub conditional_depth: usize,
     pub escaped_var_guards: FxHashSet<usize>,
-    pub returnable_cursor_aliases: FxHashMap<u32, Option<usize>>,
+    pub returnable_cursor_aliases: FxHashMap<u32, Option<fields::DerivedCursor>>,
     pub mutations: FxHashMap<usize, fields::Fields>,
     pub setters: FxHashMap<usize, Request>,
     pub timers: crate::ts::delay::Timers,

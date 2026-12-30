@@ -34,7 +34,11 @@ impl FlowIndex {
             };
             for key in keys {
                 if self.timers.same_binding_at(key.call, binding) {
-                    self.mutations.entry(key.call).or_default().key_passed_back = true;
+                    let state = self.mutations.entry(key.call).or_default();
+                    if !state.cursor_absent {
+                        state.pass_key();
+                        self.calls.entry(key.call).or_default().helper_received_key = true;
+                    }
                 }
             }
         }
@@ -42,7 +46,7 @@ impl FlowIndex {
 
     // The response whose key `test` asks about, and whether a true test
     // means that the key is there.
-    pub(super) fn presence_test(&self, test: &Expression<'_>) -> Option<(usize, bool)> {
+    pub(in crate::ts) fn presence_test(&self, test: &Expression<'_>) -> Option<(usize, bool)> {
         match unwrap_ast(test) {
             Expression::UnaryExpression(expr) if expr.operator == UnaryOperator::LogicalNot => {
                 let (call, present) = self.presence_test(&expr.argument)?;
@@ -74,7 +78,7 @@ impl FlowIndex {
 
     // The response whose key `expr` reads or, as a local, holds or was built
     // from, and whether later writes to the response cannot change it.
-    pub(super) fn key_call(&self, expr: &Expression<'_>) -> Option<(usize, bool)> {
+    pub(in crate::ts::flow) fn key_call(&self, expr: &Expression<'_>) -> Option<(usize, bool)> {
         if let Some(object) = key_object(expr) {
             let Binding::Call(call) = self.binding(&name(object)?)? else {
                 return None;

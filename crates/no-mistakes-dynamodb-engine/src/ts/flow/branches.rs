@@ -128,6 +128,24 @@ impl FlowIndex {
         self.join_mutations(then_state);
     }
 
+    pub(super) fn walk_cursor_while(&mut self, stmt: &oxc_ast::ast::WhileStatement<'_>) {
+        self.visit_expression(&stmt.test);
+        // A while body can be skipped. A do-while body cannot.
+        let mut skipped = self.mutations.clone();
+        if let Some((call, present)) = self.presence_test(&stmt.test) {
+            let absent = if present {
+                &mut skipped
+            } else {
+                &mut self.mutations
+            };
+            absent.entry(call).or_default().cursor_absent = true;
+        }
+        self.visit_statement(&stmt.body);
+        if !matches!(unwrap_ast(&stmt.test), Expression::BooleanLiteral(value) if value.value) {
+            self.join_mutations(skipped);
+        }
+    }
+
     fn join_mutations(
         &mut self,
         mut then_state: rustc_hash::FxHashMap<usize, crate::flow_index::Fields>,

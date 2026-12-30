@@ -60,7 +60,8 @@ impl FlowIndex {
                     // cannot undo a known loss on another path.
                     if !lost
                         && fact.judged_at_definition
-                        && response.helper_on_all_item_exits == Some(true)
+                        && response.helper_received_key
+                        && !response.exit_owes_key
                     {
                         fact.ambiguous_pagination_response = true;
                         Pagination::Unknown

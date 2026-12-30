@@ -136,17 +136,6 @@ fn apply_factory_body(
                 return Ok(true);
             };
             let arg_resolved = unwrap_ts_wrappers(shared::expression_value(arg, ctx.site.bindings));
-            if let Some(assign_call) = assign::as_object_assign(arg_resolved) {
-                assign::apply_object_assign(
-                    assign_call,
-                    ctx.site.bindings,
-                    ctx.site.source,
-                    ctx.site.scope,
-                    seen,
-                    options,
-                )?;
-                return Ok(true);
-            }
             if let Expression::ObjectExpression(obj) = arg_resolved {
                 apply_object_properties(
                     obj,
@@ -158,7 +147,7 @@ fn apply_factory_body(
                 )?;
                 return Ok(true);
             }
-            return ctx.site.scope.apply_import(arg, options);
+            return Ok(false);
         }
     }
     if let Some(assign_call) = assign::as_object_assign(resolved) {

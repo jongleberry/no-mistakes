@@ -290,6 +290,12 @@ fn jest_object_assign_projects_tracks_listing_base_config() {
         "{plan}"
     );
     assert_eq!(plan["fallback_triggered"], false, "{plan}");
+    let list_plan = run_plan("jest-object-assign-projects", "jest.config.cjs");
+    assert_eq!(
+        selected(&list_plan),
+        vec!["inline/a.test.js", "pkg/b.test.js"],
+        "{list_plan}"
+    );
 }
 
 #[test]
@@ -316,4 +322,15 @@ fn jest_required_factory_follows_returned_object_assign() {
         base_plan["selected_tests"][0]["reasons"][0]["via"],
         serde_json::json!(["runner-config"])
     );
+}
+
+#[test]
+fn jest_required_factory_unread_warns_and_keeps_caller_options() {
+    let plan = run_plan("jest-required-factory-unread", "setup/after.js");
+    assert_eq!(selected(&plan), vec!["src/a.test.js"], "{plan}");
+    assert_eq!(plan["fallback_triggered"], true, "{plan}");
+    assert!(!plan["warnings"].as_array().unwrap().is_empty(), "{plan}");
+
+    let base_plan = run_plan("jest-required-factory-unread", "jest.base.cjs");
+    assert_eq!(selected(&base_plan), vec!["src/a.test.js"], "{base_plan}");
 }

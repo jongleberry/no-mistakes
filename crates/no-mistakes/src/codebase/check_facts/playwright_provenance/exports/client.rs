@@ -63,6 +63,12 @@ pub(in crate::codebase::check_facts::playwright_provenance) fn apply_conversions
             (ClientKind::Factory, Some((ClientKind::Client, certain))) => {
                 Some((ClientKind::Factory, certain))
             }
+            (ClientKind::Factory, Some((ClientKind::Uncertain, _))) => {
+                Some((ClientKind::Factory, false))
+            }
+            (ClientKind::ForwardedFactory, Some((ClientKind::Factory, certain))) => {
+                Some((ClientKind::Factory, certain))
+            }
             _ => None,
         };
     }

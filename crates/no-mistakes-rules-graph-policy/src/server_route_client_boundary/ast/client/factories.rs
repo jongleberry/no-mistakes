@@ -91,12 +91,21 @@ impl<'a> ClientHttpVisitor<'a> {
             .and_then(|expr| self.client_value(expr))
             .map(|certain| certain && straight_line);
         if result.is_none() && straight_line {
-            if let Some(Expression::Identifier(id)) = value.map(Expression::get_inner_expression) {
+            let dependency = match value.map(Expression::get_inner_expression) {
+                Some(Expression::Identifier(id)) => Some((id.as_ref(), ClientKind::Factory)),
+                Some(Expression::CallExpression(call)) if !created => call
+                    .callee
+                    .get_inner_expression()
+                    .get_identifier_reference()
+                    .map(|id| (id, ClientKind::ForwardedFactory)),
+                _ => None,
+            };
+            if let Some((id, kind)) = dependency {
                 if !self.is_shadowed_name(&id.name) {
                     self.results.extend(
                         names
                             .into_iter()
-                            .map(|name| (name, id.name.to_string(), ClientKind::Factory)),
+                            .map(|name| (name, id.name.to_string(), kind)),
                     );
                     return;
                 }

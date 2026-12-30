@@ -70,6 +70,73 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "server-route-client-boundary",
           "sourceLine": "block().get(\"/block\");",
           "target": "unanalyzable"
+        },
+        {
+          "file": "src/routes/read.ts",
+          "line": 50,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "kept.get(\"/kept\");"
+        },
+        {
+          "file": "src/routes/read.ts",
+          "line": 53,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "hoisted.get(\"/hoisted\");"
+        },
+        {
+          "file": "src/routes/read.ts",
+          "line": 59,
+          "message": "cannot verify server-route-client-boundary: the receiver may have been replaced on another path. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "conditional.get(\"/maybe\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/routes/read.ts",
+          "line": 62,
+          "message": "cannot verify server-route-client-boundary: cannot determine whether the factory returns an HTTP client. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "getWrapped().get(\"/uncertain\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/routes/read.ts",
+          "line": 63,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "relay().get(\"/relay\");"
+        },
+        {
+          "file": "src/routes/read.ts",
+          "line": 71,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "maybe.get(\"/else\");"
+        },
+        {
+          "file": "src/routes/read.ts",
+          "line": 73,
+          "message": "cannot verify server-route-client-boundary: the receiver may have been replaced on another path. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "maybe.get(\"/after\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/routes/read.ts",
+          "line": 76,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "current.get(\"/outer\");"
+        },
+        {
+          "file": "src/routes/read.ts",
+          "line": 78,
+          "message": "cannot verify server-route-client-boundary: the receiver may have been replaced on another path. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "current.get(\"/possibly-empty\");",
+          "target": "unanalyzable"
         }
       ],
       "skills": [

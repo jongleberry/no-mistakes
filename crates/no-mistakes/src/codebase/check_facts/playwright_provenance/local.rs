@@ -175,6 +175,10 @@ fn apply_clients(files: &mut FileIdMap<CheckFileFacts>, clients: Clients, values
                 line,
                 "cannot determine the imported receiver’s export".into(),
             )),
+            Some(_) if expected == ClientKind::Uncertain => boundary.unresolved_receivers.push((
+                line,
+                "the receiver may have been replaced on another path".into(),
+            )),
             Some((kind, _)) if kind != expected => continue,
             Some((_, false)) if expected == ClientKind::Factory => {
                 boundary.unresolved_receivers.push((

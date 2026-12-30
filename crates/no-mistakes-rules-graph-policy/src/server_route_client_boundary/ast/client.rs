@@ -2,6 +2,7 @@ mod exports;
 mod factories;
 use no_mistakes_core::codebase::ts_source::facts::react_analysis::ClientKind;
 mod assignment;
+mod branches;
 mod calls;
 mod declarations;
 mod modules;

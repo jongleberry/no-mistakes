@@ -161,22 +161,22 @@ impl<'a> Visit<'a> for ClientHttpVisitor<'a> {
         self.leave_scope();
     }
 
+    fn visit_if_statement(&mut self, stmt: &oxc_ast::ast::IfStatement<'a>) {
+        self.visit_branches(stmt);
+    }
+
     fn visit_for_statement(&mut self, for_statement: &ForStatement<'a>) {
         self.enter_scope(false);
         walk::walk_for_statement(self, for_statement);
         self.leave_scope();
     }
 
-    fn visit_for_in_statement(&mut self, for_statement: &ForInStatement<'a>) {
-        self.enter_scope(false);
-        walk::walk_for_in_statement(self, for_statement);
-        self.leave_scope();
+    fn visit_for_in_statement(&mut self, stmt: &ForInStatement<'a>) {
+        self.visit_iteration(&stmt.left, &stmt.right, &stmt.body);
     }
 
-    fn visit_for_of_statement(&mut self, for_statement: &ForOfStatement<'a>) {
-        self.enter_scope(false);
-        walk::walk_for_of_statement(self, for_statement);
-        self.leave_scope();
+    fn visit_for_of_statement(&mut self, stmt: &ForOfStatement<'a>) {
+        self.visit_iteration(&stmt.left, &stmt.right, &stmt.body);
     }
 
     fn visit_export_default_declaration(&mut self, decl: &ExportDefaultDeclaration<'a>) {

@@ -64,6 +64,9 @@ impl ClientHttpVisitor<'_> {
     ) {
         for decl in &declaration.declarations {
             if let Some(init) = &decl.init {
+                for name in super::binding_names(&decl.id) {
+                    self.scopes.clear_result(&name, self.in_var_declaration);
+                }
                 self.record_binding(decl, init);
             }
         }

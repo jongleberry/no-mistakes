@@ -15,6 +15,8 @@ pub(crate) mod usages;
 pub enum ClientKind {
     Client,
     Factory,
+    /// A factory returning the result of calling another factory.
+    ForwardedFactory,
     Uncertain,
 }
 

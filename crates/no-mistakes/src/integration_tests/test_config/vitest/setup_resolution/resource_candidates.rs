@@ -20,14 +20,20 @@ pub(super) fn paths(
                 ResourceCallKind::ReadFile | ResourceCallKind::ReadFileSync
             )
         })
-        .map(|call| resolve(project_root, setup_path, call.path))
+        .flat_map(|call| {
+            // A deleted file may have shadowed any later search candidate.
+            let mut candidates = call.path.include_paths().collect::<Vec<_>>();
+            candidates.push(call.path);
+            candidates
+        })
+        .map(|path| resolve(project_root, setup_path, path))
         .filter(|candidate| candidate.starts_with(project_root))
         .collect()
 }
 
 fn resolve(project_root: &Path, setup_path: &Path, path: ResourcePath) -> PathBuf {
     let base = match path.base {
-        ResourcePathBase::AnalysisRoot => project_root,
+        ResourcePathBase::AnalysisRoot | ResourcePathBase::IncludeDirs(_) => project_root,
         ResourcePathBase::SourceModule => setup_path.parent().unwrap_or(project_root),
     };
     let portable = no_mistakes_invocation::RepoPath::slash_portable_display(Path::new(&path.value));

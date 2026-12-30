@@ -18,6 +18,7 @@ impl<'a> Visit<'a> for ResourceVisitor<'a> {
     fn visit_variable_declaration(&mut self, declaration: &VariableDeclaration<'a>) {
         for declarator in &declaration.declarations {
             self.visit_variable_declarator(declarator);
+            self.bind_protobuf_root(declarator);
             if declaration.kind == VariableDeclarationKind::Const {
                 self.bind_module_directory(declarator);
                 self.bind_script_path(declarator);
@@ -168,8 +169,10 @@ impl<'a> Visit<'a> for ResourceVisitor<'a> {
         }
         self.record_import_meta_resolve(call);
         self.record_node_script(call);
+        let start = self.read_arguments.len();
         self.record_call(call);
         walk::walk_call_expression(self, call);
+        self.read_arguments.truncate(start);
     }
 
     fn visit_new_expression(&mut self, new: &oxc_ast::ast::NewExpression<'a>) {

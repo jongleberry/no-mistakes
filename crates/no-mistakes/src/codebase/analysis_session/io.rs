@@ -127,7 +127,7 @@ impl AnalysisSession {
         self.test_file_filter_with_visible(root, config, None)
     }
 
-    pub(crate) fn test_file_filter_with_visible(
+    pub fn test_file_filter_with_visible(
         &self,
         root: &Path,
         config: &crate::config::v2::NoMistakesConfig,

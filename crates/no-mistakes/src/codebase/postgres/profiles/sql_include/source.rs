@@ -2,7 +2,7 @@ use super::super::{collect, reads_non_ts, EmbeddedSqlOptions, EmbeddedSqlRuleOpt
 use super::{NoMistakesConfig, Path, Result, RuleDef, SqlOptions};
 
 /// SQL outside an executor glob cannot establish that the glob is useful.
-pub(crate) fn source_matcher(
+pub fn source_matcher(
     config: &NoMistakesConfig,
     rule: &RuleDef,
 ) -> Result<impl Fn(&Path, &str) -> bool> {
@@ -11,10 +11,8 @@ pub(crate) fn source_matcher(
     let mutation_scope = if rule.rule == mutation::RULE_ID {
         let allow_rust =
             config.effective_rule_analysis(rule)?.effort != crate::config::v2::Effort::Low;
-        Some((
-            mutation::CompiledOptions::new(&rule.try_rule_options()?)?,
-            allow_rust,
-        ))
+        Some((crate::codebase::rules::rule_set::postgres()
+            .test_state_mutation_matcher)(rule, allow_rust)?)
     } else {
         None
     };
@@ -40,8 +38,8 @@ pub(crate) fn source_matcher(
         .transpose()?;
     let writes = rule.rule == "postgres-no-generated-column-writes";
     Ok(move |path: &Path, relative: &str| {
-        if let Some((scope, allow_rust)) = &mutation_scope {
-            return scope.includes_relative(path, relative, *allow_rust);
+        if let Some(matcher) = &mutation_scope {
+            return matcher(path, relative);
         }
         (js && is_indexable(path))
             || (non_ts && postgres::supports_non_ts_sql(path, &profile))

@@ -42,9 +42,13 @@ pub fn push_unique_warnings(warnings: &mut Vec<Warning>, extra: impl IntoIterato
 pub fn untraceable_package_dependency_warning(lockfile: &str, package_name: &str) -> Warning {
     Warning {
         r#type: "package-dependency-untraceable".to_string(),
-        message: format!(
+        message: if crate::tests::lockfile_changes::native_framework(lockfile).is_some() {
+            format!("`{lockfile}` changed `{package_name}` without a matching import path to a configured test. Run the affected suite or enable unaccountedChangedFilesFallback.")
+        } else {
+            format!(
             "`{lockfile}` changed `{package_name}` without a causal path to a configured test; full-suite selection requires global fallback opt-in",
-        ),
+        )
+        },
         file: lockfile.to_string(),
         line: None,
     }
@@ -123,10 +127,7 @@ pub fn push_resource_diagnostics(
     }
     let normalized = no_mistakes::codebase::ts_resolver::normalize_path(file);
     use no_mistakes::codebase::ts_resources::ResourceDiagnosticKind;
-    for diagnostic in graph.resource_diagnostics().iter().filter(|diagnostic| {
-        diagnostic.consumer == normalized
-            || diagnostic.kind == ResourceDiagnosticKind::UnreadableHtmlBundle
-    }) {
+    for diagnostic in graph.plan_resource_diagnostics(&normalized) {
         let relative =
             no_mistakes::codebase::ts_source::relative_slash_path(root, &diagnostic.consumer);
         let line = u32::try_from(diagnostic.line).unwrap_or(u32::MAX);

@@ -105,10 +105,7 @@ fn discover_from_projects_from_files(
         TestRunner::Jest => true,
         _ => false,
     };
-    let compiled = projects
-        .iter()
-        .map(|project| Ok((project, runner_candidate_filter(request.runner, project)?)))
-        .collect::<Result<Vec<_>>>()?;
+    let compiled = compile_discovery_projects(request.runner, &projects)?;
     let any_folder = any_folder::owners(request.root, files, &projects, || {
         reserved::runner_reserved_tests_from_visible(
             request.root,
@@ -128,21 +125,13 @@ fn discover_from_projects_from_files(
             continue;
         }
         let mut matched = Vec::new();
-        for (index, (project, filter)) in compiled.iter().enumerate() {
-            if !filter.includes(&rel) {
-                if request.runner == TestRunner::Swift
-                    && filters::swift_target_covers(project, filter, &rel)
-                {
-                    project_scoped_paths.insert(path.clone());
-                }
-                continue;
+        for (index, (project, filters)) in compiled.iter().enumerate() {
+            let (scoped, is_match, confirmed) =
+                match_compiled_project(request.runner, project, filters, &rel);
+            if scoped {
+                project_scoped_paths.insert(path.clone());
             }
-            project_scoped_paths.insert(path.clone());
-            if !filter.excludes(&rel) {
-                let confirmed = request.runner == TestRunner::Jest
-                    || (project.matcher_warnings.is_empty()
-                        && project.unproven_include.is_empty())
-                    || filter.matches_after_fallback(&rel);
+            if is_match {
                 matched.push((index, *project, confirmed));
             }
         }
@@ -191,6 +180,7 @@ fn discover_from_projects_from_files(
     );
     discovered.additional_configs = additional_configs;
     discovered.matcher_fallback_projects_by_path = matcher_fallback_projects_by_path;
+    targets::narrow_filters(request.root, request.runner, &mut discovered)?;
     Ok(discovered)
 }
 

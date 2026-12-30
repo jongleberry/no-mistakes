@@ -35,7 +35,8 @@ pub(super) fn parse(object: &Map<String, Value>, path: &Path) -> Result<Options>
             suite.enabled = fields.get("enabled").and_then(Value::as_bool);
             let include = optional_strings(fields, "include");
             let exclude = optional_strings(fields, "exclude");
-            if include.is_err() || exclude.is_err() {
+            let unread_enabled = fields.contains_key("enabled") && suite.enabled.is_none();
+            if unread_enabled || include.is_err() || exclude.is_err() {
                 suite.unresolved = Some(path.to_owned());
             }
             suite.include = include.unwrap_or_else(|_| Some(Vec::new()));

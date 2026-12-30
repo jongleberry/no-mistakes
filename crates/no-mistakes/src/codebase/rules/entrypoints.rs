@@ -1,32 +1,3 @@
-/// Keep the standalone entry points of prepared SQL rules on one source/fact session.
-macro_rules! prepared_rule_entrypoints {
-    ($prepare:path $(, $precheck:ident)?) => {
-        pub(crate) fn check_with_files(
-            root: &std::path::Path,
-            config: &crate::config::v2::NoMistakesConfig,
-            all_files: &[std::path::PathBuf],
-        ) -> anyhow::Result<Vec<super::RuleFinding>> {
-            super::check_with_source_store(root, config, all_files, check_with_files_and_sources)
-        }
-
-        pub(crate) fn check_with_files_and_sources(
-            root: &std::path::Path,
-            config: &crate::config::v2::NoMistakesConfig,
-            all_files: &[std::path::PathBuf],
-            sources: &std::sync::Arc<crate::codebase::ts_source::SourceStore>,
-        ) -> anyhow::Result<Vec<super::RuleFinding>> {
-            if let Some(result) = super::standalone_migration::check(
-                root, config, all_files, sources, RULE_ID, check_with_files_sources_and_facts,
-            ) {
-                return result;
-            }
-            $(let _ = $precheck(config)?;)?
-            $prepare(root, config, all_files, sources, RULE_ID, check_with_files_sources_and_facts)
-        }
-    };
-}
-pub(crate) use prepared_rule_entrypoints;
-
 /// Rules whose primary entry point is `check_with_files_and_sources`.
 macro_rules! source_rule_entrypoints {
     (standalone) => {

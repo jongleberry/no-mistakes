@@ -42,7 +42,8 @@ pub mod diagnostics;
 #[doc(hidden)]
 pub mod dynamodb;
 pub(crate) mod edge_index;
-mod effect_provenance;
+#[doc(hidden)]
+pub mod effect_provenance;
 mod effects;
 pub mod effects_query;
 pub mod fetch;

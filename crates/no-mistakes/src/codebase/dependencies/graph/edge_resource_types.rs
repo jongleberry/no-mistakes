@@ -6,6 +6,7 @@ use crate::codebase::ts_resources::{
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 enum ResourceResolutionKey {
     Exact(PathBuf),
+    FirstExisting(Vec<PathBuf>),
     HtmlBundle(PathBuf),
     /// The first of these paths that has a file: the file, and the TypeScript sources
     /// that emit it.

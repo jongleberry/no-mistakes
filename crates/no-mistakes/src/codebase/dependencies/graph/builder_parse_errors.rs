@@ -170,3 +170,18 @@ impl DepGraph {
         self.append_canonical_edges(edges);
     }
 }
+
+impl DepGraph {
+    /// A recovered program can supply real imports without proving completeness.
+    pub fn script_parse_errors(&self) -> Vec<(&Path, &str)> {
+        let mut errors: Vec<_> = self.parse_errors()
+            .filter(|(path, _)| is_indexable(path))
+            .filter_map(|(path, error)| {
+                // The graph also records operational failures, including missing files.
+                Some((path, no_mistakes_ts_facts::syntax_error::unlocated(error)?))
+            })
+            .collect();
+        errors.sort_unstable();
+        errors
+    }
+}

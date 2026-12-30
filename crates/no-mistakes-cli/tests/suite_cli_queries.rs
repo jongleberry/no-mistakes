@@ -24,6 +24,8 @@ mod cli_changes_diff;
 mod cli_ci;
 #[path = "cli_codebase_acceptance.rs"]
 mod cli_codebase_acceptance;
+#[path = "cli_compact_json.rs"]
+mod cli_compact_json;
 #[path = "cli_computed_created_require.rs"]
 mod cli_computed_created_require;
 #[path = "cli_computed_import.rs"]
@@ -60,6 +62,8 @@ mod cli_graph_config;
 mod cli_import_usages;
 #[path = "cli_imported_skipped_files.rs"]
 mod cli_imported_skipped_files;
+#[path = "cli_incomplete_edits.rs"]
+mod cli_incomplete_edits;
 #[path = "cli_infra_swift.rs"]
 mod cli_infra_swift;
 #[path = "cli_integration_route_coverage.rs"]
@@ -229,3 +233,47 @@ mod cli_rust_name_proof;
 mod cli_test_plan_cargo_deleted;
 #[path = "cli_unrelated_names.rs"]
 mod cli_unrelated_names;
+
+#[test]
+fn repeated_and_reordered_query_roots_produce_identical_reports() {
+    let root = common::fixture("deterministic-roots");
+    for command in ["dependents", "symbols"] {
+        let query = |files: &[&str]| {
+            let mut args = vec![
+                command,
+                "--root",
+                root.to_str().unwrap(),
+                "--format",
+                "json",
+            ];
+            args.extend_from_slice(files);
+            let output = common::run(&args);
+            assert!(output.status.success(), "{output:?}");
+            output
+        };
+        let once = query(&["a.mjs", "b.mjs"]);
+        let repeated = query(&["b.mjs", "a.mjs", "b.mjs"]);
+        assert_eq!(
+            common::stdout(&once),
+            common::stdout(&repeated),
+            "{command}"
+        );
+        assert_eq!(once.stderr, repeated.stderr, "{command}");
+    }
+}
+
+#[test]
+fn structured_dependents_keep_selectors_with_their_files() {
+    use no_mistakes::codebase::dependencies::{run_json, Direction, TraverseArgs};
+
+    let args = TraverseArgs {
+        root: Some(common::fixture("deterministic-roots")),
+        files: vec!["b.mjs".into(), "a.mjs".into(), "b.mjs".into()],
+        file_symbols: vec![Some("b".into()), Some("a".into()), Some("b".into())],
+        file_entrypoints_are_structured: vec![true; 3],
+        ..TraverseArgs::default()
+    };
+    let json = run_json(args, Direction::Dependents).unwrap();
+    let report: serde_json::Value = serde_json::from_str(&json).unwrap();
+    assert_eq!(report["roots"], serde_json::json!(["a.mjs#a", "b.mjs#b"]));
+}

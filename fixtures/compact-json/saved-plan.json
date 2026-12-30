@@ -1,0 +1,16 @@
+{
+  "compactVersion": 1,
+  "changed_files": ["source.mjs"],
+  "selected_tests": [{
+    "test_file": "dynamic.test.mjs",
+    "confidence": "high",
+    "reasons": [{"changed_file": "source.mjs", "path": ["source.mjs", "dynamic.test.mjs"], "via": ["import"]}]
+  }],
+  "warnings": [
+    {"type": "dynamic-resource-path", "file": "dynamic.test.mjs", "line": 5},
+    {"type": "dynamic-resource-path", "file": "other.test.mjs", "line": 9},
+    {"type": "dynamic-resource-path", "file": "other.test.mjs", "message": "Custom warning"}
+  ],
+  "messages": {"dynamic-resource-path": "Dynamic path in {file} at line {line}"},
+  "fallback_triggered": false
+}

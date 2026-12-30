@@ -23,14 +23,10 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
 ) -> TsFileFacts {
     let (parse_error, stored_source) = source_state;
     let parsed = parse_error.is_none();
-    let inert_module_body =
-        plan.module_initialization && parsed && module_initialization::is_inert(program);
     let playwright_navigation = parsed
         .then(|| domain::collect_playwright_navigation(plan, program, source))
         .flatten();
     let needs_semantic = semantic.is_none();
-    let next_mappings =
-        domain::next_mappings(path, program, plan.next_mappings, parse_error.is_some());
     let (record_waits, build_queue_semantic) =
         super::queue_semantic_demand(path, context, source, plan.queue_project, needs_semantic);
     let (additional_semantic, mapper_bindings_needed) = mapper::prepare(
@@ -58,27 +54,16 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         module_bindings.as_deref(),
         mapper_bindings_needed,
     );
-    let (resources, may_mock) = if plan.resources {
-        crate::codebase::ts_resources::extract_with_mock_candidate(program, source)
-    } else {
-        Default::default()
-    };
+    let (resources, may_mock) = plan
+        .resources
+        .then(|| crate::codebase::ts_resources::extract_with_mock_candidate(program, source))
+        .unwrap_or_default();
     let mocks = manual_mocks::specifiers(program, may_mock, semantic, module_bindings.as_deref());
-    let symbols = plan
-        .symbols
-        .then(|| extract_planned_symbols(program, source, plan.member_reads));
-    let jsdoc = jsdoc::collect(program, plan);
-    let is_pure_reexport_module = plan.symbols && is_pure_reexport_program(program);
     let domain = if plan.has_domain_facts() || plan.call_sites {
         let queue_waits = (record_waits, semantic.map(|built| &built.semantic));
         domain::collect_domain_facts(program, path, source, plan, context, queue_waits)
     } else {
         domain::DomainFacts::default()
-    };
-    let effect_calls = if plan.effect_calls {
-        domain::collect_effect_calls(&import_facts.function_calls, &context.effect_functions)
-    } else {
-        Vec::new()
     };
     let react_components = if plan.react {
         (super::super::react_analysis::hooks().extract_components)(
@@ -91,17 +76,17 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
     } else {
         Default::default()
     };
-    let sql_relations = super::super::sql_relations::for_plan(
-        plan,
-        context,
-        path,
-        program,
-        source,
-        parse_error.as_deref(),
-    );
     let builtin_calls = builtin_receivers::collect_for_plan(plan, program);
     let mut facts = TsFileFacts {
-        sql_relations,
+        sql_relations: super::super::sql_relations::for_plan(
+            plan,
+            context,
+            path,
+            program,
+            source,
+            parse_error.as_deref(),
+        ),
+        next_mappings: domain::next_mappings(path, program, plan.next_mappings, !parsed),
         literal_sets: super::super::literal_sets::for_file(context, path, program),
         string_literals: plan
             .string_literals
@@ -120,7 +105,6 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         module_reads: modules::with_loader_reads(module_reads, &import_facts, plan),
         operational_error: None,
         parse_error,
-        next_mappings,
         fatal_parse_error: false,
         source: stored_source.or_else(|| plan.source.then(|| Arc::<str>::from(source))),
         imports: import_facts.imports,
@@ -136,6 +120,15 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         star_reexport_specifiers: import_facts.star_reexport_specifiers,
         per_item_calls: import_facts.per_item_calls,
         table_calls: import_facts.table_calls,
+        effect_calls: plan
+            .effect_calls
+            .then(|| {
+                domain::collect_effect_calls(
+                    &import_facts.function_calls,
+                    &context.effect_functions,
+                )
+            })
+            .unwrap_or_default(),
         function_calls: import_facts.function_calls.into(),
         unreachable_call_ranges: import_facts.unreachable_call_ranges,
         import_inactive_call_ranges: import_facts.import_inactive_call_ranges,
@@ -168,11 +161,15 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         class_declaration_lines: import_facts.class_declaration_lines,
         namespaces: import_facts.namespaces,
         has_unknown_top_level_call: import_facts.has_unknown_top_level_call,
-        is_pure_reexport_module,
-        inert_module_body,
+        is_pure_reexport_module: plan.symbols && is_pure_reexport_program(program),
+        inert_module_body: plan.module_initialization
+            && parsed
+            && module_initialization::is_inert(program),
         has_goto_member: import_facts.has_goto_member,
-        jsdoc,
-        symbols: symbols.map(Arc::new),
+        jsdoc: jsdoc::collect(program, plan),
+        symbols: plan
+            .symbols
+            .then(|| Arc::new(extract_planned_symbols(program, source, plan.member_reads))),
         cross_module,
         route_refs: domain.route_refs,
         route_helpers: domain.route_helpers,
@@ -188,7 +185,6 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         process_spawn_gaps: domain.process_spawn_gaps,
         server_routes: domain.server_routes.map(Box::new),
         react_components,
-        effect_calls,
         rsc_environment: domain.rsc_environment,
         trpc_procedures: domain.trpc_procedures,
         trpc_calls: domain.trpc_calls,

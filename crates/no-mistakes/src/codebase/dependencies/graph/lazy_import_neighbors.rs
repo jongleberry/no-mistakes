@@ -7,22 +7,22 @@ fn import_neighbors(
     fact_source: LazyImportFacts<'_>,
     session: &crate::codebase::analysis_session::AnalysisSession,
 ) -> (Vec<(NodeId, EdgeKind)>, Option<TsFileFacts>) {
+    let neighbors_for = |facts: &TsFileFacts| {
+        import_neighbors_from_facts(
+            path,
+            facts,
+            resolver,
+            workspace,
+            visibility,
+            allowed,
+            session.interner(),
+        )
+    };
     if let Some(facts) = fact_source
         .prepared
         .and_then(|facts| facts.get_ts_facts(path))
     {
-        return (
-            import_neighbors_from_facts(
-                path,
-                facts,
-                resolver,
-                workspace,
-                visibility,
-                allowed,
-                session.interner(),
-            ),
-            None,
-        );
+        return (neighbors_for(facts), None);
     }
     if let Some(cache) = fact_source.live_cache {
         let facts = cache
@@ -32,29 +32,13 @@ fn import_neighbors(
             })
             .clone();
         return (
-            import_neighbors_from_facts(
-                path,
-                facts.as_ref(),
-                resolver,
-                workspace,
-                visibility,
-                allowed,
-                session.interner(),
-            ),
+            neighbors_for(facts.as_ref()),
             fact_source.retain_collected.then(|| facts.as_ref().clone()),
         );
     }
 
     let facts = collect_lazy_file_facts(path, fact_source, session);
-    let neighbors = import_neighbors_from_facts(
-        path,
-        &facts,
-        resolver,
-        workspace,
-        visibility,
-        allowed,
-        session.interner(),
-    );
+    let neighbors = neighbors_for(&facts);
     (neighbors, Some(facts))
 }
 

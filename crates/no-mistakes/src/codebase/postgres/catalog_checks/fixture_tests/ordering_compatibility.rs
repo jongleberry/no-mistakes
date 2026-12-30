@@ -136,7 +136,7 @@ fn generated_column_writes_runs_without_catalog_and_binds_ordering_catalog() {
     assert!(no_catalog_rule
         .options
         .get("schemaCatalogPath")
-        .and_then(serde_yaml::Value::as_str)
+        .and_then(|value| value.as_str())
         .is_none_or(str::is_empty));
     assert!(
         !result

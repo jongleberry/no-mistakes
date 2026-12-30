@@ -49,13 +49,10 @@ fn public_extractors_are_callable_from_the_module_root() {
 
 /// Existing behavior fixtures select their database explicitly; omission tests
 /// deliberately construct rule options without this helper.
-pub(crate) fn fixture_rule_options(yaml: &str) -> serde_yaml::Value {
-    let mut options: serde_yaml::Value = serde_yaml::from_str(yaml).unwrap();
-    if options.is_null() {
-        options = serde_yaml::Value::Mapping(Default::default());
+pub(crate) fn fixture_rule_options(yaml: &str) -> crate::config::v2::schema::RuleOptions {
+    let mut options: crate::config::v2::schema::RuleOptions = serde_yaml::from_str(yaml).unwrap();
+    if !options.contains_key("importSpecifier") {
+        options.set("importSpecifier", "@example/db").unwrap();
     }
-    let map = options.as_mapping_mut().expect("fixture options mapping");
-    map.entry(serde_yaml::Value::String("importSpecifier".into()))
-        .or_insert_with(|| serde_yaml::Value::String("@example/db".into()));
     options
 }

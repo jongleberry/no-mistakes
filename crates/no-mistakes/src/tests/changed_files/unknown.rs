@@ -38,6 +38,7 @@ impl Warning {
                 | "unreadable-launch-folder"
                 | "unknown-types-version"
                 | "unplaced-rust-name"
+                | "playwright-suffix-filter"
                 | "vitest-substring-filter"
                 | crate::tests::queue_globs::WARNING_TYPE
                 | crate::tests::unread_markdown::WARNING_TYPE

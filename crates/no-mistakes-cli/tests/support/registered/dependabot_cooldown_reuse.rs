@@ -1,10 +1,11 @@
-use crate::registration::quality::package_config::pnpm_release_age_policy;
 use crate::{codebase, config};
 use codebase::rules::{dependabot_cooldown_policy, source_store_for_files};
 use config::v2::{
     schema::{RuleDef, RuleScope},
     NoMistakesConfig,
 };
+use no_mistakes_core::codebase::ci_workflows::WorkflowYamlSource;
+use no_mistakes_register_quality::package_config::pnpm_release_age_policy;
 use std::path::PathBuf;
 
 #[test]
@@ -54,7 +55,7 @@ fn co_configured_pnpm_release_age_policy_reuses_the_dependabot_parse() {
     .unwrap()
     .findings;
     assert!(pnpm.is_empty(), "{pnpm:?}");
-    let cached = sources.parse_yaml_path(&files[0]).unwrap();
+    let cached = sources.parse_workflow_yaml(&files[0]).unwrap();
     assert!(cached["updates"][0]["cooldown"]["<<"].is_mapping());
     assert_eq!(sources.physical_read_count(), files.len());
     assert_eq!(sources.yaml_parse_count(), 1);

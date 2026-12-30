@@ -93,10 +93,25 @@ fn collect_asset_edges_for_core(
     if !edge_inputs.plan.assets {
         return Vec::new();
     }
-    collect_asset_edges(
+    let mut edges = collect_asset_edges(
         parsed_imports,
         resolver,
         edge_inputs.graph_files,
         &edge_inputs.interner,
-    )
+    );
+    for (path, facts, _) in parsed_imports {
+        for (_, asset) in edge_inputs
+            .graph_files
+            .angular_resource_targets(path, &facts.angular_resources)
+        {
+            if let Some(asset) = asset {
+                edges.push((
+                    NodeId::file_in(&edge_inputs.interner, *path),
+                    NodeId::file_in(&edge_inputs.interner, asset),
+                    EdgeKind::AssetImport,
+                ));
+            }
+        }
+    }
+    edges
 }

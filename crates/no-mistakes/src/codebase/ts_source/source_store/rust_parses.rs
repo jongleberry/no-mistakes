@@ -83,7 +83,7 @@ impl SourceStore {
         &self,
         root: &Path,
         file: &Path,
-        key: &serde_yaml::Value,
+        key: &crate::config::v2::schema::RuleOptions,
     ) -> Option<(
         Vec<no_mistakes_rule_kernel::finding::RuleFinding>,
         Vec<no_mistakes_rule_kernel::finding::RuleFinding>,

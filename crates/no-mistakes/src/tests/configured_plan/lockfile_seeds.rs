@@ -29,6 +29,7 @@ pub(super) struct LockfileSeedResult {
 pub(super) struct UntraceableLockfileDependency {
     pub(super) package_name: String,
     pub(super) lockfile: String,
+    pub(super) unreached_files: Vec<String>,
 }
 
 pub(crate) fn first_untraceable_lockfile_dependency(
@@ -69,20 +70,6 @@ pub(crate) fn first_untraceable_lockfile_dependency(
         })
 }
 
-pub(in crate::tests) fn package_starts(
-    graph: &DepGraph,
-    prepared: &crate::tests::prepared_plan::PreparedTestPlanRequest,
-    changes: &[crate::tests::prepared_plan::LockfileChangedPackage],
-    workspace_map: &WorkspaceMap,
-    one_search: bool,
-) -> Vec<Vec<package_scope::ScopedImporterStart>> {
-    let subpaths = package_scope::PackageSubpaths::of(graph, prepared, changes);
-    changes
-        .iter()
-        .map(|change| subpaths.start_nodes(graph, change, workspace_map, one_search))
-        .collect()
-}
-
 pub(super) fn lockfile_seed_candidates(
     lockfile_changed_packages: &[crate::tests::prepared_plan::LockfileChangedPackage],
     workspace_map: &WorkspaceMap,
@@ -96,7 +83,7 @@ pub(super) fn lockfile_seed_candidates(
     let mut candidates_map: std::collections::BTreeMap<String, SelectedTest> =
         std::collections::BTreeMap::new();
     let mut untraceable_dependencies = std::collections::BTreeSet::new();
-    let starts = package_starts(
+    let (subpaths, starts) = walks::package_starts(
         graph,
         prepared,
         lockfile_changed_packages,
@@ -109,6 +96,7 @@ pub(super) fn lockfile_seed_candidates(
         let pkg_name = &change.package_name;
         let lockfile_rel = &change.lockfile_rel;
         let mut seeded_any_test = false;
+        let mut reached_tests = HashSet::new();
         for start_node in start_nodes {
             let hits = walks.trace(start_node, || {
                 trace_start(
@@ -123,6 +111,9 @@ pub(super) fn lockfile_seed_candidates(
             });
             seeded_any_test |= !hits.is_empty();
             for (file, mut hit) in hits {
+                reached_tests.insert(no_mistakes::codebase::ts_resolver::normalize_path(
+                    &crate::config::resolve(root, Path::new(&file)),
+                ));
                 if reasons.count_only(&file) {
                     candidates_map
                         .entry(file)
@@ -140,7 +131,25 @@ pub(super) fn lockfile_seed_candidates(
             untraceable_dependencies.insert(UntraceableLockfileDependency {
                 package_name: pkg_name.clone(),
                 lockfile: lockfile_rel.clone(),
+                unreached_files: Vec::new(),
             });
+        } else if seeded_any_test && change.warn_if_untraceable {
+            if let Some(native_nodes) = subpaths.native.nodes(change) {
+                let unreached_files = native_unreached::unreached_native_importers(
+                    root,
+                    graph,
+                    native_nodes,
+                    reached_tests,
+                    |path| all_test_set.contains(path),
+                );
+                if !unreached_files.is_empty() {
+                    untraceable_dependencies.insert(UntraceableLockfileDependency {
+                        package_name: pkg_name.clone(),
+                        lockfile: lockfile_rel.clone(),
+                        unreached_files,
+                    });
+                }
+            }
         }
     }
 
@@ -172,6 +181,9 @@ pub(super) use merge::merge_lockfile_seed_candidates;
 #[path = "lockfile_seeds/apply.rs"]
 mod apply;
 pub(super) use apply::{apply_lockfile_seeds, LockfileSeedApplication, LockfileSeedSelection};
+
+#[path = "lockfile_seeds/native_unreached.rs"]
+pub(in crate::tests) mod native_unreached;
 
 #[path = "lockfile_seeds/package_scope.rs"]
 pub(in crate::tests) mod package_scope;

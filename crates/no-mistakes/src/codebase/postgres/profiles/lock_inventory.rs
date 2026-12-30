@@ -29,7 +29,7 @@ pub fn helper_call_site_files(
                     rule.options
                         .get("checks")
                         .and_then(|checks| checks.get("annotation-claims-lock"))
-                        .and_then(serde_yaml::Value::as_str),
+                        .and_then(|value| value.as_str()),
                     Some("advise" | "fail")
                 );
             if options.helpers.is_empty() && !needs_owner {

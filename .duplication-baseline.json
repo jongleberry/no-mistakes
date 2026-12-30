@@ -2,11 +2,6 @@
   "version": 1,
   "entries": [
     {
-      "file": "crates/no-mistakes-cli/src/registration/testing/live_scan/owned/env_query.rs",
-      "symbol": "crates/no-mistakes-cli/src/registration/testing/live_scan/owned/parameters.rs#e59ec0d7e2c1896c:8276ba8256ae4c67",
-      "max": 28
-    },
-    {
       "file": "crates/no-mistakes-playwright/src/analysis/app_text/elements.rs",
       "symbol": "crates/no-mistakes-playwright/src/selectors/extract_app_visitor.rs#cf930389fed2fe7f:cf930389fed2fe7f",
       "max": 20
@@ -92,6 +87,11 @@
       "max": 22
     },
     {
+      "file": "crates/no-mistakes-register-testing/src/live_scan/owned/env_query.rs",
+      "symbol": "crates/no-mistakes-register-testing/src/live_scan/owned/parameters.rs#e59ec0d7e2c1896c:8276ba8256ae4c67",
+      "max": 28
+    },
+    {
       "file": "crates/no-mistakes-rules-testing/src/test_support.rs",
       "symbol": "crates/no-mistakes-ts-analysis/src/test_support.rs#1b80977d1c720e57:1b80977d1c720e57",
       "max": 27
@@ -104,11 +104,6 @@
     {
       "file": "crates/no-mistakes-rules-tsconfig-gate/src/workflow/reusable/validation/workflow/concurrency.rs",
       "symbol": "crates/no-mistakes-rules-tsconfig-gate/src/workflow/reusable/validation/workflow/concurrency.rs#902a2d6a88baa1c8:97eea553cc131a66",
-      "max": 22
-    },
-    {
-      "file": "crates/no-mistakes-ts-analysis/src/source_access.rs",
-      "symbol": "crates/no-mistakes/src/codebase/ts_source/source_store/yaml.rs#7b75f8ac29fb15bd:3cfaf1dec53df7ec",
       "max": 22
     },
     {

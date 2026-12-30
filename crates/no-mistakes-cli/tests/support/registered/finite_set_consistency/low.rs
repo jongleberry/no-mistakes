@@ -44,14 +44,24 @@ fn inputs(
 }
 
 /// Keep the first sets, and only the comparisons between them.
-fn keep_sets(options: &mut serde_yaml::Value, count: usize) {
-    let sets = options["sets"].as_sequence_mut().unwrap();
-    sets.truncate(count);
-    let names: Vec<_> = sets.iter().map(|set| set["name"].clone()).collect();
-    options["comparisons"]
-        .as_sequence_mut()
+fn keep_sets(options: &mut no_mistakes_rule_kernel::config::rules::RuleOptions, count: usize) {
+    options["sets"] = options["sets"]
+        .as_sequence()
         .unwrap()
-        .retain(|entry| names.contains(&entry["left"]) && names.contains(&entry["right"]));
+        .take(count)
+        .cloned()
+        .collect();
+    let names: Vec<_> = options["sets"]
+        .as_sequence()
+        .unwrap()
+        .map(|set| set["name"].clone())
+        .collect();
+    options["comparisons"] = options["comparisons"]
+        .as_sequence()
+        .unwrap()
+        .filter(|entry| names.contains(&entry["left"]) && names.contains(&entry["right"]))
+        .cloned()
+        .collect();
 }
 
 fn run(
@@ -181,7 +191,7 @@ fn suppressed_unknown_sets_never_participate_in_comparisons() {
 #[test]
 fn unsupported_shapes_still_require_readable_sources_and_valid_call_targets() {
     let (mut config, files, sources) = inputs(Some(Effort::Low), Unanalyzable::Ignore);
-    config.rules[0].options["sets"].as_sequence_mut().unwrap()[3]["file"] = "missing.ts".into();
+    config.rules[0].options["sets"][3]["file"] = "missing.ts".into();
     let error =
         diagnostics_with_files_sources_and_facts(&root(), &config, &files, &sources, None, true)
             .err()
@@ -189,7 +199,7 @@ fn unsupported_shapes_still_require_readable_sources_and_valid_call_targets() {
     assert!(error.to_string().contains("missing.ts"));
 
     let (mut config, files, sources) = inputs(Some(Effort::Low), Unanalyzable::Ignore);
-    config.rules[0].options["sets"].as_sequence_mut().unwrap()[4]["target"] = "".into();
+    config.rules[0].options["sets"][4]["target"] = "".into();
     let output = run(&config, &files, &sources, true);
     assert_eq!(output.findings.len(), 2);
     assert!(output
@@ -218,7 +228,7 @@ fn each_other_extractor_kind_is_unknown_and_empty_names_fail() {
         let output = run(&config, &files, &sources, true);
         assert_eq!(output.advisories.len(), 1, "{kind}");
         assert!(output.advisories[0].message.contains(kind));
-        config.rules[0].options["sets"].as_sequence_mut().unwrap()[3]["name"] = "".into();
+        config.rules[0].options["sets"][3]["name"] = "".into();
         let error = diagnostics_with_files_sources_and_facts(
             &root(),
             &config,

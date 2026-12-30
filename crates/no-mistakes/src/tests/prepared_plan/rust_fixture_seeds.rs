@@ -7,7 +7,7 @@ use crate::codebase::dependencies::graph::{DepGraph, GraphFiles, NodeId};
 use crate::codebase::ts_resolver::normalize_path;
 use crate::fx::FxHashSet;
 use crate::tests::configured_plan::lockfile_seeds::{
-    package_scope::ScopedImporterStart, package_starts,
+    package_scope::ScopedImporterStart, walks::package_starts,
 };
 use std::path::Path;
 
@@ -55,7 +55,8 @@ impl RustFixtureSeeds {
     ) {
         crate::perf_trace::trace("graph.rust_fixture_edges", || {
             let packages = request.package_changes();
-            let starts = package_starts(graph, request, &packages, &request.workspace_map, true);
+            let (_, starts) =
+                package_starts(graph, request, &packages, &request.workspace_map, true);
             if starts.iter().any(Vec::is_empty) {
                 // An untraceable package cannot justify pruning any fixture.
                 self.nodes = files.all().iter().map(NodeId::file).collect();

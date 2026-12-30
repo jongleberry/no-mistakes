@@ -1,12 +1,12 @@
 use super::{Field, Kind, Ref};
+use crate::config::v2::schema::RuleOptions as Value;
 use no_mistakes_invocation::RepoPath;
-use serde_yaml::Value;
 
 pub(super) fn allowed_package_manifests_at(value: &Value, field: &Field, refs: &mut Vec<Ref>) {
     let Some(values) = value.get("allowedPackages").and_then(Value::as_sequence) else {
         return;
     };
-    for (index, item) in values.iter().enumerate() {
+    for (index, item) in values.enumerate() {
         let Some(path) = item.get("manifest").and_then(Value::as_str) else {
             continue;
         };

@@ -18,6 +18,7 @@ members = [
     "crates/no-mistakes-dynamodb-engine",
     "crates/no-mistakes-coverage",
     "crates/no-mistakes-rules-quality",
+    "crates/no-mistakes-register-quality",
     "crates/no-mistakes-actions-engine",
     "crates/no-mistakes-rules-actions",
     "crates/no-mistakes-queue-engine",
@@ -27,6 +28,7 @@ members = [
     "crates/no-mistakes-rules-tsconfig-gate",
     "crates/no-mistakes-testing-engine",
     "crates/no-mistakes-rules-testing",
+    "crates/no-mistakes-register-testing",
     "crates/no-mistakes-rules-graph-policy",
     "crates/no-mistakes-rules-web",
     "crates/no-mistakes-playwright",
@@ -41,6 +43,7 @@ license = "MIT"
 repository = "https://github.com/jongleberry/no-mistakes"
 
 [workspace.dependencies]
+serde_yaml = { package = "yaml_serde", version = "0.10.7" }
 no-mistakes-core = { version = "=0.119.1", path = "crates/no-mistakes", default-features = false }
 no-mistakes-metrics = { version = "=0.119.1", path = "crates/no-mistakes-metrics" }
 no-mistakes-rule-kernel = { version = "=0.119.1", path = "crates/no-mistakes-rule-kernel" }
@@ -49,12 +52,14 @@ no-mistakes-coverage = { version = "=0.119.1", path = "crates/no-mistakes-covera
 no-mistakes-actions-engine = { version = "=0.119.1", path = "crates/no-mistakes-actions-engine" }
 no-mistakes-rules-actions = { version = "=0.119.1", path = "crates/no-mistakes-rules-actions" }
 no-mistakes-rules-quality = { version = "=0.119.1", path = "crates/no-mistakes-rules-quality" }
+no-mistakes-register-quality = { version = "=0.119.1", path = "crates/no-mistakes-register-quality" }
 no-mistakes-queue-engine = { version = "=0.119.1", path = "crates/no-mistakes-queue-engine" }
 no-mistakes-rules-queues = { version = "=0.119.1", path = "crates/no-mistakes-rules-queues" }
 no-mistakes-workflow-topology = { version = "=0.119.1", path = "crates/no-mistakes-workflow-topology" }
 no-mistakes-rules-tsconfig-gate = { version = "=0.119.1", path = "crates/no-mistakes-rules-tsconfig-gate" }
 no-mistakes-testing-engine = { version = "=0.119.1", path = "crates/no-mistakes-testing-engine" }
 no-mistakes-rules-testing = { version = "=0.119.1", path = "crates/no-mistakes-rules-testing" }
+no-mistakes-register-testing = { version = "=0.119.1", path = "crates/no-mistakes-register-testing" }
 no-mistakes-rules-graph-policy = { version = "=0.119.1", path = "crates/no-mistakes-rules-graph-policy" }
 no-mistakes-rules-web = { version = "=0.119.1", path = "crates/no-mistakes-rules-web" }
 no-mistakes-playwright = { version = "=0.119.1", path = "crates/no-mistakes-playwright" }
@@ -211,7 +216,7 @@ opt-level = "z"
 [profile.release.package.merman-model]
 opt-level = "z"
 
-[profile.release.package.serde_yaml]
+[profile.release.package.yaml_serde]
 opt-level = "z"
 
 [profile.release.package.spdx]

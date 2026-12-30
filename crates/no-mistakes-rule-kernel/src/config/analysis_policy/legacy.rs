@@ -9,7 +9,7 @@ pub fn validate_inventory_policy(rule: &RuleDef) -> Result<()> {
     ) {
         for key in ["unanalyzable", "unanalyzableSql"] {
             anyhow::ensure!(
-                rule.options.get(key).is_none(),
+                rule.options.0.get(key).is_none(),
                 "{} does not support options.{key} because unresolved SQL is always reported",
                 rule.rule
             );
@@ -24,7 +24,7 @@ pub fn legacy_policy(rule: &RuleDef) -> Result<Option<Unanalyzable>> {
             // Project scope historically copied this key to rules that ignored
             // it. Those opaque payloads must remain valid at maximum effort,
             // but the legacy `fail` spelling still selects report behavior.
-            return Ok(rule.options.get("unanalyzableSql").and_then(|value| {
+            return Ok(rule.options.0.get("unanalyzableSql").and_then(|value| {
                 value
                     .as_str()
                     .and_then(|text| normalized_sql_policy(text, Some(Unanalyzable::Report)))
@@ -35,6 +35,7 @@ pub fn legacy_policy(rule: &RuleDef) -> Result<Option<Unanalyzable>> {
     }
     let Some(value) = rule
         .options
+        .0
         .get("unanalyzableSql")
         .and_then(serde_yaml::Value::as_str)
     else {
@@ -78,7 +79,7 @@ fn normalized_sql_policy(value: &str, report_mode: Option<Unanalyzable>) -> Opti
 }
 
 pub fn validate_low_alias(rule: &RuleDef) -> Result<()> {
-    if rule.options.get("unanalyzableSql").is_some() && legacy_policy(rule)?.is_none() {
+    if rule.options.0.get("unanalyzableSql").is_some() && legacy_policy(rule)?.is_none() {
         anyhow::bail!("{}: invalid options.unanalyzableSql", rule.rule);
     }
     Ok(())

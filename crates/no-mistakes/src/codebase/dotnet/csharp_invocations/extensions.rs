@@ -7,7 +7,6 @@ mod shape;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;
 use super::access::accessible_from;
-use super::resolve_helpers::namespace_visible;
 use super::types::{CSharpCallKind, CSharpCallableDecl, CSharpInvocation};
 use crate::codebase::dependencies::graph::dotnet_file_scope;
 use crate::codebase::dotnet::{DotnetFactMap, DotnetFileFacts};
@@ -38,7 +37,7 @@ pub(crate) fn extension_callers(
         let scope = std::cell::OnceCell::new();
         let bindings = Bindings::new(invs);
         let visible = |decl: &CSharpCallableDecl, call: &CSharpInvocation| {
-            index.visible(facts, file, decl.namespace.as_deref(), call)
+            index.visible(facts, file, decl, call).is_some()
         };
         for call in &invs.invocations {
             let CSharpCallKind::Member { member, .. } = &call.kind else {
@@ -71,11 +70,30 @@ pub(crate) fn extension_callers(
     paths
 }
 
+fn static_target_matches(target: &str, enclosing_ns: Option<&str>, owner_fq: &str) -> bool {
+    if target == owner_fq {
+        return true;
+    }
+    let mut prefix = enclosing_ns;
+    while let Some(ns) = prefix {
+        if owner_fq
+            .strip_prefix(ns)
+            .and_then(|rest| rest.strip_prefix('.'))
+            == Some(target)
+        {
+            return true;
+        }
+        prefix = ns.rsplit_once('.').map(|(parent, _)| parent);
+    }
+    false
+}
+
 type Instance<'a> = (&'a DotnetFileFacts, &'a CSharpCallableDecl);
 
 struct Index<'a> {
     owners: owners::Owners<'a>,
     globals: HashMap<&'a PathBuf, BTreeSet<(&'a str, bool)>>,
+    global_statics: HashMap<&'a PathBuf, BTreeSet<(&'a str, bool)>>,
     instances: FxHashMap<&'a str, Vec<Instance<'a>>>,
 }
 
@@ -83,6 +101,7 @@ impl<'a> Index<'a> {
     fn new(facts: &'a DotnetFactMap, wanted: impl Fn(&str) -> bool) -> Self {
         let mut owners = owners::Owners::default();
         let mut globals = HashMap::<_, BTreeSet<(&str, bool)>>::new();
+        let mut global_statics = HashMap::<_, BTreeSet<(&str, bool)>>::new();
         let mut instances: FxHashMap<_, Vec<_>> = fx_map();
         for file in facts.files.values() {
             owners.add(file);
@@ -93,6 +112,13 @@ impl<'a> Index<'a> {
                         .iter()
                         .filter(|u| u.is_global)
                         .map(|u| (u.namespace.as_str(), u.conditional)),
+                );
+                global_statics.entry(project).or_default().extend(
+                    file.invocations
+                        .static_usings
+                        .iter()
+                        .filter(|u| u.is_global)
+                        .map(|u| (u.target.as_str(), u.conditional)),
                 );
             }
             for decl in &file.invocations.decls {
@@ -107,6 +133,7 @@ impl<'a> Index<'a> {
         Self {
             owners,
             globals,
+            global_statics,
             instances,
         }
     }
@@ -119,28 +146,12 @@ impl<'a> Index<'a> {
         &self,
         facts: &DotnetFactMap,
         file: &DotnetFileFacts,
-        ns: Option<&str>,
+        decl: &CSharpCallableDecl,
         call: &CSharpInvocation,
-    ) -> bool {
-        namespace_visible(ns, false, call.namespace.as_deref())
-            || ns.is_some_and(|ns| {
-                file.project.as_ref().is_some_and(|p| {
-                    self.globals
-                        .get(p)
-                        .is_some_and(|set| set.contains(&(ns, false)) || set.contains(&(ns, true)))
-                        || facts
-                            .projects
-                            .get(p)
-                            .is_some_and(|project| project.usings.contains(ns))
-                }) || file.invocations.namespace_usings.iter().any(|u| {
-                    u.namespace == ns
-                        && namespace_visible(
-                            u.enclosing_namespace.as_deref(),
-                            u.is_global,
-                            call.namespace.as_deref(),
-                        )
-                })
-            })
+    ) -> Option<bool> {
+        let ns = decl.namespace.as_deref();
+        let owner_fq = decl.base_scope.rsplit_once('.').map(|(owner, _)| owner);
+        self.visible_in(facts, file, ns, owner_fq, call)
     }
 }
 

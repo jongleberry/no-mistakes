@@ -105,7 +105,7 @@ directory also fails `ancestor-override-subset`.
 
 ## Limitations
 
-YAML 1.1 merge keys (`<<: *anchor`) are expanded after `serde_yaml` parses the
+YAML 1.1 merge keys (`<<: *anchor`) are expanded after `yaml_serde` parses the
 file. The anchored mapping is copied into its parent. A key already written on
 the parent wins. When `<<` is a sequence, an earlier mapping wins over a later
 one. A banned key that exists only after that copy is a finding. A required

@@ -291,6 +291,8 @@ or `EmbeddedResource` item with `CopyToOutputDirectory` set to `Always`,
 tests when that file changes. `Include` and `Update` paths can use MSBuild
 `*`, `?`, and `**` wildcards. A linked item connects through its `Include`
 source path, and an `Exclude` on that `Include` removes matching inputs.
+A deletion still selects the copying project’s tests even when the deleted
+file was the last match for a wildcard.
 MSBuild expressions in those paths are not expanded. `tests plan dotnet`
 without `--direct-test-owner` and `impacted-checks` emit the copied-file
 warning (`unaccounted-change`). The copy identifies the project but leaves

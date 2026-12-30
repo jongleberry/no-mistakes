@@ -29,7 +29,10 @@ pub(in super::super) fn record_declarations(
                 if let Some(name) = children(elem).next().filter(|n| n.kind() == "name") {
                     symbols
                         .php_const_declarations
-                        .insert(qualified(namespace, text(name, source)));
+                        .insert(super::constant_name(super::spelling(
+                            namespace,
+                            text(name, source),
+                        )));
                 }
             }
         }
@@ -61,7 +64,7 @@ fn defined_const(
         &["constant_name"],
         source,
     )?;
-    super::super::phpunit::static_qualified_name(arg, source)
+    super::super::phpunit::static_qualified_name(arg, source).map(super::constant_name)
 }
 
 pub(super) fn is_const_reference(node: Node<'_>) -> bool {

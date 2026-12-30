@@ -1,5 +1,5 @@
 package mixed
 import paint.Brush.Companion.trace
 class CompanionTest {
-    fun verify() = "ink".trace()
+    @kotlin.test.Test fun verify() { check("ink".trace() == false) }
 }

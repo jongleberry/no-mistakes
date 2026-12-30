@@ -3,5 +3,5 @@ class Ink {
     fun shade() = true
 }
 class OutsideTest {
-    fun verify() = Ink().shade()
+    @kotlin.test.Test fun verify() { check(Ink().shade()) }
 }

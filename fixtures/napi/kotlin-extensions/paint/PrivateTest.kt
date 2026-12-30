@@ -1,5 +1,5 @@
 package paint
 class PrivateTest {
-    fun verify() = "ink".secret()
+    @kotlin.test.Test fun verify() { check("ink".secret()) }
     private fun String.secret() = true
 }

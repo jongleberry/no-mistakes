@@ -1,5 +1,5 @@
 package mixed
 import paint.blend
 class InfixTest {
-    fun verify() = "ink" blend "water"
+    @kotlin.test.Test fun verify() { check("ink" blend "water" == false) }
 }

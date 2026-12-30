@@ -1,5 +1,8 @@
 package mixed
 import paint.shade as wash
 class AliasTest {
-    fun verify(text: String?) = text?.wash()
+    @kotlin.test.Test fun verify() {
+        val text: String? = "ink"
+        check(text?.wash() == false)
+    }
 }

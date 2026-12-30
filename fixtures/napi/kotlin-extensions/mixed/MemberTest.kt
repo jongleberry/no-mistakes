@@ -3,8 +3,11 @@ import paint.*
 class Tile {
     fun shade() = true
 }
-class MemberTest(private val first: Tile) {
-    fun verify(tile: Tile, other: Tile?) {
+class MemberTest {
+    @kotlin.test.Test fun verify() {
+        val first = Tile()
+        val tile = Tile()
+        val other: Tile? = tile
         val copy = Tile()
         val second: Tile = tile
         check(tile.shade() && Tile().shade() && copy.shade())

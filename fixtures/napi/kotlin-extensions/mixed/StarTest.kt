@@ -1,5 +1,5 @@
 package mixed
 import paint.*
 class StarTest {
-    fun verify() = "ink".gloss
+    @kotlin.test.Test fun verify() { check("ink".gloss == false) }
 }

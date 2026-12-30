@@ -121,3 +121,6 @@ fn is_affected_by_broken_crate(
                     .is_some_and(|pkg| pkg.dep_packages.contains(&key.module.crate_dir))
             }))
 }
+
+#[cfg(test)]
+mod tests;

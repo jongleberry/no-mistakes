@@ -15,6 +15,11 @@ script languages and syntax errors go through `unanalyzable` with the component
 file named. A root-relative URL counts only when it names a visible JavaScript
 or TypeScript source in the project.
 
+With `traversal: transitive`, imports do not consume call hops. An imported
+component's local script runs at module scope. Only reachable calls enter
+its functions. A file root on the component includes the script's functions.
+The rule checks required scripts for gaps independently of `maxDepth`.
+
 Browser scripts add no dependencies or diagnostics. These include URLs with
 a scheme or leading `//`, scripts in `svelte:head`, and Astro scripts with
 a computed `src` or any attribute besides `src`.

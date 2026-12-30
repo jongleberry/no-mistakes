@@ -43,7 +43,6 @@ pub(super) fn collect_node(
                 super::script::terminate_block(bytes, end);
             }
         }
-
         _ => {
             for child in node.children().into_iter().flatten() {
                 collect_node(child, path, source, bytes, gap, calls);
@@ -86,6 +85,7 @@ fn inspect_expression(
     }
     let mut visitor = ImportVisitor {
         copied_until: 0,
+        expression_start: None,
         value_len: value.len(),
         prefix,
         stops,
@@ -100,12 +100,7 @@ fn inspect_expression(
         } else {
             0
         };
-        // Object literals need expression context when lifted to statement level.
-        if value[start..].trim_start().starts_with('{') {
-            if let Some(offset) = stops.first().and_then(|stop| stop.1.checked_sub(1)) {
-                visitor.bytes[offset] = b'!';
-            }
-        }
+        visitor.expression_start = Some(prefix + value.len() - value[start..].trim_start().len());
         visitor.copy_span(start, value.len());
         visitor.copied_until = value.len();
     }
@@ -114,6 +109,7 @@ fn inspect_expression(
 
 struct ImportVisitor<'a> {
     copied_until: usize,
+    expression_start: Option<usize>,
     value_len: usize,
     prefix: usize,
     stops: &'a [Stop],
@@ -164,6 +160,23 @@ fn is_static_specifier(expr: &Expression<'_>) -> bool {
 }
 
 impl<'a> Visit<'a> for ImportVisitor<'_> {
+    fn visit_expression(&mut self, expr: &Expression<'a>) {
+        // Lift expressions that would become blocks or declarations in statement position.
+        if self.expression_start == Some(expr.span().start as usize)
+            && matches!(
+                expr,
+                Expression::ObjectExpression(_)
+                    | Expression::FunctionExpression(_)
+                    | Expression::ClassExpression(_)
+            )
+        {
+            if let Some(offset) = self.stops.first().and_then(|stop| stop.1.checked_sub(1)) {
+                self.bytes[offset] = b'!';
+            }
+        }
+        walk::walk_expression(self, expr);
+    }
+
     fn visit_import_expression(&mut self, expr: &ImportExpression<'a>) {
         if is_static_specifier(&expr.source) {
             let span = expr.span();

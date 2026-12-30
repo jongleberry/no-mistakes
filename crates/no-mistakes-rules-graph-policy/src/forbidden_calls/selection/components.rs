@@ -12,16 +12,23 @@ pub(super) fn select(
     if !graph.has_component_inputs() {
         return Vec::new();
     }
+    let configured = super::root_files(roots);
     let required = if matches!(input.options.traversal, Traversal::Transitive) {
-        graph.import_sources_with_projection(roots, input.options.max_depth, None)
+        graph.import_sources_with_projection(roots, None, None)
     } else {
-        super::root_files(roots).into_iter().collect()
+        configured.iter().cloned().collect()
     };
     for (owner, scripts) in graph.component_scripts() {
         if required.contains(owner) && filter.is_match(owner) {
-            roots.extend(graph.expand_call_roots(&[CallRoot::Files {
-                files: scripts.clone(),
-            }]));
+            if configured.binary_search(owner).is_ok() {
+                roots.extend(graph.expand_call_roots(&[CallRoot::Files {
+                    files: scripts.clone(),
+                }]));
+            } else {
+                // Imports run module initialization without spending a call hop.
+                // Only the call walk may reach functions in the imported script.
+                roots.extend(scripts.iter().map(NodeId::file));
+            }
         }
     }
     roots.sort();

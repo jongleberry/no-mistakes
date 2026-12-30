@@ -203,8 +203,9 @@ To settle it, import the type that declares the method, or write the full path.
 While such a link leads to a forbidden file, unused `allowedFiles` entries are
 not reported for that application.
 
-Nothing else follows this option: unresolved JavaScript specifiers are already
-explicit graph facts.
+The same option applies when a required component script is missing, uses
+an unsupported language or has a syntax error. Unresolved JavaScript
+specifiers remain explicit graph facts.
 
 One gap is not reported: a process launch whose folder cannot be read, such as
 `env -C $DIR node x.mjs`, has no `process` edge, and the check passes over it.

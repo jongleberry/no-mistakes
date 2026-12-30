@@ -36,8 +36,8 @@ pub struct CallTrace {
 
 impl DepGraph {
     /// Expand stable file/module/function roots against this prepared graph.
-    /// Unknown files or symbols simply produce no roots; configuration
-    /// validation belongs to the rule layer that owns diagnostics.
+    /// File and module selectors retain component paths even without known
+    /// call sites so rules can report script gaps. Rules validate paths.
     pub fn expand_call_roots(&self, roots: &[CallRoot]) -> Vec<NodeId> {
         let mut expanded = roots
             .iter()

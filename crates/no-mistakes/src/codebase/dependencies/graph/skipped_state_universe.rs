@@ -61,6 +61,7 @@ impl GraphFiles {
             indexable: std::sync::Arc::clone(&self.indexable),
             visible: self.visible.clone(),
             canonical_visible,
+            role_configs: self.role_configs.clone(),
             scoped_visible,
             resource_candidates: std::sync::Arc::clone(&self.resource_candidates),
             skipped: SkippedFiles {
@@ -84,6 +85,7 @@ impl GraphFiles {
             indexable: std::sync::Arc::new(Vec::new()),
             visible,
             canonical_visible: CanonicalVisible::empty(),
+            role_configs: None,
             scoped_visible: std::sync::OnceLock::new(),
             resource_candidates: std::sync::Arc::new(Vec::new()),
             skipped: SkippedFiles::default(),

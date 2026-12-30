@@ -1,4 +1,5 @@
 pub struct GraphFiles {
+    role_configs: Option<Arc<RoleConfigs>>,
     all: std::sync::Arc<Vec<PathBuf>>,
     indexable: std::sync::Arc<Vec<PathBuf>>,
     /// 1 if `all[i]` is visible. Kept parallel to `all` so lookup can binary
@@ -91,6 +92,7 @@ impl GraphFiles {
             indexable: std::sync::Arc::new(indexable),
             visible,
             canonical_visible: CanonicalVisible::empty(),
+            role_configs: None,
             scoped_visible: std::sync::OnceLock::new(),
             resource_candidates,
             skipped: SkippedFiles::default(),
@@ -149,6 +151,7 @@ impl GraphFiles {
             .cloned()
             .collect();
         let mut subset = Self::from_files_with_resource_candidates(paths, resource_candidates);
+        subset.role_configs.clone_from(&self.role_configs);
         subset.skipped.root = self.skipped.root.clone();
         subset.skipped.source = self.skipped.source.clone();
         subset.skipped.candidate_dir_mask = self.skipped.candidate_dir_mask;

@@ -13,6 +13,8 @@ configuration, workspace imports keep their runtime targets.
 
 File entries add `roles` (`compiler`, `runtime`, or both) to label which view
 reached the file without changing `via`.
+An import used only as a type keeps the compiler role. It also has a runtime
+role if the emit settings preserve the import.
 
 Node10 ignores `exports` and still uses `typesVersions` for package roots and
 subpaths. In bundler mode TypeScript selects `module-sync` only when listed in

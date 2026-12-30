@@ -406,3 +406,75 @@ fn graph_edges_label_vitest_aliases_at_runtime_in_both_directions() {
         assert_eq!(entry["roles"], serde_json::json!(["runtime"]), "{report}");
     }
 }
+
+#[test]
+fn import_target_roles_erasure_matches_resolve_check() {
+    let root = fixture("import-target-roles").join("erasure");
+    for verbatim in [false, true] {
+        let config: &[&str] = if verbatim {
+            &["--tsconfig", "verbatim.json"]
+        } else {
+            &[]
+        };
+        let resolve = run_json(&root, &[&["resolve-check", "main.ts"][..], config].concat());
+        let reverse = run_json(&root, &[&["dependents", "shape.ts"][..], config].concat());
+        for mode in [&[][..], &["--relationship", "import"][..]] {
+            let report = run_json(
+                &root,
+                &[&["dependencies", "main.ts"][..], mode, config].concat(),
+            );
+            let files = report["files"].as_array().unwrap();
+            let mut paths = vec!["shape.ts", "label.ts"];
+            if mode.is_empty() {
+                paths.push("limit.ts");
+            }
+            assert_eq!(files.len(), paths.len(), "{report}");
+            for path in paths {
+                let entry = files.iter().find(|file| file["path"] == path).unwrap();
+                let row = resolve["imports"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .find(|row| row["compilerTarget"] == path)
+                    .unwrap_or_else(|| panic!("{resolve}"));
+                let runtime = verbatim && path != "label.ts";
+                assert_eq!(row.get("runtimeTarget").is_some(), runtime, "{resolve}");
+                let expected = if runtime {
+                    serde_json::json!(["compiler", "runtime"])
+                } else {
+                    serde_json::json!(["compiler"])
+                };
+                assert_eq!(entry["roles"], expected, "{report}");
+                if path == "shape.ts" {
+                    assert_eq!(reverse["files"][0]["roles"], expected, "{reverse}");
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn symbol_roles_through_named_and_star_barrels() {
+    let root = fixture("import-target-roles").join("barrels");
+    let report = run_json(&root, &["dependents", "price.ts#price"]);
+    let files = report["files"].as_array().unwrap();
+    for (path, depth) in [
+        ("first.ts", 1),
+        ("second.ts", 1),
+        ("user.ts", 1),
+        ("types.ts", 1),
+        ("side.ts", 2),
+    ] {
+        let entry = files
+            .iter()
+            .find(|file| file["path"] == path)
+            .unwrap_or_else(|| panic!("{report}"));
+        assert_eq!(entry["depth"], depth, "{report}");
+        let expected = if path == "types.ts" {
+            serde_json::json!(["compiler"])
+        } else {
+            serde_json::json!(["compiler", "runtime"])
+        };
+        assert_eq!(entry["roles"], expected, "{report}");
+    }
+}

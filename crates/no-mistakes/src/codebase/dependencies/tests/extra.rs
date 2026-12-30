@@ -69,6 +69,11 @@ fn import_relationships_do_not_enable_workspace_graph_facts() {
         "require.resolve is an import edge, not a reason to parse every workspace file"
     );
     assert!(plan.is_lazy_import_plan());
+    assert!(!plan.ts_fact_plan().erased_imports);
+    let labeled = plan.with_import_roles(true);
+    assert!(labeled.ts_fact_plan().erased_imports);
+    assert!(labeled.is_lazy_import_plan());
+    assert!(!labeled.adds_opt_in_projection(plan));
     assert!(!graph::GraphBuildPlan::imports_and_workspace().is_lazy_import_plan());
     assert!(
         !plan.collect_eager_graph_facts(false, false),

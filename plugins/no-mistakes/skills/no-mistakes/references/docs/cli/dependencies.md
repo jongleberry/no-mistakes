@@ -15,6 +15,8 @@ File entries in JSON and YAML include `roles` (`["compiler"]`, `["runtime"]`,
 or `["compiler", "runtime"]`) when reached by import-family or workspace edges,
 leaving `via` unchanged. `roles` is omitted for non-import edges (such as
 assets, resources, routes, tests, queues, workflows, tRPC, and other languages).
+An import used only as a type keeps the compiler role. It also has a runtime
+role if the emit settings preserve the import.
 
 Node10 ignores `exports` and still uses `typesVersions` for package roots and
 subpaths. In bundler mode TypeScript selects `module-sync` only when listed in

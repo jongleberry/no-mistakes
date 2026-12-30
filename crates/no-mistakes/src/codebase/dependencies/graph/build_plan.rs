@@ -42,6 +42,8 @@ pub struct GraphBuildPlan {
     /// out unless `calls` is also set. Excluded from `all()`.
     pub extends: bool,
     pub imports: bool,
+    /// Structured traversals distinguish compiler-only edges from runtime loads.
+    pub import_roles: bool,
     pub route_imports: bool,
     pub workspace: bool,
     /// Keep shadowed package entries for test selection.

@@ -1,3 +1,5 @@
+use crate::codebase::ts_resolver::EmitOptions;
+
 fn path_matches_classification_target(
     target: &Path,
     candidate: Option<&Path>,
@@ -12,10 +14,61 @@ fn is_json_path(path: &Path) -> bool {
         .is_some_and(|ext| ext.eq_ignore_ascii_case("json"))
 }
 
+struct RoleConfigs {
+    dataset: Arc<crate::codebase::analysis_dataset::AnalysisDataset>,
+    explicit: Option<EmitOptions>,
+    visible: crate::fx::PathSet,
+}
+
+impl GraphFiles {
+    pub(super) fn prepare_role_configs(
+        &mut self,
+        dataset: Arc<crate::codebase::analysis_dataset::AnalysisDataset>,
+        explicit: Option<&Path>,
+        paths: &[PathBuf],
+    ) -> Result<()> {
+        let explicit = explicit.map(|path| dataset.tsconfig_with_emit(Some(path)))
+            .transpose()?.map(|config| config.1.clone());
+        let visible = paths.iter()
+            .filter(|path| matches!(path.file_name().and_then(|s| s.to_str()), Some("tsconfig.json" | "jsconfig.json")))
+            .cloned().collect();
+        self.role_configs = Some(Arc::new(RoleConfigs { dataset, explicit, visible }));
+        Ok(())
+    }
+
+    fn role_emit(&self, path: &Path) -> Option<EmitOptions> {
+        self.role_configs.as_ref().map(|configs| {
+            configs.explicit.clone().unwrap_or_else(|| configs.dataset.nearest_config(path, &configs.visible).1)
+        })
+    }
+}
+
 struct ImportRoleContext<'a> {
+    erased: bool,
     importer: &'a Path,
     import: &'a ExtractedImport,
     workspace: &'a crate::codebase::workspace_resolution::IndexedWorkspaceMap,
+}
+
+impl<'a> ImportRoleContext<'a> {
+    fn new(
+        importer: &'a Path,
+        import: &'a ExtractedImport,
+        workspace: &'a crate::codebase::workspace_resolution::IndexedWorkspaceMap,
+        facts: &TsFileFacts,
+        index: usize,
+        emit: Option<&EmitOptions>,
+    ) -> Self {
+        // module_references chains import-equals after ordinary imports.
+        let erased = if let Some(emit) = emit {
+            let equals = index.checked_sub(facts.imports.len());
+            equals.is_some_and(|i| facts.namespaces.ambient_import_equals.contains(&i))
+                || facts.import_is_erased(importer, import, equals.is_some(), emit)
+        } else {
+            import.kind == ImportKind::Type || is_declaration_path(importer)
+        };
+        Self { importer, import, workspace, erased }
+    }
 }
 
 /// Shared role classifier for both canonical graph construction and lazy import
@@ -27,7 +80,7 @@ fn edge_roles_for_target(
     classification: &ImportClassification,
     visible: &dyn crate::codebase::ts_resolver::VisiblePathLookup,
 ) -> ImportRoles {
-    let ImportRoleContext { importer, import, workspace } = context;
+    let ImportRoleContext { importer, import, workspace, erased } = context;
     let specifier = &import.specifier;
     let import_kind = import.kind;
     // A legacy fallback can keep a dependency visible without establishing
@@ -44,7 +97,6 @@ fn edge_roles_for_target(
             ImportRoles::RUNTIME
         };
     }
-    let erased = import_kind == ImportKind::Type || is_declaration_path(importer);
     if classification.typescript_workspace_checked() {
         let mut roles = ImportRoles::EMPTY;
         let compiler_match = path_matches_classification_target(

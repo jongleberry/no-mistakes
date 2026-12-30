@@ -1655,3 +1655,9 @@ routes, tests, queues, workflows, tRPC, and non-TS/JS edges).
 When the installed TypeScript version is unknown, a fallback edge to a
 candidate declaration keeps its dependency and diagnostic without claiming
 that the compiler selected that file.
+
+An import used only as a type has no runtime role when TypeScript erases it.
+The graph and `resolve-check` use the same emit settings, including
+`verbatimModuleSyntax`. For symbol dependents reached through re-exports, each
+file shows the roles of its own import or re-export edge, even across multiple
+barrels.

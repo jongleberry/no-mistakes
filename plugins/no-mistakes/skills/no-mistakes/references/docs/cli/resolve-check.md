@@ -193,11 +193,12 @@ Each row keeps `resolved`, `status`, and `allResolve` as before, and adds:
   file when `resolveJsonModule` is off, or a `module`-only package). It is
   omitted when compiler resolution does not apply (`url`, `require-resolve`,
   computed imports, unconfigured workspace packages with no owning tsconfig,
-  external/unknown rows, and missing unresolved imports).
-- `runtimeTarget`: root-relative file loaded at runtime, when known locally. It
-  is omitted for erased/type-only imports, declaration targets (`.d.ts`,
-  `.d.mts`, `.d.cts`), bundler query/asset imports, and external, unknown,
-  unresolved, or ignored rows.
+  and external targets). An unresolved or unknown row can still carry a
+  declaration file that TypeScript selected.
+- `runtimeTarget`: root-relative file loaded or referenced by path at runtime,
+  when known locally. A `require.resolve()` or URL row can name a path even if
+  no code loads it. Erased imports and bundler-only transformations have no
+  runtime target.
 
 Node API: `resolveCheck({ file, ... })` returns the single-file result;
 `resolveCheck({ files, ... })` always returns the batch result, including for a

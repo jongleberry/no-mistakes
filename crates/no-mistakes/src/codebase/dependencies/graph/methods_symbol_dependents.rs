@@ -3,6 +3,7 @@
 struct SymbolImporters {
     /// Files that may use the symbol, so all their dependents are affected.
     users: FxHashMap<NodeId, Vec<EdgeKind>>,
+    roles: FxHashMap<NodeId, ImportRoles>,
     /// Files that only re-export it, so importers of another name are not.
     barrels: FxHashMap<NodeId, Vec<EdgeKind>>,
 }
@@ -33,13 +34,13 @@ impl DepGraph {
             direct.users.insert(queue_job, vec![EdgeKind::Import]);
         }
         direct.barrels.retain(|node, _| !direct.users.contains_key(node));
-        let onward = self.barrel_dependents(&direct, allowed, symbol_index, excluded);
+        let onward = self.barrel_dependents(&mut direct, allowed, symbol_index, excluded);
 
-        let (mut entries, role_view, root_node) = (fx_map(), EdgeRoleView::reverse(self), NodeId::file(file));
+        let (mut entries, role_view) = (fx_map(), EdgeRoleView::reverse(self));
         for (starts, depth) in [(&direct.users, 1), (&direct.barrels, 1), (&onward, 2)] {
             if max_depth.is_some_and(|max| depth > max) { continue; }
             for (node, via) in starts {
-                let roles = if depth == 1 { role_view.for_edges(&root_node, node, via) } else { ImportRoles::EMPTY };
+                let roles = direct.roles.get(node).copied().unwrap_or_default();
                 merge_symbol_dependent(&mut entries, NodeEntry { node: node.clone(), depth, via: via.clone(), roles });
             }
         }
@@ -73,12 +74,15 @@ impl DepGraph {
         push_unvisited_symbol_pair(&mut visited, &mut queue, start);
         let kept = |file: &Arc<Path>| !excluded.contains(file.as_ref());
         while let Some((source, name)) = queue.pop_front() {
+            let source_node = NodeId::file(&source);
+            let roles = EdgeRoleView::reverse(self);
             let named = symbol_index.importers_of(&source, &name);
             for (importer, local, is_reexport) in named.into_iter().flatten() {
                 if !kept(importer) {
                     continue;
                 }
                 let node = NodeId::file(importer.as_ref());
+                roles.record(&mut found.roles, &source_node, &node, EdgeKind::Import);
                 if *is_reexport {
                     add_via_kind_to(found.barrels.entry(node).or_default(), EdgeKind::Import);
                     let pair = (Arc::clone(importer), Arc::clone(local));
@@ -90,6 +94,7 @@ impl DepGraph {
             for (reader, kind) in symbol_index.readers_of(&source, &name) {
                 if let Some(via) = followed_import(kind, allowed).filter(|_| kept(reader)) {
                     let node = NodeId::file(reader.as_ref());
+                    roles.record(&mut found.roles, &source_node, &node, via);
                     add_via_kind_to(found.users.entry(node).or_default(), via);
                 }
             }
@@ -99,6 +104,7 @@ impl DepGraph {
                 if kept(barrel) {
                     let via = followed_import(kind, allowed).unwrap_or(kind);
                     let node = NodeId::file(barrel.as_ref());
+                    roles.record(&mut found.roles, &source_node, &node, via);
                     add_via_kind_to(found.barrels.entry(node).or_default(), via);
                     let pair = (Arc::clone(barrel), Arc::clone(exported));
                     push_unvisited_symbol_pair(&mut visited, &mut queue, pair);
@@ -114,7 +120,7 @@ impl DepGraph {
     /// other names from them.
     fn barrel_dependents(
         &self,
-        direct: &SymbolImporters,
+        direct: &mut SymbolImporters,
         allowed: Option<&HashSet<EdgeKind>>,
         symbol_index: &SymbolIndex,
         excluded: &HashSet<PathBuf>,
@@ -137,6 +143,7 @@ impl DepGraph {
                 {
                     continue;
                 }
+                EdgeRoleView::reverse(self).record(&mut direct.roles, barrel, node, *kind);
                 add_via_kind_to(onward.entry(node.clone()).or_default(), *kind);
             }
         }
@@ -144,34 +151,7 @@ impl DepGraph {
     }
 }
 
-/// The relationship that carries a whole-module import, when it is followed.
-fn followed_import(kind: EdgeKind, allowed: Option<&HashSet<EdgeKind>>) -> Option<EdgeKind> {
-    let runtime = !matches!(
-        kind,
-        EdgeKind::TypeImport | EdgeKind::WorkspaceTypeImport | EdgeKind::Require
-    );
-    match allowed {
-        Some(kinds) if !kinds.contains(&kind) => {
-            (runtime && kinds.contains(&EdgeKind::RouteImport)).then_some(EdgeKind::RouteImport)
-        }
-        _ => Some(kind),
-    }
-}
-
-fn is_module_import(kind: EdgeKind) -> bool {
-    matches!(
-        kind,
-        EdgeKind::Import
-            | EdgeKind::TypeImport
-            | EdgeKind::DynamicImport
-            | EdgeKind::ConditionalDynamicImport
-            | EdgeKind::Require
-            | EdgeKind::ConditionalRequire
-            | EdgeKind::RouteImport
-            | EdgeKind::WorkspaceImport
-            | EdgeKind::WorkspaceTypeImport
-    )
-}
+include!("symbol_import_kinds.rs");
 
 /// Keeps the shortest depth. An importer of the symbol itself (depth 1) keeps
 /// only the relationship that carries the symbol.

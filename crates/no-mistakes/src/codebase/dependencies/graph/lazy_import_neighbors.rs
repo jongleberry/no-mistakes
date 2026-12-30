@@ -110,9 +110,10 @@ fn import_neighbors_from_facts(
     allowed: Option<&HashSet<EdgeKind>>,
     interner: &PathInterner,
 ) -> Vec<(NodeId, EdgeKind, ImportRoles)> {
+    let emit = visibility.graph_files.role_emit(path);
     let reachable = reachable_function_scopes(file_facts);
     let mut neighbors: Vec<(NodeId, EdgeKind, ImportRoles)> = Vec::new();
-    for extracted in module_references(file_facts) {
+    for (index, extracted) in module_references(file_facts).enumerate() {
         for_each_import_operation(extracted, |imp| {
             let Some(kind) = graph_edge_kind_for_extracted_import(imp, file_facts, &reachable)
             else {
@@ -153,7 +154,7 @@ fn import_neighbors_from_facts(
                                  target: Option<&Path>| {
                 let role = target.map_or(ImportRoles::EMPTY, |target| {
                     edge_roles_for_target(
-                        ImportRoleContext { importer: path, import: imp, workspace },
+                        ImportRoleContext::new(path, imp, workspace, file_facts, index, emit.as_ref()),
                         target,
                         &classification,
                         visibility.lookup(),

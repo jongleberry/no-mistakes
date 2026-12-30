@@ -12,9 +12,10 @@ fn collect_workspace_edges(
     let collected: Vec<(Vec<Edge>, EdgeRoles)> = parsed_imports
         .par_iter()
         .map(|(path, facts, reachable)| {
+            let emit = graph_files.role_emit(path);
             let mut edges = Vec::new();
             let mut roles = fx_map();
-            for extracted in module_references(facts) {
+            for (index, extracted) in module_references(facts).enumerate() {
                 for_each_import_operation(extracted, |imp| {
                     if matches!(
                         graph_edge_kind_for_extracted_import(imp, facts, reachable),
@@ -49,7 +50,7 @@ fn collect_workspace_edges(
                         record_pass_edge_role(
                             &mut roles,
                             &edge,
-                            ImportRoleContext { importer: path, import: imp, workspace },
+                            ImportRoleContext::new(path, imp, workspace, facts, index, emit.as_ref()),
                             Some(entry),
                             &found,
                             graph_files,

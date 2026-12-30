@@ -43,6 +43,8 @@ Reverse traversal reveals the files, tests and modules that can be affected by
 an edit. A transitive consumer may be affected even without a direct import.
 File entries carry `roles` (`compiler`, `runtime`, or both) alongside `via` to
 distinguish TypeScript compiler edges from runtime edges.
+For symbol queries through a chain of re-exports, each dependent shows the
+roles of its own connection to the preceding module.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/dependents.md)
 

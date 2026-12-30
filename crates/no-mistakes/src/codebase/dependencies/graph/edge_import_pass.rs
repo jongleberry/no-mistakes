@@ -37,6 +37,7 @@ fn import_file_pass(
     interner: &PathInterner,
 ) -> FileImportPass {
     let graph_files = template_index.graph_files;
+    let emit = graph_files.role_emit(path);
     let mut edges = Vec::new();
     let mut edge_roles = fx_map();
     let mut targets = Vec::new();
@@ -126,7 +127,7 @@ fn import_file_pass(
                     .and_then(|entry| graph_files.visible_path(entry));
                 for target in std::iter::once(target_path).chain(runtime.map(Some)) {
                     if let Some(edge) = import_edge(interner, path, kind, imp, target, &classification) {
-                        let context = ImportRoleContext { importer: path, import: imp, workspace };
+                        let context = ImportRoleContext::new(path, imp, workspace, facts, index, emit.as_ref());
                         record_pass_edge_role(&mut edge_roles, &edge, context, target, &classification, graph_files);
                         edges.push(edge);
                     }

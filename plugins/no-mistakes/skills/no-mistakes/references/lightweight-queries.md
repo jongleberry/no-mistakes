@@ -229,7 +229,9 @@ parallel union import-fact pass.
 
 Rows keep `resolved` and add `compilerTarget` (the file TypeScript reads, `null`
 when checked with no physical file, omitted when compiler resolution does not
-apply) and `runtimeTarget` (the file loaded at runtime when known locally).
+apply) and `runtimeTarget` (the local file loaded or referenced at runtime).
+Check `compilerTarget` even on unresolved and unknown rows for a selected
+declaration. A `require.resolve()` or URL path alone does not prove a load.
 
 ## `import-usages [FILE]...`
 

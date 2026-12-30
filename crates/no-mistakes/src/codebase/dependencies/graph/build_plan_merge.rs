@@ -6,6 +6,7 @@ impl GraphBuildPlan {
     pub fn include(&mut self, other: Self) {
         self.include_call_analysis(other);
         self.imports |= other.imports;
+        self.import_roles |= other.import_roles;
         self.route_imports |= other.route_imports;
         self.workspace |= other.workspace;
         self.runtime_workspace_entries |= other.runtime_workspace_entries;

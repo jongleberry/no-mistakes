@@ -4,7 +4,7 @@ pub(crate) fn collect_and_filter_entries(
     cwd_early: &Path,
     timings: &mut crate::codebase::timing::PhaseTimings,
 ) -> Result<TraversalResult> {
-    collect_with_context(args, direction, cwd_early, timings).map(|(result, _)| result)
+    collect_with_context(args, direction, cwd_early, timings, Format::Json).map(|(result, _)| result)
 }
 
 fn collect_with_context(
@@ -12,11 +12,13 @@ fn collect_with_context(
     direction: Direction,
     cwd_early: &Path,
     timings: &mut crate::codebase::timing::PhaseTimings,
+    format: Format,
 ) -> Result<(TraversalResult, SharedTraversalContext)> {
     let root = resolve_root(args, cwd_early);
     let root = crate::codebase::ts_resolver::normalize_path(&root);
     let allowed = relationship_filter(&args.relationships);
     let build_plan = graph::GraphBuildPlan::from_allowed(allowed.as_ref())
+        .with_import_roles(matches!(format, Format::Json | Format::Yml))
         .with_symbols(traversal_needs_symbol_facts(args));
     let mut framework_plan =
         crate::codebase::testing_analysis::plan::FrameworkPreparationPlan::for_graph(build_plan);

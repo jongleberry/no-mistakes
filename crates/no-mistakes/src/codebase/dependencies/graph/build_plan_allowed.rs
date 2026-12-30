@@ -4,6 +4,7 @@ impl GraphBuildPlan {
             return Self::all();
         };
         Self {
+            import_roles: false,
             assertion_owners: allowed.contains(&EdgeKind::AssertionOwner),
             builtin_receivers: false,
             calls: allowed.contains(&EdgeKind::Call) || allowed.contains(&EdgeKind::AssertionOwner),

@@ -131,9 +131,23 @@ impl<'a> EdgeRoleView<'a> {
         base
     }
 
-    pub(crate) fn for_edges(self, node: &NodeId, neighbor: &NodeId, via: &[EdgeKind]) -> ImportRoles {
-        via.iter().fold(ImportRoles::EMPTY, |acc, kind| {
-            acc.union(self.get(node, neighbor, *kind))
-        })
+    /// Symbol walks collapse re-exports to depth one. Capture the actual
+    /// source before the walk advances to the next barrel.
+    fn record(
+        self,
+        roles: &mut FxHashMap<NodeId, ImportRoles>,
+        source: &NodeId,
+        importer: &NodeId,
+        kind: EdgeKind,
+    ) {
+        let mut role = self.get(source, importer, kind);
+        // Named symbol records use Import even for explicit type imports.
+        if role.is_empty() && kind == EdgeKind::Import {
+            role = self.get(source, importer, EdgeKind::TypeImport);
+        }
+        if !role.is_empty() {
+            let current = roles.entry(importer.clone()).or_default();
+            *current = current.union(role);
+        }
     }
 }

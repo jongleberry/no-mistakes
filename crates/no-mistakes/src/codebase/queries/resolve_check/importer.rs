@@ -19,9 +19,6 @@ impl Importer<'_> {
     /// Whether the import needs no runtime module: it is a type import, its names
     /// are only used as types, or the importing file has no output itself.
     fn is_erased(&self, imp: &ExtractedImport, equals: bool) -> bool {
-        imp.kind == ImportKind::Type
-            || is_declaration_file(self.file)
-            || ((equals || imp.kind == ImportKind::Static)
-                && self.facts.erased_imports.erased(&imp.specifier, self.emit))
+        self.facts.import_is_erased(self.file, imp, equals, self.emit)
     }
 }

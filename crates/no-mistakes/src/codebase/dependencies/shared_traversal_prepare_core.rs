@@ -53,6 +53,9 @@ impl SharedTraversalContext {
                 graph_resource_candidates,
                 &excluded_configs,
             );
+        if build_plan.import_roles {
+            graph_files.prepare_role_configs(dataset.clone(), tsconfig_path, &root_visible_paths)?;
+        }
         graph_files.set_deferred_skipped_candidates(
             &root,
             std::sync::Arc::clone(&root_visible_paths),

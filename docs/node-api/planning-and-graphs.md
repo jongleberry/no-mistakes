@@ -183,5 +183,8 @@ File entries in `DependencyResult` (`DependencyFile`) expose optional
 labeling whether the TypeScript compiler, runtime execution, or both reached
 the file without changing `via`. `ResolveCheckImport` keeps `resolved` and adds
 `compilerTarget?: string | null` and `runtimeTarget?: string`.
+An unresolved or unknown row can retain a compiler-selected declaration.
+A runtime target also covers paths referenced by `require.resolve()` or a URL,
+even if the code never loads the file.
 
 [Node/N-API guide](../node-api.md)

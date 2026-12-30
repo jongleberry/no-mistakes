@@ -191,13 +191,14 @@ export interface ResolveCheckImport {
    * Root-relative file the TypeScript compiler reads for this import.
    * `null` when TypeScript module resolution was checked and found no physical file
    * (for example a raw query or stylesheet asset backed only by `declare module`).
-   * Omitted when TypeScript module resolution does not apply or the target is external,
-   * unresolved, ignored, or unknown.
+   * Omitted when TypeScript module resolution does not apply or the target is external.
+   * An unresolved or unknown row can still carry a declaration file that TypeScript selected.
    */
   compilerTarget?: string | null;
   /**
-   * Root-relative file loaded at runtime, when known locally.
-   * Omitted for erased imports, declaration targets, bundler assets, and non-local or unresolved targets.
+   * Root-relative file loaded or referenced by path at runtime, when known locally.
+   * require.resolve() and URL rows can name a path even when no code loads the file.
+   * Erased imports and bundler-only transformations have no runtime target.
    */
   runtimeTarget?: string;
   /**

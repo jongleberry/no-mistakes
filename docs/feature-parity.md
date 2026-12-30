@@ -626,6 +626,8 @@ dependency artifacts participate in semantic native test planning. `symbols`,
 CLI, standalone N-API, and batched `analyzeProject()`. Symbols use declaration
 locations, and call sites use one row per proven referencing file. Python and Go
 symbol dependents use these same references, including lowercase Python functions.
+Qualified Python methods also match receiver calls whose receiver and method
+owner are statically proven; unproven receivers are reported rather than guessed.
 For Rust,
 Swift, and .NET, `symbols` reports accurate declaration kinds (supporting
 `--kind` filtering), masks string literals so literal text never creates false
@@ -1581,7 +1583,7 @@ it), stay non-edges.
 | ---------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | Module graph     | `import`            | Exact and brace imports, qualified calls, captures and structs                                                               |
 | Package identity | workspace packages  | configured `tests.elixir.apps`                                                                                               |
-| Tests            | `tests plan vitest` | `tests plan elixir` over `*_test.exs`; `mix test <path>` from the Mix project root (umbrella child paths stay repo-relative) |
+| Tests            | `tests plan vitest` | `tests plan elixir` over `*_test.exs`; `mix test <path>` from the Mix project root (nested app targets carry that root as `cwd`) |
 | HTTP routes      | `server routes`     | Phoenix verb literals, literal `scope` prefixes, and static `resources` macros                                               |
 | HTTP clients     | `fetch` `http` edge | `HTTPoison` / `Req` / `Tesla` static literals; computed URLs are non-edges                                                   |
 | Queues           | BullMQ              | declined: no documented language-specific producer or worker; Kafka static topics                                            |
@@ -1632,7 +1634,7 @@ non-edges.
 | ---------------- | ------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | Module graph     | `import`                        | exact `import 'package:app/user.dart'` / relative `lib/` URIs                                                    |
 | Package identity | workspace packages              | configured `tests.dart.packages` + `pubspec.yaml` `name:`                                                        |
-| Tests            | `tests plan vitest`             | `tests plan dart` over `*_test.dart`; `dart test <path>` or `dart pub --directory <package> run test <rel-path>` |
+| Tests            | `tests plan vitest`             | `tests plan dart` over `*_test.dart`; `dart test <path>` from the package root (nested package targets carry that root as `cwd`) |
 | HTTP routes      | Next.js / Express client `http` | client `Uri.parse` / `http.*` literals to TS backend routes                                                      |
 | Queues           | BullMQ                          | declined: no documented language-specific producer or worker; Kafka static topics                                |
 | Lockfile         | npm-family                      | later (`pubspec.yaml` native fallback only)                                                                      |

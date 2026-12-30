@@ -98,10 +98,7 @@ fn rust_baseline_fixture_suppresses_matched_and_flags_new_and_stale() {
 fn missing_baseline_file_returns_error() {
     let root = rust_fixture("pass");
     let mut config = load_v2_config(&root, None).unwrap();
-    config.rules[0].options.as_mapping_mut().unwrap().insert(
-        serde_yaml::Value::String("baselineFile".into()),
-        serde_yaml::Value::String("missing.json".into()),
-    );
+    config.rules[0].options["baselineFile"] = "missing.json".into();
     let snapshot = VisiblePathSnapshot::new(&root);
     let files = discover_with_extensions(&root, &config.filesystem.skip_directories, &["rs"]);
     let sources = snapshot.source_store_for(&root);

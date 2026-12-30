@@ -183,13 +183,11 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
 
 fn bind_catalog(rule: &mut RuleDef, key: &str) {
     debug_assert!(!key.is_empty());
-    rule.options["schemaCatalogPath"] = serde_yaml::Value::String(key.into());
+    rule.options["schemaCatalogPath"] = key.into();
 }
 
 fn unbind_catalog(rule: &mut RuleDef) {
-    if let Some(options) = rule.options.as_mapping_mut() {
-        options.remove("schemaCatalogPath");
-    }
+    rule.options.remove("schemaCatalogPath");
 }
 
 #[cfg(test)]

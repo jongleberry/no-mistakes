@@ -29,6 +29,7 @@ pub enum TsConfigDiagnosticKind {
     UnreadableLaunchFolder,
     ComputedImport,
     UnplacedRustName,
+    UnprovenPythonReceiver,
     OmittedServerRoute,
     DotnetMsbuildFallback,
     DeletedEntrypoint,

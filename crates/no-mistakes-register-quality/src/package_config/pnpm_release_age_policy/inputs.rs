@@ -1,6 +1,7 @@
 use super::catalogs::Catalogs;
 use super::policy::{CooldownEntry, CooldownPolicy};
 use super::{ClassifiedFinding, Path, PathBuf, Result, RULE_ID};
+use no_mistakes_core::codebase::ci_workflows::WorkflowYamlSource;
 use no_mistakes_core::codebase::ts_source::SourceStore;
 use no_mistakes_lockfile::lockfile::ResolutionKind;
 use no_mistakes_rules_quality::pnpm_release_age_policy::{is_local_spec, lock_key_origin};
@@ -16,11 +17,11 @@ const DEP_FIELDS: [&str; 4] = [
 ];
 
 pub fn cooldown(sources: &SourceStore, path: &Path) -> Result<Option<Vec<CooldownPolicy>>, String> {
-    let yaml = sources.parse_yaml_path(path).map_err(|error| {
-        if error.is_io() {
-            error.to_string()
+    let yaml = sources.parse_workflow_yaml(path).map_err(|error| {
+        if error.kind == no_mistakes_core::codebase::ci_workflows::WorkflowDocumentErrorKind::Read {
+            error.message
         } else {
-            format!("failed to parse YAML: {error}")
+            format!("failed to parse YAML: {}", error.message)
         }
     })?;
     let mut yaml = yaml.as_ref().clone();

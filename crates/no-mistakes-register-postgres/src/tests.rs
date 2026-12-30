@@ -102,14 +102,14 @@ pub(crate) fn install_for_test() {
     rule_set::install_postgres_for_test(&RULES);
 }
 
-pub(crate) fn fixture_rule_options(yaml: &str) -> serde_yaml::Value {
-    let mut options: serde_yaml::Value = serde_yaml::from_str(yaml).unwrap();
-    if options.is_null() {
-        options = serde_yaml::Value::Mapping(Default::default());
+pub(crate) fn fixture_rule_options(
+    yaml: &str,
+) -> no_mistakes_rule_kernel::config::rules::RuleOptions {
+    let mut options: no_mistakes_rule_kernel::config::rules::RuleOptions =
+        serde_yaml::from_str(yaml).unwrap();
+    if !options.contains_key("importSpecifier") {
+        options.set("importSpecifier", "@example/db").unwrap();
     }
-    let map = options.as_mapping_mut().expect("fixture options mapping");
-    map.entry(serde_yaml::Value::String("importSpecifier".into()))
-        .or_insert_with(|| serde_yaml::Value::String("@example/db".into()));
     options
 }
 
@@ -190,7 +190,7 @@ fn registered_validators_reject_invalid_options_for_all_48_rules() {
         assert!(validated.insert(rule_id), "duplicate validator {rule_id}");
         let rule = RuleDef {
             rule: rule_id.to_string(),
-            options: serde_yaml::Value::Bool(false),
+            options: no_mistakes_rule_kernel::config::rules::RuleOptions::new(false).unwrap(),
             ..Default::default()
         };
         let result = (RULES.validate)(&rule, &context).expect("registered rule validated");
@@ -241,7 +241,7 @@ fn malformed_fragment_options_fail_check_with_graph() {
     let directory = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/postgres-sql-fragment-escape/configs");
     let mut config = load_v2_config(&directory, Some(&directory.join("empty-tags.yml"))).unwrap();
-    config.rules[0].options["trustedSqlTags"] = serde_yaml::Value::String("invalid".to_string());
+    config.rules[0].options["trustedSqlTags"] = "invalid".into();
     config.rules[0].include.push("[".to_string());
 
     let error = crate::postgres_sql_fragment_escape::check_with_graph(

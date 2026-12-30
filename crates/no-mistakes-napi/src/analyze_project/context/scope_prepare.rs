@@ -27,6 +27,8 @@ impl PreparedScopePlan {
             let plan = Self::prepare_with_cache(options, demand_options, visible_paths, session)?;
             if needs_rust_origins(demand_options)? {
                 plan.primary.sources.request_rust_origins();
+            } else {
+                plan.primary.sources.declare_no_rust_item_queries();
             }
             Ok(plan)
         })

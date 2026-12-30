@@ -41,7 +41,7 @@ fn mock_target(call: Node<'_>, source: &str) -> Option<String> {
         return None;
     }
     let arg = class_argument(call.child_by_field_name("arguments")?, param_names, source)?;
-    static_qualified_name(arg, source)
+    static_qualified_name(arg, source).map(|name| name.to_ascii_lowercase())
 }
 
 pub(super) fn static_qualified_name(arg: Node<'_>, source: &str) -> Option<String> {
@@ -66,7 +66,7 @@ pub(super) fn static_qualified_name(arg: Node<'_>, source: &str) -> Option<Strin
     class
         .split('\\')
         .all(|part| !part.is_empty() && part.chars().all(|c| c.is_alphanumeric() || c == '_'))
-        .then(|| qualified("", class))
+        .then(|| super::spelling("", class))
 }
 
 pub(super) fn class_argument<'a>(

@@ -72,8 +72,10 @@ fn helper_calls_after_caller_return_do_not_prove_writes() {
 #[test]
 fn helper_executor_option_does_not_prove_a_write_on_the_callee_transaction() {
     let mut config = config();
-    config.rules[0].options["executorOptionProperties"] =
-        serde_yaml::to_value(["executor"]).unwrap();
+    config.rules[0]
+        .options
+        .set("executorOptionProperties", ["executor"])
+        .unwrap();
     let findings = check(&fixture("helper-option-override"), &config).unwrap();
     assert!(
         findings

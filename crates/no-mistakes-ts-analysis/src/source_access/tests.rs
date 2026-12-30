@@ -28,12 +28,14 @@ impl SourceAccess for StubSources {
 #[test]
 fn json_load_error_formats_and_exposes_underlying_source() {
     let io_err = JsonLoadError::Io(Arc::new(io::Error::new(io::ErrorKind::NotFound, "missing")));
+    assert!(io_err.clone().is_io());
     assert!(io_err.to_string().contains("missing"));
     assert!(io_err.source().is_some());
 
     let syntax_err = JsonLoadError::Syntax(Arc::new(
         serde_json::from_str::<serde_json::Value>("{").unwrap_err(),
     ));
+    assert!(!syntax_err.clone().is_io());
     assert!(!syntax_err.to_string().is_empty());
     assert!(syntax_err.source().is_some());
 }

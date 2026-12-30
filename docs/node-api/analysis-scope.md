@@ -40,8 +40,9 @@ When a file does not parse, queue and server reports skip it, alone and in a
 batch. `queues` names it in `diagnostics`; `queueCheck` writes a warning to
 stderr and resolves with the findings it can prove. `reactAnalyze` also skips it
 with a stderr warning. `reactCheck` rejects when a component needed for the
-answer cannot be judged, alone and in a batch, unless
-`includeDiagnostics: true` returns `{ findings, incompleteFiles }`.
+answer cannot be judged. That rejection fails the entire `analyzeProject()`
+batch. Run `reactCheck` separately to keep the other results, or set
+`includeDiagnostics: true` to receive `{ findings, incompleteFiles }`.
 
 Symbol nodes and calls that another report needs do not reach the `check` rules:
 when no enabled rule asks for them, `check` keeps a graph without them, and the

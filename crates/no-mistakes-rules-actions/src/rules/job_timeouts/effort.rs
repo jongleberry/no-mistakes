@@ -9,8 +9,8 @@ const PARTNER: &str = "github-actions-step-timeouts";
 pub fn partner_scope(_: &RuleDef, partner: &RuleDef) -> bool {
     partner.tests == Default::default()
         && (partner.options.is_null()
-            || partner.options.as_mapping().is_some_and(|options| {
-                options.keys().all(|key| {
+            || partner.options.keys().is_some_and(|mut options| {
+                options.all(|key| {
                     matches!(
                         key.as_str(),
                         Some(
@@ -32,7 +32,7 @@ pub fn partner_scope(_: &RuleDef, partner: &RuleDef) -> bool {
         && partner
             .options
             .get("allow")
-            .is_none_or(|allow| allow.as_sequence().is_some_and(Vec::is_empty))
+            .is_none_or(|allow| allow.as_sequence().is_some_and(|items| items.len() == 0))
         && partner
             .options
             .get("maxMinutes")
@@ -40,7 +40,7 @@ pub fn partner_scope(_: &RuleDef, partner: &RuleDef) -> bool {
         && partner.options.get("include").is_none_or(|include| {
             include
                 .as_sequence()
-                .is_some_and(|patterns| patterns.iter().all(|pattern| pattern.as_str().is_some()))
+                .is_some_and(|mut patterns| patterns.all(|pattern| pattern.as_str().is_some()))
         })
 }
 
@@ -56,7 +56,7 @@ pub(super) fn certified_cap(host: &impl ActionsRuleHost, rule: &RuleDef) -> Resu
             partner
                 .options
                 .get("maxMinutes")
-                .and_then(serde_yaml::Value::as_u64)
+                .and_then(|value| value.as_u64())
                 .unwrap_or(360)
                 .min(360)
         })

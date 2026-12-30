@@ -199,7 +199,7 @@ Language test plans follow the same native shape. Configure
 `tests plan python|go|cargo|rails|php|java|kotlin|elixir|dart` then emits `pytest` /
 `python -m unittest`, `go [-C <module>] test`, `cargo test -p`, `bin/rails test` / `rspec` / `ruby -I<dir>lib -I<dir>test -e 'ARGV.shift(ARGV.length).each { |path| require File.expand_path(path) }' --`,
 `phpunit` / `php artisan test`, `mvn test [-f <package>/pom.xml] -Dtest=`,
-`gradle [-p <package>] test --tests`, `mix test <path>`, or `dart test` / `dart pub --directory <package> run test` targets. Untraceable source under those
+`gradle [-p <package>] test --tests`, `mix test <path>`, or `dart test <path>` targets. Nested Elixir apps and Dart packages carry the app or package root as target `cwd`, and paths are relative to it. Untraceable source under those
 roots falls back to discovered tests in the owning package, module, or app.
 For `tests.rails.apps`, a directory containing `bin/rails`, `config/application.rb`, or
 `config/routes.rb` (or a subdirectory inside one) is treated as a Rails app: it uses

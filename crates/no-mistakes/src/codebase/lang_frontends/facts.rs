@@ -8,45 +8,7 @@ use crate::codebase::dependencies::graph::rust_test_facts::{BuildTargetGap, Unre
 pub use facts_helpers::configured_roots;
 pub(crate) use facts_helpers::{files_under, index_parsed_files, owning_package};
 pub(crate) use module_paths::{module_from_path, rust_module_from_path};
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) struct LangFileFacts {
-    pub path: PathBuf,
-    pub go_types: Option<Box<super::go_interfaces::Types>>,
-    pub php_names: Option<Box<SubjectSymbols>>,
-    pub go_names: Option<Box<SubjectSymbols>>,
-    pub package: Option<String>,
-    pub module: Option<String>,
-    pub imports: Vec<String>,
-    pub import_lines: BTreeMap<String, u32>,
-    pub resolved_imports: Vec<PathBuf>,
-    /// Declarations reached by name, excluding files already in `resolved_imports`.
-    pub named_imports: Vec<PathBuf>,
-    pub path_modules: Vec<String>,
-    pub declarations: Vec<String>,
-    pub declaration_lines: Vec<u32>,
-    pub declaration_kinds: Vec<&'static str>,
-    pub capture_lines: BTreeMap<String, u32>,
-    pub re_exports: Vec<super::declaration_lines::ReExportAlias>,
-    pub references: Vec<String>,
-    pub route_diagnostics: Vec<(usize, String)>,
-    pub route_parents: Vec<(PathBuf, Option<String>, usize)>,
-    pub route_targets: BTreeSet<PathBuf>,
-    pub route_handlers: Vec<(String, String)>,
-    pub routes: Vec<super::http_evidence::NativeRouteFact>,
-    pub http_calls: Vec<String>,
-    pub http_call_facts: Vec<super::http_evidence::NativeHttpCallFact>,
-    pub queue_enqueues: Vec<String>,
-    pub queue_workers: Vec<String>,
-    pub enqueue_lines: Vec<usize>,
-    pub worker_lines: Vec<usize>,
-    pub mods: Vec<String>,
-    pub go_embeds: Vec<String>,
-    /// Literal read targets, resolved against the visible inventory at graph projection.
-    pub runtime_files: Vec<PathBuf>,
-    /// Links traversed by resolve(), independent of the final read target.
-    pub runtime_links: Vec<PathBuf>,
-    pub runtime_dirs: Vec<PathBuf>,
-}
+include!("facts_file.rs");
 pub(crate) use super::rust_members::RustMembers;
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct PhpClass {
@@ -91,10 +53,13 @@ pub(crate) struct KotlinSymbols {
 }
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct LangFactMap {
+    pub python_methods: super::python_method_refs::PythonMethodIndex,
     /// Visible Dart and Python declarations, keyed by source file and referenced type.
     pub resolved_references: BTreeMap<PathBuf, BTreeMap<String, BTreeSet<PathBuf>>>,
     pub reference_lines: BTreeMap<PathBuf, BTreeMap<PathBuf, BTreeMap<String, u32>>>,
     pub python_clients: BTreeMap<PathBuf, Vec<String>>,
+    pub unresolved_modules: BTreeMap<PathBuf, Vec<String>>,
+    pub unresolved_loads: BTreeMap<PathBuf, Vec<PathBuf>>,
     pub template_users: BTreeMap<PathBuf, Vec<PathBuf>>,
     pub implicit_initializers: BTreeMap<PathBuf, BTreeSet<PathBuf>>,
     pub pytest: BTreeMap<PathBuf, BTreeSet<PathBuf>>, // Test, helper or `conftest.py` to the files of its fixtures.
@@ -106,6 +71,7 @@ pub(crate) struct LangFactMap {
     /// Vendored Go imports keyed by import path, then by the folder containing `vendor/`.
     pub vendored_modules: BTreeMap<String, BTreeMap<PathBuf, String>>,
     pub files_by_package: HashMap<String, BTreeSet<PathBuf>>,
+    pub import_roots: BTreeMap<String, BTreeSet<PathBuf>>,
     pub package_roots: BTreeMap<String, PathBuf>,
     pub package_path_deps: BTreeSet<(String, String)>,
     /// Files handed to the per-file extractor, including reads that yielded no facts.

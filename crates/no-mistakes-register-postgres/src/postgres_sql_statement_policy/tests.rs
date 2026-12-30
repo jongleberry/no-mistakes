@@ -144,7 +144,7 @@ fn derived_scenario_manifest_contents_match_nested_projection() {
     let config_path = root.join("derived.yml");
     let config = no_mistakes_core::config::v2::load_v2_config(&root, Some(&config_path)).unwrap();
     let rule = config.rule_applications(RULE_ID)[0];
-    let options: Options = serde_yaml::from_value(rule.options.clone()).unwrap();
+    let options: Options = rule.options.decode().unwrap();
     let compiled = compile_options(&options).unwrap();
     let plan = compiled.policy.plan_evidence.as_ref().unwrap();
     let files = [

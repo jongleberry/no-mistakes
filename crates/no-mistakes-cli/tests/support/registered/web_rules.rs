@@ -1,9 +1,9 @@
 use no_mistakes::codebase::check_facts::{
     collect_check_facts, collect_check_facts_with_supplemental_call_sites, CheckFactPlan,
 };
-use no_mistakes::codebase::rules::{run_check, run_check_with_facts};
 use no_mistakes::codebase::ts_resolver::normalize_path;
 use no_mistakes::codebase::ts_source::{discover_files, FileInventory, SourceStore};
+use no_mistakes_core::codebase::rules::{run_check, run_check_with_facts};
 use std::path::PathBuf;
 use std::sync::Arc;
 

@@ -16,7 +16,7 @@ pub(super) fn selected(
             application
                 .options
                 .get("roots")
-                .and_then(serde_yaml::Value::as_sequence)
+                .and_then(|value| value.as_sequence())
         })
         .flatten()
         .filter_map(|root| root.get("playwright"))
@@ -28,7 +28,7 @@ pub(super) fn selected(
         .iter()
         .filter_map(|selector| selector.as_sequence())
         .flatten()
-        .filter_map(serde_yaml::Value::as_str)
+        .filter_map(|value| value.as_str())
         .collect::<BTreeSet<_>>();
     names.extend(
         config

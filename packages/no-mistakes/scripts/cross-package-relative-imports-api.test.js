@@ -54,7 +54,8 @@ test(
     const helperReport = await check({ root, config: helperConfig });
     assert.deepEqual(
       helperReport.advisories.map(({ line }) => line),
-      [5, 6, 8, 9],
+      // Line 24 has both a static import and a wrapped importActual call.
+      [5, 6, 8, 9, 24, 24],
     );
     const helperBatch = await analyzeProject({
       root,

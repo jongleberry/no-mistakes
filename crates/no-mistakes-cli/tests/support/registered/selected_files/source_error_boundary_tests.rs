@@ -21,7 +21,8 @@ fn source_entrypoints_reject_malformed_options_and_invalid_include_globs() {
                 .find(|item| item.rule == rule)
                 .unwrap();
             let expected = if malformed_options {
-                selected.options = serde_yaml::Value::Bool(false);
+                selected.options =
+                    no_mistakes_rule_kernel::config::rules::RuleOptions::new(false).unwrap();
                 rule
             } else {
                 selected.include = vec!["[".into()];

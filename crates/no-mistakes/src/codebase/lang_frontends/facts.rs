@@ -43,11 +43,17 @@ pub(crate) struct SubjectSymbols {
     pub declarations: BTreeSet<String>,
     pub references: BTreeSet<String>,
 }
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) enum KotlinMemberShape {
+    Property,
+    Call(Vec<&'static str>),
+    Unknown,
+}
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct KotlinSymbols {
     pub extensions: BTreeSet<(String, String)>,
-    pub members: BTreeSet<(String, String, Option<usize>)>,
-    pub accesses: BTreeSet<(String, Option<String>, Option<usize>)>,
+    pub members: BTreeSet<(String, String, KotlinMemberShape)>,
+    pub accesses: BTreeSet<(String, Option<String>, KotlinMemberShape)>,
     pub namespace: String,
     pub imports: BTreeMap<String, (String, String)>,
     pub star_imports: BTreeSet<String>,

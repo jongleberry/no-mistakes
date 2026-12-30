@@ -139,3 +139,71 @@ fn kotlin_extension_candidates_keep_module_confidence_and_both_reasons() {
         assert!(reasons.iter().any(|r| r["via"][0] == via), "{caller}");
     }
 }
+
+#[test]
+fn kotlin_extension_candidates_require_applicable_members_and_cross_source_roots() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/napi/kotlin-member-resolution")
+        .canonicalize()
+        .unwrap();
+    let plan = |file: &str| {
+        let result = run(&[
+            "tests",
+            "plan",
+            "kotlin",
+            "--root",
+            root.to_str().unwrap(),
+            "--changed-file",
+            file,
+            "--full-suite-threshold",
+            "off",
+            "--format",
+            "json",
+        ]);
+        assert!(result.status.success(), "{result:?}");
+        let plan: serde_json::Value = serde_json::from_slice(&result.stdout).unwrap();
+        assert_eq!(plan["fallback_triggered"], false, "{plan}");
+        plan["selected_tests"].as_array().unwrap().clone()
+    };
+    let tests = plan("lib/Brushes.kt");
+    let paths: Vec<_> = tests
+        .iter()
+        .map(|test| test["test_file"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        paths,
+        [
+            "app/ImportedTest.kt",
+            "app/PeerTest.kt",
+            "app/StarTest.kt",
+            "lib/ConfirmedTest.kt",
+            "lib/DifferentTest.kt",
+            "lib/LambdaTest.kt",
+            "lib/LoopTest.kt",
+            "lib/NullableTest.kt",
+            "lib/PrivateTest.kt",
+            "lib/PropertyTest.kt",
+        ]
+    );
+    for test in tests {
+        if test["test_file"] != "lib/ConfirmedTest.kt" {
+            assert_eq!(test["confidence"], "low", "{test}");
+            assert_eq!(test["reasons"][0]["via"][0], "possible-kotlin-extension");
+        }
+    }
+    let unrelated = plan("lib/Other.kt");
+    assert_eq!(unrelated.len(), 1);
+    assert_eq!(unrelated[0]["test_file"], "lib/OtherTest.kt");
+
+    // Possible callers belong only to plans. The confirmed import remains
+    // the sole reverse dependency and the only use of Palette.
+    for mut args in [
+        vec!["dependents", "lib/Brushes.kt"],
+        vec!["call-sites", "lib/Brushes.kt", "Palette"],
+    ] {
+        args.extend(["--root", root.to_str().unwrap(), "--format", "paths"]);
+        let result = run(&args);
+        assert!(result.status.success(), "{result:?}");
+        assert_eq!(stdout(&result).trim(), "lib/ConfirmedTest.kt");
+    }
+}

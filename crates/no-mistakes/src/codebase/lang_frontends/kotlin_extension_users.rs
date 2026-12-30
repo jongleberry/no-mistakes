@@ -5,7 +5,7 @@ impl CollectedLangFacts {
         let facts = self.correspondence.get()?;
         facts
             .possible
-            .get_or_init(|| facts.possible_users(self))
+            .get_or_init(|| facts.possible_users())
             .get(path)
     }
 }
@@ -13,7 +13,7 @@ impl CollectedLangFacts {
 impl CorrespondenceFacts {
     // Resolve only against declared extensions. A possible receiver match does
     // not establish a dependency, even when the declaration is unique.
-    fn possible_users(&self, facts: &CollectedLangFacts) -> BTreeMap<PathBuf, BTreeSet<PathBuf>> {
+    fn possible_users(&self) -> BTreeMap<PathBuf, BTreeSet<PathBuf>> {
         let mut extensions = BTreeMap::new();
         let mut members = BTreeSet::new();
         for (path, file) in &self.kotlin {
@@ -23,19 +23,19 @@ impl CorrespondenceFacts {
                     .or_insert_with(Vec::new)
                     .push(path);
             }
-            for (class, label, arity) in &file.members {
+            for (class, label, shape) in &file.members {
                 members.insert((
                     file.namespace.as_str(),
                     class.as_str(),
                     label.as_str(),
-                    arity,
+                    shape,
                 ));
             }
         }
         let mut result = BTreeMap::new();
         for (path, file) in &self.kotlin {
             let namespace = file.namespace.as_str();
-            for (label, receiver, arity) in &file.accesses {
+            for (label, receiver, shape) in &file.accesses {
                 if let Some(class) = receiver {
                     let (scope, name) = file
                         .imports
@@ -43,7 +43,7 @@ impl CorrespondenceFacts {
                         .map_or((namespace, class.as_str()), |(ns, n)| {
                             (ns.as_str(), n.as_str())
                         });
-                    if members.contains(&(scope, name, label.as_str(), arity)) {
+                    if members.contains(&(scope, name, label.as_str(), shape)) {
                         continue;
                     }
                 }
@@ -64,13 +64,7 @@ impl CorrespondenceFacts {
                         if target == path {
                             continue;
                         }
-                        if key.0 == namespace
-                            && facts.kotlin.files[path].package.is_some()
-                            && facts.kotlin.files[path].package
-                                != facts.kotlin.files[target].package
-                        {
-                            continue;
-                        }
+                        // Configured source roots can share a Kotlin package.
                         result
                             .entry(target.clone())
                             .or_insert_with(BTreeSet::new)

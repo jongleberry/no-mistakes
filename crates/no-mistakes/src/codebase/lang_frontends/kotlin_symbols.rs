@@ -8,6 +8,8 @@ use super::super::correspondence_symbols::parsed;
 mod bindings;
 #[path = "kotlin_declarations.rs"]
 mod declaration_facts;
+#[path = "kotlin_member_shapes.rs"]
+mod member_shapes;
 #[path = "kotlin_receivers.rs"]
 mod receivers;
 use bindings::{

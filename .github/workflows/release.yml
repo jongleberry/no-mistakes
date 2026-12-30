@@ -1060,7 +1060,8 @@ jobs:
       - prepare
       - validate
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Bound the 50-minute publish step plus runner setup.
+    timeout-minutes: 60
     permissions:
       contents: read
     steps:
@@ -1098,7 +1099,8 @@ jobs:
           toolchain: stable
 
       - name: Publish Cargo crates
-        timeout-minutes: 10
+        # Eight new names need (8 - 5) × 10 minutes, plus 10 for retries and 10 for Cargo.
+        timeout-minutes: 50
         env:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
         shell: bash

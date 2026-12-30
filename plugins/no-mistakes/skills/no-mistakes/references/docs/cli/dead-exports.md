@@ -26,14 +26,18 @@ possible use. Neither case sets `anyDead` or contributes a name to paths output.
 - In a package that declares Next.js, an App Router page default
   (`next-page`), a package-level Next config default (`next-config`), or an
   HTTP method export of an App Router route file (`next-route`) has a
-  framework consumer. A named helper in the same file gets no exemption.
+  framework consumer. A root `app` directory takes precedence over `src/app`.
+  A named helper in the same file gets no exemption.
 - The default of the active Vite config of a configured `type: vitejs`
   project has reason `vite-config`. The default of a Vitest config selected
   by the configured test targets, directly or as a static project config, has
-  reason `vitest-config`. A named helper in the same file gets no exemption.
+  reason `vitest-config`. Automatic discovery keeps only the first matching
+  config in runner order. Explicit Vitest selection can name multiple configs.
+  Named helpers remain subject to the check.
 - Go package-level test, benchmark, example and fuzz functions in a
   `_test.go` file of a configured module have reason `go-test`. A similarly
-  named method or a name test discovery does not run gets no exemption.
+  named method, type, variable or constant gets no exemption. Functions
+  must match the runner signature, and examples need an output comment.
 - Go methods in a complete local interface implementation or a method set
   passed to `sort.Sort` in the same package have reason `go-interface`.
   When a local interface signature cannot be checked, a method with the

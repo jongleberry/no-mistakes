@@ -1,13 +1,13 @@
-use super::LangFactMap;
+use super::{facts::SubjectSymbols, LangFactMap};
 use std::path::Path;
+use tree_sitter::Node;
 
 /// Whether `go test` discovers this package-level function in a `_test.go` file.
 pub(crate) fn test_function(facts: &LangFactMap, file: &Path, name: &str) -> bool {
     if !file
         .file_name()
         .and_then(|name| name.to_str())
-        .is_some_and(|name| name.ends_with("_test.go"))
-        || !runner_name(name)
+        .is_some_and(|name| !name.starts_with(['.', '_']) && name.ends_with("_test.go"))
     {
         return false;
     }
@@ -15,14 +15,106 @@ pub(crate) fn test_function(facts: &LangFactMap, file: &Path, name: &str) -> boo
         .files
         .get(file)
         .and_then(|file| file.go_names.as_ref())
-        .is_some_and(|symbols| symbols.declarations.contains(name))
+        .is_some_and(|symbols| symbols.go_tests.contains(name))
 }
 
-fn runner_name(name: &str) -> bool {
-    ["Test", "Benchmark", "Example", "Fuzz"]
-        .iter()
-        .any(|prefix| {
-            name.strip_prefix(prefix)
-                .is_some_and(|rest| rest.chars().next().map_or(true, |ch| !ch.is_lowercase()))
-        })
+pub(super) fn runner_function(
+    node: Node<'_>,
+    name: &str,
+    source: &str,
+    symbols: &SubjectSymbols,
+) -> bool {
+    let Some((_, expected)) = [
+        ("Test", "T"),
+        ("Benchmark", "B"),
+        ("Fuzz", "F"),
+        ("Example", ""),
+    ]
+    .into_iter()
+    .find(|(prefix, _)| {
+        name.strip_prefix(prefix)
+            .is_some_and(|rest| rest.chars().next().is_none_or(|ch| !ch.is_lowercase()))
+    }) else {
+        return false;
+    };
+    if node.child_by_field_name("result").is_some()
+        || node.child_by_field_name("type_parameters").is_some()
+    {
+        return false;
+    }
+    let Some(params) = node.child_by_field_name("parameters") else {
+        return false;
+    };
+    let mut cursor = params.walk();
+    let mut args = params.named_children(&mut cursor).filter(|n| !n.is_extra());
+    if expected.is_empty() {
+        return args.next().is_none()
+            && node
+                .child_by_field_name("body")
+                .is_some_and(|body| has_output(body, source));
+    }
+    let Some(arg) = args.next() else { return false };
+    if args.next().is_some()
+        || arg.kind() != "parameter_declaration"
+        || arg.children_by_field_name("name", &mut arg.walk()).count() > 1
+    {
+        return false;
+    }
+    testing_parameter(arg, source, symbols, expected, name == "TestMain")
+}
+
+fn testing_parameter(
+    arg: Node<'_>,
+    source: &str,
+    symbols: &SubjectSymbols,
+    expected: &str,
+    main: bool,
+) -> bool {
+    let Some(pointer) = arg
+        .child_by_field_name("type")
+        .filter(|ty| ty.kind() == "pointer_type")
+    else {
+        return false;
+    };
+    let Some(ty) = pointer.named_child(0) else {
+        return false;
+    };
+    let qualifier = ty
+        .child_by_field_name("package")
+        .map_or(".", |pkg| &source[pkg.byte_range()]);
+    let ident = ty.child_by_field_name("name").unwrap_or(ty);
+    let actual = &source[ident.byte_range()];
+    (actual == expected || (main && actual == "M"))
+        && symbols
+            .go_import_aliases
+            .get("testing")
+            .is_some_and(|aliases| {
+                aliases
+                    .iter()
+                    .any(|alias| alias.as_deref().unwrap_or("testing") == qualifier)
+            })
+}
+
+// Go only runs examples whose final comment group specifies expected output.
+fn has_output(body: Node<'_>, source: &str) -> bool {
+    let mut cursor = body.walk();
+    let mut output = false;
+    let mut previous = None;
+    for child in body.named_children(&mut cursor) {
+        if child.kind() != "comment" {
+            previous = None;
+            output = false;
+            continue;
+        }
+        if previous != Some(child.start_position().row) {
+            let comment = source[child.byte_range()]
+                .trim_start_matches('/')
+                .trim_start_matches('*')
+                .trim_start()
+                .to_ascii_lowercase();
+            output = comment.starts_with("output:") || comment.starts_with("unordered output:");
+        }
+        previous = Some(child.end_position().row + 1);
+    }
+    output
 }

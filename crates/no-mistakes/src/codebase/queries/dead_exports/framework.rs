@@ -4,7 +4,7 @@ use crate::codebase::config::VITE_CONFIG_NAMES;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_symbols::Export;
 use crate::config::v2::schema::{NoMistakesConfig, ProjectType};
-use crate::integration_tests::project_config::{config_values_from_visible, resolve_config_path};
+use crate::integration_tests::project_config::resolve_config_path;
 use crate::integration_tests::runner_config::prepare_vitest_configs_with_catalog;
 use crate::integration_tests::types::Framework;
 use std::path::Path;
@@ -33,24 +33,30 @@ pub(super) fn vitest_config(
     tsconfig_catalog: &Arc<crate::codebase::ts_resolver::TsConfigCatalog>,
 ) -> bool {
     let visible = target.visible_paths.paths_for(&target.root);
-    if config_values_from_visible(
-        &target.root,
-        Framework::Vitest,
-        config.tests.vitest.configs.as_ref(),
-        visible.as_ref().as_slice(),
-    )
-    .iter()
-    .any(|raw| resolve_config_path(&target.root, raw) == target.abs_file)
-    {
-        return true;
-    }
-    let prepared = prepare_vitest_configs_with_catalog(
+    let mut prepared = prepare_vitest_configs_with_catalog(
         &target.root,
         config,
         visible.as_ref().as_slice(),
         Arc::clone(tsconfig_catalog),
         Arc::clone(&target.sources),
     );
+    prepared
+        .specs
+        .retain(|spec| spec.framework == Framework::Vitest);
+    // Discovery lists candidates in runner order. Explicit configs can select several.
+    if config.tests.vitest.configs.is_none() {
+        prepared.specs.truncate(1);
+    }
+    if prepared
+        .specs
+        .iter()
+        .any(|spec| spec.path == target.abs_file)
+    {
+        return true;
+    }
+    if prepared.specs.is_empty() {
+        return false;
+    }
     let projects = prepared
         .parse_all()
         .and_then(|parsed| parsed.projects_for(&prepared, Framework::Vitest));
@@ -76,6 +82,16 @@ fn vite_config(target: &Target, config: &NoMistakesConfig) -> bool {
         return false;
     };
     let parent = normalize_path(parent);
+    // Vite loads the first existing default config in its search order.
+    if VITE_CONFIG_NAMES
+        .iter()
+        .map(|name| parent.join(name))
+        .find(|path| target.visible_files().contains(path))
+        .as_ref()
+        != Some(&target.abs_file)
+    {
+        return false;
+    }
     let inferred = target
         .sources
         .inferred_roots_for_projects(&target.root, config.projects.values());

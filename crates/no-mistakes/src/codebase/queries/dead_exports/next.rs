@@ -32,6 +32,17 @@ pub(super) fn contract(target: &Target, export: &Export) -> Option<&'static str>
         }
     } else {
         let rel = file.strip_prefix(root).ok()?;
+        // A top-level app directory takes precedence over src/app.
+        if rel.starts_with("src/app") {
+            let primary = no_mistakes_invocation::RepoPath::resolve_os_path(root, "app");
+            if target
+                .visible_files()
+                .iter()
+                .any(|path| path.starts_with(&primary))
+            {
+                return None;
+            }
+        }
         let app = rel
             .strip_prefix("app")
             .or_else(|_| rel.strip_prefix("src/app"))

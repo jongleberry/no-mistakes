@@ -23,6 +23,7 @@ pub(crate) fn go_names(tree: &Tree, source: &str) -> Option<SubjectSymbols> {
     let mut bindings: Bindings = BTreeMap::new();
     let mut receiver_declarations = BTreeSet::new();
     let mut references = Vec::new();
+    let mut functions = Vec::new();
     let mut selectors = Vec::new();
     let mut possible_keys = Vec::new();
     walk(root, |node| {
@@ -66,6 +67,9 @@ pub(crate) fn go_names(tree: &Tree, source: &str) -> Option<SubjectSymbols> {
                     if let Some(scope) = local_go_scope(node) {
                         bind(&mut bindings, scope, name, binding_start(node, scope));
                     } else {
+                        if node.kind() == "function_declaration" {
+                            functions.push((node, name));
+                        }
                         symbols.declarations.insert(name.to_owned());
                     }
                 }
@@ -128,6 +132,12 @@ pub(crate) fn go_names(tree: &Tree, source: &str) -> Option<SubjectSymbols> {
             _ => {}
         }
     });
+    // The walk can encounter a function before its testing import.
+    for (node, name) in functions {
+        if super::super::go_testing::runner_function(node, name, source, &symbols) {
+            symbols.go_tests.insert(name.to_owned());
+        }
+    }
     let visible = |node, name: &str| {
         name != "_"
             && !ancestors(node).any(|scope| {

@@ -96,7 +96,7 @@ fn compute_with_config(
     };
     let vitest_active = entries
         .iter()
-        .any(|(_, export)| export.is_some_and(|export| next::is_default_value(export)))
+        .any(|(_, export)| export.is_some_and(next::is_default_value))
         && framework::vitest_config(&target, &v2_config, &analysis.tsconfig_catalog);
     let mut results: Vec<DeadResult> = entries
         .iter()

@@ -152,6 +152,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
   },
   "unknown-option": {
     "exitCode": 2,
-    "stderr": "error: unknown-option.yml:7: invalid options for rule `postgres-catalog-counts` at options.executorFactoryName: unknown field `executorFactoryName`, expected one of `include`, `exclude`, `schemaCatalogPath`, `baselineFile`, `sqlInclude`, `shapes`, `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, `executorOptionProperties`, `executorOptions`, `trustedSqlTags`, `unanalyzableSql`\n"
+    "stderr": "error: unknown-option.yml:7: invalid options for rule `postgres-catalog-counts` at options.executorFactoryName: unknown field `executorFactoryName`, expected one of `include`, `exclude`, `schemaCatalogPath`, `baselineFile`, `sqlInclude`, `shapes`, `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, `executorOptionProperties`, `executorOptions`, `trustedSqlTags`, `unanalyzableSql`, `effort`, `unanalyzable`\n"
   }
 }

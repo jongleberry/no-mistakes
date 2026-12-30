@@ -3283,7 +3283,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
   },
   "unknown-option": {
     "exitCode": 2,
-    "stderr": "error: unknown-option.yml:7: invalid options for rule `vitest-project-policy` at options.surprise: unknown field `surprise`, expected one of `config`, `helpers`, `required`, `forbidden`, `requiredExcludeGlobs`, `parity`, `declared`\n"
+    "stderr": "error: unknown-option.yml:7: invalid options for rule `vitest-project-policy` at options.surprise: unknown field `surprise`, expected one of `config`, `helpers`, `required`, `forbidden`, `requiredExcludeGlobs`, `parity`, `declared`, `effort`, `unanalyzable`\n"
   },
   "unresolved-local-export": {
     "exitCode": 1,

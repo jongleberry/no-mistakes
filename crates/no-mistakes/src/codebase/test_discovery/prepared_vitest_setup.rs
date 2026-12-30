@@ -35,8 +35,7 @@ impl PreparedTestProjects {
                         projected_by_target: false,
                     }
                 }).collect());
-                // Type-only tests do not execute runtime setup modules.
-                let filter = runner_primary_filter(runner, project).ok()?;
+                let filter = runner_candidate_filter(runner, project).ok()?;
                 let mut setups = project
                     .vitest_setup
                     .iter()

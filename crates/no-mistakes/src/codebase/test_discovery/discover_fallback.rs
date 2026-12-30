@@ -120,10 +120,10 @@ fn suite_filter(
     runner: TestRunner,
     suite: &no_mistakes_testing_engine::vitest_project_merge::SuitePatterns,
 ) -> Result<ProjectTestFilter> {
-    if runner == TestRunner::Vitest {
-        ProjectTestFilter::vitest(&suite.include, &suite.exclude, &[])
+    if runner == TestRunner::Rails {
+        ProjectTestFilter::minitest(&suite.include, &suite.exclude)
     } else {
-        ProjectTestFilter::from_patterns(&suite.include, &suite.exclude)
+        ProjectTestFilter::vitest(&suite.include, &suite.exclude, &[])
     }
 }
 

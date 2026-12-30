@@ -460,17 +460,21 @@ fn minitest_suite_agrees_across_checks_impact_and_plan() {
     let mut config = no_mistakes::config::v2::NoMistakesConfig::default();
     config.tests.rails.apps = vec![".".to_owned()];
     let filter = no_mistakes::codebase::test_filter::TestFileFilter::new(&root, &config);
-    let file = "test/test_helpers/session_test_helper.rb";
-    assert!(filter.is_match_rel(file));
-    let impact = json_query(&[
-        "tests",
-        "impact",
-        file,
-        "--root",
-        root.to_str().unwrap(),
-        "--json",
-    ]);
-    assert_eq!(selected_files(&impact), [file], "{impact}");
-    let report = plan("rails", &root, file);
-    assert_eq!(selected_files(&report), [file], "{report}");
+    let test = "test/test_helpers/test_session.rb";
+    for (file, is_test) in [("test/test_helpers/session_test_helper.rb", false), (test, true)] {
+        assert_eq!(filter.is_match_rel(file), is_test, "{file}");
+        let impact = json_query(&[
+            "tests",
+            "impact",
+            file,
+            "--root",
+            root.to_str().unwrap(),
+            "--json",
+        ]);
+        let report = plan("rails", &root, file);
+        let expected = is_test.then_some(file).into_iter().collect::<Vec<_>>();
+        assert_eq!(selected_files(&impact), expected, "{impact}");
+        // A helper change falls back to the suite, which contains only the real test.
+        assert_eq!(selected_files(&report), [test], "{report}");
+    }
 }

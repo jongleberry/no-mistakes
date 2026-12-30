@@ -182,3 +182,22 @@ fn vitest_setup_only_selects_runtime_tests() {
         assert_eq!(selected[0]["test_file"], "label.test.ts");
     }
 }
+
+#[test]
+fn vitest_global_setup_selects_type_tests() {
+    for case in ["global", "global-named"] {
+        let report = typecheck_report(
+            case,
+            &[
+                "plan",
+                "vitest",
+                "--changed-file",
+                "setup.ts",
+                "--full-suite-threshold=off",
+            ],
+        );
+        let selected = report["selected_tests"].as_array().unwrap();
+        assert_eq!(selected.len(), 1, "{case}: {report}");
+        assert_eq!(selected[0]["test_file"], "label.test-d.ts");
+    }
+}

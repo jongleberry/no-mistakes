@@ -95,11 +95,12 @@ pub(super) fn owner_tests(
     project: &ConfigProject,
     discovered: &DiscoveredTests,
     runner_name: &str,
+    field: crate::integration_tests::types::VitestSetupField,
 ) -> Vec<PathBuf> {
     let suites = &project.additional_suites;
     let scoped = project.runner_project_arg.is_none() || suites.iter().any(|s| s.runs_by_default);
     let scope_filter = scoped
-        .then(|| test_discovery::runner_primary_filter(TestRunner::Vitest, project).ok())
+        .then(|| test_discovery::runner_candidate_filter(TestRunner::Vitest, project).ok())
         .flatten();
     let any_folder = compile_any_folder_filter(project).ok().flatten();
     discovered
@@ -112,7 +113,7 @@ pub(super) fn owner_tests(
                 };
                 let relative = no_mistakes::codebase::ts_source::relative_slash_path(root, test);
                 let mut filters = std::iter::once(filter).chain(&any_folder);
-                if !filters.any(|filter| filter.is_match(&relative)) {
+                if !filter.uses_setup(&relative, field) || !filters.any(|f| f.is_match(&relative)) {
                     return false;
                 }
             }

@@ -41,6 +41,30 @@ impl ProjectTestFilter {
         })
     }
 
+    /// Ruby Dir.glob confines a single star to one path component. Only
+    /// double stars can descend through directories in the Minitest suite.
+    pub(crate) fn minitest(include: &[String], exclude: &[String]) -> Result<Self> {
+        fn compile(patterns: &[String]) -> Result<Patterns> {
+            let mut builder = GlobSetBuilder::new();
+            for pattern in patterns {
+                builder.add(
+                    globset::GlobBuilder::new(without_dot_slash(pattern))
+                        .backslash_escape(true)
+                        .literal_separator(true)
+                        .build()?,
+                );
+            }
+            Ok(Patterns::Standard(builder.build()?))
+        }
+        Ok(Self {
+            include: compile(include)?,
+            exclude: Some(compile(exclude)?),
+            typecheck: None,
+            possible: None,
+            confirmed_include: None,
+        })
+    }
+
     pub(crate) fn vitest(
         include: &[String],
         exclude: &[String],
@@ -63,6 +87,20 @@ impl ProjectTestFilter {
 
     pub fn is_match(&self, rel_path: &str) -> bool {
         self.includes(rel_path) && !self.excludes(rel_path)
+    }
+
+    /// A type test can also match the broad runtime glob under __tests__.
+    /// It participates in global setup but does not load per-file setup.
+    pub(crate) fn uses_setup(
+        &self,
+        path: &str,
+        field: super::integration::VitestSetupField,
+    ) -> bool {
+        field != super::integration::VitestSetupField::SetupFiles
+            || !self
+                .typecheck
+                .as_ref()
+                .is_some_and(|suite| suite.is_match(path))
     }
 
     pub(crate) fn with_typecheck(mut self, filter: Self) -> Self {

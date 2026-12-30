@@ -56,9 +56,14 @@ For TypeScript and JavaScript, imports, re-exports, `import()`, whole-module
 `require()` and `import.meta.glob` count, so code behind a lazy page is not
 reported dead. A glob counts as a load of every export of each file it matches;
 with `{ import: "name" }` only that export counts. They count
-conservatively: a namespace import (`import * as ns`) or an `export *` barrel
+conservatively: a runtime namespace import (`import * as ns`) or an `export *` barrel
 keeps every forwarded named export marked `referenced` even when a specific
 export is never read through it. A reference does not prove a read.
+
+Type-only namespace imports in TypeScript and JSDoc count the members read
+in types, including template interpolations. A whole-module type such as
+`typeof import("./colors.js")` also reads names forwarded through star
+exports. An explicit export shadows a forwarded name.
 
 A JavaScript file can depend on a type only in a comment. Both
 `@import { Credit as Balance } from "./ledger.js"` and

@@ -150,3 +150,70 @@ fn playwright_stops_at_a_file_that_a_text_locator_needs_and_cannot_read() {
     let incomplete = check["incomplete"][0].to_string();
     assert!(incomplete.contains("ui/Header.js"), "{incomplete}");
 }
+
+#[test]
+fn jsdoc_type_reads_match_typescript_across_templates_and_star_cycles() {
+    for extension in ["js", "ts"] {
+        let project = format!("codebase-analysis/jsdoc-imports/parsed/{extension}");
+        let query = |args: &[&str]| {
+            let (code, report, stderr) = run(&project, args);
+            let dead = args[0] == "dead-exports" && args[1] == "hues.ts";
+            assert_eq!(code, Some(i32::from(dead)), "{args:?}: {stderr} {report}");
+            assert_ne!(report["partial"], true, "{report}");
+            report
+        };
+        let reader = format!("tint.{extension}");
+        for (file, name, importer) in [
+            ("hues.ts", "Dawn", Some(reader.as_str())),
+            ("hues.ts", "Luma", Some(reader.as_str())),
+            ("hues.ts", "Dusk", None),
+            ("evening.ts", "Dusk", Some(reader.as_str())),
+            ("sparks.ts", "ember", Some("span.ts")),
+            ("span.ts", "flint", Some("arch.ts")),
+        ] {
+            let dead = query(&["dead-exports", file]);
+            let exports = query(&["exports-of", file]);
+            let lookup = |rows: &Value| {
+                rows.as_array()
+                    .unwrap()
+                    .iter()
+                    .find(|r| r["name"] == name)
+                    .unwrap()
+                    .clone()
+            };
+            assert_eq!(
+                lookup(&dead["results"])["referenced"],
+                importer.is_some(),
+                "{dead}"
+            );
+            assert_eq!(
+                lookup(&exports["exports"])["importers"],
+                json!(importer.as_slice()),
+                "{exports}"
+            );
+        }
+
+        // Without the symbol edge hearth is reachable only at depth three,
+        // via the barrel file. The nearer flint shadows the original.
+        for (symbol, consumer, depth, expected) in [
+            ("hues.ts#Dawn", "tint", "1", true),
+            ("hues.ts#Dusk", "tint", "1", false),
+            ("sparks.ts#ember", "hearth", "2", true),
+            ("sparks.ts#flint", "hearth", "2", false),
+            ("span.ts#flint", "hearth", "2", true),
+        ] {
+            let report = query(&["dependents", symbol, "--symbols", "--depth", depth]);
+            assert_eq!(report["diagnostics"], json!([]), "{report}");
+            let path = format!("{consumer}.{extension}");
+            let found = report["files"].as_array().unwrap().iter().any(|row| {
+                row["path"] == path
+                    && row["via"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .any(|kind| kind == "type-import")
+            });
+            assert_eq!(found, expected, "{report}");
+        }
+    }
+}

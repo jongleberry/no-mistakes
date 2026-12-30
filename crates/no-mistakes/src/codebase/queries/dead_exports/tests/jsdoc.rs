@@ -431,7 +431,7 @@ fn jsdoc_matrix_valid_and_gaps() {
         (
             "namespace_template_gap.js".to_string(),
             "jsdoc-import".to_string(),
-            "Unsupported JSDoc type import on line 2: Array.<`id-${t.TemplateGap}`>".to_string(),
+            "Unsupported JSDoc type import on line 2: function(string=): `id-${t.TemplateGap}`".to_string(),
         ),
         (
             "side_effect_import.js".to_string(),

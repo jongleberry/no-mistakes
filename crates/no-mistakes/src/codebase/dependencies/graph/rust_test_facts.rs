@@ -79,18 +79,7 @@ impl RustTestFacts {
     }
 }
 
-#[cfg(test)]
 pub(super) fn collect(
-    root: &Path,
-    files: &[PathBuf],
-    sources: &SourceStore,
-    interner: &PathInterner,
-    plan_mode: bool,
-) -> (RustTestFacts, Vec<Edge>) {
-    collect_with_deferred_fixtures(root, files, sources, interner, plan_mode, false)
-}
-
-pub(super) fn collect_with_deferred_fixtures(
     root: &Path,
     files: &[PathBuf],
     sources: &SourceStore,
@@ -182,9 +171,9 @@ pub(super) fn collect_with_deferred_fixtures(
         files,
         fragments: &proven,
     };
+    facts.workspace_deps = workspace_deps;
     test_modules::populate(
         &mut facts,
-        workspace_deps,
         &prep.crates,
         &modules,
         plan_mode.then_some(inventory),

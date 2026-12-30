@@ -44,7 +44,6 @@ pub(super) fn collect_dep_aliases<'a>(
 
 pub(super) fn populate(
     facts: &mut RustTestFacts,
-    workspace_deps: WorkspaceDepGraph,
     packages: &FxHashMap<PathBuf, Package>,
     modules: &Modules<'_>,
     inventory: Option<FixtureInventory<'_>>,
@@ -56,7 +55,6 @@ pub(super) fn populate(
     for (p, c) in modules.includes() {
         parents.entry((*c).into()).or_default().push(p.file.into());
     }
-    facts.workspace_deps = workspace_deps;
     let Some(inventory) = inventory else { return };
     collect_test_module_targets(facts, packages, modules);
     facts.record_stand_ins(modules);

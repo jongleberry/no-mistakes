@@ -31,7 +31,7 @@ fn fixture_edges_reuse_interned_destinations_across_readers() {
     let observer = InvocationObserver::new(true);
     let (_, edges) = {
         let _guard = InvocationGuard::install(Arc::clone(&observer));
-        collect(&root, &files, &sources, &interner, true)
+        collect(&root, &files, &sources, &interner, true, false)
     };
     let interns = observer
         .snapshot()
@@ -82,7 +82,7 @@ fn fixture_edges_deduplicate_per_reader_and_scope_exact_superseding() {
     let observer = InvocationObserver::new(true);
     let (facts, edges) = {
         let _guard = InvocationGuard::install(Arc::clone(&observer));
-        collect(&root, &files, &sources, &interner, true)
+        collect(&root, &files, &sources, &interner, true, false)
     };
     let interns = observer
         .snapshot()
@@ -120,7 +120,7 @@ fn excluded_default_build_script_keeps_its_package_uncertain() {
     let script = root.join("glint/build.rs");
     assert!(files.contains(&script));
     Arc::make_mut(&mut files).retain(|path| path != &script);
-    let (facts, _) = collect(&root, &files, &sources, &PathInterner::new(), true);
+    let (facts, _) = collect(&root, &files, &sources, &PathInterner::new(), true, false);
 
     let glint = root.join("glint");
     assert!(facts.build_input(&glint, &glint.join("src/build.rs")));
@@ -134,7 +134,7 @@ fn literal_fragment_fixture_edges_deduplicate_overlapping_paths() {
     let snapshot = VisiblePathSnapshot::new(&root);
     let files = snapshot.paths_for(&root);
     let sources = snapshot.source_store_for(&root);
-    let (_, edges) = collect(&root, &files, &sources, &PathInterner::new(), true);
+    let (_, edges) = collect(&root, &files, &sources, &PathInterner::new(), true, false);
     let fragment = root.join("tests/data/rows.rs");
     let mut targets: Vec<_> = edges
         .iter()
@@ -154,7 +154,7 @@ fn literal_fragment_fixture_edges_deduplicate_overlapping_paths() {
 #[test]
 fn demand_scoped_fixtures_skip_unreachable_and_materialize_reachable_targets() {
     use crate::codebase::dependencies::graph::rust_test_facts::{
-        collect_with_deferred_fixtures, materialize_rust_fixture_edges, RustFixtureSeeds,
+        materialize_rust_fixture_edges, RustFixtureSeeds,
     };
     use crate::codebase::dependencies::graph::{DepGraph, GraphBuildPlan, GraphFiles};
     use crate::codebase::ts_resolver::TsConfig;
@@ -165,8 +165,7 @@ fn demand_scoped_fixtures_skip_unreachable_and_materialize_reachable_targets() {
     let data_file = root.join("fixtures/cat/case/data.txt");
     let build_with_seed = |seed: PathBuf| {
         let interner = PathInterner::new();
-        let (facts, edges) =
-            collect_with_deferred_fixtures(&root, &files, &sources, &interner, true, true);
+        let (facts, edges) = collect(&root, &files, &sources, &interner, true, true);
         let mut graph = DepGraph::build_with_plan_files_config_and_facts(
             &root,
             &TsConfig::default(),
@@ -202,7 +201,8 @@ fn demand_scoped_fixtures_skip_unreachable_and_materialize_reachable_targets() {
         .dependents_of_node(&NodeId::file(&data_file))
         .is_none());
 
-    let (full_facts, full_edges) = collect(&root, &files, &sources, &PathInterner::new(), true);
+    let (full_facts, full_edges) =
+        collect(&root, &files, &sources, &PathInterner::new(), true, false);
     let full_readers: std::collections::BTreeSet<_> = full_edges
         .into_iter()
         .filter(|(_, dst, kind)| *kind == EdgeKind::Resource && file_arc(dst).as_ref() == data_file)
@@ -232,7 +232,7 @@ fn demand_scoped_fixtures_skip_unreachable_and_materialize_reachable_targets() {
 #[test]
 fn demand_scoped_fixtures_preserve_computed_fixture_readers() {
     use crate::codebase::dependencies::graph::rust_test_facts::{
-        collect_with_deferred_fixtures, materialize_rust_fixture_edges, RustFixtureSeeds,
+        materialize_rust_fixture_edges, RustFixtureSeeds,
     };
     use crate::codebase::dependencies::graph::{DepGraph, GraphBuildPlan, GraphFiles};
     use crate::codebase::ts_resolver::TsConfig;
@@ -242,8 +242,7 @@ fn demand_scoped_fixtures_preserve_computed_fixture_readers() {
     let sources = snapshot.source_store_for(&root);
     let data_file = root.join("fixtures/data.txt");
     let interner = PathInterner::new();
-    let (facts, edges) =
-        collect_with_deferred_fixtures(&root, &files, &sources, &interner, true, true);
+    let (facts, edges) = collect(&root, &files, &sources, &interner, true, true);
     let mut graph = DepGraph::build_with_plan_files_config_and_facts(
         &root,
         &TsConfig::default(),

@@ -73,7 +73,7 @@
         let rust_test_facts = if plan.rust_test_facts {
             crate::perf_trace::trace("graph.rust_test_facts", || {
                 let sources = graph_edge_sources(&session, &edge_inputs);
-                let (facts, edges) = rust_test_facts::collect_with_deferred_fixtures(
+                let (facts, edges) = rust_test_facts::collect(
                     root,
                     graph_files.all(),
                     &sources,

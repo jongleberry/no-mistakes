@@ -322,3 +322,32 @@ fn java_reference_projection_keeps_references_without_emitting_imports() {
     );
     assert_eq!(selected, full);
 }
+
+#[test]
+fn linked_sources_bounds_java_work() {
+    use crate::diagnostics::{with_observer, InvocationObserver};
+
+    // Each caller imports dep and sees two other declarations of Decl
+    // that require a namespace check. None has a parsed subject.
+    let mut dep = lang_file("/repo/Decl.java", Some("app"), Some("dep"));
+    dep.imports.clear();
+    dep.references.clear();
+    let target = dep.path.clone();
+    let facts = facts_from(vec![
+        lang_file("/repo/A.java", Some("app"), Some("a")),
+        lang_file("/repo/B.java", Some("app"), Some("b")),
+        lang_file("/repo/C.java", Some("app"), Some("c")),
+        dep,
+    ]);
+    let query = super::ReferenceFacts::Lang(&facts, EdgeKind::JavaImport, EdgeKind::JavaReference);
+    let symbols = crate::codebase::lang_frontends::CorrespondenceFacts::default();
+    let observer = InvocationObserver::new(true);
+    let linked = with_observer(Some(observer.clone()), || {
+        query.linked_sources_map(&Default::default(), Some(&symbols))
+    });
+    assert_eq!(linked[&target].len(), 3);
+    let work = observer.snapshot().work;
+    assert_eq!(work.get("graph.java_import_edges").copied().unwrap_or(0), 0);
+    // One qualified-name scan plus one namespace probe per subjectless source.
+    assert_eq!(work["graph.subject_lookups"], 2 * facts.files.len() as u64);
+}

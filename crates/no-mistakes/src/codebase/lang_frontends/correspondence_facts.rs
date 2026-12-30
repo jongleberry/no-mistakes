@@ -17,7 +17,6 @@ pub(crate) struct CorrespondenceFacts {
     java: BTreeMap<PathBuf, Arc<SubjectSymbols>>,
     kotlin: BTreeMap<PathBuf, Arc<KotlinSymbols>>,
 }
-
 impl CorrespondenceFacts {
     pub(super) fn collect(facts: &CollectedLangFacts, sources: &SourceStore) -> Self {
         // Go names come from the tree the fact pass already parsed.
@@ -148,8 +147,11 @@ impl CorrespondenceFacts {
             .get(package)
             .is_some_and(|names| names.contains(name))
     }
-
     pub(crate) fn subject(&self, path: &Path) -> Option<&SubjectSymbols> {
+        #[cfg(test)]
+        if let Some(observer) = crate::diagnostics::current() {
+            observer.increment("graph.subject_lookups", 1);
+        }
         self.subjects
             .get(path)
             .or_else(|| self.java.get(path).map(Arc::as_ref))
@@ -184,7 +186,6 @@ fn symbols<'a>(file: &'a LangFileFacts, sources: &SourceStore) -> Option<&'a Jvm
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 #[path = "correspondence_facts_tests.rs"]
 mod tests;
-
 impl CollectedLangFacts {
     pub(crate) fn php_subjects(&self) -> &CorrespondenceFacts {
         self.correspondence.get().unwrap_or_else(|| {
@@ -192,7 +193,6 @@ impl CollectedLangFacts {
                 .get_or_init(|| CorrespondenceFacts::php_only(self))
         })
     }
-
     pub(crate) fn correspondence(&self, sources: &SourceStore) -> &CorrespondenceFacts {
         self.correspondence
             .get_or_init(|| CorrespondenceFacts::collect(self, sources))

@@ -86,7 +86,7 @@ fn workspace_roles(req: &RoleRequest<'_>, rel: impl Fn(&Path) -> String) -> Targ
     let compiler_from = |path: Option<&Path>| match path {
         Some(p)
             if is_stripped_query_or_fragment(req.specifier, p)
-                || !is_compiler_module_file(p, req.importer.emit) =>
+                || !is_compiler_module_file(p, req.importer.role_emit) =>
         {
             Some(None)
         }
@@ -118,7 +118,7 @@ fn local_or_unconfigured_roles(
         }
         if !is_indexable(local) {
             if is_json_file(local) {
-                let compiler = if req.importer.emit.resolves_json() {
+                let compiler = if req.importer.role_emit.resolves_json() {
                     Some(Some(rel(local)))
                 } else {
                     Some(None)

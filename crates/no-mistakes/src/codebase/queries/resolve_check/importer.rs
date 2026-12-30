@@ -11,6 +11,7 @@ pub(super) struct Importer<'a> {
     pub(super) file: &'a Path,
     pub(super) root: &'a Path,
     pub(super) emit: &'a crate::codebase::ts_resolver::EmitOptions,
+    pub(super) role_emit: &'a crate::codebase::ts_resolver::EmitOptions,
     pub(super) facts: &'a TsFileFacts,
     pub(super) sources: &'a SourceStore,
 }

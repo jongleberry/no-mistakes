@@ -184,6 +184,7 @@ fn workspace_target_outside_prepared_visibility_is_unresolved() {
         &import.specifier,
         Importer {
             emit: &Default::default(),
+            role_emit: &Default::default(),
             file: &target.abs_file,
             root: &root,
             facts: file_facts,

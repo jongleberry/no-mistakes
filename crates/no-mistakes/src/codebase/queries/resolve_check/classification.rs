@@ -147,7 +147,10 @@ pub(super) fn classify(
             .facts
             .compiler_reference(importer.file, imp.kind, index),
         status,
-        erased,
+        erased: ambient
+            || importer
+                .facts
+                .import_is_erased(importer.file, imp, equals, importer.role_emit),
         importer,
         classification: &classification,
         target_path,

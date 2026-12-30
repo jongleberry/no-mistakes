@@ -7,11 +7,10 @@ use regex_automata::{Anchored, Input, MatchKind};
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 
-/// Expand each reachable (directory, matcher state tuple) once.
-/// States include exclusions, so two ways into a folder coalesce only when
-/// every expression agrees on which suffixes can match. Repeating a link is
-/// useful for back/back/*, while a globstar at the same directory cannot grow
-/// the queue forever.
+/// Expand each target directory once per hidden-segment flag and matcher
+/// state tuple, including exclusions. Hidden aliases can fail the final
+/// dot-segment check even when the matchers agree. Repeating a link can
+/// satisfy back/back/*, while a globstar cannot grow the queue forever.
 pub(crate) struct LinkedPatterns<'a> {
     links: &'a LinkedInputs,
     prefixes: Vec<(&'a Path, PathBuf)>,

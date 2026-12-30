@@ -2,6 +2,18 @@
 
 Prevents configured source roots from importing forbidden files or modules.
 
+## Component scripts and MDX
+
+A dependency path can cross a Vue, Svelte or Astro script or an MDX import.
+Only a reached file whose script could supply a selected relationship can
+make that part of the check inconclusive. A package-only check does not need
+the script.
+
+An external script `src` that resolves to a visible JavaScript or TypeScript
+file in the repository leads to that file. An unresolved source, unsupported
+script language or syntax error goes through `unanalyzable` with the component
+file named.
+
 ## Why and when
 
 Use this rule when a code boundary must remain one-way, such as client code

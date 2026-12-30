@@ -154,11 +154,17 @@ pub(super) fn requires_parse(
 
 impl CheckFactPlan {
     pub(in crate::codebase::check_facts) fn accepts_script(&self, path: &Path) -> bool {
-        crate::codebase::dependencies::extract::is_indexable(path) || self.component_arguments(path)
+        crate::codebase::dependencies::extract::is_indexable(path) || self.component_script(path)
     }
 
-    pub(super) fn component_arguments(&self, path: &Path) -> bool {
-        crate::codebase::ts_source::is_component(path) && self.requires_arguments(path)
+    pub(super) fn component_script(&self, path: &Path) -> bool {
+        crate::codebase::ts_source::is_component(path)
+            && ((self.graph.function_calls || self.requires_call_sites(path))
+                && self
+                    .component_calls
+                    .as_ref()
+                    .is_none_or(|scope| scope.applies(path))
+                || self.requires_arguments(path))
     }
 
     fn requires_arguments(&self, path: &Path) -> bool {

@@ -97,3 +97,29 @@ fn component_arguments_match_typescript_under_both_unknown_policies() {
         );
     }
 }
+
+#[test]
+fn component_script_gaps_and_mdx_calls_follow_selected_policy() {
+    let root =
+        crate::check_json_snapshot::rules_path("forbidden-calls", "component-gaps", "fixture");
+    let cases = ["check", "calls", "direct", "dependencies", "package"]
+        .map(|name| (name, root.clone(), root.join(format!("{name}.yml"))));
+    let results = crate::check_json_snapshot::assert_saved_fixture_report(
+        "component_script_gaps_and_mdx_calls",
+        &cases,
+        &[],
+        &[],
+    );
+    let findings = &results["check"]["report"]["rules"];
+    assert_eq!(findings[0]["file"], "Page.mdx");
+    assert_eq!(findings[0]["line"], 6);
+    assert_eq!(findings.as_array().unwrap().len(), 6);
+    assert_eq!(
+        results["direct"]["report"]["advisories"]
+            .as_array()
+            .unwrap()
+            .len(),
+        4
+    );
+    assert_eq!(results["package"]["report"]["rules"], serde_json::json!([]));
+}

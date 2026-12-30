@@ -10,6 +10,7 @@ struct GraphFactDiagnostics {
     launch_gaps: Vec<LaunchGap>,
     name_gaps: Vec<NameGap>,
     parse_errors: HashMap<PathBuf, String>,
+    component_scripts: HashMap<PathBuf, Vec<PathBuf>>,
     component_resource_gaps: HashMap<PathBuf, String>,
     skipped_http_helpers: Vec<(PathBuf, Vec<SkippedHttpHelperCall>)>,
 }
@@ -18,6 +19,8 @@ fn graph_fact_diagnostics(
     fact_plan: TsFactPlan,
     files: &[PathBuf],
     facts: Option<&dyn TsFactLookup>,
+    inventory: &GraphFiles,
+    resolver: &dyn crate::codebase::ts_resolver::ImportResolution,
 ) -> GraphFactDiagnostics {
     let mut diagnostics = GraphFactDiagnostics::default();
     let Some(facts) = facts else {
@@ -38,6 +41,13 @@ fn graph_fact_diagnostics(
                 .component_resource_gaps
                 .insert(path.clone(), gap.clone());
         }
+        builder_core_components::resolve_scripts(
+            &mut diagnostics,
+            path,
+            file_facts,
+            inventory,
+            resolver,
+        );
         let gaps = file_facts.process_spawn_gaps.iter().cloned();
         diagnostics.launch_gaps.extend(gaps);
         if fact_plan.project_http_calls {

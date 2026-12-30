@@ -102,6 +102,12 @@ pub(super) fn record_missing_angular_resources(
 }
 
 impl super::DepGraph {
+    pub fn component_scripts(&self) -> impl Iterator<Item = (&PathBuf, &Vec<PathBuf>)> {
+        self.component_scripts.iter()
+    }
+    pub fn has_component_inputs(&self) -> bool {
+        !self.component_scripts.is_empty() || !self.component_resource_gaps.is_empty()
+    }
     /// A recovered program can supply real imports without proving completeness.
     pub fn script_parse_errors(&self) -> Vec<(&std::path::Path, &str)> {
         let mut errors: Vec<_> = self
@@ -125,5 +131,30 @@ impl super::DepGraph {
             .collect();
         gaps.sort_unstable();
         gaps
+    }
+}
+
+pub(super) fn resolve_scripts(
+    diagnostics: &mut GraphFactDiagnostics,
+    path: &std::path::Path,
+    file_facts: &crate::codebase::ts_source::facts::TsFileFacts,
+    inventory: &GraphFiles,
+    resolver: &dyn ImportResolution,
+) {
+    for spec in &file_facts.component_scripts {
+        if let Some(target) = resolver.resolve(spec, path).filter(|p| {
+            inventory.contains_visible(p) && crate::codebase::dependencies::extract::is_indexable(p)
+        }) {
+            diagnostics
+                .component_scripts
+                .entry(path.to_owned())
+                .or_default()
+                .push(target);
+        } else {
+            diagnostics
+                .component_resource_gaps
+                .entry(path.to_owned())
+                .or_insert_with(|| format!("cannot resolve external component script {spec}"));
+        }
     }
 }

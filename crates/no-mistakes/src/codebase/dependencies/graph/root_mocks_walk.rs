@@ -149,7 +149,7 @@ impl DepGraph {
                     };
                     if let Some(neighbors) = neighbors {
                         for (node, kind) in neighbors {
-                            if matches!(
+                            if (matches!(
                                 kind,
                                 EdgeKind::Import
                                     | EdgeKind::WorkspaceImport
@@ -157,7 +157,11 @@ impl DepGraph {
                                     | EdgeKind::ConditionalRequire
                                     | EdgeKind::DynamicImport
                                     | EdgeKind::ConditionalDynamicImport
-                            ) && !node.as_file().is_some_and(|file| blocked.contains(file))
+                            ) || (*kind == EdgeKind::AssetImport
+                                && node
+                                    .as_file()
+                                    .is_some_and(crate::codebase::ts_source::is_component)))
+                                && !node.as_file().is_some_and(|file| blocked.contains(file))
                                 && seen.insert(node.clone())
                             {
                                 queue.push_back((node.clone(), depth + 1));

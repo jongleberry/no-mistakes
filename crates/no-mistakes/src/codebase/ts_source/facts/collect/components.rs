@@ -12,7 +12,7 @@ mod mdx;
 mod mdx_expressions;
 mod script;
 pub(crate) use expand::{expand, expand_missing_with_resolver};
-pub(crate) use script::script;
+pub(crate) use script::{script,project};
 
 pub(crate) struct ExpandMissingRequest<'a> {
     pub(crate) seed_paths: &'a [PathBuf],

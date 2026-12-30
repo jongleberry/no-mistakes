@@ -30,6 +30,19 @@ defines `forward`. The overload
 clean. When a protocol, overridable method or closure has no single proven
 target, the rule reports the reason through `unanalyzable`.
 
+## Component scripts and MDX
+
+Vue and Svelte scripts, Astro front matter and scripts, and MDX expressions
+use the same call targets and argument predicates as TypeScript. For example,
+if the first argument must equal `restricted`, `{execute('restricted')}`
+matches on its MDX line and `{execute('safe')}` does not. Fenced examples
+and component tags do not count as calls.
+
+An external script `src` that resolves to a visible JavaScript or TypeScript
+file in the repository leads to that file. An unresolved source, unsupported
+script language or syntax error goes through `unanalyzable` with the component
+file named.
+
 ## Why and when
 
 Use this rule for a call boundary that cannot be expressed as an import

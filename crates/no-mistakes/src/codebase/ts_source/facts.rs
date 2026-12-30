@@ -84,6 +84,7 @@ pub struct TsFileFacts {
     pub static_calls: Option<Arc<Vec<static_calls::StaticCallFact>>>,
     pub(crate) sql_relations: Option<Arc<Vec<sql_relations::SqlRelationFact>>>,
     pub(crate) angular_resources: Vec<String>,
+    pub(crate) component_scripts: Vec<String>,
     pub(crate) component_resource_gap: Option<String>,
     pub imports: Vec<ExtractedImport>,
     /// Sorted indices into imports evaluated on instance construction.

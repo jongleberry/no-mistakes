@@ -28,6 +28,7 @@ pub(super) fn with_imports(mut plan: CheckFactPlan) -> CheckFactPlan {
 
 pub(super) fn graph_plan(plan: &CheckFactPlan) -> CheckFactPlan {
     CheckFactPlan {
+        component_calls: plan.component_calls.clone(),
         forbidden_call_arguments: plan.forbidden_call_arguments.clone(),
         postgres_importer_evidence: plan.needs_sql_importers(),
         graph: plan.graph,

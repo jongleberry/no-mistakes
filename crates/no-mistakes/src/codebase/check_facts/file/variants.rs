@@ -100,7 +100,7 @@ fn collect_variants_unchecked(
                 (Arc::clone(&source), None),
                 false,
             );
-        } else if !variant.plan.component_arguments(path) {
+        } else if !variant.plan.component_script(path) {
             parse_variants.push((index, variant));
         }
         if variant.plan.production_import_paths.contains(path)

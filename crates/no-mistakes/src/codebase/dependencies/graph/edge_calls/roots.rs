@@ -85,7 +85,7 @@ impl DepGraph {
     }
 
     fn has_call_site_in_file(&self, file: &std::path::Path) -> bool {
-        self.call_sites_by_file.contains_key(file)
+        self.call_sites_by_file.contains_key(file) || crate::codebase::ts_source::is_component(file)
     }
 
     /// Follow canonical call edges with deterministic shortest traces. `File`

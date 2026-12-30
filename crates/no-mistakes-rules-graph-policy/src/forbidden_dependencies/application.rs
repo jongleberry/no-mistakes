@@ -143,6 +143,9 @@ pub(super) fn application_diagnostics(
         uncertain.extend(unread);
         undecided_use |= leads_to_forbidden;
     }
+    let component_gaps = helpers::component_gaps(root, graph, &reached_files, allowed.as_ref());
+    undecided_use |= !component_gaps.is_empty();
+    uncertain.extend(component_gaps);
     let app_dotnet_diags =
         shared::application_dotnet_diagnostics(graph, &reached_files, allowed.as_ref());
     let missing = MissingFiles::new_with_inferred(root, config, rule, scope.sources, &inferred);

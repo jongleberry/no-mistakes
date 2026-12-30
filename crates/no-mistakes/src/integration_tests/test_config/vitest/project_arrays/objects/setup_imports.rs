@@ -133,14 +133,12 @@ fn exported_setup_dependencies<'a>(
         }
         return None;
     }
-    let named = root_spreads::sourced_reexport(program, exported)
+    let explicit = root_spreads::sourced_reexport(program, exported)
         .or_else(|| root_spreads::imported_reexport(program, exported));
-    let mut stars = root_spreads::star_barrel_sources(program)
-        .into_iter()
-        .map(|source| ImportBinding {
-            source: source.to_string(),
-            imported: exported.to_string(),
-        });
+    let mut stars = root_spreads::star_barrel_sources(program).map(|source| ImportBinding {
+        source: source.to_string(),
+        imported: exported.to_string(),
+    });
     // Explicit exports take precedence. Whichever route resolves the list,
     // the barrel can also import it locally and append setup files.
     let mut resolve = |import: ImportBinding| {
@@ -151,7 +149,7 @@ fn exported_setup_dependencies<'a>(
         }
         Some(dependencies)
     };
-    match named {
+    match explicit {
         Some(import) => resolve(import),
         None => stars.find_map(resolve),
     }

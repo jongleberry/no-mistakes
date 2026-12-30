@@ -10,7 +10,9 @@ pub(crate) use helpers::LockfileAnalysis;
 use helpers::{
     push_no_baseline_warning, push_validation_warning, record_lockfile_diff, ComposerNamespace,
 };
-pub(crate) use native::{applies, native_framework, native_manager};
+pub(crate) use native::applies;
+#[doc(hidden)]
+pub use native::{native_framework, native_manager};
 
 pub(crate) fn analyze_lockfile_changes(
     root: &Path,

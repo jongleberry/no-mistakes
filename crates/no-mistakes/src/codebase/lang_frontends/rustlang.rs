@@ -41,7 +41,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use workspace_edges::{apply_workspace_facts, resolve_file_location, unread_paths};
 
-pub(crate) use http::extract_from_file as extract_rust_routes_from_file;
+pub use http::extract_from_file as extract_rust_routes_from_file;
 
 pub(crate) fn collect_rust_facts(
     root: &Path,
@@ -121,7 +121,7 @@ fn parse_rust_file(
     let (mut capture_lines, mut members, mut syn_paths) = Default::default();
     let has_deps = loc.local_deps.is_some_and(|d| !d.is_empty());
     let (records, re_exports, references, path_modules) = if let Some(file) = parsed_rs.as_ref() {
-        let parsed = rust_syn::extract_rust_syn(file, module.as_deref(), has_deps);
+        let parsed = rust_syn::extract_rust_syn(file, module.as_deref(), has_deps, sources);
         capture_lines = parsed.capture_lines;
         members = parsed.members;
         syn_paths = (parsed.paths, parsed.type_paths);

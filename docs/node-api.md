@@ -31,8 +31,8 @@ compact JSON v1 (`compactVersion: 1`) using the exported types
 `CompactTestsTargetsReport`. Existing typed options still return full reports.
 `CompactJsonOptions<T>` selects compact output, including through
 `collectDiagnostics()`. Single-file results carry a required version while
-batch entries use `CompactResolveCheckRow`. Saved compact plans restore warning
-messages when read by the comment, graph and why APIs.
+batch entries use `CompactResolveCheckRow`. Saved compact JSON plans restore
+hoisted warning messages when read by the comment, graph and why APIs.
 
 `testsPlan()` and each `testsPlan` report in `analyzeProject()` accept
 `reportSizeLimit` (a finite nonnegative integer or `"off"`). After the file
@@ -214,6 +214,11 @@ call on a value could use that method and the receiver type is unknown.
 This includes private and trait methods. The diagnostic identifies the possible
 caller in `file` and the queried file in `candidates`. Known unrelated packages
 are excluded. A matching method name alone creates no dependency.
+
+For a Python method, `dependents()` returns `unproven-python-receiver` when a
+matching method call uses a receiver whose class or method owner cannot be
+proven. The diagnostic identifies the call in `file` and `line`; the unproven
+call creates no dependency.
 
 A source or manifest of another configured language that cannot be read appears
 in `diagnostics` with kind `unreadable-source`, and in the `warnings` of

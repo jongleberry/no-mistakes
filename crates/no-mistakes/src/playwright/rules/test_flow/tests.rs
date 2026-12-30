@@ -356,21 +356,13 @@ fn nav_pass_matches_main_evaluator_across_existing_fixtures() {
         let mut with_opts_config = baseline_config.clone();
         for rule in &mut with_opts_config.rules {
             if rule.rule == super::RULE_ID {
-                let mut map = match std::mem::replace(&mut rule.options, serde_yaml::Value::Null) {
-                    serde_yaml::Value::Mapping(m) => m,
-                    _ => serde_yaml::Mapping::new(),
-                };
-                map.insert(
-                    serde_yaml::Value::String("maxNavigationsPerTest".into()),
-                    serde_yaml::Value::Number(100.into()),
-                );
-                map.insert(
-                    serde_yaml::Value::String("disallowedNavigationTargetPatterns".into()),
-                    serde_yaml::Value::Sequence(vec![serde_yaml::Value::String(
-                        "^/__never_matches__$".into(),
-                    )]),
-                );
-                rule.options = serde_yaml::Value::Mapping(map);
+                rule.options.set("maxNavigationsPerTest", 100).unwrap();
+                rule.options
+                    .set(
+                        "disallowedNavigationTargetPatterns",
+                        ["^/__never_matches__$"],
+                    )
+                    .unwrap();
             }
         }
         let (with_opts_findings, with_opts_incomplete) = run_flow_fixture(&root, &with_opts_config);

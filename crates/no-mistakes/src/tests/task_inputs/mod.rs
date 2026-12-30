@@ -42,24 +42,24 @@ const TRIGGER_IMPORT_REMEDY: &str =
 
 /// Compiled task-input matchers and any structured warnings emitted while loading them.
 #[derive(Debug, Default)]
-pub(crate) struct CompiledTaskInputs {
+pub struct CompiledTaskInputs {
     groups: Vec<FileSet>,
     warnings: Vec<Warning>,
 }
 
 impl CompiledTaskInputs {
-    pub(crate) fn matches(&self, rel_path: &str) -> bool {
+    pub fn matches(&self, rel_path: &str) -> bool {
         let normalized = normalize_rel_path(rel_path);
         self.groups.iter().any(|set| set.matches(&normalized))
     }
 
-    pub(crate) fn warnings(&self) -> &[Warning] {
+    pub fn warnings(&self) -> &[Warning] {
         &self.warnings
     }
 }
 
 /// Root-relative view of task configs shared through [`SourceStore`].
-pub(crate) struct TaskInputView<'a> {
+pub struct TaskInputView<'a> {
     root: &'a Path,
     sources: &'a SourceStore,
     files: OnceLock<Vec<String>>,
@@ -68,7 +68,7 @@ pub(crate) struct TaskInputView<'a> {
 }
 
 impl<'a> TaskInputView<'a> {
-    pub(crate) fn new(root: &'a Path, sources: &'a SourceStore) -> Self {
+    pub fn new(root: &'a Path, sources: &'a SourceStore) -> Self {
         Self {
             root,
             sources,
@@ -84,7 +84,7 @@ impl<'a> TaskInputView<'a> {
         self
     }
 
-    pub(crate) fn compile(&self, refs: &[TaskInputRef]) -> CompiledTaskInputs {
+    pub fn compile(&self, refs: &[TaskInputRef]) -> CompiledTaskInputs {
         let mut out = CompiledTaskInputs::default();
         for entry in refs {
             let mut warnings = Vec::new();

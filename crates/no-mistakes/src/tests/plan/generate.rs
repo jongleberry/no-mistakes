@@ -2,8 +2,9 @@ pub fn generate_plan(args: &PlanArgs) -> Result<TestPlan> {
     generate_plan_with_threshold(args, FullSuiteThreshold::default())
 }
 
-#[cfg(test)]
-pub(crate) fn detailed_plan(args: &PlanArgs) -> Result<TestPlan> {
+#[cfg(any(test, feature = "test-support"))]
+#[doc(hidden)]
+pub fn detailed_plan(args: &PlanArgs) -> Result<TestPlan> {
     generate_plan_with_threshold(args, FullSuiteThreshold::Off)
 }
 

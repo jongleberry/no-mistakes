@@ -228,7 +228,7 @@ fn shares_the_parsed_yaml_and_source_between_applications() {
     let mut config = config("minimumDays: 7");
     let mut second = config.rules[0].clone();
     second.name = Some("release delay for all ecosystems".into());
-    second.options["minimumDays"] = Value::from(10);
+    second.options.set("minimumDays", 10).unwrap();
     config.rules.push(second);
     let root = root("violations");
     let files = [root.join(FILE)];

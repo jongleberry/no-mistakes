@@ -10,9 +10,7 @@ pub(super) fn folder_config_paths(
     base: &Path,
     visible_paths: &[PathBuf],
 ) -> Vec<PathBuf> {
-    let pattern = crate::codebase::ts_resolver::normalize_path(
-        &base.join(specifier.trim_start_matches("./")),
-    );
+    let pattern = super::project_pattern(base, specifier);
     let glob = specifier
         .contains(['*', '?', '[', '{'])
         .then(|| visible_folder_config_glob(&slash_path(&pattern)));

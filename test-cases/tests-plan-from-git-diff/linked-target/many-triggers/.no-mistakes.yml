@@ -1,0 +1,45 @@
+version: 2
+testPlan:
+  vitest:
+    fullSuiteTriggers:
+      triggers:
+        - name: t01
+          paths: ['**/t01/**']
+        - name: t02
+          paths: ['**/t02/**']
+        - name: t03
+          paths: ['**/t03/**']
+        - name: t04
+          paths: ['**/t04/**']
+        - name: t05
+          paths: ['**/t05/**']
+        - name: t06
+          paths: ['**/t06/**']
+        - name: t07
+          paths: ['**/t07/**']
+        - name: t08
+          paths: ['**/t08/**']
+        - name: t09
+          paths: ['**/t09/**']
+        - name: t10
+          paths: ['**/t10/**']
+        - name: t11
+          paths: ['**/t11/**']
+        - name: t12
+          paths: ['**/t12/**']
+        - name: t13
+          paths: ['**/t13/**']
+        - name: t14
+          paths: ['**/t14/**']
+        - name: t15
+          paths: ['**/t15/**']
+        - name: t16
+          paths: ['**/t16/**']
+        - name: t17
+          paths: ['**/t17/**']
+        - name: t18
+          paths: ['**/t18/**']
+        - name: t19
+          paths: ['**/t19/**']
+        - name: t20
+          paths: ['**/t20/**']

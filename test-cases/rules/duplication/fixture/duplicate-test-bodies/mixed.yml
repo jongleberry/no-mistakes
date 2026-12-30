@@ -1,0 +1,9 @@
+version: 2
+rules:
+  - rule: duplication
+    scope: repository
+    include: ["exact/**/*.test.ts"]
+  - rule: test-no-duplicate-bodies
+    severity: advisory
+    scope: repository
+    include: ["exact/**/*.test.ts"]

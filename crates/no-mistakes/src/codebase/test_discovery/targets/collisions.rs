@@ -1,18 +1,24 @@
+use super::super::DiscoveryRequest;
 use super::TestRunner;
 use crate::codebase::testing_analysis::discovered_tests::{
     DiscoveredTests, DiscoveryProjectWarning,
 };
 use crate::codebase::ts_source::relative_slash_path;
+use crate::tests::targets_directory as directory;
 use std::collections::BTreeMap;
-use std::path::Path;
 
 // Keep ordinary commands stable. Index the filters once so that finding a
 // shorter filter inside another test path does not require pairwise scans.
 pub(in crate::codebase::test_discovery) fn narrow_filters(
-    root: &Path,
-    runner: TestRunner,
+    request: DiscoveryRequest<'_>,
     discovered: &mut DiscoveredTests,
 ) -> anyhow::Result<()> {
+    let DiscoveryRequest {
+        root,
+        runner,
+        config,
+        ..
+    } = request;
     if discovered.tests.len() < 2
         || !matches!(
             runner,
@@ -34,7 +40,10 @@ pub(in crate::codebase::test_discovery) fn narrow_filters(
             let scope = (
                 target.config.as_deref(),
                 target.workspace,
-                target.project.as_deref(),
+                target
+                    .project
+                    .as_deref()
+                    .filter(|_| runner != TestRunner::Bun),
             );
             scopes
                 .entry(scope)
@@ -43,15 +52,44 @@ pub(in crate::codebase::test_discovery) fn narrow_filters(
         }
     }
     let mut collisions = BTreeMap::new();
-    for members in scopes.into_values().filter(|members| members.len() > 1) {
+    for ((config_path, _, _), members) in
+        scopes.into_iter().filter(|(_, members)| members.len() > 1)
+    {
+        // Vitest shortens the operand at render time, but matches it against full paths.
+        let directories = &config.tests.vitest.working_directories;
+        let cwd = config_path
+            .filter(|_| runner == TestRunner::Vitest && !directories.is_empty())
+            .and_then(|path| directory::configured_directory(root, path, directories))
+            .map(|(_, cwd)| cwd);
+        let operands: Vec<_> = members
+            .iter()
+            .map(|&(index, _)| {
+                let file = &files[index];
+                cwd.map_or(std::borrow::Cow::Borrowed(file.as_str()), |cwd| {
+                    std::borrow::Cow::Owned(directory::relative(cwd, file))
+                })
+            })
+            .collect();
         let filters = aho_corasick::AhoCorasick::builder()
             .ascii_case_insensitive(true)
-            .build(members.iter().map(|&(index, _)| &files[index]))?;
-        for &(index, _) in &members {
-            for hit in filters.find_overlapping_iter(&files[index]) {
+            .build(operands.iter().map(|path| path.as_bytes()))?;
+        for (pattern_index, &(index, _)) in members.iter().enumerate() {
+            for hit in filters.find_overlapping_iter(operands[pattern_index].as_bytes()) {
                 let selected = members[hit.pattern().as_usize()];
                 if selected.0 != index {
-                    collisions.entry(selected).or_insert(&files[index]);
+                    let other = &files[index];
+                    collisions.entry(selected).or_insert(other);
+                    // A different, earlier substring hit may disappear after anchoring.
+                    if runner == TestRunner::Playwright
+                        && hit.end() == other.len()
+                        && (hit.start() == 0 || other.as_bytes()[hit.start() - 1] == b'/')
+                    {
+                        let path = &discovered.tests[selected.0];
+                        discovered
+                            .command_warnings
+                            .entry(path.clone())
+                            .or_insert_with(|| playwright_warning(&files[selected.0], other));
+                    }
                 }
             }
         }
@@ -87,4 +125,14 @@ pub(in crate::codebase::test_discovery) fn narrow_filters(
         }
     }
     Ok(())
+}
+
+fn playwright_warning(file: &str, other: &str) -> DiscoveryProjectWarning {
+    DiscoveryProjectWarning {
+        r#type: "playwright-suffix-filter".into(),
+        file: file.into(),
+        message: format!(
+            "Playwright matches absolute paths. The filter for `{file}` may also run `{other}`."
+        ),
+    }
 }

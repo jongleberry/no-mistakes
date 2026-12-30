@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 
 impl PreparedTestPlanRequest {
-    pub(crate) fn source_store(&self) -> &no_mistakes::codebase::ts_source::SourceStore {
+    pub fn source_store(&self) -> &no_mistakes::codebase::ts_source::SourceStore {
         &self.sources
     }
 
@@ -62,8 +62,13 @@ impl PreparedTestPlanRequest {
                     &no_mistakes::codebase::ts_source::relative_slash_path(&self.root, path),
                 )
         });
+        let copies = self
+            .dotnet_facts()
+            .filter(|_| framework == Some(TestFramework::Dotnet))
+            .map(|facts| facts.missing_copies(&self.collected.files, &self.changed_files));
         self.changed_files
             .iter()
+            .chain(copies.iter().flatten())
             .chain(links)
             .chain(removed)
             .filter(|path| {
@@ -93,7 +98,7 @@ impl PreparedTestPlanRequest {
                     .contains(path))
     }
 
-    pub(crate) fn framework_discovery_count(&self) -> usize {
+    pub fn framework_discovery_count(&self) -> usize {
         self.framework_discoveries.load(Ordering::Relaxed)
     }
 
@@ -101,7 +106,7 @@ impl PreparedTestPlanRequest {
         &self.test_filter
     }
 
-    pub(crate) fn discover_tests(&self, framework: TestFramework) -> Result<DiscoveredTests> {
+    pub fn discover_tests(&self, framework: TestFramework) -> Result<DiscoveredTests> {
         let mut cache = self
             .discovered_tests
             .lock()

@@ -15,7 +15,7 @@ type DirectoryImporters = HashMap<PathBuf, BTreeSet<(NodeId, EdgeKind)>>;
 type Targets = HashMap<String, BTreeSet<NodeId>>;
 
 pub(in crate::tests) struct PackageSubpaths {
-    pub(super) native: NativeImports,
+    pub(in crate::tests) native: NativeImports,
     modules: Targets,
     files: Targets,
     directories: DirectoryImporters,

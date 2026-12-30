@@ -135,14 +135,12 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
             .rust_manifest
             .validate_structured_config_policy)(rule)
     }),
-    (
-        rules::tsconfig_alias_folder_mapping::RULE_ID,
-        decode::<rules::tsconfig_alias_folder_mapping::Options>,
-    ),
-    (
-        rules::tsconfig_file_coverage::RULE_ID,
-        decode::<rules::tsconfig_file_coverage::Options>,
-    ),
+    (rules::tsconfig_alias_folder_mapping::RULE_ID, |rule, _| {
+        rules::tsconfig_alias_folder_mapping::validate_rule(rule)
+    }),
+    (rules::tsconfig_file_coverage::RULE_ID, |rule, _| {
+        rules::tsconfig_file_coverage::validate_rule(rule)
+    }),
     (rules::tsconfig_gate_coverage::RULE_ID, |rule, _| {
         rules::tsconfig_gate_coverage::validate_options(rule)
     }),
@@ -151,8 +149,7 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         |rule, _| (rules::rule_set::web().vite_validate_options)(rule),
     ),
     (rules::workspace_package_cycles::RULE_ID, |rule, _| {
-        rule.strict_rule_options::<rules::workspace_package_cycles::Options>()?
-            .validate()
+        rules::workspace_package_cycles::validate_rule(rule)
     }),
     (
         "unique-exports",

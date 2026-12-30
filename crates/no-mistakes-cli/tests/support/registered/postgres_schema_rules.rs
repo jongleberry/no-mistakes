@@ -161,7 +161,7 @@ fn standalone_schema_entrypoints_reject_malformed_options_instead_of_using_defau
             .iter_mut()
             .find(|item| item.rule == rule)
             .unwrap()
-            .options = serde_yaml::Value::Bool(false);
+            .options = no_mistakes_rule_kernel::config::rules::RuleOptions::new(false).unwrap();
         let files = discover_files(&root, &config.filesystem.skip_directories);
         assert!(!files.is_empty(), "{rule}");
         match check(&root, &config, &files) {

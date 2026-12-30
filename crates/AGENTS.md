@@ -11,9 +11,9 @@
 - `no-mistakes-postgres-engine` — embedded SQL, catalog, conflict/lock/verdict (`SourceAccess`, `hooks`).
 - `no-mistakes-rule-kernel` — findings, context, suppression, paths. `no-mistakes-config` (`ConfigValidationHooks`).
 - `no-mistakes-ts-facts` — OXC TS AST/value-flow (`hooks`). `no-mistakes-ts-analysis` — TS/JS graph/facts (`SourceAccess`, `hooks`).
-- `no-mistakes-postgres-rules`, `no-mistakes-register-postgres` (above core), `no-mistakes-queue-engine`, `no-mistakes-rules-queues`, `no-mistakes-rules-tsconfig-gate`, `no-mistakes-testing-engine`, `no-mistakes-rules-testing`.
-- `no-mistakes-playwright` (Playwright/Next.js), `no-mistakes-workflow-topology` (CI), `no-mistakes-dynamodb-engine`, `no-mistakes-register-ops` (above core).
-- `no-mistakes-coverage` (LCOV), `no-mistakes-actions-engine` (workflows/Dockerfiles/shell), `no-mistakes-rules-actions`, `no-mistakes-metrics`, `no-mistakes-rules-quality`, `no-mistakes-rules-web` (React/Next.js/Vite/Storybook), `no-mistakes-rules-graph-policy` (graph/policy).
+- `no-mistakes-postgres-rules`, `no-mistakes-queue-engine`, `no-mistakes-rules-queues`, `no-mistakes-rules-tsconfig-gate`, `no-mistakes-testing-engine`, `no-mistakes-rules-testing`.
+- `no-mistakes-playwright` (Next.js), `no-mistakes-workflow-topology` (CI), `no-mistakes-dynamodb-engine`, `no-mistakes-coverage` (LCOV), `no-mistakes-actions-engine` (workflows/Docker/shell), `no-mistakes-rules-actions`, `no-mistakes-metrics`, `no-mistakes-rules-quality`.
+- Above core: `no-mistakes-register-postgres`, `no-mistakes-register-ops`, `no-mistakes-register-quality`, `no-mistakes-register-testing`, `no-mistakes-rules-web` (React/Next/Vite/Storybook), `no-mistakes-rules-graph-policy`, `no-mistakes-test-plan`.
 
 ## Performance Guidelines
 
@@ -124,11 +124,7 @@ repo-wide call records for `traversal: file`; filter selected files first.
 
 ### Shared state in parallel loops
 
-Avoid `Mutex<HashMap<K, V>>` for caches accessed from rayon `par_iter()`.
-Use `DashMap` so `entry(...).or_insert_with(...)` contends only within a
-shard, not on one global lock. Per-item checks must not lock globals or clone shared `Arc`s
-(deadlines, observers): read atomics or borrow. Never call the default
-`normalized_visible` (canonicalizes every path) on a repo-sized set per domain.
+Avoid `Mutex<HashMap<K, V>>` for caches in rayon `par_iter()`. Use `DashMap` so `entry(...).or_insert_with(...)` contends only within a shard, not on one global lock. Per-item checks must not lock globals or clone shared `Arc`s (deadlines, observers): read atomics or borrow. Never call `normalized_visible` (canonicalizes every path) on a repo-sized set per domain.
 
 ### Verify a builder method doesn't silently disable an existing cache
 
@@ -157,9 +153,7 @@ inputs so pattern expansion never spawns Git when there is nothing to expand.
 
 ### Never walk the tree without `.gitignore` awareness
 
-A raw recursive `std::fs::read_dir`/`WalkDir` walk has no `.gitignore`
-awareness beyond hardcoded denylists, so it can visit huge generated trees
-(`node_modules`, `.next`) that `git ls-files` would skip.
+A raw recursive `std::fs::read_dir`/`WalkDir` walk lacks `.gitignore` awareness beyond hardcoded denylists and can visit huge generated trees (`node_modules`, `.next`) that `git ls-files` skips.
 
 Prefer, in order:
 

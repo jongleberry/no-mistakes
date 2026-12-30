@@ -7,7 +7,7 @@ struct FinalizeInputs<'a> {
     deleted_files: &'a [PathBuf],
     discovered_tests: &'a DiscoveredTests,
     graph: &'a no_mistakes::codebase::dependencies::graph::DepGraph,
-    sources: &'a no_mistakes::codebase::ts_source::SourceStore,
+    prepared: &'a crate::tests::prepared_plan::PreparedTestPlanRequest,
     cargo_view: Option<&'a cargo_plan_targets::CargoPlanView>,
     native_dependency_candidates: Vec<SelectedTest>,
     native_semantic_seeds: native_semantic_seeds::NativeSemanticSeedResult,
@@ -23,7 +23,7 @@ struct FinalizeInputs<'a> {
 fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
     let FinalizeInputs {
         owners, framework, root, config, changed_files, deleted_files, discovered_tests,
-        graph, sources, cargo_view, native_dependency_candidates, native_semantic_seeds,
+        graph, prepared, cargo_view, native_dependency_candidates, native_semantic_seeds,
         dotnet_facts, global_config_fallback, global_limit, has_global_limit,
         lockfile_seed_result, mut vitest_setup_fallback, selection,
     } = inputs;
@@ -45,15 +45,16 @@ fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
             return Ok(Ok(plan));
         }
         if let Some(seed_result) = lockfile_seed_result {
-            push_unique_warnings(
-                &mut warnings,
-                seed_result.untraceable_dependencies.iter().map(|dependency| {
-                    untraceable_package_dependency_warning(
-                        &dependency.lockfile,
-                        &dependency.package_name,
+            let seed_warnings = seed_result.untraceable_dependencies.iter().map(|dep| {
+                if dep.unreached_files.is_empty() {
+                    untraceable_package_dependency_warning(&dep.lockfile, &dep.package_name)
+                } else {
+                    lockfile_seeds::native_unreached::untraceable_package_importer_warning(
+                        &dep.lockfile, &dep.package_name, &dep.unreached_files,
                     )
-                }),
-            );
+                }
+            });
+            push_unique_warnings(&mut warnings, seed_warnings);
             let fallback = if lockfile_seeds_injected {
                 if let Some(dependency) = global_config_fallback.then(|| {
                     seed_result.untraceable_dependencies.iter().find(|dep| {
@@ -109,6 +110,7 @@ fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
                 deleted_files,
                 selected_map: &mut selected_map,
                 dependencies: native_dependency_candidates,
+                links: prepared.source_store().plan_links.get().map(std::sync::Arc::as_ref),
             });
             push_unique_warnings(&mut warnings, cargo.warnings);
             if let Some(fallback) = cargo.plan {
@@ -123,9 +125,12 @@ fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
                 fallback_reasons.push(fallback.reason);
             }
         } else if !all_tests.is_empty() || !deleted_files.is_empty() {
-            let native_traceable_changed_files = native_dependency_candidates.into_iter()
+            let mut native_traceable_changed_files: HashSet<_> = native_dependency_candidates.into_iter()
                 .flat_map(|test| test.reasons.into_iter().map(|reason| reason.changed_file))
                 .collect();
+            if framework == TestFramework::Python {
+                native_traceable_changed_files.extend(prepared.shadowed_python_aliases());
+            }
             let native = native_fallback_selection(NativeFallbackSelectionInputs {
                 owners,
                 scope: NativeFallbackScope {
@@ -133,8 +138,9 @@ fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
                     dotnet_facts,
                     allow_full_suite_fallback: global_config_fallback,
                     unknown_users: (framework == TestFramework::Python)
-                        .then_some(UnknownUsers { graph, sources }),
+                        .then_some(UnknownUsers { graph, sources: prepared.source_store() }),
                     graph: Some(graph),
+                    links: prepared.source_store().plan_links.get().map(std::sync::Arc::as_ref),
                 },
                 changed_files, deleted_files, selected_map: &selected_map,
                 extra_traced_changed_files: &native_traceable_changed_files,

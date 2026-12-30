@@ -25,7 +25,7 @@ impl SqlOptions {
                 rule.options
                     .get("checks")
                     .and_then(|checks| checks.get("row-lock-in-trigger-function"))
-                    .and_then(serde_yaml::Value::as_str),
+                    .and_then(|value| value.as_str()),
                 Some("advise" | "fail")
             ),
             _ => false,

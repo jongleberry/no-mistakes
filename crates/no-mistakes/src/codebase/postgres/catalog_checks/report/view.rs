@@ -14,7 +14,7 @@ pub(in crate::codebase::postgres::catalog_checks) fn schema_evidence(
         && rule
             .options
             .get("partitionKeys")
-            .is_some_and(|value| value == "require")
+            .is_some_and(|value| value.as_str() == Some("require"))
         && (!evidence.partitions_complete
             || catalog.logical_tables().any(|table| {
                 table.partition_key.as_ref().is_some_and(|key| {

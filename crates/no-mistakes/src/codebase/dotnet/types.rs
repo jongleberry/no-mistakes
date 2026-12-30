@@ -30,6 +30,12 @@ pub enum DirectoryBuildPath {
     Unresolved(String),
 }
 
+#[derive(Debug, Clone)]
+pub(crate) struct CopyPattern {
+    pub paths: String,
+    pub exclude: Option<String>,
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct DotnetProjectFacts {
     pub name: String,
@@ -54,6 +60,7 @@ pub struct DotnetProjectFacts {
     pub unresolved_project_references: BTreeSet<String>,
     pub skipped_imports: BTreeSet<String>,
     pub copied_files: BTreeSet<PathBuf>,
+    pub(crate) copy_patterns: Vec<CopyPattern>,
     pub compile_files: BTreeSet<PathBuf>,
     pub project_references: BTreeSet<PathBuf>,
     pub package_references: BTreeSet<String>,
@@ -110,6 +117,9 @@ pub struct FeatureProject {
 #[derive(Debug, Clone, Default)]
 pub struct DotnetFactMap {
     pub projects: BTreeMap<PathBuf, DotnetProjectFacts>,
+    // Only the owners of changed copies. Package seeding and project fallback
+    // require the complete catalog above and must never see this subset.
+    pub(crate) discovered_copy_owners: Vec<DotnetProjectFacts>,
     pub failed_projects: BTreeSet<PathBuf>,
     pub files: BTreeMap<PathBuf, DotnetFileFacts>,
     pub files_by_namespace: HashMap<String, BTreeSet<PathBuf>>,
@@ -148,4 +158,24 @@ pub(crate) struct AttributeUsage {
     pub offset: usize,
     pub name: String,
     pub verbatim: bool,
+}
+
+impl DotnetFactMap {
+    pub(crate) fn copy_projects(&self) -> impl Iterator<Item = &DotnetProjectFacts> {
+        self.projects.values().chain(&self.discovered_copy_owners)
+    }
+
+    /// Trace deleted copies as graph roots even when a manual change has no diff status.
+    pub(crate) fn missing_copies(&self, changed: &[PathBuf], live: &[PathBuf]) -> Vec<PathBuf> {
+        let live: std::collections::HashSet<_> = live.iter().collect();
+        let copied: std::collections::HashSet<_> = self
+            .copy_projects()
+            .flat_map(|project| &project.copied_files)
+            .collect();
+        changed
+            .iter()
+            .filter(|path| !live.contains(path) && copied.contains(path))
+            .cloned()
+            .collect()
+    }
 }

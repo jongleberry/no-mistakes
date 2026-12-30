@@ -2,7 +2,6 @@ use super::{Edge, EdgeKind, NodeId, PathInterner};
 use crate::codebase::ts_source::SourceStore;
 use crate::fx::{fx_map, FxHashMap, PathSet};
 use std::path::{Path, PathBuf};
-
 mod cargo_config;
 pub(crate) mod default_features;
 pub(crate) mod invocations;
@@ -77,12 +76,24 @@ impl RustTestFacts {
     }
 }
 
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 pub(super) fn collect(
     root: &Path,
     files: &[PathBuf],
     sources: &SourceStore,
     interner: &PathInterner,
     plan_mode: bool,
+) -> (RustTestFacts, Vec<Edge>) {
+    collect_with_links(root, files, sources, interner, plan_mode, None)
+}
+
+pub(super) fn collect_with_links(
+    root: &Path,
+    files: &[PathBuf],
+    sources: &SourceStore,
+    interner: &PathInterner,
+    plan_mode: bool,
+    links: Option<&super::LinkedInputs>,
 ) -> (RustTestFacts, Vec<Edge>) {
     let mut facts = RustTestFacts::default();
     let mut prep = manifest_files::prepare(root, files, sources, plan_mode, &mut facts);
@@ -96,6 +107,7 @@ pub(super) fn collect(
             packages: &prep.crates,
             raw: &prep.raw,
             graph: &workspace_deps,
+            links,
         },
         &mut facts.target_owners,
         sources,
@@ -105,7 +117,14 @@ pub(super) fn collect(
     let mut test_roots = facts.explicit_tests.clone();
     manifests::include_inferred_targets(&prep.crates, &parsed, &mut prep.roots, &mut test_roots);
     let build_files = facts.target_owners.build_files();
-    let modules = Modules::new(&parsed, &inventory, &prep.roots, &build_files, plan_mode);
+    let modules = Modules::new(
+        &parsed,
+        &inventory,
+        &prep.roots,
+        &build_files,
+        plan_mode,
+        links,
+    );
     if !test_roots.is_empty() {
         facts.test_helpers.extend(
             parsed

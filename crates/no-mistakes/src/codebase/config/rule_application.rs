@@ -1,6 +1,6 @@
 use anyhow::Result;
 use no_mistakes_rule_kernel::config::option_shapes::plain_expectation;
-use serde::{de::IntoDeserializer, Deserialize};
+use serde::Deserialize;
 
 #[derive(Debug, Clone, Deserialize, Default, PartialEq)]
 pub struct RuleApplicationConfig {
@@ -15,7 +15,7 @@ pub struct RuleApplicationConfig {
     #[serde(default)]
     pub exclude: Vec<String>,
     #[serde(default)]
-    pub options: serde_yaml::Value,
+    pub options: crate::config::v2::schema::RuleOptions,
 }
 
 impl RuleApplicationConfig {
@@ -31,12 +31,10 @@ impl RuleApplicationConfig {
     /// disables a configured codebase rule. The original [`Self::rule_options`]
     /// API intentionally remains infallible for existing programmatic callers.
     pub fn try_rule_options<T: for<'de> Deserialize<'de> + Default>(&self) -> Result<T> {
-        if matches!(&self.options, serde_yaml::Value::Null)
-            || matches!(&self.options, serde_yaml::Value::Mapping(options) if options.is_empty())
-        {
+        if self.options.is_empty() {
             return Ok(T::default());
         }
-        let deserializer = self.options.clone().into_deserializer();
+        let deserializer = self.options.deserializer();
         serde_path_to_error::deserialize(deserializer).map_err(|error| {
             let path = error.path().to_string();
             let location = if path.is_empty() || path == "." {

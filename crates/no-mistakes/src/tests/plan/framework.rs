@@ -7,7 +7,7 @@ pub(super) fn generate_framework_plan(
     prepared: &crate::tests::prepared_plan::PreparedTestPlanRequest,
     framework: crate::tests::TestFramework,
     cargo_view: &mut Option<crate::tests::configured_plan::CargoPlanView>,
-    timing: Option<&mut crate::impacted_checks::timing::TimingTracker>,
+    timing: Option<&mut crate::tests::timing::TimingTracker>,
 ) -> Result<TestPlan> {
     let (root, config, collected) = (&prepared.root, &prepared.config, &prepared.collected);
     let changed_files = prepared.planning_changed_files(Some(framework));

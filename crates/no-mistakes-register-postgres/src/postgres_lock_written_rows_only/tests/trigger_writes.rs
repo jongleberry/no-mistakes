@@ -85,7 +85,7 @@ fn trigger_depth_bound_retains_reports_beyond_proven_relations() {
     crate::tests::install_for_test();
     let root = fixture("trigger-depth");
     let mut config = config();
-    config.rules[0].options["schemaCatalogPath"] = serde_yaml::to_value("schema.json").unwrap();
+    config.rules[0].options["schemaCatalogPath"] = "schema.json".into();
     let findings = check(&root, &config).unwrap();
     assert_eq!(findings.len(), 1, "{findings:?}");
     assert_eq!(findings[0].line, 11);
@@ -120,7 +120,7 @@ fn dynamic_setting_names_disable_only_trigger_evidence() {
     crate::tests::install_for_test();
     let root = fixture("trigger-dynamic-setting");
     let mut config = config();
-    config.rules[0].options["schemaCatalogPath"] = serde_yaml::to_value("schema.json").unwrap();
+    config.rules[0].options["schemaCatalogPath"] = "schema.json".into();
     let findings = check(&root, &config).unwrap();
     assert_eq!(findings.len(), 2, "{findings:?}");
     assert_eq!(
@@ -152,7 +152,7 @@ fn excluded_catalog_keeps_trigger_relations_unproven() {
 fn missing_trigger_catalog_reports_the_configured_path() {
     crate::tests::install_for_test();
     let mut config = config();
-    config.rules[0].options["schemaCatalogPath"] = serde_yaml::to_value("absent.json").unwrap();
+    config.rules[0].options["schemaCatalogPath"] = "absent.json".into();
     let error = check(&fixture("trigger-writes"), &config).unwrap_err();
     assert!(error.to_string().contains("absent.json"), "{error}");
 }

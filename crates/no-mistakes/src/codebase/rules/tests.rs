@@ -112,7 +112,8 @@ fn standalone_rules_prepare_one_request_without_nested_rule_discovery() {
         "load_v2_config_from_source_store(",
         "InferredRoots::from_visible(",
         "resolve_tsconfig_from_visible(",
-        "prepare_from_snapshot(",
+        "super::prepared_tsconfig_catalog(",
+        "playwright::rules::prepare_from_snapshot_with_catalog(",
         "prepare_graph_config_with_test_filter(",
         "standalone_fact_plan(&config)",
         "collect_check_facts_with_graph_files_playwright_and_sources(",
@@ -154,26 +155,5 @@ fn run_check_propagates_forbidden_dependencies_filter_error() {
             .to_string()
             .contains(":4: rules[0] (forbidden-dependencies).include[0]: contains invalid glob"),
         "unexpected error: {error:#}"
-    );
-}
-
-#[test]
-fn aggregate_check_propagates_server_route_missing_boundary_facts_error() {
-    let root = fixture("rules/server-route-client-boundary/fail");
-    let config = root.join("boundary-only.no-mistakes.yml");
-    let shared = crate::codebase::check_facts::collect_check_facts(
-        &root,
-        crate::codebase::ts_source::discover_files(&root, &[]),
-        crate::codebase::check_facts::CheckFactPlan::default(),
-    );
-
-    let error = run_check_with_facts(&root, Some(&config), None, &shared).unwrap_err();
-
-    assert_eq!(
-        error.to_string(),
-        format!(
-            "server-route-client-boundary requires boundary facts for {}",
-            root.join("backend/api/client.ts").display()
-        )
     );
 }

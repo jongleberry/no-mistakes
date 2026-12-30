@@ -84,7 +84,8 @@ pub(super) fn warnings(
 
 /// Live explanations have no warning field. Do this only after the planner
 /// has had the chance to explain a deletion or report a project failure.
-pub(super) fn check_live_why(root: &Path, args: &super::WhyArgs) -> Result<()> {
+#[doc(hidden)]
+pub fn check_live_why(root: &Path, args: &super::WhyArgs) -> Result<()> {
     let inputs = std::iter::once(&args.test).chain(args.changed.iter());
     let paths = inputs
         .clone()

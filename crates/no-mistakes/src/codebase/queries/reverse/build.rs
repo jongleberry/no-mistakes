@@ -80,7 +80,13 @@ pub(crate) fn finish_reverse_analysis(
 ) -> ReverseAnalysis {
     let index = build_reverse_index_from_prepared(target, prepared, &facts);
     let sources = prepared.graph_files.import_sources(Some(&facts));
-    let mut analysis = ReverseAnalysis::from_prepared(index, facts, sources.as_ref(), &target.root);
+    let mut analysis = ReverseAnalysis::from_prepared(
+        index,
+        facts,
+        std::sync::Arc::clone(&prepared.tsconfig_catalog),
+        sources.as_ref(),
+        &target.root,
+    );
     analysis
         .diagnostics
         .record_versioned_readers(prepared, target);

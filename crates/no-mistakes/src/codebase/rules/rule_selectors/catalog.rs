@@ -1,5 +1,5 @@
+use crate::config::v2::schema::RuleOptions as Value;
 use crate::config::v2::schema::{NoMistakesConfig, RuleDef};
-use serde_yaml::Value;
 use std::path::{Path, PathBuf};
 
 pub(super) fn application_requires_schema_catalog(
@@ -44,7 +44,7 @@ pub(super) fn application_requires_schema_catalog(
                 || options
                     .get("schemaCatalogPaths")
                     .and_then(Value::as_sequence)
-                    .is_some_and(|paths| !paths.is_empty())
+                    .is_some_and(|paths| paths.len() != 0)
         }
         "postgres-bounded-statements"
         | "postgres-conflict-ordering"

@@ -15,13 +15,13 @@ pub(crate) fn sql_failure_lines_requested(rule: &crate::config::v2::schema::Rule
 fn selector_requested(rule: &crate::config::v2::schema::RuleDef, kinds: &[&str]) -> bool {
     rule.options
         .get("shapes")
-        .and_then(serde_yaml::Value::as_sequence)
-        .is_some_and(|shapes| {
-            shapes.iter().any(|shape| {
+        .and_then(|value| value.as_sequence())
+        .is_some_and(|mut shapes| {
+            shapes.any(|shape| {
                 shape
                     .get("select")
                     .and_then(|select| select.get("kind"))
-                    .and_then(serde_yaml::Value::as_str)
+                    .and_then(|value| value.as_str())
                     .is_some_and(|kind| kinds.contains(&kind))
             })
         })

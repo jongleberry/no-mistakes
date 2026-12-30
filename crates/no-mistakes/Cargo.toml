@@ -113,6 +113,7 @@ ruff_python_parser = "0.0.25"
 ruff_python_stdlib = "0.0.25"
 ruff_text_size = "0.0.25"
 regex = "1"
+regex-automata = { version = "0.4", default-features = false, features = ["std", "dfa-build", "dfa-search", "syntax"] }
 regress = "0.12"
 regex-syntax = "0.8"
 quick-xml = "0.43.0"
@@ -122,9 +123,8 @@ semver = { version = "1", default-features = false }
 serde = { version = "1", features = ["derive", "rc"] }
 serde_json = { version = "1", features = ["preserve_order", "raw_value"] }
 serde_path_to_error = "0.1"
-serde_yaml = "0.9"
+serde_yaml.workspace = true
 shlex = "2.0.1"
-spdx = "0.13.8"
 sqlparser = { version = "0.64", features = ["visitor", "serde"] }
 syn = { version = "3", default-features = false, features = ["parsing", "printing", "full", "visit"] }
 toml = { version = "1.1", default-features = false, features = ["std", "parse", "serde"] }
@@ -148,6 +148,7 @@ tempfile = "3"
 oxc_semantic = "0.164.0"
 # npm version ranges.
 nodejs-semver = "8.0.1"
+unicode-ident = "1.0.27"
 
 [target.'cfg(unix)'.dev-dependencies]
 libc = "0.2"

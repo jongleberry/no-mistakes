@@ -30,6 +30,7 @@ export type QueryIncompleteReason =
   | "unknown-types-version"
   | "unread-include"
   | "unresolved-glob"
+  | "unproven-python-receiver"
   | "build-output-imports-skipped";
 
 export interface QueryIncompleteFile {
@@ -37,6 +38,8 @@ export interface QueryIncompleteFile {
   file: string;
   reason: QueryIncompleteReason;
   message: string;
+  /** One-based source line when the gap is tied to a call or statement. */
+  line?: number;
 }
 
 export interface QueryDiagnostics {
@@ -82,7 +85,15 @@ export interface DeadExportsOptions extends QueryFileOptions {
   names?: string[];
 }
 
-export type DeadExportReason = "next-page" | "next-config" | "go-interface" | "csharp-extension";
+export type DeadExportReason =
+  | "next-page"
+  | "next-config"
+  | "next-route"
+  | "vite-config"
+  | "vitest-config"
+  | "go-interface"
+  | "go-test"
+  | "csharp-extension";
 
 export interface DeadExportResult {
   name: string;

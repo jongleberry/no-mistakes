@@ -93,7 +93,8 @@ impl AnalysisDataset {
         Ok(loaded)
     }
 
-    pub(crate) fn source_config(
+    #[doc(hidden)]
+    pub fn source_config(
         &self,
         path: Option<&Path>,
     ) -> anyhow::Result<Arc<crate::config::v2::NoMistakesConfig>> {

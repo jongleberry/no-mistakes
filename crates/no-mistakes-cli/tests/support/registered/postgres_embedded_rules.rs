@@ -53,14 +53,12 @@ fn fixture(path: &str) -> PathBuf {
     )
 }
 
-fn fixture_options(yaml: &str) -> serde_yaml::Value {
-    let mut options: serde_yaml::Value = serde_yaml::from_str(yaml).expect("parse fixture options");
-    if options.is_null() {
-        options = serde_yaml::Value::Mapping(Default::default());
+fn fixture_options(yaml: &str) -> crate::config::v2::schema::RuleOptions {
+    let mut options: crate::config::v2::schema::RuleOptions =
+        serde_yaml::from_str(yaml).expect("parse fixture options");
+    if !options.contains_key("importSpecifier") {
+        options.set("importSpecifier", "@example/db").unwrap();
     }
-    let map = options.as_mapping_mut().expect("fixture options mapping");
-    map.entry(serde_yaml::Value::String("importSpecifier".into()))
-        .or_insert_with(|| serde_yaml::Value::String("@example/db".into()));
     options
 }
 
@@ -140,7 +138,7 @@ fn standalone_embedded_sql_entrypoints_reject_malformed_options_instead_of_using
             .iter_mut()
             .find(|item| item.rule == rule)
             .unwrap()
-            .options = serde_yaml::Value::Bool(false);
+            .options = crate::config::v2::schema::RuleOptions::new(false).unwrap();
         let files = discover_files(&root, &config.filesystem.skip_directories);
         assert!(!files.is_empty(), "{rule}");
         match check(&root, &config, &files) {

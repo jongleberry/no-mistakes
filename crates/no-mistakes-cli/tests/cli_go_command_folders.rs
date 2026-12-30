@@ -217,3 +217,79 @@ fn test_targets_name_the_folder_of_the_module() {
     assert!(output.status.success(), "{output:?}");
     assert_eq!(stdout(&output).trim(), "go -C shop test ./cart");
 }
+
+#[test]
+fn test_targets_warn_without_failing_on_go_work_gap() {
+    let root = fixture("go-work-gap");
+    let output = run(&[
+        "tests",
+        "targets",
+        "go",
+        "unused/price/price_test.go",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "commands",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    assert_eq!(stdout(&output).trim(), "go -C unused test ./price");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("warning: go.work: the root `go.work` does not list the module `unused`"),
+        "{stderr}"
+    );
+}
+
+#[test]
+fn test_targets_deduplicate_repeated_go_work_warnings() {
+    let root = fixture("go-work-gap");
+    let root = root.to_str().unwrap();
+    let base = [
+        "tests",
+        "targets",
+        "go",
+        "unused/price/price_test.go",
+        "unused/tax/tax_test.go",
+        "--root",
+        root,
+    ];
+    let json_output = run(&[&base[..], &["--format", "json"]].concat());
+    assert!(json_output.status.success(), "{json_output:?}");
+    let report: serde_json::Value = serde_json::from_str(&stdout(&json_output)).unwrap();
+    let warnings = report["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 1, "{report}");
+    assert_eq!(warnings[0]["type"], "go-module-not-in-go-work");
+    assert_eq!(warnings[0]["file"], "go.work");
+
+    let cmd_output = run(&[&base[..], &["--format", "commands"]].concat());
+    assert!(cmd_output.status.success(), "{cmd_output:?}");
+    let lines: Vec<_> = stdout(&cmd_output).lines().map(str::to_owned).collect();
+    assert_eq!(
+        lines,
+        ["go -C unused test ./price", "go -C unused test ./tax"]
+    );
+    let stderr = String::from_utf8_lossy(&cmd_output.stderr);
+    assert_eq!(stderr.matches("warning: go.work:").count(), 1, "{stderr}");
+}
+
+#[test]
+fn test_targets_warn_without_failing_on_invalid_go_work() {
+    let root = fixture("go-work-invalid");
+    let output = run(&[
+        "tests",
+        "targets",
+        "go",
+        "app/cart/cart_test.go",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "commands",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    assert_eq!(stdout(&output).trim(), "go -C app test ./cart");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("warning: go.work: the root `go.work` cannot be read (invalid go.work"),
+        "{stderr}"
+    );
+}

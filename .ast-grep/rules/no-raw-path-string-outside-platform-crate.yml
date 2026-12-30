@@ -216,7 +216,7 @@ ignores:
   - "crates/*/src/?*/**/tests/**"
   - "crates/no-mistakes-napi/src/tests/**"
   - "crates/*/src/**/*_tests.rs"
-  - "crates/no-mistakes/src/codebase/rules/declared_payload_compatibility/effort_tests/**"
+  - "crates/no-mistakes-rules-graph-policy/src/declared_payload_compatibility/effort_tests/**"
   - "crates/*/src/**/tests_*.rs"
   - "crates/*/src/**/tests.rs"
   - "crates/*/src/**/test_support/**"

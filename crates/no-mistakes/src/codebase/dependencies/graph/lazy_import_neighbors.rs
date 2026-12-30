@@ -6,16 +6,10 @@ fn import_neighbors(
     allowed: Option<&HashSet<EdgeKind>>,
     fact_source: LazyImportFacts<'_>,
     session: &crate::codebase::analysis_session::AnalysisSession,
-) -> (Vec<(NodeId, EdgeKind)>, Option<TsFileFacts>) {
+) -> (Vec<(NodeId, EdgeKind, ImportRoles)>, Option<TsFileFacts>) {
     let neighbors_for = |facts: &TsFileFacts| {
         import_neighbors_from_facts(
-            path,
-            facts,
-            resolver,
-            workspace,
-            visibility,
-            allowed,
-            session.interner(),
+            path, facts, resolver, workspace, visibility, allowed, session.interner(),
         )
     };
     if let Some(facts) = fact_source
@@ -36,12 +30,10 @@ fn import_neighbors(
             fact_source.retain_collected.then(|| facts.as_ref().clone()),
         );
     }
-
     let facts = collect_lazy_file_facts(path, fact_source, session);
     let neighbors = neighbors_for(&facts);
     (neighbors, Some(facts))
 }
-
 fn collect_lazy_file_facts(
     path: &Path,
     fact_source: LazyImportFacts<'_>,
@@ -100,7 +92,8 @@ fn import_neighbors_from_facts(
     visibility: ImportNeighborVisibility<'_>,
     allowed: Option<&HashSet<EdgeKind>>,
     interner: &PathInterner,
-) -> Vec<(NodeId, EdgeKind)> {
+) -> Vec<(NodeId, EdgeKind, ImportRoles)> {
+    let emit = visibility.graph_files.role_emit(path, visibility.report_roles);
     let reachable = reachable_function_scopes(file_facts);
     let mut neighbors = Vec::new();
     let wants_type = allowed.is_none_or(|k| {
@@ -114,7 +107,7 @@ fn import_neighbors_from_facts(
     let refs = module_references(file_facts)
         .map(|imp| (imp, false))
         .chain(file_facts.jsdoc.imports.iter().map(|imp| (imp, true)));
-    for (extracted, is_jsdoc) in refs {
+    for (index, (extracted, is_jsdoc)) in refs.enumerate() {
         for_each_import_operation(extracted, |imp| {
             let Some(kind) = graph_edge_kind_for_extracted_import(imp, file_facts, &reachable)
             else {
@@ -143,6 +136,22 @@ fn import_neighbors_from_facts(
                     .flatten()
                 })
             };
+            let push_neighbor = |neighbors: &mut Vec<(NodeId, EdgeKind, ImportRoles)>,
+                                 node: NodeId,
+                                 edge_kind: EdgeKind,
+                                 target: Option<&Path>| {
+                let role = target.map_or(Some(ImportRoles::EMPTY), |target| {
+                    edge_roles_for_target(
+                        ImportRoleContext::new(path, imp, workspace, file_facts, index, emit.as_ref()),
+                        target,
+                        &classification,
+                        visibility.lookup(),
+                        |candidate| path_matches_classification_target(target, candidate, visibility.lookup()),
+                        |sibling| neighbors.push((NodeId::file_in(interner, sibling), edge_kind, ImportRoles::COMPILER)),
+                    )
+                });
+                if let Some(role) = role { neighbors.push((node, edge_kind, role)); }
+            };
             if is_jsdoc && wants_type && target.is_none() && entries.iter().all(Option::is_none)
                 && specifier_is_project(resolver, path, &imp.specifier, &classification, workspace)
             {
@@ -152,15 +161,15 @@ fn import_neighbors_from_facts(
             }
             if classification.additional_runtime_path(imp.kind).is_some() {
                 for entry in entries.iter().flatten().filter(|entry| links_target(kind, entry)) {
-                    neighbors.push((NodeId::file_in(interner, entry), kind));
+                    push_neighbor(&mut neighbors, NodeId::file_in(interner, entry), kind, Some(entry));
                 }
             } else if let Some(target) = target {
                 if links_target(kind, &target) {
-                    neighbors.push((NodeId::file_in(interner, &target), kind));
+                    push_neighbor(&mut neighbors, NodeId::file_in(interner, &target), kind, Some(&target));
                 }
             } else if classification.is_unresolved_external() {
                 if let Some(module) = bare_module_node_in(interner, &imp.specifier) {
-                    neighbors.push((module, kind));
+                    push_neighbor(&mut neighbors, module, kind, None);
                 }
             }
             if imp.kind != ImportKind::RequireResolve && kind != EdgeKind::ConditionalRequire {
@@ -170,13 +179,13 @@ fn import_neighbors_from_facts(
                     } else {
                         EdgeKind::WorkspaceImport
                     };
-                    neighbors.push((NodeId::file_in(interner, &target), workspace_kind));
+                    push_neighbor(&mut neighbors, NodeId::file_in(interner, &target), workspace_kind, Some(&target));
                 }
             }
         });
     }
-    neighbors.retain(|(_, kind)| allowed.is_none_or(|a| a.contains(kind)));
-    neighbors.sort_by_cached_key(|(node, kind)| (cached_node_sort_key(node), kind.sort_key()));
+    neighbors.retain(|(_, kind, _)| allowed.is_none_or(|a| a.contains(kind)));
+    neighbors.sort_by_cached_key(|(node, kind, _)| (cached_node_sort_key(node), kind.sort_key()));
     neighbors
 }
 

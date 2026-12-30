@@ -290,3 +290,191 @@ fn node10_uses_versioned_root_and_subpath_despite_exports() {
         }
     }
 }
+
+#[test]
+fn graph_edges_label_compiler_and_runtime_roles_in_full_and_lazy_walks() {
+    let root = fixture("workspace-main-field").join("conditions");
+    let expected = serde_json::json!([
+        {"path": "packages/cedar/index.js", "depth": 1, "via": ["import", "workspace"], "roles": ["compiler"]},
+        {"path": "packages/cedar/other.js", "depth": 1, "via": ["import", "workspace"], "roles": ["runtime"]},
+        {"path": "plain.ts", "depth": 1, "via": ["import", "workspace"], "roles": ["compiler"]},
+        {"path": "sync.ts", "depth": 1, "via": ["import", "workspace"], "roles": ["runtime"]}
+    ]);
+    let full = run_json(&root, &["dependencies", "main.ts", "--depth", "1"]);
+    assert_eq!(full["files"], expected, "{full}");
+    let lazy = run_json(
+        &root,
+        &[
+            "dependencies",
+            "main.ts",
+            "--depth",
+            "1",
+            "--relationship",
+            "import",
+        ],
+    );
+    let lazy_expected = serde_json::json!([
+        {"path": "packages/cedar/index.js", "depth": 1, "via": ["import"], "roles": ["compiler"]},
+        {"path": "packages/cedar/other.js", "depth": 1, "via": ["import"], "roles": ["runtime"]},
+        {"path": "plain.ts", "depth": 1, "via": ["import"], "roles": ["compiler"]},
+        {"path": "sync.ts", "depth": 1, "via": ["import"], "roles": ["runtime"]}
+    ]);
+    assert_eq!(lazy["files"], lazy_expected, "{lazy}");
+    let rev_plain = run_json(&root, &["dependents", "plain.ts", "--depth", "1"]);
+    assert_eq!(rev_plain["files"][0]["path"], "main.ts");
+    assert_eq!(
+        rev_plain["files"][0]["roles"],
+        serde_json::json!(["compiler"])
+    );
+    let rev_sync = run_json(&root, &["dependents", "sync.ts", "--depth", "1"]);
+    let sync_main = rev_sync["files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|entry| entry["path"] == "main.ts")
+        .unwrap();
+    assert_eq!(sync_main["roles"], serde_json::json!(["runtime"]));
+}
+
+#[test]
+fn import_target_roles_fixtures_distinguish_splits_and_assets() {
+    let base = fixture("import-target-roles");
+    let cond_decl = run_json(
+        &base.join("conditional-decl"),
+        &["dependencies", "main.js", "--depth", "1"],
+    );
+    assert_eq!(
+        cond_decl["files"],
+        serde_json::json!([
+            {"path": "api.d.ts", "depth": 1, "via": ["import", "workspace"], "roles": ["compiler"]},
+            {"path": "run.js", "depth": 1, "via": ["import", "workspace"], "roles": ["runtime"]}
+        ])
+    );
+    let cond_src = run_json(
+        &base.join("conditional-source"),
+        &["dependencies", "main.js", "--depth", "1"],
+    );
+    assert_eq!(
+        cond_src["files"],
+        serde_json::json!([
+            {"path": "api.js", "depth": 1, "via": ["import", "workspace"], "roles": ["compiler"]},
+            {"path": "run.js", "depth": 1, "via": ["import", "workspace"], "roles": ["runtime"]}
+        ])
+    );
+    let assets = run_json(
+        &base.join("assets"),
+        &["dependencies", "main.ts", "--depth", "1"],
+    );
+    for path in ["example.js", "site.css"] {
+        let entry = assets["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|entry| entry["path"] == path)
+            .unwrap();
+        assert!(entry.get("roles").is_none(), "{entry}");
+    }
+    let sibling = run_json(
+        &base.join("sibling-decl"),
+        &["dependencies", "main.ts", "--depth", "1"],
+    );
+    assert_eq!(
+        sibling["files"],
+        serde_json::json!([
+            {"path": "declruntime.d.ts", "depth": 1, "via": ["import", "type-import"], "roles": ["compiler"]},
+            {"path": "declruntime.js", "depth": 1, "via": ["import"], "roles": ["runtime"]},
+            {"path": "plain.js", "depth": 1, "via": ["import"], "roles": ["compiler", "runtime"]}
+        ])
+    );
+}
+
+#[test]
+fn graph_edges_label_vitest_aliases_at_runtime_in_both_directions() {
+    let root = fixture("newest-tool-versions").join("alias");
+    for (command, start, target) in [
+        ("dependencies", "a.test.ts", "value.ts"),
+        ("dependents", "value.ts", "a.test.ts"),
+    ] {
+        let report = run_json(&root, &[command, start, "--depth", "1"]);
+        let entry = report["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|entry| entry["path"] == target)
+            .unwrap_or_else(|| panic!("{report}"));
+        assert_eq!(entry["via"], serde_json::json!(["import"]));
+        assert_eq!(entry["roles"], serde_json::json!(["runtime"]), "{report}");
+    }
+}
+
+#[test]
+fn import_target_roles_erasure_matches_resolve_check() {
+    let root = fixture("import-target-roles").join("erasure");
+    for verbatim in [false, true] {
+        let config: &[&str] = if verbatim {
+            &["--tsconfig", "verbatim.json"]
+        } else {
+            &[]
+        };
+        let resolve = run_json(&root, &[&["resolve-check", "main.ts"][..], config].concat());
+        let reverse = run_json(&root, &[&["dependents", "shape.ts"][..], config].concat());
+        for mode in [&[][..], &["--relationship", "import"][..]] {
+            let report = run_json(
+                &root,
+                &[&["dependencies", "main.ts"][..], mode, config].concat(),
+            );
+            let files = report["files"].as_array().unwrap();
+            let mut paths = vec!["shape.ts", "label.ts"];
+            if mode.is_empty() {
+                paths.push("limit.ts");
+            }
+            assert_eq!(files.len(), paths.len(), "{report}");
+            for path in paths {
+                let entry = files.iter().find(|file| file["path"] == path).unwrap();
+                let row = resolve["imports"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .find(|row| row["compilerTarget"] == path)
+                    .unwrap_or_else(|| panic!("{resolve}"));
+                let runtime = verbatim && path != "label.ts";
+                assert_eq!(row.get("runtimeTarget").is_some(), runtime, "{resolve}");
+                let expected = if runtime {
+                    serde_json::json!(["compiler", "runtime"])
+                } else {
+                    serde_json::json!(["compiler"])
+                };
+                assert_eq!(entry["roles"], expected, "{report}");
+                if path == "shape.ts" {
+                    assert_eq!(reverse["files"][0]["roles"], expected, "{reverse}");
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn symbol_roles_through_named_and_star_barrels() {
+    let root = fixture("import-target-roles").join("barrels");
+    let report = run_json(&root, &["dependents", "price.ts#price"]);
+    let files = report["files"].as_array().unwrap();
+    for (path, depth) in [
+        ("first.ts", 1),
+        ("second.ts", 1),
+        ("user.ts", 1),
+        ("types.ts", 1),
+        ("side.ts", 2),
+    ] {
+        let entry = files
+            .iter()
+            .find(|file| file["path"] == path)
+            .unwrap_or_else(|| panic!("{report}"));
+        assert_eq!(entry["depth"], depth, "{report}");
+        let expected = if path == "types.ts" {
+            serde_json::json!(["compiler"])
+        } else {
+            serde_json::json!(["compiler", "runtime"])
+        };
+        assert_eq!(entry["roles"], expected, "{report}");
+    }
+}

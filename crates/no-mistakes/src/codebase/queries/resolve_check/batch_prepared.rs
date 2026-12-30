@@ -59,7 +59,8 @@ pub fn batch_report_from_prepared_facts(
     let rows = files
         .par_iter()
         .zip(configs)
-        .map(|(file, (tsconfig, emit, conditions))| {
+        .map(|(file, selected)| {
+            let (tsconfig, emit, conditions) = selected.resolution;
             let file_facts = facts
                 .get(file)
                 .ok_or_else(|| anyhow::anyhow!("missing prepared facts for {}", file.display()))?;
@@ -93,10 +94,11 @@ pub fn batch_report_from_prepared_facts(
                 file,
                 root,
                 emit: &emit,
+                role_emit: &selected.roles,
                 facts: file_facts,
                 sources: source_store,
             };
-            let mut rows = import_rows(importer, &resolver, workspace, visible);
+            let mut rows = import_rows(importer, &resolver, workspace, resolution_visible);
             rows.extend(unresolved_glob_alias_rows(
                 &file_facts.namespaces.import_meta_globs,
                 &resolver,

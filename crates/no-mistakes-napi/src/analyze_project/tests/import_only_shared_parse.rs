@@ -3,7 +3,7 @@ use serde_json::{json, Value};
 use std::path::PathBuf;
 
 #[test]
-fn forbidden_dependency_globs_and_dependency_reports_share_one_graph() {
+fn forbidden_dependency_globs_are_isolated_from_role_reports() {
     let root = no_mistakes::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../test-cases/codebase-analysis/forbidden-dependencies-globs/fixture"),
@@ -46,7 +46,7 @@ fn forbidden_dependency_globs_and_dependency_reports_share_one_graph() {
         .unwrap()
         .iter()
         .any(|item| item["path"] == "shared/testing/helper.mts"));
-    assert_eq!(context.graph_build_count(), 1);
+    assert_eq!(context.graph_build_count(), 2);
 }
 
 fn lazy_import_root() -> PathBuf {

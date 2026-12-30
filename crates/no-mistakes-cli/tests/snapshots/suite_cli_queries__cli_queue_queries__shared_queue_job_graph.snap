@@ -12,6 +12,10 @@ expression: "outputs.join(\"\\n\")"
       "depth": 1,
       "via": [
         "import"
+      ],
+      "roles": [
+        "compiler",
+        "runtime"
       ]
     },
     {
@@ -28,6 +32,10 @@ expression: "outputs.join(\"\\n\")"
       "depth": 2,
       "via": [
         "import"
+      ],
+      "roles": [
+        "compiler",
+        "runtime"
       ]
     },
     {
@@ -43,6 +51,10 @@ expression: "outputs.join(\"\\n\")"
       "via": [
         "import",
         "queue-worker"
+      ],
+      "roles": [
+        "compiler",
+        "runtime"
       ]
     },
     {

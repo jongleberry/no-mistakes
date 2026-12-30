@@ -276,7 +276,7 @@ fn lazy_import_neighbors_read_through_a_source_store_and_typed_imports() {
         LazyImportFacts::new(Some(&facts), TsFactPlan::imports(), &context),
         &session,
     );
-    assert!(typed.iter().any(|(_, kind)| {
+    assert!(typed.iter().any(|(_, kind, _)| {
         matches!(
             kind,
             EdgeKind::WorkspaceTypeImport | EdgeKind::RequireResolve

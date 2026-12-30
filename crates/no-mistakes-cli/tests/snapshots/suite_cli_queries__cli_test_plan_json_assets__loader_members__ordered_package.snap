@@ -13,6 +13,7 @@ expression: "serde_json::to_string_pretty(&reports).unwrap()"
           "kind": "static",
           "status": "resolved",
           "resolved": "catalog/normalize.ts",
+          "runtimeTarget": "catalog/normalize.ts",
           "computed": false
         },
         {
@@ -20,6 +21,7 @@ expression: "serde_json::to_string_pretty(&reports).unwrap()"
           "kind": "static",
           "status": "resolved",
           "resolved": "catalog/normalize.ts",
+          "runtimeTarget": "catalog/normalize.ts",
           "computed": false
         }
       ],
@@ -42,6 +44,7 @@ expression: "serde_json::to_string_pretty(&reports).unwrap()"
           "kind": "require",
           "status": "resolved",
           "resolved": "catalog/unrelated.ts",
+          "runtimeTarget": "catalog/unrelated.ts",
           "computed": false
         },
         {
@@ -49,6 +52,7 @@ expression: "serde_json::to_string_pretty(&reports).unwrap()"
           "kind": "require",
           "status": "resolved",
           "resolved": "catalog/unrelated.ts",
+          "runtimeTarget": "catalog/unrelated.ts",
           "computed": false
         }
       ],

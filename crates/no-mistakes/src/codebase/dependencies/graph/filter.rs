@@ -91,6 +91,7 @@ pub fn apply_filter(
                     if entry.depth < result[idx].depth {
                         result[idx].depth = entry.depth;
                     }
+                    result[idx].roles = result[idx].roles.union(entry.roles);
                 } else {
                     let idx = result.len();
                     folder_seen.insert(folder.clone(), idx);
@@ -98,6 +99,7 @@ pub fn apply_filter(
                         node: NodeId::file(crate::config::resolve(root, &folder)),
                         depth: entry.depth,
                         via: entry.via.clone(),
+                        roles: entry.roles,
                     });
                 }
                 matched_folder = true;

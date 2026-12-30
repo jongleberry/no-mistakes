@@ -90,10 +90,10 @@ fn symfony_event_dispatch_is_not_a_messenger_producer() {
             "Commented",
             "DirectJob",
             "Embedded",
+            "LocalJob",
             "MixedJob",
             "PreparedJob",
             "Work",
-            "namespace.LocalJob"
         ]
     );
     assert_eq!(report.edges.len(), 2);
@@ -138,6 +138,64 @@ fn sidekiq_iterable_and_inherited_workers_keep_their_own_classes() {
                 edge.from == format!("default#{job}") && edge.to == format!("app/workers/{file}.rb")
             }),
             "{job}"
+        );
+    }
+}
+
+#[test]
+fn symfony_handlers_match_only_their_messages() {
+    for case in [
+        "dispatch",
+        "parameter",
+        "plain",
+        "interface",
+        "attribute",
+        "alias",
+        "opaque",
+        "string",
+        "multiple",
+        "qualified",
+        "method",
+        "named-method",
+        "method-pair",
+        "named-override",
+        "unknown-method",
+        "missing-method",
+        "trait",
+        "trait-implicit",
+        "trait-named",
+        "trait-attribute",
+        "trait-alias",
+        "parent-named",
+        "parent-invoke",
+        "external-handles",
+        "conditional",
+        "anonymous",
+        "enum",
+        "trait-precedence",
+    ] {
+        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/server-queues-lang")
+            .join(format!("symfony-{case}"));
+        let report = analyze_project(&root, None, &[]).unwrap();
+        let findings: Vec<_> = report
+            .check
+            .iter()
+            .map(|finding| (finding.kind.as_str(), finding.job.as_deref()))
+            .collect();
+        assert_eq!(
+            findings,
+            [("unmatched-producer", Some("App.Missing"))],
+            "{case}"
+        );
+        assert_eq!(
+            report.workers.len(),
+            match case {
+                "multiple" | "method-pair" => 2,
+                "unknown-method" | "missing-method" => 0,
+                _ => 1,
+            },
+            "{case}"
         );
     }
 }

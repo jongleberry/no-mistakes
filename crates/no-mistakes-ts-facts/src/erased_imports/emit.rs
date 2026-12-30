@@ -11,6 +11,7 @@ pub struct EmitOptions {
     // A present null resets an inherited mode, even in a later extends base.
     module: Option<Option<Arc<str>>>,
     resolution: Option<Option<Arc<str>>>,
+    resolve_json: Option<Option<bool>>,
     strict: Option<bool>,
     strict_null_checks: Option<bool>,
     experimental: Option<bool>,
@@ -78,6 +79,7 @@ impl EmitOptions {
         self.missing_base = true;
         self.module = None;
         self.resolution = None;
+        self.resolve_json = None;
     }
 
     pub fn overlay(&mut self, later: Self) {
@@ -89,6 +91,7 @@ impl EmitOptions {
         self.verbatim = later.verbatim.or(self.verbatim);
         self.module = later.module.or(self.module.take());
         self.resolution = later.resolution.or(self.resolution.take());
+        self.resolve_json = later.resolve_json.or(self.resolve_json);
         self.strict = later.strict.or(self.strict);
         self.strict_null_checks = later.strict_null_checks.or(self.strict_null_checks);
         self.experimental = later.experimental.or(self.experimental);
@@ -117,6 +120,7 @@ impl EmitOptions {
             resolution: options
                 .get("moduleResolution")
                 .map(|value| value.as_str().map(Arc::from)),
+            resolve_json: options.get("resolveJsonModule").map(Value::as_bool),
             strict: flag("strict"),
             strict_null_checks: flag("strictNullChecks"),
             experimental: flag("experimentalDecorators"),
@@ -130,6 +134,16 @@ impl EmitOptions {
     /// Whether the importer format determines the emitted static load.
     pub fn node_module_mode(&self) -> bool {
         self.node_module_mode.unwrap_or(false)
+    }
+
+    /// Whether TypeScript resolves JSON modules for this tsconfig.
+    pub fn resolves_json(&self) -> bool {
+        let module = self.module.as_ref().and_then(|value| value.as_deref());
+        self.resolve_json.flatten().unwrap_or_else(|| {
+            module.is_some_and(|m| {
+                m.eq_ignore_ascii_case("node20") || m.eq_ignore_ascii_case("nodenext")
+            }) || self.resolution_mode() == Some("bundler")
+        })
     }
 
     pub(super) fn strict_null_checks(&self) -> bool {

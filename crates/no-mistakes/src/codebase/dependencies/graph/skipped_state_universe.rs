@@ -67,6 +67,7 @@ impl GraphFiles {
             linked_inputs: self.linked_inputs.clone(),
             query_imports: self.query_imports.clone(),
             canonical_visible,
+            role_configs: self.role_configs.clone(),
             scoped_visible,
             resource_candidates: std::sync::Arc::clone(&self.resource_candidates),
             skipped: SkippedFiles {
@@ -93,6 +94,7 @@ impl GraphFiles {
             linked_inputs: None,
             query_imports: None,
             canonical_visible: CanonicalVisible::empty(),
+            role_configs: None,
             scoped_visible: std::sync::OnceLock::new(),
             resource_candidates: std::sync::Arc::new(Vec::new()),
             skipped: SkippedFiles::default(),

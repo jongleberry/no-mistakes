@@ -176,10 +176,10 @@ fn dependencies_cli_matches_typescript_paths_precedence() {
     assert_eq!(
         report["files"],
         serde_json::json!([
-            {"path":"src/exact.ts","depth":1,"via":["import"]},
-            {"path":"src/first-tie/value/detail.ts","depth":1,"via":["import"]},
-            {"path":"src/longest-prefix/pecific/detail.ts","depth":1,"via":["import"]},
-            {"path":"src/replacement/value.ts","depth":1,"via":["import"]},
+            {"path":"src/exact.ts","depth":1,"via":["import"],"roles":["compiler","runtime"]},
+            {"path":"src/first-tie/value/detail.ts","depth":1,"via":["import"],"roles":["compiler","runtime"]},
+            {"path":"src/longest-prefix/pecific/detail.ts","depth":1,"via":["import"],"roles":["compiler","runtime"]},
+            {"path":"src/replacement/value.ts","depth":1,"via":["import"],"roles":["compiler","runtime"]},
             {"module":"shadowed/value","depth":1,"via":["import"]}
         ])
     );

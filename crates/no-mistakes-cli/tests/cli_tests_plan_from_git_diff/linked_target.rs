@@ -72,8 +72,22 @@ fn linked_target_selects_only_in_root_importers() {
     // remain distinct inventory nodes, so their importers stay off this list.
     assert_eq!(
         reverse["files"],
-        json!([{"path": "folder.test.ts", "depth": 1, "via": ["import"]}])
+        json!([{
+            "path": "folder.test.ts",
+            "depth": 1,
+            "via": ["import"],
+            "roles": ["compiler", "runtime"]
+        }])
     );
+    for (importer, target) in [
+        ("folder.test.ts", "src/price.ts"),
+        ("file.test.ts", "file.ts"),
+    ] {
+        let resolved = report(&root, &["resolve-check"], &[importer]);
+        let row = &resolved["imports"][0];
+        assert_eq!(row["compilerTarget"], target, "{resolved}");
+        assert_eq!(row["runtimeTarget"], target, "{resolved}");
+    }
     let forward = report(&root, &["dependencies"], &["file.test.ts"]);
     let files = forward["files"].as_array().unwrap();
     assert!(

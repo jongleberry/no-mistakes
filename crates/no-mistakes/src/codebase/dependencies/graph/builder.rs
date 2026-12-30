@@ -7,8 +7,8 @@ pub struct DepGraph {
     dotnet_solution_errors: Vec<crate::codebase::dotnet::DotnetSolutionDiagnostic>,
     dotnet_project_diagnostics: Vec<crate::codebase::dotnet::DotnetSolutionDiagnostic>,
     supplemental_references: FxHashSet<Edge>, // Only evidenced by parsed correspondence references.
-    /// Base canonical graph; Vitest setup edges stay compact until requested.
-    edges: EdgeIndex<NodeId, EdgeKind>,
+    edges: EdgeIndex<NodeId, EdgeKind>, // Vitest setup edges stay compact until requested.
+    edge_roles: EdgeRoles,
     /// Per-file callable roots avoid rescanning the full catalog per root.
     callable_nodes_by_file: FxHashMap<PathBuf, Vec<NodeId>>,
     callable_export_resolutions: FxHashMap<(PathBuf, String), ExportedCallableResolution>,
@@ -26,7 +26,7 @@ pub struct DepGraph {
     call_sites_by_file: FxHashMap<PathBuf, std::ops::Range<usize>>,
     vitest_setup_projects: Vec<VitestSetupProject>,
     playwright_owners: OnceLock<playwright_ownership::NestedOwners>,
-    effective_edges: OnceLock<crate::edge_index::SetupEdgeOverlay<NodeId, EdgeKind>>,
+    effective_edges: OnceLock<SetupTraversal>,
     test_runtime: OnceLock<TestRuntimeEdges>,
     language_symbols: Option<Arc<crate::codebase::lang_frontends::CollectedLangFacts>>,
     #[doc(hidden)]

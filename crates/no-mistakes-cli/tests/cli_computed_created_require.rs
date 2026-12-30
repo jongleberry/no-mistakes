@@ -90,7 +90,7 @@ fn created_loader_resolves_json_from_its_base_and_keeps_manifest_readers() {
     );
     assert_eq!(
         other["files"],
-        json!([{"path":std::path::Path::new("other").join("package.json"),"depth":1,"via":["asset"]}])
+        json!([{"path":std::path::Path::new("other").join("package.json"),"depth":1,"via":["asset"],"roles":["runtime"]}])
     );
     let reverse = query(&["importers", "read.js"]);
     assert_eq!(reverse["incompleteFiles"][1]["file"], "unknown.js");
@@ -133,6 +133,8 @@ fn created_loader_reports_source_specifiers_for_different_base() {
     let existing = &report["results"][1]["imports"][1];
     assert_eq!(existing["specifier"], "./package.json");
     assert_eq!(existing["resolved"], "other/package.json");
+    assert!(existing.get("compilerTarget").is_none());
+    assert_eq!(existing["runtimeTarget"], "other/package.json");
     let usages = run(&["import-usages", "--filter", "url.js"], 0);
     assert_eq!(
         usages["files"][0]["imports"][1]["specifier"],

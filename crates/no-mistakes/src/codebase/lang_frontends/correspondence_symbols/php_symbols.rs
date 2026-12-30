@@ -4,6 +4,7 @@ use tree_sitter::Node;
 
 mod events;
 mod laravel;
+mod messenger;
 mod phpunit;
 mod values;
 pub use phpunit::phpunit_classes;
@@ -79,6 +80,9 @@ fn collect_namespace(
             }
         }
         walk(node, |node| {
+            if messenger::is_type(node) {
+                messenger::record(node, namespace, source, &imports.classes, symbols);
+            }
             if node.kind() == "scoped_call_expression" {
                 symbols.laravel_dispatches.extend(laravel::dispatch(
                     node,

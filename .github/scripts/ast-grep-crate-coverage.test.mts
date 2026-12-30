@@ -27,6 +27,14 @@ const WORKSPACE_WIDE_RULES: ReadonlyArray<{
   },
 ];
 
+// Production modules that live under a `src/tests/` directory or start with
+// `tests_` must not be hidden by test-file ignore globs.
+const PRODUCTION_TESTS_PROBES = [
+  "crates/no-mistakes/src/tests/plan.rs",
+  "crates/no-mistakes-playwright/src/analysis/tests_report.rs",
+  "crates/no-mistakes-config/src/v2/schema/tests_config.rs",
+];
+
 function globToRegExp(glob: string): RegExp {
   let out = "^";
   let i = 0;
@@ -40,8 +48,11 @@ function globToRegExp(glob: string): RegExp {
     } else if (glob[i] === "*") {
       out += "[^/]*";
       i += 1;
+    } else if (glob[i] === "?") {
+      out += "[^/]";
+      i += 1;
     } else {
-      out += glob[i].replace(/[.+?^${}()|[\]\\]/g, "\\$&");
+      out += glob[i].replace(/[.+^${}()|[\]\\]/g, "\\$&");
       i += 1;
     }
   }
@@ -73,6 +84,10 @@ function probeProductionPath(member: string): string {
   return `${member}/src/main.rs`;
 }
 
+function isProductionPathCovered(candidate: string, rule: AstGrepRule): boolean {
+  return matchesAny(candidate, rule.files) && !matchesAny(candidate, rule.ignores);
+}
+
 function findUncoveredCrates(
   members: readonly string[],
   rule: AstGrepRule,
@@ -85,14 +100,14 @@ function findUncoveredCrates(
       continue;
     }
     const probe = probeProductionPath(member);
-    if (!matchesAny(probe, rule.files) || matchesAny(probe, rule.ignores)) {
+    if (!isProductionPathCovered(probe, rule)) {
       uncovered.push(member);
     }
   }
   return uncovered;
 }
 
-test("workspace-wide ast-grep rules cover every Cargo workspace crate", () => {
+test("workspace-wide ast-grep rules cover every Cargo workspace crate and production src/tests modules", () => {
   const members = readWorkspaceMembers();
   assert.ok(members.includes("crates/no-mistakes-test-plan"));
 
@@ -104,6 +119,13 @@ test("workspace-wide ast-grep rules cover every Cargo workspace crate", () => {
       [],
       `ast-grep rule ${id} is missing workspace crate coverage for: ${uncovered.join(", ")}`,
     );
+
+    for (const prodProbe of PRODUCTION_TESTS_PROBES) {
+      assert.ok(
+        isProductionPathCovered(prodProbe, rule),
+        `ast-grep rule ${id} must keep production path ${prodProbe} in scope`,
+      );
+    }
 
     for (const member of members) {
       if (exemptCrates.includes(member)) {
@@ -125,7 +147,7 @@ test("workspace-wide ast-grep rules cover every Cargo workspace crate", () => {
   }
 });
 
-test("findUncoveredCrates rejects a rule that omits a new workspace crate or ignores its source", () => {
+test("coverage check rejects a rule that omits a workspace crate or hides crates/no-mistakes/src/tests/", () => {
   const members = ["crates/no-mistakes", "crates/no-mistakes-future"];
   assert.deepEqual(
     findUncoveredCrates(
@@ -149,5 +171,13 @@ test("findUncoveredCrates rejects a rule that omits a new workspace crate or ign
       [],
     ),
     ["crates/no-mistakes-future"],
+  );
+  assert.equal(
+    isProductionPathCovered("crates/no-mistakes/src/tests/plan.rs", {
+      id: "broad-tests-ignore",
+      files: ["crates/*/src/**"],
+      ignores: ["crates/*/src/**/tests/**"],
+    }),
+    false,
   );
 });

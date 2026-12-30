@@ -17,13 +17,15 @@ fn native_fallback_recognizes_slnx_and_versioned_swift_manifests() {
         TestFramework::Dotnet,
         &root,
         &config,
-        "Workspace.slnx"
+        "Workspace.slnx",
+        &test_store()
     ));
     assert!(is_native_source_or_project_change(
         TestFramework::Swift,
         &root,
         &config,
-        "pkg/Package@swift-6.0.swift"
+        "pkg/Package@swift-6.0.swift",
+        &test_store()
     ));
 
     let test_file = root.join("tests/App.Tests/ServiceTests.cs");
@@ -77,4 +79,10 @@ fn native_fallback_recognizes_slnx_and_versioned_swift_manifests() {
         ),
         vec![swift_test]
     );
+}
+
+fn test_store() -> no_mistakes::codebase::ts_source::SourceStore {
+    no_mistakes::codebase::ts_source::SourceStore::new(std::sync::Arc::new(
+        no_mistakes::codebase::ts_source::FileInventory::from_paths(&[]),
+    ))
 }

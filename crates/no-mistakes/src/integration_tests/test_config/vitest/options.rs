@@ -10,7 +10,7 @@ mod validate;
 pub(in crate::integration_tests::test_config) struct Options {
     pub(in crate::integration_tests::test_config) test_aliases: RuntimeAliases,
     pub(in crate::integration_tests::test_config) aliases: RuntimeAliases,
-    pub(super) enabled: Option<bool>,
+    pub(super) enabled: Option<Result<bool, ()>>,
     pub(super) suites: super::suites::Suites,
     pub(in crate::integration_tests::test_config) concurrent: Option<bool>,
     pub(in crate::integration_tests::test_config) deadlines:

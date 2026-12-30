@@ -115,7 +115,7 @@ impl TestFileFilter {
     }
 
     /// A test match can also be an imported helper, especially under __tests__.
-    pub(crate) fn trace_test_consumers(&self, root: &Path, path: &Path) -> bool {
+    pub fn trace_test_consumers(&self, root: &Path, path: &Path) -> bool {
         crate::codebase::dependencies::extract::is_indexable(path)
             || self.is_native_member(root, path)
     }

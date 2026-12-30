@@ -15,7 +15,7 @@ mod resolution;
 mod scope;
 
 #[derive(Clone, Default)]
-pub(crate) struct PackageManifestAnalysis {
+pub struct PackageManifestAnalysis {
     // Only directory changes need the graph's importer selections after graph construction.
     pub(in crate::tests) directory_cache:
         Option<std::sync::Arc<crate::codebase::ts_resolver::ImportResolutionCache>>,
@@ -35,7 +35,7 @@ impl PackageManifestAnalysis {
         self.fallback_trigger.as_ref()
     }
 
-    pub(crate) fn handles(&self, path: &Path) -> bool {
+    pub fn handles(&self, path: &Path) -> bool {
         self.handled_files.contains(path)
     }
 }
@@ -166,34 +166,6 @@ fn diagnose(
         line: None,
     });
 }
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-#[path = "package_manifest_changes/workspace_scope_tests.rs"]
-mod workspace_scope_tests;
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-#[path = "package_manifest_changes/pnpm_installation_sections_tests.rs"]
-mod pnpm_installation_sections_tests;
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-#[path = "package_manifest_changes/pnpm_traceability_tests.rs"]
-mod pnpm_traceability_tests;
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-#[path = "package_manifest_changes/workflow_devdeps_tests.rs"]
-mod workflow_devdeps_tests;
-
-#[cfg(test)]
-#[path = "package_manifest_changes/dependency_baseline_incomplete_tests.rs"]
-mod dependency_baseline_incomplete_tests;
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-#[path = "package_manifest_changes/dependency_baseline_dotnet_tests.rs"]
-mod dependency_baseline_dotnet_tests;
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-#[path = "package_manifest_changes/dependency_baseline_swift_tests.rs"]
-mod dependency_baseline_swift_tests;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "package_manifest_changes_tests.rs"]

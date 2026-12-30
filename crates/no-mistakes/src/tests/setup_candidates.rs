@@ -52,7 +52,7 @@ pub(super) fn candidates(
 }
 
 mod trace;
-pub(super) use trace::Trace;
+pub use trace::Trace;
 
 impl Trace<'_> {
     pub(super) fn candidates(

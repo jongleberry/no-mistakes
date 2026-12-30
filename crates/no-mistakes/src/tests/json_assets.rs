@@ -12,7 +12,7 @@ mod diff;
 mod join;
 mod keys;
 mod selection;
-mod uses;
+pub mod uses;
 use keys::ChangedKey;
 pub(super) use selection::JsonAssetSelection;
 

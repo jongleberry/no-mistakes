@@ -41,21 +41,21 @@ pub struct ImportersArgs {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct TestImpact {
-    tests: Vec<String>,
-    count: usize,
+pub struct TestImpact {
+    pub tests: Vec<String>,
+    pub count: usize,
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ImportersReport {
-    file: String,
-    direct_importers: Vec<String>,
-    dependents_count: usize,
+    pub file: String,
+    pub direct_importers: Vec<String>,
+    pub dependents_count: usize,
     #[serde(skip_serializing_if = "Option::is_none")]
-    test_impact: Option<TestImpact>,
+    pub test_impact: Option<TestImpact>,
     #[serde(flatten)]
-    diagnostics: super::diagnostics::QueryDiagnostics,
+    pub diagnostics: super::diagnostics::QueryDiagnostics,
 }
 
 fn test_impact(
@@ -104,7 +104,7 @@ fn test_impact(
     ))
 }
 
-fn compute_with_config(
+pub fn compute_with_config(
     args: &ImportersArgs,
     config: Option<&std::path::Path>,
 ) -> Result<ImportersReport> {

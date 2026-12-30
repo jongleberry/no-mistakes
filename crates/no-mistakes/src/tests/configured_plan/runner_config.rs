@@ -5,7 +5,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 
 /// Runner options such as globals and transforms apply even without a setup module.
 /// Match both members of each listing/project pair without changing the runner command.
-pub(super) fn candidates(
+pub fn candidates(
     framework: TestFramework,
     root: &Path,
     changed: &[PathBuf],
@@ -81,6 +81,3 @@ pub(super) fn candidates(
     }
     candidates
 }
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod tests;

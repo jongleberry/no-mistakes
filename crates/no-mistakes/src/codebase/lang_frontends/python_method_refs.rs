@@ -77,6 +77,32 @@ pub(crate) struct PythonMethodMatches {
     pub uncertain: Vec<PythonMethodUse>,
 }
 
+/// One query view owns one immutable set of Python facts. Class order is
+/// independent of the method, while callers and gaps consume the same target
+/// consecutively. Keep only that target so a large export list stays bounded.
+#[derive(Default)]
+pub(crate) struct PythonMethodResolver {
+    orders: C3Cache,
+    last: Option<(PythonMethodTarget, std::sync::Arc<PythonMethodMatches>)>,
+}
+
+impl PythonMethodResolver {
+    pub(crate) fn resolve(
+        &mut self,
+        facts: &LangFactMap,
+        target: &PythonMethodTarget,
+    ) -> std::sync::Arc<PythonMethodMatches> {
+        if let Some((previous, matches)) = &self.last {
+            if previous == target {
+                return std::sync::Arc::clone(matches);
+            }
+        }
+        let matches = std::sync::Arc::new(resolve_calls(facts, target, &mut self.orders));
+        self.last = Some((target.clone(), std::sync::Arc::clone(&matches)));
+        matches
+    }
+}
+
 pub(crate) fn python_method_target(
     facts: &LangFactMap,
     declaration: &Path,

@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 pub const WARNING_TYPE: &str = "unreadable-markdown";
 
 /// A page that something depends on and whose own links are unknown.
-pub(crate) type UnreadPage = (PathBuf, String);
+pub type UnreadPage = (PathBuf, String);
 
 /// Pages that nothing depends on cannot lead to a test, so they stay out.
 pub(crate) fn unread_pages_with_dependents(
@@ -32,7 +32,7 @@ pub(crate) fn unread_pages_with_dependents(
 /// Any changed file may be a link target of an unread page, so every test
 /// behind the page belongs in the plan. The reason names the page and not the
 /// changed file: no link between the two is known.
-pub(crate) fn unread_page_tests(
+pub fn unread_page_tests(
     root: &Path,
     pages: &[UnreadPage],
     search: impl Fn(&NodeId) -> (ReachableTestPaths, PathParents),

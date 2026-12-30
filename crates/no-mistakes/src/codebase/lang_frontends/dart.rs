@@ -149,6 +149,29 @@ fn pubspec_name(source: &str) -> Option<String> {
         .and_then(|cap| cap.get(1).map(|m| m.as_str().to_string()))
 }
 
+/// Only a complete library without an entry point proves a non-suite.
+/// Exports and parts can supply main from a different compilation unit.
+pub(crate) fn may_supply_main(source: &str) -> bool {
+    let Some(tree) = http::dart_parser().parse(source, None) else {
+        return true;
+    };
+    let root = tree.root_node();
+    if root.has_error() {
+        return true;
+    }
+    let mut cursor = root.walk();
+    let mut declarations = root.named_children(&mut cursor);
+    declarations.any(|node| match node.kind() {
+        "function_declaration" | "external_function_declaration" => node
+            .child_by_field_name("signature")
+            .and_then(|signature| signature.child_by_field_name("name"))
+            .is_none_or(|name| source.get(name.byte_range()) == Some("main")),
+        "part_directive" => true,
+        "import_or_export" => directives::child(node, "library_export").is_some(),
+        _ => false,
+    })
+}
+
 fn dart_decl_re() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| {

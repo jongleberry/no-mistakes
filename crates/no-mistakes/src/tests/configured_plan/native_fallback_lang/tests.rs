@@ -1,7 +1,13 @@
 use super::*;
 use crate::config::v2::schema::NoMistakesConfig;
 use crate::tests::TestFramework;
+use no_mistakes::codebase::ts_source::{FileInventory, SourceStore};
 use std::path::PathBuf;
+use std::sync::Arc;
+
+fn test_store() -> SourceStore {
+    SourceStore::new(Arc::new(FileInventory::from_paths(&[])))
+}
 
 #[test]
 fn python_source_under_configured_package_is_native() {
@@ -12,12 +18,14 @@ fn python_source_under_configured_package_is_native() {
         Path::new("/repo"),
         &config,
         "app/users.py",
+        &test_store(),
     ));
     assert!(!is_language_native_change(
         TestFramework::Python,
         Path::new("/repo"),
         &config,
         "app/test_users.py",
+        &test_store(),
     ));
 }
 
@@ -30,6 +38,7 @@ fn cargo_manifest_under_configured_package_is_native() {
         Path::new("/repo"),
         &config,
         "app/Cargo.toml",
+        &test_store(),
     ));
 }
 
@@ -41,6 +50,7 @@ fn empty_language_roots_are_not_native() {
         Path::new("/repo"),
         &config,
         "pkg/ping.go",
+        &test_store(),
     ));
 }
 
@@ -70,13 +80,25 @@ fn php_helpers_are_native_and_test_classes_are_not() {
         "app/composer.json",
     ] {
         assert!(
-            is_language_native_change(TestFramework::Php, Path::new("/repo"), &config, path),
+            is_language_native_change(
+                TestFramework::Php,
+                Path::new("/repo"),
+                &config,
+                path,
+                &test_store()
+            ),
             "{path}"
         );
     }
     for path in ["app/tests/Unit/LoafTest.php", "tests/Unit/LoafTest.php"] {
         assert!(
-            !is_language_native_change(TestFramework::Php, Path::new("/repo"), &config, path),
+            !is_language_native_change(
+                TestFramework::Php,
+                Path::new("/repo"),
+                &config,
+                path,
+                &test_store()
+            ),
             "{path}"
         );
     }
@@ -91,6 +113,7 @@ fn java_source_under_configured_package_is_native() {
         Path::new("/repo"),
         &config,
         "src/main/java/com/example/User.java",
+        &test_store(),
     ));
     for path in [
         "src/test/java/com/example/UserTest.java",
@@ -98,7 +121,13 @@ fn java_source_under_configured_package_is_native() {
         "app/src/test/java/com/example/UserIT.java",
     ] {
         assert!(
-            !is_language_native_change(TestFramework::Java, Path::new("/repo"), &config, path),
+            !is_language_native_change(
+                TestFramework::Java,
+                Path::new("/repo"),
+                &config,
+                path,
+                &test_store()
+            ),
             "{path}"
         );
     }
@@ -107,7 +136,13 @@ fn java_source_under_configured_package_is_native() {
         "app/src/test/java/com/example/Helper.java",
     ] {
         assert!(
-            is_language_native_change(TestFramework::Java, Path::new("/repo"), &config, path),
+            is_language_native_change(
+                TestFramework::Java,
+                Path::new("/repo"),
+                &config,
+                path,
+                &test_store()
+            ),
             "{path}"
         );
     }
@@ -116,6 +151,7 @@ fn java_source_under_configured_package_is_native() {
         Path::new("/repo"),
         &config,
         "pom.xml",
+        &test_store(),
     ));
 }
 
@@ -128,6 +164,7 @@ fn kotlin_source_under_configured_package_is_native() {
         Path::new("/repo"),
         &config,
         "src/main/kotlin/com/example/User.kt",
+        &test_store(),
     ));
     for path in [
         "src/test/kotlin/com/example/UserTest.kt",
@@ -135,7 +172,13 @@ fn kotlin_source_under_configured_package_is_native() {
         "app/src/test/kotlin/com/example/UserIT.kt",
     ] {
         assert!(
-            !is_language_native_change(TestFramework::Kotlin, Path::new("/repo"), &config, path),
+            !is_language_native_change(
+                TestFramework::Kotlin,
+                Path::new("/repo"),
+                &config,
+                path,
+                &test_store()
+            ),
             "{path}"
         );
     }
@@ -144,7 +187,13 @@ fn kotlin_source_under_configured_package_is_native() {
         "app/src/test/kotlin/com/example/Helper.kt",
     ] {
         assert!(
-            is_language_native_change(TestFramework::Kotlin, Path::new("/repo"), &config, path),
+            is_language_native_change(
+                TestFramework::Kotlin,
+                Path::new("/repo"),
+                &config,
+                path,
+                &test_store()
+            ),
             "{path}"
         );
     }
@@ -153,6 +202,7 @@ fn kotlin_source_under_configured_package_is_native() {
         Path::new("/repo"),
         &config,
         "build.gradle.kts",
+        &test_store(),
     ));
 }
 
@@ -169,7 +219,13 @@ fn elixir_source_under_configured_app_is_native() {
         "mix.exs",
     ] {
         assert!(
-            is_language_native_change(TestFramework::Elixir, Path::new("/repo"), &config, path),
+            is_language_native_change(
+                TestFramework::Elixir,
+                Path::new("/repo"),
+                &config,
+                path,
+                &test_store()
+            ),
             "{path}"
         );
     }
@@ -180,7 +236,13 @@ fn elixir_source_under_configured_app_is_native() {
         "mix.lock",
     ] {
         assert!(
-            !is_language_native_change(TestFramework::Elixir, Path::new("/repo"), &config, path),
+            !is_language_native_change(
+                TestFramework::Elixir,
+                Path::new("/repo"),
+                &config,
+                path,
+                &test_store()
+            ),
             "{path}"
         );
     }
@@ -197,13 +259,25 @@ fn dart_source_under_configured_package_is_native() {
         "pubspec.yaml",
     ] {
         assert!(
-            is_language_native_change(TestFramework::Dart, Path::new("/repo"), &config, path),
+            is_language_native_change(
+                TestFramework::Dart,
+                Path::new("/repo"),
+                &config,
+                path,
+                &test_store()
+            ),
             "{path}"
         );
     }
     for path in ["test/user_test.dart", "app/test/loaf_test.dart"] {
         assert!(
-            !is_language_native_change(TestFramework::Dart, Path::new("/repo"), &config, path),
+            !is_language_native_change(
+                TestFramework::Dart,
+                Path::new("/repo"),
+                &config,
+                path,
+                &test_store()
+            ),
             "{path}"
         );
     }
@@ -212,7 +286,7 @@ fn dart_source_under_configured_package_is_native() {
 #[test]
 fn dart_runner_and_build_config_under_configured_package_is_native() {
     let mut config = NoMistakesConfig::default();
-    config.tests.dart.packages = vec![".".to_string()];
+    config.tests.dart.packages = vec![".".to_string(), "app".to_string()];
     for path in [
         "dart_test.yaml",
         "build.yaml",
@@ -220,7 +294,13 @@ fn dart_runner_and_build_config_under_configured_package_is_native() {
         "app/build.yaml",
     ] {
         assert!(
-            is_language_native_change(TestFramework::Dart, Path::new("/repo"), &config, path),
+            is_language_native_change(
+                TestFramework::Dart,
+                Path::new("/repo"),
+                &config,
+                path,
+                &test_store()
+            ),
             "{path}"
         );
     }
@@ -238,41 +318,73 @@ fn manifest_suffixes_match_without_relaxing_test_exclusions() {
         Path::new("/repo"),
         &config,
         "app/publish-build.gradle",
+        &test_store(),
     ));
     assert!(!is_language_native_change(
         TestFramework::Java,
         Path::new("/repo"),
         &config,
         "app/src/test/java/com/example/UserTest.java",
+        &test_store(),
     ));
     assert!(is_language_native_change(
         TestFramework::Kotlin,
         Path::new("/repo"),
         &config,
         "app/publish-build.gradle",
+        &test_store(),
     ));
     assert!(!is_language_native_change(
         TestFramework::Kotlin,
         Path::new("/repo"),
         &config,
         "app/src/test/kotlin/com/example/UserTest.kt",
+        &test_store(),
     ));
     assert!(is_language_native_change(
         TestFramework::Rails,
         Path::new("/repo"),
         &config,
         "gemfiles/rails7.Gemfile",
+        &test_store(),
     ));
     assert!(!is_language_native_change(
         TestFramework::Rails,
         Path::new("/repo"),
         &config,
         "gemfiles/spec/user_spec.rb",
+        &test_store(),
     ));
     assert!(!is_language_native_change(
         TestFramework::Rails,
         Path::new("/repo"),
         &config,
         "gemfiles/test/user_test.rb",
+        &test_store(),
     ));
+}
+
+#[test]
+fn dart_fallback_matches_equivalent_checkout_roots() {
+    use no_mistakes::codebase::test_discovery::{discover_tests, TestRunner};
+
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/dart-runner-config-fallback/fixture");
+    let fixture = crate::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path();
+    let mut config = NoMistakesConfig::default();
+    for entry in [root.to_str().unwrap(), "lib/.."] {
+        config.tests.dart.packages = vec![entry.to_string()];
+        let discovered = discover_tests(root, &config, TestRunner::Dart).unwrap();
+        let tests = language_fallback_tests(
+            TestFramework::Dart,
+            root,
+            &config,
+            &root.join("build.yaml"),
+            None,
+            &discovered.tests,
+            &discovered,
+        );
+        assert_eq!(tests, [root.join("test/value_test.dart")], "{entry}");
+    }
 }

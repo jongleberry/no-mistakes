@@ -166,7 +166,7 @@ impl super::SelectedTest {
 
     /// Preserve the first occurrence, including the order of ties within a
     /// changed file. Borrow the evidence so the set never clones path strings.
-    pub(in crate::tests) fn dedup_reasons_from(&mut self, start: usize) {
+    pub fn dedup_reasons_from(&mut self, start: usize) {
         if self.reasons.len() < 2 || start == self.reasons.len() {
             return;
         }

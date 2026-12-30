@@ -48,6 +48,7 @@ pub(super) fn finish(
             &projects,
             &visible_paths,
             &tsconfig,
+            Some(sources),
         )
     };
     let optional = |runner| {

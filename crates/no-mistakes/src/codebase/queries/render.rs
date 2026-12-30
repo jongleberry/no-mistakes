@@ -6,7 +6,7 @@ use std::io::{self, Write};
 /// A renderable query report. JSON and YAML come for free from `Serialize`;
 /// each command supplies the compact `human` tree and `paths` projection an
 /// agent reads. `md` defaults to the human tree.
-pub(crate) trait Report: Serialize {
+pub trait Report: Serialize {
     fn write_human(&self, w: &mut dyn Write) -> io::Result<()>;
     fn write_paths(&self, w: &mut dyn Write) -> io::Result<()>;
     /// Markdown defaults to the same compact tree as `human`.
@@ -16,7 +16,7 @@ pub(crate) trait Report: Serialize {
 }
 
 /// Write `report` in the requested `format` to `w`.
-pub(crate) fn render<R: Report>(report: &R, format: Format, w: &mut dyn Write) -> Result<()> {
+pub fn render<R: Report>(report: &R, format: Format, w: &mut dyn Write) -> Result<()> {
     render_with_deadline_check(report, format, w, crate::invocation::check_timeout)
 }
 

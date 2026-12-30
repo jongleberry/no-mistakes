@@ -10,7 +10,13 @@ fn references(facts: ReferenceFacts<'_>, declaration: &Path) -> BTreeSet<PathBuf
         .linked_sources_map(&facts.undecided_sources(), None)
         .remove(declaration)
         .unwrap_or_default();
-    facts.reference_files(declaration, "Greeter", &linked, None)
+    facts.reference_files(
+        declaration,
+        "Greeter",
+        &linked,
+        &mut Default::default(),
+        None,
+    )
 }
 
 #[test]

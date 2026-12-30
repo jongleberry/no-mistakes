@@ -13,6 +13,14 @@ impl FlowIndex {
         let continues = self.batch_paths().map_or(0, |paths| paths.continuing.len());
         let switch_breaks = self.pending_switch_breaks();
         let track_catch = self.current.is_none() && stmt.handler.is_some();
+        let before_live = self.cursor_flow.live;
+        let before_try = (!track_catch && stmt.handler.is_some()).then(|| {
+            (
+                self.mutations.clone(),
+                self.cursor_flow.keys.clone(),
+                before_live,
+            )
+        });
         if track_catch {
             self.begin_cursor_catch();
         }
@@ -37,6 +45,29 @@ impl FlowIndex {
         if let Some(handler) = &stmt.handler {
             if track_catch {
                 self.visit_cursor_catch(stmt, handler);
+            } else if let Some((mut catch_muts, _, catch_live)) = before_try {
+                let after_muts = std::mem::take(&mut self.mutations);
+                let after_keys = std::mem::take(&mut self.cursor_flow.keys);
+                let after_live = self.cursor_flow.live;
+                let mut catch_keys = rustc_hash::FxHashMap::default();
+                crate::flow_index::cursor_loop::join_cursor_state(
+                    &mut catch_muts,
+                    &mut catch_keys,
+                    after_muts.clone(),
+                    rustc_hash::FxHashMap::default(),
+                );
+                self.mutations = catch_muts;
+                self.cursor_flow.keys.clear();
+                self.cursor_flow.live = catch_live;
+                self.visit_catch_clause(handler);
+                self.cursor_flow.live = crate::flow_index::cursor_loop::join_live_cursor(
+                    &mut self.mutations,
+                    &mut self.cursor_flow.keys,
+                    self.cursor_flow.live,
+                    after_muts,
+                    after_keys,
+                    after_live,
+                );
             } else {
                 self.visit_catch_clause(handler);
             }
@@ -64,7 +95,14 @@ impl FlowIndex {
                 paths.live.extend(paths.continuing.drain(continues..));
                 Some(split)
             });
+            let saved_live = self.cursor_flow.live;
+            if before_live {
+                self.cursor_flow.live = true;
+            }
             self.try_edges(stmt);
+            if self.cursor_flow.live {
+                self.cursor_flow.live = saved_live;
+            }
             if let (Some(split), Some(paths)) = (split, self.batch_paths()) {
                 paths.continuing.extend(paths.live.drain(split..));
             }

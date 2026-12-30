@@ -19,6 +19,9 @@ impl FlowIndex {
         &mut self,
         call: &oxc_ast::ast::CallExpression<'_>,
     ) {
+        if !self.cursor_flow.live {
+            return;
+        }
         // A call receiving the mutable response may install a new key.
         for arg in call.arguments.iter().filter_map(|arg| arg.as_expression()) {
             if let Some(Binding::Call(call)) = name(arg).and_then(|id| self.binding(&id)) {
@@ -40,12 +43,17 @@ impl FlowIndex {
                 Expression::ObjectExpression(_) => self.carried(arg),
                 _ => self.bare_key(arg).into_iter().collect(),
             };
-            for key in keys {
-                if self.timers.same_binding_at(key.call, binding) {
-                    let state = self.mutations.entry(key.call).or_default();
+            let carried_id = if keys.is_empty() {
+                self.exact_carried_key(arg)
+            } else {
+                None
+            };
+            for key in keys.into_iter().map(|k| k.call).chain(carried_id) {
+                if self.timers.same_binding_at(key, binding) {
+                    let state = self.mutations.entry(key).or_default();
                     if !state.cursor_absent {
                         state.pass_key();
-                        self.calls.entry(key.call).or_default().helper_received_key = true;
+                        self.calls.entry(key).or_default().helper_received_key = true;
                     }
                 }
             }
@@ -54,7 +62,7 @@ impl FlowIndex {
 
     // Returning a projection can carry cursor data, but a missing projected
     // field says nothing about whether the original key exists.
-    fn exact_key(&self, value: &Expression<'_>) -> Option<usize> {
+    pub(in crate::ts::flow) fn exact_key(&self, value: &Expression<'_>) -> Option<usize> {
         let value = self.cursor_return_value(value);
         if let Expression::Identifier(id) = unwrap_ast(value) {
             if !matches!(self.binding(id.name.as_str()), Some(Binding::Token(_))) {

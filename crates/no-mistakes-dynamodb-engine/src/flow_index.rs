@@ -2,6 +2,7 @@ mod assignments;
 pub(crate) mod batch_paths;
 mod children;
 mod continuing;
+pub(crate) mod cursor_loop;
 mod fields;
 mod untracked;
 pub(crate) use fields::{response_mask, subset_mask, Fields, CURSOR, ITEMS, KEYS};
@@ -52,7 +53,7 @@ pub(crate) struct CountedUpdate {
 
 #[derive(Default)]
 pub(crate) struct Loop {
-    pub cursor_exits: Vec<FxHashMap<usize, fields::Fields>>,
+    pub cursor: cursor_loop::LoopCursor,
     pub batch_paths: batch_paths::BatchPaths,
     pub discarded_request: Option<Request>,
     pub exits_after_update: bool,
@@ -87,6 +88,7 @@ pub(crate) struct FlowIndex {
     pub escaped_var_guards: FxHashSet<usize>,
     pub returnable_cursor_aliases: FxHashMap<u32, Option<usize>>,
     pub mutations: FxHashMap<usize, fields::Fields>,
+    pub cursor_flow: cursor_loop::CursorFlow,
     pub setters: FxHashMap<usize, Request>,
     pub timers: crate::ts::delay::Timers,
     pub calls: FxHashMap<usize, Response>,

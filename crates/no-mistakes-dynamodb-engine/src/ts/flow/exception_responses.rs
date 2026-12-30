@@ -73,15 +73,27 @@ impl FlowIndex {
                 .body
                 .last()
                 .is_some_and(|statement| self.leaves_cursor_case(statement)))
-        .then(|| self.expression_state());
+        .then(|| {
+            let mut state = self.expression_state();
+            if finalizer_overrides {
+                state.live = true;
+            }
+            state
+        });
         let protected_completes = finalizer_overrides
             || !stmt
                 .block
                 .body
                 .last()
                 .is_some_and(|statement| self.ends_normal_completion(statement));
-        let outgoing =
-            self.join_expression_states(protected_completes.then(|| normal.clone()), caught);
+        let protected = protected_completes.then(|| {
+            let mut state = normal.clone();
+            if finalizer_overrides {
+                state.live = true;
+            }
+            state
+        });
+        let outgoing = self.join_expression_states(protected, caught);
         self.install_expression_state(outgoing.unwrap_or(normal));
     }
     fn ends_normal_completion(&self, statement: &Statement<'_>) -> bool {

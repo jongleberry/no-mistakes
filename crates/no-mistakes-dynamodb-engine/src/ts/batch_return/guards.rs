@@ -88,7 +88,7 @@ impl FlowIndex {
     fn leftovers_test(&self, test: &Expression<'_>) -> Option<(LeftoversSource, bool)> {
         use oxc_syntax::operator::BinaryOperator::{StrictEquality, StrictInequality};
         let test = unwrap_ast(test);
-        if let Some((call, present)) = self.presence_test(test) {
+        if let Some((call, present)) = self.carried_presence_test(test) {
             return Some((LeftoversSource::Cursor(call), !present));
         }
         let (value, on_true) = match test {

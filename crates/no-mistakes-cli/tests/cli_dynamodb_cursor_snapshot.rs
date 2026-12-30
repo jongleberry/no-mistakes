@@ -200,3 +200,155 @@ fn dynamodb_helper_exit_matrix() {
         },
     );
 }
+
+#[test]
+fn dynamodb_helper_loop_matrix() {
+    let root = fixture("helper-loops");
+    let policies = ["report", "advise", "ignore"];
+    let cases = policies.map(|policy| (policy, root.clone(), root.join(format!("{policy}.yml"))));
+    let accepted_direct = [
+        "doWhile",
+        "whileTrue",
+        "asyncGen",
+        "whileTrueAssignFirst",
+        "whileTrueReturn",
+        "forEver",
+        "whileKeyStart",
+        "destructuredDoWhile",
+        "ifElseKey",
+        "asyncGenWhileTrue",
+        "forUpdateKey",
+        "keyGuardTernary",
+        "keyCoalesceArg",
+        "forOfItems",
+        "continueAfterAssign",
+        "tryFinallyAssign",
+    ];
+    let accepted_options = ["doWhile", "whileTrue", "asyncGen", "constOpts"];
+    let shared_drops = [
+        "doWhileLogOnly",
+        "doWhileBreakFirst",
+        "doWhileNeverPassed",
+        "doWhileSomeAssign",
+        "doWhileSomeArg",
+        "whileTrueLogOnly",
+        "whileTrueBreakFirst",
+        "whileTrueNeverPassed",
+        "whileTrueSomeAssign",
+        "whileTrueSomeArg",
+        "asyncGenLogOnly",
+        "asyncGenBreakFirst",
+        "asyncGenNeverPassed",
+        "asyncGenSomeAssign",
+        "asyncGenSomeArg",
+    ];
+    let extra_drops_direct = [
+        "earlyBreak",
+        "continueSkip",
+        "preBreak",
+        "clobber",
+        "guardedStop",
+        "capturedWrite",
+        "deletedKey",
+        "caughtContinue",
+        "conditionalCall",
+        "itemsLengthBreak",
+        "evalPresent",
+    ];
+    let extra_drops_options = ["overwritten", "spread", "mutateConstOpts"];
+    crate::check_json_snapshot::assert_saved_fixture_checked(
+        "dynamodb_helper_loop_matrix",
+        &cases,
+        &[],
+        false,
+        &[],
+        &mut |reports| {
+            for policy in policies {
+                let result = &mut reports[policy];
+                assert_eq!(result["exitCode"], 1);
+                let mut loop_advice = 0;
+                let mut retry_findings = 0;
+                let mut outcomes = std::collections::BTreeMap::new();
+                for category in ["rules", "advisories"] {
+                    for finding in result["report"][category].as_array().unwrap() {
+                        if finding["target"] == "per-row-read" {
+                            assert_eq!(category, "advisories");
+                            loop_advice += 1;
+                            continue;
+                        }
+                        let line = finding["sourceLine"].as_str().unwrap();
+                        let (_, site) = line.split_once("// ").unwrap();
+                        let target = finding["target"].as_str().unwrap();
+                        if target == "unbounded-retry-loop" {
+                            assert_eq!(site, "caughtContinue Direct");
+                            assert_eq!(category, "rules");
+                            retry_findings += 1;
+                            continue;
+                        }
+                        assert!(
+                            outcomes
+                                .insert(site.to_owned(), format!("{category}/{target}"))
+                                .is_none(),
+                            "duplicate finding at {site} ({policy})"
+                        );
+                    }
+                }
+                assert_eq!(retry_findings, 1, "{policy}");
+                // caughtContinue Direct is flagged as a retry loop, so it does
+                // not also emit per-row-read advice.
+                let expected_advice = accepted_direct.len()
+                    + accepted_options.len()
+                    + 1
+                    + shared_drops.len() * 2
+                    + extra_drops_direct.len()
+                    + extra_drops_options.len()
+                    - 1;
+                assert_eq!(loop_advice, expected_advice, "{policy}");
+                let mut expected = std::collections::BTreeMap::new();
+                expected.insert(
+                    "directLoop Direct".to_owned(),
+                    "rules/unbounded-paginator".to_owned(),
+                );
+                for form in shared_drops {
+                    for style in ["Direct", "Options"] {
+                        expected.insert(
+                            format!("{form} {style}"),
+                            "rules/dropped-continuation-token".to_owned(),
+                        );
+                    }
+                }
+                for form in extra_drops_direct {
+                    expected.insert(
+                        format!("{form} Direct"),
+                        "rules/dropped-continuation-token".to_owned(),
+                    );
+                }
+                for form in extra_drops_options {
+                    expected.insert(
+                        format!("{form} Options"),
+                        "rules/dropped-continuation-token".to_owned(),
+                    );
+                }
+                if policy != "ignore" {
+                    let category = if policy == "report" {
+                        "rules"
+                    } else {
+                        "advisories"
+                    };
+                    for form in accepted_direct {
+                        expected
+                            .insert(format!("{form} Direct"), format!("{category}/unanalyzable"));
+                    }
+                    for form in accepted_options {
+                        expected.insert(
+                            format!("{form} Options"),
+                            format!("{category}/unanalyzable"),
+                        );
+                    }
+                }
+                assert_eq!(outcomes, expected, "{policy}");
+                *result = serde_json::json!(outcomes);
+            }
+        },
+    );
+}

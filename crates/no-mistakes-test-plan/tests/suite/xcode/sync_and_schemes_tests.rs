@@ -1,8 +1,8 @@
-use super::tests::{fixture_root, plan_args};
-use super::{collect_xcode_packages, pbxproj, resolve};
-use crate::codebase::ts_source::{discover_files_from_visible, VisiblePathSnapshot};
-use crate::config::v2::schema::{XcodeConfig, XcodeContainerConfig};
-use crate::swift_api;
+use super::{fixture_root, plan_args};
+use no_mistakes_core::codebase::swift::xcode::{collect_xcode_packages, pbxproj, resolve};
+use no_mistakes_core::codebase::ts_source::{discover_files_from_visible, VisiblePathSnapshot};
+use no_mistakes_core::config::v2::schema::{XcodeConfig, XcodeContainerConfig};
+use no_mistakes_core::swift_api;
 use std::path::PathBuf;
 
 #[test]
@@ -39,9 +39,11 @@ fn unowned_sync_exceptions_phase_exceptions_and_variant_groups_assign_target_mem
         "{localized_targets:?}"
     );
 
-    let helper_plan =
-        crate::tests::plan::generate_plan(&plan_args(&root, "ios/UnitTests/Helper.swift"))
-            .expect("generate plan for shared sync helper");
+    let helper_plan = no_mistakes_core::tests::plan::generate_plan(&plan_args(
+        &root,
+        "ios/UnitTests/Helper.swift",
+    ))
+    .expect("generate plan for shared sync helper");
     let planned_targets: Vec<&str> = helper_plan
         .execution_targets
         .iter()
@@ -94,8 +96,9 @@ fn workspace_resolves_member_project_shared_scheme_and_diagnoses_edge_cases() {
         "xcodebuild test -workspace 'ios/Suite.xcworkspace' -scheme 'AppShared' '-only-testing:EngineTests'"
     );
 
-    let plan = crate::tests::plan::detailed_plan(&plan_args(&root, "ios/Sources/Engine.swift"))
-        .expect("generate plan for workspace member scheme");
+    let plan =
+        no_mistakes_core::tests::plan::detailed_plan(&plan_args(&root, "ios/Sources/Engine.swift"))
+            .expect("generate plan for workspace member scheme");
     assert!(plan.warnings.is_empty(), "{:?}", plan.warnings);
     assert_eq!(
         plan.execution_targets[0].runner_args,

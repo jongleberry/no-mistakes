@@ -1,15 +1,16 @@
-use super::collect_xcode_packages;
-use super::tests::{fixture_root, plan_args};
-use crate::codebase::swift::collect_swift_facts_with_config;
-use crate::codebase::ts_source::{discover_files_from_visible, VisiblePathSnapshot};
-use crate::config::v2::load_v2_config_from_visible;
-use crate::swift_api;
+use super::{fixture_root, plan_args};
+use no_mistakes_core::codebase::swift::collect_swift_facts_with_config;
+use no_mistakes_core::codebase::swift::xcode::collect_xcode_packages;
+use no_mistakes_core::codebase::ts_source::{discover_files_from_visible, VisiblePathSnapshot};
+use no_mistakes_core::config::v2::load_v2_config_from_visible;
+use no_mistakes_core::swift_api;
 
 #[test]
 fn inferred_test_plan_is_used_in_execution_targets_and_discovery() {
     let root = fixture_root("swift-xcode-inferred-plan");
-    let plan = crate::tests::plan::detailed_plan(&plan_args(&root, "ios/Sources/Router.swift"))
-        .expect("generate inferred-plan test plan");
+    let plan =
+        no_mistakes_core::tests::plan::detailed_plan(&plan_args(&root, "ios/Sources/Router.swift"))
+            .expect("generate inferred-plan test plan");
 
     let selected: Vec<&str> = plan
         .selected_tests
@@ -34,10 +35,10 @@ fn inferred_test_plan_is_used_in_execution_targets_and_discovery() {
     let snapshot = VisiblePathSnapshot::new(&root);
     let visible = snapshot.paths_for(&root);
     let config = load_v2_config_from_visible(&root, None, &visible).expect("load config");
-    let discovered = crate::codebase::test_discovery::discover_tests(
+    let discovered = no_mistakes_core::codebase::test_discovery::discover_tests(
         &root,
         &config,
-        crate::codebase::test_discovery::TestRunner::Swift,
+        no_mistakes_core::codebase::test_discovery::TestRunner::Swift,
     )
     .expect("discover tests");
     let smoke_targets = discovered
@@ -96,7 +97,7 @@ fn direct_xcode_project_loads_referenced_local_swift_package() {
     assert!(target_names.contains(&"AppTests"), "{targets:?}");
     assert!(target_names.contains(&"CoreKitTests"), "{targets:?}");
 
-    let plan = crate::tests::plan::detailed_plan(&plan_args(
+    let plan = no_mistakes_core::tests::plan::detailed_plan(&plan_args(
         &root,
         "Packages/CoreKit/Sources/CoreKit/Token.swift",
     ))
@@ -135,8 +136,11 @@ fn sibling_xcode_projects_preserve_cross_project_dependencies() {
     assert_eq!(targets[0].target, "AppTests");
     assert_eq!(targets[0].package, "ios/App.xcodeproj");
 
-    let plan = crate::tests::plan::detailed_plan(&plan_args(&root, "ios/CoreSources/Engine.swift"))
-        .expect("generate plan for sibling project edit");
+    let plan = no_mistakes_core::tests::plan::detailed_plan(&plan_args(
+        &root,
+        "ios/CoreSources/Engine.swift",
+    ))
+    .expect("generate plan for sibling project edit");
     let selected: Vec<&str> = plan
         .selected_tests
         .iter()
@@ -180,8 +184,9 @@ fn external_sync_root_files_are_analyzed_with_exclusions_preserved() {
     assert_eq!(targets[0].target, "AppTests");
     assert!(report.test_targets("Shared/Ignored.swift").is_empty());
 
-    let helper_plan = crate::tests::plan::detailed_plan(&plan_args(&root, "Shared/Helper.swift"))
-        .expect("generate plan for external sync root file");
+    let helper_plan =
+        no_mistakes_core::tests::plan::detailed_plan(&plan_args(&root, "Shared/Helper.swift"))
+            .expect("generate plan for external sync root file");
     let selected: Vec<&str> = helper_plan
         .selected_tests
         .iter()
@@ -189,7 +194,8 @@ fn external_sync_root_files_are_analyzed_with_exclusions_preserved() {
         .collect();
     assert_eq!(selected, vec!["ios/Tests/AppTests.swift"]);
 
-    let ignored_plan = crate::tests::plan::detailed_plan(&plan_args(&root, "Shared/Ignored.swift"))
-        .expect("generate plan for excluded external sync root file");
+    let ignored_plan =
+        no_mistakes_core::tests::plan::detailed_plan(&plan_args(&root, "Shared/Ignored.swift"))
+            .expect("generate plan for excluded external sync root file");
     assert!(ignored_plan.selected_tests.is_empty(), "{ignored_plan:?}");
 }

@@ -1,8 +1,8 @@
-use super::collect_xcode_packages;
-use super::tests::{fixture_root, plan_args};
-use crate::codebase::ts_source::{discover_files_from_visible, VisiblePathSnapshot};
-use crate::config::v2::schema::{XcodeConfig, XcodeContainerConfig};
-use crate::swift_api;
+use super::{fixture_root, plan_args};
+use no_mistakes_core::codebase::swift::xcode::collect_xcode_packages;
+use no_mistakes_core::codebase::ts_source::{discover_files_from_visible, VisiblePathSnapshot};
+use no_mistakes_core::config::v2::schema::{XcodeConfig, XcodeContainerConfig};
+use no_mistakes_core::swift_api;
 
 #[test]
 fn plan_without_container_path_infers_when_unambiguous_and_warns_otherwise() {
@@ -18,8 +18,9 @@ fn plan_without_container_path_infers_when_unambiguous_and_warns_otherwise() {
         "xcodebuild test -project 'ios/App.xcodeproj' -scheme 'App' -testPlan 'NoContainer' '-only-testing:FastTests'"
     );
 
-    let plan = crate::tests::plan::generate_plan(&plan_args(&root, "ios/Sources/Router.swift"))
-        .expect("generate plan for no-container inferred plan");
+    let plan =
+        no_mistakes_core::tests::plan::generate_plan(&plan_args(&root, "ios/Sources/Router.swift"))
+            .expect("generate plan for no-container inferred plan");
     assert_eq!(plan.selected_tests.len(), 1);
     assert_eq!(
         plan.selected_tests[0].test_file,

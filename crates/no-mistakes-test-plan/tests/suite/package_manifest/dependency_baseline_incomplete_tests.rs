@@ -1,6 +1,6 @@
 // no-mistakes-disable-file test-correspondence: exercises package manifest handling through tests plan
-use crate::test_support::{git_commit_all, git_init, materialize_saved_fixture};
-use crate::tests::{PlanArgs, PlanIncompletenessKind, TestFramework};
+use no_mistakes_core::test_support::{git_commit_all, git_init, materialize_saved_fixture};
+use no_mistakes_core::tests::{PlanArgs, PlanIncompletenessKind, TestFramework};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
@@ -21,8 +21,8 @@ fn upgraded_fixture() -> (tempfile::TempDir, PathBuf) {
     (fixture, root)
 }
 
-fn plan(root: &Path, base: Option<&str>) -> crate::tests::TestPlan {
-    crate::tests::plan::detailed_plan(&PlanArgs {
+fn plan(root: &Path, base: Option<&str>) -> no_mistakes_core::tests::TestPlan {
+    no_mistakes_core::tests::plan::detailed_plan(&PlanArgs {
         framework: Some(TestFramework::Vitest),
         root: root.to_path_buf(),
         config: None,
@@ -59,7 +59,7 @@ fn plan(root: &Path, base: Option<&str>) -> crate::tests::TestPlan {
     .unwrap()
 }
 
-fn selected_files(plan: &crate::tests::TestPlan) -> BTreeSet<&str> {
+fn selected_files(plan: &no_mistakes_core::tests::TestPlan) -> BTreeSet<&str> {
     plan.selected_tests
         .iter()
         .map(|test| test.test_file.as_str())

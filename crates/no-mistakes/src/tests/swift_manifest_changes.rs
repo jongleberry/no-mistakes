@@ -10,18 +10,18 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 #[derive(Clone, Default)]
-pub(crate) struct SwiftManifestAnalysis {
+pub struct SwiftManifestAnalysis {
     pub(crate) seeds: Vec<PathBuf>,
     pub(crate) warnings: Vec<Warning>,
-    pub(crate) fallback_triggered: bool,
+    pub fallback_triggered: bool,
     handled_files: HashSet<PathBuf>,
     dependency_only_files: HashSet<PathBuf>,
 }
 impl SwiftManifestAnalysis {
-    pub(crate) fn handles(&self, path: &Path) -> bool {
+    pub fn handles(&self, path: &Path) -> bool {
         self.handled_files.contains(path)
     }
-    pub(crate) fn dependency_only_files(&self) -> &HashSet<PathBuf> {
+    pub fn dependency_only_files(&self) -> &HashSet<PathBuf> {
         &self.dependency_only_files
     }
 }
@@ -107,7 +107,3 @@ fn warning(analysis: &mut SwiftManifestAnalysis, r#type: &str, message: String, 
     });
     analysis.fallback_triggered = true;
 }
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-#[path = "swift_manifest_changes_tests.rs"]
-mod tests;

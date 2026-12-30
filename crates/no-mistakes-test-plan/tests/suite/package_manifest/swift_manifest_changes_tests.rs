@@ -1,6 +1,6 @@
-use super::*;
-use crate::test_support::{git_commit_all, git_init, materialize_saved_fixture};
-use crate::tests::{PlanArgs, TestFramework};
+use no_mistakes_core::test_support::{git_commit_all, git_init, materialize_saved_fixture};
+use no_mistakes_core::tests::{PlanArgs, TestFramework};
+use std::path::{Path, PathBuf};
 
 fn plan_args(root: &Path, changed: PathBuf, base: Option<&str>, fallback: bool) -> PlanArgs {
     PlanArgs {
@@ -41,7 +41,7 @@ fn fixture() -> tempfile::TempDir {
     materialize_saved_fixture(&source)
 }
 
-fn changed_plan(change: &str, target: &str, fallback: bool) -> crate::tests::TestPlan {
+fn changed_plan(change: &str, target: &str, fallback: bool) -> no_mistakes_core::tests::TestPlan {
     changed_plan_in(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../fixtures/test-plan/swift-resolved-plan/fixture"),
@@ -56,17 +56,22 @@ fn changed_plan_in(
     change: &str,
     target: &str,
     fallback: bool,
-) -> crate::tests::TestPlan {
+) -> no_mistakes_core::tests::TestPlan {
     let fixture = materialize_saved_fixture(source);
     let root = fixture.path().canonicalize().unwrap();
     git_init(&root);
     git_commit_all(&root, "base");
     std::fs::copy(root.join("changes").join(change), root.join(target)).unwrap();
-    crate::tests::plan::detailed_plan(&plan_args(&root, root.join(target), Some("HEAD"), fallback))
-        .unwrap()
+    no_mistakes_core::tests::plan::detailed_plan(&plan_args(
+        &root,
+        root.join(target),
+        Some("HEAD"),
+        fallback,
+    ))
+    .unwrap()
 }
 
-fn dependency_group(plan: &crate::tests::TestPlan) -> &[String] {
+fn dependency_group(plan: &no_mistakes_core::tests::TestPlan) -> &[String] {
     &plan
         .groups
         .iter()
@@ -75,7 +80,7 @@ fn dependency_group(plan: &crate::tests::TestPlan) -> &[String] {
         .selected
 }
 
-fn sample_group(plan: &crate::tests::TestPlan) -> &[String] {
+fn sample_group(plan: &no_mistakes_core::tests::TestPlan) -> &[String] {
     &plan
         .groups
         .iter()
@@ -193,7 +198,7 @@ fn unsupported_dynamic_keeps_causal_selection_and_missing_baseline_honors_fallba
         let root = fixture.path().canonicalize().unwrap();
         git_init(&root);
         git_commit_all(&root, "base");
-        let missing = crate::tests::plan::detailed_plan(&plan_args(
+        let missing = no_mistakes_core::tests::plan::detailed_plan(&plan_args(
             &root,
             root.join("swift-clients/core/Package.swift"),
             None,
@@ -279,7 +284,9 @@ fn swift_plan_names_missing_and_incompatible_packages_and_keeps_valid_tests() {
     let fixture = materialize_saved_fixture(&source);
     let root = fixture.path().canonicalize().unwrap();
     let changed = root.join("garden/Sources/Garden/Seed.swift");
-    let plan = crate::tests::plan::detailed_plan(&plan_args(&root, changed, None, false)).unwrap();
+    let plan =
+        no_mistakes_core::tests::plan::detailed_plan(&plan_args(&root, changed, None, false))
+            .unwrap();
     let missing: Vec<_> = plan
         .warnings
         .iter()

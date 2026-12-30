@@ -38,7 +38,7 @@ fn extend_stars<'a>(
     pending: &mut Vec<&'a Path>,
 ) -> bool {
     let mut complete = true;
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     STAR_EDGES.set(STAR_EDGES.get() + sources.len());
     for source in sources {
         if let Some(target) = graph.resolved_import_file(file, source) {
@@ -111,7 +111,7 @@ fn reaches_namespace<'a>(
     origins: &BTreeMap<&Path, Binding>,
     parents: &HashMap<&Path, Vec<&'a Path>>,
 ) -> bool {
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     WALKS.set(WALKS.get() + 1);
     let mut pending = vec![origin];
     let mut seen = HashSet::new();
@@ -133,11 +133,24 @@ fn reaches_namespace<'a>(
     false
 }
 
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 thread_local! {
     static WALKS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     static STAR_EDGES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
-#[cfg(test)]
-mod tests;
+#[cfg(any(test, feature = "test-support"))]
+pub fn reset_walk_counters() {
+    WALKS.set(0);
+    STAR_EDGES.set(0);
+}
+
+#[cfg(any(test, feature = "test-support"))]
+pub fn walk_count() -> usize {
+    WALKS.get()
+}
+
+#[cfg(any(test, feature = "test-support"))]
+pub fn star_edge_count() -> usize {
+    STAR_EDGES.get()
+}

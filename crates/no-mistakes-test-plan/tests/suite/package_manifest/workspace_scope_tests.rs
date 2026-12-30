@@ -1,11 +1,11 @@
 // no-mistakes-disable-file test-correspondence: exercises package manifest handling through tests plan
-use crate::tests::{PlanArgs, TestFramework};
+use no_mistakes_core::tests::{PlanArgs, TestFramework};
 use std::path::PathBuf;
 
 fn package_manifest_plan_fixture() -> tempfile::TempDir {
     let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/test-plan/package-manifest-plan/fixture");
-    crate::test_support::materialize_saved_fixture(&source)
+    no_mistakes_core::test_support::materialize_saved_fixture(&source)
 }
 
 fn workspace_plan_args(
@@ -50,10 +50,10 @@ fn workspace_plan_for(
     root: &std::path::Path,
     from_git_diff: &str,
     fallback: bool,
-) -> crate::tests::TestPlan {
+) -> no_mistakes_core::tests::TestPlan {
     let mut args = workspace_plan_args(framework, root, fallback);
     args.from_git_diff = Some(from_git_diff.to_string());
-    crate::tests::plan::detailed_plan(&args).unwrap()
+    no_mistakes_core::tests::plan::detailed_plan(&args).unwrap()
 }
 
 fn workspace_plan_with(
@@ -64,21 +64,21 @@ fn workspace_plan_with(
     changed_file: Vec<PathBuf>,
     diff: Option<PathBuf>,
     fallback: bool,
-) -> crate::tests::TestPlan {
+) -> no_mistakes_core::tests::TestPlan {
     let mut args = workspace_plan_args(Some(TestFramework::Vitest), root, fallback);
     args.base = base.map(str::to_string);
     args.head = head.map(str::to_string);
     args.from_git_diff = from_git_diff.map(str::to_string);
     args.changed_file = changed_file;
     args.diff = diff;
-    crate::tests::plan::detailed_plan(&args).unwrap()
+    no_mistakes_core::tests::plan::detailed_plan(&args).unwrap()
 }
 
 fn workspace_plan(
     root: &std::path::Path,
     manifest: PathBuf,
     fallback: bool,
-) -> crate::tests::TestPlan {
+) -> no_mistakes_core::tests::TestPlan {
     workspace_plan_with(
         root,
         Some("HEAD"),
@@ -94,14 +94,14 @@ fn workspace_plan(
 fn nested_non_workspace_manifest_remains_available_to_broad_triggers() {
     let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/test-plan/package-manifest-workspace-scope/fixture");
-    let fixture = crate::test_support::materialize_saved_fixture(&source);
+    let fixture = no_mistakes_core::test_support::materialize_saved_fixture(&source);
     let root = fixture.path().canonicalize().unwrap();
     let manifest = root.join("examples/tool/package.json");
-    crate::test_support::git_init(&root);
-    crate::test_support::git_commit_all(&root, "base");
+    no_mistakes_core::test_support::git_init(&root);
+    no_mistakes_core::test_support::git_commit_all(&root, "base");
     std::fs::copy(root.join("changes/tool-package.json"), &manifest).unwrap();
 
-    let plan = crate::tests::plan::generate_plan(&PlanArgs {
+    let plan = no_mistakes_core::tests::plan::generate_plan(&PlanArgs {
         framework: Some(TestFramework::Vitest),
         root: root.clone(),
         base: Some("HEAD".to_string()),
@@ -144,12 +144,12 @@ fn nested_non_workspace_manifest_remains_available_to_broad_triggers() {
 fn deleted_and_added_workspace_manifests_do_not_warn_missing_baseline() {
     let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/test-plan/package-manifest-added-deleted/fixture");
-    let deleted_fixture = crate::test_support::materialize_saved_fixture(&source);
+    let deleted_fixture = no_mistakes_core::test_support::materialize_saved_fixture(&source);
     let deleted_root = deleted_fixture.path().canonicalize().unwrap();
-    crate::test_support::git_init(&deleted_root);
-    crate::test_support::git_commit_all(&deleted_root, "base");
+    no_mistakes_core::test_support::git_init(&deleted_root);
+    no_mistakes_core::test_support::git_commit_all(&deleted_root, "base");
     std::fs::remove_file(deleted_root.join("packages/removed/package.json")).unwrap();
-    crate::test_support::git_commit_all(&deleted_root, "head");
+    no_mistakes_core::test_support::git_commit_all(&deleted_root, "head");
 
     let deleted_plan = workspace_plan_with(
         &deleted_root,
@@ -224,16 +224,16 @@ fn deleted_and_added_workspace_manifests_do_not_warn_missing_baseline() {
         .iter()
         .any(|warning| warning.r#type == "package-manifest-no-baseline"));
 
-    let added_fixture = crate::test_support::materialize_saved_fixture(&source);
+    let added_fixture = no_mistakes_core::test_support::materialize_saved_fixture(&source);
     let added_root = added_fixture.path().canonicalize().unwrap();
-    crate::test_support::git_init(&added_root);
-    crate::test_support::git_commit_all(&added_root, "base");
+    no_mistakes_core::test_support::git_init(&added_root);
+    no_mistakes_core::test_support::git_commit_all(&added_root, "base");
     std::fs::copy(
         added_root.join("changes/added-package.json"),
         added_root.join("packages/added/package.json"),
     )
     .unwrap();
-    crate::test_support::git_commit_all(&added_root, "head");
+    no_mistakes_core::test_support::git_commit_all(&added_root, "head");
 
     let added_plan = workspace_plan_with(
         &added_root,
@@ -289,7 +289,7 @@ fn deleted_and_added_workspace_manifests_do_not_warn_missing_baseline() {
     let mut changes_args = workspace_plan_args(Some(TestFramework::Vitest), &added_root, false);
     changes_args.from_git_diff = Some("HEAD~1...HEAD".to_string());
     changes_args.changes = Some(added_root.join("changes/changes-report.json"));
-    let changes_plan = crate::tests::plan::detailed_plan(&changes_args).unwrap();
+    let changes_plan = no_mistakes_core::tests::plan::detailed_plan(&changes_args).unwrap();
     assert!(!changes_plan.fallback_triggered, "{changes_plan:#?}");
     assert!(changes_plan.selected_tests.is_empty(), "{changes_plan:#?}");
     assert!(
@@ -306,8 +306,8 @@ fn normalized_workspace_glob_scopes_a_deleted_manifest() {
     let fixture = package_manifest_plan_fixture();
     let root = fixture.path().canonicalize().unwrap();
     let manifest = root.join("workspaces/a/package.json");
-    crate::test_support::git_init(&root);
-    crate::test_support::git_commit_all(&root, "base");
+    no_mistakes_core::test_support::git_init(&root);
+    no_mistakes_core::test_support::git_commit_all(&root, "base");
     std::fs::copy(
         root.join("changes/pnpm-workspace-dot-path.yaml"),
         root.join("pnpm-workspace.yaml"),
@@ -328,8 +328,8 @@ fn malformed_workspace_manifest_warns_and_obeys_fallback_policy() {
         let fixture = package_manifest_plan_fixture();
         let root = fixture.path().canonicalize().unwrap();
         let manifest = root.join("workspaces/a/package.json");
-        crate::test_support::git_init(&root);
-        crate::test_support::git_commit_all(&root, "base");
+        no_mistakes_core::test_support::git_init(&root);
+        no_mistakes_core::test_support::git_commit_all(&root, "base");
         std::fs::copy(root.join("changes/workspace-a-malformed.json"), &manifest).unwrap();
 
         let plan = workspace_plan(&root, manifest, fallback);
@@ -345,10 +345,10 @@ fn malformed_workspace_manifest_warns_and_obeys_fallback_policy() {
 fn invalid_utf8_workspace_manifest_reports_missing_baseline_and_incomplete() {
     let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/test-plan/package-manifest-added-deleted/fixture");
-    let fixture = crate::test_support::materialize_saved_fixture(&source);
+    let fixture = no_mistakes_core::test_support::materialize_saved_fixture(&source);
     let root = fixture.path().canonicalize().unwrap();
-    crate::test_support::git_init(&root);
-    crate::test_support::git_commit_all(&root, "base");
+    no_mistakes_core::test_support::git_init(&root);
+    no_mistakes_core::test_support::git_commit_all(&root, "base");
 
     let manifest = root.join("packages/added/package.json");
     std::fs::copy(root.join("changes/invalid-utf8-package.json"), &manifest).unwrap();
@@ -366,7 +366,7 @@ fn invalid_utf8_workspace_manifest_reports_missing_baseline_and_incomplete() {
         "dependency-baseline-missing"
     );
 
-    crate::test_support::git_commit_all(&root, "invalid-head");
+    no_mistakes_core::test_support::git_commit_all(&root, "invalid-head");
     let committed_head_plan = workspace_plan_with(
         &root,
         None,
@@ -389,7 +389,7 @@ fn invalid_utf8_workspace_manifest_reports_missing_baseline_and_incomplete() {
     );
 
     std::fs::copy(root.join("changes/added-package.json"), &manifest).unwrap();
-    crate::test_support::git_commit_all(&root, "valid-head");
+    no_mistakes_core::test_support::git_commit_all(&root, "valid-head");
     let committed_base_plan = workspace_plan_with(
         &root,
         None,
@@ -416,10 +416,10 @@ fn invalid_utf8_workspace_manifest_reports_missing_baseline_and_incomplete() {
 fn deleted_workspace_manifest_replaced_by_regular_file_is_treated_as_absent() {
     let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/test-plan/package-manifest-added-deleted/fixture");
-    let fixture = crate::test_support::materialize_saved_fixture(&source);
+    let fixture = no_mistakes_core::test_support::materialize_saved_fixture(&source);
     let root = fixture.path().canonicalize().unwrap();
-    crate::test_support::git_init(&root);
-    crate::test_support::git_commit_all(&root, "base");
+    no_mistakes_core::test_support::git_init(&root);
+    no_mistakes_core::test_support::git_commit_all(&root, "base");
 
     std::fs::remove_dir_all(root.join("packages/removed")).unwrap();
     std::fs::copy(
@@ -450,10 +450,10 @@ fn deleted_workspace_manifest_replaced_by_regular_file_is_treated_as_absent() {
 fn missing_blob_at_valid_ref_reports_missing_baseline_and_incomplete() {
     let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/test-plan/package-manifest-added-deleted/fixture");
-    let fixture = crate::test_support::materialize_saved_fixture(&source);
+    let fixture = no_mistakes_core::test_support::materialize_saved_fixture(&source);
     let root = fixture.path().canonicalize().unwrap();
-    crate::test_support::git_init(&root);
-    crate::test_support::git_commit_all(&root, "base");
+    no_mistakes_core::test_support::git_init(&root);
+    no_mistakes_core::test_support::git_commit_all(&root, "base");
 
     let oid_output = std::process::Command::new("git")
         .args(["rev-parse", "HEAD:packages/removed/package.json"])
@@ -467,7 +467,7 @@ fn missing_blob_at_valid_ref_reports_missing_baseline_and_incomplete() {
         .to_string();
 
     std::fs::remove_file(root.join("packages/removed/package.json")).unwrap();
-    crate::test_support::git_commit_all(&root, "head");
+    no_mistakes_core::test_support::git_commit_all(&root, "head");
     std::fs::remove_file(
         root.join(".git")
             .join("objects")

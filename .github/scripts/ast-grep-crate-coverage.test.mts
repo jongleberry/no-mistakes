@@ -27,9 +27,13 @@ const WORKSPACE_WIDE_RULES: ReadonlyArray<{
   },
 ];
 
-// Production modules that live under a `src/tests/` directory must not be
-// hidden by test-directory ignore globs.
-const PRODUCTION_TESTS_PROBES = ["crates/no-mistakes/src/tests/plan.rs"];
+// Production modules that live under a `src/tests/` directory or start with
+// `tests_` must not be hidden by test-file ignore globs.
+const PRODUCTION_TESTS_PROBES = [
+  "crates/no-mistakes/src/tests/plan.rs",
+  "crates/no-mistakes-playwright/src/analysis/tests_report.rs",
+  "crates/no-mistakes-config/src/v2/schema/tests_config.rs",
+];
 
 function globToRegExp(glob: string): RegExp {
   let out = "^";

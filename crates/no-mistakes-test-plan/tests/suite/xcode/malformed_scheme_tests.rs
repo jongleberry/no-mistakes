@@ -1,8 +1,8 @@
-use super::collect_xcode_packages;
-use super::tests::{fixture_root, plan_args};
-use crate::codebase::ts_source::{discover_files_from_visible, VisiblePathSnapshot};
-use crate::config::v2::schema::{XcodeConfig, XcodeContainerConfig};
-use crate::swift_api;
+use super::{fixture_root, plan_args};
+use no_mistakes_core::codebase::swift::xcode::collect_xcode_packages;
+use no_mistakes_core::codebase::ts_source::{discover_files_from_visible, VisiblePathSnapshot};
+use no_mistakes_core::config::v2::schema::{XcodeConfig, XcodeContainerConfig};
+use no_mistakes_core::swift_api;
 
 #[test]
 fn malformed_and_unreadable_shared_schemes_report_swift_xcode_incomplete() {
@@ -20,8 +20,9 @@ fn malformed_and_unreadable_shared_schemes_report_swift_xcode_incomplete() {
     // Tests remain selected even when the scheme XML is malformed.
     assert_eq!(report.test_targets("ios/Sources/Engine.swift").len(), 1);
 
-    let plan = crate::tests::plan::detailed_plan(&plan_args(&root, "ios/Sources/Engine.swift"))
-        .expect("generate plan for malformed scheme");
+    let plan =
+        no_mistakes_core::tests::plan::detailed_plan(&plan_args(&root, "ios/Sources/Engine.swift"))
+            .expect("generate plan for malformed scheme");
     assert_eq!(plan.selected_tests.len(), 1);
     assert!(plan.warnings.iter().any(|w| {
         w.r#type == "swift-xcode-incomplete"

@@ -7,7 +7,7 @@ use no_mistakes::codebase::ts_source::{
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
-mod binding;
+pub mod binding;
 mod namespace;
 use binding::{module_may_expose_reader, reads_asset, ReadBinding};
 use namespace::uncertain_namespace;

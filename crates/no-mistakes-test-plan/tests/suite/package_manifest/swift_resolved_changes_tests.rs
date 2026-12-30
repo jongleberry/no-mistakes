@@ -1,6 +1,6 @@
-use super::*;
-use crate::test_support::{git_commit_all, git_init, materialize_saved_fixture};
-use crate::tests::{PlanArgs, TestFramework};
+use no_mistakes_core::test_support::{git_commit_all, git_init, materialize_saved_fixture};
+use no_mistakes_core::tests::{PlanArgs, TestFramework};
+use std::path::{Path, PathBuf};
 
 fn plan_args(root: &Path, changed: PathBuf, base: Option<&str>, fallback: bool) -> PlanArgs {
     PlanArgs {
@@ -41,17 +41,22 @@ fn fixture() -> tempfile::TempDir {
     materialize_saved_fixture(&source)
 }
 
-fn changed_plan(change: &str, target: &str, fallback: bool) -> crate::tests::TestPlan {
+fn changed_plan(change: &str, target: &str, fallback: bool) -> no_mistakes_core::tests::TestPlan {
     let fixture = fixture();
     let root = fixture.path().canonicalize().unwrap();
     git_init(&root);
     git_commit_all(&root, "base");
     std::fs::copy(root.join("changes").join(change), root.join(target)).unwrap();
-    crate::tests::plan::detailed_plan(&plan_args(&root, root.join(target), Some("HEAD"), fallback))
-        .unwrap()
+    no_mistakes_core::tests::plan::detailed_plan(&plan_args(
+        &root,
+        root.join(target),
+        Some("HEAD"),
+        fallback,
+    ))
+    .unwrap()
 }
 
-fn dependency_group(plan: &crate::tests::TestPlan) -> &[String] {
+fn dependency_group(plan: &no_mistakes_core::tests::TestPlan) -> &[String] {
     &plan
         .groups
         .iter()
@@ -60,7 +65,7 @@ fn dependency_group(plan: &crate::tests::TestPlan) -> &[String] {
         .selected
 }
 
-fn sample_group(plan: &crate::tests::TestPlan) -> &[String] {
+fn sample_group(plan: &no_mistakes_core::tests::TestPlan) -> &[String] {
     &plan
         .groups
         .iter()
@@ -69,7 +74,7 @@ fn sample_group(plan: &crate::tests::TestPlan) -> &[String] {
         .selected
 }
 
-fn assert_dependency_causality(plan: &crate::tests::TestPlan, changed_file: &str) {
+fn assert_dependency_causality(plan: &no_mistakes_core::tests::TestPlan, changed_file: &str) {
     for selected in dependency_group(plan) {
         let test = plan
             .selected_tests
@@ -187,7 +192,7 @@ fn plain_plan_untraceable_resolved_pin_obeys_global_fallback_policy() {
         std::fs::copy(root.join("changes/orphan-changed.json"), &changed).unwrap();
         let mut args = plan_args(&root, changed, Some("HEAD"), fallback);
         args.framework = None;
-        let plan = crate::tests::plan::detailed_plan(&args).unwrap();
+        let plan = no_mistakes_core::tests::plan::detailed_plan(&args).unwrap();
         assert_eq!(plan.fallback_triggered, expected_fallback, "{plan:#?}");
         assert_eq!(plan.selected_tests.len(), expected_tests, "{plan:#?}");
         assert!(plan
@@ -215,7 +220,7 @@ fn semantic_seed_synthesizes_dependencies_before_a_custom_sample_only_group() {
     )
     .unwrap();
 
-    let plan = crate::tests::plan::detailed_plan(&plan_args(
+    let plan = no_mistakes_core::tests::plan::detailed_plan(&plan_args(
         &root,
         root.join("swift-clients/core/Package.resolved"),
         Some("HEAD"),
@@ -245,7 +250,7 @@ fn plain_plan_keeps_semantic_native_seed_causality() {
     let mut args = plan_args(&root, changed, Some("HEAD"), false);
     args.framework = None;
 
-    let plan = crate::tests::plan::detailed_plan(&args).unwrap();
+    let plan = no_mistakes_core::tests::plan::detailed_plan(&args).unwrap();
 
     assert!(!plan.fallback_triggered, "{plan:#?}");
     assert_eq!(
@@ -302,8 +307,13 @@ fn missing_baseline_uses_environment_fallback_policy_without_causal_selection() 
     let fixture = fixture();
     let root = fixture.path().canonicalize().unwrap();
     let changed = root.join("swift-clients/core/Package.resolved");
-    let scoped =
-        crate::tests::plan::detailed_plan(&plan_args(&root, changed.clone(), None, false)).unwrap();
+    let scoped = no_mistakes_core::tests::plan::detailed_plan(&plan_args(
+        &root,
+        changed.clone(),
+        None,
+        false,
+    ))
+    .unwrap();
     assert!(!scoped.fallback_triggered, "{scoped:#?}");
     assert!(dependency_group(&scoped).is_empty(), "{scoped:#?}");
     assert!(scoped
@@ -311,7 +321,9 @@ fn missing_baseline_uses_environment_fallback_policy_without_causal_selection() 
         .iter()
         .any(|warning| warning.r#type == "swift-resolved-no-baseline"));
 
-    let global = crate::tests::plan::detailed_plan(&plan_args(&root, changed, None, true)).unwrap();
+    let global =
+        no_mistakes_core::tests::plan::detailed_plan(&plan_args(&root, changed, None, true))
+            .unwrap();
     assert!(global.fallback_triggered, "{global:#?}");
     assert!(global
         .warnings
@@ -332,7 +344,7 @@ fn versioned_only_package_resolved_change_seeds_active_versioned_manifest() {
         root.join("Package.resolved"),
     )
     .unwrap();
-    let plan = crate::tests::plan::detailed_plan(&plan_args(
+    let plan = no_mistakes_core::tests::plan::detailed_plan(&plan_args(
         &root,
         root.join("Package.resolved"),
         Some("HEAD"),

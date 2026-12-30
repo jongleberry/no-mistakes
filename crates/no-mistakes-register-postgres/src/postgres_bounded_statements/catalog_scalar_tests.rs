@@ -1,4 +1,4 @@
-// no-mistakes-disable-file test-correspondence: the live catalog comparison runs in the main crate PostgreSQL lane
+// no-mistakes-disable-file test-correspondence: the live catalog comparison runs in the register crate PostgreSQL lane
 
 #[test]
 fn builtin_scalar_type_inventory_matches_postgres_array_cardinality() {

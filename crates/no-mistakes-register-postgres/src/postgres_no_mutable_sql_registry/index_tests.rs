@@ -145,14 +145,6 @@ fn ordinary_esm_lookup_does_not_build_require_or_export_indexes() {
     let file = root.join("src/query.ts");
     let facts = collect_facts(vec![file.clone()]);
     let graph = from_typed_maps(root.clone(), Default::default(), Default::default());
-    assert!(check_with_graph(
-        &root,
-        &no_mistakes_core::config::v2::NoMistakesConfig::default(),
-        Some(&graph),
-        &facts,
-    )
-    .unwrap()
-    .is_empty());
     let routes = RegistryRoutes::new(&facts);
     assert_eq!(routes.work.get(), [0; 3]);
     for _ in 0..2 {
@@ -160,4 +152,11 @@ fn ordinary_esm_lookup_does_not_build_require_or_export_indexes() {
         // Only the two import rows are demanded: the raw query call is not read.
         assert_eq!(routes.work.get(), [1, 2, 0]);
     }
+}
+
+#[test]
+fn check_with_graph_reports_mutated_commonjs_registry() {
+    let (root, config, graph, facts) = super::tests::registry_fixture("fail-many-const-requires");
+    let findings = check_with_graph(&root, &config, Some(&graph), &facts).unwrap();
+    super::tests::assert_registry_finding(&findings, 3);
 }

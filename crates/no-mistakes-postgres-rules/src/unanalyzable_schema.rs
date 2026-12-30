@@ -5,22 +5,9 @@ use no_mistakes_rule_kernel::{
     finding::RuleFinding,
 };
 
-/// Rules that consume migration facts from the lenient SQL parser. Catalog
-/// snapshot rules load JSONC and cannot contain a synthetic SQL marker.
-pub use no_mistakes_rule_kernel::config::postgres::POSTGRES_UNANALYZABLE_SCHEMA_RULE_IDS as RULE_IDS;
-
-pub fn uses_ddl_projection(rule_id: &str) -> bool {
-    matches!(
-        rule_id,
-        "postgres-constraint-validate"
-            | "postgres-fk-index"
-            | "postgres-identifier-length"
-            | "postgres-no-add-column"
-            | "postgres-redundant-index"
-            | "postgres-require-fk-on-delete"
-            | "postgres-require-named-constraints"
-    )
-}
+pub use no_mistakes_rule_kernel::postgres_unanalyzable_schema::{
+    diagnostic, parse_gap, uses_ddl_projection, PARSE_DIRECTIVE, RULE_IDS,
+};
 
 pub fn append_diagnostics(
     file: &SqlSchemaFileFacts,
@@ -84,22 +71,4 @@ pub fn append_diagnostics(
             },
         );
     }
-}
-
-fn diagnostic(rel: &str, line: usize, head: &str, rule_id: &str) -> String {
-    format!(
-        "{rel}:{line}: SQL statement `{head}` could not be analyzed for {rule_id} (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line {rule_id}: reason`, or set options.unanalyzable to advise or ignore"
-    )
-}
-
-/// Match the complete generated diagnostic, retaining a configured message
-/// prefix. A rule may also report a real violation at this very same site.
-pub fn parse_gap(finding: &RuleFinding) -> Option<(&str, &str)> {
-    let head = finding.target.as_deref()?;
-    if !RULE_IDS.contains(&finding.rule.as_str()) || !finding.message.contains("SQL statement `") {
-        return None;
-    }
-    let generated = diagnostic(&finding.file, finding.line, head, &finding.rule);
-    let prefix = finding.message.strip_suffix(&generated)?;
-    Some((head, prefix))
 }

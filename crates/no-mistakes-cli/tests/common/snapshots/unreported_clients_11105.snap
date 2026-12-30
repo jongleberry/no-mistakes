@@ -155,6 +155,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/routes/api.ts",
+          "line": 32,
+          "message": "cannot verify server-route-client-boundary: cannot determine the imported receiver’s export. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "ambiguous.get(\"/\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/routes/api.ts",
           "line": 9,
           "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
           "rule": "server-route-client-boundary",

@@ -695,6 +695,22 @@ checks:
         - "fixtures/metrics/complexity/baseline-*.json"
       command: [cargo, test, --locked, -p, no-mistakes-rule-kernel]
       fileArgs: none
+    - name: rust-config-validation
+      include:
+        - "crates/no-mistakes-config/**"
+        - "fixtures/config/deprecated-symlink-parent-dir/**"
+        - "fixtures/config/invalid-config-globs/**"
+        - "fixtures/config/named-full-suite-triggers/**"
+        - "fixtures/config/source-locations/**"
+        - "fixtures/config-fragments/**"
+        - "test-cases/codebase-analysis/rule-analysis-policy/fixture/**"
+        - "test-cases/codebase-analysis/swift-versioned-manifests/**"
+        - "test-cases/config-v2/**"
+        - "test-cases/impacted-checks/duplicate-supersession/**"
+        - "test-cases/queue-ast-hop/wait-wrappers/fixture/**"
+        - "test-cases/rules/postgres-json-relation-ids/fixture/config-keys/**"
+      command: [cargo, test, --locked, -p, no-mistakes-config]
+      fileArgs: none
     - name: rust-workflow-topology-validation
       include:
         - "crates/no-mistakes-workflow-topology/**"
@@ -764,6 +780,26 @@ checks:
         - "crates/no-mistakes-rules-graph-policy/**"
       command: [cargo, test, --locked, -p, no-mistakes-rules-graph-policy]
       fileArgs: none
+    - name: rust-register-quality-validation
+      include:
+        - "crates/no-mistakes-register-quality/**"
+      command: [cargo, test, --locked, -p, no-mistakes-register-quality]
+      fileArgs: none
+    - name: rust-register-testing-validation
+      include:
+        - "crates/no-mistakes-register-testing/**"
+      command: [cargo, test, --locked, -p, no-mistakes-register-testing]
+      fileArgs: none
+    - name: rust-rules-web-validation
+      include:
+        - "crates/no-mistakes-rules-web/**"
+      command: [cargo, test, --locked, -p, no-mistakes-rules-web]
+      fileArgs: none
+    - name: rust-test-plan-validation
+      include:
+        - "crates/no-mistakes-test-plan/**"
+      command: [cargo, test, --locked, -p, no-mistakes-test-plan]
+      fileArgs: none
     - name: rust-testing-rules-validation
       include:
         - "crates/no-mistakes-testing-engine/**"
@@ -775,6 +811,7 @@ checks:
       include:
         - "crates/no-mistakes-testing-engine/**"
         - "crates/no-mistakes-rules-testing/**"
+        - "crates/no-mistakes-register-testing/**"
         - crates/no-mistakes-cli/tests/testing_rules_contract.rs
         - "test-cases/rules/vitest-test-correspondence/fixture/fail/**"
       command:
@@ -869,6 +906,12 @@ checks:
         - crates/no-mistakes-cli/Cargo.toml
         - "crates/no-mistakes-cli/src/registration/**"
         - "crates/no-mistakes-register-postgres/**"
+        - "crates/no-mistakes-register-ops/**"
+        - "crates/no-mistakes-register-quality/**"
+        - "crates/no-mistakes-register-testing/**"
+        - "crates/no-mistakes-rules-graph-policy/**"
+        - "crates/no-mistakes-rules-web/**"
+        - "crates/no-mistakes-test-plan/**"
         - "crates/no-mistakes-napi/**"
         - "fixtures/napi/**"
         - "fixtures/napi-api/**"
@@ -1048,6 +1091,13 @@ checks:
         - "test-cases/rules/dynamodb-access-safety/**"
       command: [cargo, test, --locked, -p, no-mistakes-dynamodb-engine]
       fileArgs: none
+    - name: rust-register-ops-validation
+      include:
+        - "crates/no-mistakes-register-ops/**"
+        - "test-cases/rules/dynamodb-access-budgets/fixture/**"
+        - "test-cases/rules/dynamodb-access-budgets/configs/**"
+      command: [cargo, test, --locked, -p, no-mistakes-register-ops]
+      fileArgs: none
     - name: rust-dynamodb-engine-contract
       include:
         - "crates/no-mistakes-dynamodb-engine/**"
@@ -1072,6 +1122,12 @@ checks:
         - "crates/no-mistakes-cli/tests/**/*.rs"
         - "crates/no-mistakes-cli/src/**/*.rs"
         - "crates/no-mistakes-register-postgres/**"
+        - "crates/no-mistakes-register-ops/**"
+        - "crates/no-mistakes-register-quality/**"
+        - "crates/no-mistakes-register-testing/**"
+        - "crates/no-mistakes-rules-graph-policy/**"
+        - "crates/no-mistakes-rules-web/**"
+        - "crates/no-mistakes-test-plan/**"
         - crates/no-mistakes-cli/Cargo.toml
         - crates/no-mistakes/Cargo.toml
       exclude:
@@ -1614,6 +1670,78 @@ rules:
           programs: [cargo]
           expect:
             - rust-impacted-checks-contract
+            - rust-integration-validation
+            - rust-napi-validation
+            - rust-test-plan-validation
+        - files:
+            - crates/no-mistakes-config/src/lib.rs
+            - crates/no-mistakes-config/Cargo.toml
+          programs: [cargo]
+          expect:
+            - rust-config-validation
+        - files:
+            - crates/no-mistakes-config/src/v2/schema.rs
+          programs: [cargo]
+          expect:
+            - rust-config-validation
+            - rust-rule-kernel-contract
+        - files:
+            - crates/no-mistakes-register-ops/src/lib.rs
+            - crates/no-mistakes-register-ops/Cargo.toml
+          programs: [cargo]
+          expect:
+            - rust-integration-validation
+            - rust-napi-validation
+            - rust-register-ops-validation
+        - files:
+            - crates/no-mistakes-register-ops/src/dynamodb.rs
+          programs: [cargo]
+          expect:
+            - rust-dynamodb-engine-contract
+            - rust-integration-validation
+            - rust-napi-validation
+            - rust-register-ops-validation
+        - files:
+            - crates/no-mistakes-register-quality/src/lib.rs
+            - crates/no-mistakes-register-quality/Cargo.toml
+          programs: [cargo]
+          expect:
+            - rust-integration-validation
+            - rust-napi-validation
+            - rust-register-quality-validation
+        - files:
+            - crates/no-mistakes-register-testing/src/lib.rs
+            - crates/no-mistakes-register-testing/Cargo.toml
+          programs: [cargo]
+          expect:
+            - rust-integration-validation
+            - rust-napi-validation
+            - rust-register-testing-validation
+            - rust-testing-rules-contract
+        - files:
+            - crates/no-mistakes-rules-graph-policy/src/lib.rs
+            - crates/no-mistakes-rules-graph-policy/Cargo.toml
+          programs: [cargo]
+          expect:
+            - rust-graph-policy-rules-validation
+            - rust-integration-validation
+            - rust-napi-validation
+        - files:
+            - crates/no-mistakes-rules-web/src/lib.rs
+            - crates/no-mistakes-rules-web/Cargo.toml
+          programs: [cargo]
+          expect:
+            - rust-integration-validation
+            - rust-napi-validation
+            - rust-rules-web-validation
+        - files:
+            - crates/no-mistakes-test-plan/src/lib.rs
+            - crates/no-mistakes-test-plan/Cargo.toml
+          programs: [cargo]
+          expect:
+            - rust-integration-validation
+            - rust-napi-validation
+            - rust-test-plan-validation
         - files:
             - crates/no-mistakes-cli/tests/impacted_checks_contract.rs
           programs: [cargo]

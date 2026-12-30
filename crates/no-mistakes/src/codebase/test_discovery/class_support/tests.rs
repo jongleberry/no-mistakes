@@ -20,7 +20,7 @@ fn custom_php_skips_trees_only_when_abstract_is_impossible() {
         (label, false, true),
     ] {
         assert_eq!(
-            is_support(path, &sources, TestRunner::Php, &custom),
+            role(path, &sources, TestRunner::Php, &custom) == Role::Support,
             support,
             "{path:?}"
         );

@@ -2,23 +2,8 @@ use super::unwrap_ast;
 use crate::flow_index::{Binding, FlowIndex};
 use oxc_ast::ast::{BindingPattern, Expression, ObjectPropertyKind, Statement};
 
-fn cursor_receiver<'s>(expr: &'s Expression<'_>) -> Option<&'s str> {
-    let object = match unwrap_ast(expr) {
-        Expression::StaticMemberExpression(member)
-            if member.property.name == "LastEvaluatedKey" =>
-        {
-            &member.object
-        }
-        Expression::ComputedMemberExpression(member)
-            if member.static_property_name()? == "LastEvaluatedKey" =>
-        {
-            &member.object
-        }
-        _ => return None,
-    };
-    unwrap_ast(object)
-        .get_identifier_reference()
-        .map(|id| id.name.as_str())
+fn is_alias(expr: &Expression<'_>, alias: &str) -> bool {
+    matches!(unwrap_ast(expr), Expression::Identifier(id) if id.name == alias)
 }
 
 impl FlowIndex {
@@ -57,7 +42,9 @@ impl FlowIndex {
         else {
             return None;
         };
-        let response = cursor_receiver(&branch.test)?;
+        let (call, true) = self.presence_test(&branch.test)? else {
+            return None;
+        };
         if !assignment.operator.is_assign()
             || assignment.left.get_identifier_name()? != alias.name.as_str()
         {
@@ -68,6 +55,10 @@ impl FlowIndex {
             return None;
         };
         if !projection.properties.iter().all(|entry| {
+            if let ObjectPropertyKind::SpreadProperty(spread) = entry {
+                return super::super::returns::spread_alias(&spread.argument)
+                    .is_some_and(|test| is_alias(test, alias.name.as_str()));
+            }
             let ObjectPropertyKind::ObjectProperty(prop) = entry else {
                 return false;
             };
@@ -75,11 +66,14 @@ impl FlowIndex {
                 && match unwrap_ast(&prop.value) {
                     Expression::Identifier(id) => id.name == alias.name,
                     Expression::StaticMemberExpression(member) => {
-                        member
-                            .object
-                            .get_identifier_reference()
-                            .is_some_and(|id| id.name == response)
-                            && member.property.name == "Items"
+                        member.object.get_identifier_reference().is_some_and(|id| {
+                            self.binding(id.name.as_str()) == Some(Binding::Call(call))
+                        }) && member.property.name == "Items"
+                    }
+                    Expression::ConditionalExpression(expr) => {
+                        is_alias(&expr.test, alias.name.as_str())
+                            && is_alias(&expr.consequent, alias.name.as_str())
+                            && self.absence_literal(&expr.alternate)
                     }
                     value => value.is_literal(),
                 }
@@ -87,12 +81,9 @@ impl FlowIndex {
             return None;
         }
 
-        let Binding::Call(call) = self.binding(response)? else {
-            return None;
-        };
         // The assigned value may encode the key, but must carry this one.
         let keys = self.carried(&assignment.right);
-        if keys.is_empty()
+        if !keys.iter().any(|key| key.whole)
             || keys
                 .iter()
                 .any(|key| key.call != call || key.possibly_stripped)

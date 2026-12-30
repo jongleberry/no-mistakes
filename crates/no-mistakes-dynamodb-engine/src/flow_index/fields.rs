@@ -33,8 +33,9 @@ pub(crate) struct Fields {
     pub cursor_absent: bool,
     pub cursor_handled_at_join: bool,
     pub attempted_cursor_read: bool,
-    /// Some path consumed items without reading the corresponding cursor yet.
+    /// Items were consumed on a path that has not forwarded its cursor.
     pub pending_items: bool,
+    key_passed_back: bool,
 }
 
 impl Fields {
@@ -42,7 +43,25 @@ impl Fields {
         self.cursor_absent || self.cursor_handled_at_join || self.read & CURSOR != 0
     }
 
+    pub fn read_items(&mut self) {
+        self.pending_items |= self.read & CURSOR == 0 && !self.key_passed_back;
+    }
+
+    pub fn pass_key(&mut self) {
+        self.key_passed_back = true;
+        self.pending_items = false;
+    }
+
+    /// An idle path or an exhausted page has no continuation to deliver.
+    pub fn owes_key(&self) -> bool {
+        self.pending_items && !self.cursor_absent
+    }
+
     pub fn join(&mut self, other: Self) {
+        self.pending_items = self.owes_key() || other.owes_key();
+        // After a join a new item read can reach previously idle paths.
+        self.key_passed_back = (self.cursor_absent || self.key_passed_back)
+            && (other.cursor_absent || other.key_passed_back);
         self.cursor_handled_at_join = self.cursor_accounted_for() && other.cursor_accounted_for();
         self.read &= other.read;
         self.removed |= other.removed;
@@ -51,7 +70,6 @@ impl Fields {
         self.known_cursor_target |= other.known_cursor_target;
         self.cursor_absent &= other.cursor_absent;
         self.attempted_cursor_read &= other.attempted_cursor_read;
-        self.pending_items |= other.pending_items;
     }
 }
 
@@ -71,4 +89,11 @@ impl Response {
             self.loss.stripped & relevant != 0,
         )
     }
+}
+
+/// A projection may carry cursor data without proving the whole key is present.
+#[derive(Clone, Copy)]
+pub(crate) struct DerivedCursor {
+    pub call: usize,
+    pub whole: bool,
 }

@@ -57,7 +57,7 @@ fn needs_module_validators(config: &NoMistakesConfig) -> bool {
                 .iter()
                 .any(|key| {
                     rule.options
-                        .get(*key)
+                        .get(key)
                         .and_then(|value| value.as_sequence())
                         .is_some_and(|mut validators| {
                             validators.any(|validator| {

@@ -94,9 +94,9 @@ fn check_application<'a>(input: ApplicationCheck<'a>) -> Result<Vec<RuleFinding>
         config,
         application,
     )?;
-    let gaps = components::select(&input, &mut roots, &path_filter);
+    let (gaps, loads) = components::select(&input, &mut roots, &path_filter);
     let mock_reach = matches!(options.traversal, Traversal::Transitive)
-        .then(|| graph.mock_export_reach(&roots, options.max_depth));
+        .then(|| graph.mock_export_reach(&roots, options.max_depth, &loads));
     let source_nodes = if let Some(reach) = &mock_reach {
         reach.sources()
     } else {

@@ -147,8 +147,17 @@ fn component_script_gaps_and_mdx_calls_follow_selected_policy() {
 fn component_reach_keeps_call_depth_independent_of_imports() {
     let root =
         crate::check_json_snapshot::rules_path("forbidden-calls", "component-reach", "fixture");
-    let cases = ["reachable", "capped", "two", "broken", "attributes"]
-        .map(|name| (name, root.clone(), root.join(format!("{name}.yml"))));
+    let cases = [
+        "reachable",
+        "capped",
+        "two",
+        "broken",
+        "attributes",
+        "lazy",
+        "loaded",
+        "idle",
+    ]
+    .map(|name| (name, root.clone(), root.join(format!("{name}.yml"))));
     let results = crate::check_json_snapshot::assert_saved_fixture_report(
         "component_call_reach",
         &cases,
@@ -173,6 +182,9 @@ fn component_reach_keeps_call_depth_independent_of_imports() {
         [("view.ts", 2), ("view.ts", 5), ("view.ts", 9)]
     );
     assert_eq!(sites("capped"), [("view.ts", 2)]);
+    assert!(sites("idle").is_empty());
+    assert!(sites("lazy").is_empty());
+    assert_eq!(sites("loaded"), [("view.ts", 2)]);
     assert_eq!(sites("two"), [("view.ts", 2), ("view.ts", 5)]);
     assert_eq!(sites("broken"), [("Broken.vue", 1)]);
     assert_eq!(sites("attributes"), [("Page.mdx", 3), ("Page.mdx", 5)]);

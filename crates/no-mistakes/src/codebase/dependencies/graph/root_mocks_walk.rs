@@ -27,7 +27,12 @@ impl DepGraph {
                 ordinary.extend(boundaries.factories.iter().cloned());
                 continue;
             }
-            selected.extend(self.walk_with_mock_boundaries(&roots, max_depth, boundaries));
+            selected.extend(self.walk_with_mock_boundaries(
+                &roots,
+                max_depth,
+                boundaries,
+                &ComponentLoads::default(),
+            ));
         }
         selected.extend(self.call_source_nodes(&ordinary, CallTraversal::Transitive, max_depth));
         selected
@@ -38,35 +43,39 @@ impl DepGraph {
         roots: &[NodeId],
         max_depth: Option<usize>,
         boundaries: &RootMockBoundaries,
+        loads: &ComponentLoads,
     ) -> FxHashSet<NodeId> {
-        let mut nodes: FxHashSet<NodeId> = roots
+        let mut nodes = fx_set();
+        let mut loaded = fx_set();
+        let mut queue: VecDeque<_> = roots
             .iter()
             .chain(&boundaries.factories)
-            .filter(|node| {
-                !node
-                    .as_file()
-                    .is_some_and(|file| boundaries.blocked.contains(file))
-            })
-            .cloned()
+            .map(|node| (node, 0usize, true))
             .collect();
-        let mut queue: VecDeque<_> = nodes.iter().cloned().map(|node| (node, 0usize)).collect();
         let cap = max_depth.unwrap_or(usize::MAX);
         let edges = self.traversal_edges();
-        while let Some((node, depth)) = queue.pop_front() {
-            if depth >= cap.saturating_sub(1) {
+        // Zero-cost imports precede the next call layer. Settle nodes on pop:
+        // the same module may already be queued by a longer path.
+        while let Some((node, depth, active)) = queue.pop_front() {
+            if node
+                .as_file()
+                .is_some_and(|file| boundaries.blocked.contains(file))
+            {
                 continue;
             }
-            let Some(neighbors) = edges.forward_neighbors(&node) else {
+            if !loads.owners.is_empty() && loaded.insert(node) {
+                self.relay_component_loads(loads, node, |target, runs| {
+                    queue.push_front((target, depth, runs));
+                });
+            }
+            if !active || !nodes.insert(node.clone()) || depth >= cap.saturating_sub(1) {
                 continue;
-            };
-            for (neighbor, kind) in neighbors {
-                if *kind == EdgeKind::Call
-                    && !neighbor
-                        .as_file()
-                        .is_some_and(|file| boundaries.blocked.contains(file))
-                    && nodes.insert(neighbor.clone())
-                {
-                    queue.push_back((neighbor.clone(), depth + 1));
+            }
+            if let Some(neighbors) = edges.forward_neighbors(node) {
+                for (neighbor, kind) in neighbors {
+                    if *kind == EdgeKind::Call {
+                        queue.push_back((neighbor, depth + 1, true));
+                    }
                 }
             }
         }
@@ -149,18 +158,7 @@ impl DepGraph {
                     };
                     if let Some(neighbors) = neighbors {
                         for (node, kind) in neighbors {
-                            if (matches!(
-                                kind,
-                                EdgeKind::Import
-                                    | EdgeKind::WorkspaceImport
-                                    | EdgeKind::Require
-                                    | EdgeKind::ConditionalRequire
-                                    | EdgeKind::DynamicImport
-                                    | EdgeKind::ConditionalDynamicImport
-                            ) || (*kind == EdgeKind::AssetImport
-                                && node
-                                    .as_file()
-                                    .is_some_and(crate::codebase::ts_source::is_component)))
+                            if component_loads::runtime_import(node, *kind)
                                 && !node.as_file().is_some_and(|file| blocked.contains(file))
                                 && seen.insert(node.clone())
                             {

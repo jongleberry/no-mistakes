@@ -16,8 +16,11 @@ file named. A root-relative URL counts only when it names a visible JavaScript
 or TypeScript source in the project.
 
 With `traversal: transitive`, imports do not consume call hops. An imported
-component's local script runs at module scope. Only reachable calls enter
-its functions. A file root on the component includes the script's functions.
+component's local script runs at the depth of its loader. For example,
+when module initialization calls a function that imports a component,
+a call at the top of the external script is the second hop. It is excluded
+at `maxDepth: 1` and included at `maxDepth: 2`. Only reachable calls enter
+the script's functions. A file root on the component includes the script's functions.
 The rule checks required scripts for gaps independently of `maxDepth`.
 
 Browser scripts add no dependencies or diagnostics. These include URLs with

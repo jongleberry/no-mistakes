@@ -1,5 +1,5 @@
 use super::{ApplicationCheck, NodeId, RuleFinding, Traversal, RULE_ID};
-use no_mistakes_core::codebase::dependencies::graph::CallRoot;
+use no_mistakes_core::codebase::dependencies::graph::{CallRoot, ComponentLoads};
 use no_mistakes_core::codebase::rules::path_filter::RulePathFilter;
 use no_mistakes_core::codebase::ts_source::{is_component, relative_slash_path};
 
@@ -7,10 +7,10 @@ pub(super) fn select(
     input: &ApplicationCheck<'_>,
     roots: &mut Vec<NodeId>,
     filter: &RulePathFilter,
-) -> Vec<(u32, RuleFinding)> {
+) -> (Vec<(u32, RuleFinding)>, ComponentLoads) {
     let graph = input.graph;
     if !graph.has_component_inputs() {
-        return Vec::new();
+        return Default::default();
     }
     let configured = super::root_files(roots);
     let required = if matches!(input.options.traversal, Traversal::Transitive) {
@@ -18,6 +18,7 @@ pub(super) fn select(
     } else {
         configured.iter().cloned().collect()
     };
+    let mut imported = no_mistakes_core::fx::fx_set();
     for (owner, scripts) in graph.component_scripts() {
         if required.contains(owner) && filter.is_match(owner) {
             if configured.binary_search(owner).is_ok() {
@@ -25,15 +26,13 @@ pub(super) fn select(
                     files: scripts.clone(),
                 }]));
             } else {
-                // Imports run module initialization without spending a call hop.
-                // Only the call walk may reach functions in the imported script.
-                roots.extend(scripts.iter().map(NodeId::file));
+                imported.insert(NodeId::file(owner));
             }
         }
     }
     roots.sort();
     roots.dedup();
-    graph
+    let gaps = graph
         .component_resource_gaps()
         .into_iter()
         .filter(|(path, _)| is_component(path) && required.contains(*path) && filter.is_match(path))
@@ -54,5 +53,9 @@ pub(super) fn select(
                 },
             )
         })
-        .collect()
+        .collect();
+    (
+        gaps,
+        graph.component_loads(&required, imported, input.facts),
+    )
 }

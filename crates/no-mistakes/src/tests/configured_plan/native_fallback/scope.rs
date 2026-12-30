@@ -64,6 +64,7 @@ pub(super) fn is_native_source_or_project_change(
     root: &Path,
     config: &NoMistakesConfig,
     rel: &str,
+    sources: &no_mistakes::codebase::ts_source::SourceStore,
 ) -> bool {
     let rel = slash_path(rel);
     match framework {
@@ -92,7 +93,7 @@ pub(super) fn is_native_source_or_project_change(
         | TestFramework::Kotlin
         | TestFramework::Elixir
         | TestFramework::Dart => super::super::native_fallback_lang::is_language_native_change(
-            framework, root, config, &rel,
+            framework, root, config, &rel, sources,
         ),
         TestFramework::Playwright
         | TestFramework::Vitest
@@ -121,6 +122,7 @@ pub(super) fn untraced_native_changes(
         config,
         discovered,
         unknown_users,
+        sources,
         ..
     } = scope;
     if !super::super::native_fallback_lang::is_native_framework(framework) {
@@ -149,7 +151,7 @@ pub(super) fn untraced_native_changes(
         let removed_cs = removed && framework == TestFramework::Dotnet && rel.ends_with(".cs");
         if !removed_cs
             && !discovered.support.contains(changed)
-            && !is_native_source_or_project_change(framework, root, config, &rel)
+            && !is_native_source_or_project_change(framework, root, config, &rel, sources)
         {
             continue;
         }

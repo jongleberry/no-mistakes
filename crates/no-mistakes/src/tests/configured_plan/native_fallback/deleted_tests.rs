@@ -30,6 +30,9 @@ fn deleted_helper_warns_and_triggers_package_fallback() {
     let discovered = discovered_with_test(&test, "bakery");
     let deleted = vec![root.join("bakery/tests/Support/LoafFactory.php")];
 
+    let test_store = no_mistakes::codebase::ts_source::SourceStore::new(std::sync::Arc::new(
+        no_mistakes::codebase::ts_source::FileInventory::from_paths(&[]),
+    ));
     let result = native_fallback_selection(NativeFallbackSelectionInputs {
         scope: NativeFallbackScope {
             framework: TestFramework::Php,
@@ -41,6 +44,7 @@ fn deleted_helper_warns_and_triggers_package_fallback() {
             allow_full_suite_fallback: false,
             unknown_users: None,
             graph: None,
+            sources: &test_store,
         },
         changed_files: &[],
         deleted_files: &deleted,
@@ -67,6 +71,9 @@ fn deleted_helper_warns_when_all_tests_is_empty() {
     config.tests.dart.packages = vec!["empty".to_string()];
     let deleted = vec![root.join("empty/test/support/empty_factory.dart")];
 
+    let test_store = no_mistakes::codebase::ts_source::SourceStore::new(std::sync::Arc::new(
+        no_mistakes::codebase::ts_source::FileInventory::from_paths(&[]),
+    ));
     let result = native_fallback_selection(NativeFallbackSelectionInputs {
         scope: NativeFallbackScope {
             framework: TestFramework::Dart,
@@ -78,6 +85,7 @@ fn deleted_helper_warns_when_all_tests_is_empty() {
             allow_full_suite_fallback: false,
             unknown_users: None,
             graph: None,
+            sources: &test_store,
         },
         changed_files: &[],
         deleted_files: &deleted,
@@ -106,6 +114,9 @@ fn deleted_helper_warns_when_owning_package_has_no_tests() {
     let discovered = discovered_with_test(&test, "bakery");
     let deleted = vec![root.join("empty/tests/Support/EmptyFactory.php")];
 
+    let test_store = no_mistakes::codebase::ts_source::SourceStore::new(std::sync::Arc::new(
+        no_mistakes::codebase::ts_source::FileInventory::from_paths(&[]),
+    ));
     let result = native_fallback_selection(NativeFallbackSelectionInputs {
         scope: NativeFallbackScope {
             framework: TestFramework::Php,
@@ -117,6 +128,7 @@ fn deleted_helper_warns_when_owning_package_has_no_tests() {
             allow_full_suite_fallback: false,
             unknown_users: None,
             graph: None,
+            sources: &test_store,
         },
         changed_files: &[],
         deleted_files: &deleted,
@@ -145,6 +157,9 @@ fn deleted_test_file_emits_no_fallback_or_warning() {
     let discovered = discovered_with_test(&test, "bakery");
     let deleted = vec![root.join("bakery/tests/Unit/GoneTest.php")];
 
+    let test_store = no_mistakes::codebase::ts_source::SourceStore::new(std::sync::Arc::new(
+        no_mistakes::codebase::ts_source::FileInventory::from_paths(&[]),
+    ));
     let result = native_fallback_selection(NativeFallbackSelectionInputs {
         scope: NativeFallbackScope {
             framework: TestFramework::Php,
@@ -156,6 +171,7 @@ fn deleted_test_file_emits_no_fallback_or_warning() {
             allow_full_suite_fallback: false,
             unknown_users: None,
             graph: None,
+            sources: &test_store,
         },
         changed_files: &[],
         deleted_files: &deleted,
@@ -219,6 +235,9 @@ fn edited_php_helper_self_reason_still_triggers_package_fallback() {
         )])
     };
     let run = |changed: &PathBuf, map: &BTreeMap<PathBuf, SelectedTest>| {
+        let test_store = no_mistakes::codebase::ts_source::SourceStore::new(std::sync::Arc::new(
+            no_mistakes::codebase::ts_source::FileInventory::from_paths(&[]),
+        ));
         native_fallback_selection(NativeFallbackSelectionInputs {
             scope: NativeFallbackScope {
                 framework: TestFramework::Php,
@@ -230,6 +249,7 @@ fn edited_php_helper_self_reason_still_triggers_package_fallback() {
                 allow_full_suite_fallback: false,
                 unknown_users: None,
                 graph: None,
+                sources: &test_store,
             },
             changed_files: std::slice::from_ref(changed),
             deleted_files: &[],

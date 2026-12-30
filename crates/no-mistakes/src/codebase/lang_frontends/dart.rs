@@ -142,6 +142,37 @@ fn pubspec_name(source: &str) -> Option<String> {
         .and_then(|cap| cap.get(1).map(|m| m.as_str().to_string()))
 }
 
+/// Whether the source declares a `main` function at the top level, the entry
+/// point `dart test` needs. Strings and comments are masked first so only real
+/// code counts; a `main` nested inside a class or another function sits at a
+/// deeper brace level and does not qualify. When in doubt the caller keeps the
+/// file in the plan, so this scan favors finding a `main`.
+pub(crate) fn declares_top_level_main(source: &str) -> bool {
+    let text = strip_comments_keep_strings(source);
+    let masked = super::strip::mask_strings(&text);
+    let mut depth = 0usize;
+    let bytes = masked.as_bytes();
+    let mut positions = Vec::new();
+    for &byte in bytes.iter() {
+        match byte {
+            b'{' => depth += 1,
+            b'}' => depth = depth.saturating_sub(1),
+            _ => {}
+        }
+        positions.push(depth);
+    }
+    main_re().find_iter(&masked).any(|hit| {
+        // Depth recorded after the byte before the match: zero means `main`
+        // sits at the top level.
+        hit.start() == 0 || positions.get(hit.start() - 1).copied().unwrap_or(0) == 0
+    })
+}
+
+fn main_re() -> &'static Regex {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| Regex::new(r"\bmain\s*\(").expect("main"))
+}
+
 fn dart_decl_re() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| {

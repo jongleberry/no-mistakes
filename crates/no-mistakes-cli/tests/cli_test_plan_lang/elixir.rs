@@ -137,6 +137,7 @@ fn elixir_integration_test_plan_selects_tests_outside_test_dir() {
         selected,
         [
             "integration_test/my_app/value_test.exs",
+            "lib/my_app/value_test.exs",
             "lib/test/inside_test.exs",
             "test/my_app/value_test.exs"
         ],

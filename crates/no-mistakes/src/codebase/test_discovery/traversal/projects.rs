@@ -18,7 +18,15 @@ impl PreparedProjects for PreparedTestProjects {
         visible_paths: &[PathBuf],
         tsconfig: &TsConfig,
     ) -> Result<DiscoveredTests> {
-        discover_tests_from_prepared_projects(root, config, runner, self, visible_paths, tsconfig)
+        discover_tests_from_prepared_projects(
+            root,
+            config,
+            runner,
+            self,
+            visible_paths,
+            tsconfig,
+            None,
+        )
     }
 
     fn project_filters(&self) -> Vec<(TestRunner, ProjectTestFilter)> {

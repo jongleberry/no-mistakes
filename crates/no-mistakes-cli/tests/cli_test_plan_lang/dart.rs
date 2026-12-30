@@ -66,8 +66,77 @@ fn dart_integration_test_plan_selects_tests_outside_test_dir() {
         [
             "integration_test/value_test.dart",
             "lib/test/inside_test.dart",
+            "lib/value_test.dart",
             "test/value_test.dart"
         ],
+        "{report}"
+    );
+}
+
+#[test]
+fn dart_package_rooted_under_lib_keeps_its_tests() {
+    let root = fixture("dart-package-root-segments");
+    let root = root.to_str().unwrap();
+    let output = run(&[
+        "tests",
+        "plan",
+        "dart",
+        "--root",
+        root,
+        "--changed-file",
+        "lib/my_app/lib/value.dart",
+        "--full-suite-threshold",
+        "off",
+        "--format",
+        "json",
+    ]);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let report = serde_json::from_str::<serde_json::Value>(&stdout(&output)).unwrap();
+    let selected: Vec<_> = report["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|test| test["test_file"].as_str().unwrap())
+        .collect();
+    assert_eq!(selected, ["lib/my_app/test/value_test.dart"], "{report}");
+}
+
+#[test]
+fn dart_package_rooted_under_test_excludes_its_main_less_library() {
+    let root = fixture("dart-package-root-segments");
+    let root = root.to_str().unwrap();
+    let output = run(&[
+        "tests",
+        "plan",
+        "dart",
+        "--root",
+        root,
+        "--changed-file",
+        "test/sample_test/lib/value.dart",
+        "--full-suite-threshold",
+        "off",
+        "--format",
+        "json",
+    ]);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let report = serde_json::from_str::<serde_json::Value>(&stdout(&output)).unwrap();
+    let selected: Vec<_> = report["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|test| test["test_file"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        selected,
+        ["test/sample_test/test/value_test.dart"],
         "{report}"
     );
 }

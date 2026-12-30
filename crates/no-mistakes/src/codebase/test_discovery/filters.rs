@@ -166,16 +166,20 @@ fn is_kotlin_test_path(rel: &str) -> bool {
 }
 
 fn is_elixir_test_path(rel: &str) -> bool {
+    // Mix compiles `.ex` files as library code, never `.exs`: every
+    // `*_test.exs` is a suite wherever it sits, including inside `lib/`.
     rel.rsplit('/').next().unwrap_or(rel).ends_with("_test.exs")
-        && !crate::codebase::dependencies::in_package_library(rel)
 }
 
 fn is_dart_test_path(rel: &str) -> bool {
+    // Suffix-only here: a `*_test.dart` under the owning package's `lib/` is
+    // excluded only when discovery proves it declares no top-level `main`
+    // (see dart_proven_non_suite), which needs package roots and parsed
+    // sources this name-only matcher does not have.
     rel.rsplit('/')
         .next()
         .unwrap_or(rel)
         .ends_with("_test.dart")
-        && !crate::codebase::dependencies::in_package_library(rel)
 }
 
 fn has_path_segment_pair(path: &str, first: &str, second: &str) -> bool {

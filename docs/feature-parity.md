@@ -1581,7 +1581,7 @@ it), stay non-edges.
 | ---------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | Module graph     | `import`            | Exact and brace imports, qualified calls, captures and structs                                                               |
 | Package identity | workspace packages  | configured `tests.elixir.apps`                                                                                               |
-| Tests            | `tests plan vitest` | `tests plan elixir` over `*_test.exs` outside library `lib/`; `mix test <path>` from the Mix project root (umbrella child paths stay repo-relative) |
+| Tests            | `tests plan vitest` | `tests plan elixir` over `*_test.exs` anywhere; `mix test <path>` from the Mix project root (umbrella child paths stay repo-relative) |
 | HTTP routes      | `server routes`     | Phoenix verb literals, literal `scope` prefixes, and static `resources` macros                                               |
 | HTTP clients     | `fetch` `http` edge | `HTTPoison` / `Req` / `Tesla` static literals; computed URLs are non-edges                                                   |
 | Queues           | BullMQ              | declined: no documented language-specific producer or worker; Kafka static topics                                            |
@@ -1609,7 +1609,7 @@ blocks, and `mix.lock` / `config.exs` native fallback are non-edges. The Elixir 
 language-specific producer or worker is documented; Kafka static topics still
 use the shared scanner. Native fallback is
 `mix.exs` plus `.ex` files under configured apps and `.exs` helpers under
-`test/`. `*_test.exs` files count as tests anywhere except in a top-level `lib/` (library code), including suites under `integration_test/` or a `test/` directory inside `lib/`.
+`test/`. `*_test.exs` files count as tests anywhere, including inside `lib/`: Mix compiles `.ex` files as library code, never `.exs`.
 
 ## Dart, Flutter
 
@@ -1632,7 +1632,7 @@ non-edges.
 | ---------------- | ------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | Module graph     | `import`                        | exact `import 'package:app/user.dart'` / relative `lib/` URIs                                                    |
 | Package identity | workspace packages              | configured `tests.dart.packages` + `pubspec.yaml` `name:`                                                        |
-| Tests            | `tests plan vitest`             | `tests plan dart` over `*_test.dart` outside library `lib/`; `dart test <path>` or `dart pub --directory <package> run test <rel-path>` |
+| Tests            | `tests plan vitest`             | `tests plan dart` over `*_test.dart` anywhere except proven library files; `dart test <path>` or `dart pub --directory <package> run test <rel-path>` |
 | HTTP routes      | Next.js / Express client `http` | client `Uri.parse` / `http.*` literals to TS backend routes                                                      |
 | Queues           | BullMQ                          | declined: no documented language-specific producer or worker; Kafka static topics                                |
 | Lockfile         | npm-family                      | later (`pubspec.yaml` native fallback only)                                                                      |
@@ -1652,7 +1652,7 @@ and files outside configured packages are non-edges. The Dart queue cell is decl
 language-specific producer or worker is documented; Kafka static topics still
 use the shared scanner. Native fallback is
 `pubspec.yaml` plus non-test `.dart` files, including helpers under `test/`.
-`*_test.dart` files count as tests anywhere except in a top-level `lib/` (library code), including suites under `integration_test/` or a `test/` directory inside `lib/`. v1 emits `dart test`, not `flutter test`.
+`*_test.dart` files count as tests anywhere, including suites under `integration_test/` or a `test/` directory inside `lib/`. The one exclusion is library code of the owning package — a file directly under the package's top-level `lib/` — proven not to be a suite because its source declares no top-level `main`; a file that cannot be read stays in the plan. v1 emits `dart test`, not `flutter test`.
 
 ## Shared Domain Rules
 

@@ -93,7 +93,7 @@ pub(crate) use cli::{
 pub(crate) use correspondence_facts::CorrespondenceFacts;
 #[doc(hidden)]
 pub use correspondence_symbols::phpunit_classes;
-pub(crate) use dart::{collect_dart_facts, extract_http_call_facts};
+pub(crate) use dart::{collect_dart_facts, declares_top_level_main, extract_http_call_facts};
 pub(crate) use elixir::collect_elixir_facts;
 pub use facts::configured_roots;
 pub(crate) use facts::{module_from_path, LangFactMap, LangFileFacts, RustMembers, SubjectSymbols};

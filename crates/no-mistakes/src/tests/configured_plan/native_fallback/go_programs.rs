@@ -19,6 +19,7 @@ pub(super) fn changes_without_outside_test(
         root,
         config,
         all_tests,
+        sources,
         ..
     } = scope
     else {
@@ -34,6 +35,7 @@ pub(super) fn changes_without_outside_test(
                 root,
                 config,
                 &relative_path(root, file),
+                sources,
             )
         };
         if is_source(changed) {

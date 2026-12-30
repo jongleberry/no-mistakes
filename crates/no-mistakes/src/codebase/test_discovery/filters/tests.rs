@@ -74,11 +74,13 @@ fn language_fallback_matches_configured_test_shapes() {
         "test/user_test.dart"
     ));
     assert!(!fallback_runner_match(TestRunner::Dart, "lib/user.dart"));
-    assert!(!fallback_runner_match(
+    // Name-only matching cannot prove a Dart library file is not a suite:
+    // discovery drops it later, once parsed sources show no top-level main.
+    assert!(fallback_runner_match(
         TestRunner::Dart,
         "lib/user_test.dart"
     ));
-    assert!(!fallback_runner_match(
+    assert!(fallback_runner_match(
         TestRunner::Elixir,
         "apps/app/lib/user_test.exs"
     ));

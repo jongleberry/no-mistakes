@@ -22,6 +22,7 @@ pub(super) fn collect_runner_tests(
     visible_paths: &VisiblePathSnapshot,
     root_visible_paths: &[PathBuf],
     prepared_test_projects: &PreparedTestProjects,
+    sources: &crate::codebase::ts_source::SourceStore,
 ) -> Result<Vec<PathBuf>> {
     let mut tests = Vec::new();
     if let Some(framework) = args.framework {
@@ -32,6 +33,7 @@ pub(super) fn collect_runner_tests(
             prepared_test_projects,
             root_visible_paths,
             tsconfig,
+            Some(sources),
         ) else {
             return Ok(tests);
         };
@@ -91,6 +93,7 @@ pub(super) fn collect_runner_tests(
             prepared_test_projects,
             root_visible_paths,
             tsconfig,
+            Some(sources),
         ) {
             tests.extend(discovered.tests.into_iter().filter(|path| {
                 visible_paths
@@ -116,5 +119,6 @@ pub(super) fn runner_tests(request: &super::scope::SeedScopeRequest<'_>) -> Resu
         request.visible_paths,
         request.root_visible_paths,
         request.prepared_test_projects,
+        request.sources,
     )
 }

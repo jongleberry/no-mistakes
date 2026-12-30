@@ -102,6 +102,7 @@ pub fn discover_tests_from_prepared_projects(
     prepared: &PreparedTestProjects,
     visible_paths: &[PathBuf],
     tsconfig: &crate::codebase::ts_resolver::TsConfig,
+    sources: Option<&crate::codebase::ts_source::SourceStore>,
 ) -> Result<DiscoveredTests> {
     if runner == TestRunner::Cargo {
         return Ok(prepared.cargo_targets.as_ref().map(|catalog| catalog.discover(root, prepared.discovery_files()))
@@ -111,7 +112,8 @@ pub fn discover_tests_from_prepared_projects(
         .ok_or_else(|| anyhow::anyhow!("{} runner projects were not prepared", runner.as_str()))?;
     let mut discovered = discover_from_projects_from_files(
         DiscoveryRequest::new(root, config, runner, visible_paths, tsconfig)
-            .with_swift_facts(prepared.swift_facts.as_ref()),
+            .with_swift_facts(prepared.swift_facts.as_ref())
+            .with_sources(sources),
         projects,
         match runner {
             TestRunner::Vitest => Some(TestRunner::Playwright),

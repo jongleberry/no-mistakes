@@ -7,6 +7,9 @@ use no_mistakes::config::v2::schema::NoMistakesConfig;
 fn lookups(framework: TestFramework, files: &[&str]) -> Vec<PathBuf> {
     let mut config = NoMistakesConfig::default();
     config.tests.go.modules = vec!["shop".into(), "shop/tools".into()];
+    let test_store = no_mistakes::codebase::ts_source::SourceStore::new(std::sync::Arc::new(
+        no_mistakes::codebase::ts_source::FileInventory::from_paths(&[]),
+    ));
     let scope = NativeFallbackScope {
         framework,
         root: Path::new("/repo"),
@@ -17,6 +20,7 @@ fn lookups(framework: TestFramework, files: &[&str]) -> Vec<PathBuf> {
         allow_full_suite_fallback: false,
         unknown_users: None,
         graph: None,
+        sources: &test_store,
     };
     let files: Vec<_> = files
         .iter()
@@ -72,6 +76,9 @@ fn untested_extra_triggers_full_suite_for_python_but_not_go() {
     let extra = BTreeSet::from([root.join("shared/plugin.py")]);
 
     let run = |framework: TestFramework| {
+        let test_store = no_mistakes::codebase::ts_source::SourceStore::new(std::sync::Arc::new(
+            no_mistakes::codebase::ts_source::FileInventory::from_paths(&[]),
+        ));
         let mut config = NoMistakesConfig::default();
         if framework == TestFramework::Go {
             config.tests.go.modules = vec!["app".into(), "shared".into(), "billing".into()];
@@ -88,6 +95,7 @@ fn untested_extra_triggers_full_suite_for_python_but_not_go() {
             allow_full_suite_fallback: true,
             unknown_users: None,
             graph: None,
+            sources: &test_store,
         };
         let mut tests = ModuleTests::new(scope, |file: &Path| {
             if file.starts_with(root.join("app")) {

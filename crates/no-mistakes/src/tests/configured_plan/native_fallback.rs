@@ -30,6 +30,7 @@ pub(super) struct NativeFallbackScope<'a> {
     pub(super) allow_full_suite_fallback: bool,
     pub(super) unknown_users: Option<UnknownUsers<'a>>,
     pub(super) graph: Option<&'a DepGraph>,
+    pub(super) sources: &'a no_mistakes::codebase::ts_source::SourceStore,
 }
 
 pub(super) struct NativeFallbackSelectionInputs<'a> {

@@ -99,6 +99,7 @@ pub(super) fn matches_rule(
     rel: &str,
     root: &Path,
     roots: &[String],
+    sources: &no_mistakes::codebase::ts_source::SourceStore,
 ) -> bool {
     if rule
         .named_manifest
@@ -113,7 +114,8 @@ pub(super) fn matches_rule(
     rule.manifests
         .iter()
         .any(|manifest| rel.ends_with(manifest))
-        || (is_source_or_test_folder_helper(rel, rule) && !is_rule_test(rel, name, rule))
+        || (is_source_or_test_folder_helper(rel, rule)
+            && !is_rule_test(rel, name, rule, root, roots, sources))
 }
 
 fn is_source_or_test_folder_helper(rel: &str, rule: &LanguageFallbackRule) -> bool {
@@ -128,11 +130,41 @@ fn in_folder(rel: &str, folder: &str) -> bool {
     rel.starts_with(&format!("{folder}/")) || rel.contains(&format!("/{folder}/"))
 }
 
-fn is_rule_test(rel: &str, name: &str, rule: &LanguageFallbackRule) -> bool {
-    if (name.ends_with("_test.dart") || name.ends_with("_test.exs"))
-        && crate::codebase::dependencies::in_package_library(rel)
-    {
-        return false;
+fn is_rule_test(
+    rel: &str,
+    name: &str,
+    rule: &LanguageFallbackRule,
+    root: &Path,
+    roots: &[String],
+    sources: &no_mistakes::codebase::ts_source::SourceStore,
+) -> bool {
+    // Elixir keeps no exclusion: Mix compiles `.ex` files as library code,
+    // never `.exs`, so every `*_test.exs` is a suite wherever it sits.
+    // Dart library code is not a suite, but only when the file proves it by
+    // declaring no top-level `main`; an unreadable file stays a test because
+    // a missed test is worse than an extra one.
+    if name.ends_with("_test.dart") {
+        let manifests = std::collections::BTreeSet::new();
+        if crate::codebase::dependencies::in_owning_package_lib(rel, roots, &manifests) {
+            let os_path =
+                no_mistakes_invocation::RepoPath::from_relative_os_path(std::path::Path::new(rel))
+                    .ok()
+                    .map(|repo_rel| repo_rel.to_os_path(root));
+            let source = os_path.and_then(|path| {
+                no_mistakes::codebase::lang_frontends::source_text::read_frontend_source(
+                    &path, sources,
+                )
+                .ok()
+            });
+            if crate::codebase::dependencies::dart_proven_non_suite(
+                rel,
+                roots,
+                &manifests,
+                source.as_deref(),
+            ) {
+                return false;
+            }
+        }
     }
     rule.test_suffixes.iter().any(|s| name.ends_with(s))
         || rule.test_name_fn.is_some_and(|f| f(name))

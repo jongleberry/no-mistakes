@@ -125,3 +125,28 @@ fn extension_type_declarations_are_indexed() {
     assert!(names.contains_key("UserId"));
     assert!(names.contains_key("Foo"));
 }
+
+#[test]
+fn top_level_main_is_detected() {
+    assert!(super::declares_top_level_main(
+        "import 'package:app/value.dart';\n\nvoid main() {\n  Value.answer();\n}\n"
+    ));
+    assert!(super::declares_top_level_main("void main() {}"));
+}
+
+#[test]
+fn nested_or_commented_main_is_not_top_level() {
+    assert!(!super::declares_top_level_main(
+        "class Suite {\n  void main() {}\n}\n"
+    ));
+    assert!(!super::declares_top_level_main(
+        "void helper() {\n  main();\n}\n"
+    ));
+    assert!(!super::declares_top_level_main(
+        "// void main() {}\nclass Value {}\n"
+    ));
+    assert!(!super::declares_top_level_main(
+        "const doc = 'void main()';\nclass Value {}\n"
+    ));
+    assert!(!super::declares_top_level_main("class Value {}\n"));
+}

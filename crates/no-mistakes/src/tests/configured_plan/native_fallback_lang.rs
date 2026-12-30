@@ -18,12 +18,19 @@ pub(super) fn is_language_native_change(
     root: &Path,
     config: &NoMistakesConfig,
     rel: &str,
+    sources: &no_mistakes::codebase::ts_source::SourceStore,
 ) -> bool {
     let Some(rule) = language_rule(framework) else {
         return false;
     };
     let rel = slash_path(rel);
-    matches_rule(&rule, &rel, root, configured_roots(framework, config))
+    matches_rule(
+        &rule,
+        &rel,
+        root,
+        configured_roots(framework, config),
+        sources,
+    )
 }
 
 pub(super) fn language_fallback_tests(

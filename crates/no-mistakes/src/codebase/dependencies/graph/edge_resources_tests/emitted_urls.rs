@@ -99,7 +99,7 @@ fn linked_resource_expansion_covers_directory_first_existing_emitted_and_html_bu
             &candidates,
             &session,
         ),
-        Some(candidates.clone())
+        Some([vec![alias.clone()], candidates.clone()].concat())
     );
     assert_eq!(
         links.expand_resource(

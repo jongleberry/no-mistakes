@@ -19,16 +19,13 @@ pub(super) fn emit(
     ] {
         for file in language.files.values() {
             let mut probe = |path: &Path| {
-                let projected = links.project_targets(path);
-                let candidates = if kind == EdgeKind::RubyRequire {
-                    LinkedInputs::candidates(path.to_owned(), projected)
-                } else {
-                    projected
-                };
-                let targets: Vec<_> = candidates
-                    .into_iter()
-                    .filter(|target| language.files.contains_key(target))
-                    .collect();
+                let (mut targets, followed) = links.matched_projection(path, |target| {
+                    language.files.contains_key(target)
+                });
+                targets.extend(followed);
+                if kind == EdgeKind::RubyRequire && language.files.contains_key(path) {
+                    targets.push(path.to_owned());
+                }
                 if !targets.is_empty() {
                     push_file_edges(edges, &file.path, &targets, kind, interner);
                 }

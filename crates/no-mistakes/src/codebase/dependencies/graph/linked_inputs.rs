@@ -32,6 +32,22 @@ impl LinkedInputs {
         self.project_walk(path, false, |_| {})
     }
 
+    // A probe can cross links on the way to a missing, hidden or excluded
+    // file. Only retain those links when the reader accepts a destination.
+    fn matched_projection(
+        &self,
+        path: &Path,
+        mut accepts: impl FnMut(&Path) -> bool,
+    ) -> (Vec<PathBuf>, Vec<PathBuf>) {
+        let mut followed = Vec::new();
+        let mut files = self.project_walk(path, false, |link| followed.push(link.to_owned()));
+        files.retain(|file| accepts(file));
+        if files.is_empty() {
+            followed.clear();
+        }
+        (files, followed)
+    }
+
     pub(crate) fn route_root_targets(&self, path: &Path) -> Vec<PathBuf> {
         self.project_walk(path, true, |_| {})
     }

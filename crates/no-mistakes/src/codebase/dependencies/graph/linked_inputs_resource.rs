@@ -13,15 +13,22 @@ impl LinkedInputs {
 
     // Keep the original call site and key for diagnostics. Only the lookup
     // changes, and expansion still runs against the safe candidate list.
-    fn resource(&self, key: &ResourceResolutionKey) -> Option<ResourceResolutionKey> {
+    fn resource(
+        &self,
+        key: &ResourceResolutionKey,
+        followed: &mut Vec<PathBuf>,
+    ) -> Option<ResourceResolutionKey> {
         use ResourceResolutionKey as Key;
+        let mut project = |path: &Path| {
+            self.project_walk(path, false, |link| followed.push(link.to_owned())).pop()
+        };
         match key {
-            Key::Directory(path) => self.project(path).map(Key::Directory),
+            Key::Directory(path) => project(path).map(Key::Directory),
             Key::Glob { cwd, pattern } => {
                 let prefix = literal_directory(pattern);
                 let dir = crate::codebase::ts_resolver::normalize_path(&cwd.join(prefix));
                 Some(Key::Glob {
-                    cwd: self.project(&dir)?,
+                    cwd: project(&dir)?,
                     pattern: pattern[prefix.len()..].to_string(),
                 })
             }
@@ -86,11 +93,12 @@ impl LinkedInputs {
         session: &crate::codebase::analysis_session::AnalysisSession,
     ) -> Option<Vec<PathBuf>> {
         use ResourceResolutionKey as Key;
+        let mut followed = Vec::new();
         let linked = match key {
             Key::Glob { .. } if self.directory_links.is_empty() => {
                 return expand_resource_key(key, candidates);
             }
-            Key::Glob { .. } | Key::Directory(_) => self.resource(key),
+            Key::Glob { .. } | Key::Directory(_) => self.resource(key, &mut followed),
             _ => None,
         };
         match key {
@@ -110,10 +118,18 @@ impl LinkedInputs {
             }
             Key::Emitted(paths) => self.expand_first_match(paths, |p| emitted_targets(p, candidates)),
             Key::HtmlBundle(page) => self.expand_html_bundle(page, candidates, session),
-            Key::Glob { .. } | Key::Directory(_) => match linked.as_ref().unwrap_or(key) {
-                Key::Glob { cwd, pattern } => glob_targets(candidates, cwd, pattern, Some(self)),
-                probe => expand_resource_key(probe, candidates),
-            },
+            Key::Glob { .. } | Key::Directory(_) => {
+                let mut targets = match linked.as_ref().unwrap_or(key) {
+                    Key::Glob { cwd, pattern } => glob_targets(candidates, cwd, pattern, Some(self)),
+                    probe => expand_resource_key(probe, candidates),
+                }?;
+                if !followed.is_empty() && !targets.is_empty() {
+                    targets.extend(followed);
+                    targets.sort();
+                    targets.dedup();
+                }
+                Some(targets)
+            }
         }
     }
 }

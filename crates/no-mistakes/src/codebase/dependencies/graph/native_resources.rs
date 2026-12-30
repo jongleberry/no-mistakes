@@ -72,11 +72,16 @@ fn runtime_edges<'a>(
         for path in &file.runtime_files {
             if visible(path).is_none() {
                 if let Some(inputs) = directories {
-                    let targets = inputs.descendant_targets(path);
+                    if inputs.links.contains_key(path) {
+                        continue;
+                    }
+                    let (mut targets, followed) =
+                        inputs.matched_projection(path, |p| visible(p).is_some());
+                    targets.extend(followed);
                     push_file_edges(
                         edges,
                         &file.path,
-                        targets.iter().filter(|p| visible(p).is_some()),
+                        &targets,
                         EdgeKind::Resource,
                         interner,
                     );
@@ -105,7 +110,11 @@ fn runtime_edges<'a>(
         }
         for dir in &file.runtime_dirs {
             let dir = directories
-                .and_then(|inputs| inputs.project(dir))
+                .and_then(|inputs| {
+                    inputs.project_walk(dir, false, |link| {
+                        push_file_edges(edges, &file.path, [&link.to_owned()], EdgeKind::Resource, interner);
+                    }).pop()
+                })
                 .map_or(Cow::Borrowed(dir.as_path()), Cow::Owned);
             readers.entry(dir).or_default().push(&file.path);
         }

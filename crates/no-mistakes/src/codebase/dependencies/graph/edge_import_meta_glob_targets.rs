@@ -39,7 +39,13 @@ fn collect_file_glob_outputs(
             EdgeKind::ConditionalDynamicImport
         };
         let (targets, linked_failed) =
-            glob_matched_targets(inputs.graph_files, &rules, glob.exhaustive, path);
+            glob_matched_targets(inputs.graph_files, &rules, glob.exhaustive, path, |link| {
+                edges.push((
+                    NodeId::file_in(&inputs.interner, path),
+                    NodeId::file_in(&inputs.interner, link),
+                    kind,
+                ));
+            });
         if linked_failed
             && !glob.asset_query
             && !unresolved_globs.iter().any(|g| g.line == glob.line)
@@ -87,6 +93,7 @@ fn glob_matched_targets(
     rules: &[GlobRule],
     exhaustive: bool,
     importer: &Path,
+    followed: impl FnMut(&Path),
 ) -> (Vec<PathBuf>, bool) {
     let mut matched: Vec<PathBuf> = glob_candidates(files, rules)
         .filter(|target| *target != importer && glob_includes(rules, target, exhaustive))
@@ -97,7 +104,7 @@ fn glob_matched_targets(
         .as_deref()
         .filter(|inputs| !inputs.directory_links.is_empty())
         .is_some_and(|links| {
-            linked_glob_targets(files, links, rules, exhaustive, importer, &mut matched)
+            linked_glob_targets(files, links, rules, exhaustive, importer, &mut matched, followed)
         });
     (matched, linked_failed)
 }
@@ -109,6 +116,7 @@ fn linked_glob_targets(
     exhaustive: bool,
     importer: &Path,
     matched: &mut Vec<PathBuf>,
+    mut followed: impl FnMut(&Path),
 ) -> bool {
     let expressions: Vec<String> = rules
         .iter()
@@ -126,6 +134,7 @@ fn linked_glob_targets(
     let Ok(patterns) = LinkedPatterns::new(links, &links.root, true, &expressions) else {
         return true;
     };
+    let mut seen = std::collections::BTreeSet::new();
     for (target_dir, prefix) in patterns.prefixes() {
         for candidate in paths_with_prefix(files.all(), target_dir) {
             if !files.contains_visible(candidate) {
@@ -136,13 +145,16 @@ fn linked_glob_targets(
             };
             let alias = prefix.join(rest);
             if glob_includes(rules, &alias, exhaustive) {
-                for node in links.project_targets(&alias) {
-                    if node != importer && files.contains_visible(&node) {
-                        matched.push(node);
-                    }
-                }
+                let (nodes, dirs) = links.matched_projection(&alias, |node| {
+                    node != importer && files.contains_visible(node)
+                });
+                matched.extend(nodes);
+                seen.extend(dirs);
             }
         }
+    }
+    for dir in seen {
+        followed(&dir);
     }
     matched.sort();
     matched.dedup();

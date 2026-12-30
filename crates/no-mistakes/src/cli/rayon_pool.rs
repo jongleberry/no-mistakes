@@ -123,21 +123,20 @@ fn resolve_global_pool(
     let _guard = INIT_RAYON_LOCK
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
-    if let Some(cached) = cached_global_pool() {
-        return cached;
-    }
-    match install_global_pool_with(requested, build, query_global) {
-        Ok(count) => {
-            no_mistakes_postgres_sql::source::record_global_rayon_threads(count);
-            let _ = RECORDED_RAYON_THREADS.set(count);
-            Ok(count)
+    cached_global_pool().unwrap_or_else(|| {
+        match install_global_pool_with(requested, build, query_global) {
+            Ok(count) => {
+                no_mistakes_postgres_sql::source::record_global_rayon_threads(count);
+                let _ = RECORDED_RAYON_THREADS.set(count);
+                Ok(count)
+            }
+            Err(InstallError::Build(message)) => {
+                let _ = FAILED_RAYON_INIT.set(message.clone());
+                Err(anyhow::anyhow!("{message}"))
+            }
+            Err(InstallError::Query(error)) => Err(error),
         }
-        Err(InstallError::Build(message)) => {
-            let _ = FAILED_RAYON_INIT.set(message.clone());
-            Err(anyhow::anyhow!("{message}"))
-        }
-        Err(InstallError::Query(error)) => Err(error),
-    }
+    })
 }
 
 fn install_global_pool_with(
@@ -180,5 +179,6 @@ fn panic_message(payload: &(dyn Any + Send)) -> &str {
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-#[path = "rayon_pool_tests.rs"]
+mod failure_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

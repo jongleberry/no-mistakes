@@ -162,9 +162,13 @@ fn app_relative(module: &str) -> Option<&str> {
     Some(rest.strip_prefix("concerns/").unwrap_or(rest))
 }
 
+// Zeitwerk maps café_service.rb to CaféService; ActiveSupport underscore is ASCII-only.
 pub(super) fn zeitwerk_rel(name: &str) -> String {
-    let parts: Vec<_> = name.split("::").map(underscore).collect();
-    parts.join("/")
+    constant_path(name, char::is_uppercase, char::is_lowercase)
+}
+
+pub(super) fn autoload_rel(name: &str) -> String {
+    constant_path(name, |c| c.is_ascii_uppercase(), |c| c.is_ascii_lowercase())
 }
 
 // Rails camelizes both report_2025.rb and report2025.rb to Report2025.
@@ -176,17 +180,13 @@ fn autoload_key(path: &str) -> Cow<'_, str> {
         .replace_all(path, "$1")
 }
 
-fn underscore(name: &str) -> String {
-    let mut chars = name.chars().peekable();
-    let mut prev = '_';
-    let mut out = String::with_capacity(name.len());
+fn constant_path(name: &str, upper: fn(char) -> bool, lower: fn(char) -> bool) -> String {
+    let path = name.replace("::", "/");
+    let mut chars = path.chars().peekable();
+    let (mut prev, mut out) = ('/', String::with_capacity(path.len()));
     while let Some(ch) = chars.next() {
-        if ch.is_ascii_uppercase()
-            && (prev.is_ascii_lowercase()
-                || prev.is_ascii_digit()
-                || (prev.is_ascii_uppercase()
-                    && chars.peek().is_some_and(char::is_ascii_lowercase)))
-        {
+        let acronym_end = upper(prev) && chars.peek().is_some_and(|&next| lower(next));
+        if upper(ch) && (lower(prev) || prev.is_ascii_digit() || acronym_end) {
             out.push('_');
         }
         out.extend(ch.to_lowercase());

@@ -10,6 +10,7 @@ const { Worker } = require("node:worker_threads");
 const beforeAll = globalThis.beforeAll || require("node:test").before;
 const test = globalThis.test || require("node:test").test;
 
+require("./api-tests/deep-chain-stack-native");
 require("./api-tests/json-created-native");
 
 const repositoryRoot = join(__dirname, "..", "..", "..");

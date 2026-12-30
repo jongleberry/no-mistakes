@@ -1,6 +1,21 @@
 use super::*;
 use napi::Task;
 
+fn execute_pure(
+    input: Value,
+    run: impl FnOnce(Value) -> napi::Result<String> + Send,
+) -> napi::Result<Buffer> {
+    execute_pure_bytes(input, run).map(Buffer::from)
+}
+
+fn finish(
+    output: napi::Result<String>,
+    request: Option<&DiagnosticRequestGuard>,
+    text: bool,
+) -> napi::Result<Buffer> {
+    finish_bytes(output, request, text).map(Buffer::from)
+}
+
 #[test]
 fn ordinary_outputs_and_errors_remain_unwrapped() {
     assert_eq!(
@@ -147,4 +162,41 @@ fn deep_native_json_remains_opaque_during_diagnostics_collection() {
     let output = finish(Ok(input.to_owned()), Some(&request), false).unwrap();
     let json = std::str::from_utf8(output.as_ref()).unwrap();
     assert!(json.starts_with(&format!("{{\"result\":{input},\"diagnostics\":")));
+}
+
+#[test]
+fn execute_json_returns_spawn_error_without_running_analysis_inline() {
+    let mut ran = false;
+    let error = execute_json_with_spawner(
+        br#"{}"#,
+        |_| {
+            ran = true;
+            Ok("{}".to_string())
+        },
+        false,
+        |_, _| {
+            Err(std::io::Error::new(
+                std::io::ErrorKind::WouldBlock,
+                "spawn refused",
+            ))
+        },
+    )
+    .expect_err("spawn error must reject N-API call");
+    assert!(
+        error
+            .reason
+            .contains("failed to start analysis worker thread"),
+        "{}",
+        error.reason
+    );
+    assert!(error.reason.contains("spawn refused"), "{}", error.reason);
+    assert!(!ran, "analysis must not fall back to the caller stack");
+}
+
+#[test]
+fn execute_json_propagates_analysis_panics() {
+    let input = Buffer::from(br#"{}"#.to_vec());
+    let result = std::panic::catch_unwind(|| execute_json(&input, |_| panic!("boom"), false));
+    let payload = result.err().expect("panic should propagate");
+    assert_eq!(payload.downcast_ref::<&str>(), Some(&"boom"));
 }

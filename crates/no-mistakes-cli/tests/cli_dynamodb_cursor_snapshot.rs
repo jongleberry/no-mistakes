@@ -250,6 +250,7 @@ fn dynamodb_helper_loop_matrix() {
         "stateObjectPropDoWhile",
         "stateObjectPropInit",
         "stateObjectPropCappedReturn",
+        "stateObjectPropReplayOpsAccept",
         "reuseResponseVarBreakFirstPre",
         "reuseResponseVarDeleteKeyPre",
     ];
@@ -324,6 +325,9 @@ fn dynamodb_helper_loop_matrix() {
         "stateObjectPropEscapedCallDrop",
         "stateObjectPropParamDrop",
         "stateObjectPropDeletedDrop",
+        "stateObjectPropComputedWriteDrop",
+        "stateObjectPropObjectShapeDrop",
+        "stateObjectPropCapturedWriteDrop",
     ];
     let extra_drops_options = [
         "overwritten",

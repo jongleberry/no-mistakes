@@ -53,13 +53,13 @@ impl<'a> Visit<'a> for BackEdgeReplay<'_> {
             (&decl.id, &decl.init)
         {
             let binding = self.flow.timers.binding_id(id.span.start);
-            let val = self.eval_single_key(init);
-            if let Some(entry) = val {
+            if let Expression::ObjectExpression(obj) = unwrap_ast(init) {
+                let (var_key, props) = self.eval_object_key(obj);
+                self.install_object_key(binding, var_key, props);
+            } else if let Some(entry) = self.eval_single_key(init) {
                 if self.flow.cursor_flow.can_track(binding) {
                     self.state.keys.insert(KeySlot::Var(binding), entry);
                 }
-            } else if let Expression::ObjectExpression(obj) = unwrap_ast(init) {
-                self.seed_object_props(binding, obj);
             }
         } else if let Some(init) = &decl.init {
             self.visit_expression(init);
@@ -89,24 +89,11 @@ impl<'a> Visit<'a> for BackEdgeReplay<'_> {
             self.clear_member_target(member);
             return;
         }
-        let val = self.eval_single_key(&expr.right);
-        let AssignmentTarget::AssignmentTargetIdentifier(id) = &expr.left else {
+        if let AssignmentTarget::AssignmentTargetIdentifier(id) = &expr.left {
+            self.replay_ident_assign(id, expr);
+        } else {
+            self.visit_expression(&expr.right);
             self.clear_target_bindings(&expr.left);
-            return;
-        };
-        let Some(binding) = self.flow.timers.binding_at(id.span.start) else {
-            return;
-        };
-        self.state.keys.retain(|slot, _| slot.binding() != binding);
-        if !expr.operator.is_assign() {
-            return;
-        }
-        if let Some(entry) = val {
-            if self.flow.cursor_flow.can_track(binding) {
-                self.state.keys.insert(KeySlot::Var(binding), entry);
-            }
-        } else if let Expression::ObjectExpression(obj) = unwrap_ast(&expr.right) {
-            self.seed_object_props(binding, obj);
         }
     }
 

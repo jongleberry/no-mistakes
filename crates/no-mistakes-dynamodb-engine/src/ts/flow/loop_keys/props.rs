@@ -88,7 +88,7 @@ impl FlowIndex {
         }
     }
 
-    fn clear_member_target(&mut self, member: &MemberExpression<'_>) {
+    pub(in crate::ts) fn clear_member_target(&mut self, member: &MemberExpression<'_>) {
         let mut cur = unwrap_ast(member.object());
         let mut last_prop = member
             .static_property_name()
@@ -116,12 +116,6 @@ impl FlowIndex {
                         .remove_slot_and_aliases(&KeySlot::Prop(binding, prop));
                 }
             }
-        }
-    }
-
-    pub(in crate::ts) fn clear_carried_member_target(&mut self, expr: &Expression<'_>) {
-        if let Some(member) = unwrap_ast(expr).as_member_expression() {
-            self.clear_member_target(member);
         }
     }
 

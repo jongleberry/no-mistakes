@@ -56,7 +56,7 @@ impl FlowIndex {
     pub(super) fn delete_field(&mut self, expr: &Expression<'_>) -> bool {
         if let Some(member) = unwrap_ast(expr).as_member_expression() {
             self.forget_carried_alias(member);
-            self.clear_carried_member_target(expr);
+            self.clear_member_target(member);
         }
         match unwrap_ast(expr) {
             Expression::StaticMemberExpression(m) => {

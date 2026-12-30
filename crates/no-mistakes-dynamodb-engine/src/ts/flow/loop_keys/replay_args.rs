@@ -5,7 +5,7 @@ use crate::flow_index::cursor_loop::KeySlot;
 use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind};
 use oxc_ast_visit::Visit;
 
-type Entries = Vec<(Option<String>, Vec<usize>)>;
+type Entries = Vec<(Option<String>, Vec<usize>, bool)>;
 
 impl BackEdgeReplay<'_> {
     pub(super) fn eval_arg_keys(&mut self, expr: &Expression<'_>) -> Vec<usize> {
@@ -31,7 +31,7 @@ impl BackEdgeReplay<'_> {
             Expression::ObjectExpression(obj) => {
                 let mut entries = Entries::new();
                 self.eval_object_entries(obj, &mut entries);
-                entries.into_iter().flat_map(|(_, v)| v).collect()
+                entries.into_iter().flat_map(|(_, v, _)| v).collect()
             }
             Expression::LogicalExpression(logical) => {
                 let left = self.eval_arg_keys(&logical.left);
@@ -81,24 +81,43 @@ impl BackEdgeReplay<'_> {
         }
     }
 
-    pub(super) fn seed_object_props(&mut self, binding: u32, obj: &ObjectExpression<'_>) {
-        if !self.flow.cursor_flow.can_track_prop(binding) {
-            return;
-        }
+    pub(super) fn eval_object_key(
+        &mut self,
+        obj: &ObjectExpression<'_>,
+    ) -> (Option<KeyBinding>, Vec<(String, usize)>) {
         let mut entries = Entries::new();
         self.eval_object_entries(obj, &mut entries);
-        for (name, calls) in entries {
-            if let (Some(prop), [call]) = (name, calls.as_slice()) {
-                self.state
-                    .keys
-                    .insert(KeySlot::Prop(binding, prop), KeyBinding::exact(*call));
+        let mut prop_keys = Vec::new();
+        for (name, calls, exact) in &entries {
+            match (name, calls.as_slice(), *exact) {
+                (Some(prop), [call], true) => prop_keys.push((prop.clone(), *call)),
+                (None, _, _) => prop_keys.clear(),
+                _ => {}
             }
         }
+        let Some(first) = entries.iter().flat_map(|(_, v, _)| v).next().copied() else {
+            return (None, prop_keys);
+        };
+        if !entries.iter().flat_map(|(_, v, _)| v).all(|&c| c == first) {
+            return (None, prop_keys);
+        }
+        let mut props = Vec::new();
+        for (name, v, _) in entries {
+            if v.contains(&first) && !props.contains(&name) {
+                props.push(name);
+            }
+        }
+        let kb = KeyBinding {
+            call: first,
+            exact: false,
+            props: Some(props),
+        };
+        (Some(kb), prop_keys)
     }
 
     fn eval_object_entries(&mut self, obj: &ObjectExpression<'_>, entries: &mut Entries) {
         for entry in &obj.properties {
-            let (key, value) = match entry {
+            let (key, value, exact) = match entry {
                 ObjectPropertyKind::SpreadProperty(spread) => {
                     if let Expression::ObjectExpression(inner) = unwrap_ast(&spread.argument) {
                         self.eval_object_entries(inner, entries);
@@ -115,37 +134,39 @@ impl BackEdgeReplay<'_> {
                                 let call = kb.call;
                                 for name in props {
                                     if let Some(ref n) = name {
-                                        entries.retain(|(other, _)| other.as_ref() != Some(n));
+                                        entries.retain(|(other, _, _)| other.as_ref() != Some(n));
                                     }
-                                    entries.push((name, vec![call]));
+                                    entries.push((name, vec![call], false));
                                 }
                                 continue;
                             }
                         }
                     }
-                    (None, Some(&spread.argument))
+                    (None, Some(&spread.argument), false)
                 }
                 ObjectPropertyKind::ObjectProperty(prop) => {
                     if prop.key.is_computed() {
                         self.visit_property_key(&prop.key);
                     }
-                    (prop_key_name(&prop.key), Some(&prop.value))
+                    let exact =
+                        replay_exact_key(self.flow, &self.state.keys, &prop.value).is_some();
+                    (prop_key_name(&prop.key), Some(&prop.value), exact)
                 }
                 ObjectPropertyKind::MethodProperty(method) => {
                     if method.key.is_computed() {
                         self.visit_property_key(&method.key);
                     }
-                    (prop_key_name(&method.key), None)
+                    (prop_key_name(&method.key), None, false)
                 }
             };
             let carried = value.map(|v| self.eval_arg_keys(v));
             // Only a known property name definitely replaces an earlier entry;
             // an unknown spread or computed key preserves prior entries.
             if let Some(ref name) = key {
-                entries.retain(|(other, _)| other.as_ref() != Some(name));
+                entries.retain(|(other, _, _)| other.as_ref() != Some(name));
             }
             if let Some(carried) = carried {
-                entries.push((key, carried));
+                entries.push((key, carried, exact));
             }
         }
     }
@@ -162,23 +183,7 @@ impl BackEdgeReplay<'_> {
                 .and_then(|b| self.state.keys.get(&KeySlot::Var(b)).cloned());
         }
         if let Expression::ObjectExpression(obj) = unwrap_ast(expr) {
-            let mut entries = Entries::new();
-            self.eval_object_entries(obj, &mut entries);
-            let first = *entries.iter().flat_map(|(_, v)| v).next()?;
-            if !entries.iter().flat_map(|(_, v)| v).all(|&c| c == first) {
-                return None;
-            }
-            let mut props = Vec::new();
-            for (name, v) in entries {
-                if v.contains(&first) && !props.contains(&name) {
-                    props.push(name);
-                }
-            }
-            return Some(KeyBinding {
-                call: first,
-                exact: false,
-                props: Some(props),
-            });
+            return self.eval_object_key(obj).0;
         }
         let carried = self.eval_arg_keys(expr);
         let first = *carried.first()?;

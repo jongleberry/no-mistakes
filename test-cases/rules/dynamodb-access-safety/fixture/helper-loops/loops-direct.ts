@@ -1272,3 +1272,77 @@ export async function stateObjectPropDeletedDropDirect() {
   } while (st.key);
   return all;
 }
+
+export async function stateObjectPropReplayOpsAcceptDirect() {
+  const all = [];
+  let st: { key?: QueryCommandInput["ExclusiveStartKey"] } = { key: undefined };
+  let holder: { key?: QueryCommandInput["ExclusiveStartKey"] } = { key: undefined };
+  do {
+    const fresh = { key: st.key };
+    holder = { key: fresh.key };
+    if (holder.key) {
+      st.key = holder.key;
+    }
+    const r = await page(st.key); // stateObjectPropReplayOpsAccept Direct
+    all.push(...(r.Items ?? []));
+    st = { key: r.LastEvaluatedKey };
+  } while (st.key);
+  return all;
+}
+
+export async function stateObjectPropComputedWriteDropDirect(k: string, flag: boolean) {
+  const all = [];
+  const st: Record<string, any> = { key: undefined, nested: { key: undefined, count: 0 } };
+  do {
+    st[k].key = undefined;
+    if (flag) st.nested.key = undefined;
+    st.nested.count++;
+    const r = await page(st.key); // stateObjectPropComputedWriteDrop Direct
+    all.push(...(r.Items ?? []));
+    st.key = r.LastEvaluatedKey;
+  } while (st.key);
+  return all;
+}
+
+export async function stateObjectPropObjectShapeDropDirect(
+  k: string,
+  extra: Record<string, unknown>,
+  other: { key?: QueryCommandInput["ExclusiveStartKey"] },
+  flag: boolean,
+) {
+  const all = [];
+  let st: Record<string, any> = { key: undefined };
+  let alt: Record<string, any> = { key: undefined };
+  do {
+    const r = await page(st.key); // stateObjectPropObjectShapeDrop Direct
+    all.push(...(r.Items ?? []));
+    st.key = r.LastEvaluatedKey;
+    st = { ...extra, [k]: 1, reset() {}, [k + "m"]() {} };
+    if (flag) alt = other;
+    if (alt.key) console.log(alt.key);
+    if (flag) {
+      return all;
+      st.key = undefined;
+    }
+  } while (st.key);
+  return all;
+}
+
+export async function stateObjectPropCapturedWriteDropDirect() {
+  const all = [];
+  let st: { key?: QueryCommandInput["ExclusiveStartKey"]; nested: { a: number } } = {
+    key: undefined,
+    nested: { a: 0 },
+  };
+  const clear = () => {
+    st.nested.a = 1;
+    st = { key: undefined, nested: { a: 0 } };
+  };
+  do {
+    const r = await page(st.key); // stateObjectPropCapturedWriteDrop Direct
+    all.push(...(r.Items ?? []));
+    st.key = r.LastEvaluatedKey;
+    clear();
+  } while (st.key);
+  return all;
+}

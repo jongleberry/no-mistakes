@@ -3,7 +3,9 @@ use super::replay_state::replay_presence;
 pub(super) use super::replay_state::{KeyBinding, ReplayState};
 use crate::flow_index::cursor_loop::{CursorExit, KeySlot};
 use crate::flow_index::FlowIndex;
-use oxc_ast::ast::{Expression, MemberExpression, Statement};
+use oxc_ast::ast::{
+    AssignmentExpression, Expression, IdentifierReference, MemberExpression, Statement,
+};
 use oxc_ast_visit::Visit;
 use oxc_span::Span;
 use rustc_hash::FxHashSet;
@@ -53,6 +55,51 @@ impl BackEdgeReplay<'_> {
     pub(super) fn remove_slot_and_aliases(&mut self, slot: &KeySlot) {
         if let Some(kb) = self.state.keys.remove(slot) {
             self.state.keys.retain(|_, other| other.call != kb.call);
+        }
+    }
+
+    pub(super) fn install_object_key(
+        &mut self,
+        binding: u32,
+        var_key: Option<KeyBinding>,
+        props: Vec<(String, usize)>,
+    ) {
+        self.state.keys.retain(|slot, _| slot.binding() != binding);
+        if self.flow.cursor_flow.can_track_prop(binding) {
+            for (prop, call) in props {
+                self.state
+                    .keys
+                    .insert(KeySlot::Prop(binding, prop), KeyBinding::exact(call));
+            }
+        }
+        if let Some(entry) = var_key.filter(|_| self.flow.cursor_flow.can_track(binding)) {
+            self.state.keys.insert(KeySlot::Var(binding), entry);
+        }
+    }
+
+    pub(super) fn replay_ident_assign(
+        &mut self,
+        id: &IdentifierReference<'_>,
+        expr: &AssignmentExpression<'_>,
+    ) {
+        if expr.operator.is_assign() {
+            if let Expression::ObjectExpression(obj) = unwrap_ast(&expr.right) {
+                let (var_key, props) = self.eval_object_key(obj);
+                if let Some(binding) = self.flow.timers.binding_at(id.span.start) {
+                    self.install_object_key(binding, var_key, props);
+                }
+                return;
+            }
+        }
+        let val = self.eval_single_key(&expr.right);
+        let Some(binding) = self.flow.timers.binding_at(id.span.start) else {
+            return;
+        };
+        self.state.keys.retain(|slot, _| slot.binding() != binding);
+        if let Some(entry) = val.filter(|_| expr.operator.is_assign()) {
+            if self.flow.cursor_flow.can_track(binding) {
+                self.state.keys.insert(KeySlot::Var(binding), entry);
+            }
         }
     }
 

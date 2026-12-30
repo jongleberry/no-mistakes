@@ -1,35 +1,28 @@
-use super::eval::{eval_expr, lit_str, route_macro_handlers, RouterValue};
+use super::eval::{eval_expr, lit_str, RouterValue};
+use super::resolve::{path_segments, route_macro_segments, EvalCtx};
 use crate::codebase::lang_frontends::http_evidence::{join_route_prefix, NativeRouteFact};
 use std::collections::{HashMap, HashSet};
 use syn::{Expr, ExprMethodCall};
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "Passes shared router evaluation context"
-)]
 pub(super) fn apply_service(
     mc: &ExprMethodCall,
     routes: &mut Vec<NativeRouteFact>,
     scope: Option<&str>,
-    attrs: &HashMap<String, Vec<NativeRouteFact>>,
-    helpers: &HashMap<String, Vec<NativeRouteFact>>,
-    env: &HashMap<String, RouterValue>,
+    ctx: EvalCtx<'_>,
+    env: &mut HashMap<String, RouterValue>,
     mounted: &mut HashSet<String>,
-    mod_prefix: &[String],
 ) {
     let Some(arg) = mc.args.first() else {
         return;
     };
     if let Expr::Path(p) = arg {
-        if let Some(ident) = p.path.get_ident() {
-            let name = ident.to_string();
-            if let Some(facts) = attrs.get(&name) {
-                mounted.insert(name);
-                push_scoped(routes, facts.clone(), scope);
-            }
+        let segs = path_segments(&p.path);
+        if let Some(key) = ctx.resolve_attr(&segs) {
+            mounted.insert(key.clone());
+            push_scoped(routes, ctx.attrs[&key].clone(), scope);
         }
     } else {
-        let sub = eval_expr(arg, attrs, helpers, env, mounted, mod_prefix);
+        let sub = eval_expr(arg, ctx, env, mounted);
         let filtered = sub
             .into_routes()
             .into_iter()
@@ -41,9 +34,8 @@ pub(super) fn apply_service(
 pub(super) fn apply_mount(
     mc: &ExprMethodCall,
     routes: &mut Vec<NativeRouteFact>,
-    attrs: &HashMap<String, Vec<NativeRouteFact>>,
+    ctx: EvalCtx<'_>,
     mounted: &mut HashSet<String>,
-    mod_prefix: &[String],
 ) {
     let (Some(prefix), Some(Expr::Macro(mac))) =
         (mc.args.first().and_then(lit_str), mc.args.get(1))
@@ -53,16 +45,11 @@ pub(super) fn apply_mount(
     if !prefix.starts_with('/') {
         return;
     }
-    if let Some(handlers) = route_macro_handlers(mac) {
-        for name in handlers {
-            let key = if mod_prefix.is_empty() {
-                name
-            } else {
-                format!("{}::{name}", mod_prefix.join("::"))
-            };
-            if let Some(facts) = attrs.get(&key) {
-                mounted.insert(key);
-                push_scoped(routes, facts.clone(), Some(&prefix));
+    if let Some(handlers) = route_macro_segments(mac) {
+        for segs in handlers {
+            if let Some(key) = ctx.resolve_attr(&segs) {
+                mounted.insert(key.clone());
+                push_scoped(routes, ctx.attrs[&key].clone(), Some(&prefix));
             }
         }
     }

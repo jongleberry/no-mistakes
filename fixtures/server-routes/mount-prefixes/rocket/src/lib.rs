@@ -13,5 +13,6 @@ fn app(dyn_prefix: &str) {
         .mount("/v2", routes![handlers::dual])
         .mount("/v3", routes![imported_bins])
         .mount("/dyn", dynamic_routes())
-        .mount(dyn_prefix, routes![handlers::computed]);
+        .mount("/v1", routes![handlers::mixed])
+        .mount(dyn_prefix, routes![handlers::computed, handlers::mixed]);
 }

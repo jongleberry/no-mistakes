@@ -1,14 +1,10 @@
 use super::eval::RouterValue;
-use crate::codebase::lang_frontends::http_evidence::NativeRouteFact;
-use std::collections::HashMap;
-use syn::{Expr, ExprLit, ExprMacro, Lit, Pat};
+use super::resolve::{path_segments, EvalCtx};
+use syn::{Expr, ExprLit, Lit, Pat};
 
 // Keep registration statements on an existing router and Actix resource declarations.
 // A fresh builder chain ending in a semicolon never reaches the returned router.
-pub(super) fn discarded_builder(
-    mut expr: &Expr,
-    helpers: &HashMap<String, Vec<NativeRouteFact>>,
-) -> bool {
+pub(super) fn discarded_builder(mut expr: &Expr, ctx: EvalCtx<'_>) -> bool {
     while let Expr::MethodCall(call) = expr {
         expr = &call.receiver;
     }
@@ -16,13 +12,18 @@ pub(super) fn discarded_builder(
     let Expr::Path(path) = call.func.as_ref() else {
         return false;
     };
-    path.path.segments.last().is_some_and(|s| {
-        s.ident == "new" || s.ident == "build" || helpers.contains_key(&s.ident.to_string())
-    })
+    let segs = path_segments(&path.path);
+    path.path
+        .segments
+        .last()
+        .is_some_and(|s| s.ident == "new" || s.ident == "build")
+        || ctx.resolve_helper(&segs).is_some()
 }
 
 impl RouterValue {
-    pub(super) fn into_routes(self) -> Vec<NativeRouteFact> {
+    pub(super) fn into_routes(
+        self,
+    ) -> Vec<crate::codebase::lang_frontends::http_evidence::NativeRouteFact> {
         match self {
             Self::Routes(r) => r,
             Self::NotRouter => Vec::new(),
@@ -46,36 +47,4 @@ pub(super) fn lit_str(expr: &Expr) -> Option<String> {
         Expr::Paren(p) => lit_str(&p.expr),
         _ => None,
     }
-}
-
-pub(super) fn route_macro_handlers(mac: &ExprMacro) -> Option<Vec<String>> {
-    if !mac
-        .mac
-        .path
-        .segments
-        .last()
-        .is_some_and(|s| s.ident == "routes")
-    {
-        return None;
-    }
-    let tokens = mac.mac.tokens.to_string();
-    let handlers = tokens
-        .split(',')
-        .map(str::trim)
-        .filter(|part| !part.is_empty())
-        .filter_map(|part| {
-            let normalized = part
-                .split("::")
-                .map(str::trim)
-                .filter(|s| !s.is_empty())
-                .collect::<Vec<_>>()
-                .join("::");
-            let trimmed = normalized.strip_prefix("self::").unwrap_or(&normalized);
-            if trimmed.starts_with("crate::") || trimmed.starts_with("super::") {
-                return None;
-            }
-            Some(trimmed.to_owned())
-        })
-        .collect();
-    Some(handlers)
 }

@@ -33,6 +33,34 @@ struct FastApiFileMounts {
     unfollowed_passes: Vec<(String, usize)>,
 }
 
+type FastApiEdge = (Option<(PathBuf, String)>, String, PathBuf, usize);
+type FastApiIncoming = BTreeMap<(PathBuf, String), Vec<FastApiEdge>>;
+type FastApiUnreadable = BTreeSet<(PathBuf, String)>;
+type FastApiGaps = Vec<(PathBuf, usize, String)>;
+
+fn resolve_fastapi_ref(
+    facts: &LangFactMap,
+    names: &BTreeMap<PathBuf, Names>,
+    modules: &Modules,
+    source: &Path,
+    target: &FastApiRouterRef,
+) -> Option<(PathBuf, String)> {
+    match target {
+        FastApiRouterRef::Local(name) => Some((source.to_path_buf(), name.clone())),
+        FastApiRouterRef::Qualified(q) => {
+            let (module, object) = q.rsplit_once('.')?;
+            let provider = imported_file(facts, modules, names, source, module)?;
+            let (owner, visible) = visible_provider(modules, names, provider, object)?;
+            visible
+                .fastapi
+                .routers
+                .contains_key(object)
+                .then(|| (owner.to_path_buf(), object.to_owned()))
+        }
+        FastApiRouterRef::Unresolvable => None,
+    }
+}
+
 include!("python_fastapi_link.rs");
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

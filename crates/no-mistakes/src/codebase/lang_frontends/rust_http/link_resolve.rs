@@ -50,12 +50,22 @@ fn resolve_in_pkg(
     None
 }
 
+fn caller_module_name(base: Option<&str>, inline_mod: &[String]) -> Option<String> {
+    match (base, inline_mod.is_empty()) {
+        (Some(m), false) => Some(format!("{m}.{}", inline_mod.join("."))),
+        (None, false) => Some(inline_mod.join(".")),
+        (Some(m), true) => Some(m.to_owned()),
+        (None, true) => None,
+    }
+}
+
 pub(crate) fn link_cross_file(
     facts: &mut LangFactMap,
     summaries: &BTreeMap<PathBuf, RustFileHttpSummary>,
 ) {
+    use super::resolve::{expand_use_alias, resolve_local_key};
     use crate::codebase::lang_frontends::http_evidence::{
-        apply_mount_replacements, push_route_diagnostics,
+        apply_mount_replacements, push_route_diagnostics, route_pairs_from_facts,
     };
     if !summaries.values().any(|s| !s.mounts.is_empty()) {
         return;
@@ -66,22 +76,13 @@ pub(crate) fn link_cross_file(
         .map(|(p, f)| ((f.package.as_deref(), f.module.as_deref()), p.as_path()))
         .collect();
     let mut mounted: BTreeMap<(PathBuf, String), BTreeSet<String>> = BTreeMap::new();
+    let mut unreadable: BTreeSet<(PathBuf, String)> = BTreeSet::new();
     let mut gaps: Vec<(PathBuf, usize, String)> = Vec::new();
     for (caller, sum) in summaries {
         let Some(caller_file) = facts.files.get(caller) else {
             continue;
         };
         for mount in &sum.mounts {
-            let prefix = match &mount.prefix {
-                RocketMountPrefix::Literal(p) => p,
-                RocketMountPrefix::Unreadable => {
-                    gaps.push((caller.clone(), mount.line, format!(
-                        "Cannot resolve Rocket mount prefix on line {}. Mounted route prefixes may be missing.",
-                        mount.line
-                    )));
-                    continue;
-                }
-            };
             let handlers = match &mount.targets {
                 RocketMountTargets::Handlers(h) => h,
                 RocketMountTargets::Unreadable => {
@@ -92,33 +93,31 @@ pub(crate) fn link_cross_file(
                     continue;
                 }
             };
-            for raw_segs in handlers {
-                let mut segs = raw_segs.clone();
-                if let Some(expanded) = raw_segs.first().and_then(|f| sum.use_aliases.get(f)) {
-                    let mut next = expanded.clone();
-                    next.extend_from_slice(&raw_segs[1..]);
-                    segs = next;
+            let prefix = match &mount.prefix {
+                RocketMountPrefix::Literal(p) => Some(p),
+                RocketMountPrefix::Unreadable => {
+                    gaps.push((caller.clone(), mount.line, format!(
+                        "Cannot resolve Rocket mount prefix on line {}. Mounted route prefixes may be missing.",
+                        mount.line
+                    )));
+                    None
                 }
-                let local_suffix = if segs.first().is_some_and(|s| s == "self") {
-                    segs[1..].join("::")
-                } else {
-                    segs.join("::")
-                };
-                let local_key = if mount.inline_mod.is_empty() {
-                    local_suffix
-                } else {
-                    format!("{}::{local_suffix}", mount.inline_mod.join("::"))
-                };
-                if sum.attr_routes.contains_key(&local_key) {
+            };
+            let caller_mod = caller_module_name(caller_file.module.as_deref(), &mount.inline_mod);
+            for raw_segs in handlers {
+                if let Some(key) = resolve_local_key(
+                    raw_segs,
+                    &mount.inline_mod,
+                    &sum.scoped_use_aliases,
+                    &sum.attr_routes,
+                ) {
+                    if prefix.is_none() {
+                        unreadable.insert((caller.clone(), key));
+                    }
                     continue;
                 }
-                let caller_mod = match (caller_file.module.as_deref(), mount.inline_mod.is_empty())
-                {
-                    (Some(m), false) => Some(format!("{m}.{}", mount.inline_mod.join("."))),
-                    (None, false) => Some(mount.inline_mod.join(".")),
-                    (Some(m), true) => Some(m.to_owned()),
-                    (None, true) => None,
-                };
+                let (segs, _) =
+                    expand_use_alias(raw_segs, sum.scoped_use_aliases.get(&mount.inline_mod));
                 let Some((target_path, fn_name)) = resolve_in_pkg(
                     caller_file.package.as_deref(),
                     caller_mod.as_deref(),
@@ -127,22 +126,27 @@ pub(crate) fn link_cross_file(
                     summaries,
                     0,
                 ) else {
-                    gaps.push((caller.clone(), mount.line, format!(
-                        "Cannot resolve Rocket mount handler `{}` on line {}. Mounted route prefixes may be missing.",
-                        raw_segs.join("::"),
-                        mount.line
-                    )));
+                    if prefix.is_some() {
+                        gaps.push((caller.clone(), mount.line, format!(
+                            "Cannot resolve Rocket mount handler `{}` on line {}. Mounted route prefixes may be missing.",
+                            raw_segs.join("::"),
+                            mount.line
+                        )));
+                    }
                     continue;
                 };
-                if target_path != *caller {
+                if let Some(p) = prefix {
                     mounted
                         .entry((target_path, fn_name))
                         .or_default()
-                        .insert(prefix.clone());
+                        .insert(p.clone());
+                } else {
+                    unreadable.insert((target_path, fn_name));
                 }
             }
         }
     }
+    let handled: BTreeSet<(PathBuf, String)> = mounted.keys().cloned().collect();
     for ((target_path, fn_name), prefixes) in mounted {
         let Some(raw_routes) = summaries
             .get(&target_path)
@@ -150,21 +154,39 @@ pub(crate) fn link_cross_file(
         else {
             continue;
         };
+        let keep_raw = unreadable.contains(&(target_path.clone(), fn_name));
         let replacements = raw_routes
             .iter()
             .map(|raw| {
-                let expanded = prefixes
+                let mut expanded: Vec<_> = prefixes
                     .iter()
                     .map(|p| NativeRouteFact {
                         path: join_route_prefix(p, &raw.path),
                         ..raw.clone()
                     })
                     .collect();
+                if keep_raw {
+                    expanded.push(raw.clone());
+                }
                 (raw.clone(), expanded)
             })
             .collect();
         if let Some(file) = facts.files.get_mut(&target_path) {
             apply_mount_replacements(file, replacements);
+        }
+    }
+    for (target_path, fn_name) in unreadable.difference(&handled) {
+        let Some(raw_routes) = summaries
+            .get(target_path)
+            .and_then(|s| s.attr_routes.get(fn_name))
+        else {
+            continue;
+        };
+        if let Some(file) = facts.files.get_mut(target_path) {
+            file.routes.extend(raw_routes.iter().cloned());
+            file.routes.sort();
+            file.routes.dedup();
+            file.route_handlers = route_pairs_from_facts(&file.routes);
         }
     }
     push_route_diagnostics(facts, gaps);

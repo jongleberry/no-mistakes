@@ -1,4 +1,5 @@
 use super::eval::{eval_block, RouterValue};
+use super::resolve::{collect_scoped_use_aliases, EvalCtx};
 use crate::codebase::lang_frontends::http_evidence::NativeRouteFact;
 use std::collections::{HashMap, HashSet};
 use syn::{Item, ReturnType, Signature, Type};
@@ -7,6 +8,7 @@ pub(super) fn extract_router_routes(
     parsed: &syn::File,
     attr_routes: &HashMap<String, Vec<NativeRouteFact>>,
 ) -> (Vec<NativeRouteFact>, HashSet<String>) {
+    let use_aliases = collect_scoped_use_aliases(parsed);
     let mut fn_map = HashMap::new();
     collect_items(&parsed.items, &mut Vec::new(), &mut fn_map);
     let mut helper_names: Vec<String> = fn_map
@@ -26,15 +28,13 @@ pub(super) fn extract_router_routes(
             let (mod_prefix, sig, body) = &fn_map[name];
             let mut env = seed_router_params(sig);
             let mut local_mounted = HashSet::new();
-            let val = eval_block(
-                body,
-                true,
-                attr_routes,
-                &helper_routes,
-                &mut env,
-                &mut local_mounted,
+            let ctx = EvalCtx {
+                attrs: attr_routes,
+                helpers: &helper_routes,
+                use_aliases: &use_aliases,
                 mod_prefix,
-            );
+            };
+            let val = eval_block(body, true, ctx, &mut env, &mut local_mounted);
             let found = val.into_routes();
             if helper_routes.get(name) != Some(&found) {
                 helper_routes.insert(name.clone(), found);
@@ -51,14 +51,18 @@ pub(super) fn extract_router_routes(
     for name in &fn_names {
         let (mod_prefix, sig, body) = &fn_map[name];
         let mut env = seed_router_params(sig);
+        let ctx = EvalCtx {
+            attrs: attr_routes,
+            helpers: &helper_routes,
+            use_aliases: &use_aliases,
+            mod_prefix,
+        };
         let val = eval_block(
             body,
             helper_names.contains(name),
-            attr_routes,
-            &helper_routes,
+            ctx,
             &mut env,
             &mut mounted,
-            mod_prefix,
         );
         if !helper_names.contains(name) {
             routes.extend(val.into_routes());

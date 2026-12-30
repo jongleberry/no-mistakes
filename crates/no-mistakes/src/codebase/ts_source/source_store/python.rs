@@ -67,13 +67,23 @@ impl SourceStore {
             .map_or(&[], Vec::as_slice)
     }
 
+    #[doc(hidden)]
+    pub fn python_route_gap_kind(message: &str) -> &'static str {
+        if message.contains("FastAPI") {
+            "fastapi-route-unresolved"
+        } else {
+            "django-route-unresolved"
+        }
+    }
+
     fn print_django_gaps(&self, root: &Path) {
         for (file, line, message) in self.django_route_gaps() {
             let file = super::super::relative_slash_path(root, file);
+            let kind = Self::python_route_gap_kind(message);
             eprintln!(
                 "{}",
                 serde_json::json!({
-                    "level": "warning", "kind": "django-route-unresolved", "file": file, "line": line, "message": message
+                    "level": "warning", "kind": kind, "file": file, "line": line, "message": message
                 })
             );
         }

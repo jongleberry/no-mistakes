@@ -9,3 +9,6 @@ pub fn computed() {}
 
 #[get("/alone")]
 pub fn alone() {}
+
+#[get("/mixed")]
+pub fn mixed() {}

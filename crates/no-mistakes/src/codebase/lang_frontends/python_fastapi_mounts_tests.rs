@@ -23,6 +23,8 @@ fn fastapi_mount_prefixes_project_proven_mounts_and_warn_on_computed() {
         ("api.py", "GET", "/own"),
         ("api.py", "GET", "/pass"),
         ("api.py", "GET", "/loop"),
+        ("api.py", "GET", "/v1/mixed/both"),
+        ("api.py", "GET", "/both"),
         ("other.py", "GET", "/bins"),
     ] {
         assert!(rows.contains(&expected), "{rows:?}");
@@ -31,6 +33,7 @@ fn fastapi_mount_prefixes_project_proven_mounts_and_warn_on_computed() {
     for needle in [
         "include_router prefix",
         "include_router target",
+        "include_router receiver or target",
         "router prefix",
         "passed to a call that cannot be followed",
         "Cyclic FastAPI include_router mount",
@@ -127,4 +130,17 @@ fn fastapi_shadowing_keeps_factory_and_nested_scopes_separate() {
             report.diagnostics
         );
     }
+}
+
+#[test]
+fn fastapi_route_gap_kind_is_distinct_from_django() {
+    use crate::codebase::ts_source::SourceStore;
+    assert_eq!(
+        SourceStore::python_route_gap_kind("Cannot resolve FastAPI include_router prefix."),
+        "fastapi-route-unresolved"
+    );
+    assert_eq!(
+        SourceStore::python_route_gap_kind("Cannot resolve Django include() prefix."),
+        "django-route-unresolved"
+    );
 }

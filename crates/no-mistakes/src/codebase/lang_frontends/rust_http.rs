@@ -12,6 +12,8 @@ mod eval_methods;
 mod eval_mount;
 #[path = "rust_http/link.rs"]
 mod link;
+#[path = "rust_http/resolve.rs"]
+mod resolve;
 #[path = "rust_http/routers.rs"]
 mod routers;
 

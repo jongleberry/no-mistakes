@@ -1,6 +1,6 @@
 use crate::codebase::lang_frontends::facts::LangFactMap;
 use crate::codebase::lang_frontends::http_evidence::{
-    apply_mount_replacements, join_route_prefix, push_route_diagnostics,
+    apply_mount_replacements, join_route_prefix, push_route_diagnostics, route_pairs_from_facts,
 };
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -38,11 +38,13 @@ fn resolve_target(
 fn collect_prefixes(
     node: &HelperKey,
     incoming: &BTreeMap<HelperKey, Vec<Edge>>,
+    unreadable: &BTreeSet<HelperKey>,
     seen: &mut BTreeSet<HelperKey>,
     depth: usize,
-) -> BTreeSet<String> {
+) -> (BTreeSet<String>, bool) {
+    let mut keep_raw = unreadable.contains(node);
     let Some(edges) = incoming.get(node).filter(|_| depth < 8) else {
-        return BTreeSet::new();
+        return (BTreeSet::new(), keep_raw);
     };
     let mut out = BTreeSet::new();
     for (caller_opt, seg) in edges {
@@ -53,8 +55,10 @@ fn collect_prefixes(
         if !seen.insert(caller_key.clone()) {
             continue;
         }
-        let outer = collect_prefixes(caller_key, incoming, seen, depth + 1);
+        let (outer, caller_unreadable) =
+            collect_prefixes(caller_key, incoming, unreadable, seen, depth + 1);
         seen.remove(caller_key);
+        keep_raw |= caller_unreadable;
         if outer.is_empty() {
             out.insert(seg.clone());
         } else {
@@ -63,7 +67,7 @@ fn collect_prefixes(
             }
         }
     }
-    out
+    (out, keep_raw)
 }
 
 pub(crate) fn link_cross_file(
@@ -86,6 +90,7 @@ pub(crate) fn link_cross_file(
         }
     }
     let mut incoming: BTreeMap<HelperKey, Vec<Edge>> = BTreeMap::new();
+    let mut unreadable: BTreeSet<HelperKey> = BTreeSet::new();
     let mut gaps = Vec::new();
     for (caller, sum) in &summaries {
         if caller
@@ -98,7 +103,8 @@ pub(crate) fn link_cross_file(
         for call in &sum.calls {
             let target = resolve_target(caller, call, &summaries, &by_dir_pkg, facts);
             match (&call.prefix, target) {
-                (GoCallPrefix::Unreadable, Some(_)) => {
+                (GoCallPrefix::Unreadable, Some(target_key)) => {
+                    unreadable.insert(target_key);
                     gaps.push((
                         caller.clone(),
                         call.line,
@@ -136,43 +142,58 @@ pub(crate) fn link_cross_file(
             }
         }
     }
-    if incoming.is_empty() && gaps.is_empty() {
+    if incoming.is_empty() && unreadable.is_empty() && gaps.is_empty() {
         return;
     }
-    apply_links(facts, &summaries, &incoming, gaps);
+    apply_links(facts, &summaries, &incoming, &unreadable, gaps);
 }
 
 fn apply_links(
     facts: &mut LangFactMap,
     summaries: &BTreeMap<PathBuf, GoFileHttpSummary>,
     incoming: &BTreeMap<HelperKey, Vec<Edge>>,
+    unreadable: &BTreeSet<HelperKey>,
     gaps: Vec<(PathBuf, usize, String)>,
 ) {
     for (path, sum) in summaries {
         let mut replacements = Vec::new();
+        let mut additions = Vec::new();
         for helper in &sum.helpers {
-            if helper.locally_mounted || helper.routes.is_empty() {
+            if helper.routes.is_empty() {
                 continue;
             }
             let key = (path.clone(), helper.name.clone());
             let mut seen = BTreeSet::from([key.clone()]);
-            let prefixes = collect_prefixes(&key, incoming, &mut seen, 0);
-            if prefixes.is_empty() {
+            let (prefixes, keep_raw) = collect_prefixes(&key, incoming, unreadable, &mut seen, 0);
+            if prefixes.is_empty() && !keep_raw {
                 continue;
             }
             for raw in &helper.routes {
-                let mounted: Vec<_> = prefixes
+                let mut mounted: Vec<_> = prefixes
                     .iter()
                     .map(|p| NativeRouteFact {
                         path: join_route_prefix(p, &raw.path),
                         ..raw.clone()
                     })
                     .collect();
-                replacements.push((raw.clone(), mounted));
+                if keep_raw {
+                    mounted.push(raw.clone());
+                }
+                if helper.locally_mounted {
+                    additions.extend(mounted);
+                } else {
+                    replacements.push((raw.clone(), mounted));
+                }
             }
         }
         if let Some(file) = facts.files.get_mut(path) {
             apply_mount_replacements(file, replacements);
+            if !additions.is_empty() {
+                file.routes.extend(additions);
+                file.routes.sort();
+                file.routes.dedup();
+                file.route_handlers = route_pairs_from_facts(&file.routes);
+            }
         }
     }
     push_route_diagnostics(facts, gaps);

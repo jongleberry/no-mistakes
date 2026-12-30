@@ -86,3 +86,16 @@ def loop():
 
 cyc_a.include_router(cyc_b)
 cyc_b.include_router(cyc_a)
+
+mixed = APIRouter(prefix="/mixed")
+
+
+@mixed.get("/both")
+def mixed_both():
+    return []
+
+
+app.include_router(mixed, prefix="/v1")
+app.include_router(mixed, prefix=dyn_prefix)
+
+make_app().include_router(make_router(), prefix="/unknown")

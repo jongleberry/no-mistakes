@@ -86,7 +86,9 @@ impl PreparedTestPlanRequest {
             .django_route_gaps()
             .iter()
             .map(|(file, line, message)| {
-                let mut warning = self.warning("django-route-unresolved", file, message.clone());
+                let kind =
+                    no_mistakes::codebase::ts_source::SourceStore::python_route_gap_kind(message);
+                let mut warning = self.warning(kind, file, message.clone());
                 warning.line = Some(*line as u32);
                 warning
             })

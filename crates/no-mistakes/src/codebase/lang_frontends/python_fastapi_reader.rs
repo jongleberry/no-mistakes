@@ -52,17 +52,13 @@ impl Reader<'_> {
                     .map_or(super::FastApiRouterRef::Unresolvable, |arg| {
                         self.fastapi_ref(arg)
                     });
-                if !matches!(parent, super::FastApiRouterRef::Unresolvable)
-                    || !matches!(child, super::FastApiRouterRef::Unresolvable)
-                {
-                    let prefix = self.fastapi_prefix(call);
-                    self.file.fastapi.includes.push(super::FastApiInclude {
-                        parent,
-                        child,
-                        prefix,
-                        line,
-                    });
-                }
+                let prefix = self.fastapi_prefix(call);
+                self.file.fastapi.includes.push(super::FastApiInclude {
+                    parent,
+                    child,
+                    prefix,
+                    line,
+                });
                 return;
             }
         }

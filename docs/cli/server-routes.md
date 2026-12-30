@@ -23,9 +23,13 @@ across files in the same package or through an explicit import, and Rocket
 `mount("/v1", routes![mod::handler])`, routes with statically known mounts
 appear under each full mounted path (one row per mount). When a mount prefix
 or target cannot be determined statically (such as a computed prefix or an
-unfollowed router pass), the report keeps the unmounted path and emits a
-warning diagnostic. Routers and handlers with no visible mount keep their
-unmounted paths without a warning.
+unfollowed router pass), the report keeps the unmounted path (including when
+another mount of the same router is readable) and emits a warning diagnostic.
+For Rocket, mount warnings are emitted when the call is recognizable as a
+Rocket mount via `routes![...]` or a `rocket::build()` / `rocket::custom()`
+chain; `.mount(prefix, var)` on an opaque variable receiver with a variable
+route list is not treated as a Rocket mount. Routers and handlers with no
+visible mount keep their unmounted paths without a warning.
 
 Express handlers keep their paths when chained after `use`, `enable`,
 `disable` or another route registration on the same app. A one-argument

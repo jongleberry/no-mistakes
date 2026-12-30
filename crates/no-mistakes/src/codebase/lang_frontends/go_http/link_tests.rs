@@ -118,3 +118,65 @@ fn go_shadowed_group_variable_stays_in_its_block_scope() {
         ]
     );
 }
+
+#[test]
+fn go_scope_matrix_propagates_assign_and_scopes_declarations() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/server-routes/mount-prefixes/go-scope-matrix");
+    let report = analyze_project(&root, None, &[]).unwrap();
+    let mut rows: Vec<_> = report
+        .routes
+        .iter()
+        .map(|r| (r.method.as_str(), r.route.as_str()))
+        .collect();
+    rows.sort_unstable();
+    for expected in [
+        ("GET", "/if-new/eq"),
+        ("GET", "/if-inner/inner"),
+        ("GET", "/if-outer/outer"),
+        ("GET", "/for-new/eq"),
+        ("GET", "/for-inner/inner"),
+        ("GET", "/for-outer/outer"),
+        ("GET", "/sw-new/eq"),
+        ("GET", "/sw-inner/inner"),
+        ("GET", "/sw-outer/outer"),
+        ("GET", "/blk-new/eq"),
+        ("GET", "/blk-inner/inner"),
+        ("GET", "/blk-outer/outer"),
+        ("GET", "/var-assigned/items"),
+        ("GET", "/var-inner/inner"),
+        ("GET", "/var-outer/outer"),
+    ] {
+        assert!(rows.contains(&expected), "missing {expected:?} in {rows:?}");
+    }
+    assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
+}
+
+#[test]
+fn go_mixed_and_local_cross_file_helpers_keep_all_expected_mounts() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/server-routes/mount-prefixes/gin-mixed");
+    let report = analyze_project(&root, None, &[]).unwrap();
+    let mut rows: Vec<_> = report
+        .routes
+        .iter()
+        .map(|r| (r.file.as_str(), r.method.as_str(), r.route.as_str()))
+        .collect();
+    rows.sort_unstable();
+    for expected in [
+        ("routes.go", "GET", "/local/shared"),
+        ("routes.go", "GET", "/cross/shared"),
+        ("routes.go", "GET", "/v1/mixed"),
+        ("routes.go", "GET", "/mixed"),
+    ] {
+        assert!(rows.contains(&expected), "missing {expected:?} in {rows:?}");
+    }
+    assert!(
+        report
+            .diagnostics
+            .iter()
+            .any(|d| d.file == "app.go" && d.message.contains("AttachMixed")),
+        "{:?}",
+        report.diagnostics
+    );
+}

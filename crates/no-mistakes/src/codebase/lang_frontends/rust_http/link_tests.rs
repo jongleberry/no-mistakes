@@ -20,6 +20,8 @@ fn rocket_mount_prefixes_project_proven_mounts_and_warn_on_computed() {
         ("src/handlers.rs", "GET", "/v3/bins"),
         ("src/handlers.rs", "GET", "/computed"),
         ("src/handlers.rs", "GET", "/alone"),
+        ("src/handlers.rs", "GET", "/v1/mixed"),
+        ("src/handlers.rs", "GET", "/mixed"),
         ("src/lib.rs", "GET", "/bins"),
         ("src/other.rs", "GET", "/bins"),
     ] {
@@ -103,5 +105,44 @@ fn rocket_shadowed_inline_modules_resolve_to_their_own_scope() {
             ("src/lib.rs", "GET", "/v2/users"),
         ]
     );
+    assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
+}
+
+#[test]
+fn rust_scope_matrix_preserves_rocket_actix_and_axum_prefixes() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/server-routes/mount-prefixes/rust-scope-matrix");
+    let report = analyze_project(&root, None, &[]).unwrap();
+    let mut rows: Vec<_> = report
+        .routes
+        .iter()
+        .map(|r| (r.method.as_str(), r.route.as_str()))
+        .collect();
+    rows.sort_unstable();
+    for expected in [
+        ("GET", "/bare/bare"),
+        ("GET", "/crate-bare/bare"),
+        ("GET", "/self-bare/bare"),
+        ("GET", "/sup/bare"),
+        ("GET", "/mod/mod-path"),
+        ("GET", "/crate-mod/mod-path"),
+        ("GET", "/self-mod/mod-path"),
+        ("GET", "/use/via-use"),
+        ("GET", "/alias/via-alias"),
+        ("GET", "/deep-root/deep"),
+        ("GET", "/outer-rel/deep"),
+        ("GET", "/outer-self/deep"),
+        ("GET", "/alpha/same"),
+        ("GET", "/beta/same"),
+        ("GET", "/actix-local/items"),
+        ("GET", "/actix-use/ext"),
+        ("GET", "/actix-qual/items"),
+        ("GET", "/api/top"),
+        ("GET", "/api/nested/sub"),
+        ("GET", "/api-use/top"),
+        ("GET", "/api-use/nested/sub"),
+    ] {
+        assert!(rows.contains(&expected), "missing {expected:?} in {rows:?}");
+    }
     assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
 }

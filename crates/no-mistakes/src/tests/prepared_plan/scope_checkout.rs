@@ -6,15 +6,40 @@ use crate::codebase::test_discovery::omitted_test_matches;
 use crate::codebase::ts_source::{checkout_warning, relative_slash_path};
 
 pub(super) fn warn(request: &SeedScopeRequest<'_>, result: &mut SeedInventory) -> Result<()> {
-    if !super::super::javascript_dependency_framework(request.args.framework) {
-        return Ok(());
+    use super::TestFramework;
+    let framework = request.args.framework;
+    let mut count = request
+        .sources
+        .inventory()
+        .omitted_package_sources(
+            request.root,
+            request.config,
+            matches!(framework, None | Some(TestFramework::Python)),
+            matches!(framework, None | Some(TestFramework::Cargo)),
+        )
+        .len();
+    if super::super::javascript_dependency_framework(framework) {
+        count += missing_javascript(request)?;
     }
+    if count > 0 {
+        result.inventory.skipped_files += count;
+        result.warnings.push(Warning {
+            r#type: "incomplete-checkout".into(),
+            message: checkout_warning(count),
+            file: ".".into(),
+            line: None,
+        });
+    }
+    Ok(())
+}
+
+fn missing_javascript(request: &SeedScopeRequest<'_>) -> Result<usize> {
     let missing = request
         .sources
         .inventory()
         .omitted_sources(request.root, &request.config.filesystem.skip_directories);
     if missing.is_empty() {
-        return Ok(());
+        return Ok(0);
     }
     let count = if request.config.projects.is_empty() {
         missing.len()
@@ -48,14 +73,5 @@ pub(super) fn warn(request: &SeedScopeRequest<'_>, result: &mut SeedInventory) -
             })
             .count()
     };
-    if count > 0 {
-        result.inventory.skipped_files += count;
-        result.warnings.push(Warning {
-            r#type: "incomplete-checkout".into(),
-            message: checkout_warning(count),
-            file: ".".into(),
-            line: None,
-        });
-    }
-    Ok(())
+    Ok(count)
 }

@@ -2,8 +2,6 @@ use crate::tests::PlanArgs;
 use dashmap::DashMap;
 use no_mistakes::codebase::ts_source::SourceStore;
 use std::path::{Path, PathBuf};
-#[cfg(test)]
-use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, OnceLock};
 
 use git::{find_git_root, git_ref_exists, git_show_file, HistoricalShowOutcome};
@@ -46,9 +44,9 @@ pub(crate) struct RevisionSources {
     historical: HistoricalSourceSlots,
     existence: RevisionExistenceSlots,
     #[cfg(test)]
-    ref_probe_count: AtomicUsize,
+    ref_probe_count: std::sync::atomic::AtomicUsize,
     #[cfg(test)]
-    git_root_probe_count: AtomicUsize,
+    git_root_probe_count: std::sync::atomic::AtomicUsize,
 }
 
 impl RevisionSources {
@@ -64,9 +62,9 @@ impl RevisionSources {
             historical: DashMap::new(),
             existence: DashMap::new(),
             #[cfg(test)]
-            ref_probe_count: AtomicUsize::new(0),
+            ref_probe_count: std::sync::atomic::AtomicUsize::new(0),
             #[cfg(test)]
-            git_root_probe_count: AtomicUsize::new(0),
+            git_root_probe_count: std::sync::atomic::AtomicUsize::new(0),
         }
     }
 
@@ -173,7 +171,8 @@ impl RevisionSources {
         );
         *slot.get_or_init(|| {
             #[cfg(test)]
-            self.ref_probe_count.fetch_add(1, Ordering::Relaxed);
+            self.ref_probe_count
+                .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             git_ref_exists(self.git_root(), revision)
         })
     }
@@ -181,7 +180,8 @@ impl RevisionSources {
     fn git_root(&self) -> &Path {
         self.git_root.get_or_init(|| {
             #[cfg(test)]
-            self.git_root_probe_count.fetch_add(1, Ordering::Relaxed);
+            self.git_root_probe_count
+                .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             find_git_root(&self.root).unwrap_or_else(|| self.root.clone())
         })
     }

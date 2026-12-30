@@ -1,6 +1,7 @@
 use super::*;
 use crate::test_support::{git_commit_all, git_init, materialize_saved_fixture};
 use no_mistakes::codebase::ts_source::FileInventory;
+use std::sync::atomic::Ordering;
 
 #[test]
 fn request_scoped_revision_projection_reuses_the_working_tree_source_store() {

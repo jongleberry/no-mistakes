@@ -41,7 +41,7 @@ impl QueueVisitor<'_> {
     }
 
     fn namespace_member(&self, value: &Expression<'_>) -> Option<(String, String, String)> {
-        use no_mistakes_ts_facts::ast::namespace_path::{receiver, through, COMPUTED, SEPARATOR};
+        use no_mistakes_ts_facts::ast::namespace_path::{receiver, through, COMPUTED};
         let (name, at, members) = receiver(value)?;
         if self.lexical_binding(name, at).is_some() || members.contains(COMPUTED) {
             return None;
@@ -56,7 +56,7 @@ impl QueueVisitor<'_> {
         if requested == "default" {
             requested = BOUND_DEFAULT.to_owned();
         }
-        let reference = format!("{name}.{}", members.replace(SEPARATOR, "."));
+        let reference = format!("{name}.{members}");
         Some((reference, source.clone(), requested))
     }
 

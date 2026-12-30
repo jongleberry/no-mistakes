@@ -15,8 +15,10 @@ bundle.
 A route that imports `export const api = axios.create()` and calls
 `api.get("/orders")` crosses the same boundary as an inline client. The check
 follows named and default exports, client factories, barrels, path aliases and
-workspace imports even when the helper lives outside the route project. A
-`Map` with a `get` method stays quiet. A conditional choice between a client
+workspace imports even when the helper lives outside the route project.
+A call like `net.api.get("/orders")` also counts when `net` is a namespace
+import or a named namespace re-export. A computed member that could select
+the client makes the call `unanalyzable`. A `Map` with a `get` method stays quiet. A conditional choice between a client
 and a map makes the call `unanalyzable`.
 
 Files selected as client/helper code must not live beneath configured server

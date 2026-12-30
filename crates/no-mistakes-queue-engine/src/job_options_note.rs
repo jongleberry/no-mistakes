@@ -154,7 +154,12 @@ impl QueueVisitor<'_> {
                                 };
                                 return crate::extract_helpers::static_string(&import.source);
                             }
-                            Expression::Identifier(target) => {
+                            Expression::Identifier(target)
+                                if self
+                                    .object_bindings
+                                    .lookup(target.name.as_str(), target.span.start)
+                                    .is_none() =>
+                            {
                                 return self.namespace_imports.get(target.name.as_str()).cloned()
                             }
                             _ => return None,

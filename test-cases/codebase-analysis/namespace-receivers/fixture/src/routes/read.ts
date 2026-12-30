@@ -13,3 +13,9 @@ export function shadow(ns: any) {
   const net = ns;
   net.http.get("/local");
 }
+import { connections } from "../relay";
+connections["http"].get("/static");
+net.store.get("x");
+import * as all from "../public";
+all.services.net.http.get("/nested");
+all.services.net.store.get("x");

@@ -13,3 +13,9 @@ export function shadow(all: any) {
   const jobs = all;
   jobs.mail.add("local", {});
 }
+import { outbound } from "./relay";
+outbound["mail"].add("literal", {});
+all.jobs.labels.add("ignore");
+import * as registry from "./public";
+registry.dispatch.jobs.mail.add("nested", {});
+registry.dispatch.jobs.labels.add("ignore");

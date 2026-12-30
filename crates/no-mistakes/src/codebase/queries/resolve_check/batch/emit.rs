@@ -14,7 +14,7 @@ pub(super) fn import_configs<'a>(
     root: &Path,
     session: &AnalysisSession,
     explicit: Option<&Path>,
-    files: impl Iterator<Item = &'a Path>,
+    files: impl Iterator<Item = &'a Path> + Clone,
     visible: &crate::fx::PathSet,
 ) -> anyhow::Result<Vec<ImportConfig>> {
     let dataset = session.dataset(root);
@@ -27,21 +27,22 @@ pub(super) fn import_configs<'a>(
             })
             .collect());
     }
-    let mut paths: Vec<_> = visible.iter().cloned().collect();
-    crate::codebase::ts_source::sort_os_str_paths(&mut paths);
-    let catalog = crate::codebase::ts_resolver::CatalogBuilder::new(
+    let catalog = crate::codebase::ts_resolver::CatalogBuilder::competing_importer_projects(
         root,
-        &[],
-        &paths,
-        Some(dataset.sources_for(root).as_ref()),
-        Some(&dataset.workspace()),
-    )
-    .with_visible_covering_ownership()
-    .build();
+        files.clone(),
+        visible,
+        dataset.sources_for(root).as_ref(),
+        &dataset.workspace(),
+    );
     Ok(files
-        .map(|file| ImportConfig {
-            resolution: dataset.nearest_config(file, visible),
-            roles: dataset.importer_config(file, visible, &catalog).1,
+        .map(|file| {
+            let resolution = dataset.nearest_config(file, visible);
+            let roles = catalog
+                .as_ref()
+                .and_then(|projects| projects.emit_for(file))
+                .unwrap_or(&resolution.1)
+                .clone();
+            ImportConfig { resolution, roles }
         })
         .collect())
 }

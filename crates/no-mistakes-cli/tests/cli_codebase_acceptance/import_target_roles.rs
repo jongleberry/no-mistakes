@@ -317,3 +317,25 @@ fn jsdoc_roles_are_compiler_only() {
     assert!(model.get("runtimeTarget").is_none());
     assert!(rows.iter().any(|row| row["runtimeTarget"] == "value.js"));
 }
+
+#[test]
+fn dependent_roles_do_not_reload_unrelated_template_options() {
+    let root = fixture("import-target-roles").join("scope");
+    let output = super::common::run_in(&root, &["dependents", "packages/app/main.ts", "--json"]);
+    super::common::assert_success(&output);
+    let stderr = String::from_utf8(output.stderr).unwrap();
+    assert!(
+        !stderr.contains("extends npm package '@example/missing"),
+        "{stderr}"
+    );
+    let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(
+        report["tsconfig_provenance"][0]["config"],
+        "config/tsconfig.app.json"
+    );
+    assert!(report["diagnostics"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|d| d["kind"] == "invalid-extends"));
+}

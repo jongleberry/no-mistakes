@@ -45,7 +45,8 @@ impl GraphFiles {
         }
         let emit = self.role_configs.as_ref().map(|configs| {
             configs.explicit.clone().unwrap_or_else(|| {
-                configs.dataset.importer_config(path, &configs.visible, &configs.catalog).1
+                configs.catalog.emit_for(path).cloned()
+                    .unwrap_or_else(|| configs.dataset.nearest_config(path, &configs.visible).1)
             })
         });
         Some(emit.unwrap_or_default())

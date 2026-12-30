@@ -69,6 +69,7 @@ impl FlowIndex {
         body: &Statement<'_>,
         test: Option<&Expression<'_>>,
         merged: CursorExit,
+        replay_test: bool,
     ) {
         let repeat = match test {
             Some(test) => {
@@ -83,7 +84,12 @@ impl FlowIndex {
             None => Some(merged),
         };
         if let Some(back_edge) = repeat {
-            self.check_loop_back_edge(loop_span, body, &back_edge);
+            self.check_loop_back_edge(
+                loop_span,
+                body,
+                replay_test.then_some(test).flatten(),
+                &back_edge,
+            );
         }
     }
 
@@ -92,7 +98,7 @@ impl FlowIndex {
         self.split_loop_entry(&stmt.test);
         self.visit_statement(&stmt.body);
         if let Some(merged) = self.merge_loop_continues() {
-            self.finish_loop_back_edge(stmt.span, &stmt.body, Some(&stmt.test), merged);
+            self.finish_loop_back_edge(stmt.span, &stmt.body, Some(&stmt.test), merged, true);
         }
     }
 
@@ -107,7 +113,7 @@ impl FlowIndex {
             self.cursor_flow.live = true;
             self.visit_expression(&stmt.test);
             let state = self.snapshot_cursor();
-            self.finish_loop_back_edge(stmt.span, &stmt.body, Some(&stmt.test), state);
+            self.finish_loop_back_edge(stmt.span, &stmt.body, Some(&stmt.test), state, false);
         } else {
             self.cursor_flow.live = false;
             self.visit_expression(&stmt.test);

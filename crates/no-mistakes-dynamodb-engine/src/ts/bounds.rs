@@ -106,7 +106,7 @@ impl FlowIndex {
         }
         if self.cursor_flow.live {
             let state = self.snapshot_cursor();
-            self.finish_loop_back_edge(stmt.span, &stmt.body, stmt.test.as_ref(), state);
+            self.finish_loop_back_edge(stmt.span, &stmt.body, stmt.test.as_ref(), state, true);
         }
         self.finish_loop(&stmt.body, stmt.test.as_ref(), stmt.update.as_ref(), false);
         self.record_counted_update(stmt);

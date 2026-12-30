@@ -4,9 +4,13 @@ use oxc_ast::ast::{ArrowFunctionExpression, CatchClause, Function, Statement, Tr
 use oxc_ast_visit::{walk, Visit};
 use oxc_syntax::scope::ScopeFlags;
 
+use rustc_hash::FxHashMap;
+
 pub(crate) struct CursorCatch {
     function_base: usize,
     scope_depth: usize,
+    before_keys: FxHashMap<u32, usize>,
+    before_live: bool,
     thrown: Vec<State>,
 }
 
@@ -15,6 +19,8 @@ impl FlowIndex {
         self.cursor_catches.push(CursorCatch {
             function_base: self.function_base,
             scope_depth: self.scopes.len(),
+            before_keys: self.cursor_flow.keys.clone(),
+            before_live: self.cursor_flow.live,
             thrown: Vec::new(),
         });
     }
@@ -43,31 +49,35 @@ impl FlowIndex {
         handler: &CatchClause<'a>,
     ) {
         let frame = self.cursor_catches.pop().expect("cursor catch frame");
+        let written = super::loop_keys::collect_written_bindings(self, &stmt.block);
+        let mut catch_keys = frame.before_keys;
+        for b in written {
+            catch_keys.remove(&b);
+        }
         if frame.thrown.is_empty() {
-            if self.current.is_some() {
-                let after_muts = self.mutations.clone();
-                let after_keys = std::mem::take(&mut self.cursor_flow.keys);
-                let after_live = self.cursor_flow.live;
-                self.cursor_flow.live = true;
-                self.visit_catch_clause(handler);
-                self.cursor_flow.live = crate::flow_index::cursor_loop::join_live_cursor(
-                    &mut self.mutations,
-                    &mut self.cursor_flow.keys,
-                    self.cursor_flow.live,
-                    after_muts,
-                    after_keys,
-                    after_live,
-                );
-            } else {
-                self.visit_catch_clause(handler);
-            }
+            let after_muts = self.mutations.clone();
+            let after_keys = std::mem::replace(&mut self.cursor_flow.keys, catch_keys);
+            let after_live = self.cursor_flow.live;
+            self.cursor_flow.live = frame.before_live;
+            self.visit_catch_clause(handler);
+            self.cursor_flow.live = crate::flow_index::cursor_loop::join_live_cursor(
+                &mut self.mutations,
+                &mut self.cursor_flow.keys,
+                self.cursor_flow.live,
+                after_muts,
+                after_keys,
+                after_live,
+            );
             return;
         }
 
         // The existing normal approximation covers implicit exceptions.
         // Explicit throws contribute only to catch entry, never case fallthrough.
         let normal = self.expression_state();
-        let mut entry = Some(normal.clone());
+        let mut base = normal.clone();
+        base.keys = catch_keys;
+        base.live = frame.before_live;
+        let mut entry = Some(base);
         for thrown in frame.thrown {
             entry = self.join_expression_states(entry, Some(thrown));
         }

@@ -69,9 +69,11 @@ pub(super) struct BackEdgeReplay<'a> {
     pub(super) state: ReplayState,
     pub(super) received: FxHashSet<usize>,
     pub(super) dropped: FxHashSet<usize>,
-    pub(super) inner_loop_depth: usize,
-    pub(super) inner_switch_depth: usize,
     pub(super) inner_breaks: Vec<Vec<ReplayState>>,
+    pub(super) inner_continues: Vec<Vec<ReplayState>>,
+    pub(super) unlabeled_breaks: Vec<usize>,
+    pub(super) inner_labels: Vec<(String, usize, Option<usize>)>,
+    pub(super) pending_labels: Vec<String>,
     pub(super) thrown: Vec<Vec<ReplayState>>,
 }
 
@@ -110,7 +112,9 @@ impl BackEdgeReplay<'_> {
         }
         if let Expression::Identifier(id) = cur {
             if let Some(binding) = self.flow.timers.binding_at(id.span.start) {
-                self.state.keys.remove(&binding);
+                if let Some((call, _)) = self.state.keys.remove(&binding) {
+                    self.state.keys.retain(|_, &mut (c, _)| c != call);
+                }
             }
         }
     }
@@ -121,6 +125,7 @@ impl FlowIndex {
         &mut self,
         loop_span: Span,
         body: &Statement<'_>,
+        replay_test: Option<&Expression<'_>>,
         back_edge: &CursorExit,
     ) {
         let range = loop_span.start as usize..loop_span.end as usize;
@@ -132,6 +137,11 @@ impl FlowIndex {
                 range.contains(call) && back_edge.mutations.get(call).is_some_and(|f| f.owes_key())
             })
             .collect();
+        for (&call, fields) in &back_edge.mutations {
+            if range.contains(&call) && fields.owes_key() && !tracked.contains(&call) {
+                self.calls.entry(call).or_default().exit_owes_key = true;
+            }
+        }
         if tracked.is_empty() {
             return;
         }
@@ -151,11 +161,16 @@ impl FlowIndex {
             },
             received: FxHashSet::default(),
             dropped: FxHashSet::default(),
-            inner_loop_depth: 0,
-            inner_switch_depth: 0,
             inner_breaks: Vec::new(),
+            inner_continues: Vec::new(),
+            unlabeled_breaks: Vec::new(),
+            inner_labels: Vec::new(),
+            pending_labels: Vec::new(),
             thrown: Vec::new(),
         };
+        if let Some(test) = replay_test {
+            replay.visit_expression(test);
+        }
         replay.visit_statement(body);
         replay.record_drop_if_unsatisfied();
         let (received, dropped) = (replay.received, replay.dropped);

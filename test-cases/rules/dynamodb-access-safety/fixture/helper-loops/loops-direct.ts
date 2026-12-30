@@ -783,3 +783,162 @@ export async function compoundOverwriteDropDirect() {
   } while (key);
   return all;
 }
+
+// Review-finding regressions: back-edge, test writes, switch test order,
+// inner continue/labels, class fields, param defaults, and try/catch keys.
+export async function infiniteNoBreakPartialDropDirect(flag: boolean) {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  while (true) {
+    const r = await page(key); // infiniteNoBreakPartialDrop Direct
+    all.push(...(r.Items ?? []));
+    if (flag) key = r.LastEvaluatedKey;
+  }
+}
+
+export async function whileTestResetDropDirect() {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  while (((key = undefined), true)) {
+    const r = await page(key); // whileTestResetDrop Direct
+    all.push(...(r.Items ?? []));
+    if (!r.LastEvaluatedKey) break;
+    key = r.LastEvaluatedKey;
+  }
+  return all;
+}
+
+export async function innerDoWhileTestDropDirect() {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    const r = await page(key); // innerDoWhileTestDrop Direct
+    all.push(...(r.Items ?? []));
+    key = r.LastEvaluatedKey;
+    do {
+      key = undefined;
+    } while ((await page(key)) && false);
+  } while (key);
+  return all;
+}
+
+export async function switchCaseTestResetDropDirect(mode: number) {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    switch (mode) {
+      case ((key = undefined), 1):
+        break;
+      default:
+        break;
+    }
+    const r = await page(key); // switchCaseTestResetDrop Direct
+    all.push(...(r.Items ?? []));
+    key = r.LastEvaluatedKey;
+  } while (key);
+  return all;
+}
+
+export async function innerContinueResetDropDirect(flag: boolean) {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    for (let i = 0; i < 2; i++) {
+      if (flag) {
+        key = undefined;
+        continue;
+      }
+    }
+    const r = await page(key); // innerContinueResetDrop Direct
+    all.push(...(r.Items ?? []));
+    key = r.LastEvaluatedKey;
+  } while (key);
+  return all;
+}
+
+export async function innerLabeledContinueAcceptDirect(flag: boolean) {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    inner: for (let i = 0; i < 2; i++) {
+      if (flag) continue inner;
+    }
+    const r = await page(key); // innerLabeledContinueAccept Direct
+    all.push(...(r.Items ?? []));
+    key = r.LastEvaluatedKey;
+  } while (key);
+  return all;
+}
+
+export async function innerLabeledBreakAcceptDirect(flag: boolean) {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    blk: {
+      if (flag) break blk;
+    }
+    const r = await page(key); // innerLabeledBreakAccept Direct
+    all.push(...(r.Items ?? []));
+    key = r.LastEvaluatedKey;
+  } while (key);
+  return all;
+}
+
+export async function classFieldResetDropDirect() {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  class Reset {
+    value = (key = undefined);
+  }
+  do {
+    const r = await page(key); // classFieldResetDrop Direct
+    all.push(...(r.Items ?? []));
+    key = r.LastEvaluatedKey;
+    new Reset();
+  } while (key);
+  return all;
+}
+
+export async function paramDefaultCaptureDropDirect(
+  key?: QueryCommandInput["ExclusiveStartKey"],
+  reset = () => {
+    key = undefined;
+  },
+) {
+  const all = [];
+  do {
+    const r = await page(key); // paramDefaultCaptureDrop Direct
+    all.push(...(r.Items ?? []));
+    key = r.LastEvaluatedKey;
+    reset();
+  } while (key);
+  return all;
+}
+
+export async function nonLoopTryReturnCatchHandoffDirect() {
+  const all = [];
+  const r = await page(); // nonLoopTryReturnCatchHandoff Direct
+  const key = r.LastEvaluatedKey;
+  try {
+    all.push(...(r.Items ?? []));
+    await page(key);
+    return all;
+  } catch {
+    await page(key);
+  }
+  return all;
+}
+
+export async function tryAssignedKeyLeakDropDirect(flag: boolean) {
+  const all = [];
+  const r = await page(); // tryAssignedKeyLeakDrop Direct
+  all.push(...(r.Items ?? []));
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  try {
+    if (flag) throw new Error("x");
+    key = r.LastEvaluatedKey;
+  } catch {
+    await page(key);
+  }
+  return all;
+}

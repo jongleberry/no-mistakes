@@ -1,12 +1,11 @@
 use super::super::super::literals::unwrap_ast;
 use super::replay::BackEdgeReplay;
-use super::replay_args::{replay_arg_keys, replay_single_key};
 use oxc_ast::ast::{
     ArrowFunctionExpression, AssignmentExpression, AssignmentTarget, BreakStatement,
     CallExpression, Class, ConditionalExpression, ContinueStatement, DoWhileStatement, Expression,
-    ForInStatement, ForOfStatement, ForStatement, Function, IfStatement, LogicalExpression,
-    ReturnStatement, Statement, SwitchStatement, ThrowStatement, TryStatement, UnaryExpression,
-    UpdateExpression, VariableDeclarator, WhileStatement,
+    ForInStatement, ForOfStatement, ForStatement, Function, IfStatement, LabeledStatement,
+    LogicalExpression, ReturnStatement, Statement, SwitchStatement, ThrowStatement, TryStatement,
+    UnaryExpression, UpdateExpression, VariableDeclarator, WhileStatement,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_syntax::scope::ScopeFlags;
@@ -29,8 +28,7 @@ impl<'a> Visit<'a> for BackEdgeReplay<'_> {
             _ => None,
         };
         for arg in call.arguments.iter().filter_map(|a| a.as_expression()) {
-            let carried = replay_arg_keys(self.flow, &self.state.keys, arg);
-            self.visit_expression(arg);
+            let carried = self.eval_arg_keys(arg);
             if let Some(binding) = callee_binding {
                 for key in carried {
                     if self.tracked.contains(&key)
@@ -46,13 +44,10 @@ impl<'a> Visit<'a> for BackEdgeReplay<'_> {
     }
 
     fn visit_variable_declarator(&mut self, decl: &VariableDeclarator<'a>) {
-        if let Some(init) = &decl.init {
-            self.visit_expression(init);
-        }
         let val = decl
             .init
             .as_ref()
-            .and_then(|init| replay_single_key(self.flow, &self.state.keys, init));
+            .and_then(|init| self.eval_single_key(init));
         for id in decl.id.get_binding_identifiers() {
             let binding = self.flow.timers.binding_id(id.span.start);
             self.state.keys.remove(&binding);
@@ -73,7 +68,7 @@ impl<'a> Visit<'a> for BackEdgeReplay<'_> {
             self.clear_member(member.object());
             return;
         }
-        self.visit_expression(&expr.right);
+        let val = self.eval_single_key(&expr.right);
         let AssignmentTarget::AssignmentTargetIdentifier(id) = &expr.left else {
             self.clear_target_bindings(&expr.left);
             return;
@@ -85,7 +80,7 @@ impl<'a> Visit<'a> for BackEdgeReplay<'_> {
             self.state.keys.remove(&binding);
             return;
         }
-        match replay_single_key(self.flow, &self.state.keys, &expr.right) {
+        match val {
             Some(entry) if self.flow.cursor_flow.can_track(binding) => {
                 self.state.keys.insert(binding, entry);
             }
@@ -111,6 +106,8 @@ impl<'a> Visit<'a> for BackEdgeReplay<'_> {
             if let Some(binding) = self.flow.timers.binding_at(id.span.start) {
                 self.state.keys.remove(&binding);
             }
+        } else if let Some(member) = expr.argument.as_member_expression() {
+            self.clear_member(member.object());
         }
     }
 
@@ -125,6 +122,9 @@ impl<'a> Visit<'a> for BackEdgeReplay<'_> {
     }
     fn visit_switch_statement(&mut self, stmt: &SwitchStatement<'a>) {
         self.replay_switch(stmt);
+    }
+    fn visit_labeled_statement(&mut self, stmt: &LabeledStatement<'a>) {
+        self.replay_labeled(stmt);
     }
     fn visit_for_statement(&mut self, stmt: &ForStatement<'a>) {
         if let Some(init) = &stmt.init {
@@ -174,20 +174,10 @@ impl<'a> Visit<'a> for BackEdgeReplay<'_> {
     }
 
     fn visit_break_statement(&mut self, stmt: &BreakStatement<'a>) {
-        if stmt.label.is_none() && (self.inner_loop_depth > 0 || self.inner_switch_depth > 0) {
-            if let Some(frame) = self.inner_breaks.last_mut() {
-                frame.push(self.state.clone());
-            }
-        } else {
-            self.record_drop_if_unsatisfied();
-        }
-        self.state.live = false;
+        self.replay_break(stmt);
     }
 
     fn visit_continue_statement(&mut self, stmt: &ContinueStatement<'a>) {
-        if stmt.label.is_some() || self.inner_loop_depth == 0 {
-            self.record_drop_if_unsatisfied();
-        }
-        self.state.live = false;
+        self.replay_continue(stmt);
     }
 }

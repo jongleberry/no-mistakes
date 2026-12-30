@@ -169,6 +169,7 @@ impl FlowIndex {
                 let binding = flow.timers.binding_id(id.span.start);
                 flow.cursor_flow.local_decls.insert(binding);
             }
+            flow.declare_param_captures(params);
             walk(flow);
             flow.record_pending_cursor_loss();
         });

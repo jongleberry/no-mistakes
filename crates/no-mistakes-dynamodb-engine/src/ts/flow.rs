@@ -119,6 +119,8 @@ impl<'a> Visit<'a> for FlowIndex {
         {
             self.clear_carried_at(id.span.start);
             self.write(id.name.as_str());
+        } else if let Some(member) = expr.argument.as_member_expression() {
+            self.clear_carried_member(member.object());
         }
         walk::walk_update_expression(self, expr);
     }

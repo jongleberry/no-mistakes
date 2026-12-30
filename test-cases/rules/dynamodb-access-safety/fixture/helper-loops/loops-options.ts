@@ -327,3 +327,78 @@ export async function capturedOptionsDeleteDropOptions() {
   } while (key);
   return all;
 }
+
+export async function argEvalOrderAcceptOptions() {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    const r = await byOptions({ key, size: ((key = undefined), 10) }); // argEvalOrderAccept Options
+    all.push(...(r.Items ?? []));
+    key = r.LastEvaluatedKey;
+  } while (key);
+  return all;
+}
+
+export async function argEvalOrderDropOptions() {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    const r = await byOptions({ size: ((key = undefined), 10), key }); // argEvalOrderDrop Options
+    all.push(...(r.Items ?? []));
+    key = r.LastEvaluatedKey;
+  } while (key);
+  return all;
+}
+
+export async function destructureMemberTargetDropOptions() {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    const opts: Options = { size: 10, key };
+    ([opts.key] = [undefined]);
+    const r = await byOptions(opts); // destructureMemberTargetDrop Options
+    all.push(...(r.Items ?? []));
+    key = r.LastEvaluatedKey;
+  } while (key);
+  return all;
+}
+
+export async function forOfMemberTargetDropOptions() {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    const opts: Options = { size: 10, key };
+    for (opts.key of [undefined]) {}
+    const r = await byOptions(opts); // forOfMemberTargetDrop Options
+    all.push(...(r.Items ?? []));
+    key = r.LastEvaluatedKey;
+  } while (key);
+  return all;
+}
+
+export async function memberUpdateDropOptions() {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    const opts: any = { size: 10, key };
+    opts.key++;
+    const r = await byOptions(opts); // memberUpdateDrop Options
+    all.push(...(r.Items ?? []));
+    key = r.LastEvaluatedKey;
+  } while (key);
+  return all;
+}
+
+export async function aliasMutateDropOptions() {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    const opts: Options = { size: 10, key };
+    const alias = opts;
+    alias.key = undefined;
+    const r = await byOptions(opts); // aliasMutateDrop Options
+    all.push(...(r.Items ?? []));
+    key = r.LastEvaluatedKey;
+  } while (key);
+  return all;
+}

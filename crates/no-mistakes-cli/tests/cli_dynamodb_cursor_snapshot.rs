@@ -233,6 +233,9 @@ fn dynamodb_helper_loop_matrix() {
         "doWhileAssignTestAccept",
         "logicalArgAccept",
         "innerLoopsAccept",
+        "innerLabeledContinueAccept",
+        "innerLabeledBreakAccept",
+        "nonLoopTryReturnCatchHandoff",
     ];
     let accepted_options = [
         "doWhile",
@@ -240,6 +243,7 @@ fn dynamodb_helper_loop_matrix() {
         "asyncGen",
         "constOpts",
         "spreadNested",
+        "argEvalOrderAccept",
     ];
     let shared_drops = [
         "doWhileLogOnly",
@@ -279,6 +283,14 @@ fn dynamodb_helper_loop_matrix() {
         "forOfOverwriteDrop",
         "forUpdateOverwriteDrop",
         "compoundOverwriteDrop",
+        "infiniteNoBreakPartialDrop",
+        "whileTestResetDrop",
+        "innerDoWhileTestDrop",
+        "switchCaseTestResetDrop",
+        "innerContinueResetDrop",
+        "classFieldResetDrop",
+        "paramDefaultCaptureDrop",
+        "tryAssignedKeyLeakDrop",
     ];
     let extra_drops_options = [
         "overwritten",
@@ -288,6 +300,11 @@ fn dynamodb_helper_loop_matrix() {
         "tryCatchMutateOptsDrop",
         "capturedOptionsMutateDrop",
         "capturedOptionsDeleteDrop",
+        "argEvalOrderDrop",
+        "destructureMemberTargetDrop",
+        "forOfMemberTargetDrop",
+        "memberUpdateDrop",
+        "aliasMutateDrop",
     ];
     crate::check_json_snapshot::assert_saved_fixture_checked(
         "dynamodb_helper_loop_matrix",
@@ -336,15 +353,18 @@ fn dynamodb_helper_loop_matrix() {
                     }
                 }
                 assert_eq!(retry_findings, 4, "{policy}");
-                // Loops containing try/catch are flagged as retry loops, so
-                // they do not also emit per-row-read advice.
+                // 4 loops containing try/catch are flagged as retry loops (so
+                // they do not emit per-row-read advice), 2 cases are not
+                // inside a loop, and innerDoWhileTestDrop calls page() twice.
                 let expected_advice = accepted_direct.len()
                     + accepted_options.len()
                     + 1
                     + shared_drops.len() * 2
                     + extra_drops_direct.len()
                     + extra_drops_options.len()
-                    - 4;
+                    - 4
+                    - 2
+                    + 1;
                 assert_eq!(loop_advice, expected_advice, "{policy}");
                 let mut expected = std::collections::BTreeMap::new();
                 expected.insert(

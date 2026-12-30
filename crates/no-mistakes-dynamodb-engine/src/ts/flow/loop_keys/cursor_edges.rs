@@ -75,6 +75,15 @@ impl FlowIndex {
             .unwrap_or_default();
         let mut live = keep_fallthrough && self.cursor_flow.live;
         if !live {
+            if exits.is_empty() {
+                for (&call, fields) in &self.mutations {
+                    if fields.owes_key()
+                        && !self.calls.get(&call).is_some_and(|c| c.helper_received_key)
+                    {
+                        self.calls.entry(call).or_default().exit_owes_key = true;
+                    }
+                }
+            }
             self.mutations.clear();
             self.cursor_flow.keys.clear();
         }

@@ -20,7 +20,17 @@ impl<'a> Visit<'a> for TargetBindings<'_> {
     }
 
     fn visit_expression(&mut self, _: &Expression<'a>) {}
-    fn visit_member_expression(&mut self, _: &MemberExpression<'a>) {}
+    fn visit_member_expression(&mut self, member: &MemberExpression<'a>) {
+        let mut cur = unwrap_ast(member.object());
+        while let Some(inner) = cur.as_member_expression() {
+            cur = unwrap_ast(inner.object());
+        }
+        if let Expression::Identifier(id) = cur {
+            if let Some(b) = self.flow.timers.binding_at(id.span.start) {
+                self.out.insert(b);
+            }
+        }
+    }
 }
 
 pub(super) fn collect_target_bindings(
@@ -63,6 +73,8 @@ impl<'a> Visit<'a> for WrittenBindings<'_> {
         if let oxc_ast::ast::SimpleAssignmentTarget::AssignmentTargetIdentifier(id) = &expr.argument
         {
             self.record(id.span.start);
+        } else if let Some(member) = expr.argument.as_member_expression() {
+            self.record_member(member.object());
         }
         walk::walk_update_expression(self, expr);
     }
@@ -85,13 +97,17 @@ impl WrittenBindings<'_> {
     }
 
     fn record_member(&mut self, object: &Expression<'_>) {
-        if let Expression::Identifier(id) = unwrap_ast(object) {
+        let mut cur = unwrap_ast(object);
+        while let Some(member) = cur.as_member_expression() {
+            cur = unwrap_ast(member.object());
+        }
+        if let Expression::Identifier(id) = cur {
             self.record(id.span.start);
         }
     }
 }
 
-pub(super) fn collect_written_bindings(
+pub(in crate::ts::flow) fn collect_written_bindings(
     flow: &FlowIndex,
     block: &BlockStatement<'_>,
 ) -> FxHashSet<u32> {

@@ -3,8 +3,10 @@ mod loops;
 mod replay;
 mod replay_args;
 mod replay_cf;
+mod replay_loops;
 mod replay_visit;
 mod replay_writes;
+pub(in crate::ts::flow) use replay_writes::collect_written_bindings;
 
 use super::super::literals::unwrap_ast;
 use crate::flow_index::FlowIndex;

@@ -1,3 +1,6 @@
+#[path = "../common/mod.rs"]
+pub(crate) mod common;
+
 pub fn ensure_hooks() {
     no_mistakes_core::tests::hooks::install(&no_mistakes_test_plan::CLI_HOOKS);
 }

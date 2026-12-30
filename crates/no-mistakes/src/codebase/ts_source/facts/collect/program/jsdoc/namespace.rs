@@ -95,14 +95,14 @@ fn translate_wrapper(text: &mut String, offset: usize, functions: &mut usize) ->
     let tail = after.trim_start();
     let pos = text.len() - tail.len();
     if tail.starts_with('(') && start.ends_with("function") {
-        text.replace_range(start.len() - "function".len()..pos + 1, "[");
+        text.replace_range(start.len() - "function".len()..=pos, "[");
         *functions += 1;
     } else if let Some(rest) = tail.strip_prefix(')').filter(|_| *functions > 0) {
         let rest = rest.trim_start();
         if let Some(ret) = rest.strip_prefix(':') {
             text.replace_range(pos..text.len() - ret.len(), "] | ");
         } else {
-            text.replace_range(pos..pos + 1, "]");
+            text.replace_range(pos..=pos, "]");
         }
         *functions -= 1;
     } else if tail.starts_with('<') && start.ends_with('.') {
@@ -112,7 +112,7 @@ fn translate_wrapper(text: &mut String, offset: usize, functions: &mut usize) ->
     } else if tail.starts_with("...") && start == TYPE_PREFIX.trim_end() {
         text.replace_range(pos..pos + 3, "");
     } else if tail.starts_with('*') {
-        text.replace_range(pos..pos + 1, "unknown");
+        text.replace_range(pos..=pos, "unknown");
     } else {
         return false;
     }

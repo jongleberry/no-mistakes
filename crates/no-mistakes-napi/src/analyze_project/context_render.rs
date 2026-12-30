@@ -82,7 +82,7 @@ fn render_playwright_report(
             Ok(json_raw(&analysis.named(&related)))
         }
         "playwrightTests" => {
-            let tests = no_mistakes::playwright::analysis::tests_report::build_tests_report(
+            let tests = no_mistakes::playwright::analysis::test_report::build_tests_report(
                 analysis.edges.candidates(),
                 &files,
                 root,

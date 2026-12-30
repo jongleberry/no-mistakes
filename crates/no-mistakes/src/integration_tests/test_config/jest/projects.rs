@@ -123,6 +123,16 @@ pub(super) fn resolve_project_entries(
             }
         }
     }
+    // A dynamic sibling can own tests outside every resolved child. Keep the
+    // child targets and launch the remaining candidates through the listing config.
+    if !with_matchers
+        && input.path.extension().is_none_or(|ext| ext != "json")
+        && entries
+            .iter()
+            .any(|entry| matches!(entry, JestProjectEntry::Dynamic { .. }))
+    {
+        projects.push(materialize_project(context(), root_options.clone())?);
+    }
     Ok(projects)
 }
 

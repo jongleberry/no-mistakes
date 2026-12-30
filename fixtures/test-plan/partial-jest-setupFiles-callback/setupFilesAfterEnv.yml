@@ -1,0 +1,1 @@
+tests: {jest: {configs: [jest.setupFilesAfterEnv.config.cjs]}}

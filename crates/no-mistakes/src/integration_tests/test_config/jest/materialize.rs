@@ -9,9 +9,10 @@ use crate::integration_tests::types::{
     ConfigProject, DeadlineInheritance, ModuleNameMapping, VitestSetupDependency,
 };
 use anyhow::Result;
-use no_mistakes_testing_engine::vitest_project_merge::{RunConfig, RuntimeAliases};
+use no_mistakes_testing_engine::vitest_project_merge::{
+    ModuleExtensions, RunConfig, RuntimeAliases,
+};
 use std::path::{Path, PathBuf};
-
 pub(super) struct MaterializeContext<'a> {
     pub(super) root: &'a Path,
     pub(super) raw_config: &'a str,
@@ -34,6 +35,9 @@ pub(super) fn inherit_root_options(
     parent_path: &Path,
     parent_root_dir: &Path,
 ) {
+    if matches!(child.module_extensions, ModuleExtensions::Inherit) {
+        child.module_extensions = parent.module_extensions.clone();
+    }
     child
         .imported_configs
         .extend(parent.imported_configs.iter().cloned());
@@ -121,13 +125,15 @@ pub(super) fn materialize_project(
         })
         .collect::<Vec<_>>();
     let mapper_resolver = ModuleNameMapperResolver::new(ctx.resolver, &module_name_mapper)?;
-
-    let jest = ctx
+    let mut jest = ctx
         .with_matchers
         .then(|| super::judged::judged(&ctx, for_rules, &mapper_resolver))
         .transpose()?
         .map(Box::new);
 
+    if !matches!(options.module_extensions, ModuleExtensions::Inherit) {
+        jest.get_or_insert_default().module_extensions = options.module_extensions;
+    }
     let imported = options
         .imported_configs
         .iter()
@@ -175,32 +181,6 @@ pub(super) fn materialize_project(
     })
 }
 
-pub(super) fn normalize_and_resolve_setup(
-    setup: &mut VitestSetupDependency,
-    base: &Path,
-    root: &Path,
-    resolver: &dyn ImportResolution,
-) {
-    if let Some(specifier) = setup.specifier.as_mut() {
-        *specifier = expand_setup_specifier(specifier, base);
-    }
-    crate::integration_tests::resolve_setup_dependencies(
-        std::iter::once(setup),
-        base,
-        root,
-        resolver,
-    );
-}
-
-fn expand_setup_specifier(specifier: &str, root_dir: &Path) -> String {
-    if let Some(rest) = specifier.strip_prefix("<rootDir>/") {
-        if rest.starts_with("../") || rest.starts_with("./") {
-            return rest.to_string();
-        }
-        return format!("./{rest}");
-    }
-    if specifier.contains("<rootDir>") {
-        return expand_root_dir_in_value(specifier, root_dir);
-    }
-    specifier.to_string()
-}
+mod setup;
+use setup::expand_setup_specifier;
+pub(super) use setup::normalize_and_resolve_setup;

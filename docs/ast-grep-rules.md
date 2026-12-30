@@ -70,6 +70,12 @@ Add an entry only for the documented owner of a fallback, or for a test-only
 helper the rule text already names. An ignored file hides every later match in
 that file, so review its diff for the regression the rule exists to catch.
 
+The discarded-source-read, platform-cfg and raw-path rules reserve
+`tests_*.rs` for test-only modules. The workspace coverage test follows Rust
+module declarations from library and binary roots, including `#[path]` and
+literal `include!` targets. A feature such as `test-support` can enable a
+module without `cfg(test)`, so it still needs a production name.
+
 ## Rules
 
 ### `no-duplicate-test-runner-sources`

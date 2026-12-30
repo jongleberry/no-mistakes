@@ -117,7 +117,7 @@ fn report_json_with_cache(
             to_pretty_json(&analysis.named(&related))
         }
         PlaywrightReportKind::Tests => {
-            let report = analysis::tests_report::build_tests_report(
+            let report = analysis::test_report::build_tests_report(
                 analysis.edges.candidates(),
                 &options.files,
                 &root,

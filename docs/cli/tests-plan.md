@@ -27,6 +27,20 @@ The JSON target records that root-relative directory in `cwd`. Its config and
 test arguments are relative to that directory. Test identities stay relative
 to the repository so they still match changed files.
 
+For configured Go and Rust roots, `omitted-server-route` names the file and
+line of an unresolved registration. FastAPI uses `fastapi-route-unresolved`.
+These warnings apply when a changed file or a file on a selected test's
+path is the registration, an affected handler, or a possible client. A
+matching HTTP method and path suffix can identify a possible client when
+the prefix is unknown. A root route (`/`) under an unknown prefix cannot
+identify its clients through this suffix match: `/v1` and `/v1/users` have
+no suffix equal to the root pattern, so only the registration and handler
+files carry the warning. For an unreadable FastAPI include target, possible
+handlers belong to routers without a known include in the configured Python
+package. For an unreadable Rocket list, they are unmounted attribute handlers
+in the same Cargo target or its package library. This warning alone selects
+no extra tests.
+
 When a Fastify prefix hides a changed handler, the plan follows possible
 links from configured clients so their tests remain eligible. The
 `omitted-server-route` warning explains why the plan includes these links.
@@ -77,6 +91,28 @@ child leaves tests owned only by its siblings out of the selection. A Jest
 configuration built with `Object.assign(...)` merges its arguments left to
 right, follows CommonJS `require(...)` base configs, and selects owning tests
 when those base configs or merged setup files change.
+
+Jest and Vitest warn and keep both readable settings and default matches
+when a statement before the return could change or expose a returned
+setting. This includes access through an alias, a containing object or a
+helper. If the planner cannot rule out that access, it falls back.
+Logging a message, loading environment variables or building an unrelated
+plugin list leaves the test settings exact. A readable Jest callback can
+narrow the plan. The `jest-callback-scope` warning explains that change
+without triggering a full-suite fallback.
+
+When a callback can change a setup list or assigns its first setup field,
+the owning project keeps a fallback. A Vitest setup module can load assets
+such as stylesheets or Vue components, so any file in scope can trigger it.
+Jest covers JavaScript, TypeScript, JSON, native modules and configured
+`moduleFileExtensions`. If Jest computes that list or spreads another list
+into it, any file in scope can trigger the fallback. With known extensions,
+an unrelated README edit stays outside the Jest fallback.
+
+Logging the list, loading environment variables or sharing a path utility
+does not change the setup value. Both runners can read literal setup paths
+written with `require.resolve` or `path.join(__dirname, ...)`.
+Vitest retains its existing fallback for `path.resolve` setup entries.
 
 A wide plan recommends running the full suite when it selects more than
 half of the scoped test files, regardless of suite size. Selecting one of

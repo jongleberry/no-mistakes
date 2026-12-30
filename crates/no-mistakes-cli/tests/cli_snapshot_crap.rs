@@ -153,3 +153,33 @@ fn crap_reports_absent_input_once_but_keeps_partial_shard_policy() {
     assert_eq!(findings("valid").len(), 1);
     assert_eq!(findings("valid")[0]["target"], "two");
 }
+
+#[test]
+fn crap_generated_source_opt_in() {
+    let root = rules_path("crap", "fixture", "generated");
+    let result = assert_saved_fixture_report(
+        "crap_generated",
+        &[
+            ("default", root.clone(), root.join(".no-mistakes.yml")),
+            ("exclude", root.clone(), root.join("exclude.yml")),
+            ("baseline", root.clone(), root.join("baseline.yml")),
+            ("include", root.clone(), root.join("include.yml")),
+        ],
+        &[],
+        &[],
+    );
+    assert_eq!(
+        result["baseline"]["report"]["rules"][0]["target"],
+        "stale-baseline"
+    );
+    assert_eq!(result["default"], result["exclude"]);
+    assert_eq!(result["exclude"]["exitCode"], 0);
+    assert_eq!(result["include"]["exitCode"], 1);
+    let findings = result["include"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0]["target"], "choose");
+    assert!(findings[0]["message"]
+        .as_str()
+        .unwrap()
+        .contains("CRAP score 6.00"));
+}

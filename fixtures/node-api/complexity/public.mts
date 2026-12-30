@@ -10,7 +10,7 @@ export function functionLimit(threshold: ComplexityFolderThreshold): number {
 
 const combined = { paths: ["parser/**"], max: 10, fileMax: 50 };
 const thresholds: ComplexityFolderThreshold[] = [{ paths: ["src/**"], max: 8 }];
-export const crap: CrapRuleOptions = { thresholds };
+export const crap: CrapRuleOptions = { thresholds, includeGenerated: true };
 export const complexity: ComplexityRuleOptions = {
   thresholds: [...thresholds, combined, { paths: ["legacy/**"], fileMax: 75 }],
 };

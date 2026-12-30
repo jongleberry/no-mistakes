@@ -45,6 +45,19 @@ impl PreparedProjectReport {
     }
 }
 
+pub(super) fn build_report(
+    root: &Path,
+    producers: Vec<InternalProducer>,
+    workers: Vec<InternalWorker>,
+    facts: &HashMap<PathBuf, FileFacts>,
+    test_scope: &ConfiguredTestScope,
+) -> ProjectReport {
+    let mut report =
+        crate::queue::graph_build::build_report(root, producers, workers, facts, test_scope);
+    test_scope.gaps.apply(&mut report);
+    report
+}
+
 pub(super) fn build_prepared_report(
     root: &Path,
     producers: Vec<InternalProducer>,
@@ -52,8 +65,9 @@ pub(super) fn build_prepared_report(
     facts: &HashMap<PathBuf, FileFacts>,
     test_scope: &ConfiguredTestScope,
 ) -> PreparedProjectReport {
-    let (report, relationships) =
+    let (mut report, relationships) =
         build_report_and_relationships(root, producers, workers, facts, test_scope);
+    test_scope.gaps.apply(&mut report);
     let relationships = PreparedRelationshipIndex::from_edges(
         relationships
             .into_iter()

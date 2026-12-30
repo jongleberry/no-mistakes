@@ -60,11 +60,13 @@ export interface PostgresCatalogColumn {
   defaultExpression: string | null;
   generated: "stored" | "virtual" | null;
   generatedExpression: string | null;
+  /** Generated catalogs write `null` for a non-identity column. */
   identity: "a" | "d" | null;
   /** Schema-qualified collation such as `pg_catalog."C"`; `null` when it is the type's default. Absent in older catalogs. */
   collation?: string | null;
 }
 export interface PostgresCompleteCatalogColumn extends PostgresCatalogColumn {
+  /** Generated catalogs write `null` without a column comment. */
   comment: string | null;
 }
 export interface PostgresCatalogIndexKey {
@@ -138,6 +140,8 @@ export interface PostgresCatalogForeignKey {
   onDelete: "NO ACTION" | "RESTRICT" | "CASCADE" | "SET NULL" | "SET DEFAULT";
   onUpdate: "NO ACTION" | "RESTRICT" | "CASCADE" | "SET NULL" | "SET DEFAULT";
   validated: boolean;
+  /** True when PostgreSQL can postpone the constraint check. Hand-written or older catalogs may omit the field; omission is read as false. */
+  deferrable?: boolean;
   /** `pg_get_constraintdef` text; it ends in `NOT VALID` when an enforced key is not validated (a PostgreSQL 18 `NOT ENFORCED` key ends in `NOT ENFORCED`). Absent in older catalogs. */
   definition?: string;
 }
@@ -158,12 +162,23 @@ export interface PostgresCatalogRowSecurity {
   /** Policy roles and predicates keyed by policy name, quoted where required. Absent in older catalogs. */
   policyDetails?: Record<string, PostgresCatalogPolicyDetails>;
 }
+export interface PostgresCatalogPhysicalPartition {
+  key: string;
+  /** Generated for every partitioned table. True for a sole DEFAULT child, even if partitioned.
+   * False for all other shapes. */
+  defaultOnly?: boolean;
+  /** True for a sole DEFAULT leaf. False for other shapes, including a partitioned DEFAULT.
+   * Retained children and omittedPartitionLeaves together cannot exceed one when true.
+   * Older catalogs may omit this field. */
+  defaultLeafOnly?: boolean;
+}
 export interface PostgresCompleteCatalogTable extends Omit<
   PostgresCatalogTable,
   "columns" | "uniqueConstraints"
 > {
   columns: Record<string, PostgresCompleteCatalogColumn>;
   uniqueConstraints: Record<string, PostgresCompleteCatalogUniqueConstraint>;
+  /** Generated catalogs write `null` without a table comment. */
   comment: string | null;
   /** Whether PostgreSQL records a direct inheritance child or partition in any schema. */
   hasDescendants?: boolean;
@@ -172,16 +187,7 @@ export interface PostgresCompleteCatalogTable extends Omit<
   /** Number of ordinary partition leaves omitted from this table’s catalog inventory. */
   omittedPartitionLeaves?: number;
   /** `pg_get_partkeydef` text such as `RANGE (created_at)`; `null` unless partitioned. */
-  physicalPartition: {
-    key: string;
-    /** Generated for every partitioned table. True for a sole DEFAULT child, even if partitioned.
-     * False for all other shapes. */
-    defaultOnly?: boolean;
-    /** True for a sole DEFAULT leaf. False for other shapes, including a partitioned DEFAULT.
-     * Retained children and omittedPartitionLeaves together cannot exceed one when true.
-     * Older catalogs may omit this field. */
-    defaultLeafOnly?: boolean;
-  } | null;
+  physicalPartition: PostgresCatalogPhysicalPartition | null;
   /** Excludes PostgreSQL bookkeeping rows for individual referenced partitions. */
   foreignKeys: Record<string, PostgresCatalogForeignKey>;
   /** `definition` is `pg_get_constraintdef` text; NOT NULL constraints are not checks. */
@@ -189,6 +195,31 @@ export interface PostgresCompleteCatalogTable extends Omit<
   /** `definition` is `pg_get_triggerdef` text; internal triggers are omitted. */
   triggers: Record<string, { definition: string }>;
 }
+/** A complete-catalog column accepted as input. Generated catalogs satisfy it; hand-written or older catalogs may omit serde-defaulted facts. */
+export type PostgresCompleteCatalogInputColumn = Omit<
+  PostgresCompleteCatalogColumn,
+  "comment" | "identity"
+> & {
+  /** Generated catalogs write `null` for a non-identity column. Input omission is read as null. */
+  identity?: "a" | "d" | null;
+  /** Generated catalogs write `null` without a column comment. Input omission is read as null. */
+  comment?: string | null;
+};
+/** A complete-catalog table accepted as input. Generated catalogs satisfy it; hand-written or older catalogs may omit serde-defaulted facts. */
+export type PostgresCompleteCatalogInputTable = Omit<
+  PostgresCompleteCatalogTable,
+  "columns" | "comment" | "physicalPartition"
+> & {
+  columns: Record<string, PostgresCompleteCatalogInputColumn>;
+  /** Generated catalogs write `null` without a table comment. Input omission is read as null. */
+  comment?: string | null;
+  /** Generated catalogs write `null` unless partitioned. Input omission is read as null. */
+  physicalPartition?: PostgresCatalogPhysicalPartition | null;
+};
+/** A saved or hand-written complete catalog accepted by programmatic catalog inputs. */
+export type PostgresCompleteCatalogInput = Omit<PostgresCompleteCatalog, "tables"> & {
+  tables: Record<string, PostgresCompleteCatalogInputTable>;
+};
 /** Keyed by name and identity arguments, such as `touch()` or `over(a integer)`. */
 export interface PostgresCatalogFunction {
   /** Whether the function returns a set (`pg_proc.proretset`); older snapshots fall back to declared RETURNS types. */

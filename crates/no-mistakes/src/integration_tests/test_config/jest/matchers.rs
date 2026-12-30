@@ -70,7 +70,7 @@ pub(super) fn build_match_globs(
             include.push(glob);
         }
     }
-    if include.is_empty() && !configured {
+    if options.callback_defaults || (include.is_empty() && !configured) {
         let defaults: Vec<String> = VITEST_JEST_TEST_GLOBS.iter().map(|p| (*p).into()).collect();
         for dir in effective_roots {
             include.extend(prefix_globs(root, dir, &defaults));
@@ -154,10 +154,11 @@ fn build_exclude_globs(
             )
         })
         .collect::<Vec<_>>();
+    let dynamic = options.test_match_has_dynamic || options.test_regex_has_dynamic;
     let ordered_test_match = compile_ordered_test_match(
         scope.effective_root_dir,
         options.test_match.as_deref(),
-        options.test_match_has_dynamic || options.test_regex_has_dynamic || options.widen_for_plan,
+        dynamic || options.widen_for_plan || options.callback_defaults,
         &mut compiler.warnings,
         &compiler.path,
     );

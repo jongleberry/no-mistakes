@@ -43,10 +43,13 @@ pub fn run_queue_check(
                     report.check.retain(CheckFinding::is_standalone_policy);
                     report.diagnostics.retain(Diagnostic::is_standalone_policy);
                 }
-                let (policy_notes, other): (Vec<_>, Vec<_>) = report
-                    .diagnostics
-                    .into_iter()
-                    .partition(|d| d.kind == DiagnosticKind::PolicyNote);
+                let (policy_notes, other): (Vec<_>, Vec<_>) =
+                    report.diagnostics.into_iter().partition(|d| {
+                        matches!(
+                            d.kind,
+                            DiagnosticKind::PolicyNote | DiagnosticKind::MessengerGap
+                        )
+                    });
                 let mut warnings: Vec<_> = other.into_iter().filter(is_check_warning).collect();
                 let suppressed = suppress_domain_findings_with_sources(
                     root,

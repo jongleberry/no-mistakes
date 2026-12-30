@@ -10,6 +10,7 @@ pub(super) struct WalkSink {
     pub(super) active: HashSet<String>,
     pub(super) mounted: HashSet<String>,
     pub(super) owners: Vec<(Option<String>, Option<usize>)>,
+    pub(super) pending_roots: HashSet<NativeRouteFact>,
     pub(super) gaps: Vec<usize>,
     pub(super) calls: Vec<GoHelperCall>,
     pub(super) caller: Option<String>,
@@ -68,7 +69,11 @@ pub(super) fn extract_with_summary(
             });
         }
         if !locally_mounted {
-            out.extend(routes);
+            out.extend(
+                routes
+                    .into_iter()
+                    .filter(|r| !sink.pending_roots.contains(r)),
+            );
         }
     }
     summary.gaps = sink.gaps;

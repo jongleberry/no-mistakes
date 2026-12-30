@@ -403,3 +403,64 @@ fn celery_star_import_matches_the_explicit_import() {
         "kind": "queue-enqueue",
     })));
 }
+
+#[test]
+fn symfony_unknown_handler_warns_on_stderr_by_default() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/server-queues-lang/symfony-typed-opaque-handler");
+    let (findings, stderr) = run_with_stderr(&root, &["queues", "check"]);
+    assert_eq!(findings, json!([]));
+    assert!(stderr.contains("src/Handler/Receive.php:"), "{stderr}");
+    assert!(stderr.contains("Cannot determine the Symfony Messenger handler message type. unmatched-producer cannot be judged for this queue."), "{stderr}");
+
+    let aggregate = run(&root, &["check"]);
+    assert_eq!(aggregate["queues"][0]["kind"], "unanalyzable");
+    assert_eq!(aggregate["queues"][0]["file"], "src/Handler/Receive.php");
+}
+
+#[test]
+fn symfony_unknown_types_preserve_kafka_jobs_and_warn_for_external_handlers() {
+    let base = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/server-queues-lang");
+    let check = |name: &str| {
+        run(
+            &base.join(name),
+            &["queues", "check", "--include-diagnostics"],
+        )
+    };
+    let mixed = check("symfony-mixed-kafka");
+    assert_eq!(mixed["diagnostics"].as_array().unwrap().len(), 2);
+    let jobs: Vec<_> = mixed["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|row| json!([row["kind"], row["job"]]))
+        .collect();
+    assert_eq!(
+        jobs,
+        [
+            json!(["unmatched-producer", "warehouse.out"]),
+            json!(["unmatched-worker", "warehouse.in"])
+        ]
+    );
+    let vendor = check("symfony-vendor-handlers");
+    assert_eq!(vendor["findings"], json!([]));
+    let lines: Vec<_> = vendor["diagnostics"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|note| {
+            assert!(note["message"]
+                .as_str()
+                .unwrap()
+                .contains("handler message type"));
+            note["line"].as_u64().unwrap()
+        })
+        .collect();
+    assert_eq!(lines, [5, 8]);
+
+    for case in ["symfony-missing-method", "symfony-external-handles"] {
+        let known = check(case);
+        assert_eq!(known["diagnostics"], json!([]), "{case}");
+        assert_eq!(known["findings"][0]["job"], "App.Missing", "{case}");
+    }
+}

@@ -1,0 +1,1 @@
+tests: {jest: {configs: [jest.invoke-iife-direct.config.cjs]}}

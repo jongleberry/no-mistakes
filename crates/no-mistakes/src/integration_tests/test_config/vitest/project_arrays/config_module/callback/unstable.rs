@@ -31,6 +31,14 @@ impl Unstable {
         }
     }
 
+    pub(in super::super) fn changed_imports(&self, ctx: &Ctx<'_, '_>) -> Vec<String> {
+        self.changed
+            .iter()
+            .filter(|name| ctx.imports.contains_key(*name))
+            .cloned()
+            .collect()
+    }
+
     pub(in super::super) fn contains(&self, name: &str) -> bool {
         self.names.contains(name)
     }

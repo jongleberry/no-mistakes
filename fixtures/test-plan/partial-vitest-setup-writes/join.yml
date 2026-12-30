@@ -1,0 +1,4 @@
+tests: {vitest: {configs: [vitest.join.config.cjs]}}
+rules:
+  - rule: test-no-unmocked-dynamic-imports
+    scope: repository

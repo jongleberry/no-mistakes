@@ -3,6 +3,8 @@
 pub(crate) mod adjacent_strings;
 mod alter;
 mod batch_pool;
+#[doc(hidden)]
+pub use batch_pool::install as install_source_batch;
 pub use batch_pool::record_global_rayon_threads;
 mod begin_atomic;
 #[doc(hidden)]

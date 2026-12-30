@@ -148,25 +148,28 @@ pub fn run_from_args(args: Vec<String>) -> u8 {
 }
 
 pub fn run_from_args_with_options(args: Vec<String>, own_process: bool) -> u8 {
-    let code = no_mistakes_invocation::with_cli_args(&args, || {
-        let matches = match Cli::command().try_get_matches_from(&args) {
-            Ok(matches) => matches,
-            Err(error) => {
-                let _ = error.print();
-                return u8::try_from(error.exit_code()).unwrap_or(1);
-            }
-        };
-        let output = crate::invocation::CliErrorOutput::new(invocation::wants_json(&matches));
-        let cli = Cli::from_arg_matches(&matches).expect("clap matches parsed from Cli::command()");
-        let result = invocation::ensure_root(&matches)
-            .and_then(|()| invocation::run_with_options(cli, output.clone(), own_process));
-        let code = match result {
-            Ok(code) => code,
-            Err(error) => invocation::report_error(&error, &output),
-        };
-        (0u8..=255)
-            .find(|&candidate| code == ExitCode::from(candidate))
-            .unwrap_or(1)
+    let code = no_mistakes_invocation::stack::run_with_analysis_stack(|| {
+        no_mistakes_invocation::with_cli_args(&args, || {
+            let matches = match Cli::command().try_get_matches_from(&args) {
+                Ok(matches) => matches,
+                Err(error) => {
+                    let _ = error.print();
+                    return u8::try_from(error.exit_code()).unwrap_or(1);
+                }
+            };
+            let output = crate::invocation::CliErrorOutput::new(invocation::wants_json(&matches));
+            let cli =
+                Cli::from_arg_matches(&matches).expect("clap matches parsed from Cli::command()");
+            let result = invocation::ensure_root(&matches)
+                .and_then(|()| invocation::run_with_options(cli, output.clone(), own_process));
+            let code = match result {
+                Ok(code) => code,
+                Err(error) => invocation::report_error(&error, &output),
+            };
+            (0u8..=255)
+                .find(|&candidate| code == ExitCode::from(candidate))
+                .unwrap_or(1)
+        })
     });
     let stdout_failed = std::io::Write::flush(&mut std::io::stdout()).is_err();
     let _ = std::io::Write::flush(&mut std::io::stderr());

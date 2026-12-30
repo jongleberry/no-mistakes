@@ -1,4 +1,3 @@
-use rayon::ThreadPoolBuilder;
 use std::sync::OnceLock;
 
 static RECORDED_RAYON_THREADS: OnceLock<usize> = OnceLock::new();
@@ -8,7 +7,7 @@ pub fn record_global_rayon_threads(threads: usize) {
     let _ = RECORDED_RAYON_THREADS.set(threads);
 }
 
-pub(super) fn install<T: Send>(jobs: usize, work: impl FnOnce() -> T + Send) -> T {
+pub fn install<T: Send>(jobs: usize, work: impl FnOnce() -> T + Send) -> T {
     let environment = std::env::var("RAYON_NUM_THREADS").ok();
     let recorded = RECORDED_RAYON_THREADS.get().copied();
     let threads = worker_limit(jobs, environment.as_deref(), recorded);
@@ -46,8 +45,7 @@ fn dispatch<T: Send>(
     if recorded == Some(threads) {
         return work();
     }
-    ThreadPoolBuilder::new()
-        .num_threads(threads)
+    no_mistakes_invocation::stack::rayon_pool_builder(threads)
         .thread_name(|index| format!("no-mistakes-sql-{index}"))
         .build()
         .expect("create PostgreSQL source worker pool")

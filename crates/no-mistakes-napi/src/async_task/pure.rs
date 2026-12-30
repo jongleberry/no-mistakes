@@ -16,9 +16,14 @@ impl Task for PureJsonTask {
     type Output = Buffer;
     type JsValue = Buffer;
     fn compute(&mut self) -> napi::Result<Buffer> {
-        let input = serde_json::from_str(super::utf8_json(&self.input)?)
-            .map_err(|error| napi::Error::from_reason(error.to_string()))?;
-        super::observed::execute_pure(input, self.run)
+        let input = self.input.as_ref();
+        let run = self.run;
+        no_mistakes::invocation::stack::run_with_analysis_stack(|| {
+            let input = serde_json::from_str(super::utf8_json_bytes(input)?)
+                .map_err(|error| napi::Error::from_reason(error.to_string()))?;
+            super::observed::execute_pure_bytes(input, run)
+        })
+        .map(Buffer::from)
     }
     fn resolve(&mut self, _: Env, output: Buffer) -> napi::Result<Buffer> {
         Ok(output)

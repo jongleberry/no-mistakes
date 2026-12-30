@@ -141,8 +141,7 @@ fn global_pool_size(query: fn() -> usize) -> usize {
 }
 
 fn install_global_pool(requested: usize) -> usize {
-    let error = rayon::ThreadPoolBuilder::new()
-        .num_threads(requested)
+    let error = no_mistakes_invocation::stack::rayon_pool_builder(requested)
         .build_global()
         .err()
         .map(|error| error.to_string());

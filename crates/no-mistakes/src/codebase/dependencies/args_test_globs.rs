@@ -58,8 +58,8 @@ pub(crate) fn test_globs(framework: &str) -> Vec<String> {
         "php" => globs_to_strings(&["**/*Test.php", "**/tests/**/*.php"]),
         "java" => globs_to_strings(&["**/*Test.java", "**/*Tests.java", "**/*IT.java"]),
         "kotlin" => globs_to_strings(&["**/*Test.kt", "**/*Tests.kt", "**/*IT.kt"]),
-        "elixir" => globs_to_strings(&["**/*_test.exs"]),
-        "dart" => globs_to_strings(&["**/*_test.dart"]),
+        "elixir" => globs_to_strings(&["**/test/**/*_test.exs"]),
+        "dart" => globs_to_strings(&["**/test/**/*_test.dart"]),
         _ => vec![],
     }
 }

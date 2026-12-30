@@ -1580,7 +1580,7 @@ it), stay non-edges.
 | ---------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | Module graph     | `import`            | Exact and brace imports, qualified calls, captures and structs                                                               |
 | Package identity | workspace packages  | configured `tests.elixir.apps`                                                                                               |
-| Tests            | `tests plan vitest` | `tests plan elixir` over `*_test.exs`; `mix test <path>` from the Mix project root (umbrella child paths stay repo-relative) |
+| Tests            | `tests plan vitest` | `tests plan elixir` over `*_test.exs` under `test/`; `mix test <path>` from the Mix project root (umbrella child paths stay repo-relative) |
 | HTTP routes      | `server routes`     | Phoenix verb literals, literal `scope` prefixes, and static `resources` macros                                               |
 | HTTP clients     | `fetch` `http` edge | `HTTPoison` / `Req` / `Tesla` static literals; computed URLs are non-edges                                                   |
 | Queues           | BullMQ              | declined: no documented language-specific producer or worker; Kafka static topics                                            |
@@ -1608,7 +1608,7 @@ blocks, and `mix.lock` / `config.exs` native fallback are non-edges. The Elixir 
 language-specific producer or worker is documented; Kafka static topics still
 use the shared scanner. Native fallback is
 `mix.exs` plus `.ex` files under configured apps and `.exs` helpers under
-`test/`. Only `*_test.exs` files count as tests there.
+`test/`. Only `*_test.exs` files under `test/` count as tests there.
 
 ## Dart, Flutter
 
@@ -1631,7 +1631,7 @@ non-edges.
 | ---------------- | ------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | Module graph     | `import`                        | exact `import 'package:app/user.dart'` / relative `lib/` URIs                                                    |
 | Package identity | workspace packages              | configured `tests.dart.packages` + `pubspec.yaml` `name:`                                                        |
-| Tests            | `tests plan vitest`             | `tests plan dart` over `*_test.dart`; `dart test <path>` or `dart pub --directory <package> run test <rel-path>` |
+| Tests            | `tests plan vitest`             | `tests plan dart` over `*_test.dart` under `test/`; `dart test <path>` or `dart pub --directory <package> run test <rel-path>` |
 | HTTP routes      | Next.js / Express client `http` | client `Uri.parse` / `http.*` literals to TS backend routes                                                      |
 | Queues           | BullMQ                          | declined: no documented language-specific producer or worker; Kafka static topics                                |
 | Lockfile         | npm-family                      | later (`pubspec.yaml` native fallback only)                                                                      |
@@ -1651,7 +1651,7 @@ and files outside configured packages are non-edges. The Dart queue cell is decl
 language-specific producer or worker is documented; Kafka static topics still
 use the shared scanner. Native fallback is
 `pubspec.yaml` plus non-test `.dart` files, including helpers under `test/`.
-Only `*_test.dart` files count as tests there. v1 emits `dart test`, not `flutter test`.
+Only `*_test.dart` files under `test/` count as tests there. v1 emits `dart test`, not `flutter test`.
 
 ## Shared Domain Rules
 

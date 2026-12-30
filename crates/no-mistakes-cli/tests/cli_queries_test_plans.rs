@@ -40,6 +40,8 @@ mod cli_test_plan_deleted_helpers;
 mod cli_test_plan_namespace_peers;
 #[path = "cli_test_plan_lang/elixir.rs"]
 mod cli_test_plan_elixir;
+#[path = "cli_test_plan_lang/dart.rs"]
+mod cli_test_plan_dart;
 #[path = "cli_test_plan_lang/kotlin.rs"]
 mod cli_test_plan_kotlin;
 #[path = "cli_test_plan_cargo_targets.rs"]

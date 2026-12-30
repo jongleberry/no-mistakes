@@ -136,6 +136,11 @@ impl ClientHttpVisitor<'_> {
         }
         let object = member.object().get_inner_expression();
         let Expression::Identifier(id) = object else {
+            use no_mistakes_core::ast::namespace_path::{receiver, SEPARATOR};
+            if let Some((root, _, members)) = receiver(object) {
+                return (!self.is_shadowed_name(root))
+                    .then(|| (format!("{root}{SEPARATOR}{members}"), ClientKind::Client));
+            }
             return self.factory_call(object);
         };
         self.scopes.result(&id.name).or_else(|| {

@@ -36,3 +36,13 @@ fn unreported_clients_11105() {
     });
     assert_saved_fixture("unreported_clients_11105", &cases);
 }
+
+#[test]
+fn namespace_receivers() {
+    let cases = [case(
+        "members",
+        "test-cases/codebase-analysis/namespace-receivers/fixture",
+        ".no-mistakes.yml",
+    )];
+    assert_saved_fixture("namespace_receivers", &cases);
+}

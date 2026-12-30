@@ -7,6 +7,7 @@ use crate::codebase::ts_resolver::ImportResolution;
 use crate::edge_index::{CanonicalEdge, EdgeIndex};
 use std::sync::Arc;
 
+mod members;
 mod proof;
 mod uncertain;
 mod wrappers;
@@ -136,6 +137,9 @@ impl<'a> ExportLookup<'a> {
         let Some(facts) = facts.filter(|file| file.parse_error.is_none() && file.parsed) else {
             return Export::Uncertain;
         };
+        if let Some(export) = self.members(facts, key) {
+            return export;
+        }
         let ts = &facts.ts;
         if let Some(binding) = ts
             .exported_bindings
@@ -177,22 +181,7 @@ impl<'a> ExportLookup<'a> {
         if key.name.as_ref() == "default" {
             return Export::Stars(Vec::new());
         }
-        let mut stars = Vec::new();
-        for specifier in &ts.star_reexport_specifiers {
-            let reference = ImportRef::new(specifier, &key.name);
-            if reference.is_playwright_test() {
-                return if ts.star_reexport_specifiers.len() == 1 {
-                    Export::Playwright(None, Vec::new())
-                } else {
-                    Export::Uncertain
-                };
-            }
-            let Some(target) = self.local(&key.file, &reference) else {
-                return Export::Uncertain;
-            };
-            stars.push(target);
-        }
-        Export::Stars(stars)
+        self.stars(facts, key)
     }
     pub(super) fn finalize(&mut self) -> EdgeIndex<ExportKey, EdgeKind> {
         EdgeIndex::from_edges(std::mem::take(&mut self.edges))

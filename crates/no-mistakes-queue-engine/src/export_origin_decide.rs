@@ -8,6 +8,24 @@ pub(super) enum Step {
 }
 
 pub(super) fn decide(file: &FileFacts, export: &str, stable: bool) -> Step {
+    use no_mistakes_ts_facts::ast::namespace_path::{through, SEPARATOR};
+    if let Some((head, rest)) = export.split_once(SEPARATOR) {
+        if let Some(source) = file.forwarding.namespace_exports.get(head) {
+            return Step::Follow(source.clone(), rest.to_owned());
+        }
+        if let Some((_, local)) = file.reexports.iter().find(|(name, _)| name == head) {
+            if !file.export_from.contains_key(head) {
+                if let Some(source) = file.namespace_imports.get(local) {
+                    return Step::Follow(source.clone(), rest.to_owned());
+                }
+            }
+        }
+        return match decide(file, head, stable) {
+            Step::Follow(source, imported) => Step::Follow(source, through(&imported, rest)),
+            Step::Stars(sources) => Step::Stars(sources),
+            _ => Step::Done,
+        };
+    }
     if file.exported_values.contains(export) {
         if has_local_definition(file, export, export) {
             return Step::Origin {

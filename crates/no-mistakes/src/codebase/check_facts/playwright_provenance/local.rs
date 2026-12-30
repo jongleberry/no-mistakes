@@ -3,6 +3,7 @@ use super::{CheckFileFacts, ExportLookup, FileIdMap, FxHashMap, FxHashSet, Impor
 use no_mistakes_testing_engine::test_reliability::{playwright_provenance::WrapperCall, Origin};
 
 use super::exports::ExportKey;
+use crate::ast::namespace_path::{through, COMPUTED, SEPARATOR};
 use crate::codebase::dependencies::graph::EdgeKind;
 use crate::codebase::ts_source::facts::react_analysis::ClientKind;
 use crate::edge_index::EdgeIndex;
@@ -24,13 +25,20 @@ pub(super) fn collect(files: &FileIdMap<CheckFileFacts>, pending: &mut Pending) 
             continue;
         };
         for (line, name, kind) in &boundary.pending_clients {
+            let (root, members) = name
+                .split_once(SEPARATOR)
+                .map_or((name.as_str(), None), |(root, tail)| (root, Some(tail)));
             if let Some(binding) = file
                 .ts
                 .imported_bindings
                 .iter()
-                .find(|b| !b.is_type_only && b.local == *name)
+                .find(|b| !b.is_type_only && b.local == root)
             {
-                let import = ImportRef::new(&binding.specifier, &binding.imported);
+                let requested = members.map(|tail| through(&binding.imported, tail));
+                let import = ImportRef::new(
+                    &binding.specifier,
+                    requested.as_deref().unwrap_or(&binding.imported),
+                );
                 pending.insert((path.to_owned(), import.clone(), Vec::new()));
                 clients.push((path.to_owned(), *line, import, *kind));
             }
@@ -99,7 +107,7 @@ pub(super) fn apply(
         if endpoints > 1 || unreadable {
             proven.remove(&request);
         }
-        if unreadable || (endpoints > 1 && value.is_some()) {
+        if unreadable || ((endpoints > 1 || import.name.contains(COMPUTED)) && value.is_some()) {
             values.insert(request, None);
         } else if value.is_some() {
             values.insert(request, value);

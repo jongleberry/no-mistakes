@@ -7,7 +7,7 @@ use std::collections::BTreeSet;
 pub(super) mod jest;
 pub(super) mod runner_warnings;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod warning_type_tests;
+mod runner_warnings_tests;
 pub(super) use runner_warnings::warning_type;
 pub(in crate::tests) use runner_warnings::{apply_project_warnings, apply_vitest_project_warnings};
 const WARNING_TYPE: &str = "test-config-fallback";

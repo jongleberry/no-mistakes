@@ -1,4 +1,4 @@
-use super::warning_type;
+use super::runner_warnings::warning_type;
 use no_mistakes::codebase::ts_resolver::TsConfigDiagnosticKind as Kind;
 
 fn assert_exhaustive(kind: Kind) -> &'static str {

@@ -1,4 +1,4 @@
-use super::super::{LangFactMap, SourceStore};
+use super::super::LangFactMap;
 use super::{attributes, children, literal, LangFileFacts, Node};
 use crate::codebase::{
     lang_frontends::{
@@ -14,38 +14,60 @@ pub(in crate::codebase::lang_frontends::php) struct Load {
     prefix: Option<String>,
 }
 
-pub(in crate::codebase::lang_frontends::php) fn collect(
-    file: &mut LangFileFacts,
+pub(in crate::codebase::lang_frontends::php) fn from_tree(
+    node: Node<'_>,
     source: &str,
-    roots: &[PathBuf],
-    sources: &SourceStore,
-) -> (Vec<Load>, super::traits::Contributions) {
-    let path = file.path.clone();
-    let Some(root) = roots
+    file: &mut LangFileFacts,
+) -> super::Details {
+    let mut loads = vec![];
+    let mut traits = Default::default();
+    attributes(node, source, file, &mut traits);
+    if let Some(root) = file
+        .path
+        .ancestors()
+        .skip(1)
+        .find(|root| config(&file.path, root))
+    {
+        if node.has_error() {
+            file.route_diagnostics
+                .push((1, "Cannot parse Symfony routes PHP file".into()));
+        }
+        php(
+            node,
+            source,
+            root,
+            file.path.parent().unwrap_or(root),
+            &mut loads,
+        );
+    }
+    (loads, traits)
+}
+
+fn config(path: &Path, root: &Path) -> bool {
+    let rel = path.strip_prefix(root).expect("app root");
+    rel.starts_with("config/routes") || rel.with_extension("") == Path::new("config/routes")
+}
+
+pub(in crate::codebase::lang_frontends::php) fn config_root<'a>(
+    path: &Path,
+    roots: &'a [PathBuf],
+) -> Option<&'a PathBuf> {
+    roots
         .iter()
         .filter(|r| path.starts_with(r))
         .max_by_key(|r| r.components().count())
-    else {
-        return Default::default();
-    };
-    let rel = path.strip_prefix(root).expect("app root");
-    let config =
-        rel.starts_with("config/routes") || rel.with_extension("") == Path::new("config/routes");
+        .filter(|r| config(path, r))
+}
+
+pub(in crate::codebase::lang_frontends::php) fn yaml_file(
+    file: &mut LangFileFacts,
+    source: &str,
+    roots: &[PathBuf],
+) -> super::Details {
+    let path = &file.path;
     let mut loads = vec![];
-    let mut traits = Default::default();
-    let dir = path.parent().unwrap_or(root);
-    if path.extension().is_some_and(|e| e == "php") {
-        if let Some(tree) = sources.existing_queue_tree(&path) {
-            attributes(tree.root_node(), source, file, &mut traits);
-            if config {
-                if tree.root_node().has_error() {
-                    file.route_diagnostics
-                        .push((1, "Cannot parse Symfony routes PHP file".into()));
-                }
-                php(tree.root_node(), source, root, dir, &mut loads);
-            }
-        }
-    } else if config {
+    if let Some(root) = config_root(path, roots) {
+        let dir = path.parent().unwrap_or(root);
         match serde_yaml::from_str::<Value>(source) {
             Ok(data) => yaml(&data, root, dir, &mut loads),
             Err(err) => file.route_diagnostics.push((
@@ -54,7 +76,7 @@ pub(in crate::codebase::lang_frontends::php) fn collect(
             )),
         }
     }
-    (loads, traits)
+    (loads, Default::default())
 }
 
 fn yaml(data: &Value, root: &Path, dir: &Path, loads: &mut Vec<Load>) {

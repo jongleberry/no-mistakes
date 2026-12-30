@@ -74,6 +74,7 @@ pub(super) fn extract_summary(
 
 #[derive(Default)]
 struct MountVisitor {
+    route_lists: HashMap<(usize, usize), Vec<Vec<String>>>,
     mod_stack: Vec<String>,
     block: Option<Imports>,
     scoped_use_aliases: ScopedUseAliases,
@@ -105,6 +106,7 @@ impl<'ast> Visit<'ast> for MountVisitor {
     }
 
     fn visit_block(&mut self, block: &'ast syn::Block) {
+        self.collect_route_lists(block);
         let empty = Imports::default();
         let parent = self
             .block
@@ -129,7 +131,12 @@ impl<'ast> Visit<'ast> for MountVisitor {
             let targets = match mc.args.get(1) {
                 Some(Expr::Macro(mac)) => route_macro_segments(mac)
                     .map_or(RouteMountTargets::Unreadable, RouteMountTargets::Handlers),
-                _ => RouteMountTargets::Unreadable,
+                _ => {
+                    let pos = mc.method.span().start();
+                    self.route_lists
+                        .remove(&(pos.line, pos.column))
+                        .map_or(RouteMountTargets::Unreadable, RouteMountTargets::Handlers)
+                }
             };
             self.mounts.push(RouteMount {
                 prefix,
@@ -167,6 +174,7 @@ fn is_rocket_mount(mc: &ExprMethodCall) -> bool {
         && segs.next().is_none()
 }
 
+include!("route_lists.rs");
 include!("link_resolve.rs");
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

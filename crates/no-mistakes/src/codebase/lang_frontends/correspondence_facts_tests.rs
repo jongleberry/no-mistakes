@@ -112,15 +112,6 @@ fn php_java_and_kotlin_reuse_discovery_trees_and_parse_each_file_once() {
     )
     .expect("discover kotlin");
 
-    let facts = collect_all_lang_facts(&root, &visible, &lang_config, &sources);
-    let parsed = facts.correspondence(&sources);
-    let counts = crate::ast::finish_parse_count(&root);
-
-    let php_base = root.join("php/tests/LedgerBase.php");
-    let php_test = root.join("php/tests/LedgerTest.php");
-    assert!(php_discovered.support.contains(&php_base));
-    assert!(php_discovered.tests.contains(&php_test));
-
     let expected_parsed: Vec<_> = visible
         .iter()
         .filter(|path| {
@@ -132,6 +123,39 @@ fn php_java_and_kotlin_reuse_discovery_trees_and_parse_each_file_once() {
         .cloned()
         .collect();
     assert_eq!(expected_parsed.len(), 9, "{expected_parsed:?}");
+    for path in &expected_parsed {
+        assert!(
+            sources.existing_queue_tree(path).is_none(),
+            "discovery must not retain syntax tree for {path:?}"
+        );
+    }
+    let reads_after_discovery = sources.physical_read_count();
+
+    let facts = collect_all_lang_facts(&root, &visible, &lang_config, &sources);
+    let parsed = facts.correspondence(&sources);
+    let counts = crate::ast::finish_parse_count(&root);
+    assert_eq!(
+        sources.physical_read_count(),
+        visible.len(),
+        "every fixture file should be read once with no second reads"
+    );
+    assert_eq!(
+        sources.physical_read_count() - reads_after_discovery,
+        6,
+        "facts collection should only read the 3 production files, composer.json, and 2 JVM base files"
+    );
+
+    let php_base = root.join("php/tests/LedgerBase.php");
+    let php_test = root.join("php/tests/LedgerTest.php");
+    let java_test = root.join("java/src/test/java/demo/LedgerTest.java");
+    let kotlin_test = root.join("kotlin/src/test/kotlin/demo/LedgerTest.kt");
+    assert!(!sources.has_php_discovery_facts(&php_base));
+    assert!(!sources.has_php_discovery_facts(&php_test));
+    assert!(!sources.has_jvm_discovery_symbols(&java_test));
+    assert!(!sources.has_jvm_discovery_symbols(&kotlin_test));
+    assert!(php_discovered.support.contains(&php_base));
+    assert!(php_discovered.tests.contains(&php_test));
+
     for path in &expected_parsed {
         assert_eq!(counts.get(path).copied(), Some(1), "{path:?}: {counts:?}");
     }
@@ -156,7 +180,6 @@ fn php_java_and_kotlin_reuse_discovery_trees_and_parse_each_file_once() {
         .get(&root.join("php/src/Ledger.php"))
         .is_some_and(|file| file.declarations.iter().any(|name| name == "Ledger")));
 
-    let java_test = root.join("java/src/test/java/demo/LedgerTest.java");
     let java_symbols = parsed.subject(&java_test).expect("java test symbols");
     assert!(
         java_symbols.references.contains("LedgerBase"),
@@ -167,7 +190,6 @@ fn php_java_and_kotlin_reuse_discovery_trees_and_parse_each_file_once() {
         "{java_symbols:?}"
     );
 
-    let kotlin_test = root.join("kotlin/src/test/kotlin/demo/LedgerTest.kt");
     let kotlin_symbols = parsed.kotlin(&kotlin_test).expect("kotlin test symbols");
     assert!(
         kotlin_symbols.type_references.contains("LedgerBase"),

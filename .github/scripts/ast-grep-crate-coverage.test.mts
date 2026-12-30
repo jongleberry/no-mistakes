@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { parse as parseYaml } from "yaml";
+import { libraryShardCoverage } from "./standalone-shard-modules.mts";
 
 const repoRoot = path.resolve(import.meta.dirname, "../..");
 
@@ -27,12 +28,11 @@ const WORKSPACE_WIDE_RULES: ReadonlyArray<{
   },
 ];
 
-// Production modules that live under a `src/tests/` directory or start with
-// `tests_` must not be hidden by test-file ignore globs.
+// Modules implementing test commands and configuration are production code.
 const PRODUCTION_TESTS_PROBES = [
   "crates/no-mistakes/src/tests/plan.rs",
-  "crates/no-mistakes-playwright/src/analysis/tests_report.rs",
-  "crates/no-mistakes-config/src/v2/schema/tests_config.rs",
+  "crates/no-mistakes-playwright/src/analysis/test_report.rs",
+  "crates/no-mistakes-config/src/v2/schema/test_config.rs",
 ];
 
 function globToRegExp(glob: string): RegExp {
@@ -180,4 +180,26 @@ test("coverage check rejects a rule that omits a workspace crate or hides crates
     }),
     false,
   );
+});
+
+test("production Rust modules avoid the tests_*.rs ast-grep ignore", () => {
+  const hidden = new Set<string>();
+  for (const member of readWorkspaceMembers()) {
+    const srcDir = path.join(repoRoot, member, "src");
+    for (const name of ["lib.rs", "main.rs"]) {
+      const entry = path.join(srcDir, name);
+      if (!existsSync(entry)) continue;
+      const { incomplete, unresolved } = libraryShardCoverage(repoRoot, {
+        srcDir,
+        entry,
+        onProductionFile(file: string) {
+          if (path.basename(file).startsWith("tests_") && file.endsWith(".rs")) {
+            hidden.add(path.relative(repoRoot, file));
+          }
+        },
+      });
+      assert.deepEqual([...incomplete, ...unresolved], []);
+    }
+  }
+  assert.deepEqual([...hidden].sort(), []);
 });

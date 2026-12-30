@@ -1,5 +1,7 @@
 use crate::flow_index::cursor_loop::{join_cursor_state, join_live_cursor, CursorExit};
 use crate::flow_index::FlowIndex;
+use oxc_span::Span;
+use rustc_hash::FxHashSet;
 
 impl FlowIndex {
     pub(in crate::ts) fn cursor_exit_target(&self, label: Option<&str>) -> Option<usize> {
@@ -19,6 +21,7 @@ impl FlowIndex {
         CursorExit {
             mutations: self.mutations.clone(),
             keys: self.cursor_flow.keys.clone(),
+            is_entry_skip: false,
         }
     }
 
@@ -50,7 +53,8 @@ impl FlowIndex {
         if !self.cursor_flow.live {
             return;
         }
-        let exit = self.snapshot_cursor();
+        let mut exit = self.snapshot_cursor();
+        exit.is_entry_skip = true;
         if let Some(scope) = self.active() {
             scope.cursor.exits.push(exit);
         }
@@ -68,12 +72,29 @@ impl FlowIndex {
         merged
     }
 
-    pub(in crate::ts) fn install_loop_exits(&mut self, keep_fallthrough: bool) {
-        let exits = self
+    pub(in crate::ts) fn install_loop_exits(&mut self, body_span: Span, keep_fallthrough: bool) {
+        let mut exits = self
             .active()
             .map(|scope| std::mem::take(&mut scope.cursor.exits))
             .unwrap_or_default();
         let mut live = keep_fallthrough && self.cursor_flow.live;
+        let range = body_span.start as usize..body_span.end as usize;
+        let mut loop_calls = FxHashSet::default();
+        if live {
+            loop_calls.extend(self.mutations.keys().copied().filter(|c| range.contains(c)));
+        }
+        for exit in &exits {
+            if !exit.is_entry_skip {
+                loop_calls.extend(exit.mutations.keys().copied().filter(|c| range.contains(c)));
+            }
+        }
+        for exit in &mut exits {
+            if exit.is_entry_skip {
+                for &call in &loop_calls {
+                    exit.mutations.entry(call).or_default().cursor_absent = true;
+                }
+            }
+        }
         if !live {
             if exits.is_empty() {
                 for (&call, fields) in &self.mutations {

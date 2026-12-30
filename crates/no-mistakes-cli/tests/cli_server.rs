@@ -1,8 +1,9 @@
 #[path = "cli_server_autoload.rs"]
 mod autoload;
+#[path = "cli_server/mount_gaps.rs"]
+mod mount_gaps;
 #[path = "cli_server_runtime.rs"]
 mod runtime;
-
 use std::path::PathBuf;
 use std::process::{Command, Output};
 

@@ -4,11 +4,12 @@ use tree_sitter::Node;
 mod loaders;
 mod strings;
 mod traits;
-pub(super) use loaders::collect;
+pub(super) use loaders::{config_root, from_tree, yaml_file};
+pub(super) type Details = (Vec<loaders::Load>, traits::Contributions);
 pub(super) fn link(
     facts: &mut super::LangFactMap,
     declarations: &super::imports::Declarations,
-    details: Vec<(Vec<loaders::Load>, traits::Contributions)>,
+    details: Vec<Details>,
 ) {
     let (loads, uses) = details.into_iter().unzip();
     traits::link(facts, declarations, uses);

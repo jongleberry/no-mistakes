@@ -111,10 +111,13 @@ pub(crate) use http_evidence::{
     normalize_route_path, route_pairs_from_facts, static_client_path, NativeHttpCallFact,
 };
 pub(crate) use java::collect_java_facts;
+pub(crate) use jvm::{extract_jvm_symbols, JvmSymbols};
 pub(crate) use kafka::scan_file as scan_kafka_file;
 pub use kafka::topic_identity;
 pub(crate) use kotlin::collect_kotlin_facts;
-pub(crate) use php::collect_php_facts;
+pub(crate) use php::{
+    collect_php_facts, extract_tree_facts as extract_php_tree_facts, PhpTreeFacts,
+};
 pub(crate) use python::collect_python_facts;
 pub(crate) use python_method_refs::{
     python_method_matches, python_method_target, PythonMethodMatches, PythonMethodResolver,

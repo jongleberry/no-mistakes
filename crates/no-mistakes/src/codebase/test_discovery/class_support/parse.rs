@@ -1,0 +1,54 @@
+//! Parse discovery candidates locally and retain only the compact facts
+//! needed by language frontends instead of keeping full syntax trees.
+use super::TestRunner;
+use crate::codebase::lang_frontends::{extract_jvm_symbols, extract_php_tree_facts};
+use crate::codebase::ts_source::SourceStore;
+use std::path::Path;
+use tree_sitter::{Parser, Tree};
+
+pub(super) fn parse_and_cache_facts(
+    path: &Path,
+    source: &str,
+    sources: &SourceStore,
+    runner: TestRunner,
+) -> Option<Tree> {
+    let ext = path.extension()?.to_str()?;
+    let language = match (runner, ext) {
+        (TestRunner::Php, "php") => tree_sitter_php::LANGUAGE_PHP,
+        (TestRunner::Java, "java") => tree_sitter_java::LANGUAGE,
+        (TestRunner::Kotlin, "kt" | "kts") => tree_sitter_kotlin_ng::LANGUAGE,
+        _ => return None,
+    };
+    // Spring also consumes the tree during route collection.
+    let tree = if matches!(ext, "java" | "kt") && source.contains("Mapping") {
+        sources.queue_tree(path, source)
+    } else {
+        sources.existing_queue_tree(path).or_else(|| {
+            #[cfg(any(test, feature = "test-support"))]
+            crate::ast::record_parse_path(path);
+            let mut parser = Parser::new();
+            parser.set_language(&language.into()).ok()?;
+            parser.parse(source, None)
+        })
+    }?;
+    match (runner, ext) {
+        (TestRunner::Php, "php") => {
+            sources
+                .store_php_tree_facts(path, extract_php_tree_facts(path, tree.root_node(), source));
+        }
+        (TestRunner::Java, "java") => {
+            sources.store_jvm_discovery_symbols(
+                path,
+                extract_jvm_symbols(tree.root_node(), source, false),
+            );
+        }
+        (TestRunner::Kotlin, "kt") => {
+            sources.store_jvm_discovery_symbols(
+                path,
+                extract_jvm_symbols(tree.root_node(), source, true),
+            );
+        }
+        _ => {}
+    }
+    Some(tree)
+}

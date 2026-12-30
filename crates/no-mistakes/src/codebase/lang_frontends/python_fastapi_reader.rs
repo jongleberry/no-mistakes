@@ -90,18 +90,11 @@ impl Reader<'_> {
             .iter()
             .chain(call.arguments.keywords.iter().map(|kw| &kw.value))
         {
-            if let Expr::Name(n) = arg {
-                if let Some(key) = self.fastapi_local_key(n.id.as_str()) {
-                    if self
-                        .file
-                        .fastapi
-                        .routers
-                        .get(&key)
-                        .is_some_and(|i| !i.is_app)
-                    {
-                        self.file.fastapi.unfollowed_passes.push((key, line));
-                    }
-                }
+            let reference = self.fastapi_ref(arg);
+            match &reference {
+                super::FastApiRouterRef::Unresolvable => continue,
+                super::FastApiRouterRef::Qualified(q) if !q.contains('.') => continue,
+                _ => self.file.fastapi.unfollowed_passes.push((reference, line)),
             }
         }
     }

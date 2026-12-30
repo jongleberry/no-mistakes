@@ -17,7 +17,7 @@ exclude = [
     "/src/integration_tests/test_support.rs",
     "/src/integration_tests/tests_*.rs",
     "/src/integration_tests/tests_*/**",
-    "/src/integration_tests/runner_config/tests_access.rs",
+    "/src/runner_config_access.rs",
     "**/benches/**",
     "**/fixtures/**",
     # Rust fixture analysis ships with the graph builder.

@@ -12,10 +12,11 @@ mod cache;
 pub use cache::VitestPlanGaps;
 pub(crate) mod deadline_evidence;
 mod prepared;
+#[cfg(any(test, feature = "test-support"))]
+#[path = "../runner_config_access.rs"]
+mod runner_config_access;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;
-#[cfg(any(test, feature = "test-support"))]
-mod tests_access;
 #[doc(hidden)]
 pub use cache::with_request_sources;
 pub(in crate::integration_tests) use cache::{

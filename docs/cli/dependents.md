@@ -21,6 +21,10 @@ includes the config itself. Tests identifiable only by its custom patterns
 may be absent from the count. An empty result with this diagnostic cannot
 rule out consumers.
 
+For Python and Rust roots, language dependency queries also count missing
+tracked sources of the same language in configured packages. An omitted
+module can hide both direct readers and readers reached through that module.
+
 The count omits files under built-in exclusions such as `fixtures/` and
 build output, even with `filesystem.followBuildOutput` enabled. A missing
 importer there may have been reachable through another import. Counting

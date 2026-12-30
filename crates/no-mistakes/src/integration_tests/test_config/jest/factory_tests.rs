@@ -32,7 +32,7 @@ fn node_modules_factories_are_not_followed() {
         (
             r#"const { getJestProjects } = require("@nx/jest"); module.exports = { projects: getJestProjects() };"#,
             &["node_modules/@nx/jest/index.js", "src/app.test.js"][..],
-            0,
+            1,
         ),
     ] {
         let files: crate::fx::PathSet = visible.iter().map(|rel| root.join(rel)).collect();

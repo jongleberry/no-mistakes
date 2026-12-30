@@ -35,6 +35,7 @@ pub(crate) struct Fields {
     pub attempted_cursor_read: bool,
     /// Some path consumed items without reading the corresponding cursor yet.
     pub pending_items: bool,
+    pub key_passed_back: bool,
 }
 
 impl Fields {
@@ -52,6 +53,7 @@ impl Fields {
         self.cursor_absent &= other.cursor_absent;
         self.attempted_cursor_read &= other.attempted_cursor_read;
         self.pending_items |= other.pending_items;
+        self.key_passed_back &= other.key_passed_back;
     }
 }
 

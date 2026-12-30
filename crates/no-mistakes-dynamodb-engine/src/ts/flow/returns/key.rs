@@ -34,7 +34,7 @@ impl FlowIndex {
             };
             for key in keys {
                 if self.timers.same_binding_at(key.call, binding) {
-                    self.calls.entry(key.call).or_default().key_passed_back = true;
+                    self.mutations.entry(key.call).or_default().key_passed_back = true;
                 }
             }
         }

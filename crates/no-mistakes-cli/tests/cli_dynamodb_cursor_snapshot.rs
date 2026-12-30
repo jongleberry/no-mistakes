@@ -75,3 +75,85 @@ fn dynamodb_page_helper_check_json_snapshot() {
         ]
     );
 }
+
+#[test]
+fn dynamodb_helper_exit_matrix() {
+    let root = fixture("helper-exits");
+    let policies = ["report", "advise", "ignore"];
+    let cases = policies.map(|policy| (policy, root.clone(), root.join(format!("{policy}.yml"))));
+    let drops = [
+        "bare",
+        "optional",
+        "coalesce",
+        "defaultRows",
+        "conditional",
+        "object",
+        "objectDefault",
+        "nested",
+        "spread",
+        "array",
+        "map",
+        "call",
+        "awaited",
+        "alias",
+        "destructured",
+        "assigned",
+        "assertion",
+        "overwritten",
+        "deleted",
+        "replaced",
+        "discarded",
+        "sibling",
+        "joined",
+        "transformed",
+        "sequence",
+    ];
+    // Each first request is marked with its return form and argument style.
+    // Keep the matrix readable by snapshotting the outcome at each site.
+    crate::check_json_snapshot::assert_saved_fixture_checked(
+        "dynamodb_helper_exit_matrix",
+        &cases,
+        &[],
+        false,
+        &[],
+        &mut |reports| {
+            for policy in policies {
+                let result = &mut reports[policy];
+                assert_eq!(result["exitCode"], 1);
+                let mut outcomes = std::collections::BTreeMap::new();
+                for category in ["rules", "advisories"] {
+                    for finding in result["report"][category].as_array().unwrap() {
+                        let line = finding["sourceLine"].as_str().unwrap();
+                        let (_, site) = line.split_once("// ").unwrap();
+                        let target = finding["target"].as_str().unwrap();
+                        assert!(outcomes
+                            .insert(site.to_owned(), format!("{category}/{target}"))
+                            .is_none());
+                    }
+                }
+                let mut expected = std::collections::BTreeMap::new();
+                for style in ["Direct", "Options"] {
+                    for form in drops {
+                        expected.insert(
+                            format!("{form} {style}"),
+                            "rules/dropped-continuation-token".to_owned(),
+                        );
+                    }
+                    if policy != "ignore" {
+                        let category = if policy == "report" {
+                            "rules"
+                        } else {
+                            "advisories"
+                        };
+                        expected.insert(
+                            format!("forwarded {style}"),
+                            format!("{category}/unanalyzable"),
+                        );
+                    }
+                }
+                assert_eq!(outcomes, expected, "{policy}");
+                *result = serde_json::json!(outcomes);
+            }
+        },
+    );
+}

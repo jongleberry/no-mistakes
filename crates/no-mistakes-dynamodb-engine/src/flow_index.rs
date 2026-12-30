@@ -28,7 +28,8 @@ pub(crate) struct Response {
     pub items: bool,
     pub ambiguous_items: bool,
     pub definite_items_return: bool,
-    pub key_passed_back: bool,
+    /// None until an exit leaves items without a returned cursor.
+    pub helper_on_all_item_exits: Option<bool>,
     pub token: bool,
     pub returned: bool,
     pub loss: fields::Loss,

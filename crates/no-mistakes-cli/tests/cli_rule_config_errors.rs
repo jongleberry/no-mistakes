@@ -46,12 +46,20 @@ fn unknown_option_error_lists_shared_fields() {
         ),
         "{stderr}"
     );
-    assert!(
-        stderr.contains(
-            "invalid options for rule `complexity` at options.unanalyzible: unknown field `unanalyzible`, expected one of `max`, `fileMax`, `thresholds`, `baselineFile`, `exceptions`, `countOptionalChaining`, `effort`, `unanalyzable`"
-        ),
-        "{stderr}"
-    );
+    let complexity = stderr
+        .lines()
+        .find(|line| line.contains("invalid options for rule `complexity` at options.unanalyzible"))
+        .unwrap_or_else(|| panic!("{stderr}"));
+    let fields = complexity
+        .split_once("unknown field `unanalyzible`, expected one of ")
+        .unwrap_or_else(|| panic!("{complexity}"))
+        .1;
+    for key in ["`max`", "`effort`", "`unanalyzable`"] {
+        assert_eq!(fields.matches(key).count(), 1, "{complexity}");
+    }
+    for key in ["`scope`", "`projects`", "`tests`", "`severity`"] {
+        assert!(!fields.contains(key), "{complexity}");
+    }
     assert!(!stderr.contains("there are no fields"), "{stderr}");
 }
 

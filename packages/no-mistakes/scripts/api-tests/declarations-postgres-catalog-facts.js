@@ -33,7 +33,11 @@ test("generated catalog declarations type extensions, collation, key definitions
     types,
     /export interface PostgresCompleteCatalogUniqueConstraint extends PostgresCatalogUniqueConstraint \{[^}]*definition\?: string;/,
   );
+  assert.match(types, /export interface PostgresCatalogForeignKey \{[^}]*deferrable\?: boolean;/);
   assert.match(types, /export interface PostgresCatalogForeignKey \{[^}]*definition\?: string;/);
+  assert.match(types, /  identity\?: "a" \| "d" \| null;/);
+  assert.match(types, /  comment\?: string \| null;/);
+  assert.match(types, /  physicalPartition\?: \{/);
 });
 
 test("complete catalogs expose named row-security, policy detail, and unique constraint types", () => {
@@ -65,7 +69,10 @@ test("complete catalogs expose named row-security, policy detail, and unique con
 
 test("complete and ordering catalog fact types compile from the public package root", () => {
   assertFixturesCompile(
-    [join(repositoryRoot, "fixtures/node-api/postgres-catalog-facts-types/catalog-facts.ts")],
+    [
+      join(repositoryRoot, "fixtures/node-api/postgres-catalog-facts-types/catalog-facts.ts"),
+      join(repositoryRoot, "fixtures/node-api/postgres-catalog-facts-types/catalog-sparse.ts"),
+    ],
     (ts) => ({
       strict: true,
       skipLibCheck: true,

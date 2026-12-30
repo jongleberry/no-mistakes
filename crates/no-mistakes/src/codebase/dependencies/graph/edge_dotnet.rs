@@ -9,7 +9,9 @@ fn collect_dotnet_edges_with_diagnostics(
     let Some(config_options) = config_options else {
         return (Vec::new(), Vec::new());
     };
-    if config_options.dotnet_projects.is_empty() {
+    if config_options.dotnet_projects.is_empty()
+        && prepared_facts.is_none_or(|facts| facts.projects.is_empty())
+    {
         return (Vec::new(), Vec::new());
     }
     let owned_facts = prepared_facts.is_none().then(|| {

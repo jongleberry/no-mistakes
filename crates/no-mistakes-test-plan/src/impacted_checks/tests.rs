@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 mod coverage;
 mod generic_checks;
 mod lang_frameworks;
+mod mdx_imports;
 mod runner_isolation;
 mod swift_runner;
 mod timeout;

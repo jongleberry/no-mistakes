@@ -55,7 +55,8 @@ impl CatalogBuilder<'_> {
                 }
                 Err(error) => return Err(error),
             };
-            let base = match self.load_for(normalize_path(&base), config_dir) {
+            let base_path = normalize_path(&base);
+            let base = match self.load_for(base_path.clone(), config_dir) {
                 Ok(base) => base,
                 Err(error) if package_extends => {
                     effective.missing_base();
@@ -73,6 +74,7 @@ impl CatalogBuilder<'_> {
                 }
             };
             effective.inherit(base);
+            self.record_linked_extends(&base_path, &mut effective);
         }
         effective.apply_own(&value, path, &dir, &|reference| {
             self.resolve_config_value(&dir, reference)

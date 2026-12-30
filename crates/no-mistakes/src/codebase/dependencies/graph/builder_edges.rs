@@ -137,6 +137,7 @@ fn collect_import_edges_for_core(
         edge_inputs.plan,
         &edge_inputs.interner,
     );
+    LinkedInputs::append_tsconfig_link_edges(edge_inputs, parsed_imports, &mut pass.edges);
     append_possible_module_urls(edge_inputs, parsed_imports, resolver, workspace, &mut pass);
     if edge_inputs.plan.imports {
         append_glob_edges(edge_inputs, parsed_imports, &mut pass);

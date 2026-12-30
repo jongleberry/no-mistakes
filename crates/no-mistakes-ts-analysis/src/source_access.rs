@@ -59,6 +59,14 @@ pub fn parse_manifest_json(source: &str) -> serde_json::Result<serde_json::Value
     serde_json::from_str(source.strip_prefix('\u{FEFF}').unwrap_or(source))
 }
 
+/// Visible file reached through one or more tracked directory links.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LinkedDirectoryAlias {
+    pub target: std::path::PathBuf,
+    pub alias: std::path::PathBuf,
+    pub followed: Vec<std::path::PathBuf>,
+}
+
 /// Borrowed request-scoped source storage for TypeScript analysis consumers.
 pub trait SourceAccess: Send + Sync {
     fn read_path(&self, path: &Path) -> SourceReadOutcome;
@@ -66,6 +74,21 @@ pub trait SourceAccess: Send + Sync {
     fn parse_json_path(&self, path: &Path) -> JsonParseOutcome;
     fn contains_visible_path(&self, _path: &Path) -> Option<bool> {
         None
+    }
+    fn has_directory_links(&self) -> bool {
+        false
+    }
+    fn project_linked_path(&self, _path: &Path) -> Option<std::path::PathBuf> {
+        None
+    }
+    fn project_linked_walk(
+        &self,
+        _path: &Path,
+    ) -> (Vec<std::path::PathBuf>, Vec<std::path::PathBuf>) {
+        (Vec::new(), Vec::new())
+    }
+    fn linked_visible_aliases(&self) -> &[LinkedDirectoryAlias] {
+        &[]
     }
 }
 
@@ -84,6 +107,25 @@ impl<S: SourceAccess + ?Sized> SourceAccess for Arc<S> {
 
     fn contains_visible_path(&self, path: &Path) -> Option<bool> {
         self.as_ref().contains_visible_path(path)
+    }
+
+    fn has_directory_links(&self) -> bool {
+        self.as_ref().has_directory_links()
+    }
+
+    fn project_linked_path(&self, path: &Path) -> Option<std::path::PathBuf> {
+        self.as_ref().project_linked_path(path)
+    }
+
+    fn project_linked_walk(
+        &self,
+        path: &Path,
+    ) -> (Vec<std::path::PathBuf>, Vec<std::path::PathBuf>) {
+        self.as_ref().project_linked_walk(path)
+    }
+
+    fn linked_visible_aliases(&self) -> &[LinkedDirectoryAlias] {
+        self.as_ref().linked_visible_aliases()
     }
 }
 

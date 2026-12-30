@@ -1,4 +1,5 @@
 mod cargo_merge;
+mod execution_file;
 
 use super::{GroupedExecutionTarget, PlanIncompleteness, PlanIncompletenessKind, TestPlan};
 use no_mistakes::codebase::test_discovery::TestExecutionTarget;
@@ -133,7 +134,8 @@ fn grouped_execution_targets(
                 .as_ref()
                 .and_then(|_| target.runner_args.last())
                 .unwrap_or(&test.test_file);
-            let (runner_args, _) = split_runner_file_arg(target, file);
+            let (runner_args, mut selector) = split_runner_file_arg(target, file);
+            let execution_file = execution_file::path(&target.runner, selector.as_mut(), file);
             let key = (
                 target.cwd.clone(),
                 target.runner.clone(),
@@ -153,8 +155,12 @@ fn grouped_execution_targets(
                 runner_args,
                 test_files: Vec::new(),
             });
-            if !group.test_files.contains(file) {
-                group.test_files.push(file.clone());
+            if !group
+                .test_files
+                .iter()
+                .any(|existing| existing == execution_file)
+            {
+                group.test_files.push(execution_file.to_owned());
             }
         }
     }

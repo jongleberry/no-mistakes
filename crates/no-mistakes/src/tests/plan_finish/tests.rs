@@ -284,3 +284,21 @@ fn playwright_regex_escaped_file_arguments_group_into_one_execution_target() {
     assert_eq!(groups[0].runner_args, ["--config", "playwright.config.ts"]);
     assert_eq!(groups[0].test_files, ["e2e/a.spec.ts", "e2e/b.spec.ts"]);
 }
+
+#[test]
+fn linked_vitest_target_groups_into_one_execution_target_with_linked_test_file() {
+    let mut vitest = target("vitest", None, &["vitest"]);
+    vitest.config = Some("vitest.config.ts".into());
+    vitest.runner_args = vec![
+        "--config".into(),
+        "vitest.config.ts".into(),
+        "packages/linked/src/index.test.ts".into(),
+    ];
+
+    let groups =
+        grouped_execution_targets(&[selected("real-b/src/index.test.ts", vec![vitest])], &[]);
+
+    assert_eq!(groups.len(), 1);
+    assert_eq!(groups[0].runner_args, ["--config", "vitest.config.ts"]);
+    assert_eq!(groups[0].test_files, ["packages/linked/src/index.test.ts"]);
+}

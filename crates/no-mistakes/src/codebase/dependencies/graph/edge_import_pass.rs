@@ -16,12 +16,7 @@ fn reachable_callback_argument_scopes(
                 && call.invocation
                     == crate::codebase::dependencies::extract::InvocationKind::Callback
                 && facts.callback_arguments.binary_search(&call.offset).is_ok()
-                && import_scope_is_reachable(
-                    call.caller.as_deref(),
-                    call.caller_id,
-                    facts,
-                    reachable,
-                )
+                && import_scope_is_reachable(call.caller.as_deref(), call.caller_id, facts, reachable)
         })
         .map(|call| crate::codebase::dependencies::extract::CallableId(call.offset))
         .collect()
@@ -126,8 +121,8 @@ fn import_file_pass(
                 },
             ));
             if let Some(kind) = kind {
-                if let Some(links) = graph_files.linked_inputs.as_ref().filter(|l| !l.directory_links.is_empty()) {
-                    links.import_links(path, imp, kind, &classification, interner, &mut edges);
+                if let Some(links) = graph_files.linked_inputs.as_ref().filter(|l| l.has_directory_links()) {
+                    links.import_links((path, imp, kind), &classification, workspace, interner, &mut edges);
                 }
                 if let Some(raw_targets) =
                     resolved_import_edge_targets(edge_kind, &classification, imp, graph_files)

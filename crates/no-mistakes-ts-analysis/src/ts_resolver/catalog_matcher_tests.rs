@@ -19,6 +19,7 @@ fn catalog_matcher_respects_files_includes_excludes_and_out_dir() {
         out_dir: None,
         root_dir: None,
         allow_js: false,
+        linked: None,
     };
     assert!(matcher.owns(&explicit));
     assert!(matcher.owns(&outside_explicit));
@@ -34,6 +35,7 @@ fn catalog_matcher_respects_files_includes_excludes_and_out_dir() {
         out_dir: Some(root.join("dist")),
         root_dir: None,
         allow_js: false,
+        linked: None,
     };
     assert!(matcher.owns(&root.join("src/ok.ts")));
     assert!(!matcher.owns(&root.join("src/excluded/no.ts")));
@@ -187,3 +189,6 @@ fn catalog_matcher_bounds_parent_include_to_its_subtree() {
     assert!(!matcher.owns(&sibling));
     assert!(matcher.owns(&local));
 }
+
+#[path = "catalog_matcher_tests/linked_skip.rs"]
+mod linked_skip;

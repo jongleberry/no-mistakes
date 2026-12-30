@@ -53,7 +53,13 @@ fn load_from_files_with_sources(
 ) -> Result<IndexedWorkspaceMap> {
     workspace_load_metrics!(root);
     let metadata = load_workspace_metadata_from_files(root, files, sources)?;
-    let workspace_dirs = expand_workspace_globs_from_files(root, &metadata.globs, files)
+    let linked_aliases = match sources {
+        WorkspaceSources::Store(store) => store.linked_visible_aliases(),
+        WorkspaceSources::Filesystem => &[],
+    };
+    let (workspace_dirs, linked_package_dirs) =
+        expand_workspace_globs_with_links(root, &metadata.globs, files, linked_aliases);
+    let workspace_dirs = workspace_dirs
         .into_iter()
         .map(|path| normalize_path(&path))
         .collect::<crate::fx::PathSet>();
@@ -179,7 +185,8 @@ fn load_from_files_with_sources(
     .with_require_entries(require_entries)
     .with_typescript_entries(typescript_entries)
     .with_type_versions(versions)
-    .with_package_types(package_types))
+    .with_package_types(package_types)
+    .with_linked_package_dirs(linked_package_dirs))
 }
 
 include!("loading_reverse.rs");

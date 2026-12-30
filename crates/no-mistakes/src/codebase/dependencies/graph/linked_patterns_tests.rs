@@ -168,4 +168,15 @@ fn inventory_aliases_sort_links_once_and_keep_file_order() {
     let aliases: Vec<_> = inputs.aliases_for_files(&files).collect();
     assert_eq!(aliases, [link.join("z.py"), link.join("a.py")]);
     assert_eq!(super::probe::DIRECTORY_SORTS.get(), 1);
+
+    super::probe::DIRECTORY_SORTS.set(0);
+    let visible = inputs.collect_visible_aliases(&files, || {});
+    assert_eq!(
+        visible
+            .into_iter()
+            .map(|entry| entry.alias)
+            .collect::<Vec<_>>(),
+        aliases
+    );
+    assert_eq!(super::probe::DIRECTORY_SORTS.get(), 1);
 }

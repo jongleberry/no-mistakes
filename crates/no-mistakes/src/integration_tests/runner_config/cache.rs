@@ -12,12 +12,15 @@ struct AnalysisCollector {
 }
 
 mod jest_gaps;
+mod linked_roots;
 mod playwright_projects;
 mod vitest_json;
 pub(crate) use jest_gaps::take_jest_gaps;
 pub(in crate::integration_tests) use jest_gaps::{
     forget_ignored_jest_projects, record_jest_gap, record_unresolved_jest_config, without_jest_gaps,
 };
+pub(in crate::integration_tests) use linked_roots::linked_visible_files;
+pub(crate) use linked_roots::{take_linked_roots, LinkedDiscoveryRoot};
 pub(in crate::integration_tests) use playwright_projects::record_unresolved_projects;
 pub(crate) use playwright_projects::take_unresolved_projects;
 pub use vitest_json::VitestPlanGaps;
@@ -29,6 +32,7 @@ pub(crate) use vitest_json::{take_vitest_plan_gaps, with_unresolved_vitest_proje
 struct RequestCache {
     plain_configs: HashSet<PathBuf>,
     unresolved_projects: BTreeMap<PathBuf, UnresolvedPlaywrightProject>,
+    linked_roots: Vec<LinkedDiscoveryRoot>,
     jest_gaps: BTreeMap<(PathBuf, JestGap), u32>,
     unresolved_vitest_projects: BTreeMap<PathBuf, u32>,
     vitest_source_gaps: std::collections::BTreeSet<(PathBuf, u32)>,
@@ -48,6 +52,7 @@ impl RequestCache {
             plain_configs: HashSet::new(),
             programs: crate::ast::current_request_parse_cache().unwrap_or_default(),
             unresolved_projects: BTreeMap::new(),
+            linked_roots: Vec::new(),
             jest_gaps: BTreeMap::new(),
             unresolved_vitest_projects: BTreeMap::new(),
             vitest_source_gaps: Default::default(),
@@ -56,45 +61,6 @@ impl RequestCache {
             helper_facts: HashMap::new(),
             sources,
         }
-    }
-
-    fn into_helper_facts(
-        mut self,
-    ) -> HashMap<PathBuf, crate::codebase::check_facts::CheckFileFacts> {
-        if let Some(plan) = &self.fact_plan {
-            for path in plan.primary_files.iter().chain(&plan.graph_files) {
-                if self.helper_facts.contains_key(path) {
-                    continue;
-                }
-                // Mirror the admission check ordinary collection uses
-                // (`collect_fact_map_with_sources`/`_sequential_with_sources`).
-                // A primary/graph path can be a non-JS/TS file reached only as
-                // a setup-dependency trigger candidate (e.g. a JSON import),
-                // and it is never handed to `ParsedProgramCache`, so it must
-                // never gain a synthetic TS `parse_error` fact here either.
-                if !crate::codebase::dependencies::extract::is_indexable(path) {
-                    continue;
-                }
-                let Some(detail) = self.programs.parse_error(path) else {
-                    continue;
-                };
-                let parse_error =
-                    no_mistakes_ts_facts::syntax_error::located(path.display(), &detail);
-                self.helper_facts.insert(
-                    path.clone(),
-                    crate::codebase::check_facts::CheckFileFacts {
-                        ts: std::sync::Arc::new(crate::codebase::ts_source::facts::TsFileFacts {
-                            parse_error: Some(parse_error.clone()),
-                            ..Default::default()
-                        }),
-                        parse_error: Some(parse_error),
-                        parsed: true,
-                        ..Default::default()
-                    },
-                );
-            }
-        }
-        self.helper_facts
     }
 
     fn record_unresolved(&mut self, entry: UnresolvedPlaywrightProject) {

@@ -90,6 +90,42 @@ pub(super) fn interface_method_names<'a>(
         .filter_map(move |n| retention_sort::field(n, "name", source).map(str::to_owned))
 }
 
+fn is_top_level_named_interface(node: Node<'_>) -> bool {
+    let Some(spec) = node.parent() else {
+        return false;
+    };
+    if !matches!(spec.kind(), "type_spec" | "type_alias")
+        || spec.child_by_field_name("type").map(|n| n.id()) != Some(node.id())
+    {
+        return false;
+    }
+    let Some(decl) = spec.parent().filter(|n| n.kind() == "type_declaration") else {
+        return false;
+    };
+    decl.parent().is_some_and(|n| n.kind() == "source_file")
+}
+
+pub(super) fn inline_interface_methods(root: Node<'_>, source: &str, out: &mut Vec<String>) {
+    if !source.contains("interface") {
+        return;
+    }
+    let mut cursor = root.walk();
+    loop {
+        let node = cursor.node();
+        if node.kind() == "interface_type" && !is_top_level_named_interface(node) {
+            out.extend(interface_method_names(node, source));
+        }
+        if cursor.goto_first_child() {
+            continue;
+        }
+        while !cursor.goto_next_sibling() {
+            if !cursor.goto_parent() {
+                return;
+            }
+        }
+    }
+}
+
 pub(super) fn record_embeds(
     owner: &str,
     ty: Node<'_>,

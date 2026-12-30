@@ -288,3 +288,46 @@ fn jvm_convention_runner_names_select_concrete_subclasses() {
         }
     }
 }
+
+#[test]
+fn jvm_qualified_and_aliased_runners_preserve_inherited_tests() {
+    for (runner, dir, package, ext, ordinary) in [
+        (
+            "java",
+            "java",
+            "base",
+            "java",
+            &["Stubs", "Silent", "Robot"][..],
+        ),
+        (
+            "kotlin",
+            "kt",
+            "ops",
+            "kt",
+            &["Stubs", "Strict", "Robot", "SpringAlias", "Params"][..],
+        ),
+    ] {
+        for name in ordinary
+            .iter()
+            .copied()
+            .chain(["Other", "Foreign", "Platform"])
+        {
+            let base = format!("{dir}/{package}/{name}Test.{ext}");
+            let child = format!("{dir}/checks/{name}ChildTest.{ext}");
+            let plan = fixture_query("jvm-conventions", runner, "plan", &base);
+            assert_eq!(plan["fallback_triggered"], false, "{plan}");
+            let tests = plan["selected_tests"].as_array().unwrap();
+            assert!(
+                tests.iter().any(|test| test["test_file"] == child),
+                "{plan}"
+            );
+            let keep_base = !ordinary.contains(&name);
+            assert_eq!(tests.len(), 1 + usize::from(keep_base), "{plan}");
+            assert_eq!(
+                tests.iter().any(|test| test["test_file"] == base),
+                keep_base,
+                "{plan}"
+            );
+        }
+    }
+}

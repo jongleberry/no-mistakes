@@ -1,4 +1,4 @@
-<!-- cspell:ignore haml jbuilder -->
+<!-- cspell:ignore haml jbuilder Robolectric -->
 
 # `no-mistakes tests plan`
 
@@ -197,10 +197,14 @@ runnable test. Java, Kotlin and PHP plans keep identifiable abstract bases
 and helpers in dependency paths and omit their standalone commands and
 runnable counts. Changing a base can still select concrete descendants in
 other packages. Spring annotations on a Java base and custom PHPUnit
-suite layouts do not make an abstract class runnable. Java RunWith keeps
-an abstract entry point for Suite and Enclosed because they run other
-classes. Kotlin checks the annotation name so a display name mentioning
-Suite cannot hide the concrete subclasses. Discovery keeps
+suite layouts do not make an abstract class runnable. Java and Kotlin inspect the runner in
+`@RunWith`, including explicit imports and Kotlin aliases. `Suite`, `Enclosed`
+and `Categories` keep the abstract base as a suite entry point. Ordinary
+runners such as SpringRunner, RobolectricTestRunner, Parameterized and
+MockitoJUnitRunner select only concrete subclasses. Mockito's nested
+`StrictStubs`, `Silent` and `Strict` follow the same rule. An unrelated
+`Other.StrictStubs` stays unknown. Unknown runners and `JUnitPlatform`,
+which can also launch suites, keep both the base and concrete subclasses. Discovery keeps
 explicitly listed concrete tests and ambiguous files, including Java files
 with multiple top-level classes and PHP files with Pest registrations.
 

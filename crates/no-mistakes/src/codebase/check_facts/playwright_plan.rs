@@ -33,10 +33,27 @@ pub struct PlaywrightFactPlan {
     /// When true, skip identifier/helper/cross-file test-id recovery.
     /// Default is false so existing Default plans keep today's analysis.
     pub skip_dynamic_recovery: bool,
+    pub(crate) skip_suite_bindings: bool,
     pub(crate) navigation_closure: bool,
 }
 
 impl PlaywrightFactPlan {
+    // Keep specs, configs, all exports (including barrels) and possible
+    // imported writers. A private local cannot reach another module unless
+    // it aliases an import. Side-effect edges are still collected separately.
+    pub(crate) fn needs_suite_bindings(
+        &self,
+        path: &std::path::Path,
+        program: &oxc_ast::ast::Program<'_>,
+    ) -> bool {
+        use oxc_ast::ast::{ModuleDeclaration, Statement};
+        !self.skip_suite_bindings && (self.file(path).is_some() || self.config_files().contains(path)
+            || program.body.iter().any(|stmt| {
+                stmt.as_module_declaration().is_some_and(ModuleDeclaration::is_export)
+                    || matches!(stmt, Statement::ImportDeclaration(import) if !import.import_kind.is_type() && import.specifiers.is_some())
+            }))
+    }
+
     /// Playwright follows aliases below app and package roots. Keep this projection
     /// local to Playwright so sibling reports retain their own ownership policy.
     #[doc(hidden)]

@@ -74,13 +74,32 @@ pub(in crate::tests::prepared_plan) fn discovery_playwright_plan(
     let discovery_visible = request
         .visible_paths
         .with_request_paths(&request.root, &request.discovery_files);
-    request
-        .prepared_graph_config
-        .scoped_playwright_fact_plan(
-            &request.root,
-            &request.tsconfig,
-            &discovery_visible,
-            Some(&request.tsconfig_catalog),
-        )
-        .map_err(|error| format!("{error:#}"))
+    request.planning_playwright_facts(&discovery_visible)
+}
+
+impl PreparedTestPlanRequest {
+    pub(in crate::tests::prepared_plan) fn planning_playwright_facts(
+        &self,
+        visible: &crate::codebase::ts_source::VisiblePathSnapshot,
+    ) -> Result<Option<crate::codebase::check_facts::PlaywrightFactPlan>, String> {
+        let mut plan = self
+            .prepared_graph_config
+            .scoped_playwright_fact_plan(
+                &self.root,
+                &self.tsconfig,
+                visible,
+                Some(&self.tsconfig_catalog),
+            )
+            .map_err(|error| format!("{error:#}"))?;
+        // Graph discovery also matches ordinary unit specs by default. Only
+        // a successfully resolved empty runner inventory rules out consumers.
+        if let Some(plan) = &mut plan {
+            plan.skip_suite_bindings = matches!(self.playwright_projects(), Some([]))
+                && self
+                    .prepared_test_projects
+                    .unresolved_playwright_projects
+                    .is_empty();
+        }
+        Ok(plan)
+    }
 }

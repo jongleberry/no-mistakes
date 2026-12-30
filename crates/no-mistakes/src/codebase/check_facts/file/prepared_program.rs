@@ -61,7 +61,9 @@ pub(super) fn collect<'a>(
         .map(|_| no_mistakes_playwright::playwright_urls::visits::targets(program))
         .unwrap_or_default();
     let has_specs = playwright.is_some_and(|plan| plan.paths().next().is_some());
-    let options = has_specs && super::super::playwright_facts::has_options(program);
+    let options = has_specs
+        && playwright.is_some_and(|plan| plan.needs_suite_bindings(path, program))
+        && super::super::playwright_facts::has_options(program);
     let semantic = (collect_vitest
         || !visit_targets.is_empty()
         || options

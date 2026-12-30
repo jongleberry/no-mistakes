@@ -104,13 +104,17 @@ limit. The recommendation itself can exceed a small limit. Paths and
 commands fail without printing a partial list.
 
 A plan compacted by the full-suite file threshold or report-size limit keeps
-warnings about unresolved Kotlin tasks and Cargo targets. It omits
-`unaccounted_changed_files` and the `runner-environment-unaccounted`,
-`typescript-config-unaccounted` and `unaccounted-change` warnings. Determining
-which changes lack a matching test requires the reasons the planner stopped
-collecting. A missing list on such a plan leaves that question open. Use both
-`--full-suite-threshold off` and `--report-size-limit off` when checking
-unaccounted changes.
+warnings about unresolved Kotlin tasks and Cargo targets. Both kinds of
+compaction omit `unaccounted_changed_files`. A selection that already exceeds
+the file threshold skips unaccounted accounting, so such a plan can lack the
+`runner-environment-unaccounted`, `typescript-config-unaccounted` and
+`unaccounted-change` warnings produced by that step. Warnings produced while
+analyzing the input, such as .NET copied-file warnings, remain after
+file-threshold compaction. Report-size compaction removes all three warning
+types. Determining which changes lack a matching test requires the reasons the
+planner stopped collecting. A missing list on such a plan leaves that question
+open. Use both `--full-suite-threshold off` and `--report-size-limit off` when
+checking unaccounted changes.
 
 In a Python plan, assigning a request URL to a variable preserves the
 HTTP reason for selecting a test. For example, `url = "/health"` followed
@@ -257,8 +261,9 @@ their own diagnostics. Other YAML follows the same rules as other test data.
 
 Rails plans give the same warning for an
 unaccounted `Gemfile.lock` or `.gemspec` change because a gem can expose a
-different name to `require`. A compacted full-suite recommendation omits this
-warning.
+different name to `require`. A plan whose selection already exceeds the file
+threshold can lack it because unaccounted accounting is skipped; report-size
+compaction removes it.
 
 With a baseline, Python and PHP plans trace package upgrades through the
 same import graph as JavaScript lockfiles, including shared setup. Composer

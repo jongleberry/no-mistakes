@@ -72,6 +72,21 @@ fn globs_to_strings(globs: &[&str]) -> Vec<String> {
     globs.iter().map(|&s| s.to_string()).collect()
 }
 
+/// Normalize once per discovery, using the same package paths as Dart facts.
+pub(crate) fn dart_package_roots(root: &std::path::Path, entries: &[String]) -> Vec<String> {
+    let root = crate::codebase::ts_resolver::normalize_path(root);
+    crate::codebase::lang_frontends::configured_roots(&root, entries)
+        .into_iter()
+        .map(|path| {
+            if path == root {
+                ".".to_string()
+            } else {
+                crate::codebase::ts_source::relative_slash_path(&root, &path)
+            }
+        })
+        .collect()
+}
+
 /// The nearest containing Dart package wins across configured roots and
 /// visible pubspec.yaml directories, regardless of which supplied the root.
 fn in_owning_package_lib(
@@ -83,7 +98,6 @@ fn in_owning_package_lib(
         .iter()
         .map(String::as_str)
         .chain(nearest_manifest)
-        .map(|dir| dir.trim_start_matches("./").trim_end_matches('/'))
         .filter_map(|dir| match dir {
             "" | "." => Some(rel),
             _ => rel.strip_prefix(dir)?.strip_prefix('/'),

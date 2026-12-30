@@ -69,10 +69,18 @@ fn nested_manifest_wins_over_containing_root() {
 }
 
 #[test]
-fn dotted_root_owns_its_library() {
-    assert!(in_owning_package_lib(
-        "app/lib/x_test.dart",
-        &["./app".into()],
-        None
-    ));
+fn equivalent_configured_roots_preserve_nested_ownership() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let absolute = root.join("lib/app").to_string_lossy().into_owned();
+    for entry in ["./lib/app", "lib/app/.", "lib/other/../app", &absolute] {
+        let roots = dart_package_roots(root, &[".".into(), entry.into()]);
+        assert!(
+            !in_owning_package_lib("lib/app/test/x_test.dart", &roots, None),
+            "{entry}"
+        );
+        assert!(
+            in_owning_package_lib("lib/app/lib/x_test.dart", &roots, None),
+            "{entry}"
+        );
+    }
 }

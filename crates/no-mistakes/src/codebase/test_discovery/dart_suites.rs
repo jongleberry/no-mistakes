@@ -16,6 +16,10 @@ fn retain_proven_dart_suites(
             &owned
         }
     };
+    let roots = crate::codebase::dependencies::dart_package_roots(
+        request.root,
+        &request.config.tests.dart.packages,
+    );
     let removed: std::collections::BTreeSet<PathBuf> = discovered
         .tests
         .iter()
@@ -24,7 +28,7 @@ fn retain_proven_dart_suites(
             crate::codebase::dependencies::dart_library_without_main(
                 request.root,
                 &rel,
-                &request.config.tests.dart.packages,
+                &roots,
                 sources,
             )
         })

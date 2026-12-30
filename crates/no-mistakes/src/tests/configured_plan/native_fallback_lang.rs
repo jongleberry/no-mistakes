@@ -28,7 +28,7 @@ pub(super) fn is_language_native_change(
         &rule,
         &rel,
         root,
-        configured_roots(framework, config),
+        &configured_roots(root, framework, config),
         sources,
     )
 }
@@ -109,7 +109,7 @@ pub(super) fn owning_root(
     trigger_file: &Path,
 ) -> Option<String> {
     let rel = slash_path(&relative_path(root, trigger_file));
-    configured_roots(framework, config)
+    configured_roots(root, framework, config)
         .iter()
         .map(|entry| normalize_root(entry))
         .filter(|entry| {
@@ -121,8 +121,12 @@ pub(super) fn owning_root(
         .max_by_key(String::len)
 }
 
-fn configured_roots(framework: TestFramework, config: &NoMistakesConfig) -> &[String] {
-    match framework {
+fn configured_roots<'a>(
+    root: &Path,
+    framework: TestFramework,
+    config: &'a NoMistakesConfig,
+) -> std::borrow::Cow<'a, [String]> {
+    std::borrow::Cow::Borrowed(match framework {
         TestFramework::Python => &config.tests.python.packages,
         TestFramework::Go => &config.tests.go.modules,
         TestFramework::Cargo => &config.tests.rust.packages,
@@ -131,9 +135,14 @@ fn configured_roots(framework: TestFramework, config: &NoMistakesConfig) -> &[St
         TestFramework::Java => &config.tests.java.packages,
         TestFramework::Kotlin => &config.tests.kotlin.packages,
         TestFramework::Elixir => &config.tests.elixir.apps,
-        TestFramework::Dart => &config.tests.dart.packages,
+        TestFramework::Dart => {
+            return std::borrow::Cow::Owned(crate::codebase::dependencies::dart_package_roots(
+                root,
+                &config.tests.dart.packages,
+            ));
+        }
         _ => &[],
-    }
+    })
 }
 
 fn under_roots(rel: &str, roots: &[String]) -> bool {

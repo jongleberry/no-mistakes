@@ -67,3 +67,44 @@ fn unknown_conditional_storage_path_warns() {
         "{plan}"
     );
 }
+
+#[test]
+fn navigation_only_defaults_on_reachable_exits() {
+    let fixture = "playwright-completion";
+    let plan = plan_for(fixture, ".no-mistakes.yml", "app/other/page.tsx");
+    assert_eq!(plan["warnings"], json!([]), "{plan}");
+    assert_eq!(
+        selected(&plan),
+        [
+            "e2e/break.spec.ts",
+            "e2e/continue.spec.ts",
+            "e2e/guard.spec.ts",
+            "e2e/label-break.spec.ts",
+            "e2e/partial.spec.ts",
+            "e2e/switch-break.spec.ts",
+        ]
+    );
+    let one = plan_for(fixture, ".no-mistakes.yml", "app/one/page.tsx");
+    let tests = selected(&one);
+    for name in [
+        "if", "switch", "catch", "finally", "nested", "label", "cases", "for", "do", "while",
+    ] {
+        assert!(
+            tests.contains(&format!("e2e/{name}.spec.ts").as_str()),
+            "{one}"
+        );
+    }
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan")
+        .join(fixture);
+    let output = run(&[
+        "playwright",
+        "check",
+        "--root",
+        root.to_str().unwrap(),
+        "--json",
+    ]);
+    let check: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    assert!(check.get("warnings").is_none(), "{check}");
+    assert_eq!(check["routes"][0]["tests"], json!(["e2e/control.spec.ts"]));
+}

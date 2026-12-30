@@ -35,7 +35,7 @@ impl<'a> Lowerer<'_> {
     }
 
     fn function_body(&mut self, body: &oxc_ast::ast::FunctionBody<'a>) {
-        use oxc_ast::ast::Statement;
+        use no_mistakes_ts_facts::syntax_helpers::statement_always_exits;
         let start = self.file.returns.len();
         self.visit_statements(&body.statements);
         let function = self.context.function;
@@ -43,12 +43,7 @@ impl<'a> Lowerer<'_> {
         if self.file.returns[start..]
             .iter()
             .any(|(id, _)| *id == function)
-            && !body.statements.iter().any(|s| {
-                matches!(
-                    s,
-                    Statement::ReturnStatement(_) | Statement::ThrowStatement(_)
-                )
-            })
+            && !body.statements.iter().any(statement_always_exits)
         {
             let value = self.push(Expr::Undefined);
             self.file.returns.push((function, value));

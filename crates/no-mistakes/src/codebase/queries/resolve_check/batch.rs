@@ -101,7 +101,7 @@ pub(super) fn compute_many(args: &ResolveCheckArgs) -> Result<Vec<ResolveCheckRe
     let first = &targets[0];
     use crate::codebase::ts_resolver::VisiblePathLookup;
     use std::sync::Arc;
-    let ordinary = first.session.prepared_visible(first.visible_files());
+    let ordinary = first.session.prepared_visible(first.visible_scope());
     let visible: Arc<dyn VisiblePathLookup> = match first.query_links()? {
         Some(inputs) => inputs.resolver_scope(ordinary),
         None => ordinary,

@@ -22,9 +22,10 @@ in the returned `changed_files` inventory while analysis follows the target.
 
 For both manual and Git changes, a test that imports a changed file through
 a repository symlink can run alongside tests that import it directly. Planning
-follows file links, directory links and chains within the root. It ignores
-broken links, cycles and targets outside the root. The changed-file list keeps
-the input spelling. Dependency queries still distinguish the link and target.
+follows file links, directory links and chains within the root. A broken link
+pointing inside the root is still followed to its target path; cycles and
+targets outside the root are ignored. The changed-file list keeps the input
+spelling. Dependency queries still distinguish the link and target.
 
 ### Git diff (explicit)
 

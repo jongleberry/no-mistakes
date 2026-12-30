@@ -15,7 +15,6 @@ pub(super) struct LinkedTargets {
 impl PreparedTestPlanInputs {
     pub(super) fn expand_links(&mut self, deps: &mut PreparedDependencies) -> LinkedTargets {
         let mut links = no_mistakes::fx::fx_map();
-        let mut by_target: HashMap<_, Vec<_>> = HashMap::new();
         let inventory = deps.sources.inventory();
         for link in inventory.symlink_paths() {
             // Manual inputs already resolved their target during validation.
@@ -28,7 +27,6 @@ impl PreparedTestPlanInputs {
                 .or_else(|| link.canonicalize().ok())
                 .or_else(|| resolve_dangling_link(link));
             if let Some(target) = resolved.filter(|path| path.starts_with(&self.root)) {
-                by_target.entry(target.clone()).or_default().push(link);
                 links.insert(link.to_path_buf(), target);
             }
         }
@@ -36,43 +34,21 @@ impl PreparedTestPlanInputs {
         {
             return LinkedTargets::default();
         }
+        // File links are inventory nodes with their own reverse edges. Directory
+        // descendants are resolved by consumers without expanding the change set.
+        let changed: std::collections::HashSet<_> = deps.changed_files.iter().cloned().collect();
         let mut aliases = BTreeMap::new();
-        for changed in &deps.changed_files {
-            let mut pending = vec![(changed.clone(), Vec::new())];
-            while let Some((path, used)) = pending.pop() {
-                for ancestor in path.ancestors() {
-                    let Some(targets) = by_target.get(ancestor) else {
-                        continue;
-                    };
-                    for &link in targets {
-                        if used.contains(&link) {
-                            continue;
-                        }
-                        let alias = if ancestor == path {
-                            link.to_path_buf()
-                        } else {
-                            let rest = path.strip_prefix(ancestor).expect("ancestor");
-                            link.join(rest)
-                        };
-                        if aliases.contains_key(&alias)
-                            || is_under_configured_skip_directories(
-                                &self.root,
-                                &alias,
-                                &self.config.filesystem.skip_directories,
-                            )
-                        {
-                            continue;
-                        }
-                        aliases.insert(alias.clone(), relative_slash_path(&self.root, changed));
-                        let mut chain = used.clone();
-                        chain.push(link);
-                        pending.push((alias, chain));
-                    }
-                }
+        for (link, target) in &links {
+            if changed.contains(target)
+                && !changed.contains(link)
+                && !is_under_configured_skip_directories(
+                    &self.root,
+                    link,
+                    &self.config.filesystem.skip_directories,
+                )
+            {
+                aliases.insert(link.clone(), relative_slash_path(&self.root, target));
             }
-        }
-        for input in &deps.changed_files {
-            aliases.remove(input);
         }
         // Keep Git provenance and the public change inventory untouched.
         self.collected

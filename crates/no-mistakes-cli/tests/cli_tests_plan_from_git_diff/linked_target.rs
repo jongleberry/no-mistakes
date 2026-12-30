@@ -137,199 +137,164 @@ fn linked_regression_file_inside_linked_folder() {
         "{plan}"
     );
     assert_eq!(plan["changed_files"], json!(["unrelated.ts"]));
-}
-
-#[test]
-fn linked_chains_many_globstar_triggers_succeed() {
-    let dir = tempfile::tempdir().unwrap();
-    copy_dir_all(&fixture_dir("linked-target/many-triggers"), dir.path());
-    symlink("src", dir.path().join("alias")).unwrap();
-    let plan = report(
-        dir.path(),
-        &["tests", "plan", "vitest", "--full-suite-threshold", "off"],
-        &["--changed-file", "src/t20/data.json"],
+    let inner = report(
+        root,
+        &["tests", "plan", "vitest"],
+        &["--changed-file", "src/alias.ts"],
     );
-    assert_eq!(plan["fallback_triggered"], true, "{plan}");
-    let files: Vec<_> = plan["selected_tests"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|test| &test["test_file"])
-        .collect();
-    assert_eq!(files, ["app.test.ts"], "{plan}");
-}
-
-#[test]
-fn wildcard_read_crosses_directory_link_into_file_link() {
-    let dir = tempfile::tempdir().unwrap();
-    copy_dir_all(&fixture_dir("linked-target/wildcard-file-link"), dir.path());
-    symlink("../vendor/foo", dir.path().join("packages/foo")).unwrap();
-    symlink(
-        "../../shared/config.json",
-        dir.path().join("vendor/foo/config.json"),
-    )
-    .unwrap();
-    setup_git_repo(dir.path());
-    let edited = report(
-        dir.path(),
-        &["tests", "plan", "vitest", "--full-suite-threshold", "off"],
-        &["--changed-file", "shared/config.json"],
-    );
-    assert_eq!(edited["fallback_triggered"], false, "{edited}");
-    let selected: Vec<_> = edited["selected_tests"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|t| t["test_file"].as_str().unwrap())
-        .collect();
-    assert_eq!(selected, ["wildcard.test.ts"], "{edited}");
-
-    std::fs::remove_file(dir.path().join("vendor/foo/config.json")).unwrap();
-    symlink(
-        "../../other.json",
-        dir.path().join("vendor/foo/config.json"),
-    )
-    .unwrap();
-    git_commit_all(dir.path(), "retarget inner config");
-    let retargeted = report(
-        dir.path(),
-        &["tests", "plan", "vitest", "--full-suite-threshold", "off"],
-        &["--base", "HEAD~1"],
-    );
-    assert_eq!(retargeted["fallback_triggered"], false, "{retargeted}");
-    let selected: Vec<_> = retargeted["selected_tests"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|t| t["test_file"].as_str().unwrap())
-        .collect();
-    assert_eq!(selected, ["wildcard.test.ts"], "{retargeted}");
-}
-
-#[test]
-fn workflow_package_script_resolves_from_manifest_link_directory() {
-    let dir = tempfile::tempdir().unwrap();
-    copy_dir_all(&fixture_dir("linked-target/workflow-package"), dir.path());
-    symlink("pkgs/app", dir.path().join("app")).unwrap();
-    symlink(
-        "../../shared/package.json",
-        dir.path().join("pkgs/app/package.json"),
-    )
-    .unwrap();
-    let plan = report(
-        dir.path(),
-        &["tests", "plan", "vitest", "--full-suite-threshold", "off"],
-        &["--changed-file", "pkgs/app/run.js"],
-    );
-    assert_eq!(plan["fallback_triggered"], false, "{plan}");
     assert_eq!(
-        plan["selected_tests"][0]["test_file"], "workflow.test.ts",
-        "{plan}"
+        inner["selected_tests"][0]["test_file"], "mixed.test.ts",
+        "{inner}"
     );
-    let unrelated = report(
-        dir.path(),
-        &["tests", "plan", "vitest", "--full-suite-threshold", "off"],
-        &["--changed-file", "shared/run.js"],
-    );
-    assert_eq!(unrelated["fallback_triggered"], false, "{unrelated}");
-    assert_eq!(unrelated["selected_tests"], json!([]), "{unrelated}");
+    assert_eq!(inner["changed_files"], json!(["src/alias.ts"]));
 }
 
-#[test]
-fn linked_src_proxy_triggers_global_config_fallback() {
+fn parent_link_plan(count: usize, nested: bool) -> Value {
     let dir = tempfile::tempdir().unwrap();
-    copy_dir_all(&fixture_dir("linked-target/linked-proxy"), dir.path());
-    symlink("shared_src", dir.path().join("src")).unwrap();
-    let plan = report(
-        dir.path(),
-        &[
-            "tests",
-            "plan",
-            "vitest",
-            "--environment",
-            "ci",
-            "--full-suite-threshold",
-            "off",
-        ],
-        &["--changed-file", "shared_src/proxy.ts"],
-    );
-    assert_eq!(plan["fallback_triggered"], true, "{plan}");
-    assert_eq!(plan["selected_tests"][0]["test_file"], "app.test.ts", "{plan}");
-}
-
-#[test]
-fn linked_python_cross_package_import_and_patch() {
-    let dir = tempfile::tempdir().unwrap();
-    copy_dir_all(&fixture_dir("linked-target/python-cross-pkg"), dir.path());
-    symlink(
-        "../../../shared",
-        dir.path().join("pkg_b/src/shared_lib/alias"),
+    let root = dir.path();
+    let fixture = fixture_dir("linked-target");
+    copy_dir_all(&fixture.join("parents"), root);
+    if nested {
+        std::fs::copy(fixture.join("nested.test.ts"), root.join("nested.test.ts")).unwrap();
+    }
+    for index in 0..count {
+        symlink(".", root.join(format!("link{index}"))).unwrap();
+    }
+    report(
+        root,
+        &["tests", "plan", "vitest"],
+        &["--changed-file", "src/price.ts"],
     )
-    .unwrap();
-    let plan = report(
-        dir.path(),
-        &["tests", "plan", "python", "--full-suite-threshold", "off"],
-        &["--changed-file", "shared/price.py"],
-    );
-    assert_eq!(plan["fallback_triggered"], false, "{plan}");
-    assert_eq!(plan["selected_tests"][0]["test_file"], "pkg_a/test_a.py", "{plan}");
 }
 
 #[test]
-fn go_import_through_link_excludes_test_files() {
+fn parent_links_do_not_expand_unimported_paths() {
+    let plan = parent_link_plan(3, false);
+    assert_eq!(plan["selected_tests"], json!([]), "{plan}");
+    assert_eq!(plan["inventory"]["sources"]["explicit_inputs"], 0, "{plan}");
+    assert_eq!(plan["unaccounted_changed_files"], json!(["src/price.ts"]));
+}
+
+#[test]
+fn parent_links_select_import_through_two_links() {
+    let plan = parent_link_plan(2, true);
+    assert_eq!(plan["changed_files"], json!(["src/price.ts"]));
+    let tests = plan["selected_tests"].as_array().unwrap();
+    assert_eq!(tests.len(), 1, "{plan}");
+    assert_eq!(tests[0]["test_file"], "nested.test.ts");
+    assert_eq!(tests[0]["reasons"][0]["changed_file"], "src/price.ts");
+    assert_eq!(plan["fallback_triggered"], false);
+}
+
+fn linked_directory(framework: &str, changed: &str, tests: &[&str], via: &[&str]) {
     let dir = tempfile::tempdir().unwrap();
-    copy_dir_all(&fixture_dir("linked-target/go-test-file"), dir.path());
+    copy_dir_all(&fixture_dir("linked-target/native"), dir.path());
     symlink("src", dir.path().join("alias")).unwrap();
+    symlink(".", dir.path().join("back")).unwrap();
+    symlink(".", dir.path().join("lib")).unwrap();
+    assert_linked_plan(dir.path(), framework, changed, tests, via);
+}
+
+fn assert_linked_plan(root: &Path, framework: &str, changed: &str, tests: &[&str], via: &[&str]) {
     let plan = report(
-        dir.path(),
-        &["tests", "plan", "go", "--full-suite-threshold", "off"],
-        &["--changed-file", "src/price_test.go"],
+        root,
+        &["tests", "plan", framework, "--full-suite-threshold", "off"],
+        &["--changed-file", changed],
     );
+    assert_eq!(plan["changed_files"], json!([changed]));
+    // A package fallback can also select the test. Require the import itself.
     assert_eq!(plan["fallback_triggered"], false, "{plan}");
-    let files: Vec<_> = plan["selected_tests"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|test| test["test_file"].as_str().unwrap())
-        .collect();
-    assert_eq!(files, ["src/price_test.go"], "{plan}");
+    let selected = plan["selected_tests"].as_array().unwrap();
+    for test in tests {
+        assert!(
+            selected.iter().any(|item| {
+                item["test_file"] == *test
+                    && item["reasons"].as_array().unwrap().iter().any(|reason| {
+                        reason["changed_file"] == changed && reason["via"] == json!(via)
+                    })
+            }),
+            "{test}: {plan}"
+        );
+    }
 }
 
 #[test]
-fn linked_go_testdata_selects_package_tests() {
-    let dir = tempfile::tempdir().unwrap();
-    copy_dir_all(&fixture_dir("linked-target/go-testdata"), dir.path());
-    symlink("../shared/fixtures", dir.path().join("pkg/testdata")).unwrap();
-    let plan = report(
-        dir.path(),
-        &["tests", "plan", "go", "--full-suite-threshold", "off"],
-        &["--changed-file", "shared/fixtures/x.json"],
+fn linked_directory_python() {
+    linked_directory(
+        "python",
+        "src/price.py",
+        &["test_total.py", "test_nested.py"],
+        &["python"],
     );
-    assert_eq!(plan["changed_files"], json!(["shared/fixtures/x.json"]), "{plan}");
-    assert_eq!(plan["selected_tests"][0]["test_file"], "pkg/a_test.go", "{plan}");
-    let via_testdata = plan["selected_tests"][0]["reasons"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|r| r["via"] == json!(["go-testdata"]));
-    assert!(via_testdata, "{plan}");
 }
 
 #[test]
-fn untraced_change_behind_directory_link_falls_back_to_linking_package() {
-    let dir = tempfile::tempdir().unwrap();
-    copy_dir_all(&fixture_dir("linked-target/untraced-fallback"), dir.path());
-    symlink("../../shared", dir.path().join("services/api/shared")).unwrap();
-    let plan = report(
-        dir.path(),
-        &["tests", "plan", "python", "--full-suite-threshold", "off"],
-        &["--changed-file", "shared/plugin.py"],
+fn linked_directory_go() {
+    linked_directory("go", "src/price.go", &["total_test.go"], &["go"]);
+}
+
+#[test]
+fn linked_directory_rails() {
+    linked_directory("rails", "src/price.rb", &["test/total_test.rb"], &["ruby"]);
+}
+
+#[test]
+fn linked_directory_elixir() {
+    linked_directory(
+        "elixir",
+        "src/price.ex",
+        &["test/total_test.exs"],
+        &["elixir"],
     );
-    assert_eq!(plan["changed_files"], json!(["shared/plugin.py"]), "{plan}");
-    assert_eq!(plan["fallback_triggered"], true, "{plan}");
-    assert_eq!(
-        plan["selected_tests"][0]["test_file"], "services/api/test_api.py",
-        "{plan}"
+}
+
+#[test]
+fn linked_directory_dart() {
+    linked_directory(
+        "dart",
+        "src/price.dart",
+        &["test/total_test.dart", "test/package_test.dart"],
+        &["dart"],
+    );
+}
+
+#[test]
+fn linked_directory_cargo() {
+    linked_directory("cargo", "src/price.rs", &["tests/cart.rs"], &["rust"]);
+}
+
+#[test]
+fn linked_directory_vitest() {
+    linked_directory(
+        "vitest",
+        "src/price.txt",
+        &["read.test.ts", "dir.test.ts", "glob.test.ts", "url.test.ts"],
+        &["resource"],
+    );
+}
+
+#[test]
+fn linked_directory_terraform() {
+    linked_directory(
+        "vitest",
+        "src/cost.tf",
+        &["check.test.ts"],
+        &["terraform-module", "resource"],
+    );
+}
+
+#[test]
+fn linked_directory_go_without_manifest() {
+    let dir = tempfile::tempdir().unwrap();
+    copy_dir_all(&fixture_dir("linked-target/native"), dir.path());
+    std::fs::remove_file(dir.path().join("go.mod")).unwrap();
+    symlink("src", dir.path().join("alias")).unwrap();
+    assert_linked_plan(
+        dir.path(),
+        "go",
+        "src/price.go",
+        &["total_test.go"],
+        &["go"],
     );
 }
 
@@ -338,149 +303,175 @@ fn linked_directory_named_python_modules() {
     let dir = tempfile::tempdir().unwrap();
     copy_dir_all(&fixture_dir("linked-target/named"), dir.path());
     symlink("src", dir.path().join("alias")).unwrap();
-    let plan = report(
+    assert_linked_plan(
         dir.path(),
-        &["tests", "plan", "python", "--full-suite-threshold", "off"],
-        &["--changed-file", "src/price.py"],
+        "python",
+        "src/price.py",
+        &["test_direct.py", "test_dynamic.py", "test_patch.py"],
+        &["python"],
     );
-    assert_eq!(plan["fallback_triggered"], false, "{plan}");
-    assert_eq!(plan["warnings"], json!([]), "{plan}");
-    let files: Vec<_> = plan["selected_tests"]
-        .as_array()
+}
+
+#[test]
+fn linked_directory_named_intermediate() {
+    let dir = tempfile::tempdir().unwrap();
+    copy_dir_all(&fixture_dir("linked-target/named"), dir.path());
+    symlink("src", dir.path().join("alias")).unwrap();
+    assert_linked_plan(
+        dir.path(),
+        "vitest",
+        "src/price.ts",
+        &["helper.test.ts"],
+        &["dependency", "dependency"],
+    );
+}
+
+fn parity_project(linked: bool) -> tempfile::TempDir {
+    let dir = tempfile::tempdir().unwrap();
+    let fixture = fixture_dir("linked-target/parity");
+    copy_dir_all(&fixture.join("common"), dir.path());
+    copy_dir_all(
+        &fixture.join(if linked { "linked" } else { "plain" }),
+        dir.path(),
+    );
+    if linked {
+        for (target, name) in [
+            ("src", "alias"),
+            ("sub", "src/inner"),
+            ("loose.py", "file.py"),
+            ("loose.js", "file.js"),
+        ] {
+            symlink(target, dir.path().join(name)).unwrap();
+        }
+    }
+    dir
+}
+
+#[test]
+fn linked_directory_import_parity() {
+    let control_project = parity_project(false);
+    let linked = parity_project(true);
+    let mut differences = Vec::new();
+    for (runner, change, count) in [
+        ("python", "src/__init__.py", 20),
+        ("python", "src/price.py", 6),
+        ("python", "src/sub/price.py", 11),
+        ("python", "loose.py", 4),
+        ("vitest", "src/index.js", 1),
+        ("vitest", "src/price.js", 5),
+        ("vitest", "src/sub/price.js", 1),
+        ("vitest", "loose.js", 1),
+    ] {
+        let selected = |root: &Path| {
+            let plan = report(
+                root,
+                &["tests", "plan", runner, "--full-suite-threshold", "off"],
+                &["--changed-file", change],
+            );
+            assert_eq!(plan["fallback_triggered"], false, "{plan}");
+            if runner == "python" {
+                assert_eq!(plan["warnings"], json!([]), "{plan}");
+            }
+            plan["selected_tests"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|test| test["test_file"].as_str().unwrap().to_owned())
+                .collect::<Vec<_>>()
+        };
+        let expected = selected(control_project.path());
+        assert_eq!(expected.len(), count, "{change}: {expected:?}");
+        let actual = selected(linked.path());
+        if actual != expected {
+            differences.push((change, expected, actual));
+        }
+    }
+    assert!(differences.is_empty(), "{differences:#?}");
+}
+
+#[test]
+fn linked_directory_missing_patch_still_warns() {
+    let linked = parity_project(true);
+    std::fs::copy(
+        fixture_dir("linked-target/parity/test_missing.py"),
+        linked.path().join("test_missing.py"),
+    )
+    .unwrap();
+    let plan = report(
+        linked.path(),
+        &["tests", "plan", "python"],
+        &["--changed-file", "src/sub/price.py"],
+    );
+    let warnings = plan["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 1, "{warnings:?}");
+    assert_eq!(warnings[0]["file"], "test_missing.py");
+    assert!(warnings[0]["message"]
+        .as_str()
         .unwrap()
-        .iter()
-        .map(|t| t["test_file"].as_str().unwrap())
-        .collect();
-    assert!(files.contains(&"test_dynamic.py"), "{plan}");
-    assert!(files.contains(&"test_patch.py"), "{plan}");
+        .contains("src.inner.missing"));
 }
 
 #[test]
 fn linked_directory_path_parity() {
     let fixture = fixture_dir("linked-target/paths");
-    let dir = tempfile::tempdir().unwrap();
-    copy_dir_all(&fixture.join("common"), dir.path());
-    copy_dir_all(&fixture.join("alias"), dir.path());
-    symlink("src", dir.path().join("alias")).unwrap();
-    let plan = report(
-        dir.path(),
-        &["tests", "plan", "vitest", "--full-suite-threshold", "off"],
-        &["--changed-file", "src/spawn.js"],
-    );
-    assert_eq!(plan["fallback_triggered"], false, "{plan}");
-    assert_eq!(plan["selected_tests"][0]["test_file"], "spawn.test.ts", "{plan}");
+    let project = |name: &str| {
+        let dir = tempfile::tempdir().unwrap();
+        copy_dir_all(&fixture.join("common"), dir.path());
+        copy_dir_all(&fixture.join(name), dir.path());
+        dir
+    };
+    let direct = project("src");
+    let linked = project("alias");
+    symlink("src", linked.path().join("alias")).unwrap();
+
+    for (file, count, edge) in [
+        ("spawn.js", 1, "process"),
+        ("exec.js", 1, "process"),
+        ("fork.js", 1, "process"),
+        ("server.js", 1, "process"),
+        ("setup.js", 8, "vitest-setup"),
+        ("workflow.js", 1, "workflow-run"),
+        ("actions/local/action.yml", 1, "workflow-uses"),
+        ("doc.txt", 1, "md"),
+        ("app/admin/page.tsx", 1, "route"),
+        ("route.js", 1, "dependency"),
+        ("trigger.txt", 8, "dependency configuration"),
+        ("price.txt", 1, "resource"),
+        ("item/__init__.py", 3, "python"),
+        ("item.py", 1, "resource"),
+    ] {
+        let runner = if file.ends_with(".py") {
+            "python"
+        } else {
+            "vitest"
+        };
+        let changed = format!("src/{file}");
+        let selection = |root: &Path| {
+            let plan = report(
+                root,
+                &["tests", "plan", runner, "--full-suite-threshold", "off"],
+                &["--changed-file", &changed],
+            );
+            assert_eq!(plan["changed_files"], json!([changed]), "{plan}");
+            assert_eq!(plan["fallback_triggered"], file == "trigger.txt", "{plan}");
+            let selected = plan["selected_tests"].as_array().unwrap();
+            assert_eq!(selected.len(), count, "{plan}");
+            for test in selected {
+                let reason = &test["reasons"][0];
+                assert_eq!(reason["path"][0], changed, "{plan}");
+                assert_eq!(reason["via"][0], edge, "{plan}");
+            }
+            (plan["selected_tests"].clone(), plan["warnings"].clone())
+        };
+        assert_eq!(selection(direct.path()), selection(linked.path()), "{file}");
+    }
 }
 
-#[test]
-fn linked_ruby_cross_app_require_by_name() {
-    let dir = tempfile::tempdir().unwrap();
-    copy_dir_all(&fixture_dir("linked-target/ruby-cross-app"), dir.path());
-    symlink("../../shared", dir.path().join("apps/b/alias")).unwrap();
-    let plan = report(
-        dir.path(),
-        &["tests", "plan", "rails", "--full-suite-threshold", "off"],
-        &["--changed-file", "shared/price.rb"],
-    );
-    assert_eq!(plan["fallback_triggered"], false, "{plan}");
-    assert_eq!(
-        plan["selected_tests"][0]["test_file"], "apps/a/test/a_test.rb",
-        "{plan}"
-    );
-}
-
-#[test]
-fn linked_ruby_require_with_dotted_name_probes_exact_file() {
-    let dir = tempfile::tempdir().unwrap();
-    copy_dir_all(&fixture_dir("linked-target/ruby-dotted"), dir.path());
-    symlink("src", dir.path().join("alias")).unwrap();
-    let dotted = report(
-        dir.path(),
-        &["tests", "plan", "rails", "--full-suite-threshold", "off"],
-        &["--changed-file", "src/price.service.rb"],
-    );
-    assert_eq!(dotted["fallback_triggered"], false, "{dotted}");
-    assert_eq!(
-        dotted["selected_tests"][0]["test_file"], "test/total_test.rb",
-        "{dotted}"
-    );
-}
-
-#[test]
-fn dart_relative_import_leaving_package_follows_directory_link() {
-    let dir = tempfile::tempdir().unwrap();
-    copy_dir_all(&fixture_dir("linked-target/dart-cross-pkg"), dir.path());
-    symlink("shared", dir.path().join("shared_link")).unwrap();
-    let plan = report(
-        dir.path(),
-        &["tests", "plan", "dart", "--full-suite-threshold", "off"],
-        &["--changed-file", "shared/price.dart"],
-    );
-    assert_eq!(plan["fallback_triggered"], false, "{plan}");
-    assert_eq!(
-        plan["selected_tests"][0]["test_file"], "pkg_a/test/a_test.dart",
-        "{plan}"
-    );
-}
-
-#[test]
-fn rust_path_module_behind_link_outside_packages_gets_edge() {
-    let dir = tempfile::tempdir().unwrap();
-    copy_dir_all(&fixture_dir("linked-target/rust-outside-pkg"), dir.path());
-    symlink("shared", dir.path().join("linked")).unwrap();
-    let plan = report(
-        dir.path(),
-        &["tests", "plan", "cargo", "--full-suite-threshold", "off"],
-        &["--changed-file", "shared/price.rs"],
-    );
-    let via_rust = plan["selected_tests"][0]["reasons"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|r| r["via"] == json!(["rust"]));
-    assert!(via_rust, "{plan}");
-    assert_eq!(
-        plan["selected_tests"][0]["test_file"], "crates/app/tests/app_test.rs",
-        "{plan}"
-    );
-}
-
+#[path = "linked_chains.rs"]
+mod linked_chains;
+#[path = "linked_classifiers.rs"]
+mod linked_classifiers;
 #[path = "linked_nested_files.rs"]
 mod linked_nested_files;
-
-#[test]
-fn trigger_on_linked_directory_fires_for_inner_file_link() {
-    let dir = tempfile::tempdir().unwrap();
-    copy_dir_all(&fixture_dir("linked-target/many-triggers"), dir.path());
-    let src_data = dir.path().join("src/t20/data.json");
-    let target = dir.path().join("target.json");
-    let other = dir.path().join("other.json");
-    std::fs::rename(&src_data, &target).unwrap();
-    std::fs::copy(&target, &other).unwrap();
-    symlink("../../target.json", &src_data).unwrap();
-    symlink("src", dir.path().join("alias")).unwrap();
-    setup_git_repo(dir.path());
-
-    // Editing the final target fires the trigger on alias/**.
-    let edited = report(
-        dir.path(),
-        &["tests", "plan", "vitest", "--full-suite-threshold", "off"],
-        &["--changed-file", "target.json"],
-    );
-    assert_eq!(edited["fallback_triggered"], true, "{edited}");
-    assert_eq!(edited["selected_tests"][0]["test_file"], "app.test.ts", "{edited}");
-
-    // Retargeting the inner file link fires the trigger on alias/**.
-    std::fs::remove_file(&src_data).unwrap();
-    symlink("../../other.json", &src_data).unwrap();
-    git_commit_all(dir.path(), "retarget inner trigger file");
-    let retargeted = report(
-        dir.path(),
-        &["tests", "plan", "vitest", "--full-suite-threshold", "off"],
-        &["--base", "HEAD~1"],
-    );
-    assert_eq!(retargeted["fallback_triggered"], true, "{retargeted}");
-    assert_eq!(retargeted["selected_tests"][0]["test_file"], "app.test.ts", "{retargeted}");
-}
-
-#[path = "linked_paths_layer1.rs"]
-mod linked_paths_layer1;
+#[path = "linked_parity.rs"]
+mod linked_parity;

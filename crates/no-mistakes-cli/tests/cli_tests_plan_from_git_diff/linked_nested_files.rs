@@ -64,14 +64,8 @@ fn nested_file_link_retarget_selects_native_and_resource_importers() {
         symlink(".", dir.path().join("back")).unwrap();
         symlink(".", dir.path().join("lib")).unwrap();
         retarget_in_git(dir.path(), rel, moved, initial_target, final_target);
-        let alias_rel = rel.replacen("src/", "alias/", 1);
-        if framework == "cargo" {
-            let plan = report(dir.path(), &["tests", "plan", framework, "--full-suite-threshold", "off"], &["--base", "HEAD~1"]);
-            assert_selected_with_via_allowing_fallback(&plan, tests[0], via);
-        } else {
-            assert_selected_with_via(dir.path(), framework, &["--base", "HEAD~1"], rel, &[rel, &alias_rel], tests, via);
-            assert_selected_with_via(dir.path(), framework, &["--changed-file", moved], moved, &[moved, &alias_rel], tests, via);
-        }
+        assert_selected_with_via(dir.path(), framework, &["--base", "HEAD~1"], rel, &[rel], tests, via);
+        assert_selected_with_via(dir.path(), framework, &["--changed-file", moved], moved, &[moved], tests, via);
     }
 }
 

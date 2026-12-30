@@ -80,19 +80,15 @@ fn collect_namespace(
             continue;
         }
         if node.kind() == "class_declaration" {
-            messenger::record(
-                node,
-                namespace,
-                source,
-                &imports.classes,
-                &mut symbols.php_handlers,
-            );
             laravel::record(node, namespace, source, &imports.classes, symbols);
             if let Some(class) = phpunit::class(node, namespace, source, &imports.classes) {
                 symbols.php_classes.push(class);
             }
         }
         walk(node, |node| {
+            if messenger::is_type(node) {
+                messenger::record(node, namespace, source, &imports.classes, symbols);
+            }
             if node.kind() == "scoped_call_expression" {
                 symbols.laravel_dispatches.extend(laravel::dispatch(
                     node,

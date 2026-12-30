@@ -1,60 +1,110 @@
+use super::super::super::facts::{HandlerTarget, MessengerType};
 use super::{children, class_spelling, resolve_class, text};
 use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::Node;
 
 type Imports = BTreeMap<String, String>;
 
+pub(super) fn is_type(node: Node<'_>) -> bool {
+    matches!(
+        node.kind(),
+        "class_declaration" | "trait_declaration" | "anonymous_class" | "enum_declaration"
+    )
+}
+
 pub(super) fn record(
     class: Node<'_>,
     namespace: &str,
     source: &str,
     imports: &Imports,
-    workers: &mut BTreeSet<String>,
+    symbols: &mut super::SubjectSymbols,
 ) {
-    let methods: Vec<_> = class
+    let name = class
+        .child_by_field_name("name")
+        .map(|name| super::qualified(namespace, text(name, source)))
+        .unwrap_or_else(|| format!("@{}", class.start_byte()));
+    let resolve = |n| resolve_class(namespace, text(n, source), imports);
+    let mut ty = MessengerType {
+        is_trait: class.kind() == "trait_declaration",
+        parent: children(class)
+            .find(|n| n.kind() == "base_clause")
+            .and_then(|n| children(n).next())
+            .map(resolve),
+        ..Default::default()
+    };
+    let targets = |owner, method: Option<&str>| {
+        handler_attributes(owner, namespace, source, imports)
+            .into_iter()
+            .filter_map(|attr| {
+                let selected = argument(attr, source, "method", 3).filter(|n| n.kind() != "null");
+                // Symfony rejects a method selector on a method attribute.
+                if method.is_some() && selected.is_some() {
+                    return None;
+                }
+                if let Some(message) = handles(attr, source, namespace, imports) {
+                    return Some(HandlerTarget::Message(message));
+                }
+                Some(match selected {
+                    None => HandlerTarget::Method(method.unwrap_or("__invoke").to_owned()),
+                    Some(value) => literal_method(value, source)
+                        .map_or(HandlerTarget::Unknown, |name| {
+                            HandlerTarget::Method(name.to_ascii_lowercase())
+                        }),
+                })
+            })
+            .collect()
+    };
+    ty.registrations = targets(class, None);
+    for item in class
         .child_by_field_name("body")
         .into_iter()
         .flat_map(children)
-        .filter(|node| node.kind() == "method_declaration")
-        .collect();
-    let find = |name: &str| {
-        methods.iter().copied().find(|method| {
-            method
-                .child_by_field_name("name")
-                .is_some_and(|n| text(n, source).eq_ignore_ascii_case(name))
-        })
-    };
-    let mut registered = false;
-    for owner in std::iter::once(class).chain(methods.iter().copied()) {
-        for attr in handler_attributes(owner, namespace, source, imports) {
-            // An explicit registration disables implicit __invoke discovery even
-            // when its chosen method cannot be resolved in this class.
-            registered = true;
-            let selected = argument(attr, source, "method", 3).filter(|n| n.kind() != "null");
-            let method = match (owner == class, selected) {
-                (false, None) => Some(owner),
-                // Symfony rejects a method selector on a method attribute.
-                (false, Some(_)) => continue,
-                (true, None) => find("__invoke"),
-                (true, Some(value)) => {
-                    let Some(method) = literal_method(value, source).and_then(find) else {
-                        continue;
-                    };
-                    Some(method)
+    {
+        if item.kind() == "use_declaration" {
+            for part in children(item) {
+                if part.kind() == "use_list" {
+                    for clause in children(part) {
+                        alias(clause, source, &resolve, &mut ty);
+                    }
+                } else {
+                    ty.traits.push(resolve(part));
                 }
-            };
-            if let Some(message) = handles(attr, source, namespace, imports) {
-                workers.insert(message);
-            } else if let Some(method) = method {
-                parameter(method, source, namespace, imports, workers);
+            }
+        } else if item.kind() == "method_declaration" {
+            if let Some(name) = item.child_by_field_name("name") {
+                let key = text(name, source).to_ascii_lowercase();
+                let entry = ty.methods.entry(key.clone()).or_default();
+                entry.registrations = targets(item, Some(&key));
+                parameter(item, source, namespace, imports, &mut entry.messages);
             }
         }
     }
-    if !registered {
-        if let Some(method) = find("__invoke") {
-            parameter(method, source, namespace, imports, workers);
-        }
-    }
+    symbols.messenger.insert(name, ty);
+}
+
+fn alias<'a>(
+    clause: Node<'a>,
+    source: &str,
+    resolve: &impl Fn(Node<'a>) -> String,
+    ty: &mut MessengerType,
+) {
+    let mut parts = children(clause);
+    let Some(original) = parts.next() else { return };
+
+    let owner = children(original).next().map(resolve);
+    let method = children(original).last().unwrap_or(original);
+    // An insteadof clause selects a provider under the original name.
+    let alias = if clause.kind() == "use_instead_of_clause" {
+        method
+    } else if let Some(name) = parts.find(|n| n.kind() == "name") {
+        name
+    } else {
+        return;
+    };
+    ty.aliases.insert(
+        text(alias, source).to_ascii_lowercase(),
+        (owner, text(method, source).to_ascii_lowercase()),
+    );
 }
 
 fn handler_attributes<'a>(

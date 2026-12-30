@@ -27,7 +27,7 @@ pub(crate) struct SubjectSymbols {
     pub laravel_dispatches: BTreeSet<String>,
     pub laravel_workers: Vec<String>,
     pub laravel_events: BTreeSet<String>,
-    pub php_handlers: BTreeSet<String>,
+    pub messenger: BTreeMap<String, MessengerType>,
     pub php_dispatches: BTreeSet<String>,
     pub php_imports: BTreeSet<String>,
     pub php_function_declarations: BTreeSet<String>,
@@ -44,6 +44,29 @@ pub(crate) struct SubjectSymbols {
     pub declarations: BTreeSet<String>,
     pub references: BTreeSet<String>,
 }
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct MessengerType {
+    pub is_trait: bool,
+    pub traits: Vec<String>,
+    pub aliases: BTreeMap<String, (Option<String>, String)>,
+    pub parent: Option<String>,
+    pub methods: BTreeMap<String, MessengerMethod>,
+    pub registrations: Vec<HandlerTarget>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct MessengerMethod {
+    pub messages: BTreeSet<String>,
+    pub registrations: Vec<HandlerTarget>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum HandlerTarget {
+    Message(String),
+    Method(String),
+    Unknown,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct KotlinSymbols {
     pub namespace: String,

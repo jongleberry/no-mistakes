@@ -20,7 +20,10 @@ fn parse_fn(src: &str) -> Option<(Vec<String>, bool)> {
                 _ => return None,
             };
             extract_callable(callee).map(|(params, _)| {
-                (params.into_iter().map(|p| p.name.to_string()).collect(), true)
+                (
+                    params.into_iter().map(|p| p.name.to_string()).collect(),
+                    true,
+                )
             })
         },
     )

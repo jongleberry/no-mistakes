@@ -55,7 +55,10 @@ fn resolve_callee_expr<'a>(
     match value {
         Expression::ArrowFunctionExpression(arrow) => Some(Callee::Arrow(arrow)),
         Expression::FunctionExpression(func) => Some(Callee::Function(func)),
-        Expression::Identifier(id) => fn_decls.get(id.name.as_str()).copied().map(Callee::Function),
+        Expression::Identifier(id) => fn_decls
+            .get(id.name.as_str())
+            .copied()
+            .map(Callee::Function),
         _ => None,
     }
 }

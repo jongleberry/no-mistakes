@@ -75,7 +75,9 @@ fn merges_all_json_fields_overwriting_existing_values() {
     );
     assert_eq!(
         target.deadlines.case.as_ref().map(|d| &d.value),
-        Some(&crate::integration_tests::types::DeadlineValue::Known(2000.0))
+        Some(&crate::integration_tests::types::DeadlineValue::Known(
+            2000.0
+        ))
     );
     let projects = target.projects.as_ref().unwrap();
     assert_eq!(projects.len(), 1);

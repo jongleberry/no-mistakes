@@ -1,13 +1,14 @@
-use crate::integration_tests::test_config::shared_project_arrays as project_imports;
 use super::super::spreads::Scope;
-use super::super::{factory, shared};
+use super::super::{factory, shared, JestRawOptions};
+use super::eval::EvalEnv;
 use super::export::ExportLookup;
 use crate::codebase::ts_source::unwrap_ts_wrappers;
+use crate::integration_tests::test_config::shared_project_arrays as project_imports;
 use oxc_ast::ast::{
     AssignmentTarget, Expression, ObjectExpression, ObjectPropertyKind, Program, Statement,
 };
 use std::collections::BTreeMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 pub(super) fn lookup_default_reexport<'a>(
     program: &'a Program<'a>,
@@ -93,6 +94,53 @@ pub(super) fn lookup_named_reexport<'a>(
         return ExportLookup::StarReexport(stars);
     }
     ExportLookup::NotFound
+}
+
+pub(super) fn evaluate_star_reexport(
+    sources: Vec<PathBuf>,
+    imported: &str,
+    call_args: &[&Expression<'_>],
+    site: &EvalEnv<'_>,
+    candidate: &mut JestRawOptions,
+    options: &mut JestRawOptions,
+    eval: fn(
+        &Path,
+        &str,
+        &[&Expression<'_>],
+        &EvalEnv<'_>,
+        bool,
+        &mut JestRawOptions,
+        &mut JestRawOptions,
+    ) -> bool,
+) -> bool {
+    let mut matched = None;
+    for source_path in sources {
+        let (mut probe, mut probe_imports) = (JestRawOptions::default(), JestRawOptions::default());
+        if eval(
+            &source_path,
+            imported,
+            call_args,
+            site,
+            false,
+            &mut probe,
+            &mut probe_imports,
+        ) {
+            if matched.is_some() {
+                return false;
+            }
+            options.imported_configs.insert(source_path);
+            options
+                .imported_configs
+                .extend(probe_imports.imported_configs);
+            matched = Some(probe);
+        }
+    }
+    if let Some(found) = matched {
+        *candidate = found;
+        true
+    } else {
+        false
+    }
 }
 
 pub(super) fn cjs_exported_object<'a>(

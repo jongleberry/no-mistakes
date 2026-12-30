@@ -63,7 +63,14 @@ fn apply_object_properties(
                 let spread_val =
                     unwrap_ts_wrappers(shared::expression_value(&spread.argument, bindings));
                 if let Some(call) = assign::as_object_assign(spread_val) {
-                    assign::apply_object_assign(call, bindings, source, scope, seen_spreads, options)?;
+                    assign::apply_object_assign(
+                        call,
+                        bindings,
+                        source,
+                        scope,
+                        seen_spreads,
+                        options,
+                    )?;
                 } else if factory_call::try_apply_factory_call(
                     spread_val, bindings, source, scope, options,
                 )? {

@@ -28,8 +28,7 @@ pub(in crate::integration_tests::test_config) struct JestRawOptions {
     pub(in crate::integration_tests::test_config) test_path_ignore_patterns: Option<Vec<String>>,
     pub(in crate::integration_tests::test_config) setup_files: Vec<VitestSetupDependency>,
     pub(in crate::integration_tests::test_config) global_setup: Vec<VitestSetupDependency>,
-    pub(in crate::integration_tests::test_config) explicit_setup_fields:
-        BTreeSet<VitestSetupField>,
+    pub(in crate::integration_tests::test_config) explicit_setup_fields: BTreeSet<VitestSetupField>,
     pub(in crate::integration_tests::test_config) imported_configs: BTreeSet<PathBuf>,
     pub(in crate::integration_tests::test_config) mapper_unread: bool,
     pub(in crate::integration_tests::test_config) explicit_module_name_mapper: bool,

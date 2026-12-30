@@ -71,7 +71,14 @@ fn apply_param_object(
     };
     let resolved = unwrap_ts_wrappers(shared::expression_value(expr, env.bindings));
     if let Some(assign_call) = assign::as_object_assign(resolved) {
-        assign::apply_object_assign(assign_call, env.bindings, env.source, env.scope, seen, options)?;
+        assign::apply_object_assign(
+            assign_call,
+            env.bindings,
+            env.source,
+            env.scope,
+            seen,
+            options,
+        )?;
         return Ok(true);
     }
     if let Expression::ObjectExpression(obj) = resolved {
@@ -98,8 +105,10 @@ fn apply_factory_object(
                         continue;
                     }
                 }
-                let resolved =
-                    unwrap_ts_wrappers(shared::expression_value(&spread.argument, ctx.target.bindings));
+                let resolved = unwrap_ts_wrappers(shared::expression_value(
+                    &spread.argument,
+                    ctx.target.bindings,
+                ));
                 if let Expression::Identifier(id) = resolved {
                     if let Some(param) = ctx.params.get(id.name.as_str()).copied() {
                         if !apply_param_object(param, ctx, seen, options)? {
@@ -132,10 +141,8 @@ fn apply_factory_object(
                         continue;
                     }
                 }
-                let value = unwrap_ts_wrappers(shared::expression_value(
-                    &prop.value,
-                    ctx.target.bindings,
-                ));
+                let value =
+                    unwrap_ts_wrappers(shared::expression_value(&prop.value, ctx.target.bindings));
                 if let Expression::Identifier(id) = value {
                     if let Some(param) = ctx.params.get(id.name.as_str()).copied() {
                         apply_param_property(&key, param, ctx, options)?;

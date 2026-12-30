@@ -1,4 +1,48 @@
-use super::super::JestRawOptions;
+use super::super::spreads::Scope;
+use super::super::{apply_object_properties, shared, JestRawOptions};
+use crate::codebase::ts_source::unwrap_ts_wrappers;
+use anyhow::Result;
+use oxc_ast::ast::{Argument, CallExpression, Expression};
+use std::collections::{BTreeMap, BTreeSet};
+
+pub(super) fn apply_fallback_args(
+    call: &CallExpression<'_>,
+    bindings: &BTreeMap<String, &Expression<'_>>,
+    source: &str,
+    scope: &Scope<'_>,
+    options: &mut JestRawOptions,
+) -> Result<()> {
+    for arg in &call.arguments {
+        let items: Vec<&Expression<'_>> = match arg {
+            Argument::SpreadElement(spread) => {
+                match unwrap_ts_wrappers(shared::expression_value(&spread.argument, bindings)) {
+                    Expression::ArrayExpression(arr) => arr
+                        .elements
+                        .iter()
+                        .filter_map(|e| e.as_expression())
+                        .collect(),
+                    _ => Vec::new(),
+                }
+            }
+            _ => arg.as_expression().into_iter().collect(),
+        };
+        for expr in items {
+            if let Expression::ObjectExpression(obj) =
+                unwrap_ts_wrappers(shared::expression_value(expr, bindings))
+            {
+                apply_object_properties(
+                    obj,
+                    bindings,
+                    source,
+                    scope,
+                    &mut BTreeSet::new(),
+                    options,
+                )?;
+            }
+        }
+    }
+    Ok(())
+}
 
 pub(super) fn commit_candidate(options: &mut JestRawOptions, candidate: JestRawOptions) {
     if candidate.display_name.is_some() {

@@ -30,19 +30,13 @@ pub(super) fn apply_json_options(target: &mut JestRawOptions, parsed: JestRawOpt
     target.mapper_unread |= parsed.mapper_unread;
 
     let mut setup_fields: BTreeSet<_> = parsed.setup_files.iter().map(|s| s.field).collect();
-    setup_fields.extend(
-        parsed
-            .explicit_setup_fields
-            .iter()
-            .copied()
-            .filter(|f| {
-                matches!(
-                    f,
-                    crate::integration_tests::types::VitestSetupField::SetupFiles
-                        | crate::integration_tests::types::VitestSetupField::SetupFilesAfterEnv
-                )
-            }),
-    );
+    setup_fields.extend(parsed.explicit_setup_fields.iter().copied().filter(|f| {
+        matches!(
+            f,
+            crate::integration_tests::types::VitestSetupField::SetupFiles
+                | crate::integration_tests::types::VitestSetupField::SetupFilesAfterEnv
+        )
+    }));
     if !setup_fields.is_empty() {
         target
             .setup_files
@@ -50,19 +44,13 @@ pub(super) fn apply_json_options(target: &mut JestRawOptions, parsed: JestRawOpt
         target.setup_files.extend(parsed.setup_files);
     }
     let mut global_fields: BTreeSet<_> = parsed.global_setup.iter().map(|s| s.field).collect();
-    global_fields.extend(
-        parsed
-            .explicit_setup_fields
-            .iter()
-            .copied()
-            .filter(|f| {
-                matches!(
-                    f,
-                    crate::integration_tests::types::VitestSetupField::GlobalSetup
-                        | crate::integration_tests::types::VitestSetupField::GlobalTeardown
-                )
-            }),
-    );
+    global_fields.extend(parsed.explicit_setup_fields.iter().copied().filter(|f| {
+        matches!(
+            f,
+            crate::integration_tests::types::VitestSetupField::GlobalSetup
+                | crate::integration_tests::types::VitestSetupField::GlobalTeardown
+        )
+    }));
     if !global_fields.is_empty() {
         target
             .global_setup

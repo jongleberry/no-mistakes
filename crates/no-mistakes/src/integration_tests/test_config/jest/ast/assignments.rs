@@ -45,11 +45,18 @@ pub(super) fn apply(
         let Statement::ExpressionStatement(statement) = statement else {
             continue;
         };
-        if let Some(call) = super::assign::as_object_assign(&statement.expression) {
-            if call.arguments.first().and_then(|f| f.as_expression()).is_some_and(|t| is_config(t, names)) {
-                super::assign::apply_object_assign_sources(call, bindings, source, scope, &mut BTreeSet::new(), options)?;
-                applied.insert(call.span.start);
-            }
+        if let Some(span) = super::assign::try_apply_object_assign_stmt(
+            &statement.expression,
+            names,
+            bindings,
+            source,
+            scope,
+            options,
+        )? {
+            applied.insert(span);
+            continue;
+        }
+        if super::assign::as_object_assign(&statement.expression).is_some() {
             continue;
         }
         let Expression::AssignmentExpression(assignment) = &statement.expression else {

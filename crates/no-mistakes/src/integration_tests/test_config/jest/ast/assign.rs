@@ -31,7 +31,39 @@ pub(super) fn apply_object_assign(
     seen_spreads: &mut BTreeSet<String>,
     options: &mut JestRawOptions,
 ) -> Result<()> {
-    apply_assign_args(call.arguments.iter(), &call.callee, bindings, source, scope, seen_spreads, options)
+    apply_assign_args(
+        call.arguments.iter(),
+        &call.callee,
+        bindings,
+        source,
+        scope,
+        seen_spreads,
+        options,
+    )
+}
+
+/// If `expr` is `Object.assign(target, ...sources)` targeting `names`, merge its sources and return its span start.
+pub(super) fn try_apply_object_assign_stmt(
+    expr: &Expression<'_>,
+    names: &BTreeSet<String>,
+    bindings: &BTreeMap<String, &Expression<'_>>,
+    source: &str,
+    scope: &Scope<'_>,
+    options: &mut JestRawOptions,
+) -> Result<Option<u32>> {
+    let Some(call) = as_object_assign(expr) else {
+        return Ok(None);
+    };
+    let targets_config = call
+        .arguments
+        .first()
+        .and_then(|first| first.as_expression())
+        .is_some_and(|target| super::assignments::is_config(target, names));
+    if targets_config {
+        apply_object_assign_sources(call, bindings, source, scope, &mut BTreeSet::new(), options)?;
+        return Ok(Some(call.span.start));
+    }
+    Ok(None)
 }
 
 /// Merge source arguments (`[1..]`) of `Object.assign(target, ...sources)` into `options`.
@@ -73,9 +105,8 @@ fn apply_assign_args<'a>(
             apply_object_assign(nested, bindings, source, scope, seen_spreads, options)?;
         } else if let Expression::ObjectExpression(object) = resolved {
             apply_object_properties(object, bindings, source, scope, seen_spreads, options)?;
-        } else if factory_call::try_apply_factory_call(
-            resolved, bindings, source, scope, options,
-        )? {
+        } else if factory_call::try_apply_factory_call(resolved, bindings, source, scope, options)?
+        {
             continue;
         } else if !scope.apply_import(expr, options)? {
             mark_unresolved(source, expr.span().start, expr, scope, options);

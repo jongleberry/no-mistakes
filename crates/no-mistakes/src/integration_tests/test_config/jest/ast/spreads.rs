@@ -143,8 +143,9 @@ impl<'a> Scope<'a> {
                         } else {
                             BTreeSet::from([imported.clone()])
                         };
-                        let changed =
-                            assignments::apply(program, &names, &bindings, source, &scope, options)?;
+                        let changed = assignments::apply(
+                            program, &names, &bindings, source, &scope, options,
+                        )?;
                         if changed {
                             options.partly_read = true;
                             options.test_match_has_dynamic = true;

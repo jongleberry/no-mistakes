@@ -1,7 +1,7 @@
-use crate::integration_tests::test_config::shared_project_arrays as imports;
 use super::super::shared;
 use crate::codebase::ts_resolver::ImportResolution;
 use crate::codebase::ts_source::unwrap_ts_wrappers;
+use crate::integration_tests::test_config::shared_project_arrays as imports;
 use oxc_ast::ast::{BindingPattern, Expression, Program, Statement};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};

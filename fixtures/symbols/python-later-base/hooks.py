@@ -1,20 +1,18 @@
-from abc import ABC
-
 class Hook:
     def __getattribute__(self, name):
         return super().__getattribute__(name)
+
+class InheritedHook(Hook):
+    pass
 
 class Item:
     def cost(self):
         return 2
 
-class Wrapper(Item, Hook, ABC):
+class Wrapper(Item, InheritedHook):
     pass
 
-def read(item: Item):
-    return item.cost()
-
-class Direct(Hook):
+class Direct(InheritedHook):
     def cost(self):
         return 3
 

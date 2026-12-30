@@ -80,8 +80,12 @@ fn python_incomplete_dispatch_keeps_known_ancestors_and_exact_receivers_separate
 
     let stable = python_method_target(&facts, &bases, "Stable.code").unwrap();
     let matches = python_method_matches(&facts, &stable);
-    assert_eq!(rows(&matches.certain, &root), vec![("bases.py".into(), 61)]);
-    assert!(matches.uncertain.is_empty());
+    // Even a direct method can be intercepted by an unread parent of Stable.
+    assert!(matches.certain.is_empty());
+    assert_eq!(
+        rows(&matches.uncertain, &root),
+        vec![("bases.py".into(), 61)]
+    );
 
     // An unread sibling base may supply the method without a local override.
     let target = python_method_target(&facts, &children, "Local.label").unwrap();

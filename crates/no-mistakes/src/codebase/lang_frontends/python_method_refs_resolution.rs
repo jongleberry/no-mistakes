@@ -124,27 +124,15 @@ fn overridden_receivers(
     let mut changed = BTreeSet::new();
     let mut incomplete = Vec::new();
     for (id, class) in &facts.python_methods.classes {
-        if class.bases.is_empty() {
+        if class.bases.is_empty() && !class.unknown_bases {
             continue;
         }
         let Some(order) = c3_linearization(facts, id, &mut Vec::new(), cache) else {
-            let can_override = class.unknown_bases
-                || intercepted.contains(id)
-                || class.methods.contains(method)
-                || class.unknown_methods.contains(method)
-                || dynamic_lookup(class);
-            if can_override {
-                incomplete.push((&id.file, class.bases.as_slice()));
-            } else if class.bases.len() > 1 {
-                // A direct definition on the first base precedes every later
-                // base. Its own ancestors may still have different dispatch.
-                if let Some((first, parent)) = first_definer(facts, id, class, method, cache) {
-                    incomplete.push((&first.file, parent.bases.as_slice()));
-                    incomplete.push((&id.file, &class.bases[1..]));
-                } else {
-                    incomplete.push((&id.file, class.bases.as_slice()));
-                }
-            }
+            // An unread base can supply __getattribute__ even when this class
+            // or its first base defines the method. A value typed as any known
+            // ancestor may also be an instance of this class.
+            changed.insert(id.clone());
+            incomplete.push((&id.file, class));
             continue;
         };
         let dispatch = resolve_method(facts, id, method, cache);
@@ -158,8 +146,8 @@ fn overridden_receivers(
     // A failed C3 order loses precedence, not the known ancestry. Walk each
     // reachable class once, even for cycles or overlapping incomplete chains.
     let mut visited = BTreeSet::new();
-    while let Some((file, bases)) = incomplete.pop() {
-        for base in bases {
+    while let Some((file, class)) = incomplete.pop() {
+        for base in &class.bases {
             let Some(parent) = resolve_type(facts, file, base) else {
                 continue;
             };
@@ -167,7 +155,7 @@ fn overridden_receivers(
                 continue;
             };
             if visited.insert(id) {
-                incomplete.push((&id.file, &ancestor.bases[..]));
+                incomplete.push((&id.file, ancestor));
             }
         }
     }

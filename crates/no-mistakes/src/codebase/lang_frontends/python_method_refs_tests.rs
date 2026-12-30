@@ -179,19 +179,39 @@ fn python_receiver_method_matches_are_certain_only_when_owner_proven() {
 }
 
 #[test]
-fn unread_later_base_preserves_direct_method_owner() {
+fn unread_later_base_can_intercept_direct_and_inherited_methods() {
     let root = fixture_root("python-later-base");
     let facts = python_facts(&root);
-    let target = python_method_target(&facts, &root.join("view.py"), "Base.price").unwrap();
+    let view = root.join("view.py");
+    for (method, expected) in [
+        (
+            "Base.price",
+            vec![("client.py".into(), 5), ("view.py".into(), 8)],
+        ),
+        ("Parent.fee", vec![("client.py".into(), 8)]),
+    ] {
+        let target = python_method_target(&facts, &view, method).unwrap();
+        let calls = python_method_matches(&facts, &target);
+        assert!(calls.certain.is_empty(), "{method}: {calls:?}");
+        assert_eq!(rows(&calls.uncertain, &root), expected, "{method}");
+    }
+    let target = python_method_target(&facts, &view, "Readable.amount").unwrap();
     let calls = python_method_matches(&facts, &target);
-    assert_eq!(
-        rows(&calls.certain, &root),
-        vec![("client.py".into(), 4), ("view.py".into(), 8)]
-    );
-    let target = python_method_target(&facts, &root.join("hooks.py"), "Item.cost").unwrap();
-    let calls = python_method_matches(&facts, &target);
-    assert_eq!(
-        rows(&calls.uncertain, &root),
-        vec![("hooks.py".into(), 15), ("hooks.py".into(), 22)]
-    );
+    assert_eq!(rows(&calls.certain, &root), vec![("client.py".into(), 11)]);
+    assert!(calls.uncertain.is_empty());
+}
+
+#[test]
+fn readable_inherited_hook_intercepts_even_direct_methods() {
+    let root = fixture_root("python-later-base");
+    let facts = python_facts(&root);
+    for method in ["Item.cost", "Direct.cost"] {
+        let target = python_method_target(&facts, &root.join("hooks.py"), method).unwrap();
+        let calls = python_method_matches(&facts, &target);
+        assert!(calls.certain.is_empty(), "{method}: {calls:?}");
+        assert_eq!(
+            rows(&calls.uncertain, &root),
+            vec![("client.py".into(), 14), ("hooks.py".into(), 20)]
+        );
+    }
 }

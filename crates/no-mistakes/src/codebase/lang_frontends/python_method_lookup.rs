@@ -23,22 +23,3 @@ fn intercepted_classes(facts: &LangFactMap) -> BTreeSet<PythonClassId> {
     }
     result
 }
-
-fn first_definer<'a>(
-    facts: &'a LangFactMap,
-    id: &PythonClassId,
-    class: &PythonClass,
-    method: &str,
-    cache: &mut C3Cache,
-) -> Option<(&'a PythonClassId, &'a PythonClass)> {
-    let first = resolve_base_type(
-        facts,
-        &id.file,
-        class.bases.first()?,
-        &mut Vec::new(),
-        cache,
-    )?;
-    let (id, parent) = facts.python_methods.classes.get_key_value(&first)?;
-    (parent.methods.contains(method) && !parent.unknown_methods.contains(method))
-        .then_some((id, parent))
-}

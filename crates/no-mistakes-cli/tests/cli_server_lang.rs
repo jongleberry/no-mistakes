@@ -206,7 +206,7 @@ fn go_interfaces_resolve_package_aliases_before_matching() {
 
 #[test]
 fn controller_routes_keep_methods_mounts_and_http_test_impact() {
-    let root = lang_fixture("controller-routes");
+    let root = controller_fixture("controller-routes");
     let query = |args: &[&str]| {
         let output = run(&[
             args,
@@ -286,7 +286,7 @@ fn controller_routes_keep_methods_mounts_and_http_test_impact() {
 
 #[test]
 fn controller_recovery_selects_each_matching_client() {
-    let root = lang_fixture("controller-recovery");
+    let root = controller_fixture("controller-recovery");
     let query = |args: &[&str]| {
         let output = run(&[
             args,
@@ -377,4 +377,13 @@ fn controller_recovery_selects_each_matching_client() {
             "{controller}"
         );
     }
+}
+
+fn controller_fixture(name: &str) -> PathBuf {
+    no_mistakes::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/server-ast-routes")
+            .join(name)
+            .join("fixture"),
+    )
 }

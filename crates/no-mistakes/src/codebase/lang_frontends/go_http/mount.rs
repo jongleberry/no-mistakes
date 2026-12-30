@@ -30,7 +30,7 @@ pub(super) fn handle_mount(
         return;
     }
     let child = parent.nested(&prefix);
-    let (RouterState::Prefix(full_prefix) | RouterState::PartialGroup(full_prefix)) = &child else {
+    let Some(full_prefix) = child.prefix() else {
         return;
     };
     if sub.kind() == "identifier" {
@@ -38,10 +38,11 @@ pub(super) fn handle_mount(
             return;
         };
         env.insert(sub_name.to_owned(), child.clone());
-        for (route, route_owner) in out.iter_mut().zip(sink.owners.iter_mut()) {
+        for (route, (route_owner, slot)) in out.iter_mut().zip(sink.owners.iter_mut()) {
             if route_owner.as_deref() == Some(sub_name) {
                 route.path = join_route_prefix(full_prefix, &route.path);
                 *route_owner = owner.clone();
+                *slot = child.slot();
             }
         }
         return;
@@ -72,7 +73,7 @@ pub(super) fn handle_mount(
     for mut r in sub_out {
         r.path = join_route_prefix(full_prefix, &r.path);
         out.push(r);
-        sink.owners.push(owner.clone());
+        sink.owners.push((owner.clone(), child.slot()));
     }
 }
 

@@ -137,6 +137,7 @@ fn rust_scope_matrix_preserves_rocket_actix_and_axum_prefixes() {
         ("GET", "/actix-local/items"),
         ("GET", "/parent/root"),
         ("GET", "/glob/users"),
+        ("GET", "/grouped/list"),
         ("GET", "/actix-use/ext"),
         ("GET", "/actix-qual/items"),
         ("GET", "/api/top"),

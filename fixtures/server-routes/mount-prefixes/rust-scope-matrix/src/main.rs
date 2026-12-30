@@ -141,3 +141,16 @@ fn from_glob() -> Router {
     use helpers::*;
     Router::new().nest("/glob", users())
 }
+
+mod handlers {
+    #[rocket::get("/list")]
+    pub fn list() {}
+}
+
+mod grouped {
+    use crate::handlers::{self};
+
+    pub fn mount() {
+        rocket::build().mount("/grouped", routes![handlers::list]);
+    }
+}

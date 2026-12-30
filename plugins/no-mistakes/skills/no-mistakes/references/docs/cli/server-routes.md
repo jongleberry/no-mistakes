@@ -7,6 +7,30 @@ forms, Symfony, Rust, ASP.NET, Spring Java/Kotlin, Phoenix verb literals and
 (`app/routes/users.$id.tsx` → `/users/:id`). Remix is not a Playwright
 frontend app: this index does not change Next.js coverage or fetches.
 
+FastAPI `APIRouter` and `include_router`, Gin and Echo group helpers, Actix
+scopes, Axum nesting and Rocket `mount` calls contribute one row per known
+mounted path. A Go helper can take multiple routers. Each route uses its
+receiver's argument, including groups derived from that parameter and
+forwarded to another helper in the same file, package or an explicitly
+imported package.
+
+When a known router or handler has an unreadable mount prefix, the report
+warns and keeps its unmounted path alongside any readable mounts. FastAPI
+uses `fastapi-route-unresolved`. A Go route whose parameter cannot be
+identified also keeps its raw path with a warning.
+
+Rocket recognizes `routes![...]` and builder chains starting with
+`rocket::build()` or `rocket::custom()`. An unreadable route list on a
+recognized mount produces a warning. It cannot identify which handlers to
+keep unmounted, so a handler mounted elsewhere may appear only at the known
+path. A variable receiver and variable route list alone do not identify a
+Rocket mount. Handlers with no visible mount keep their original paths.
+
+Check the warning location before using a raw route as an endpoint. For
+Go, match the argument at the receiver parameter's position. For Rust,
+check the module and block imports, including `use crate::handlers::{self}`,
+and disambiguate competing globs with an explicit import.
+
 A destructured router from a fixed awaited import keeps its Express mount
 prefix. For example, `const { default: child } = await import("./items")`
 can supply the router to `app.use("/api", child)`.

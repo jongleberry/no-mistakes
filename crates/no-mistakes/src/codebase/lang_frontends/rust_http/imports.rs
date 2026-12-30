@@ -117,6 +117,8 @@ pub(super) fn collect_use_aliases(tree: &UseTree, prefix: &mut Vec<String>, out:
                 let mut full = prefix.clone();
                 full.push(n.ident.to_string());
                 out.names.insert(n.ident.to_string(), full);
+            } else if let Some(module) = prefix.last() {
+                out.names.insert(module.clone(), prefix.clone());
             }
         }
         UseTree::Rename(r) => {

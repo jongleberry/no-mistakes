@@ -39,8 +39,10 @@ pub(super) fn handle_call(
             } else {
                 eval_receiver(recv, source, env)
             };
-            if let (RouterState::Prefix(base), Some(raw), Some(h)) = (
-                receiver,
+            if let (Some(base), Some(raw), Some(h)) = (
+                receiver
+                    .prefix()
+                    .filter(|_| matches!(receiver.concrete(), RouterState::Prefix(_))),
                 args.first().and_then(|a| string_literal(*a, source)),
                 args.get(1).and_then(|a| handler_name(*a, source)),
             ) {
@@ -48,12 +50,12 @@ pub(super) fn handle_call(
                     let implicit_head = method == "GET";
                     out.push(NativeRouteFact {
                         method,
-                        path: join_if(&base, &pat),
+                        path: join_if(base, &pat),
                         handler: h,
                         line: node.start_position().row + 1,
                         implicit_head,
                     });
-                    sink.owners.push(owner);
+                    sink.owners.push((owner, receiver.slot()));
                 }
             }
             return;
@@ -64,26 +66,32 @@ pub(super) fn handle_call(
                 args.first().and_then(|a| string_literal(*a, source)),
                 args.get(1).and_then(|a| handler_name(*a, source)),
             ) {
-                let accept_empty = matches!(&state, RouterState::Prefix(base) if !base.is_empty());
-                let (RouterState::Prefix(base) | RouterState::PartialGroup(base)) = state else {
+                let Some(base) = state.prefix() else {
                     return;
                 };
+                let accept_empty =
+                    matches!(state.concrete(), RouterState::Prefix(p) if !p.is_empty());
                 if raw.starts_with('/') || (accept_empty && raw.is_empty()) {
                     out.push(NativeRouteFact {
                         method: method.to_string(),
-                        path: join_if(&base, &raw),
+                        path: join_if(base, &raw),
                         handler: h,
                         line: node.start_position().row + 1,
                         implicit_head: false,
                     });
-                    sink.owners.push(owner);
+                    sink.owners.push((owner, state.slot()));
+                    if matches!(state, RouterState::UnknownParameter) {
+                        sink.gaps.push(node.start_position().row + 1);
+                    }
                 }
             }
             return;
         }
         if field == "Route" && depth < 4 {
             if let (
-                parent @ (RouterState::Prefix(_) | RouterState::PartialGroup(_)),
+                parent @ (RouterState::Prefix(_)
+                | RouterState::PartialGroup(_)
+                | RouterState::Parameter(..)),
                 Some(prefix),
                 Some(cb),
             ) = (
@@ -108,8 +116,7 @@ pub(super) fn handle_call(
                             sink,
                             &mut nested,
                         );
-                        sink.owners = prev;
-                        sink.owners.resize(out.len() + nested.len(), owner);
+                        sink.restore_owners(prev, owner);
                         out.extend(nested);
                     }
                 }
@@ -121,12 +128,15 @@ pub(super) fn handle_call(
             return;
         }
     }
+    let states: Vec<_> = args
+        .iter()
+        .map(|arg| eval_receiver(*arg, source, env))
+        .collect();
     if depth == 0 {
         super::link::record_call(
             func,
-            &args,
+            &states,
             source,
-            helpers,
             env,
             node.start_position().row + 1,
             sink,
@@ -135,44 +145,45 @@ pub(super) fn handle_call(
     if depth >= 4 || func.kind() != "identifier" {
         return;
     }
-    if let Some(helper) = source.get(func.byte_range()).and_then(|n| helpers.get(n)) {
-        if !helper.param_name.is_empty() {
-            if let Some(state @ (RouterState::Prefix(_) | RouterState::PartialGroup(_))) = args
-                .get(helper.param_index)
-                .map(|a| eval_receiver(*a, source, env))
-            {
-                let name = &source[func.byte_range()];
-                if sink.caller.as_deref() == Some(name) || !sink.active.insert(name.to_owned()) {
-                    return;
-                }
-                sink.mounted.insert(name.to_owned());
-                let mut sub_env = HashMap::new();
-                sub_env.insert(helper.param_name.clone(), state);
-                let mut nested = Vec::new();
-                let prev = std::mem::take(&mut sink.owners);
-                visit_node(
-                    helper.body,
-                    source,
-                    helpers,
-                    &mut sub_env,
-                    depth + 1,
-                    sink,
-                    &mut nested,
-                );
-                sink.owners = prev;
-                sink.active.remove(name);
-                sink.owners.resize(out.len() + nested.len(), None);
-                out.extend(nested);
-            }
-        }
+    let name = &source[func.byte_range()];
+    let Some(helper) = helpers.get(name) else {
+        return;
+    };
+    let mut sub_env = helper.bind(&states);
+    if !sub_env
+        .values()
+        .any(|s| s.prefix().is_some() || matches!(s, RouterState::Bound(_)))
+        || sink.caller.as_deref() == Some(name)
+        || !sink.active.insert(name.to_owned())
+    {
+        return;
     }
+    sink.mounted.insert(name.to_owned());
+    let mut nested = Vec::new();
+    let prev = std::mem::take(&mut sink.owners);
+    visit_node(
+        helper.body,
+        source,
+        helpers,
+        &mut sub_env,
+        depth + 1,
+        sink,
+        &mut nested,
+    );
+    sink.restore_owners(prev, None);
+    sink.active.remove(name);
+    out.extend(nested);
 }
 
 pub(super) use super::mount::join_if;
 
 fn call_args(node: Node<'_>) -> Vec<Node<'_>> {
     node.child_by_field_name("arguments")
-        .map(|args| args.named_children(&mut args.walk()).collect())
+        .map(|args| {
+            args.named_children(&mut args.walk())
+                .filter(|n| n.kind() != "comment")
+                .collect()
+        })
         .unwrap_or_default()
 }
 

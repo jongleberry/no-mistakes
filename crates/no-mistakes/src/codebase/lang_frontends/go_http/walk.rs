@@ -5,10 +5,12 @@ use crate::codebase::lang_frontends::http_evidence::NativeRouteFact;
 use std::collections::{HashMap, HashSet};
 use tree_sitter::{Node, Tree};
 
+#[derive(Default)]
 pub(super) struct WalkSink {
     pub(super) active: HashSet<String>,
     pub(super) mounted: HashSet<String>,
-    pub(super) owners: Vec<Option<String>>,
+    pub(super) owners: Vec<(Option<String>, Option<usize>)>,
+    pub(super) gaps: Vec<usize>,
     pub(super) calls: Vec<GoHelperCall>,
     pub(super) caller: Option<String>,
 }
@@ -23,13 +25,7 @@ pub(super) fn extract_with_summary(
     let mut summary = GoFileHttpSummary::default();
     populate_file_meta(tree, source, &mut summary);
     let mut out = Vec::new();
-    let mut sink = WalkSink {
-        active: HashSet::new(),
-        mounted: HashSet::new(),
-        owners: Vec::new(),
-        calls: Vec::new(),
-        caller: None,
-    };
+    let mut sink = WalkSink::default();
     let mut top_env = HashMap::new();
     let mut cursor = root.walk();
     let top_nodes: Vec<_> = root.named_children(&mut cursor).collect();
@@ -47,8 +43,8 @@ pub(super) fn extract_with_summary(
                 sink.caller = name.filter(|n| helpers.contains_key(*n)).map(str::to_owned);
                 visit_node(body, source, &helpers, &mut env, 0, &mut sink, &mut routes);
                 sink.caller = None;
-                sink.owners = prev_owners;
-                groups.push((name, routes));
+                let owners = std::mem::replace(&mut sink.owners, prev_owners);
+                groups.push((name, routes, owners));
             }
         } else {
             visit_node(
@@ -62,12 +58,12 @@ pub(super) fn extract_with_summary(
             );
         }
     }
-    for (name, routes) in groups {
+    for (name, routes, owners) in groups {
         let locally_mounted = name.is_some_and(|n| sink.mounted.contains(n));
         if let Some(n) = name.filter(|n| helpers.contains_key(*n)) {
             summary.helpers.push(GoExportedHelper {
                 name: n.to_owned(),
-                routes: routes.clone(),
+                routes: parameter_routes(&routes, owners),
                 locally_mounted,
             });
         }
@@ -75,6 +71,7 @@ pub(super) fn extract_with_summary(
             out.extend(routes);
         }
     }
+    summary.gaps = sink.gaps;
     summary.calls = sink.calls;
     (out, summary)
 }
@@ -114,20 +111,12 @@ fn visit_node_scoped(
                 node.child_by_field_name("left"),
                 node.child_by_field_name("right"),
             ) {
-                if let (Some(lhs), Some(rhs)) = (left.named_child(0), right.named_child(0)) {
-                    if lhs.kind() == "identifier" {
-                        let state = eval_receiver(rhs, source, env);
-                        if let Some(name) = source.get(lhs.byte_range()) {
-                            let binding = super::constructors::router_owner(rhs, source, env)
-                                .filter(|owner| *owner != name && rhs.kind() != "identifier")
-                                .filter(|_| matches!(state, RouterState::Prefix(_)))
-                                .map_or(state, |owner| RouterState::Inline(owner.to_owned()));
-                            if node.kind() == "short_var_declaration" {
-                                locals.insert(name.to_string());
-                            }
-                            env.insert(name.to_string(), binding);
-                        }
+                let bindings = assignment_bindings(left, right, source, env);
+                for (name, binding) in bindings {
+                    if node.kind() == "short_var_declaration" {
+                        locals.insert(name.clone());
                     }
+                    env.insert(name, binding);
                 }
             }
         }

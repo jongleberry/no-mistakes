@@ -6,50 +6,67 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 type HelperKey = (PathBuf, String);
-type Edge = (Option<HelperKey>, String, bool, usize);
+type Incoming<'a> = BTreeMap<HelperKey, Vec<(&'a Path, &'a GoHelperCall)>>;
+type Gaps = Vec<(PathBuf, usize, String)>;
 
 include!("link_target.rs");
 
 fn collect_prefixes(
     node: &HelperKey,
-    incoming: &BTreeMap<HelperKey, Vec<Edge>>,
-    unreadable: &BTreeSet<HelperKey>,
-    seen: &mut BTreeSet<HelperKey>,
-    gaps: &mut Vec<(PathBuf, usize, String)>,
+    slot: usize,
+    incoming: &Incoming<'_>,
+    seen: &mut BTreeSet<(HelperKey, usize)>,
+    gaps: &mut Gaps,
 ) -> (BTreeSet<String>, bool) {
-    let mut keep_raw = unreadable.contains(node);
-    let Some(edges) = incoming.get(node) else {
-        return (BTreeSet::new(), keep_raw);
-    };
+    let mut keep_raw = false;
     let mut out = BTreeSet::new();
-    for (caller_opt, seg, local, line) in edges {
-        // The walker already expanded direct local mounts into the caller's routes.
-        if *local && seen.len() == 1 && caller_opt.as_ref() != Some(node) {
-            continue;
-        }
-        let Some(caller_key) = caller_opt else {
-            out.insert(seg.clone());
+    for &(caller, call) in incoming.get(node).into_iter().flatten() {
+        let arg = super::env::argument(&call.arguments, slot);
+        let Some(seg) = arg
+            .prefix()
+            .filter(|_| !matches!(arg, RouterState::UnknownParameter))
+        else {
+            keep_raw = true;
+            let message = format!(
+                "Cannot resolve Go router group prefix passed to {} at argument {} on line {}. Mounted route prefixes may be missing.",
+                call.callee_name, slot + 1, call.line
+            );
+            gaps.push((caller.to_owned(), call.line, message));
             continue;
         };
-        if seen.len() > 8 || !seen.insert(caller_key.clone()) {
+        let upstream = call
+            .caller_helper
+            .as_ref()
+            .zip(arg.slot())
+            .map(|(name, index)| ((caller.to_owned(), name.clone()), index));
+        // Direct local mounts are already expanded by the walker. Preserve these
+        // edges for downstream calls, where the caller's slot may change.
+        if caller == node.0
+            && seen.len() == 1
+            && !upstream.as_ref().is_some_and(|key| seen.contains(key))
+        {
+            continue;
+        }
+        let Some(key) = upstream else {
+            out.insert(seg.to_owned());
+            continue;
+        };
+        if seen.len() > 8 || !seen.insert(key.clone()) {
+            let (_, name) = &key.0;
             let message = format!(
-                "Cannot resolve cyclic or deep Go router helper chain through {}. Keeping the unmounted route.",
-                caller_key.1
+                "Cannot resolve cyclic or deep Go router helper chain through {name}. Keeping the unmounted route."
             );
-            gaps.push((caller_key.0.clone(), *line, message));
+            gaps.push((caller.to_owned(), call.line, message));
             keep_raw = true;
             continue;
         }
-        let (outer, caller_unreadable) =
-            collect_prefixes(caller_key, incoming, unreadable, seen, gaps);
-        seen.remove(caller_key);
-        keep_raw |= caller_unreadable;
-        if outer.is_empty() && !caller_unreadable {
-            out.insert(seg.clone());
+        let (outer, unreadable) = collect_prefixes(&key.0, key.1, incoming, seen, gaps);
+        seen.remove(&key);
+        keep_raw |= unreadable;
+        if outer.is_empty() && !unreadable {
+            out.insert(seg.to_owned());
         } else {
-            for p in outer {
-                out.insert(join_route_prefix(&p, seg));
-            }
+            out.extend(outer.iter().map(|p| join_route_prefix(p, seg)));
         }
     }
     (out, keep_raw)
@@ -59,7 +76,10 @@ pub(crate) fn link_cross_file(
     facts: &mut LangFactMap,
     summaries: BTreeMap<PathBuf, GoFileHttpSummary>,
 ) {
-    if !summaries.values().any(|s| !s.calls.is_empty()) {
+    if !summaries
+        .values()
+        .any(|s| !s.calls.is_empty() || !s.gaps.is_empty())
+    {
         return;
     }
     let mut by_dir_pkg = HashMap::new();
@@ -74,8 +94,7 @@ pub(crate) fn link_cross_file(
             );
         }
     }
-    let mut incoming: BTreeMap<HelperKey, Vec<Edge>> = BTreeMap::new();
-    let mut unreadable: BTreeSet<HelperKey> = BTreeSet::new();
+    let mut incoming = Incoming::new();
     let mut gaps = Vec::new();
     for (caller, sum) in &summaries {
         if caller
@@ -85,34 +104,20 @@ pub(crate) fn link_cross_file(
         {
             continue;
         }
+        gaps.extend(sum.gaps.iter().map(|line| {
+            (
+                caller.clone(),
+                *line,
+                "Cannot determine Go router parameter. Keeping the unmounted route.".to_owned(),
+            )
+        }));
         for call in &sum.calls {
             let target = resolve_target(caller, call, &summaries, &by_dir_pkg, facts);
-            match (&call.prefix, target) {
-                (GoCallPrefix::Unreadable, Some(target_key)) => {
-                    unreadable.insert(target_key);
-                    gaps.push((
-                        caller.clone(),
-                        call.line,
-                        format!(
-                            "Cannot resolve Go router group prefix passed to {} on line {}. Mounted route prefixes may be missing.",
-                            call.callee_name, call.line
-                        ),
-                    ));
-                }
-                (GoCallPrefix::Known(seg), Some(target_key)) => {
-                    let local = target_key.0 == *caller;
-                    let caller_key = call
-                        .caller_helper
-                        .as_ref()
-                        .map(|h| (caller.clone(), h.clone()));
-                    incoming.entry(target_key).or_default().push((
-                        caller_key,
-                        seg.clone(),
-                        local,
-                        call.line,
-                    ));
-                }
-                (prefix, None) if should_warn_unresolved_go(call, prefix, sum, facts) => {
+            match target {
+                Some(key) => incoming.entry(key).or_default().push((caller, call)),
+                None if !call.arguments.is_empty()
+                    && should_warn_unresolved_go(call, sum, facts) =>
+                {
                     let name = match &call.callee_pkg {
                         Some(pkg) => format!("{pkg}.{}", call.callee_name),
                         None => call.callee_name.clone(),
@@ -130,48 +135,46 @@ pub(crate) fn link_cross_file(
             }
         }
     }
-    if incoming.is_empty() && unreadable.is_empty() && gaps.is_empty() {
+    if incoming.is_empty() && gaps.is_empty() {
         return;
     }
-    apply_links(facts, &summaries, &incoming, &unreadable, gaps);
+    apply_links(facts, &summaries, &incoming, gaps);
 }
 
 fn apply_links(
     facts: &mut LangFactMap,
     summaries: &BTreeMap<PathBuf, GoFileHttpSummary>,
-    incoming: &BTreeMap<HelperKey, Vec<Edge>>,
-    unreadable: &BTreeSet<HelperKey>,
+    incoming: &Incoming<'_>,
     mut gaps: Vec<(PathBuf, usize, String)>,
 ) {
     for (path, sum) in summaries {
         let mut replacements = Vec::new();
         let mut additions = Vec::new();
         for helper in &sum.helpers {
-            if helper.routes.is_empty() {
-                continue;
-            }
             let key = (path.clone(), helper.name.clone());
-            let mut seen = BTreeSet::from([key.clone()]);
-            let (prefixes, keep_raw) =
-                collect_prefixes(&key, incoming, unreadable, &mut seen, &mut gaps);
-            if prefixes.is_empty() && !keep_raw {
-                continue;
-            }
-            for raw in &helper.routes {
-                let mut mounted: Vec<_> = prefixes
-                    .iter()
-                    .map(|p| NativeRouteFact {
-                        path: join_route_prefix(p, &raw.path),
-                        ..raw.clone()
-                    })
-                    .collect();
-                if keep_raw {
-                    mounted.push(raw.clone());
+            for (&slot, routes) in &helper.routes {
+                let mut seen = BTreeSet::from([(key.clone(), slot)]);
+                let (prefixes, keep_raw) =
+                    collect_prefixes(&key, slot, incoming, &mut seen, &mut gaps);
+                if prefixes.is_empty() && !keep_raw {
+                    continue;
                 }
-                if helper.locally_mounted {
-                    additions.extend(mounted);
-                } else {
-                    replacements.push((raw.clone(), mounted));
+                for raw in routes {
+                    let mut mounted: Vec<_> = prefixes
+                        .iter()
+                        .map(|p| NativeRouteFact {
+                            path: join_route_prefix(p, &raw.path),
+                            ..raw.clone()
+                        })
+                        .collect();
+                    if keep_raw {
+                        mounted.push(raw.clone());
+                    }
+                    if helper.locally_mounted {
+                        additions.extend(mounted);
+                    } else {
+                        replacements.push((raw.clone(), mounted));
+                    }
                 }
             }
         }

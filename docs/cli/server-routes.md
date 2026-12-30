@@ -18,18 +18,24 @@ or `fields.get("color")` has no handler and contributes no endpoint.
 Both `app.get("/colors", list)` and `app.route("/colors").get(list)`
 register a GET route.
 
-For FastAPI `APIRouter`/`include_router`, Echo and Gin group helpers passed
-across files in the same package or through an explicit import, and Rocket
-`mount("/v1", routes![mod::handler])`, routes with statically known mounts
-appear under each full mounted path (one row per mount). When a mount prefix
-or target cannot be determined statically (such as a computed prefix or an
-unfollowed router pass), the report keeps the unmounted path (including when
-another mount of the same router is readable) and emits a warning diagnostic.
-For Rocket, mount warnings are emitted when the call is recognizable as a
-Rocket mount via `routes![...]` or a `rocket::build()` / `rocket::custom()`
-chain; `.mount(prefix, var)` on an opaque variable receiver with a variable
-route list is not treated as a Rocket mount. Routers and handlers with no
-visible mount keep their unmounted paths without a warning.
+FastAPI `APIRouter` and `include_router`, Gin and Echo group helpers, Actix
+scopes, Axum nesting and Rocket `mount` calls contribute one row per known
+mounted path. A Go helper can take multiple routers. Each route uses its
+receiver's argument, including groups derived from that parameter and
+forwarded to another helper in the same file, package or an explicitly
+imported package.
+
+When a known router or handler has an unreadable mount prefix, the report
+warns and keeps its unmounted path alongside any readable mounts. FastAPI
+uses `fastapi-route-unresolved`. A Go route whose parameter cannot be
+identified also keeps its raw path with a warning.
+
+Rocket recognizes `routes![...]` and builder chains starting with
+`rocket::build()` or `rocket::custom()`. An unreadable route list on a
+recognized mount produces a warning. It cannot identify which handlers to
+keep unmounted, so a handler mounted elsewhere may appear only at the known
+path. A variable receiver and variable route list alone do not identify a
+Rocket mount. Handlers with no visible mount keep their original paths.
 
 Express handlers keep their paths after `use`, `enable`, `disable`, two-argument
 `set`, `engine`, `param` or a route registration such as `all`. Both

@@ -3,25 +3,19 @@ use crate::codebase::lang_frontends::http_evidence::NativeRouteFact;
 use std::collections::HashMap;
 use tree_sitter::{Node, Tree};
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) enum GoCallPrefix {
-    Known(String),
-    Unreadable,
-}
-
 #[derive(Clone, Debug)]
 pub(super) struct GoHelperCall {
     pub(super) caller_helper: Option<String>,
     pub(super) callee_pkg: Option<String>,
     pub(super) callee_name: String,
     pub(super) line: usize,
-    pub(super) prefix: GoCallPrefix,
+    pub(super) arguments: Vec<RouterState>,
 }
 
 #[derive(Clone, Debug)]
 pub(super) struct GoExportedHelper {
     pub(super) name: String,
-    pub(super) routes: Vec<NativeRouteFact>,
+    pub(super) routes: std::collections::BTreeMap<usize, Vec<NativeRouteFact>>,
     pub(super) locally_mounted: bool,
 }
 
@@ -31,11 +25,12 @@ pub(crate) struct GoFileHttpSummary {
     pub(super) imports: HashMap<String, String>,
     pub(super) helpers: Vec<GoExportedHelper>,
     pub(super) calls: Vec<GoHelperCall>,
+    pub(super) gaps: Vec<usize>,
 }
 
 impl GoFileHttpSummary {
     pub(crate) fn is_empty(&self) -> bool {
-        self.helpers.is_empty() && self.calls.is_empty()
+        self.helpers.is_empty() && self.calls.is_empty() && self.gaps.is_empty()
     }
 }
 
@@ -84,13 +79,15 @@ fn collect_imports(node: Node<'_>, source: &str, out: &mut HashMap<String, Strin
 
 pub(super) fn record_call(
     func: Node<'_>,
-    args: &[Node<'_>],
+    args: &[RouterState],
     source: &str,
-    helpers: &HashMap<String, super::env::GoHelper<'_>>,
     env: &HashMap<String, RouterState>,
     line: usize,
     sink: &mut super::walk::WalkSink,
 ) {
+    if args.is_empty() {
+        return;
+    }
     let (callee_pkg, callee_name) = match func.kind() {
         "identifier" => {
             let name = source.get(func.byte_range()).unwrap_or("");
@@ -111,6 +108,7 @@ pub(super) fn record_call(
                     eval_receiver(op, source, env),
                     RouterState::Prefix(_)
                         | RouterState::PartialGroup(_)
+                        | RouterState::Parameter(..)
                         | RouterState::Inline(_)
                         | RouterState::Tainted
                 )
@@ -127,30 +125,24 @@ pub(super) fn record_call(
         }
         _ => return,
     };
-    let local = helpers.get(&callee_name).filter(|_| callee_pkg.is_none());
-    for (index, arg) in args.iter().enumerate() {
-        if local.is_some_and(|h| h.param_index != index) {
-            continue;
-        }
-        let prefix = match eval_receiver(*arg, source, env) {
-            RouterState::Prefix(p) | RouterState::PartialGroup(p) => GoCallPrefix::Known(p),
-            RouterState::Tainted => GoCallPrefix::Unreadable,
-            _ => continue,
-        };
-        sink.calls.push(GoHelperCall {
-            caller_helper: sink.caller.clone(),
-            callee_pkg,
-            callee_name,
-            line,
-            prefix,
-        });
-        break;
-    }
+    // Even an entirely opaque argument list can target a typed router helper
+    // in another file. Only a resolved helper can turn that into a warning.
+    let arguments = if args.iter().all(|a| matches!(a, RouterState::NotRouter)) {
+        Vec::new()
+    } else {
+        args.to_vec()
+    };
+    sink.calls.push(GoHelperCall {
+        caller_helper: sink.caller.clone(),
+        callee_pkg,
+        callee_name,
+        line,
+        arguments,
+    });
 }
 
 fn should_warn_unresolved_go(
     call: &GoHelperCall,
-    prefix: &GoCallPrefix,
     caller_sum: &GoFileHttpSummary,
     facts: &crate::codebase::lang_frontends::facts::LangFactMap,
 ) -> bool {
@@ -183,8 +175,10 @@ fn should_warn_unresolved_go(
     ) {
         return false;
     }
-    matches!(prefix, GoCallPrefix::Unreadable)
-        || matches!(prefix, GoCallPrefix::Known(seg) if !seg.is_empty())
+    call.arguments.iter().any(|arg| {
+        matches!(arg, RouterState::Tainted | RouterState::UnknownParameter)
+            || arg.prefix().is_some_and(|seg| !seg.is_empty())
+    })
 }
 
 include!("link_resolve.rs");

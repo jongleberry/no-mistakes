@@ -255,8 +255,9 @@ Key flags:
     affected suite or enable `unaccountedChangedFilesFallback`.
   - `typescript-config-unaccounted` covers JavaScript, TypeScript, and
     all-framework plans when no test accounts for a catalog config, including
-    inherited files such as `tsconfig.base`. Outside the catalog, deletions match
-    `tsconfig.json`, `jsconfig.json`, `tsconfig.*.json`, or `jsconfig.*.json`.
+    inherited files such as `tsconfig.base`. Outside the catalog, existing and
+    deleted files named `tsconfig.json`, `jsconfig.json`, `tsconfig.*.json`, or
+    `jsconfig.*.json` are covered too.
     Other deleted `.json` files need a `compilerOptions`, `typeAcquisition`, or
     `watchOptions` object or a nonempty `references` array with a string `path`
     in every entry in the diff or base revision. Inheritance alone does not

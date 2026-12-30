@@ -141,3 +141,7 @@ impl GraphFiles {
         universe
     }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "skipped_state_universe_tests.rs"]
+mod linked_admission;

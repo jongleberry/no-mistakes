@@ -495,6 +495,3 @@ fn prepared_import_membership_rejects_misses_without_a_canonical_scan() {
     assert!(tiers.ordinary.canonical_visible.cache.get().is_none());
     assert!(tiers.candidates.canonical_visible.cache.get().is_none());
 }
-
-#[path = "skipped_state_universe.rs"]
-mod linked_admission;

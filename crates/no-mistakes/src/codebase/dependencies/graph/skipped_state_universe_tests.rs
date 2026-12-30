@@ -1,4 +1,4 @@
-use super::super::GraphFiles;
+use super::GraphFiles;
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::ts_resolver::VisiblePathLookup;
 use std::path::Path;

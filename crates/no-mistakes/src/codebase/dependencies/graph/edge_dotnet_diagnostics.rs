@@ -1,5 +1,5 @@
 impl DepGraph {
-    pub(crate) fn dotnet_project_diagnostics(
+    pub fn dotnet_project_diagnostics(
         &self,
     ) -> &[crate::codebase::dotnet::DotnetSolutionDiagnostic] {
         &self.dotnet_project_diagnostics

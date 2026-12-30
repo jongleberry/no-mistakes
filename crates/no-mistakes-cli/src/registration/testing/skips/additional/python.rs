@@ -17,37 +17,60 @@ mod suite_marks;
 mod tokens;
 use ruff_python_ast::{Expr, ModModule, Stmt, StmtFunctionDef};
 use ruff_text_size::Ranged;
+use std::cell::OnceCell;
 use std::collections::BTreeMap;
 
 struct Reader<'a> {
     index: &'a Index,
     package: &'a str,
     source: &'a str,
-    tokens: tokens::Tokens,
-    starts: Vec<usize>,
+    tokens: OnceCell<tokens::Tokens>,
+    starts: OnceCell<Vec<usize>>,
     imports: BTreeMap<String, String>,
     cases: Cases,
+    collect_bodies: bool,
     guarded: bool,
     unittest: bool,
     in_function: bool,
 }
 
 impl<'a> Reader<'a> {
-    fn new(source: &'a str, index: &'a Index, path: &std::path::Path) -> Self {
+    fn new(
+        source: &'a str,
+        index: &'a Index,
+        path: &std::path::Path,
+        collect_bodies: bool,
+    ) -> Self {
+        Self::with_package(source, index, index.package(path), collect_bodies)
+    }
+
+    fn with_package(
+        source: &'a str,
+        index: &'a Index,
+        package: &'a str,
+        collect_bodies: bool,
+    ) -> Self {
         Self {
             index,
-            package: index.package(path),
+            package,
             source,
-            tokens: tokens::Tokens::new(source),
-            starts: std::iter::once(0)
-                .chain(source.match_indices('\n').map(|(i, _)| i + 1))
-                .collect(),
+            tokens: OnceCell::new(),
+            starts: OnceCell::new(),
             imports: BTreeMap::new(),
             cases: Cases::default(),
+            collect_bodies,
             guarded: false,
             unittest: false,
             in_function: false,
         }
+    }
+
+    fn starts(&self) -> &[usize] {
+        self.starts.get_or_init(|| {
+            std::iter::once(0)
+                .chain(self.source.match_indices('\n').map(|(i, _)| i + 1))
+                .collect()
+        })
     }
 }
 pub(super) fn collect(
@@ -55,11 +78,12 @@ pub(super) fn collect(
     source: &str,
     index: &Index,
     path: &std::path::Path,
-) -> Vec<(PathBuf, Cases)> {
+    collect_bodies: bool,
+) -> (Vec<(PathBuf, Cases)>, usize) {
     if imports::excluded(&module.body) == Some(true) {
-        return Vec::new();
+        return (Vec::new(), 0);
     }
-    let mut reader = Reader::new(source, index, path);
+    let mut reader = Reader::new(source, index, path, collect_bodies);
     // A module mark also applies to tests defined before the assignment.
     let parametrized = reader.suite_marks(&module.body);
     let globals = std::mem::take(&mut reader.imports);
@@ -87,32 +111,14 @@ pub(super) fn collect(
             _ => {}
         }
     }
+    let lexed = classes.lexed + usize::from(reader.tokens.get().is_some());
     classes.output.push((path.to_owned(), reader.cases));
-    classes.output
-}
-
-impl Cases {
-    fn deduplicate(&mut self) {
-        // Multiple selected subclasses can run the very same source declaration.
-        let mut bodies = BTreeMap::new();
-        for mut body in std::mem::take(&mut self.bodies) {
-            let classes = std::mem::take(&mut body.collecting_classes);
-            bodies
-                .entry(body.line)
-                .or_insert(body)
-                .collecting_classes
-                .extend(classes);
-        }
-        self.bodies = bodies.into_values().collect();
-        let mut skips = std::collections::BTreeSet::new();
-        self.skips
-            .retain(|(line, _, message)| skips.insert((*line, message.clone())));
-    }
+    (classes.output, lexed)
 }
 
 impl Reader<'_> {
     fn line(&self, node: &impl Ranged) -> usize {
-        self.starts
+        self.starts()
             .partition_point(|i| *i <= node.start().to_usize())
     }
 
@@ -142,11 +148,10 @@ impl Reader<'_> {
             params |= self.mark(&d.expression, false);
         }
         self.visit_calls(f, globals);
-        if params {
+        if !self.collect_bodies || params {
             return;
         }
-        let mut body_bounds: Option<(u32, u32)> = None;
-        let body = f
+        let statements: Vec<_> = f
             .body
             .iter()
             .enumerate()
@@ -154,17 +159,18 @@ impl Reader<'_> {
                 !matches!(s, Stmt::Pass(_))
                     && !(*i == 0 && matches!(s,Stmt::Expr(e) if e.value.is_string_literal_expr()))
             })
-            .map(|(_, s)| {
-                let (start, end) = (s.start().to_u32(), s.end().to_u32());
-                body_bounds =
-                    Some(body_bounds.map_or((start, end), |(a, b)| (a.min(start), b.max(end))));
-                self.tokens.statement(s, self.source)
-            })
-            .collect::<Vec<_>>();
-        if !body.is_empty() {
+            .map(|(_, s)| s)
+            .collect();
+        if let (Some(first), Some(last)) = (statements.first(), statements.last()) {
+            let body_start = first.start().to_u32();
+            let body_end = last.end().to_u32();
+            let tokens = self.tokens.get_or_init(|| tokens::Tokens::new(self.source));
+            let body = statements
+                .into_iter()
+                .map(|s| tokens.statement(s, self.source))
+                .collect();
             let line = self.line(&f.name);
             let (outer_start, outer_end) = (f.start().to_u32(), f.end().to_u32());
-            let (body_start, body_end) = body_bounds.unwrap_or((outer_start, outer_end));
             let span = no_mistakes_rules_testing::test_no_duplicate_bodies::TestSpan {
                 outer_start,
                 outer_end,
@@ -173,7 +179,7 @@ impl Reader<'_> {
             };
             let mut test = native::statement_body(
                 line,
-                f.name.start().to_usize() - self.starts[line - 1] + 1,
+                f.name.start().to_usize() - self.starts()[line - 1] + 1,
                 span,
                 f.name.to_string(),
                 body,
@@ -186,3 +192,6 @@ impl Reader<'_> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

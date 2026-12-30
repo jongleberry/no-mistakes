@@ -6,7 +6,7 @@ pub(crate) use check::project_failures;
 mod csharp;
 mod csharp_attributes;
 mod csharp_declarations;
-pub(crate) mod csharp_exports;
+pub mod csharp_exports;
 mod csharp_exports_helpers;
 mod csharp_exports_scope;
 mod csharp_exports_walk;
@@ -29,10 +29,11 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 pub(crate) use central_packages::central_package_imports;
+pub(crate) use config::configured_projects;
 pub use config::MALFORMED_SLNX_PREFIX;
 pub(crate) use config::{
-    configured_projects, configured_projects_with_diagnostics, is_dotnet_lockfile,
-    is_solution_path, parse_solution_projects_for_path,
+    configured_projects_with_diagnostics, is_dotnet_lockfile, is_solution_path,
+    parse_solution_projects_for_path,
 };
 use csharp::parse_csharp_file_with_sources;
 pub(crate) use dependency_diff::{
@@ -43,13 +44,14 @@ pub(crate) use msbuild_paths::resolve_msbuild_path;
 use project::parse_project;
 use project_index::project_index;
 pub(crate) use project_index::{configured_source_files, ProjectOwner};
+pub(crate) use types::DotnetConfiguredProjects;
 pub use types::SCENARIO_BLOCKER;
-pub(crate) use types::{
-    DirectoryBuildPath, DotnetConfigProject, DotnetConfiguredProjects, DotnetFactMap,
-    DotnetFileFacts, DotnetProjectFacts, DotnetSolutionDiagnostic,
+pub use types::{
+    DirectoryBuildPath, DotnetConfigProject, DotnetFactMap, DotnetFileFacts, DotnetProjectFacts,
+    DotnetSolutionDiagnostic,
 };
 
-pub(crate) fn collect_dotnet_facts_with_sources(
+pub fn collect_dotnet_facts_with_sources(
     root: &Path,
     all_files: &[PathBuf],
     projects: &[DotnetConfigProject],

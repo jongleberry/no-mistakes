@@ -30,7 +30,7 @@ pub struct GraphEdgeJson {
 pub fn run(args: GraphArgs) -> Result<ExitCode> {
     let content = fs::read_to_string(&args.plan)
         .with_context(|| format!("Failed to read plan from {}", args.plan.display()))?;
-    let plan: TestPlan = serde_json::from_str(&content).context("Failed to parse plan JSON.")?;
+    let plan = TestPlan::from_saved_json(&content).context("Failed to parse plan JSON.")?;
 
     let output = match args.format {
         GraphFormat::Json => serde_json::to_string(&graph_json(&plan)?)?,

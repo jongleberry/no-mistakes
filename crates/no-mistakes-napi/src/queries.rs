@@ -65,6 +65,7 @@ struct ResolveCheckOptions {
     files: Option<Vec<String>>,
     root: Option<String>,
     tsconfig: Option<String>,
+    format: crate::options::JsonOutputFormat,
 }
 
 fn require_file(file: &str) -> napi::Result<()> {

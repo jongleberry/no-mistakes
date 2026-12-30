@@ -4,14 +4,14 @@ use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use std::collections::BTreeSet;
 use std::path::Path;
 
-pub(crate) fn indexed_rule_applications<'a>(
+pub fn indexed_rule_applications<'a>(
     config: &'a NoMistakesConfig,
     rule_id: &'a str,
 ) -> impl Iterator<Item = (usize, &'a RuleDef)> {
     config.rule_application_entries(rule_id).into_iter()
 }
 
-pub(crate) fn push_application_errors(
+pub fn push_application_errors(
     root: &Path,
     config: &NoMistakesConfig,
     rule_index: usize,
@@ -34,7 +34,8 @@ pub(crate) fn push_application_errors(
     }
 }
 
-pub(in crate::codebase::rules) fn collect_config_errors(
+#[doc(hidden)]
+pub fn collect_config_errors(
     root: &Path,
     config_path: Option<&Path>,
     config: &NoMistakesConfig,

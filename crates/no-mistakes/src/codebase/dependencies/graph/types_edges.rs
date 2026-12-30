@@ -78,6 +78,8 @@ pub enum EdgeKind {
     AssetImport,
     /// File that TS/JS reads or globs, or names with a literal `new URL("./x", import.meta.url)`.
     Resource,
+    /// Declared generated output file → generator input file.
+    GeneratedSource,
     /// React component render relationship: parent component file → rendered child component file.
     ReactRender,
     /// Playwright selector coverage: test file → app/component file matched by selector analysis.
@@ -134,9 +136,7 @@ pub enum EdgeKind {
     WorkflowRun,
     /// An upload-artifact step produces an artifact consumed by a download step.
     WorkflowArtifact,
-    /// A Vitest test file depends on a project setup module. The direction is
-    /// deliberately test → setup so reverse impact traversal reaches the
-    /// owning tests after following ordinary setup-module imports.
+    /// Vitest test -> setup module (so reverse impact reaches owning tests).
     VitestSetup(VitestSetupField),
     /// Playwright spec → tests in a statically named prerequisite project.
     PlaywrightProjectDependency,

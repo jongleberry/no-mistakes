@@ -1,18 +1,20 @@
 use super::{lineage::Kind, Reader, Stmt};
-use no_mistakes_core::codebase::{
-    lang_frontends::source_text::read_frontend_source, ts_source::SourceStore,
-};
+use no_mistakes_core::codebase::ts_source::SourceStore;
+use rayon::prelude::*;
 use std::{
     collections::{BTreeMap, VecDeque},
     path::{Path, PathBuf},
+    sync::Arc,
 };
+
+mod scan;
 
 #[derive(Default)]
 pub(in super::super) struct Index {
     pub(super) errors: BTreeMap<PathBuf, String>,
     pub(super) bases: BTreeMap<PathBuf, Vec<String>>,
     pub(super) seeds: BTreeMap<(PathBuf, String), Kind>,
-    pub(super) modules: BTreeMap<PathBuf, (std::sync::Arc<str>, std::sync::Arc<super::ModModule>)>,
+    pub(super) modules: BTreeMap<PathBuf, (Arc<str>, Arc<super::ModModule>)>,
     pub(super) exports: BTreeMap<String, String>,
     pub(super) definitions: BTreeMap<String, (PathBuf, String)>,
     pub(super) globals: BTreeMap<PathBuf, super::lineage::Bindings>,
@@ -35,76 +37,38 @@ impl Index {
         sources: &SourceStore,
         extra: &[String],
     ) -> Self {
-        let mut index = Self::default();
-        let mut parents = BTreeMap::new();
-        for path in files
+        let py_files: Vec<_> = files
             .iter()
             .filter(|p| p.extension().is_some_and(|e| e == "py"))
-        {
-            let rel = path.strip_prefix(root).unwrap_or(path);
-            let (source, module) = match read_frontend_source(path, sources)
-                .map_err(|error| error.to_string())
-                .and_then(|source| {
-                    sources
-                        .python_module(path, &source)
-                        .map(|module| (source, module))
-                }) {
-                Ok(parsed) => parsed,
+            .collect();
+        if py_files.is_empty() {
+            return Self::default();
+        }
+        let scanned: Vec<_> = py_files
+            .par_iter()
+            .map(|path| (*path, scan::scan_file(root, path, sources)))
+            .collect();
+        let mut index = Self::default();
+        let mut parents = BTreeMap::new();
+        for (path, result) in scanned {
+            let file = match result {
+                Ok(file) => file,
                 Err(error) => {
                     index.errors.insert(path.clone(), error);
                     continue;
                 }
             };
-            let module_path =
-                no_mistakes_invocation::RepoPath::slash_os_display(&rel.with_extension(""));
-            let package = module_path
-                .rsplit_once('/')
-                .map_or("", |(dir, _)| dir)
-                .replace('/', ".");
-            let prefix = if path.ends_with("__init__.py") {
-                package.clone()
-            } else {
-                module_path.replace('/', ".")
-            };
-            index.packages.insert(path.clone(), package);
-            let mut imports = Vec::new();
-            let mut definitions = BTreeMap::new();
-            let mut reader = Reader::new("", &index, path);
-            // Capture the binding at definition time. Export only names still
-            // bound at module exit, even if an earlier class had the same name.
-            for stmt in &module.body {
-                if let Stmt::ClassDef(class) = stmt {
-                    let key = format!("{prefix}.{}", super::lineage::key(class));
-                    let bases = class
-                        .bases()
-                        .iter()
-                        .map(|base| {
-                            if base.is_call_expr() {
-                                String::new()
-                            } else {
-                                reader.name(base)
-                            }
-                        })
-                        .collect::<Vec<_>>();
-                    definitions.insert(key.clone(), (path.clone(), super::lineage::key(class)));
-                    imports.extend(bases.iter().cloned());
-                    parents.insert(key.clone(), bases);
-                    reader.imports.insert(class.name.to_string(), key);
-                } else {
-                    reader.bind_global(stmt);
-                }
+            index.packages.insert(file.path.clone(), file.package);
+            index.definitions.extend(file.definitions);
+            index.bases.insert(file.path.clone(), file.bases);
+            parents.extend(file.parents);
+            for (name, target) in &file.globals {
+                let export = format!("{}.{name}", file.prefix);
+                index.exports.insert(export.clone(), target.clone());
+                parents.insert(export, vec![target.clone()]);
             }
-            let globals = reader.imports;
-            index.definitions.extend(definitions);
-            index.bases.insert(path.clone(), imports);
-            for (name, target) in globals.clone() {
-                index
-                    .exports
-                    .insert(format!("{prefix}.{name}"), target.clone());
-                parents.insert(format!("{prefix}.{name}"), vec![target]);
-            }
-            index.globals.insert(path.clone(), globals);
-            index.modules.insert(path.clone(), (source, module));
+            index.globals.insert(file.path.clone(), file.globals);
+            index.modules.insert(file.path, (file.source, file.module));
         }
         for name in [
             "unittest.TestCase",

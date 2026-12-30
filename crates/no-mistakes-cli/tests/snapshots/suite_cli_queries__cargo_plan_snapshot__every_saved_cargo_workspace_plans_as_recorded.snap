@@ -960,6 +960,32 @@ fixture-dedup tests/computed_only.rs
   --manifest-path Cargo.toml -p fixture-dedup --test both
   --manifest-path Cargo.toml -p fixture-dedup --test computed_only
   reason: `tests/computed_only.rs` has an unresolved fixture read at line 5
+fixture-reachability Cargo.toml
+  --manifest-path alpha/Cargo.toml -p alpha --test data
+  --manifest-path alpha/Cargo.toml -p alpha --test directory
+  --manifest-path alpha/Cargo.toml -p alpha --test other
+  --manifest-path beta/Cargo.toml -p beta --test data
+  --manifest-path beta/Cargo.toml -p beta --test other
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+fixture-reachability alpha/Cargo.toml
+  --manifest-path alpha/Cargo.toml -p alpha --test data
+  --manifest-path alpha/Cargo.toml -p alpha --test directory
+  --manifest-path alpha/Cargo.toml -p alpha --test other
+  reason: `alpha/Cargo.toml` manifest changed
+fixture-reachability alpha/tests/data.rs
+  --manifest-path alpha/Cargo.toml -p alpha --test data
+fixture-reachability alpha/tests/directory.rs
+  --manifest-path alpha/Cargo.toml -p alpha --test directory
+fixture-reachability alpha/tests/other.rs
+  --manifest-path alpha/Cargo.toml -p alpha --test other
+fixture-reachability beta/Cargo.toml
+  --manifest-path beta/Cargo.toml -p beta --test data
+  --manifest-path beta/Cargo.toml -p beta --test other
+  reason: `beta/Cargo.toml` manifest changed
+fixture-reachability beta/tests/data.rs
+  --manifest-path beta/Cargo.toml -p beta --test data
+fixture-reachability beta/tests/other.rs
+  --manifest-path beta/Cargo.toml -p beta --test other
 format-arguments Cargo.toml
   --manifest-path Cargo.toml -p subject --test render
   --manifest-path Cargo.toml -p subject --test unrelated

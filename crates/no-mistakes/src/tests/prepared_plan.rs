@@ -34,6 +34,7 @@ mod native_filters;
 mod plan_inputs_guard;
 mod queue_glob_warnings;
 mod request;
+mod rust_fixture_seeds;
 mod scope;
 mod scope_frameworks;
 mod scope_inputs;
@@ -45,12 +46,13 @@ mod skipped;
 mod swift_graph_scope;
 mod swift_graph_scope_dotnet;
 mod tsconfig_warnings;
+pub use tsconfig_warnings::script_graph_warnings;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 pub(in crate::tests) use tsconfig_warnings::{is_compiler_config_name, is_compiler_config_source};
+mod workspace_vitest;
 mod xcode_filters;
 pub use helpers::test_runner;
 pub(crate) mod revisions;
-
 pub(super) fn test_framework(runner: TestRunner) -> TestFramework {
     match runner {
         TestRunner::Dotnet => TestFramework::Dotnet,
@@ -84,7 +86,6 @@ pub(in crate::tests::prepared_plan) struct GraphInputs {
         Arc<no_mistakes::codebase::test_discovery::PreparedTestProjects>,
     pub(super) test_filter: no_mistakes::codebase::test_filter::TestFileFilter,
 }
-
 pub(super) struct PreparedDependencies {
     pub(super) tsconfig: TsConfig,
     pub(super) sources: Arc<SourceStore>,
@@ -99,7 +100,6 @@ pub(super) struct PreparedDependencies {
     pub(super) dotnet_dependency_analysis: DotnetDependencyAnalysis,
     pub(super) lockfile_changed_packages: Vec<LockfileChangedPackage>,
 }
-
 /// Immutable, request-scoped inputs shared by direct test plans and the
 /// multi-framework impacted-check fanout.
 pub struct PreparedTestPlanInputs {
@@ -113,14 +113,12 @@ pub struct PreparedTestPlanInputs {
     pub collected: ChangedFiles,
     changes_input: Option<super::plan::changes::ChangesInput>,
 }
-
 #[derive(Clone, Debug)]
 pub(crate) enum ResolutionChange {
     None,
     Named,
     Directory(PathBuf),
 }
-
 #[derive(Clone, Debug)]
 pub(crate) struct LockfileChangedPackage {
     pub(crate) package_name: String,
@@ -141,7 +139,7 @@ pub struct PreparedTestPlanRequest {
     pub config: NoMistakesConfig,
     config_path: Option<PathBuf>,
     pub(crate) tsconfig: TsConfig,
-    pub(in crate::tests) tsconfig_catalog: Arc<no_mistakes::codebase::ts_resolver::TsConfigCatalog>,
+    pub tsconfig_catalog: Arc<no_mistakes::codebase::ts_resolver::TsConfigCatalog>,
     pub collected: ChangedFiles,
     pub(crate) changed_files: Vec<PathBuf>,
     linked_targets: linked_targets::LinkedTargets,
@@ -169,8 +167,8 @@ pub struct PreparedTestPlanRequest {
     config_invalidation: OnceLock<
         std::result::Result<Option<super::config_invalidation::ConfigInvalidation>, String>,
     >,
-    #[cfg(test)]
-    pub(super) cargo_view_builds: AtomicUsize,
+    #[cfg(any(test, feature = "test-support"))]
+    pub cargo_view_builds: AtomicUsize,
     graph_builds: AtomicUsize,
     framework_discoveries: AtomicUsize,
 }
@@ -178,16 +176,18 @@ pub struct PreparedTestPlanRequest {
 pub fn javascript_dependency_framework(framework: Option<TestFramework>) -> bool {
     matches!(
         framework,
-        None | Some(TestFramework::Vitest)
-            | Some(TestFramework::Playwright)
-            | Some(TestFramework::Jest | TestFramework::Bun | TestFramework::Node)
+        None | Some(
+            TestFramework::Vitest
+                | TestFramework::Playwright
+                | TestFramework::Jest
+                | TestFramework::Bun
+                | TestFramework::Node
+        )
     )
 }
 
 impl PreparedTestPlanRequest {
-    pub(crate) fn prepared_graph_config(
-        &self,
-    ) -> &no_mistakes::codebase::dependencies::graph::PreparedGraphConfig {
+    pub(crate) fn prepared_graph_config(&self) -> &PreparedGraphConfig {
         &self.prepared_graph_config
     }
 }

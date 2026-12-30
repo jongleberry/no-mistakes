@@ -1,0 +1,13 @@
+version: 2
+tests:
+  vitest:
+    projects:
+      unit:
+        include: ["*.test.ts"]
+testPlan:
+  vitest:
+    fullSuiteTriggers:
+      triggers:
+        - name: costly
+          paths: ["**/*a??????????????????"]
+          targets: [unit]

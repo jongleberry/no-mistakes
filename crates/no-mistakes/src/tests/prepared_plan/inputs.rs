@@ -187,7 +187,7 @@ impl PreparedTestPlanInputs {
             discovered_tests: Mutex::new(HashMap::new()),
             changes_input: self.changes_input,
             config_invalidation: OnceLock::new(),
-            #[cfg(test)]
+            #[cfg(any(test, feature = "test-support"))]
             cargo_view_builds: AtomicUsize::new(0),
             graph_builds: AtomicUsize::new(0),
             framework_discoveries: AtomicUsize::new(0),

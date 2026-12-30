@@ -39,6 +39,7 @@ where
 #[derive(Debug, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct TestsPlanOptions {
+    pub(crate) full_warning_files: bool,
     pub(crate) framework: Option<String>,
     pub(crate) root: Option<String>,
     pub(crate) config: Option<String>,

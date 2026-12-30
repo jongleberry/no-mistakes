@@ -39,6 +39,7 @@ fn plan(root: &Path, base: Option<&str>, changed_file: Vec<PathBuf>) -> crate::t
         direct_test_owner: false,
         format: None,
         json: false,
+        full_warning_files: false,
         include_comment: true,
         include_glob: Vec::new(),
     })

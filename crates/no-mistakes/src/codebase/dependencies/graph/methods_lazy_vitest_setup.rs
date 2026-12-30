@@ -50,7 +50,7 @@ impl DepGraph {
                 for state in project.storage_state.iter().flatten().filter(|s| s.certain && !s.projected_by_target) {
                     edges.push(CanonicalEdge::new(NodeId::file(&test), NodeId::file(&state.file), EdgeKind::Resource));
                 }
-                edges.extend(project.setups.iter().map(|(setup, field)| {
+                edges.extend(project.setups_for(&relative).map(|(setup, field)| {
                     CanonicalEdge::new(
                         NodeId::file(test.clone()),
                         NodeId::file(setup.clone()),

@@ -8,14 +8,14 @@ mod explain;
 
 /// Only text formats need a prepared buffer. JSON is emitted directly after
 /// the deadline commits, so a timeout cannot leave half a document on stdout.
-pub(super) enum Output<'a> {
+pub enum Output<'a> {
     Json(&'a TestPlan),
     CompactJson(&'a TestPlan),
     Text(String),
 }
 
 impl Output<'_> {
-    pub(super) fn write(self, mut out: impl std::io::Write) -> Result<()> {
+    pub fn write(self, mut out: impl std::io::Write) -> Result<()> {
         match self {
             Self::Json(plan) => {
                 serde_json::to_writer(&mut out, plan)?;
@@ -31,10 +31,11 @@ impl Output<'_> {
     }
 }
 
-pub(super) fn prepare<'a>(
+pub fn prepare<'a>(
     plan: &'a TestPlan,
     format: PlanFormat,
     command_name: &str,
+    files: super::WarningFiles,
 ) -> Result<Output<'a>> {
     if matches!(format, PlanFormat::Paths | PlanFormat::Commands) {
         if let Some(reason) = plan.suite_instruction() {
@@ -48,7 +49,7 @@ pub(super) fn prepare<'a>(
     if format == PlanFormat::CompactJson {
         return Ok(Output::CompactJson(plan));
     }
-    render_text(plan, format, command_name, &mut output)?;
+    render_text(plan, format, command_name, files, &mut output)?;
     Ok(Output::Text(output))
 }
 
@@ -56,6 +57,7 @@ fn render_text(
     plan: &TestPlan,
     format: PlanFormat,
     command_name: &str,
+    files: super::WarningFiles,
     output: &mut impl Write,
 ) -> Result<()> {
     match format {
@@ -73,17 +75,17 @@ fn render_text(
         }
         PlanFormat::Explain => explain::render(plan, output)?,
         PlanFormat::Markdown | PlanFormat::Md => {
-            write_markdown_plan(plan, output)?;
+            write_markdown_plan(plan, output, files)?;
             writeln!(output)?;
         }
     }
     Ok(())
 }
 
-#[cfg(test)]
-pub(crate) fn render(plan: &TestPlan, format: PlanFormat, command_name: &str) -> Result<String> {
+#[cfg(any(test, feature = "test-support"))]
+pub fn render(plan: &TestPlan, format: PlanFormat, command_name: &str) -> Result<String> {
     let mut out = Vec::new();
-    prepare(plan, format, command_name)?.write(&mut out)?;
+    prepare(plan, format, command_name, Default::default())?.write(&mut out)?;
     Ok(String::from_utf8(out)?)
 }
 
@@ -114,6 +116,7 @@ pub(super) fn limited(
     plan: &mut TestPlan,
     format: PlanFormat,
     limit: ReportSizeLimit,
+    files: super::WarningFiles,
 ) -> Result<Option<String>> {
     if matches!(format, PlanFormat::Json) {
         limit.check_cli_json(plan)?;
@@ -142,7 +145,7 @@ pub(super) fn limited(
             remaining: limit.0,
             exceeded: false,
         };
-        let result = render_text(plan, format, "tests plan", &mut text);
+        let result = render_text(plan, format, "tests plan", files, &mut text);
         if !text.exceeded {
             result?;
             return Ok(Some(text.output));

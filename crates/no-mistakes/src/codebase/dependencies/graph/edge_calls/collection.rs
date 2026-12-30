@@ -18,17 +18,16 @@ fn collect_call_edges_for_core(
         external_namespaces: plan.assertion_owners,
         ..Default::default()
     };
+    let source_files = edge_inputs.graph_files.import_sources(Some(facts));
     // Resolving a namespace member is part of `calls` as much as of `extends`:
     // a graph built for calls alone still needs `new Errors.X()` to be an edge.
     let namespaces_in_repo = (plan.calls || plan.extends)
-        && edge_inputs.graph_files.indexable().iter().any(|path| {
+        && source_files.iter().any(|path| {
             facts
                 .get_ts_facts(path)
                 .is_some_and(|file| !file.namespaces.roots.is_empty())
         });
-    let per_file = edge_inputs
-        .graph_files
-        .indexable()
+    let per_file = source_files
         .par_iter()
         .filter_map(|path| {
             let file = facts.get_ts_facts(path)?;

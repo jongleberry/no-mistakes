@@ -3,7 +3,7 @@ use std::path::Path;
 
 pub(super) struct LanguageFallbackRule {
     pub(super) manifests: &'static [&'static str],
-    pub(super) named_manifest: Option<&'static str>,
+    pub(super) named_manifests: &'static [&'static str],
     source_extensions: &'static [&'static str],
     test_suffixes: &'static [&'static str],
     test_name_fn: Option<fn(&str) -> bool>,
@@ -14,7 +14,7 @@ pub(super) struct LanguageFallbackRule {
 
 const BASE: LanguageFallbackRule = LanguageFallbackRule {
     manifests: &[],
-    named_manifest: None,
+    named_manifests: &[],
     source_extensions: &[],
     test_suffixes: &[],
     test_name_fn: None,
@@ -27,21 +27,21 @@ pub(super) fn language_rule(framework: TestFramework) -> Option<LanguageFallback
     Some(match framework {
         TestFramework::Python => LanguageFallbackRule {
             manifests: &["pyproject.toml", "setup.cfg", "setup.py"],
-            named_manifest: Some("pyproject.toml"),
+            named_manifests: &["pyproject.toml"],
             source_extensions: &[".py"],
             test_name_fn: Some(no_mistakes::codebase::test_discovery::is_python_test_name),
             ..BASE
         },
         TestFramework::Go => LanguageFallbackRule {
             manifests: &["go.mod"],
-            named_manifest: Some("go.mod"),
+            named_manifests: &["go.mod"],
             source_extensions: &[".go"],
             test_suffixes: &["_test.go"],
             ..BASE
         },
         TestFramework::Cargo => LanguageFallbackRule {
             manifests: &["Cargo.toml"],
-            named_manifest: Some("Cargo.toml"),
+            named_manifests: &["Cargo.toml"],
             source_extensions: &[".rs"],
             test_suffixes: &["_test.rs"],
             test_rel_suffixes: &["/tests.rs"],
@@ -56,28 +56,28 @@ pub(super) fn language_rule(framework: TestFramework) -> Option<LanguageFallback
         },
         TestFramework::Php => LanguageFallbackRule {
             manifests: &["composer.json"],
-            named_manifest: Some("composer.json"),
+            named_manifests: &["composer.json"],
             source_extensions: &[".php"],
             test_suffixes: &["Test.php"],
             ..BASE
         },
         TestFramework::Java => LanguageFallbackRule {
             manifests: &["pom.xml", "build.gradle", "build.gradle.kts"],
-            named_manifest: Some("pom.xml"),
+            named_manifests: &["pom.xml"],
             source_extensions: &[".java"],
             test_suffixes: &["Test.java", "Tests.java", "IT.java"],
             ..BASE
         },
         TestFramework::Kotlin => LanguageFallbackRule {
             manifests: &["build.gradle", "build.gradle.kts"],
-            named_manifest: Some("build.gradle.kts"),
+            named_manifests: &["build.gradle.kts"],
             source_extensions: &[".kt"],
             test_suffixes: &["Test.kt", "Tests.kt", "IT.kt"],
             ..BASE
         },
         TestFramework::Elixir => LanguageFallbackRule {
             manifests: &["mix.exs"],
-            named_manifest: Some("mix.exs"),
+            named_manifests: &["mix.exs"],
             source_extensions: &[".ex"],
             test_suffixes: &["_test.exs"],
             test_folder_helper_extensions: &[("test", ".exs")],
@@ -88,8 +88,8 @@ pub(super) fn language_rule(framework: TestFramework) -> Option<LanguageFallback
             // platforms, paths); `build.yaml` decides what build_runner
             // generates. Neither impact is traceable, so both fall back like
             // the package manifest.
-            manifests: &["pubspec.yaml", "dart_test.yaml", "build.yaml"],
-            named_manifest: Some("pubspec.yaml"),
+            manifests: &["pubspec.yaml"],
+            named_manifests: &["pubspec.yaml", "dart_test.yaml", "build.yaml"],
             source_extensions: &[".dart"],
             test_suffixes: &["_test.dart"],
             ..BASE
@@ -106,8 +106,9 @@ pub(super) fn matches_rule(
     sources: &no_mistakes::codebase::ts_source::SourceStore,
 ) -> bool {
     if rule
-        .named_manifest
-        .is_some_and(|manifest| super::is_named_manifest(root, roots, rel, manifest))
+        .named_manifests
+        .iter()
+        .any(|manifest| super::is_named_manifest(root, roots, rel, manifest))
     {
         return true;
     }

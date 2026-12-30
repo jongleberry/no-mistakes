@@ -11,7 +11,7 @@ mod folder_configs;
 mod nested;
 mod roots;
 use config_paths::is_runtime_project_source;
-pub(super) use config_paths::is_vitest_project_config;
+pub(crate) use config_paths::is_vitest_project_config;
 use folder_configs::folder_config_paths;
 pub(super) use roots::string_project_roots;
 pub(in crate::integration_tests::test_config::vitest) use roots::string_project_roots_with_resolver;

@@ -32,6 +32,7 @@ fn impacted_checks_napi_matches_the_cli_engine_for_multi_framework_fanout() {
         generic_only: false,
         skip_always: false,
         timings: false,
+        full_warning_files: false,
         diagnose_empty: false,
     };
     let cli_report = generate_impacted_checks(&args).unwrap();

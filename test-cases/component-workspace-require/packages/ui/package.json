@@ -1,0 +1,9 @@
+{
+  "name": "@acme/ui",
+  "exports": {
+    "./Card": {
+      "import": "./src/EsmCard.vue",
+      "require": "./src/CjsCard.vue"
+    }
+  }
+}

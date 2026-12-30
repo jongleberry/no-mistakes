@@ -1,1 +1,1 @@
-pub(crate) use no_mistakes_actions_engine::yaml_document::*;
+pub use no_mistakes_actions_engine::yaml_document::*;

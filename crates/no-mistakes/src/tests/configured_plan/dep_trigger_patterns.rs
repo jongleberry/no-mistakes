@@ -1,9 +1,9 @@
-pub(super) struct OrderedPattern {
+pub struct OrderedPattern {
     negated: bool,
     matcher: GlobMatcher,
 }
 
-pub(super) fn compile_ordered_patterns(patterns: &[String]) -> Result<Vec<OrderedPattern>> {
+pub fn compile_ordered_patterns(patterns: &[String]) -> Result<Vec<OrderedPattern>> {
     patterns
         .iter()
         .map(|pattern| {
@@ -21,7 +21,7 @@ pub(super) fn compile_ordered_patterns(patterns: &[String]) -> Result<Vec<Ordere
 }
 
 /// Apply every matching entry in order; the final matching entry decides.
-pub(super) fn matches_ordered(patterns: &[OrderedPattern], path: &str) -> bool {
+pub fn matches_ordered(patterns: &[OrderedPattern], path: &str) -> bool {
     let mut matched = false;
     for pattern in patterns {
         if pattern.matcher.is_match(path) {
@@ -66,27 +66,48 @@ pub(in crate::tests) fn ignored_runner(
 
 use crate::codebase::dependencies::graph::LinkedPatterns;
 
+enum TriggerAliases<'a> {
+    Direct,
+    Linked(LinkedPatterns<'a>),
+    Conservative,
+}
+
 fn linked_patterns<'a>(
     sources: &'a crate::codebase::ts_source::SourceStore,
     patterns: &[OrderedPattern],
     tasks: Option<&crate::tests::task_inputs::CompiledTaskInputs>,
-) -> Result<Option<LinkedPatterns<'a>>> {
-    let Some(links) = sources.plan_links.get() else { return Ok(None) };
+    name: &str,
+    warnings: &mut Vec<crate::tests::Warning>,
+) -> TriggerAliases<'a> {
+    let Some(links) = sources.plan_links.get() else { return TriggerAliases::Direct };
     let mut expressions: Vec<_> = patterns.iter()
         .map(|pattern| pattern.matcher.glob().regex().to_owned()).collect();
     if let Some(tasks) = tasks {
         tasks.prefix_patterns(&mut expressions);
     }
-    Ok(Some(LinkedPatterns::new(links, &links.root, false, &expressions)?))
+    match LinkedPatterns::new(links, &links.root, false, &expressions) {
+        Ok(paths) => TriggerAliases::Linked(paths),
+        Err(error) => {
+            warnings.push(crate::tests::Warning {
+                r#type: "linked-trigger-unanalyzable".to_owned(),
+                message: format!("Could not analyze linked paths for {name} ({error}). Selecting this trigger's targets conservatively."),
+                file: String::new(),
+                line: None,
+            });
+            TriggerAliases::Conservative
+        }
+    }
 }
 
 fn matches_change(
-    aliases: Option<&LinkedPatterns<'_>>,
+    aliases: &TriggerAliases<'_>,
     changed: &Path,
     relative: &str,
     matches: impl Fn(&str) -> bool,
 ) -> bool {
-    matches(relative) || aliases.is_some_and(|paths| {
-        paths.any(changed, |alias| matches(&relative_path(paths.root(), alias)))
-    })
+    matches(relative) || match aliases {
+        TriggerAliases::Direct => false,
+        TriggerAliases::Conservative => true,
+        TriggerAliases::Linked(paths) => paths.any(changed, |alias| matches(&relative_path(paths.root(), alias))),
+    }
 }

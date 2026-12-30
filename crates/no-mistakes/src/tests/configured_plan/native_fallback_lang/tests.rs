@@ -286,7 +286,7 @@ fn dart_source_under_configured_package_is_native() {
 #[test]
 fn dart_runner_and_build_config_under_configured_package_is_native() {
     let mut config = NoMistakesConfig::default();
-    config.tests.dart.packages = vec![".".to_string()];
+    config.tests.dart.packages = vec![".".to_string(), "app".to_string()];
     for path in [
         "dart_test.yaml",
         "build.yaml",

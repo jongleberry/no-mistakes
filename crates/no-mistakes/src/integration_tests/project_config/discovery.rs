@@ -130,3 +130,45 @@ fn config_names(framework: Framework) -> &'static [&'static str] {
 fn is_project_array(path: &str) -> bool {
     path.starts_with("vitest.workspace.") || path.starts_with("vitest.projects.")
 }
+
+/// A repository plan aggregates package runs only when no root project owns discovery.
+pub fn workspace_vitest_configs(
+    root: &Path,
+    workspace: &crate::codebase::workspaces::WorkspaceMap,
+    inventory: &crate::codebase::ts_source::FileInventory,
+) -> Vec<String> {
+    const VITE: &[&str] = &[
+        "vite.config.ts",
+        "vite.config.mts",
+        "vite.config.cts",
+        "vite.config.js",
+        "vite.config.mjs",
+        "vite.config.cjs",
+    ];
+    let configs = |dir: &Path| {
+        VITEST_CONFIGS
+            .iter()
+            .chain(VITE)
+            .map(|name| dir.join(name))
+            .filter(|path| inventory.id_for_normalized_path(path).is_some())
+            .collect::<Vec<_>>()
+    };
+    if !configs(root).is_empty() {
+        return Vec::new();
+    }
+    let mut paths = workspace
+        .packages
+        .iter()
+        .flat_map(|package| {
+            // Include all project arrays as at the root. Keep the first
+            // inferred config for tests only its custom patterns select.
+            configs(&package.dir).into_iter().enumerate().filter_map(|(index, path)| {
+                (index == 0 || crate::integration_tests::test_config::vitest::is_vitest_project_array_path(&path))
+                    .then_some(path)
+            })
+        })
+        .map(|path| crate::codebase::ts_source::relative_slash_path(root, &path))
+        .collect::<Vec<_>>();
+    paths.sort();
+    paths
+}

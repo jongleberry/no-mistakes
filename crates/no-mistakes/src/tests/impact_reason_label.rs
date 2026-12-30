@@ -1,4 +1,4 @@
-pub(crate) fn impact_reason_label(edge: EdgeKind) -> &'static str {
+pub fn impact_reason_label(edge: EdgeKind) -> &'static str {
     match edge {
         EdgeKind::SymbolImport
         | EdgeKind::SymbolReexport

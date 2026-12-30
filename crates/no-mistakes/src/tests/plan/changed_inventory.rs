@@ -112,7 +112,7 @@ fn append_unique_warnings(target: &mut Vec<Warning>, extra: &[Warning]) {
 }
 
 /// Key `selected_map` with native OS path semantics so distinct Unix backslash filenames stay separate.
-pub(crate) fn merge_selected_by_test_file(
+pub fn merge_selected_by_test_file(
     root: &Path,
     selected_map: &mut HashMap<PathBuf, SelectedTest>,
     candidate: &SelectedTest,

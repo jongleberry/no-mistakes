@@ -89,7 +89,11 @@ pub(super) fn prepare_file_with_prepared(
 // Reduced C# calls need invocation facts in both standalone and batched queries.
 fn dead_export_view(corpus: &Corpus, file: &Path, kind: Frontend) -> Result<View> {
     if kind == Frontend::Dotnet && native::configured(&corpus.config, kind) {
-        return native::dotnet_view(corpus, file, true);
+        return native::dotnet_view(
+            corpus,
+            file,
+            crate::codebase::dotnet::InvocationDemand::ExtensionsOf(file),
+        );
     }
     prepare_file_in_corpus(corpus, file, kind)
 }

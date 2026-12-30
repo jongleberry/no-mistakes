@@ -1,0 +1,5 @@
+tests:
+  vitest:
+    configs: [packages/a/vite.config.ts]
+    workingDirectories:
+      packages/a/vite.config.ts: packages/a

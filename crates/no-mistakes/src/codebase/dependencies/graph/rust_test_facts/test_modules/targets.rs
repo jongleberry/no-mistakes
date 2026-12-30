@@ -1,6 +1,14 @@
+use super::super::manifests::workspace_deps::RustPackageMeta;
 use super::super::syntax::Parsed;
-use super::TargetWalkSeed;
 use std::path::{Path, PathBuf};
+
+pub(super) struct TargetWalkSeed<'a> {
+    pub(super) pkg_dir: &'a Path,
+    pub(super) meta: &'a RustPackageMeta,
+    pub(super) entry: &'a Path,
+    pub(super) flag: &'static str,
+    pub(super) name: &'a str,
+}
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct RustTestModuleTarget {

@@ -49,7 +49,7 @@ pub(super) fn apply(args: &PlanArgs, prepared: &PreparedTestPlanRequest, plan: &
     }
 }
 
-pub(in crate::tests) fn append(
+pub fn append(
     root: &Path,
     gaps: &std::collections::BTreeMap<(std::path::PathBuf, JestGap), u32>,
     projects: &[ConfigProject],

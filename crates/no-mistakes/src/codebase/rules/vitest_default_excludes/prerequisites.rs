@@ -24,7 +24,7 @@ pub(super) fn prepare(
     )
 }
 
-pub(in crate::codebase::rules) fn fallback_files(
+pub fn fallback_files(
     root: &Path,
     config: &NoMistakesConfig,
     files: &[PathBuf],

@@ -22,9 +22,13 @@ ignores:
   # no-domain-fact-collection-owner, which permits only its owner function
   # instead of exempting one whole file.
   - "crates/no-mistakes/src/codebase/ts_source/facts/collect/**"
-  - "crates/*/src/**/tests/**"
+  # Keep crates/no-mistakes/src/tests/** (production `tests` CLI command modules) in scope.
+  - "crates/*/src/?*/**/tests/**"
+  - "crates/no-mistakes-napi/src/tests/**"
+  - "crates/no-mistakes-playwright/src/tests/**"
   - "crates/*/src/**/*_tests.rs"
   - "crates/*/src/**/*_tests/**"
+  - "crates/*/src/**/tests_*.rs"
   - "crates/*/src/**/tests.rs"
   - "crates/*/src/**/test_support.rs"
   - "crates/*/src/**/test_support/**"

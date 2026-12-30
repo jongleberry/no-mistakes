@@ -34,6 +34,7 @@ fn deleted_helper_warns_and_triggers_package_fallback() {
         no_mistakes::codebase::ts_source::FileInventory::from_paths(&[]),
     ));
     let result = native_fallback_selection(NativeFallbackSelectionInputs {
+        warning_files: Default::default(),
         scope: NativeFallbackScope {
             framework: TestFramework::Php,
             root,
@@ -76,6 +77,7 @@ fn deleted_helper_warns_when_all_tests_is_empty() {
         no_mistakes::codebase::ts_source::FileInventory::from_paths(&[]),
     ));
     let result = native_fallback_selection(NativeFallbackSelectionInputs {
+        warning_files: Default::default(),
         scope: NativeFallbackScope {
             framework: TestFramework::Dart,
             root,
@@ -120,6 +122,7 @@ fn deleted_helper_warns_when_owning_package_has_no_tests() {
         no_mistakes::codebase::ts_source::FileInventory::from_paths(&[]),
     ));
     let result = native_fallback_selection(NativeFallbackSelectionInputs {
+        warning_files: Default::default(),
         scope: NativeFallbackScope {
             framework: TestFramework::Php,
             root,
@@ -164,6 +167,7 @@ fn deleted_test_file_emits_no_fallback_or_warning() {
         no_mistakes::codebase::ts_source::FileInventory::from_paths(&[]),
     ));
     let result = native_fallback_selection(NativeFallbackSelectionInputs {
+        warning_files: Default::default(),
         scope: NativeFallbackScope {
             framework: TestFramework::Php,
             root,
@@ -243,6 +247,7 @@ fn edited_php_helper_self_reason_still_triggers_package_fallback() {
             no_mistakes::codebase::ts_source::FileInventory::from_paths(&[]),
         ));
         native_fallback_selection(NativeFallbackSelectionInputs {
+            warning_files: Default::default(),
             scope: NativeFallbackScope {
                 framework: TestFramework::Php,
                 root,

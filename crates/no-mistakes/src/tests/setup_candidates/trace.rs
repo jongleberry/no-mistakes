@@ -5,7 +5,7 @@ use std::path::PathBuf;
 
 /// Reuse the caller's scoped traversal. Only the last, uncertain step
 /// belongs to the plan. Never add it to the dependency graph.
-pub(in crate::tests) struct Trace<'a> {
+pub struct Trace<'a> {
     pub(super) changed: &'a str,
     starts: &'a [NodeId],
     parents: &'a plan::PathParents,
@@ -13,11 +13,7 @@ pub(in crate::tests) struct Trace<'a> {
 }
 
 impl<'a> Trace<'a> {
-    pub(in crate::tests) fn from_node(
-        start: &'a NodeId,
-        parents: &'a plan::PathParents,
-        changed: &'a str,
-    ) -> Self {
+    pub fn from_node(start: &'a NodeId, parents: &'a plan::PathParents, changed: &'a str) -> Self {
         Self {
             changed,
             starts: std::slice::from_ref(start),
@@ -49,7 +45,7 @@ impl<'a> Trace<'a> {
         }
     }
 
-    pub(in crate::tests) fn merge(
+    pub fn merge(
         self,
         root: &Path,
         graph: &DepGraph,

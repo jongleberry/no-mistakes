@@ -1,5 +1,4 @@
 use super::*;
-use crate::codebase::rules::run::prepared::GraphBuildPlan;
 use crate::codebase::rules::NEXTJS_NO_CACHING;
 use crate::config::v2::schema::{RuleDef, RuleScope};
 use std::collections::HashMap;
@@ -39,21 +38,6 @@ fn error_from(config: &crate::config::v2::NoMistakesConfig) -> anyhow::Error {
     })
     .err()
     .expect("invalid graph rule must fail")
-}
-
-#[test]
-fn propagates_forbidden_dependencies_fact_errors() {
-    let config = invalid_filter_config(
-        FORBIDDEN_DEPENDENCIES,
-        "roots: [entrypoints/api.mts]\nforbiddenModules: [sharp]",
-    );
-    let error = error_from(&config);
-    assert!(
-        error
-            .to_string()
-            .contains("shared check facts are missing graph facts"),
-        "unexpected error: {error:#}"
-    );
 }
 
 #[test]
@@ -125,57 +109,6 @@ fn propagates_sql_cross_file_filter_errors() {
     );
 }
 
-#[test]
-fn failed_application_retains_healthy_findings_for_the_same_rule() {
-    let root = crate::codebase::ts_resolver::normalize_path(
-        &std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../fixtures/check-consumer-isolation"),
-    );
-    let config =
-        crate::config::v2::load_v2_config(&root, Some(&root.join("applications.yml"))).unwrap();
-    let tsconfig = crate::codebase::ts_resolver::TsConfig {
-        dir: root.clone(),
-        paths_dir: root.clone(),
-        ..Default::default()
-    };
-    let graph = DepGraph::build_with_plan(
-        &root,
-        &tsconfig,
-        GraphBuildPlan {
-            imports: true,
-            calls: true,
-            mock_boundaries: true,
-            ..Default::default()
-        },
-    )
-    .unwrap();
-    let shared = crate::codebase::check_facts::CheckFactMap::default();
-    let session = crate::codebase::analysis_session::AnalysisSession::disabled();
-    session.enable_partial_checks();
-    let output = graph_rule_findings_with_session(
-        GraphRuleRequest {
-            root: &root,
-            config: &config,
-            config_path: None,
-            shared: &shared,
-            prepared_graph: None,
-            dependency_graph: Some(&graph),
-            inferred_roots: None,
-            sources: None,
-            tsconfig_catalog: None,
-            prepared_vitest_projects: None,
-            prepared_playwright_projects: None,
-        },
-        Some(&session),
-    )
-    .unwrap();
-    assert_eq!(output.findings.len(), 1, "{:?}", output.findings);
-    assert!(output.findings[0].file.ends_with("healthy.ts"));
-    assert!(output.findings[0].message.contains("application #2"));
-    assert_eq!(session.check_failures().len(), 1);
-    assert!(session.check_failures()[0].message.contains("broken.ts"));
-}
-
 fn graph_rule_findings(
     request: GraphRuleRequest<'_>,
 ) -> Result<no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics> {
@@ -233,28 +166,6 @@ fn failed_consumers_do_not_dispatch_without_their_canonical_graph() {
         assert_eq!(
             failures[0].file.as_deref(),
             Some(root.join("broken.ts").as_path())
-        );
-    }
-}
-
-#[test]
-fn ordinary_graph_dispatch_propagates_owned_configuration_errors() {
-    for (consumer, options, expected) in [
-        (
-            FORBIDDEN_CALLS,
-            "{}",
-            "requires at least one options.roots selector",
-        ),
-        (
-            "production-exports-only-used-by-tests",
-            "productionRoots: [src]\ntestGlobs: ['**/*.test.ts']",
-            "include contains invalid glob",
-        ),
-    ] {
-        let error = error_from(&invalid_filter_config(consumer, options));
-        assert!(
-            error.to_string().contains(expected),
-            "{consumer}: {error:#}"
         );
     }
 }

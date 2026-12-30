@@ -26,6 +26,17 @@ Use `--report-size-limit 500000` to bound a detailed report by UTF-16
 units, including the final newline. The default is 536,870,888. See
 [test planning](../../tests.md) for file thresholds and process limits.
 
+Use `--format compact-json` for opt-in compact JSON v1 (`compactVersion: 1`),
+which hoists repeated warning templates into a top-level `messages` map keyed
+by warning `type`. Omitted or `--format json` output stays unchanged.
+
+Keep a warning's inline `message` when present. Otherwise look up
+`messages[warning.type]`, replace every `{file}` with the warning's `file`,
+then replace every `line {line}` with `line <line>` when the row has a line number.
+Saved compact plans work with `tests comment`, `tests why`, `tests graph` and
+Node `planJson`. Use `--include-comment` to embed Markdown in compact output.
+The size limit counts the compact report including the escaped comment.
+
 Select tests to run from changed files, diffs, configured environments, and
 dependency graph analysis.
 

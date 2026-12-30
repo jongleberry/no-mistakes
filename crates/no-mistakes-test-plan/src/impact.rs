@@ -67,5 +67,4 @@ pub fn generate_impact_plan(args: &ImpactArgs) -> Result<TestPlan> {
 mod registry_edge_tests;
 
 #[cfg(test)]
-#[path = "impact_tests.rs"]
 mod tests;

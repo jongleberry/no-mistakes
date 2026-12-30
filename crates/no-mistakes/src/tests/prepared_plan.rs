@@ -34,6 +34,7 @@ mod native_filters;
 mod plan_inputs_guard;
 mod queue_glob_warnings;
 mod request;
+mod rust_fixture_seeds;
 mod scope;
 mod scope_frameworks;
 mod scope_inputs;
@@ -48,10 +49,10 @@ mod tsconfig_warnings;
 pub use tsconfig_warnings::script_graph_warnings;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 pub(in crate::tests) use tsconfig_warnings::{is_compiler_config_name, is_compiler_config_source};
+mod workspace_vitest;
 mod xcode_filters;
 pub use helpers::test_runner;
 pub(crate) mod revisions;
-
 pub(super) fn test_framework(runner: TestRunner) -> TestFramework {
     match runner {
         TestRunner::Dotnet => TestFramework::Dotnet,

@@ -17,6 +17,7 @@ fn add_manifest_bins(
     manifest: &Path,
     cargo_toml: &str,
     visible_files: &crate::fx::PathSet,
+    links: Option<&LinkedInputs>,
     bins: &mut CargoBinIndex,
 ) {
     let Ok(parsed_bins) = crate::codebase::ci_workflows::parse_cargo_bins(cargo_toml) else {
@@ -30,7 +31,7 @@ fn add_manifest_bins(
     };
     for (name, rel_path) in parsed_bins {
         if let Some(source_file) =
-            resolve_cargo_bin_source(manifest_dir, &name, &rel_path, visible_files)
+            resolve_cargo_bin_source(manifest_dir, &name, &rel_path, visible_files, links)
         {
             bins.insert(package.as_deref(), name, source_file);
         }
@@ -42,20 +43,24 @@ fn resolve_cargo_bin_source(
     name: &str,
     rel_path: &str,
     visible_files: &crate::fx::PathSet,
+    links: Option<&LinkedInputs>,
 ) -> Option<PathBuf> {
     let declared = crate::codebase::ts_resolver::normalize_path(&manifest_dir.join(rel_path));
-    if visible_files.contains(&declared) {
-        return Some(declared);
-    }
-
-    let nested = manifest_dir
-        .join("src")
-        .join("bin")
-        .join(name)
-        .join("main.rs");
-    if visible_files.contains(&nested) {
-        return Some(nested);
-    }
-
-    None
+    let visible = |path: PathBuf| {
+        if visible_files.contains(&path) {
+            return Some(path);
+        }
+        links?
+            .project(&path)
+            .filter(|target| visible_files.contains(target))
+    };
+    visible(declared).or_else(|| {
+        visible(
+            manifest_dir
+                .join("src")
+                .join("bin")
+                .join(name)
+                .join("main.rs"),
+        )
+    })
 }

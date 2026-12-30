@@ -38,6 +38,8 @@ mod cli_test_plan_symfony_yaml;
 mod cli_test_plan_deleted_helpers;
 #[path = "cli_test_plan_namespace_peers.rs"]
 mod cli_test_plan_namespace_peers;
+#[path = "cli_test_plan_lang/dart_fallback.rs"]
+mod cli_test_plan_dart_fallback;
 #[path = "cli_test_plan_lang/elixir.rs"]
 mod cli_test_plan_elixir;
 #[path = "cli_test_plan_lang/kotlin.rs"]

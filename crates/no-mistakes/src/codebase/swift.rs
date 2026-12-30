@@ -35,7 +35,8 @@ pub(crate) use manifest::{
     dependency_only_manifest_change, formatting_only_manifest_change, SwiftManifestDiagnostic,
 };
 pub(crate) use resolved::{diff_resolved_pins, parse_resolved_pins, SwiftResolvedDiagnostic};
-pub(crate) use source::http::{extract_routes_from_tree, labeled_args, trailing_closure};
+#[doc(hidden)]
+pub use source::http::{extract_routes_from_tree, labeled_args, trailing_closure};
 pub(crate) use source::invocations::resolve_swift_invocations;
 use source::parse_swift_file_with_sources;
 

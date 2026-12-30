@@ -3,7 +3,6 @@ use crate::config::v2::schema::UnresolvedTestConfig;
 use anyhow::Result;
 use no_mistakes::codebase::ts_resolver::TsConfigDiagnosticKind;
 use std::collections::BTreeSet;
-
 pub(super) fn warning_type(kind: TsConfigDiagnosticKind) -> &'static str {
     match kind {
         TsConfigDiagnosticKind::AmbiguousOwnership => "tsconfig-ambiguous-ownership",
@@ -105,7 +104,7 @@ pub(super) fn apply(
         }
     }
     if matches!(args.framework, None | Some(TestFramework::Vitest)) {
-        apply_vitest_project_warnings(&prepared.root, prepared.vitest_plan_gaps(), plan);
+        runner_warnings::apply_vitest_plan_warnings(prepared, plan);
     }
     if args
         .unresolved_config

@@ -122,7 +122,7 @@ impl SymbolIndex {
                             );
                         }
                     }
-                    for ni in &file.jsdoc.symbol_imports {
+                    for ni in file.jsdoc.symbol_imports.iter().filter(|ni| ni.imported != "*") {
                         let found = resolver.classify_import(
                             &ni.source, path, workspace, graph_files, ImportKind::Type,
                         );

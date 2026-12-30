@@ -8,14 +8,19 @@ const TYPE_PREFIX: &str = "type T = ";
 const TYPE_PREFIX_LEN: usize = TYPE_PREFIX.len();
 
 impl Collector<'_> {
-    pub(super) fn parse_type_expr(&mut self, inner: &str) {
+    pub(super) fn parse_type_expr(
+        &mut self,
+        inner: &str,
+        offsets: &[usize],
+        skipped_template_import: bool,
+    ) {
         let mut had_gap = false;
-        for pos in scan::find_import_type_offsets(inner) {
+        for &pos in offsets {
             if !self.try_leading_import_type(&inner[pos..]) {
                 had_gap = true;
             }
         }
-        if had_gap {
+        if had_gap || skipped_template_import {
             self.push_gap(inner);
         }
     }
@@ -122,6 +127,8 @@ impl Collector<'_> {
         self.out.symbol_imports.push(JsdocSymbolImport {
             source,
             imported: imported.to_owned(),
+            members: None,
+            used_in_jsdoc: true,
         });
     }
 }

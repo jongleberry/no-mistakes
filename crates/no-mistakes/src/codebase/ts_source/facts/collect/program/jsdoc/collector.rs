@@ -8,6 +8,7 @@ use std::path::Path;
 pub(super) struct Collector<'a> {
     pub(super) out: &'a mut JsdocFacts,
     pub(super) line: u32,
+    pub(super) bindings: Vec<super::namespace::ImportedBinding>,
 }
 
 impl Collector<'_> {
@@ -77,9 +78,18 @@ impl Collector<'_> {
             }
             self.push_import(no_mistakes_ts_facts::ast::js_literal(&decl.source).into_owned());
             for name in extract_symbols_from_program(program, fragment).imports {
+                let is_namespace = name.imported == "*";
+                let index = self.out.symbol_imports.len();
                 self.out.symbol_imports.push(JsdocSymbolImport {
                     source: name.source,
                     imported: name.imported,
+                    members: is_namespace.then(Vec::new),
+                    used_in_jsdoc: false,
+                });
+                self.bindings.push(super::namespace::ImportedBinding {
+                    index,
+                    local: name.local,
+                    is_namespace,
                 });
             }
             true

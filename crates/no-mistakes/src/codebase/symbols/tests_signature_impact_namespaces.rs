@@ -78,3 +78,58 @@ fn signature_impact_distinguishes_qualified_types_from_namespace_calls() {
         .iter()
         .any(|entry| entry["file"] == "cloth.ts"));
 }
+
+#[test]
+fn signature_impact_tracks_jsdoc_named_namespace_and_unqualified_imports() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/codebase-analysis/jsdoc-imports/signature-impact"),
+    );
+    let report = |symbol: &str| {
+        let mut args = args_for(&root, vec!["ledger.ts"], Format::Json);
+        args.mode = SymbolsMode::SignatureImpact;
+        args.symbol = Some(symbol.to_string());
+        let out = run_capture(args);
+        serde_json::from_str::<serde_json::Value>(&out).unwrap()
+    };
+    let files = |arr: &serde_json::Value| {
+        let mut names: Vec<_> = arr
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|e| e["file"].as_str().unwrap().to_string())
+            .collect();
+        names.sort();
+        names
+    };
+
+    let credit = report("Credit");
+    assert_eq!(
+        files(&credit["productionCallers"]),
+        vec!["inline.js", "named.js", "namespace.js", "unqualified-typeof.js"],
+        "{credit:#}"
+    );
+    assert_eq!(
+        files(&credit["testCallers"]),
+        vec!["namespace.test.js"],
+        "{credit:#}"
+    );
+    assert!(
+        files(&credit["suggestedTests"]).contains(&"namespace.test.js".to_string()),
+        "{credit:#}"
+    );
+    assert_eq!(
+        credit["affectedImports"],
+        serde_json::json!(["named-unused.js"]),
+        "{credit:#}"
+    );
+
+    let other = report("Other");
+    assert_eq!(
+        files(&other["productionCallers"]),
+        vec!["other-named.js", "other-namespace.js", "unqualified-typeof.js"],
+        "{other:#}"
+    );
+    assert_eq!(other["testCallers"], serde_json::json!([]), "{other:#}");
+    assert!(other.get("affectedImports").is_none(), "{other:#}");
+}

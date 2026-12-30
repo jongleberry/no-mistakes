@@ -142,10 +142,10 @@ fn has_jsdoc_symbol_import(
 ) -> bool {
     let Some(visible) = resolver.visible_files() else { return false };
     let kind = crate::codebase::dependencies::extract::ImportKind::Type;
-    facts.jsdoc.symbol_imports.iter().filter(|imp| imp.imported != "*").any(|imp| {
+    facts.jsdoc.symbol_imports.iter().any(|imp| {
         crate::codebase::dependencies::graph::resolve_module_reads((&imp.source, kind), file, resolver, workspace, visible)
             .into_iter().flatten().any(|(target, _)| {
-                remapper.remap(&target).and_then(|p| target_symbols.get(&p)).is_some_and(|n| n.contains(&imp.imported))
+                remapper.remap(&target).and_then(|p| target_symbols.get(&p)).is_some_and(|n| n.iter().any(|symbol| imp.matches_export(symbol)))
             })
     })
 }

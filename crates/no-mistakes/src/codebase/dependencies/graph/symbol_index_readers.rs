@@ -67,7 +67,11 @@ impl ModuleReaders<'_, '_> {
             }
         }
         for import in file.jsdoc.symbol_imports.iter().filter(|i| i.imported == "*") {
-            let usage = ModuleUse::Reads(None);
+            let names = import
+                .members
+                .as_ref()
+                .map(|names| names.iter().map(|n| self.intern.string(n)).collect());
+            let usage = ModuleUse::Reads(names);
             self.insert(&import.source, ImportKind::Type, usage, false);
         }
     }

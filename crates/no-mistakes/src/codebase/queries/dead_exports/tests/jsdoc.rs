@@ -352,9 +352,34 @@ fn jsdoc_matrix_valid_and_gaps() {
     })
     .unwrap();
     assert!(!ns.diagnostics.is_partial());
-    assert_eq!(ns.results.len(), 1);
-    assert_eq!(ns.results[0].name, "NamespaceTarget");
-    assert!(ns.results[0].referenced);
+    let mut ns_rows: Vec<_> = ns
+        .results
+        .iter()
+        .map(|entry| (entry.name.as_str(), entry.referenced))
+        .collect();
+    ns_rows.sort_by_key(|(name, _)| *name);
+    assert_eq!(
+        ns_rows,
+        vec![
+            ("NamespaceIndexed", true),
+            ("NamespaceTarget", true),
+            ("NamespaceUnused", false),
+        ]
+    );
+
+    let whole = compute(&DeadExportsArgs {
+        file: PathBuf::from("whole-target.ts"),
+        names: Vec::new(),
+        root: Some(valid_root.clone()),
+        tsconfig: None,
+        format: None,
+        json: false,
+    })
+    .unwrap();
+    assert!(!whole.diagnostics.is_partial());
+    assert_eq!(whole.results.len(), 1);
+    assert_eq!(whole.results[0].name, "WholeTarget");
+    assert!(whole.results[0].referenced);
 
     let valid_deps: serde_json::Value = serde_json::from_str(
         &crate::codebase::dependencies::run_json(
@@ -422,6 +447,11 @@ fn jsdoc_matrix_valid_and_gaps() {
             "side_effect_import.js".to_string(),
             "jsdoc-import".to_string(),
             "Unsupported JSDoc type import on line 1: \"./targets.js\"".to_string(),
+        ),
+        (
+            "template_literal.js".to_string(),
+            "jsdoc-import".to_string(),
+            "Unsupported JSDoc type import on line 1: `prefix-${import(\"./targets.js\").TemplateGap}`".to_string(),
         ),
         (
             "unbraced_dynamic.js".to_string(),

@@ -9,6 +9,7 @@ fn collect_symbol_edges_for_file(
         visible_files,
         graph_files,
         http_route_defs,
+        jsdoc_imports: _,
         interner,
     } = input;
     let mut edges = Vec::new();
@@ -59,34 +60,7 @@ fn collect_symbol_edges_for_file(
     );
     let namespace_uses = namespace_uses(file_facts, &imported_symbols, &namespace_imports, facts);
     let reader = NodeId::file_in(interner, path);
-    for jsdoc in &file_facts.jsdoc.symbol_imports {
-        if jsdoc.imported == "*" {
-            continue;
-        }
-        let found = resolver.classify_import(
-            &jsdoc.source, path, workspace, visible_files, ImportKind::Type,
-        );
-        let target = found
-            .typescript_preferred_path()
-            .or_else(|| found.workspace_path())
-            .and_then(|file| graph_files.visible_path(file))
-            .filter(|file| is_indexable(file));
-        let (Some(target), kind) = (
-            target,
-            if found.typescript_workspace_checked() {
-                EdgeKind::WorkspaceTypeImport
-            } else {
-                EdgeKind::TypeImport
-            },
-        ) else {
-            continue;
-        };
-        edges.push((
-            reader.clone(),
-            NodeId::symbol_in(interner, target, &jsdoc.imported),
-            kind,
-        ));
-    }
+    push_jsdoc_symbol_edges(&reader, &input, file_facts, &mut edges);
     note_namespace_uses(&reader, namespace_uses.iter(), &mut members, interner);
     for imported in fallback_imported_symbols(
         symbols.exports.is_empty(),

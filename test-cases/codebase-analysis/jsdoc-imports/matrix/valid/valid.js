@@ -91,6 +91,19 @@ export const defaultRef = /** @type {DefaultTarget} */ (null);
  */
 export const nsRef = /** @type {ns.NamespaceTarget} */ (null);
 
+/** @type {ns["NamespaceIndexed"]} */
+export const nsIndexedRef = null;
+
+/** @type {{ ns: string }} */
+export const nsPropKey = { ns: "not-a-namespace-ref" };
+
+/** @import * as wholeNs from "./whole-target.js" */
+/** @type {wholeNs} */
+export const wholeNsRef = null;
+
+/** @type {`plain-template`} */
+export const plainTemplate = "plain-template";
+
 /** @import { Named, NamedAlias as Alias } from "./targets.js" */
 export const namedRef = /** @type {Named & Alias} */ (null);
 

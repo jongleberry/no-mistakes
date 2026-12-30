@@ -235,7 +235,11 @@ fn queue_findings_that_an_unread_file_can_disprove_are_warnings_check_json_snaps
         ("worker-rate-limit-per-process", "src/emails.ts"),
     ];
     assert_eq!(findings(broken), kept, "{broken}");
-    assert_eq!(still_reported, kept, "{fixed}");
+    // The inline default imported by recount has no retention defaults.
+    let mut fixed_findings = kept.to_vec();
+    fixed_findings.push(("unbounded-job-retention", "src/recount.ts"));
+    fixed_findings.sort_unstable();
+    assert_eq!(still_reported, fixed_findings, "{fixed}");
 }
 
 /// One unread file for each kind of value that queue code imports. The run with

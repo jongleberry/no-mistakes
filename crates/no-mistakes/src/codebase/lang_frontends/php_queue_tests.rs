@@ -15,7 +15,9 @@ fn laravel_dispatches_resolve_aliases_and_namespaces() {
         "../../../../../fixtures/server-queues-lang/laravel-job-identity/src/aliases.php"
     );
     assert_eq!(
-        laravel_jobs(crate::codebase::lang_frontends::correspondence_symbols::php(source).as_ref()),
+        laravel_jobs(
+            crate::codebase::lang_frontends::test_support::php_symbols_from_source(source).as_ref(),
+        ),
         [
             "App.Jobs.InnerJob",
             "App.Jobs.OuterJob",
@@ -46,23 +48,6 @@ fn laravel_dispatch_distinguishes_after_commit_jobs_from_events() {
     assert_eq!(report.workers.len(), 2);
     assert_eq!(report.edges.len(), 4);
     assert!(report.check.is_empty());
-}
-
-#[test]
-fn messenger_extractors_cover_dispatch_handler_and_invoke_shapes() {
-    let source = r#"
-        <?php
-        dispatch(new App\Message\Ping());
-        #[AsMessageHandler]
-        final class PingHandler {}
-        class OtherHandler implements MessageHandlerInterface {}
-        function __invoke(Ping $message) {}
-        "#;
-    let symbols = crate::codebase::lang_frontends::correspondence_symbols::php(source);
-    assert_eq!(messenger_jobs(symbols.as_ref()), ["App.Message.Ping"]);
-    let workers = extract_messenger_workers(source);
-    assert!(workers.iter().any(|name| name == "PingHandler"));
-    assert!(workers.iter().any(|name| name == "OtherHandler"));
 }
 
 #[test]
@@ -101,7 +86,8 @@ fn laravel_dispatches_use_the_nearest_named_class_without_guessing_subclasses() 
     let source = include_str!(
         "../../../../../fixtures/server-queues-lang/laravel-self-dispatch/src/Inheritance.php"
     );
-    let symbols = crate::codebase::lang_frontends::correspondence_symbols::php(source).unwrap();
+    let symbols =
+        crate::codebase::lang_frontends::test_support::php_symbols_from_source(source).unwrap();
     assert_eq!(
         laravel_jobs(Some(&symbols)),
         ["Demo.Jobs.FirstBatch", "Demo.Jobs.LastBatch"]

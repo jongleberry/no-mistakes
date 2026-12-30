@@ -11,8 +11,11 @@ use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind, Program};
 use oxc_span::GetSpan;
 use std::collections::{BTreeMap, BTreeSet};
 
+mod assign;
 mod assignments;
 mod display;
+mod factory_call;
+mod json_merge;
 mod setup;
 use crate::integration_tests::runner_config::record_unresolved_jest_config;
 mod factory;
@@ -25,42 +28,8 @@ use display::extract_display_name;
 use projects::extract_projects;
 use spreads::Scope;
 
-pub(super) fn parse_program_options(
-    program: &Program<'_>,
-    source: &str,
-    path: &std::path::Path,
-    resolver: &dyn crate::codebase::ts_resolver::ImportResolution,
-) -> Result<JestRawOptions> {
-    let mut scope = Scope::new(program, path, resolver, &BTreeSet::new());
-    let mut bindings = shared::top_level_object_bindings(program);
-    let (found, body) = factory::config(program, &mut bindings, &mut scope.callback);
-    let mut options = match found {
-        Some(object) => parse_object_options(object, &bindings, source, &scope)?,
-        None => {
-            record_unresolved_jest_config(path, 1);
-            let mut options = JestRawOptions::default();
-            if let Some(value) = body.and_then(factory::last_return) {
-                setup::factory_input(value, &bindings, source, path, &mut options);
-            }
-            options
-        }
-    };
-    let names = assignments::exported_names(program, &bindings);
-    let changed = assignments::apply(program, &names, &bindings, source, &scope, &mut options)?;
-    if let (Some(body), Some(object)) = (body, found) {
-        let changed = factory::changed(program, body, &bindings);
-        factory::lists::apply(body, object, &bindings, source, path, &mut options, changed);
-    }
-    if let Some(object) = found {
-        setup::module_writes(program, object, &bindings, source, path, &mut options);
-    }
-    options.partly_read |= changed || found.is_none();
-    if options.partly_read || written::merges_objects(program, &bindings) {
-        let written = written::options(program, &names, &bindings, source, &scope, &options)?;
-        options.written = Some(Box::new(written));
-    }
-    Ok(options)
-}
+mod program;
+pub(super) use program::parse_program_options;
 
 fn parse_object_options(
     object: &ObjectExpression<'_>,
@@ -91,7 +60,16 @@ fn apply_object_properties(
     for property in &object.properties {
         match property {
             ObjectPropertyKind::SpreadProperty(spread) => {
-                if let Some(target) =
+                if let Some(call) = assign::as_object_assign(&spread.argument) {
+                    assign::apply_object_assign(
+                        call,
+                        bindings,
+                        source,
+                        scope,
+                        seen_spreads,
+                        options,
+                    )?;
+                } else if let Some(target) =
                     shared::expression_config_object(&spread.argument, bindings, seen_spreads)
                 {
                     apply_object_properties(

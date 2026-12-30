@@ -1,0 +1,8 @@
+version: 2
+rules:
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots: [entry.ts]
+      forbiddenModules: [example-api]
+      unanalyzable: advise

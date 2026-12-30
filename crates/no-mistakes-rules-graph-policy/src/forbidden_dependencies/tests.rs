@@ -1,6 +1,6 @@
-use super::shared::application_scope;
+use super::shared::{application_scope, union_allowed_set};
 use super::*;
-use no_mistakes_core::codebase::dependencies::graph::{DepGraph, NodeId};
+use no_mistakes_core::codebase::dependencies::graph::{DepGraph, GraphBuildPlan, NodeId};
 
 use std::path::{Path, PathBuf};
 

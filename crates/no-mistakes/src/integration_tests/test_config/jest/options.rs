@@ -4,7 +4,7 @@ use crate::integration_tests::types::{
     DeclaredDeadlines, UnreadJestOption, UnreadJestReason, VitestSetupDependency,
 };
 use no_mistakes_testing_engine::vitest_project_merge::ModuleExtensions;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 #[derive(Default, Clone)]
@@ -28,6 +28,7 @@ pub(in crate::integration_tests::test_config) struct JestRawOptions {
     pub(in crate::integration_tests::test_config) test_path_ignore_patterns: Option<Vec<String>>,
     pub(in crate::integration_tests::test_config) setup_files: Vec<VitestSetupDependency>,
     pub(in crate::integration_tests::test_config) global_setup: Vec<VitestSetupDependency>,
+    pub(in crate::integration_tests::test_config) imported_configs: BTreeSet<PathBuf>,
     pub(in crate::integration_tests::test_config) mapper_unread: bool,
     pub(in crate::integration_tests::test_config) module_name_mapper: Vec<(String, Vec<String>)>,
     pub(in crate::integration_tests::test_config) deadlines: DeclaredDeadlines,
@@ -63,6 +64,7 @@ impl JestRawOptions {
         self.root_dir = self.root_dir.take().or(other.root_dir);
         self.setup_files.extend(other.setup_files);
         self.global_setup.extend(other.global_setup);
+        self.imported_configs.extend(other.imported_configs);
         self.unread.extend(other.unread);
     }
 

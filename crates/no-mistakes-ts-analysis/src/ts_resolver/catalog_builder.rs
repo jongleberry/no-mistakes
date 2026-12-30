@@ -5,6 +5,7 @@ pub struct CatalogBuilder<'a> {
     root: PathBuf,
     root_real: PathBuf,
     visible: crate::fx::PathSet,
+    reference_visibility: Option<&'a crate::fx::PathSet>,
     visible_paths: &'a [PathBuf],
     visible_real: std::cell::OnceCell<BTreeSet<PathBuf>>,
     candidate_roots: Vec<PathBuf>,
@@ -76,6 +77,7 @@ impl<'a> CatalogBuilder<'a> {
                     .collect()
             },
             visible_paths,
+            reference_visibility: None,
             visible_real: std::cell::OnceCell::new(),
             candidate_roots,
             sources,
@@ -124,6 +126,7 @@ impl<'a> CatalogBuilder<'a> {
             .collect::<BTreeSet<_>>();
         let mut seen = BTreeSet::new();
         let mut referenced_configs = BTreeSet::new();
+        let mut ref_links: BTreeMap<PathBuf, Vec<PathBuf>> = BTreeMap::new();
         let mut configs = Vec::new();
         // Rooted configs and everything they refer to load first, so a config
         // that both a root and the scan reach always counts as rooted.
@@ -140,10 +143,16 @@ impl<'a> CatalogBuilder<'a> {
                     continue;
                 }
                 let scan_only = discovery_only.contains(&path) && !referenced_configs.contains(&path);
-                if let Some((effective, references)) = self.load_candidate(&path, rooted) {
+                if let Some((mut effective, references)) = self.load_candidate(&path, rooted) {
+                    if let Some(links) = ref_links.remove(&path) {
+                        effective.linked_dirs.extend(links);
+                    }
+                    self.record_linked_references(&references, &mut ref_links);
                     referenced_configs.extend(references.iter().cloned());
                     pending.extend(references);
-                    configs.push(CatalogConfig::automatic(path, effective, scan_only, rooted));
+                    let mut config = CatalogConfig::automatic(path, effective, scan_only, rooted);
+                    self.populate_linked_matcher(&mut config.matcher);
+                    configs.push(config);
                 }
             }
         }
@@ -167,6 +176,7 @@ impl<'a> CatalogBuilder<'a> {
         });
         project(&mut configs);
         let has_emit_layouts = configs.iter().any(|config| config.emit_layout.is_some());
+        let has_linked_configs = configs.iter().any(|c| !c.linked_dirs.is_empty() || c.matcher.linked.is_some());
         let indexes = ownership_indexes(&configs);
         TsConfigCatalog {
             configs,
@@ -179,6 +189,7 @@ impl<'a> CatalogBuilder<'a> {
             forced: false,
             covering_ownership: self.covering_ownership,
             has_emit_layouts,
+            has_linked_configs,
             build_diagnostics: self.diagnostics,
             diagnostics: Mutex::new(BTreeSet::new()),
             runtime_diagnostics_gate: Mutex::new(()),

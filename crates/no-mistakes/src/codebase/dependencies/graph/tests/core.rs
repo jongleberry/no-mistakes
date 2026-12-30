@@ -43,6 +43,7 @@ fn mk_entry(path: &str, depth: usize) -> NodeEntry {
         node: NodeId::file(p(path)),
         depth,
         via: vec![],
+        roles: ImportRoles::EMPTY,
     }
 }
 
@@ -84,7 +85,7 @@ fn node_display_and_normalization_cover_file_and_queue_nodes() {
 
 fn bfs_from_map(starts: &[NodeId], fwd: EdgeMap, max_depth: Option<usize>, allowed: Option<&HashSet<EdgeKind>>) -> Vec<NodeEntry> {
     let index = edge_index_from_forward_map(fwd);
-    bfs(starts, crate::edge_index::TraversalEdges::new(&index, None), max_depth, allowed)
+    bfs(starts, crate::edge_index::TraversalEdges::new(&index, None), max_depth, allowed, None)
 }
 
 #[test]

@@ -39,6 +39,11 @@ targets, its result alone cannot establish a single pool identity.
 
 ## What it catches
 
+A spread can hide the callback or pool that determines the client lifetime.
+With the callback at index 1, `withTx(pool, ...args)` is `unanalyzable`.
+A trailing spread in `withTx(pool, callback, ...args)` leaves both positions
+known. The same check covers a transaction factory’s configured pool position.
+
 A helper that replaces a captured client before calling `release()` releases
 the replacement. The original checkout still counts as held during later
 pool or external calls. Reassigning the variable after release leaves the

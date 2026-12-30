@@ -22,7 +22,17 @@ pub(crate) fn note_call<'a>(visitor: &mut QueueVisitor<'a>, call: &CallExpressio
         Expression::Identifier(id) => visitor.producer_binding(id.name.as_str(), at),
         other => match visitor.member_receiver(other, at) {
             Some(binding) => binding,
-            None => return,
+            None => {
+                if let Some(source) = visitor.uncertain_namespace(other, at) {
+                    let line = crate::source::line_number(visitor.source, at);
+                    visitor
+                        .facts
+                        .forwarding
+                        .namespace_calls
+                        .push((line, source));
+                }
+                return;
+            }
         },
     };
     match method {
@@ -109,4 +119,60 @@ fn note_bulk_item(
         member_string(object, "name"),
         evidence,
     );
+}
+
+// Preserve only module evidence for dynamic receivers. The graph decides
+// whether that namespace actually exposes a queue.
+impl QueueVisitor<'_> {
+    fn uncertain_namespace(&self, receiver: &Expression<'_>, at: u32) -> Option<String> {
+        let mut root = receiver
+            .as_member_expression()?
+            .object()
+            .get_inner_expression();
+        let alias = loop {
+            match root {
+                Expression::Identifier(id) => {
+                    if let Some(init) = self
+                        .object_bindings
+                        .lookup(id.name.as_str(), at)
+                        .and_then(|b| b.init)
+                    {
+                        match init.get_inner_expression() {
+                            Expression::AwaitExpression(wait) => {
+                                let Expression::ImportExpression(import) =
+                                    wait.argument.get_inner_expression()
+                                else {
+                                    return None;
+                                };
+                                return crate::extract_helpers::static_string(&import.source);
+                            }
+                            Expression::Identifier(target) => {
+                                return self.namespace_imports.get(target.name.as_str()).cloned()
+                            }
+                            _ => return None,
+                        }
+                    }
+                    if self.object_bindings.lookup(id.name.as_str(), at).is_none() {
+                        if let Some(source) = self.namespace_imports.get(id.name.as_str()) {
+                            return Some(source.clone());
+                        }
+                    }
+                    break id.name.to_string();
+                }
+                Expression::StaticMemberExpression(m)
+                    if matches!(m.object, Expression::ThisExpression(_)) =>
+                {
+                    break format!("this.{}", m.property.name)
+                }
+                _ => root = root.as_member_expression()?.object().get_inner_expression(),
+            }
+        };
+        self.facts
+            .forwarding
+            .namespace_aliases
+            .iter()
+            .rev()
+            .find(|(span, name, _)| span.start <= at && at < span.end && name == &alias)
+            .map(|(_, _, source)| source.clone())
+    }
 }

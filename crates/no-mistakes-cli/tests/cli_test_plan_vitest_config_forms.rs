@@ -1,8 +1,7 @@
 // no-mistakes-disable-file test-correspondence: CLI subprocess test exercises the compiled no-mistakes binary
 use crate::common::{run, stdout};
 use no_mistakes::tests::TestPlan;
-use std::fmt::Write;
-use std::path::PathBuf;
+use std::{fmt::Write, path::PathBuf};
 
 const FORMS: &str = "vitest-config-forms";
 const ROOTS: &str = "vitest-config-roots";
@@ -153,8 +152,7 @@ fn an_ordinary_vitest_config_keeps_the_tests_planned_before() {
     ];
     let text = describe_against_saved(ORDINARY, &kept, &[]);
     let asset = describe(ORDINARY, "env-dotenv", "theme.css");
-    assert!(asset.contains("vitest-setup-dynamic"), "{asset}");
-    assert!(asset.contains("lib/money.test.ts"), "{asset}");
+    assert!(asset.contains("vitest-setup-dynamic") && asset.contains("lib/money.test.ts"), "{asset}");
     insta::assert_snapshot!("vitest_config_ordinary_plan", text);
 }
 
@@ -497,3 +495,6 @@ fn vitest_string_cwd_root_check_matches_implicit_root() {
     assert_eq!(checks[0]["cwd"], ".");
     assert_eq!(checks[0]["kind"], "test");
 }
+
+#[path = "vitest_root_precedence.rs"]
+mod vitest_root_precedence;

@@ -1,5 +1,6 @@
 struct CoreIndependentEdges {
     imports: Vec<Edge>,
+    edge_roles: EdgeRoles,
     import_targets: ImportTargetMap,
     route_imports: Vec<Edge>,
     workspace: Vec<Edge>,
@@ -142,6 +143,9 @@ fn collect_independent_core_edges(
             },
         );
     let mut import_targets = imports.targets;
+    let mut edge_roles = imports.edge_roles;
+    merge_edge_roles_map(&mut edge_roles, workspace_edges.1);
+    merge_edge_roles_map(&mut edge_roles, assets.1);
     for (path, specifiers, lines) in tests.manual_mocks {
         let entry = import_targets.entry(path).or_default();
         entry.manual_mocks = specifiers;
@@ -152,11 +156,12 @@ fn collect_independent_core_edges(
     });
     CoreIndependentEdges {
         imports: imports.edges,
+        edge_roles,
         import_targets,
         route_imports,
-        workspace: workspace_edges,
+        workspace: workspace_edges.0,
         package,
-        assets,
+        assets: assets.0,
         symbols,
         tests: tests.edges,
         emitted_outputs,

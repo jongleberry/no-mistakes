@@ -157,10 +157,14 @@ copies.
 Use `--full-suite-threshold off --report-size-limit off` or
 `fullSuiteThreshold: "off", reportSizeLimit: "off"` to check for unaccounted
 changes. A compacted full-suite recommendation omits
-`unaccounted_changed_files` and the `runner-environment-unaccounted`,
-`typescript-config-unaccounted` and `unaccounted-change` warnings because it
-lacks the complete set of reasons. An absent field on such a plan cannot
-establish that all changes are covered.
+`unaccounted_changed_files` because it lacks the complete set of reasons. A
+selection that already exceeds the file threshold skips unaccounted accounting,
+so the plan can lack the `runner-environment-unaccounted`,
+`typescript-config-unaccounted` and `unaccounted-change` warnings produced by
+that step. Warnings produced while analyzing the input, such as .NET copied-file
+warnings, remain after file-threshold compaction. Report-size compaction removes
+all three warning types. An absent field on such a plan cannot establish that
+all changes are covered.
 
 A test can read a resource from disk without a dependency edge. For example,
 changing both a class and a XAML page can select the class test while missing
@@ -191,6 +195,8 @@ expressions in copy paths are not expanded; check them separately.
 Detailed plans highlight high-impact unaccounted changes when fallback for
 unaccounted changes is disabled and `--direct-test-owner` is not set.
 
+- Rails selects the owning app’s tests for any file under `app/views` and
+  for Ruby files under `app/helpers`, including when a direct test matches.
 - `unaccounted-change` in a Rails plan names a `Gemfile.lock` or `.gemspec`
   that no selected test accounts for. A changed gem may expose a different
   name to `require`. Run the affected suite or enable
@@ -200,8 +206,9 @@ unaccounted changes is disabled and `--direct-test-owner` is not set.
   Run the affected suite or enable `unaccountedChangedFilesFallback`.
 - `typescript-config-unaccounted` covers JavaScript, TypeScript, and
   all-framework plans when no test accounts for a catalog config, including
-  inherited files such as `tsconfig.base`. Outside the catalog, deletions match
-  `tsconfig.json`, `jsconfig.json`, `tsconfig.*.json`, or `jsconfig.*.json`.
+  inherited files such as `tsconfig.base`. Outside the catalog, existing and
+  deleted files named `tsconfig.json`, `jsconfig.json`, `tsconfig.*.json`, or
+  `jsconfig.*.json` are covered too.
   Other deleted `.json` files need a `compilerOptions`, `typeAcquisition`, or
   `watchOptions` object or a nonempty `references` array with a string `path`
   in every entry in the diff or base revision. Inheritance alone does not
@@ -836,6 +843,15 @@ These are syntax checks. A helper named `MockTests.swift` can be marked even if 
 mentions `@Test` in a string. For Swift, indirect base classes and custom
 attributes may need separate handling. Missing or incomplete parses leave the field
 absent, so absence alone does not guarantee a runnable class.
+
+Java and Kotlin inspect the runner in
+`@RunWith`, including explicit imports and Kotlin aliases. `Suite`, `Enclosed`
+and `Categories` keep the abstract base as a suite entry point. Ordinary
+runners such as SpringRunner, RobolectricTestRunner, Parameterized and
+MockitoJUnitRunner select only concrete subclasses. Mockito's nested
+`StrictStubs`, `Silent` and `Strict` follow the same rule. An unrelated
+`Other.StrictStubs` stays unknown. Unknown runners and `JUnitPlatform`,
+which can also launch suites, keep both the base and concrete subclasses.
 
 Dotnet and Swift plans require explicit config to build the native source graph
 that maps changed source files to test projects or targets. `tests.dotnet.projects`

@@ -2,6 +2,41 @@
 
 Prevents configured roots from invoking selected JavaScript, TypeScript, Rust, C# or Swift functions.
 
+## Component scripts and MDX
+
+Vue and Svelte scripts, Astro front matter and scripts, and MDX expressions
+use the same call targets and argument predicates as TypeScript. For example,
+if the first argument must equal `restricted`, `{execute('restricted')}`
+matches on its MDX line and `{execute('safe')}` does not. Fenced examples
+and component tags do not count as calls.
+
+A component can load a local script even when the component is outside the
+report filter. For example, a TypeScript-only policy follows an import of
+`View.vue` to `view.ts`. The script's path decides whether to report its
+calls or a missing or broken source. Script gaps go through `unanalyzable`
+on the component when both paths match, or on the script when only it matches.
+Inline script errors and unsupported languages use the component path.
+A root-relative URL counts only when it names a visible JavaScript
+or TypeScript source in the project.
+
+With `traversal: transitive`, imports do not consume call hops. An imported
+component's local script runs at the depth of its loader. For example,
+when module initialization calls a function that imports a component,
+a call at the top of the external script is the second hop. It is excluded
+at `maxDepth: 1` and included at `maxDepth: 2`. Only reachable calls enter
+the script's functions. A file root on the component includes the script's functions.
+The rule checks required scripts for gaps independently of `maxDepth`.
+
+Inline and external scripts use the same root selection. A file root includes
+every function. A module root starts at initialization, while function and
+callback roots start only at the selected callable. Transitive imports run
+the component's initialization and follow its calls within the depth limit.
+An unused function in an imported component stays out of the result.
+
+Browser scripts add no dependencies or diagnostics. These include URLs with
+a scheme or leading `//`, scripts in `svelte:head`, and Astro scripts with
+a computed `src` or any attribute besides `src`.
+
 ## Swift declarations
 
 List Swift package directories in `tests.swift.packages` and set `swift: true`

@@ -64,7 +64,7 @@ pub fn collect_ts_facts_with_session_and_context(
     collect_ts_facts_with_context_sources_and_session(session, files, plan, context, &sources)
 }
 
-pub(crate) fn collect_ts_facts_with_context_sources_and_session(
+pub fn collect_ts_facts_with_context_sources_and_session(
     session: &crate::codebase::analysis_session::AnalysisSession,
     files: &[PathBuf],
     plan: TsFactPlan,
@@ -84,7 +84,7 @@ pub(crate) fn collect_ts_facts_with_context_sources_and_session(
 /// Collect one project-wide fact map, keeping selected paths on the calling
 /// thread so they can reuse parser state produced by a serial preparatory
 /// phase (such as runner-config analysis). All other files remain parallel.
-pub(crate) fn collect_ts_facts_with_context_sources_and_session_serializing_paths(
+pub fn collect_ts_facts_with_context_sources_and_session_serializing_paths(
     session: &crate::codebase::analysis_session::AnalysisSession,
     files: &[PathBuf],
     plan: TsFactPlan,

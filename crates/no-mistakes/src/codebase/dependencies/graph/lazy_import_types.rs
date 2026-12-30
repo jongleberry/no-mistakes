@@ -6,6 +6,7 @@ pub struct LazyImportFacts<'a> {
     context: &'a TsFactContext,
     sources: Option<&'a crate::codebase::ts_source::SourceStore>,
     retain_collected: bool,
+    report_roles: bool,
 }
 
 impl<'a> LazyImportFacts<'a> {
@@ -21,7 +22,13 @@ impl<'a> LazyImportFacts<'a> {
             context,
             sources: None,
             retain_collected: false,
+            report_roles: false,
         }
+    }
+
+    pub(crate) fn with_import_roles(mut self, report: bool) -> Self {
+        self.report_roles = report;
+        self
     }
 
     pub fn with_live_cache(
@@ -64,12 +71,13 @@ pub struct LazyImportWalk {
     pub entries: Vec<NodeEntry>,
     pub facts: Vec<(PathBuf, TsFileFacts)>,
     pub(crate) edges: Vec<CanonicalEdge<NodeId, EdgeKind>>,
+    pub(crate) edge_roles: EdgeRoles,
     pub nodes: Vec<NodeId>,
 }
 
 struct ExpandedImportNode {
     node: NodeId,
-    neighbors: Vec<(NodeId, EdgeKind)>,
+    neighbors: Vec<(NodeId, EdgeKind, ImportRoles)>,
     collected: Option<(PathBuf, TsFileFacts)>,
 }
 
@@ -77,4 +85,5 @@ struct LazyVisit {
     result_order: Option<usize>,
     depth: usize,
     via: Vec<EdgeKind>,
+    roles: ImportRoles,
 }

@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 
 mod paths;
 
-pub const RULE_ID: &str = "required-entrypoint-reachability";
+pub use no_mistakes_core::codebase::rules::required_entrypoint_reachability::RULE_ID;
 
 #[derive(Debug, Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]

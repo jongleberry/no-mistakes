@@ -2,9 +2,9 @@ fn extract_http_routes(source: &str) -> Vec<(String, String)> {
     let Some(tree) = super::parse_go(source) else {
         return Vec::new();
     };
-    crate::codebase::lang_frontends::route_pairs_from_facts(&super::extract_from_tree(
-        &tree, source,
-    ))
+    crate::codebase::lang_frontends::route_pairs_from_facts(
+        &super::extract_with_summary(&tree, source).0,
+    )
 }
 
 #[test]

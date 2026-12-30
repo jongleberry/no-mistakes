@@ -352,8 +352,9 @@ parameter replacement, forwarding, or capture in a nested function keep the
 callback unproven. Executable parameter defaults are inspected too. Resolvable named imports use
 this proof on their actual implementation, including in Oxlint's `--type-aware`
 mode, which does not expose a parser-owned TypeScript program to JS plugins.
-That fallback requires the optional `typescript` peer, version 5 or later for
-Bundler module resolution. `@typescript-eslint/parser` is optional; without it,
+That fallback needs Bundler module resolution and the JavaScript compiler API
+from TypeScript 5 or 6. TypeScript 7 does not expose that API from `typescript`.
+`@typescript-eslint/parser` is optional. Without it,
 `ts.createSourceFile` parses supported syntax. In TypeScript-only mode, a
 tagged template (including its interpolated expressions) preserves the runtime
 proof through imported wrappers, `??` defaults, and awaited dependency properties
@@ -366,11 +367,12 @@ awaiting contracts. An
 `enum`, a `class`, labels, and the other cases in
 `test-cases/eslint-plugin/async-call-disposition/fixture/optional-peers/unsupported/`
 stay unproven, while the same consumer is silent when the parser is installed.
-Install `typescript` in the project to enable this proof. With older TypeScript or missing or
-incompatible tooling, the cross-file proof is unproven. Calls that depend on it
-are reported; same-file proofs and explicitly configured `awaitingConsumers`
-contracts remain available. With TypeScript present and no typed
-program, the rule resolves the import using the nearest tsconfig and parses
+Install TypeScript 6 with `npm install --save-dev typescript@6`. The optional
+peer range is `>=5 <7`. With missing or incompatible tooling, the cross-file
+proof is unproven. Calls that depend on it are reported. Same-file proofs and
+explicitly configured `awaitingConsumers` contracts remain available.
+With TypeScript present and no typed program, the rule resolves the import
+using the nearest tsconfig and parses
 only the implementation module. Sources, resolution results, and failures are
 cached in memory. A verified one-shot Oxlint CLI invocation shares imported
 sources, tsconfig options, and resolver results across files. Editor/LSP,

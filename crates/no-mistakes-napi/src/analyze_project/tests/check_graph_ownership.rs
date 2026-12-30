@@ -39,7 +39,7 @@ fn repeated_partial_checks_share_the_complete_import_projection() {
 }
 
 #[test]
-fn caller_owned_check_and_ordinary_projection_share_one_graph_and_parse() {
+fn caller_owned_check_and_role_projection_share_parses_with_distinct_graphs() {
     let root = no_mistakes::codebase::ts_resolver::normalize_path(
         &std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../test-cases/rules/test-no-live-repository-scan/caller-roots/imported-config-unstub"),
@@ -67,7 +67,7 @@ fn caller_owned_check_and_ordinary_projection_share_one_graph_and_parse() {
     assert_eq!(results[1], results[2]);
     assert_eq!(results[1]["advisories"][0]["file"], "src/list.ts");
     assert_eq!(results[1]["advisories"][0]["line"], 4);
-    assert_eq!(context.graph_build_count(), 1);
+    assert_eq!(context.graph_build_count(), 2);
     for file in [
         "qa.runner.ts",
         "settings.ts",

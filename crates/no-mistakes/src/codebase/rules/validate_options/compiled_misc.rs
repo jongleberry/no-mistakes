@@ -97,7 +97,7 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
             .validate_for_config_load(context.root)
     }),
     (rules::version_pin_consistency::RULE_ID, |rule, _| {
-        rules::version_pin_consistency::validate_options(&rule.strict_rule_options()?).map(drop)
+        rules::version_pin_consistency::validate_rule(rule)
     }),
     (rules::workflow_topology_policy::RULE_ID, |rule, context| {
         (rules::rule_set::actions().workflow_topology_policy.validate)(rule, context)

@@ -3,6 +3,10 @@ use std::sync::Arc;
 
 impl CheckFactPlan {
     pub fn include(&mut self, other: Self) {
+        self.component_calls = crate::codebase::rules::call_policy::ArgumentFactScope::merge(
+            self.component_calls.as_ref(),
+            other.component_calls.as_ref(),
+        );
         self.forbidden_call_arguments =
             crate::codebase::rules::call_policy::ArgumentFactScope::merge(
                 self.forbidden_call_arguments.as_ref(),

@@ -32,3 +32,14 @@ pub(crate) fn validate_options(rule: &RuleDef) -> Result<()> {
     let options = rule.strict_rule_options::<Options>()?;
     compile_options(&options).map(drop)
 }
+
+pub(super) fn add_workspace_entries<V: Clone>(
+    entries: &mut no_mistakes_core::fx::FxHashMap<(String, String), V>,
+    resolve: &dyn Fn(&str) -> Option<String>,
+) {
+    for ((module, export), slots) in entries.clone() {
+        if let Some(file) = resolve(&module) {
+            entries.entry((file, export)).or_insert(slots);
+        }
+    }
+}

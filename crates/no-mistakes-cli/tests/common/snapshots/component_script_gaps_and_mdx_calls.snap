@@ -1,0 +1,280 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "browser": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/Missing.astro",
+          "line": 1,
+          "message": "cannot check calls in component script: cannot resolve external component script ./absent.ts",
+          "rule": "forbidden-calls",
+          "sourceLine": "<script src=\"./absent.ts\"></script>",
+          "target": "unknown component script"
+        },
+        {
+          "file": "src/Missing.astro",
+          "line": 1,
+          "message": "cannot check dependencies in component script: cannot resolve external component script ./absent.ts",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "<script src=\"./absent.ts\"></script>",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/entry.ts",
+          "import": "import",
+          "line": 1,
+          "message": "src/entry.ts reaches forbidden module 'example-api' via import, from the import on line 8. Reproduce: no-mistakes dependencies 'src/entry.ts' --target-module 'example-api' --relationship all --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import './Inline.astro'",
+          "target": "example-api"
+        },
+        {
+          "file": "src/local.ts",
+          "import": "execute",
+          "line": 2,
+          "message": "forbidden call (restricted-mode): module export `example-api#execute`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "execute('restricted')",
+          "target": "module export `example-api#execute`"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "calls": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Page.mdx",
+          "import": "execute",
+          "line": 4,
+          "message": "forbidden call (restricted-mode): module export `example-api#execute`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "{execute('safe')}",
+          "target": "module export `example-api#execute`"
+        },
+        {
+          "file": "Page.mdx",
+          "import": "execute",
+          "line": 6,
+          "message": "forbidden call (restricted-mode): module export `example-api#execute`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "{execute('restricted')}",
+          "target": "module export `example-api#execute`"
+        },
+        {
+          "file": "Page.mdx",
+          "import": "execute",
+          "line": 8,
+          "message": "forbidden call (restricted-mode): module export `example-api#execute`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "<Example value={{ mode: execute('restricted'), enabled: true }} />",
+          "target": "module export `example-api#execute`"
+        },
+        {
+          "file": "external.ts",
+          "import": "execute",
+          "line": 2,
+          "message": "forbidden call (restricted-mode): module export `example-api#execute`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "execute('restricted')",
+          "target": "module export `example-api#execute`"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "check": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Page.mdx",
+          "import": "execute",
+          "line": 6,
+          "message": "forbidden call (restricted-mode): module export `example-api#execute`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "{execute('restricted')}",
+          "target": "module export `example-api#execute`"
+        },
+        {
+          "file": "Page.mdx",
+          "import": "execute",
+          "line": 8,
+          "message": "forbidden call (restricted-mode): module export `example-api#execute`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "<Example value={{ mode: execute('restricted'), enabled: true }} />",
+          "target": "module export `example-api#execute`"
+        },
+        {
+          "file": "Panel.astro",
+          "line": 1,
+          "message": "cannot check calls in component script: 2:7: syntax error: Unexpected token",
+          "rule": "forbidden-calls",
+          "sourceLine": "---",
+          "target": "unknown component script"
+        },
+        {
+          "file": "Panel.svelte",
+          "line": 1,
+          "message": "cannot check calls in component script: unsupported component script language coffee",
+          "rule": "forbidden-calls",
+          "sourceLine": "<script lang=\"coffee\">x</script>",
+          "target": "unknown component script"
+        },
+        {
+          "file": "Panel.vue",
+          "line": 1,
+          "message": "cannot check calls in component script: 1:15: syntax error: Unexpected token",
+          "rule": "forbidden-calls",
+          "sourceLine": "<script>const = ;</script>",
+          "target": "unknown component script"
+        },
+        {
+          "file": "external.ts",
+          "import": "execute",
+          "line": 2,
+          "message": "forbidden call (restricted-mode): module export `example-api#execute`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "execute('restricted')",
+          "target": "module export `example-api#execute`"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "dependencies": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "Panel.astro",
+          "line": 1,
+          "message": "cannot check dependencies in component script: 2:7: syntax error: Unexpected token",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "---",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Panel.svelte",
+          "line": 1,
+          "message": "cannot check dependencies in component script: unsupported component script language coffee",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "<script lang=\"coffee\">x</script>",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Panel.vue",
+          "line": 1,
+          "message": "cannot check dependencies in component script: 1:15: syntax error: Unexpected token",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "<script>const = ;</script>",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "entry.ts",
+          "import": "import",
+          "line": 1,
+          "message": "entry.ts reaches forbidden module 'example-api' via import, from the import on line 4. Reproduce: no-mistakes dependencies 'entry.ts' --target-module 'example-api' --relationship all --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import './Panel.vue'",
+          "target": "example-api"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "direct": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "Missing.vue",
+          "line": 1,
+          "message": "cannot check calls in component script: cannot resolve external component script ./missing.ts",
+          "rule": "forbidden-calls",
+          "sourceLine": "<script src=\"./missing.ts\"></script>",
+          "target": "unknown component script"
+        },
+        {
+          "file": "Panel.astro",
+          "line": 1,
+          "message": "cannot check calls in component script: 2:7: syntax error: Unexpected token",
+          "rule": "forbidden-calls",
+          "sourceLine": "---",
+          "target": "unknown component script"
+        },
+        {
+          "file": "Panel.svelte",
+          "line": 1,
+          "message": "cannot check calls in component script: unsupported component script language coffee",
+          "rule": "forbidden-calls",
+          "sourceLine": "<script lang=\"coffee\">x</script>",
+          "target": "unknown component script"
+        },
+        {
+          "file": "Panel.vue",
+          "line": 1,
+          "message": "cannot check calls in component script: 1:15: syntax error: Unexpected token",
+          "rule": "forbidden-calls",
+          "sourceLine": "<script>const = ;</script>",
+          "target": "unknown component script"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "external.ts",
+          "import": "execute",
+          "line": 2,
+          "message": "forbidden call (restricted-mode): module export `example-api#execute`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "execute('restricted')",
+          "target": "module export `example-api#execute`"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "package": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

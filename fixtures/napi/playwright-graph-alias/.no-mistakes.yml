@@ -1,0 +1,15 @@
+version: 2
+projects:
+  web: {root: web, type: nextjs}
+tests:
+  playwright:
+    frontendRoot: web/app
+    selectorRoots: [web/app]
+    testInclude: ["web/tests/**/*.spec.ts"]
+rules:
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      relationships: [route]
+      roots: [web/tests/specs/home.spec.ts]
+      forbiddenFiles: [web/app/page.tsx]

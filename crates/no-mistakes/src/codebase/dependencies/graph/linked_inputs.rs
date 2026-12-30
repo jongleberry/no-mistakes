@@ -9,6 +9,16 @@ pub(crate) struct LinkedInputs {
 }
 
 impl LinkedInputs {
+    pub(crate) fn resolver_scope(
+        self: &Arc<Self>,
+        ordinary: Arc<dyn VisiblePathLookup>,
+    ) -> Arc<dyn VisiblePathLookup> {
+        Arc::new(LinkedResolverScope::new(LinkedVisible {
+            ordinary,
+            inputs: Arc::clone(self),
+        }))
+    }
+
     // A skipped destination can leave only the written path in the inventory.
     // Keep it alongside projected candidates until the consumer checks visibility.
     fn candidates(path: PathBuf, targets: Vec<PathBuf>) -> Vec<PathBuf> {
@@ -23,14 +33,24 @@ impl LinkedInputs {
         Self::candidates(path, targets)
     }
 
-    fn import_links(&self, importer: &Path, imp: &ExtractedImport, kind: EdgeKind,
+    fn import_links(
+        &self,
+        (importer, imp, kind): (&Path, &ExtractedImport, EdgeKind),
         classification: &crate::codebase::ts_resolver::ImportClassification,
-        interner: &PathInterner, edges: &mut Vec<Edge>) {
+        workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
+        interner: &PathInterner,
+        edges: &mut Vec<Edge>,
+    ) {
         let (primary, fallback) = raw_import_candidates(kind, classification, imp);
         let mut record = |path: &Path| {
             self.project_walk(path, false, |link| {
                 edges.push((NodeId::file_in(interner, importer), NodeId::file_in(interner, link), kind));
             });
+            if classification.workspace_path().is_some() {
+                for link in workspace.linked_package_links_for_target(path) {
+                    edges.push((NodeId::file_in(interner, importer), NodeId::file_in(interner, link), kind));
+                }
+            }
         };
         if let Some(path) = primary.or(fallback) {
             record(path);
@@ -142,6 +162,10 @@ impl VisiblePathLookup for LinkedVisible {
 }
 
 impl GraphFiles {
+    pub(crate) fn import_links(&self) -> Option<&Arc<LinkedInputs>> {
+        self.linked_inputs.as_ref().or(self.query_imports.as_ref())
+    }
+
     fn import_resolver<'a>(
         &self,
         tsconfig: &'a TsConfig,
@@ -150,63 +174,26 @@ impl GraphFiles {
         cache: Option<&'a ImportResolutionCache>,
         session: &'a crate::codebase::analysis_session::AnalysisSession,
     ) -> ProjectImportResolver<'a> {
-        let Some(inputs) = self.linked_inputs.as_ref().filter(|i| !i.directory_links.is_empty()) else {
+        let Some(inputs) = self.import_links().filter(|i| i.has_directory_links()) else {
             return ProjectImportResolver::new(tsconfig, catalog, visible, cache, session);
-        };
-        let lookup = LinkedVisible {
-            ordinary: session.normalized_visible(visible),
-            inputs: Arc::clone(inputs),
         };
         // Exact-path caches cannot distinguish different link projections.
         ProjectImportResolver::new_with_prepared_visible(
             tsconfig,
             catalog,
-            Arc::new(LinkedResolverScope::new(lookup)),
+            inputs.resolver_scope(session.normalized_visible(visible)),
             None,
             session,
         )
     }
 }
 
+include!("prepare_links.rs");
 include!("linked_inputs_resource.rs");
+include!("linked_inputs_scope.rs");
 
 mod linked_patterns;
 pub(crate) use linked_patterns::LinkedPatterns;
-
-// A linked projection accepts paths outside its ordinary set. Give the frozen
-// pair its own identity so each tsconfig can key its cache without copying and
-// sorting the entire inventory, or sharing answers with an unlinked resolver.
-struct LinkedResolverScope {
-    lookup: LinkedVisible,
-    identity: crate::codebase::ts_resolver::VisibleScopeIdentity,
-}
-
-impl LinkedResolverScope {
-    fn new(lookup: LinkedVisible) -> Self {
-        Self {
-            lookup,
-            identity: Default::default(),
-        }
-    }
-}
-
-impl VisiblePathLookup for LinkedResolverScope {
-    fn contains_visible(&self, path: &Path) -> bool {
-        self.lookup.contains_visible(path)
-    }
-
-    fn visible_len(&self) -> usize {
-        self.lookup.visible_len()
-    }
-
-    fn visible_cache_key(&self) -> Vec<PathBuf> {
-        self.lookup.visible_cache_key()
-    }
-
-    fn scope_identity(&self) -> Option<crate::codebase::ts_resolver::VisibleScopeIdentity> {
-        Some(self.identity.clone())
-    }
-}
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "linked_inputs_tests.rs"]

@@ -21,12 +21,20 @@ impl SharedTraversalContext {
         self.request_graph_shared(self.build_plan)
     }
 
-    /// The graph of the reports that do not follow skipped imports.
+    /// Flow follows admitted files but must not traverse compiler-only siblings.
+    pub fn flow_graph_shared(&self) -> Result<std::sync::Arc<graph::DepGraph>> {
+        if self.build_plan.import_roles {
+            return self.request_graph_shared(self.build_plan.with_import_roles(false));
+        }
+        self.graph_shared()
+    }
+
+    /// The graph of the reports that do not follow skipped imports or role-only edges.
     pub fn ordinary_graph_shared(&self) -> Result<std::sync::Arc<graph::DepGraph>> {
-        if std::ptr::eq(self.graph_files.ordinary(), &self.graph_files) {
+        if !self.build_plan.import_roles && std::ptr::eq(self.graph_files.ordinary(), &self.graph_files) {
             return self.graph_shared();
         }
-        self.request_graph_over(self.build_plan, self.graph_files.ordinary())
+        self.request_graph_over(self.build_plan.with_import_roles(false), self.graph_files.ordinary())
     }
 
     fn request_graph_shared(
@@ -77,7 +85,7 @@ impl SharedTraversalContext {
         &self,
         allowed: Option<&std::collections::HashSet<EdgeKind>>,
     ) -> Result<std::sync::Arc<graph::DepGraph>> {
-        self.request_graph_shared(graph::GraphBuildPlan::from_allowed(allowed))
+        self.request_graph_shared(graph::GraphBuildPlan::from_allowed(allowed).with_import_roles(self.build_plan.import_roles))
     }
 
     fn symbol_index_shared(&self) -> Result<std::sync::Arc<graph::SymbolIndex>> {
@@ -92,7 +100,7 @@ impl SharedTraversalContext {
                         &self.tsconfig,
                         Some(&self.tsconfig_catalog),
                         &self.graph_files,
-                    ),
+                    ).with_import_roles(self.build_plan.import_roles),
                     self.prepared_facts(),
                     graph::SymbolIndexWorkspaceProjections {
                         workspace: &workspace,

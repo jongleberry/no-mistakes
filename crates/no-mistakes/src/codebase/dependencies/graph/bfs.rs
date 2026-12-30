@@ -3,8 +3,9 @@ fn bfs<'a>(
     edges: crate::edge_index::TraversalEdges<'a, NodeId, EdgeKind>,
     max_depth: Option<usize>,
     allowed: Option<&HashSet<EdgeKind>>,
+    roles: Option<EdgeRoleView<'a>>,
 ) -> Vec<NodeEntry> {
-    bfs_with_file_universe(starts, edges, max_depth, allowed, None, None)
+    bfs_with_file_universe(starts, edges, max_depth, allowed, None, None, roles)
 }
 
 fn bfs_in_file_universe<'a>(
@@ -13,8 +14,9 @@ fn bfs_in_file_universe<'a>(
     max_depth: Option<usize>,
     allowed: Option<&HashSet<EdgeKind>>,
     file_universe: &crate::fx::PathSet,
+    roles: Option<EdgeRoleView<'a>>,
 ) -> Vec<NodeEntry> {
-    bfs_with_file_universe(starts, edges, max_depth, allowed, Some(file_universe), None)
+    bfs_with_file_universe(starts, edges, max_depth, allowed, Some(file_universe), None, roles)
 }
 
 fn bfs_excluding_files<'a>(
@@ -23,8 +25,9 @@ fn bfs_excluding_files<'a>(
     max_depth: Option<usize>,
     allowed: Option<&HashSet<EdgeKind>>,
     excluded: &HashSet<PathBuf>,
+    roles: Option<EdgeRoleView<'a>>,
 ) -> Vec<NodeEntry> {
-    bfs_with_file_universe(starts, edges, max_depth, allowed, None, Some(excluded))
+    bfs_with_file_universe(starts, edges, max_depth, allowed, None, Some(excluded), roles)
 }
 
 fn bfs_with_file_universe<'a>(
@@ -34,6 +37,7 @@ fn bfs_with_file_universe<'a>(
     allowed: Option<&HashSet<EdgeKind>>,
     file_universe: Option<&crate::fx::PathSet>,
     excluded: Option<&HashSet<PathBuf>>,
+    roles: Option<EdgeRoleView<'a>>,
 ) -> Vec<NodeEntry> {
     // Working sets borrow NodeIds from `starts` / `edges`. Clone only when
     // emitting an owned NodeEntry — each extra HashSet/Vec insert would
@@ -91,6 +95,7 @@ fn bfs_with_file_universe<'a>(
                     continue;
                 }
 
+                let edge_role = roles.map_or(ImportRoles::EMPTY, |view| view.get(node, neighbor, *kind));
                 if visited.insert(neighbor) {
                     let next_depth = depth + 1;
                     if should_emit_node(node, neighbor, *kind, allowed, owner_bridge_allowed) {
@@ -99,6 +104,7 @@ fn bfs_with_file_universe<'a>(
                             node: neighbor.clone(),
                             depth: next_depth,
                             via: vec![*kind],
+                            roles: edge_role,
                         });
                         result_idx.insert(neighbor, index);
                     }
@@ -110,6 +116,7 @@ fn bfs_with_file_universe<'a>(
                     }
                 } else if let Some(&index) = result_idx.get(neighbor) {
                     add_via_kind(&mut result[index], *kind);
+                    result[index].roles = result[index].roles.union(edge_role);
                 }
             }
         }

@@ -1,6 +1,6 @@
 use crate::codebase::analysis_dataset::ConfigWithEmit;
 use crate::codebase::dependencies::extract::is_tsx_file;
-use crate::codebase::ts_resolver::{normalize_path, TsConfig};
+use crate::codebase::ts_resolver::{normalize_path, PreparedVisible, TsConfig};
 use crate::codebase::ts_symbols::{extract_symbols_at_path, FileSymbols};
 use anyhow::{Context, Result};
 use std::path::{Path, PathBuf};
@@ -26,7 +26,7 @@ pub(crate) struct Target {
     dataset: Arc<crate::codebase::analysis_dataset::AnalysisDataset>,
     explicit_tsconfig: Option<PathBuf>,
     pub(crate) explicit_config: Option<PathBuf>,
-    visible_files: Arc<OnceLock<crate::fx::PathSet>>,
+    visible_files: Arc<OnceLock<PreparedVisible>>,
     tsconfig: OnceLock<std::result::Result<ConfigWithEmit, String>>,
 }
 
@@ -57,6 +57,10 @@ impl Target {
     }
 
     pub(crate) fn visible_files(&self) -> &crate::fx::PathSet {
+        self.visible_scope().paths_arc()
+    }
+
+    pub(super) fn visible_scope(&self) -> &PreparedVisible {
         self.visible_files.get_or_init(|| {
             self.dataset
                 .paths_for(&self.root)
@@ -121,6 +125,7 @@ impl Target {
                 all,
                 self.visible_paths.paths_for(&self.root).as_ref().clone(),
             );
+        graph_files.query_imports = self.query_links()?;
         graph_files.set_deferred_skipped_candidates(
             &self.root,
             Arc::clone(&visible_paths),

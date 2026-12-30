@@ -31,7 +31,14 @@ pub(crate) fn judge_into_facts(
     let defaults = index_defaults(facts);
     let mut notes = Vec::new();
     for (path, file) in facts.iter() {
-        if test_scope.is_match(root, path) {
+        if test_scope.is_match(root, path)
+            || !crate::file_scope::policy_in_scope(
+                root,
+                path,
+                crate::QueueSide::Enqueues,
+                test_scope,
+            )
+        {
             continue;
         }
         let allowance =
@@ -114,14 +121,6 @@ pub(crate) fn judge_into_facts(
                 message,
                 scope: NotJudgedScope::Queue(identity),
             } => {
-                if !crate::file_scope::policy_in_scope(
-                    root,
-                    &note.path,
-                    crate::QueueSide::Enqueues,
-                    test_scope,
-                ) {
-                    continue;
-                }
                 let candidate = (relative_string(root, &note.path), note.line);
                 by_queue
                     .entry((identity, message))

@@ -18,8 +18,7 @@
         crate::invocation::check_timeout()?;
         let call_interner = edge_inputs.interner.clone();
         let mut callable_nodes = if plan.calls {
-            files
-                .iter()
+            files.iter()
                 .flat_map(|path| {
                     facts
                         .and_then(|facts| facts.get_ts_facts(path))
@@ -131,6 +130,7 @@
             dotnet_solution_errors,
             dotnet_project_diagnostics,
             edges: edge_index_from_forward_map(forward),
+            edge_roles,
             callable_nodes_by_file,
             callable_export_resolutions,
             module_files,
@@ -167,6 +167,7 @@
             native_syntax_gaps,
             supplemental_references,
             parse_errors: fact_diagnostics.parse_errors,
+            component_scripts: fact_diagnostics.component_scripts,
             component_resource_gaps: fact_diagnostics.component_resource_gaps,
             skipped_http_helpers: fact_diagnostics.skipped_http_helpers,
             resource_edge_details,

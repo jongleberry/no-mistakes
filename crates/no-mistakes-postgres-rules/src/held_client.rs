@@ -115,3 +115,31 @@ pub fn check_audited(
     findings.sort();
     findings
 }
+
+// A helper constructed by a call can include bound arguments. The projection
+// marks an unknown prefix as a spread at zero, including across imports.
+fn report_unknown_arguments(
+    project: &model::ProjectProjection,
+    helpers: &helpers::HelperResolver,
+    id: model::FileId,
+    findings: &mut Vec<RuleFinding>,
+) {
+    let file = project.file(id);
+    for site in &file.call_sites {
+        let Some(spread) = site.spread_at else {
+            continue;
+        };
+        let obscured = |slot: usize| spread <= slot;
+        let helper = helpers.resolve(project, id, site).is_some_and(|slots| {
+            obscured(slots.callback_argument) || slots.pool_argument.is_some_and(obscured)
+        });
+        let factory = helpers
+            .resolve_factory(project, id, site)
+            .is_some_and(|entry| entry.pool_argument.map_or(spread == 0, obscured));
+        if !helper && !factory {
+            continue;
+        }
+        findings.push(local_sites::make_finding(&file.path, site, "unanalyzable",
+            "The configured transaction entry has an unknown argument prefix. Export a function with explicit parameters and pass its arguments directly so the client lifetime can be checked.", None));
+    }
+}

@@ -8,12 +8,16 @@ pub(super) fn emit(
     facts: &LangFactMap,
     edges: &mut Vec<Edge>,
     interner: &PathInterner,
+    track_links: bool,
 ) {
     for file in facts.files.values() {
         let Some(package) = &file.package else {
             continue;
         };
-        let mut emit = |_: Option<&str>, target: &PathBuf| {
+        let mut emit = |prefix: Option<&str>, target: &PathBuf| {
+            if prefix.is_none() && !track_links {
+                return;
+            }
             push_file_edges(
                 edges,
                 &file.path,

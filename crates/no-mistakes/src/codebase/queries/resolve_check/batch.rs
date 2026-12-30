@@ -26,7 +26,8 @@ pub struct BatchResolveCheckReport {
 fn compute_target(
     target: &super::super::shared::Target,
     facts: &crate::codebase::ts_source::facts::TsFileFacts,
-    emit: &crate::codebase::ts_resolver::EmitOptions,
+    config: &emit::ImportConfig,
+    resolution_visible: &dyn crate::codebase::ts_resolver::VisiblePathLookup,
     resolver: &ImportResolver<'_>,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
 ) -> Result<(String, Vec<ImportRow>)> {
@@ -34,10 +35,11 @@ fn compute_target(
         file: &target.abs_file,
         root: &target.root,
         facts,
-        emit,
+        emit: &config.resolution.1,
+        role_emit: &config.roles,
         sources: &target.sources,
     };
-    let mut rows = import_rows(importer, resolver, workspace, target.visible_files());
+    let mut rows = import_rows(importer, resolver, workspace, resolution_visible);
     rows.extend(unresolved_glob_alias_rows(
         &facts.namespaces.import_meta_globs,
         resolver,
@@ -75,9 +77,9 @@ fn target_imports<'a>(
 }
 
 /// Collect the union import demand once, then classify independent inputs in
-/// parallel against their nearest (or explicit) tsconfig. The source facts are
-/// recovered parser facts, retaining imports from syntactically malformed
-/// files exactly like the project-wide analysis pipeline.
+/// parallel against their nearest (or explicit) tsconfig. Role labels use the
+/// owning config. Recovered parser facts retain imports from syntactically
+/// malformed files just as they do in project-wide analysis.
 pub(super) fn compute_many(args: &ResolveCheckArgs) -> Result<Vec<ResolveCheckReport>> {
     let targets = super::super::shared::resolve_targets(
         &args.files,
@@ -99,7 +101,13 @@ pub(super) fn compute_many(args: &ResolveCheckArgs) -> Result<Vec<ResolveCheckRe
     let facts = super::super::reverse::collect_target_import_facts(&targets[0], &targets);
     let workspace = targets[0].session.workspace(&targets[0].root);
     let first = &targets[0];
-    let visible = first.session.prepared_visible(first.visible_files());
+    use crate::codebase::ts_resolver::VisiblePathLookup;
+    use std::sync::Arc;
+    let ordinary = first.session.prepared_visible(first.visible_scope());
+    let visible: Arc<dyn VisiblePathLookup> = match first.query_links()? {
+        Some(inputs) => inputs.resolver_scope(ordinary),
+        None => ordinary,
+    };
     let configs = import_configs(
         &first.root,
         &first.session,
@@ -110,7 +118,8 @@ pub(super) fn compute_many(args: &ResolveCheckArgs) -> Result<Vec<ResolveCheckRe
     let mut policies = crate::fx::fx_map();
     let mut resolvers = Vec::new();
     let mut assignments = Vec::new();
-    for (config, emit, conditions) in &configs {
+    for selected in &configs {
+        let (config, emit, conditions) = &selected.resolution;
         let mode = emit.resolution_mode();
         let index = *policies
             .entry((config, mode, conditions))
@@ -131,16 +140,17 @@ pub(super) fn compute_many(args: &ResolveCheckArgs) -> Result<Vec<ResolveCheckRe
                 );
                 resolvers.len() - 1
             });
-        assignments.push((index, emit));
+        assignments.push((index, selected));
     }
     let rows = targets
         .par_iter()
         .zip(assignments)
-        .map(|(target, (index, emit))| {
+        .map(|(target, (index, selected))| {
             compute_target(
                 target,
                 target_imports(target, &facts)?,
-                emit,
+                selected,
+                visible.as_ref(),
                 &resolvers[index],
                 &workspace,
             )

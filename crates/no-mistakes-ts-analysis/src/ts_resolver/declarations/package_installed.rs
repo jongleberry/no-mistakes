@@ -120,3 +120,37 @@ fn is_module_or_its_source(path: &Path) -> bool {
             .chain(emitted_fallback_candidates(extension))
             .any(|candidate| path.with_extension(&candidate[1..]).is_file())
 }
+
+impl crate::ts_resolver::ImportResolver<'_> {
+    /// A runtime package owns its subpaths even when its exports hide them.
+    /// An outer copy or declaration package cannot supply the missing runtime value.
+    pub fn rejects_runtime_subpath(
+        &self,
+        specifier: &str,
+        importer: &Path,
+        sources: &dyn SourceAccess,
+    ) -> bool {
+        use crate::workspace_resolution::TypeScriptResolutionMode::{Bundler, Node16, NodeNext};
+        if !matches!(self.module_resolution, Bundler | Node16 | NodeNext) {
+            return false;
+        }
+        let Some((name, subpath, _)) = package_name(strip_specifier_query_fragment(specifier))
+            .filter(|(_, path, _)| !path.is_empty())
+        else {
+            return false;
+        };
+        for dir in importer.ancestors().skip(1) {
+            let package = dir.join("node_modules").join(&name);
+            if package.is_dir() {
+                return sources
+                    .parse_json_path(&RepoPath::resolve_os_path(&package, "package.json"))
+                    .ok()
+                    .and_then(|manifest| {
+                        exports::subpath_files(manifest.get("exports")?, &subpath).ok()
+                    })
+                    .is_some_and(|files| files.is_empty());
+            }
+        }
+        false
+    }
+}

@@ -84,6 +84,7 @@ pub(super) fn apply_workspace_facts(
     external_by_file: &[(PathBuf, ExternalPaths)],
     borrowed: &Borrowed,
     facts: &mut LangFactMap,
+    summaries: &std::collections::BTreeMap<PathBuf, super::http::RustFileHttpSummary>,
 ) -> Vec<LostNames> {
     record_packages(workspace, facts);
     let gaps = &mut facts.build_target_gaps;
@@ -163,9 +164,21 @@ pub(super) fn apply_workspace_facts(
         }
     }
     let re_exports = super::super::declaration_lines::re_exports_by_file(facts);
+    let mut scopes = summaries
+        .keys()
+        .map(|path| (path.clone(), Vec::new()))
+        .collect();
     let named = crate::perf_trace::trace("rust.resolve_names", || {
-        resolve_names(workspace, external_by_file, borrowed, &re_exports, facts)
+        resolve_names(
+            workspace,
+            external_by_file,
+            borrowed,
+            &re_exports,
+            facts,
+            &mut scopes,
+        )
     });
+    super::http::link_cross_file(facts, summaries, workspace, scopes);
     named.apply_links(facts)
 }
 

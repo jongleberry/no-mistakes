@@ -4,11 +4,13 @@ impl DepGraph {
     pub(crate) fn from_import_edges(
         root: PathBuf,
         edges: Vec<CanonicalEdge<NodeId, EdgeKind>>,
+        edge_roles: EdgeRoles,
         nodes: impl IntoIterator<Item = NodeId>,
         session: &crate::codebase::analysis_session::AnalysisSession,
     ) -> Self {
         session.record_work("graph.builds", 1);
-        let graph = Self::from_edge_index(root, EdgeIndex::from_edges_and_nodes(edges, nodes));
+        let mut graph = Self::from_edge_index(root, EdgeIndex::from_edges_and_nodes(edges, nodes));
+        graph.edge_roles = edge_roles;
         record_graph_observability(&graph, session);
         graph
     }
@@ -21,6 +23,7 @@ impl DepGraph {
             dotnet_solution_errors: Vec::new(),
             dotnet_project_diagnostics: Vec::new(),
             edges,
+            edge_roles: fx_map(),
             callable_nodes_by_file: fx_map(),
             callable_export_resolutions: fx_map(),
             module_files: fx_map(),
@@ -50,6 +53,7 @@ impl DepGraph {
             native_syntax_gaps: fx_map(),
             supplemental_references: fx_set(),
             parse_errors: HashMap::new(),
+            component_scripts: HashMap::new(),
             component_resource_gaps: HashMap::new(),
             resource_edge_details: fx_map(),
             selector_import_sites: SelectorImportSites::default(),

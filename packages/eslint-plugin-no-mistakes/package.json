@@ -36,7 +36,7 @@
   "peerDependencies": {
     "@typescript-eslint/parser": ">=8",
     "eslint": ">=9",
-    "typescript": ">=5"
+    "typescript": ">=5 <7"
   },
   "peerDependenciesMeta": {
     "@typescript-eslint/parser": {

@@ -2,6 +2,13 @@
 
 Check whether every import in one or more files resolves.
 
+JavaScript JSDoc `@import` clauses and inline import types appear as `type`
+rows. A resolved local type can have a `compilerTarget`. The comment never
+loads the module, so its row omits `runtimeTarget`. An unresolved JSDoc type
+import sets `allResolve` to `false` and the CLI exits with code 1. A previously
+passing JavaScript file can now fail until you correct the import path or
+restore the missing declaration.
+
 ```sh
 no-mistakes resolve-check src/new-feature.test.ts --format json
 no-mistakes resolve-check src/new-feature.test.ts src/changed-module.ts --format json
@@ -81,7 +88,7 @@ it from the ignore rules.
 Bare imports naming a workspace package use the same visible workspace resolver
 as dependency graph `workspace` edges. Static, type, and literal dynamic imports
 resolve package `exports` or `main` to root-relative targets; recognized workspace
-packages with missing or blocked subpaths are `unresolved`. Installed third-party
+packages with missing or blocked subpaths are `unresolved`. Accessible installed third-party
 packages and unmatched package names remain `external`, so consumers can apply
 additional policy to unknown first-party scopes. Package `#imports` mappings are
 also checked when recognized, including external redirects guarded by active
@@ -123,8 +130,10 @@ specifier:
 | A package that is not installed, but is a dependency in a `package.json` above the file and inside `--root` | `external` |
 | Anything else | `unresolved` |
 
-A path in an installed package exists when a file that `exports` names for it is there, or
-the file at the path itself. A wildcard key such as `"./*": "./src/*.ts"` is filled in
+In `bundler`, `node16` and `nodenext` modes, a runtime subpath hidden by the nearest
+installed package’s `exports` is `unresolved`, even if the file exists on disk.
+For a mapped subpath the check looks for the target named by `exports`.
+Without an export map the file at the path itself can satisfy the check. A wildcard key such as `"./*": "./src/*.ts"` is filled in
 first. An `exports` target that cannot be read, such as an array, is not judged, and
 neither is a package with `typesVersions` or with a `package.json` that cannot be read:
 these paths are `external`. The default `--root` is the current folder, so a
@@ -132,8 +141,9 @@ these paths are `external`. The default `--root` is the current folder, so a
 is not reported, because the import loads the builtin `events`.
 
 A module that only `declare module` or a bundler plugin provides is still `unresolved`
-under a catch-all mapping. Without a matching alias, installed packages are not looked
-up: every bare name outside the workspace is `external`.
+under a catch-all mapping. Without a matching alias, the modern modes still check
+installed package subpaths against `exports`. Legacy `node` mode keeps treating bare
+names outside the workspace as `external` in this case.
 
 In a workspace, the omitted default selects the nearest
 tsconfig above the file, with no ownership check; pass `--tsconfig` only to
@@ -184,6 +194,28 @@ Key options: `--root`, `--tsconfig`, `--format`, and `--json`.
 `--format compact-json` emits compact JSON v1 (`compactVersion: 1`), omitting
 default `computed: false` and empty `unresolved` / `unresolvedFiles` arrays.
 Omitted `--format` is human when stdout is a terminal and JSON otherwise.
+
+Each row keeps `resolved`, `status`, and `allResolve` as before, and adds:
+
+- `compilerTarget`: root-relative file the TypeScript compiler reads. It is
+  `null` when TypeScript module resolution was checked and found no physical
+  file (for example a missing relative import, `./example.js?raw`, `./site.css?raw`, `./site.css`, a JSON
+  file when `resolveJsonModule` is off, or a `module`-only package). It is
+  omitted when compiler resolution does not apply (`url`, `require-resolve`,
+  plain TypeScript `require()` calls, `createRequire` loads, computed imports,
+  unconfigured workspace packages with no owning tsconfig,
+  and external targets). An unresolved or unknown row can still carry a
+  declaration file that TypeScript selected. Import-equals and ordinary
+  JavaScript `require()` calls can have compiler targets. Emit settings come
+  from the owning tsconfig unless a config is forced.
+- `runtimeTarget`: root-relative file loaded or referenced by path at runtime,
+  when known locally. A `require.resolve()` or URL row can name a path even if
+  no code loads it. Erased imports and bundler-only transformations have no
+  runtime target.
+
+A resolved `require("./addon.node")` reports the native file as its
+`runtimeTarget` in both JavaScript and TypeScript. JavaScript reports
+`compilerTarget: null` and TypeScript omits that field.
 
 Node API: `resolveCheck({ file, ... })` returns the single-file result;
 `resolveCheck({ files, ... })` always returns the batch result, including for a

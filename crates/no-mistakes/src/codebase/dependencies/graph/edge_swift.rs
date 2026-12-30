@@ -9,7 +9,7 @@ struct SwiftRouteDefInputs<'a> {
     session: &'a crate::codebase::analysis_session::AnalysisSession,
 }
 
-pub(crate) struct SwiftReverseSeeds {
+pub struct SwiftReverseSeeds {
     pub(crate) inputs: Vec<PathBuf>,
     pub(crate) expansion: Vec<PathBuf>,
 }

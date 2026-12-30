@@ -404,3 +404,7 @@ fn from_git_diff_bare_base_traces_lockfile_from_head_not_working_tree() {
 #[cfg(unix)]
 #[path = "cli_tests_plan_from_git_diff/linked_target.rs"]
 mod linked_target;
+
+#[cfg(unix)]
+#[path = "cli_tests_plan_from_git_diff/linked_queries.rs"]
+mod linked_queries;

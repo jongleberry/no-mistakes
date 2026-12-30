@@ -1,0 +1,8 @@
+projects:
+  api:
+    type: server
+    root: src
+    routes: [routes/**]
+rules:
+  - rule: server-route-client-boundary
+    projects: [api]

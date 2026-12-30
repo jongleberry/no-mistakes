@@ -28,8 +28,10 @@ pub struct EffectiveConfig {
     module_shadowed: bool,
     json_shadowed: bool,
     resolve_json: Option<Option<bool>>,
+    emit: EmitOptions,
     verbatim_module_syntax: Option<bool>,
     pub references: Vec<PathBuf>,
+    linked_dirs: BTreeSet<PathBuf>,
     identity: BTreeSet<PathBuf>,
 }
 
@@ -70,13 +72,16 @@ impl EffectiveConfig {
             module_shadowed: false,
             json_shadowed: false,
             resolve_json: None,
+            emit: EmitOptions::default(),
             verbatim_module_syntax: None,
             references: Vec::new(),
+            linked_dirs: BTreeSet::new(),
             identity,
         }
     }
 
     fn missing_base(&mut self) {
+        self.emit.missing_base();
         self.missing_base = true;
         // Keep the last readable module and conditions for test-plan recall,
         // mirroring node_module_mode. Neither is confirmed across this gap.
@@ -100,6 +105,7 @@ impl EffectiveConfig {
 
     fn inherit(&mut self, base: Self) {
         if base.missing_base { self.missing_base(); }
+        self.emit.overlay(base.emit);
         if base.paths.is_some() { self.paths = base.paths; }
         if base.base_url.is_some() { self.base_url = base.base_url; }
         if base.files.is_some() { self.files = base.files; }
@@ -126,6 +132,7 @@ impl EffectiveConfig {
         }
         if base.verbatim_module_syntax.is_some() { self.verbatim_module_syntax = base.verbatim_module_syntax; }
         self.uses_config_dir |= base.uses_config_dir;
+        self.linked_dirs.extend(base.linked_dirs);
         self.identity.extend(base.identity);
         // TypeScript does not inherit `references` through `extends`.
     }
@@ -187,6 +194,7 @@ impl EffectiveConfig {
             out_dir: self.out_dir.clone(),
             root_dir: self.root_dir.clone().flatten(),
             allow_js: self.allow_js.unwrap_or(self.default_allow_js),
+            linked: None,
         }
     }
 }

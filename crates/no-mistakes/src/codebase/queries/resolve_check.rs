@@ -58,6 +58,10 @@ pub(super) struct ImportRow {
     status: Status,
     #[serde(skip_serializing_if = "Option::is_none")]
     resolved: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    compiler_target: Option<Option<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    runtime_target: Option<String>,
     computed: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     ignored_by: Option<IgnoredBy>,
@@ -103,8 +107,9 @@ mod classification;
 mod ignored;
 use ignored::IgnoredBy;
 mod module_urls;
-use classification::{import_rows, unresolved_glob_alias_rows, Importer};
-use module_urls::module_url_rows;
+mod roles;
+use classification::{import_rows, Importer};
+use module_urls::{module_url_rows, unresolved_glob_alias_rows};
 
 fn compute(args: &ResolveCheckArgs) -> Result<ResolveCheckReport> {
     let mut reports = compute_many(args)?;

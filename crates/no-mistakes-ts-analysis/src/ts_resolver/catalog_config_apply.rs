@@ -8,6 +8,7 @@ impl EffectiveConfig {
         dir: &Path,
         resolve_reference: &dyn Fn(&str) -> Result<PathBuf, String>,
     ) -> Result<(), String> {
+        self.emit.read(value);
         let compiler = value
             .get("compilerOptions")
             .and_then(serde_json::Value::as_object);

@@ -20,7 +20,12 @@ pub(super) fn prepare(target: &Target) -> anyhow::Result<CallSitesAnalysis> {
         prepared.workspace.clone(),
         &facts,
     )?;
-    let mut shared = shared_diagnostics(target, &prepared.graph_files, &facts);
+    let mut shared = shared_diagnostics(
+        target,
+        &prepared.graph_files,
+        &facts,
+        &prepared.tsconfig_catalog,
+    );
     shared.record_build_output_imports_skipped(omitted_build_output_imports);
     Ok(CallSitesAnalysis {
         diagnostics: for_target(&shared, target, &prepared.glob_inputs(target), &facts),
@@ -46,15 +51,17 @@ fn shared_diagnostics(
     target: &Target,
     files: &crate::codebase::dependencies::graph::GraphFiles,
     facts: &crate::codebase::ts_source::facts::TsFactMap,
+    catalog: &crate::codebase::ts_resolver::TsConfigCatalog,
 ) -> super::QueryDiagnostics {
     target.session.record_work("query_diagnostics.builds", 1);
     let sources = files.import_sources(Some(facts));
     let mut diagnostics =
         super::QueryDiagnostics::from_prepared(sources.as_ref(), facts, &target.root);
-    super::super::reverse::record_missing_angular_resource_gaps(
+    super::super::reverse::record_missing_resource_gaps(
         files,
         facts,
-        &target.root,
+        target,
+        catalog,
         &mut diagnostics,
     );
     diagnostics

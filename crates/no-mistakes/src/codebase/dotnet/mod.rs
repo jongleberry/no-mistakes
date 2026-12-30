@@ -2,7 +2,7 @@ mod central_packages;
 mod check;
 mod config;
 pub use check::msbuild_failures;
-pub(crate) use check::project_failures;
+pub(crate) use check::{project_failures, project_failures_with_files};
 mod csharp;
 mod csharp_attributes;
 mod csharp_declarations;

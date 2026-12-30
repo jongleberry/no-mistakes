@@ -1,0 +1,2 @@
+require('./input');
+test('reads', () => {});

@@ -111,3 +111,58 @@ fn expand_skips_non_workspace_specifiers_when_repo_has_no_components() {
     assert_eq!(expansion.gaps.len(), 1);
     assert!(expansion.gaps[0].1.contains("@repo/ui/Card.vue"));
 }
+
+#[test]
+fn component_seed_gaps_follow_first_occurrence_in_input_order() {
+    use super::super::components::{expand_missing_with_resolver, ExpandMissingRequest};
+    use crate::codebase::ts_source::facts::{TsFactContext, TsFactMap, TsFactPlan};
+    use crate::codebase::workspace_resolution::{IndexedWorkspaceMap, WorkspacePackage};
+
+    let root = super::fixture(
+        Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../test-cases/component-seed-order",
+    );
+    let paths = [root.join("icon.ts"), root.join("badge.ts")];
+    let sources = super::sources_for(&paths);
+    let session = crate::codebase::analysis_session::AnalysisSession::disabled();
+    let context = TsFactContext::default();
+    let plan = TsFactPlan::imports();
+    let facts = TsFactMap::from_iter_with_plan(
+        paths.iter().map(|path| {
+            let file = super::collect_file_facts_with_sources_and_session(
+                &session, path, plan, &context, &sources, false,
+            )
+            .unwrap();
+            (path.clone(), file)
+        }),
+        plan,
+    );
+    let workspace = IndexedWorkspaceMap::from_packages(vec![WorkspacePackage {
+        name: "@repo/ui".into(),
+        dir: root.join("ui"),
+        entry: None,
+        exports: None,
+        imports: None,
+    }]);
+    let resolver = CountingResolver {
+        calls: AtomicUsize::new(0),
+    };
+    let seeds = [paths[0].clone(), paths[1].clone(), paths[0].clone()];
+    let expansion = expand_missing_with_resolver(ExpandMissingRequest {
+        seed_paths: &seeds,
+        lookup: &facts,
+        resolver: &resolver,
+        workspace: &workspace,
+        visible: &EmptyVisible,
+        session: &session,
+        plan,
+        context: &context,
+        sources: &sources,
+    });
+    assert_eq!(resolver.calls.load(Ordering::Relaxed), 2);
+    assert_eq!(expansion.gaps.len(), 2);
+    assert_eq!(expansion.gaps[0].0, paths[0]);
+    assert!(expansion.gaps[0].1.contains("@repo/ui/Icon.vue"));
+    assert_eq!(expansion.gaps[1].0, paths[1]);
+    assert!(expansion.gaps[1].1.contains("@repo/ui/Badge.vue"));
+}

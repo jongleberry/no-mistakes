@@ -4,13 +4,6 @@ use tree_sitter::Node;
 
 /// Whether `go test` discovers this package-level function in a `_test.go` file.
 pub(crate) fn test_function(facts: &LangFactMap, file: &Path, name: &str) -> bool {
-    if !file
-        .file_name()
-        .and_then(|name| name.to_str())
-        .is_some_and(|name| !name.starts_with(['.', '_']) && name.ends_with("_test.go"))
-    {
-        return false;
-    }
     facts
         .files
         .get(file)
@@ -18,12 +11,38 @@ pub(crate) fn test_function(facts: &LangFactMap, file: &Path, name: &str) -> boo
         .is_some_and(|symbols| symbols.go_tests.contains(name))
 }
 
-pub(super) fn runner_function(
-    node: Node<'_>,
-    name: &str,
+/// Only test files need runner facts. Inspect top-level declarations once
+/// import aliases are known, using the same tree as the symbol walker.
+pub(super) fn file_symbols(
+    file: &Path,
+    tree: &tree_sitter::Tree,
     source: &str,
-    symbols: &SubjectSymbols,
-) -> bool {
+) -> Option<SubjectSymbols> {
+    let mut symbols = super::correspondence_symbols::go_names(tree, source)?;
+    if !file
+        .file_name()
+        .and_then(|name| name.to_str())
+        .is_some_and(|name| !name.starts_with(['.', '_']) && name.ends_with("_test.go"))
+    {
+        return Some(symbols);
+    }
+    let root = tree.root_node();
+    let mut cursor = root.walk();
+    for node in root
+        .named_children(&mut cursor)
+        .filter(|node| node.kind() == "function_declaration")
+    {
+        if let Some(ident) = node.child_by_field_name("name") {
+            let name = &source[ident.byte_range()];
+            if runner_function(node, name, source, &symbols) {
+                symbols.go_tests.insert(name.to_owned());
+            }
+        }
+    }
+    Some(symbols)
+}
+
+fn runner_function(node: Node<'_>, name: &str, source: &str, symbols: &SubjectSymbols) -> bool {
     let Some((_, expected)) = [
         ("Test", "T"),
         ("Benchmark", "B"),

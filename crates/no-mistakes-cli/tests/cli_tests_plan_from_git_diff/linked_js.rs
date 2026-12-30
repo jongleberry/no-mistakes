@@ -349,3 +349,77 @@ fn linked_roots_belong_to_their_runner_project() {
         }
     }
 }
+
+#[test]
+fn playwright_execution_files_are_literal_for_colliding_and_linked_paths() {
+    let root = tempfile::tempdir().unwrap();
+    copy_dir_all(
+        &fixture_dir("linked-target/retarget/js-links/playwright-collisions"),
+        root.path(),
+    );
+    symlink("real", root.path().join("alias")).unwrap();
+    for changes in [
+        &["--changed-file", "auth.test.js"][..],
+        &[
+            "--changed-file",
+            "auth.test.js",
+            "--changed-file",
+            "oauth.test.js",
+            "--changed-file",
+            "real/.$(a)[b].test.js",
+        ],
+    ] {
+        let plan = report(
+            root.path(),
+            &[
+                "tests",
+                "plan",
+                "playwright",
+                "--full-suite-threshold",
+                "off",
+            ],
+            changes,
+        );
+        assert_eq!(plan["fallback_triggered"], false, "{plan}");
+        let selected = selected_files(&plan);
+        assert_eq!(selected.len(), changes.len() / 2, "{plan}");
+        for file in selected {
+            assert!(root.path().join(file).is_file(), "{file}");
+        }
+        let auth = plan["selected_tests"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|test| test["test_file"] == "auth.test.js")
+            .unwrap();
+        assert!(
+            auth["targets"][0]["runner_args"]
+                .as_array()
+                .unwrap()
+                .contains(&serde_json::json!(r"/auth\.test\.js$")),
+            "{plan}"
+        );
+        let mut files = Vec::new();
+        for group in plan["execution_targets"].as_array().unwrap() {
+            for entry in group["test_files"].as_array().unwrap() {
+                let file = entry.as_str().unwrap();
+                assert!(root.path().join(file).is_file(), "{file}");
+                files.push(file);
+            }
+        }
+        files.sort_unstable();
+        if changes.len() == 2 {
+            assert_eq!(files, ["auth.test.js"]);
+        } else {
+            assert_eq!(
+                files,
+                [
+                    "alias/.$(a)[b].test.js",
+                    "auth.test.js",
+                    "oauth.test.js",
+                    "real/.$(a)[b].test.js"
+                ]
+            );
+        }
+    }
+}

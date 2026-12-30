@@ -12,7 +12,8 @@ pub struct VitestSetupProject {
     pub(crate) config: Option<String>,
     pub(crate) scope: Option<String>,
     pub(crate) filter: crate::codebase::testing_analysis::project_filter::ProjectTestFilter,
-    /// Visible files that this project's Vitest globs match, and `any_folder_tests`.
+    /// Visible glob matches, linked tests matched by their written paths,
+    /// and `any_folder_tests`.
     /// These may be non-TS/JS tests, so they do not necessarily have a base graph
     /// node before lazy setup edges are materialized.
     pub tests: Vec<PathBuf>,

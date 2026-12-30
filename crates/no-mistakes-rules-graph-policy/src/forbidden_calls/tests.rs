@@ -14,7 +14,7 @@ pub(super) fn options(yaml: &str) -> Options {
     serde_yaml::from_str(yaml).unwrap()
 }
 
-fn application(name: &str, yaml: &str) -> RuleDef {
+pub(super) fn application(name: &str, yaml: &str) -> RuleDef {
     RuleDef {
         name: Some(name.to_string()),
         rule: RULE_ID.to_string(),
@@ -477,4 +477,3 @@ fn catalog_roots_follow_configured_root_kind() {
     assert!(!vitest_roots_configured(&collection));
     assert!(playwright_roots_configured(&collection));
 }
-mod component_matrix;

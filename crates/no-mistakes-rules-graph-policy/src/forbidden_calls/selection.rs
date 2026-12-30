@@ -179,3 +179,7 @@ fn matches_path(
     }
     filter.is_match(file)
 }
+
+#[cfg(test)]
+#[path = "selection_tests.rs"]
+mod tests;

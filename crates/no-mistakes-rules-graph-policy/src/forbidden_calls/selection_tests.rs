@@ -1,9 +1,11 @@
-use super::{application, check_with_graph, NoMistakesConfig};
+use super::{check_with_graph, graph_plan};
+use crate::forbidden_calls::tests::application;
 use no_mistakes_core::codebase::check_facts::{collect_check_facts, CheckFactPlan};
 use no_mistakes_core::codebase::dependencies::graph::{
     ts_fact_plan_and_context_for_plan, DepGraph, GraphFiles,
 };
 use no_mistakes_core::codebase::ts_resolver::{normalize_path, TsConfig};
+use no_mistakes_core::config::v2::NoMistakesConfig;
 
 #[test]
 fn component_script_matrix() {
@@ -26,7 +28,7 @@ fn component_script_matrix() {
         };
         // Prepare the union of facts needed by the selectors in this column.
         let demand = config_for("callbackOf: { global: setTimeout, argument: 0 }, files: '**/*'");
-        let plan = super::graph_plan(&demand).unwrap();
+        let plan = graph_plan(&demand).unwrap();
         let (graph, graph_context) = ts_fact_plan_and_context_for_plan(&root, plan);
         let mut request = CheckFactPlan {
             graph,

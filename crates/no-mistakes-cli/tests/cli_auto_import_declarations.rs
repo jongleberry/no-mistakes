@@ -32,7 +32,9 @@ fn generated_names_only_count_where_unbound_and_used() {
         json!([
             {"name":"label","referenced":true,"importerCount":2},
             {"name":"unused","referenced":false,"importerCount":0},
-            {"name":"format","referenced":true,"importerCount":1}
+            {"name":"format","referenced":true,"importerCount":1},
+            {"name":"UnusedType","referenced":false,"importerCount":0},
+            {"name":"other","referenced":true,"importerCount":1}
         ])
     );
     let report = query(&["dead-exports", BADGE]);

@@ -1,4 +1,8 @@
-use oxc_ast::ast::*;
+use oxc_ast::ast::{
+    BindingPattern, ExportAllDeclaration, ExportFromDeclaration, ImportDeclaration, Program,
+    TSImportTypeQualifier, TSInterfaceDeclaration, TSLiteral, TSPropertySignature, TSType,
+    TSTypeAnnotation, TSTypeQueryExprName, VariableDeclarator,
+};
 use oxc_ast_visit::{walk, Visit};
 
 #[derive(Default)]

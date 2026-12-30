@@ -133,27 +133,28 @@ fn exported_setup_dependencies<'a>(
         }
         return None;
     }
-    if let Some(import) = root_spreads::sourced_reexport(program, exported) {
-        return imported_setup_dependencies_inner(&import, member, field, ctx);
-    }
-    if let Some(import) = root_spreads::imported_reexport(program, exported) {
+    let named = root_spreads::sourced_reexport(program, exported)
+        .or_else(|| root_spreads::imported_reexport(program, exported));
+    let mut stars = root_spreads::star_barrel_sources(program)
+        .into_iter()
+        .map(|source| ImportBinding {
+            source: source.to_string(),
+            imported: exported.to_string(),
+        });
+    // Explicit exports take precedence. Whichever route resolves the list,
+    // the barrel can also import it locally and append setup files.
+    let mut resolve = |import: ImportBinding| {
         let mut dependencies = imported_setup_dependencies_inner(&import, member, field, ctx)?;
         if super::sources::changed_import(program, &import, ctx) {
             let names = super::sources::import_names(&ctx.imports, &import);
             add_changed_setups(program, &names, field, config, ctx, &mut dependencies);
         }
-        return Some(dependencies);
+        Some(dependencies)
+    };
+    match named {
+        Some(import) => resolve(import),
+        None => stars.find_map(resolve),
     }
-    for source in root_spreads::star_barrel_sources(program) {
-        let import = ImportBinding {
-            source: source.to_string(),
-            imported: exported.to_string(),
-        };
-        if let Some(dependencies) = imported_setup_dependencies_inner(&import, member, field, ctx) {
-            return Some(dependencies);
-        }
-    }
-    None
 }
 
 fn add_changed_setups(

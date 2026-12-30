@@ -29,9 +29,8 @@ pub(super) fn parse_program_options(
     resolver: &dyn crate::codebase::ts_resolver::ImportResolution,
 ) -> Result<JestRawOptions> {
     let scope = Scope::new(program, path, resolver, &BTreeSet::new());
-    let bindings = shared::top_level_object_bindings(program);
-    let found = shared::default_export_object(program, &bindings)
-        .or_else(|| factory::returned_object(program, &bindings));
+    let mut bindings = shared::top_level_object_bindings(program);
+    let (found, body) = factory::config(program, &mut bindings);
     let mut options = match found {
         Some(object) => parse_object_options(object, &bindings, source, &scope)?,
         None => {
@@ -39,9 +38,11 @@ pub(super) fn parse_program_options(
             JestRawOptions::default()
         }
     };
-    factory::lists::apply(program, &bindings, source, path, &mut options);
     let names = assignments::exported_names(program, &bindings);
     let changed = assignments::apply(program, &names, &bindings, source, &scope, &mut options)?;
+    if let (Some(body), Some(object)) = (body, found) {
+        factory::lists::apply(body, object, &bindings, source, path, &mut options);
+    }
     options.partly_read |= changed || found.is_none();
     if options.partly_read || written::merges_objects(program, &bindings) {
         let written = written::options(program, &names, &bindings, source, &scope, &options)?;

@@ -1,4 +1,3 @@
-mod changes;
 pub(super) mod lists;
 use super::{shared, unwrap_ts_wrappers};
 use oxc_ast::ast::{
@@ -7,17 +6,46 @@ use oxc_ast::ast::{
 };
 use std::collections::BTreeMap;
 
-pub(super) fn returned_object<'a>(
-    program: &'a Program<'a>,
-    bindings: &BTreeMap<String, &'a Expression<'a>>,
-) -> Option<&'a ObjectExpression<'a>> {
-    let exported = exported_expression(program)?;
-    let returned = returned_expression(shared::expression_value(exported, bindings))?;
-    // The value of a call need not match any of its arguments.
-    match unwrap_ts_wrappers(shared::expression_value(returned, bindings)) {
-        Expression::ObjectExpression(object) => Some(object),
+fn callback_body<'a>(value: &'a Expression<'a>) -> Option<&'a FunctionBody<'a>> {
+    match unwrap_ts_wrappers(value) {
+        Expression::ArrowFunctionExpression(arrow) if !arrow.params.has_parameter() => {
+            match &arrow.body {
+                ArrowFunctionBody::FunctionBody(body) => Some(body),
+                _ => None,
+            }
+        }
+        Expression::FunctionExpression(function)
+            if !function.params.has_parameter() && !function.generator =>
+        {
+            function.body.as_deref()
+        }
         _ => None,
     }
+}
+
+pub(super) fn config<'a>(
+    program: &'a Program<'a>,
+    bindings: &mut BTreeMap<String, &'a Expression<'a>>,
+) -> (
+    Option<&'a ObjectExpression<'a>>,
+    Option<&'a FunctionBody<'a>>,
+) {
+    if let Some(object) = shared::default_export_object(program, bindings) {
+        return (Some(object), None);
+    }
+    let callback = exported_expression(program).map(|e| shared::expression_value(e, bindings));
+    let body = callback.and_then(callback_body);
+    if let Some(body) = body {
+        bindings.extend(shared::function_body_bindings(body));
+    }
+    let object =
+        callback.and_then(returned_expression).and_then(|returned| {
+            match unwrap_ts_wrappers(shared::expression_value(returned, bindings)) {
+                Expression::ObjectExpression(object) => Some(object.as_ref()),
+                _ => None,
+            }
+        });
+    (object, body)
 }
 
 /// The value of the last default export or `module.exports` assignment.
@@ -42,35 +70,15 @@ pub(super) fn exported_expression<'a>(program: &'a Program<'a>) -> Option<&'a Ex
         })
 }
 
-/// The direct return of a parameterless function with no branching statements.
 pub(super) fn returned_expression<'a>(value: &'a Expression<'a>) -> Option<&'a Expression<'a>> {
-    match unwrap_ts_wrappers(value) {
-        Expression::ArrowFunctionExpression(arrow) if arrow.params.items.is_empty() => {
-            match &arrow.body {
-                ArrowFunctionBody::FunctionBody(body) => single_return(body),
-                body => body.as_expression(),
-            }
+    if let Expression::ArrowFunctionExpression(arrow) = unwrap_ts_wrappers(value) {
+        if !arrow.params.has_parameter()
+            && !matches!(arrow.body, ArrowFunctionBody::FunctionBody(_))
+        {
+            return arrow.body.as_expression();
         }
-        Expression::FunctionExpression(function) if function.params.items.is_empty() => {
-            single_return(function.body.as_ref()?)
-        }
-        _ => None,
     }
-}
-
-fn single_return<'a>(body: &'a FunctionBody<'a>) -> Option<&'a Expression<'a>> {
-    // A straight-line callback can still expose literal fields. Matcher and setup
-    // lists built from local arrays are recovered later by `lists::apply`.
-    let (last, prefix) = body.statements.split_last()?;
-    if !prefix.iter().all(|item| {
-        matches!(
-            item,
-            Statement::VariableDeclaration(_) | Statement::ExpressionStatement(_)
-        )
-    }) {
-        return None;
-    }
-    let Statement::ReturnStatement(statement) = last else {
+    let Statement::ReturnStatement(statement) = callback_body(value)?.statements.last()? else {
         return None;
     };
     statement.argument.as_ref()

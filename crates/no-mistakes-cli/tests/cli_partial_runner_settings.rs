@@ -41,6 +41,10 @@ fn run_plan(runner: &str, case: &str, changed: &str, setting: &str, form: Option
     } else {
         format!("{runner}.config.mjs")
     };
+    if setting.is_empty() {
+        assert_eq!(plan["warnings"], serde_json::json!([]), "{plan}");
+        return plan["selected_tests"].clone();
+    }
     assert!(
         plan["warnings"].as_array().unwrap().iter().any(|warning| {
             warning["file"] == config && warning["message"].as_str().unwrap().contains(setting)
@@ -61,7 +65,7 @@ fn jest_keeps_the_child_target_and_plans_the_dynamic_sibling() {
 
 #[test]
 fn imported_setup_changes_only_select_the_owning_project() {
-    for case in ["setupFiles-import", "setupFiles-barrel"] {
+    for case in ["setupFiles-import", "setupFiles-barrel", "setupFiles-star"] {
         let tests = plan("vitest", case, "added.js", "setupFiles");
         assert_eq!(tests.as_array().unwrap().len(), 1);
         assert_eq!(tests[0]["test_file"], "known/case.test.js");
@@ -221,9 +225,54 @@ fn jest_project_writes_keep_the_known_project_and_cover_the_added_one() {
 
 #[test]
 fn vitest_callback_writes_through_the_config_keep_default_matches() {
-    for form in ["direct", "spread"] {
+    for form in ["direct", "spread", "helper", "root", "loop"] {
         let tests = run_plan("vitest", "holder", "source.js", "Vitest", Some(form));
         assert_eq!(tests[0]["test_file"], "added/case.test.js");
         assert_eq!(tests[1]["test_file"], "known/case.test.js");
+    }
+}
+
+#[test]
+fn jest_callback_prefixes_cannot_silently_narrow_any_setting() {
+    // Main cannot read these callbacks and selects both default tests.
+    for setting in [
+        "testMatch",
+        "testRegex",
+        "testPathIgnorePatterns",
+        "roots",
+        "rootDir",
+        "projects",
+        "setupFiles",
+        "setupFilesAfterEnv",
+        "globalSetup",
+        "globalTeardown",
+        "moduleNameMapper",
+        "displayName",
+        "testTimeout",
+    ] {
+        for write in ["direct", "alias", "argument", "helper", "root", "loop"] {
+            let form = format!("{write}-{setting}");
+            let tests = run_plan("jest", "callback-matrix", "source.js", setting, Some(&form));
+            let files: Vec<_> = tests
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|test| test["test_file"].as_str().unwrap())
+                .collect();
+            assert_eq!(
+                files,
+                ["added/case.test.js", "known/case.test.js"],
+                "{form}"
+            );
+        }
+    }
+}
+
+#[test]
+fn literal_callback_declarations_keep_the_configured_scope() {
+    for (runner, case) in [("jest", "callback-matrix"), ("vitest", "holder")] {
+        let tests = run_plan(runner, case, "source.js", "", Some("literal"));
+        assert_eq!(tests.as_array().unwrap().len(), 1, "{runner} {tests}");
+        assert_eq!(tests[0]["test_file"], "known/case.test.js");
     }
 }

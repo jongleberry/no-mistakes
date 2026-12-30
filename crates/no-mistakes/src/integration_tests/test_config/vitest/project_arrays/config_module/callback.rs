@@ -151,11 +151,7 @@ fn read_return(
         object_seen: ctx.object_seen,
         reassigned,
     };
-    let initial = scoped.bindings.clone();
-    if let Some(body) = body {
-        unstable.extend(effects::changed_names(body, &scoped));
-        unstable.forget(&mut scoped);
-    }
+    unstable.forget(&mut scoped);
     let argument = scope.argument;
     let scope = Scope {
         argument: None,
@@ -166,8 +162,13 @@ fn read_return(
     if let Some(input) = argument.filter(|_| body.is_none_or(|body| body.statements.len() == 1)) {
         forwarded::resolve(input, params, value, &scoped, &mut config.options);
     }
-    if let Some(body) = body.filter(|_| config.options.unread_include) {
-        includes::retain_literals(body, &initial, &mut config.options, scoped.source);
+    if let Some(body) = body.filter(|body| !shared::inert_prefix(body)) {
+        // Keep literal candidates, but no root or exclude can narrow this plan.
+        config.mark_partial(value.span().start);
+        config.options.root = None;
+        config.options.unread_exclude = true;
+        config.options.exclude = None;
+        includes::retain_literals(body, &scoped.bindings, &mut config.options, scoped.source);
     }
     obscure_deadlines(&mut config.options, value.span(), &scoped);
     Ok(config)

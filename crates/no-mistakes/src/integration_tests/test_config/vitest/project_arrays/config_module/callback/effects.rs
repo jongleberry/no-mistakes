@@ -17,7 +17,7 @@ pub(super) mod fields;
 mod returns;
 mod statements;
 pub(super) use returns::return_count;
-pub(super) use statements::{changed_by_module, changed_names};
+pub(super) use statements::changed_by_module;
 
 /// Every name an expression reads, through local values and functions too.
 pub(super) fn mentioned<'a>(value: &Expression<'a>, ctx: &Ctx<'a, '_>) -> BTreeSet<String> {

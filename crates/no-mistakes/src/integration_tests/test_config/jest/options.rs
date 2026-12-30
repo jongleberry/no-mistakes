@@ -14,6 +14,8 @@ pub(in crate::integration_tests::test_config) struct JestRawOptions {
     pub(in crate::integration_tests::test_config) test_match: Option<Vec<String>>,
     pub(in crate::integration_tests::test_config) test_match_has_dynamic: bool,
     pub(in crate::integration_tests::test_config) test_regex_has_dynamic: bool,
+    /// Include the default test names alongside readable callback matchers.
+    pub(super) callback_defaults: bool,
     /// Widens `unproven_include` for `tests plan` without widening `include` in `check`.
     pub(in crate::integration_tests::test_config) widen_for_plan: bool,
     /// Per-object `testMatch` lists for partly read configs, so negations stay scoped.

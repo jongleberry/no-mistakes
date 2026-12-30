@@ -161,6 +161,18 @@ fn symfony_handlers_match_only_their_messages() {
         "named-override",
         "unknown-method",
         "missing-method",
+        "trait",
+        "trait-implicit",
+        "trait-named",
+        "trait-attribute",
+        "trait-alias",
+        "parent-named",
+        "parent-invoke",
+        "external-handles",
+        "conditional",
+        "anonymous",
+        "enum",
+        "trait-precedence",
     ] {
         let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../fixtures/server-queues-lang")

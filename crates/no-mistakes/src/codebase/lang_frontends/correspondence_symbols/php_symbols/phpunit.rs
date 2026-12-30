@@ -41,6 +41,10 @@ fn mock_target(call: Node<'_>, source: &str) -> Option<String> {
         return None;
     }
     let arg = class_argument(call.child_by_field_name("arguments")?, param_names, source)?;
+    static_qualified_name(arg, source)
+}
+
+pub(super) fn static_qualified_name(arg: Node<'_>, source: &str) -> Option<String> {
     let value = text(arg, source);
     let quote = match arg.kind() {
         "string" => '\'',
@@ -65,7 +69,11 @@ fn mock_target(call: Node<'_>, source: &str) -> Option<String> {
         .then(|| qualified("", class))
 }
 
-fn class_argument<'a>(args: Node<'a>, param_names: &[&str], source: &str) -> Option<Node<'a>> {
+pub(super) fn class_argument<'a>(
+    args: Node<'a>,
+    param_names: &[&str],
+    source: &str,
+) -> Option<Node<'a>> {
     let mut args = children(args).filter(|arg| arg.kind() == "argument");
     let first = args.next()?;
     let arg = if first.child_by_field_name("name").is_none() {
@@ -95,8 +103,8 @@ pub fn phpunit_classes(root: Node<'_>, source: &str) -> Classes {
         let mut imports = BTreeMap::new();
         for &node in nodes {
             if node.kind() == "namespace_use_declaration" {
-                super::values::imports(node, source, |is_value, alias, path| {
-                    if !is_value {
+                super::values::imports(node, source, |kind, alias, path| {
+                    if kind == super::values::ImportKind::Class {
                         imports.insert(alias, path);
                     }
                 });

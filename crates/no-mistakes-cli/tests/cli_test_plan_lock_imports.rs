@@ -170,7 +170,106 @@ fn mixed_project_checks_only_warn_for_missing_importers() {
             gaps,
             "{report}"
         );
+        assert!(
+            report["skills"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|skill| skill["name"] == "dependency-rules"
+                    && skill["files"] == serde_json::json!([lock])),
+            "{report}"
+        );
     }
+    let poetry = upgrade("checks", "poetry.lock", false);
+    assert!(
+        poetry["skills"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|skill| skill["name"] == "dependency-rules"
+                && skill["files"] == serde_json::json!(["poetry.lock"])),
+        "{poetry}"
+    );
+}
+
+#[test]
+fn composer_traces_local_function_and_const_helpers() {
+    let plan = upgrade_with(
+        "lock-imports-php-helpers",
+        None,
+        "php",
+        "composer.lock",
+        &["--base", "HEAD"],
+    );
+    assert_eq!(
+        selected(&plan),
+        [
+            "tests/AliasedConstTest.php",
+            "tests/AliasedFunctionTest.php",
+            "tests/DirectTest.php",
+            "tests/FullyQualifiedCallTest.php",
+            "tests/FullyQualifiedConstTest.php",
+            "tests/GlobalFallbackCallTest.php",
+            "tests/GlobalFallbackConstTest.php",
+            "tests/GroupedUseTest.php",
+            "tests/UseConstTest.php",
+            "tests/UseFunctionTest.php",
+        ],
+        "{plan}"
+    );
+    assert!(
+        plan["warnings"].as_array().unwrap().is_empty(),
+        "{plan}"
+    );
+}
+
+#[test]
+fn composer_warns_when_matching_helper_reaches_no_test() {
+    let plan = upgrade_with(
+        "lock-imports-php-unlinked",
+        None,
+        "php",
+        "composer.lock",
+        &["--base", "HEAD"],
+    );
+    assert_eq!(selected(&plan), ["tests/DirectTest.php"], "{plan}");
+    assert_eq!(
+        plan["unaccounted_changed_files"],
+        serde_json::json!(["composer.lock"]),
+        "{plan}"
+    );
+    let warnings = plan["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 1, "{plan}");
+    let warning = &warnings[0];
+    assert_eq!(warning["type"], "package-dependency-untraceable", "{plan}");
+    assert_eq!(warning["file"], "composer.lock", "{plan}");
+    let message = warning["message"].as_str().unwrap();
+    assert!(
+        message.contains("fable/lantern")
+            && message.contains("src/dynamic_helper.php")
+            && message.contains("unaccountedChangedFilesFallback"),
+        "{plan}"
+    );
+
+    let fallback = upgrade_with(
+        "lock-imports-php-unlinked",
+        Some("fallback.yml"),
+        "php",
+        "composer.lock",
+        &["--base", "HEAD"],
+    );
+    assert_eq!(fallback["fallback_triggered"], true, "{fallback}");
+    let files: Vec<_> = fallback["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|test| test["test_file"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        files,
+        ["tests/DirectTest.php", "tests/DynamicCallTest.php"],
+        "{fallback}"
+    );
 }
 
 #[test]

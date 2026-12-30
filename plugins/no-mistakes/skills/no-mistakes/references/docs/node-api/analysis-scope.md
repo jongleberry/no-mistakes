@@ -38,11 +38,12 @@ rules a `check` report in the batch enables. An ignored file that another report
 names does not change queue and server reports; a React report can still list it
 as a child or dependency.
 
-When a file does not parse, a queue report rejects the whole batch and names the
-file, and so does a React report that reads the file. The separate React call
-rejects too, but the separate queue call skips the file. To keep the `check`
-result in such a project, ask for these reports in their own calls. Server reports
-skip the file in both.
+When a file does not parse, queue and server reports skip it, alone and in a
+batch. `queues` names it in `diagnostics`; `queueCheck` writes a warning to
+stderr and resolves with the findings it can prove. `reactAnalyze` also skips it
+with a stderr warning. `reactCheck` rejects when a component needed for the
+answer cannot be judged, alone and in a batch, unless
+`includeDiagnostics: true` returns `{ findings, incompleteFiles }`.
 
 Symbol nodes and calls that another report needs do not reach the `check` rules:
 when no enabled rule asks for them, `check` keeps a graph without them, and the

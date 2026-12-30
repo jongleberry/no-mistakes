@@ -98,6 +98,14 @@ impl PreparedTestProjects {
             .map(Vec::as_slice)
     }
 
+    pub(crate) fn match_changed_dotnet_copies(&mut self, changed: &[PathBuf]) {
+        if let Some(facts) = &mut self.dotnet_facts {
+            for project in facts.projects.values_mut() {
+                project.match_changed_copies(changed);
+            }
+        }
+    }
+
     pub(crate) fn dotnet_facts(&self) -> Option<&crate::codebase::dotnet::DotnetFactMap> {
         self.dotnet_facts.as_ref()
     }

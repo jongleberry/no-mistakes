@@ -1,3 +1,4 @@
+// no-mistakes-disable-file test-correspondence: covers imported Jest factory re-export, export, eval, and member-call paths
 use crate::codebase::ts_resolver::{ScopedImportResolver, TsConfig, TsConfigCatalog};
 use crate::integration_tests::project_config::ConfigProjectInput;
 use crate::integration_tests::types::Framework;

@@ -35,7 +35,7 @@ struct VarDeclarations<'a> {
     record_vars: bool,
 }
 
-impl<'a> VarDeclarations<'_> {
+impl VarDeclarations<'_> {
     fn capture_target(&mut self, target: &AssignmentTarget<'_>) {
         if self.nested_depth > 0 {
             let mut writer = WriteTargets {

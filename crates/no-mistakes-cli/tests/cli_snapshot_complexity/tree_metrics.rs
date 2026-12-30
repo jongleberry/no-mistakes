@@ -120,6 +120,8 @@ fn complexity_headers_and_decorated_directives() {
 #[test]
 fn decoded_headers_and_declaration_directives() {
     let root = rules_path("complexity", "fixture", "declaration-headers");
+    let bytes = std::fs::read(root.join("generated.cs")).unwrap();
+    assert!(bytes.starts_with(&[0xff, 0xfe]) || bytes.starts_with(&[0xfe, 0xff]));
     let result = assert_saved_fixture_report(
         "complexity_declaration_headers",
         &[

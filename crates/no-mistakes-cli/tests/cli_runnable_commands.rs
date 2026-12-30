@@ -236,3 +236,27 @@ fn vitest_checks_the_shortened_working_directory_filter() {
     assert!(stderr.contains("app/auth.test.js"), "{stderr}");
     assert!(stderr.contains("app/oauth.test.js"), "{stderr}");
 }
+
+#[test]
+fn vitest_checks_collisions_outside_the_working_directory() {
+    let root = fixture("runnable-commands").join("vitest-cwd-outside");
+    let output = run(&[
+        "tests",
+        "plan",
+        "vitest",
+        "--root",
+        root.to_str().unwrap(),
+        "--changed-file",
+        "shared/auth.test.ts",
+        "--format",
+        "commands",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    assert_eq!(
+        stdout(&output).trim(),
+        "(cd ./app && vitest --config vitest.config.mjs ../shared/auth.test.ts)"
+    );
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("shared/auth.test.ts"), "{stderr}");
+    assert!(stderr.contains("shared/auth.test.tsx"), "{stderr}");
+}

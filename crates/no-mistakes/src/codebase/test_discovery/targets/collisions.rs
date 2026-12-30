@@ -61,17 +61,20 @@ pub(in crate::codebase::test_discovery) fn narrow_filters(
             .filter(|_| runner == TestRunner::Vitest && !directories.is_empty())
             .and_then(|path| directory::configured_directory(root, path, directories))
             .map(|(_, cwd)| cwd);
-        let patterns = members.iter().map(|&(index, _)| {
-            let file = &files[index];
-            cwd.map_or(std::borrow::Cow::Borrowed(file.as_bytes()), |cwd| {
-                std::borrow::Cow::Owned(directory::relative(cwd, file).into_bytes())
+        let operands: Vec<_> = members
+            .iter()
+            .map(|&(index, _)| {
+                let file = &files[index];
+                cwd.map_or(std::borrow::Cow::Borrowed(file.as_str()), |cwd| {
+                    std::borrow::Cow::Owned(directory::relative(cwd, file))
+                })
             })
-        });
+            .collect();
         let filters = aho_corasick::AhoCorasick::builder()
             .ascii_case_insensitive(true)
-            .build(patterns)?;
-        for &(index, _) in &members {
-            for hit in filters.find_overlapping_iter(&files[index]) {
+            .build(operands.iter().map(|path| path.as_bytes()))?;
+        for (pattern_index, &(index, _)) in members.iter().enumerate() {
+            for hit in filters.find_overlapping_iter(operands[pattern_index].as_bytes()) {
                 let selected = members[hit.pattern().as_usize()];
                 if selected.0 != index {
                     let other = &files[index];

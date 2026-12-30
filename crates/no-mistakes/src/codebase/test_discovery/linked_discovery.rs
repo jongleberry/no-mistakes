@@ -75,7 +75,12 @@ pub(super) fn collect_all_linked_tests(
             continue;
         };
         out.extend(collect_linked_discovery_tests(
-            root, runner, projects, discovery_files, linked_roots, links,
+            root,
+            runner,
+            projects,
+            discovery_files,
+            linked_roots,
+            links,
         ));
     }
     out

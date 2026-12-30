@@ -16,11 +16,11 @@ mod linked_roots;
 mod playwright_projects;
 mod vitest_json;
 pub(crate) use jest_gaps::take_jest_gaps;
-pub(in crate::integration_tests) use linked_roots::{project_linked_dir, record_linked_root};
-pub(crate) use linked_roots::{take_linked_roots, LinkedDiscoveryRoot};
 pub(in crate::integration_tests) use jest_gaps::{
     forget_ignored_jest_projects, record_jest_gap, record_unresolved_jest_config, without_jest_gaps,
 };
+pub(in crate::integration_tests) use linked_roots::{project_linked_dir, record_linked_root};
+pub(crate) use linked_roots::{take_linked_roots, LinkedDiscoveryRoot};
 pub(in crate::integration_tests) use playwright_projects::record_unresolved_projects;
 pub(crate) use playwright_projects::take_unresolved_projects;
 pub use vitest_json::VitestPlanGaps;
@@ -63,45 +63,6 @@ impl RequestCache {
         }
     }
 
-    fn into_helper_facts(
-        mut self,
-    ) -> HashMap<PathBuf, crate::codebase::check_facts::CheckFileFacts> {
-        if let Some(plan) = &self.fact_plan {
-            for path in plan.primary_files.iter().chain(&plan.graph_files) {
-                if self.helper_facts.contains_key(path) {
-                    continue;
-                }
-                // Mirror the admission check ordinary collection uses
-                // (`collect_fact_map_with_sources`/`_sequential_with_sources`).
-                // A primary/graph path can be a non-JS/TS file reached only as
-                // a setup-dependency trigger candidate (e.g. a JSON import),
-                // and it is never handed to `ParsedProgramCache`, so it must
-                // never gain a synthetic TS `parse_error` fact here either.
-                if !crate::codebase::dependencies::extract::is_indexable(path) {
-                    continue;
-                }
-                let Some(detail) = self.programs.parse_error(path) else {
-                    continue;
-                };
-                let parse_error =
-                    no_mistakes_ts_facts::syntax_error::located(path.display(), &detail);
-                self.helper_facts.insert(
-                    path.clone(),
-                    crate::codebase::check_facts::CheckFileFacts {
-                        ts: std::sync::Arc::new(crate::codebase::ts_source::facts::TsFileFacts {
-                            parse_error: Some(parse_error.clone()),
-                            ..Default::default()
-                        }),
-                        parse_error: Some(parse_error),
-                        parsed: true,
-                        ..Default::default()
-                    },
-                );
-            }
-        }
-        self.helper_facts
-    }
-
     fn record_unresolved(&mut self, entry: UnresolvedPlaywrightProject) {
         self.unresolved_projects.insert(entry.path.clone(), entry);
     }
@@ -116,7 +77,9 @@ thread_local! {
 mod source;
 pub(super) use source::read_request_source_with_session;
 pub use source::with_request_sources;
-pub(in crate::integration_tests) use source::{cached_sources, read_request_source, scoped_resolver};
+pub(in crate::integration_tests) use source::{
+    cached_sources, read_request_source, scoped_resolver,
+};
 
 impl PreparedIntegrationRunnerConfigs {
     pub(crate) fn with_request_cache<T>(
@@ -195,5 +158,7 @@ pub(super) fn collect_analyses<T>(
     (result, analyses)
 }
 
-mod helper_facts; mod programs;
-pub(in crate::integration_tests) use programs::with_program; pub(super) use programs::with_request_program;
+mod helper_facts;
+mod programs;
+pub(in crate::integration_tests) use programs::with_program;
+pub(super) use programs::with_request_program;

@@ -33,7 +33,9 @@ impl ParsedPlaywrightConfig {
                 } else {
                     let written_dir = project.test_dir(root);
                     let test_dir = crate::integration_tests::runner_config::project_linked_dir(
-                        "playwright", config, written_dir,
+                        "playwright",
+                        config,
+                        written_dir,
                     );
                     let matcher_warnings = project
                         .test_match

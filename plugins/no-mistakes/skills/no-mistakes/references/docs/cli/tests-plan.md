@@ -191,6 +191,8 @@ expressions in copy paths are not expanded; check them separately.
 Detailed plans highlight high-impact unaccounted changes when fallback for
 unaccounted changes is disabled and `--direct-test-owner` is not set.
 
+- Rails selects the owning app’s tests for any file under `app/views` and
+  for Ruby files under `app/helpers`, including when a direct test matches.
 - `unaccounted-change` in a Rails plan names a `Gemfile.lock` or `.gemspec`
   that no selected test accounts for. A changed gem may expose a different
   name to `require`. Run the affected suite or enable

@@ -326,6 +326,7 @@ fn rails_rendering_keeps_implicit_consumers_within_the_app() {
     for changed in [
         "app/helpers/orders_helper.rb",
         "app/views/orders/index.html.erb",
+        "app/views/orders/index.json.jbuilder",
     ] {
         let result = plan("rails", &root, changed);
         assert_eq!(

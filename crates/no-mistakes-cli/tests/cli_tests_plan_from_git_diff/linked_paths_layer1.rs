@@ -99,3 +99,38 @@ fn linked_chains_match_triggers_and_resources_ts() {
         }
     }
 }
+
+#[test]
+fn linked_chains_regular_package_shadows_file_link() {
+    let dir = tempfile::tempdir().unwrap();
+    copy_dir_all(&fixture_dir("linked-target/chains"), dir.path());
+    for (target, name) in [
+        ("../../packages/shared", "apps/web/shared"),
+        ("../../fixtures", "packages/shared/fixtures"),
+        (".", "back"),
+        (".", "again"),
+        ("other.py", "item.py"),
+    ] {
+        symlink(target, dir.path().join(name)).unwrap();
+    }
+    for (changed, expected) in [(
+        "item/__init__.py",
+        json!(["test_dynamic.py", "test_patch.py", "test_static.py"]),
+    )] {
+        let plan = report(
+            dir.path(),
+            &["tests", "plan", "python", "--full-suite-threshold", "off"],
+            &["--changed-file", changed],
+        );
+        assert_eq!(plan["warnings"], json!([]), "{plan}");
+        let files: Vec<_> = plan["selected_tests"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|test| test["test_file"].as_str().unwrap())
+            .collect();
+        for name in expected.as_array().unwrap() {
+            assert!(files.contains(&name.as_str().unwrap()), "{plan}");
+        }
+    }
+}

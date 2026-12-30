@@ -178,15 +178,16 @@ function readLifetime(text, i) {
   return j;
 }
 
-function shardOfAttrs(attrs, production) {
+function productionModule(attrs) {
   // A production walk includes feature-enabled modules, even any(test, feature = ...).
-  if (production) {
-    const testOnly = attrs.some((attr) => {
-      const cfg = attr.replace(/\s+/g, "");
-      return cfg === "#[cfg(test)]" || cfg.startsWith("#[cfg(all(test,");
-    });
-    return { shards: testOnly ? null : ALL, explicit: null, postgresSource: false };
-  }
+  const testOnly = attrs.some((attr) => {
+    const cfg = attr.replace(/\s+/g, "");
+    return cfg === "#[cfg(test)]" || cfg.startsWith("#[cfg(all(test,");
+  });
+  return { shards: testOnly ? null : ALL, explicit: null, postgresSource: false };
+}
+
+function testShards(attrs) {
   let shards = new Set(ALL);
   let explicit = null;
   let postgresSource = true;
@@ -209,7 +210,7 @@ function shardOfAttrs(attrs, production) {
   return { shards, explicit, postgresSource };
 }
 
-function pathFromAttrs(attrs, production) {
+function modulePath(attrs, production) {
   let direct = null;
   let testPath = null;
   for (const attr of attrs) {
@@ -275,6 +276,9 @@ function skipItem(tokens, index, end) {
 }
 
 function libraryShardCoverage(root, options = {}) {
+  const production = Boolean(options.onProductionFile);
+  const shardOfAttrs = production ? productionModule : testShards;
+  const pathFromAttrs = (attrs) => modulePath(attrs, production);
   const nested = [];
   const droppedTests = [];
   const missingPostgresSourceTests = [];
@@ -423,7 +427,7 @@ function libraryShardCoverage(root, options = {}) {
         i += 1;
       }
       if (i >= end) break;
-      const parsed = shardOfAttrs(attrs, Boolean(options.onProductionFile));
+      const parsed = shardOfAttrs(attrs);
       while (
         i < end &&
         tokens[i].kind === "ident" &&
@@ -474,12 +478,7 @@ function libraryShardCoverage(root, options = {}) {
           });
         }
         if (next === ";") {
-          const resolved = resolveMod(
-            physical,
-            childDir,
-            nameTok.value,
-            pathFromAttrs(attrs, Boolean(options.onProductionFile)),
-          );
+          const resolved = resolveMod(physical, childDir, nameTok.value, pathFromAttrs(attrs));
           if (!resolved || !existsSync(resolved.file))
             unresolved.push(`${physical}:${nameTok.line}:${nameTok.value}`);
           else {
@@ -588,7 +587,7 @@ function libraryShardCoverage(root, options = {}) {
     currentCrate = crate.crateName;
     currentSrcDir = crate.srcDir;
     for (const entry of crate.entries) walkFile(entry, ALL, true, [], null, false);
-    if (options.onProductionFile) continue;
+    if (production) continue;
     plainTestCount += countPlainTests(
       crate.srcDir,
       crate.crateName === "no-mistakes-core" ? excluded : new Set(),

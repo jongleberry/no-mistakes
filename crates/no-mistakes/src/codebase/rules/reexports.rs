@@ -90,12 +90,14 @@ pub(crate) use super::entrypoints::{
 pub(crate) use super::masked_source::{scan_masked_file, scan_masked_files, MaskedFileContext};
 #[doc(hidden)]
 pub use super::postgres_findings::{LocatedRuleFinding, PostgresFindings};
-pub(crate) use super::prepared_facts::schema_options;
+#[doc(hidden)]
+pub use super::prepared_facts::schema_options;
 #[doc(hidden)]
 pub use super::prepared_facts::{
-    check_prepared_schema_rule, check_prepared_sql_rule, check_with_borrowed_source_store,
-    check_with_source_store, prepare_sql_rule_facts, run_included_postgres_rule,
-    run_prepared_file_rule, run_rule_applications, selected_schema_catalog,
+    check_prepared_schema_rule, check_prepared_sql_rule, check_prepared_sql_rule_with_hooks,
+    check_with_borrowed_source_store, check_with_source_store, prepare_sql_rule_facts,
+    run_included_postgres_rule, run_prepared_file_rule, run_rule_applications,
+    selected_schema_catalog,
 };
 #[doc(hidden)]
 pub use super::prepared_postgres_scan::{

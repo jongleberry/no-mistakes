@@ -124,15 +124,21 @@ fn overridden_receivers(
     let mut changed = BTreeSet::new();
     let mut incomplete = Vec::new();
     for (id, class) in &facts.python_methods.classes {
-        if class.bases.is_empty() && !class.unknown_bases {
+        if class.bases.is_empty() {
             continue;
         }
         let Some(order) = c3_linearization(facts, id, &mut Vec::new(), cache) else {
-            // An unread base can supply __getattribute__ even when this class
-            // or its first base defines the method. A value typed as any known
-            // ancestor may also be an instance of this class.
-            changed.insert(id.clone());
-            incomplete.push((&id.file, class));
+            // The class still precedes its bases for its own definitions.
+            // Only flag ancestors whose dispatch this subclass may change.
+            if class.unknown_bases
+                || class.bases.len() > 1
+                || class.methods.contains(method)
+                || class.unknown_methods.contains(method)
+                || dynamic_lookup(class)
+                || intercepted.contains(id)
+            {
+                incomplete.push((&id.file, class));
+            }
             continue;
         };
         let dispatch = resolve_method(facts, id, method, cache);

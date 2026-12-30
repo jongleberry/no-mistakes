@@ -75,8 +75,9 @@ impl<'a> ScriptState<'a> {
                 bytes[range].copy_from_slice(text.as_bytes());
             }
             Some(other) => {
-                self.error
-                    .get_or_insert_with(|| format!("unsupported component script language {other}"));
+                self.error.get_or_insert_with(|| {
+                    format!("unsupported component script language {other}")
+                });
             }
         }
     }

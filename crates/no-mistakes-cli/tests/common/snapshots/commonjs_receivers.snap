@@ -1,0 +1,239 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "forms": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/dynamic.js",
+          "line": 3,
+          "message": "Job options could not be judged because the receiver may be a queue from a module namespace. Import the queue by name.",
+          "rule": "queues-check",
+          "sourceLine": "jobs[name].add(\"unknown\", {});",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/send.js",
+          "line": 18,
+          "message": "Job options could not be judged because the receiver may be a queue from a module namespace. Import the queue by name.",
+          "rule": "queues-check",
+          "sourceLine": "q[name].add(\"unknown\", {});",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [
+        {
+          "file": "src/send.js",
+          "job": "alias",
+          "kind": "missing-job-option",
+          "line": 8,
+          "message": "job options missing attempts",
+          "queueFile": "src/jobs.js",
+          "queueName": "mail",
+          "sourceLine": "queue.add(\"alias\", {});"
+        },
+        {
+          "file": "src/send.js",
+          "job": "direct",
+          "kind": "missing-job-option",
+          "line": 5,
+          "message": "job options missing attempts",
+          "queueFile": "src/jobs.js",
+          "queueName": "mail",
+          "sourceLine": "mail.add(\"direct\", {});"
+        },
+        {
+          "file": "src/send.js",
+          "job": "forward",
+          "kind": "missing-job-option",
+          "line": 2,
+          "message": "job options missing attempts",
+          "queueFile": "src/jobs.js",
+          "queueName": "mail",
+          "sourceLine": "q.mail.add(\"forward\", {});"
+        },
+        {
+          "file": "src/send.js",
+          "job": "inline",
+          "kind": "missing-job-option",
+          "line": 14,
+          "message": "job options missing attempts",
+          "queueFile": "src/direct.js",
+          "queueName": "direct",
+          "sourceLine": "require(\"./direct\").mail.add(\"inline\", {});"
+        },
+        {
+          "file": "src/send.js",
+          "job": "local",
+          "kind": "missing-job-option",
+          "line": 34,
+          "message": "job options missing attempts",
+          "queueFile": "src/jobs.js",
+          "queueName": "mail",
+          "sourceLine": "scoped.add(\"local\", {});"
+        },
+        {
+          "file": "src/send.js",
+          "job": "member",
+          "kind": "missing-job-option",
+          "line": 12,
+          "message": "job options missing attempts",
+          "queueFile": "src/jobs.js",
+          "queueName": "mail",
+          "sourceLine": "named.add(\"member\", {});"
+        }
+      ],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/routes/paths.js",
+          "line": 12,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "var previous = previous.get(\"/x\");"
+        },
+        {
+          "file": "src/routes/paths.js",
+          "line": 19,
+          "message": "cannot verify server-route-client-boundary: the receiver may have been replaced on another path. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "counted.get(\"/for\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/routes/paths.js",
+          "line": 26,
+          "message": "cannot verify server-route-client-boundary: the receiver may have been replaced on another path. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "repeated.get(\"/while\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/routes/paths.js",
+          "line": 33,
+          "message": "cannot verify server-route-client-boundary: the receiver may have been replaced on another path. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "make().get(\"/imported\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/routes/paths.js",
+          "line": 40,
+          "message": "cannot verify server-route-client-boundary: cannot determine the imported receiver’s export. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "two[key].get(\"/two\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/routes/paths.js",
+          "line": 46,
+          "message": "cannot verify server-route-client-boundary: the receiver may have been replaced on another path. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "captured.get(\"/captured\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/routes/paths.js",
+          "line": 53,
+          "message": "cannot verify server-route-client-boundary: the receiver may have been replaced on another path. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "possible.get(\"/maybe\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/routes/paths.js",
+          "line": 6,
+          "message": "cannot verify server-route-client-boundary: the receiver may have been replaced on another path. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "joined.get(\"/join\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/routes/paths.js",
+          "line": 61,
+          "message": "cannot verify server-route-client-boundary: the receiver may have been replaced on another path. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "reverse.get(\"/reverse\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/routes/read.js",
+          "line": 12,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "client.get(\"/member\");"
+        },
+        {
+          "file": "src/routes/read.js",
+          "line": 14,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "require(\"../http\").api.get(\"/inline\");"
+        },
+        {
+          "file": "src/routes/read.js",
+          "line": 19,
+          "message": "cannot verify server-route-client-boundary: cannot determine the imported receiver’s export. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "clients[name].get(\"/dynamic\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/routes/read.js",
+          "line": 2,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "clients.api.get(\"/namespace\");"
+        },
+        {
+          "file": "src/routes/read.js",
+          "line": 24,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "made.getHttp().get(\"/factory\");"
+        },
+        {
+          "file": "src/routes/read.js",
+          "line": 28,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "d.get(\"/held\");"
+        },
+        {
+          "file": "src/routes/read.js",
+          "line": 40,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "scoped.get(\"/local\");"
+        },
+        {
+          "file": "src/routes/read.js",
+          "line": 5,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "api.get(\"/direct\");"
+        },
+        {
+          "file": "src/routes/read.js",
+          "line": 8,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "http.get(\"/alias\");"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "server-route-client-boundary"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

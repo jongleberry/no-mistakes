@@ -11,6 +11,7 @@ use oxc_ast_visit::walk;
 
 impl<'a> QueueVisitor<'a> {
     pub(super) fn note_const_declaration(&mut self, decl: &oxc_ast::ast::VariableDeclaration<'a>) {
+        self.requires.register(decl);
         let previous = self.binding_is_const;
         self.binding_is_const = decl.kind == oxc_ast::ast::VariableDeclarationKind::Const;
         self.note_wait_aliases(decl);

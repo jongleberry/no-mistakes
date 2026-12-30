@@ -20,17 +20,15 @@ pub fn needs_wait_scoping(
 }
 
 pub use super::enqueue_wrapper::needs_scoping as needs_enqueue_scoping;
-
 pub fn needs_dispatch_scoping(source: &str) -> bool {
-    super::extract_prefilter::commonjs_barrel_candidate(source)
+    source.contains("require")
+        || source.contains("exports")
         || (source.contains("name") || source.contains('\\'))
             && (source.contains("==") || source.contains("!=") || source.contains("switch"))
 }
-
 pub fn needs_job_id_scoping(source: &str) -> bool {
     source.contains("jobId") || source.contains('\\')
 }
-
 pub fn needs_rate_limit_scoping(source: &str) -> bool {
     let bytes = source.as_bytes();
     super::extract_prefilter::contains_bytes(bytes, b"import")
@@ -105,6 +103,7 @@ fn extract_queue_facts<'a>(
     let mut visitor = QueueVisitor {
         path,
         source,
+        requires: no_mistakes_ts_facts::commonjs::Requires::new(scoping),
         facts: Default::default(),
         processor_consts: index.processor_consts,
         const_strings: HashMap::new(),
@@ -155,6 +154,7 @@ fn extract_queue_facts<'a>(
     super::extract_processor::exports::index(&mut visitor, program);
     visitor.note_wrapper_replacements(program);
     visitor.visit_program(program);
+    visitor.publish_commonjs(program);
     super::extract_factory::resolve_default_function(&mut visitor.facts, program);
     visitor.workers.settle(
         &mut visitor.facts,

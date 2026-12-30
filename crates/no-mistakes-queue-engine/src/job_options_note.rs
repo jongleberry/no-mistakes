@@ -18,9 +18,15 @@ pub(crate) fn note_call<'a>(visitor: &mut QueueVisitor<'a>, call: &CallExpressio
         _ => return,
     }
     let at = call.span.start;
-    let binding = match &member.object {
-        Expression::Identifier(id) => visitor.producer_binding(id.name.as_str(), at),
-        other => match visitor.member_receiver(other, at) {
+    let binding = match (visitor.requires.resolve(&member.object), &member.object) {
+        (Some(load), expr) => {
+            let Some(binding) = visitor.required_receiver(expr, load, Some(at)) else {
+                return;
+            };
+            binding
+        }
+        (_, Expression::Identifier(id)) => visitor.producer_binding(id.name.as_str(), at),
+        (_, other) => match visitor.member_receiver(other, at) {
             Some(binding) => binding,
             None => {
                 let named = no_mistakes_ts_facts::ast::namespace_path::receiver(other)

@@ -44,10 +44,11 @@ pub(crate) fn extract_program(
     path: &Path,
     source: &str,
     program: &oxc_ast::ast::Program<'_>,
+    scope: Option<&oxc_semantic::Scoping>,
 ) -> FileFacts {
     (super::rule_set::graph_policy()
         .boundary
-        .server_route_extract_program)(path, source, program)
+        .server_route_extract_program)(path, source, program, scope)
 }
 
 pub(crate) fn uses_csharp_projects(

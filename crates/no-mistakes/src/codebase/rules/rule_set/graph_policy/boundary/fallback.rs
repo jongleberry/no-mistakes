@@ -21,6 +21,7 @@ fn noop_extract_program(
     _: &Path,
     _: &str,
     _: &oxc_ast::ast::Program<'_>,
+    _: Option<&oxc_semantic::Scoping>,
 ) -> ServerRouteClientBoundaryFacts {
     ServerRouteClientBoundaryFacts::default()
 }

@@ -42,7 +42,7 @@ impl<'a> Visit<'a> for ClientHttpVisitor<'a> {
     fn visit_variable_declaration(&mut self, declaration: &oxc_ast::ast::VariableDeclaration<'a>) {
         let previous_in_var_declaration = self.in_var_declaration;
         self.in_var_declaration = declaration.kind == VariableDeclarationKind::Var;
-        self.record_declarations(declaration);
+        self.requires.register(declaration);
         walk::walk_variable_declaration(self, declaration);
         self.in_var_declaration = previous_in_var_declaration;
     }
@@ -60,7 +60,10 @@ impl<'a> Visit<'a> for ClientHttpVisitor<'a> {
     }
 
     fn visit_variable_declarator(&mut self, decl: &oxc_ast::ast::VariableDeclarator<'a>) {
+        self.register_export_initializer(decl);
+        walk::walk_variable_declarator(self, decl);
         if let Some(init) = decl.init.as_ref() {
+            self.record_binding(decl, init);
             if self.client_factory_method_expr(init) {
                 for name in binding_names(&decl.id) {
                     self.add_client_factory_callee_name(name);
@@ -69,7 +72,7 @@ impl<'a> Visit<'a> for ClientHttpVisitor<'a> {
                 for name in binding_names(&decl.id) {
                     self.add_client_callee_name(name);
                 }
-            } else if super::client_module_expr(init) || self.client_expr(init) {
+            } else if self.client_expr(init) {
                 self.add_client_bindings_from_pattern(&decl.id);
             } else {
                 self.mark_binding_pattern_shadowed(&decl.id);
@@ -77,7 +80,6 @@ impl<'a> Visit<'a> for ClientHttpVisitor<'a> {
         } else {
             self.mark_binding_pattern_shadowed(&decl.id);
         }
-        walk::walk_variable_declarator(self, decl);
     }
 
     fn visit_function(&mut self, function: &oxc_ast::ast::Function<'a>, flags: ScopeFlags) {
@@ -166,9 +168,12 @@ impl<'a> Visit<'a> for ClientHttpVisitor<'a> {
     }
 
     fn visit_for_statement(&mut self, for_statement: &ForStatement<'a>) {
-        self.enter_scope(false);
-        walk::walk_for_statement(self, for_statement);
-        self.leave_scope();
+        self.visit_counted_loop(for_statement);
+    }
+
+    fn visit_while_statement(&mut self, stmt: &oxc_ast::ast::WhileStatement<'a>) {
+        self.visit_expression(&stmt.test);
+        self.visit_optional_body(&stmt.body, None);
     }
 
     fn visit_for_in_statement(&mut self, stmt: &ForInStatement<'a>) {

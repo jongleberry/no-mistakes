@@ -1,6 +1,6 @@
 mod branches;
 use super::ClientKind;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 
 #[derive(Default)]
 pub(super) struct ClientScopes {
@@ -9,7 +9,7 @@ pub(super) struct ClientScopes {
 
 #[derive(Default)]
 struct ClientScope {
-    results: HashMap<String, (String, ClientKind)>,
+    results: branches::Results,
     client_names: HashSet<String>,
     client_callee_names: HashSet<String>,
     client_factory_callee_names: HashSet<String>,
@@ -31,17 +31,19 @@ impl ClientScopes {
     }
 
     pub(super) fn bind_result(&mut self, name: String, origin: (String, ClientKind), var: bool) {
-        self.target_scope_mut(var).results.insert(name, origin);
+        self.target_scope_mut(var)
+            .results
+            .insert(name, vec![origin]);
     }
 
-    pub(super) fn result(&self, name: &str) -> Option<(String, ClientKind)> {
+    pub(super) fn result(&self, name: &str) -> Option<&[(String, ClientKind)]> {
         self.stack
             .iter()
             .rev()
             .find(|s| Self::name_present(s, name))?
             .results
             .get(name)
-            .cloned()
+            .map(Vec::as_slice)
     }
 
     pub(super) fn new() -> Self {

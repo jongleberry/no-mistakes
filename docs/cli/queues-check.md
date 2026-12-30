@@ -13,6 +13,10 @@ For example, `all.jobs.mail.add("send", {})` uses the defaults from the
 advisory, including through `module.exports = require("./warehouse")`.
 An explicit namespace export hides a same-named queue from a star export.
 Calling `add` on a Set in the same namespace stays quiet.
+A static `require` can bind the whole namespace, a destructured queue or
+a renamed member. A caller such as `q.mail.add("send", {})` therefore
+receives the same option checks through `module.exports = { mail }` as
+through an ES module barrel.
 
 For imported processors, the analyzer follows the selected export through
 re-exports and tracks its first parameter regardless of its name. A filter in

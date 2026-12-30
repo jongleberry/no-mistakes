@@ -18,8 +18,12 @@ pub(super) use fallback::CORE_FALLBACK;
 #[cfg(test)]
 mod tests;
 
-pub type ServerRouteExtractProgram =
-    fn(&Path, &str, &oxc_ast::ast::Program<'_>) -> ServerRouteClientBoundaryFacts;
+pub type ServerRouteExtractProgram = fn(
+    &Path,
+    &str,
+    &oxc_ast::ast::Program<'_>,
+    Option<&oxc_semantic::Scoping>,
+) -> ServerRouteClientBoundaryFacts;
 
 pub type ServerRouteConfiguredNativePaths =
     fn(&Path, &NoMistakesConfig, &[PathBuf], Option<&SourceStore>) -> BTreeSet<PathBuf>;

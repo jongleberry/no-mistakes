@@ -103,6 +103,14 @@ pub fn diagnostics<S: crate::TestScopeMatcher>(
 }
 
 fn unresolved_producer(root: &Path, producer: &InternalProducer) -> Option<Diagnostic> {
+    // A required member is only a candidate until export resolution proves
+    // that it is a queue. A Set in the same module can also have an add method.
+    if producer.queue.is_none()
+        && matches!(&producer.site.binding,
+        crate::extract_model::ProducerBinding::Named(name) if name.starts_with("require:"))
+    {
+        return None;
+    }
     (producer.queue.is_none() || producer.site.job.is_none()).then(|| Diagnostic {
         kind: DiagnosticKind::AnalysisNote,
         severity: Severity::Warning,

@@ -2,7 +2,7 @@
 use super::{ClientKind, ClientScopes};
 use std::collections::HashMap;
 
-type Results = HashMap<String, (String, ClientKind)>;
+pub(in super::super) type Results = HashMap<String, Vec<(String, ClientKind)>>;
 
 impl ClientScopes {
     pub(in super::super) fn clear_result(&mut self, name: &str, var: bool) {
@@ -21,14 +21,27 @@ impl ClientScopes {
 
     pub(in super::super) fn join_results(&mut self, other: Vec<Results>) {
         for (scope, mut results) in self.stack.iter_mut().zip(other) {
-            for (name, value) in &mut scope.results {
-                if results.remove(name).as_ref() != Some(value) {
-                    value.1 = ClientKind::Uncertain;
+            for (name, origins) in &mut scope.results {
+                let alternate = results.remove(name).unwrap_or_default();
+                if *origins != alternate {
+                    // Resolution can prove either path to be a client, even
+                    // when the other factory returns an ordinary collection.
+                    origins.extend(alternate);
+                    uncertain(origins);
                 }
             }
-            for (name, (origin, _)) in results {
-                scope.results.insert(name, (origin, ClientKind::Uncertain));
+            for (name, mut origins) in results {
+                uncertain(&mut origins);
+                scope.results.insert(name, origins);
             }
         }
     }
+}
+
+fn uncertain(origins: &mut Vec<(String, ClientKind)>) {
+    for (_, kind) in &mut *origins {
+        *kind = ClientKind::Uncertain;
+    }
+    origins.sort_unstable_by(|a, b| a.0.cmp(&b.0));
+    origins.dedup();
 }

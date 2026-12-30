@@ -1,46 +1,42 @@
-use oxc_ast::ast::{Argument, Expression};
+use oxc_ast::ast::{Argument, Expression, StaticMemberExpression};
 
-pub(super) fn client_module_expr(expr: &Expression<'_>) -> bool {
-    client_module_source(expr).is_some()
-}
-
-fn client_module_source<'a>(expr: &'a Expression<'a>) -> Option<std::borrow::Cow<'a, str>> {
-    match expr {
-        Expression::ParenthesizedExpression(expr) => client_module_source(&expr.expression),
-        Expression::CallExpression(call) => match &call.callee {
-            Expression::Identifier(id) if id.name.as_str() == "require" => call
-                .arguments
-                .first()
-                .and_then(Argument::as_expression)
-                .and_then(|expr| match expr {
-                    Expression::StringLiteral(source) => {
-                        Some(no_mistakes_core::ast::js_literal(source))
-                    }
-                    _ => None,
-                })
-                .filter(|source| is_client_http_module(source)),
-            Expression::Identifier(id) if is_commonjs_interop_wrapper(id.name.as_str()) => call
-                .arguments
-                .first()
-                .and_then(Argument::as_expression)
-                .and_then(client_module_source),
-            Expression::StaticMemberExpression(member) => {
-                client_module_member_expr(member).then(|| client_module_source(&member.object))?
-            }
-            _ => None,
-        },
-        Expression::StaticMemberExpression(member) => {
-            client_module_member_expr(member).then(|| client_module_source(&member.object))?
+impl super::ClientHttpVisitor<'_> {
+    pub(super) fn client_module_expr(&self, expr: &Expression<'_>) -> bool {
+        match expr.get_inner_expression() {
+            Expression::CallExpression(call) => match &call.callee {
+                // The standalone syntax-only rule has no reference IDs.
+                Expression::Identifier(id)
+                    if id.name == "require" && id.reference_id.get().is_none() =>
+                {
+                    !self.is_shadowed_name("require")
+                        && matches!(call.arguments.as_slice(), [Argument::StringLiteral(source)]
+                        if is_client_http_module(&no_mistakes_core::ast::js_literal(source)))
+                }
+                Expression::Identifier(id) if id.name == "require" => self
+                    .requires
+                    .resolve(expr)
+                    .is_some_and(|(source, _)| is_client_http_module(&source)),
+                Expression::Identifier(id) if is_commonjs_interop_wrapper(id.name.as_str()) => call
+                    .arguments
+                    .first()
+                    .and_then(Argument::as_expression)
+                    .is_some_and(|arg| self.client_module_expr(arg)),
+                Expression::StaticMemberExpression(member) => {
+                    self.client_module_member_expr(member)
+                }
+                _ => false,
+            },
+            Expression::StaticMemberExpression(member) => self.client_module_member_expr(member),
+            _ => false,
         }
-        _ => None,
     }
-}
 
-pub(super) fn client_module_member_expr(member: &oxc_ast::ast::StaticMemberExpression<'_>) -> bool {
-    matches!(
-        member.property.name.as_str(),
-        "create" | "default" | "extend"
-    ) && client_module_expr(&member.object)
+    pub(super) fn client_module_member_expr(&self, member: &StaticMemberExpression<'_>) -> bool {
+        matches!(
+            member.property.name.as_str(),
+            "create" | "default" | "extend"
+        ) && self.client_module_expr(&member.object)
+    }
 }
 
 pub(super) fn is_client_factory_member(name: &str) -> bool {

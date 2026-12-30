@@ -1,0 +1,76 @@
+---
+source: crates/no-mistakes-cli/tests/cli_check_queue_class_fields.rs
+expression: "queues_check(\"commonjs-receivers\")"
+---
+{
+  "findings": [
+    {
+      "kind": "missing-job-option",
+      "file": "src/send.js",
+      "line": 2,
+      "queueFile": "src/jobs.js",
+      "queueName": "mail",
+      "job": "forward",
+      "message": "job options missing attempts"
+    },
+    {
+      "kind": "missing-job-option",
+      "file": "src/send.js",
+      "line": 5,
+      "queueFile": "src/jobs.js",
+      "queueName": "mail",
+      "job": "direct",
+      "message": "job options missing attempts"
+    },
+    {
+      "kind": "missing-job-option",
+      "file": "src/send.js",
+      "line": 8,
+      "queueFile": "src/jobs.js",
+      "queueName": "mail",
+      "job": "alias",
+      "message": "job options missing attempts"
+    },
+    {
+      "kind": "missing-job-option",
+      "file": "src/send.js",
+      "line": 12,
+      "queueFile": "src/jobs.js",
+      "queueName": "mail",
+      "job": "member",
+      "message": "job options missing attempts"
+    },
+    {
+      "kind": "missing-job-option",
+      "file": "src/send.js",
+      "line": 14,
+      "queueFile": "src/direct.js",
+      "queueName": "direct",
+      "job": "inline",
+      "message": "job options missing attempts"
+    },
+    {
+      "kind": "missing-job-option",
+      "file": "src/send.js",
+      "line": 34,
+      "queueFile": "src/jobs.js",
+      "queueName": "mail",
+      "job": "local",
+      "message": "job options missing attempts"
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "warning",
+      "file": "src/dynamic.js",
+      "line": 3,
+      "message": "Job options could not be judged because the receiver may be a queue from a module namespace. Import the queue by name."
+    },
+    {
+      "severity": "warning",
+      "file": "src/send.js",
+      "line": 18,
+      "message": "Job options could not be judged because the receiver may be a queue from a module namespace. Import the queue by name."
+    }
+  ]
+}

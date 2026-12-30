@@ -10,7 +10,7 @@ mod patterns;
 mod scopes;
 mod visit;
 
-use modules::{client_module_expr, is_client_factory_member, is_client_http_module};
+use modules::{is_client_factory_member, is_client_http_module};
 use oxc_ast::ast::{BindingPattern, Expression, Program};
 use oxc_ast_visit::Visit;
 use patterns::binding_names;
@@ -27,13 +27,17 @@ fn is_client_method_name(name: &str) -> bool {
 pub(in crate::server_route_client_boundary) fn client_call_lines_from_program(
     source: &str,
     program: &Program<'_>,
+    scope: Option<&oxc_semantic::Scoping>,
 ) -> super::super::FileFacts {
     let mut visitor = ClientHttpVisitor::new(source);
+    visitor.requires = no_mistakes_ts_facts::commonjs::Requires::new(scope);
     visitor.visit_program(program);
     visitor.finish_exports();
     visitor.lines.sort_unstable();
     visitor.lines.dedup();
     super::super::FileFacts {
+        commonjs_clients: visitor.commonjs_exports(program, scope),
+        required_clients: visitor.required,
         client_call_lines: visitor.lines,
         pending_clients: visitor.pending,
         client_exports: visitor.exports,
@@ -45,6 +49,8 @@ pub(in crate::server_route_client_boundary) fn client_call_lines_from_program(
 struct ClientHttpVisitor<'a> {
     source: &'a str,
     scopes: ClientScopes,
+    requires: no_mistakes_ts_facts::commonjs::Requires<'a>,
+    required: Vec<(usize, String, String, ClientKind)>,
     in_var_declaration: bool,
     lines: Vec<usize>,
     exports: Vec<(String, ClientKind, bool)>,
@@ -60,6 +66,8 @@ impl<'a> ClientHttpVisitor<'a> {
         Self {
             source,
             scopes: ClientScopes::new(),
+            requires: Default::default(),
+            required: Vec::new(),
             in_var_declaration: false,
             lines: Vec::new(),
             factory_bodies: Default::default(),
@@ -134,8 +142,8 @@ impl<'a> ClientHttpVisitor<'a> {
         match expr {
             Expression::Identifier(id) => self.is_client_name(id.name.as_str()),
             Expression::StaticMemberExpression(member) => {
-                if client_module_expr(&member.object) {
-                    return modules::client_module_member_expr(member);
+                if self.client_module_expr(&member.object) {
+                    return self.client_module_member_expr(member);
                 }
                 self.client_expr(&member.object)
             }
@@ -144,7 +152,7 @@ impl<'a> ClientHttpVisitor<'a> {
                 .as_member_expression()
                 .is_some_and(|member| self.client_expr(member.object())),
             Expression::CallExpression(call) => {
-                client_module_expr(expr)
+                self.client_module_expr(expr)
                     || match call.callee.get_inner_expression() {
                         Expression::Identifier(id) => {
                             self.is_client_factory_callee_name(id.name.as_str())

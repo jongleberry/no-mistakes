@@ -63,7 +63,8 @@ pub(in crate::codebase::check_facts::playwright_provenance) fn apply_conversions
             (ClientKind::Factory, Some((ClientKind::Client, certain))) => {
                 Some((ClientKind::Factory, certain))
             }
-            (ClientKind::Factory, Some((ClientKind::Uncertain, _))) => {
+            (ClientKind::Uncertain, Some((ClientKind::Client, _)))
+            | (ClientKind::Factory, Some((ClientKind::Uncertain, _))) => {
                 Some((ClientKind::Factory, false))
             }
             (ClientKind::ForwardedFactory, Some((ClientKind::Factory, certain))) => {
@@ -73,4 +74,16 @@ pub(in crate::codebase::check_facts::playwright_provenance) fn apply_conversions
         };
     }
     value
+}
+
+pub(in crate::codebase::check_facts::playwright_provenance) fn commonjs(
+    file: &CheckFileFacts,
+    key: &str,
+) -> Option<bool> {
+    let boundary = file.server_route_client_boundary.as_ref()?;
+    boundary
+        .commonjs_clients
+        .iter()
+        .find(|(name, _)| name == key || key == crate::ast::namespace_path::COMPUTED)
+        .map(|(_, certain)| *certain)
 }

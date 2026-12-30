@@ -33,6 +33,8 @@ pub struct ServerRouteClientBoundaryFacts {
     pub client_exports: Vec<(String, ClientKind, bool)>,
     /// Binding, dependency and resulting kind for factory calls and returned imports.
     pub client_results: Vec<(String, String, ClientKind)>,
+    pub required_clients: Vec<(usize, String, String, ClientKind)>,
+    pub commonjs_clients: Vec<(String, bool)>,
     pub pending_clients: Vec<(usize, String, ClientKind)>,
     pub disabled: bool,
 }
@@ -57,7 +59,7 @@ type ServerRouteProjector = fn(
 type NestedControlsExtractor =
     fn(&str, &Program<'_>, Option<&oxc_semantic::Semantic<'_>>) -> Box<dyn Any + Send + Sync>;
 type ServerRouteClientBoundaryExtractor =
-    fn(&Path, &str, &Program<'_>) -> ServerRouteClientBoundaryFacts;
+    fn(&Path, &str, &Program<'_>, Option<&oxc_semantic::Scoping>) -> ServerRouteClientBoundaryFacts;
 
 pub(crate) struct Hooks {
     pub(crate) extract_components: ComponentExtractor,
@@ -87,17 +89,19 @@ pub(crate) fn boundary_facts(
     program: &Program<'_>,
     scoped: bool,
     ts: &super::TsFileFacts,
+    scope: Option<&oxc_semantic::Scoping>,
 ) -> ServerRouteClientBoundaryFacts {
     if scoped {
-        return (hooks().extract_server_route_client_boundary)(path, source, program);
+        return (hooks().extract_server_route_client_boundary)(path, source, program, scope);
     }
     // Another rule may already need this module parsed. Retain only export
     // evidence so a route can use it without widening the reporting scope.
-    if ts.exported_bindings.is_empty() {
+    if ts.exported_bindings.is_empty() && !source.contains("exports") {
         return Default::default();
     }
-    let facts = (hooks().extract_server_route_client_boundary)(path, source, program);
+    let facts = (hooks().extract_server_route_client_boundary)(path, source, program, scope);
     ServerRouteClientBoundaryFacts {
+        commonjs_clients: facts.commonjs_clients,
         client_exports: facts.client_exports,
         client_results: facts.client_results,
         ..Default::default()

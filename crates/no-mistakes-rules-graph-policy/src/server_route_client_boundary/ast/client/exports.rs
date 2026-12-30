@@ -58,27 +58,21 @@ impl ClientHttpVisitor<'_> {
         }
     }
 
-    pub(super) fn record_declarations(
-        &mut self,
-        declaration: &oxc_ast::ast::VariableDeclaration<'_>,
-    ) {
-        for decl in &declaration.declarations {
-            if let Some(init) = &decl.init {
-                for name in super::binding_names(&decl.id) {
-                    self.scopes.clear_result(&name, self.in_var_declaration);
-                }
-                self.record_binding(decl, init);
+    pub(super) fn register_export_initializer(&mut self, decl: &VariableDeclarator<'_>) {
+        if let (BindingPattern::BindingIdentifier(id), Some(init)) = (&decl.id, &decl.init) {
+            if self.scopes.module_scope() {
+                self.exported_value(id.name.as_str(), init);
             }
         }
     }
 
-    fn record_binding(&mut self, decl: &VariableDeclarator<'_>, init: &Expression<'_>) {
+    pub(super) fn record_binding(&mut self, decl: &VariableDeclarator<'_>, init: &Expression<'_>) {
+        for name in super::binding_names(&decl.id) {
+            self.scopes.clear_result(&name, self.in_var_declaration);
+        }
         let BindingPattern::BindingIdentifier(id) = &decl.id else {
             return;
         };
-        if self.scopes.module_scope() {
-            self.exported_value(id.name.as_str(), init);
-        }
         if let Some(origin) = self.factory_call(init) {
             self.scopes
                 .bind_result(id.name.to_string(), origin, self.in_var_declaration);
@@ -96,15 +90,24 @@ impl ClientHttpVisitor<'_> {
                 (m.object.get_inner_expression(), ClientKind::Client)
             }
             id @ Expression::Identifier(_) => (id, ClientKind::Factory),
-            _ => return None,
+            callee => {
+                use no_mistakes_core::ast::namespace_path::{receiver, SEPARATOR};
+                let (root, _, members) = receiver(callee)?;
+                return (!self.is_shadowed_name(root))
+                    .then(|| (format!("{root}{SEPARATOR}{members}"), ClientKind::Factory));
+            }
         };
         let Expression::Identifier(id) = object else {
             return None;
         };
-        (!self.is_shadowed_name(&id.name)).then(|| (id.name.to_string(), kind))
+        (!self.is_shadowed_name(&id.name) || self.scopes.targets_module(&id.name))
+            .then(|| (id.name.to_string(), kind))
     }
 
-    pub(super) fn pending_client(&self, expr: &Expression<'_>) -> Option<(String, ClientKind)> {
+    pub(super) fn pending_client(
+        &self,
+        expr: &Expression<'_>,
+    ) -> Option<Vec<(String, ClientKind)>> {
         let member = expr.get_inner_expression().as_member_expression()?;
         let method = no_mistakes_core::ast::member_property_name(member)?;
         if !is_client_method_name(&method) {
@@ -115,12 +118,33 @@ impl ClientHttpVisitor<'_> {
             use no_mistakes_core::ast::namespace_path::{receiver, SEPARATOR};
             if let Some((root, _, members)) = receiver(object) {
                 return (!self.is_shadowed_name(root))
-                    .then(|| (format!("{root}{SEPARATOR}{members}"), ClientKind::Client));
+                    .then(|| vec![(format!("{root}{SEPARATOR}{members}"), ClientKind::Client)]);
             }
-            return self.factory_call(object);
+            return self.factory_call(object).map(|origin| vec![origin]);
         };
-        self.scopes.result(&id.name).or_else(|| {
-            (!self.is_shadowed_name(&id.name)).then(|| (id.name.to_string(), ClientKind::Client))
+        self.scopes.result(&id.name).map(<[_]>::to_vec).or_else(|| {
+            (!self.is_shadowed_name(&id.name))
+                .then(|| vec![(id.name.to_string(), ClientKind::Client)])
         })
+    }
+}
+
+impl ClientHttpVisitor<'_> {
+    pub(super) fn commonjs_exports(
+        &self,
+        program: &oxc_ast::ast::Program<'_>,
+        scope: Option<&oxc_semantic::Scoping>,
+    ) -> Vec<(String, bool)> {
+        let Some(scope) = scope else {
+            return Vec::new();
+        };
+        no_mistakes_ts_facts::commonjs::exports(program, scope)
+            .into_iter()
+            .filter_map(|(name, value)| {
+                let certain = self.client_value(value)?;
+                let name = if name == "*" { "default".into() } else { name };
+                Some((name, certain))
+            })
+            .collect()
     }
 }

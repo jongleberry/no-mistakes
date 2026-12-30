@@ -223,8 +223,24 @@ fn dynamodb_helper_loop_matrix() {
         "forOfItems",
         "continueAfterAssign",
         "tryFinallyAssign",
+        "switchPassAllArmsAccept",
+        "tryCatchBeforeCallAccept",
+        "branchAssignAccept",
+        "absentGuardBranchAccept",
+        "destructuredVarAccept",
+        "labeledContinueAccept",
+        "whileLogicalAccept",
+        "doWhileAssignTestAccept",
+        "logicalArgAccept",
+        "innerLoopsAccept",
     ];
-    let accepted_options = ["doWhile", "whileTrue", "asyncGen", "constOpts"];
+    let accepted_options = [
+        "doWhile",
+        "whileTrue",
+        "asyncGen",
+        "constOpts",
+        "spreadNested",
+    ];
     let shared_drops = [
         "doWhileLogOnly",
         "doWhileBreakFirst",
@@ -254,8 +270,25 @@ fn dynamodb_helper_loop_matrix() {
         "conditionalCall",
         "itemsLengthBreak",
         "evalPresent",
+        "switchMissingArmDrop",
+        "tryCatchClobberKeyDrop",
+        "tryReturnFinallyDrop",
+        "branchAssignDrop",
+        "destructureAssignClobberDrop",
+        "labeledBreakDrop",
+        "forOfOverwriteDrop",
+        "forUpdateOverwriteDrop",
+        "compoundOverwriteDrop",
     ];
-    let extra_drops_options = ["overwritten", "spread", "mutateConstOpts"];
+    let extra_drops_options = [
+        "overwritten",
+        "spread",
+        "mutateConstOpts",
+        "methodOverrideDrop",
+        "tryCatchMutateOptsDrop",
+        "capturedOptionsMutateDrop",
+        "capturedOptionsDeleteDrop",
+    ];
     crate::check_json_snapshot::assert_saved_fixture_checked(
         "dynamodb_helper_loop_matrix",
         &cases,
@@ -280,7 +313,16 @@ fn dynamodb_helper_loop_matrix() {
                         let (_, site) = line.split_once("// ").unwrap();
                         let target = finding["target"].as_str().unwrap();
                         if target == "unbounded-retry-loop" {
-                            assert_eq!(site, "caughtContinue Direct");
+                            assert!(
+                                matches!(
+                                    site,
+                                    "caughtContinue Direct"
+                                        | "tryCatchBeforeCallAccept Direct"
+                                        | "tryCatchClobberKeyDrop Direct"
+                                        | "tryCatchMutateOptsDrop Options"
+                                ),
+                                "unexpected retry finding at {site}"
+                            );
                             assert_eq!(category, "rules");
                             retry_findings += 1;
                             continue;
@@ -293,16 +335,16 @@ fn dynamodb_helper_loop_matrix() {
                         );
                     }
                 }
-                assert_eq!(retry_findings, 1, "{policy}");
-                // caughtContinue Direct is flagged as a retry loop, so it does
-                // not also emit per-row-read advice.
+                assert_eq!(retry_findings, 4, "{policy}");
+                // Loops containing try/catch are flagged as retry loops, so
+                // they do not also emit per-row-read advice.
                 let expected_advice = accepted_direct.len()
                     + accepted_options.len()
                     + 1
                     + shared_drops.len() * 2
                     + extra_drops_direct.len()
                     + extra_drops_options.len()
-                    - 1;
+                    - 4;
                 assert_eq!(loop_advice, expected_advice, "{policy}");
                 let mut expected = std::collections::BTreeMap::new();
                 expected.insert(

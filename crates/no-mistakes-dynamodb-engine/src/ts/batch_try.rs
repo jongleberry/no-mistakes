@@ -61,13 +61,9 @@ impl FlowIndex {
                 Some(split)
             });
             let saved_live = self.cursor_flow.live;
-            if before_live {
-                self.cursor_flow.live = true;
-            }
+            self.cursor_flow.live |= before_live;
             self.try_edges(stmt);
-            if self.cursor_flow.live {
-                self.cursor_flow.live = saved_live;
-            }
+            self.cursor_flow.live &= saved_live;
             if let (Some(split), Some(paths)) = (split, self.batch_paths()) {
                 paths.continuing.extend(paths.live.drain(split..));
             }

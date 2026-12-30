@@ -252,3 +252,78 @@ export async function mutateConstOptsOptions() {
   } while (key);
   return all;
 }
+
+export async function spreadNestedOptions() {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    const r = await byOptions({ size: 10, ...{ key } }); // spreadNested Options
+    all.push(...(r.Items ?? []));
+    key = r.LastEvaluatedKey;
+  } while (key);
+  return all;
+}
+
+export async function methodOverrideDropOptions() {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    const r = await byOptions({ size: 10, key, get key() { return undefined; } }); // methodOverrideDrop Options
+    all.push(...(r.Items ?? []));
+    key = r.LastEvaluatedKey;
+  } while (key);
+  return all;
+}
+
+export async function tryCatchMutateOptsDropOptions(flag: boolean) {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    const opts: Options = { size: 10, key };
+    try {
+      if (flag) {
+        delete opts.key;
+        throw new Error("x");
+      }
+      opts.size = 20;
+    } catch {
+      console.log("err");
+    }
+    const r = await byOptions(opts); // tryCatchMutateOptsDrop Options
+    all.push(...(r.Items ?? []));
+    key = r.LastEvaluatedKey;
+  } while (key);
+  return all;
+}
+
+export async function capturedOptionsMutateDropOptions() {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    const opts: Options = { size: 10, key };
+    const clear = () => {
+      opts.key = undefined;
+    };
+    clear();
+    const r = await byOptions(opts); // capturedOptionsMutateDrop Options
+    all.push(...(r.Items ?? []));
+    key = r.LastEvaluatedKey;
+  } while (key);
+  return all;
+}
+
+export async function capturedOptionsDeleteDropOptions() {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    const opts: Options = { size: 10, key };
+    const clear = () => {
+      delete opts.key;
+    };
+    clear();
+    const r = await byOptions(opts); // capturedOptionsDeleteDrop Options
+    all.push(...(r.Items ?? []));
+    key = r.LastEvaluatedKey;
+  } while (key);
+  return all;
+}

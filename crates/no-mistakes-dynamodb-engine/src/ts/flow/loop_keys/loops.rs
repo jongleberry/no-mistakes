@@ -2,7 +2,7 @@ use super::super::super::literals::unwrap_ast;
 use super::cursor_edges::join_opt_exit;
 use crate::flow_index::cursor_loop::CursorExit;
 use crate::flow_index::FlowIndex;
-use oxc_ast::ast::{AssignmentTarget, Expression, Statement};
+use oxc_ast::ast::{Expression, Statement};
 use oxc_ast_visit::Visit;
 use oxc_span::Span;
 use oxc_syntax::operator::LogicalOperator;
@@ -27,23 +27,7 @@ impl FlowIndex {
                 (join_opt_exit(lt, rt), rf)
             }
             Expression::AssignmentExpression(assign) if assign.operator.is_assign() => {
-                if self
-                    .carried_presence_test_in(&state.keys, &assign.right)
-                    .is_some()
-                {
-                    return self.eval_cursor_test(&assign.right, state);
-                }
-                let mut falsy = state.clone();
-                if let AssignmentTarget::AssignmentTargetIdentifier(id) = &assign.left {
-                    if let Some(call) = self
-                        .timers
-                        .binding_at(id.span.start)
-                        .and_then(|b| state.keys.get(&b).copied())
-                    {
-                        falsy.mutations.entry(call).or_default().cursor_absent = true;
-                    }
-                }
-                (Some(state), Some(falsy))
+                self.eval_cursor_test(&assign.right, state)
             }
             test => {
                 if let Some((call, present)) = self.carried_presence_test_in(&state.keys, test) {

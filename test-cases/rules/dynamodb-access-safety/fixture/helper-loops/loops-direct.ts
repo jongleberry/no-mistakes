@@ -489,3 +489,297 @@ export async function itemsLengthBreakDirect() {
   } while (key);
   return all;
 }
+
+// Accepted cases covering switch, try/catch, branches, absent joins, destructuring,
+// labeled continue, loop test logic, logical args, and inner loops.
+export async function switchPassAllArmsAcceptDirect(mode: number) {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    let next: QueryCommandInput["ExclusiveStartKey"];
+    switch (mode) {
+      case 1:
+        next = key;
+        break;
+      case 2:
+      default:
+        next = key;
+    }
+    const r = await page(next); // switchPassAllArmsAccept Direct
+    all.push(...(r.Items ?? []));
+    key = r.LastEvaluatedKey;
+  } while (key);
+  return all;
+}
+
+export async function tryCatchBeforeCallAcceptDirect() {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  let retries = 0;
+  do {
+    try {
+      retries++;
+    } catch {
+      console.log(retries);
+    }
+    const r = await page(key); // tryCatchBeforeCallAccept Direct
+    all.push(...(r.Items ?? []));
+    key = r.LastEvaluatedKey;
+  } while (key);
+  return all;
+}
+
+export async function branchAssignAcceptDirect(flag: boolean) {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    let next: QueryCommandInput["ExclusiveStartKey"];
+    if (flag) {
+      next = key;
+    } else {
+      next = key;
+    }
+    const r = await page(next); // branchAssignAccept Direct
+    all.push(...(r.Items ?? []));
+    key = r.LastEvaluatedKey;
+  } while (key);
+  return all;
+}
+
+export async function absentGuardBranchAcceptDirect() {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    let next = key;
+    if (!key) {
+      next = undefined;
+    }
+    if (key) {
+      console.log("has");
+    } else {
+      next = undefined;
+    }
+    const r = await page(next); // absentGuardBranchAccept Direct
+    all.push(...(r.Items ?? []));
+    key = r.LastEvaluatedKey;
+  } while (key);
+  return all;
+}
+
+export async function destructuredVarAcceptDirect() {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    const r = await page(key); // destructuredVarAccept Direct
+    const { Items, LastEvaluatedKey } = r;
+    all.push(...(Items ?? []));
+    key = LastEvaluatedKey;
+  } while (key);
+  return all;
+}
+
+export async function labeledContinueAcceptDirect(skip: boolean) {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  outer: do {
+    const r = await page(key); // labeledContinueAccept Direct
+    all.push(...(r.Items ?? []));
+    key = r.LastEvaluatedKey;
+    if (skip) continue outer;
+  } while (key);
+  return all;
+}
+
+export async function whileLogicalAcceptDirect(flag: boolean) {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    const r = await page(key); // whileLogicalAccept Direct
+    all.push(...(r.Items ?? []));
+    key = r.LastEvaluatedKey;
+  } while (key && (flag || key !== undefined));
+  return all;
+}
+
+export async function doWhileAssignTestAcceptDirect() {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  let next: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    const r = await page(key); // doWhileAssignTestAccept Direct
+    all.push(...(r.Items ?? []));
+    next = r.LastEvaluatedKey;
+  } while ((key = next));
+  return all;
+}
+
+export async function logicalArgAcceptDirect(flag: boolean) {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    if (flag || Boolean(key) || undefined !== key) console.log("x");
+    const r = await page(key && key); // logicalArgAccept Direct
+    all.push(...(r.Items ?? []));
+    key = r.LastEvaluatedKey;
+  } while (key);
+  return all;
+}
+
+export async function innerLoopsAcceptDirect(
+  items: number[],
+  obj: Record<string, number>,
+  flag: boolean,
+) {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    for (let i = 0; i < 1; i++) {
+      if (i === 0) break;
+    }
+    for (const _ of items) continue;
+    for (const _ in obj) {}
+    while (flag) break;
+    do {
+      flag = false;
+    } while (flag);
+    const r = await page(key); // innerLoopsAccept Direct
+    all.push(...(r.Items ?? []));
+    key = r.LastEvaluatedKey;
+  } while (key);
+  return all;
+}
+
+// Losing twins covering switch, try/catch, finally, branches, destructuring,
+// labeled break, for-of/for-update overwrites, and compound assignment.
+export async function switchMissingArmDropDirect(mode: number) {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    let next: QueryCommandInput["ExclusiveStartKey"];
+    switch (mode) {
+      case 1:
+        next = key;
+        break;
+      case 2:
+        break;
+    }
+    const r = await page(next); // switchMissingArmDrop Direct
+    all.push(...(r.Items ?? []));
+    key = r.LastEvaluatedKey;
+  } while (key);
+  return all;
+}
+
+export async function tryCatchClobberKeyDropDirect(flag: boolean) {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    try {
+      if (flag) {
+        key = undefined;
+        throw new Error("x");
+      }
+    } catch {
+      console.log("err");
+    }
+    const r = await page(key); // tryCatchClobberKeyDrop Direct
+    all.push(...(r.Items ?? []));
+    key = r.LastEvaluatedKey;
+  } while (key);
+  return all;
+}
+
+export async function tryReturnFinallyDropDirect() {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    const r = await page(key); // tryReturnFinallyDrop Direct
+    all.push(...(r.Items ?? []));
+    try {
+      key = r.LastEvaluatedKey;
+      return all;
+    } finally {
+      console.log("done");
+    }
+  } while (key);
+  return all;
+}
+
+export async function branchAssignDropDirect(flag: boolean) {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    let next: QueryCommandInput["ExclusiveStartKey"];
+    if (flag) {
+      next = key;
+    } else {
+      next = undefined;
+    }
+    const r = await page(next); // branchAssignDrop Direct
+    all.push(...(r.Items ?? []));
+    key = r.LastEvaluatedKey;
+  } while (key);
+  return all;
+}
+
+export async function destructureAssignClobberDropDirect() {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    ([key] = [undefined]);
+    const r = await page(key); // destructureAssignClobberDrop Direct
+    all.push(...(r.Items ?? []));
+    key = r.LastEvaluatedKey;
+  } while (key);
+  return all;
+}
+
+export async function labeledBreakDropDirect(early: boolean) {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  outer: do {
+    const r = await page(key); // labeledBreakDrop Direct
+    all.push(...(r.Items ?? []));
+    key = r.LastEvaluatedKey;
+    if (early) break outer;
+  } while (key);
+  return all;
+}
+
+export async function forOfOverwriteDropDirect(
+  items: QueryCommandInput["ExclusiveStartKey"][],
+) {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    for (key of items) {}
+    const r = await page(key); // forOfOverwriteDrop Direct
+    all.push(...(r.Items ?? []));
+    key = r.LastEvaluatedKey;
+  } while (key);
+  return all;
+}
+
+export async function forUpdateOverwriteDropDirect() {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    for (let i = 0; i < 1; i++, key = undefined) {}
+    const r = await page(key); // forUpdateOverwriteDrop Direct
+    all.push(...(r.Items ?? []));
+    key = r.LastEvaluatedKey;
+  } while (key);
+  return all;
+}
+
+export async function compoundOverwriteDropDirect() {
+  const all = [];
+  let key: any;
+  do {
+    key += "";
+    const r = await page(key); // compoundOverwriteDrop Direct
+    all.push(...(r.Items ?? []));
+    key = r.LastEvaluatedKey;
+  } while (key);
+  return all;
+}

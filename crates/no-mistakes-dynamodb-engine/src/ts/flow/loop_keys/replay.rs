@@ -114,36 +114,6 @@ impl BackEdgeReplay<'_> {
             }
         }
     }
-
-    pub(super) fn run_inner_loop(
-        &mut self,
-        body: &Statement<'_>,
-        test: Option<&Expression<'_>>,
-        zero_trip: bool,
-    ) {
-        let mut skipped = None;
-        if let Some(test) = test {
-            self.visit_expression(test);
-            let (enter, skip) = self.split_test(test);
-            if zero_trip {
-                skipped = Some(skip);
-            }
-            self.state = enter;
-        } else if zero_trip {
-            skipped = Some(self.state.clone());
-        }
-        self.inner_loop_depth += 1;
-        self.inner_breaks.push(Vec::new());
-        self.visit_statement(body);
-        self.inner_loop_depth -= 1;
-        let breaks = self.inner_breaks.pop().unwrap_or_default();
-        if let Some(skip) = skipped {
-            self.state.join_with(skip, &self.tracked);
-        }
-        for brk in breaks {
-            self.state.join_with(brk, &self.tracked);
-        }
-    }
 }
 
 impl FlowIndex {

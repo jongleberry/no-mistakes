@@ -1,10 +1,35 @@
 use super::super::super::literals::unwrap_ast;
 use crate::flow_index::FlowIndex;
 use oxc_ast::ast::{
-    AssignmentExpression, BlockStatement, Expression, UnaryExpression, UpdateExpression,
+    AssignmentExpression, AssignmentTarget, BlockStatement, Expression, ForInStatement,
+    ForOfStatement, IdentifierReference, MemberExpression, UnaryExpression, UpdateExpression,
 };
 use oxc_ast_visit::{walk, Visit};
 use rustc_hash::FxHashSet;
+
+struct TargetBindings<'a> {
+    flow: &'a FlowIndex,
+    out: &'a mut FxHashSet<u32>,
+}
+
+impl<'a> Visit<'a> for TargetBindings<'_> {
+    fn visit_identifier_reference(&mut self, id: &IdentifierReference<'a>) {
+        if let Some(b) = self.flow.timers.binding_at(id.span.start) {
+            self.out.insert(b);
+        }
+    }
+
+    fn visit_expression(&mut self, _: &Expression<'a>) {}
+    fn visit_member_expression(&mut self, _: &MemberExpression<'a>) {}
+}
+
+pub(super) fn collect_target_bindings(
+    flow: &FlowIndex,
+    target: &AssignmentTarget<'_>,
+    out: &mut FxHashSet<u32>,
+) {
+    TargetBindings { flow, out }.visit_assignment_target(target);
+}
 
 struct WrittenBindings<'a> {
     flow: &'a FlowIndex,
@@ -13,12 +38,25 @@ struct WrittenBindings<'a> {
 
 impl<'a> Visit<'a> for WrittenBindings<'_> {
     fn visit_assignment_expression(&mut self, expr: &AssignmentExpression<'a>) {
-        if let oxc_ast::ast::AssignmentTarget::AssignmentTargetIdentifier(id) = &expr.left {
-            self.record(id.span.start);
-        } else if let Some(member) = expr.left.as_member_expression() {
+        collect_target_bindings(self.flow, &expr.left, &mut self.out);
+        if let Some(member) = expr.left.as_member_expression() {
             self.record_member(member.object());
         }
         walk::walk_assignment_expression(self, expr);
+    }
+
+    fn visit_for_of_statement(&mut self, stmt: &ForOfStatement<'a>) {
+        if let Some(target) = stmt.left.as_assignment_target() {
+            collect_target_bindings(self.flow, target, &mut self.out);
+        }
+        walk::walk_for_of_statement(self, stmt);
+    }
+
+    fn visit_for_in_statement(&mut self, stmt: &ForInStatement<'a>) {
+        if let Some(target) = stmt.left.as_assignment_target() {
+            collect_target_bindings(self.flow, target, &mut self.out);
+        }
+        walk::walk_for_in_statement(self, stmt);
     }
 
     fn visit_update_expression(&mut self, expr: &UpdateExpression<'a>) {

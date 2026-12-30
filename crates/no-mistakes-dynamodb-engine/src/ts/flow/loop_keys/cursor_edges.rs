@@ -22,31 +22,28 @@ impl FlowIndex {
         }
     }
 
-    pub(in crate::ts) fn save_cursor_break(&mut self, label: Option<&str>) {
-        if !self.cursor_flow.live {
-            return;
-        }
-        if let Some(key) = self.cursor_exit_target(label) {
-            let exit = self.snapshot_cursor();
-            self.loops.entry(key).or_default().cursor.exits.push(exit);
-            self.cursor_flow.live = false;
-        }
-    }
-
-    pub(in crate::ts) fn save_cursor_continue(&mut self, label: Option<&str>) {
+    fn save_cursor_jump(&mut self, label: Option<&str>, is_continue: bool) {
         if !self.cursor_flow.live {
             return;
         }
         if let Some(key) = self.cursor_exit_target(label) {
             let edge = self.snapshot_cursor();
-            self.loops
-                .entry(key)
-                .or_default()
-                .cursor
-                .continues
-                .push(edge);
+            let cursor = &mut self.loops.entry(key).or_default().cursor;
+            if is_continue {
+                cursor.continues.push(edge);
+            } else {
+                cursor.exits.push(edge);
+            }
             self.cursor_flow.live = false;
         }
+    }
+
+    pub(in crate::ts) fn save_cursor_break(&mut self, label: Option<&str>) {
+        self.save_cursor_jump(label, false);
+    }
+
+    pub(in crate::ts) fn save_cursor_continue(&mut self, label: Option<&str>) {
+        self.save_cursor_jump(label, true);
     }
 
     pub(in crate::ts) fn save_cursor_exit(&mut self) {

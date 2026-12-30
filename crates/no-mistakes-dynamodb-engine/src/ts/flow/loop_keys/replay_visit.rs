@@ -5,22 +5,24 @@ use oxc_ast::ast::{
     ArrowFunctionExpression, AssignmentExpression, AssignmentTarget, BreakStatement,
     CallExpression, Class, ConditionalExpression, ContinueStatement, DoWhileStatement, Expression,
     ForInStatement, ForOfStatement, ForStatement, Function, IfStatement, LogicalExpression,
-    ReturnStatement, StaticBlock, SwitchStatement, ThrowStatement, TryStatement, UnaryExpression,
+    ReturnStatement, Statement, SwitchStatement, ThrowStatement, TryStatement, UnaryExpression,
     UpdateExpression, VariableDeclarator, WhileStatement,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_syntax::scope::ScopeFlags;
 
 impl<'a> Visit<'a> for BackEdgeReplay<'_> {
+    fn visit_statement(&mut self, stmt: &Statement<'a>) {
+        if self.state.live {
+            walk::walk_statement(self, stmt);
+        }
+    }
+
     fn visit_function(&mut self, _: &Function<'a>, _: ScopeFlags) {}
     fn visit_arrow_function_expression(&mut self, _: &ArrowFunctionExpression<'a>) {}
     fn visit_class(&mut self, _: &Class<'a>) {}
-    fn visit_static_block(&mut self, _: &StaticBlock<'a>) {}
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
-        if !self.state.live {
-            return;
-        }
         self.visit_expression(&call.callee);
         let callee_binding = match unwrap_ast(&call.callee) {
             Expression::Identifier(id) => self.flow.timers.declaration(id),
@@ -44,9 +46,6 @@ impl<'a> Visit<'a> for BackEdgeReplay<'_> {
     }
 
     fn visit_variable_declarator(&mut self, decl: &VariableDeclarator<'a>) {
-        if !self.state.live {
-            return;
-        }
         if let Some(init) = &decl.init {
             self.visit_expression(init);
         }
@@ -68,9 +67,6 @@ impl<'a> Visit<'a> for BackEdgeReplay<'_> {
     }
 
     fn visit_assignment_expression(&mut self, expr: &AssignmentExpression<'a>) {
-        if !self.state.live {
-            return;
-        }
         if let Some(member) = expr.left.as_member_expression() {
             self.visit_expression(member.object());
             self.visit_expression(&expr.right);
@@ -79,6 +75,7 @@ impl<'a> Visit<'a> for BackEdgeReplay<'_> {
         }
         self.visit_expression(&expr.right);
         let AssignmentTarget::AssignmentTargetIdentifier(id) = &expr.left else {
+            self.clear_target_bindings(&expr.left);
             return;
         };
         let Some(binding) = self.flow.timers.binding_at(id.span.start) else {
@@ -133,21 +130,28 @@ impl<'a> Visit<'a> for BackEdgeReplay<'_> {
         if let Some(init) = &stmt.init {
             self.visit_for_statement_init(init);
         }
-        self.run_inner_loop(&stmt.body, stmt.test.as_ref(), stmt.test.is_some());
+        self.run_inner_loop(
+            &stmt.body,
+            stmt.test.as_ref(),
+            stmt.update.as_ref(),
+            stmt.test.is_some(),
+        );
     }
     fn visit_for_of_statement(&mut self, stmt: &ForOfStatement<'a>) {
         self.visit_expression(&stmt.right);
-        self.run_inner_loop(&stmt.body, None, true);
+        self.clear_for_left(&stmt.left);
+        self.run_inner_loop(&stmt.body, None, None, true);
     }
     fn visit_for_in_statement(&mut self, stmt: &ForInStatement<'a>) {
         self.visit_expression(&stmt.right);
-        self.run_inner_loop(&stmt.body, None, true);
+        self.clear_for_left(&stmt.left);
+        self.run_inner_loop(&stmt.body, None, None, true);
     }
     fn visit_while_statement(&mut self, stmt: &WhileStatement<'a>) {
-        self.run_inner_loop(&stmt.body, Some(&stmt.test), true);
+        self.run_inner_loop(&stmt.body, Some(&stmt.test), None, true);
     }
     fn visit_do_while_statement(&mut self, stmt: &DoWhileStatement<'a>) {
-        self.run_inner_loop(&stmt.body, Some(&stmt.test), false);
+        self.run_inner_loop(&stmt.body, Some(&stmt.test), None, false);
     }
     fn visit_try_statement(&mut self, stmt: &TryStatement<'a>) {
         self.replay_try(stmt);

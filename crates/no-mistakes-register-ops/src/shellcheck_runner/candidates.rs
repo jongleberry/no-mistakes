@@ -44,33 +44,7 @@ pub(crate) fn collect_shell_files(
     files: &[PathBuf],
     target_roots: &[PathBuf],
 ) -> Vec<PathBuf> {
-    let sh = |p: &Path| p.extension().and_then(|e| e.to_str()) == Some("sh");
-    let mut candidates: Vec<PathBuf> = files.iter().filter(|p| sh(p)).cloned().collect();
-    for dir_rel in &opts.shebang_dirs {
-        let dir = if dir_rel.is_empty() {
-            root.to_path_buf()
-        } else {
-            resolve(root, Path::new(dir_rel))
-        };
-        for path in files {
-            if !path.starts_with(&dir) || sh(path) {
-                continue;
-            }
-            if has_bash_shebang(path) {
-                candidates.push(path.clone());
-            }
-        }
-    }
-    for rel in &opts.shell_files {
-        let abs = resolve(root, Path::new(rel));
-        let in_scope = target_roots.is_empty() || target_roots.iter().any(|r| abs.starts_with(r));
-        if abs.exists() && in_scope {
-            candidates.push(abs);
-        }
-    }
-    candidates.sort();
-    candidates.dedup();
-    candidates
+    collect_candidates(root, opts, files, target_roots, None)
 }
 
 pub(crate) fn collect_shell_files_with_sources(
@@ -79,6 +53,16 @@ pub(crate) fn collect_shell_files_with_sources(
     files: &[PathBuf],
     target_roots: &[PathBuf],
     sources: &SourceStore,
+) -> Vec<PathBuf> {
+    collect_candidates(root, opts, files, target_roots, Some(sources))
+}
+
+fn collect_candidates(
+    root: &Path,
+    opts: &Options,
+    files: &[PathBuf],
+    target_roots: &[PathBuf],
+    sources: Option<&SourceStore>,
 ) -> Vec<PathBuf> {
     let sh = |p: &Path| p.extension().and_then(|e| e.to_str()) == Some("sh");
     let mut candidates: Vec<PathBuf> = files.iter().filter(|p| sh(p)).cloned().collect();
@@ -92,9 +76,14 @@ pub(crate) fn collect_shell_files_with_sources(
             if !path.starts_with(&dir) || sh(path) {
                 continue;
             }
-            if no_mistakes_rule_kernel::source_access::read_language_source(sources, path)
-                .is_some_and(|source| has_bash_shebang_source(&source))
-            {
+            let matched = match sources {
+                Some(sources) => {
+                    no_mistakes_rule_kernel::source_access::read_language_source(sources, path)
+                        .is_some_and(|source| has_bash_shebang_source(&source))
+                }
+                None => has_bash_shebang(path),
+            };
+            if matched {
                 candidates.push(path.clone());
             }
         }

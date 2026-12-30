@@ -1,5 +1,5 @@
 use super::{plan, Confidence, ImpactReason, Path, PathBuf, SelectedTest, TestFileFilter};
-use crate::tests::{configured_plan, Warning};
+use no_mistakes_core::tests::{configured_plan, Warning};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 const POSSIBLE: &str = "possible-playwright-project-dependency";

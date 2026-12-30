@@ -1,9 +1,9 @@
 use super::*;
-use crate::tests::configured_plan::lockfile_seeds::package_scope::scoped_importer_start_nodes;
-use crate::tests::Confidence;
-use no_mistakes::codebase::dependencies::graph::{GraphBuildPlan, GraphFiles, NodeId};
-use no_mistakes::codebase::ts_resolver::TsConfig;
-use no_mistakes::codebase::workspaces::WorkspaceMap;
+use no_mistakes_core::codebase::dependencies::graph::{GraphBuildPlan, GraphFiles, NodeId};
+use no_mistakes_core::codebase::ts_resolver::TsConfig;
+use no_mistakes_core::codebase::workspaces::WorkspaceMap;
+use no_mistakes_core::tests::configured_plan::lockfile_seeds::package_scope::scoped_importer_start_nodes;
+use no_mistakes_core::tests::Confidence;
 
 #[test]
 fn trace_lockfile_seed_handles_direct_test_start_confidence_upgrade_and_dedup() {

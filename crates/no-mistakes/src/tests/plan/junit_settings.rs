@@ -4,14 +4,18 @@ use std::path::Path;
 
 const KEY: &str = "junit.jupiter.extensions.autodetection.enabled";
 
-pub(super) fn candidate(path: &Path) -> bool {
+pub fn read_java_source(path: &Path, sources: &SourceStore) -> Option<std::sync::Arc<str>> {
+    read_or_record(path, SourceLanguage::Java, sources)
+}
+
+pub fn candidate(path: &Path) -> bool {
     matches!(
         path.file_name().and_then(|n| n.to_str()),
         Some("junit-platform.properties" | "pom.xml" | "build.gradle" | "build.gradle.kts")
     )
 }
 
-pub(super) fn enabled(sources: &SourceStore, paths: &[&Path]) -> bool {
+pub fn enabled(sources: &SourceStore, paths: &[&Path]) -> bool {
     // A configured root can span several independent test runtimes.
     paths.iter().any(|path| {
         let Some(source) = read_or_record(path, SourceLanguage::Java, sources) else {

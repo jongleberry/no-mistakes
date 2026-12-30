@@ -1,6 +1,6 @@
 use super::TestPlan;
-use crate::tests::{ImpactEdgeDetail, ImpactReason};
 use anyhow::Result;
+use no_mistakes_core::tests::{ImpactEdgeDetail, ImpactReason};
 use std::fmt::Write;
 
 pub(super) fn render(plan: &TestPlan, output: &mut impl Write) -> Result<()> {
@@ -17,7 +17,7 @@ pub(super) fn render(plan: &TestPlan, output: &mut impl Write) -> Result<()> {
     } else {
         writeln!(output, "Fallback: not triggered")?;
     }
-    if let Some(warning) = plan.unaccounted_warning(crate::tests::WarningFiles::All) {
+    if let Some(warning) = plan.unaccounted_warning(no_mistakes_core::tests::WarningFiles::All) {
         writeln!(output, "Warning: {warning}")?;
     }
     if let Some(inventory) = &plan.inventory {
@@ -41,12 +41,12 @@ pub(super) fn render(plan: &TestPlan, output: &mut impl Write) -> Result<()> {
 }
 
 fn render_inventory(
-    inventory: &crate::tests::PlanInventory,
+    inventory: &no_mistakes_core::tests::PlanInventory,
     output: &mut impl Write,
 ) -> Result<()> {
     let scope = match inventory.scope {
-        crate::tests::PlanInventoryScope::Repository => "repository",
-        crate::tests::PlanInventoryScope::Projects => "projects",
+        no_mistakes_core::tests::PlanInventoryScope::Repository => "repository",
+        no_mistakes_core::tests::PlanInventoryScope::Projects => "projects",
     };
     let mut parts = Vec::new();
     for (label, count) in [
@@ -179,14 +179,12 @@ fn display_via(via: &str, detail: Option<&ImpactEdgeDetail>) -> String {
             consumer_file,
             call_sites,
         }) if !call_sites.is_empty() => {
-            format!(
-                "{via} ({consumer_file}: {})",
-                call_sites
-                    .iter()
-                    .map(|site| format!("{} line {}", site.call_kind, site.line))
-                    .collect::<Vec<_>>()
-                    .join(", ")
-            )
+            let sites = call_sites
+                .iter()
+                .map(|site| format!("{} line {}", site.call_kind, site.line))
+                .collect::<Vec<_>>()
+                .join(", ");
+            format!("{via} ({consumer_file}: {sites})")
         }
         Some(ImpactEdgeDetail::Resource { consumer_file, .. }) => {
             format!("{via} ({consumer_file})")
@@ -196,6 +194,5 @@ fn display_via(via: &str, detail: Option<&ImpactEdgeDetail>) -> String {
     }
 }
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-#[path = "explain_tests.rs"]
+#[cfg(test)]
 mod tests;

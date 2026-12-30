@@ -1,4 +1,4 @@
-use super::Warning;
+use no_mistakes_core::tests::Warning;
 
 /// For the formats that have no field for warnings.
 #[doc(hidden)]

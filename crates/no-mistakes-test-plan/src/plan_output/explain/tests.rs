@@ -1,5 +1,5 @@
 use super::*;
-use crate::tests::{Confidence, PlanFormat, ResourceCallSite, SelectedTest, Warning};
+use no_mistakes_core::tests::{Confidence, PlanFormat, ResourceCallSite, SelectedTest, Warning};
 
 #[test]
 fn explain_is_deterministic_and_renders_provenance() {
@@ -138,8 +138,8 @@ fn explain_and_markdown_render_missing_dependency_baselines() {
             "Vitest setup dependencies could not be resolved statically; selected owning project tests"
                 .to_string(),
         ),
-        incomplete: vec![crate::tests::PlanIncompleteness {
-            kind: crate::tests::PlanIncompletenessKind::DependencyBaselineMissing,
+        incomplete: vec![no_mistakes_core::tests::PlanIncompleteness {
+            kind: no_mistakes_core::tests::PlanIncompletenessKind::DependencyBaselineMissing,
             files: vec!["package.json".to_string(), "pnpm-lock.yaml".to_string()],
         }],
         ..Default::default()
@@ -162,11 +162,11 @@ fn explain_and_markdown_render_missing_dependency_baselines() {
 #[test]
 fn explain_renders_inventory_with_and_without_sources() {
     let populated = TestPlan {
-        inventory: Some(crate::tests::PlanInventory {
-            scope: crate::tests::PlanInventoryScope::Repository,
+        inventory: Some(no_mistakes_core::tests::PlanInventory {
+            scope: no_mistakes_core::tests::PlanInventoryScope::Repository,
             total_files: 14,
             skipped_files: 2,
-            sources: crate::tests::PlanInventorySources {
+            sources: no_mistakes_core::tests::PlanInventorySources {
                 repository: 5,
                 projects: 2,
                 runner_tests: 1,
@@ -185,11 +185,11 @@ fn explain_renders_inventory_with_and_without_sources() {
     ));
 
     let empty = TestPlan {
-        inventory: Some(crate::tests::PlanInventory {
-            scope: crate::tests::PlanInventoryScope::Projects,
+        inventory: Some(no_mistakes_core::tests::PlanInventory {
+            scope: no_mistakes_core::tests::PlanInventoryScope::Projects,
             total_files: 0,
             skipped_files: 0,
-            sources: crate::tests::PlanInventorySources::default(),
+            sources: no_mistakes_core::tests::PlanInventorySources::default(),
             projects: Vec::new(),
         }),
         ..Default::default()

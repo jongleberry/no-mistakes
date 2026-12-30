@@ -83,7 +83,7 @@ fn assert_all_untraceable_warnings(plan: &TestPlan) {
 #[test]
 fn project_scoped_vitest_warns_every_untraced_root_dev_dependency() {
     let (_fixture, root) = setup_workflow_devdeps_repo();
-    let plan = no_mistakes_core::tests::plan::generate_plan(&plan_args(
+    let plan = no_mistakes_test_plan::plan::generate_plan(&plan_args(
         &root,
         Some(TestFramework::Vitest),
         None,
@@ -105,14 +105,14 @@ fn project_scoped_frameworkless_warns_every_untraced_root_dev_dependency_and_fal
 
     let mut no_fallback = plan_args(&root, None, None);
     no_fallback.global_config_fallback = Some(false);
-    let plan = no_mistakes_core::tests::plan::detailed_plan(&no_fallback).unwrap();
+    let plan = no_mistakes_test_plan::plan::detailed_plan(&no_fallback).unwrap();
     assert!(!plan.fallback_triggered, "{plan:#?}");
     assert!(plan.selected_tests.is_empty(), "{plan:#?}");
     assert_all_untraceable_warnings(&plan);
 
     let mut with_fallback = plan_args(&root, None, None);
     with_fallback.global_config_fallback = Some(true);
-    let fallback = no_mistakes_core::tests::plan::detailed_plan(&with_fallback).unwrap();
+    let fallback = no_mistakes_test_plan::plan::detailed_plan(&with_fallback).unwrap();
     assert!(fallback.fallback_triggered, "{fallback:#?}");
     let selected: Vec<&str> = fallback
         .selected_tests
@@ -132,7 +132,7 @@ fn explicit_ci_project_restores_workflow_dev_dependency_path() {
     let ci_config = root.join(".no-mistakes.with-ci-project.yml");
 
     for framework in [Some(TestFramework::Vitest), None] {
-        let plan = no_mistakes_core::tests::plan::generate_plan(&plan_args(
+        let plan = no_mistakes_test_plan::plan::generate_plan(&plan_args(
             &root,
             framework,
             Some(ci_config.clone()),

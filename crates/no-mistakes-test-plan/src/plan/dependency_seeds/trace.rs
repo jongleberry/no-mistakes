@@ -1,10 +1,10 @@
 use super::super::{
     bfs_path_find_from, bfs_path_find_prefixed, path_confidence, relative_path, SelectedTest,
 };
-use crate::tests::configured_plan::lockfile_seeds::package_scope::ScopedImporterStart;
-use crate::tests::plan_types::{PackageReasons, PathNode};
-use no_mistakes::codebase::dependencies::graph::{DepGraph, EdgeKind};
-use no_mistakes::codebase::test_filter::TestFileFilter;
+use no_mistakes_core::codebase::dependencies::graph::{DepGraph, EdgeKind};
+use no_mistakes_core::codebase::test_filter::TestFileFilter;
+use no_mistakes_core::tests::configured_plan::lockfile_seeds::package_scope::ScopedImporterStart;
+use no_mistakes_core::tests::{PackageReasons, PathNode};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
@@ -50,12 +50,8 @@ pub(super) fn trace_lockfile_seed(
             bfs_path_find_prefixed(graph, prefixed, test_filter, root)
         }
     };
-    crate::tests::setup_candidates::Trace::package(start, &path_parents, lockfile_rel).merge(
-        root,
-        graph,
-        test_filter,
-        &mut selected_map,
-    );
+    no_mistakes_core::tests::setup_candidates::Trace::package(start, &path_parents, lockfile_rel)
+        .merge(root, graph, test_filter, &mut selected_map);
     for (test_node, edge_path) in reachable_tests {
         if let Some(test_path) = test_node.as_file().map(Path::to_path_buf) {
             let file = relative_path(root, &test_path);
@@ -111,6 +107,6 @@ fn insert_lockfile_candidate(
     entry.reasons.push(reason);
 }
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[cfg(test)]
 #[path = "trace_tests.rs"]
 mod tests;

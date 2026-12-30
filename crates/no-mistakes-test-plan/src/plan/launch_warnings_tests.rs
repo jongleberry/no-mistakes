@@ -11,12 +11,12 @@ struct Cli {
 
 #[test]
 fn a_changed_file_behind_an_unreadable_folder_is_warned_about() {
-    let root = no_mistakes::codebase::ts_resolver::normalize_path(
+    let root = no_mistakes_core::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../test-cases/ast-snippets/ts-process-spawn/launch-forms"),
     );
     let root = root.to_str().unwrap();
-    let kind = crate::tests::unresolved_config::warning_type(
+    let kind = no_mistakes_core::tests::unresolved_config::warning_type(
         TsConfigDiagnosticKind::UnreadableLaunchFolder,
     );
     let warned = |changed: &str| {
@@ -46,7 +46,7 @@ fn a_changed_file_behind_an_unreadable_folder_is_warned_about() {
 
 #[test]
 fn a_test_behind_an_unreadable_folder_is_still_selected() {
-    let root = no_mistakes::codebase::ts_resolver::normalize_path(
+    let root = no_mistakes_core::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/unreadable-launch-plan"),
     );
     let root = root.to_str().unwrap();

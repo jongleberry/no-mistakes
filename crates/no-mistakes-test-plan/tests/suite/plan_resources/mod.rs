@@ -1,8 +1,8 @@
 mod helpers;
 
 use helpers::{resource_fixture_root, resource_plan_args};
-use no_mistakes_core::tests::plan::{detailed_plan, generate_plan, generate_plan_with_prepared};
 use no_mistakes_core::tests::{ImpactEdgeDetail, PlanFormat, ResourceCallSite, TestFramework};
+use no_mistakes_test_plan::plan::{detailed_plan, generate_plan, generate_plan_with_prepared};
 use std::path::Path;
 
 #[test]
@@ -293,7 +293,7 @@ fn readdir_and_nested_glob_resource_changes_select_only_their_consumers() {
         // The human paths contract intentionally stays test-only even when
         // the JSON reason carries resource-edge debug data.
         assert_eq!(
-            no_mistakes_core::tests::plan_output::render(&plan, PlanFormat::Paths, "tests plan",)
+            no_mistakes_test_plan::plan_output::render(&plan, PlanFormat::Paths, "tests plan",)
                 .unwrap(),
             format!("{expected_test}\n")
         );

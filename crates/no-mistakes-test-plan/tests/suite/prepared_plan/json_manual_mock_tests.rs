@@ -56,7 +56,7 @@ fn changed_json_manual_mock_selects_only_mocking_consumer_and_keeps_ts_precedenc
     ] {
         let mut args = framework_args(&root, framework);
         args.changed_file = vec![RepoPath::resolve_os_path(&root, changed)];
-        let plan = no_mistakes_core::tests::plan::generate_plan(&args).unwrap();
+        let plan = no_mistakes_test_plan::plan::generate_plan(&args).unwrap();
         assert_selected(&plan, &[expected], &format!("{framework:?} {changed}"));
     }
 }
@@ -113,7 +113,7 @@ fn added_json_manual_mock_selects_consumer_when_untracked_and_when_committed() {
     ] {
         let mut args = framework_args(&root, framework);
         args.changed_file = vec![RepoPath::resolve_os_path(&root, changed)];
-        let plan = no_mistakes_core::tests::plan::generate_plan(&args).unwrap();
+        let plan = no_mistakes_test_plan::plan::generate_plan(&args).unwrap();
         assert_selected(
             &plan,
             &[expected],
@@ -133,7 +133,7 @@ fn added_json_manual_mock_selects_consumer_when_untracked_and_when_committed() {
         args.changed_file.clear();
         args.base = Some("HEAD~1".to_owned());
         args.head = Some("HEAD".to_owned());
-        let plan = no_mistakes_core::tests::plan::generate_plan(&args).unwrap();
+        let plan = no_mistakes_test_plan::plan::generate_plan(&args).unwrap();
         assert_selected(&plan, &expected, &format!("committed add {framework:?}"));
     }
 }
@@ -169,7 +169,7 @@ fn deleted_json_manual_mock_selects_consumer_in_worktree_and_in_git_diff() {
     ] {
         let mut args = framework_args(&root, framework);
         args.changed_file = vec![RepoPath::resolve_os_path(&root, changed)];
-        let plan = no_mistakes_core::tests::plan::generate_plan(&args).unwrap();
+        let plan = no_mistakes_test_plan::plan::generate_plan(&args).unwrap();
         assert_selected(
             &plan,
             &[expected],
@@ -179,7 +179,7 @@ fn deleted_json_manual_mock_selects_consumer_in_worktree_and_in_git_diff() {
 
     let mut missing_args = framework_args(&root, TestFramework::Jest);
     missing_args.changed_file = vec![RepoPath::resolve_os_path(&root, "__mocks__/missing.json")];
-    let missing_plan = no_mistakes_core::tests::plan::generate_plan(&missing_args).unwrap();
+    let missing_plan = no_mistakes_test_plan::plan::generate_plan(&missing_args).unwrap();
     assert_selected(&missing_plan, &[], "unknown missing json mock");
     assert!(missing_plan
         .warnings
@@ -199,7 +199,7 @@ fn deleted_json_manual_mock_selects_consumer_in_worktree_and_in_git_diff() {
         args.changed_file.clear();
         args.base = Some("HEAD~1".to_owned());
         args.head = Some("HEAD".to_owned());
-        let plan = no_mistakes_core::tests::plan::generate_plan(&args).unwrap();
+        let plan = no_mistakes_test_plan::plan::generate_plan(&args).unwrap();
         assert_selected(&plan, &expected, &format!("committed delete {framework:?}"));
     }
 }

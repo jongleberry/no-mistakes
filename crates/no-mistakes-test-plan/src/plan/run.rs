@@ -1,10 +1,10 @@
 use super::generate_plan_and_request;
-use crate::tests::PlanFormat;
 use anyhow::Result;
+use no_mistakes_core::tests::PlanFormat;
 use std::io;
 use std::process::ExitCode;
 
-pub(crate) fn run(command: crate::tests::PlanCommand) -> Result<ExitCode> {
+pub fn run(command: no_mistakes_core::tests::PlanCommand) -> Result<ExitCode> {
     let args = command.args;
     let (mut plan, request) = generate_plan_and_request(
         &args,
@@ -23,8 +23,8 @@ pub(crate) fn run(command: crate::tests::PlanCommand) -> Result<ExitCode> {
     } else {
         args.format.unwrap_or(PlanFormat::Json)
     };
-    use super::super::plan_output::{limited, prepare, Output};
-    let output = crate::perf_trace::trace("tests_plan.render", || {
+    use crate::plan_output::{limited, prepare, Output};
+    let output = no_mistakes_core::perf_trace::trace("tests_plan.render", || {
         limited(
             &mut plan,
             format,
@@ -36,14 +36,14 @@ pub(crate) fn run(command: crate::tests::PlanCommand) -> Result<ExitCode> {
         Some(text) => Ok(Output::Text(text)),
         None => prepare(&plan, format, "tests plan", args.warning_files()),
     });
-    crate::invocation::commit_timeout()?;
+    no_mistakes_core::invocation::commit_timeout()?;
     // Before a failed render: the warning can name the tests that made it fail.
-    crate::perf_trace::trace("tests_plan.render", || {
-        for warning in super::super::unresolved_config::stderr_diagnostics(&plan) {
+    no_mistakes_core::perf_trace::trace("tests_plan.render", || {
+        for warning in no_mistakes_core::tests::unresolved_config::stderr_diagnostics(&plan) {
             eprintln!("Warning: {warning}");
         }
         if matches!(format, PlanFormat::Commands | PlanFormat::Paths) {
-            crate::tests::stderr_warnings::print(&plan.warnings);
+            crate::stderr_warnings::print(&plan.warnings);
         }
         output?.write(io::BufWriter::new(io::stdout().lock()))
     })?;

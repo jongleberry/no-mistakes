@@ -1,8 +1,17 @@
 use super::SourceStore;
 use crate::codebase::ts_source::FileInventory;
+use dashmap::DashMap;
 use no_mistakes_lockfile::keyed_diff::decode_by_bom;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
+
+pub(super) type AnyEncodingSlots = DashMap<PathBuf, Arc<OnceLock<Option<Arc<str>>>>>;
+
+pub(crate) fn is_csharp_path(path: &Path) -> bool {
+    path.extension()
+        .and_then(|ext| ext.to_str())
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("cs"))
+}
 
 impl SourceStore {
     /// Read through a prepared store, or a one-file store when tests omit a session.
@@ -41,15 +50,54 @@ impl SourceStore {
         sources: Option<&Self>,
         path: &Path,
     ) -> super::SourceReadOutcome {
-        let error = match Self::read_prepared_or_open(sources, path) {
+        match sources {
+            Some(store) => store.read_any_encoding_path(path),
+            None => one_file_store(path).read_any_encoding_path(path),
+        }
+    }
+
+    /// Decode a file whose own tools accept any bytes once per store, keeping
+    /// the same `Arc<str>` for scoring, tokenizing, and directive lookup.
+    pub(crate) fn read_any_encoding_path(&self, path: &Path) -> super::SourceReadOutcome {
+        let resolved = if self.inventory.id_for_normalized_path(path).is_some() {
+            path.to_path_buf()
+        } else {
+            super::resolve_path_preserving_symlinks(path)
+        };
+        let error = match Self::read_prepared_or_open(Some(self), &resolved) {
             Ok(source) => return Ok(source),
             Err(error) => error,
         };
-        error
+        let Some(invalid) = error
             .get_ref()
             .and_then(|error| error.downcast_ref::<std::string::FromUtf8Error>())
-            .and_then(|invalid| decode_any(invalid.as_bytes()))
-            .ok_or(error)
+        else {
+            return Err(error);
+        };
+        let slot = super::once_lock_slot(
+            self.any_encoding_projections.get_or_init(DashMap::new),
+            resolved,
+        );
+        slot.get_or_init(|| {
+            self.increment("source.any_encoding_decodes", 1);
+            decode_any(invalid.as_bytes())
+        })
+        .clone()
+        .ok_or(error)
+    }
+
+    /// Read text for disable-directive handling, sharing C# UTF-16 decoding with
+    /// the C# analyzers instead of falling back to lossy UTF-8.
+    pub(crate) fn read_suppression_source_outcome(&self, path: &Path) -> super::SourceReadOutcome {
+        if is_csharp_path(path) {
+            self.read_any_encoding_path(path)
+        } else {
+            self.read_source_path(path)
+        }
+    }
+
+    pub(crate) fn read_suppression_source(&self, path: &Path) -> Option<Arc<str>> {
+        self.read_suppression_source_outcome(path).ok()
     }
 
     /// Parse JSON through a prepared store, or a one-file store when tests omit a session.

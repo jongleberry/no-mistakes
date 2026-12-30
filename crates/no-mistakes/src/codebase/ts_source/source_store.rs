@@ -15,6 +15,7 @@ mod go;
 mod msbuild;
 pub(crate) use msbuild::MsbuildError;
 mod optional;
+pub(crate) use optional::is_csharp_path;
 mod playwright_navigation;
 mod ports;
 mod positional_yaml;
@@ -79,6 +80,7 @@ pub struct SourceStore {
     config_locations: config_locations::LocationCache,
     supplemental_reads: DashMap<PathBuf, Arc<OnceLock<SourceReadOutcome>>>,
     source_projections: DashMap<PathBuf, Arc<OnceLock<SourceReadOutcome>>>,
+    any_encoding_projections: OnceLock<optional::AnyEncodingSlots>,
     disable_comments: OnceLock<disable_comments::DisableCommentSlots>,
     validated_regular_paths: ValidatedPathCache,
     workflow_paths: validation::WorkflowPathCache,
@@ -136,6 +138,7 @@ impl SourceStore {
             config_locations: OnceLock::new(),
             supplemental_reads: DashMap::new(),
             source_projections: DashMap::new(),
+            any_encoding_projections: OnceLock::new(),
             disable_comments: OnceLock::new(),
             validated_regular_paths: DashMap::new(),
             workflow_paths: validation::WorkflowPathCache::default(),

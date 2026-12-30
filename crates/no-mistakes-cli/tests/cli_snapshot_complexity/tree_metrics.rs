@@ -156,3 +156,102 @@ fn decoded_headers_and_declaration_directives() {
         }
     }
 }
+
+fn strip_source_lines(value: &serde_json::Value) -> serde_json::Value {
+    match value {
+        serde_json::Value::Array(items) => {
+            serde_json::Value::Array(items.iter().map(strip_source_lines).collect())
+        }
+        serde_json::Value::Object(map) => serde_json::Value::Object(
+            map.iter()
+                .filter(|(key, _)| key.as_str() != "sourceLine")
+                .map(|(key, val)| (key.clone(), strip_source_lines(val)))
+                .collect(),
+        ),
+        other => other.clone(),
+    }
+}
+
+#[test]
+fn utf16_csharp_disable_comments_match_utf8() {
+    let base = rules_path("complexity", "fixture", "utf16-disable");
+    let utf8 = base.join("utf8");
+    let utf16le = base.join("utf16le");
+    let utf16be = base.join("utf16be");
+    let names = [
+        "ComplexityFile.cs",
+        "ComplexityLines.cs",
+        "DupFile.cs",
+        "DupLines.cs",
+        "DupPeers.cs",
+        "OtherRulesDisabled.cs",
+        "ReliabilityDisabled.cs",
+    ];
+    for name in names {
+        let u8_bytes = std::fs::read(utf8.join(name)).unwrap();
+        assert!(std::str::from_utf8(&u8_bytes).is_ok(), "{name} utf8");
+        assert!(!u8_bytes.starts_with(&[0xff, 0xfe]) && !u8_bytes.starts_with(&[0xfe, 0xff]));
+        let le_bytes = std::fs::read(utf16le.join(name)).unwrap();
+        assert!(le_bytes.starts_with(&[0xff, 0xfe]), "{name} utf16le BOM");
+        let be_bytes = std::fs::read(utf16be.join(name)).unwrap();
+        assert!(be_bytes.starts_with(&[0xfe, 0xff]), "{name} utf16be BOM");
+    }
+    let result = assert_saved_fixture_report(
+        "complexity_duplication_utf16_disable",
+        &[
+            ("utf8", utf8.clone(), utf8.join(".no-mistakes.yml")),
+            ("utf16le", utf16le.clone(), utf16le.join(".no-mistakes.yml")),
+            ("utf16be", utf16be.clone(), utf16be.join(".no-mistakes.yml")),
+            ("other_utf8", utf8.clone(), utf8.join("other-rules.yml")),
+            (
+                "other_utf16le",
+                utf16le.clone(),
+                utf16le.join("other-rules.yml"),
+            ),
+            (
+                "other_utf16be",
+                utf16be.clone(),
+                utf16be.join("other-rules.yml"),
+            ),
+            (
+                "reliability_utf16le",
+                utf16le.clone(),
+                utf16le.join("reliability-utf16.yml"),
+            ),
+            (
+                "reliability_utf16be",
+                utf16be.clone(),
+                utf16be.join("reliability-utf16.yml"),
+            ),
+        ],
+        &[],
+        &["--include-suppressed"],
+    );
+    let expected = strip_source_lines(&result["utf8"]);
+    assert_eq!(strip_source_lines(&result["utf16le"]), expected);
+    assert_eq!(strip_source_lines(&result["utf16be"]), expected);
+    let report = &result["utf8"]["report"];
+    assert_eq!(report["advisories"], serde_json::json!([]));
+    assert_eq!(report["rules"].as_array().unwrap().len(), 2);
+    assert_eq!(report["suppressed"].as_array().unwrap().len(), 6);
+    for case in [
+        "other_utf8",
+        "other_utf16le",
+        "other_utf16be",
+        "reliability_utf16le",
+        "reliability_utf16be",
+    ] {
+        assert_eq!(result[case]["exitCode"], 0, "{case}: {}", result[case]);
+        assert_eq!(result[case]["report"]["rules"], serde_json::json!([]));
+        assert_eq!(result[case]["report"]["advisories"], serde_json::json!([]));
+        assert_eq!(
+            result[case]["report"]["suppressed"]
+                .as_array()
+                .unwrap()
+                .len(),
+            1,
+            "{case}: {}",
+            result[case]
+        );
+    }
+}

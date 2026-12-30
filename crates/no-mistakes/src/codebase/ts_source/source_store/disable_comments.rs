@@ -5,7 +5,6 @@ use crate::codebase::ts_source::{
     HostDirective,
 };
 use dashmap::DashMap;
-use no_mistakes_rule_kernel::source_access::reread_source;
 use no_mistakes_rule_kernel::suppression::{
     SuppressionDirective, SuppressionIndex, SuppressionSources,
 };
@@ -152,7 +151,7 @@ impl SourceStore {
         let slots = self.disable_comments.get_or_init(DashMap::new);
         let slot = once_lock_slot(slots, normalized.clone());
         slot.get_or_init(|| {
-            reread_source(self, path).map(|source| {
+            self.read_suppression_source(path).map(|source| {
                 Arc::new(SourceDisableComments::new(
                     source,
                     normalized,

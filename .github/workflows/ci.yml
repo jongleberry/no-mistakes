@@ -343,7 +343,14 @@ jobs:
               test-cases/dotnet-encoding/utf16-project/src/App/App.csproj:7b61ba834adc06a3dfa9d5fedef4b2ee025c18a2 | \
               test-cases/dotnet-encoding/utf16-project/tests/App.Tests/App.Tests.csproj:f38558c4f93a60c4bb8008a2859bda7d8a2b7898 | \
               test-cases/dotnet-encoding/utf16-props/Directory.Build.props:8ecf2a10034630655e45f93294a4e55219f25558 | \
-              test-cases/dotnet-encoding/utf16-props/eng/shared.props:22e7a22a83938345e99a392aa17b4257a65917b3)
+              test-cases/dotnet-encoding/utf16-props/eng/shared.props:22e7a22a83938345e99a392aa17b4257a65917b3 | \
+              test-cases/rules/complexity/fixture/utf16-disable/utf16be/ComplexityFile.cs:ddc30d175079dfcd77e042685e880f3428901ef7 | \
+              test-cases/rules/complexity/fixture/utf16-disable/utf16be/ComplexityLines.cs:ec00c662a34e1a831ea1efa295f18228eac31db4 | \
+              test-cases/rules/complexity/fixture/utf16-disable/utf16be/DupFile.cs:bd1461ac11d9f499d0ec04fc3ca98960e0f0dd7e | \
+              test-cases/rules/complexity/fixture/utf16-disable/utf16be/DupLines.cs:50fb4d0935f38b74720730ec894231e4af30909b | \
+              test-cases/rules/complexity/fixture/utf16-disable/utf16be/DupPeers.cs:536e4c34e324d32bb3a96f564e0de55df190fce5 | \
+              test-cases/rules/complexity/fixture/utf16-disable/utf16be/OtherRulesDisabled.cs:219f708f02c31bdd77aa246a2b379d0bfebbfe1a | \
+              test-cases/rules/complexity/fixture/utf16-disable/utf16be/ReliabilityDisabled.cs:2a802c9c79eeaf6950dbd5bb7d627f9b7c99f855)
                 continue
                 ;;
             esac

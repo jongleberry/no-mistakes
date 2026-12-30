@@ -100,6 +100,8 @@ name whose receiver class or resolved method owner cannot be proven adds no
 dependent. It is reported as `unproven-python-receiver` with the call's file
 and line, so an empty or short list is not read as exhaustive.
 
+<!-- cspell:ignore getattr getattribute -->
+
 A known subclass can change which method runs for `self` or an annotated
 parameter, even when the method is inherited. Known ancestry still counts
 when another base cannot be read. If an override or an unread mixin could

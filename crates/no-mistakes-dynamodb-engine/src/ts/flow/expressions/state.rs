@@ -5,7 +5,7 @@ use rustc_hash::FxHashMap;
 #[derive(Clone)]
 pub(in crate::ts::flow) struct State {
     pub(in crate::ts::flow) mutations: FxHashMap<usize, crate::flow_index::Fields>,
-    pub(in crate::ts::flow) keys: FxHashMap<KeySlot, usize>,
+    pub(in crate::ts::flow) keys: FxHashMap<KeySlot, Vec<usize>>,
     pub(in crate::ts::flow) live: bool,
     pub(in crate::ts::flow) bindings: Vec<FxHashMap<String, Option<Binding>>>,
     pub(in crate::ts::flow) paths: Vec<Path>,

@@ -253,6 +253,30 @@ fn dynamodb_helper_loop_matrix() {
         "stateObjectPropReplayOpsAccept",
         "reuseResponseVarBreakFirstPre",
         "reuseResponseVarDeleteKeyPre",
+        "cappedReuseReturnKeyPre",
+        "cappedReuseReturnKey",
+        "cappedReuseReturnEncodedPre",
+        "cappedReuseReturnEncoded",
+        "wholeRespWhileAndPre",
+        "wholeRespWhileAnd",
+        "wholeRespIfNotBreakTernary",
+        "wholeRespNullCheckPre",
+        "wholeRespNullCheck",
+        "wholeRespBoolTypeofInPre",
+        "wholeRespBoolTypeofIn",
+        "findForOfReturn",
+        "findForOfDestructReturn",
+        "findArrayFindReturn",
+        "findArrayFindNeUndef",
+        "findNegContinueReturn",
+        "findLetBreakReturn",
+        "findDestructItems",
+        "findReuseWhileTruePre",
+        "findReuseWhileTrue",
+        "findReuseForOfWhileTruePre",
+        "findReuseForOfWhileTrue",
+        "cappedReuseStaleKeyPre",
+        "cappedReuseDeleteKeyPre",
     ];
     let accepted_options = [
         "doWhile",
@@ -265,6 +289,10 @@ fn dynamodb_helper_loop_matrix() {
         "spreadKeep",
         "stateObjectProp",
         "cappedForReturnKey",
+        "cappedReuseReturnKeyPre",
+        "cappedReuseReturnKey",
+        "findArrayFindReturn",
+        "findForOfReturn",
     ];
     let shared_drops = [
         "doWhileLogOnly",
@@ -328,6 +356,29 @@ fn dynamodb_helper_loop_matrix() {
         "stateObjectPropComputedWriteDrop",
         "stateObjectPropObjectShapeDrop",
         "stateObjectPropCapturedWriteDrop",
+        "cappedReuseDropKeyPre",
+        "cappedReuseDropKey",
+        "cappedReuseNoArgDrop",
+        "cappedReuseStaleKeyDrop",
+        "cappedReuseDeleteKeyDrop",
+        "wholeRespEscapeFnPre",
+        "wholeRespEscapeFnDrop",
+        "wholeRespOrAliasPre",
+        "wholeRespOrAliasDrop",
+        "wholeRespInvertedTernary",
+        "earlyReturnPartialList",
+        "earlyReturnPartialListOnHit",
+        "earlyBreakPartialList",
+        "earlyReturnCount",
+        "earlyReturnAllLength",
+        "earlyReturnFlagSome",
+        "earlyReturnItemsSome",
+        "earlyReturnBoolHit",
+        "findUnguardedReturn",
+        "findCappedBreakReturn",
+        "findKeyNotPassed",
+        "findStaleKey",
+        "findStraightLineNoLoop",
     ];
     let extra_drops_options = [
         "overwritten",
@@ -392,10 +443,8 @@ fn dynamodb_helper_loop_matrix() {
                     }
                 }
                 assert_eq!(retry_findings, 4, "{policy}");
-                // 4 loops containing try/catch are flagged as retry loops (so
-                // they do not emit per-row-read advice), 6 call sites are not
-                // inside a loop, and innerDoWhileTestDrop + switchLoopReturnAccept
-                // each call page() twice.
+                // 4 try/catch loops emit retry findings (not per-row-read),
+                // 20 call sites sit outside loops, and 2 loops call page() twice.
                 let expected_advice = accepted_direct.len()
                     + accepted_options.len()
                     + 1
@@ -403,48 +452,40 @@ fn dynamodb_helper_loop_matrix() {
                     + extra_drops_direct.len()
                     + extra_drops_options.len()
                     - 4
-                    - 6
+                    - 20
                     + 2;
                 assert_eq!(loop_advice, expected_advice, "{policy}");
-                let mut expected = std::collections::BTreeMap::new();
-                expected.insert(
+                let mut expected = std::collections::BTreeMap::from([(
                     "directLoop Direct".to_owned(),
                     "rules/unbounded-paginator".to_owned(),
-                );
-                for form in shared_drops {
-                    for style in ["Direct", "Options"] {
-                        expected.insert(
-                            format!("{form} {style}"),
-                            "rules/dropped-continuation-token".to_owned(),
-                        );
-                    }
-                }
-                for form in extra_drops_direct {
-                    expected.insert(
-                        format!("{form} Direct"),
-                        "rules/dropped-continuation-token".to_owned(),
-                    );
-                }
-                for form in extra_drops_options {
-                    expected.insert(
-                        format!("{form} Options"),
-                        "rules/dropped-continuation-token".to_owned(),
+                )]);
+                let drop = "rules/dropped-continuation-token";
+                for (forms, style) in [
+                    (shared_drops.as_slice(), "Direct"),
+                    (shared_drops.as_slice(), "Options"),
+                    (extra_drops_direct.as_slice(), "Direct"),
+                    (extra_drops_options.as_slice(), "Options"),
+                ] {
+                    expected.extend(
+                        forms
+                            .iter()
+                            .map(|f| (format!("{f} {style}"), drop.to_owned())),
                     );
                 }
                 if policy != "ignore" {
-                    let category = if policy == "report" {
+                    let cat = if policy == "report" {
                         "rules"
                     } else {
                         "advisories"
                     };
-                    for form in accepted_direct {
-                        expected
-                            .insert(format!("{form} Direct"), format!("{category}/unanalyzable"));
-                    }
-                    for form in accepted_options {
-                        expected.insert(
-                            format!("{form} Options"),
-                            format!("{category}/unanalyzable"),
+                    for (forms, style) in [
+                        (accepted_direct.as_slice(), "Direct"),
+                        (accepted_options.as_slice(), "Options"),
+                    ] {
+                        expected.extend(
+                            forms
+                                .iter()
+                                .map(|f| (format!("{f} {style}"), format!("{cat}/unanalyzable"))),
                         );
                     }
                 }

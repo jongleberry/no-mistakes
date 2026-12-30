@@ -1,0 +1,3 @@
+rules:
+  - rule: dynamodb-access-safety
+    scope: repository

@@ -36,6 +36,7 @@ pub(super) fn plan_graph_build_plan(args: &PlanArgs, config: &NoMistakesConfig) 
             super::helpers::framework_graph_plan,
         )
         .with_symbols(args.framework.is_none() && args.include_symbols);
+    graph_plan.injected_require = true;
     if args.framework == Some(TestFramework::Vitest) && !args.direct_test_owner {
         graph_plan.barrel_reexport_selectors = true;
         graph_plan.vitest_barrel_runtime = true;

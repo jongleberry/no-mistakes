@@ -131,6 +131,11 @@ fn projects_from_options(
             with_matchers,
         );
     }
+    let imported_configs: Vec<String> = options
+        .imported_configs
+        .iter()
+        .map(|path| crate::codebase::ts_source::relative_slash_path(input.root, path))
+        .collect();
     let mut project = materialize::materialize_project(
         materialize::MaterializeContext {
             root: input.root,
@@ -142,7 +147,7 @@ fn projects_from_options(
         },
         options,
     )?;
-    project.run_config = run_config;
+    project.run_config = RunConfig::with_imported(run_config, imported_configs);
     Ok(vec![project])
 }
 

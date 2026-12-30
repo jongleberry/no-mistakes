@@ -115,3 +115,23 @@ export default config;"#,
         [(Some("./setup.ts"), None), (None, Some(r#"["./ci.ts"]"#))]
     );
 }
+
+#[test]
+fn object_assign_dynamic_argument_marks_config_partly_read_and_unread() {
+    let project = parse_one(
+        "jest.config.cjs",
+        r#"module.exports = Object.assign({}, getBase(), {
+  setupFiles: ["<rootDir>/setup/env.js"],
+});"#,
+        &["setup/env.js", "src/sum.test.js"],
+    );
+
+    assert!(project
+        .vitest_setup
+        .iter()
+        .any(|setup| setup.specifier.as_deref() == Some("./setup/env.js")));
+    assert!(project
+        .vitest_setup
+        .iter()
+        .any(|setup| setup.dynamic_expression.as_deref() == Some("getBase()")));
+}

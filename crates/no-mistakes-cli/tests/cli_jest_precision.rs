@@ -253,3 +253,17 @@ fn assigned_mapper_selects_alias_importer() {
     let plan = run_plan("jest-assigned-mapper", "src/login.js");
     assert_eq!(plan["selected_tests"][0]["test_file"], "login.test.js", "{plan}");
 }
+
+#[test]
+fn jest_object_assign_tracks_setup_files_and_required_base_config() {
+    for changed in ["setup/env.js", "setup/after.js", "jest.config.base.cjs"] {
+        let plan = run_plan("jest-object-assign", changed);
+        assert_eq!(selected(&plan), vec!["src/sum.test.js"], "{changed}: {plan}");
+        assert_eq!(plan["fallback_triggered"], false, "{changed}: {plan}");
+    }
+    let base_plan = run_plan("jest-object-assign", "jest.config.base.cjs");
+    assert_eq!(
+        base_plan["selected_tests"][0]["reasons"][0]["via"],
+        serde_json::json!(["runner-config"])
+    );
+}

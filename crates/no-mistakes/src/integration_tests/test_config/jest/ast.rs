@@ -10,16 +10,19 @@ use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind, Program};
 use oxc_span::GetSpan;
 use std::collections::{BTreeMap, BTreeSet};
 
+mod assign;
 mod assignments;
 mod display;
 mod setup;
 use crate::integration_tests::runner_config::record_unresolved_jest_config;
 mod factory;
 mod patterns;
+mod projects;
 pub(in super::super) mod root_dir;
 mod spreads;
 mod written;
 use display::extract_display_name;
+use projects::extract_projects;
 use spreads::Scope;
 
 pub(super) fn parse_program_options(
@@ -30,18 +33,26 @@ pub(super) fn parse_program_options(
 ) -> Result<JestRawOptions> {
     let scope = Scope::new(program, path, resolver, &BTreeSet::new());
     let bindings = shared::top_level_object_bindings(program);
-    let found = shared::default_export_object(program, &bindings)
-        .or_else(|| factory::returned_object(program, &bindings));
-    let mut options = match found {
-        Some(object) => parse_object_options(object, &bindings, source, &scope)?,
-        None => {
-            record_unresolved_jest_config(path, 1);
-            JestRawOptions::default()
+    let assigned = assign::parse_exported_assign(program, &bindings, source, &scope)?;
+    let (mut options, found) = if let Some(opts) = assigned {
+        (opts, true)
+    } else {
+        match shared::default_export_object(program, &bindings)
+            .or_else(|| factory::returned_object(program, &bindings))
+        {
+            Some(object) => (
+                parse_object_options(object, &bindings, source, &scope)?,
+                true,
+            ),
+            None => {
+                record_unresolved_jest_config(path, 1);
+                (JestRawOptions::default(), false)
+            }
         }
     };
     let names = assignments::exported_names(program, &bindings);
     let changed = assignments::apply(program, &names, &bindings, source, &scope, &mut options)?;
-    options.partly_read |= changed || found.is_none();
+    options.partly_read |= changed || !found;
     if options.partly_read || written::merges_objects(program, &bindings) {
         let written = written::options(program, &names, &bindings, source, &scope, &options)?;
         options.written = Some(Box::new(written));
@@ -78,7 +89,16 @@ fn apply_object_properties(
     for property in &object.properties {
         match property {
             ObjectPropertyKind::SpreadProperty(spread) => {
-                if let Some(target) =
+                if let Some(call) = assign::as_object_assign(&spread.argument) {
+                    assign::apply_object_assign(
+                        call,
+                        bindings,
+                        source,
+                        scope,
+                        seen_spreads,
+                        options,
+                    )?;
+                } else if let Some(target) =
                     shared::expression_config_object(&spread.argument, bindings, seen_spreads)
                 {
                     apply_object_properties(
@@ -164,37 +184,4 @@ fn apply_property(
         _ => {}
     }
     Ok(())
-}
-
-fn extract_projects(
-    value: &Expression<'_>,
-    bindings: &BTreeMap<String, &Expression<'_>>,
-    source: &str,
-    scope: &Scope<'_>,
-) -> Result<Vec<JestProjectEntry>> {
-    let line = line_number(source, value.span().start) as u32;
-    let Expression::ArrayExpression(array) = value else {
-        return Ok(vec![JestProjectEntry::Dynamic { line }]);
-    };
-    let mut entries = Vec::new();
-    for element in &array.elements {
-        let Some(expr) = element.as_expression() else {
-            entries.push(JestProjectEntry::Dynamic { line });
-            continue;
-        };
-        let resolved = unwrap_ts_wrappers(shared::expression_value(expr, bindings));
-        if let Some(path_str) = shared::optional_string(resolved, source) {
-            entries.push(JestProjectEntry::Path(path_str));
-            continue;
-        }
-        let mut seen = BTreeSet::new();
-        if let Some(object) = shared::expression_config_object(resolved, bindings, &mut seen) {
-            let child = parse_object_options(object, bindings, source, scope)?;
-            entries.push(JestProjectEntry::Inline(Box::new(child)));
-        } else {
-            let item_line = line_number(source, expr.span().start) as u32;
-            entries.push(JestProjectEntry::Dynamic { line: item_line });
-        }
-    }
-    Ok(entries)
 }

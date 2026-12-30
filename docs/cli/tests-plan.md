@@ -71,7 +71,10 @@ import, for example when the runner stops providing globals. The plan selects
 tests that run with the changed configuration, even if it declares no setup
 files. When a configuration lists project files, changes to the list and
 changes to a listed file both reach the tests they affect. Changing just one
-child leaves tests owned only by its siblings out of the selection.
+child leaves tests owned only by its siblings out of the selection. A Jest
+configuration built with `Object.assign(...)` merges its arguments left to
+right, follows CommonJS `require(...)` base configs, and selects owning tests
+when those base configs or merged setup files change.
 
 A wide plan recommends running the full suite when it selects more than
 half of the scoped test files, regardless of suite size. Selecting one of

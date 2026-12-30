@@ -148,13 +148,18 @@ fn discover_from_projects_from_files(
                     .or_default()
                     .push(index);
             }
-            if let (Some(command), Some(input)) = (project.command_config(), project.additional_config()) {
+            if let Some(command) = project.command_config() {
                 use crate::codebase::testing_analysis::discovered_tests::AdditionalConfig;
-                additional_configs.entry(path.clone()).or_default().push(AdditionalConfig {
-                    command: command.to_owned(),
-                    project: project.runner_project_arg.clone(),
-                    path: input.to_owned(),
-                });
+                for input in project.additional_configs() {
+                    additional_configs
+                        .entry(path.clone())
+                        .or_default()
+                        .push(AdditionalConfig {
+                            command: command.to_owned(),
+                            project: project.runner_project_arg.clone(),
+                            path: input.to_owned(),
+                        });
+                }
             }
             swift_projects::xcode::insert_project_targets(
                 &request,

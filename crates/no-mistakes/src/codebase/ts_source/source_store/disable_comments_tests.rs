@@ -73,7 +73,7 @@ fn utf16_csharp_suppressions_share_decoded_source_without_rereading() {
             DisableDirective::Line { line: 13 },
         ),
     ];
-    for (twin, expected_decodes) in [("utf8", 0), ("utf16le", 1), ("utf16be", 1)] {
+    for (twin, expected_decodes) in [("utf8", 0), ("utf16le", 1)] {
         let dir = fixture_dir(twin);
         for (name, rule, line, expected) in cases {
             let path = dir.join(name);
@@ -109,6 +109,97 @@ fn utf16_csharp_suppressions_share_decoded_source_without_rereading() {
                 "{twin}/{name}"
             );
         }
+    }
+}
+
+#[test]
+fn utf16_big_endian_csharp_suppressions_share_decoded_source_without_redecoding() {
+    use crate::codebase::lang_frontends::source_text::read_frontend_source;
+    use crate::diagnostics::InvocationObserver;
+
+    let cases = [
+        (
+            "ComplexityFile.cs",
+            "complexity",
+            None,
+            DisableDirective::File { line: 1 },
+        ),
+        (
+            "ComplexityLines.cs",
+            "complexity",
+            Some(4),
+            DisableDirective::NextLine { line: 3 },
+        ),
+        (
+            "ComplexityLines.cs",
+            "complexity",
+            Some(6),
+            DisableDirective::Line { line: 6 },
+        ),
+        (
+            "DupFile.cs",
+            "duplication",
+            None,
+            DisableDirective::File { line: 1 },
+        ),
+        (
+            "DupLines.cs",
+            "duplication",
+            Some(4),
+            DisableDirective::NextLine { line: 3 },
+        ),
+        (
+            "DupLines.cs",
+            "duplication",
+            Some(13),
+            DisableDirective::Line { line: 13 },
+        ),
+    ];
+    let dir = fixture_dir("utf8");
+    for (name, rule, line, expected) in cases {
+        let path = dir.join(name);
+        let text = std::fs::read_to_string(&path).unwrap();
+        let mut bytes = vec![0xfe, 0xff];
+        for unit in text.encode_utf16() {
+            bytes.extend_from_slice(&unit.to_be_bytes());
+        }
+        let invalid = String::from_utf8(bytes).unwrap_err();
+        let observer = InvocationObserver::new(true);
+        let inventory = Arc::new(super::super::FileInventory::from_paths(
+            std::slice::from_ref(&path),
+        ));
+        let id = inventory.id_for_normalized_path(&path).unwrap();
+        let sources = SourceStore::new_observed(inventory, Some(Arc::clone(&observer)));
+        sources.reads[id.index()]
+            .set(Err(Arc::new(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                invalid,
+            ))))
+            .unwrap();
+
+        let scored = read_frontend_source(&path, &sources).unwrap();
+        let comments = sources.suppressions_for_path(&path).unwrap();
+        let tokenized = read_frontend_source(&path, &sources).unwrap();
+        let audited = sources.read_suppression_source_outcome(&path).unwrap();
+        assert!(Arc::ptr_eq(&scored, &tokenized), "{name}");
+        assert!(Arc::ptr_eq(&scored, &comments.source), "{name}");
+        assert!(Arc::ptr_eq(&scored, &audited), "{name}");
+        assert_eq!(
+            comments.matching(rule, line, true),
+            Some(expected),
+            "{name}"
+        );
+        assert_eq!(sources.physical_read_count(), 0, "{name}");
+        assert_eq!(
+            observer
+                .snapshot()
+                .work
+                .get("source.any_encoding_decodes")
+                .copied()
+                .unwrap_or(0),
+            1,
+            "{name}"
+        );
     }
 }
 

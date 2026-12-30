@@ -142,5 +142,3 @@ test-cases/rules/complexity/fixture/declaration-headers/mixed.cs -text -whitespa
 test-cases/rules/complexity/fixture/declaration-headers/generated.cs text working-tree-encoding=UTF-16 eol=crlf
 # Store readable text in Git and check out BOM-marked UTF-16 LE C# fixtures.
 test-cases/rules/complexity/fixture/utf16-disable/utf16le/*.cs text working-tree-encoding=UTF-16LE-BOM eol=lf
-# Preserve BOM-marked UTF-16 BE C# fixtures across Linux, macOS, and Windows.
-test-cases/rules/complexity/fixture/utf16-disable/utf16be/*.cs -text -whitespace

@@ -11,6 +11,12 @@ pub(crate) mod component;
 pub(crate) use no_mistakes_ts_analysis::server_routes_extract::model as server;
 pub(crate) mod usages;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ClientKind {
+    Client,
+    Factory,
+}
+
 #[doc(hidden)]
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ServerRouteClientBoundaryFacts {
@@ -20,8 +26,9 @@ pub struct ServerRouteClientBoundaryFacts {
     pub mvc_attribute_lines: Vec<usize>,
     pub has_server_route_shape: bool,
     pub client_call_lines: Vec<usize>,
-    pub default_client: Option<bool>,
-    pub pending_clients: Vec<(usize, String)>,
+    /// Module binding, value kind, and whether both conditional arms agree.
+    pub client_exports: Vec<(String, ClientKind, bool)>,
+    pub pending_clients: Vec<(usize, String, ClientKind)>,
     pub disabled: bool,
 }
 
@@ -67,4 +74,26 @@ pub(crate) fn hooks() -> &'static Hooks {
         .get()
         .copied()
         .expect("React analysis hooks are registered at facade startup")
+}
+
+pub(crate) fn boundary_facts(
+    path: &Path,
+    source: &str,
+    program: &Program<'_>,
+    scoped: bool,
+    ts: &super::TsFileFacts,
+) -> ServerRouteClientBoundaryFacts {
+    if scoped {
+        return (hooks().extract_server_route_client_boundary)(path, source, program);
+    }
+    // Another rule may already need this module parsed. Retain only export
+    // evidence so a route can use it without widening the reporting scope.
+    if ts.exported_bindings.is_empty() {
+        return Default::default();
+    }
+    let facts = (hooks().extract_server_route_client_boundary)(path, source, program);
+    ServerRouteClientBoundaryFacts {
+        client_exports: facts.client_exports,
+        ..Default::default()
+    }
 }

@@ -26,6 +26,13 @@ bundle.
 
 ## What it catches/requires
 
+A route that imports `export const api = axios.create()` and calls
+`api.get("/orders")` crosses the same boundary as an inline client. The check
+follows named and default exports, client factories, barrels, path aliases and
+workspace imports even when the helper lives outside the route project. A
+`Map` with a `get` method stays quiet. A conditional choice between a client
+and a map makes the call `unanalyzable`.
+
 Files selected as client/helper code must not live beneath configured server
 route directories. The project configuration supplies the route scope.
 

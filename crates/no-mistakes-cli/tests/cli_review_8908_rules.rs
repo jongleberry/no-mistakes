@@ -24,3 +24,15 @@ fn review_8908_terraform_references() {
     });
     assert_saved_fixture("review_8908_terraform", &cases);
 }
+
+#[test]
+fn unreported_clients_11105() {
+    let cases = ["unreported-clients", "queue-barrels", "transaction-spreads"].map(|name| {
+        case(
+            name,
+            &format!("test-cases/codebase-analysis/{name}/fixture"),
+            ".no-mistakes.yml",
+        )
+    });
+    assert_saved_fixture("unreported_clients_11105", &cases);
+}

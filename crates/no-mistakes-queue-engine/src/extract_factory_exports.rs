@@ -97,8 +97,13 @@ pub(crate) fn note_export_all(visitor: &mut QueueVisitor<'_>, decl: &ExportAllDe
         return;
     }
     let source = no_mistakes_ts_facts::ast::js_literal(&decl.source).into_owned();
-    if decl.exported.is_some() {
+    if let Some(name) = &decl.exported {
         // A namespace exposes the module without re-exporting its individual names.
+        visitor
+            .facts
+            .forwarding
+            .namespace_exports
+            .insert(export_name(name), source.clone());
         visitor.facts.forwarding.namespace_sources.push(source);
     } else {
         visitor.facts.star_exports.push(source);

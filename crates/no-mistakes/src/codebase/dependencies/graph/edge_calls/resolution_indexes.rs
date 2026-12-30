@@ -19,11 +19,6 @@ impl CallableResolutionIndexes {
             return Some(index.clone());
         }
         let file = facts.get_ts_facts(path)?;
-        // Component projections can supply imports without call facts. Leave
-        // the callable unresolved instead of indexing an unrequested field.
-        if !file.has_function_calls() {
-            return None;
-        }
         let index = std::sync::Arc::new(CallableFileIndex::from_facts(file));
         self.files.insert(path.to_path_buf(), index.clone());
         Some(index)

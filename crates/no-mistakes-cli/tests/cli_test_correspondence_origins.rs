@@ -93,3 +93,18 @@ fn correspondence_origin_vue_import_keeps_layout_finding() {
     let vue = &report["vue"]["report"];
     assert_eq!(vue["rules"][0]["file"], "Button.spec.ts", "{vue}");
 }
+
+#[test]
+fn correspondence_origin_vue_import_retains_script_reexports() {
+    let root = "test-cases/rules/test-correspondence/vue-reexports";
+    let report = assert_saved_fixture_report(
+        "correspondence_origin_vue_reexports",
+        &[case("scripts", root, ".no-mistakes.yml")],
+        &[],
+        &[],
+    );
+    let scripts = &report["scripts"];
+    assert_eq!(scripts["exitCode"], 0, "{scripts}");
+    assert_eq!(scripts["report"]["rules"], serde_json::json!([]));
+    assert_eq!(scripts["report"]["advisories"], serde_json::json!([]));
+}

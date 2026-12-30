@@ -89,9 +89,7 @@ fn parse_config(
         crate::integration_tests::runner_config::with_program(
             &parse_path,
             input.source,
-            |program, source| {
-                ast::parse_program_options(program, source, &parse_path, input)
-            },
+            |program, source| ast::parse_program_options(program, source, &parse_path, input),
         )??
     };
     projects_from_options(input, options, visible_files, parent, with_matchers)

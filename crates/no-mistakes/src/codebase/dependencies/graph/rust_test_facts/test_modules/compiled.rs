@@ -69,7 +69,7 @@ impl Compiled {
         for (file, refs) in build.readers {
             self.build_readers.push((dir.to_owned(), file, refs));
         }
-        for input in build.files {
+        for input in build.files.into_iter().chain(build.rerun_inputs) {
             self.build_inputs
                 .entry(input)
                 .or_default()

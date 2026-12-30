@@ -102,7 +102,7 @@ impl<'a> StatementVisitor<'a> for DjangoImports {
         let matches = |name: &str| name == "django.test" || name.starts_with("django.test.");
         match stmt {
             Stmt::Import(import) => {
-                self.0 = import.names.iter().any(|name| matches(name.name.as_str()))
+                self.0 = import.names.iter().any(|name| matches(name.name.as_str()));
             }
             Stmt::ImportFrom(import) if import.level == 0 => {
                 self.0 = import.module.as_ref().is_some_and(|module| {

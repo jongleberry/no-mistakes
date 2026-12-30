@@ -1,4 +1,4 @@
-use super::patterns::materialize_patterns;
+use super::patterns::{materialize_patterns, DEFAULT_TEST_MATCH};
 use super::{ParsedPlaywrightConfig, Patterns};
 use crate::codebase::playwright_facts::test_patterns::PatternOptions;
 use crate::codebase::testing_analysis::integration::DirectoryFallback;
@@ -28,15 +28,20 @@ impl ParsedPlaywrightConfig {
             .projects
             .into_iter()
             .map(|project| {
+                let retain = !project.test_match.regexes.is_empty()
+                    || !project.test_ignore.regexes.is_empty();
                 let (scope, include, exclude, matcher_warnings) = if project.directory_unknown {
                     (None, Vec::new(), Vec::new(), Vec::new())
                 } else {
-                    let written_dir = project.test_dir(root);
-                    let test_dir = crate::integration_tests::runner_config::project_linked_dir(
+                    let test_dir = project.test_dir(root);
+                    let linked = crate::integration_tests::runner_config::linked_visible_files(
                         "playwright",
                         config,
-                        written_dir,
+                        project.runner_project_arg.as_deref(),
+                        std::slice::from_ref(&test_dir),
+                        retain.then_some(visible),
                     );
+                    let visible = linked.as_ref().unwrap_or(visible);
                     let matcher_warnings = project
                         .test_match
                         .warnings
@@ -52,8 +57,6 @@ impl ParsedPlaywrightConfig {
                         matcher_warnings,
                     )
                 };
-                let retain = !project.test_match.regexes.is_empty()
-                    || !project.test_ignore.regexes.is_empty();
                 let matcher = (project.directory_unknown || retain).then(|| {
                     Box::new(DirectoryFallback {
                         names_complete: self.names_complete,
@@ -100,8 +103,6 @@ pub(in super::super) fn default_test_match() -> Patterns {
         ..Default::default()
     }
 }
-
-use super::patterns::DEFAULT_TEST_MATCH;
 
 pub(super) fn project_line(root_object: &oxc_ast::ast::ObjectExpression<'_>, source: &str) -> u32 {
     use oxc_span::GetSpan;

@@ -97,7 +97,9 @@ pub(super) fn collect_linked_discovery_tests(
             let matching_roots: Vec<_> = roots
                 .iter()
                 .copied()
-                .filter(|entry| entry.config == config)
+                .filter(|entry| {
+                    entry.config == config && entry.project == project.runner_project_arg
+                })
                 .collect();
             if matching_roots.is_empty() {
                 continue;
@@ -105,24 +107,18 @@ pub(super) fn collect_linked_discovery_tests(
             let Ok(filter) = super::runner_candidate_filter(runner, project) else {
                 continue;
             };
-            for path in discovery_files {
-                let Some(entry) = matching_roots
-                    .iter()
-                    .copied()
-                    .find(|entry| path.starts_with(&entry.projected_dir))
-                else {
-                    continue;
-                };
-                let Ok(rest) = path.strip_prefix(&entry.projected_dir) else {
-                    continue;
-                };
-                let rel = relative_slash_path(root, path);
-                if filter.is_match(&rel) {
+            for entry in matching_roots {
+                for path in discovery_files {
+                    let Ok(rest) = path.strip_prefix(&entry.projected_dir) else {
+                        continue;
+                    };
                     let alias_rel = relative_slash_path(root, &entry.written_dir.join(rest));
-                    let slot = out
-                        .entry((runner, index, path.clone()))
-                        .or_insert_with(|| (alias_rel, Vec::new()));
-                    slot.1.extend(entry.followed.iter().cloned());
+                    if filter.is_match(&alias_rel) {
+                        let slot = out
+                            .entry((runner, index, path.clone()))
+                            .or_insert_with(|| (alias_rel, Vec::new()));
+                        slot.1.extend(entry.followed.iter().cloned());
+                    }
                 }
             }
         }

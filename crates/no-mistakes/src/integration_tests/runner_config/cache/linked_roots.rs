@@ -7,12 +7,13 @@ use std::path::PathBuf;
 pub(crate) struct LinkedDiscoveryRoot {
     pub(crate) runner: &'static str,
     pub(crate) config: String,
+    pub(crate) project: Option<String>,
     pub(crate) written_dir: PathBuf,
     pub(crate) projected_dir: PathBuf,
     pub(crate) followed: Vec<PathBuf>,
 }
 
-pub(in crate::integration_tests) fn record_linked_root(entry: LinkedDiscoveryRoot) {
+fn record_linked_root(entry: LinkedDiscoveryRoot) {
     REQUEST_CACHES.with(|caches| {
         if let Some(cache) = caches.borrow_mut().last_mut() {
             cache.linked_roots.push(entry);
@@ -30,30 +31,43 @@ pub(crate) fn take_linked_roots() -> Vec<LinkedDiscoveryRoot> {
     })
 }
 
-pub(in crate::integration_tests) fn project_linked_dir(
+/// Compile runner filters against the paths the runner sees. Only the
+/// discovery lookup maps these names back to inventory keys.
+pub(in crate::integration_tests) fn linked_visible_files(
     runner: &'static str,
     config: &str,
-    written_dir: PathBuf,
-) -> PathBuf {
-    let Some(links) = super::cached_sources()
+    project: Option<&str>,
+    roots: &[PathBuf],
+    visible: Option<&crate::fx::PathSet>,
+) -> Option<crate::fx::PathSet> {
+    let links = super::cached_sources()
         .and_then(|s| s.plan_links.get().cloned())
-        .filter(|l| l.has_directory_links())
-    else {
-        return written_dir;
-    };
-    let mut followed = Vec::new();
-    let Some(projected_dir) = links
-        .project_walk(&written_dir, false, |link| followed.push(link.to_owned()))
-        .pop()
-    else {
-        return written_dir;
-    };
-    record_linked_root(LinkedDiscoveryRoot {
-        runner,
-        config: config.to_string(),
-        written_dir,
-        projected_dir: projected_dir.clone(),
-        followed,
-    });
-    projected_dir
+        .filter(|l| l.has_directory_links())?;
+    let mut files = None;
+    for written_dir in roots {
+        let mut followed = Vec::new();
+        let Some(projected_dir) = links
+            .project_walk(written_dir, false, |link| followed.push(link.to_owned()))
+            .pop()
+        else {
+            continue;
+        };
+        if let Some(visible) = visible {
+            let paths = files.get_or_insert_with(|| visible.clone());
+            paths.extend(visible.iter().filter_map(|path| {
+                path.strip_prefix(&projected_dir)
+                    .ok()
+                    .map(|rest| written_dir.join(rest))
+            }));
+        }
+        record_linked_root(LinkedDiscoveryRoot {
+            runner,
+            config: config.to_owned(),
+            project: project.map(str::to_owned),
+            written_dir: written_dir.clone(),
+            projected_dir,
+            followed,
+        });
+    }
+    files
 }

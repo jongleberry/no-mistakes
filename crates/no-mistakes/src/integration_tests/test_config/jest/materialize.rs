@@ -64,23 +64,20 @@ pub(super) fn materialize_project(
     }
     let effective_root_dir =
         resolve_effective_root_dir(ctx.config_dir, options.root_dir.as_deref());
-    let effective_roots = super::linked_roots::project_effective_roots(
+    let effective_roots = resolve_roots(ctx.root, &effective_root_dir, options.roots.as_deref());
+    let linked = crate::integration_tests::runner_config::linked_visible_files(
+        "jest",
         ctx.raw_config,
-        &effective_root_dir,
-        resolve_roots(ctx.root, &effective_root_dir, options.roots.as_deref()),
-        options.test_match.as_mut(),
+        options.display_name.as_deref(),
+        &effective_roots,
+        ctx.visible_files,
     );
-    let scope_dir = if effective_roots.len() == 1 {
-        &effective_roots[0]
-    } else {
-        &effective_root_dir
+    let scope_dir = match effective_roots.as_slice() {
+        [only] => only,
+        _ => &effective_root_dir,
     };
     let scope = relative_slash_path(ctx.root, scope_dir);
-    let scope = if scope.is_empty() {
-        ".".to_string()
-    } else {
-        scope
-    };
+    let scope = if scope.is_empty() { ".".into() } else { scope };
 
     let mut compiler = super::matchers::JestPatterns {
         path: ctx.root.join(ctx.raw_config),
@@ -91,7 +88,7 @@ pub(super) fn materialize_project(
         &effective_root_dir,
         &effective_roots,
         &options,
-        ctx.visible_files,
+        linked.as_ref().or(ctx.visible_files),
         &mut compiler,
     )?;
     let unproven_include = if options.widen_for_plan {

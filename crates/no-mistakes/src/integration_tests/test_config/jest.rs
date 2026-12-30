@@ -13,7 +13,6 @@ mod ast_extract;
 mod extglob_tests;
 mod json;
 mod judged;
-mod linked_roots;
 pub(crate) mod mapper;
 mod matchers;
 mod materialize;

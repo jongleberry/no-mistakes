@@ -231,20 +231,28 @@ fn vitest_retarget_linked_emits_one_scoped_execution_target() {
 
     let output = std::process::Command::new(bin())
         .current_dir(root.path())
-        .args(["tests", "plan", "vitest", "--base", "HEAD~1", "--root", ".", "--json"])
+        .args([
+            "tests", "plan", "vitest", "--base", "HEAD~1", "--root", ".", "--json",
+        ])
         .output()
         .unwrap();
     assert!(output.status.success(), "{output:?}");
     let plan: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(plan["fallback_triggered"], false, "{plan}");
-    assert_eq!(plan["selected_tests"].as_array().unwrap().len(), 1, "{plan}");
     assert_eq!(
-        plan["selected_tests"][0]["test_file"],
-        "real-b/src/index.test.ts",
+        plan["selected_tests"].as_array().unwrap().len(),
+        1,
         "{plan}"
     );
     assert_eq!(
-        plan["selected_tests"][0]["targets"].as_array().unwrap().len(),
+        plan["selected_tests"][0]["test_file"], "real-b/src/index.test.ts",
+        "{plan}"
+    );
+    assert_eq!(
+        plan["selected_tests"][0]["targets"]
+            .as_array()
+            .unwrap()
+            .len(),
         1,
         "{plan}"
     );
@@ -276,15 +284,7 @@ fn vitest_retarget_linked_emits_one_scoped_execution_target() {
     let commands = std::process::Command::new(bin())
         .current_dir(root.path())
         .args([
-            "tests",
-            "plan",
-            "vitest",
-            "--base",
-            "HEAD~1",
-            "--root",
-            ".",
-            "--format",
-            "commands",
+            "tests", "plan", "vitest", "--base", "HEAD~1", "--root", ".", "--format", "commands",
         ])
         .output()
         .unwrap();
@@ -293,4 +293,59 @@ fn vitest_retarget_linked_emits_one_scoped_execution_target() {
         String::from_utf8(commands.stdout).unwrap().trim(),
         "vitest --config vitest.config.ts packages/linked/src/index.test.ts"
     );
+}
+
+#[test]
+fn linked_roots_belong_to_their_runner_project() {
+    for (runner, file) in [("jest", "reader.test.js"), ("playwright", "reader.spec.ts")] {
+        let root = tempfile::tempdir().unwrap();
+        copy_dir_all(
+            &fixture_dir(&format!(
+                "linked-target/retarget/js-links/{runner}-projects"
+            )),
+            root.path(),
+        );
+        for link in ["alias", "other"] {
+            symlink("real", root.path().join(link)).unwrap();
+        }
+        let real = format!("real/{file}");
+        for changed in ["alias", "other", &real] {
+            let plan = report(
+                root.path(),
+                &["tests", "plan", runner, "--full-suite-threshold", "off"],
+                &["--changed-file", changed],
+            );
+            assert_eq!(plan["fallback_triggered"], false, "{plan}");
+            assert_eq!(selected_files(&plan), [real.as_str()], "{changed}: {plan}");
+            if changed != real {
+                let reasons = plan["selected_tests"][0]["reasons"].as_array().unwrap();
+                assert!(
+                    reasons.iter().any(|reason| reason["path"][0] == changed),
+                    "{plan}"
+                );
+            }
+            let targets = plan["selected_tests"][0]["targets"].as_array().unwrap();
+            let groups = plan["execution_targets"].as_array().unwrap();
+            assert_eq!(targets.len(), 3, "{plan}");
+            assert_eq!(groups.len(), 3, "{plan}");
+            for (name, dir) in [("linked", "alias"), ("direct", "real"), ("second", "other")] {
+                let path = format!("{dir}/{file}");
+                let selector = if runner == "playwright" {
+                    path.replace('.', "\\.")
+                } else {
+                    path.clone()
+                };
+                let target = targets.iter().find(|t| t["project"] == name).unwrap();
+                assert!(
+                    target["runner_args"]
+                        .as_array()
+                        .unwrap()
+                        .contains(&selector.into()),
+                    "{plan}"
+                );
+                let group = groups.iter().find(|t| t["project"] == name).unwrap();
+                assert_eq!(group["test_files"], serde_json::json!([path]), "{plan}");
+            }
+        }
+    }
 }

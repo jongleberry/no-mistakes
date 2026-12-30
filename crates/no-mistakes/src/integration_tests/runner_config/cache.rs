@@ -19,7 +19,7 @@ pub(crate) use jest_gaps::take_jest_gaps;
 pub(in crate::integration_tests) use jest_gaps::{
     forget_ignored_jest_projects, record_jest_gap, record_unresolved_jest_config, without_jest_gaps,
 };
-pub(in crate::integration_tests) use linked_roots::{project_linked_dir, record_linked_root};
+pub(in crate::integration_tests) use linked_roots::linked_visible_files;
 pub(crate) use linked_roots::{take_linked_roots, LinkedDiscoveryRoot};
 pub(in crate::integration_tests) use playwright_projects::record_unresolved_projects;
 pub(crate) use playwright_projects::take_unresolved_projects;

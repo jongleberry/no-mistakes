@@ -38,11 +38,17 @@ pub(in super::super::super) fn extend_literals(
     patterns: &mut Vec<String>,
     source: &str,
 ) {
-    let mut additions = Additions {
-        names,
-        patterns,
-        source,
-    };
+    for_each_addition(statements, names, &mut |value| {
+        patterns.extend(shared::optional_string(value, source));
+    });
+}
+
+pub(in super::super::super) fn for_each_addition(
+    statements: &[Statement<'_>],
+    names: &std::collections::BTreeSet<String>,
+    add: &mut dyn FnMut(&Expression<'_>),
+) {
+    let mut additions = Additions { names, add };
     for statement in statements {
         additions.visit_statement(statement);
     }
@@ -50,8 +56,7 @@ pub(in super::super::super) fn extend_literals(
 
 struct Additions<'s> {
     names: &'s std::collections::BTreeSet<String>,
-    patterns: &'s mut Vec<String>,
-    source: &'s str,
+    add: &'s mut dyn FnMut(&Expression<'_>),
 }
 
 // A push can be conditional or part of an initializer. A nested function
@@ -71,11 +76,11 @@ impl<'a> Visit<'a> for Additions<'_> {
         if self.names.contains(id.name.as_str())
             && matches!(member.property.name.as_str(), "push" | "unshift")
         {
-            self.patterns.extend(
-                call.arguments
-                    .iter()
-                    .filter_map(|arg| shared::optional_string(arg.as_expression()?, self.source)),
-            );
+            for argument in &call.arguments {
+                if let Some(value) = argument.as_expression() {
+                    (self.add)(value);
+                }
+            }
         }
     }
 }

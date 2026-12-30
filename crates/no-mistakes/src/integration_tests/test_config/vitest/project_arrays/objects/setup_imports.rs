@@ -126,27 +126,8 @@ fn exported_setup_dependencies<'a>(
         if is_static_setup_expression(expression, bindings, &mut BTreeSet::new()) {
             let mut dependencies = setup_dependencies(expression, field, ctx);
             if super::sources::changed_in_module(program, initial, member, expression, ctx) {
-                crate::integration_tests::runner_config::record_vitest_pattern_gap(
-                    config,
-                    field.as_str(),
-                );
-                // A dynamic dependency would make every file under the project
-                // a setup trigger. Keep the actual additions alongside the initializer.
                 let names = super::sources::list_names(initial, member, expression, ctx);
-                let mut added = Vec::new();
-                super::super::config_module::extend_literals(
-                    &program.body,
-                    &names,
-                    &mut added,
-                    ctx.source,
-                );
-                for specifier in added {
-                    let mut dependency =
-                        super::setup_dependencies::setup_dependency(expression, field, ctx);
-                    dependency.specifier = Some(specifier);
-                    dependency.dynamic_expression = None;
-                    dependencies.push(dependency);
-                }
+                add_changed_setups(program, &names, field, config, ctx, &mut dependencies);
             }
             return Some(dependencies);
         }
@@ -156,7 +137,12 @@ fn exported_setup_dependencies<'a>(
         return imported_setup_dependencies_inner(&import, member, field, ctx);
     }
     if let Some(import) = root_spreads::imported_reexport(program, exported) {
-        return imported_setup_dependencies_inner(&import, member, field, ctx);
+        let mut dependencies = imported_setup_dependencies_inner(&import, member, field, ctx)?;
+        if super::sources::changed_import(program, &import, ctx) {
+            let names = super::sources::import_names(&ctx.imports, &import);
+            add_changed_setups(program, &names, field, config, ctx, &mut dependencies);
+        }
+        return Some(dependencies);
     }
     for source in root_spreads::star_barrel_sources(program) {
         let import = ImportBinding {
@@ -168,4 +154,24 @@ fn exported_setup_dependencies<'a>(
         }
     }
     None
+}
+
+fn add_changed_setups(
+    program: &Program<'_>,
+    names: &BTreeSet<String>,
+    field: VitestSetupField,
+    config: &std::path::Path,
+    ctx: &Ctx<'_, '_>,
+    dependencies: &mut Vec<VitestSetupDependency>,
+) {
+    crate::integration_tests::runner_config::record_vitest_pattern_gap(config, field.as_str());
+    // An unread dependency would turn every file into a setup trigger. Use
+    // the actual literal argument so its declaration belongs to this module.
+    super::super::config_module::for_each_addition(&program.body, names, &mut |value| {
+        if shared::optional_string(value, ctx.source).is_some() {
+            dependencies.push(super::setup_dependencies::setup_dependency(
+                value, field, ctx,
+            ));
+        }
+    });
 }

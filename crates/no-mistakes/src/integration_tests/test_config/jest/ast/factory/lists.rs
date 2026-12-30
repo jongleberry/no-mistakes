@@ -42,6 +42,7 @@ pub(in super::super) fn apply<'a>(
     for key in [
         "testMatch",
         "testRegex",
+        "testPathIgnorePatterns",
         "setupFiles",
         "setupFilesAfterEnv",
         "globalSetup",
@@ -57,7 +58,7 @@ pub(in super::super) fn apply<'a>(
             record_jest_gap(path, JestGap::Setting(key.to_owned()));
             mark_changed(key, options, path, line, source, value);
         }
-        if matches!(key, "roots" | "projects")
+        if matches!(key, "roots" | "projects" | "testPathIgnorePatterns")
             || (may_mutate && matches!(key, "testMatch" | "testRegex"))
         {
             continue;
@@ -121,6 +122,7 @@ fn mark_changed(
             options.test_regex_has_dynamic = false;
             options.set_unread("testRegex", Some((path, line)));
         }
+        "testPathIgnorePatterns" => options.test_path_ignore_patterns = None,
         "roots" => {
             options.roots = None;
             options.roots_unread = true;

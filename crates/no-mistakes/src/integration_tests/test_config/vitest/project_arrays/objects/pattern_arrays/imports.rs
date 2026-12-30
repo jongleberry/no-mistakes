@@ -158,7 +158,7 @@ fn reexported_pattern<'a>(
 }
 
 /// The first value of a changed list proves no exclusion, because the change can remove a
-/// pattern. An unread exclusion is not reported, but a changed one is.
+/// pattern.
 fn changed_patterns(read: Option<Patterns>, name: &str) -> Option<Patterns> {
     let read = if name == "exclude" {
         Some(Patterns::default())

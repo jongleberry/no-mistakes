@@ -82,7 +82,7 @@ pub(in super::super) fn takes_changed_name(list: &Expression<'_>, ctx: &Ctx<'_, 
 }
 
 /// The names by which a module can change what it takes from another one and passes on.
-pub(super) fn import_names(
+pub(in super::super) fn import_names(
     imports: &BTreeMap<String, ImportBinding>,
     passed: &ImportBinding,
 ) -> BTreeSet<String> {
@@ -94,7 +94,7 @@ pub(super) fn import_names(
 }
 
 /// Whether the module changes a list that it takes from another one and exports again.
-pub(super) fn changed_import<'a>(
+pub(in super::super) fn changed_import<'a>(
     program: &Program<'a>,
     list: &ImportBinding,
     ctx: &Ctx<'a, '_>,

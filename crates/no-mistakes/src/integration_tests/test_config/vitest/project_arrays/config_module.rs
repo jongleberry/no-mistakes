@@ -16,7 +16,7 @@ mod parts;
 mod possible;
 mod settle;
 use callback::Unstable;
-pub(super) use callback::{changed_names, extend_literals};
+pub(super) use callback::{changed_names, extend_literals, for_each_addition};
 pub(super) use entry::project_entry;
 use objects::spread_keys::selects_tests;
 pub(super) use parts::Config;

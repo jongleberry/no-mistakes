@@ -34,7 +34,8 @@ fn run_plan(runner: &str, case: &str, changed: &str, setting: &str, form: Option
     );
     let plan: Value = serde_json::from_slice(&output.stdout).unwrap();
     let config = if let Some(name) = form {
-        format!("jest.{name}.config.cjs")
+        let extension = if runner == "jest" { "cjs" } else { "mjs" };
+        format!("{runner}.{name}.config.{extension}")
     } else if case.starts_with("workspace") {
         "vitest.workspace.mjs".to_owned()
     } else {
@@ -60,10 +61,16 @@ fn jest_keeps_the_child_target_and_plans_the_dynamic_sibling() {
 
 #[test]
 fn imported_setup_changes_only_select_the_owning_project() {
-    let tests = plan("vitest", "setupFiles-import", "added.js", "setupFiles");
-    assert_eq!(tests.as_array().unwrap().len(), 1);
-    assert_eq!(tests[0]["test_file"], "known/case.test.js");
-    assert_eq!(tests[0]["targets"][0]["project"], "one");
+    for case in ["setupFiles-import", "setupFiles-barrel"] {
+        let tests = plan("vitest", case, "added.js", "setupFiles");
+        assert_eq!(tests.as_array().unwrap().len(), 1);
+        assert_eq!(tests[0]["test_file"], "known/case.test.js");
+        assert_eq!(tests[0]["targets"][0]["project"], "one");
+        assert_eq!(
+            plan("vitest", case, "orphan.js", "setupFiles"),
+            serde_json::json!([])
+        );
+    }
 }
 
 #[test]
@@ -183,6 +190,14 @@ fn jest_callback_lists_keep_their_literals_and_skip_unrelated_files() {
 #[test]
 fn jest_callback_writes_keep_default_matches_and_warn() {
     for (form, key, change) in [
+        ("holder", "testMatch", "source.js"),
+        ("holderSpread", "testMatch", "source.js"),
+        ("holderAssign", "testRegex", "source.js"),
+        ("holderIgnore", "testPathIgnorePatterns", "source.js"),
+        ("holderAlias", "roots", "source.js"),
+        ("holderSetup", "setupFiles", "added.js"),
+        ("holderAfter", "setupFilesAfterEnv", "added.js"),
+        ("holderGlobal", "globalSetup", "added.js"),
         ("module", "testMatch", "source.js"),
         ("initializer", "testMatch", "source.js"),
         ("alias", "testMatch", "source.js"),
@@ -197,13 +212,18 @@ fn jest_callback_writes_keep_default_matches_and_warn() {
 
 #[test]
 fn jest_project_writes_keep_the_known_project_and_cover_the_added_one() {
-    let tests = run_plan(
-        "jest",
-        "projects",
-        "source.js",
-        "projects",
-        Some("projects"),
-    );
-    assert_eq!(tests[0]["test_file"], "added/case.test.js");
-    assert_eq!(tests[1]["test_file"], "known/case.custom.js");
+    for form in ["projects", "holderProjects"] {
+        let tests = run_plan("jest", "projects", "source.js", "projects", Some(form));
+        assert_eq!(tests[0]["test_file"], "added/case.test.js");
+        assert_eq!(tests[1]["test_file"], "known/case.custom.js");
+    }
+}
+
+#[test]
+fn vitest_callback_writes_through_the_config_keep_default_matches() {
+    for form in ["direct", "spread"] {
+        let tests = run_plan("vitest", "holder", "source.js", "Vitest", Some(form));
+        assert_eq!(tests[0]["test_file"], "added/case.test.js");
+        assert_eq!(tests[1]["test_file"], "known/case.test.js");
+    }
 }

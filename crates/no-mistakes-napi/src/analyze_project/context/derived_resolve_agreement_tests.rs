@@ -155,6 +155,7 @@ fn derived_resolve_check_matches_standalone_where_an_alias_has_no_file() {
         "src/missing.ts",
         "src/nested.ts",
         "src/shape-values.ts",
+        "src/unjudged.ts",
         "strict/kept.ts"
     ]);
     assert_eq!(standalone["unresolvedFiles"], unresolved);

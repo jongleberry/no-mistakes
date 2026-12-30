@@ -72,7 +72,9 @@ fn block_directive(
         let text = trimmed.strip_prefix('*').unwrap_or(trimmed).trim_start();
         // Preserve the two-byte continuation prefix required by the block grammar.
         if part.len() - text.len() < 2 {
-            return None;
+            let mut items = parse(text, line + index as u32, header, true)?;
+            items.retain(unknown_listed);
+            return Some(items);
         }
         text
     };
@@ -85,7 +87,11 @@ fn judge_block(mut item: HostDirective, long: bool) -> Option<HostDirective> {
     if *item.rule != *RULE_ID && known_rule(&item.rule) {
         item.misplaced = Some(Misplacement::BlockComment);
     }
-    (item.misplaced.is_none() || !long).then_some(item)
+    (item.misplaced.is_none() || !long || unknown_listed(&item)).then_some(item)
+}
+
+fn unknown_listed(item: &HostDirective) -> bool {
+    matches!(item.misplaced, Some(Misplacement::Listed)) && !known_rule(&item.rule)
 }
 
 fn parse(body: &str, line: u32, header: bool, leading: bool) -> Option<Vec<HostDirective>> {

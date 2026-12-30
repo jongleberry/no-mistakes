@@ -49,7 +49,14 @@ fn collect_symbol_edges_for_core(
             interner,
         )
     };
-    let reads = collect_module_read_edges(source_files.as_ref(), &edges, &members, facts, resolve);
+    let reads = collect_module_read_edges(
+        source_files.as_ref(),
+        &edges,
+        &members,
+        facts,
+        edge_inputs.plan.jsdoc_imports,
+        resolve,
+    );
     selectors.1.module_read_edges.extend(reads.iter().cloned());
     selectors.0.extend(edges);
     selectors.0.extend(reads);

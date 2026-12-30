@@ -8,16 +8,6 @@ use crate::codebase::ts_source::{facts::TsFileFacts, SourceStore};
 use crate::codebase::workspace_resolution::IndexedWorkspaceMap;
 use std::path::Path;
 
-pub(super) fn kind_str(kind: ImportKind) -> &'static str {
-    match kind {
-        ImportKind::Static => "static",
-        ImportKind::Type => "type",
-        ImportKind::Dynamic => "dynamic",
-        ImportKind::Require => "require",
-        ImportKind::RequireResolve => "require-resolve",
-    }
-}
-
 include!("importer.rs");
 
 /// Both standalone and prepared reports resolve the same collected facts.
@@ -31,30 +21,15 @@ pub(super) fn classify(
     visible: &dyn VisiblePathLookup,
 ) -> ImportRow {
     if imp.computed {
-        return ImportRow {
-            specifier: source.to_owned(),
-            kind: kind_str(imp.kind),
-            status: Status::Unresolved,
-            resolved: None,
-            compiler_target: None,
-            runtime_target: None,
-            computed: true,
-            ignored_by: None,
-            candidates: Vec::new(),
-        };
+        return computed(source, imp.kind);
     }
     let specifier = imp.specifier.as_str();
     let equals_index = index
         .checked_sub(importer.facts.imports.len())
         .filter(|&i| i < importer.facts.namespaces.import_equals.len());
     let equals = equals_index.is_some();
-    let ambient = equals_index.is_some_and(|index| {
-        importer
-            .facts
-            .namespaces
-            .ambient_import_equals
-            .contains(&index)
-    });
+    let ambient_imports = &importer.facts.namespaces.ambient_import_equals;
+    let ambient = equals_index.is_some_and(|index| ambient_imports.contains(&index));
     let erased = ambient || importer.is_erased(imp, equals);
     let operation = if equals {
         ImportKind::Require
@@ -75,11 +50,7 @@ pub(super) fn classify(
         resolver.classify_import(specifier, importer.file, workspace, visible, operation)
     };
     let target_path = selected_target(&classification, imp.kind, erased);
-    let ambiguous_export = erased
-        && !ambient
-        && imp.kind != ImportKind::Type
-        && !is_declaration_file(importer.file)
-        && importer.facts.erased_imports.exported_alias(specifier)
+    let ambiguous_export = importer.ambiguous_export(imp, erased, ambient)
         && target_path.is_some_and(is_declaration_file);
     let status = if ambiguous_export {
         Status::UnknownAlias
@@ -107,8 +78,10 @@ pub(super) fn classify(
         } else {
             Status::Unresolved
         }
-    } else if resolver.matches_alias(specifier)
-        && !is_provided_without_alias(specifier, importer.file, workspace, importer.sources)
+    } else if (!erased
+        && resolver.rejects_runtime_subpath(specifier, importer.file, importer.sources))
+        || (resolver.matches_alias(specifier)
+            && !is_provided_without_alias(specifier, importer.file, workspace, importer.sources))
     {
         Status::Unresolved
     } else {
@@ -191,4 +164,28 @@ pub(super) fn import_rows(
         ));
     }
     rows
+}
+
+pub(super) fn computed(specifier: &str, kind: ImportKind) -> ImportRow {
+    ImportRow {
+        specifier: specifier.to_owned(),
+        kind: kind_str(kind),
+        status: Status::Unresolved,
+        resolved: None,
+        compiler_target: None,
+        runtime_target: None,
+        computed: true,
+        ignored_by: None,
+        candidates: Vec::new(),
+    }
+}
+
+pub(super) fn kind_str(kind: ImportKind) -> &'static str {
+    match kind {
+        ImportKind::Static => "static",
+        ImportKind::Type => "type",
+        ImportKind::Dynamic => "dynamic",
+        ImportKind::Require => "require",
+        ImportKind::RequireResolve => "require-resolve",
+    }
 }

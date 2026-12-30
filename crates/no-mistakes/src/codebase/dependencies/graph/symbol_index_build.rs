@@ -113,7 +113,10 @@ impl SymbolIndex {
                         }
                     }
 
-                    for ni in &symbols.imports {
+                    // ModuleReaders records the selected type members, or the
+                    // whole namespace when selection is unknown. A second
+                    // wildcard entry would mask that selection.
+                    for ni in symbols.imports.iter().filter(|ni| !(ni.is_type_only && ni.imported == "*")) {
                         for target in classify(&ni.source, ni.import_kind()) {
                             insert_source_bucket_entry(
                                 &mut buckets,

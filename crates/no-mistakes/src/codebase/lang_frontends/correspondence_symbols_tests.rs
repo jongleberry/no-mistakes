@@ -1,4 +1,5 @@
-use super::correspondence_symbols::{java, php};
+use super::correspondence_symbols::java;
+use super::test_support::php_symbols_from_source as php;
 
 #[test]
 fn java_keeps_identifier_receivers_and_drops_call_receivers() {

@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 
 mod config_imports;
 mod exports;
+mod local;
 mod project_lists;
 mod projection;
 mod resolver;
@@ -26,7 +27,7 @@ pub(super) fn project(
             (plan.playwright_fixture_support && demand.includes_playwright_tests()).then_some(path)
         })
     };
-    let pending = spec_files()
+    let mut pending = spec_files()
         .filter_map(|path| Some((path, facts.get(path)?)))
         .flat_map(|(path, file)| {
             file.test_reliability.iter().flat_map(|location| {
@@ -49,6 +50,7 @@ pub(super) fn project(
             })
         })
         .collect::<FxHashSet<_>>();
+    let clients = local::collect(facts, &mut pending);
     if configs.is_empty() && pending.is_empty() {
         return;
     }
@@ -130,6 +132,7 @@ pub(super) fn project(
             }
             wave = next;
         }
+        local::apply(facts, &support, &lookup, &pending, clients);
         let relationships = lookup.finalize();
         if plan.needs_sql_importers() {
             for (path, helper) in support {

@@ -1,0 +1,7 @@
+version: 2
+tests:
+  jest:
+    configs: [config/jest.config.js]
+rules:
+  - rule: test-no-retries
+    scope: repository

@@ -82,7 +82,7 @@ impl GraphBuildPlan {
                 || self.assets
                 || self.symbol_import_selectors
                 || self.barrel_reexport_selectors
-                || self.playwright_routes,
+                || self.playwright_routes || self.process,
             function_calls: self.calls
                 || self.value_import_selectors
                 || self.extends

@@ -1,0 +1,6 @@
+version: 2
+tests:
+  playwright:
+    configs: [device.ts]
+testPlan:
+  unresolvedConfig: error

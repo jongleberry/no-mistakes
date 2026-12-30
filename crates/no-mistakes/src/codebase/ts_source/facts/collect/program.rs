@@ -180,6 +180,7 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         http_calls: domain.http_calls,
         project_http_calls: domain.project_http_calls,
         process_spawns: domain.process_spawns,
+        pending_shells: domain.pending_shells,
         process_spawn_gaps: domain.process_spawn_gaps,
         server_routes: domain.server_routes.map(Box::new),
         react_components,

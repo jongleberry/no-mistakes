@@ -17,6 +17,14 @@ pub(super) struct Importer<'a> {
 }
 
 impl Importer<'_> {
+    fn ambiguous_export(&self, imp: &ExtractedImport, erased: bool, ambient: bool) -> bool {
+        erased
+            && !ambient
+            && imp.kind != ImportKind::Type
+            && !is_declaration_file(self.file)
+            && self.facts.erased_imports.exported_alias(&imp.specifier)
+    }
+
     /// Whether the import needs no runtime module: it is a type import, its names
     /// are only used as types, or the importing file has no output itself.
     fn is_erased(&self, imp: &ExtractedImport, equals: bool) -> bool {

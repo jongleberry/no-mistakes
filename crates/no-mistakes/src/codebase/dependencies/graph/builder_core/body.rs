@@ -112,6 +112,13 @@
             .as_ref()
             .map(|lookup| lookup as &dyn TsFactLookup)
             .or(facts);
+        let shells = facts.filter(|_| plan.process).and_then(|lookup| {
+            builder_core_components::local_shells(graph_files.indexable(), lookup, &resolver)
+        });
+        let shell_lookup = facts.zip(shells.as_ref()).map(|(primary, extra)| {
+            FallbackTsFactLookup::new(primary, extra, true, graph_files.all(), graph_files)
+        });
+        let facts = shell_lookup.as_ref().map(|lookup| lookup as &dyn TsFactLookup).or(facts);
         let sources = graph_files.import_sources(facts);
         let files = sources.as_ref();
         for file in files {

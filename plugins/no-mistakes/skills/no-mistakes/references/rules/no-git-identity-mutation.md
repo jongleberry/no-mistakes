@@ -80,7 +80,7 @@ git config user.email ci@example.com
 
 ### Unanalyzable inputs
 
-Nothing this rule cannot prove is treated as clean, and it has no such inputs.
+Nothing this rule cannot prove is treated as clean.
 
 - For a selected file that cannot be read, `options.unanalyzable` defaults to `report` (a failing finding). Use `advise` for a non-failing advisory or `ignore` to omit it.
 

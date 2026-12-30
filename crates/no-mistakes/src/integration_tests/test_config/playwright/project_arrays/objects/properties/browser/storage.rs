@@ -31,7 +31,23 @@ pub(super) fn retain_written<'a>(
                 pending.push(&logical.right);
                 continue;
             }
-            _ => continue,
+            _ => {
+                if !super::spread_omits_key(
+                    value,
+                    "storageState",
+                    bindings,
+                    &ctx.reassigned,
+                    &super::device_names(ctx),
+                    true,
+                    &mut Default::default(),
+                ) {
+                    options.storage_state.unread_line = Some(super::byte_offset_to_line(
+                        ctx.source,
+                        value.span().start as usize,
+                    ));
+                }
+                continue;
+            }
         };
         for property in object.properties.iter().rev() {
             match property {

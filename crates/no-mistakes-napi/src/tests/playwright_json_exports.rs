@@ -217,3 +217,23 @@ fn playwright_fetches_below_the_config_folder_match_in_mixed_batches() {
         }
     }
 }
+
+#[test]
+fn graph_check_is_stable_with_a_playwright_report() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/napi/playwright-graph-alias")
+        .canonicalize()
+        .unwrap();
+    let analyze = |reports: serde_json::Value| {
+        let request = json!({"root":root,"reports":reports});
+        let result = crate::analyze_project::analyze_project_json_impl(
+            crate::options::test_json_arg(request.to_string()),
+        )
+        .unwrap();
+        serde_json::from_str::<serde_json::Value>(&result).unwrap()["reports"][0]["result"].clone()
+    };
+    let alone = analyze(json!([{"type":"check"}]));
+    let mixed = analyze(json!([{"type":"check"},{"type":"playwrightEdges"}]));
+    assert_eq!(alone, mixed);
+    assert_eq!(alone["rules"][0]["target"], "web/app/page.tsx");
+}

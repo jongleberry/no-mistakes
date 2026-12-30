@@ -87,18 +87,11 @@ pub(super) fn unresolved_glob_alias_rows(
         })
         .filter(|(_, input)| !resolver.matches_alias(input.strip_prefix('!').unwrap_or(input)))
         .filter(|(line, input)| seen.insert((*line, input.as_str())))
-        .map(|(_, input)| ImportRow {
-            specifier: input.clone(),
-            kind: super::classification::kind_str(
+        .map(|(_, input)| {
+            super::classification::computed(
+                input,
                 crate::codebase::dependencies::extract::ImportKind::Dynamic,
-            ),
-            status: Status::Unresolved,
-            resolved: None,
-            compiler_target: None,
-            runtime_target: None,
-            computed: true,
-            ignored_by: None,
-            candidates: Vec::new(),
+            )
         })
         .collect()
 }

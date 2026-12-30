@@ -1528,7 +1528,10 @@ A receiver call can use a Kotlin extension even when the caller never names
 the file that defines it. Kotlin plans include possible users of visible
 extension functions and properties at low confidence, including safe calls,
 infix calls, implicit receiver calls and property reads, callable references,
-operator expressions and imported object or companion extensions. A Kotlin package
+operator expressions and imported object or companion extensions. A loop
+can call iterator, hasNext and next. Destructuring can call component functions
+except at skipped positions. Delegated properties can call provideDelegate
+and getValue, and mutable ones can also call setValue. A Kotlin package
 can span configured source roots. A member with the same name does not rule
 out an extension caller, because the name alone does not establish the
 receiver type or the selected overload. Stronger evidence keeps its

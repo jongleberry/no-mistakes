@@ -5,7 +5,7 @@ const LIMIT: usize = 5;
 
 /// Remember the active runner even when multiple plans share a prepared request.
 #[derive(Clone, Copy, Default)]
-pub(super) enum WarningFiles {
+pub enum WarningFiles {
     #[default]
     Preview,
     Framework(super::TestFramework),

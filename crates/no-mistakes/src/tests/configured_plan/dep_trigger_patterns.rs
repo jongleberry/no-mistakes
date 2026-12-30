@@ -1,9 +1,9 @@
-pub(super) struct OrderedPattern {
+pub struct OrderedPattern {
     negated: bool,
     matcher: GlobMatcher,
 }
 
-pub(super) fn compile_ordered_patterns(patterns: &[String]) -> Result<Vec<OrderedPattern>> {
+pub fn compile_ordered_patterns(patterns: &[String]) -> Result<Vec<OrderedPattern>> {
     patterns
         .iter()
         .map(|pattern| {
@@ -21,7 +21,7 @@ pub(super) fn compile_ordered_patterns(patterns: &[String]) -> Result<Vec<Ordere
 }
 
 /// Apply every matching entry in order; the final matching entry decides.
-pub(super) fn matches_ordered(patterns: &[OrderedPattern], path: &str) -> bool {
+pub fn matches_ordered(patterns: &[OrderedPattern], path: &str) -> bool {
     let mut matched = false;
     for pattern in patterns {
         if pattern.matcher.is_match(path) {

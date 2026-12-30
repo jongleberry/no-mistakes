@@ -26,7 +26,7 @@ pub(crate) mod project_patterns;
 pub mod reliability;
 pub mod runner;
 pub mod runner_filter;
-pub(crate) mod snapshot_files;
+pub mod snapshot_files;
 pub mod test_filter;
 pub mod vitest_excludes;
 pub mod vitest_policy;
@@ -105,15 +105,15 @@ type RunnerWithRequestCache = fn(
     &mut dyn FnMut(),
 ) -> HashMap<PathBuf, CheckFileFacts>;
 
-pub(crate) struct ReverseQueryTestImpactInput<'a> {
-    pub(crate) root: &'a Path,
-    pub(crate) abs_file: &'a Path,
-    pub(crate) tsconfig_path: Option<&'a Path>,
-    pub(crate) config: &'a NoMistakesConfig,
-    pub(crate) visible: &'a VisiblePathSnapshot,
-    pub(crate) sources: &'a Arc<SourceStore>,
-    pub(crate) session: &'a Arc<AnalysisSession>,
-    pub(crate) ordinary_graph_files: &'a GraphFiles,
+pub struct ReverseQueryTestImpactInput<'a> {
+    pub root: &'a Path,
+    pub abs_file: &'a Path,
+    pub tsconfig_path: Option<&'a Path>,
+    pub config: &'a NoMistakesConfig,
+    pub visible: &'a VisiblePathSnapshot,
+    pub sources: &'a Arc<SourceStore>,
+    pub session: &'a Arc<AnalysisSession>,
+    pub ordinary_graph_files: &'a GraphFiles,
 }
 
 type ReverseQueryTestImpact =

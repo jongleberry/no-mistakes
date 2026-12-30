@@ -16,3 +16,27 @@ deleted file mode 100644
 +++ /dev/null
 @@ -1 +0,0 @@
 -1
+diff --git a/retired/deleted.json b/retired/deleted.json
+deleted file mode 100644
+--- a/retired/deleted.json
++++ /dev/null
+@@ -1 +0,0 @@
+-1
+diff --git a/retired/updated.json b/retired/updated.json
+deleted file mode 100644
+--- a/retired/updated.json
++++ /dev/null
+@@ -1 +0,0 @@
+-1
+diff --git a/retired/restored.json b/retired/restored.json
+deleted file mode 100644
+--- a/retired/restored.json
++++ /dev/null
+@@ -1 +0,0 @@
+-1
+diff --git a/suite/data/runtime/deleted.json b/suite/data/runtime/deleted.json
+deleted file mode 100644
+--- a/suite/data/runtime/deleted.json
++++ /dev/null
+@@ -1 +0,0 @@
+-1

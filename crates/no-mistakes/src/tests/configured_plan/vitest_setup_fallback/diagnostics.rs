@@ -3,12 +3,12 @@ use super::{
     VitestSetupDependency, Warning,
 };
 
-#[cfg(test)]
-pub(crate) fn warnings(root: &Path, projects: Option<&[ConfigProject]>) -> Vec<Warning> {
+#[cfg(any(test, feature = "test-support"))]
+pub fn warnings(root: &Path, projects: Option<&[ConfigProject]>) -> Vec<Warning> {
     warnings_for_framework(TestFramework::Vitest, root, projects)
 }
 
-pub(crate) fn warnings_for_framework(
+pub fn warnings_for_framework(
     framework: TestFramework,
     root: &Path,
     projects: Option<&[ConfigProject]>,

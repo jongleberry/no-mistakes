@@ -28,7 +28,7 @@ pub use diagnostics::QueryDiagnostics;
 #[doc(hidden)]
 pub use diagnostics::{glob_may_load, may_load};
 mod file_facts;
-mod render;
+pub mod render;
 mod reverse;
 mod shared;
 #[cfg(test)]

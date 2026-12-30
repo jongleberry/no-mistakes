@@ -1,3 +1,4 @@
+mod aliases;
 use super::{
     deadlines::declaration, pattern_arrays::resolve_pattern_array, setup_dependencies, shared, Ctx,
     Extends, Options, VitestSetupField,
@@ -59,9 +60,9 @@ pub(super) fn merge_property(
         }
         Some("enabled") => {
             if let Expression::BooleanLiteral(flag) = unwrap_ts_wrappers(resolved) {
-                options.enabled = Some(flag.value);
+                options.enabled = Some(Ok(flag.value));
             } else if ctx.test_scope == TestScope::Suite {
-                options.incomplete_projects = true;
+                options.enabled = Some(Err(()));
             }
         }
         Some(key @ ("include" | "exclude")) => {
@@ -171,7 +172,9 @@ fn merge_suite(options: &mut Options, key: &str, value: &Expression<'_>, ctx: &m
         || nested.unread_include
         || nested.unresolved_entry)
         .then(|| ctx.path.to_owned());
-    suite.enabled = nested.enabled;
+    suite.enabled = nested
+        .enabled
+        .map(|flag| flag.map_err(|()| ctx.path.to_owned()));
     suite.include = nested.include;
     suite.exclude = nested.exclude;
 }
@@ -195,5 +198,3 @@ fn static_project_name(value: &Expression<'_>, source: &str) -> Option<String> {
             })
     })
 }
-
-mod aliases;

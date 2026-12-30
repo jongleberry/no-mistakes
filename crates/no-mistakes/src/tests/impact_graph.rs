@@ -20,43 +20,43 @@ mod prepare;
 use catalog::catalog;
 use prepare::build_test_impact_graph_for_request;
 
-pub(crate) struct ImpactGraph {
-    pub(crate) config_warnings: Vec<super::Warning>,
-    pub(crate) unread_markdown: Vec<super::unread_markdown::UnreadPage>,
-    pub(crate) graph: DepGraph,
-    pub(crate) test_filter: TestFileFilter,
-    pub(crate) vitest_projects: Vec<no_mistakes::integration_tests::types::ConfigProject>,
-    pub(crate) jest_projects: Vec<no_mistakes::integration_tests::types::ConfigProject>,
-    pub(crate) jest_gaps:
+pub struct ImpactGraph {
+    pub config_warnings: Vec<super::Warning>,
+    pub unread_markdown: Vec<super::unread_markdown::UnreadPage>,
+    pub graph: DepGraph,
+    pub test_filter: TestFileFilter,
+    pub vitest_projects: Vec<no_mistakes::integration_tests::types::ConfigProject>,
+    pub jest_projects: Vec<no_mistakes::integration_tests::types::ConfigProject>,
+    pub jest_gaps:
         std::collections::BTreeMap<(PathBuf, no_mistakes::integration_tests::types::JestGap), u32>,
-    pub(crate) vitest_plan_gaps: no_mistakes::integration_tests::runner_config::VitestPlanGaps,
-    pub(crate) cargo_discovered: Option<DiscoveredTests>,
-    pub(crate) vitest_discovered: DiscoveredTests,
-    pub(crate) jest_discovered: DiscoveredTests,
-    pub(crate) visible_files: crate::fx::PathSet,
+    pub vitest_plan_gaps: no_mistakes::integration_tests::runner_config::VitestPlanGaps,
+    pub cargo_discovered: Option<DiscoveredTests>,
+    pub vitest_discovered: DiscoveredTests,
+    pub jest_discovered: DiscoveredTests,
+    pub visible_files: crate::fx::PathSet,
 }
 
 /// Test impact plus the union fact map collected for an enclosing reverse
 /// query. The graph takes the broader runner catalog; the caller projects the
 /// same facts through its own ordinary catalog for reverse-query fields.
-pub(crate) struct PreparedImpactGraph {
-    pub(crate) impact: ImpactGraph,
+pub struct PreparedImpactGraph {
+    pub impact: ImpactGraph,
     facts: no_mistakes::codebase::ts_source::facts::TsFactMap,
 }
 
-pub(crate) struct ReverseQueryImpactRequest<'a> {
-    pub(crate) root: &'a Path,
-    pub(crate) tsconfig_path: Option<&'a Path>,
-    pub(crate) config: &'a NoMistakesConfig,
-    pub(crate) config_path: Option<&'a Path>,
-    pub(crate) visible: &'a VisiblePathSnapshot,
-    pub(crate) sources: &'a Arc<SourceStore>,
-    pub(crate) session: &'a Arc<no_mistakes::codebase::analysis_session::AnalysisSession>,
-    pub(crate) ordinary_graph_files: &'a GraphFiles,
+pub struct ReverseQueryImpactRequest<'a> {
+    pub root: &'a Path,
+    pub tsconfig_path: Option<&'a Path>,
+    pub config: &'a NoMistakesConfig,
+    pub config_path: Option<&'a Path>,
+    pub visible: &'a VisiblePathSnapshot,
+    pub sources: &'a Arc<SourceStore>,
+    pub session: &'a Arc<no_mistakes::codebase::analysis_session::AnalysisSession>,
+    pub ordinary_graph_files: &'a GraphFiles,
 }
 
 impl PreparedImpactGraph {
-    pub(crate) fn into_parts(
+    pub fn into_parts(
         self,
     ) -> (
         ImpactGraph,
@@ -83,7 +83,7 @@ struct PreparedImpactGraphRequest<'a> {
 /// Build the canonical graph shared by the CLI and N-API impact entrypoints.
 /// Discovery, source loading, runner parsing, fact collection, and graph
 /// construction all consume this request's single visible snapshot.
-pub(crate) fn build_test_impact_graph(
+pub fn build_test_impact_graph(
     root: &Path,
     tsconfig_path: Option<&Path>,
     config_path: Option<&Path>,
@@ -115,7 +115,7 @@ pub(crate) fn build_test_impact_graph(
 /// Build test impact and the union TS facts needed by an enclosing reverse
 /// query. The caller must project the returned facts through its ordinary
 /// catalog; the broader runner catalog below remains test-impact-only.
-pub(crate) fn build_test_impact_graph_for_reverse_query_with_prepared(
+pub fn build_test_impact_graph_for_reverse_query_with_prepared(
     request: ReverseQueryImpactRequest<'_>,
 ) -> Result<PreparedImpactGraph> {
     let ReverseQueryImpactRequest {

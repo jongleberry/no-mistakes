@@ -120,15 +120,7 @@ pub(super) fn build_final_graph_files(
     request: &PreparedTestPlanRequest,
     files: Vec<PathBuf>,
 ) -> GraphFiles {
-    let mut graph_files = GraphFiles::from_files_with_resource_candidates_excluding_indexable(
-        files,
-        request.resource_candidates.clone(),
-        &request.excluded_configs,
-    );
-    for path in &request.seed_inventory.explicit_inputs {
-        graph_files.add_explicit_root(path);
-    }
-    graph_files
+    super::closure_edges::build_final_graph_files_excluding(request, files, &[])
 }
 
 pub(super) fn build_dep_graph(

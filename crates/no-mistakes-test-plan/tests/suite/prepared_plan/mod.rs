@@ -34,3 +34,4 @@ pub(super) fn framework_args(root: &Path, framework: TestFramework) -> PlanArgs 
 }
 
 mod closure_tests;
+mod planner_tests;

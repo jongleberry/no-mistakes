@@ -1,9 +1,9 @@
-use super::collect_xcode_packages;
-use super::tests::{fixture_root, plan_args};
-use crate::codebase::ts_source::{discover_files_from_visible, VisiblePathSnapshot};
-use crate::config::v2::load_v2_config_from_visible;
-use crate::config::v2::schema::{XcodeConfig, XcodeContainerConfig};
-use crate::swift_api;
+use super::{fixture_root, plan_args};
+use no_mistakes_core::codebase::swift::xcode::collect_xcode_packages;
+use no_mistakes_core::codebase::ts_source::{discover_files_from_visible, VisiblePathSnapshot};
+use no_mistakes_core::config::v2::load_v2_config_from_visible;
+use no_mistakes_core::config::v2::schema::{XcodeConfig, XcodeContainerConfig};
+use no_mistakes_core::swift_api;
 
 #[test]
 fn workspace_bound_test_plan_omits_targets_from_unlisted_project() {
@@ -22,18 +22,22 @@ fn workspace_bound_test_plan_omits_targets_from_unlisted_project() {
         "omitted BetaTests must not be returned: {beta_targets:?}"
     );
 
-    let alpha_plan =
-        crate::tests::plan::detailed_plan(&plan_args(&root, "ios/AlphaSources/Alpha.swift"))
-            .expect("generate alpha plan");
+    let alpha_plan = no_mistakes_core::tests::plan::detailed_plan(&plan_args(
+        &root,
+        "ios/AlphaSources/Alpha.swift",
+    ))
+    .expect("generate alpha plan");
     assert_eq!(alpha_plan.selected_tests.len(), 1, "{alpha_plan:?}");
     assert_eq!(
         alpha_plan.selected_tests[0].test_file,
         "ios/AlphaTests/AlphaTests.swift"
     );
 
-    let beta_plan =
-        crate::tests::plan::detailed_plan(&plan_args(&root, "ios/BetaSources/Beta.swift"))
-            .expect("generate beta plan");
+    let beta_plan = no_mistakes_core::tests::plan::detailed_plan(&plan_args(
+        &root,
+        "ios/BetaSources/Beta.swift",
+    ))
+    .expect("generate beta plan");
     assert!(
         beta_plan.selected_tests.is_empty(),
         "omitted BetaTests must not be planned: {:?}",
@@ -107,8 +111,9 @@ fn shared_project_across_two_workspaces_keeps_separate_bindings() {
         "{targets:?}"
     );
 
-    let plan = crate::tests::plan::detailed_plan(&plan_args(&root, "ios/Sources/Core.swift"))
-        .expect("generate plan for shared project");
+    let plan =
+        no_mistakes_core::tests::plan::detailed_plan(&plan_args(&root, "ios/Sources/Core.swift"))
+            .expect("generate plan for shared project");
     let exec_args: Vec<&[String]> = plan
         .execution_targets
         .iter()

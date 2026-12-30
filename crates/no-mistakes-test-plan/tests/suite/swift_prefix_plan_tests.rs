@@ -1,10 +1,10 @@
-use crate::test_support::materialize_saved_fixture;
-use crate::tests::targets_commands::commands_for_plan;
-use crate::tests::{PlanArgs, TestFramework};
+use no_mistakes_core::test_support::materialize_saved_fixture;
+use no_mistakes_core::tests::targets_commands::commands_for_plan;
+use no_mistakes_core::tests::{PlanArgs, TestFramework};
 use std::path::{Path, PathBuf};
 
-fn plan(root: &Path, changed: &str) -> crate::tests::TestPlan {
-    crate::tests::plan::generate_plan(&plan_args(root, changed)).unwrap()
+fn plan(root: &Path, changed: &str) -> no_mistakes_core::tests::TestPlan {
+    no_mistakes_core::tests::plan::generate_plan(&plan_args(root, changed)).unwrap()
 }
 
 fn plan_args(root: &Path, changed: &str) -> PlanArgs {
@@ -98,8 +98,8 @@ fn swift_resource_exclusions_follow_merged_targets_and_copy_boundaries() {
         .join("../../fixtures/test-plan/swift-resource-exclusions");
     let fixture = materialize_saved_fixture(&source);
     let root = fixture.path().canonicalize().unwrap();
-    crate::test_support::git_init(&root);
-    crate::test_support::git_commit_all(&root, "Track resources before deletion");
+    no_mistakes_core::test_support::git_init(&root);
+    no_mistakes_core::test_support::git_commit_all(&root, "Track resources before deletion");
     for (path, selected) in [
         ("Samples/Drafts/note.txt", false),
         ("Samples/unused.txt", false),
@@ -114,12 +114,12 @@ fn swift_resource_exclusions_follow_merged_targets_and_copy_boundaries() {
         let mut args = plan_args(&root, &input);
         if path.ends_with("deleted.txt") {
             std::fs::remove_file(root.join(&input)).unwrap();
-            crate::test_support::git_commit_all(&root, "Delete resource");
+            no_mistakes_core::test_support::git_commit_all(&root, "Delete resource");
             args.changed_file.clear();
             args.base = Some("HEAD~1".into());
             args.head = Some("HEAD".into());
         }
-        let result = crate::tests::plan::generate_plan(&args).unwrap();
+        let result = no_mistakes_core::tests::plan::generate_plan(&args).unwrap();
         assert_eq!(result.changed_files, [input.as_str()]);
         let files: Vec<_> = result
             .selected_tests
@@ -136,8 +136,8 @@ fn assert_manual_resource_deletion(from_list: bool) {
         .join("../../fixtures/test-plan/swift-resource-exclusions");
     let fixture = materialize_saved_fixture(&source);
     let root = fixture.path().canonicalize().unwrap();
-    crate::test_support::git_init(&root);
-    crate::test_support::git_commit_all(&root, "Track SwiftPM resource");
+    no_mistakes_core::test_support::git_init(&root);
+    no_mistakes_core::test_support::git_commit_all(&root, "Track SwiftPM resource");
     let input = "Tests/InkTests/Samples/deleted.txt";
     std::fs::remove_file(root.join(input)).unwrap();
     let mut args = plan_args(&root, input);
@@ -145,7 +145,7 @@ fn assert_manual_resource_deletion(from_list: bool) {
         args.changed_file.clear();
         args.changed_files = Some(root.join("changed-files.txt"));
     }
-    let result = crate::tests::plan::generate_plan(&args).unwrap();
+    let result = no_mistakes_core::tests::plan::generate_plan(&args).unwrap();
     assert_eq!(result.changed_files, [input]);
     assert_eq!(result.selected_tests.len(), 1);
     assert_eq!(
@@ -179,8 +179,8 @@ fn assert_direct_resource_owner(from_list: bool) {
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/test-plan/swift-resources");
     let fixture = materialize_saved_fixture(&source);
     let root = fixture.path().canonicalize().unwrap();
-    crate::test_support::git_init(&root);
-    crate::test_support::git_commit_all(&root, "Track copied SwiftPM resource");
+    no_mistakes_core::test_support::git_init(&root);
+    no_mistakes_core::test_support::git_commit_all(&root, "Track copied SwiftPM resource");
     let input = "Tests/InkTests/shade.txt";
     std::fs::remove_file(root.join(input)).unwrap();
     let mut args = plan_args(&root, input);
@@ -190,7 +190,7 @@ fn assert_direct_resource_owner(from_list: bool) {
         args.changed_file.clear();
         args.changed_files = Some(root.join("changed-files.txt"));
     }
-    let result = crate::tests::plan::generate_plan(&args).unwrap();
+    let result = no_mistakes_core::tests::plan::generate_plan(&args).unwrap();
     assert_eq!(result.changed_files, [input]);
     assert_eq!(result.selected_tests.len(), 1);
     assert_eq!(

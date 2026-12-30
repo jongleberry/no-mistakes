@@ -10,7 +10,8 @@ pub mod scanner;
 mod source;
 mod target_membership;
 mod types;
-pub(crate) mod xcode;
+#[doc(hidden)]
+pub mod xcode;
 pub(crate) use manifest_files::visible_package_manifests;
 #[doc(hidden)]
 pub use manifest_files::{
@@ -56,7 +57,7 @@ pub fn collect_swift_facts_with_toolchain(
     )
 }
 
-pub(crate) fn collect_swift_facts_with_config(
+pub fn collect_swift_facts_with_config(
     root: &Path,
     all_files: &[PathBuf],
     packages: &[String],

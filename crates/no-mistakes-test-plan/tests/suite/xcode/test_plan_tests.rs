@@ -1,6 +1,6 @@
-use super::super::tests::{fixture_root, plan_args};
-use super::parse_test_plan;
-use crate::swift_api;
+use super::{fixture_root, plan_args};
+use no_mistakes_core::codebase::swift::xcode::test_plan::parse_test_plan;
+use no_mistakes_core::swift_api;
 
 #[test]
 fn plan_with_only_disabled_targets_excludes_unlisted_test_targets() {
@@ -20,8 +20,9 @@ fn plan_with_only_disabled_targets_excludes_unlisted_test_targets() {
         "disabled and unlisted targets must both be excluded: {targets:?}"
     );
 
-    let plan = crate::tests::plan::generate_plan(&plan_args(&root, "ios/Sources/Router.swift"))
-        .expect("generate plan for disabled-only test plan");
+    let plan =
+        no_mistakes_core::tests::plan::generate_plan(&plan_args(&root, "ios/Sources/Router.swift"))
+            .expect("generate plan for disabled-only test plan");
     assert!(
         plan.selected_tests.is_empty(),
         "no tests should be selected when the plan enables none: {:?}",
@@ -58,8 +59,9 @@ fn empty_test_plan_target_name_emits_diagnostic_and_warning() {
     assert_eq!(targets.len(), 1, "{targets:?}");
     assert_eq!(targets[0].target, "AppTests");
 
-    let plan = crate::tests::plan::detailed_plan(&plan_args(&root, "ios/Sources/Router.swift"))
-        .expect("generate plan for empty-target test plan");
+    let plan =
+        no_mistakes_core::tests::plan::detailed_plan(&plan_args(&root, "ios/Sources/Router.swift"))
+            .expect("generate plan for empty-target test plan");
     assert!(
         plan.warnings.iter().any(|w| {
             w.r#type == "swift-xcode-incomplete"

@@ -1,8 +1,8 @@
-use super::collect_xcode_packages;
-use super::tests::{fixture_root, plan_args};
-use crate::codebase::ts_source::{discover_files_from_visible, VisiblePathSnapshot};
-use crate::config::v2::load_v2_config_from_visible;
-use crate::swift_api;
+use super::{fixture_root, plan_args};
+use no_mistakes_core::codebase::swift::xcode::collect_xcode_packages;
+use no_mistakes_core::codebase::ts_source::{discover_files_from_visible, VisiblePathSnapshot};
+use no_mistakes_core::config::v2::load_v2_config_from_visible;
+use no_mistakes_core::swift_api;
 
 #[test]
 fn duplicate_container_with_fast_and_slow_plans_emits_each_enabled_binding() {
@@ -37,8 +37,9 @@ fn duplicate_container_with_fast_and_slow_plans_emits_each_enabled_binding() {
         "{targets:?}"
     );
 
-    let plan = crate::tests::plan::detailed_plan(&plan_args(&root, "ios/Sources/Core.swift"))
-        .expect("generate plan for duplicate container");
+    let plan =
+        no_mistakes_core::tests::plan::detailed_plan(&plan_args(&root, "ios/Sources/Core.swift"))
+            .expect("generate plan for duplicate container");
     assert!(plan.warnings.is_empty(), "{:?}", plan.warnings);
     let selected_files: Vec<&str> = plan
         .selected_tests
@@ -90,10 +91,10 @@ fn duplicate_container_with_fast_and_slow_plans_emits_each_enabled_binding() {
         ]
     }));
 
-    let discovered = crate::codebase::test_discovery::discover_tests(
+    let discovered = no_mistakes_core::codebase::test_discovery::discover_tests(
         &root,
         &config,
-        crate::codebase::test_discovery::TestRunner::Swift,
+        no_mistakes_core::codebase::test_discovery::TestRunner::Swift,
     )
     .expect("discover tests");
     let both_targets = discovered

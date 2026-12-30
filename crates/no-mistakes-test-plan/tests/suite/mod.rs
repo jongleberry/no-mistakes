@@ -5,4 +5,7 @@ pub fn ensure_hooks() {
 mod configured_plan;
 mod deleted_imports_tests;
 mod importers_test_impact;
+mod package_manifest;
 mod prepared_plan;
+mod swift_prefix_plan_tests;
+mod xcode;

@@ -1,8 +1,8 @@
-use super::collect_xcode_packages;
-use super::tests::{fixture_root, plan_args};
-use crate::codebase::ts_source::{discover_files_from_visible, VisiblePathSnapshot};
-use crate::config::v2::load_v2_config_from_visible;
-use crate::swift_api;
+use super::{fixture_root, plan_args};
+use no_mistakes_core::codebase::swift::xcode::collect_xcode_packages;
+use no_mistakes_core::codebase::ts_source::{discover_files_from_visible, VisiblePathSnapshot};
+use no_mistakes_core::config::v2::load_v2_config_from_visible;
+use no_mistakes_core::swift_api;
 
 #[test]
 fn unsupported_runnable_test_identifiers_block_narrowing_and_keep_files_selected() {
@@ -24,9 +24,11 @@ fn unsupported_runnable_test_identifiers_block_narrowing_and_keep_files_selected
         "EmojiXCTests.swift must stay selected in swift test-targets"
     );
 
-    let suite_plan =
-        crate::tests::plan::generate_plan(&plan_args(&root, "ios/Tests/EmojiSuite.swift"))
-            .expect("generate EmojiSuite plan");
+    let suite_plan = no_mistakes_core::tests::plan::generate_plan(&plan_args(
+        &root,
+        "ios/Tests/EmojiSuite.swift",
+    ))
+    .expect("generate EmojiSuite plan");
     assert_eq!(suite_plan.selected_tests.len(), 1);
     assert_eq!(
         suite_plan.selected_tests[0].native_scope.full_suite,
@@ -45,9 +47,11 @@ fn unsupported_runnable_test_identifiers_block_narrowing_and_keep_files_selected
         ]
     );
 
-    let xc_plan =
-        crate::tests::plan::generate_plan(&plan_args(&root, "ios/Tests/EmojiXCTests.swift"))
-            .expect("generate EmojiXCTests plan");
+    let xc_plan = no_mistakes_core::tests::plan::generate_plan(&plan_args(
+        &root,
+        "ios/Tests/EmojiXCTests.swift",
+    ))
+    .expect("generate EmojiXCTests plan");
     assert_eq!(xc_plan.selected_tests.len(), 1);
     assert_eq!(
         xc_plan.selected_tests[0].native_scope.full_suite,
@@ -85,9 +89,11 @@ fn shared_target_name_in_workspace_resolves_binding_per_owning_project() {
     let report = swift_api::analyze_project(&root, None).expect("analyze shared target fixture");
     assert!(report.warnings().is_empty(), "{:?}", report.warnings());
 
-    let alpha_plan =
-        crate::tests::plan::generate_plan(&plan_args(&root, "ios/AlphaTests/CaseTests.swift"))
-            .expect("generate Alpha CaseTests plan");
+    let alpha_plan = no_mistakes_core::tests::plan::generate_plan(&plan_args(
+        &root,
+        "ios/AlphaTests/CaseTests.swift",
+    ))
+    .expect("generate Alpha CaseTests plan");
     assert_eq!(alpha_plan.selected_tests.len(), 1);
     assert_eq!(
         alpha_plan.execution_targets[0].runner_args,
@@ -102,9 +108,11 @@ fn shared_target_name_in_workspace_resolves_binding_per_owning_project() {
         ]
     );
 
-    let beta_plan =
-        crate::tests::plan::generate_plan(&plan_args(&root, "ios/BetaTests/CaseTests.swift"))
-            .expect("generate Beta CaseTests plan");
+    let beta_plan = no_mistakes_core::tests::plan::generate_plan(&plan_args(
+        &root,
+        "ios/BetaTests/CaseTests.swift",
+    ))
+    .expect("generate Beta CaseTests plan");
     assert_eq!(beta_plan.selected_tests.len(), 1);
     assert_eq!(
         beta_plan.execution_targets[0].runner_args,
@@ -122,7 +130,7 @@ fn shared_target_name_in_workspace_resolves_binding_per_owning_project() {
 
 #[test]
 fn blank_target_entry_never_excludes_unlisted_targets_explicit_or_inferred() {
-    use crate::config::v2::schema::{XcodeConfig, XcodeContainerConfig};
+    use no_mistakes_core::config::v2::schema::{XcodeConfig, XcodeContainerConfig};
 
     let root = fixture_root("swift-xcode-plan-no-container");
     let snapshot = VisiblePathSnapshot::new(&root);

@@ -1,6 +1,6 @@
 // no-mistakes-disable-file test-correspondence: exercises package manifest handling through tests plan
-use crate::test_support::{git_commit_all, git_init, materialize_saved_fixture};
-use crate::tests::{PlanArgs, TestFramework};
+use no_mistakes_core::test_support::{git_commit_all, git_init, materialize_saved_fixture};
+use no_mistakes_core::tests::{PlanArgs, TestFramework};
 use std::path::{Path, PathBuf};
 
 #[test]
@@ -24,7 +24,8 @@ fn unmodeled_pnpm_installation_sections_warn_and_obey_fallback_policy_across_v5_
             std::fs::copy(root.join("changes").join(change), &lockfile).unwrap();
 
             let plan =
-                crate::tests::plan::generate_plan(&plan_args(&root, lockfile, fallback)).unwrap();
+                no_mistakes_core::tests::plan::generate_plan(&plan_args(&root, lockfile, fallback))
+                    .unwrap();
             assert_eq!(plan.fallback_triggered, fallback, "{change}: {plan:#?}");
             assert!(
                 plan.warnings.iter().any(|warning| {

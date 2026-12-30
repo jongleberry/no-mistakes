@@ -1,10 +1,10 @@
-use super::collect_xcode_packages;
-use super::tests::{fixture_root, plan_args};
-use crate::codebase::swift::collect_swift_facts_with_config;
-use crate::codebase::ts_source::{discover_files_from_visible, VisiblePathSnapshot};
-use crate::config::v2::load_v2_config_from_visible;
-use crate::config::v2::schema::{XcodeConfig, XcodeContainerConfig};
-use crate::swift_api;
+use super::{fixture_root, plan_args};
+use no_mistakes_core::codebase::swift::collect_swift_facts_with_config;
+use no_mistakes_core::codebase::swift::xcode::collect_xcode_packages;
+use no_mistakes_core::codebase::ts_source::{discover_files_from_visible, VisiblePathSnapshot};
+use no_mistakes_core::config::v2::load_v2_config_from_visible;
+use no_mistakes_core::config::v2::schema::{XcodeConfig, XcodeContainerConfig};
+use no_mistakes_core::swift_api;
 
 #[test]
 fn applies_only_selected_test_plan_and_reports_ambiguous_unnamed_plans() {
@@ -23,8 +23,9 @@ fn applies_only_selected_test_plan_and_reports_ambiguous_unnamed_plans() {
         "xcodebuild test -project 'ios/App.xcodeproj' -scheme 'App' -testPlan 'Fast' '-only-testing:FastTests'"
     );
 
-    let plan = crate::tests::plan::detailed_plan(&plan_args(&root, "ios/Sources/Router.swift"))
-        .expect("generate multi-plan test plan");
+    let plan =
+        no_mistakes_core::tests::plan::detailed_plan(&plan_args(&root, "ios/Sources/Router.swift"))
+            .expect("generate multi-plan test plan");
     let selected: Vec<&str> = plan
         .selected_tests
         .iter()
@@ -128,8 +129,9 @@ fn retains_sync_group_membership_and_scopes_exclusions_per_root() {
     assert_eq!(shared_b_targets.len(), 1, "{shared_b_targets:?}");
     assert_eq!(shared_b_targets[0].target, "SyncAppTests");
 
-    let dual_plan = crate::tests::plan::detailed_plan(&plan_args(&root, "ios/SyncA/Dual.swift"))
-        .expect("generate plan for dual file");
+    let dual_plan =
+        no_mistakes_core::tests::plan::detailed_plan(&plan_args(&root, "ios/SyncA/Dual.swift"))
+            .expect("generate plan for dual file");
     assert_eq!(dual_plan.selected_tests.len(), 1, "{dual_plan:?}");
     assert_eq!(
         dual_plan.selected_tests[0].test_file,
@@ -137,7 +139,7 @@ fn retains_sync_group_membership_and_scopes_exclusions_per_root() {
     );
 
     let shared_b_plan =
-        crate::tests::plan::detailed_plan(&plan_args(&root, "ios/SyncB/Shared.swift"))
+        no_mistakes_core::tests::plan::detailed_plan(&plan_args(&root, "ios/SyncB/Shared.swift"))
             .expect("generate plan for SyncB/Shared.swift");
     assert_eq!(shared_b_plan.selected_tests.len(), 1, "{shared_b_plan:?}");
     assert_eq!(

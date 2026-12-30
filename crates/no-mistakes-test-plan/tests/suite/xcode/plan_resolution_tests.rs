@@ -1,8 +1,8 @@
-use super::collect_xcode_packages;
-use super::tests::{fixture_root, plan_args};
-use crate::codebase::ts_source::{discover_files_from_visible, VisiblePathSnapshot};
-use crate::config::v2::schema::{XcodeConfig, XcodeContainerConfig};
-use crate::swift_api;
+use super::{fixture_root, plan_args};
+use no_mistakes_core::codebase::swift::xcode::collect_xcode_packages;
+use no_mistakes_core::codebase::ts_source::{discover_files_from_visible, VisiblePathSnapshot};
+use no_mistakes_core::config::v2::schema::{XcodeConfig, XcodeContainerConfig};
+use no_mistakes_core::swift_api;
 
 #[test]
 fn missing_container_test_plan_warns_and_unresolved_container_path_is_not_applied() {
@@ -112,8 +112,9 @@ fn subfolder_test_plan_resolves_container_prefix_for_explicit_and_inferred_plans
         "xcodebuild test -project 'ios/App.xcodeproj' -scheme 'App' -testPlan 'App' '-only-testing:EnabledTests'"
     );
 
-    let plan = crate::tests::plan::detailed_plan(&plan_args(&root, "ios/Sources/Core.swift"))
-        .expect("generate explicit subfolder test plan");
+    let plan =
+        no_mistakes_core::tests::plan::detailed_plan(&plan_args(&root, "ios/Sources/Core.swift"))
+            .expect("generate explicit subfolder test plan");
     assert!(plan.warnings.is_empty(), "{:?}", plan.warnings);
     assert_eq!(plan.selected_tests.len(), 1, "{plan:?}");
     assert_eq!(

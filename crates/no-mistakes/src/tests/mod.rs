@@ -17,7 +17,7 @@ pub mod git_diff;
 pub mod hooks;
 pub mod impact_graph;
 mod impacted_checks_args;
-mod json_assets;
+pub mod json_assets;
 pub mod lockfile_changes;
 pub mod package_manifest_changes;
 pub mod plan;

@@ -13,12 +13,26 @@ pub(super) fn collect_attr_routes(parsed: &syn::File) -> HashMap<String, Vec<Nat
 
 #[derive(Default)]
 struct AttrCollector {
+    mod_stack: Vec<String>,
     routes: HashMap<String, Vec<NativeRouteFact>>,
 }
 
 impl<'ast> Visit<'ast> for AttrCollector {
+    fn visit_item_mod(&mut self, item: &'ast syn::ItemMod) {
+        if item.content.is_some() {
+            self.mod_stack.push(item.ident.to_string());
+            visit::visit_item_mod(self, item);
+            self.mod_stack.pop();
+        }
+    }
+
     fn visit_item_fn(&mut self, func: &'ast ItemFn) {
         let handler = func.sig.ident.to_string();
+        let key = if self.mod_stack.is_empty() {
+            handler.clone()
+        } else {
+            format!("{}::{handler}", self.mod_stack.join("::"))
+        };
         for attr in &func.attrs {
             if let Some((method, path)) = parse_route_attr(attr) {
                 let is_rocket = attr
@@ -28,7 +42,7 @@ impl<'ast> Visit<'ast> for AttrCollector {
                     .is_some_and(|s| s.ident == "rocket");
                 let implicit_head = is_rocket && method == "GET";
                 self.routes
-                    .entry(handler.clone())
+                    .entry(key.clone())
                     .or_default()
                     .push(NativeRouteFact {
                         method,

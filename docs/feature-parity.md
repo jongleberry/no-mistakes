@@ -812,6 +812,16 @@ query those with
 those language `RouteRef` facts into the existing server report. Do not invent
 a second route graph.
 
+**HTTP mounts.** FastAPI `APIRouter` and `include_router`, Gin and Echo
+group helpers (including multiple router arguments across files), Actix
+scopes, Axum nesting and Rocket `routes!` mounts preserve known prefixes.
+Rust handler lookup follows aliases, grouped `self` imports and unambiguous
+globs. For an identified handler with an unreadable Rocket prefix, or a
+Go or FastAPI router with an unresolved mount prefix, `server routes`
+warns and retains the unmounted path. FastAPI reports
+`fastapi-route-unresolved`. An unreadable Rocket route list can warn
+without identifying any handler to retain.
+
 **Queues.** `queues edges`, `queues related`, and `queues check` connect
 TS/JS producers to virtual job nodes to workers. `queues.requiredJobOptions`
 adds `missing-job-option` when a producer omits a configured key;

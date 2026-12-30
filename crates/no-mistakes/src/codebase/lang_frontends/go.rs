@@ -29,6 +29,7 @@ fn parse_go_file(
     manifests: &HashMap<PathBuf, Option<String>>,
     repository: &Path,
     source: &str,
+    http_summaries: Option<&dashmap::DashMap<PathBuf, http::GoFileHttpSummary>>,
 ) -> LangFileFacts {
     let text = strip_comments_keep_strings_go(source);
     let in_code = http_clients::go_in_code(&text);
@@ -42,10 +43,15 @@ fn parse_go_file(
     crate::ast::record_parse_path(path);
     let parsed_go = http::parse_go(source);
     let reads = reads::extract(path, parsed_go.as_ref(), source);
-    let routes = parsed_go
+    let (routes, summary) = parsed_go
         .as_ref()
-        .map(|tree| http::extract_from_tree(tree, source))
+        .map(|tree| http::extract_with_summary(tree, source))
         .unwrap_or_default();
+    if let Some(sink) = http_summaries {
+        if !summary.is_empty() {
+            sink.insert(path.to_path_buf(), summary);
+        }
+    }
     let route_handlers = super::http_evidence::route_pairs_from_facts(&routes);
     let http_call_facts = parsed_go
         .as_ref()

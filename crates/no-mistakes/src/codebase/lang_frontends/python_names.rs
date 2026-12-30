@@ -16,6 +16,7 @@ pub(super) struct Names {
     pub(super) launches: Vec<super::reads::Launch>,
     pub(super) targets: BTreeSet<StringTarget>,
     pub(super) routes: Vec<super::super::http_evidence::NativeRouteFact>,
+    fastapi: FastApiFileMounts,
     flow: PatchFlow,
     mock_args: BTreeMap<u32, MockArgs>,
     alias_guards: BTreeMap<String, Vec<StarGuard>>,
@@ -118,6 +119,7 @@ pub(super) fn link(
                 .insert(target);
         }
     }
+    link_fastapi_mounts(facts, names, modules);
 }
 
 // Python executes star imports in order. Try the last provider first, then
@@ -190,6 +192,7 @@ fn declaration(
 include!("python_modules.rs");
 
 include!("python_imported_routes.rs");
+include!("python_fastapi_mounts.rs");
 
 include!("python_string_targets.rs");
 include!("python_patch_flow.rs");

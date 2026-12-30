@@ -405,3 +405,27 @@ fn generic_plan_keeps_side_effect_writer_through_barrel_alias_and_fixture_chain(
     assert_eq!(selected["test_file"], "specs/tools.spec.ts");
     assert_eq!(selected["reasons"][0]["via"][0], "route");
 }
+
+#[test]
+fn configless_playwright_spec_links_suite_base_without_use_warnings() {
+    let fixture = super::saved_fixture::materialize("performance", "playwright-fallback-suite");
+    let output = run_tests_plan(
+        fixture.path(),
+        &[
+            "playwright",
+            "--changed-file",
+            "app/admin/settings/page.tsx",
+            "--full-suite-threshold=off",
+            "--json",
+        ],
+        "1",
+        None,
+    );
+    assert!(output.status.success(), "{output:?}");
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(report["fallback_triggered"], false);
+    let selected = &report["selected_tests"][0];
+    assert_eq!(selected["test_file"], "specs/settings.spec.ts", "{report}");
+    assert_eq!(selected["reasons"][0]["via"][0], "route");
+    assert_eq!(report["warnings"], serde_json::json!([]));
+}

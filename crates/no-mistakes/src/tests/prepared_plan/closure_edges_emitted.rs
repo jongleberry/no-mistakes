@@ -1,6 +1,8 @@
 use super::{ClosureFiles, ClosureScope};
 use crate::codebase::dependencies::extract::is_indexable;
 use crate::codebase::dependencies::graph::GraphFiles;
+use crate::codebase::test_discovery::{fallback_runner_match, TestRunner};
+use crate::codebase::ts_source::relative_slash_path;
 use crate::fx::{fx_map, FxHashMap};
 use crate::tests::prepared_plan::PreparedTestPlanRequest;
 use std::path::PathBuf;
@@ -91,14 +93,21 @@ impl PreparedTestPlanRequest {
                 Some(&self.tsconfig_catalog),
             )
             .map_err(|error| format!("{error:#}"))?;
-        // Graph discovery also matches ordinary unit specs by default. Only
-        // a successfully resolved empty runner inventory rules out consumers.
+        // Default graph matches include ordinary unit specs. Even without
+        // projects, runner fallback can still select a Playwright spec.
+        // Keep every support module eligible if any such spec exists.
         if let Some(plan) = &mut plan {
             plan.skip_suite_bindings = matches!(self.playwright_projects(), Some([]))
                 && self
                     .prepared_test_projects
                     .unresolved_playwright_projects
-                    .is_empty();
+                    .is_empty()
+                && !plan.paths().any(|path| {
+                    fallback_runner_match(
+                        TestRunner::Playwright,
+                        &relative_slash_path(&self.root, path),
+                    )
+                });
         }
         Ok(plan)
     }

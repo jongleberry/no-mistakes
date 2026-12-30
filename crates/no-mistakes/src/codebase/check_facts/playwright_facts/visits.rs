@@ -27,10 +27,10 @@ impl Visits {
     ) -> Option<Box<Self>> {
         let plan = plan?;
         let (semantic, candidates) = prepared;
-        let bindings = if plan.needs_suite_bindings(path, program) {
-            super::suites::bindings(program, semantic.map(|s| s.semantic.scoping()), path)
-        } else {
+        let bindings = if plan.skip_suite_bindings {
             Default::default()
+        } else {
+            super::suites::bindings(program, semantic.map(|s| s.semantic.scoping()), path)
         };
         let Some(built) = semantic.map(|s| &s.semantic) else {
             return (!bindings.is_empty()).then(|| {

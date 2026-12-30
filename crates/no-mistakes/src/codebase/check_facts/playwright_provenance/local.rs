@@ -47,6 +47,42 @@ pub(super) fn apply(
     pending: &Pending,
     clients: Clients,
 ) {
+    let (proven, values) = resolve_exports(files, support, lookup, relationships, pending);
+    apply_clients(files, clients, &values);
+    let mut visited = FxHashSet::default();
+    for (path, _, _) in pending {
+        if !visited.insert(path) {
+            continue;
+        }
+        if let Some(file) = files.get_mut(path) {
+            if let Some(boundary) = &mut file.server_route_client_boundary {
+                boundary.client_call_lines.sort_unstable();
+                boundary.client_call_lines.dedup();
+            }
+            file.test_reliability.retain_mut(|loc| {
+                !matches!(loc.origin, Origin::Standard)
+                    || loc.playwright_import.take().is_none_or(|import| {
+                        proven.get(&(path.clone(), import)).is_some_and(|r| {
+                            r.specifier.as_ref() == "bun:test"
+                                && matches!(r.name.as_ref(), "it" | "test")
+                        })
+                    })
+            });
+        }
+    }
+}
+
+type Request = (PathBuf, ImportRef);
+type Proven = FxHashMap<Request, ImportRef>;
+type ClientValues = FxHashMap<Request, Option<(ClientKind, bool)>>;
+
+fn resolve_exports(
+    files: &FileIdMap<CheckFileFacts>,
+    support: &FxHashMap<PathBuf, CheckFileFacts>,
+    lookup: &ExportLookup<'_>,
+    relationships: &EdgeIndex<ExportKey, EdgeKind>,
+    pending: &Pending,
+) -> (Proven, ClientValues) {
     let mut proven = FxHashMap::default();
     let mut values = FxHashMap::default();
     for (path, import, _) in pending {
@@ -105,6 +141,10 @@ pub(super) fn apply(
             values.insert(request, value);
         }
     }
+    (proven, values)
+}
+
+fn apply_clients(files: &mut FileIdMap<CheckFileFacts>, clients: Clients, values: &ClientValues) {
     for (path, line, import, expected) in clients {
         let Some(&value) = values.get(&(path.clone(), import)) else {
             continue;
@@ -126,27 +166,6 @@ pub(super) fn apply(
                 .unresolved_receivers
                 .push((line, "only one branch exports an HTTP client".into())),
             Some((_, true)) => boundary.client_call_lines.push(line),
-        }
-    }
-    let mut visited = FxHashSet::default();
-    for (path, _, _) in pending {
-        if !visited.insert(path) {
-            continue;
-        }
-        if let Some(file) = files.get_mut(path) {
-            if let Some(boundary) = &mut file.server_route_client_boundary {
-                boundary.client_call_lines.sort_unstable();
-                boundary.client_call_lines.dedup();
-            }
-            file.test_reliability.retain_mut(|loc| {
-                !matches!(loc.origin, Origin::Standard)
-                    || loc.playwright_import.take().is_none_or(|import| {
-                        proven.get(&(path.clone(), import)).is_some_and(|r| {
-                            r.specifier.as_ref() == "bun:test"
-                                && matches!(r.name.as_ref(), "it" | "test")
-                        })
-                    })
-            });
         }
     }
 }

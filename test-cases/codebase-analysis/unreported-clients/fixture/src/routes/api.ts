@@ -28,3 +28,5 @@ dictionary.get("/");
 local.get("/");
 otherMaker({ create: () => new Map() }).get("/");
 library.create().get("/");
+import { api as ambiguous } from "../ambiguous";
+ambiguous.get("/");

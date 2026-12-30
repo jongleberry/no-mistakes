@@ -308,3 +308,27 @@ fn shared_fanout_projects_native_files_for_each_requested_framework() {
         .planning_changed_files(Some(TestFramework::Dotnet))
         .contains(&project));
 }
+
+#[test]
+fn cargo_plan_requests_no_rust_item_index() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/test-plan/cargo-workspace-plan/includes-fixture")
+        .canonicalize()
+        .unwrap();
+    let mut args = framework_args(&root, TestFramework::Cargo);
+    args.changed_file = vec![root.join("fixtures/cat/case/data.txt")];
+    let request = PreparedTestPlanRequest::prepare(&args).unwrap();
+    let facts = crate::codebase::lang_frontends::collect_rust_facts(
+        &root,
+        request.root_visible_paths(),
+        &[".".into()],
+        &request.sources,
+    );
+    assert!(facts.rust_members.contains_key(&root.join("src/lib.rs")));
+    let indexed_items: usize = facts
+        .rust_members
+        .values()
+        .map(|members| members.items.definitions.len() + members.items.uses.len())
+        .sum();
+    assert_eq!(indexed_items, 0);
+}

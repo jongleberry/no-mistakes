@@ -44,6 +44,14 @@ fn mount_gaps(
                     }
                     affected_files.insert(relative_slash_path(root, handler));
                     let pattern = normalize_route_pattern(&route.path);
+                    for (path, calls) in &facts.python.python_mount_calls {
+                        if calls.iter().any(|(method, url)| {
+                            methods_compatible(method, &route.method, route.implicit_head)
+                                && mount_suffix_matches(url, &pattern)
+                        }) {
+                            affected_files.insert(relative_slash_path(root, path));
+                        }
+                    }
                     for caller in clients.iter() {
                         if caller.http_call_facts.iter().any(|call| {
                             methods_compatible(&call.method, &route.method, route.implicit_head)

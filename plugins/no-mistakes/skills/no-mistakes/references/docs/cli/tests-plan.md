@@ -28,7 +28,11 @@ line of an unresolved registration. FastAPI uses `fastapi-route-unresolved`.
 These warnings apply when a changed file or a file on a selected test's
 path is the registration, an affected handler, or a possible client. A
 matching HTTP method and path suffix can identify a possible client when
-the prefix is unknown. This warning alone selects no extra tests.
+the prefix is unknown. For an unreadable FastAPI include target, possible
+handlers belong to routers without a known include in the configured Python
+package. For an unreadable Rocket list, they are unmounted attribute handlers
+in the same Cargo target or its package library. This warning alone selects
+no extra tests.
 
 When a Fastify prefix hides a changed handler, the plan follows possible
 links from configured clients so their tests remain eligible. The

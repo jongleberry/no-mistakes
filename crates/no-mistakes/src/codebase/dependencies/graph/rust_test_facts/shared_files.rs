@@ -43,26 +43,43 @@ pub(in super::super) fn rust_names(
     }
     // A Cargo-only plan has no HTTP edges. Project warnings from the same
     // configured Rust pass that supplies ownership, without adding links.
-    if plan.rust_test_plan && !config.rust_packages.is_empty() {
+    if !plan.rust_test_plan {
+        return None;
+    }
+    let sources = sources();
+    let mut packages = config.rust_packages;
+    let roots = crate::codebase::lang_frontends::configured_roots(inputs.root, &packages);
+    // Reuse the source store. This is a prefilter only, never evidence of a mount.
+    use rayon::prelude::*;
+    let web = !roots.is_empty()
+        && files.par_iter().any(|path| {
+            (path.extension().is_some_and(|ext| ext == "rs") || path.ends_with("Cargo.toml"))
+                && roots.iter().any(|root| path.starts_with(root))
+                && sources.read_path(path).is_ok_and(|text| {
+                    text.contains("rocket") || text.contains("actix") || text.contains("routes!")
+                })
+        });
+    if web {
         let rust = super::super::LangFrontendConfig {
-            rust_packages: config.rust_packages,
+            rust_packages: packages,
             ..Default::default()
         };
-        let facts = session.lang_frontend_facts(inputs.root, &files, &rust, &sources());
+        let facts = session.lang_frontend_facts(inputs.root, &files, &rust, &sources);
         inputs
             .route_projection
             .mounts
             .get_or_init(|| super::super::mount_gaps(inputs.root, options, &facts));
         return Some(RustNames::Collected(facts));
     }
-    plan.rust_test_plan.then(|| {
-        RustNames::Files(Box::new(collect_compiled_files(
-            inputs.root,
-            &files,
-            &[".".to_owned()],
-            &sources(),
-        )))
-    })
+    if packages.is_empty() {
+        packages.push(".".to_owned());
+    }
+    Some(RustNames::Files(Box::new(collect_compiled_files(
+        inputs.root,
+        &files,
+        &packages,
+        &sources,
+    ))))
 }
 
 impl RustTestFacts {

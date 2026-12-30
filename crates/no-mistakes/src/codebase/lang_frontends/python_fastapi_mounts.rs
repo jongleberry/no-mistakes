@@ -69,12 +69,25 @@ fn collect_fastapi_mounts(
     let mut incoming: FastApiIncoming = BTreeMap::new();
     let mut unreadable = FastApiUnreadable::new();
     let mut gaps = Vec::new();
+    let mut unknown = BTreeMap::<_, Vec<_>>::new();
     for (source, scope) in names {
         for inc in &scope.fastapi.includes {
             let child = resolve_fastapi_ref(facts, names, modules, source, &inc.child);
             let parent = resolve_fastapi_ref(facts, names, modules, source, &inc.parent);
             if parent.is_none() && child.is_none() && scope.fastapi.routers.is_empty() {
                 continue;
+            }
+            if child.is_none() {
+                if let Some(package) = facts.files.get(source).and_then(|f| f.package.as_ref()) {
+                    let line = match inc.prefix {
+                        FastApiPrefix::Unreadable(line) => line,
+                        FastApiPrefix::Literal(_) => inc.line,
+                    };
+                    unknown
+                        .entry(package)
+                        .or_default()
+                        .push((source.clone(), line));
+                }
             }
             let prefix = match &inc.prefix {
                 FastApiPrefix::Unreadable(line) => {
@@ -151,6 +164,23 @@ fn collect_fastapi_mounts(
             gaps.push((source.clone(), *line, format!(
                 "FastAPI router `{name}` is passed to a call that cannot be followed on line {line}. Mounted route prefixes may be missing."
             )));
+        }
+    }
+    // Only after seeing every literal include can we exclude known mounts.
+    for (path, scope) in names {
+        let Some(sites) = facts
+            .files
+            .get(path)
+            .and_then(|f| f.package.as_ref())
+            .and_then(|package| unknown.get(package))
+        else {
+            continue;
+        };
+        for (name, router) in &scope.fastapi.routers {
+            let node = (path.clone(), name.clone());
+            if !router.is_app && !incoming.contains_key(&node) {
+                unreadable.entry(node).or_default().extend_from_slice(sites);
+            }
         }
     }
     (incoming, unreadable, gaps)

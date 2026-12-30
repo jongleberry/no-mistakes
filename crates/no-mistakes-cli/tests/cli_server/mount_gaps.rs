@@ -183,3 +183,59 @@ fn library_reexports_resolve_in_the_library_for_rocket_and_actix() {
     );
     assert!(!warnings.contains("Cannot resolve"), "{warnings}");
 }
+
+#[test]
+fn unreadable_targets_warn_only_for_unmounted_handlers_and_compatible_clients() {
+    for (fixture, runner, kind, site, line, affected, unaffected) in [
+        (
+            "fastapi-unknown",
+            "python",
+            "fastapi-route-unresolved",
+            "app/main.py",
+            6,
+            ["app/users.py", "test_users.py"],
+            &[
+                "app/known.py",
+                "app/other.py",
+                "test_other.py",
+                "test_write.py",
+            ][..],
+        ),
+        (
+            "rocket-unknown",
+            "cargo",
+            "omitted-server-route",
+            "src/lib.rs",
+            8,
+            ["src/users.rs", "tests/users.rs"],
+            &["src/known.rs", "src/other.rs", "tests/other.rs"][..],
+        ),
+    ] {
+        for file in affected {
+            let report = plan(fixture, runner, file);
+            let warnings = report["warnings"].as_array().unwrap();
+            assert_eq!(warnings.len(), 1, "{report}");
+            assert_eq!(warnings[0]["type"], kind);
+            assert_eq!(warnings[0]["file"], site);
+            assert_eq!(warnings[0]["line"], line);
+        }
+        for file in unaffected {
+            let report = plan(fixture, runner, file);
+            assert_eq!(report["warnings"], serde_json::json!([]), "{report}");
+        }
+    }
+}
+
+#[test]
+fn cargo_without_web_dependencies_keeps_ordinary_ownership() {
+    let report = plan("cargo-plain", "cargo", "src/other.rs");
+    assert_eq!(report["warnings"], serde_json::json!([]));
+    assert_eq!(report["selected_tests"], serde_json::json!([]));
+    assert!(
+        report["fallback_reason"]
+            .as_str()
+            .unwrap()
+            .contains("only by unit tests"),
+        "{report}"
+    );
+}

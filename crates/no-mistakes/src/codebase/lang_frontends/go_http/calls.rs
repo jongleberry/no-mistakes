@@ -69,19 +69,20 @@ pub(super) fn handle_call(
                 let Some(base) = state.prefix() else {
                     return;
                 };
-                // An empty path names the group itself. A parameter's outer
-                // prefix becomes known when the caller is linked.
-                let accept_empty = !base.is_empty()
-                    || (state.slot().is_some()
-                        && matches!(state.concrete(), RouterState::PartialGroup(_)));
-                if raw.starts_with('/') || (accept_empty && raw.is_empty()) {
-                    out.push(NativeRouteFact {
+                let pending = raw.is_empty() && state.pending_root();
+                let known = matches!(state.concrete(), RouterState::Prefix(p) if !p.is_empty());
+                if raw.starts_with('/') || pending || (known && raw.is_empty()) {
+                    let route = NativeRouteFact {
                         method: method.to_string(),
                         path: join_if(base, &raw),
                         handler: h,
                         line: node.start_position().row + 1,
                         implicit_head: false,
-                    });
+                    };
+                    if pending {
+                        sink.pending_roots.insert(route.clone());
+                    }
+                    out.push(route);
                     sink.owners.push((owner, state.slot()));
                     if matches!(state, RouterState::UnknownParameter) {
                         sink.gaps.push(node.start_position().row + 1);

@@ -76,9 +76,23 @@ pub(super) fn apply_vitest_plan_warnings(
         .setup_projects(super::TestFramework::Vitest)
         .unwrap_or_default()
         .iter()
-        .flat_map(|project| &project.additional_suites)
-        .filter_map(|suite| suite.unresolved.as_ref())
-        .filter_map(|(path, name)| (*name == "typecheck").then_some(path))
+        // Standalone plans keep optional suite diagnostics in impact. Package
+        // runs need the same warning whether discovered or explicitly listed.
+        .filter_map(|project| {
+            let file = project
+                .additional_suites
+                .iter()
+                .filter_map(|suite| suite.unresolved.as_ref())
+                .find_map(|(path, name)| (*name == "typecheck").then_some(path))?;
+            let config = no_mistakes::integration_tests::project_config::resolve_config_path(
+                &prepared.root,
+                project.config.as_deref()?,
+            );
+            prepared
+                .workspace_map
+                .package_by_dir(config.parent()?)
+                .map(|_| file)
+        })
         .collect::<std::collections::BTreeSet<_>>();
     if !files.is_empty() {
         let reason = "Vitest test.typecheck could not be resolved statically";

@@ -165,16 +165,18 @@ fn vitest_workspace_typecheck_matches_explicit_package_and_keeps_unowned_tests()
 
 #[test]
 fn vitest_workspace_typecheck_warns_and_falls_back_for_dynamic_flag() {
-    let plan = typecheck_report(
-        "workspace-dynamic",
-        &[
-            "plan",
-            "vitest",
-            "--changed-file",
-            "pkg/index.ts",
-            "--full-suite-threshold=off",
-        ],
-    );
+    let mut args = vec![
+        "plan",
+        "vitest",
+        "--changed-file",
+        "pkg/index.ts",
+        "--full-suite-threshold=off",
+    ];
+    let plan = typecheck_report("workspace-dynamic", &args);
+    args.extend(["--config", "explicit.yml"]);
+    let explicit = typecheck_report("workspace-dynamic", &args);
+    assert_eq!(explicit["warnings"], plan["warnings"]);
+    assert_eq!(explicit["fallback_triggered"], true);
     assert_eq!(plan["fallback_triggered"], true, "{plan:#}");
     assert!(
         plan["warnings"].as_array().unwrap().iter().any(|warning| {

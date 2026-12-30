@@ -15,8 +15,22 @@ fn core_fallback_stubs_return_empty_diagnostics_and_safe_defaults() {
     let rule = RuleDef::default();
     let facts = CheckFactMap::default();
     let graph = from_raw_maps(root.to_path_buf(), HashMap::new(), HashMap::new());
+    let mut suppressed = Vec::new();
 
-    assert!((fallback.entrypoint_effect_barrier_validate)(&rule, &config).is_ok());
+    assert!((fallback.query_reached_per_item_validate)(&rule, &config).is_ok());
+    assert!((CORE_FALLBACK.query_reached_per_item_check)(
+        root,
+        &config,
+        &graph,
+        &facts,
+        None,
+        None,
+        &mut suppressed,
+    )
+    .unwrap()
+    .is_empty());
+
+    assert!((CORE_FALLBACK.entrypoint_effect_barrier_validate)(&rule, &config).is_ok());
     assert!((CORE_FALLBACK.entrypoint_effect_barrier_check)(
         root, &config, &graph, &facts, None, None, None,
     )

@@ -10,6 +10,7 @@ use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use anyhow::Result;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_rule_kernel::suppression::SuppressedFinding;
 use std::path::{Path, PathBuf};
 
 mod fallback;
@@ -17,6 +18,16 @@ pub(super) use fallback::CORE_FALLBACK;
 
 #[cfg(test)]
 mod tests;
+
+pub type QueryReachedPerItemCheck = fn(
+    &Path,
+    &NoMistakesConfig,
+    &DepGraph,
+    &CheckFactMap,
+    Option<&SourceStore>,
+    Option<&AnalysisSession>,
+    &mut Vec<SuppressedFinding>,
+) -> Result<Vec<RuleFinding>>;
 
 pub type EntrypointEffectBarrierCheck = fn(
     &Path,
@@ -49,6 +60,8 @@ pub type RequiredEntrypointReachabilityCheck = fn(
 ) -> Result<Vec<RuleFinding>>;
 
 pub struct GraphPolicyRules {
+    pub query_reached_per_item_validate: fn(&RuleDef, &NoMistakesConfig) -> Result<()>,
+    pub query_reached_per_item_check: QueryReachedPerItemCheck,
     pub entrypoint_effect_barrier_validate: fn(&RuleDef, &NoMistakesConfig) -> Result<()>,
     pub entrypoint_effect_barrier_check: EntrypointEffectBarrierCheck,
     pub no_single_enqueue_validate: fn(&RuleDef) -> Result<()>,

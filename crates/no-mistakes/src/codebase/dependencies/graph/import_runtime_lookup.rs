@@ -30,7 +30,7 @@ impl DepGraph {
         })
     }
 
-    pub(crate) fn resolved_runtime_import_file_for_kind(
+    pub fn resolved_runtime_import_file_for_kind(
         &self,
         importer: &Path,
         specifier: &str,

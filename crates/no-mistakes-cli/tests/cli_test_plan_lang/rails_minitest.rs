@@ -239,3 +239,18 @@ fn ruby_autoload_keeps_indirect_callers_alongside_direct_tests() {
     let other = plan("rails", &root, "lib/parcel/other.rb");
     assert_eq!(selected_files(&other), ["test/other_test.rb"]);
 }
+
+#[test]
+fn ruby_active_support_autoload_keeps_callers_for_direct_and_eager_loads() {
+    let root = fixture("ruby-active-autoload");
+    for changed in ["lib/parcel/pricing/rate.rb", "lib/parcel/pricing/tax.rb"] {
+        let result = plan("rails", &root, changed);
+        assert!(
+            selected_files(&result).contains(&"test/total_test.rb"),
+            "{result}"
+        );
+        assert_eq!(result["fallback_triggered"], false, "{result}");
+    }
+    let unrelated = plan("rails", &root, "lib/parcel/pricing/discount.rb");
+    assert_eq!(selected_files(&unrelated), ["test/discount_test.rb"]);
+}

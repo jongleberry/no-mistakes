@@ -51,15 +51,10 @@ fn parse_ruby_file(
 ) -> (LangFileFacts, (PathBuf, zeitwerk::Reads, Vec<PathBuf>)) {
     let text = strip_comments_keep_strings(source);
     let mut reads = zeitwerk::Reads::default();
-    let mut imports = Vec::new();
+    let mut autoloads = autoload::Loads::default();
     let code = super::syntax_mask::ruby(source, |node| {
         reads.record(source, node);
-        if let Some(load) = autoload_path(source, node) {
-            // Standalone Minitest puts the configured suite’s lib on LOAD_PATH.
-            let feature = load.strip_suffix(".rb").unwrap_or(load);
-            imports.push(feature.to_owned());
-            imports.push(format!("lib/{feature}"));
-        }
+        autoloads.record(source, node);
     });
 
     let declaration_lines = extract_ruby_declarations(&code);
@@ -71,7 +66,7 @@ fn parse_ruby_file(
         // `files_under` already scoped this path to a configured root, so the
         // module key is always present.
         module: ruby_module_key(path, roots),
-        imports: extract_requires(&text, path, roots, sources, &mut linked, imports),
+        imports: extract_requires(&text, path, roots, sources, &mut linked, autoloads.imports),
         declarations,
         declaration_lines,
         references: reads.names.keys().cloned().collect(),
@@ -89,7 +84,6 @@ fn parse_ruby_file(
 
 #[path = "ruby_autoload.rs"]
 mod autoload;
-use autoload::autoload_path;
 
 fn ruby_module_key(path: &Path, roots: &[PathBuf]) -> Option<String> {
     let root = roots

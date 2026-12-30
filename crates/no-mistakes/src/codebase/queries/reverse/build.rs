@@ -117,23 +117,21 @@ pub(crate) fn expand_reverse_components(
         None,
         &target.session,
     );
-    let expansion =
-        crate::codebase::ts_source::facts::collect::components::expand_missing_with_resolver(
-            prepared.graph_files.indexable(),
-            facts,
-            &resolver,
-            &prepared.workspace,
-            &prepared.graph_files,
-            &target.session,
-            plan,
-            &crate::codebase::ts_source::facts::TsFactContext::default(),
-            &target.sources,
-        );
+    use crate::codebase::ts_source::facts::collect::components;
+    let context = crate::codebase::ts_source::facts::TsFactContext::default();
+    let expansion = components::expand_missing_with_resolver(components::ExpandMissingRequest {
+        seed_paths: prepared.graph_files.indexable(),
+        lookup: facts,
+        resolver: &resolver,
+        workspace: &prepared.workspace,
+        visible: &prepared.graph_files,
+        session: &target.session,
+        plan,
+        context: &context,
+        sources: &target.sources,
+    });
     facts.extend(expansion.extra);
-    crate::codebase::ts_source::facts::collect::components::record_expansion_gaps(
-        facts,
-        expansion.gaps,
-    );
+    components::record_expansion_gaps(facts, expansion.gaps);
 }
 
 /// Collect the facts of files that no earlier pass of the request has read: all

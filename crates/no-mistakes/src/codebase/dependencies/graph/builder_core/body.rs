@@ -103,10 +103,10 @@
         let empty_workspace = crate::codebase::workspace_resolution::IndexedWorkspaceMap::default();
         let workspace = edge_inputs.workspace.or(owned_workspace.as_ref()).unwrap_or(&empty_workspace);
         let (extra_components, component_gaps) = builder_core_components::expand_missing_components(
-            graph_files, facts, &resolver, workspace, &session, fact_plan, &fact_context(), &edge_sources,
+            graph_files, facts, &resolver, workspace, &session, (fact_plan, &fact_context(), &edge_sources),
         );
         let component_lookup = facts.zip(extra_components.as_ref()).map(|(primary, extra)| {
-            FallbackTsFactLookup::new(primary, extra, false, graph_files.all(), graph_files)
+            FallbackTsFactLookup::new(primary, extra, true, graph_files.all(), graph_files)
         });
         let facts: Option<&dyn TsFactLookup> = component_lookup
             .as_ref()

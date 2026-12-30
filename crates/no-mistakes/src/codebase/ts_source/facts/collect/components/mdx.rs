@@ -68,7 +68,7 @@ fn copy_esm_declarations(source: &str, range: std::ops::Range<usize>, bytes: &mu
         .diagnostics
         .iter()
         .flat_map(|err| err.labels.iter())
-        .map(|label| u32::try_from(label.offset()).unwrap_or(u32::MAX))
+        .map(|label| label.offset())
         .min();
 
     for stmt in &parsed.program.body {

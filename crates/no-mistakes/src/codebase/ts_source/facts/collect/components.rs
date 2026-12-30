@@ -1,4 +1,9 @@
-use crate::codebase::ts_source::facts::TsFactMap;
+use crate::codebase::analysis_session::AnalysisSession;
+use crate::codebase::dependencies::graph::TsFactLookup;
+use crate::codebase::ts_resolver::{ImportResolution, VisiblePathLookup};
+use crate::codebase::ts_source::facts::{TsFactContext, TsFactMap, TsFactPlan};
+use crate::codebase::ts_source::SourceStore;
+use crate::codebase::workspace_resolution::IndexedWorkspaceMap;
 use std::path::{Path, PathBuf};
 use swc_next_markup_parser::Dialect;
 
@@ -7,6 +12,18 @@ mod mdx;
 mod script;
 pub(crate) use expand::{expand, expand_missing_with_resolver};
 pub(crate) use script::script;
+
+pub(crate) struct ExpandMissingRequest<'a> {
+    pub(crate) seed_paths: &'a [PathBuf],
+    pub(crate) lookup: &'a dyn TsFactLookup,
+    pub(crate) resolver: &'a dyn ImportResolution,
+    pub(crate) workspace: &'a IndexedWorkspaceMap,
+    pub(crate) visible: &'a dyn VisiblePathLookup,
+    pub(crate) session: &'a AnalysisSession,
+    pub(crate) plan: TsFactPlan,
+    pub(crate) context: &'a TsFactContext,
+    pub(crate) sources: &'a SourceStore,
+}
 
 pub(crate) struct ComponentExpansion {
     pub(crate) extra: TsFactMap,
@@ -19,6 +36,13 @@ pub(crate) fn record_expansion_gaps(facts: &mut TsFactMap, gaps: Vec<(PathBuf, S
             file_facts.component_resource_gap.get_or_insert(message);
         }
     }
+}
+
+pub(crate) fn apply_expansion(facts: &mut TsFactMap, expansion: ComponentExpansion) {
+    if !expansion.extra.is_empty() {
+        facts.extend(expansion.extra);
+    }
+    record_expansion_gaps(facts, expansion.gaps);
 }
 
 fn workspace_gap_message(spec: &str) -> String {

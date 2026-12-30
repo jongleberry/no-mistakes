@@ -56,26 +56,30 @@ pub(super) fn expand_missing_components(
     resolver: &dyn ImportResolution,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
     session: &AnalysisSession,
-    fact_plan: TsFactPlan,
-    fact_context: &TsFactContext,
-    edge_sources: &SourceStore,
+    demand: (TsFactPlan, &TsFactContext, &SourceStore),
 ) -> (Option<TsFactMap>, Vec<(PathBuf, String)>) {
+    let (fact_plan, fact_context, edge_sources) = demand;
     let Some(lookup) = facts.filter(|_| fact_plan.needs_import_facts() || fact_plan.symbols) else {
         return (None, Vec::new());
     };
-    let expansion =
-        crate::codebase::ts_source::facts::collect::components::expand_missing_with_resolver(
-            graph_files.indexable(),
-            lookup,
-            resolver,
-            workspace,
-            graph_files,
-            session,
-            fact_plan,
-            fact_context,
-            edge_sources,
-        );
-    ((!expansion.extra.is_empty()).then_some(expansion.extra), expansion.gaps)
+    use crate::codebase::ts_source::facts::collect::components::{
+        expand_missing_with_resolver, ExpandMissingRequest,
+    };
+    let expansion = expand_missing_with_resolver(ExpandMissingRequest {
+        seed_paths: graph_files.indexable(),
+        lookup,
+        resolver,
+        workspace,
+        visible: graph_files,
+        session,
+        plan: fact_plan,
+        context: fact_context,
+        sources: edge_sources,
+    });
+    (
+        (!expansion.extra.is_empty()).then_some(expansion.extra),
+        expansion.gaps,
+    )
 }
 
 pub(super) fn record_missing_angular_resources(

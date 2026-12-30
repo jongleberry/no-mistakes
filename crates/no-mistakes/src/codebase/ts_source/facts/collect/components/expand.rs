@@ -1,20 +1,22 @@
 use super::{
     is_component, is_component_specifier, is_mdx, workspace_gap_message, ComponentExpansion,
+    ExpandMissingRequest,
 };
 use crate::codebase::analysis_session::AnalysisSession;
-use crate::codebase::dependencies::graph::TsFactLookup;
-use crate::codebase::ts_resolver::{
-    normalize_path, ImportResolution, VisiblePathLookup, WorkspaceFallbackResolver,
-};
+use crate::codebase::ts_resolver::{normalize_path, ImportResolution, WorkspaceFallbackResolver};
 use crate::codebase::ts_source::facts::{
     collect::collect_file_facts_with_sources_and_session, TsFactContext, TsFactMap, TsFactPlan,
     TsFileFacts,
 };
 use crate::codebase::ts_source::SourceStore;
-use crate::codebase::workspace_resolution::IndexedWorkspaceMap;
 use rayon::prelude::*;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
+
+fn covers_demand(file: &TsFileFacts, plan: TsFactPlan) -> bool {
+    (!plan.function_calls || file.function_calls.is_present())
+        && (!plan.symbol_references || file.symbol_references.is_present())
+}
 
 fn collect_frontier(
     batch: Vec<PathBuf>,
@@ -45,18 +47,18 @@ fn collect_frontier(
 // Expand component imports (relative, tsconfig path aliases, and workspace
 // package names) that are not yet present in `lookup`, returning the newly
 // collected component facts and any unresolved workspace component gaps.
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn expand_missing_with_resolver(
-    seed_paths: &[PathBuf],
-    lookup: &dyn TsFactLookup,
-    resolver: &dyn ImportResolution,
-    workspace: &IndexedWorkspaceMap,
-    visible: &dyn VisiblePathLookup,
-    session: &AnalysisSession,
-    plan: TsFactPlan,
-    context: &TsFactContext,
-    sources: &SourceStore,
-) -> ComponentExpansion {
+pub(crate) fn expand_missing_with_resolver(req: ExpandMissingRequest<'_>) -> ComponentExpansion {
+    let ExpandMissingRequest {
+        seed_paths,
+        lookup,
+        resolver,
+        workspace,
+        visible,
+        session,
+        plan,
+        context,
+        sources,
+    } = req;
     let mut extra = TsFactMap::from_iter_with_plan_and_inventory(
         [],
         plan,
@@ -104,7 +106,12 @@ pub(crate) fn expand_missing_with_resolver(
         }
     };
     for path in sources.inventory().paths().iter() {
-        if is_mdx(path) {
+        if is_mdx(path)
+            || (is_component(path)
+                && lookup
+                    .get_ts_facts(path)
+                    .is_some_and(|f| !covers_demand(f, plan)))
+        {
             frontier.push(path.clone());
         }
     }
@@ -122,7 +129,10 @@ pub(crate) fn expand_missing_with_resolver(
             if !seen.insert(path.clone()) || sources.inventory().id_for_path(&path).is_none() {
                 continue;
             }
-            if let Some(existing) = lookup.get_ts_facts(&path) {
+            if let Some(existing) = lookup
+                .get_ts_facts(&path)
+                .filter(|file| covers_demand(file, plan))
+            {
                 enqueue(&path, existing, &mut next, &mut gaps);
             } else {
                 batch.push(path);

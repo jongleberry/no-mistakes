@@ -79,25 +79,23 @@ fn expand_ordinary_components(
         None,
         &owner.session,
     );
-    let expansion =
-        crate::codebase::ts_source::facts::collect::components::expand_missing_with_resolver(
-            files.indexable(),
-            extended.as_ref().unwrap_or(facts),
-            &resolver,
-            workspace,
-            files,
-            &owner.session,
-            plan,
-            &crate::codebase::ts_source::facts::TsFactContext::default(),
-            &owner.sources,
-        );
+    use crate::codebase::ts_source::facts::collect::components;
+    let context = crate::codebase::ts_source::facts::TsFactContext::default();
+    let expansion = components::expand_missing_with_resolver(components::ExpandMissingRequest {
+        seed_paths: files.indexable(),
+        lookup: extended.as_ref().unwrap_or(facts),
+        resolver: &resolver,
+        workspace,
+        visible: files,
+        session: &owner.session,
+        plan,
+        context: &context,
+        sources: &owner.sources,
+    });
     if !expansion.extra.is_empty() || !expansion.gaps.is_empty() {
         let all = extended.get_or_insert_with(|| facts.clone());
         all.extend(expansion.extra);
-        crate::codebase::ts_source::facts::collect::components::record_expansion_gaps(
-            all,
-            expansion.gaps,
-        );
+        components::record_expansion_gaps(all, expansion.gaps);
     }
 }
 

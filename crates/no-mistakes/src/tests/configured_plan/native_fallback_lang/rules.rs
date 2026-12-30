@@ -84,7 +84,11 @@ pub(super) fn language_rule(framework: TestFramework) -> Option<LanguageFallback
             ..BASE
         },
         TestFramework::Dart => LanguageFallbackRule {
-            manifests: &["pubspec.yaml"],
+            // `dart_test.yaml` decides which tests run and pass (tags,
+            // platforms, paths); `build.yaml` decides what build_runner
+            // generates. Neither impact is traceable, so both fall back like
+            // the package manifest.
+            manifests: &["pubspec.yaml", "dart_test.yaml", "build.yaml"],
             named_manifest: Some("pubspec.yaml"),
             source_extensions: &[".dart"],
             test_suffixes: &["_test.dart"],

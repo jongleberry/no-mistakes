@@ -57,15 +57,31 @@ impl PreparedTestProjects {
         }) {
             return;
         }
-        let visible: crate::fx::PathSet = visible_paths.iter().cloned().collect();
-        let scoped =
-            crate::codebase::ts_resolver::ScopedImportResolver::from_visible(catalog, &visible)
-                .with_sources(
-                    sources
-                        as std::sync::Arc<dyn no_mistakes_ts_analysis::source_access::SourceAccess>,
-                );
+        use crate::codebase::dependencies::graph::LinkedVisible;
+        use crate::codebase::ts_resolver::ScopedImportResolver;
+        use std::sync::Arc;
+        let visible = Arc::new(
+            visible_paths
+                .iter()
+                .cloned()
+                .collect::<crate::fx::PathSet>(),
+        );
+        let links = sources.plan_links.get().cloned();
+        let scoped = match &links {
+            Some(inputs) => ScopedImportResolver::from_prepared_lookup(
+                catalog,
+                Arc::new(LinkedVisible {
+                    ordinary: visible.clone(),
+                    inputs: inputs.clone(),
+                }),
+            ),
+            None => ScopedImportResolver::from_visible(catalog, visible.as_ref()),
+        }
+        .with_sources(sources);
         let resolver = crate::codebase::ts_resolver::WorkspaceFallbackResolver::new(
-            &scoped, workspace, &visible,
+            &scoped,
+            workspace,
+            visible.as_ref(),
         );
         for runner in runners {
             let Some(Ok(projects)) = self.projects.get_mut(&runner) else {
@@ -108,11 +124,38 @@ impl PreparedTestProjects {
                         setup.resolution_base.clone()
                     };
                     crate::integration_tests::resolve_setup_dependencies(
-                        std::iter::once(setup),
+                        std::iter::once(&mut *setup),
                         &resolution_base,
                         root,
                         active_resolver,
                     );
+                    if let Some(links) = &links {
+                        if let Some(path) = setup.resolved_path.as_mut() {
+                            let mut targets = links.descendant_targets(path);
+                            if let Some(last) = targets.pop() {
+                                setup.trigger_paths.extend(targets.iter().cloned());
+                                setup.trigger_paths.insert(last.clone());
+                                if !targets.is_empty() {
+                                    self.setup_link_aliases
+                                        .entry(last.clone())
+                                        .or_default()
+                                        .extend(targets);
+                                }
+                                *path = last;
+                            }
+                        }
+                        for paths in [
+                            &mut setup.trigger_paths,
+                            &mut setup.resolver_candidate_paths,
+                            &mut setup.transitive_trigger_paths,
+                        ] {
+                            let mut projected = paths
+                                .iter()
+                                .flat_map(|path| links.descendant_targets(path))
+                                .collect();
+                            paths.append(&mut projected);
+                        }
+                    }
                 }
             }
         }

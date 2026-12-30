@@ -11,7 +11,7 @@ where
         self.edges.len()
     }
 
-    pub(crate) fn iter_edges(&self) -> impl Iterator<Item = (&Node, &Node, &Kind)> {
+    pub fn iter_edges(&self) -> impl Iterator<Item = (&Node, &Node, &Kind)> {
         self.edges.iter().map(|edge| {
             (
                 &self.nodes[edge.from as usize],
@@ -64,7 +64,7 @@ where
             .map(|(_, node)| node)
     }
 
-    pub(crate) fn forward_neighbors(&self, node: &Node) -> Option<EdgeNeighbors<'_, Node, Kind>> {
+    pub fn forward_neighbors(&self, node: &Node) -> Option<EdgeNeighbors<'_, Node, Kind>> {
         let &id = self.node_ids.get(node)?;
         if !self.has_forward[id as usize] {
             return None;

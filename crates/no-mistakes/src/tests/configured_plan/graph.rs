@@ -5,7 +5,7 @@ use no_mistakes::codebase::dependencies::graph::DepGraph;
 
 pub(super) fn prepared_graph<'a>(
     prepared: &'a PreparedTestPlanRequest,
-    timing: Option<&mut crate::impacted_checks::timing::TimingTracker>,
+    timing: Option<&mut crate::tests::timing::TimingTracker>,
 ) -> Result<(&'a DepGraph, &'a JsonAssetSelection)> {
     if prepared.graph_is_initialized() {
         prepared.graph_with_json_assets()

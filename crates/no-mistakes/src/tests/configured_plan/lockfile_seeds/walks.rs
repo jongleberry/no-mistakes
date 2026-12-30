@@ -1,5 +1,26 @@
-use super::package_scope::ScopedImporterStart;
+use super::{
+    package_scope::{self, ScopedImporterStart},
+    DepGraph, WorkspaceMap,
+};
 use std::collections::HashMap;
+
+pub(in crate::tests) fn package_starts(
+    graph: &DepGraph,
+    prepared: &crate::tests::prepared_plan::PreparedTestPlanRequest,
+    changes: &[crate::tests::prepared_plan::LockfileChangedPackage],
+    workspace_map: &WorkspaceMap,
+    one_search: bool,
+) -> (
+    package_scope::PackageSubpaths,
+    Vec<Vec<ScopedImporterStart>>,
+) {
+    let subpaths = package_scope::PackageSubpaths::of(graph, prepared, changes);
+    let starts = changes
+        .iter()
+        .map(|change| subpaths.start_nodes(graph, change, workspace_map, one_search))
+        .collect();
+    (subpaths, starts)
+}
 
 /// Keep only repeated walks. The key includes the ordered starts, package
 /// prefixes and edge kinds, so a different scope or tie order gets its own BFS.

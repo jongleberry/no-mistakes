@@ -28,6 +28,7 @@ fn collect_resource_edges_for_plan(
         &edge_inputs.interner,
         edge_inputs.plan.vitest_barrel_runtime,
         ResourceResolvers {
+            links: edge_inputs.graph_files.linked_inputs.as_deref(),
             module_urls: &module_urls,
             session,
         },

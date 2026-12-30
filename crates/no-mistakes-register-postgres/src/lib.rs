@@ -133,4 +133,6 @@ pub static RULES: PostgresRules = PostgresRules {
 #[cfg(test)]
 mod graph_rules_tests;
 #[cfg(test)]
+mod sql_glob_rules_tests;
+#[cfg(test)]
 mod tests;

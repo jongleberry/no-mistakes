@@ -69,3 +69,77 @@ impl TsFactContext {
         self.fixture_reads = reads.cloned();
     }
 }
+
+impl TsFactContext {
+    pub fn matches_server_route(&self, path: &Path) -> bool {
+        self.server_route_filter
+            .as_ref()
+            .is_none_or(|filter| filter.is_match(&self.root, path))
+    }
+
+    pub fn matches_queue_factory(&self, path: &Path) -> bool {
+        self.queue_factory_glob
+            .as_ref()
+            .map(|glob| self.matches_glob(path, glob))
+            .unwrap_or(true)
+    }
+
+    pub fn matches_trpc_router(&self, path: &Path) -> bool {
+        self.trpc_router_glob
+            .as_ref()
+            .is_some_and(|glob| self.matches_glob(path, glob))
+    }
+
+    pub fn matches_glob(&self, path: &Path, glob: &GlobSet) -> bool {
+        path.strip_prefix(&self.root)
+            .map(|rel| glob.is_match(rel))
+            .unwrap_or(false)
+    }
+}
+
+impl TsFactContext {
+    pub(super) fn launch_facts(
+        &self,
+        program: &oxc_ast::ast::Program<'_>,
+        source: &str,
+        path: &Path,
+    ) -> crate::codebase::ts_process_spawn::SpawnFacts {
+        use crate::codebase::dependencies::graph::LinkedVisible;
+        use crate::codebase::ts_process_spawn::extract_spawn_facts_from_program;
+        use crate::codebase::ts_resolver::VisiblePathLookup;
+
+        // Probe the lexical entry before falling back from config directory to
+        // repository root. Store the target for both file and symbol edges.
+        let linked = self
+            .visible_files
+            .as_ref()
+            .zip(self.plan_links.as_ref())
+            .map(|(files, inputs)| LinkedVisible {
+                ordinary: files.clone(),
+                inputs: inputs.clone(),
+            });
+        let visible = linked
+            .as_ref()
+            .map(|v| v as &dyn VisiblePathLookup)
+            .or_else(|| self.visible_files.as_deref().map(|files| files as _));
+        let mut facts =
+            extract_spawn_facts_from_program(program, source, path, &self.root, visible);
+        if let Some(links) = &self.plan_links {
+            let mut expanded = Vec::with_capacity(facts.edges.len());
+            for edge in facts.edges.drain(..) {
+                let targets = links.descendant_targets(&edge.entry);
+                if targets.is_empty() {
+                    expanded.push(edge);
+                } else {
+                    for entry in targets {
+                        let mut next = edge.clone();
+                        next.entry = entry;
+                        expanded.push(next);
+                    }
+                }
+            }
+            facts.edges = expanded;
+        }
+        facts
+    }
+}

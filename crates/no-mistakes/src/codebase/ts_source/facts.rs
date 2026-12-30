@@ -44,7 +44,8 @@ pub use map_iter::{TsFactMapIntoIter, TsFactMapIter, TsFactMapIterMut};
 pub(crate) use no_mistakes_queue_engine::facts as queue_facts;
 mod plan;
 pub use plan::TsFactPlan;
-pub(crate) mod react_analysis;
+#[doc(hidden)]
+pub mod react_analysis;
 pub use call_sites::CallSiteFact;
 pub(crate) use collect::{
     collect_file_facts_from_program, collect_file_facts_from_program_with_semantic,

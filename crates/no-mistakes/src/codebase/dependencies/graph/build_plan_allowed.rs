@@ -74,6 +74,7 @@ impl GraphBuildPlan {
             symbol_import_selectors: false,
             barrel_reexport_selectors: false,
             vitest_barrel_runtime: false,
+            injected_require: false,
             runtime_workspace_entries: false,
             dotnet: [
                 EdgeKind::DotnetUsing,

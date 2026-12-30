@@ -58,6 +58,7 @@ pub(in crate::tests::prepared_plan) fn build_final_graph_files_excluding(
     for path in &request.seed_inventory.explicit_inputs {
         graph_files.add_explicit_root(path);
     }
+    graph_files.linked_inputs = request.linked_targets.inputs.clone();
     graph_files
 }
 

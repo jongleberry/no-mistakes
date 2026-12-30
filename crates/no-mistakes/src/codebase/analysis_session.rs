@@ -131,7 +131,8 @@ impl AnalysisSession {
         });
     }
 
-    pub(crate) fn dataset(&self, root: &Path) -> Arc<AnalysisDataset> {
+    #[doc(hidden)]
+    pub fn dataset(&self, root: &Path) -> Arc<AnalysisDataset> {
         self.dataset_with(root, |root| {
             AnalysisDataset::new_observed(root, self.observer.clone())
         })
@@ -144,7 +145,6 @@ impl AnalysisSession {
         initialize: impl FnOnce(&Path) -> AnalysisDataset,
     ) -> (Arc<AnalysisDataset>, bool) {
         let (root, cell, cache_hit) = self.dataset_cell(root);
-
         let dataset = cell.get_or_init(|| Arc::new(initialize(&root)));
         (Arc::clone(dataset), cache_hit)
     }

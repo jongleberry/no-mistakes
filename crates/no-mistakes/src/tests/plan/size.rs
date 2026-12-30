@@ -45,7 +45,7 @@ impl ReportSizeLimit {
             )
         });
         if plan.comment.is_some() {
-            plan.comment = Some(crate::tests::comment::render_markdown_plan(plan));
+            plan.comment = Some(crate::tests::comment_render::render_markdown_plan(plan));
         }
     }
 

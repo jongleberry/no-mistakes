@@ -19,11 +19,14 @@ use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::sort_findings;
 use no_mistakes_rule_kernel::source_access::unanalyzable_source;
 use no_mistakes_rules_quality::duplication::{
-    clone_files, evaluate_audited, CompiledDuplicationOptions,
+    clone_files, evaluate_audited_with_covered, CompiledDuplicationOptions,
 };
 use rayon::prelude::*;
+use rustc_hash::FxHashMap;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
+
+mod test_overlap;
 
 pub(crate) fn diagnostics_prepared(
     root: &Path,
@@ -122,6 +125,9 @@ pub fn evaluate_application(
             PreparedFile::Skipped => {}
         }
     }
+    let covered_index = session
+        .and_then(|session| session.duplicate_body_exact_groups(config))
+        .and_then(test_overlap::CoveredTestIndex::new);
     let message = rule.message.as_deref();
     for inputs in by_language.values() {
         let views = inputs
@@ -132,7 +138,28 @@ pub fn evaluate_application(
                 suppressed: input.suppressed.ranges(),
             })
             .collect::<Vec<_>>();
-        let evaluated = evaluate_audited(&views, &options, &baseline, message, Some(&used));
+        let tokens_by_file: FxHashMap<&str, &[no_mistakes_metrics::duplication::SourceToken]> =
+            covered_index.as_ref().map_or_else(FxHashMap::default, |_| {
+                inputs
+                    .iter()
+                    .map(|input| (input.file.as_str(), input.tokens.as_slice()))
+                    .collect()
+            });
+        let covers = |spans: &[no_mistakes_metrics::duplication::CloneSpan]| {
+            covered_index
+                .as_ref()
+                .is_some_and(|index| index.covers(spans, &tokens_by_file))
+        };
+        let evaluated = evaluate_audited_with_covered(
+            &views,
+            &options,
+            &baseline,
+            message,
+            Some(&used),
+            covered_index
+                .as_ref()
+                .map(|_| &covers as no_mistakes_rules_quality::duplication::Covered<'_>),
+        );
         output
             .findings
             .extend(evaluated.active.into_iter().map(|(finding, _)| finding));

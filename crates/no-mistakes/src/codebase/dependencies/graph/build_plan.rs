@@ -43,6 +43,8 @@ pub struct GraphBuildPlan {
     pub extends: bool,
     pub imports: bool,
     pub jsdoc_imports: bool,
+    /// Test planning follows injected loaders, including in late component imports.
+    pub injected_require: bool,
     pub route_imports: bool,
     pub workspace: bool,
     /// Emitted JS output -> TS/JS source links when tsconfig names rootDir and outDir.

@@ -85,22 +85,18 @@ fn project_injected_paths(
             _ => None,
         },
         |path, source| {
-            let classification =
-                resolver.classify_import(source, path, workspace, files, ImportKind::Require);
-            classification
-                .resolver_path()
-                .or_else(|| classification.workspace_path())
-                .and_then(|target| files.visible_path(target))
+            let c = resolver.classify_import(source, path, workspace, files, ImportKind::Require);
+            c.resolver_path().or_else(|| c.workspace_path())
+                .filter(|target| files.visible_path(target).is_some())
                 .map(Path::to_owned)
         },
     );
     for (path, target) in edges {
-        pass.edges.push((
-            NodeId::file_in(interner, &path),
-            NodeId::file_in(interner, &target),
-            EdgeKind::Require,
-        ));
-        pass.targets.entry(path).or_default().injected.push(target);
+        for visible in files.visible_paths(&target) {
+            pass.edges.push((NodeId::file_in(interner, &path), NodeId::file_in(interner, visible), EdgeKind::Require));
+        }
+        let recorded = files.visible_path(&target).map(Path::to_owned).unwrap_or(target);
+        pass.targets.entry(path).or_default().injected.push(recorded);
     }
 }
 include!("edge_import_pass.rs");
@@ -123,17 +119,12 @@ fn collect_asset_edges(
                         || imp.specifier.starts_with('/')
                         || resolver.matches_paths_alias(&imp.specifier, path)
                 })
-                .filter_map(|imp| {
-                    resolver.resolve(&imp.specifier, path).and_then(|target| {
-                        let target = graph_files.visible_path(&target)?;
-                        if is_indexable(target) {
-                            return None;
-                        }
-                        Some((
-                            NodeId::file_in(interner, *path),
-                            NodeId::file_in(interner, target),
-                            EdgeKind::AssetImport,
-                        ))
+                .flat_map(|imp| {
+                    resolver.resolve(&imp.specifier, path).into_iter().flat_map(|target| {
+                        graph_files.visible_paths(&target).into_iter()
+                            .filter(|t| !is_indexable(t))
+                            .map(|t| (NodeId::file_in(interner, *path), NodeId::file_in(interner, t), EdgeKind::AssetImport))
+                            .collect::<Vec<_>>()
                     })
                 })
                 .collect::<Vec<_>>()
@@ -180,7 +171,7 @@ fn collect_workspace_edges(
                     } else {
                         EdgeKind::WorkspaceImport
                     };
-                    for entry in entries.into_iter().flatten().filter_map(|p| graph_files.visible_path(p)) {
+                    for entry in entries.into_iter().flatten().flat_map(|p| graph_files.visible_paths(p)) {
                         edges.push((
                             NodeId::file_in(interner, *path),
                             NodeId::file_in(interner, entry),

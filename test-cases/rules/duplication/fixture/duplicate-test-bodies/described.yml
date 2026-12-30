@@ -1,0 +1,8 @@
+version: 2
+rules:
+  - rule: duplication
+    scope: repository
+    include: ["described/**/*.test.ts"]
+  - rule: test-no-duplicate-bodies
+    scope: repository
+    include: ["described/**/*.test.ts"]

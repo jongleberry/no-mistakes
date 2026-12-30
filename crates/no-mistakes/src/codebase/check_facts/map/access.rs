@@ -64,3 +64,16 @@ impl CheckFactMap {
         self.ts.get(path)?.lint_suppressions.as_deref()
     }
 }
+
+impl super::CheckFileFacts {
+    #[doc(hidden)]
+    pub fn storybook_used_runtime_import_names(&self) -> Option<Vec<&str>> {
+        self.storybook.as_ref().map(|storybook| {
+            storybook
+                .used_runtime_imports
+                .iter()
+                .map(|import| import.imported.as_str())
+                .collect()
+        })
+    }
+}

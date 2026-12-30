@@ -1,5 +1,5 @@
 use super::plan::size::ReportSizeLimit;
-use crate::tests::comment::write_markdown_plan;
+use crate::tests::comment_render::write_markdown_plan;
 use crate::tests::{PlanFormat, TestPlan};
 use anyhow::Result;
 use std::fmt::Write;
@@ -66,8 +66,8 @@ fn render_text(
             }
         }
         PlanFormat::Commands => {
-            super::targets::ensure_plan_commands_available(plan, command_name)?;
-            for command in super::targets::commands_for_plan(plan) {
+            super::targets_commands::ensure_plan_commands_available(plan, command_name)?;
+            for command in super::targets_commands::commands_for_plan(plan) {
                 writeln!(output, "{command}")?;
             }
         }
@@ -127,8 +127,8 @@ pub(super) fn limited(
         && plan.suite_instruction().is_none()
         && limit.0 != usize::MAX
     {
-        super::targets::ensure_plan_commands_available(plan, "tests plan")?;
-        if super::targets::command_list_size_exceeds(plan, limit.0) {
+        super::targets_commands::ensure_plan_commands_available(plan, "tests plan")?;
+        if super::targets_commands::command_list_size_exceeds(plan, limit.0) {
             limit.compact(plan);
             anyhow::bail!(
                 "{} Use --report-size-limit off for individual tests.",

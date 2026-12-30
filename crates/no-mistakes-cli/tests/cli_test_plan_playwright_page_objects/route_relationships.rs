@@ -41,3 +41,29 @@ fn route_and_test_relationships_skip_specs_without_goto_path() {
         );
     }
 }
+
+#[test]
+fn fallthrough_uses_the_navigation_default() {
+    let plan = plan_for(
+        "playwright-fallthrough",
+        ".no-mistakes.yml",
+        "app/b/page.tsx",
+    );
+    assert_eq!(selected(&plan), ["e2e/default.spec.ts"], "{plan}");
+}
+
+#[test]
+fn unknown_conditional_storage_path_warns() {
+    let plan = plan_for("playwright-fallthrough", "dynamic.yml", "app/b/page.tsx");
+    assert!(
+        plan["warnings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|warning| warning["message"]
+                .as_str()
+                .unwrap()
+                .contains("storageState")),
+        "{plan}"
+    );
+}

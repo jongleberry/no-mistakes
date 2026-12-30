@@ -3,7 +3,7 @@ use no_mistakes_invocation::RepoPath;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::Path;
 
-pub fn scope_findings(opts: &Options, config_file: &str) -> Vec<RuleFinding> {
+pub fn scope_findings(root: &Path, opts: &Options, config_file: &str) -> Vec<RuleFinding> {
     opts.scopes
         .iter()
         .filter_map(|scope| {
@@ -19,8 +19,22 @@ pub fn scope_findings(opts: &Options, config_file: &str) -> Vec<RuleFinding> {
                     target: Some(String::new()),
                 });
             }
-            if RepoPath::parse(scope.trim_start_matches('/')).is_ok() {
-                return None;
+            if let Ok(path) = RepoPath::parse(scope.trim_start_matches('/')) {
+                // Configured paths can be empty or excluded from the source inventory.
+                if !matches!(root.join(path.as_str()).try_exists(), Ok(false)) {
+                    return None;
+                }
+                let display = path.as_str();
+                return Some(RuleFinding {
+                    causes: Vec::new(),
+                    uncovered_lines: Vec::new(),
+                    rule: RULE_ID.to_string(),
+                    file: config_file.to_string(),
+                    line: 1,
+                    message: format!("{display}: configured scope does not exist. Correct the path or remove it from scopes."),
+                    import: None,
+                    target: Some(display.to_string()),
+                });
             }
             let display = RepoPath::slash_os_display(Path::new(scope));
             Some(RuleFinding {

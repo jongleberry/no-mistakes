@@ -92,6 +92,7 @@ impl<'s, 'a> Flow<'s, 'a> {
         let nodes = self.semantic.nodes();
         // The property of an object literal that holds the value.
         let mut property = None;
+        let mut passed_to_call = false;
         loop {
             if let Some(place) = self.places.get(nodes.kind(node).span()) {
                 return Uses::of(place);
@@ -100,12 +101,20 @@ impl<'s, 'a> Flow<'s, 'a> {
             (node, property) = match Taker::of(self.semantic, node) {
                 Taker::Variable(symbol) => return self.symbol_uses(symbol, property.as_deref()),
                 Taker::Symbol(symbol) => return self.symbol_uses(symbol, None),
+                // Testing a call result says nothing about where its argument went.
+                Taker::Test if passed_to_call => return Uses::other(),
                 Taker::Test => return Uses::default(),
                 Taker::Unknown => return Uses::other(),
                 Taker::Function(function) => (function, None),
                 Taker::Property(name) => (parent, name),
                 Taker::Wrapper => (parent, property),
-                Taker::Expression => (parent, None),
+                Taker::Expression => {
+                    passed_to_call |= matches!(
+                        nodes.kind(parent),
+                        AstKind::CallExpression(_) | AstKind::NewExpression(_)
+                    );
+                    (parent, None)
+                }
             };
         }
     }

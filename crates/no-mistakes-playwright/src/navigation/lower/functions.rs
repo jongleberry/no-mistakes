@@ -17,14 +17,14 @@ impl<'a> Lowerer<'_> {
                 let itself = lowerer.push(Expr::Function(lowerer.context.function));
                 lowerer.declare(lowerer.context.scope, name.name.as_str(), Some(itself));
             }
-            lowerer.visit_statements(&body.statements);
+            lowerer.function_body(body);
         });
         Some(self.push(Expr::Function(id)))
     }
 
     pub(super) fn arrow(&mut self, arrow: &ArrowFunctionExpression<'a>) -> ExprId {
         let id = self.function_with(&arrow.params, false, |lowerer| match &arrow.body {
-            ArrowFunctionBody::FunctionBody(body) => lowerer.visit_statements(&body.statements),
+            ArrowFunctionBody::FunctionBody(body) => lowerer.function_body(body),
             body => {
                 let value = lowerer.expression(body.to_expression());
                 let function = lowerer.context.function;
@@ -32,6 +32,27 @@ impl<'a> Lowerer<'_> {
             }
         });
         self.push(Expr::Function(id))
+    }
+
+    fn function_body(&mut self, body: &oxc_ast::ast::FunctionBody<'a>) {
+        use oxc_ast::ast::Statement;
+        let start = self.file.returns.len();
+        self.visit_statements(&body.statements);
+        let function = self.context.function;
+        // A conditional return may leave the caller's default argument in play.
+        if self.file.returns[start..]
+            .iter()
+            .any(|(id, _)| *id == function)
+            && !body.statements.iter().any(|s| {
+                matches!(
+                    s,
+                    Statement::ReturnStatement(_) | Statement::ThrowStatement(_)
+                )
+            })
+        {
+            let value = self.push(Expr::Undefined);
+            self.file.returns.push((function, value));
+        }
     }
 
     fn function_with(

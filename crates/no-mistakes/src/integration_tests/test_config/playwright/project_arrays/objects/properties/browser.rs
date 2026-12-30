@@ -155,9 +155,7 @@ pub(super) fn merge_use(options: &mut Options, value: &Expression<'_>, ctx: &Ctx
     let state = read("storageState");
     options.storage_state.set(state.clone());
     if state.is_unknown() {
-        if let Some(object) = object {
-            storage::retain_written(options, object, ctx, bindings.as_ref());
-        }
+        storage::retain_written(options, value, ctx, bindings.as_ref());
     }
     options.browser_use = Some((read("baseURL"), read("testIdAttribute")));
 }

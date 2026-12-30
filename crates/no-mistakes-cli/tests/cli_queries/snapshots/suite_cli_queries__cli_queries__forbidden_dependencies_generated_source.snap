@@ -1,5 +1,5 @@
 ---
-source: crates/no-mistakes-cli/tests/cli_generated_sources.rs
+source: crates/no-mistakes-cli/tests/cli_queries/generated_sources.rs
 expression: "serde_json::to_string_pretty(&json(&output)).unwrap()"
 ---
 {

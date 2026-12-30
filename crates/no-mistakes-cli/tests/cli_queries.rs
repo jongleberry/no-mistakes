@@ -497,4 +497,4 @@ fn retained_exports_count_only_other_files() {
         assert_eq!(row["importerCount"], count);
     }
 }
-include!("cli_generated_sources.rs");
+include!("cli_queries/generated_sources.rs");

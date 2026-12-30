@@ -33,6 +33,29 @@ fn assert_rejected(config: &str, extra: &[&str], line: usize, detail: &str) {
 }
 
 #[test]
+fn unknown_option_error_lists_shared_fields() {
+    let out = check("shared-option-typo.yml", &[]);
+    let stderr = String::from_utf8(out.stderr).unwrap();
+    assert_eq!(out.status.code(), Some(2), "{stderr}");
+    assert!(out.stdout.is_empty(), "printed a partial report");
+    assert!(stderr.contains("shared-option-typo.yml:6:"), "{stderr}");
+    assert!(stderr.contains("shared-option-typo.yml:10:"), "{stderr}");
+    assert!(
+        stderr.contains(
+            "invalid options for rule `playwright-coverage` at options.unanalyzible: unknown field `unanalyzible`, expected `effort` or `unanalyzable`"
+        ),
+        "{stderr}"
+    );
+    assert!(
+        stderr.contains(
+            "invalid options for rule `complexity` at options.unanalyzible: unknown field `unanalyzible`, expected one of `max`, `fileMax`, `thresholds`, `baselineFile`, `exceptions`, `countOptionalChaining`, `effort`, `unanalyzable`"
+        ),
+        "{stderr}"
+    );
+    assert!(!stderr.contains("there are no fields"), "{stderr}");
+}
+
+#[test]
 fn nested_kind_typo_names_the_unknown_key() {
     fn check_variants(rule: &str, line: usize, path: &str, files: &[&str]) {
         let detail = format!(

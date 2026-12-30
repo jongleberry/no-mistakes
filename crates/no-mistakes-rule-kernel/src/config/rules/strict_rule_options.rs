@@ -5,6 +5,8 @@ use serde::de::{Deserializer, Visitor};
 use serde_yaml::Value;
 use std::cell::RefCell;
 
+mod expected_fields;
+
 #[doc(hidden)]
 pub fn invalid_option(
     rule: &RuleDef,
@@ -147,7 +149,7 @@ impl<'de> Deserializer<'de> for WithKnownFields<'_> {
                         ));
                 if !known {
                     *self.unknown.borrow_mut() = Some(key.to_string());
-                    return Err(serde::de::Error::unknown_field(key, fields));
+                    return Err(expected_fields::unknown_field(key, fields));
                 }
             }
         }

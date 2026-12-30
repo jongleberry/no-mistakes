@@ -42,6 +42,7 @@ pub(super) fn parse_swift_file_with_sources(
         ..Default::default()
     };
     let tree = parse_tree(&source);
+    file.has_parse_error = tree.root_node().has_error();
     http::collect(&tree, &source, &mut file);
     if include_invocations {
         file.invocations =

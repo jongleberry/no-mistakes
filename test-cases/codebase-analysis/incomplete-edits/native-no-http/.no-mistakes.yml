@@ -1,0 +1,15 @@
+version: 2
+projects:
+  api:
+    type: server
+    root: api
+    routes:
+      - routes/**/*.ts
+tests:
+  swift:
+    packages: [swift]
+  dotnet:
+    projects:
+      catalog-tests:
+        project: dotnet/Catalog.Tests.csproj
+        test: true

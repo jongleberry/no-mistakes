@@ -88,6 +88,7 @@ impl SwiftTestMethod {
 
 #[derive(Debug, Clone, Default)]
 pub struct SwiftFileFacts {
+    pub has_parse_error: bool,
     pub path: PathBuf,
     pub target: Option<String>,
     pub is_support: bool,

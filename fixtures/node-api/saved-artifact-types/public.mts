@@ -79,6 +79,36 @@ const compactPlan = {
   messages: { "unknown-changed-file": "Unknown changed file {file}" },
 } satisfies SnakeCaseSavedTestPlan;
 
+const cliCompactPlan = {
+  changed_files: ["dynamic.test.mjs"],
+  selected_tests: [],
+  warnings: [
+    { type: "dynamic-resource-path", line: 5, file: "dynamic.test.mjs" },
+    { type: "dynamic-resource-path", line: 9, file: "dynamic.test.mjs" },
+  ],
+  fallback_triggered: true,
+  fallback_reason: "Run the full suite. Selected 1 of 1 test, exceeding the threshold of 50%.",
+  inventory: {
+    scope: "repository",
+    total_files: 2,
+    skipped_files: 0,
+    sources: {
+      repository: 2,
+      projects: 0,
+      runner_tests: 0,
+      runner_setups: 0,
+      framework_scope: 0,
+      imports: 0,
+      explicit_inputs: 0,
+    },
+  },
+  compactVersion: 1,
+  messages: {
+    "dynamic-resource-path":
+      "Dynamic filesystem resource path in `{file}` at line {line} cannot be resolved statically; use a literal path or configure a test target trigger.",
+  },
+} satisfies SnakeCaseSavedTestPlan;
+
 const provenance = {
   checkout_revision: "0123456789abcdef0123456789abcdef01234567",
   source_digest: "a".repeat(64),
@@ -119,6 +149,8 @@ export const whyOptions = {
 } satisfies TestsWhyOptions;
 
 export const compactDocument = { planJson: compactPlan } satisfies TestsPlanDocumentOptions;
+
+export const cliCompactDocument = { planJson: cliCompactPlan } satisfies TestsPlanDocumentOptions;
 
 export const auditOptions = {
   planJson: auditPlan,

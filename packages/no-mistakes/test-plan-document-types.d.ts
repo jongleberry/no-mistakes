@@ -1,4 +1,4 @@
-import type { CompactTestPlan } from "./compact-json-types";
+import type { CompactJsonVersion, CompactTestPlan } from "./compact-json-types";
 import type { SerdeSnakeCase } from "./serde-snake-case-types";
 import type { ImpactEdgeDetail, TestPlan } from "./test-types";
 
@@ -37,8 +37,11 @@ export type SavedTestPlan =
   | (Omit<TestPlan, "changedFiles"> & { changedFiles?: string[] })
   | SavedCompactTestPlan;
 
-/** CLI-written snake_case form of a current, legacy, or compact saved plan. */
-export type SnakeCaseSavedTestPlan = SerdeSnakeCase<SavedTestPlan>;
+/** CLI-written snake_case form of a current, legacy, or compact saved plan. The CLI compact wire form keeps `compactVersion` camelCase beside snake_case plan fields. */
+export type SnakeCaseSavedTestPlan =
+  | SerdeSnakeCase<Omit<TestPlan, "changedFiles"> & { changedFiles?: string[] }>
+  | (Omit<SerdeSnakeCase<SavedCompactTestPlan>, "compact_version"> &
+      ({ compactVersion: CompactJsonVersion } | { compact_version: CompactJsonVersion }));
 
 export type TestsPlanDocumentOptions = SavedPlanInput;
 

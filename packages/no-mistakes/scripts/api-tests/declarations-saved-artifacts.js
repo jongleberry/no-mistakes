@@ -11,7 +11,9 @@ const {
 test("saved artifact declarations expose CLI snake_case input forms", () => {
   const planTypes = readFileSync(join(packageRoot, "test-plan-document-types.d.ts"), "utf8");
   const auditTypes = readFileSync(join(packageRoot, "test-audit-types.d.ts"), "utf8");
-  assert.match(planTypes, /export type SnakeCaseSavedTestPlan = SerdeSnakeCase<SavedTestPlan>;/);
+  assert.match(planTypes, /export type SnakeCaseSavedTestPlan =/);
+  assert.match(planTypes, /compactVersion: CompactJsonVersion/);
+  assert.match(planTypes, /compact_version: CompactJsonVersion/);
   assert.match(planTypes, /planJson\?: SavedTestPlan \| SnakeCaseSavedTestPlan \| string \}/);
   assert.match(auditTypes, /export type TestAuditEmbeddedPlan =/);
   assert.match(auditTypes, /export type SnakeCaseTestAuditPlanArtifact =/);

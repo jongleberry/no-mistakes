@@ -239,6 +239,7 @@ fn controller_routes_keep_methods_mounts_and_http_test_impact() {
             ("POST", "/shop/bins"),
             ("GET", "/shop/bins"),
             ("HEAD", "/shop/bins"),
+            ("*", "/shop/unknown"),
             ("GET", "/clinic/vets.json"),
             ("GET", "/api/store/bins"),
             ("GET", "/{locale}/store/bins"),
@@ -280,5 +281,100 @@ fn controller_routes_keep_methods_mounts_and_http_test_impact() {
         let test = &plan["selected_tests"][0];
         assert_eq!(test["test_file"], client);
         assert_eq!(test["reasons"][0]["via"], serde_json::json!(["http"]));
+    }
+}
+
+#[test]
+fn controller_recovery_selects_each_matching_client() {
+    let root = lang_fixture("controller-recovery");
+    let query = |args: &[&str]| {
+        let output = run(&[
+            args,
+            &["--root", root.to_str().unwrap(), "--format", "json"],
+        ]
+        .concat());
+        let stderr = String::from_utf8(output.stderr).unwrap();
+        assert!(output.status.success(), "{stderr}");
+        if args.first() == Some(&"server") {
+            for expected in [
+                "Spring mapping path",
+                "Spring mapping method",
+                "Symfony route methods",
+                "Symfony route path",
+            ] {
+                assert!(stderr.contains(expected), "{stderr}");
+            }
+        }
+        serde_json::from_slice::<serde_json::Value>(&output.stdout).unwrap()
+    };
+    let report = query(&["server", "routes"]);
+    let routes = report
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| (r["method"].as_str().unwrap(), r["route"].as_str().unwrap()))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        routes,
+        [
+            ("GET", r"/re/{id:\d+}"),
+            ("*", "/write"),
+            ("GET", r"/visits/{id:\d+}"),
+            ("*", "/save"),
+            ("*", "/inline/{id}"),
+            ("*", "/pages"),
+            ("*", "/pages/{page}"),
+            ("GET", "/method-const"),
+            ("*", "/unknown-method"),
+            ("GET", "/shop/status"),
+            ("GET", "/store/status"),
+            ("GET", "/kept"),
+        ]
+    );
+    let edges = query(&["server", "edges"]);
+    for (controller, clients) in [
+        ("java/Numbers.java", vec!["Read", "Write"]),
+        ("kotlin/Visits.kt", vec!["Read", "Write"]),
+        ("php/src/Methods.php", vec!["Const", "Unknown"]),
+        ("php/src/Inline.php", vec!["Default", "Inline", "Page"]),
+        ("php/src/Store.php", vec!["StoreStatus"]),
+        ("php/src/Shop.php", vec!["ShopStatus"]),
+        ("php/src/Unknown.php", vec!["Local"]),
+    ] {
+        assert!(edges
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|edge| edge["from"] == controller));
+        let framework = controller.split('/').next().unwrap();
+        let deps = query(&["dependents", controller, "--relationship", "http"]);
+        let plan = query(&["tests", "plan", framework, "--changed-file", controller]);
+        assert_eq!(plan["fallback_triggered"], false, "{plan}");
+        let filenames = |rows: &serde_json::Value, key: &str| {
+            let mut names = rows
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|item| {
+                    let path = item[key].as_str().unwrap();
+                    std::path::Path::new(path)
+                        .file_stem()
+                        .unwrap()
+                        .to_str()
+                        .unwrap()
+                        .strip_suffix("Test")
+                        .unwrap()
+                        .to_owned()
+                })
+                .collect::<Vec<_>>();
+            names.sort();
+            names
+        };
+        assert_eq!(filenames(&deps["files"], "path"), clients, "{controller}");
+        assert_eq!(
+            filenames(&plan["selected_tests"], "test_file"),
+            clients,
+            "{controller}"
+        );
     }
 }

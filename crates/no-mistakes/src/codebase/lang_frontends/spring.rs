@@ -15,6 +15,9 @@ fn visit(node: Node<'_>, source: &str, file: &mut LangFileFacts) {
     };
     if let Some(mapping) = mapping(node, source, file) {
         prefix = mapping;
+        if prefix.paths.is_empty() {
+            prefix.paths.push(String::new());
+        }
     }
     for child in children(node) {
         match child.kind() {
@@ -38,7 +41,7 @@ fn visit(node: Node<'_>, source: &str, file: &mut LangFileFacts) {
                             }
                         }
                         "class_declaration" | "interface_declaration" | "object_declaration" => {
-                            visit(member, source, file)
+                            visit(member, source, file);
                         }
                         _ => {}
                     }
@@ -79,7 +82,7 @@ fn mapping(node: Node<'_>, source: &str, file: &mut LangFileFacts) -> Option<Map
         match raw {
             Some("Request") => {}
             Some(verb @ ("Get" | "Post" | "Put" | "Patch" | "Delete")) => {
-                result.methods.push(verb.to_ascii_uppercase())
+                result.methods.push(verb.to_ascii_uppercase());
             }
             _ => continue,
         }
@@ -110,10 +113,12 @@ fn mapping(node: Node<'_>, source: &str, file: &mut LangFileFacts) -> Option<Map
                 let text = &source[v.byte_range()];
                 if paths
                     && v.kind() == "string_literal"
-                    && !text.contains(['$', '\\'])
+                    && !text.contains('$')
                     && !text.starts_with("\"\"\"")
                 {
-                    result.paths.push(text.trim_matches('"').into());
+                    result
+                        .paths
+                        .push(text.trim_matches('"').replace(r"\\", r"\"));
                 } else if !paths {
                     let method = text
                         .strip_prefix("RequestMethod.")
@@ -132,10 +137,9 @@ fn mapping(node: Node<'_>, source: &str, file: &mut LangFileFacts) -> Option<Map
                     }
                     file.route_diagnostics.push((
                         result.line,
-                        "Spring mapping method is not a literal RequestMethod".into(),
+                        "Spring mapping method is unresolved. Matching all HTTP methods.".into(),
                     ));
-                    result.paths.clear();
-                    return Some(result);
+                    result.methods.push("*".into());
                 } else {
                     file.route_diagnostics
                         .push((result.line, "Spring mapping path is not a literal".into()));
@@ -170,8 +174,10 @@ fn detached_prefix(node: Node<'_>, source: &str, file: &mut LangFileFacts) -> Op
             };
             let literal = children(value).next()?;
             let raw = &source[literal.byte_range()];
-            if literal.kind() == "string_literal" && !raw.contains(['$', '\\']) {
-                prefix.paths.push(raw.trim_matches('"').into());
+            if literal.kind() == "string_literal" && !raw.contains('$') {
+                prefix
+                    .paths
+                    .push(raw.trim_matches('"').replace(r"\\", r"\"));
             } else {
                 file.route_diagnostics
                     .push((line, "Spring mapping path is not a literal".into()));

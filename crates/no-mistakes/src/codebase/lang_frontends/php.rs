@@ -37,7 +37,7 @@ pub(crate) fn collect_php_facts(
             let loads = if symfony {
                 routes::collect(&mut file, source, &roots, sources)
             } else {
-                vec![]
+                Default::default()
             };
             (file, loads)
         });

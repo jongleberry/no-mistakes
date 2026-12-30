@@ -88,7 +88,7 @@ class ItemController {
         .unwrap();
     let tree = parser.parse(source, None).unwrap();
     let mut file = LangFileFacts::default();
-    super::super::routes::attributes(tree.root_node(), source, &mut file);
+    super::super::routes::attributes(tree.root_node(), source, &mut file, &mut Default::default());
     assert_eq!(
         file.routes
             .iter()

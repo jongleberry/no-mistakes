@@ -1398,7 +1398,11 @@ framework from files, and do not enable both extractors from a missing value.
 
 Symfony combines class and method attributes with literal directory import
 prefixes from YAML and PHP route configuration. Each known import contributes
-its own public path. A class route alone can target a controller that defines `__invoke`.
+its own public path. A standalone class route requires `__invoke`. Trait routes
+inherit the consuming class prefix. Symfony recognizes `Request::METHOD_*`,
+preserves parameters with inline requirements and includes the short path
+when a trailing parameter has a default. Unknown verbs match all methods and
+unknown prefixes keep local paths, with warnings in both cases.
 
 | Feature          | TS/JS reference     | PHP equivalent                                                                                                                          |
 | ---------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1488,7 +1492,10 @@ Spring combines a class `@RequestMapping("/api")` prefix with method
 join the class prefix. A bare method mapping inherits a literal class path.
 Literal path and method arrays produce one registration per combination.
 Media types, parameters and headers do not affect these edges. An unreadable
-path or verb produces a warning. Same-file controller methods do not emit
+path or verb produces a warning. An unreadable class prefix preserves the
+method path, and an unreadable verb matches every method. Java and Kotlin
+retain escaped regular expressions in path variables.
+Same-file controller methods do not emit
 `RouteRef` (self-edges are skipped) but still appear in `server routes`.
 
 | Feature          | TS/JS reference     | Java equivalent                                                                                             |

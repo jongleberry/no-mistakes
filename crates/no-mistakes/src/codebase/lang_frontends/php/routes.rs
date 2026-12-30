@@ -2,7 +2,16 @@ use super::super::http_routes::{children, Mapping};
 use super::LangFileFacts;
 use tree_sitter::Node;
 mod loaders;
-pub(super) use loaders::{collect, link};
+mod traits;
+pub(super) use loaders::collect;
+pub(super) fn link(
+    facts: &mut super::LangFactMap,
+    details: Vec<(Vec<loaders::Load>, traits::Contributions)>,
+) {
+    let (loads, uses) = details.into_iter().unzip();
+    traits::link(facts, uses);
+    loaders::link(facts, loads);
+}
 
 fn literal<'s>(node: Node<'_>, source: &'s str) -> Option<&'s str> {
     let raw = &source[node.byte_range()];
@@ -15,20 +24,29 @@ fn literal<'s>(node: Node<'_>, source: &'s str) -> Option<&'s str> {
     raw.get(1..raw.len() - 1)
 }
 
-pub(super) fn attributes(root: Node<'_>, source: &str, file: &mut LangFileFacts) {
+pub(super) fn attributes(
+    root: Node<'_>,
+    source: &str,
+    file: &mut LangFileFacts,
+    traits: &mut traits::Contributions,
+) {
     for class in children(root) {
         if class.kind() == "namespace_definition" {
             if let Some(body) = class.child_by_field_name("body") {
-                attributes(body, source, file);
+                attributes(body, source, file, traits);
             }
         }
-        if class.kind() != "class_declaration" {
+        if !matches!(class.kind(), "class_declaration" | "trait_declaration") {
             continue;
         }
         let Some(body) = class.child_by_field_name("body") else {
             continue;
         };
         let prefixes = mappings(class, source, file);
+        traits.record(class, body, source, file, &prefixes);
+        if class.kind() == "trait_declaration" {
+            continue;
+        }
         let empty = Mapping {
             paths: vec![String::new()],
             ..Default::default()
@@ -77,10 +95,12 @@ fn mappings(node: Node<'_>, source: &str, file: &mut LangFileFacts) -> Vec<Mappi
             ..Default::default()
         };
         if let Some(args) = attr.child_by_field_name("parameters") {
-            if parse(args, source, &mut route).is_none() {
+            if parse(args, source, &mut route, file).is_none() {
                 file.route_diagnostics
-                    .push((line, "Symfony route path or methods are not literal".into()));
-                route.paths.clear();
+                    .push((line, "Symfony route path is unresolved".into()));
+                if node.kind() == "class_declaration" {
+                    route.paths.push(String::new());
+                }
             }
         }
         result.push(route);
@@ -88,34 +108,87 @@ fn mappings(node: Node<'_>, source: &str, file: &mut LangFileFacts) -> Vec<Mappi
     result
 }
 
-fn parse(args: Node<'_>, source: &str, route: &mut Mapping) -> Option<()> {
-    let mut path = "";
+fn parse(
+    args: Node<'_>,
+    source: &str,
+    route: &mut Mapping,
+    file: &mut LangFileFacts,
+) -> Option<()> {
+    let mut path = Some(String::new());
     for (index, arg) in children(args).enumerate() {
         let key = arg
             .child_by_field_name("name")
             .map(|n| &source[n.byte_range()]);
         let val = children(arg).last()?;
         match (key, index) {
-            (Some("path"), _) | (None, 0) => path = literal(val, source)?,
+            (Some("path"), _) | (None, 0) => path = path_literal(val, source),
             (Some("methods"), _) | (None, 6) => {
-                if val.kind() == "array_creation_expression" {
-                    for item in children(val) {
-                        route
-                            .methods
-                            .push(literal(children(item).last()?, source)?.to_ascii_uppercase());
-                    }
-                } else {
-                    route
-                        .methods
-                        .push(literal(val, source)?.to_ascii_uppercase());
-                }
+                route.methods = methods(val, source).unwrap_or_else(|| {
+                    file.route_diagnostics.push((
+                        route.line,
+                        "Symfony route methods are unresolved. Matching all HTTP methods.".into(),
+                    ));
+                    vec!["*".into()]
+                });
             }
             _ => {}
         }
     }
-    // Symfony removes the controller argument binding from {slug:post}.
-    static BINDING: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
-    let re = BINDING.get_or_init(|| regex::Regex::new(r"\{(\w+):\w+\}").expect("route binding"));
-    route.paths.push(re.replace_all(path, "{$1}").into_owned());
+    // A trailing default accepts both the complete and shortened URL.
+    // Materialize both before the reporter treats '?' as a query delimiter.
+    let path = path?;
+    let mut current = path.as_str();
+    loop {
+        route.paths.push(current.replace("?}", "}"));
+        let Some((base, segment)) = current.rsplit_once('/') else {
+            break;
+        };
+        if !segment.starts_with('{') || !segment.ends_with("?}") {
+            break;
+        }
+        current = base;
+    }
     Some(())
+}
+
+fn methods(val: Node<'_>, source: &str) -> Option<Vec<String>> {
+    let verb = |v: Node<'_>| {
+        if let Some(name) = literal(v, source) {
+            return Some(name.to_ascii_uppercase());
+        }
+        let raw = source[v.byte_range()].rsplit('\\').next()?;
+        let name = raw.strip_prefix("Request::METHOD_")?;
+        matches!(
+            name,
+            "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "OPTIONS" | "HEAD" | "TRACE" | "CONNECT"
+        )
+        .then(|| name.to_owned())
+    };
+    if val.kind() == "array_creation_expression" {
+        children(val)
+            .map(|item| verb(children(item).last()?))
+            .collect()
+    } else {
+        Some(vec![verb(val)?])
+    }
+}
+
+fn path_literal(node: Node<'_>, source: &str) -> Option<String> {
+    let raw = &source[node.byte_range()];
+    let path = match node.kind() {
+        // PHP single quotes preserve every other backslash, including regex escapes.
+        "string" => raw
+            .strip_prefix('\'')?
+            .strip_suffix('\'')?
+            .replace(r"\'", "'")
+            .replace(r"\\", r"\"),
+        "encapsed_string" if !raw.contains('$') => serde_json::from_str(raw).ok()?,
+        _ => return None,
+    };
+    static PARAM: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+    let re = PARAM.get_or_init(|| {
+        regex::Regex::new(r"\{(\w+)(?::\w+)?(?:<[^>]*>)?(?:(\?)[^}]*)?\}")
+            .expect("Symfony route parameter")
+    });
+    Some(re.replace_all(&path, "{$1$2}").into_owned())
 }

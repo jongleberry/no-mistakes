@@ -5,9 +5,18 @@ It makes the exposed endpoint surface available for review.
 
 Spring and Symfony routes include the class prefix and declared HTTP methods.
 For example, a Spring `@RequestMapping(path = "/bins", method = RequestMethod.POST)`
-under `/shop` contributes `POST /shop/bins`. Unreadable Spring paths or methods
-produce a warning. Symfony keeps each known import path. When a loader prefix
-is uncertain, the controller route remains visible with a warning.
+under `/shop` contributes `POST /shop/bins`. Both frameworks warn when a class
+prefix or HTTP method is unreadable. A missing prefix leaves the method path
+visible. An unknown verb leaves the path visible with `*` so HTTP clients
+still count toward test selection.
+
+Symfony keeps each known import path and warns about uncertain loader
+prefixes. A class prefix alone no longer appears as a separate wildcard route
+unless the class handles the request through `__invoke`. A trait method
+contributes a route under each consuming controller. Symfony's
+`/inline/{id<\d+>}` appears as `/inline/{id}`, while `/pages/{page<\d+>?1}`
+contributes both `/pages` and `/pages/{page}`. These path patterns track
+possible callers without executing the regular expressions.
 
 Express mounts keep their prefix when the router comes from a destructured
 awaited import. For example, `const { default: child } = await import("./items")`

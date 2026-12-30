@@ -19,23 +19,24 @@ pub(in crate::codebase::lang_frontends::php) fn collect(
     source: &str,
     roots: &[PathBuf],
     sources: &SourceStore,
-) -> Vec<Load> {
+) -> (Vec<Load>, super::traits::Contributions) {
     let path = file.path.clone();
     let Some(root) = roots
         .iter()
         .filter(|r| path.starts_with(r))
         .max_by_key(|r| r.components().count())
     else {
-        return vec![];
+        return Default::default();
     };
     let rel = path.strip_prefix(root).expect("app root");
     let config =
         rel.starts_with("config/routes") || rel.with_extension("") == Path::new("config/routes");
     let mut loads = vec![];
+    let mut traits = Default::default();
     let dir = path.parent().unwrap_or(root);
     if path.extension().is_some_and(|e| e == "php") {
         if let Some(tree) = sources.existing_queue_tree(&path) {
-            attributes(tree.root_node(), source, file);
+            attributes(tree.root_node(), source, file, &mut traits);
             if config {
                 php(tree.root_node(), source, root, dir, &mut loads);
             }
@@ -45,7 +46,7 @@ pub(in crate::codebase::lang_frontends::php) fn collect(
             yaml(&data, root, dir, &mut loads);
         }
     }
-    loads
+    (loads, traits)
 }
 
 fn yaml(data: &Value, root: &Path, dir: &Path, loads: &mut Vec<Load>) {
@@ -187,5 +188,5 @@ pub(in crate::codebase::lang_frontends::php) fn link(
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-#[path = "loader_tests.rs"]
+#[path = "loaders_tests.rs"]
 mod tests;

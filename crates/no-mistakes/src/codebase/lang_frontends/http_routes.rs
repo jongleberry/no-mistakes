@@ -26,7 +26,7 @@ pub(super) fn children(n: Node<'_>) -> impl Iterator<Item = Node<'_>> {
         .filter(|c| !c.is_extra())
 }
 
-#[derive(Default)]
+#[derive(Default, Clone)]
 pub(super) struct Mapping {
     pub paths: Vec<String>,
     pub methods: Vec<String>,
@@ -37,7 +37,8 @@ impl Mapping {
     pub fn emit(&self, prefix: &Self, handler: &str, file: &mut LangFileFacts) {
         let mut methods = prefix.methods.clone();
         methods.extend(self.methods.iter().cloned());
-        if methods.is_empty() {
+        if methods.is_empty() || methods.iter().any(|m| m == "*") {
+            methods.clear();
             methods.push("*".into());
         }
         for base in &prefix.paths {

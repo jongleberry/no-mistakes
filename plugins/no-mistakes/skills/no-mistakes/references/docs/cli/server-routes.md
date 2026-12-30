@@ -13,6 +13,11 @@ For Symfony, set `tests.php.framework: symfony` and include the controller and
 its `config/routes` files under the same app. Use literal directory imports and
 prefixes in YAML or PHP. Repeated imports retain every known path. A warning
 about a missing prefix means the local route may need an additional mount.
+Use Symfony method strings or `Request::METHOD_*` constants. Trait routes
+inherit the consuming class prefix. Check both URL lengths for trailing
+parameters with defaults. For both frameworks an unresolved verb warns and
+matches all methods (`*`), and an unresolved class prefix warns and retains
+the method path.
 
 FastAPI `APIRouter` and `include_router`, Gin and Echo group helpers, Actix
 scopes, Axum nesting and Rocket `mount` calls contribute one row per known

@@ -63,7 +63,10 @@ fn runner_discovery_follows_links_only_where_each_tool_does() {
                 &["tests", "plan", runner, "--full-suite-threshold", "off"],
                 &["--changed-file", changed],
             );
-            assert_eq!(plan["fallback_triggered"], false, "{case} {changed}: {plan}");
+            assert_eq!(
+                plan["fallback_triggered"], false,
+                "{case} {changed}: {plan}"
+            );
             assert_eq!(selected_files(&plan), expected, "{case} {changed}: {plan}");
             let args = plan["selected_tests"][0]["targets"][0]["runner_args"]
                 .as_array()
@@ -72,6 +75,16 @@ fn runner_discovery_follows_links_only_where_each_tool_does() {
                 args.iter().any(|arg| arg.as_str() == Some(expected_arg)),
                 "{case} {changed}: expected runner arg {expected_arg} in {args:?}"
             );
+            if *changed == link_name {
+                let via = plan["selected_tests"][0]["reasons"][0]["via"]
+                    .as_array()
+                    .unwrap();
+                assert!(
+                    via.iter().any(|v| v.as_str() == Some("resource"))
+                        && via.iter().all(|v| v.as_str() != Some("vitest-setup")),
+                    "{case} {changed}: expected resource via without vitest-setup in {via:?}"
+                );
+            }
         }
     }
 }
@@ -79,7 +92,13 @@ fn runner_discovery_follows_links_only_where_each_tool_does() {
 #[test]
 fn nested_symlinks_inside_jest_roots_and_playwright_testdir_stay_skipped() {
     for (case, runner, link_target, link_path, changed) in [
-        ("jest-nested-skip", "jest", "real", "alias", "real/reader.test.js"),
+        (
+            "jest-nested-skip",
+            "jest",
+            "real",
+            "alias",
+            "real/reader.test.js",
+        ),
         (
             "playwright-nested-skip",
             "playwright",
@@ -134,7 +153,10 @@ fn workspace_globs_through_directory_links_select_importers() {
                 &["tests", "plan", "vitest", "--full-suite-threshold", "off"],
                 &["--changed-file", changed],
             );
-            assert_eq!(plan["fallback_triggered"], false, "{case} {changed}: {plan}");
+            assert_eq!(
+                plan["fallback_triggered"], false,
+                "{case} {changed}: {plan}"
+            );
             assert_eq!(
                 selected_files(&plan),
                 ["reader.test.ts"],
@@ -164,7 +186,10 @@ fn tsconfig_include_files_extends_and_references_track_directory_links() {
                 &["tests", "plan", "vitest", "--full-suite-threshold", "off"],
                 &["--changed-file", changed],
             );
-            assert_eq!(plan["fallback_triggered"], false, "{case} {changed}: {plan}");
+            assert_eq!(
+                plan["fallback_triggered"], false,
+                "{case} {changed}: {plan}"
+            );
             assert_eq!(
                 selected_files(&plan),
                 ["reader.test.ts"],

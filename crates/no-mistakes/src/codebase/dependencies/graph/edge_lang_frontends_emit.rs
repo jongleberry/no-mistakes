@@ -6,7 +6,9 @@ fn emit_lang_edges(
     interner: &PathInterner,
     correspondence: Option<&crate::codebase::lang_frontends::CorrespondenceFacts>,
 ) {
-    if ref_kind == EdgeKind::DartReference { return emit_dart_edges(facts, edges, interner); }
+    if ref_kind == EdgeKind::DartReference {
+        return emit_dart_edges(facts, edges, interner);
+    }
     if let Some(symbols) = correspondence {
         match ref_kind {
             EdgeKind::KotlinReference => {
@@ -28,15 +30,21 @@ fn emit_lang_edges(
         correspondence,
     };
     for (source, file) in facts.files.values().enumerate() {
-        let imports = if import_kind == EdgeKind::PhpUse { &file.path_modules } else { &file.imports };
+        let imports = if import_kind == EdgeKind::PhpUse {
+            &file.path_modules
+        } else {
+            &file.imports
+        };
         for import in imports {
             let modules = imported_modules(facts, file, import, import_kind).into_iter();
             for targets in modules.filter_map(|module| facts.files_by_module.get(module)) {
                 let scoped: std::collections::BTreeSet<_> = targets
                     .iter()
                     .filter(|target| {
-                        if import_kind == EdgeKind::PythonImport && targets.len() > 1
-                            && targets.contains(&target.with_extension("").join("__init__.py")) {
+                        if import_kind == EdgeKind::PythonImport
+                            && targets.len() > 1
+                            && targets.contains(&target.with_extension("").join("__init__.py"))
+                        {
                             return false;
                         }
                         (correspondence.is_some()
@@ -85,7 +93,11 @@ fn emit_go_package_edges(facts: &LangFactMap, edges: &mut Vec<Edge>, interner: &
             PackageLink::Tested => EdgeKind::GoImport,
             PackageLink::Used => EdgeKind::GoReference,
         };
-        edges.push((NodeId::file_in(interner, source), NodeId::file_in(interner, target), kind));
+        edges.push((
+            NodeId::file_in(interner, source),
+            NodeId::file_in(interner, target),
+            kind,
+        ));
     });
 }
 
@@ -122,63 +134,7 @@ fn emit_mod_edges(
     }
 }
 
-fn emit_package_edges(
-    facts: &LangFactMap,
-    kind: EdgeKind,
-    edges: &mut Vec<Edge>,
-    interner: &PathInterner,
-) {
-    for (pkg, files) in &facts.files_by_package {
-        let Some(root) = facts
-            .package_roots
-            .get(pkg)
-            .map(PathBuf::as_path)
-            .or_else(|| package_root_file(files))
-        else {
-            continue;
-        };
-        push_file_edges(edges, root, files, kind, interner);
-    }
-}
-
-fn emit_path_dep_package_edges(
-    facts: &LangFactMap,
-    kind: EdgeKind,
-    edges: &mut Vec<Edge>,
-    interner: &PathInterner,
-) {
-    for (from_pkg, to_pkg) in &facts.package_path_deps {
-        let Some(from_files) = facts.files_by_package.get(from_pkg) else {
-            continue;
-        };
-        let Some(from_root) = facts
-            .package_roots
-            .get(from_pkg)
-            .map(PathBuf::as_path)
-            .or_else(|| package_root_file(from_files))
-        else {
-            continue;
-        };
-        let Some(to_files) = facts.files_by_package.get(to_pkg) else {
-            continue;
-        };
-        push_file_edges(edges, from_root, to_files, kind, interner);
-    }
-}
-
-fn package_root_file(files: &std::collections::BTreeSet<PathBuf>) -> Option<&Path> {
-    let named = |want: &str| {
-        files
-            .iter()
-            .find(|path| path.file_name().and_then(|name| name.to_str()) == Some(want))
-    };
-    named("lib.rs")
-        .or_else(|| named("main.rs"))
-        .or_else(|| named("composer.json"))
-        .or_else(|| named("mod.rs"))
-        .or_else(|| files.iter().next())
-        .map(PathBuf::as_path)
-}
+include!("edge_lang_frontends_packages.rs");
 
 fn push_file_edges<'a>(
     edges: &mut Vec<Edge>,

@@ -91,7 +91,16 @@ fn collect_glob_selectors(
         let Some(rules) = glob_rules(inputs, importer, &patterns, glob.base.as_deref()) else {
             continue;
         };
-        for target in glob_matched_targets(input.graph_files, &rules, glob.exhaustive, importer) {
+        let (targets, linked_failed) =
+            glob_matched_targets(input.graph_files, &rules, glob.exhaustive, importer);
+        if linked_failed {
+            unknown.insert(glob.line, UNREAD_GLOB);
+            loads.unread.push(UnreadGlob {
+                importer: importer.to_path_buf(),
+                glob: failed_linked_glob(glob, name),
+            });
+        }
+        for target in targets {
             let file = FileNode::new(input.interner.intern_path(&target));
             let Some(runtime) = exported.runtime.get(&file) else {
                 continue;

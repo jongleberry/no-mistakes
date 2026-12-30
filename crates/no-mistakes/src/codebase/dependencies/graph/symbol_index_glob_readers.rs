@@ -49,7 +49,9 @@ fn insert_glob_readers(
         } else {
             EdgeKind::ConditionalDynamicImport
         };
-        for target in glob_matched_targets(inputs.graph_files, &rules, glob.exhaustive, importer) {
+        let (targets, _) =
+            glob_matched_targets(inputs.graph_files, &rules, glob.exhaustive, importer);
+        for target in targets {
             let reader = ModuleReader {
                 file: importer.clone(),
                 kind,

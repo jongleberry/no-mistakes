@@ -61,7 +61,8 @@ fn resolve_resource_path(root: &Path, consumer: &Path, path: &ResourcePath) -> P
 }
 
 fn normalize_glob_pattern(pattern: &str) -> String {
-    let mut normalized = no_mistakes_invocation::RepoPath::slash_portable_display(Path::new(pattern));
+    let mut normalized =
+        no_mistakes_invocation::RepoPath::slash_portable_display(Path::new(pattern));
     while let Some(stripped) = normalized.strip_prefix("./") {
         normalized = stripped.to_string();
     }
@@ -80,7 +81,9 @@ fn expand_resource_key(
 /// The range of byte-ordered `candidates` that holds every target of `key`.
 fn key_candidates<'a>(key: &ResourceResolutionKey, candidates: &'a [PathBuf]) -> &'a [PathBuf] {
     match key {
-        ResourceResolutionKey::HtmlBundle(path) | ResourceResolutionKey::Exact(path) => exact_candidate(path, candidates),
+        ResourceResolutionKey::HtmlBundle(path) | ResourceResolutionKey::Exact(path) => {
+            exact_candidate(path, candidates)
+        }
         // Each name is looked up on its own in `matching_targets`.
         ResourceResolutionKey::Emitted(_) => candidates,
         ResourceResolutionKey::Directory(directory) => paths_with_prefix(candidates, directory),
@@ -96,13 +99,16 @@ fn key_candidates<'a>(key: &ResourceResolutionKey, candidates: &'a [PathBuf]) ->
 /// leave both on disk, and a change to either counts.
 fn emitted_targets(path: &Path, candidates: &[PathBuf]) -> Vec<PathBuf> {
     let paths = emitted_module_paths(path);
-    let found = paths.iter().flat_map(|path| exact_candidate(path, candidates));
+    let found = paths
+        .iter()
+        .flat_map(|path| exact_candidate(path, candidates));
     found.cloned().collect()
 }
 
 fn exact_candidate<'a>(path: &Path, candidates: &'a [PathBuf]) -> &'a [PathBuf] {
-    let found = candidates
-        .binary_search_by(|candidate| crate::codebase::ts_source::cmp_os_str_paths(candidate, path));
+    let found = candidates.binary_search_by(|candidate| {
+        crate::codebase::ts_source::cmp_os_str_paths(candidate, path)
+    });
     found.map_or(&[], |index| &candidates[index..=index])
 }
 
@@ -117,9 +123,10 @@ fn literal_directory(pattern: &str) -> &str {
 fn matching_targets(key: &ResourceResolutionKey, all: &[PathBuf]) -> Option<Vec<PathBuf>> {
     let candidates = all.iter();
     let mut targets: Vec<_> = match key {
-        ResourceResolutionKey::HtmlBundle(path) | ResourceResolutionKey::Exact(path) => {
-            candidates.filter(|candidate| *candidate == path).cloned().collect()
-        }
+        ResourceResolutionKey::HtmlBundle(path) | ResourceResolutionKey::Exact(path) => candidates
+            .filter(|candidate| *candidate == path)
+            .cloned()
+            .collect(),
         ResourceResolutionKey::Emitted(paths) => paths
             .iter()
             .map(|path| emitted_targets(path, all))
@@ -136,38 +143,7 @@ fn matching_targets(key: &ResourceResolutionKey, all: &[PathBuf]) -> Option<Vec<
     Some(targets)
 }
 
-fn glob_targets(
-    candidates: &[PathBuf],
-    cwd: &Path,
-    pattern: &str,
-    links: Option<&LinkedInputs>,
-) -> Option<Vec<PathBuf>> {
-    let matcher = GlobBuilder::new(pattern).literal_separator(true).build().ok()?.compile_matcher();
-    let absolute = Path::new(pattern).is_absolute();
-    let aliases = links
-        .filter(|inputs| !inputs.directory_links.is_empty())
-        .map(|inputs| LinkedPatterns::new(inputs, if absolute { inputs.root.as_path() } else { cwd }, absolute, &[matcher.glob().regex().to_owned()]))
-        .transpose()
-        .ok()?;
-    let accepts = |candidate: &Path| {
-        let path = if absolute { Some(candidate) } else { candidate.strip_prefix(cwd).ok() };
-        path.is_some_and(|p| matcher.is_match(no_mistakes_invocation::RepoPath::slash_portable_display(p)))
-    };
-    let mut found = Vec::new();
-    let mut push = |slice: &[PathBuf]| found.extend(slice.iter().filter(|c| accepts(c)).cloned());
-    if let (Some(paths), Some(inputs)) = (&aliases, links) {
-        let key = ResourceResolutionKey::Glob { cwd: cwd.to_path_buf(), pattern: pattern.to_string() };
-        push(key_candidates(&key, candidates));
-        for (target_dir, prefix) in paths.prefixes() {
-            for candidate in paths_with_prefix(candidates, target_dir) {
-                let Some(alias) = candidate.strip_prefix(target_dir).ok().map(|r| prefix.join(r)).filter(|a| accepts(a)) else { continue; };
-                for node in inputs.project_targets(&alias) { found.extend(exact_candidate(&node, candidates).iter().cloned()); }
-            }
-        }
-        found.sort(); found.dedup();
-    } else { push(candidates); }
-    Some(found)
-}
+include!("edge_resource_glob.rs");
 
 /// Preserve the lexical path stored in the graph, but never permit a visible
 /// path that resolves through a symlink outside the analysis root to become a

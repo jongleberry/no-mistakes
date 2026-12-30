@@ -269,3 +269,94 @@ fn linked_ruby_require_with_dotted_name_probes_exact_file() {
         });
     assert!(!via_ruby, "{plain}");
 }
+
+#[test]
+fn linked_go_testdata_selects_package_tests() {
+    let dir = tempfile::tempdir().unwrap();
+    copy_dir_all(&fixture_dir("linked-target/go-testdata"), dir.path());
+    symlink("../shared/fixtures", dir.path().join("pkg/testdata")).unwrap();
+    let plan = report(
+        dir.path(),
+        &["tests", "plan", "go", "--full-suite-threshold", "off"],
+        &["--changed-file", "shared/fixtures/x.json"],
+    );
+    assert_eq!(
+        plan["changed_files"],
+        serde_json::json!(["shared/fixtures/x.json"]),
+        "{plan}"
+    );
+    assert_eq!(selected_names(&plan), vec!["pkg/a_test.go"], "{plan}");
+    let via_testdata = plan["selected_tests"][0]["reasons"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|r| r["via"] == serde_json::json!(["go-testdata"]));
+    assert!(via_testdata, "{plan}");
+}
+
+#[test]
+fn linked_python_cross_package_import_and_patch() {
+    let dir = tempfile::tempdir().unwrap();
+    copy_dir_all(&fixture_dir("linked-target/python-cross-pkg"), dir.path());
+    symlink(
+        "../../../shared",
+        dir.path().join("pkg_b/src/shared_lib/alias"),
+    )
+    .unwrap();
+    let plan = report(
+        dir.path(),
+        &["tests", "plan", "python", "--full-suite-threshold", "off"],
+        &["--changed-file", "shared/price.py"],
+    );
+    assert_eq!(plan["fallback_triggered"], false, "{plan}");
+    assert_eq!(selected_names(&plan), vec!["pkg_a/test_a.py"], "{plan}");
+}
+
+#[test]
+fn linked_cargo_fixtures_selects_package_tests() {
+    let dir = tempfile::tempdir().unwrap();
+    copy_dir_all(&fixture_dir("linked-target/cargo-fixtures"), dir.path());
+    symlink("../../shared_data", dir.path().join("crates/app/fixtures")).unwrap();
+    let plan = report(
+        dir.path(),
+        &["tests", "plan", "cargo", "--full-suite-threshold", "off"],
+        &["--changed-file", "shared_data/sample.json"],
+    );
+    assert_eq!(
+        selected_names(&plan),
+        vec!["crates/app/tests/app_test.rs"],
+        "{plan}"
+    );
+}
+
+#[test]
+fn linked_src_proxy_triggers_global_config_fallback() {
+    let dir = tempfile::tempdir().unwrap();
+    copy_dir_all(&fixture_dir("linked-target/linked-proxy"), dir.path());
+    symlink("shared_src", dir.path().join("src")).unwrap();
+    let plan = report(
+        dir.path(),
+        &["tests", "plan", "vitest", "--environment", "ci", "--full-suite-threshold", "off"],
+        &["--changed-file", "shared_src/proxy.ts"],
+    );
+    assert_eq!(plan["fallback_triggered"], true, "{plan}");
+    assert_eq!(selected_names(&plan), vec!["app.test.ts"], "{plan}");
+}
+
+#[test]
+fn linked_ruby_cross_app_require_by_name() {
+    let dir = tempfile::tempdir().unwrap();
+    copy_dir_all(&fixture_dir("linked-target/ruby-cross-app"), dir.path());
+    symlink("../../shared", dir.path().join("apps/b/alias")).unwrap();
+    let plan = report(
+        dir.path(),
+        &["tests", "plan", "rails", "--full-suite-threshold", "off"],
+        &["--changed-file", "shared/price.rb"],
+    );
+    assert_eq!(plan["fallback_triggered"], false, "{plan}");
+    assert_eq!(
+        selected_names(&plan),
+        vec!["apps/a/test/a_test.rb"],
+        "{plan}"
+    );
+}

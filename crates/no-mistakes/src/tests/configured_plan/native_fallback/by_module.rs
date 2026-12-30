@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 /// What decides the fallback tests of a changed file.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 enum Module {
-    /// The configured package, module or app that owns the file, if any.
+    /// The configured packages, modules or apps that own the file or a directory-link alias of it.
     Configured(BTreeSet<String>),
     /// .NET projects and Swift manifests have tests of their own.
     File(PathBuf),

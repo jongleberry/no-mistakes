@@ -109,6 +109,7 @@ fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
                 deleted_files,
                 selected_map: &mut selected_map,
                 dependencies: native_dependency_candidates,
+                links: prepared.source_store().plan_links.get().map(std::sync::Arc::as_ref),
             });
             push_unique_warnings(&mut warnings, cargo.warnings);
             if let Some(fallback) = cargo.plan {

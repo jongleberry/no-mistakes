@@ -59,7 +59,38 @@ fn probe_import(
     };
     match kind {
         EdgeKind::RubyRequire => {
-            probe(&package_path().join(format!("{}.rb", name.trim_end_matches(".rb"))));
+            let rel_rb = format!("{}.rb", name.trim_end_matches(".rb"));
+            let own_probe = RepoPath::resolve_os_path(&package_path(), &rel_rb);
+            if links
+                .project_targets(&own_probe)
+                .into_iter()
+                .any(|target| facts.files.contains_key(&target))
+            {
+                probe(&own_probe);
+                return;
+            }
+            let mut matched_targets = Vec::new();
+            let mut matched_probe = None;
+            for other in facts.files_by_package.keys() {
+                if other == package {
+                    continue;
+                }
+                let root = crate::codebase::ts_resolver::normalize_path(
+                    &RepoPath::resolve_os_path(&links.root, other),
+                );
+                let candidate = RepoPath::resolve_os_path(&root, &rel_rb);
+                for target in links.project_targets(&candidate) {
+                    if facts.files.contains_key(&target) && !matched_targets.contains(&target) {
+                        matched_targets.push(target);
+                        matched_probe = Some(candidate.clone());
+                    }
+                }
+            }
+            if matched_targets.len() == 1 {
+                if let Some(candidate) = matched_probe {
+                    probe(&candidate);
+                }
+            }
         }
         EdgeKind::DartImport => {
             if let Some((owner, path)) = name

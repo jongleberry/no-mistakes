@@ -38,7 +38,15 @@ fn collect_file_glob_outputs(
         } else {
             EdgeKind::ConditionalDynamicImport
         };
-        for target in glob_matched_targets(inputs.graph_files, &rules, glob.exhaustive, path) {
+        let (targets, linked_failed) =
+            glob_matched_targets(inputs.graph_files, &rules, glob.exhaustive, path);
+        if linked_failed
+            && !glob.asset_query
+            && !unresolved_globs.iter().any(|g| g.line == glob.line)
+        {
+            unresolved_globs.push(failed_linked_glob(glob, import_name));
+        }
+        for target in targets {
             edges.push((
                 NodeId::file_in(&inputs.interner, path),
                 NodeId::file_in(&inputs.interner, &target),
@@ -60,16 +68,31 @@ fn collect_file_glob_outputs(
     }
 }
 
+fn failed_linked_glob(
+    glob: &no_mistakes_ts_facts::extract::ImportMetaGlob,
+    import_name: Option<&str>,
+) -> no_mistakes_ts_facts::extract::ComputedGlob {
+    no_mistakes_ts_facts::extract::ComputedGlob {
+        line: glob.line,
+        specifier: String::new(),
+        patterns: glob.patterns.clone(),
+        rooted: false,
+        import_name: import_name.map(str::to_owned),
+        asset_query: glob.asset_query,
+    }
+}
+
 fn glob_matched_targets(
     files: &GraphFiles,
     rules: &[GlobRule],
     exhaustive: bool,
     importer: &Path,
-) -> Vec<PathBuf> {
+) -> (Vec<PathBuf>, bool) {
     let mut matched: Vec<PathBuf> = glob_candidates(files, rules)
         .filter(|target| *target != importer && glob_includes(rules, target, exhaustive))
         .cloned()
         .collect();
+    let mut linked_failed = false;
     if let Some(links) = files
         .linked_inputs
         .as_deref()
@@ -88,30 +111,35 @@ fn glob_matched_targets(
                 format!("(?-u)^{}/{body}$", regex::escape(&base))
             })
             .collect();
-        if let Ok(patterns) = LinkedPatterns::new(links, &links.root, true, &expressions) {
-            for (target_dir, prefix) in patterns.prefixes() {
-                for candidate in paths_with_prefix(files.all(), target_dir) {
-                    if !files.contains_visible(candidate) {
-                        continue;
-                    }
-                    let Ok(rest) = candidate.strip_prefix(target_dir) else {
-                        continue;
-                    };
-                    let alias = prefix.join(rest);
-                    if glob_includes(rules, &alias, exhaustive) {
-                        for node in links.project_targets(&alias) {
-                            if node != importer && files.contains_visible(&node) {
-                                matched.push(node);
+        match LinkedPatterns::new(links, &links.root, true, &expressions) {
+            Ok(patterns) => {
+                for (target_dir, prefix) in patterns.prefixes() {
+                    for candidate in paths_with_prefix(files.all(), target_dir) {
+                        if !files.contains_visible(candidate) {
+                            continue;
+                        }
+                        let Ok(rest) = candidate.strip_prefix(target_dir) else {
+                            continue;
+                        };
+                        let alias = prefix.join(rest);
+                        if glob_includes(rules, &alias, exhaustive) {
+                            for node in links.project_targets(&alias) {
+                                if node != importer && files.contains_visible(&node) {
+                                    matched.push(node);
+                                }
                             }
                         }
                     }
                 }
+                matched.sort();
+                matched.dedup();
             }
-            matched.sort();
-            matched.dedup();
+            Err(_) => {
+                linked_failed = true;
+            }
         }
     }
-    matched
+    (matched, linked_failed)
 }
 
 /// A positive rule can match only below its base. Normalized graph paths

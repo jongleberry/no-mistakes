@@ -16,11 +16,12 @@ pub(super) struct CargoTriggerContext<'a> {
     pub(super) binary: &'a HashSet<String>,
     pub(super) unit_only: &'a PathSet,
     pub(super) changed: &'a [PathBuf],
+    pub(super) links: Option<&'a no_mistakes::codebase::dependencies::graph::LinkedInputs>,
 }
 
 mod helpers;
 mod scope;
-pub(super) use helpers::record_pkg_trigger;
+pub(super) use helpers::{classify_cargo_alias, record_pkg_trigger};
 use helpers::{is_unjudgeable_file, requires_crate_rebuild};
 
 pub(super) fn classify_cargo_trigger(

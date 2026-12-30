@@ -97,14 +97,13 @@ pub fn diagnostics_prepared(
             },
             |index| opts.conditionally_allowed_workflows[index].clone(),
         ));
-        super::super::file_diagnostics::application(
+        super::super::file_diagnostics::unprefixed_read_application(
             root,
             sources,
             config,
             rule,
             findings,
             defer_suppression,
-            super::super::file_diagnostics::InputUncertainty::Read,
         )
     })
 }

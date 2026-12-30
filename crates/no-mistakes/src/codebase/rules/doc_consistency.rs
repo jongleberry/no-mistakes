@@ -43,14 +43,13 @@ pub fn diagnostics_prepared(
             .cloned()
             .collect();
         let findings = scan::scan_with_sources(root, &opts, &files, sources, session)?;
-        super::file_diagnostics::application(
+        super::file_diagnostics::unprefixed_read_application(
             root,
             sources,
             config,
             rule,
             findings,
             defer_suppression,
-            super::file_diagnostics::InputUncertainty::Read,
         )
     })
 }

@@ -1,7 +1,7 @@
 tests:
   java: {packages: [java]}
   kotlin: {packages: [kt]}
-  php: {apps: [php, custom]}
+  php: {apps: [php, custom, suites]}
   dotnet:
     projects:
       checks:

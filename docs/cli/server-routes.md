@@ -18,9 +18,12 @@ or `fields.get("color")` has no handler and contributes no endpoint.
 Both `app.get("/colors", list)` and `app.route("/colors").get(list)`
 register a GET route.
 
-Express handlers keep their paths when chained after `use`, `enable`,
-`disable` or another route registration on the same app. A one-argument
-`app.get('env')` reads a setting and ends that chain.
+Express handlers keep their paths after `use`, `enable`, `disable`, two-argument
+`set`, `engine`, `param` or a route registration such as `all`. Both
+`app.set('view engine', 'pug').get('/users', handler)` and
+`app.use(express.json()).route('/users').get(handler)` register `GET /users`.
+The chain must start on a known Express app or router. One-argument `get`
+and `set` read settings, and `listen` returns a server. Each ends the chain.
 
 Express paths and mount prefixes can come from imported string constants.
 A named re-export keeps the original router's mount, as does a factory that

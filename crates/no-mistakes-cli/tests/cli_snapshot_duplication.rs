@@ -286,8 +286,8 @@ fn duplication_groups_and_generated_headers() {
         let findings = result[case]["report"]["rules"].as_array().unwrap();
         assert_eq!(findings.len(), 1, "{case}: {findings:?}");
         let message = findings[0]["message"].as_str().unwrap();
-        assert!(message.contains("b.go:1–11"));
-        for generated in ["c.go:2–12", "d.go:2–12"] {
+        assert!(message.contains("b.go:3–11"));
+        for generated in ["c.go:4–12", "d.go:4–12"] {
             assert_eq!(message.contains(generated), case != "default");
         }
     }
@@ -380,4 +380,34 @@ fn duplication_whole_test_overlap_matches_snapshot() {
         ]
     );
     assert_eq!(rules_for("python"), ["test-no-duplicate-bodies"]);
+}
+
+#[test]
+fn duplication_imports_split_token_stream() {
+    let root = rules_path("duplication", "fixture", "imports");
+    let result = assert_saved_fixture_report(
+        "duplication_imports",
+        &[
+            ("headers", root.clone(), root.join(".no-mistakes.yml")),
+            ("body", root.clone(), root.join("body.yml")),
+        ],
+        &[],
+        &[],
+    );
+    assert_eq!(result["headers"]["exitCode"], 0);
+    assert!(result["headers"]["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .is_empty());
+    let body = result["body"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(body.len(), 3);
+    assert!(body
+        .iter()
+        .any(|r| r["file"] == "body/a.go" && r["line"] == 5));
+    assert!(body
+        .iter()
+        .any(|r| r["file"] == "body/FileScopedA.cs" && r["line"] == 3));
+    assert!(body
+        .iter()
+        .any(|r| r["file"] == "body/BlockA.cs" && r["line"] == 2));
 }

@@ -21,12 +21,19 @@ pub fn collect_report(args: &SymbolsArgs) -> Result<SignatureImpactReport> {
     if target_file.is_file() && !graph_file_paths.contains(&target_file) {
         graph_file_paths.push(target_file.clone());
     }
-    let graph_files = GraphFiles::from_files(graph_file_paths);
+    let mut graph_files = GraphFiles::from_files(graph_file_paths);
     let config = session.config(&root, args.config.as_deref())?;
     let graph_plan = signature_impact_graph_plan();
     let codebase_config =
         crate::codebase::config::config_from_loaded_v2(&root, args.config.as_deref(), &config);
     let dataset = session.dataset(&root);
+    let sources = dataset.sources_for(&root);
+    graph_files.query_imports = crate::codebase::dependencies::graph::LinkedInputs::prepare(
+        &sources,
+        &root,
+        &config.filesystem.skip_directories,
+        None,
+    );
     let workspace = dataset.workspace();
     let framework_plan = crate::codebase::testing_analysis::plan::FrameworkPreparationPlan::for_graph(
         graph_plan,
@@ -42,7 +49,7 @@ pub fn collect_report(args: &SymbolsArgs) -> Result<SignatureImpactReport> {
                 workspace: &workspace,
                 root_visible_paths: &root_visible_paths,
                 visible_paths: &visible_paths,
-                sources: dataset.sources_for(&root),
+                sources,
                 build_plan: graph_plan,
                 graph_files: &graph_files,
                 collect_graph_facts: false,

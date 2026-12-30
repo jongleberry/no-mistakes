@@ -10,11 +10,11 @@ use std::path::{Path, PathBuf};
 use std::string::FromUtf8Error;
 use std::sync::{Arc, OnceLock};
 
-pub(crate) const SERVICE_ANALYSIS: &str = "Symfony services not analyzed: ";
+pub const SERVICE_ANALYSIS: &str = "Symfony services not analyzed: ";
 
 /// The frontend that needed a file. `Queue` is a file matched by queue globs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub(crate) enum SourceLanguage {
+pub enum SourceLanguage {
     Python,
     Go,
     Rust,
@@ -83,7 +83,7 @@ fn python_declares_encoding(bytes: &[u8]) -> bool {
 }
 
 /// Read a file the frontend needs, or record why it is missing from the facts.
-pub(crate) fn read_or_record(
+pub fn read_or_record(
     path: &Path,
     language: SourceLanguage,
     sources: &SourceStore,
@@ -181,7 +181,7 @@ impl SourceStore {
 
     /// Files a frontend could not read, with the read error of each, for the
     /// languages that `keep` accepts.
-    pub(crate) fn unread_sources(
+    pub fn unread_sources(
         &self,
         keep: impl Fn(&Path, SourceLanguage) -> bool,
     ) -> BTreeMap<PathBuf, String> {

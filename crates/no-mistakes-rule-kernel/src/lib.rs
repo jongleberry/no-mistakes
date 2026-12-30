@@ -31,6 +31,8 @@ pub mod input_failure;
 pub mod paths;
 #[doc(hidden)]
 pub mod workspace_glob;
+#[doc(hidden)]
+pub use regex_syntax;
 
 #[cfg(test)]
 mod postgres_unanalyzable_schema_tests;

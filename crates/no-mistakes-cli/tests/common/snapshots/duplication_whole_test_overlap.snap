@@ -214,18 +214,18 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "php/NorthTest.php",
-          "line": 1,
-          "message": "duplicated code also appears at php/SouthTest.php:1–18 (93 matching tokens, 100.0% similarity); extract a shared helper",
-          "rule": "duplication",
-          "sourceLine": "<?php",
-          "target": "php/SouthTest.php#71133d9388f81c23:102e9623a7938df1"
-        },
-        {
-          "file": "php/NorthTest.php",
           "line": 13,
           "message": "Identical test bodies: \"testTotal\" at php/NorthTest.php:13, \"testTotal\" at php/SouthTest.php:13. Merge these cases into one test or make each assert something different.",
           "rule": "test-no-duplicate-bodies",
           "sourceLine": "public function testTotal(): void {"
+        },
+        {
+          "file": "php/NorthTest.php",
+          "line": 5,
+          "message": "duplicated code also appears at php/SouthTest.php:5–18 (82 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "final class NorthTest extends TestCase {",
+          "target": "php/SouthTest.php#c708e5ec4428a316:8b5eb1bd89edf3f4"
         }
       ],
       "skills": [

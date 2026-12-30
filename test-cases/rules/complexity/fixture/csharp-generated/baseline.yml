@@ -1,0 +1,9 @@
+version: 2
+rules:
+  - rule: complexity
+    scope: repository
+    include:
+      - "generated_ok.cs"
+    options:
+      max: 1
+      baselineFile: baseline.json

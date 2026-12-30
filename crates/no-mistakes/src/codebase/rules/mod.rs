@@ -1,6 +1,7 @@
 pub mod advisory_rules;
 pub mod allow_audit;
-mod byte_prefilter;
+#[doc(hidden)]
+pub mod byte_prefilter;
 #[doc(hidden)]
 pub mod call_policy;
 #[doc(hidden)]

@@ -1,3 +1,4 @@
+// no-mistakes-disable-file test-correspondence: tests edge_playwright_selector_collect.rs, an included slice of edge_playwright_selectors.rs
 use super::collect_playwright_selector_edges_with_graph;
 use crate::codebase::analysis_session::PathInterner;
 use crate::codebase::playwright_hooks::{PlaywrightGraphScope, PlaywrightSelectorEdgeInputs};

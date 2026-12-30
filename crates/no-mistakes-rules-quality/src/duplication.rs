@@ -18,7 +18,8 @@ pub struct DuplicationFindings {
     pub before_suppression: Vec<(RuleFinding, Vec<CloneSpan>)>,
 }
 
-/// Called with each committed row or inline exception that names a clone, also one over its `max`.
+/// Called for each committed row or inline exception naming a clone, even over its `max`.
+/// Groups covered by another rule are removed first and never mark an entry used.
 pub type Used<'a> = &'a dyn Fn(&IndexedBaselineEntry);
 /// Returns true when another rule already reports this exact clone group.
 pub type Covered<'a> = &'a dyn Fn(&[CloneSpan]) -> bool;

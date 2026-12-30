@@ -109,6 +109,9 @@ pub(super) fn is_non_substantive_context(
     text: &str,
 ) -> bool {
     (language == DuplicationLanguage::Ruby && text == "end")
+        || (language == DuplicationLanguage::Php
+            && ancestors.contains(&"namespace_definition")
+            && !ancestors.contains(&"compound_statement"))
         || ancestors.iter().any(|kind| {
             matches!(
                 *kind,
@@ -120,7 +123,6 @@ pub(super) fn is_non_substantive_context(
                     | "import_header"
                     | "import_list"
                     | "using_directive"
-                    | "namespace_definition"
                     | "namespace_use_declaration"
                     | "php_tag"
             )

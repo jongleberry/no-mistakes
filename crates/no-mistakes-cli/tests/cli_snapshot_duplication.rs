@@ -312,6 +312,11 @@ fn duplication_whole_test_overlap_matches_snapshot() {
         "duplication_whole_test_overlap",
         &[
             ("both", root.clone(), root.join("both.yml")),
+            ("mixed", root.clone(), root.join("mixed.yml")),
+            ("advisory", root.clone(), root.join("advisory.yml")),
+            ("ratchet", root.clone(), root.join("ratchet.yml")),
+            ("php", root.clone(), root.join("php.yml")),
+            ("rust", root.clone(), root.join("rust.yml")),
             (
                 "duplication_only",
                 root.clone(),
@@ -336,6 +341,26 @@ fn duplication_whole_test_overlap_matches_snapshot() {
         rules.sort_unstable();
         rules
     };
+    assert_eq!(
+        result["advisory"]["report"]["advisories"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
+    let ratchet = &result["ratchet"]["report"]["baselineRatchet"];
+    assert_eq!(
+        ratchet["baselined"][0]["kind"],
+        "advisory:test-no-duplicate-bodies"
+    );
+    assert_eq!(ratchet["new"][0]["kind"], "advisory:duplication");
+    assert_eq!(rules_for("mixed"), ["duplication"]);
+    assert_eq!(result["mixed"]["exitCode"], 1);
+    assert_eq!(
+        rules_for("php"),
+        ["duplication", "test-no-duplicate-bodies"]
+    );
+    assert_eq!(rules_for("rust"), ["test-no-duplicate-bodies"]);
     assert_eq!(rules_for("both"), ["test-no-duplicate-bodies"]);
     assert_eq!(rules_for("duplication_only"), ["duplication"]);
     assert_eq!(rules_for("described"), ["test-no-duplicate-bodies"]);

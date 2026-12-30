@@ -19,9 +19,11 @@ when they share a complete source span, including its start and end offsets.
 This keeps unrelated copies in the same files separate. The finding lists the
 locations so you can extract a helper once for the entire group.
 
-When `duplication` and [`test-no-duplicate-bodies`](test-no-duplicate-bodies.md)
-are both enabled and a clone matches the exact same set of whole tests that
-`test-no-duplicate-bodies` reports, only `test-no-duplicate-bodies` reports it.
+When [`test-no-duplicate-bodies`](test-no-duplicate-bodies.md) reports the same
+set of whole tests as `duplication`, the duplicate-test finding normally
+replaces the clone finding. An advisory duplicate-test finding can replace
+only an advisory clone finding, and only when `baselineRatchet` is absent.
+
 `duplication` still reports partial clones, larger clones (such as clones that
 also cover shared setup), multi-test clones, and any clone where
 `test-no-duplicate-bodies` is disabled, suppressed for a file or test, or does
@@ -191,8 +193,8 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 [`complexity`](complexity.md) evaluates branching within a function.
 [`crap`](crap.md) combines that complexity with line coverage.
 [`test-no-duplicate-bodies`](test-no-duplicate-bodies.md) reports repeated whole
-test bodies; when both rules are enabled, exact whole-test matches reported by
-`test-no-duplicate-bodies` are omitted from `duplication`.
+test bodies. The severity and baseline conditions above determine when it
+replaces a clone finding.
 
 The rule runs through CLI `check`, async Node `check()`, and
 `analyzeProject()`.
@@ -216,4 +218,5 @@ other one uses. Remove a reported entry from the file it is in. Set
 `reportUnusedAllowEntries: report` to fail the check on stale entries.
 When `test-no-duplicate-bodies` takes over an exact whole-test clone, any
 `duplication` baseline entry, exception, or suppression directive kept only for
-that clone may be reported as unused.
+that clone may be reported as unused. Remove the obsolete entry or directive
+after confirming that the duplicate-test finding covers the entire clone.

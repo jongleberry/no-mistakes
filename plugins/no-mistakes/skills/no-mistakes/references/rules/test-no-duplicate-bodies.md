@@ -162,9 +162,12 @@ when the whole file needs an exception. A suppression report lists the excluded 
 
 ## Interaction with `duplication`
 
-When [`duplication`](duplication.md) is also enabled and both rules identify
-the exact same set of whole tests reported by `test-no-duplicate-bodies`, only
-`test-no-duplicate-bodies` reports the group. `duplication` keeps partial
+When `test-no-duplicate-bodies` reports the same
+set of whole tests as [`duplication`](duplication.md), the duplicate-test finding normally
+replaces the clone finding. An advisory duplicate-test finding can replace
+only an advisory clone finding, and only when `baselineRatchet` is absent.
+
+`duplication` keeps partial
 clones, larger clones (such as clones that also cover shared setup), multi-test
 clones, and clones where `test-no-duplicate-bodies` is disabled, suppressed for
 a file or test, or does not report the group (for example, a consistently

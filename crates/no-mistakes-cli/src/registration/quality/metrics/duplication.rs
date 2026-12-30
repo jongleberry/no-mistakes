@@ -126,7 +126,7 @@ pub(crate) fn evaluate_application(
         }
     }
     let covered_index = session
-        .and_then(|session| session.duplicate_body_exact_groups())
+        .and_then(|session| session.duplicate_body_exact_groups(config))
         .and_then(test_overlap::CoveredTestIndex::new);
     let message = rule.message.as_deref();
     for inputs in by_language.values() {

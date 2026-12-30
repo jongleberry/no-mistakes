@@ -12,7 +12,7 @@ mod vitest_project_policy;
 #[derive(Default)]
 pub(super) struct CheckOutcomes {
     partial: AtomicBool,
-    pub(super) duplicate_body_exact_groups: std::sync::OnceLock<duplicate_bodies::ExactGroups>,
+    duplicate_body_exact_groups: std::sync::OnceLock<duplicate_bodies::ExactGroups>,
     pub(super) integration_discovery:
         std::sync::OnceLock<crate::codebase::check_facts::FamilyPathScope>,
     vitest_project_policy: std::sync::OnceLock<

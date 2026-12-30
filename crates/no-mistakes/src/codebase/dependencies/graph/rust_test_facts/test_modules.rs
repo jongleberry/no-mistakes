@@ -1,4 +1,4 @@
-use super::manifests::workspace_deps::{RustPackageMeta, WorkspaceDepGraph};
+use super::manifests::workspace_deps::WorkspaceDepGraph;
 use super::manifests::Package;
 use super::modules::Modules;
 use super::{Edge, PathInterner, RustTestFacts};
@@ -15,19 +15,11 @@ mod libtest;
 mod missing_includes;
 mod targets;
 pub use targets::RustTestModuleTarget;
-use targets::{inferred_target_name, target_for_node};
+use targets::{inferred_target_name, target_for_node, TargetWalkSeed};
 
 struct TargetWalkOut<'a> {
     harness_containers: &'a mut PathSet,
     test_module_targets: &'a mut FxHashMap<PathBuf, Vec<RustTestModuleTarget>>,
-}
-
-pub(super) struct TargetWalkSeed<'a> {
-    pub(super) pkg_dir: &'a Path,
-    pub(super) meta: &'a RustPackageMeta,
-    pub(super) entry: &'a Path,
-    pub(super) flag: &'static str,
-    pub(super) name: &'a str,
 }
 
 pub(super) fn collect_dep_aliases<'a>(

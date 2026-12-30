@@ -61,18 +61,10 @@ pub struct DepGraph {
 }
 include!("builder_request_type.rs");
 impl DepGraph {
-    pub(crate) fn build_with_plan_files_prepared_config_facts_and_resolution_cache(
-        input: PreparedGraphBuild<'_>,
-    ) -> Result<Self> {
-        Self::build_with_plan_files_prepared_config_facts_resolution_cache_and_session(
-            input,
-            crate::codebase::analysis_session::AnalysisSession::new(crate::diagnostics::current()),
-        )
-    }
-
-    pub(crate) fn build_with_plan_files_prepared_config_facts_resolution_cache_and_session(
+    fn build_prepared_graph(
         input: PreparedGraphBuild<'_>,
         session: std::sync::Arc<crate::codebase::analysis_session::AnalysisSession>,
+        rust_fixture_seeds: Option<&rust_test_facts::RustFixtureSeeds>,
     ) -> Result<Self> {
         let PreparedGraphBuild {
             root,
@@ -89,7 +81,7 @@ impl DepGraph {
             swift_reverse_seeds,
             visible_paths,
         } = input;
-        Self::build_with_plan_files_options_and_facts(
+        Self::build_with_plan_files_options_facts_and_rust_fixture_seeds(
             GraphEdgeBuildInputs {
                 route_projection: Default::default(),
                 root,
@@ -112,6 +104,7 @@ impl DepGraph {
             facts,
             SuppliedFactPolicy::RequireComplete,
             session,
+            rust_fixture_seeds,
         )
     }
 

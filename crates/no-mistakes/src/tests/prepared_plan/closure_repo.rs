@@ -155,7 +155,7 @@ pub(super) fn build_dep_graph(
                 dotnet_facts = Some(scan_facts);
             }
             let fixture_seeds = super::rust_fixture_seeds::rust_fixture_seeds(request);
-            DepGraph::build_with_plan_files_prepared_config_all_facts_and_fixture_seeds(
+            DepGraph::build_with_plan_files_prepared_config_and_all_facts(
                 PreparedGraphBuild {
                     root: &request.root,
                     tsconfig: &request.tsconfig,

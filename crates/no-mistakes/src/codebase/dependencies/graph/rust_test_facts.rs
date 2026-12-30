@@ -79,6 +79,7 @@ impl RustTestFacts {
     }
 }
 
+#[cfg(test)]
 pub(super) fn collect(
     root: &Path,
     files: &[PathBuf],

@@ -1,0 +1,96 @@
+use super::super::compiled::fixture_path;
+use crate::fx::{fx_map, FxHashMap};
+use std::path::{Path, PathBuf};
+
+type SuffixIndex<'a> = FxHashMap<String, Vec<&'a Path>>;
+type DirectoryIndex<'a> = FxHashMap<PathBuf, Vec<&'a Path>>;
+
+pub(super) fn build_fixture_indexes<'a>(
+    root: &Path,
+    files: &'a [PathBuf],
+) -> (SuffixIndex<'a>, DirectoryIndex<'a>) {
+    let mut suffix_index: SuffixIndex<'a> = fx_map();
+    let mut dir_index: DirectoryIndex<'a> = fx_map();
+    for file in files {
+        // Checkout ancestors are outside the analyzed inventory.
+        let Ok(relative) = file.strip_prefix(root) else {
+            continue;
+        };
+        let slash = no_mistakes_invocation::RepoPath::slash_portable_display(relative);
+        let suffixes = extract_fixture_suffixes(&slash);
+        let Some(&outermost) = suffixes.first() else {
+            continue;
+        };
+        for rel in suffixes {
+            suffix_index.entry(rel.to_string()).or_default().push(file);
+            let mut cur_rel = rel;
+            while let Some((dir_rel, _)) = cur_rel.rsplit_once('/') {
+                suffix_index
+                    .entry(dir_rel.to_string())
+                    .or_default()
+                    .push(file);
+                cur_rel = dir_rel;
+            }
+        }
+        // A nested fixture root still belongs to every enclosing directory.
+        let mut cur_rel = outermost;
+        let mut cur_abs = file.parent();
+        while let Some(((dir_rel, _), abs_dir)) = cur_rel.rsplit_once('/').zip(cur_abs) {
+            dir_index
+                .entry(abs_dir.to_path_buf())
+                .or_default()
+                .push(file);
+            cur_abs = abs_dir.parent();
+            cur_rel = dir_rel;
+        }
+    }
+    (suffix_index, dir_index)
+}
+
+fn extract_fixture_suffixes(slash: &str) -> Vec<&str> {
+    let mut hits: Vec<(usize, &str)> = Vec::new();
+    for marker in ["test-cases/", "fixtures/"] {
+        for (pos, _) in slash.match_indices(marker) {
+            if pos == 0 || slash.as_bytes()[pos - 1] == b'/' {
+                hits.push((pos, &slash[pos..]));
+            }
+        }
+    }
+    hits.sort_unstable_by_key(|(pos, _)| *pos);
+    hits.into_iter().map(|(_, s)| s).collect()
+}
+
+pub(super) fn resolve_fixture_spec<'a>(
+    file: &Path,
+    owner: &Path,
+    spec: &str,
+    suffix_index: &'a SuffixIndex<'a>,
+    dir_index: &'a DirectoryIndex<'a>,
+    all_file_set: &'a FxHashMap<&'a Path, ()>,
+) -> &'a [&'a Path] {
+    if let Some(repo_rel) = spec.strip_prefix("repo:") {
+        let trimmed = repo_rel.trim_end_matches('/');
+        return suffix_index
+            .get(trimmed)
+            .map(Vec::as_slice)
+            .unwrap_or_default();
+    }
+    let Some(abs) = fixture_path(file, owner, spec) else {
+        return &[];
+    };
+    if let Some((path, _)) = all_file_set.get_key_value(abs.as_path()) {
+        return std::slice::from_ref(path);
+    }
+    if let Some(dir_hits) = dir_index.get(&abs) {
+        return dir_hits;
+    }
+    let slash = no_mistakes_invocation::RepoPath::slash_portable_display(&abs);
+    for sfx in extract_fixture_suffixes(&slash).into_iter().rev() {
+        if sfx.split('/').count() >= 2 {
+            if let Some(hits) = suffix_index.get(sfx) {
+                return hits;
+            }
+        }
+    }
+    &[]
+}

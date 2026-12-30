@@ -119,7 +119,7 @@ pub(crate) fn collect_python_facts(
         &absolute,
         (&bindings, &fixtures),
         &mut facts,
-        &sources.inventory().paths(),
+        sources,
     );
     let gaps_http = reads::project(&mut facts, &modules, clients.into_iter().collect());
     sources.record_python_client_gaps(root, gaps_http);

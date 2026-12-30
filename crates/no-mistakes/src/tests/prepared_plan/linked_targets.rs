@@ -150,6 +150,23 @@ impl PreparedTestPlanRequest {
         })
     }
 
+    // An alias added for tracing is not another changed Python source. A
+    // shadowed module has no importers by design. Keep explicit reads and
+    // unknown-user fallback, and never exempt an actual change to the link.
+    pub(in crate::tests) fn shadowed_python_aliases(&self) -> impl Iterator<Item = String> + '_ {
+        self.linked_targets.aliases.keys().filter_map(|name| {
+            if self.collected.manual_aliases.contains_key(name) {
+                return None;
+            }
+            let module = name.strip_suffix(".py")?;
+            let init = self.root.join(module).join("__init__.py");
+            self.sources
+                .inventory()
+                .id_for_path(&init)
+                .map(|_| name.clone())
+        })
+    }
+
     /// Keep the lexical import walk as evidence but credit the input that
     /// triggered it, including when no test imports the target directly.
     pub(in crate::tests) fn attribute_links(&self, plan: &mut TestPlan) {

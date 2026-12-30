@@ -12,6 +12,31 @@ pub(crate) use build::{
     build_reverse_analysis, collect_prepared_reverse_facts, collect_reverse_facts,
     collect_target_import_facts, expand_reverse_components, finish_reverse_analysis,
 };
+
+/// Record missing visible Angular resource targets into reverse diagnostics.
+pub(crate) fn record_missing_angular_resource_gaps(
+    files: &crate::codebase::dependencies::graph::GraphFiles,
+    facts: &crate::codebase::ts_source::facts::TsFactMap,
+    root: &Path,
+    diagnostics: &mut super::diagnostics::QueryDiagnostics,
+) {
+    use crate::codebase::dependencies::graph::GraphFiles;
+    for (path, file_facts) in facts.iter() {
+        for (relative, target_path) in
+            files.angular_resource_targets(path, &file_facts.angular_resources)
+        {
+            if target_path.is_none() {
+                diagnostics.record_gap(
+                    path,
+                    root,
+                    super::diagnostics::Reason::ComponentResourceGap,
+                    GraphFiles::missing_angular_resource_message(relative),
+                );
+                break;
+            }
+        }
+    }
+}
 pub(crate) use importers::{direct_importer_paths, export_importer_paths};
 
 pub(crate) struct ReverseAnalysis {

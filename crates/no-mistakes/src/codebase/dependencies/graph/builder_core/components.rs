@@ -5,7 +5,7 @@ use super::{
     SelectorImportSites, TsFactContext, TsFactLookup, TsFactMap, TsFactPlan,
 };
 use crate::codebase::analysis_session::AnalysisSession;
-use crate::codebase::ts_resolver::{normalize_path, ImportResolution};
+use crate::codebase::ts_resolver::ImportResolution;
 use crate::codebase::ts_source::SourceStore;
 use crate::fx::{FxHashMap, FxHashSet};
 use std::path::PathBuf;
@@ -79,18 +79,14 @@ pub(super) fn record_missing_angular_resources(
     fact_diagnostics: &mut GraphFactDiagnostics,
 ) {
     for (path, facts, _) in parsed_imports {
-        let Some(parent) = path.parent() else {
-            continue;
-        };
-        for relative in &facts.angular_resources {
-            let target: PathBuf = normalize_path(&parent.join(relative));
-            if graph_files.visible_path(&target).is_none() {
+        for (relative, target) in
+            graph_files.angular_resource_targets(path, &facts.angular_resources)
+        {
+            if target.is_none() {
                 fact_diagnostics
                     .component_resource_gaps
                     .entry(path.to_path_buf())
-                    .or_insert_with(|| {
-                        format!("Angular resource target is missing or not visible: {relative}")
-                    });
+                    .or_insert_with(|| GraphFiles::missing_angular_resource_message(relative));
             }
         }
     }

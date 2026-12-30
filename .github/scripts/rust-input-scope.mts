@@ -74,6 +74,7 @@ const NATIVE_MARKDOWN_PREFIXES = [
   "test-cases/codebase-analysis/vitest-working-directory/fixture/",
   "test-cases/component-alias-and-routes/",
   "test-cases/component-angular-variants/",
+  "test-cases/component-forbidden-dep/",
   "test-cases/component-gaps/",
   "test-cases/component-imports/",
   "test-cases/component-script-syntax-error/",

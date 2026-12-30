@@ -9,59 +9,37 @@ use std::sync::Arc;
 mod universe;
 pub(crate) use universe::same_graph_universe;
 
-/// Adds facts for files missing from a caller-provided sparse lookup while
-/// preserving per-file Playwright facts. App-wide memoization is safe only
-/// when the primary lookup and this graph describe the same file universe.
-pub(crate) struct FallbackTsFactLookup<'a> {
-    primary: &'a dyn TsFactLookup,
-    fallback: &'a TsFactMap,
-    prefer_fallback: bool,
-    graph_files: &'a [PathBuf],
-    reuse_primary_playwright_cache: bool,
-}
-
-impl<'a> FallbackTsFactLookup<'a> {
-    pub(crate) fn new(
-        primary: &'a dyn TsFactLookup,
-        fallback: &'a TsFactMap,
-        prefer_fallback: bool,
-        graph_files: &'a [PathBuf],
-        graph_visible: &dyn crate::codebase::ts_resolver::VisiblePathLookup,
-    ) -> Self {
-        let reuse_primary_playwright_cache = primary
-            .graph_files()
-            .is_some_and(|primary_files| same_graph_universe(primary_files, graph_visible));
-        Self {
-            primary,
-            fallback,
-            prefer_fallback,
-            graph_files,
-            reuse_primary_playwright_cache,
-        }
-    }
-
-    fn playwright_scan_lookup(&self) -> &dyn TsFactLookup {
-        if self.reuse_primary_playwright_cache {
-            self.primary
-        } else {
-            self.fallback
-        }
-    }
-}
-
-pub(crate) fn playwright_fetch_parse_error(
-    fallback: &TsFactMap,
-    path: &Path,
-) -> Option<Result<crate::fetch::file_facts::ParsedFileFacts, Unread>> {
-    let facts = fallback.get(path)?;
-    failure(facts.parse_error.as_deref(), facts.operational_error.as_deref()).map(Err)
-}
+include!("fact_lookup_fallback/header.rs");
 
 impl TsFactLookup for FallbackTsFactLookup<'_> {
+    fn companion_import_plans(
+        &self,
+    ) -> &[Arc<crate::codebase::check_facts::PreparedCompanionImportPlan>] {
+        if self.reuse_primary_playwright_cache {
+            self.primary.companion_import_plans()
+        } else {
+            &[]
+        }
+    }
+    fn playwright_imports(&self) -> Option<crate::codebase::import_lookup::PreparedImportParts> {
+        self.reuse_primary_playwright_cache
+            .then(|| self.primary.playwright_imports())
+            .flatten()
+    }
+    fn get_production_imports(&self, path: &Path) -> Option<&[super::ExtractedImport]> {
+        let fallback = || super::fact_lookup_production::from_ts(self.fallback.get(path)?, path);
+        let primary = || self.primary.get_production_imports(path);
+        if self.prefer_fallback {
+            fallback().or_else(primary)
+        } else {
+            primary().or_else(fallback)
+        }
+    }
     fn integration_route_links(
         &self,
         source: &crate::config::v2::schema::RouteCoverageSource,
-    ) -> Option<&Result<Vec<crate::codebase::playwright_facts::integration::RouteLink>, String>> {
+    ) -> Option<&Result<Vec<crate::codebase::playwright_facts::integration::RouteLink>, String>>
+    {
         self.primary
             .integration_route_links(source)
             .or_else(|| self.fallback.integration_route_links(source))
@@ -165,7 +143,8 @@ impl TsFactLookup for FallbackTsFactLookup<'_> {
         &self,
         settings: &crate::codebase::playwright_facts::Settings,
         scan_html_ids: bool,
-        compute: &dyn Fn() -> Result<Vec<crate::codebase::playwright_facts::selectors::AppSelector>>,
+        compute: &dyn Fn()
+            -> Result<Vec<crate::codebase::playwright_facts::selectors::AppSelector>>,
     ) -> Result<Arc<Vec<crate::codebase::playwright_facts::selectors::AppSelector>>> {
         self.playwright_scan_lookup()
             .get_or_compute_app_selector_occurrences(settings, scan_html_ids, compute)

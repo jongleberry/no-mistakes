@@ -89,14 +89,38 @@ test(
     const gapsDeps = await dependents({ root: gapsRoot, files: ["sample.ts"] });
     const gapsBatched = await analyzeProject({
       root: gapsRoot,
-      reports: [{ type: "dependents", files: ["sample.ts"] }],
+      reports: [
+        { type: "dependents", files: ["sample.ts"] },
+        { type: "callSites", file: "sample.ts", exportName: "sample" },
+      ],
     });
     assert.deepEqual(gapsBatched.reports[0].result, gapsDeps);
     assert.ok(
-      gapsDeps.diagnostics?.some((d) => d.file?.endsWith("Sketch.vue")) ||
-        gapsDeps.warnings?.some((w) => w.file?.endsWith("Sketch.vue")) ||
-        gapsDeps.partial === true,
+      gapsDeps.diagnostics?.some((d) => d.file?.endsWith("Sketch.vue")),
       `expected dependents on component-gaps to report Sketch.vue gap: ${JSON.stringify(gapsDeps)}`,
+    );
+    const callSitesReport = gapsBatched.reports[1].result;
+    assert.equal(callSitesReport.partial, true);
+    assert.deepEqual(callSitesReport.incompleteFiles.map(({ file }) => file).sort(), [
+      "Sketch.vue",
+      "entry.ts",
+    ]);
+    assert.ok(
+      callSitesReport.incompleteFiles.every(({ reason }) => reason === "component-resource-gap"),
+      JSON.stringify(callSitesReport.incompleteFiles),
+    );
+
+    const { check } = require("../../index.js");
+    const forbiddenRoot = join(root, "../component-forbidden-dep");
+    const checkReport = await check({
+      root: forbiddenRoot,
+      config: join(forbiddenRoot, ".no-mistakes.yml"),
+    });
+    assert.ok(
+      checkReport.findings?.some(
+        (f) => f.rule === "forbidden-dependencies" && f.message?.includes("secret.ts"),
+      ),
+      `expected forbidden-dependencies finding through Panel.vue: ${JSON.stringify(checkReport)}`,
     );
 
     const swatchDeps = await dependencies({

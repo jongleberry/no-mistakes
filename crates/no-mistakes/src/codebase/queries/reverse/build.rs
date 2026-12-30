@@ -92,23 +92,12 @@ pub(crate) fn finish_reverse_analysis(
     analysis
         .diagnostics
         .record_build_output_imports_skipped(omitted_build_output_imports);
-    for (path, file_facts) in analysis.facts.iter() {
-        let Some(parent) = path.parent() else {
-            continue;
-        };
-        for relative in &file_facts.angular_resources {
-            let target_path = crate::codebase::ts_resolver::normalize_path(&parent.join(relative));
-            if prepared.graph_files.visible_path(&target_path).is_none() {
-                analysis.diagnostics.record_gap(
-                    path,
-                    &target.root,
-                    crate::codebase::queries::diagnostics::Reason::ComponentResourceGap,
-                    format!("Angular resource target is missing or not visible: {relative}"),
-                );
-                break;
-            }
-        }
-    }
+    super::record_missing_angular_resource_gaps(
+        &prepared.graph_files,
+        &analysis.facts,
+        &target.root,
+        &mut analysis.diagnostics,
+    );
     analysis
 }
 

@@ -44,7 +44,7 @@ mod cell {
     }
 }
 
-/// Cached parser cache. Only owned facts leave the scope.
+/// Same-thread, request-scoped: OXC programs stay here; only owned facts leave.
 #[derive(Clone, Default)]
 pub struct ParsedProgramCache {
     interned_paths: Rc<RefCell<FxHashMap<Arc<Path>, ()>>>,

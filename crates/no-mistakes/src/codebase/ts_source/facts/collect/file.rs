@@ -79,9 +79,9 @@ fn collect_file_facts_unchecked(
         || {
             crate::diagnostics::hot_files::with_file(path, || {
                 // Parse known TS/JS extensions in standard recovered mode so runner-config
-                // analysis can share the same request cache. Reached component files (projected
-                // to their scripts) and direct files with unknown extensions use the
-                // TypeScript fallback.
+                // analysis can share the same request cache. Reached component files are
+                // projected to their scripts and parsed in component mode. Direct files with
+                // unknown extensions use the TypeScript fallback.
                 let stored_source = plan.source.then(|| Arc::clone(&source));
                 let result = if is_indexable(path) {
                     session.with_recovered_program_status(

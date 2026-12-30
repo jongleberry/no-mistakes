@@ -23,9 +23,10 @@ fn native_gaps(
         let parse = parse.filter(|(path, _)| path.extension().is_some_and(|ext| ext == "go"));
         gaps.extend(parse.map(|(path, detail)| (Kind::UnanalyzableGoSource, path, detail.into())));
         let interfaces = graph.go.interface_gaps.iter();
-        gaps.extend(interfaces.map(|(path, detail)| {
-            (Kind::UnanalyzableGoSource, path.as_path(), detail.clone())
-        }));
+        gaps.extend(
+            interfaces
+                .map(|(path, detail)| (Kind::UnanalyzableGoSource, path.as_path(), detail.clone())),
+        );
     }
     if rust {
         // A dependency starts at a file that this report reached, or at the file with
@@ -35,18 +36,22 @@ fn native_gaps(
         let includes = graph.rust_test_facts().hidden_links().filter(|one| {
             matches!(direction, Direction::Dependents) || files.iter().any(|at| one.concerns(at))
         });
-        gaps.extend(includes.map(|one| (Kind::UnreadRustInclude, one.file.as_path(), one.message())));
+        gaps.extend(
+            includes.map(|one| (Kind::UnreadRustInclude, one.file.as_path(), one.message())),
+        );
     }
     gaps.sort_unstable();
     gaps.dedup();
-    let gaps = gaps.into_iter().map(|(kind, path, detail)| TsConfigDiagnostic {
-        kind,
-        config: None,
-        file: Some(path.to_path_buf()),
-        line: None,
-        detail,
-        candidates: Vec::new(),
-    });
+    let gaps = gaps
+        .into_iter()
+        .map(|(kind, path, detail)| TsConfigDiagnostic {
+            kind,
+            config: None,
+            file: Some(path.to_path_buf()),
+            line: None,
+            detail,
+            candidates: Vec::new(),
+        });
     Ok(gaps.collect())
 }
 
@@ -71,15 +76,14 @@ fn file_source_gap(
     {
         return Some(detail.to_owned());
     }
-    let parent = file.parent()?;
-    facts.angular_resources.iter().find_map(|rel| {
-        let target = crate::codebase::ts_resolver::normalize_path(&parent.join(rel));
-        shared
-            .graph_files
-            .visible_path(&target)
-            .is_none()
-            .then(|| format!("Angular resource target is missing or not visible: {rel}"))
-    })
+    shared
+        .graph_files
+        .angular_resource_targets(file, &facts.angular_resources)
+        .find_map(|(rel, target)| {
+            target
+                .is_none()
+                .then(|| graph::GraphFiles::missing_angular_resource_message(rel))
+        })
 }
 
 fn source_parse_error_diagnostic(

@@ -132,6 +132,23 @@ impl GraphFiles {
         paths
     }
 
+    pub(crate) fn angular_resource_targets<'a>(
+        &'a self,
+        component: &'a Path,
+        resources: &'a [String],
+    ) -> impl Iterator<Item = (&'a str, Option<&'a Path>)> {
+        let parent = component.parent();
+        resources.iter().filter_map(move |relative| {
+            let parent = parent?;
+            let target = crate::codebase::ts_resolver::normalize_path(&parent.join(relative));
+            Some((relative.as_str(), self.visible_path(&target)))
+        })
+    }
+
+    pub(crate) fn missing_angular_resource_message(relative: &str) -> String {
+        format!("Angular resource target is missing or not visible: {relative}")
+    }
+
     pub fn indexable(&self) -> &[PathBuf] {
         &self.indexable
     }

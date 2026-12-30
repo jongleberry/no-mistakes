@@ -118,3 +118,53 @@ fn importers_with_tests_matches_direct_importers_and_diagnostics() {
     assert_eq!(gaps_tests["incompleteFiles"], gaps_plain["incompleteFiles"]);
     assert_eq!(gaps_plain["partial"], true);
 }
+
+#[test]
+fn fallback_lookup_forwards_playwright_imports_companion_plans_and_production_imports() {
+    use crate::codebase::dependencies::graph::{FallbackTsFactLookup, TsFactLookup};
+    use crate::codebase::ts_source::facts::{TsFactMap, TsFileFacts};
+    use std::sync::Arc;
+
+    struct Primary {
+        facts: TsFactMap,
+        files: Vec<PathBuf>,
+        imports: crate::codebase::import_lookup::PreparedImportParts,
+        plans: Vec<Arc<crate::codebase::check_facts::PreparedCompanionImportPlan>>,
+    }
+    impl TsFactLookup for Primary {
+        fn get_ts_facts(&self, path: &Path) -> Option<&TsFileFacts> {
+            self.facts.get(path)
+        }
+        fn graph_files(&self) -> Option<&[PathBuf]> {
+            Some(&self.files)
+        }
+        fn playwright_imports(
+            &self,
+        ) -> Option<crate::codebase::import_lookup::PreparedImportParts> {
+            Some(self.imports.clone())
+        }
+        fn companion_import_plans(
+            &self,
+        ) -> &[Arc<crate::codebase::check_facts::PreparedCompanionImportPlan>] {
+            &self.plans
+        }
+    }
+
+    let path = PathBuf::from("/repo/entry.ts");
+    let files = vec![path.clone()];
+    let visible: crate::fx::PathSet = files.iter().cloned().collect();
+    let empty = TsFactMap::default();
+    let primary = Primary {
+        facts: TsFactMap::from([(path.clone(), TsFileFacts::default())]),
+        files: files.clone(),
+        imports: (
+            None,
+            Arc::new(crate::codebase::workspace_resolution::IndexedWorkspaceMap::default()),
+        ),
+        plans: vec![],
+    };
+    let wrapped = FallbackTsFactLookup::new(&primary, &empty, false, &files, &visible);
+    assert!(wrapped.playwright_imports().is_some());
+    assert_eq!(wrapped.companion_import_plans().len(), 0);
+    assert!(wrapped.get_production_imports(&path).is_some());
+}

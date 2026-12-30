@@ -16,3 +16,4 @@ export const lazily = async () => {
 const alias = queues;
 export const aliased = () => alias.parcels.add("ship", {});
 export const ordinary = { parcels: new Set<string>() }; ordinary.parcels.add("ship");
+export const shadow = (queues: { parcels: Set<string> }) => queues.parcels.add("ship");

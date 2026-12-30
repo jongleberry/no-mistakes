@@ -152,8 +152,10 @@ impl QueueVisitor<'_> {
                             _ => return None,
                         }
                     }
-                    if let Some(source) = self.namespace_imports.get(id.name.as_str()) {
-                        return Some(source.clone());
+                    if self.object_bindings.lookup(id.name.as_str(), at).is_none() {
+                        if let Some(source) = self.namespace_imports.get(id.name.as_str()) {
+                            return Some(source.clone());
+                        }
                     }
                     break id.name.to_string();
                 }

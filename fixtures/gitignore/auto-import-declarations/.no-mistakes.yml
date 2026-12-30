@@ -1,0 +1,9 @@
+projects:
+  web:
+    root: web
+    autoImportDeclarations:
+      - generated/imports.d.ts
+      - components.d.ts
+      - generated/missing.d.ts
+tests:
+  vitest: {}

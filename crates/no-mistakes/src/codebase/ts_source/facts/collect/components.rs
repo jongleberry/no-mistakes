@@ -12,7 +12,7 @@ mod mdx;
 mod mdx_expressions;
 mod script;
 pub(crate) use expand::{expand, expand_missing_with_resolver};
-pub(crate) use script::{project, script};
+pub(crate) use script::{project, project_with_tags, script};
 
 pub(crate) struct ExpandMissingRequest<'a> {
     pub(crate) seed_paths: &'a [PathBuf],
@@ -70,4 +70,18 @@ fn dialect(path: &Path) -> Option<Dialect> {
         "svelte" => Some(Dialect::Svelte),
         _ => None,
     }
+}
+
+fn is_script_type(value: Option<&str>) -> bool {
+    let Some(value) = value else {
+        return true;
+    };
+    matches!(
+        value.trim().to_ascii_lowercase().as_str(),
+        "module"
+            | "text/javascript"
+            | "application/javascript"
+            | "text/ecmascript"
+            | "application/ecmascript"
+    )
 }

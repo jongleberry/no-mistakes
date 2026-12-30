@@ -1,0 +1,107 @@
+use oxc_ast::ast::*;
+use oxc_ast_visit::{walk, Visit};
+
+#[derive(Default)]
+pub(super) struct Declarations {
+    pub entries: Vec<(String, String, String)>,
+    pub references: Vec<String>,
+}
+
+pub(super) fn parse(program: &Program, source: &str) -> Declarations {
+    let mut result = Declarations::default();
+    // OXC represents TypeScript reference directives as comments.
+    static REFERENCE: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        regex::Regex::new(r#"^///\s*<reference\s+path\s*=\s*["']([^"']+)["']"#).unwrap()
+    });
+    for comment in &program.comments {
+        if let Some(c) = REFERENCE.captures(comment.span.source_text(source)) {
+            result.references.push(c[1].to_owned());
+        }
+    }
+    result.visit_program(program);
+    result
+}
+
+impl<'a> Visit<'a> for Declarations {
+    fn visit_export_from_declaration(&mut self, node: &ExportFromDeclaration<'a>) {
+        if node.export_kind.is_type() {
+            return;
+        }
+        if let Some(source) = node.source.value.as_str() {
+            for spec in &node.specifiers {
+                if !spec.export_kind.is_type() {
+                    self.entries.push((
+                        spec.exported.name().to_string(),
+                        source.to_owned(),
+                        spec.local.name().to_string(),
+                    ));
+                }
+            }
+        }
+        walk::walk_export_from_declaration(self, node);
+    }
+    fn visit_export_all_declaration(&mut self, node: &ExportAllDeclaration<'a>) {
+        self.references
+            .push(node.source.value.as_str().unwrap_or_default().to_owned());
+    }
+    fn visit_import_declaration(&mut self, node: &ImportDeclaration<'a>) {
+        if node.specifiers.is_none() {
+            self.references
+                .push(node.source.value.as_str().unwrap_or_default().to_owned());
+        }
+    }
+    fn visit_variable_declarator(&mut self, node: &VariableDeclarator<'a>) {
+        if let BindingPattern::BindingIdentifier(id) = &node.id {
+            self.annotation(id.name.as_str(), node.type_annotation.as_deref());
+        }
+    }
+    fn visit_ts_interface_declaration(&mut self, node: &TSInterfaceDeclaration<'a>) {
+        if node.id.name == "GlobalComponents" {
+            walk::walk_ts_interface_declaration(self, node);
+        }
+    }
+    fn visit_ts_property_signature(&mut self, node: &TSPropertySignature<'a>) {
+        if let Some(name) = node.key.static_name() {
+            self.annotation(
+                name.as_str().unwrap_or_default(),
+                node.type_annotation.as_deref(),
+            );
+        }
+    }
+}
+impl Declarations {
+    fn annotation(&mut self, name: &str, annotation: Option<&TSTypeAnnotation<'_>>) {
+        if let Some((source, export)) = annotation.and_then(|a| binding(&a.type_annotation, None)) {
+            self.entries
+                .push((name.to_owned(), source.to_owned(), export.to_owned()));
+        }
+    }
+}
+
+fn binding<'a>(ty: &'a TSType<'_>, index: Option<&'a str>) -> Option<(&'a str, &'a str)> {
+    match ty {
+        TSType::TSTypeReference(wrapper) => {
+            binding(wrapper.type_arguments.as_ref()?.params.first()?, index)
+        }
+        TSType::TSIndexedAccessType(access) => {
+            let TSType::TSLiteralType(literal) = &access.index_type else {
+                return None;
+            };
+            let TSLiteral::StringLiteral(key) = &literal.literal else {
+                return None;
+            };
+            binding(&access.object_type, key.value.as_str())
+        }
+        TSType::TSTypeQuery(query) => {
+            let TSTypeQueryExprName::TSImportType(import) = &query.expr_name else {
+                return None;
+            };
+            let export = match &import.qualifier {
+                Some(TSImportTypeQualifier::Identifier(id)) => id.name.as_str(),
+                _ => index?,
+            };
+            Some((import.source.value.as_str()?, export))
+        }
+        _ => None,
+    }
+}

@@ -82,7 +82,9 @@ pub(crate) fn symbols_from_prepared(
     // distinctions, including `.mts`, `.cts`, and declaration files.
     // Reuse prepared facts only where their native parse mode is exactly
     // the historical `extract_symbols_at_path` mode.
-    if crate::ast::legacy_symbols_share_standard_parse(&target.abs_file) {
+    if target.sources.auto_vue(&target.abs_file)
+        || crate::ast::legacy_symbols_share_standard_parse(&target.abs_file)
+    {
         return symbols_from_facts(target, facts);
     }
     let source = target

@@ -3,6 +3,9 @@
 `testsPlan()` follows [component imports](graph-edges.md#component-imports) (including
 MDX ESM imports) and Angular template and style assets. `deadExports()` counts
 script imports even when the binding appears only in markup.
+Project auto-import declarations also supply import edges to these queries,
+`dependents()` and `impactedChecks()`. The declared configuration exposes
+`DeclaredProject.autoImportDeclarations`.
 
 For `dependents()`, `dependencies()`, `related()` and their `analyzeProject()` reports,
 a root still listed in the Git index or `HEAD` but absent from the working

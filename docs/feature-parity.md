@@ -5,6 +5,8 @@
 The CLI and Node API follow [component imports](graph-edges.md#component-imports)
 (including MDX ESM imports) in test plans, `dependents`, and `impacted-checks`,
 and count imports from reachable component scripts in dead-export reports.
+Both honor configured generated auto-import declarations for TypeScript,
+JavaScript, Vue scripts and Vue component tags.
 
 Vitest plans in the CLI and Node API include type tests enabled by the
 project configuration. Type tests that require a command-line flag and

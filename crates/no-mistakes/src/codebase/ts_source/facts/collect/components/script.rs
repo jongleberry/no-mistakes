@@ -1,4 +1,4 @@
-use super::dialect;
+use super::{dialect, is_script_type};
 use std::path::Path;
 use swc_next_markup_parser::{
     parse, span_text, Dialect, EventKind, ParseOptions, SyntaxKind, TokenKind,
@@ -113,26 +113,20 @@ pub(super) fn terminate_block(bytes: &mut [u8], end: usize) {
     }
 }
 
-fn is_script_type(value: Option<&str>) -> bool {
-    let Some(value) = value else {
-        return true;
-    };
-    matches!(
-        value.trim().to_ascii_lowercase().as_str(),
-        "module"
-            | "text/javascript"
-            | "application/javascript"
-            | "text/ecmascript"
-            | "application/ecmascript"
-    )
-}
-
 // Preserve byte offsets and line breaks for OXC and all downstream consumers.
 // Only the graph knows whether each external script is available.
 pub(crate) fn script(path: &Path, source: &str) -> Option<ScriptProjection> {
     project(path, source, false)
 }
 pub(crate) fn project(path: &Path, source: &str, calls: bool) -> Option<ScriptProjection> {
+    project_with_tags(path, source, calls, None)
+}
+pub(crate) fn project_with_tags(
+    path: &Path,
+    source: &str,
+    calls: bool,
+    mut tags: Option<&mut Vec<(String, u32)>>,
+) -> Option<ScriptProjection> {
     if super::is_mdx(path) {
         return super::mdx::script(path, source, calls);
     }
@@ -155,6 +149,13 @@ pub(crate) fn project(path: &Path, source: &str, calls: bool) -> Option<ScriptPr
             }
             EventKind::End(SyntaxKind::Element(_)) => state.finish_element(),
             EventKind::Token(TokenKind::TagName) if !state.in_script => {
+                if let Some(tags) = tags.as_deref_mut() {
+                    if state.depth > 1
+                        && (text.contains('-') || text.starts_with(char::is_uppercase))
+                    {
+                        tags.push((text.to_owned(), event.span.start));
+                    }
+                }
                 let is_script = text == "script" && (state.depth == 1 || dialect == Dialect::Astro);
                 state.reset_tag(is_script);
             }

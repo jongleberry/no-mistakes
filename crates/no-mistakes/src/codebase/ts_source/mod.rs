@@ -3,6 +3,7 @@ use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+mod auto_imports;
 pub mod facts;
 pub use facts::collect::components::is_component;
 pub use no_mistakes_ts_facts::jsx;

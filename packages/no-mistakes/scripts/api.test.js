@@ -760,6 +760,15 @@ test("package json exact version policy exports its configuration options", () =
   );
 });
 
+test("declared config exposes project auto-import declarations", () => {
+  const types = readFileSync(join(packageRoot, "resolve-config-types.d.ts"), "utf8");
+  assert.match(
+    types,
+    /export interface DeclaredProject extends DeclaredConfigObject \{[^}]*autoImportDeclarations\?: string\[\];/,
+  );
+  assert.match(types, /projects\?: Record<string, DeclaredProject>;/);
+});
+
 test("declared config exposes PostgreSQL runtime table declarations", () => {
   const declarations = readFileSync(join(packageRoot, "resolve-config-types.d.ts"), "utf8");
   assert.match(

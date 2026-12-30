@@ -191,8 +191,13 @@ markup. The graph follows explicit relative imports, `tsconfig` path aliases,
 and workspace package names of discovered Vue, Svelte and Astro files,
 including nested components. Imports in ordinary scripts, Vue setup scripts and
 Astro front matter count as consumers even if the template alone reads the
-binding. Rendering a tag establishes no function call. Detached components, tag
-auto-imports and builder conventions supply no edges.
+binding. Rendering a tag establishes no function call. By default, detached components and builder conventions supply no edges.
+
+With [generated declarations](configuration/projects.md), unbound value reads
+in TypeScript, JavaScript and Vue scripts and unbound Vue component tags add
+ordinary static import edges. A local binding wins. The edge names the source
+export, so sibling exports can remain dead. Declaration files supply the lookup
+and never consume those exports.
 
 MDX ESM imports and re-exports (top-level or nested in JSX) and literal
 `import()` calls in MDX expressions or JSX attributes are also followed

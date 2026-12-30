@@ -251,3 +251,25 @@ A locked empty `sqlInclude` stays empty for rules that would otherwise replace
 an empty list with `**/*.sql`. Rules that do not reference a `postgres` project
 keep today's defaults, including per-rule `importSpecifier`. `sqlIncludeLocked`
 is internal. Do not set it.
+
+## Generated auto-imports
+
+List declaration files relative to each project root. The default is empty.
+
+```yaml
+projects:
+  web:
+    root: apps/web
+    autoImportDeclarations: [.nuxt/imports.d.ts, .nuxt/components.d.ts]
+```
+
+Run `pnpm exec nuxt prepare` before analysis for Nuxt 3 or 4. For
+`unplugin-auto-import` and `unplugin-vue-components`, run the build that writes
+the declarations and list `[auto-imports.d.ts, components.d.ts]` instead.
+Keep generated directories ignored. Only the listed declarations and their
+local declaration references are read. Regenerate stale or missing files
+before relying on negative results.
+
+Named re-exports and typed imports map unbound script names to source exports.
+Vue tags match PascalCase and kebab-case. A Lazy name needs its own entry.
+Local variables, parameters and explicit imports take precedence.

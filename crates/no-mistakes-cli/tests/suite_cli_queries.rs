@@ -17,6 +17,8 @@ mod saved_fixture;
 
 #[path = "cli.rs"]
 mod cli;
+#[path = "cli_auto_import_declarations.rs"]
+mod cli_auto_import_declarations;
 #[path = "cli_bracket_project_roots.rs"]
 mod cli_bracket_project_roots;
 #[path = "cli_changes_diff.rs"]

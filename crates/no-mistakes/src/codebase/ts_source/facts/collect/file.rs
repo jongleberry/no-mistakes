@@ -60,10 +60,22 @@ fn collect_file_facts_unchecked(
     sources: &crate::codebase::ts_source::SourceStore,
     retain_parse: bool,
 ) -> Option<TsFileFacts> {
+    let catalog = sources.auto_imports.get();
+    if catalog.is_some_and(|c| c.declaration(path)) {
+        return Some(TsFileFacts {
+            symbols: Some(Arc::default()),
+            ..Default::default()
+        });
+    }
+    let catalog = catalog.filter(|c| {
+        (plan.needs_import_facts() || plan.module_reads)
+            && c.enabled(path)
+            && (is_indexable(path) || sources.auto_vue(path))
+    });
     let source = match sources.read_source_path(path) {
         Ok(source) => source,
         Err(error) if sources.skipped_source(path) => {
-            return Some(failure_facts(error.to_string()))
+            return Some(failure_facts(error.to_string()));
         }
         Err(error) => {
             return Some(failure_facts(format!(
@@ -83,28 +95,34 @@ fn collect_file_facts_unchecked(
                 // projected to their scripts and parsed in component mode. Direct files with
                 // unknown extensions use the TypeScript fallback.
                 let stored_source = plan.source.then(|| Arc::clone(&source));
+                let mut tags = Vec::new();
                 let result = if is_indexable(path) {
                     session.with_recovered_program_status(
                         path,
                         &source,
                         |program, parsed, parse_error, panicked| {
-                            let mut facts = collect_file_facts_from_program(
+                            let semantic = catalog.map(|_| super::semantic_for_program(program));
+                            let mut facts = collect_file_facts_from_program_with_semantic(
                                 path,
                                 plan,
                                 context,
                                 parsed,
                                 program,
-                                parse_error,
-                                stored_source.clone(),
+                                (parse_error, stored_source.clone()),
+                                semantic.as_ref(),
                             );
+                            if let Some((catalog, built)) = catalog.zip(semantic.as_ref()) {
+                                catalog.apply(path, parsed, &built.semantic, &[], &mut facts);
+                            }
                             facts.fatal_parse_error = panicked;
                             facts
                         },
                     )
-                } else if let Some(proj) = super::components::project(
+                } else if let Some(proj) = super::components::project_with_tags(
                     path,
                     &source,
                     plan.function_calls || plan.call_sites || plan.call_arguments,
+                    catalog.map(|_| &mut tags),
                 ) {
                     let projected = Arc::<str>::from(proj.text);
                     session.with_recovered_component_program(
@@ -113,15 +131,19 @@ fn collect_file_facts_unchecked(
                         proj.jsx,
                         proj.allow_return,
                         |program, parsed, parse_error| {
-                            let mut facts = collect_file_facts_from_program(
+                            let semantic = catalog.map(|_| super::semantic_for_program(program));
+                            let mut facts = collect_file_facts_from_program_with_semantic(
                                 path,
                                 plan,
                                 context,
                                 parsed,
                                 program,
-                                None,
-                                stored_source,
+                                (None, stored_source),
+                                semantic.as_ref(),
                             );
+                            if let Some((catalog, built)) = catalog.zip(semantic.as_ref()) {
+                                catalog.apply(path, parsed, &built.semantic, &tags, &mut facts);
+                            }
                             facts.component_scripts = proj.scripts;
                             if facts.component_resource_gap.is_none() {
                                 facts.component_resource_gap = proj.gap.or(parse_error);

@@ -154,6 +154,11 @@ export interface PostgresCatalogCheckConfig extends DeclaredConfigObject {
   allow?: PostgresCatalogConflictAllowance[];
 }
 
+export interface DeclaredProject extends DeclaredConfigObject {
+  /** Generated declaration files relative to the project root. */
+  autoImportDeclarations?: string[];
+}
+
 export interface DeclaredFilesystemConfig extends DeclaredConfigObject {
   skipDirectories?: string[];
   /** Root-relative paths or globs. Imports still resolve. */
@@ -170,6 +175,7 @@ export interface DeclaredFilesystemConfig extends DeclaredConfigObject {
 export interface DeclaredConfig extends DeclaredConfigObject {
   /** Defaults to `advise`; absent literal file paths also prove staleness. */
   reportUnusedAllowEntries?: UnusedAllowEntryPolicy;
+  projects?: Record<string, DeclaredProject>;
   filesystem?: DeclaredFilesystemConfig;
   rules?: DeclaredRule[];
   postgresCatalog?: PostgresCatalogCheckConfig;

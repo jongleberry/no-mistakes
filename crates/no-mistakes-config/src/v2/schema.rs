@@ -162,6 +162,8 @@ pub struct Project {
     pub root: Option<String>,
     pub include: Vec<String>,
     pub exclude: Vec<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub auto_import_declarations: Vec<String>,
     pub routes: Vec<String>,
     pub queues: QueueConfig,
     pub trpc: TrpcConfig,

@@ -29,7 +29,17 @@ mod scan;
 pub use audit::diagnostics_prepared;
 use scan::{check_source, is_read_only_config_match};
 
-super::prepared_source_rule_entrypoints!(with_check);
+super::source_rule_entrypoints!(standalone);
+
+// The raw rule API leaves directive suppression to its caller.
+pub(crate) fn check_with_files_and_sources(
+    root: &Path,
+    config: &crate::config::v2::NoMistakesConfig,
+    files: &[PathBuf],
+    sources: &crate::codebase::ts_source::SourceStore,
+) -> Result<Vec<super::RuleFinding>> {
+    diagnostics_prepared(root, config, files, sources, None, true).map(|result| result.findings)
+}
 
 pub(crate) fn build_exclude_globset(patterns: &[String]) -> GlobSet {
     let mut builder = GlobSetBuilder::new();

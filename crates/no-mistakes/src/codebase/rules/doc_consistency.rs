@@ -8,7 +8,17 @@ use std::path::{Path, PathBuf};
 
 pub const RULE_ID: &str = "doc-consistency";
 
-super::prepared_source_rule_entrypoints!(with_check);
+super::source_rule_entrypoints!(standalone);
+
+// The raw rule API leaves directive suppression to its caller.
+pub(crate) fn check_with_files_and_sources(
+    root: &Path,
+    config: &crate::config::v2::NoMistakesConfig,
+    files: &[PathBuf],
+    sources: &crate::codebase::ts_source::SourceStore,
+) -> Result<Vec<super::RuleFinding>> {
+    diagnostics_prepared(root, config, files, sources, None, true).map(|result| result.findings)
+}
 
 #[doc(hidden)]
 pub fn diagnostics_prepared(

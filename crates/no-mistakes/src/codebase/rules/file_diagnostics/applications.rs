@@ -96,7 +96,7 @@ pub(super) fn suppress(
 }
 
 // EntryMessages checks for option-specific guidance before adding the entry message.
-pub(crate) fn unprefixed_read_application(
+pub fn unprefixed_read_application(
     root: &Path,
     sources: &SourceStore,
     config: &NoMistakesConfig,

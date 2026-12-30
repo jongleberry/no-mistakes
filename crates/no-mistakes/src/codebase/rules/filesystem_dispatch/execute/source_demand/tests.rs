@@ -17,9 +17,6 @@ fn unrelated_shared_failures_do_not_poison_exact_filesystem_demands() {
     for (config_name, consumer, failed) in [
         ("finite-raw.yml", FINITE_SET_CONSISTENCY, false),
         ("finite-needed.yml", FINITE_SET_CONSISTENCY, true),
-        ("companion-excluded.yml", REQUIRED_COMPANION_IMPORTS, false),
-        ("companion-noop.yml", REQUIRED_COMPANION_IMPORTS, false),
-        ("companion-needed.yml", REQUIRED_COMPANION_IMPORTS, true),
         (
             "production-workspace.yml",
             PRODUCTION_DEPENDENCY_DECLARATIONS,
@@ -43,10 +40,6 @@ fn unrelated_shared_failures_do_not_poison_exact_filesystem_demands() {
             graph: crate::codebase::ts_source::facts::TsFactPlan::imports(),
             ..Default::default()
         };
-        crate::codebase::rules::required_companion_imports::configure_fact_plan(
-            &root, &config, &files, &sources, &mut plan,
-        )
-        .unwrap();
         // A sibling request's call sites must never define the finite-set scope.
         plan.require_call_site_paths(&[root.join("broken.ts")]);
         let facts = collect_check_facts_with_graph_files_playwright_sources_and_session(

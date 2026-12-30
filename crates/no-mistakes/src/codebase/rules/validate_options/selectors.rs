@@ -13,12 +13,9 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         |rule, context| (rules::rule_set::actions().checkout_credentials.validate)(rule, context),
     ),
     (rules::CSHARP_MAX_LINES_PER_FILE, |rule, context| {
-        rules::csharp_max_lines_per_file::prepared::PreparedRule::new(
-            &rule.strict_rule_options()?,
-            context.root,
-            &[],
-        )
-        .map(drop)
+        (rules::rule_set::quality()
+            .csharp
+            .validate_max_lines_per_file)(rule, context.root)
     }),
     (rules::SWIFT_MAX_LINES_PER_FILE, |rule, context| {
         (rules::rule_set::quality().swift.validate_max_lines_per_file)(rule, context.root)
@@ -27,11 +24,14 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         (rules::rule_set::web().storybook_validate_options)(rule, context.config)
     }),
     (rules::REQUIRED_COMPANION_IMPORTS, |rule, _| {
-        rules::required_companion_imports::validate_options(&rule.strict_rule_options()?).map(drop)
+        (rules::rule_set::quality()
+            .ts_graph
+            .validate_required_companion_imports)(rule)
     }),
     (rules::REQUIRED_DOC_SECTION, |rule, _| {
-        rules::required_local_docs::doc_section::compile_options(&rule.strict_rule_options()?)
-            .map(drop)
+        (rules::rule_set::quality()
+            .docs
+            .validate_required_doc_section)(rule)
     }),
     (rules::UNCONSTRUCTED_ERROR_CLASS, |rule, _| {
         rules::unconstructed_error_class::validate_rule(rule)

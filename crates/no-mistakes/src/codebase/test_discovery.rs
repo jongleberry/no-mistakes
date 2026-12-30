@@ -1,5 +1,6 @@
 mod any_folder;
 mod cargo_targets;
+mod class_support;
 mod dotnet_ownership;
 mod dotnet_projects;
 mod filters;

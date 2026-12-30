@@ -10,6 +10,7 @@ use syntax::unexpanded::Target;
 #[derive(Default)]
 pub(in super::super) struct BuildFiles {
     pub(in super::super) files: PathSet,
+    pub(in super::super) rerun_inputs: PathSet,
     pub(in super::super) readers: Vec<(PathBuf, Vec<String>)>,
     pub(in super::super) fragments: PathSet,
     pub(in super::super) incomplete: bool,
@@ -64,10 +65,23 @@ impl BuildFiles {
             if source.unjudgeable_include || source.unresolved_fixture_read {
                 build.incomplete = true;
             }
-            if !source.fixture_refs.is_empty() && seen_readers.insert(file) {
-                build
-                    .readers
-                    .push((file.to_owned(), source.fixture_refs.clone()));
+            if (!source.fixture_refs.is_empty() || !source.rerun_paths.is_empty())
+                && seen_readers.insert(file)
+            {
+                if !source.fixture_refs.is_empty() {
+                    build
+                        .readers
+                        .push((file.to_owned(), source.fixture_refs.clone()));
+                }
+                if let Some(links) = sources.plan_links.get() {
+                    for path in &source.rerun_paths {
+                        let path = normalize_path(&owner.join(path));
+                        let targets = links.project_walk(&path, false, |link| {
+                            build.rerun_inputs.insert(link.to_owned());
+                        });
+                        build.rerun_inputs.extend(targets);
+                    }
+                }
             }
             if let Some(dir) = &inc_mod_dir {
                 let mod_file = dir.join("mod.rs");

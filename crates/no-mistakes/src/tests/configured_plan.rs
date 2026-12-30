@@ -1,3 +1,4 @@
+mod manual_warnings;
 use super::configured_plan_candidates::CandidateContext;
 use super::diff_parser::DiffFile;
 use super::plan::relative_path;

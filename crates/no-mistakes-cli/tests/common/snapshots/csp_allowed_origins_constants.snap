@@ -671,5 +671,149 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       ],
       "warnings": []
     }
+  },
+  "tested-call": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/constants/tested-call.ts",
+          "line": 1,
+          "message": "The header that sends this CSP policy in src/constants/tested-call.ts cannot be statically resolved, so the policy may be report-only. Name the header with a string literal or a const of the same file, and read the policy only where that header is set, or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "const policy = \"img-src https://next.example.com\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "tested-receiver": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/page.tsx",
+          "line": 2,
+          "message": "Origin 'https://next.example.com' used for img-src is not allowed by CSP in src/constants/tested-receiver.ts. Add 'https://next.example.com' to img-src in src/constants/tested-receiver.ts or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const next = <img src=\"https://next.example.com/a.png\" alt=\"\" />;"
+        }
+      ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unknown-map": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/constants/unknown-map.ts",
+          "line": 2,
+          "message": "The header that sends this CSP policy in src/constants/unknown-map.ts cannot be statically resolved, so the policy may be report-only. Name the header with a string literal or a const of the same file, and read the policy only where that header is set, or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "const policy = \"img-src https://next.example.com\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unknown-pair": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/constants/unknown-pair.ts",
+          "line": 2,
+          "message": "The header that sends this CSP policy in src/constants/unknown-pair.ts cannot be statically resolved, so the policy may be report-only. Name the header with a string literal or a const of the same file, and read the policy only where that header is set, or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "const policy = \"img-src https://next.example.com\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "variable": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/constants/variable.tf",
+          "line": 1,
+          "message": "Dynamic CSP policy expression in src/constants/variable.tf cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "header {",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
+      "warnings": []
+    }
   }
 }

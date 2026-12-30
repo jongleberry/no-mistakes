@@ -93,7 +93,7 @@ pub fn generate_plan_with_prepared(
             append_unique_warnings(&mut plan.warnings, &warnings);
         }
         // Last, because the steps above can be the first to build the graph.
-        let python_warnings = prepared.python_warnings(args.framework);
+        let python_warnings = crate::python_warnings::python_warnings(prepared, args.framework);
         append_unique_warnings(&mut plan.warnings, &python_warnings);
         let unread = super::unread_sources::for_plan(args, prepared, &plan);
         plan.warnings.extend(unread);

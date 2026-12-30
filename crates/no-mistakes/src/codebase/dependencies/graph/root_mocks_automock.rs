@@ -44,9 +44,17 @@ impl GraphFiles {
         file: &crate::codebase::ts_source::facts::TsFileFacts,
         resolve: impl Fn(&str, ImportKind) -> T,
     ) -> Vec<PathBuf> {
-        file.manual_mock_specifiers
-            .iter()
-            .flat_map(|(specifier, kind)| resolve(specifier, *kind))
+        // Include candidates before the closure has loaded the forwarding modules.
+        // Only verified runner bindings can contribute edges in collect_manual_mocks.
+        self.adjacent_targets(file.manual_mock_specifiers.iter(), resolve)
+    }
+
+    fn adjacent_targets<'a, T: IntoIterator<Item = PathBuf>>(
+        &self,
+        calls: impl Iterator<Item = &'a no_mistakes_ts_facts::module_facts::ManualMock>,
+        resolve: impl Fn(&str, ImportKind) -> T,
+    ) -> Vec<PathBuf> {
+        calls.flat_map(|call| call.paths.iter().flat_map(|name| resolve(name, call.kind)))
             .flat_map(|target| adjacent_mock_paths(&target))
             .filter(|path| {
                 // Plans retain non-skipped deletions as resource targets only.
@@ -98,14 +106,32 @@ fn collect_manual_mocks(
         if file.manual_mock_specifiers.is_empty() {
             return None;
         }
-        let targets = files.manual_mock_targets(file, |specifier, kind| resolver.resolve_for_load(specifier, path, kind));
-        let calls: Vec<_> = file.manual_mock_specifiers.iter()
-            .map(|(name, kind)| (name.clone(), resolver.emitted_load(path, *kind)))
+        use manual_binding::Runner;
+        let mut proven = Vec::new();
+        let mut lines = Vec::new();
+        for call in &file.manual_mock_specifiers {
+            let runner = call.binding.as_ref().map(|binding| manual_binding::runner(path, binding, resolver, facts));
+            if matches!(runner, Some(Runner::Unrelated)) {
+                continue;
+            }
+            let uncertain_runner = call.wrapped || matches!(runner, Some(Runner::Uncertain));
+            if !uncertain_runner {
+                proven.push(call);
+            }
+            if uncertain_runner || call.unknown {
+                let targets = if call.unknown { None } else {
+                    call.paths.iter().map(|name| resolver.resolve_for_load(name, path, call.kind)).collect()
+                };
+                lines.push(ManualWarning { line: call.line, targets, uncertain_runner });
+            }
+        }
+        let targets = files.adjacent_targets(proven.iter().copied(), |specifier, kind| resolver.resolve_for_load(specifier, path, kind));
+        let calls: Vec<_> = proven.iter().flat_map(|call| call.paths.iter().map(|name| (name.clone(), resolver.emitted_load(path, call.kind))))
             .collect();
-        Some((path, calls, targets))
+        Some((path, calls, targets, lines))
     }).collect();
-    for (path, specifiers, targets) in mocks {
-        pass.manual_mocks.push((path.clone(), specifiers));
+    for (path, specifiers, targets, lines) in mocks {
+        pass.manual_mocks.push((path.clone(), specifiers, lines));
         for mock in targets {
             pass.edges.push((
                 NodeId::file_in(interner, path),
@@ -128,5 +154,33 @@ impl VitestSetupProject {
         })
         .flat_map(|target| adjacent_mock_paths(&target))
         .filter(move |path| known.contains(path))
+    }
+}
+
+impl DepGraph {
+    pub(crate) fn unknown_manual_mocks(&self, changed: &[PathBuf]) -> Vec<(&Path, u32, bool)> {
+        let mut calls = Vec::new();
+        let relevant = std::cell::OnceCell::new();
+        for (file, targets) in &self.import_targets {
+            for warning in &targets.unknown_mock_lines {
+                let mocks = relevant.get_or_init(|| {
+                    let adjacent: FxHashSet<_> = changed.iter().flat_map(|path| adjacent_mock_paths(path)).collect();
+                    let mut mocks: FxHashSet<_> = changed.iter().filter(|path| {
+                        path.parent().and_then(Path::file_name).is_some_and(|name| name == "__mocks__")
+                    }).collect();
+                    mocks.extend(self.visible_files.iter().filter(|path| adjacent.contains(*path)));
+                    mocks
+                });
+                if mocks.is_empty() {
+                    return calls;
+                }
+                if warning.targets.as_ref().is_none_or(|paths| paths.iter().any(|path| {
+                    adjacent_mock_paths(path).iter().any(|mock| mocks.contains(mock))
+                })) {
+                    calls.push((file.as_path(), warning.line, warning.uncertain_runner));
+                }
+            }
+        }
+        calls
     }
 }

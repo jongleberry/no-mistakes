@@ -46,10 +46,13 @@ Bash treats a newline between parsed sibling commands like a semicolon.
 A continued argument stays part of the same command.
 
 Two spans in the same file must be disjoint. A repeated statement shifted
-by one line within the same run is not a second copy. In Rust, out-of-line
-module declarations (`pub mod orders;`) and imports or re-exports
-(`pub use orders::Order;`) split the token stream. Inline modules still
-contribute their bodies, so copied functions inside them remain detectable.
+by one line within the same run is not a second copy. Shared `import`,
+`package`, `namespace`, `using`, and `use` headers, out-of-line Rust module
+declarations (`pub mod orders;`), and PHP opening tags split the token stream
+in JavaScript, TypeScript, Python, Rust, Go, Java, Kotlin, C#, Swift, and PHP,
+so identical headers alone do not trigger clones or widen reported line ranges.
+Inline modules still contribute their bodies, so copied functions inside them
+remain detectable.
 
 It ignores formatting and comments and tolerates consistent identifier renaming.
 Member and field names after `.`, `?.`, `&.`,`->`, `?->`, `::`, or `..`, static

@@ -5,7 +5,7 @@ use no_mistakes_core::codebase::test_filter::TestFileFilter;
 use no_mistakes_core::tests::plan::{
     bfs_path_find, bfs_path_find_from, bfs_path_find_prefixed, deleted_imports, dotnet_warnings,
     global_config, global_config_trigger, relative_path, slash_node_name, symbol_aware_start_nodes,
-    symfony, threshold, trace_changed, trace_deleted_files, unread_sources,
+    symfony, threshold, trace_changed, trace_deleted_files,
 };
 use no_mistakes_core::tests::{
     via_details_from_edges, warning_key, Confidence, ImpactReason, PlanArgs, SelectedTest,
@@ -31,6 +31,7 @@ mod launch_warnings;
 mod run;
 mod swift_warnings;
 mod unaccounted;
+pub mod unread_sources;
 mod vitest_setup;
 mod warnings;
 

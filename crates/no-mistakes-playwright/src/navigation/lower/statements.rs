@@ -63,10 +63,11 @@ impl<'a> Visit<'a> for Lowerer<'_> {
     }
 
     fn visit_return_statement(&mut self, statement: &ReturnStatement<'a>) {
-        if let Some(argument) = &statement.argument {
-            let value = self.expression(argument);
-            self.file.returns.push((self.context.function, value));
-        }
+        let value = match &statement.argument {
+            Some(argument) => self.expression(argument),
+            None => self.push(Expr::Undefined),
+        };
+        self.file.returns.push((self.context.function, value));
     }
 
     fn visit_for_of_statement(&mut self, statement: &ForOfStatement<'a>) {

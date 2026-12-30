@@ -171,7 +171,7 @@ impl DepGraph {
     }
 
     /// File targets of `ProcessSpawn` or `UnreadableLaunch` edges.
-    pub(crate) fn spawned_files(&self) -> impl Iterator<Item = &Path> {
+    pub fn spawned_files(&self) -> impl Iterator<Item = &Path> {
         self.traversal_edges()
             .iter_edges()
             .filter_map(|(_, to, kind)| {
@@ -181,7 +181,7 @@ impl DepGraph {
             })
     }
 
-    pub(crate) fn is_backend_route_file(&self, path: &Path) -> bool {
+    pub fn is_backend_route_file(&self, path: &Path) -> bool {
         self.backend_route_files.contains(path)
     }
 

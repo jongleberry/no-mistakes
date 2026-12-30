@@ -175,3 +175,132 @@ fn empty_destination_keeps_directory_and_pattern_readers() {
         );
     }
 }
+
+#[test]
+fn native_directory_inputs_select_link_and_backing_file() {
+    for (case, runner, file, expected) in [
+        (
+            "retarget/audit/cargo",
+            "cargo",
+            "nested/item.json",
+            "tests/include.rs",
+        ),
+        (
+            "native-inputs/build-read",
+            "cargo",
+            "data.txt",
+            "tests/build_test.rs",
+        ),
+        (
+            "native-inputs/build-fs",
+            "cargo",
+            "data.txt",
+            "tests/build_test.rs",
+        ),
+        (
+            "native-inputs/rerun",
+            "cargo",
+            "data.txt",
+            "tests/build_test.rs",
+        ),
+        (
+            "retarget/audit/package-data",
+            "python",
+            "price.txt",
+            "test_pkg.py",
+        ),
+        (
+            "native-inputs/testpaths",
+            "python",
+            "test_item.py",
+            "real/test_item.py",
+        ),
+        (
+            "native-inputs/testpaths-child",
+            "python",
+            "test_item.py",
+            "real/test_item.py",
+        ),
+        (
+            "native-inputs/testpaths-prefix",
+            "python",
+            "test_item.py",
+            "real/test_item.py",
+        ),
+        (
+            "native-inputs/Content",
+            "dotnet",
+            "item.txt",
+            "tests/ReaderTests.cs",
+        ),
+        (
+            "native-inputs/None",
+            "dotnet",
+            "item.txt",
+            "tests/ReaderTests.cs",
+        ),
+        (
+            "native-inputs/Compile",
+            "dotnet",
+            "item.cs",
+            "tests/ReaderTests.cs",
+        ),
+    ] {
+        let root = tempfile::tempdir().unwrap();
+        copy_dir_all(&fixture_dir(&format!("linked-target/{case}")), root.path());
+        symlink("real", root.path().join("alias")).unwrap();
+        let diff = fixture_dir("linked-target/native-inputs/link.diff");
+        for change in [
+            ["--diff", diff.to_str().unwrap()],
+            ["--changed-file", &format!("real/{file}")],
+        ] {
+            let plan = report(
+                root.path(),
+                &["tests", "plan", runner, "--full-suite-threshold", "off"],
+                &change,
+            );
+            let selected: Vec<_> = plan["selected_tests"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|t| t["kind"] != "support")
+                .map(|t| t["test_file"].as_str().unwrap())
+                .collect();
+            assert_eq!(selected, [expected], "{case} {change:?}: {plan}");
+        }
+    }
+}
+
+#[test]
+fn native_directory_inputs_keep_globs_after_last_match_disappears() {
+    for kind in ["Compile", "Content", "None"] {
+        let root = tempfile::tempdir().unwrap();
+        let fixture = fixture_dir(&format!("linked-target/native-inputs/{kind}"));
+        copy_dir_all(&fixture.join("tests"), &root.path().join("tests"));
+        let config = ".no-mistakes.yml";
+        std::fs::copy(fixture.join(config), root.path().join(config)).unwrap();
+        // The destination contains a file of the wrong extension for this item.
+        let other = if kind == "Compile" {
+            "Content"
+        } else {
+            "Compile"
+        };
+        let files = fixture_dir(&format!("linked-target/native-inputs/{other}/real"));
+        copy_dir_all(&files, &root.path().join("real"));
+        symlink("real", root.path().join("alias")).unwrap();
+        let diff = fixture_dir("linked-target/native-inputs/link.diff");
+        let plan = report(
+            root.path(),
+            &["tests", "plan", "dotnet", "--full-suite-threshold", "off"],
+            &["--diff", diff.to_str().unwrap()],
+        );
+        assert!(
+            plan["selected_tests"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|test| test["test_file"] == "tests/ReaderTests.cs"),
+            "{kind}: {plan}"
+        );
+    }
+}

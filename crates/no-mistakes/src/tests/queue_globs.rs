@@ -12,7 +12,7 @@ pub(super) const WARNING_TYPE: &str = "empty-queue-glob";
 /// follow the globs, but the other ones exist only where a glob matches.
 const EFFECT: &str = "Queue edges of Kafka topics and of languages other than TypeScript and JavaScript, and the tests behind them, can be missing until the glob is corrected.";
 
-pub(super) fn warnings(
+pub fn warnings(
     root: &Path,
     config: &NoMistakesConfig,
     sources: &SourceStore,

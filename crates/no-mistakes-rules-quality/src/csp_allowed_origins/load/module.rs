@@ -53,7 +53,7 @@ fn header_kind(held: &HeldPolicy, facts: &impl CspFacts) -> Option<HeaderKind> {
         Sender::ReportOnly => Some(HeaderKind::ReportOnly),
         Sender::Unknown => None,
         Sender::Pair { name, .. } => {
-            let names = name.expand(facts).unwrap_or_default();
+            let names = name.expand(facts)?;
             Some(HeaderKind::of(&names).unwrap_or(HeaderKind::Enforced))
         }
         Sender::Named {

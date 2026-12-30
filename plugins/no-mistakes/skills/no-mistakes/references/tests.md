@@ -115,6 +115,19 @@ For Go modules configured in `tests.go.modules`, pass the embedded file to
 or test files embed it, run
 `no-mistakes dependents store/queries/Get.sql --root . --relationship resource`.
 
+For Vitest and Jest, inspect `warnings` for `dynamic-resource-path` at a
+factory-free `mock` or `doMock` call when changing an adjacent `__mocks__`
+file or its module. Run the named test or its consumers explicitly if the
+path depends on runtime data. The plan adds no edge for an unknown path
+and does not expand the suite for it. Use a literal, a local constant, or
+a conditional with literal alternatives. A partially dynamic conditional
+keeps its known edges and still warns. The plan follows named value exports,
+star re-exports with one provider, and chains of constant aliases in the
+caller or forwarding module back to `vitest` or `@jest/globals`. Resolve
+competing stars with an explicit named export. If a wrapper such as
+`identity(vi)` hides the runner,
+export the imported value directly to make its identity clear.
+
 For Vitest 4 and 5, `test.typecheck.enabled: true` adds the project's
 `typecheck.include` matches to ordinary targets after `typecheck.exclude`.
 The defaults match `**/*.{test,spec}-d.?(c|m)[jt]s?(x)` and exclude
@@ -602,6 +615,12 @@ its location, expression, and a static rewrite on stderr and in
 `--unresolved-config error` to fail the plan. The default `warn` returns the
 conservative plan. For a Vitest config that is not fully read, `error` fails
 `tests plan vitest` and `impacted-checks` whatever files changed.
+
+A `playwright-storage-state-unresolved` warning means a changed storage
+file may miss its readers. This warning is advisory even with
+`unresolvedConfig: error`. Use a literal or an imported Node
+`path.join(__dirname, "auth.json")` with literal segments. Run the project
+if a changed file could supply the dynamic state.
 
 Treat `test-config-fallback` for an unresolved Playwright project list as
 incomplete selection, even when the plan is empty. Check the reported config

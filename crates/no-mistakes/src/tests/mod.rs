@@ -44,8 +44,8 @@ pub mod timing;
 mod plan_finish;
 mod plan_incompleteness;
 mod plan_inventory;
-mod python_warnings;
-pub(crate) mod queue_globs;
+#[doc(hidden)]
+pub mod queue_globs;
 #[doc(hidden)]
 pub mod unread_markdown;
 #[doc(hidden)]
@@ -85,11 +85,6 @@ pub(crate) fn run_reverse_query_test_impact(
 ) -> Result<(Vec<String>, crate::codebase::ts_source::facts::TsFactMap)> {
     (hooks::installed().run_reverse_query_test_impact)(input)
 }
-
-pub use impact_graph::{
-    build_test_impact_graph, build_test_impact_graph_for_reverse_query_with_prepared,
-    ReverseQueryImpactRequest,
-};
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 #[path = "mod_serde_tests.rs"]

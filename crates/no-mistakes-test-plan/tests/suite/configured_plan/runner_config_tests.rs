@@ -50,7 +50,7 @@ fn changed_runner_config_selects_its_tests_without_setup_files() {
     ] {
         let mut args = vitest_setup_args(root.clone(), vec![root.join(config)]);
         args.framework = Some(runner);
-        let plan = no_mistakes_core::tests::plan::detailed_plan(&args).unwrap();
+        let plan = no_mistakes_test_plan::plan::detailed_plan(&args).unwrap();
         let [test] = plan.selected_tests.as_slice() else {
             panic!("{config}: {plan:#?}")
         };
@@ -100,7 +100,7 @@ fn changed_jest_list_launches_once_even_with_child_and_test_edits() {
             args.changed_file.push(root.join("child/jest.config.cjs"));
             args.changed_file.push(root.join("child/total.test.js"));
         }
-        let plan = no_mistakes_core::tests::plan::detailed_plan(&args).unwrap();
+        let plan = no_mistakes_test_plan::plan::detailed_plan(&args).unwrap();
         let [test] = plan.selected_tests.as_slice() else {
             panic!("{plan:#?}")
         };

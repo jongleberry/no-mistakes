@@ -24,7 +24,7 @@ fn unmodeled_pnpm_installation_sections_warn_and_obey_fallback_policy_across_v5_
             std::fs::copy(root.join("changes").join(change), &lockfile).unwrap();
 
             let plan =
-                no_mistakes_core::tests::plan::generate_plan(&plan_args(&root, lockfile, fallback))
+                no_mistakes_test_plan::plan::generate_plan(&plan_args(&root, lockfile, fallback))
                     .unwrap();
             assert_eq!(plan.fallback_triggered, fallback, "{change}: {plan:#?}");
             assert!(

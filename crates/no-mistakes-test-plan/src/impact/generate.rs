@@ -4,7 +4,8 @@ use super::{
     symbol_aware_start_nodes, Confidence, HashMap, HashSet, ImpactArgs, ImpactReason,
     NoMistakesConfig, NodeId, Path, PathBuf, Result, SelectedTest, TestPlan, WarningKey,
 };
-use no_mistakes_core::tests::{setup_candidates::Trace, storage_candidates, storage_dependents};
+use crate::storage_dependents;
+use no_mistakes_core::tests::{setup_candidates::Trace, storage_candidates};
 
 /// Project an impact plan from a request-scoped graph prepared by the caller.
 /// The caller owns the graph's discovery snapshot, facts, and canonical graph.

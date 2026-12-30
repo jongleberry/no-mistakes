@@ -1,4 +1,4 @@
-pub(crate) fn trace_deleted_files(
+pub fn trace_deleted_files(
     prepared: &super::prepared_plan::PreparedTestPlanRequest,
     graph: &DepGraph,
     test_filter: &TestFileFilter,
@@ -176,7 +176,12 @@ fn deleted_transitive_via_details(edge_path: &[EdgeKind]) -> Vec<Option<ImpactEd
         .collect()
 }
 
-include!("plan_extra_inputs/entrypoints.rs");
+fn next_project_root(path: &Path) -> bool {
+    path.join("app").is_dir()
+        || path.join("pages").is_dir()
+        || path.join("src").join("app").is_dir()
+        || path.join("src").join("pages").is_dir()
+}
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 #[path = "plan_extra_inputs_tests.rs"]

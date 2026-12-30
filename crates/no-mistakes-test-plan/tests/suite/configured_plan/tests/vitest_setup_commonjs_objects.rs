@@ -13,7 +13,7 @@ fn commonjs_destructured_and_object_exports_keep_exact_setup_owners() {
             "module-exports-object/module-exports-object.test.ts",
         ),
     ] {
-        let changed = no_mistakes_core::tests::plan::generate_plan(&vitest_setup_args(
+        let changed = no_mistakes_test_plan::plan::generate_plan(&vitest_setup_args(
             root.clone(),
             vec![root.join(setup)],
         ))
@@ -22,7 +22,7 @@ fn commonjs_destructured_and_object_exports_keep_exact_setup_owners() {
         deleted_args.diff_content = Some(format!(
             "diff --git a/{setup} b/{setup}\n--- a/{setup}\n+++ /dev/null\n@@ -1 +0,0 @@\n-export const setup = true\n"
         ));
-        let deleted = no_mistakes_core::tests::plan::generate_plan(&deleted_args).unwrap();
+        let deleted = no_mistakes_test_plan::plan::generate_plan(&deleted_args).unwrap();
 
         for plan in [changed, deleted] {
             assert_eq!(
@@ -46,7 +46,7 @@ fn deleted_commonjs_object_helper_keeps_only_its_setup_owners() {
         "diff --git a/config/module-exports-object-setups.cjs b/config/module-exports-object-setups.cjs\n--- a/config/module-exports-object-setups.cjs\n+++ /dev/null\n@@ -1 +0,0 @@\n-module.exports = {}\n"
             .to_string(),
     );
-    let plan = no_mistakes_core::tests::plan::generate_plan(&args).unwrap();
+    let plan = no_mistakes_test_plan::plan::generate_plan(&args).unwrap();
 
     assert_eq!(
         plan.selected_tests
@@ -73,7 +73,7 @@ fn commonjs_module_replacements_do_not_restore_stale_named_setup_edges() {
         "shared-setup/alias-barrier-detached.ts",
         "shared-setup/module-override-original.ts",
     ] {
-        let plan = no_mistakes_core::tests::plan::generate_plan(&vitest_setup_args(
+        let plan = no_mistakes_test_plan::plan::generate_plan(&vitest_setup_args(
             root.clone(),
             vec![root.join(setup)],
         ))
@@ -85,7 +85,7 @@ fn commonjs_module_replacements_do_not_restore_stale_named_setup_edges() {
         "shared-setup/alias-barrier-retained.ts",
         "shared-setup/module-override.ts",
     ] {
-        let plan = no_mistakes_core::tests::plan::generate_plan(&vitest_setup_args(
+        let plan = no_mistakes_test_plan::plan::generate_plan(&vitest_setup_args(
             root.clone(),
             vec![root.join(setup)],
         ))
@@ -103,7 +103,7 @@ fn commonjs_module_replacements_do_not_restore_stale_named_setup_edges() {
 #[test]
 fn standalone_imported_setup_config_changes_select_its_exact_owner() {
     let (_fixture, root) = vitest_setup_fixture();
-    let plan = no_mistakes_core::tests::plan::generate_plan(&vitest_setup_args(
+    let plan = no_mistakes_test_plan::plan::generate_plan(&vitest_setup_args(
         root.clone(),
         vec![root.join("vitest.standalone-imported-project.ts")],
     ))

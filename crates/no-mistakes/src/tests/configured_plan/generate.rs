@@ -1,4 +1,4 @@
-pub(super) fn generate_configured_plan_with_prepared(
+pub fn generate_configured_plan_with_prepared(
     inputs: ConfiguredPlanInputs<'_>,
     cargo_view: &mut Option<CargoPlanView>,
 ) -> Result<TestPlan> {

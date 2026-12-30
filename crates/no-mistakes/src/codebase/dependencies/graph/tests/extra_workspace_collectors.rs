@@ -38,6 +38,7 @@ fn low_level_collectors_cover_empty_invalid_and_non_visible_branches() {
         &Default::default(),
         &graph_files,
         false,
+        false,
         &crate::codebase::analysis_session::PathInterner::new()
     )
     .is_empty());
@@ -64,6 +65,7 @@ fn low_level_collectors_cover_empty_invalid_and_non_visible_branches() {
         &resolver,
         &workspace,
         &graph_files,
+        false,
         false,
         &crate::codebase::analysis_session::PathInterner::new(),
     );
@@ -96,6 +98,7 @@ fn low_level_collectors_cover_empty_invalid_and_non_visible_branches() {
         &workspace,
         &graph_files,
         false,
+        false,
         &crate::codebase::analysis_session::PathInterner::new()
     )
     .is_empty());
@@ -121,6 +124,7 @@ fn low_level_collectors_cover_empty_invalid_and_non_visible_branches() {
             &resolver,
             &Default::default(),
             &graph_files,
+            false,
             &crate::codebase::analysis_session::PathInterner::new(),
         )
         .len(),
@@ -153,6 +157,7 @@ fn low_level_collectors_cover_empty_invalid_and_non_visible_branches() {
         &resolver,
         &Default::default(),
         &graph_files,
+        false,
         &crate::codebase::analysis_session::PathInterner::new(),
     )
     .is_empty());
@@ -183,6 +188,7 @@ fn low_level_collectors_cover_empty_invalid_and_non_visible_branches() {
         &resolver,
         &workspace,
         &graph_files,
+        false,
         &crate::codebase::analysis_session::PathInterner::new(),
     );
     assert_eq!(require_resolve_edges.len(), 1);
@@ -192,6 +198,7 @@ fn low_level_collectors_cover_empty_invalid_and_non_visible_branches() {
         &resolver,
         &workspace,
         &graph_files,
+        false,
         false,
         &crate::codebase::analysis_session::PathInterner::new(),
     )

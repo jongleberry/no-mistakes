@@ -4,6 +4,12 @@
 
 # Graph Edges
 
+JavaScript files in scope contribute type-only edges for JSDoc `@import`
+clauses and inline import types such as `@param {import("./ledger.js").Credit}`.
+This includes files without `checkJs` or `@ts-check`. A type-inclusive traversal
+can reach these files even when a runtime-only traversal cannot. Examples and
+ordinary prose do not create imports.
+
 Rust call edges connect a caller to a declaration identified by its source
 file and scope. An imported alias can lead to a declaration in another
 workspace crate. A generic parameter named `Service` can also hide a concrete
@@ -179,17 +185,19 @@ input through the generated output to its downstream consumers and tests.
 ## Component imports
 
 A test can import a component whose only reference to a helper appears in
-markup. The graph follows explicit relative imports and `tsconfig` path
-aliases of discovered Vue, Svelte and Astro files, including nested
-components. Imports in ordinary scripts, Vue setup scripts and Astro front
-matter count as consumers even if the template alone reads the binding.
-Rendering a tag establishes no function call. Detached components, tag
+markup. The graph follows explicit relative imports, `tsconfig` path aliases,
+and workspace package names of discovered Vue, Svelte and Astro files,
+including nested components. Imports in ordinary scripts, Vue setup scripts and
+Astro front matter count as consumers even if the template alone reads the
+binding. Rendering a tag establishes no function call. Detached components, tag
 auto-imports and builder conventions supply no edges.
 
-Top-level MDX ESM imports and re-exports are also followed (including tsconfig
-path aliases), parsed with `markdown-rs` and `oxc_parser`. Imports inside
-fenced or indented code examples, block quotes, lists, and prose supply no
-edges.
+MDX ESM imports and re-exports (top-level or nested in JSX) and literal
+`import()` calls in MDX expressions or JSX attributes are also followed
+(including `tsconfig` path aliases and workspace package names), parsed with
+`markdown-rs` and `oxc_parser`. Non-literal `import()` specifiers in MDX
+expressions record a component resource gap. Imports inside fenced or indented
+code examples, block quotes, lists, and prose supply no edges.
 
 An Angular class decorated with the imported `@angular/core` `Component`
 depends on its component-relative `templateUrl`, singular `styleUrl`, and

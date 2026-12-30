@@ -10,6 +10,23 @@ fn compile_globs(globs: &[String]) -> Option<GlobSet> {
     any.then(|| builder.build().ok()).flatten()
 }
 
+/// An unread client in another language can hide the edge to this route.
+pub(super) fn reaches_route(args: &PlanArgs, prepared: &PreparedTestPlanRequest) -> bool {
+    let graph = prepared.graph().expect("initialized plan graph");
+    let roots = changed_roots(args, prepared);
+    let nodes: Vec<_> = roots.iter().map(NodeId::file).collect();
+    let mut paths = roots;
+    for entry in graph.dependents_of(&nodes, None, None) {
+        if let NodeId::File(path) = entry.node {
+            paths.insert(path.to_path_buf());
+        }
+    }
+    paths.iter().any(|path| graph.is_backend_route_file(path))
+        || prepared
+            .prepared_graph_config()
+            .any_ts_route_file(&prepared.root, paths.iter().map(PathBuf::as_path))
+}
+
 fn matches_rel(root: &Path, path: &Path, set: &GlobSet) -> bool {
     set.is_match(path.strip_prefix(root).unwrap_or(path))
 }

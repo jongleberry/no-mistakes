@@ -164,7 +164,7 @@ pub(super) fn lockfile_seed_candidates(
 }
 
 mod insert;
-pub(in crate::tests) mod walks;
+pub mod walks;
 use insert::trace_start;
 
 #[path = "lockfile_seeds/dotnet.rs"]
@@ -184,7 +184,7 @@ mod apply;
 pub(super) use apply::{apply_lockfile_seeds, LockfileSeedApplication, LockfileSeedSelection};
 
 #[path = "lockfile_seeds/native_unreached.rs"]
-pub(in crate::tests) mod native_unreached;
+pub mod native_unreached;
 
 #[path = "lockfile_seeds/package_scope.rs"]
-pub(in crate::tests) mod package_scope;
+pub mod package_scope;

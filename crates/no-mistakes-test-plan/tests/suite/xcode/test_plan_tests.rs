@@ -21,7 +21,7 @@ fn plan_with_only_disabled_targets_excludes_unlisted_test_targets() {
     );
 
     let plan =
-        no_mistakes_core::tests::plan::generate_plan(&plan_args(&root, "ios/Sources/Router.swift"))
+        no_mistakes_test_plan::plan::generate_plan(&plan_args(&root, "ios/Sources/Router.swift"))
             .expect("generate plan for disabled-only test plan");
     assert!(
         plan.selected_tests.is_empty(),
@@ -60,7 +60,7 @@ fn empty_test_plan_target_name_emits_diagnostic_and_warning() {
     assert_eq!(targets[0].target, "AppTests");
 
     let plan =
-        no_mistakes_core::tests::plan::detailed_plan(&plan_args(&root, "ios/Sources/Router.swift"))
+        no_mistakes_test_plan::plan::detailed_plan(&plan_args(&root, "ios/Sources/Router.swift"))
             .expect("generate plan for empty-target test plan");
     assert!(
         plan.warnings.iter().any(|w| {

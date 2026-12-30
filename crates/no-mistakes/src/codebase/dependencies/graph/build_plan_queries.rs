@@ -26,6 +26,11 @@ impl GraphBuildPlan {
         self
     }
 
+    pub fn without_jsdoc_imports(mut self) -> Self {
+        self.jsdoc_imports = false;
+        self
+    }
+
     /// Whether this plan adds nodes or edges that `narrower` left out and that
     /// even an unfiltered traversal excludes, such as symbol nodes or calls.
     /// The standard relationships of `all()` never count.
@@ -41,6 +46,7 @@ impl GraphBuildPlan {
     pub fn is_lazy_import_plan(self) -> bool {
         let mut domains = self;
         domains.imports = false;
+        domains.jsdoc_imports = false;
         domains.route_imports = false;
         self.imports && domains == Self::default()
     }

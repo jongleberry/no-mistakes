@@ -1,5 +1,4 @@
 use super::{CheckFactPlan, CheckFileFacts, PlaywrightFactPlan};
-use crate::codebase::dependencies::extract::is_indexable;
 use crate::codebase::ts_source::{FileIdMap, FileInventory, SourceStore};
 use rayon::prelude::*;
 use std::collections::{BTreeSet, HashSet};
@@ -105,7 +104,7 @@ pub(super) fn collect_fact_entries_with_sources(
 ) -> Vec<(PathBuf, CheckFileFacts)> {
     let files =
         crate::codebase::ts_source::deduplicate_analysis_paths(files.iter().filter(|path| {
-            is_indexable(path)
+            plan.accepts_script(path)
                 || plan.production_import_paths.contains(*path)
                 || plan.has_lint_suppression_path(path)
                 || plan.has_native_boundary_path(path)
@@ -162,7 +161,7 @@ pub(super) fn collect_fact_map_sequential_with_sources(
 ) -> FileIdMap<CheckFileFacts> {
     let files =
         crate::codebase::ts_source::deduplicate_analysis_paths(files.iter().filter(|path| {
-            is_indexable(path)
+            plan.accepts_script(path)
                 || plan.production_import_paths.contains(*path)
                 || plan.has_lint_suppression_path(path)
                 || plan.has_native_boundary_path(path)

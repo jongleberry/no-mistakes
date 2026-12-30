@@ -113,7 +113,7 @@ fn subfolder_test_plan_resolves_container_prefix_for_explicit_and_inferred_plans
     );
 
     let plan =
-        no_mistakes_core::tests::plan::detailed_plan(&plan_args(&root, "ios/Sources/Core.swift"))
+        no_mistakes_test_plan::plan::detailed_plan(&plan_args(&root, "ios/Sources/Core.swift"))
             .expect("generate explicit subfolder test plan");
     assert!(plan.warnings.is_empty(), "{:?}", plan.warnings);
     assert_eq!(plan.selected_tests.len(), 1, "{plan:?}");

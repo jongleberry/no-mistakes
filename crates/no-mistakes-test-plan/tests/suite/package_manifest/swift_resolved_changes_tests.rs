@@ -47,7 +47,7 @@ fn changed_plan(change: &str, target: &str, fallback: bool) -> no_mistakes_core:
     git_init(&root);
     git_commit_all(&root, "base");
     std::fs::copy(root.join("changes").join(change), root.join(target)).unwrap();
-    no_mistakes_core::tests::plan::detailed_plan(&plan_args(
+    no_mistakes_test_plan::plan::detailed_plan(&plan_args(
         &root,
         root.join(target),
         Some("HEAD"),
@@ -192,7 +192,7 @@ fn plain_plan_untraceable_resolved_pin_obeys_global_fallback_policy() {
         std::fs::copy(root.join("changes/orphan-changed.json"), &changed).unwrap();
         let mut args = plan_args(&root, changed, Some("HEAD"), fallback);
         args.framework = None;
-        let plan = no_mistakes_core::tests::plan::detailed_plan(&args).unwrap();
+        let plan = no_mistakes_test_plan::plan::detailed_plan(&args).unwrap();
         assert_eq!(plan.fallback_triggered, expected_fallback, "{plan:#?}");
         assert_eq!(plan.selected_tests.len(), expected_tests, "{plan:#?}");
         assert!(plan
@@ -220,7 +220,7 @@ fn semantic_seed_synthesizes_dependencies_before_a_custom_sample_only_group() {
     )
     .unwrap();
 
-    let plan = no_mistakes_core::tests::plan::detailed_plan(&plan_args(
+    let plan = no_mistakes_test_plan::plan::detailed_plan(&plan_args(
         &root,
         root.join("swift-clients/core/Package.resolved"),
         Some("HEAD"),
@@ -250,7 +250,7 @@ fn plain_plan_keeps_semantic_native_seed_causality() {
     let mut args = plan_args(&root, changed, Some("HEAD"), false);
     args.framework = None;
 
-    let plan = no_mistakes_core::tests::plan::detailed_plan(&args).unwrap();
+    let plan = no_mistakes_test_plan::plan::detailed_plan(&args).unwrap();
 
     assert!(!plan.fallback_triggered, "{plan:#?}");
     assert_eq!(
@@ -307,13 +307,9 @@ fn missing_baseline_uses_environment_fallback_policy_without_causal_selection() 
     let fixture = fixture();
     let root = fixture.path().canonicalize().unwrap();
     let changed = root.join("swift-clients/core/Package.resolved");
-    let scoped = no_mistakes_core::tests::plan::detailed_plan(&plan_args(
-        &root,
-        changed.clone(),
-        None,
-        false,
-    ))
-    .unwrap();
+    let scoped =
+        no_mistakes_test_plan::plan::detailed_plan(&plan_args(&root, changed.clone(), None, false))
+            .unwrap();
     assert!(!scoped.fallback_triggered, "{scoped:#?}");
     assert!(dependency_group(&scoped).is_empty(), "{scoped:#?}");
     assert!(scoped
@@ -322,8 +318,7 @@ fn missing_baseline_uses_environment_fallback_policy_without_causal_selection() 
         .any(|warning| warning.r#type == "swift-resolved-no-baseline"));
 
     let global =
-        no_mistakes_core::tests::plan::detailed_plan(&plan_args(&root, changed, None, true))
-            .unwrap();
+        no_mistakes_test_plan::plan::detailed_plan(&plan_args(&root, changed, None, true)).unwrap();
     assert!(global.fallback_triggered, "{global:#?}");
     assert!(global
         .warnings
@@ -344,7 +339,7 @@ fn versioned_only_package_resolved_change_seeds_active_versioned_manifest() {
         root.join("Package.resolved"),
     )
     .unwrap();
-    let plan = no_mistakes_core::tests::plan::detailed_plan(&plan_args(
+    let plan = no_mistakes_test_plan::plan::detailed_plan(&plan_args(
         &root,
         root.join("Package.resolved"),
         Some("HEAD"),

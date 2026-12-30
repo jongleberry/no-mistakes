@@ -52,34 +52,41 @@ pub fn extract_executed_postgres_sql_with_session(
     options: &EmbeddedSqlOptions,
     session: &AnalysisSession,
 ) -> Result<ExecutedPostgresSqlReport> {
-    let batches: Vec<_> = sources
-        .par_iter()
-        .map(|source| {
-            crate::ast::with_owned_request_parse_cache(|| {
-                let path = Path::new(&source.file_name);
-                session.with_program(path, &Arc::from(source.source.as_str()), |program, text| {
-                    let facts = extract_embedded_sql_from_program(path, program, text, options);
-                    let mut outputs = facts.sql_outputs;
-                    let statements = if let Some(out) = &mut outputs {
-                        let mut statements = Vec::new();
-                        for (call, span) in facts.calls.into_iter().zip(facts.call_spans) {
-                            let batch = project_calls(&source.file_name, vec![call]);
-                            out.execution(span, &batch);
-                            statements.extend(batch);
-                        }
-                        statements
-                    } else {
-                        project_calls(&source.file_name, facts.calls)
-                    };
-                    (
-                        statements,
-                        facts.undeclared_executor_types,
-                        outputs.map(|out| out.finish(&source.file_name)),
+    let batches: Vec<_> = no_mistakes_postgres_sql::source::install_source_batch(0, || {
+        sources
+            .par_iter()
+            .map(|source| {
+                crate::ast::with_owned_request_parse_cache(|| {
+                    let path = Path::new(&source.file_name);
+                    session.with_program(
+                        path,
+                        &Arc::from(source.source.as_str()),
+                        |program, text| {
+                            let facts =
+                                extract_embedded_sql_from_program(path, program, text, options);
+                            let mut outputs = facts.sql_outputs;
+                            let statements = if let Some(out) = &mut outputs {
+                                let mut statements = Vec::new();
+                                for (call, span) in facts.calls.into_iter().zip(facts.call_spans) {
+                                    let batch = project_calls(&source.file_name, vec![call]);
+                                    out.execution(span, &batch);
+                                    statements.extend(batch);
+                                }
+                                statements
+                            } else {
+                                project_calls(&source.file_name, facts.calls)
+                            };
+                            (
+                                statements,
+                                facts.undeclared_executor_types,
+                                outputs.map(|out| out.finish(&source.file_name)),
+                            )
+                        },
                     )
                 })
             })
-        })
-        .collect();
+            .collect()
+    })?;
     let mut report = ExecutedPostgresSqlReport {
         sql_outputs: options.sql_output_helpers.as_ref().map(|_| Vec::new()),
         ..Default::default()
@@ -105,14 +112,16 @@ pub fn extract_executed_postgres_sql_with_imports_and_session(
     imports: &[ExecutedPostgresResolvedImport],
     session: &AnalysisSession,
 ) -> Result<ExecutedPostgresSqlReport> {
-    let batches: Vec<_> = sources
-        .par_iter()
-        .map(|source| {
-            crate::ast::with_owned_request_parse_cache(|| {
-                extract_source_with_imports(source, options, session)
+    let batches: Vec<_> = no_mistakes_postgres_sql::source::install_source_batch(0, || {
+        sources
+            .par_iter()
+            .map(|source| {
+                crate::ast::with_owned_request_parse_cache(|| {
+                    extract_source_with_imports(source, options, session)
+                })
             })
-        })
-        .collect();
+            .collect()
+    })?;
     let mut entries = batches.into_iter().collect::<Result<Vec<_>>>()?;
     let resolve = resolver(&entries, imports)?;
     imports::project_choices(&mut entries, &resolve);

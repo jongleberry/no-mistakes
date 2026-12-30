@@ -20,7 +20,8 @@ impl PreparedTestPlanRequest {
     pub fn dotnet_facts(&self) -> Option<&no_mistakes::codebase::dotnet::DotnetFactMap> {
         self.prepared_test_projects.dotnet_facts()
     }
-    pub(crate) fn is_native_support(&self, path: &Path) -> bool {
+
+    pub fn is_native_support(&self, path: &Path) -> bool {
         match path.extension().and_then(|ext| ext.to_str()) {
             Some("swift") => self
                 .swift_facts()
@@ -33,10 +34,11 @@ impl PreparedTestPlanRequest {
             _ => false,
         }
     }
-    pub(crate) fn root_visible_paths(&self) -> &[PathBuf] {
+
+    pub fn root_visible_paths(&self) -> &[PathBuf] {
         &self.root_visible_paths
     }
-    pub(crate) fn changed_file_inventory(&self) -> Vec<String> {
+    pub fn changed_file_inventory(&self) -> Vec<String> {
         let mut files: Vec<String> = self
             .collected
             .inventory_files
@@ -50,21 +52,20 @@ impl PreparedTestPlanRequest {
     pub(crate) fn config_path(&self) -> Option<&Path> {
         self.config_path.as_deref()
     }
-    pub(crate) fn plan_inventory(&self) -> PlanInventory {
+    pub fn plan_inventory(&self) -> PlanInventory {
         if let Some(Ok(prepared)) = self.graph.get() {
             return prepared.inventory.clone();
         }
         self.seed_inventory.inventory.clone()
     }
-    pub(crate) fn inventory_warnings(&self) -> &[Warning] {
+    pub fn inventory_warnings(&self) -> &[Warning] {
         &self.seed_inventory.warnings
     }
     pub fn graph(&self) -> Result<&DepGraph> {
         self.prepared_graph().map(|prepared| &prepared.graph)
     }
-    pub(in crate::tests) fn graph_with_json_assets(
-        &self,
-    ) -> Result<(&DepGraph, &JsonAssetSelection)> {
+
+    pub fn graph_with_json_assets(&self) -> Result<(&DepGraph, &JsonAssetSelection)> {
         self.prepared_graph()
             .map(|prepared| (&prepared.graph, &prepared.json_assets))
     }
@@ -179,7 +180,7 @@ impl PreparedTestPlanRequest {
         self.prepared_test_projects
             .prepared_projects(TestRunner::Playwright)
     }
-    pub(crate) fn setup_projects(
+    pub fn setup_projects(
         &self,
         framework: crate::tests::TestFramework,
     ) -> Option<&[no_mistakes::integration_tests::types::ConfigProject]> {

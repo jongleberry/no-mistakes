@@ -158,8 +158,9 @@ fn collect_process_spawn_edges(
     let links = graph_files.linked_inputs.as_ref();
     let visible_files: &dyn VisiblePathLookup = graph_files;
     let edge = |e: &crate::codebase::ts_process_spawn::SpawnEdge| {
-        let entries = LinkedInputs::file_candidates(e.entry.clone(), links.map(AsRef::as_ref));
-        entries.into_iter().filter(|entry| visible_files.contains_visible(entry)).map(|entry| (
+        let mut dirs = Vec::new();
+        let entries = LinkedInputs::file_candidates(e.entry.clone(), links.map(AsRef::as_ref), |dir| dirs.push(dir.to_owned()));
+        entries.into_iter().filter(|entry| visible_files.contains_visible(entry)).chain(dirs).map(|entry| (
             NodeId::file_in(interner, e.spawner.clone()),
             NodeId::file_in(interner, entry),
             EdgeKind::ProcessSpawn,

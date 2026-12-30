@@ -1,12 +1,12 @@
-pub(crate) struct PlaywrightSetup {
-    pub(crate) name: Option<String>,
-    pub(crate) dependencies: Vec<Option<String>>,
+pub struct PlaywrightSetup {
+    pub name: Option<String>,
+    pub dependencies: Vec<Option<String>>,
     pub(crate) patterns: Option<crate::codebase::playwright_facts::test_patterns::PatternOptions>,
-    pub(crate) certain: bool,
+    pub certain: bool,
 }
 
 /// Compact Vitest project ownership retained until test-edge traversal.
-pub(crate) struct VitestSetupProject {
+pub struct VitestSetupProject {
     pub(crate) playwright_setup: Option<PlaywrightSetup>,
     pub(crate) runner: crate::codebase::test_discovery::TestRunner,
     pub(crate) config: Option<String>,
@@ -15,7 +15,7 @@ pub(crate) struct VitestSetupProject {
     /// Visible files that this project's Vitest globs match, and `any_folder_tests`.
     /// These may be non-TS/JS tests, so they do not necessarily have a base graph
     /// node before lazy setup edges are materialized.
-    pub(crate) tests: Vec<PathBuf>,
+    pub tests: Vec<PathBuf>,
     /// Tests this project could own because its `root` or `testDir` was unreadable.
     /// For Playwright, other projects can also match these tests.
     pub(crate) any_folder_tests: std::collections::BTreeSet<PathBuf>,
@@ -37,16 +37,16 @@ impl VitestSetupProject {
                 && self.any_folder_tests.contains(test))
     }
 
-    pub(crate) fn matches_setup(&self, relative: &str) -> bool {
+    pub fn matches_setup(&self, relative: &str) -> bool {
         self.filter.is_match(relative)
             && (!self.needs_confirmation || self.filter.matches_after_fallback(relative))
     }
 }
 
-pub(crate) struct StorageState {
+pub struct StorageState {
     pub(crate) project: Option<String>,
-    pub(crate) file: PathBuf,
-    pub(crate) certain: bool,
+    pub file: PathBuf,
+    pub certain: bool,
     // A configured plan can suppress the graph edge without weakening the evidence.
     pub(crate) projected_by_target: bool,
 }
@@ -59,7 +59,7 @@ impl DepGraph {
             })
     }
 
-    pub(crate) fn playwright_setup_projects(&self) -> impl Iterator<Item = (&VitestSetupProject, &PlaywrightSetup)> {
+    pub fn playwright_setup_projects(&self) -> impl Iterator<Item = (&VitestSetupProject, &PlaywrightSetup)> {
         self.vitest_setup_projects.iter().filter_map(|project| {
             Some((project, project.playwright_setup.as_ref()?))
         })
@@ -124,7 +124,7 @@ impl DepGraph {
         }
     }
 
-    pub(crate) fn storage_state_projects(&self) -> impl Iterator<Item = (&VitestSetupProject, &StorageState)> {
+    pub fn storage_state_projects(&self) -> impl Iterator<Item = (&VitestSetupProject, &StorageState)> {
         self.vitest_setup_projects.iter().flat_map(|project| {
             project.storage_state.iter().flatten().map(move |state| (project, state))
         })

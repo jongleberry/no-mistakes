@@ -25,6 +25,7 @@ workspace = true
 crate-type = ["rlib"]
 
 [features]
+test-support = ["no-mistakes-core/test-support"]
 test-instrumentation = ["no-mistakes-core/test-instrumentation"]
 
 [dependencies]

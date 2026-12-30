@@ -1396,6 +1396,10 @@ PHP support is Composer/PSR-4 facts plus one configured framework extractor.
 Set `tests.php.framework` to `laravel` or `symfony`. Do not infer the
 framework from files, and do not enable both extractors from a missing value.
 
+Symfony combines class and method attributes with literal directory import
+prefixes from YAML and PHP route configuration. Each known import contributes
+its own public path. A class route alone can target a controller that defines `__invoke`.
+
 | Feature          | TS/JS reference     | PHP equivalent                                                                                                                          |
 | ---------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | Module graph     | `import`            | `use`, `require`/`include` of local files, PSR-4 from configured `composer.json`                                                        |
@@ -1414,7 +1418,7 @@ Route::resource('articles', UserController::class)->only(['show']);
 Route::apiResources(['bulk' => UserController::class]);
 SomeJob::dispatch($user);
 #[Route('/health', methods: ['GET'])]
-class HealthController {}
+class HealthController { public function __invoke(): void {} }
 $bus->dispatch(new WelcomeMessage());
 ```
 
@@ -1478,11 +1482,13 @@ types such as `orchard.Pear.Seed` resolve to the enclosing class file when
 there is no closer matching module. These parsed references alone do not
 cancel the scoped fallback.
 
-Spring HTTP v1 combines a class `@RequestMapping("/api")` prefix with method
+Spring combines a class `@RequestMapping("/api")` prefix with method
 `@GetMapping("/users")` / `@PostMapping` / `@PutMapping` / `@PatchMapping` /
 `@DeleteMapping` / `@RequestMapping` literals. Absolute method paths still
-join the class prefix. Computed paths, empty mappings, and `{id}` client
-wildcard translation are non-edges. Same-file controller methods do not emit
+join the class prefix. A bare method mapping inherits a literal class path.
+Literal path and method arrays produce one registration per combination.
+Media types, parameters and headers do not affect these edges. An unreadable
+path or verb produces a warning. Same-file controller methods do not emit
 `RouteRef` (self-edges are skipped) but still appear in `server routes`.
 
 | Feature          | TS/JS reference     | Java equivalent                                                                                             |
@@ -1548,7 +1554,7 @@ receiver type or the selected overload. Stronger evidence keeps its
 confidence. These possible uses do not establish edges for dependency or
 call-site queries.
 
-Spring HTTP v1 reuses the Java mapping literals on `.kt` files, matching
+Spring reuses the Java mapping literals on `.kt` files, matching
 `fun listUsers()` handlers after `@GetMapping("/users")`.
 
 | Feature          | TS/JS reference     | Kotlin equivalent                                                                                  |

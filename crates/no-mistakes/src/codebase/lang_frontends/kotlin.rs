@@ -1,8 +1,9 @@
 use super::facts::LangFactMap;
 use super::jvm::{self, Syntax};
 use super::source_text::SourceLanguage;
-#[path = "kotlin_http.rs"]
-mod http;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "kotlin_http_tests.rs"]
+mod http_tests;
 #[path = "kotlin_symbols.rs"]
 mod symbols;
 use crate::codebase::ts_source::SourceStore;
@@ -27,7 +28,6 @@ pub(crate) fn collect_kotlin_facts(
             package_pattern: kotlin_package_re(),
             declaration_pattern: kotlin_decl_re(),
             imports: extract_kotlin_imports,
-            routes: http::extract_http_routes,
         },
     )
 }

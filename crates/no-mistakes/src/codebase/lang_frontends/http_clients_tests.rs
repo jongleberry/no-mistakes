@@ -1,4 +1,4 @@
-use super::{extract_elixir, extract_jvm, extract_php, extract_ruby, normalize_route_pattern};
+use super::{extract_elixir, extract_ruby, normalize_route_pattern};
 
 fn extract_dotnet(source: &str) -> Vec<String> {
     super::super::http_evidence::call_paths_from_facts(&super::extract_dotnet_facts(source))
@@ -212,4 +212,11 @@ fn go_post_form_records_the_target() {
         "/../../test-cases/codebase-analysis/native-http-evidence/go-service/client.go"
     ));
     assert!(extract_go(source).contains(&"/wrapped".to_owned()));
+}
+
+fn extract_php(source: &str) -> Vec<String> {
+    super::super::http_evidence::call_paths_from_facts(&super::extract_php(source))
+}
+fn extract_jvm(source: &str) -> Vec<String> {
+    super::super::http_evidence::call_paths_from_facts(&super::extract_jvm(source))
 }

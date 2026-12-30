@@ -3,6 +3,12 @@
 The inventory lists routes the analyzer can identify from server registrations.
 It makes the exposed endpoint surface available for review.
 
+Spring and Symfony routes include the class prefix and declared HTTP methods.
+For example, a Spring `@RequestMapping(path = "/bins", method = RequestMethod.POST)`
+under `/shop` contributes `POST /shop/bins`. Unreadable Spring paths or methods
+produce a warning. Symfony keeps each known import path. When a loader prefix
+is uncertain, the controller route remains visible with a warning.
+
 Express mounts keep their prefix when the router comes from a destructured
 awaited import. For example, `const { default: child } = await import("./items")`
 followed by `app.use("/api", child)` puts the child route `/items` at

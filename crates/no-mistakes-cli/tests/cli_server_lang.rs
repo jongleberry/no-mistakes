@@ -203,3 +203,82 @@ fn go_interfaces_resolve_package_aliases_before_matching() {
     );
     assert!(!String::from_utf8_lossy(&output.stderr).contains("could not analyze"));
 }
+
+#[test]
+fn controller_routes_keep_methods_mounts_and_http_test_impact() {
+    let root = lang_fixture("controller-routes");
+    let query = |args: &[&str]| {
+        let output = run(&[
+            args,
+            &["--root", root.to_str().unwrap(), "--format", "json"],
+        ]
+        .concat());
+        let stderr = String::from_utf8(output.stderr).unwrap();
+        assert!(output.status.success(), "{stderr}");
+        if args.first() == Some(&"server") {
+            for warning in [
+                "Spring mapping method",
+                "Spring mapping path",
+                "Symfony route loader prefix may be missing",
+            ] {
+                assert!(stderr.contains(warning), "{stderr}");
+            }
+        }
+        serde_json::from_slice::<serde_json::Value>(&output.stdout).unwrap()
+    };
+    let routes = query(&["server", "routes"]);
+    let paths = routes
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| (r["method"].as_str().unwrap(), r["route"].as_str().unwrap()))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        paths,
+        [
+            ("POST", "/shop/bins"),
+            ("GET", "/shop/bins"),
+            ("HEAD", "/shop/bins"),
+            ("GET", "/clinic/vets.json"),
+            ("GET", "/api/store/bins"),
+            ("GET", "/{locale}/store/bins"),
+            ("POST", "/ping")
+        ]
+    );
+    let edges = query(&["server", "edges"]);
+    for (framework, file, url, client) in [
+        (
+            "java",
+            "java/Bins.java",
+            "/shop/bins",
+            "java/src/test/java/BinsTest.java",
+        ),
+        (
+            "kotlin",
+            "kotlin/Vets.kt",
+            "/clinic/vets.json",
+            "kotlin/src/test/kotlin/VetsTest.kt",
+        ),
+        (
+            "php",
+            "php/src/Controller/Store.php",
+            "/{locale}/store/bins",
+            "php/tests/StoreTest.php",
+        ),
+    ] {
+        assert!(edges
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|e| e["from"] == file && e["to"] == url && e["kind"] == "server-route"));
+        let deps = query(&["dependents", file, "--relationship", "http"]);
+        assert_eq!(deps["files"].as_array().unwrap().len(), 1, "{deps}");
+        assert_eq!(deps["files"][0]["path"], client);
+        let plan = query(&["tests", "plan", framework, "--changed-file", file]);
+        assert_eq!(plan["fallback_triggered"], false, "{plan}");
+        assert_eq!(plan["selected_tests"].as_array().unwrap().len(), 1);
+        let test = &plan["selected_tests"][0];
+        assert_eq!(test["test_file"], client);
+        assert_eq!(test["reasons"][0]["via"], serde_json::json!(["http"]));
+    }
+}

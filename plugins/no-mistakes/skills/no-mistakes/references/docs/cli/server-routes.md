@@ -7,6 +7,13 @@ forms, Symfony, Rust, ASP.NET, Spring Java/Kotlin, Phoenix verb literals and
 (`app/routes/users.$id.tsx` → `/users/:id`). Remix is not a Playwright
 frontend app: this index does not change Next.js coverage or fetches.
 
+Use literal Spring `value` or `path` strings or arrays and explicit
+`RequestMethod` values. Conditions such as `produces` do not filter callers.
+For Symfony, set `tests.php.framework: symfony` and include the controller and
+its `config/routes` files under the same app. Use literal directory imports and
+prefixes in YAML or PHP. Repeated imports retain every known path. A warning
+about a missing prefix means the local route may need an additional mount.
+
 FastAPI `APIRouter` and `include_router`, Gin and Echo group helpers, Actix
 scopes, Axum nesting and Rocket `mount` calls contribute one row per known
 mounted path. A Go helper can take multiple routers. Each route uses its

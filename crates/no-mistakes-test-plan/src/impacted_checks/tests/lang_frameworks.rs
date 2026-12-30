@@ -163,13 +163,15 @@ fn parent_and_absolute_root_spellings_keep_the_nested_cwd() {
         let saved = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../test-cases/codebase-analysis")
             .join(plain_name);
-        let copy = crate::test_support::materialize_saved_fixture(&saved.join("fixture"));
-        let config = copy.path().join(".no-mistakes.yml");
+        let copy =
+            no_mistakes_core::test_support::materialize_saved_fixture(&saved.join("fixture"));
+        let root = copy.path().canonicalize().unwrap();
+        let config = root.join(".no-mistakes.yml");
         let source = std::fs::read_to_string(&config).unwrap();
-        let absolute = copy.path().join(cwd).to_str().unwrap().replace('\\', "/");
+        let absolute = root.join(cwd).to_str().unwrap().replace('\\', "/");
         std::fs::write(&config, source.replace(cwd, &absolute)).unwrap();
         let mut a = args(&[changed]);
-        a.root = copy.path().to_path_buf();
+        a.root = root;
         let (report, _) = generate_impacted_checks_with_stats(&a).unwrap();
         let check = report
             .checks

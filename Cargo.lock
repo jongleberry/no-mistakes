@@ -2463,8 +2463,8 @@ dependencies = [
  "rayon",
  "serde",
  "serde_json",
- "serde_yaml",
  "tempfile",
+ "yaml_serde",
 ]
 
 [[package]]

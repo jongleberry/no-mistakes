@@ -30,4 +30,11 @@ rule:
     - pattern: WalkDir::new($$$)
     - pattern: walkdir::WalkDir::new($$$)
 files:
-  - "crates/no-mistakes/src/**"
+  - "crates/*/src/**"
+ignores:
+  - "crates/*/src/**/tests/**"
+  - "crates/*/src/**/*_tests.rs"
+  - "crates/*/src/**/*_tests/**"
+  - "crates/*/src/**/tests.rs"
+  - "crates/*/src/**/test_support.rs"
+  - "crates/*/src/**/test_support/**"

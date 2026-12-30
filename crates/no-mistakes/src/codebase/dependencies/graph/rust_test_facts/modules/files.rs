@@ -14,7 +14,7 @@ pub(in super::super) struct DeclaredFile<'a> {
     /// Whether only tests compile it.
     pub(in super::super) test_only: bool,
     /// Whether this is an intermediate symlink rather than the final target.
-    pub(super) link_alias: bool,
+    pub(in super::super) link_alias: bool,
 }
 
 pub(in super::super) struct ModuleFiles<'a, 'b> {

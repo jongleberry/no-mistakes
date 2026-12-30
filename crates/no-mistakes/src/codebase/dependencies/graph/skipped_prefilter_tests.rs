@@ -7,8 +7,12 @@ use crate::codebase::dependencies::{
 };
 use crate::codebase::queries::importers::{run_json, ImportersArgs};
 use crate::codebase::ts_resolver::TsConfigCatalog;
-use crate::codebase::ts_source::facts::{collect_ts_facts_with_context_sources_and_session, TsFactContext, TsFactMap, TsFactPlan};
-use crate::codebase::ts_source::{discover_files_from_visible, FileInventory, SourceStore, VisiblePathSnapshot};
+use crate::codebase::ts_source::facts::{
+    collect_ts_facts_with_context_sources_and_session, TsFactContext, TsFactMap, TsFactPlan,
+};
+use crate::codebase::ts_source::{
+    discover_files_from_visible, FileInventory, SourceStore, VisiblePathSnapshot,
+};
 use crate::codebase::workspace_resolution::IndexedWorkspaceMap;
 use crate::diagnostics::InvocationObserver;
 use std::path::{Path, PathBuf};
@@ -118,17 +122,23 @@ fn clean_skipped_tsconfig_does_not_build_tier_or_double_unresolved() {
         (Direction::Deps, "src/entry.ts"),
     ] {
         let (mut shared, observer) = context(&root);
-        let result = collect_and_filter_entries_shared(
-            &args(&root, entry),
-            direction,
-            &root,
-            &mut shared,
-        )
-        .unwrap();
+        let result =
+            collect_and_filter_entries_shared(&args(&root, entry), direction, &root, &mut shared)
+                .unwrap();
         let work = observer.snapshot().work;
-        assert!(!work.contains_key("graph.skipped_tier_builds"), "{direction:?}: {work:?}");
-        assert!(!work.contains_key("graph.skipped_files_admitted"), "{direction:?}: {work:?}");
-        assert_eq!(work.get("resolver.visible_normalizations").copied(), Some(1), "{direction:?}: {work:?}");
+        assert!(
+            !work.contains_key("graph.skipped_tier_builds"),
+            "{direction:?}: {work:?}"
+        );
+        assert!(
+            !work.contains_key("graph.skipped_files_admitted"),
+            "{direction:?}: {work:?}"
+        );
+        assert_eq!(
+            work.get("resolver.visible_normalizations").copied(),
+            Some(1),
+            "{direction:?}: {work:?}"
+        );
         assert!(result.diagnostics.is_empty(), "{:?}", result.diagnostics);
     }
     let (files, catalog, workspace, _sources, facts, observer, session) =

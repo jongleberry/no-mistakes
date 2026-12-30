@@ -87,3 +87,65 @@ fn directory_aliases_follows_nested_links_and_bounds_cycles() {
         aliases.len()
     );
 }
+
+#[test]
+fn hidden_link_does_not_displace_visible_link_in_linked_patterns() {
+    let root = PathBuf::from("/repo");
+    let hidden = root.join("links/.hidden");
+    let visible = root.join("links/visible");
+    let shared = root.join("src");
+    let mut links = fx_map();
+    links.insert(hidden.clone(), shared.clone());
+    links.insert(visible.clone(), shared.clone());
+    let mut directory_links = PathSet::default();
+    directory_links.insert(hidden.clone());
+    directory_links.insert(visible.clone());
+    let inputs = LinkedInputs {
+        root: root.clone(),
+        links,
+        directory_links,
+        skip: Vec::new(),
+    };
+    let glob = GlobBuilder::new("links/**/*.js")
+        .literal_separator(false)
+        .build()
+        .unwrap()
+        .compile_matcher();
+    let patterns =
+        LinkedPatterns::new(&inputs, &root, false, &[glob.glob().regex().to_owned()]).unwrap();
+    let kept: Vec<_> = patterns
+        .prefixes()
+        .iter()
+        .map(|(_, prefix)| prefix.clone())
+        .collect();
+    assert!(kept.contains(&hidden), "{kept:?}");
+    assert!(kept.contains(&visible), "{kept:?}");
+}
+
+#[test]
+fn directory_aliases_keeps_distinct_classifier_segments_under_src_root() {
+    let root = PathBuf::from("/home/me/src/repo");
+    let mut links = fx_map();
+    let mut directory_links = PathSet::default();
+    let mut add = |link: PathBuf, target: PathBuf| {
+        links.insert(link.clone(), target);
+        directory_links.insert(link);
+    };
+    let app_data = root.join("crates/app/data");
+    let b_data = root.join("crates/b/data");
+    let shared = root.join("shared");
+    add(app_data.clone(), b_data.clone());
+    add(b_data.join("a"), shared.clone());
+    add(b_data.join("fixtures"), shared.clone());
+    let inputs = LinkedInputs {
+        root,
+        links,
+        directory_links,
+        skip: Vec::new(),
+    };
+    let aliases = inputs.directory_aliases(&shared.join("x.json"));
+    assert!(
+        aliases.contains(&app_data.join("fixtures/x.json")),
+        "{aliases:?}"
+    );
+}

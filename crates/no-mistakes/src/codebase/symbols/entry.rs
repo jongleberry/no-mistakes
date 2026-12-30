@@ -12,12 +12,12 @@ fn build_entry_from_symbols(
 
     let exports = if want_exports {
         symbols
-            .exports
-            .into_iter()
+            .listed_exports()
             .filter(|e| match kind_filter {
                 Some(kf) => kf.matches_export(&e.kind),
                 None => true,
             })
+            .cloned()
             .map(|e| resolve_export(e, abs_path, root, resolver, remapper))
             .collect()
     } else {

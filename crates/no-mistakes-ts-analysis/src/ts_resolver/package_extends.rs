@@ -10,7 +10,16 @@ fn resolve_package_extends(
             return Ok(where_the_package_is(found, searched));
         }
     }
-    Err(format!("cannot resolve npm tsconfig package '{raw}' from {}", dir.display()))
+    Err(format!("cannot resolve npm tsconfig package '{raw}' from {}{}", dir.display(), pnp_archive_hint(dir)))
+}
+
+// A loader identifies the layout, but cannot prove which dependencies are installed.
+fn pnp_archive_hint(dir: &Path) -> &'static str {
+    if dir.ancestors().any(|base| base.join(".pnp.cjs").is_file()) {
+        ". no-mistakes cannot read Yarn PnP archives. Make the preset available in node_modules"
+    } else {
+        ""
+    }
 }
 
 fn package_config_in(

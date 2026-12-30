@@ -136,7 +136,9 @@ impl BuildFiles {
                 .count();
             let mut resolved = 0;
             for child in children.into_iter().filter(|child| !child.test_only) {
-                resolved += 1;
+                if !child.link_alias {
+                    resolved += 1;
+                }
                 pending.push((child.file, child.by_path, false, None));
             }
             if resolved < expected {

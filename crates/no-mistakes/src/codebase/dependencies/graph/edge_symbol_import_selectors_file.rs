@@ -45,6 +45,7 @@ fn collect_symbol_import_selectors_file(
     for export in &inputs.symbols.exports {
         // One specifier gives two exports when its name has a value and a type.
         if !matches!(export.kind, ExportKind::ReExport { .. })
+            && !export.separate_from_type_import(inputs.symbols)
             && aliases_seen.insert((export_local_name(export), export_symbol_name(export)))
         {
             *alias_locals

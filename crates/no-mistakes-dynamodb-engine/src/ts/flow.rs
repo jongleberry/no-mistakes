@@ -130,6 +130,7 @@ impl<'a> Visit<'a> for FlowIndex {
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
+        self.index_cursor_arguments(call);
         self.index_batch_call(call);
         walk::walk_call_expression(self, call);
     }

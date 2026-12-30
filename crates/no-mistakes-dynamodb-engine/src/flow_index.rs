@@ -82,6 +82,8 @@ pub(crate) struct FlowIndex {
     callback: untracked::Callback,
     pub conditional_depth: usize,
     pub escaped_var_guards: FxHashSet<usize>,
+    // (page-producing call offset, binding of a helper receiving its cursor).
+    pub cursor_arguments: FxHashSet<(usize, u32)>,
     pub returnable_cursor_aliases: FxHashMap<u32, Option<usize>>,
     pub mutations: FxHashMap<usize, fields::Fields>,
     pub setters: FxHashMap<usize, Request>,

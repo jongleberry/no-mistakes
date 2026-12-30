@@ -42,3 +42,31 @@ fn dynamodb_encoded_cursor_check_json_snapshot() {
         .any(|finding| finding["file"] == "dropped.ts" && finding["line"] == 191);
     assert!(overwritten, "`...overrides` can replace the key");
 }
+
+#[test]
+fn dynamodb_page_helper_check_json_snapshot() {
+    let root = fixture("page-helper");
+    let reports = crate::check_json_snapshot::assert_saved_fixture_report(
+        "dynamodb_page_helper",
+        &[("page-helper", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let rules = reports["page-helper"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    let mut actual: Vec<_> = rules
+        .iter()
+        .map(|rule| {
+            (
+                rule["line"].as_u64().unwrap(),
+                rule["target"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    actual.sort_unstable();
+    assert_eq!(
+        actual,
+        [(15, "unanalyzable"), (17, "dropped-continuation-token")]
+    );
+}

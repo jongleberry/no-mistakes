@@ -15,6 +15,23 @@ fn key_object<'s, 'a>(expr: &'s Expression<'a>) -> Option<&'s Expression<'a>> {
 }
 
 impl FlowIndex {
+    pub(in crate::ts::flow) fn index_cursor_arguments(
+        &mut self,
+        call: &oxc_ast::ast::CallExpression<'_>,
+    ) {
+        let Expression::Identifier(id) = &call.callee else {
+            return;
+        };
+        let Some(binding) = self.timers.declaration(id) else {
+            return;
+        };
+        for arg in &call.arguments {
+            if let Some(key) = arg.as_expression().and_then(|expr| self.bare_key(expr)) {
+                self.cursor_arguments.insert((key.call, binding));
+            }
+        }
+    }
+
     // The response whose key `test` asks about, and whether a true test
     // means that the key is there.
     pub(super) fn presence_test(&self, test: &Expression<'_>) -> Option<(usize, bool)> {

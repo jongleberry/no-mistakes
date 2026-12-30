@@ -2,7 +2,7 @@
 
 use super::local_clients::LocalClientIndex;
 use super::visit::TsCollector;
-use crate::facts::DynamoOperationFact;
+use crate::facts::{DynamoOperationFact, DynamoPaginationState};
 use oxc_ast::ast::{BindingIdentifier, Expression};
 use rustc_hash::FxHashSet;
 
@@ -21,8 +21,25 @@ impl TsCollector<'_> {
         (id.name.as_str().to_owned(), binding)
     }
 
-    pub(super) fn note_recorded(&mut self, fact: &mut DynamoOperationFact) {
+    pub(super) fn note_recorded(&mut self, fact: &mut DynamoOperationFact, start: u32) {
         fact.judged_at_definition = std::mem::take(&mut self.judged.next_call);
+        // The same local helper received its own page key. Its operation is
+        // known, but the argument need not become ExclusiveStartKey.
+        if fact.judged_at_definition
+            && fact.pagination == DynamoPaginationState::ContinuationTokenDropped
+            && self
+                .local_clients
+                .bindings
+                .get(&start)
+                .is_some_and(|binding| {
+                    self.flow
+                        .cursor_arguments
+                        .contains(&(start as usize, *binding))
+                })
+        {
+            fact.pagination = DynamoPaginationState::Unknown;
+            fact.ambiguous_pagination_response = true;
+        }
         if let Some((name, binding)) = &self.current_fn {
             self.judged.functions.insert(*binding);
             self.wrapper_ops

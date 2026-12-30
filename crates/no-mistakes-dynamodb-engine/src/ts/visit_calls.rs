@@ -35,7 +35,7 @@ impl<'a> TsCollector<'a> {
             );
         }
         fact.post_read_filter |= fact.operation.is_read() && control_flow::post_filter(block);
-        self.note_recorded(&mut fact);
+        self.note_recorded(&mut fact, span.start);
         self.operations.record(span, fact);
     }
 

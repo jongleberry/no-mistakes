@@ -169,8 +169,10 @@ This rule is single-file and analyzes admitted Playwright test and hook
 registrations (`test`, `only`, `skip`, `fixme`, `fail`, `beforeEach`,
 `beforeAll`, `afterEach`, `afterAll`, `test.extend(...)`, and `mergeTests(...)`)
 from `"@playwright/test"` and configured `registrationPackages` (ESM imports
-and CommonJS `require`). Fixture factory definitions inside `test.extend({ ... })`
-are intentionally out of scope so projects can define their shared page fixture.
+and CommonJS `require`). A numeric final argument in a three-argument test
+registration is a timeout, so the middle argument remains the callback. Fixture
+factory definitions inside `test.extend({ ... })` are intentionally out of scope
+so projects can define their shared page fixture.
 
 When a test or hook passes `browser` as a positional argument to a helper
 function, the rule follows that argument into same-file helpers (including

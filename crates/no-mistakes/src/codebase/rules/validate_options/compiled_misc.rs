@@ -107,13 +107,7 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
     }),
     (
         rules::production_exports_test_only::RULE_ID,
-        |rule, context| {
-            rules::production_exports_test_only::config::Selection::from_options(
-                context.root,
-                rule.strict_rule_options()?,
-            )
-            .map(drop)
-        },
+        |rule, context| rules::production_exports_test_only::validate_rule(rule, context.root),
     ),
     (rules::doc_consistency::RULE_ID, |rule, _| {
         rules::doc_consistency::options::validate_options(&rule.strict_rule_options()?).map(drop)

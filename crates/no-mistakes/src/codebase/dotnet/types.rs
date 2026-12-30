@@ -92,7 +92,7 @@ pub struct DotnetFileFacts {
     pub http_calls: Vec<String>,
     pub(crate) http_call_facts: Vec<crate::codebase::lang_frontends::NativeHttpCallFact>,
     pub(crate) invocations: super::csharp_invocations::CSharpFileInvocations,
-    pub(crate) exports: super::csharp_exports::CSharpExportFacts,
+    pub exports: super::csharp_exports::CSharpExportFacts,
     /// Tree-sitter error-recovered over syntax it could not parse, so facts
     /// may be incomplete: a file serving routes can look like it serves none.
     pub has_parse_error: bool,

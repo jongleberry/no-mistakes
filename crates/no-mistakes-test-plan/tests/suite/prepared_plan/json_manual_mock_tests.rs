@@ -342,3 +342,49 @@ fn manual_mock_paths_preserve_partial_evidence_and_warn_per_line() {
         assert_eq!(warnings, expected, "{changed}");
     }
 }
+
+#[test]
+fn manual_runner_aliases_and_competing_stars() {
+    for (project, changed, selected, warnings) in [
+        (
+            "manual-runners",
+            "__mocks__/clock.ts",
+            vec![
+                "chain.test.ts",
+                "forwarded.test.ts",
+                "local.test.ts",
+                "stars.test.ts",
+            ],
+            vec!["ambiguous.test.ts", "wrapped.test.ts"],
+        ),
+        ("manual-runners", "__mocks__/other.ts", vec![], vec![]),
+        (
+            "runner-control",
+            "clock.ts",
+            vec!["control.test.ts"],
+            vec![],
+        ),
+    ] {
+        let source = RepoPath::resolve_os_path(
+            Path::new(env!("CARGO_MANIFEST_DIR")),
+            &format!("../../fixtures/test-plan/{project}"),
+        );
+        let fixture = no_mistakes_core::test_support::materialize_saved_fixture(&source);
+        let root = fixture.path().canonicalize().unwrap();
+        let mut args = framework_args(&root, TestFramework::Vitest);
+        args.changed_file = vec![root.join(changed)];
+        let plan = no_mistakes_core::tests::plan::detailed_plan(&args).unwrap();
+        assert_selected(&plan, &selected, changed);
+        let mut actual: Vec<_> = plan
+            .warnings
+            .iter()
+            .filter(|w| w.r#type == "dynamic-resource-path")
+            .map(|w| {
+                assert!(w.message.contains("runner"), "{w:?}");
+                w.file.as_str()
+            })
+            .collect();
+        actual.sort_unstable();
+        assert_eq!(actual, warnings, "{changed}");
+    }
+}

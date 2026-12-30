@@ -570,7 +570,10 @@ Factory-free Vitest and Jest mock calls create `resource` edges from the
 calling file to adjacent manual mocks of the resolved module. This includes
 `vi.mock` and `jest.mock` inside `describe` or `test`, and `jest.doMock`.
 Both runners support `doMock`. The graph follows named value re-exports,
-a single star re-export, and plain constant aliases of imported runner values.
+star re-exports with one runner provider, and chains of constant aliases
+in both calling and forwarding modules. When another star could supply the
+same name, a change to the target or its adjacent mock produces a warning
+instead of an edge.
 It records each literal path in a constant or conditional.
 For example, `vi.doMock(flag ? "./clock" : "./timer")` can load either mock.
 For an unknown path such as `jest.doMock(getPath())`, a change to a manual

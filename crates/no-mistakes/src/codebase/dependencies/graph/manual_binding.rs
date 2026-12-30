@@ -23,58 +23,66 @@ pub(super) fn runner(
     resolver: &WorkspaceFallbackResolver<'_>,
     facts: &dyn TsFactLookup,
 ) -> Runner {
-    let mut source = binding.0.as_str();
-    let mut name = binding.1.as_str();
-    let mut current = path.to_path_buf();
+    // Traverse the union of star exports once per (module, export). An
+    // unrelated explicit definition competes with a runner, an absent name
+    // does not. Cycles and diamonds need no second visit.
+    let mut pending = vec![(path.to_path_buf(), binding.0.as_str(), binding.1.as_str())];
     let mut seen = std::collections::HashSet::new();
-    let mut result = Runner::Proven;
-    loop {
+    let mut found = false;
+    let mut uncertain = false;
+    while let Some((current, source, name)) = pending.pop() {
         if runner_export(source, name) {
-            return result;
+            uncertain |= found;
+            found = true;
+            continue;
         }
         let Some(next) = resolver.resolve_for_load(source, &current, ImportKind::Static) else {
-            return Runner::Unrelated;
+            uncertain = true;
+            continue;
         };
         if !seen.insert((next.clone(), name)) {
-            return Runner::Unrelated;
+            continue;
         }
         let Some(file) = facts.get_ts_facts(&next) else {
-            return Runner::Unrelated;
+            uncertain = true;
+            continue;
         };
-        current = next;
         let Some(export) = file.exported_bindings.iter().find(|e| e.exported == name) else {
-            // Explicit exports shadow stars. Competing stars may be ambiguous.
-            match file.star_reexport_specifiers.as_slice() {
-                [star] if name != "default" => {
-                    source = star;
-                    continue;
-                }
-                stars if stars.iter().any(|star| runner_export(star, name)) => {
-                    return Runner::Uncertain
-                }
-                _ => return Runner::Unrelated,
+            if name != "default" {
+                pending.extend(
+                    file.star_reexport_specifiers
+                        .iter()
+                        .map(|star| (next.clone(), star.as_str(), name)),
+                );
             }
+            continue;
         };
         if let Some(specifier) = &export.specifier {
-            source = specifier;
-            name = &export.local;
+            pending.push((next, specifier, &export.local));
             continue;
         }
         let mut local = &export.local;
-        if let Some(alias) = file.manual_forwards.iter().find(|a| a.local == *local) {
-            local = &alias.input;
-            if alias.wrapped {
-                result = Runner::Uncertain;
+        let mut aliases = std::collections::HashSet::new();
+        while let Some(alias) = file.manual_forwards.iter().find(|a| a.local == *local) {
+            if !aliases.insert(local) {
+                break;
             }
+            local = &alias.input;
+            uncertain |= alias.wrapped;
         }
-        let Some(import) = file
+        if let Some(import) = file
             .imported_bindings
             .iter()
             .find(|i| !i.is_type_only && i.local == *local)
-        else {
-            return Runner::Unrelated;
-        };
-        source = &import.specifier;
-        name = &import.imported;
+        {
+            pending.push((next, &import.specifier, &import.imported));
+        } else {
+            uncertain = true;
+        }
+    }
+    match (found, uncertain) {
+        (false, _) => Runner::Unrelated,
+        (true, true) => Runner::Uncertain,
+        (true, false) => Runner::Proven,
     }
 }

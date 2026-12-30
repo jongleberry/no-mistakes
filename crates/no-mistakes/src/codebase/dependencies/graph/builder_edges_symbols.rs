@@ -57,10 +57,17 @@ fn collect_symbol_edges_for_core(
 
 type ManualMockLoads = Vec<(String, ImportKind)>;
 
+struct ManualWarning {
+    line: u32,
+    // None means the path itself is dynamic or unresolved.
+    targets: Option<Vec<PathBuf>>,
+    uncertain_runner: bool,
+}
+
 #[derive(Default)]
 struct TestEdgePass {
     edges: Vec<Edge>,
-    manual_mocks: Vec<(PathBuf, ManualMockLoads, Vec<u32>)>,
+    manual_mocks: Vec<(PathBuf, ManualMockLoads, Vec<ManualWarning>)>,
 }
 
 fn collect_test_edges_for_core(

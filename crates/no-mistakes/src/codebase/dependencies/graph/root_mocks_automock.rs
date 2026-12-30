@@ -110,15 +110,19 @@ fn collect_manual_mocks(
         let mut proven = Vec::new();
         let mut lines = Vec::new();
         for call in &file.manual_mock_specifiers {
-            match call.binding.as_ref().map(|binding| manual_binding::runner(path, binding, resolver, facts)) {
-                Some(Runner::Unrelated) => continue,
-                Some(Runner::Uncertain) => lines.push(call.line),
-                Some(Runner::Proven) | None => {
-                    proven.push(call);
-                    if call.unknown {
-                        lines.push(call.line);
-                    }
-                }
+            let runner = call.binding.as_ref().map(|binding| manual_binding::runner(path, binding, resolver, facts));
+            if matches!(runner, Some(Runner::Unrelated)) {
+                continue;
+            }
+            let uncertain_runner = call.wrapped || matches!(runner, Some(Runner::Uncertain));
+            if !uncertain_runner {
+                proven.push(call);
+            }
+            if uncertain_runner || call.unknown {
+                let targets = if call.unknown { None } else {
+                    call.paths.iter().map(|name| resolver.resolve_for_load(name, path, call.kind)).collect()
+                };
+                lines.push(ManualWarning { line: call.line, targets, uncertain_runner });
             }
         }
         let targets = files.adjacent_targets(proven.iter().copied(), |specifier, kind| resolver.resolve_for_load(specifier, path, kind));
@@ -154,20 +158,29 @@ impl VitestSetupProject {
 }
 
 impl DepGraph {
-    pub(crate) fn unknown_manual_mocks(&self, changed: &[PathBuf]) -> Vec<(&Path, u32)> {
-        let calls: Vec<_> = self.import_targets.iter()
-            .flat_map(|(file, targets)| targets.unknown_mock_lines.iter().map(move |line| (file.as_path(), *line)))
-            .collect();
-        if calls.is_empty() || changed.iter().any(|path| {
-            path.parent().and_then(Path::file_name).is_some_and(|name| name == "__mocks__")
-        }) {
-            return calls;
+    pub(crate) fn unknown_manual_mocks(&self, changed: &[PathBuf]) -> Vec<(&Path, u32, bool)> {
+        let mut calls = Vec::new();
+        let relevant = std::cell::OnceCell::new();
+        for (file, targets) in &self.import_targets {
+            for warning in &targets.unknown_mock_lines {
+                let mocks = relevant.get_or_init(|| {
+                    let adjacent: FxHashSet<_> = changed.iter().flat_map(|path| adjacent_mock_paths(path)).collect();
+                    let mut mocks: FxHashSet<_> = changed.iter().filter(|path| {
+                        path.parent().and_then(Path::file_name).is_some_and(|name| name == "__mocks__")
+                    }).collect();
+                    mocks.extend(self.visible_files.iter().filter(|path| adjacent.contains(*path)));
+                    mocks
+                });
+                if mocks.is_empty() {
+                    return calls;
+                }
+                if warning.targets.as_ref().is_none_or(|paths| paths.iter().any(|path| {
+                    adjacent_mock_paths(path).iter().any(|mock| mocks.contains(mock))
+                })) {
+                    calls.push((file.as_path(), warning.line, warning.uncertain_runner));
+                }
+            }
         }
-        let candidates: FxHashSet<_> = changed.iter().flat_map(|path| adjacent_mock_paths(path)).collect();
-        if self.visible_files.iter().any(|path| candidates.contains(path)) {
-            calls
-        } else {
-            Vec::new()
-        }
+        calls
     }
 }

@@ -72,17 +72,11 @@ pub(super) fn forwards(
                 }
                 _ => continue,
             };
-            if facts
-                .imported_bindings
-                .iter()
-                .any(|i| !i.is_type_only && i.local == input.name.as_str())
-            {
-                result.push(module_facts::ManualForward {
-                    local: local.name.to_string(),
-                    input: input.name.to_string(),
-                    wrapped,
-                });
-            }
+            result.push(module_facts::ManualForward {
+                local: local.name.to_string(),
+                input: input.name.to_string(),
+                wrapped,
+            });
         }
     }
     result

@@ -26,11 +26,11 @@ pub(super) fn collect(
             continue;
         }
         let relative = relative_path(root, file);
-        warnings.extend(group.iter().map(|&(_, line)| Warning {
+        warnings.extend(group.iter().map(|&(_, line, uncertain_runner)| Warning {
             r#type: "dynamic-resource-path".into(),
             file: relative.clone(),
             line: Some(line),
-            message: "Cannot resolve the manual mock target. The plan may miss a test. Use a literal module path.".into(),
+            message: if uncertain_runner { "Cannot verify the manual mock runner. The plan may miss a test. Import the runner directly from vitest or @jest/globals." } else { "Cannot resolve the manual mock target. The plan may miss a test. Use a literal module path." }.into(),
         }));
     }
     warnings

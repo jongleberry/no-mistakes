@@ -122,8 +122,10 @@ path depends on runtime data. The plan adds no edge for an unknown path
 and does not expand the suite for it. Use a literal, a local constant, or
 a conditional with literal alternatives. A partially dynamic conditional
 keeps its known edges and still warns. The plan follows named value exports,
-a single star re-export, and plain constant aliases of imports back to `vitest`
-or `@jest/globals`. If a wrapper such as `identity(vi)` hides the runner,
+star re-exports with one provider, and chains of constant aliases in the
+caller or forwarding module back to `vitest` or `@jest/globals`. Resolve
+competing stars with an explicit named export. If a wrapper such as
+`identity(vi)` hides the runner,
 export the imported value directly to make its identity clear.
 
 For Vitest 4 and 5, `test.typecheck.enabled: true` adds the project's

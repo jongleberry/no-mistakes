@@ -9,6 +9,7 @@ use oxc_semantic::Semantic;
 #[derive(Debug, Clone)]
 pub struct ManualMock {
     pub binding: Option<(String, String)>,
+    pub wrapped: bool,
     pub paths: Vec<String>,
     pub kind: ImportKind,
     pub unknown: bool,
@@ -34,33 +35,14 @@ pub(super) fn collect(
     ) {
         return;
     }
+    let mut wrapped = false;
     let binding = if direct {
         None
     } else {
-        let Expression::Identifier(id) = member.object().get_inner_expression() else {
+        let Some(binding) = imported_runner(member.object(), semantic, &mut wrapped) else {
             return;
         };
-        let Some(symbol) = id
-            .reference_id
-            .get()
-            .and_then(|r| semantic.scoping().get_reference(r).symbol_id())
-        else {
-            return;
-        };
-        let declaration = semantic.scoping().symbol_declaration(symbol);
-        let AstKind::ImportSpecifier(spec) = semantic.nodes().kind(declaration) else {
-            return;
-        };
-        let AstKind::ImportDeclaration(import) = semantic.nodes().parent_kind(declaration) else {
-            return;
-        };
-        if import.import_kind.is_type() || spec.import_kind.is_type() {
-            return;
-        }
-        Some((
-            crate::ast::js_literal(&import.source).into_owned(),
-            super::modules::name(&spec.imported),
-        ))
+        Some(binding)
     };
     let mut kind = ImportKind::Static;
     let mut paths = Vec::new();
@@ -76,11 +58,64 @@ pub(super) fn collect(
     });
     facts.manual_mocks.push(ManualMock {
         binding,
+        wrapped,
         paths,
         kind,
         unknown: !known,
         line: line_in(semantic.source_text(), call.span.start),
     });
+}
+
+// Use lexical identity so a shadowed runner name cannot acquire an edge.
+fn imported_runner(
+    expr: &Expression<'_>,
+    semantic: &Semantic<'_>,
+    wrapped: &mut bool,
+) -> Option<(String, String)> {
+    let symbol_of = |expr: &Expression<'_>| {
+        let Expression::Identifier(id) = expr.get_inner_expression() else {
+            return None;
+        };
+        semantic
+            .scoping()
+            .get_reference(id.reference_id.get()?)
+            .symbol_id()
+    };
+    let mut symbol = symbol_of(expr)?;
+    let mut seen = std::collections::HashSet::new();
+    loop {
+        if !seen.insert(symbol) {
+            return None;
+        }
+        let declaration = semantic.scoping().symbol_declaration(symbol);
+        match semantic.nodes().kind(declaration) {
+            AstKind::ImportSpecifier(spec) => {
+                let AstKind::ImportDeclaration(import) = semantic.nodes().parent_kind(declaration)
+                else {
+                    return None;
+                };
+                return (!import.import_kind.is_type() && !spec.import_kind.is_type()).then(|| {
+                    (
+                        crate::ast::js_literal(&import.source).into_owned(),
+                        super::modules::name(&spec.imported),
+                    )
+                });
+            }
+            AstKind::VariableDeclarator(d) if d.id.get_binding_identifier().is_some() => {
+                *wrapped |= !semantic.scoping().symbol_flags(symbol).is_const_variable();
+                let mut expr = d.init.as_ref()?.get_inner_expression();
+                if let Expression::CallExpression(call) = expr {
+                    let [arg] = call.arguments.as_slice() else {
+                        return None;
+                    };
+                    *wrapped = true;
+                    expr = arg.as_expression()?;
+                }
+                symbol = symbol_of(expr)?;
+            }
+            _ => return None,
+        }
+    }
 }
 
 fn values(

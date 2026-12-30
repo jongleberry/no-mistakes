@@ -25,7 +25,7 @@ impl<'a> Events<'a> {
             "assignment_expression"
             | "augmented_assignment_expression"
             | "reference_assignment_expression" => {
-                self.locals.record(node, source, namespace, imports)
+                self.locals.record(node, source, namespace, imports);
             }
             "property_promotion_parameter" => {
                 let Some(ty) = node.child_by_field_name("type") else {

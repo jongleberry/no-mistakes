@@ -1,0 +1,1 @@
+tests: {jest: {configs: [jest.ordinary-log.config.cjs]}}

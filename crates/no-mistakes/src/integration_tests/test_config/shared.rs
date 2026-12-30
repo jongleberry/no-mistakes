@@ -119,3 +119,37 @@ fn binding_identifier_name<'a>(binding: &'a BindingPattern<'a>) -> Option<&'a st
         _ => None,
     }
 }
+
+pub(super) mod callback;
+
+pub(super) fn inert_statement(statement: &Statement<'_>) -> bool {
+    match statement {
+        Statement::EmptyStatement(_) => true,
+        Statement::VariableDeclaration(vars) if vars.kind.is_const() => {
+            vars.declarations.iter().all(|item| {
+                binding_identifier_name(&item.id).is_some()
+                    && item.init.as_ref().is_some_and(inert_value)
+            })
+        }
+        _ => false,
+    }
+}
+
+fn inert_value(value: &Expression<'_>) -> bool {
+    match unwrap_ts_wrappers(value) {
+        Expression::StringLiteral(_)
+        | Expression::BooleanLiteral(_)
+        | Expression::NullLiteral(_)
+        | Expression::NumericLiteral(_)
+        | Expression::Identifier(_) => true,
+        Expression::ArrayExpression(array) => array
+            .elements
+            .iter()
+            .all(|element| element.as_expression().is_some_and(inert_value)),
+        Expression::ObjectExpression(object) => object.properties.iter().all(|property| {
+            matches!(property, oxc_ast::ast::ObjectPropertyKind::ObjectProperty(prop)
+                if property_key_name(&prop.key).is_some() && inert_value(&prop.value))
+        }),
+        _ => false,
+    }
+}

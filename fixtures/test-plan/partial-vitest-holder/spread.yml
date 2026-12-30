@@ -1,0 +1,1 @@
+tests: {vitest: {configs: [vitest.spread.config.mjs]}}

@@ -46,6 +46,8 @@ pub struct ComplexityRuleOptions {
     pub exceptions: Vec<BaselineEntry>,
     #[serde(default)]
     pub count_optional_chaining: bool,
+    #[serde(default)]
+    pub include_generated: bool,
 }
 
 pub struct CompiledFolderThreshold {
@@ -64,6 +66,7 @@ pub struct CompiledComplexityOptions {
     pub baseline_file: Option<String>,
     pub exceptions: Vec<BaselineEntry>,
     pub count_optional_chaining: bool,
+    pub include_generated: bool,
     pub config: ConfigEntries,
     pub baseline_rows: Option<BaselineRows>,
 }
@@ -142,6 +145,7 @@ impl CompiledComplexityOptions {
             baseline_file: options.baseline_file,
             exceptions: options.exceptions,
             count_optional_chaining: options.count_optional_chaining,
+            include_generated: options.include_generated,
             config: ConfigEntries::default(),
             baseline_rows: None,
         })

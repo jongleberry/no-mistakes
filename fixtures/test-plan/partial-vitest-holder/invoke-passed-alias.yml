@@ -1,0 +1,1 @@
+tests: {vitest: {configs: [vitest.invoke-passed-alias.config.mjs]}}

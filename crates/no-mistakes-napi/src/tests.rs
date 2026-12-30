@@ -389,11 +389,11 @@ fn invalid_options_return_napi_errors() {
         .reason
         .contains("files or roots must contain at least one entry"));
 
-    let error = tests_plan_json_impl(crate::options::test_json_arg(
-        json!({ "framework": "unknown", "changedFiles": [] }).to_string(),
-    ))
-    .unwrap_err();
-    assert!(error.reason.contains("unknown test framework"));
+    let input = include_str!("../../../fixtures/node-api/invalid-test-framework/options.json");
+    let error = tests_plan_json_impl(crate::options::test_json_arg(input)).unwrap_err();
+    assert!(error.reason.contains("unknown test framework: vittest"));
+    assert!(error.reason.contains("expected one of"));
+    assert!(error.reason.contains("vitest"));
 
     let error = tests_impact_json_impl(crate::options::test_json_arg(
         json!({ "entrypoints": [] }).to_string(),

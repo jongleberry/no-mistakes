@@ -11,6 +11,7 @@ mod expression;
 mod js_string;
 mod lexical_bindings;
 mod module_names;
+pub mod namespace_path;
 mod parse_count;
 mod parsed_cache;
 mod source_kind;
@@ -34,9 +35,7 @@ pub use source_kind::{parse_symbols, source_type};
 thread_local! {
     static REQUEST_PARSE_CACHES: RefCell<Vec<ParsedProgramCache>> = const { RefCell::new(Vec::new()) };
 }
-
 struct RequestParseCacheGuard;
-
 impl Drop for RequestParseCacheGuard {
     fn drop(&mut self) {
         REQUEST_PARSE_CACHES.with(|caches| {

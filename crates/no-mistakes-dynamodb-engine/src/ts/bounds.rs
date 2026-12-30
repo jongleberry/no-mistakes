@@ -130,7 +130,7 @@ impl FlowIndex {
                 self.cursor_flow.live = true;
             }
         }
-        self.install_loop_exits(keep_fallthrough);
+        self.install_loop_exits(body.span(), keep_fallthrough);
         let Some(scope) = self.current.and_then(|key| self.loops.get(&key)) else {
             return;
         };

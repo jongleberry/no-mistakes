@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "entries": [
+    { "file": "generated.ts", "symbol": "choose", "max": 6 }
+  ]
+}

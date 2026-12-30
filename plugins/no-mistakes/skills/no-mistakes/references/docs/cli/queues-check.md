@@ -2,6 +2,12 @@
 
 Check queue producers, workers, and the enqueue calls those workers make.
 
+For job options, a static path such as `all.jobs.mail.add("send", {})`
+resolves through namespace imports and exports. Replace a dynamic key with
+the queue name to check its options. A CommonJS barrel can expose a queue
+through `module.exports = require("./warehouse")`. A named namespace export
+hides a same-named star export. Set operations stay quiet.
+
 For an imported worker, inspect the selected export's first parameter in
 the defining file, including through barrels. A function literal before
 `||` or `??` makes the right processor unreachable.
@@ -704,3 +710,32 @@ the keys cannot coincide, as `cleanup` and `retention:${family}` do. A template
 that can produce the other key, such as `${family}` beside `cleanup`, keeps that
 pair out of the report. It skips indirect wrappers, opaque keys and bulk jobs.
 Omit the declaration for independent per-entity sweeps.
+
+## Symfony Messenger
+
+Use `$bus->dispatch(new Work())`, `new Envelope(new Work())` or
+`Envelope::wrap(new Work())` as the message. A local envelope can add stamps
+with `$envelope->with(...)`. Use one unconditional local assignment before
+dispatch. Avoid reusing parameters, loop variables, destructured names or
+variables passed by reference. A method on a local factory has an unknown
+result. Declare event dispatcher types so their `dispatch()` calls stay out
+of Messenger checks.
+
+Matching accepts parent classes and interfaces, ignores class name case and
+follows inherited and trait methods. Use a typed `__invoke`, a handler method
+attribute, or `#[AsMessageHandler(method: self::RUN)]` with a literal method
+name in the constant. Use `handles: Work::class` to override the parameter.
+Remove an unreadable override or set it to `null` to use the parameter.
+
+Read stderr even on exit 0.
+
+A registered method inherited from a class or trait outside the analyzed
+source has an unknown message type unless an explicit `handles` identifies it.
+Kafka topics in the same file keep their own findings.
+
+One unknown dispatch withholds all
+`unmatched-worker` findings for its queue. One unknown handler withholds all
+`unmatched-producer` findings for its queue. Fix the location in the warning
+and rerun. Use `--include-diagnostics` for structured diagnostics. Node
+`queueCheck()` returns `{ findings, diagnostics }` by default for this gap.
+Aggregate `check` follows `queues.unanalyzable`.

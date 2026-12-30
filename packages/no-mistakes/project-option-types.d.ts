@@ -38,7 +38,7 @@ export type QueueRelatedOptions = ProjectOptions & { direction?: TraversalDirect
 
 /** Options for `queueCheck()`. */
 export interface QueueCheckOptions extends ProjectOptions {
-  /** Return `{ findings, diagnostics }` instead of a bare findings array. */
+  /** Always return `{ findings, diagnostics }`. Messenger gaps also return this report by default. */
   includeDiagnostics?: boolean;
 }
 

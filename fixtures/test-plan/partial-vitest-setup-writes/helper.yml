@@ -1,0 +1,1 @@
+tests: {vitest: {configs: [vitest.helper.config.mjs]}}

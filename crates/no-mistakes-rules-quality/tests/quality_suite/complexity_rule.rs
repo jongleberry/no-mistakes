@@ -11,6 +11,7 @@ use no_mistakes_rules_quality::complexity::{
 
 fn func(file: &str, name: &str, start_line: u32, complexity: u32) -> FunctionComplexity {
     FunctionComplexity {
+        alternate_lines: [None; 2],
         file: file.to_string(),
         name: name.to_string(),
         start_line,

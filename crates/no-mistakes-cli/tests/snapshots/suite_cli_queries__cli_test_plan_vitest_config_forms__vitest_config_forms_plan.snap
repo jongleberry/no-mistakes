@@ -54,13 +54,15 @@ src/price.ts: fallback=true
 vitest.setup.ts: fallback=true
   test-config-fallback workspaces/package/vitest.workspace.ts:4
 ## exclude-entry
-src/price.ts: fallback=false
+src/price.ts: fallback=true
   --config vitest.exclude-entry.config.ts checks/price.check.ts
   --config vitest.exclude-entry.config.ts src/price.test.ts
-vitest.setup.ts: fallback=false
+  test-config-fallback vitest.exclude-entry.config.ts:1
+vitest.setup.ts: fallback=true
   --config vitest.exclude-entry.config.ts checks/price.check.ts
   --config vitest.exclude-entry.config.ts src/heavy.test.ts
   --config vitest.exclude-entry.config.ts src/price.test.ts
+  test-config-fallback vitest.exclude-entry.config.ts:1
 ## extends-merge-package
 src/price.ts: fallback=true
   --config vitest.extends-merge-package.config.ts --project checks checks/price.check.ts
@@ -103,9 +105,22 @@ vitest.setup.ts: fallback=false
   --config vitest.function.config.ts src/price.test.ts
 ## function-changed
 src/price.ts: fallback=true
-  src/price.test.ts
+  --config vitest.function-changed.config.ts checks/price.check.ts
+  --config vitest.function-changed.config.ts packages/callback/checks/price.check.ts
+  --config vitest.function-changed.config.ts packages/merge/checks/price.check.ts
+  --config vitest.function-changed.config.ts packages/unread/checks/price.check.ts
+  --config vitest.function-changed.config.ts src/price.test.ts
+  vitest-substring-filter checks/price.check.ts:0
   test-config-fallback vitest.function-changed.config.ts:7
 vitest.setup.ts: fallback=true
+  --config vitest.function-changed.config.ts checks/price.check.ts
+  --config vitest.function-changed.config.ts other/orphan.test.ts
+  --config vitest.function-changed.config.ts packages/callback/checks/price.check.ts
+  --config vitest.function-changed.config.ts packages/merge/checks/price.check.ts
+  --config vitest.function-changed.config.ts packages/unread/checks/price.check.ts
+  --config vitest.function-changed.config.ts src/heavy.test.ts
+  --config vitest.function-changed.config.ts src/price.test.ts
+  vitest-substring-filter checks/price.check.ts:0
   test-config-fallback vitest.function-changed.config.ts:7
 ## function-declaration
 src/price.ts: fallback=false
@@ -124,20 +139,43 @@ vitest.setup.ts: fallback=false
   --config vitest.function-env.config.ts src/heavy.test.ts
   --config vitest.function-env.config.ts src/price.test.ts
 ## function-initializer
-src/price.ts: fallback=false
+src/price.ts: fallback=true
   --config vitest.function-initializer.config.ts checks/price.check.ts
+  --config vitest.function-initializer.config.ts packages/callback/checks/price.check.ts
+  --config vitest.function-initializer.config.ts packages/merge/checks/price.check.ts
+  --config vitest.function-initializer.config.ts packages/unread/checks/price.check.ts
   --config vitest.function-initializer.config.ts src/price.test.ts
-vitest.setup.ts: fallback=false
+  vitest-substring-filter checks/price.check.ts:0
+  test-config-fallback vitest.function-initializer.config.ts:11
+vitest.setup.ts: fallback=true
   --config vitest.function-initializer.config.ts checks/price.check.ts
   --config vitest.function-initializer.config.ts other/orphan.test.ts
+  --config vitest.function-initializer.config.ts packages/callback/checks/price.check.ts
+  --config vitest.function-initializer.config.ts packages/merge/checks/price.check.ts
+  --config vitest.function-initializer.config.ts packages/unread/checks/price.check.ts
   --config vitest.function-initializer.config.ts src/heavy.test.ts
   --config vitest.function-initializer.config.ts src/price.test.ts
+  vitest-substring-filter checks/price.check.ts:0
+  test-config-fallback vitest.function-initializer.config.ts:11
 ## function-initializer-push
 src/price.ts: fallback=true
-  src/price.test.ts
-  test-config-fallback vitest.function-initializer-push.config.ts:8
+  --config vitest.function-initializer-push.config.ts checks/price.check.ts
+  --config vitest.function-initializer-push.config.ts packages/callback/checks/price.check.ts
+  --config vitest.function-initializer-push.config.ts packages/merge/checks/price.check.ts
+  --config vitest.function-initializer-push.config.ts packages/unread/checks/price.check.ts
+  --config vitest.function-initializer-push.config.ts src/price.test.ts
+  vitest-substring-filter checks/price.check.ts:0
+  test-config-fallback vitest.function-initializer-push.config.ts:7
 vitest.setup.ts: fallback=true
-  test-config-fallback vitest.function-initializer-push.config.ts:8
+  --config vitest.function-initializer-push.config.ts checks/price.check.ts
+  --config vitest.function-initializer-push.config.ts other/orphan.test.ts
+  --config vitest.function-initializer-push.config.ts packages/callback/checks/price.check.ts
+  --config vitest.function-initializer-push.config.ts packages/merge/checks/price.check.ts
+  --config vitest.function-initializer-push.config.ts packages/unread/checks/price.check.ts
+  --config vitest.function-initializer-push.config.ts src/heavy.test.ts
+  --config vitest.function-initializer-push.config.ts src/price.test.ts
+  vitest-substring-filter checks/price.check.ts:0
+  test-config-fallback vitest.function-initializer-push.config.ts:7
 ## function-merge
 src/price.ts: fallback=false
   --config vitest.function-merge.config.ts checks/price.check.ts

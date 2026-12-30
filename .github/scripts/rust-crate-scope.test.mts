@@ -288,10 +288,7 @@ test("leaf crate and no-mistakes changes select crates plus transitive reverse d
       withNapi("rust-testing-rules"),
     ],
     ["crates/no-mistakes-playwright/src/lib.rs", withNapi("rust-playwright")],
-    [
-      "crates/no-mistakes-impacted-checks/src/generic.rs",
-      withNapi("rust-impacted-checks", "rust-testing-rules"),
-    ],
+    ["crates/no-mistakes-impacted-checks/src/generic.rs", withNapi("rust-impacted-checks")],
     ["crates/no-mistakes-rules-tsconfig-gate/src/lib.rs", withNapi("rust-tsconfig-gate")],
     ["crates/no-mistakes-workflow-topology/src/lib.rs", topologyJobs],
     ["crates/no-mistakes-dynamodb-engine/src/lib.rs", withNapi("rust-dynamodb")],

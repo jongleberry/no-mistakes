@@ -1,0 +1,194 @@
+[
+  {
+    "runner": "vitest",
+    "name": "load-env",
+    "source.js": "known",
+    "test/setup.ts": "known",
+    "README.md": "none",
+    "warning": null
+  },
+  {
+    "runner": "vitest",
+    "name": "assign-env",
+    "source.js": "known",
+    "test/setup.ts": "known",
+    "README.md": "none",
+    "warning": null
+  },
+  {
+    "runner": "vitest",
+    "name": "log-root",
+    "source.js": "known",
+    "test/setup.ts": "known",
+    "README.md": "none",
+    "warning": null
+  },
+  {
+    "runner": "vitest",
+    "name": "port",
+    "source.js": "known",
+    "test/setup.ts": "known",
+    "README.md": "none",
+    "warning": null
+  },
+  {
+    "runner": "vitest",
+    "name": "await-plugin",
+    "source.js": "known",
+    "test/setup.ts": "known",
+    "README.md": "none",
+    "warning": null
+  },
+  {
+    "runner": "vitest",
+    "name": "plugins",
+    "source.js": "known",
+    "test/setup.ts": "known",
+    "README.md": "none",
+    "warning": null
+  },
+  {
+    "runner": "vitest",
+    "name": "merge",
+    "source.js": "known",
+    "test/setup.ts": "known",
+    "README.md": "none",
+    "warning": null
+  },
+  {
+    "runner": "vitest",
+    "name": "variable",
+    "source.js": "known",
+    "test/setup.ts": "known",
+    "README.md": "none",
+    "warning": null
+  },
+  {
+    "runner": "vitest",
+    "name": "declaration",
+    "source.js": "known",
+    "test/setup.ts": "known",
+    "README.md": "none",
+    "warning": null
+  },
+  {
+    "runner": "vitest",
+    "name": "project",
+    "source.js": "known",
+    "test/setup.ts": "known",
+    "README.md": "none",
+    "warning": null
+  },
+  {
+    "runner": "vitest",
+    "name": "escape",
+    "source.js": "both",
+    "test/setup.ts": "both",
+    "README.md": "both",
+    "warning": "test-config-fallback"
+  },
+  {
+    "runner": "vitest",
+    "name": "closure",
+    "source.js": "both",
+    "test/setup.ts": "both",
+    "README.md": "none",
+    "warning": "test-config-fallback"
+  },
+  {
+    "runner": "vitest",
+    "name": "branches",
+    "source.js": "both",
+    "test/setup.ts": "none",
+    "README.md": "none",
+    "warning": "test-config-fallback"
+  },
+  {
+    "runner": "jest",
+    "name": "verbose",
+    "source.js": "known",
+    "test/setup.ts": "known",
+    "README.md": "none",
+    "warning": "jest-callback-scope"
+  },
+  {
+    "runner": "jest",
+    "name": "workers",
+    "source.js": "known",
+    "test/setup.ts": "known",
+    "README.md": "none",
+    "warning": "jest-callback-scope"
+  },
+  {
+    "runner": "jest",
+    "name": "factory",
+    "source.js": "known",
+    "test/setup.ts": "known",
+    "README.md": "none",
+    "warning": "test-config-fallback"
+  },
+  {
+    "runner": "jest",
+    "name": "named",
+    "source.js": "known",
+    "test/setup.ts": "known",
+    "README.md": "none",
+    "warning": "jest-callback-scope"
+  },
+  {
+    "runner": "jest",
+    "name": "captured",
+    "source.js": "both",
+    "test/setup.ts": "both",
+    "README.md": "none",
+    "warning": "test-config-fallback"
+  },
+  {
+    "runner": "jest",
+    "name": "passed",
+    "source.js": "both",
+    "test/setup.ts": "both",
+    "README.md": "none",
+    "warning": "test-config-fallback"
+  },
+  {
+    "runner": "jest",
+    "name": "contained",
+    "source.js": "both",
+    "test/setup.ts": "both",
+    "README.md": "none",
+    "warning": "test-config-fallback"
+  },
+  {
+    "runner": "jest",
+    "name": "conditional",
+    "source.js": "both",
+    "test/setup.ts": "none",
+    "README.md": "none",
+    "warning": "test-config-fallback"
+  },
+  {
+    "runner": "jest",
+    "name": "projects",
+    "source.js": "known",
+    "test/setup.ts": "known",
+    "README.md": "none",
+    "warning": "jest-callback-scope"
+  },
+  {
+    "runner": "jest",
+    "name": "factory-setup",
+    "source.js": "known",
+    "test/setup.ts": "known",
+    "README.md": "none",
+    "warning": "jest-setup-dynamic"
+  },
+  {
+    "runner": "vitest",
+    "name": "merge-local",
+    "source.js": "known",
+    "test/setup.ts": "known",
+    "README.md": "none",
+    "warning": null
+  }
+]

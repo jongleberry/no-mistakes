@@ -423,3 +423,37 @@ fn playwright_execution_files_are_literal_for_colliding_and_linked_paths() {
         }
     }
 }
+
+#[test]
+fn sibling_routes_select_only_the_importer_through_the_matching_link() {
+    for (case, target) in [
+        ("sibling-include", "real/shared.ts"),
+        ("sibling-workspace", "real/pkg/index.js"),
+    ] {
+        let root = tempfile::tempdir().unwrap();
+        copy_dir_all(
+            &fixture_dir(&format!("linked-target/retarget/js-links/{case}")),
+            root.path(),
+        );
+        symlink("container", root.path().join("outer")).unwrap();
+        for sibling in ["b", "c"] {
+            symlink("../real", root.path().join("container").join(sibling)).unwrap();
+        }
+        for changed in ["container/c", "outer", target] {
+            let plan = report(
+                root.path(),
+                &["tests", "plan", "vitest", "--full-suite-threshold", "off"],
+                &["--changed-file", changed],
+            );
+            assert_eq!(
+                plan["fallback_triggered"], false,
+                "{case} {changed}: {plan}"
+            );
+            assert_eq!(
+                selected_files(&plan),
+                ["reader.test.ts"],
+                "{case} {changed}: {plan}"
+            );
+        }
+    }
+}

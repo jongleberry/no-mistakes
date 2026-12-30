@@ -12,10 +12,11 @@ mod cache;
 pub use cache::VitestPlanGaps;
 pub(crate) mod deadline_evidence;
 mod prepared;
+#[cfg(any(test, feature = "test-support"))]
+#[path = "../runner_config_access.rs"]
+mod runner_config_access;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;
-#[cfg(any(test, feature = "test-support"))]
-mod tests_access;
 #[doc(hidden)]
 pub use cache::with_request_sources;
 pub(in crate::integration_tests) use cache::{
@@ -24,7 +25,7 @@ pub(in crate::integration_tests) use cache::{
 pub(in crate::integration_tests) use cache::{
     forget_ignored_jest_projects, linked_visible_files, record_jest_gap, record_plain_config,
     record_unresolved_jest_config, record_unresolved_projects, record_unresolved_vitest_projects,
-    record_vitest_source_gap, without_jest_gaps,
+    record_vitest_pattern_gap, record_vitest_source_gap, without_jest_gaps,
 };
 pub(crate) use cache::{
     take_jest_gaps, take_linked_roots, take_unresolved_projects, take_vitest_plan_gaps,

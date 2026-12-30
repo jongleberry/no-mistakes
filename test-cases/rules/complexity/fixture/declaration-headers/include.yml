@@ -1,0 +1,10 @@
+version: 2
+rules:
+  - rule: complexity
+    scope: repository
+    include: ["**/*"]
+    options: { max: 1, includeGenerated: true }
+  - rule: crap
+    scope: repository
+    include: ["*.cs"]
+    options: { max: 1, includeGenerated: true, lcovFiles: [coverage.lcov] }

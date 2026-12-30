@@ -52,23 +52,34 @@ fn resolve_handler(
     let package = workspace
         .owner_dir(root)
         .map(|dir| &workspace.packages[dir]);
-    let found = lookup.resolve(path, |full| {
-        if let Some(local) = target.handlers.get(full) {
-            return Some(local);
-        }
-        let (name, rest) = full.split_first()?;
-        let pkg = package?;
-        let library = if name == &pkg.library_name {
-            pkg.library.as_ref()?
-        } else {
-            workspace
-                .packages
-                .get(pkg.dep_aliases.get(name)?)?
-                .library
-                .as_ref()?
-        };
-        targets.get(library)?.handlers.get(rest)
-    })?;
+    let found = lookup
+        .resolve(path, |full| {
+            if let Some(local) = target.handlers.get(full) {
+                return Some(Ok(local));
+            }
+            let (name, rest) = full.split_first()?;
+            let pkg = package?;
+            let library = if name == &pkg.library_name {
+                pkg.library.as_ref()?
+            } else {
+                workspace
+                    .packages
+                    .get(pkg.dep_aliases.get(name)?)?
+                    .library
+                    .as_ref()?
+            };
+            // After crossing the crate boundary, crate:: and globs belong to
+            // the library. Do not carry the caller's imports or block aliases.
+            let library = targets.get(library)?;
+            Lookup {
+                scopes: &library.imports,
+                scope: &[],
+                block: None,
+            }
+            .resolve(rest, |key| library.handlers.get(key))
+            .transpose()
+        })?
+        .transpose()?;
     match found {
         Some(set) if set.len() > 1 => Err(()),
         _ => Ok(found.and_then(|set| set.first().cloned())),

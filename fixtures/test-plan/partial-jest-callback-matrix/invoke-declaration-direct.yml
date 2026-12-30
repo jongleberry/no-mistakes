@@ -1,0 +1,1 @@
+tests: {jest: {configs: [jest.invoke-declaration-direct.config.cjs]}}

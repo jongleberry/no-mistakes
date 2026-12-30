@@ -39,6 +39,16 @@ pub(crate) fn generated(language: DuplicationLanguage, source: &str) -> bool {
         .unwrap()
     });
     let source = source.strip_prefix('\u{feff}').unwrap_or(source);
+    // C# permits lone CR alongside LF and CRLF. Normalize each break
+    // once so a line comment cannot consume the next line of code.
+    static CR: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\r\n?").unwrap());
+    let normalized;
+    let source = if language == DuplicationLanguage::CSharp {
+        normalized = CR.replace_all(source, "\n");
+        normalized.as_ref()
+    } else {
+        source
+    };
     // Rust permits whitespace and comments between #! and an attribute's [.
     if language == DuplicationLanguage::Rust
         && source.starts_with("#!")
@@ -55,5 +65,7 @@ pub(crate) fn generated(language: DuplicationLanguage, source: &str) -> bool {
         DuplicationLanguage::Php => &PHP,
         _ => &SLASH,
     };
-    (language == DuplicationLanguage::Python && crate::codebase::ts_source::django_generated(source)) || MARKER.is_match(header.find(source).unwrap().as_str())
+    (language == DuplicationLanguage::Python
+        && crate::codebase::ts_source::django_generated(source))
+        || MARKER.is_match(header.find(source).unwrap().as_str())
 }

@@ -1,0 +1,1 @@
+tests: {jest: {configs: [jest.direct-projects.config.cjs]}}

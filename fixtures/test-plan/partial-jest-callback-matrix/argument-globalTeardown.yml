@@ -1,0 +1,1 @@
+tests: {jest: {configs: [jest.argument-globalTeardown.config.cjs]}}

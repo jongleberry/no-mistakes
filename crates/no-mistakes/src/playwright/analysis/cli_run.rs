@@ -1,7 +1,7 @@
 use crate::playwright::analysis::output::{
     build_related_report, print_coverage_text, print_edges_text, print_related_text,
 };
-use crate::playwright::analysis::tests_report::{build_tests_report, print_tests_text};
+use crate::playwright::analysis::test_report::{build_tests_report, print_tests_text};
 use crate::playwright::analysis::types::UniqueSelectorPolicy;
 use crate::playwright::cli::{Command, PlaywrightArgs};
 use crate::playwright::config;

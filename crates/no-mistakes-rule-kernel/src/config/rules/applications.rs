@@ -49,7 +49,7 @@ impl RuleDef {
         let result = if strict {
             serde_path_to_error::deserialize(WithKnownFields {
                 options,
-                postgres: self.rule.starts_with("postgres-"),
+                rule: &self.rule,
                 embedded_sql: postgres_executors::PREPARED_EMBEDDED_SQL_RULE_IDS
                     .contains(&self.rule.as_str())
                     && self.rule != "postgres-no-duplicate-keyed-lookups",

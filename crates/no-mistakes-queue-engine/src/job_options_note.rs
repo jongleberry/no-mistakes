@@ -23,13 +23,21 @@ pub(crate) fn note_call<'a>(visitor: &mut QueueVisitor<'a>, call: &CallExpressio
         other => match visitor.member_receiver(other, at) {
             Some(binding) => binding,
             None => {
-                if let Some(source) = visitor.uncertain_namespace(other, at) {
+                let named = no_mistakes_ts_facts::ast::namespace_path::receiver(other)
+                    .filter(|(root, _, _)| visitor.object_bindings.lookup(root, at).is_none())
+                    .and_then(|(root, _, _)| visitor.facts.imports.iter().find(|i| i.local == root))
+                    .map(|i| (i.source.clone(), Some(i.imported.clone())));
+                if let Some((source, imported)) = named.or_else(|| {
+                    visitor
+                        .uncertain_namespace(other, at)
+                        .map(|source| (source, None))
+                }) {
                     let line = crate::source::line_number(visitor.source, at);
                     visitor
                         .facts
                         .forwarding
                         .namespace_calls
-                        .push((line, source));
+                        .push((line, source, imported));
                 }
                 return;
             }
@@ -146,7 +154,12 @@ impl QueueVisitor<'_> {
                                 };
                                 return crate::extract_helpers::static_string(&import.source);
                             }
-                            Expression::Identifier(target) => {
+                            Expression::Identifier(target)
+                                if self
+                                    .object_bindings
+                                    .lookup(target.name.as_str(), target.span.start)
+                                    .is_none() =>
+                            {
                                 return self.namespace_imports.get(target.name.as_str()).cloned()
                             }
                             _ => return None,

@@ -3,8 +3,7 @@ use super::super::Unstable;
 use super::{constants, Ctx, Effects, Mentions};
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use oxc_ast::ast::{
-    Declaration, Expression, FunctionBody, Program, Statement, VariableDeclaration,
-    VariableDeclarator,
+    Declaration, Expression, Program, Statement, VariableDeclaration, VariableDeclarator,
 };
 use oxc_ast_visit::Visit;
 use std::collections::{BTreeMap, BTreeSet};
@@ -17,24 +16,6 @@ pub(in super::super) fn changed_by_module(program: &Program<'_>, ctx: &Ctx<'_, '
             || !(item.is_module_declaration() || item.is_declaration())
     });
     // A call of a function reads the names in its body, so its declaration changes none.
-    changed(statements, ctx, |variable| !holds_function(variable))
-}
-
-/// Declared names that a call or an assignment before the `return` can change.
-pub(in super::super) fn changed_names<'a>(body: &FunctionBody<'a>, ctx: &Ctx<'a, '_>) -> Unstable {
-    let statements = body.statements.iter();
-    changed(
-        statements.take_while(|item| !matches!(item, Statement::ReturnStatement(_))),
-        ctx,
-        |_| true,
-    )
-}
-
-fn changed<'s, 'a: 's>(
-    statements: impl Iterator<Item = &'s Statement<'a>> + Clone,
-    ctx: &Ctx<'a, '_>,
-    runs: impl Fn(&VariableDeclarator<'a>) -> bool,
-) -> Unstable {
     let names = |spreads| {
         let mut effects = Effects {
             mentions: Mentions {
@@ -50,7 +31,11 @@ fn changed<'s, 'a: 's>(
                 effects.visit_statement(statement);
                 continue;
             };
-            for variable in declared.declarations.iter().filter(|item| runs(item)) {
+            for variable in declared
+                .declarations
+                .iter()
+                .filter(|item| !holds_function(item))
+            {
                 effects.visit_variable_declarator(variable);
             }
         }

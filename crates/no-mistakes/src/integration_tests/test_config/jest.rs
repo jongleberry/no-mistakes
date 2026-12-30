@@ -142,7 +142,12 @@ fn projects_from_options(
         },
         options,
     )?;
-    project.run_config = run_config;
+    let own_imported = project
+        .run_config
+        .take()
+        .map(|rc| rc.imported_configs().to_vec())
+        .unwrap_or_default();
+    project.run_config = RunConfig::with_imported(run_config, own_imported);
     Ok(vec![project])
 }
 

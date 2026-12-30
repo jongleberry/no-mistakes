@@ -134,6 +134,8 @@ pub(crate) use field_only::field_only_queue_names;
 
 #[path = "factory_resolve_defaults.rs"]
 mod defaults;
+#[path = "factory_resolve/namespaces.rs"]
+mod namespaces;
 
 pub(super) fn star_and_job_updates<R: ImportResolverFacade>(
     facts: &std::collections::HashMap<PathBuf, FileFacts>,
@@ -141,15 +143,24 @@ pub(super) fn star_and_job_updates<R: ImportResolverFacade>(
     remapper: &dyn crate::PathRemapper,
 ) -> Vec<Update> {
     let mut updates = defaults::default_export_updates(facts, resolver, remapper);
+    let namespaces = facts
+        .values()
+        .any(|f| !f.forwarding.namespace_calls.is_empty());
     for (path, file) in facts {
+        let target = |source: &str| {
+            resolver
+                .resolve(source, path)
+                .and_then(|p| remapper.remap(&p))
+                .and_then(|p| facts.get(&p))
+        };
+        if namespaces {
+            namespaces::collect(&mut updates, path, file, target);
+        }
         for specifier in &file.star_exports {
-            let Some(target_path) = resolver
-                .resolve(specifier, path)
-                .and_then(|target_path| remapper.remap(&target_path))
-            else {
+            let Some(other) = target(specifier) else {
                 continue;
             };
-            let other = &facts[&target_path];
+            namespaces::star(&mut updates, path, file, other);
             for (name, queue_name) in &other.queue_exports {
                 if !defaults::export_star_copies(file, name) {
                     continue;

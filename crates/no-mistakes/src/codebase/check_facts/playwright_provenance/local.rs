@@ -2,8 +2,13 @@
 use super::{CheckFileFacts, ExportLookup, FileIdMap, FxHashMap, FxHashSet, ImportRef, PathBuf};
 use no_mistakes_testing_engine::test_reliability::{playwright_provenance::WrapperCall, Origin};
 
+use super::exports::ExportKey;
+use crate::codebase::dependencies::graph::EdgeKind;
+use crate::codebase::ts_source::facts::react_analysis::ClientKind;
+use crate::edge_index::EdgeIndex;
+
 type Pending = FxHashSet<(PathBuf, ImportRef, Vec<WrapperCall>)>;
-type Clients = Vec<(PathBuf, usize, ImportRef)>;
+type Clients = Vec<(PathBuf, usize, ImportRef, ClientKind)>;
 
 pub(super) fn collect(files: &FileIdMap<CheckFileFacts>, pending: &mut Pending) -> Clients {
     let mut clients = Vec::new();
@@ -18,16 +23,16 @@ pub(super) fn collect(files: &FileIdMap<CheckFileFacts>, pending: &mut Pending) 
         let Some(boundary) = &file.server_route_client_boundary else {
             continue;
         };
-        for (line, name) in &boundary.pending_clients {
+        for (line, name, kind) in &boundary.pending_clients {
             if let Some(binding) = file
                 .ts
                 .imported_bindings
                 .iter()
-                .find(|b| !b.is_type_only && b.local == *name && b.specifier.starts_with('.'))
+                .find(|b| !b.is_type_only && b.local == *name)
             {
                 let import = ImportRef::new(&binding.specifier, &binding.imported);
                 pending.insert((path.to_owned(), import.clone(), Vec::new()));
-                clients.push((path.to_owned(), *line, import));
+                clients.push((path.to_owned(), *line, import, *kind));
             }
         }
     }
@@ -38,75 +43,22 @@ pub(super) fn apply(
     files: &mut FileIdMap<CheckFileFacts>,
     support: &FxHashMap<PathBuf, CheckFileFacts>,
     lookup: &ExportLookup<'_>,
+    relationships: &EdgeIndex<ExportKey, EdgeKind>,
     pending: &Pending,
     clients: Clients,
 ) {
-    let mut proven = FxHashMap::default();
-    let mut defaults = FxHashMap::default();
-    for (path, import, _) in pending {
-        let mut next = lookup.local(path, import);
-        let mut seen = FxHashSet::default();
-        while let Some(key) = next {
-            if !seen.insert(key.clone()) {
-                break;
-            }
-            let Some(file) = support
-                .get(&key.file)
-                .or_else(|| files.get(&key.file))
-                .filter(|f| f.parse_error.is_none())
-            else {
-                break;
-            };
-            if key.name.as_ref() == "default" {
-                if let Some(certain) = file
-                    .server_route_client_boundary
-                    .as_ref()
-                    .and_then(|f| f.default_client)
-                {
-                    defaults.insert((path.clone(), import.clone()), certain);
-                    break;
-                }
-            }
-            let Some((source, name)) = file.ts.runtime_reexport(&key.name) else {
-                break;
-            };
-            let reference = ImportRef::new(source, name);
-            if !source.starts_with('.') {
-                proven.insert((path.clone(), import.clone()), reference);
-                break;
-            }
-            next = lookup.local(&key.file, &reference);
-        }
-    }
-    for (path, line, import) in clients {
-        let key = (path.clone(), import);
-        let Some(boundary) = files
-            .get_mut(&path)
-            .and_then(|f| f.server_route_client_boundary.as_mut())
-        else {
-            continue;
-        };
-        if defaults.get(&key) == Some(&false) {
-            boundary
-                .unresolved_receivers
-                .push((line, "only one branch exports an HTTP client".into()));
-        } else if defaults.contains_key(&key)
-            || proven.get(&key).is_some_and(|r| {
-                r.name.as_ref() == "default"
-                    && crate::server_routes::is_client_http_module(&r.specifier)
-            })
-        {
-            boundary.client_call_lines.push(line);
-            boundary.client_call_lines.sort_unstable();
-            boundary.client_call_lines.dedup();
-        }
-    }
+    let (proven, values) = resolve_exports(files, support, lookup, relationships, pending);
+    apply_clients(files, clients, &values);
     let mut visited = FxHashSet::default();
     for (path, _, _) in pending {
         if !visited.insert(path) {
             continue;
         }
         if let Some(file) = files.get_mut(path) {
+            if let Some(boundary) = &mut file.server_route_client_boundary {
+                boundary.client_call_lines.sort_unstable();
+                boundary.client_call_lines.dedup();
+            }
             file.test_reliability.retain_mut(|loc| {
                 !matches!(loc.origin, Origin::Standard)
                     || loc.playwright_import.take().is_none_or(|import| {
@@ -116,6 +68,122 @@ pub(super) fn apply(
                         })
                     })
             });
+        }
+    }
+}
+
+type Request = (PathBuf, ImportRef);
+type Proven = FxHashMap<Request, ImportRef>;
+type ClientValues = FxHashMap<Request, Option<(ClientKind, bool)>>;
+
+fn resolve_exports(
+    files: &FileIdMap<CheckFileFacts>,
+    support: &FxHashMap<PathBuf, CheckFileFacts>,
+    lookup: &ExportLookup<'_>,
+    relationships: &EdgeIndex<ExportKey, EdgeKind>,
+    pending: &Pending,
+) -> (Proven, ClientValues) {
+    let mut proven = FxHashMap::default();
+    let mut values = FxHashMap::default();
+    for (path, import, _) in pending {
+        let Some(root) = lookup.local(path, import) else {
+            continue;
+        };
+        let request = (path.clone(), import.clone());
+        let mut endpoints = 0;
+        let mut value = None;
+        let mut unreadable = false;
+        let mut called_factory = false;
+        for key in lookup.reachable_exports(relationships, &root) {
+            let Some(file) = support.get(&key.file).or_else(|| files.get(&key.file)) else {
+                continue;
+            };
+            if file.parse_error.is_some() {
+                unreadable = true;
+                continue;
+            }
+            if let Some((source, name)) = file.ts.runtime_reexport(&key.name) {
+                if relationships.forward_neighbors(&key).is_none() {
+                    endpoints += 1;
+                    let reference = ImportRef::new(source, name);
+                    if name == "default" && crate::server_routes::is_client_http_module(source) {
+                        value = Some((ClientKind::Client, true));
+                    }
+                    proven.insert(request.clone(), reference);
+                }
+                continue;
+            }
+            let binding = file
+                .ts
+                .exported_bindings
+                .iter()
+                .find(|b| b.exported == key.name.as_ref());
+            if binding.is_none() && key.name.as_ref() != "default" {
+                continue;
+            }
+            if lookup.is_factory_result(&key) {
+                called_factory = true;
+                continue;
+            }
+            endpoints += 1;
+            let local = binding.map_or(key.name.as_ref(), |b| b.local.as_str());
+            if let Some((_, kind, certain)) =
+                file.server_route_client_boundary.as_ref().and_then(|f| {
+                    f.client_exports.iter().find(|(name, _, _)| {
+                        name == local || (key.name.as_ref() == "default" && name == "default")
+                    })
+                })
+            {
+                value = Some((*kind, *certain));
+            }
+        }
+        if called_factory {
+            value = match value {
+                Some((ClientKind::Factory, true)) => Some((ClientKind::Client, true)),
+                Some((ClientKind::Factory, false)) => Some((ClientKind::Uncertain, false)),
+                _ => None,
+            };
+        }
+        if called_factory || endpoints > 1 || unreadable {
+            proven.remove(&request);
+        }
+        if unreadable || (endpoints > 1 && value.is_some()) {
+            values.insert(request, None);
+        } else if value.is_some() {
+            values.insert(request, value);
+        }
+    }
+    (proven, values)
+}
+
+fn apply_clients(files: &mut FileIdMap<CheckFileFacts>, clients: Clients, values: &ClientValues) {
+    for (path, line, import, expected) in clients {
+        let Some(&value) = values.get(&(path.clone(), import)) else {
+            continue;
+        };
+
+        let Some(boundary) = files
+            .get_mut(&path)
+            .and_then(|f| f.server_route_client_boundary.as_mut())
+        else {
+            continue;
+        };
+        match value {
+            None | Some((ClientKind::Uncertain, _)) => boundary.unresolved_receivers.push((
+                line,
+                "cannot determine the imported receiver’s export".into(),
+            )),
+            Some((kind, _)) if kind != expected => continue,
+            Some((_, false)) if expected == ClientKind::Factory => {
+                boundary.unresolved_receivers.push((
+                    line,
+                    "cannot determine whether the factory returns an HTTP client".into(),
+                ));
+            }
+            Some((_, false)) => boundary
+                .unresolved_receivers
+                .push((line, "only one branch exports an HTTP client".into())),
+            Some((_, true)) => boundary.client_call_lines.push(line),
         }
     }
 }

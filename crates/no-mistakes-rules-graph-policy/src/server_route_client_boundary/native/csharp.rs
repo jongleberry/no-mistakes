@@ -54,7 +54,8 @@ pub(super) fn extract(source: &str, disabled: bool) -> (FileFacts, Option<String
     let error = state.unresolved.first().map(|(_, reason)| reason.clone());
     (
         FileFacts {
-            default_client: None,
+            client_exports: Vec::new(),
+            client_results: Vec::new(),
             pending_clients: Vec::new(),
             unresolved_route: state.unresolved_route,
             unresolved_receivers: state.unresolved,

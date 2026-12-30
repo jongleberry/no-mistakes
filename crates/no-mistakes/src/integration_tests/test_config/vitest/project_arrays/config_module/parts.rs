@@ -9,6 +9,7 @@ use oxc_ast::ast::{CallExpression, Expression, ObjectExpression};
 use oxc_span::{GetSpan, Span};
 
 mod merge;
+pub(super) use merge::{read_merge, Expansion};
 
 /// What could be read of one config, and where the first unread part is.
 pub(in crate::integration_tests::test_config::vitest::project_arrays) struct Config {
@@ -108,8 +109,11 @@ pub(super) fn read_object(
     let offset = function_returns::project_offset(object);
     let unread = || Ok(Config::unread(Span::new(offset, offset)));
     let parsed = objects::project_options(object, ctx).and_then(|options| {
+        if matches!(scope.projects, Expansion::RootOnly) {
+            return Ok((options, None));
+        }
         let base = ctx.project_base.clone();
-        if let (Some(dir), Some(root)) = (&base, &options.root) {
+        if let (Expansion::Local, Some(dir), Some(root)) = (scope.projects, &base, &options.root) {
             ctx.project_base = Some(dir.join(root).into());
         }
         let projects = root_spreads::project_options(object, ctx);
@@ -139,7 +143,7 @@ pub(super) fn read_object(
     Ok(config)
 }
 
-pub(super) fn read_merge(
+fn merge_arguments(
     call: &CallExpression<'_>,
     direct: bool,
     scope: Scope<'_, '_>,

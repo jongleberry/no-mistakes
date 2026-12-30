@@ -1,4 +1,4 @@
-use super::super::native_fallback_lang::owning_root;
+use super::super::native_fallback_lang::owning_roots;
 use super::{NativeFallbackScope, Path, PathBuf, TestFramework};
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
@@ -6,8 +6,8 @@ use std::collections::{BTreeMap, BTreeSet};
 /// What decides the fallback tests of a changed file.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 enum Module {
-    /// The configured package, module or app that owns the file, if any.
-    Configured(Option<String>),
+    /// The configured packages, modules or apps that own the file or a directory-link alias of it.
+    Configured(BTreeSet<String>),
     /// .NET projects and Swift manifests have tests of their own.
     File(PathBuf),
 }
@@ -77,11 +77,12 @@ impl<'a, F: FnMut(&Path) -> Vec<PathBuf>> ModuleTests<'a, F> {
             framework,
             root,
             config,
+            links,
             ..
         } = self.scope;
         match framework {
             TestFramework::Dotnet | TestFramework::Swift => Module::File(file.to_path_buf()),
-            _ => Module::Configured(owning_root(framework, root, config, file)),
+            _ => Module::Configured(owning_roots(framework, root, config, file, links)),
         }
     }
 }

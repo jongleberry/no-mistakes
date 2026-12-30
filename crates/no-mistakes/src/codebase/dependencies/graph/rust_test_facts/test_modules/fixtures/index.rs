@@ -1,5 +1,6 @@
 use super::super::compiled::fixture_path;
-use crate::fx::{fx_map, FxHashMap};
+use crate::codebase::dependencies::graph::LinkedInputs;
+use crate::fx::{fx_map, FxHashMap, FxHashSet};
 use std::path::{Path, PathBuf};
 
 type SuffixIndex<'a> = FxHashMap<String, Vec<&'a Path>>;
@@ -8,19 +9,23 @@ type DirectoryIndex<'a> = FxHashMap<PathBuf, Vec<&'a Path>>;
 pub(super) fn build_fixture_indexes<'a>(
     root: &Path,
     files: &'a [PathBuf],
+    links: Option<&LinkedInputs>,
 ) -> (SuffixIndex<'a>, DirectoryIndex<'a>) {
     let mut suffix_index: SuffixIndex<'a> = fx_map();
     let mut dir_index: DirectoryIndex<'a> = fx_map();
-    for file in files {
+    let mut index = |path: &Path, file: &'a Path| {
         // Checkout ancestors are outside the analyzed inventory.
-        let Ok(relative) = file.strip_prefix(root) else {
-            continue;
+        let Ok(relative) = path.strip_prefix(root) else {
+            return;
         };
         let slash = no_mistakes_invocation::RepoPath::slash_portable_display(relative);
         let suffixes = extract_fixture_suffixes(&slash);
         let Some(&outermost) = suffixes.first() else {
-            continue;
+            return;
         };
+        if path != file {
+            dir_index.entry(path.to_owned()).or_default().push(file);
+        }
         for rel in suffixes {
             suffix_index.entry(rel.to_string()).or_default().push(file);
             let mut cur_rel = rel;
@@ -34,7 +39,7 @@ pub(super) fn build_fixture_indexes<'a>(
         }
         // A nested fixture root still belongs to every enclosing directory.
         let mut cur_rel = outermost;
-        let mut cur_abs = file.parent();
+        let mut cur_abs = path.parent();
         while let Some(((dir_rel, _), abs_dir)) = cur_rel.rsplit_once('/').zip(cur_abs) {
             dir_index
                 .entry(abs_dir.to_path_buf())
@@ -42,6 +47,36 @@ pub(super) fn build_fixture_indexes<'a>(
                 .push(file);
             cur_abs = abs_dir.parent();
             cur_rel = dir_rel;
+        }
+    };
+    for file in files {
+        index(file, file);
+    }
+    if let Some(links) = links.filter(|links| !links.directory_links.is_empty()) {
+        let targets: FxHashSet<_> = links
+            .directory_links
+            .iter()
+            .filter_map(|link| links.links.get(link).map(PathBuf::as_path))
+            .collect();
+        // Index logical fixture names against physical inventory nodes. The
+        // shared alias walk bounds cycles and honors skipped directories.
+        for file in files
+            .iter()
+            .filter(|file| file.ancestors().skip(1).any(|dir| targets.contains(dir)))
+        {
+            for alias in links.directory_aliases(file) {
+                index(&alias, file);
+            }
+        }
+        // The inventory also contains the link itself. Keep that dependency
+        // when a directory read expands to the linked children.
+        for file in files
+            .iter()
+            .filter(|file| links.directory_links.contains(file.as_path()))
+        {
+            if let Some(children) = dir_index.get_mut(file) {
+                children.push(file);
+            }
         }
     }
     (suffix_index, dir_index)
@@ -78,11 +113,11 @@ pub(super) fn resolve_fixture_spec<'a>(
     let Some(abs) = fixture_path(file, owner, spec) else {
         return &[];
     };
-    if let Some((path, _)) = all_file_set.get_key_value(abs.as_path()) {
-        return std::slice::from_ref(path);
-    }
     if let Some(dir_hits) = dir_index.get(&abs) {
         return dir_hits;
+    }
+    if let Some((path, _)) = all_file_set.get_key_value(abs.as_path()) {
+        return std::slice::from_ref(path);
     }
     let slash = no_mistakes_invocation::RepoPath::slash_portable_display(&abs);
     for sfx in extract_fixture_suffixes(&slash).into_iter().rev() {

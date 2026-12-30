@@ -67,7 +67,7 @@ pub(super) fn emit_special_rust_edges(
         ));
         return possible;
     }
-    let (suffix_index, dir_index) = build_fixture_indexes(root, files);
+    let (suffix_index, dir_index) = build_fixture_indexes(root, files, inventory.links);
     let all_file_set: FxHashMap<&Path, ()> = files.iter().map(|p| (p.as_path(), ())).collect();
     let mut endpoints = fx_map();
     for (file, owner, refs) in readers {

@@ -2,7 +2,6 @@ use super::{Edge, EdgeKind, NodeId, PathInterner};
 use crate::codebase::ts_source::SourceStore;
 use crate::fx::{fx_map, FxHashMap, PathSet};
 use std::path::{Path, PathBuf};
-
 mod cargo_config;
 pub(crate) mod default_features;
 pub(crate) mod invocations;
@@ -86,6 +85,7 @@ pub(super) fn collect(
     interner: &PathInterner,
     plan_mode: bool,
     defer_fixtures: bool,
+    links: Option<&super::LinkedInputs>,
 ) -> (RustTestFacts, Vec<Edge>) {
     let mut facts = RustTestFacts::default();
     let mut prep = manifest_files::prepare(root, files, sources, plan_mode, &mut facts);
@@ -99,6 +99,7 @@ pub(super) fn collect(
             packages: &prep.crates,
             raw: &prep.raw,
             graph: &workspace_deps,
+            links,
         },
         &mut facts.target_owners,
         sources,
@@ -108,7 +109,14 @@ pub(super) fn collect(
     let mut test_roots = facts.explicit_tests.clone();
     manifests::include_inferred_targets(&prep.crates, &parsed, &mut prep.roots, &mut test_roots);
     let build_files = facts.target_owners.build_files();
-    let modules = Modules::new(&parsed, &inventory, &prep.roots, &build_files, plan_mode);
+    let modules = Modules::new(
+        &parsed,
+        &inventory,
+        &prep.roots,
+        &build_files,
+        plan_mode,
+        links,
+    );
     if !test_roots.is_empty() {
         facts.test_helpers.extend(
             parsed
@@ -170,6 +178,7 @@ pub(super) fn collect(
         root,
         files,
         fragments: &proven,
+        links,
     };
     facts.workspace_deps = workspace_deps;
     test_modules::populate(

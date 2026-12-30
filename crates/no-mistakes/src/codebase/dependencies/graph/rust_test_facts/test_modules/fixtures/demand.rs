@@ -66,7 +66,8 @@ pub(crate) fn materialize_rust_fixture_edges(
 
     // Resolve with the same precedence as eager expansion. A local exact or
     // directory hit blocks suffix fallback even when the local file is unreachable.
-    let (suffix_index, dir_index) = build_fixture_indexes(root, all_files);
+    let (suffix_index, dir_index) =
+        build_fixture_indexes(root, all_files, sources.plan_links.get().map(AsRef::as_ref));
     let target_set: FxHashMap<&Path, ()> = all_files.iter().map(|p| (p.as_path(), ())).collect();
     let mut processed = PathSet::default();
     let mut endpoints: FxHashMap<PathBuf, NodeId> = fx_map();

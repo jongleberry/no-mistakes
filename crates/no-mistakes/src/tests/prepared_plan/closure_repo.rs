@@ -16,7 +16,6 @@ use crate::codebase::ts_source::VisiblePathSnapshot;
 use crate::fx::PathSet;
 use std::path::PathBuf;
 use std::sync::Arc;
-
 pub(super) struct ScopedFacts {
     pub(super) graph_files: GraphFiles,
     pub(super) visible_paths: Option<VisiblePathSnapshot>,

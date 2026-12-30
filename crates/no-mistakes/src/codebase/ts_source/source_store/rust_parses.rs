@@ -14,6 +14,7 @@ pub(super) type TestSkipSlots =
 #[derive(Default)]
 pub(super) struct RustParses {
     origins: OnceLock<()>,
+    no_item_queries: OnceLock<()>,
     count: std::sync::atomic::AtomicUsize,
     pending: dashmap::DashMap<PathBuf, Option<RustProjection>>,
     parse_error_lines: dashmap::DashMap<PathBuf, usize>,
@@ -24,6 +25,18 @@ impl SourceStore {
     #[doc(hidden)]
     pub fn request_rust_origins(&self) {
         self.rust_parses.origins.get_or_init(|| ());
+    }
+
+    /// Only a caller with the complete report list can opt out before extraction.
+    /// Open-ended sessions retain items for later reference queries.
+    #[doc(hidden)]
+    pub fn declare_no_rust_item_queries(&self) {
+        self.rust_parses.no_item_queries.get_or_init(|| ());
+    }
+
+    pub(crate) fn needs_rust_items(&self) -> bool {
+        // A sibling scope sharing these sources can still request origins.
+        self.needs_rust_origins() || self.rust_parses.no_item_queries.get().is_none()
     }
 
     pub(crate) fn needs_rust_origins(&self) -> bool {

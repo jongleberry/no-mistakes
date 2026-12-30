@@ -12,7 +12,17 @@ fn merge_playwright_fact_files(
             None => playwright_fact_plan = Some(view.fact_plan.clone()),
         }
     }
-    if let Some(plan) = &playwright_fact_plan {
+    if let Some(plan) = &mut playwright_fact_plan {
+        // A prepared Playwright check already owns the resolver used by its report views.
+        // Graph-only check plans can carry the traversal's rooted catalog instead.
+        if !playwright.is_empty() && check.is_none_or(|check| check.prepared.playwright.is_none()) {
+            plan.configure_report_resolution(
+                traversal.root(),
+                traversal.visible_paths(),
+                traversal.workspace_arc(),
+                Some(traversal.tsconfig_catalog_arc()),
+            );
+        }
         files.extend(
             plan.files()
                 .iter()

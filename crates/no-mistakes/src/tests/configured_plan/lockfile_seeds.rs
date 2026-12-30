@@ -20,8 +20,9 @@ mod tests;
 
 pub(super) struct LockfileSeedResult {
     pub(super) candidates: Vec<SelectedTest>,
-    /// Changed dependencies that had no import-graph path to any test
-    /// (e.g. tooling deps like `typescript`, `eslint`).
+    /// Changed dependencies with no path to a test, including tooling like
+    /// `typescript`, or with matching files in `unreached_files` even when
+    /// other matching files reach tests.
     pub(super) untraceable_dependencies: Vec<UntraceableLockfileDependency>,
 }
 

@@ -145,7 +145,7 @@ pub(crate) struct PreparedTestPlanRequest {
     pub(in crate::tests) tsconfig_catalog: Arc<no_mistakes::codebase::ts_resolver::TsConfigCatalog>,
     pub(crate) collected: ChangedFiles,
     pub(crate) changed_files: Vec<PathBuf>,
-    linked_targets: HashMap<String, String>,
+    linked_targets: linked_targets::LinkedTargets,
     json_assets: JsonAssetChanges,
     pub(crate) package_manifest_analysis: PackageManifestAnalysis,
     pub(crate) lockfile_analysis: LockfileAnalysis,

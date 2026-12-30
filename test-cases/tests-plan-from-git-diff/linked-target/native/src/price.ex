@@ -1,0 +1,2 @@
+defmodule Price do
+end

@@ -175,7 +175,7 @@ impl<'a> PythonLayout<'a> {
                     match options.plugins {
                         Some(names) => configs.plugins.extend(names),
                         None => {
-                            sources.record_python_error(path, "unresolved pytest addopts".into())
+                            sources.record_python_error(path, "unresolved pytest addopts".into());
                         }
                     }
                 }

@@ -33,8 +33,8 @@ by warning `type`. Omitted or `--format json` output stays unchanged.
 Keep a warning's inline `message` when present. Otherwise look up
 `messages[warning.type]`, replace every `{file}` with the warning's `file`,
 then replace every `line {line}` with `line <line>` when the row has a line number.
-Saved compact plans work with `tests comment`, `tests why`, `tests graph` and
-Node `planJson`. Use `--include-comment` to embed Markdown in compact output.
+Saved compact JSON plans with individual test details work with `tests comment`,
+`tests why`, `tests graph` and Node `planJson`. Use `--include-comment` to embed Markdown in compact output.
 The size limit counts the compact report including the escaped comment.
 
 Select tests to run from changed files, diffs, configured environments, and
@@ -150,10 +150,11 @@ copies.
 
 Use `--full-suite-threshold off --report-size-limit off` or
 `fullSuiteThreshold: "off", reportSizeLimit: "off"` to check for unaccounted
-changes. Compact plans omit `unaccounted_changed_files` and the
-`runner-environment-unaccounted`, `typescript-config-unaccounted` and
-`unaccounted-change` warnings because they lack the complete set of reasons.
-An absent field on a compact plan cannot establish that all changes are covered.
+changes. A compacted full-suite recommendation omits
+`unaccounted_changed_files` and the `runner-environment-unaccounted`,
+`typescript-config-unaccounted` and `unaccounted-change` warnings because it
+lacks the complete set of reasons. An absent field on such a plan cannot
+establish that all changes are covered.
 
 A test can read a resource from disk without a dependency edge. For example,
 changing both a class and a XAML page can select the class test while missing
@@ -557,9 +558,9 @@ is intentionally bounded to changed files and one reverse canonical graph edge;
 use `no-mistakes tests impact <FILE>` for explicit entrypoint
 traversal. Detailed results contain one `direct-test-owner` group. Above the
 output threshold, `fallback_triggered` is true and `fallback_reason` recommends
-the full suite. The compact result omits the group and targets and leaves
-`selected_tests` empty. Use `--full-suite-threshold off --report-size-limit off` to list individual
-owners. Both forms report canonical graph warnings for dynamic resource calls
+the full suite. A compacted full-suite result omits the group and targets and
+leaves `selected_tests` empty. Use
+`--full-suite-threshold off --report-size-limit off` to list individual owners. Both forms report canonical graph warnings for dynamic resource calls
 and globs that cannot be parsed in changed files, because they can make reverse owner selection incomplete.
 
 Configured `fullSuiteTriggers.projects` entries may use `{ paths, targets }` to

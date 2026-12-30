@@ -6,7 +6,7 @@ pub(crate) fn record() {
     CALL_PATH_COUNT.with(|count| count.set(count.get() + 1));
 }
 
-pub(crate) fn take_call_path_count() -> usize {
+pub fn take_call_path_count() -> usize {
     CALL_PATH_COUNT.with(|count| count.replace(0))
 }
 

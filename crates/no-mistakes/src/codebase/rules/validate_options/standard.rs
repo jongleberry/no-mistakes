@@ -2,10 +2,9 @@ use super::{decode, RuleValidator};
 use crate::codebase::rules;
 
 pub(super) const VALIDATORS: &[RuleValidator] = &[
-    (
-        rules::NEXTJS_NO_INTERRUPT_BELOW_LOADING,
-        decode::<rules::nextjs_no_interrupt_below_loading::Options>,
-    ),
+    (rules::NEXTJS_NO_INTERRUPT_BELOW_LOADING, |rule, _| {
+        (rules::rule_set::web().nextjs_interrupt_validate_options)(rule)
+    }),
     (rules::agents_md_max_size::RULE_ID, |rule, _| {
         (rules::rule_set::quality().validate_agents_md_max_size)(rule)
     }),
@@ -29,10 +28,10 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
             .validate_file_extension_policy)(rule)
     }),
     (rules::forbidden_dependencies::RULE_ID, |rule, context| {
-        rules::forbidden_dependencies::validate::dependencies(rule, context.root)
+        rules::forbidden_dependencies::validate_rule(rule, context.root)
     }),
     (rules::forbidden_workspace_closure::RULE_ID, |rule, _| {
-        rules::forbidden_dependencies::validate::workspace_closure(rule)
+        rules::forbidden_workspace_closure::validate_rule(rule)
     }),
     (
         rules::lockfile_allowlist::RULE_ID,
@@ -47,10 +46,9 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
     (rules::markdown_structure_budget::RULE_ID, |rule, _| {
         (rules::rule_set::quality().validate_markdown_structure_budget)(rule)
     }),
-    (
-        rules::nextjs_redirect_destinations::RULE_ID,
-        decode::<rules::nextjs_redirect_destinations::options::Options>,
-    ),
+    (rules::nextjs_redirect_destinations::RULE_ID, |rule, _| {
+        (rules::rule_set::web().nextjs_redirect_validate_options)(rule)
+    }),
     (
         rules::no_empty_or_comments_only_files::RULE_ID,
         decode::<rules::no_empty_or_comments_only_files::Options>,
@@ -150,7 +148,7 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
     }),
     (
         rules::vite_optimize_deps_nested_imports::RULE_ID,
-        decode::<rules::vite_optimize_deps_nested_imports::Options>,
+        |rule, _| (rules::rule_set::web().vite_validate_options)(rule),
     ),
     (rules::workspace_package_cycles::RULE_ID, |rule, _| {
         rule.strict_rule_options::<rules::workspace_package_cycles::Options>()?

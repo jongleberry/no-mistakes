@@ -165,7 +165,7 @@ include!("diagnostics/human.rs");
 
 mod computed;
 mod versioned;
-pub(crate) use computed::{glob_may_load, may_load};
+pub use computed::{glob_may_load, may_load};
 mod reason;
 pub(crate) use reason::Reason;
 

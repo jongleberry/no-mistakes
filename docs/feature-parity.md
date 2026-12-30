@@ -2,6 +2,10 @@
 
 # Feature Parity
 
+Vitest plans in the CLI and Node API include type tests enabled by the
+project configuration. Type tests that require a command-line flag and
+benchmarks stay outside plain runs.
+
 CLI and Node test plans recognize nested Vitest projects, inherited setup
 files and aliases, and configured Next.js proxy suffixes. Both check
 Playwright conditional retry counts against the same cap.
@@ -651,7 +655,7 @@ per-language surface when those stacks are configured.
 | Kafka                   | n/a                                            | n/a                                                                      | n/a                                                                                     | static topic produce/consume                                                      | shipped (v1 extractors)          |
 | Rust                    | `rust-use`, `rust-mod`, `rust-package`          | `tests plan cargo`                                                       | Axum `.nest`/`.merge`, Actix `web::scope`, Rocket `.mount` AST + `reqwest` AST          | declined: no Rust job facts; Kafka static topics                                  | shipped (v1 + HTTP + test lint)  |
 | Ruby on Rails           | `ruby-require`, `ruby-ref`                     | `tests plan rails`                                                       | `routes.rb` `to:` / `resources`                                                         | Active Job `perform_later`, Sidekiq `perform_async`; Kafka static topics          | shipped (v1 extractors + plan)   |
-| PHP                     | `php-use`, `php-ref`, `php-package`            | `tests plan php`                                                         | Laravel `Route::` / static resource and `apiResources` forms, or Symfony attribute/YAML | Laravel `::dispatch` / `ShouldQueue` or Symfony Messenger; Kafka static topics    | shipped (v1 extractors + plan)   |
+| PHP                     | `php-use`, `php-ref`, `php-package`            | `tests plan php`                                                         | Laravel `Route::` / static resource and `apiResources` forms, or Symfony attribute/YAML | Laravel `::dispatch` / `ShouldQueue` or `ShouldQueueAfterCommit` or Symfony Messenger; Kafka static topics    | shipped (v1 extractors + plan)   |
 | Java, Spring            | `java-import`, `java-ref`                      | `tests plan java`                                                        | Spring `@RequestMapping` / `@GetMapping` literals                                       | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 extractors + plan)   |
 | Kotlin, Spring          | `kotlin-import`, `kotlin-ref`                  | `tests plan kotlin`, Multiplatform JVM task selection                    | Spring `@RequestMapping` / `@GetMapping` literals on `.kt`                              | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 extractors + plan)   |
 | Elixir, Phoenix         | `elixir-import`, `elixir-ref`                  | `tests plan elixir`                                                      | Phoenix verb literals, literal `scope` prefixes, and static `resources`                 | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 extractors + plan)   |
@@ -1380,7 +1384,7 @@ framework from files, and do not enable both extractors from a missing value.
 | Tests            | `tests plan vitest` | `tests plan php` over PHPUnit / Pest files                                                                                              |
 | HTTP routes      | `server routes`     | configured Laravel `Route::` / static `Route::resource` / `Route::apiResource` / `Route::apiResources` or Symfony attribute/YAML routes |
 | HTTP clients     | `fetch` `http` edge | Laravel `Http::get` or `->request("GET", ...)` static literals; computed URLs are non-edges                                             |
-| Queues           | BullMQ              | Laravel `SomeJob::dispatch()` / `ShouldQueue`, or Symfony Messenger handlers; Kafka static topics                                       |
+| Queues           | BullMQ              | Laravel `SomeJob::dispatch()` / `ShouldQueue` or `ShouldQueueAfterCommit`, or Symfony Messenger handlers; Kafka static topics                                       |
 | Lockfile         | npm-family          | `composer.lock` packages (`lockfile diff`)                                                                                              |
 
 ```php
@@ -1407,8 +1411,14 @@ route fact per remaining standard action and omit excluded actions.
 names, nested routes using `->shallow()`, and `__DIR__` concatenation stay
 non-edges. A call that sets both
 `only` and `except`, or names an action outside that call's set, stays a
-non-edge. Missing `tests.php.framework` still enables neither Laravel nor
-Symfony extractors.
+non-edge. In Laravel concrete named classes, `self::dispatch()` and
+`static::dispatch()` resolve to the enclosing class. Late-bound or dynamic
+dispatch calls whose target cannot be resolved statically — `self::dispatch()`
+and `static::dispatch()` in abstract classes, traits, anonymous classes, or
+enums, as well as `parent::dispatch()`, `$job::dispatch()`, and expression
+targets such as `jobFor()::dispatch()` — are silent non-edges (no producer,
+edge, or diagnostic is emitted). Missing `tests.php.framework` still enables
+neither Laravel nor Symfony extractors.
 
 Symfony can register a service without importing its class in PHP. To include
 those dependencies in the graph, each configured app contributes its

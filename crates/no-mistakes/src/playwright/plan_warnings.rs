@@ -42,9 +42,13 @@ pub fn push_unique_warnings(warnings: &mut Vec<Warning>, extra: impl IntoIterato
 pub fn untraceable_package_dependency_warning(lockfile: &str, package_name: &str) -> Warning {
     Warning {
         r#type: "package-dependency-untraceable".to_string(),
-        message: format!(
+        message: if crate::tests::lockfile_changes::native_framework(lockfile).is_some() {
+            format!("`{lockfile}` changed `{package_name}` without a matching import path to a configured test. Run the affected suite or enable unaccountedChangedFilesFallback.")
+        } else {
+            format!(
             "`{lockfile}` changed `{package_name}` without a causal path to a configured test; full-suite selection requires global fallback opt-in",
-        ),
+        )
+        },
         file: lockfile.to_string(),
         line: None,
     }

@@ -1,4 +1,5 @@
-use super::bindings::{require_member_binding, require_module, Binding};
+use super::bindings::Binding;
+use super::bindings_require::{require_member_binding, require_module};
 use super::paths::is_import_meta_url;
 use super::ResourceVisitor;
 use oxc_ast::ast::{

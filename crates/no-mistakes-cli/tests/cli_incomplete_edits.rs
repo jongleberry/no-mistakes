@@ -147,3 +147,117 @@ fn unrelated_relationships_and_unreached_sources_stay_quiet() {
         assert!(!stderr.contains("palette.tsx"), "{args:?}: {stderr}");
     }
 }
+
+fn parse_error_files(report: &Value) -> Vec<&str> {
+    report["warnings"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|warning| warning["type"] == "source-parse-error")
+        .map(|warning| warning["file"].as_str().unwrap())
+        .collect()
+}
+
+#[test]
+fn native_plans_warn_on_broken_typescript_route_even_when_unreached() {
+    for (framework, expected_test) in [
+        ("swift", "swift/Tests/CatalogTests/CatalogTests.swift"),
+        ("dotnet", "dotnet/CatalogTests.cs"),
+    ] {
+        let args = [
+            "tests",
+            "plan",
+            framework,
+            "--changed-file",
+            "api/lib/catalog.ts",
+        ];
+        let (clean, _) = run("native-routes-clean", &args, "json", 0);
+        assert!(
+            clean["selected_tests"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|test| test["test_file"].as_str().unwrap() == expected_test),
+            "{framework}: {clean:#}"
+        );
+        assert_eq!(clean["fallback_triggered"], false, "{framework}: {clean:#}");
+        assert_eq!(
+            parse_error_files(&clean),
+            [] as [&str; 0],
+            "{framework}: {clean:#}"
+        );
+
+        let (broken, _) = run("native-routes-broken", &args, "json", 0);
+        assert_eq!(
+            broken["selected_tests"],
+            serde_json::json!([]),
+            "{framework}: {broken:#}"
+        );
+        assert_eq!(
+            broken["fallback_triggered"], false,
+            "{framework}: {broken:#}"
+        );
+        assert_eq!(
+            parse_error_files(&broken),
+            ["api/routes/items.ts"],
+            "{framework}: {broken:#}"
+        );
+
+        let (output, stderr) = run("native-routes-broken", &args, "paths", 0);
+        assert!(output.is_null(), "{framework}: {output}");
+        assert!(
+            stderr.contains("warning: api/routes/items.ts"),
+            "{framework}: {stderr}"
+        );
+    }
+
+    let checks_args = ["impacted-checks", "api/lib/catalog.ts"];
+    let (checks, _) = run("native-routes-broken", &checks_args, "json", 0);
+    assert_eq!(checks["checks"], serde_json::json!([]), "{checks:#}");
+    assert_eq!(checks["fallback_triggered"], false, "{checks:#}");
+    assert_eq!(
+        parse_error_files(&checks),
+        ["api/routes/items.ts"],
+        "{checks:#}"
+    );
+    let (output, stderr) = run("native-routes-broken", &checks_args, "paths", 0);
+    assert!(output.is_null(), "{output}");
+    assert!(stderr.contains("warning: api/routes/items.ts"), "{stderr}");
+}
+
+#[test]
+fn isolated_native_plans_stay_quiet_about_unrelated_broken_typescript() {
+    for (framework, changed, expected_test) in [
+        ("cargo", "src/lib.rs", "tests/calc.rs"),
+        (
+            "swift",
+            "swift/Sources/Calc/Calc.swift",
+            "swift/Tests/CalcTests/CalcTests.swift",
+        ),
+        ("dotnet", "dotnet/CalcTests.cs", "dotnet/CalcTests.cs"),
+    ] {
+        let args = [
+            "tests",
+            "plan",
+            framework,
+            "--full-suite-threshold=off",
+            "--changed-file",
+            changed,
+        ];
+        let (report, stderr) = run("native-isolated", &args, "json", 0);
+        assert!(
+            report["selected_tests"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|test| test["test_file"].as_str().unwrap() == expected_test),
+            "{framework}: {report:#}"
+        );
+        assert_eq!(
+            parse_error_files(&report),
+            [] as [&str; 0],
+            "{framework}: {report:#}"
+        );
+        assert!(!stderr.contains("web/broken.ts"), "{framework}: {stderr}");
+    }
+}

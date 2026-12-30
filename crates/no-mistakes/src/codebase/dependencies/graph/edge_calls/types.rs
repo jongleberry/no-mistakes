@@ -46,7 +46,7 @@ pub struct ResolvedCallSite {
     pub target_node: Option<NodeId>,
 }
 
-pub(crate) fn call_is_reachable(
+pub fn call_is_reachable(
     facts: &TsFileFacts,
     caller_id: Option<crate::codebase::dependencies::extract::CallableId>,
     offset: u32,
@@ -60,7 +60,7 @@ pub(crate) fn call_is_reachable(
 }
 
 impl ResolvedCallSite {
-    pub(crate) fn is_reachable(&self, facts: &TsFileFacts) -> bool {
+    pub fn is_reachable(&self, facts: &TsFileFacts) -> bool {
         call_is_reachable(facts, self.caller_id, self.offset)
     }
 

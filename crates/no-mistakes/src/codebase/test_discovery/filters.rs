@@ -38,9 +38,7 @@ pub(super) fn runner_project_filter(
     compile_project_filter(project)
 }
 
-pub(crate) fn compile_candidate_filter(
-    project: &ConfigProject,
-) -> anyhow::Result<ProjectTestFilter> {
+pub(super) fn compile_primary_filter(project: &ConfigProject) -> anyhow::Result<ProjectTestFilter> {
     use crate::integration_tests::project_config::build_globset;
     let filter = compile_project_filter(project)?;
     if project.unproven_include.is_empty() {

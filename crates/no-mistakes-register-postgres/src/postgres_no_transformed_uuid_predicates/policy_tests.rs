@@ -1,0 +1,80 @@
+use super::tests::{config, fixture};
+use super::*;
+use no_mistakes_core::codebase::check_facts::CheckFactMap;
+use no_mistakes_core::codebase::postgres::SqlVerdictStatus;
+
+// Output cases moved to cli_postgres_snapshot_transformed_uuid_predicates.
+// Finding counts are snapshotted; verdict status, spans, and residual reasons stay here.
+fn run(
+    name: &str,
+    effort: no_mistakes_core::config::v2::Effort,
+    policy: &str,
+) -> (Vec<RuleFinding>, CheckFactMap) {
+    let root = fixture();
+    let mut cfg = config(&format!("unanalyzableSql: {policy}\n"));
+    cfg.effort = Some(effort);
+    let files = vec![root.join(name), root.join("schema.json")];
+    let sources = super::super::source_store_for_files(&files);
+    no_mistakes_core::codebase::rules::analysis_policy::prepare_rule_analysis(
+        &root, &mut cfg, &files, &sources,
+    )
+    .unwrap();
+    let mut plan = no_mistakes_core::codebase::check_facts::CheckFactPlan {
+        postgres_schema_catalog_paths:
+            no_mistakes_core::codebase::postgres::configured_schema_catalog_paths(&cfg, &[RULE_ID])
+                .unwrap(),
+        ..Default::default()
+    };
+    no_mistakes_core::codebase::postgres::configure_prepared_postgres_plan(&root, &cfg, &mut plan)
+        .unwrap();
+    no_mistakes_core::codebase::postgres::assign_prepared_embedded_sql_options(&cfg, &mut plan)
+        .unwrap();
+    let mut facts =
+        no_mistakes_core::codebase::check_facts::collect_check_facts_with_graph_files_playwright_and_sources(
+            &root,
+            files.clone(),
+            Vec::new(),
+            plan,
+            None,
+            sources.clone(),
+        );
+    facts.enable_sql_verdicts();
+    let findings =
+        check_with_files_sources_and_facts(&root, &cfg, &files, &sources, &facts).unwrap();
+    (findings, facts)
+}
+#[test]
+fn raw_sql_parse_failures_and_ambiguous_owners_follow_all_policies_at_both_efforts() {
+    for effort in [
+        no_mistakes_core::config::v2::Effort::Low,
+        no_mistakes_core::config::v2::Effort::Max,
+    ] {
+        for (name, reason) in [
+            ("invalid.sql", "invalid-sql"),
+            ("ambiguous.sql", "ambiguous-column-owner"),
+        ] {
+            let (_, facts) = run(name, effort, "ignore");
+            assert!(facts.sql_verdicts().is_empty());
+            let (_, facts) = run(name, effort, "advise");
+            let records = facts.sql_verdicts();
+            assert_eq!(records.len(), 1, "{records:#?}");
+            assert!(records[0].advisory && records[0].status == SqlVerdictStatus::Abstain);
+            assert!(records[0].span.1 > records[0].span.0);
+            assert_eq!(records[0].residual_reasons, [reason]);
+            assert!(records[0].application.is_some());
+        }
+    }
+}
+#[test]
+fn invalid_embedded_literals_are_never_proven_clear_at_either_effort() {
+    for effort in [
+        no_mistakes_core::config::v2::Effort::Low,
+        no_mistakes_core::config::v2::Effort::Max,
+    ] {
+        let (_, facts) = run("invalid.ts", effort, "advise");
+        let verdicts = facts.sql_verdicts();
+        assert_eq!(verdicts.len(), 1, "{verdicts:#?}");
+        assert_eq!(verdicts[0].status, SqlVerdictStatus::Abstain);
+        assert!(verdicts[0].advisory);
+    }
+}

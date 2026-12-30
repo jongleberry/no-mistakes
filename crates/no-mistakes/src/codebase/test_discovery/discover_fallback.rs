@@ -31,6 +31,7 @@ fn discover_with_fallback(
     let exclude_dist = request.runner == TestRunner::Vitest
         && request.config.filesystem.follow_build_output
         && crate::integration_tests::test_config::vitest::defaults::excludes_dist(request.root);
+    let secondary = secondary_config_dirs(request);
     let mut used_fallback = false;
     for path in files {
         if targets_by_path.contains_key(path)
@@ -43,7 +44,8 @@ fn discover_with_fallback(
         if exclude_dist && rel.split('/').any(|component| component == "dist") {
             continue;
         }
-        if filters::fallback_runner_match(request.runner, &rel) {
+        if filters::fallback_runner_match(request.runner, &rel) || (type_test_name(&rel) && path.ancestors().any(|dir| secondary.contains(dir)))
+        {
             used_fallback = true;
             targets_by_path
                 .entry(path.clone())
@@ -182,4 +184,15 @@ fn match_compiled_project(
         }
     }
     (scoped, false, false)
+}
+
+fn type_test_name(rel: &str) -> bool {
+    let Some((stem, ext)) = rel.rsplit_once('.') else {
+        return false;
+    };
+    (stem.ends_with(".test-d") || stem.ends_with(".spec-d"))
+        && matches!(
+            ext.strip_prefix(['m', 'c']).unwrap_or(ext),
+            "js" | "jsx" | "ts" | "tsx"
+        )
 }

@@ -35,8 +35,10 @@ fallback decisions so reviewers can judge the scope of the proposed run.
 
 When a JavaScript workspace has no root runner config or explicit Vitest
 selection, the repository plan combines package runs. Each workspace member's
-`vitest.config.*` takes precedence over its `vite.config.*`. Inferred commands
-run from the package directory so relative test and setup paths work.
+`vitest.config.*` takes precedence over its `vite.config.*`. The plan also
+loads the package's `vitest.workspace.*` and `vitest.projects.*` files so it
+includes tests selected only by a project array. Inferred commands run from
+the package directory so relative test and setup paths work.
 Filename discovery still covers tests outside those packages. A package can
 run additional configs, so the planner keeps unmatched filename candidates
 and reports `vitest-filename-fallback` when it selects one in that package.

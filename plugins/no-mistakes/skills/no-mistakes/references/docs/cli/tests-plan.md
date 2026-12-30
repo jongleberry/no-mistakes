@@ -947,6 +947,8 @@ static-spread declaration order.
 
 For a repository plan without root or explicit Vitest projects, workspace
 members use their own `vitest.config.*` or, if absent, `vite.config.*`.
+The plan also loads each member’s `vitest.workspace.*` and `vitest.projects.*`
+files alongside that config.
 Run inferred targets from their `cwd` using the emitted relative arguments.
 A `vitest-filename-fallback` warning means a selected file may need another
 config. List all such configs in `tests.vitest.configs` and map them with

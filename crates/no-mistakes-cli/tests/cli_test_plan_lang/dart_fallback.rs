@@ -51,3 +51,16 @@ fn build_yaml_change_falls_back_to_package_tests() {
         .collect();
     assert_eq!(selected, ["test/value_test.dart"], "{plan}");
 }
+
+#[test]
+fn unrelated_build_files_do_not_trigger_dart_package_fallback() {
+    let root = fixture("dart-runner-config-fallback");
+    for changed in ["cloudbuild.yaml", ".github/workflows/build.yaml"] {
+        let plan = plan(root.to_str().unwrap(), changed);
+        assert_eq!(
+            plan["selected_tests"],
+            serde_json::json!([]),
+            "{changed}: {plan}"
+        );
+    }
+}

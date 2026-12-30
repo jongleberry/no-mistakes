@@ -1,0 +1,9 @@
+diff --git a/fixtures b/fixtures
+index 1234567..7654321 120000
+--- a/fixtures
++++ b/fixtures
+@@ -1 +1 @@
+-data
+\ No newline at end of file
++old
+\ No newline at end of file

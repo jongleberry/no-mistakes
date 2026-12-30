@@ -1,7 +1,8 @@
 impl DepGraph {
     /// Value consumers need the implementation, even when the graph also
     /// records a declaration. Keep the distinction between non-file outcomes.
-    pub(crate) fn runtime_import_target(
+    #[doc(hidden)]
+    pub fn runtime_import_target(
         &self,
         importer: &Path,
         specifier: &str,
@@ -29,7 +30,7 @@ impl DepGraph {
         })
     }
 
-    pub(crate) fn resolved_runtime_import_file_for_kind(
+    pub fn resolved_runtime_import_file_for_kind(
         &self,
         importer: &Path,
         specifier: &str,

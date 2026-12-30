@@ -1,14 +1,14 @@
 /// A file matched by an `import.meta.glob` call, with its optional `{ import: "name" }`.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct GlobImportTarget {
-    pub(crate) target: PathBuf,
-    pub(crate) import_name: Option<String>,
-    pub(crate) asset_query: bool,
+pub struct GlobImportTarget {
+    pub target: PathBuf,
+    pub import_name: Option<String>,
+    pub asset_query: bool,
 }
 
 /// How the canonical graph classified a non-relative dynamic template prefix.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum TemplatePrefixTarget {
+pub enum TemplatePrefixTarget {
     /// External npm package, Node builtin, protocol URL, or external `#imports` redirect.
     External,
     /// Mapped through tsconfig `paths`/`baseUrl` or a workspace package's `exports`/`imports`.

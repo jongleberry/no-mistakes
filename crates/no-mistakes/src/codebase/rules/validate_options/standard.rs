@@ -28,10 +28,10 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
             .validate_file_extension_policy)(rule)
     }),
     (rules::forbidden_dependencies::RULE_ID, |rule, context| {
-        rules::forbidden_dependencies::validate::dependencies(rule, context.root)
+        rules::forbidden_dependencies::validate_rule(rule, context.root)
     }),
     (rules::forbidden_workspace_closure::RULE_ID, |rule, _| {
-        rules::forbidden_dependencies::validate::workspace_closure(rule)
+        rules::forbidden_workspace_closure::validate_rule(rule)
     }),
     (
         rules::lockfile_allowlist::RULE_ID,

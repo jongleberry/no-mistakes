@@ -33,16 +33,12 @@ impl GraphFiles {
             follow_build_output,
             visible_paths,
         );
-        if masks.admittable == 0 && masks.withheld_build_output == 0 {
-            self.skipped = SkippedFiles::default();
-        } else {
-            *current = skip_directories.into();
-            *current_follow = follow_build_output;
-            self.skipped.candidate_dir_mask = masks.admittable;
-            self.skipped.withheld_build_output_mask = masks.withheld_build_output;
-            self.skipped.fixtures_outside_build_output = masks.fixtures_outside_build_output;
-            self.forget_skipped_resolution();
-        }
+        *current = skip_directories.into();
+        *current_follow = follow_build_output;
+        self.skipped.candidate_dir_mask = masks.admittable;
+        self.skipped.withheld_build_output_mask = masks.withheld_build_output;
+        self.skipped.fixtures_outside_build_output = masks.fixtures_outside_build_output;
+        self.forget_skipped_resolution();
     }
 
     pub(crate) fn skipped_root(&self) -> &Path {
@@ -50,11 +46,13 @@ impl GraphFiles {
     }
 
     pub(crate) fn has_skipped_candidates(&self) -> bool {
-        self.skipped.candidate_dir_mask != 0
+        self.skipped.candidate_dir_mask != 0 || !self.skipped.emitted.outputs.is_empty()
     }
 
     pub(crate) fn has_any_skipped_or_withheld_candidates(&self) -> bool {
-        self.skipped.candidate_dir_mask != 0 || self.skipped.withheld_build_output_mask != 0
+        self.skipped.candidate_dir_mask != 0
+            || self.skipped.withheld_build_output_mask != 0
+            || !self.skipped.emitted.outputs.is_empty()
     }
 
     pub(crate) fn unscanned_build_output(&self) -> bool {

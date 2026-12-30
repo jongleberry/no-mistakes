@@ -1,6 +1,7 @@
 //! The published library links the core engine with all rule implementations.
 
 pub use no_mistakes_core::*;
+pub use no_mistakes_register_postgres::postgres_idempotent_insert;
 
 pub mod dynamodb_api {
     pub use no_mistakes_register_ops::dynamodb::api::{

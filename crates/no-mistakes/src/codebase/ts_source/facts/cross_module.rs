@@ -4,15 +4,15 @@ use oxc_ast::ast::{Declaration, Program, Statement, TSType};
 use oxc_semantic::{SemanticBuilder, SemanticBuilderReturn};
 use std::sync::Arc;
 
-pub(crate) mod jsx;
+pub mod jsx;
 
 #[derive(Clone, Debug, Default)]
-pub(crate) struct FileFacts {
-    pub(crate) never_aliases: Option<FxHashSet<String>>,
-    pub(crate) jsx: Option<jsx::FileFacts>,
+pub struct FileFacts {
+    pub never_aliases: Option<FxHashSet<String>>,
+    pub jsx: Option<jsx::FileFacts>,
 }
 
-pub(super) fn collect<'a>(
+pub fn collect<'a>(
     plan: TsFactPlan,
     source: &str,
     program: &'a Program<'a>,

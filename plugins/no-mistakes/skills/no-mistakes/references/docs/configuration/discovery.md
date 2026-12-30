@@ -107,6 +107,14 @@ when it has one. They never add a file that nothing analyzed imports, that
 that is under `node_modules`, `.git` or `.next`. To keep such a folder out, list
 it in `skipDirectories`.
 
+Exception: when a tsconfig explicitly declares or inherits both `rootDir` and
+`outDir` (without `noEmit` or `emitDeclarationOnly`), its predicted emitted JS
+outputs can be added as virtual nodes so tests and consumers importing not yet built
+or gitignored build outputs resolve back to their source via `emitted-output`.
+Tracked outputs remain real files (and still obey `filesystem.followBuildOutput`
+for following their own imports and emitting `build-output-imports-skipped`).
+`filesystem.skipDirectories` still excludes emitted outputs.
+
 `tests plan`, `tests impact`, `impacted-checks` and `importers --tests` follow
 these imports transitively, including in configured projects. The runner catalog determines `testImpact`.
 The ordinary query catalog still determines `directImporters` with either flag

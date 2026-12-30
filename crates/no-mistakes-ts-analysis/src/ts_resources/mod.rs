@@ -6,6 +6,7 @@
 pub(crate) mod assignment_targets;
 pub(crate) mod bindings;
 mod bindings_calls;
+mod bindings_require;
 mod paths;
 mod utf8;
 pub use utf8::module_text_reads;
@@ -16,6 +17,8 @@ mod visitor_bun;
 mod visitor_calls;
 mod visitor_node;
 mod visitor_paths;
+mod visitor_proto;
+mod visitor_proto_options;
 mod visitor_scopes;
 mod visitor_scripts;
 mod visitor_urls;
@@ -44,16 +47,36 @@ pub enum ResourceCallKind {
     WorkerUrl,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Ord, PartialOrd)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum ResourcePathBase {
     AnalysisRoot,
     SourceModule,
+    /// Search in declaration order before falling back to the analysis root.
+    IncludeDirs(std::sync::Arc<[ResourcePath]>),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct ResourcePath {
     pub value: String,
     pub base: ResourcePathBase,
+}
+
+impl ResourcePath {
+    /// Include directories precede the ordinary root-relative lookup.
+    pub fn include_paths(&self) -> impl Iterator<Item = Self> + '_ {
+        let dirs: &[Self] = match &self.base {
+            ResourcePathBase::IncludeDirs(dirs) => dirs,
+            _ => &[],
+        };
+        dirs.iter().map(|dir| Self {
+            value: if dir.value.is_empty() {
+                self.value.clone()
+            } else {
+                format!("{}/{}", dir.value, self.value)
+            },
+            base: dir.base.clone(),
+        })
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -153,6 +176,8 @@ pub fn extract_with_mock_candidate(program: &Program<'_>, source: &str) -> (Reso
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod basic_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod proto_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod review_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

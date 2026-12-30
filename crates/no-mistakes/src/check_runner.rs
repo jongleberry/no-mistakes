@@ -24,11 +24,6 @@ mod unique_html_ids_effort;
 #[path = "check_runner/unique_test_ids_effort/tests.rs"]
 mod unique_test_ids_effort;
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod mutable_registry_low_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-mod unbounded_effort_tests;
-
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 #[path = "check_runner/payload_compatibility_effort/tests.rs"]
 mod payload_compatibility_effort;

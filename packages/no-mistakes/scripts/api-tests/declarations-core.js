@@ -123,7 +123,7 @@ test("analyzeProject declarations mirror report-specific runtime requirements", 
   );
   assert.match(
     analyzeProjectDeclarations,
-    /type: "testsPlan"; id\?: string } & BatchedRootTsConfigOptions<TestsPlanOptions>/,
+    /type: "testsPlan"; id\?: string } & BatchedRootTsConfigOptions<\s*BatchedJsonOptions<TestsPlanOptions>\s*>/,
   );
   assert.match(
     analyzeProjectDeclarations,

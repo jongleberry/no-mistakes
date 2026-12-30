@@ -1,3 +1,5 @@
+<!-- cspell:ignore haml jbuilder -->
+
 # `no-mistakes tests plan`
 
 Long lists of files in planner warnings show the first five sorted paths,
@@ -264,6 +266,12 @@ unaccounted `Gemfile.lock` or `.gemspec` change because a gem can expose a
 different name to `require`. A plan whose selection already exceeds the file
 threshold can lack it because unaccounted accounting is skipped; report-size
 compaction removes it.
+
+Rails can render a template and call its helpers without importing either in
+the test. A change to any file under `app/views` or a Ruby file under
+`app/helpers` therefore selects the owning app’s tests. This includes views
+such as `index.html.haml` and `index.json.jbuilder`, even when a direct helper
+test already matches.
 
 With a baseline, Python and PHP plans trace package upgrades through the
 same import graph as JavaScript lockfiles, including shared setup. Composer

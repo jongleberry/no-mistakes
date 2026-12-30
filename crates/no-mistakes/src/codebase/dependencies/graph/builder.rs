@@ -47,6 +47,7 @@ pub struct DepGraph {
         Vec<crate::codebase::lang_frontends::native_syntax_gaps::NativeSyntaxGap>,
     >,
     parse_errors: HashMap<PathBuf, String>,
+    component_scripts: HashMap<PathBuf, builder_core_components::Scripts>,
     component_resource_gaps: HashMap<PathBuf, String>,
     resource_edge_details: ResourceEdgeDetails,
     selector_import_sites: SelectorImportSites,

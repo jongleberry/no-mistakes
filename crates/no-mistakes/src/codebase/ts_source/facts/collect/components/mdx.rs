@@ -4,10 +4,14 @@ use oxc_span::{GetSpan, SourceType};
 use std::path::Path;
 
 // Preserve byte offsets and line breaks for OXC and all downstream consumers.
-// Parse MDX ESM blocks (top-level and nested in JSX) and literal `import()`
-// calls in MDX expressions using markdown-rs's MDX grammar and OXC's parser
-// so fenced code, block quotes, and lists stay excluded.
-pub(super) fn script(path: &Path, source: &str) -> Option<super::script::ScriptProjection> {
+// Parse ESM at the top level and inside JSX. Block quotes and lists exclude
+// ESM syntax but still contribute expressions, including literal import() calls.
+// Fenced code stays excluded.
+pub(super) fn script(
+    path: &Path,
+    source: &str,
+    calls: bool,
+) -> Option<super::script::ScriptProjection> {
     let mut bytes: Vec<u8> = source
         .bytes()
         .map(|b| if matches!(b, b'\n' | b'\r') { b } else { b' ' })
@@ -23,7 +27,14 @@ pub(super) fn script(path: &Path, source: &str) -> Option<super::script::ScriptP
     let gap = match to_mdast(source, &options) {
         Ok(root) => {
             let mut expr_gap = None;
-            super::mdx_expressions::collect_node(&root, path, source, &mut bytes, &mut expr_gap);
+            super::mdx_expressions::collect_node(
+                &root,
+                path,
+                source,
+                &mut bytes,
+                &mut expr_gap,
+                calls,
+            );
             expr_gap
         }
         Err(message) => Some(format!("MDX parse error: {message}")),
@@ -31,6 +42,7 @@ pub(super) fn script(path: &Path, source: &str) -> Option<super::script::ScriptP
     Some(super::script::ScriptProjection {
         text: String::from_utf8(bytes).ok()?,
         gap,
+        scripts: Vec::new(),
         jsx: true,
         allow_return: false,
     })

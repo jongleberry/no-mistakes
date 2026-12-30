@@ -23,6 +23,8 @@ use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 
+mod component_loads;
+pub use component_loads::ComponentLoads;
 mod barrel_bfs;
 mod barrel_import_edge;
 mod barrel_index;

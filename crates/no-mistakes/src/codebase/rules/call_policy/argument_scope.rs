@@ -80,6 +80,17 @@ fn for_config(root: &Path, config: &NoMistakesConfig) -> Option<Arc<ArgumentFact
 #[doc(hidden)]
 pub fn configure_argument_facts(root: &Path, config: &NoMistakesConfig, plan: &mut CheckFactPlan) {
     plan.dynamic_imports |= super::super::test_no_live_repository_scan::uses_default_roots(config);
+    let applications = config.rule_applications(super::FORBIDDEN_CALLS_RULE_ID);
+    if !applications.is_empty() {
+        let filters = applications
+            .into_iter()
+            .map(|application| RulePathFilter::new(root, config, application).map(Arc::new))
+            .collect::<anyhow::Result<Vec<_>>>()
+            .ok();
+        let scope = Arc::new(ArgumentFactScope { filters });
+        plan.component_calls =
+            ArgumentFactScope::merge(plan.component_calls.as_ref(), Some(&scope));
+    }
     let requested = for_config(root, config);
     plan.forbidden_call_arguments =
         ArgumentFactScope::merge(plan.forbidden_call_arguments.as_ref(), requested.as_ref());

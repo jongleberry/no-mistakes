@@ -86,7 +86,8 @@ fn component_script_covers_markup_branches() {
         r#"<script src="./external.ts"></script>"#,
     )
     .unwrap();
-    assert_eq!(src.gap.as_deref(), Some("external component script"));
+    assert!(src.gap.is_none());
+    assert_eq!(src.scripts, ["./external.ts"]);
     let markup = components::script(Path::new("Broken.svelte"), "<script>const x = 1").unwrap();
     assert!(markup.gap.as_deref().unwrap().contains("component markup"));
     let astro = components::script(

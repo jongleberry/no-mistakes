@@ -21,3 +21,18 @@ impl ClientHttpVisitor<'_> {
         }) && self.client_expr(member.object())
     }
 }
+
+impl ClientHttpVisitor<'_> {
+    pub(super) fn record_call(&mut self, call: &oxc_ast::ast::CallExpression<'_>) {
+        self.created_client |= self.client_factory_method_expr(&call.callee)
+            || matches!(call.callee.get_inner_expression(), Expression::Identifier(id)
+                if self.is_client_factory_callee_name(&id.name));
+        let line =
+            || no_mistakes_core::codebase::ts_source::line_number(self.source, call.span.start);
+        if self.client_call_expr(&call.callee) {
+            self.lines.push(line());
+        } else if let Some((name, kind)) = self.pending_client(&call.callee) {
+            self.pending.push((line(), name, kind));
+        }
+    }
+}

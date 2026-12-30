@@ -102,7 +102,7 @@ impl SharedTraversalContext {
         );
         use crate::codebase::ts_source::facts::collect::components;
         let req = components::ExpandMissingRequest {
-            seed_paths: self.graph_files.indexable(),
+            seed_paths: self.graph_files.all(),
             lookup: self.facts.as_ref().expect("TS facts initialized"),
             resolver: &resolver,
             workspace: self.prepared_graph.workspace(),

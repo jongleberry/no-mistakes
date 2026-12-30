@@ -1,3 +1,6 @@
+mod exports;
+mod factories;
+use no_mistakes_core::codebase::ts_source::facts::react_analysis::ClientKind;
 mod assignment;
 mod calls;
 mod declarations;
@@ -26,12 +29,14 @@ pub(in crate::server_route_client_boundary) fn client_call_lines_from_program(
 ) -> super::super::FileFacts {
     let mut visitor = ClientHttpVisitor::new(source);
     visitor.visit_program(program);
+    visitor.finish_exports();
     visitor.lines.sort_unstable();
     visitor.lines.dedup();
     super::super::FileFacts {
         client_call_lines: visitor.lines,
         pending_clients: visitor.pending,
-        default_client: visitor.default_client,
+        client_exports: visitor.exports,
+        client_results: visitor.results,
         ..Default::default()
     }
 }
@@ -41,8 +46,12 @@ struct ClientHttpVisitor<'a> {
     scopes: ClientScopes,
     in_var_declaration: bool,
     lines: Vec<usize>,
-    default_client: Option<bool>,
-    pending: Vec<(usize, String)>,
+    exports: Vec<(String, ClientKind, bool)>,
+    factory_bodies: std::collections::HashMap<u32, Vec<String>>,
+    created_client: bool,
+    results: Vec<(String, String)>,
+    reassigned: std::collections::HashSet<String>,
+    pending: Vec<(usize, String, ClientKind)>,
 }
 
 impl<'a> ClientHttpVisitor<'a> {
@@ -52,29 +61,13 @@ impl<'a> ClientHttpVisitor<'a> {
             scopes: ClientScopes::new(),
             in_var_declaration: false,
             lines: Vec::new(),
+            factory_bodies: Default::default(),
+            created_client: false,
+            results: Vec::new(),
+            reassigned: Default::default(),
             pending: Vec::new(),
-            default_client: None,
+            exports: Vec::new(),
         }
-    }
-
-    fn default_export(&self, decl: &oxc_ast::ast::ExportDefaultDeclaration<'_>) -> Option<bool> {
-        let expr = decl.declaration.as_expression()?;
-        if let Expression::ConditionalExpression(choice) = expr.get_inner_expression() {
-            let left = self.client_expr(&choice.consequent);
-            let right = self.client_expr(&choice.alternate);
-            return (left || right).then_some(left && right);
-        }
-        self.client_expr(expr).then_some(true)
-    }
-
-    fn pending_client(&self, expr: &Expression<'_>) -> Option<String> {
-        let member = expr.get_inner_expression().as_member_expression()?;
-        let Expression::Identifier(id) = member.object().get_inner_expression() else {
-            return None;
-        };
-        let method = no_mistakes_core::ast::member_property_name(member)?;
-        (is_client_method_name(&method) && !self.is_shadowed_name(id.name.as_str()))
-            .then(|| id.name.to_string())
     }
 
     fn enter_scope(&mut self, tracks_var_bindings: bool) {

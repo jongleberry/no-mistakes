@@ -55,6 +55,15 @@ fn collect_workspace_edges(
                             graph_files,
                             interner,
                         );
+                        // A directory link affects selection. Only the physical
+                        // entry above is a compiler or runtime target.
+                        for link in workspace.linked_package_links_for_target(entry) {
+                            edges.push((
+                                NodeId::file_in(interner, *path),
+                                NodeId::file_in(interner, link),
+                                kind,
+                            ));
+                        }
                     }
                 });
             }

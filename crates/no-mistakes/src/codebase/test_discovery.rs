@@ -9,6 +9,7 @@ mod kotlin;
 pub use kotlin::KotlinTasks;
 mod lang_projects;
 mod lang_targets;
+mod linked_discovery;
 mod named_projects;
 mod ownership;
 pub(crate) use super::testing_analysis::project_patterns;
@@ -112,6 +113,7 @@ struct DiscoveryRequest<'a> {
     tsconfig: &'a crate::codebase::ts_resolver::TsConfig,
     swift_facts: Option<&'a crate::codebase::swift::SwiftFactMap>,
     sources: Option<&'a crate::codebase::ts_source::SourceStore>,
+    linked_tests: Option<&'a linked_discovery::LinkedTestMap>,
 }
 
 include!("test_discovery/dart_suites.rs");

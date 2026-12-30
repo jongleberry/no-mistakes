@@ -176,10 +176,6 @@ impl FlowIndex {
             }
             scope.overwritten.extend(frame.overwritten.iter().cloned());
         }
-        // A continue can leave through the next test without reaching a later handoff.
-        if !scope.unconditional_retry {
-            scope.cursor_exits.push(self.mutations.clone());
-        }
         scope.first_continue.get_or_insert(position);
         scope.carried.push((position, reaching));
     }

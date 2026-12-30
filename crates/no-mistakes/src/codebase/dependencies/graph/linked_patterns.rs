@@ -140,14 +140,7 @@ impl<'a> LinkedPatterns<'a> {
 mod tests;
 
 impl LinkedInputs {
-    pub(crate) fn descendant_targets(&self, path: &Path) -> Vec<PathBuf> {
-        if self.links.contains_key(path) {
-            return Vec::new();
-        }
-        self.project_targets(path)
-    }
-
-    fn sorted_directories(&self) -> Vec<(&PathBuf, &PathBuf)> {
+    pub(super) fn sorted_directories(&self) -> Vec<(&PathBuf, &PathBuf)> {
         #[cfg(any(test, feature = "test-instrumentation"))]
         probe::DIRECTORY_SORTS.with(|count| count.set(count.get() + 1));
         let mut directories: Vec<_> = self

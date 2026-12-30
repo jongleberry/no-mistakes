@@ -277,8 +277,9 @@ Key flags:
   config file changes (package.json, tsconfig.json, etc.) or when a lockfile
   diff cannot be parsed; does not trigger for ordinary source files that happen
   to have no test dependents.
-- `--format paths|json|commands|explain|markdown|md` — `paths` for shell
-  substitution, `json` for agents, `commands` for runnable invocations,
+- `--format paths|json|compact-json|commands|explain|markdown|md` — `paths`
+  for shell substitution, `json` for agents, `compact-json` for opt-in compact
+  JSON v1 (`compactVersion: 1`), `commands` for runnable invocations,
   `explain` for deterministic changed-file inventory (including files with no
   selected tests), confidence, dependency-path, edge provenance, fallback, and
   warning output, and `markdown` (alias `md`) for a rendered summary.
@@ -295,6 +296,9 @@ Key flags:
 `fullSuiteTriggers.projects` can scope a configured trigger to runner projects:
 
 ```yaml
+projects:
+  database-resources:
+    root: .
 testPlan:
   vitest:
     fullSuiteTriggers:

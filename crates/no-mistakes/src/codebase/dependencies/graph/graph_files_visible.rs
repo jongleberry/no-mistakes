@@ -183,4 +183,5 @@ include!("skipped_state.rs");
 include!("skipped_build_output.rs");
 include!("skipped_resolver.rs");
 mod skipped_imports;
-pub(crate) use skipped_imports::SkippedImportProbe;
+#[doc(hidden)]
+pub use skipped_imports::SkippedImportProbe;

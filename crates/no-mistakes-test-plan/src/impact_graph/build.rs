@@ -3,7 +3,10 @@ use super::{
     prepare, Arc, DepGraph, HashSet, ImpactGraph, PreparedGraphBuild, PreparedImpactGraph,
     PreparedImpactGraphRequest, Result, TestFileFilter, TestRunner,
 };
-use crate::tests::{plan, queue_globs, unread_markdown};
+use no_mistakes_core::codebase::{
+    check_facts, dependencies::graph, test_discovery, ts_source::facts as ts_facts,
+};
+use no_mistakes_core::tests::{plan, queue_globs, unread_markdown};
 
 include!("missing_facts.rs");
 
@@ -41,7 +44,7 @@ pub(super) fn finish(
     let jest_projects = prepare::runner_projects(&projects, TestRunner::Jest);
     // Optional JS config failures leave native impact available.
     let discover = |runner| {
-        no_mistakes::codebase::test_discovery::discover_tests_from_prepared_projects(
+        test_discovery::discover_tests_from_prepared_projects(
             root,
             config,
             runner,
@@ -64,22 +67,20 @@ pub(super) fn finish(
         .rust_impact
         .then(|| discover(TestRunner::Cargo))
         .transpose()?;
-    let prepared_graph_config =
-        no_mistakes::codebase::dependencies::graph::prepare_graph_config_with_test_filter(
-            root,
-            graph_plan,
-            &codebase_config,
-            config,
-            visible,
-            test_filter.clone(),
-        )?
-        .with_all_queue_edges();
-    let (mut fact_plan, fact_context) =
-        no_mistakes::codebase::dependencies::graph::ts_fact_plan_and_context_for_plan_with_prepared(
-            root,
-            graph_plan,
-            &prepared_graph_config,
-        );
+    let prepared_graph_config = graph::prepare_graph_config_with_test_filter(
+        root,
+        graph_plan,
+        &codebase_config,
+        config,
+        visible,
+        test_filter.clone(),
+    )?
+    .with_all_queue_edges();
+    let (mut fact_plan, fact_context) = graph::ts_fact_plan_and_context_for_plan_with_prepared(
+        root,
+        graph_plan,
+        &prepared_graph_config,
+    );
     fact_plan.include(additional_fact_plan);
     let mut facts = projects.graph_facts().clone();
     let mut fact_paths = graph_files.indexable().to_vec();
@@ -87,51 +88,32 @@ pub(super) fn finish(
     fact_paths.sort();
     fact_paths.dedup();
     let (remaining, serial_fact_paths) = missing_facts(&facts, &fact_paths);
-    if no_mistakes::playwright::integration_routes::configured(config) {
-        let playwright = prepared_graph_config
-            .playwright_fact_plan(root, &tsconfig, visible)?
-            .ok_or_else(|| anyhow::anyhow!("routeCoverageSources requires prepared graph facts"))?;
-        let checks = no_mistakes::codebase::check_facts::collect_precollected_route_facts(
-            session,
-            root,
-            (Vec::new(), fact_paths, true),
-            no_mistakes::codebase::check_facts::CheckFactPlan {
-                graph: fact_plan,
-                graph_context: fact_context.clone(),
-                ..Default::default()
-            },
-            playwright,
-            no_mistakes::codebase::check_facts::PrecollectedRouteFacts {
-                ts: facts,
-                routes: projects.graph_route_occurrences().clone(),
-            },
-            Arc::clone(sources),
-        );
-        facts = no_mistakes::codebase::ts_source::facts::TsFactMap::from_shared_iter_with_plan(
-            checks
-                .ts
-                .iter()
-                .map(|(path, facts)| (path.clone(), Arc::clone(&facts.ts))),
-            checks.graph_plan(),
-        );
-        facts.integration_route_links = checks.integration_route_links;
+    if no_mistakes_core::playwright::integration_routes::configured(config) {
+        facts = collect_route_facts(
+            request,
+            &prepared_graph_config,
+            &tsconfig,
+            &projects,
+            fact_paths,
+            (fact_plan, &fact_context, facts),
+        )?;
     } else {
         facts.extend(
-        crate::codebase::ts_source::facts::collect_ts_facts_with_context_sources_and_session_serializing_paths(
-            session,
-            &remaining,
-            fact_plan,
-            &fact_context,
-            sources,
-            &serial_fact_paths,
-        ),
-      );
+            ts_facts::collect_ts_facts_with_context_sources_and_session_serializing_paths(
+                session,
+                &remaining,
+                fact_plan,
+                &fact_context,
+                sources,
+                &serial_fact_paths,
+            ),
+        );
     }
     if graph_plan.emitted_outputs {
         graph_files.set_emitted_outputs(&catalog);
     }
     if let Some(admitted) = graph_files.admit_skipped_imports_with_jest(
-        crate::codebase::dependencies::graph::SkippedImportProbe {
+        graph::SkippedImportProbe {
             tsconfig: &tsconfig,
             tsconfig_catalog: Some(&catalog),
             workspace: prepared_graph_config.workspace(),
@@ -141,8 +123,13 @@ pub(super) fn finish(
         &facts,
         &projects.jest_mappers(),
         |paths| {
-            use crate::codebase::ts_source::facts::collect_ts_facts_with_context_sources_and_session as collect;
-            collect(session, paths, fact_plan, &fact_context, sources)
+            ts_facts::collect_ts_facts_with_context_sources_and_session(
+                session,
+                paths,
+                fact_plan,
+                &fact_context,
+                sources,
+            )
         },
     )? {
         facts.extend(admitted);
@@ -174,7 +161,12 @@ pub(super) fn finish(
                 .into_iter()
                 .chain(super::suite_warnings(&vitest_projects))
                 .chain(queue_globs::warnings(root, config, sources, &visible_paths))
-                .chain(plan::unread_sources::warnings(root, None, sources, &[]))
+                .chain(crate::plan::unread_sources::warnings(
+                    root,
+                    None,
+                    sources,
+                    &[],
+                ))
                 .collect(),
             unread_markdown: unread_markdown::unread_pages_with_dependents(
                 graph_files.all(),

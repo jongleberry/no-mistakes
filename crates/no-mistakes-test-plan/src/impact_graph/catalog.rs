@@ -9,11 +9,13 @@ pub(super) fn catalog(
     sources: &Arc<SourceStore>,
 ) -> Arc<TsConfigCatalog> {
     Arc::new(if let Some(path) = tsconfig_path {
-        let path = crate::config::resolve(root, path);
+        let path = no_mistakes_core::config::resolve(root, path);
         TsConfigCatalog::forced(
             root,
             tsconfig.clone(),
-            Some(no_mistakes::codebase::ts_resolver::normalize_path(&path)),
+            Some(no_mistakes_core::codebase::ts_resolver::normalize_path(
+                &path,
+            )),
         )
     } else {
         TsConfigCatalog::from_visible_and_sources(root, roots, visible, sources)

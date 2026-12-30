@@ -1,11 +1,13 @@
 use super::to_warnings;
-use crate::codebase::lang_frontends::source_text::SourceLanguage;
-use crate::codebase::ts_source::SourceStore;
-use crate::tests::prepared_plan::{javascript_dependency_framework, PreparedTestPlanRequest};
-use crate::tests::{PlanArgs, TestFramework, TestPlan, Warning};
 use globset::{Glob, GlobSet, GlobSetBuilder};
-use no_mistakes::codebase::dependencies::graph::{DepGraph, NodeId};
-use no_mistakes::codebase::ts_resolver::normalize_path;
+use no_mistakes_core::codebase::dependencies::graph::{DepGraph, NodeId};
+use no_mistakes_core::codebase::lang_frontends::source_text::SourceLanguage;
+use no_mistakes_core::codebase::ts_resolver::normalize_path;
+use no_mistakes_core::codebase::ts_source::SourceStore;
+use no_mistakes_core::tests::prepared_plan::{
+    javascript_dependency_framework, PreparedTestPlanRequest,
+};
+use no_mistakes_core::tests::{PlanArgs, TestFramework, TestPlan, Warning};
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 
@@ -121,11 +123,12 @@ fn changed_roots(args: &PlanArgs, prepared: &PreparedTestPlanRequest) -> HashSet
         .chain(&prepared.collected.deleted)
         .cloned()
         .collect();
-    roots.extend(
-        args.entrypoints
-            .iter()
-            .map(|entry| normalize_path(&crate::config::resolve(&prepared.root, Path::new(entry)))),
-    );
+    roots.extend(args.entrypoints.iter().map(|entry| {
+        normalize_path(&no_mistakes_core::config::resolve(
+            &prepared.root,
+            Path::new(entry),
+        ))
+    }));
     roots
 }
 
@@ -182,6 +185,6 @@ fn reachable_unread(
 
 include!("unread_sources_cross_helpers.rs");
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[cfg(test)]
 #[path = "unread_sources_cross_tests.rs"]
 mod tests;

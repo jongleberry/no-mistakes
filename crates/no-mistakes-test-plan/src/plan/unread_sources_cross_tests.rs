@@ -1,6 +1,6 @@
 use super::{compile_globs, is_framework_file, path_source_language};
-use crate::codebase::lang_frontends::source_text::SourceLanguage;
-use crate::tests::TestFramework;
+use no_mistakes_core::codebase::lang_frontends::source_text::SourceLanguage;
+use no_mistakes_core::tests::TestFramework;
 use std::path::Path;
 
 #[test]
@@ -65,8 +65,8 @@ fn compile_globs_handles_empty_and_valid_patterns() {
 
 #[test]
 fn warnings_filters_non_language_frameworks_and_keeps_all_for_none() {
-    use crate::codebase::lang_frontends::source_text::read_or_record;
-    use crate::codebase::ts_source::{FileInventory, SourceStore};
+    use no_mistakes_core::codebase::lang_frontends::source_text::read_or_record;
+    use no_mistakes_core::codebase::ts_source::{FileInventory, SourceStore};
     use std::path::PathBuf;
     use std::sync::Arc;
 
@@ -84,4 +84,54 @@ fn warnings_filters_non_language_frameworks_and_keeps_all_for_none() {
     let go = super::super::warnings(&root, Some(TestFramework::Go), &sources, &[]);
     assert_eq!(go.len(), 1);
     assert_eq!(go[0].file, "go/routes/latin1.go");
+}
+
+#[test]
+fn vitest_entrypoint_plan_warns_on_reachable_unread_backend_sources() {
+    let root = no_mistakes_core::codebase::ts_resolver::normalize_path(
+        &std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/codebase-analysis/plan-unread-backend/fixture"),
+    );
+    let args = no_mistakes_core::tests::PlanArgs {
+        framework: Some(TestFramework::Vitest),
+        root,
+        config: None,
+        tsconfig: None,
+        base: None,
+        head: None,
+        from_git_diff: None,
+        changed_file: Vec::new(),
+        changed_files: None,
+        changes: None,
+        diff: None,
+        diff_stdin: false,
+        diff_command: None,
+        entrypoints: vec!["go/money/money.go".into()],
+        entrypoint_symbols: Vec::new(),
+        include_symbols: false,
+        diff_content: None,
+        environment: "pre-push".into(),
+        limit_percent: None,
+        limit_files: None,
+        global_config_fallback: None,
+        unresolved_config: None,
+        direct_test_owner: false,
+        format: None,
+        json: false,
+        full_warning_files: false,
+        include_comment: false,
+        include_glob: Vec::new(),
+    };
+    let plan = crate::plan::detailed_plan(&args).unwrap();
+    let mut unread: Vec<&str> = plan
+        .warnings
+        .iter()
+        .filter(|w| w.r#type == "unreadable-source")
+        .map(|w| w.file.as_str())
+        .collect();
+    unread.sort_unstable();
+    assert_eq!(
+        unread,
+        ["go/routes/latin1.go", "python/workers/latin1_worker.py"]
+    );
 }

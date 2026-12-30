@@ -1,8 +1,8 @@
 use super::*;
-use no_mistakes::codebase::dependencies::graph::{EdgeKind, NodeId, VitestSetupField};
+use no_mistakes_core::codebase::dependencies::graph::{EdgeKind, NodeId, VitestSetupField};
 
 fn fixture(name: &str) -> PathBuf {
-    no_mistakes::codebase::ts_resolver::normalize_path(
+    no_mistakes_core::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../test-cases/codebase-analysis")
             .join(name)
@@ -45,7 +45,7 @@ fn impact_filter_preserves_configured_swift_test_projects() {
 
 #[test]
 fn impact_graph_keeps_native_test_filters_when_optional_vitest_is_invalid() {
-    let root = no_mistakes::codebase::ts_resolver::normalize_path(
+    let root = no_mistakes_core::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../fixtures/test-plan/impact-invalid-vitest-config"),
     );
@@ -59,7 +59,7 @@ fn impact_graph_keeps_native_test_filters_when_optional_vitest_is_invalid() {
 
 #[test]
 fn impact_graph_keeps_valid_vitest_discovery_errors_strict() {
-    let root = no_mistakes::codebase::ts_resolver::normalize_path(
+    let root = no_mistakes_core::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../fixtures/test-plan/impact-invalid-vitest-discovery"),
     );
@@ -69,7 +69,7 @@ fn impact_graph_keeps_valid_vitest_discovery_errors_strict() {
 
 #[test]
 fn impact_graph_connects_final_catalog_setup_alias_to_its_owner() {
-    let root = no_mistakes::codebase::ts_resolver::normalize_path(
+    let root = no_mistakes_core::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../fixtures/test-plan/vitest-project-tsconfig-setup"),
     );
@@ -86,4 +86,34 @@ fn impact_graph_connects_final_catalog_setup_alias_to_its_owner() {
             EdgeKind::VitestSetup(VitestSetupField::SetupFiles),
         )]
     );
+}
+
+#[test]
+fn impact_graph_collects_integration_route_coverage_links() {
+    let root = no_mistakes_core::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/playwright/integration-route-coverage"),
+    );
+    let (_, impact) = build_test_impact_graph(&root, None, None, false).unwrap();
+
+    let dependents = impact.graph.dependents_of(
+        &[NodeId::file(root.join("web/app/healthz/page.tsx"))],
+        None,
+        None,
+    );
+    assert!(
+        dependents
+            .iter()
+            .any(|entry| entry.node == NodeId::file(root.join("integration/web.test.ts"))),
+        "expected routeCoverageSources link to integration/web.test.ts, got {dependents:?}"
+    );
+}
+
+#[test]
+fn impact_graph_handles_invalid_auto_and_explicit_tsconfig() {
+    let root = no_mistakes_core::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/tsconfig/invalid-json"),
+    );
+    assert!(build_test_impact_graph(&root, None, None, false).is_ok());
+    assert!(build_test_impact_graph(&root, Some(Path::new("tsconfig.json")), None, false).is_err());
 }

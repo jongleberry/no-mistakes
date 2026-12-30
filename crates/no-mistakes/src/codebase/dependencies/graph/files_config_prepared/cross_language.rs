@@ -1,7 +1,8 @@
 impl PreparedGraphConfig {
     /// True when HTTP or route-consistency edges let TS/JS code read routes
     /// defined by a configured backend language.
-    pub(crate) fn ts_reads_native_routes(&self) -> bool {
+    #[doc(hidden)]
+    pub fn ts_reads_native_routes(&self) -> bool {
         self.options.as_ref().is_some_and(|options| {
             (http_facts_configured(options) || route_ref_facts_configured(options))
                 && (has_native_http_routes(options)
@@ -10,7 +11,8 @@ impl PreparedGraphConfig {
     }
 
     /// Enqueue and worker glob lists when cross-file queue edges are configured.
-    pub(crate) fn queue_link_globs(&self) -> Option<(&[String], &[String])> {
+    #[doc(hidden)]
+    pub fn queue_link_globs(&self) -> Option<(&[String], &[String])> {
         let options = self.options.as_ref()?;
         (!options.queue_enqueues.is_empty() && !options.queue_workers.is_empty())
             .then_some((&options.queue_enqueues, &options.queue_workers))
@@ -19,7 +21,8 @@ impl PreparedGraphConfig {
     /// True when any path in `paths` can serve a TS/JS server route that a
     /// backend HTTP client could call. Compiles the route matcher once before
     /// scanning `paths`.
-    pub(crate) fn any_ts_route_file<'a>(
+    #[doc(hidden)]
+    pub fn any_ts_route_file<'a>(
         &self,
         root: &Path,
         paths: impl IntoIterator<Item = &'a Path>,

@@ -3,7 +3,7 @@ use std::hash::BuildHasher;
 use std::path::{Path, PathBuf};
 
 impl FileInventory {
-    pub(crate) fn as_paths(&self) -> &[PathBuf] {
+    pub fn as_paths(&self) -> &[PathBuf] {
         self.paths.as_slice()
     }
 

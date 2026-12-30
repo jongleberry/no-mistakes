@@ -50,7 +50,7 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         options.validate_kinds(context.config.requested_rule_analysis(rule)?.effort)
     }),
     (rules::forbidden_calls::RULE_ID, |rule, _| {
-        rules::forbidden_calls::config::validate(&rule.strict_rule_options()?).map(drop)
+        rules::forbidden_calls::validate_rule(rule)
     }),
     (rules::gh_api_argument_safety::RULE_ID, |rule, context| {
         (rules::rule_set::actions().gh_api_argument_safety.validate)(rule, context)
@@ -68,17 +68,11 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         rules::integration_test_no_mocks::compile_options(&rule.strict_rule_options()?).map(drop)
     }),
     (rules::query_reached_per_item::RULE_ID, |rule, context| {
-        rules::query_reached_per_item::config::validate(
-            &rule.strict_rule_options()?,
-            context.config,
-        )
-        .map(drop)
+        rules::query_reached_per_item::validate_rule(rule, context.config)
     }),
     (
         rules::entrypoint_effect_barrier::RULE_ID,
-        |rule, context| {
-            rules::entrypoint_effect_barrier::validate(&rule.strict_rule_options()?, context.config)
-        },
+        |rule, context| rules::entrypoint_effect_barrier::validate_rule(rule, context.config),
     ),
     (rules::test_email_domain_policy::RULE_ID, |rule, _| {
         rule.strict_rule_options::<no_mistakes_testing_engine::test_email_domain_policy::Options>()?
@@ -113,13 +107,7 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
     }),
     (
         rules::production_exports_test_only::RULE_ID,
-        |rule, context| {
-            rules::production_exports_test_only::config::Selection::from_options(
-                context.root,
-                rule.strict_rule_options()?,
-            )
-            .map(drop)
-        },
+        |rule, context| rules::production_exports_test_only::validate_rule(rule, context.root),
     ),
     (rules::doc_consistency::RULE_ID, |rule, _| {
         rules::doc_consistency::options::validate_options(&rule.strict_rule_options()?).map(drop)

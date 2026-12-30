@@ -123,7 +123,8 @@ pub fn run_with_origin<O: serde::de::DeserializeOwned + Default>(
     })
 }
 
-pub(crate) fn config_rel(root: &Path, all_files: &[PathBuf]) -> String {
+#[doc(hidden)]
+pub fn config_rel(root: &Path, all_files: &[PathBuf]) -> String {
     all_files
         .iter()
         .find_map(|path| {

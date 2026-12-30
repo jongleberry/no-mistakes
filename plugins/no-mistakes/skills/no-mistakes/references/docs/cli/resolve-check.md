@@ -181,6 +181,8 @@ it can still read, so a malformed file may report `allResolve: true` from a
 partial list.
 
 Key options: `--root`, `--tsconfig`, `--format`, and `--json`.
+`--format compact-json` emits compact JSON v1 (`compactVersion: 1`), omitting
+default `computed: false` and empty `unresolved` / `unresolvedFiles` arrays.
 Omitted `--format` is human when stdout is a terminal and JSON otherwise.
 
 Each row keeps `resolved`, `status`, and `allResolve` as before, and adds:

@@ -107,7 +107,7 @@ impl RulePathFilter {
         )
     }
 
-    pub(crate) fn new_with_inferred(
+    pub fn new_with_inferred(
         root: &Path,
         config: &NoMistakesConfig,
         rule: &RuleDef,

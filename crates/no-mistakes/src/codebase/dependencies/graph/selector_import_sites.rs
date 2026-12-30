@@ -1,9 +1,9 @@
 /// Source evidence attached to a canonical unknown selector relationship.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) struct SelectorImportSite {
-    pub(crate) line: usize,
-    pub(crate) specifier: String,
-    pub(crate) reason: &'static str,
+pub struct SelectorImportSite {
+    pub line: usize,
+    pub specifier: String,
+    pub reason: &'static str,
 }
 
 #[derive(Default)]
@@ -47,7 +47,7 @@ impl SelectorImportSites {
 }
 
 impl DepGraph {
-    pub(crate) fn unknown_selector_sites(
+    pub fn unknown_selector_sites(
         &self,
         importer: &Path,
         target: &NodeId,

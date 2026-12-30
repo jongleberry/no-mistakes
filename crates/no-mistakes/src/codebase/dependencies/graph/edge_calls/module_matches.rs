@@ -1,5 +1,6 @@
 impl DepGraph {
-    pub(crate) fn matches_module_export(
+    #[doc(hidden)]
+    pub fn matches_module_export(
         &self,
         module: &str,
         export: &str,
@@ -30,7 +31,7 @@ impl DepGraph {
         )
     }
 
-    pub(crate) fn candidate_matches_file_export<'a>(
+    pub fn candidate_matches_file_export<'a>(
         &self,
         mut files: impl Iterator<Item = &'a std::path::PathBuf>,
         export: &str,

@@ -27,6 +27,8 @@ members = [
     "crates/no-mistakes-rules-tsconfig-gate",
     "crates/no-mistakes-testing-engine",
     "crates/no-mistakes-rules-testing",
+    "crates/no-mistakes-rules-graph-policy",
+    "crates/no-mistakes-rules-web",
     "crates/no-mistakes-playwright",
 ]
 resolver = "2"
@@ -53,6 +55,8 @@ no-mistakes-workflow-topology = { version = "=0.119.1", path = "crates/no-mistak
 no-mistakes-rules-tsconfig-gate = { version = "=0.119.1", path = "crates/no-mistakes-rules-tsconfig-gate" }
 no-mistakes-testing-engine = { version = "=0.119.1", path = "crates/no-mistakes-testing-engine" }
 no-mistakes-rules-testing = { version = "=0.119.1", path = "crates/no-mistakes-rules-testing" }
+no-mistakes-rules-graph-policy = { version = "=0.119.1", path = "crates/no-mistakes-rules-graph-policy" }
+no-mistakes-rules-web = { version = "=0.119.1", path = "crates/no-mistakes-rules-web" }
 no-mistakes-playwright = { version = "=0.119.1", path = "crates/no-mistakes-playwright" }
 no-mistakes-invocation = { version = "=0.119.1", path = "crates/no-mistakes-invocation" }
 no-mistakes-lockfile = { version = "=0.119.1", path = "crates/no-mistakes-lockfile" }

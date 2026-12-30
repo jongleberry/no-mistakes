@@ -45,6 +45,7 @@ require("./api-tests/declarations-sql");
 require("./api-tests/declarations-audit");
 require("./api-tests/declarations-runtime");
 require("./api-tests/declarations-server-routes");
+require("./api-tests/declarations-compact-json");
 
 const {
   assert,

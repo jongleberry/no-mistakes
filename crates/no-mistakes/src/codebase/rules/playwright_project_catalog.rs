@@ -53,11 +53,11 @@ impl PreparedPlaywrightProjectCatalog {
         &self.matcher_warnings
     }
 
-    pub(crate) fn config_projects(&self) -> anyhow::Result<Vec<ConfigProject>> {
+    pub fn config_projects(&self) -> anyhow::Result<Vec<ConfigProject>> {
         self.config_projects.clone().map_err(anyhow::Error::msg)
     }
 
-    pub(crate) fn matching_files(
+    pub fn matching_files(
         &self,
         root: &Path,
         names: &[String],

@@ -6,7 +6,7 @@ use crate::config::v2::schema::StringOrList;
 use anyhow::{bail, Context, Result};
 use std::path::{Path, PathBuf};
 
-pub(crate) struct ExpandRequest<'a> {
+pub struct ExpandRequest<'a> {
     pub rule: &'a str,
     /// Accept a root file that has no call site, such as an import-only test.
     pub allow_sourceless: bool,
@@ -20,24 +20,24 @@ pub(crate) struct ExpandRequest<'a> {
     pub target_roots: &'a [PathBuf],
 }
 
-pub(crate) fn expand(input: ExpandRequest<'_>) -> Result<Vec<NodeId>> {
+pub fn expand(input: ExpandRequest<'_>) -> Result<Vec<NodeId>> {
     expand_with_files(input).map(|(nodes, _)| nodes)
 }
 
 /// Expanded call roots plus the source files the selectors named, including
 /// files that have no call site and so contribute no call node.
-pub(crate) fn expand_with_files(input: ExpandRequest<'_>) -> Result<(Vec<NodeId>, Vec<PathBuf>)> {
+pub fn expand_with_files(input: ExpandRequest<'_>) -> Result<(Vec<NodeId>, Vec<PathBuf>)> {
     expand_with_callbacks(input, |_, _| bail!("callbackOf requires forbidden-calls"))
 }
 
-pub(crate) fn expand_with_callbacks(
+pub fn expand_with_callbacks(
     input: ExpandRequest<'_>,
     select: impl FnMut(&super::root::CallbackSelector, &[PathBuf]) -> Result<Vec<NodeId>>,
 ) -> Result<(Vec<NodeId>, Vec<PathBuf>)> {
     expand_mapped(input, select, |_, node| node)
 }
 
-pub(super) fn expand_mapped<T: Ord>(
+pub fn expand_mapped<T: Ord>(
     input: ExpandRequest<'_>,
     mut select: impl FnMut(&super::root::CallbackSelector, &[PathBuf]) -> Result<Vec<NodeId>>,
     map: impl Fn(Option<&Path>, NodeId) -> T,

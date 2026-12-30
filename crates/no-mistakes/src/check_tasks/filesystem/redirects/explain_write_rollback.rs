@@ -23,14 +23,20 @@ pub(super) fn run<'a>(
     }
     let diagnostics =
         no_mistakes::perf_trace::filesystem_rule(rules::POSTGRES_EXPLAIN_WRITE_ROLLBACK, || {
-            rules::postgres_explain_write_rollback::diagnostics_with_files_sources_and_facts(
-                root,
-                config,
-                files,
-                &prepared.sources,
-                facts,
-                defer_suppression,
+            (rules::rule_set::postgres().run_diagnostics)(
+                rules::rule_set::PostgresFilesystemRequest {
+                    rule_id: rules::POSTGRES_EXPLAIN_WRITE_ROLLBACK,
+                    root,
+                    config,
+                    files,
+                    sources: &prepared.sources,
+                    facts,
+                    import_scope: None,
+                    defer_suppression,
+                },
             )
+            .transpose()
+            .map(Option::unwrap_or_default)
         })?;
     Ok((Cow::Owned(remaining), diagnostics))
 }

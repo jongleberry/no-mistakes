@@ -1,12 +1,12 @@
 //! Export-visibility facts for `production-exports-only-used-by-tests`, read from the syntax tree
 //! the Swift frontend already parsed for each file.
-pub(crate) mod calls;
+pub mod calls;
 mod helpers;
 mod refs;
 mod scope;
 
 use crate::codebase::dotnet::csharp_exports::first_tree_error_line;
-pub(crate) use calls::{SwiftCall, SwiftLiteral, SwiftParam};
+pub use calls::{SwiftCall, SwiftLiteral, SwiftParam};
 use helpers::{
     decl_name, extract_vis, is_entrypoint, is_extension, property_name, record_import, text,
     typealias_target,
@@ -16,54 +16,50 @@ use std::collections::{BTreeSet, HashSet};
 use tree_sitter::{Node, Tree};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum SwiftVis {
+pub enum SwiftVis {
     Public,
     Package,
     Internal,
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct SwiftImport {
-    pub(crate) module: String,
-    pub(crate) testable: bool,
-    pub(crate) exported: bool,
+pub struct SwiftImport {
+    pub module: String,
+    pub testable: bool,
+    pub exported: bool,
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct SwiftDecl {
-    pub(crate) name: String,
-    pub(crate) line: usize,
-    pub(crate) vis: SwiftVis,
-    pub(crate) is_entrypoint: bool,
+pub struct SwiftDecl {
+    pub name: String,
+    pub line: usize,
+    pub vis: SwiftVis,
+    pub is_entrypoint: bool,
     /// Parameters of a function, so a call can select among same-named overloads.
-    pub(crate) params: Option<Vec<SwiftParam>>,
+    pub params: Option<Vec<SwiftParam>>,
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct SwiftTypeAlias {
-    pub(crate) name: String,
-    pub(crate) line: usize,
-    pub(crate) target: String,
+pub struct SwiftTypeAlias {
+    pub name: String,
+    pub line: usize,
+    pub target: String,
 }
 
 #[derive(Clone, Debug, Default)]
-pub(crate) struct SwiftExportFacts {
-    pub(crate) imports: Vec<SwiftImport>,
-    pub(crate) decls: Vec<SwiftDecl>,
-    pub(crate) typealiases: Vec<SwiftTypeAlias>,
-    pub(crate) qualified_refs: BTreeSet<(String, String)>,
-    pub(crate) bare_refs: BTreeSet<String>,
-    pub(crate) calls: BTreeSet<SwiftCall>,
-    pub(crate) unanalyzable: Vec<(usize, String)>,
+pub struct SwiftExportFacts {
+    pub imports: Vec<SwiftImport>,
+    pub decls: Vec<SwiftDecl>,
+    pub typealiases: Vec<SwiftTypeAlias>,
+    pub qualified_refs: BTreeSet<(String, String)>,
+    pub bare_refs: BTreeSet<String>,
+    pub calls: BTreeSet<SwiftCall>,
+    pub unanalyzable: Vec<(usize, String)>,
     /// Member identifiers of qualified references: tied to their module, never bare names.
-    pub(crate) qualified_members: HashSet<usize>,
+    pub qualified_members: HashSet<usize>,
 }
 
-pub(crate) fn extract_export_facts(
-    tree: &Tree,
-    source: &str,
-    is_main_file: bool,
-) -> SwiftExportFacts {
+pub fn extract_export_facts(tree: &Tree, source: &str, is_main_file: bool) -> SwiftExportFacts {
     let mut out = SwiftExportFacts::default();
     if no_mistakes_rule_kernel::syntax::has_syntax_error(tree.root_node()) {
         out.unanalyzable.push((

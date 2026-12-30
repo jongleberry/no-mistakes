@@ -1,5 +1,5 @@
 use crate::codebase::analysis_session::AnalysisSession;
-pub(crate) use crate::codebase::ts_source::facts::react_analysis::component::FileAnalysis;
+pub use crate::codebase::ts_source::facts::react_analysis::component::FileAnalysis;
 use crate::codebase::ts_source::{facts::TsFactContext, SourceStore};
 use crate::fetch::imports::runtime_import_specifiers;
 use crate::imports::{collect_identifier_references, relative_string};
@@ -18,10 +18,6 @@ macro_rules! allow_empty_component_return {
     () => {
         true
     };
-}
-#[cfg(not(test))]
-macro_rules! record_react_detail_pass {
-    () => {};
 }
 #[cfg(test)]
 #[macro_use]
@@ -64,7 +60,9 @@ pub(crate) fn analyze_program(
     if component_defs.is_empty() && allow_empty_component_return!() {
         return Arc::new(Vec::new());
     }
-    record_react_detail_pass!();
+    if let Some(observer) = crate::diagnostics::current() {
+        observer.increment("react.detail_passes", 1);
+    }
     let rel_path = relative_string(root, abs_path);
 
     let components = {

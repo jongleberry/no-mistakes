@@ -2,7 +2,7 @@
 use super::NativeLang;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum SiteKind {
+pub enum SiteKind {
     HeldPoolQuery,
     External {
         modules: Vec<String>,
@@ -24,7 +24,7 @@ pub(crate) enum SiteKind {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct Site {
+pub struct Site {
     pub lang: NativeLang,
     pub line: usize,
     pub callee: String,

@@ -9,7 +9,6 @@ use crate::{
     postgres_status_with_lifecycle_timestamps, postgres_table_shape, simple_schema_rule,
 };
 use anyhow::Result;
-use no_mistakes_core::codebase::rules::postgres_hooks;
 use no_mistakes_core::config::v2::{schema::RuleDef, NoMistakesConfig};
 use no_mistakes_rule_kernel::validate_options::{RuleValidator, ValidationContext};
 use std::collections::BTreeSet;
@@ -142,6 +141,7 @@ pub(crate) fn validate(
     let validator = SCHEMA_VALIDATORS
         .iter()
         .chain(crate::validate_embedded::EMBEDDED_VALIDATORS.iter())
+        .chain(crate::validate_graph::GRAPH_VALIDATORS.iter())
         .find_map(|(id, validate)| (*id == rule.rule).then_some(*validate));
     if let Some(validate) = validator {
         return Some((|| {
@@ -162,10 +162,10 @@ pub(crate) fn validate(
             }
             no_mistakes_core::codebase::postgres::validate_embedded_sql_rule_options(rule)?;
             if rule.options.get("reportUnmatchedExecutorNames").is_some() {
-                rule.try_rule_options::<no_mistakes_core::codebase::rules::postgres_unmatched_executors::Options>()?;
+                rule.try_rule_options::<crate::postgres_unmatched_executors::Options>()?;
             }
             Ok(BTreeSet::new())
         })());
     }
-    postgres_hooks::validate(rule, context)
+    None
 }

@@ -9,7 +9,8 @@ use std::path::{Path, PathBuf};
 mod prepared;
 #[doc(hidden)]
 pub mod prepared_manifest_inputs;
-pub(crate) use prepared::with_standalone as with_standalone_resolver;
+#[doc(hidden)]
+pub use prepared::with_standalone as with_standalone_resolver;
 pub(crate) use prepared::with_visible_snapshot;
 #[doc(hidden)]
 pub use prepared::PreparedConfigResolver;

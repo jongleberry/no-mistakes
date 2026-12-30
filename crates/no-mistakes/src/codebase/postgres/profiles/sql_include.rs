@@ -184,4 +184,4 @@ pub(in crate::codebase::postgres) fn has_query_input(
 }
 
 mod source;
-pub(crate) use source::source_matcher;
+pub use source::source_matcher;

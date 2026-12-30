@@ -322,6 +322,53 @@ fn sql_scope_check_json_emits_postgres_no_offset_finding() {
 }
 
 #[test]
+fn sql_record_list_check_json_emits_postgres_required_predicates_finding() {
+    let saved = crate::test_support::materialize_saved_fixture(&fixture(
+        "test-cases/check-facts/sql-record-list/fixture",
+    ));
+    let root = normalize_path(saved.path());
+    let report: Value = serde_json::from_str(
+        &crate::test_support::check_json(
+            serde_json::json!({ "root": root, "config": ".no-mistakes.yml" }),
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    let findings: Vec<&Value> = report["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|finding| finding["rule"] == "postgres-required-predicates")
+        .collect();
+    assert_eq!(findings.len(), 1, "{report}");
+    assert_eq!(findings[0]["file"], "src/lookup.mts", "{report}");
+}
+
+#[test]
+fn helper_tracing_reachability_check_json_emits_postgres_require_query_annotation_finding() {
+    let saved = crate::test_support::materialize_saved_fixture(
+        &rule_fixture_root("postgres-require-query-annotation").join("helper-tracing-reachability"),
+    );
+    let root = normalize_path(saved.path());
+    let report: Value = serde_json::from_str(
+        &crate::test_support::check_json(
+            serde_json::json!({ "root": root, "config": ".no-mistakes.yml" }),
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    let findings: Vec<&Value> = report["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|finding| finding["rule"] == "postgres-require-query-annotation")
+        .collect();
+    assert_eq!(findings.len(), 1, "{report}");
+    assert_eq!(findings[0]["file"], "src/helper.mts", "{report}");
+    assert_eq!(findings[0]["line"], 3, "{report}");
+}
+
+#[test]
 fn optional_fact_adapter_prepares_postgres_diagnostics_once() {
     let saved = rule_fixture_root("postgres-require-query-annotation").join("undeclared-executors");
     let fixture = crate::test_support::materialize_saved_fixture(&saved);

@@ -83,7 +83,7 @@ impl<'a> PreparedConfigResolver<'a> {
         })
     }
 
-    pub(crate) fn imports(&self) -> Option<WorkspaceFallbackResolver<'_>> {
+    pub fn imports(&self) -> Option<WorkspaceFallbackResolver<'_>> {
         Some(WorkspaceFallbackResolver::new(
             &self.resolver,
             self.workspace.as_deref()?,
@@ -178,7 +178,7 @@ pub(crate) fn with_visible_snapshot<T>(
 }
 
 /// Compatibility entrypoints own missing preparation; engines only borrow it.
-pub(crate) fn with_standalone<T>(
+pub fn with_standalone<T>(
     root: &Path,
     config: &NoMistakesConfig,
     files: &[PathBuf],

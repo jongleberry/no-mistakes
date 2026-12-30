@@ -3,7 +3,7 @@ use crate::codebase::rules;
 
 pub(super) const VALIDATORS: &[RuleValidator] = &[
     (rules::cross_module::COMPONENT_SPREADS, |rule, _| {
-        rules::cross_module::selector_options(rule).map(drop)
+        rules::cross_module::validate_component_spreads(rule)
     }),
     (rules::DEPENDABOT_COOLDOWN_POLICY, |rule, _| {
         rules::dependabot_cooldown_policy::compile_options(&rule.strict_rule_options()?).map(drop)
@@ -34,8 +34,6 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
             .map(drop)
     }),
     (rules::UNCONSTRUCTED_ERROR_CLASS, |rule, _| {
-        rule.strict_rule_options::<rules::unconstructed_error_class::config::Options>()?
-            .test_file_matcher()
-            .map(drop)
+        rules::unconstructed_error_class::validate_rule(rule)
     }),
 ];

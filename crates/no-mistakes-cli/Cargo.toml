@@ -21,13 +21,17 @@ default = ["mermaid-validation", "cli-jemalloc"]
 cli-jemalloc = ["no-mistakes-invocation/cli-jemalloc"]
 mermaid-validation = ["no-mistakes-core/mermaid-validation", "no-mistakes-rules-quality/mermaid-validation", "dep:merman-analysis"]
 test-support = ["no-mistakes-core/test-support"]
-test-instrumentation = ["no-mistakes-core/test-instrumentation"]
+test-instrumentation = [
+  "no-mistakes-core/test-instrumentation",
+  "no-mistakes-register-postgres/test-instrumentation",
+]
 
 [dependencies]
 no-mistakes-rules-quality.workspace = true
 no-mistakes-rules-testing.workspace = true
 no-mistakes-rules-web.workspace = true
 no-mistakes-register-postgres.workspace = true
+no-mistakes-rules-graph-policy.workspace = true
 no-mistakes-register-ops.workspace = true
 # Merman 0.8 requires explicit diagram selection; validation supports every family.
 merman-analysis = { version = "=0.13.1", optional = true, features = ["all-diagrams"] }

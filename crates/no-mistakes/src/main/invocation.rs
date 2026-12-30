@@ -13,7 +13,7 @@ pub fn wants_json(matches: &clap::ArgMatches) -> bool {
         .ok()
         .flatten()
         .and_then(|mut values| values.next())
-        .is_some_and(|format| format == "json");
+        .is_some_and(|format| format == "json" || format == "compact-json");
     json || format
         || matches
             .subcommand()

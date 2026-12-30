@@ -253,10 +253,6 @@ rules:
     .unwrap();
     assert!(strings(&locked, 0, "sqlInclude").is_empty());
     assert_eq!(locked.rules[0].options["sqlIncludeLocked"], true);
-    let opts: crate::codebase::rules::postgres_identifier_length::Options =
-        locked.rules[0].try_rule_options().unwrap();
-    assert!(opts.sql_include.is_empty());
-    assert!(opts.sql_include_locked);
 }
 
 #[test]
@@ -318,22 +314,25 @@ rules:
 "#,
     )
     .unwrap();
-    let column: crate::codebase::rules::postgres_column_naming::Options =
-        naming.rules[0].try_rule_options().unwrap();
-    assert_eq!(column.schema_catalog_path, "backend/catalog.json");
+    assert_eq!(
+        naming.rules[0].options["schemaCatalogPath"].as_str(),
+        Some("backend/catalog.json")
+    );
     assert!(naming.rules[0].options.get("importSpecifier").is_none());
     assert!(naming.rules[0].options.get("sqlIncludeLocked").is_none());
-    let keys: crate::codebase::rules::postgres_key_column_types::Options =
-        naming.rules[1].try_rule_options().unwrap();
-    assert_eq!(keys.schema_catalog_path, "backend/catalog.json");
+    assert_eq!(
+        naming.rules[1].options["schemaCatalogPath"].as_str(),
+        Some("backend/catalog.json")
+    );
     assert!(naming.rules[1]
         .options
         .get("executorFactoryNames")
         .is_none());
     assert!(naming.rules[1].options.get("sqlIncludeLocked").is_none());
-    let storage: crate::codebase::rules::postgres_relational_storage::Options =
-        naming.rules[2].try_rule_options().unwrap();
-    assert_eq!(storage.schema_catalog_path, "backend/catalog.json");
+    assert_eq!(
+        naming.rules[2].options["schemaCatalogPath"].as_str(),
+        Some("backend/catalog.json")
+    );
     assert!(naming.rules[2].options.get("importSpecifier").is_none());
     assert!(naming.rules[2].options.get("sqlIncludeLocked").is_none());
 }

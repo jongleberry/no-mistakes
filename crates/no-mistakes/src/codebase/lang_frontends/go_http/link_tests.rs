@@ -1,0 +1,47 @@
+use crate::server_routes::analyze_project;
+use std::path::PathBuf;
+
+fn assert_go_mount_fixture(name: &str) {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/server-routes/mount-prefixes")
+        .join(name);
+    let report = analyze_project(&root, None, &[]).unwrap();
+    let mut rows: Vec<_> = report
+        .routes
+        .iter()
+        .map(|r| (r.file.as_str(), r.method.as_str(), r.route.as_str()))
+        .collect();
+    rows.sort_unstable();
+    for expected in [
+        ("routes.go", "GET", "/v1/shop/bins"),
+        ("routes.go", "GET", "/v1/dual"),
+        ("routes.go", "GET", "/v2/dual"),
+        ("routes.go", "GET", "/computed"),
+        ("routes.go", "GET", "/alone"),
+        ("other/routes.go", "GET", "/other-bins"),
+    ] {
+        assert!(rows.contains(&expected), "{rows:?}");
+    }
+    assert!(
+        !rows.contains(&("routes.go", "GET", "/shop/bins")),
+        "{rows:?}"
+    );
+    assert!(
+        report
+            .diagnostics
+            .iter()
+            .any(|d| d.file == "app.go" && d.message.contains("AttachComputed")),
+        "{:?}",
+        report.diagnostics
+    );
+}
+
+#[test]
+fn echo_mount_prefixes_project_proven_mounts_and_warn_on_computed() {
+    assert_go_mount_fixture("echo");
+}
+
+#[test]
+fn gin_mount_prefixes_project_proven_mounts_and_warn_on_computed() {
+    assert_go_mount_fixture("gin");
+}

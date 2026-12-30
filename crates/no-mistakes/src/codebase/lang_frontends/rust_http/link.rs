@@ -182,3 +182,7 @@ fn collect_use_aliases(
 }
 
 include!("link_resolve.rs");
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "link_tests.rs"]
+mod tests;

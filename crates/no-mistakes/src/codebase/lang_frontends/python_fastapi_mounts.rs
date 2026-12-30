@@ -34,3 +34,7 @@ struct FastApiFileMounts {
 }
 
 include!("python_fastapi_link.rs");
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+#[path = "python_fastapi_mounts_tests.rs"]
+mod fastapi_mounts_tests;

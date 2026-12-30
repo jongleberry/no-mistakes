@@ -143,3 +143,7 @@ pub(super) fn record_call(
 }
 
 include!("link_resolve.rs");
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+#[path = "link_tests.rs"]
+mod tests;

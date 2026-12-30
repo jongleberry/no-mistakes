@@ -1,0 +1,45 @@
+use crate::server_routes::analyze_project;
+use std::path::PathBuf;
+
+#[test]
+fn fastapi_mount_prefixes_project_proven_mounts_and_warn_on_computed() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/server-routes/mount-prefixes/fastapi");
+    let report = analyze_project(&root, None, &[]).unwrap();
+    let mut rows: Vec<_> = report
+        .routes
+        .iter()
+        .map(|r| (r.file.as_str(), r.method.as_str(), r.route.as_str()))
+        .collect();
+    rows.sort_unstable();
+    for expected in [
+        ("api.py", "GET", "/v1/shop/bins"),
+        ("api.py", "GET", "/v1/dual/items"),
+        ("api.py", "GET", "/v2/dual/items"),
+        ("api.py", "GET", "/outer/sub/nested/leaf"),
+        ("api.py", "GET", "/computed"),
+        ("api.py", "GET", "/alone"),
+        ("other.py", "GET", "/bins"),
+    ] {
+        assert!(rows.contains(&expected), "{rows:?}");
+    }
+    assert!(!rows.contains(&("api.py", "GET", "/bins")), "{rows:?}");
+    assert!(
+        report
+            .diagnostics
+            .iter()
+            .any(|d| d.file == "api.py" && d.message.contains("include_router prefix")),
+        "{:?}",
+        report.diagnostics
+    );
+    for from in ["client.py", "api.py"] {
+        assert!(
+            report
+                .edges
+                .iter()
+                .any(|e| e.from == from && e.to == "/v1/shop/bins"),
+            "{:?}",
+            report.edges
+        );
+    }
+}

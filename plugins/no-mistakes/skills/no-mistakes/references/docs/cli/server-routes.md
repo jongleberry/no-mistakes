@@ -12,7 +12,7 @@ scopes, Axum nesting and Rocket `mount` calls contribute one row per known
 mounted path. A Go helper can take multiple routers. Each route uses its
 receiver's argument, including groups derived from that parameter and
 forwarded to another helper in the same file, package or an explicitly
-imported package. For an unaliased Go import, the package declaration
+imported package. For a Go import without an alias, the package declaration
 can supply the local name even when the import path ends in `/v2`.
 
 Rocket mounts and Actix services resolve handlers in the Cargo target

@@ -180,3 +180,9 @@ fn inventory_aliases_sort_links_once_and_keep_file_order() {
     );
     assert_eq!(super::probe::DIRECTORY_SORTS.get(), 1);
 }
+
+impl LinkedInputs {
+    pub(crate) fn directory_sort_count() -> usize {
+        super::probe::DIRECTORY_SORTS.get()
+    }
+}

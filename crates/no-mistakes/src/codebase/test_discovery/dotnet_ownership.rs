@@ -21,7 +21,8 @@ pub fn dotnet_failure_could_own(
 
 /// [`dotnet_failure_could_own`] over the facts of a live plan. Without them, as
 /// for a saved plan, they are collected here.
-pub(crate) fn could_own_with_facts(
+#[doc(hidden)]
+pub fn could_own_with_facts(
     root: &Path,
     config_path: Option<&Path>,
     test: &str,

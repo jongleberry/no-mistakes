@@ -9,11 +9,13 @@ use std::{
 };
 mod policy;
 mod scan;
+pub(crate) use no_mistakes_core::codebase::rules::postgres_lock_written_rows_only::{
+    requires_schema_catalog, uses_migration_evidence,
+};
 pub use no_mistakes_postgres_rules::lock_written_rows_only::RULE_ID;
 pub(crate) use no_mistakes_postgres_rules::lock_written_rows_only::{
     ANNOTATION_CLAIMS_LOCK, CHECKS, REDUNDANT_PRELOCK, SHARE_LOCK_THEN_WRITE, TRIGGER_LOCK,
 };
-pub(crate) use policy::{requires_schema_catalog, uses_migration_evidence};
 use policy::{Allow, Mode, WriteSet};
 impl CompiledOptions {
     fn mode(&self, check: &str) -> Mode {

@@ -64,15 +64,17 @@ fn build_dead_rows(view: &view::View, names: &[String]) -> Result<DeadExportRows
     wanted.sort();
     wanted.dedup();
     let mut unread = UnreadUses::new(view);
-    let contracts = match &view.facts {
+    let go_facts = match &view.facts {
         view::Facts::Lang(facts, project, _) if view.frontend() == super::kind::Frontend::Go => {
-            crate::codebase::lang_frontends::go_interfaces::contracts(
-                project(facts),
-                &view.abs_file,
-            )
+            Some(project(facts))
         }
-        _ => Default::default(),
+        _ => None,
     };
+    let contracts = go_facts
+        .map(|facts| {
+            crate::codebase::lang_frontends::go_interfaces::contracts(facts, &view.abs_file)
+        })
+        .unwrap_or_default();
     let mut extensions = match &view.facts {
         view::Facts::Dotnet(facts) => crate::codebase::dotnet::csharp_invocations::extension_usage(
             facts,
@@ -92,6 +94,10 @@ fn build_dead_rows(view: &view::View, names: &[String]) -> Result<DeadExportRows
                     (proven || (users.is_empty() && usage.possible)).then_some("csharp-extension"),
                     usage.possible,
                 )
+            } else if go_facts.is_some_and(|facts| {
+                crate::codebase::lang_frontends::go_test_function(facts, &view.abs_file, &name)
+            }) {
+                (Some("go-test"), false)
             } else if contracts.retained.contains(name.as_str()) {
                 (Some("go-interface"), false)
             } else if contracts.possible.contains(name.as_str()) && users.is_empty() {

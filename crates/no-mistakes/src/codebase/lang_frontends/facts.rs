@@ -19,6 +19,7 @@ pub(crate) struct PhpClass {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct SubjectSymbols {
     pub go_import_aliases: BTreeMap<String, BTreeSet<Option<String>>>, // None uses the package name.
+    pub go_tests: BTreeSet<String>,
     pub go_methods: BTreeSet<String>,
     pub go_fields: BTreeSet<String>,
     pub go_possible_keys: BTreeSet<String>, // Possible fields stay out of test correspondence.
@@ -58,6 +59,8 @@ pub(crate) struct LangFactMap {
     pub resolved_references: BTreeMap<PathBuf, BTreeMap<String, BTreeSet<PathBuf>>>,
     pub reference_lines: BTreeMap<PathBuf, BTreeMap<PathBuf, BTreeMap<String, u32>>>,
     pub python_clients: BTreeMap<PathBuf, Vec<String>>,
+    pub unresolved_modules: BTreeMap<PathBuf, Vec<String>>,
+    pub unresolved_loads: BTreeMap<PathBuf, Vec<PathBuf>>,
     pub template_users: BTreeMap<PathBuf, Vec<PathBuf>>,
     pub implicit_initializers: BTreeMap<PathBuf, BTreeSet<PathBuf>>,
     pub pytest: BTreeMap<PathBuf, BTreeSet<PathBuf>>, // Test, helper or `conftest.py` to the files of its fixtures.
@@ -69,6 +72,7 @@ pub(crate) struct LangFactMap {
     /// Vendored Go imports keyed by import path, then by the folder containing `vendor/`.
     pub vendored_modules: BTreeMap<String, BTreeMap<PathBuf, String>>,
     pub files_by_package: HashMap<String, BTreeSet<PathBuf>>,
+    pub import_roots: BTreeMap<String, BTreeSet<PathBuf>>,
     pub package_roots: BTreeMap<String, PathBuf>,
     pub package_path_deps: BTreeSet<(String, String)>,
     /// Files handed to the per-file extractor, including reads that yielded no facts.

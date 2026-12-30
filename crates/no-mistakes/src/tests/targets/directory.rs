@@ -1,11 +1,12 @@
-use super::TestExecutionTarget;
+use no_mistakes::codebase::test_discovery::TestExecutionTarget;
 use no_mistakes_invocation::RepoPath;
 use std::collections::BTreeMap;
 use std::path::Path;
 
 /// Keep discovery, ownership and impact reasons repository-relative. Only
 /// execution argv and grouped file selectors belong to the runner's directory.
-pub(crate) fn apply_directory(
+#[doc(hidden)]
+pub fn apply_directory(
     root: &Path,
     targets: &mut [TestExecutionTarget],
     directories: &BTreeMap<String, String>,

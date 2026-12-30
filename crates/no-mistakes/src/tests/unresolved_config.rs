@@ -159,7 +159,7 @@ impl PreparedTestPlanRequest {
     }
 }
 
-pub(crate) fn package_warnings(
+pub fn package_warnings(
     root: &std::path::Path,
     config: &crate::config::v2::NoMistakesConfig,
     sources: &crate::codebase::ts_source::SourceStore,
@@ -171,20 +171,18 @@ pub(crate) fn package_warnings(
     for file in files {
         let path = crate::config::resolve(root, std::path::Path::new(file));
         let mut cargo = None;
-        if file.ends_with(".rs") {
-            if let Some(request) = prepared {
-                if !config.tests.rust.packages.is_empty() {
-                    cargo = Some(request.graph()?.rust_test_facts());
-                } else if discovers_cargo
-                    && (request.prepared_test_projects.cargo_covers(&path)
-                        || request
-                            .graph()?
-                            .rust_test_facts()
-                            .owners_of(&path)
-                            .is_some())
-                {
-                    continue;
-                }
+        if let (true, Some(request)) = (file.ends_with(".rs"), prepared) {
+            if !config.tests.rust.packages.is_empty() {
+                cargo = Some(request.graph()?.rust_test_facts());
+            } else if discovers_cargo
+                && (request.prepared_test_projects.cargo_covers(&path)
+                    || request
+                        .graph()?
+                        .rust_test_facts()
+                        .owners_of(&path)
+                        .is_some())
+            {
+                continue;
             }
         }
         if let Some(message) = crate::codebase::lang_frontends::package_scope::gap(

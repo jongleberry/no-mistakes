@@ -143,6 +143,16 @@ Each finding lists the tests and their source locations. Advisory baselines
 track the normalized group, so moving a test within its file does not create
 a new baseline site.
 
+When `test-no-duplicate-bodies` reports the same
+set of whole tests as [`duplication`](duplication.md), the duplicate-test finding normally
+replaces the clone finding. An advisory duplicate-test finding can replace
+only an advisory clone finding, and only when `baselineRatchet` is absent.
+
+`duplication` keeps partial clones,
+larger clones (including shared setup), multi-test clones, and clones where
+`test-no-duplicate-bodies` is disabled, suppressed for a file or test, or does
+not report the group.
+
 ## Counterexample
 
 ```ts

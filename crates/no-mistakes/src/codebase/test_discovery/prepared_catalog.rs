@@ -98,8 +98,24 @@ impl PreparedTestProjects {
             .map(Vec::as_slice)
     }
 
-    pub(crate) fn match_changed_dotnet_copies(&mut self, changed: &[PathBuf]) {
+    pub(crate) fn match_changed_dotnet_copies(
+        &mut self,
+        changed: &[PathBuf],
+        config: &NoMistakesConfig,
+        sources: &crate::codebase::ts_source::SourceStore,
+        dotnet_plan: bool,
+    ) {
         if let Some(facts) = &mut self.dotnet_facts {
+            if dotnet_plan
+                && config.tests.dotnet.projects.is_empty()
+                && config.tests.dotnet.solutions.is_empty()
+            {
+                facts.discover_copy_owners(&self.discovery_files, changed, sources, |file| {
+                    let rel = crate::codebase::ts_source::relative_slash_path(&self.root, file);
+                    fallback_runner_match(TestRunner::Dotnet, &rel)
+                });
+                return;
+            }
             for project in facts.projects.values_mut() {
                 project.match_changed_copies(changed);
             }

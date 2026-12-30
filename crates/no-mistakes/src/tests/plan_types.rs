@@ -1,3 +1,5 @@
+mod saved;
+
 use super::{PlanIncompleteness, PlanInventory};
 use no_mistakes::codebase::test_discovery::TestExecutionTarget;
 use serde::{Deserialize, Serialize};

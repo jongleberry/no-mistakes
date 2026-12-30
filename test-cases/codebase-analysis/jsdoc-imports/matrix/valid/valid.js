@@ -134,6 +134,18 @@ export const wholeNsRef = null;
 /** @type {wholeNs[string]} */
 export const wholeNsIndexRef = null;
 
+/** @type {Array.<ns["NamespaceIndexed"]>} */
+export const nsClosureIndexedRef = null;
+
+/** @type {Array.<wholeNs>} */
+export const wholeNsClosureRef = null;
+
+/** @type {Array.<wholeNs[string]>} */
+export const wholeNsClosureIndexRef = null;
+
+/** @type {typeof wholeNs} */
+export const wholeNsTypeofRef = null;
+
 /** @type {`plain-template`} */
 export const plainTemplate = "plain-template";
 

@@ -443,6 +443,11 @@ fn jsdoc_matrix_valid_and_gaps() {
             "Unsupported JSDoc type import on line 1: Array<import(path).Entry>".to_string(),
         ),
         (
+            "unbraced_template_literal.js".to_string(),
+            "jsdoc-import".to_string(),
+            "Unsupported JSDoc type import on line 1: `prefix-${import(\"./targets.js\").TemplateGap}`".to_string(),
+        ),
+        (
             "unclosed.js".to_string(),
             "jsdoc-import".to_string(),
             "Unsupported JSDoc type import on line 1: {import(\"./targets.js\").Entry".to_string(),

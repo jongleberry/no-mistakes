@@ -72,15 +72,7 @@ impl<'a> Visit<'a> for BindingRefVisitor<'_> {
                 {
                     if let TSType::TSLiteralType(lit) = &idx.index_type {
                         if let TSLiteral::StringLiteral(s) = &lit.literal {
-                            let member = no_mistakes_ts_facts::ast::js_literal(s).into_owned();
-                            for (bi, b) in self.bindings.iter().enumerate() {
-                                if b.local == name {
-                                    self.usages[bi].seen = true;
-                                    if b.is_namespace {
-                                        self.usages[bi].members.insert(member.clone());
-                                    }
-                                }
-                            }
+                            self.record_qualified(name, &no_mistakes_ts_facts::ast::js_literal(s));
                             return;
                         }
                     }

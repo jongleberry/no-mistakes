@@ -8,7 +8,18 @@ use tree_sitter::Node;
 pub(super) fn retain_visible(facts: &mut LangFactMap) {
     let paths: std::collections::BTreeSet<_> = facts.files.keys().cloned().collect();
     for file in facts.files.values_mut() {
-        file.resolved_imports.retain(|path| paths.contains(path));
+        // Preserve literal probes for the plan's directory-link projection.
+        file.resolved_imports.retain(|path| {
+            if paths.contains(path) {
+                return true;
+            }
+            facts
+                .unresolved_loads
+                .entry(file.path.clone())
+                .or_default()
+                .push(path.clone());
+            false
+        });
     }
 }
 

@@ -1,4 +1,16 @@
 impl LinkedInputs {
+    // Both Terraform module calls and output references use the projected
+    // directory as the key into the configured module inventory.
+    fn project_module_sources(&self, facts: &mut TerraformFactMap) {
+        let blocks = facts.files.values_mut().flat_map(|file| &mut file.blocks);
+        let dirs = blocks.filter_map(|block| block.module_source_dir.as_mut());
+        for path in dirs.chain(facts.module_sources.values_mut()) {
+            if let Some(target) = self.project(path) {
+                *path = target;
+            }
+        }
+    }
+
     // Keep the original call site and key for diagnostics. Only the lookup
     // changes, and expansion still runs against the safe candidate list.
     fn resource(&self, key: &ResourceResolutionKey) -> Option<ResourceResolutionKey> {

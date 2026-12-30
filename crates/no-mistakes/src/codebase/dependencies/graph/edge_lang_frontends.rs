@@ -6,7 +6,7 @@ include!("php_edges.rs");
 mod linked_imports;
 include!("lock_imports.rs");
 struct FrontendEdgeFlags<'a> {
-    links: Option<&'a LinkedInputs>,
+    links: Option<&'a GraphFiles>,
     resources: &'a [PathBuf],
     symbols: bool,
     correspondence: bool,

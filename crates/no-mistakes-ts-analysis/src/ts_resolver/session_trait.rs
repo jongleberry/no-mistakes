@@ -8,6 +8,11 @@ pub trait ResolverSession: Send + Sync {
 
     fn resolver_cache_for_scope(&self, scope: ResolverCacheScopeKey) -> Arc<ResolverResultCache>;
 
+    /// Reuse the canonical spelling already observed during visibility preparation.
+    fn importer_alias(&self, normalized: &Path) -> Option<Arc<Path>> {
+        canonical_alias(normalized, normalized)
+    }
+
     fn normalized_visible(&self, visible: &dyn VisiblePathLookup) -> Arc<dyn VisiblePathLookup>;
 
     fn resolver_observer(&self) -> Option<Arc<dyn crate::hooks::MetricsObserver>>;
@@ -30,6 +35,10 @@ impl<S: ResolverSession + ?Sized> ResolverSession for Arc<S> {
 
     fn resolver_cache_for_scope(&self, scope: ResolverCacheScopeKey) -> Arc<ResolverResultCache> {
         self.as_ref().resolver_cache_for_scope(scope)
+    }
+
+    fn importer_alias(&self, normalized: &Path) -> Option<Arc<Path>> {
+        self.as_ref().importer_alias(normalized)
     }
 
     fn normalized_visible(&self, visible: &dyn VisiblePathLookup) -> Arc<dyn VisiblePathLookup> {
@@ -60,6 +69,10 @@ impl<S: ResolverSession + ?Sized> ResolverSession for &S {
 
     fn resolver_cache_for_scope(&self, scope: ResolverCacheScopeKey) -> Arc<ResolverResultCache> {
         (*self).resolver_cache_for_scope(scope)
+    }
+
+    fn importer_alias(&self, normalized: &Path) -> Option<Arc<Path>> {
+        (*self).importer_alias(normalized)
     }
 
     fn normalized_visible(&self, visible: &dyn VisiblePathLookup) -> Arc<dyn VisiblePathLookup> {

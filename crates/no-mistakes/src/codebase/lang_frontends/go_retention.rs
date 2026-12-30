@@ -1,10 +1,10 @@
 //! Index the standard sort contract and local interface implementations.
 //! Reuse the same normalized signatures as the Go interface graph.
 use super::super::facts::LangFactMap;
-use super::retention_embed::{build_closures, build_sort_sets};
+use super::retention_embed::build_pkg_index;
 use super::retention_resolve::{resolve_sort_calls, SortOutcome, TargetSortSets};
 use super::retention_sort::{is_exported, is_test_go, sort_member};
-use super::{EmbedTarget, Method, Types};
+use super::{Method, Types};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -29,21 +29,25 @@ pub(crate) struct Contracts<'a> {
 
 struct MethodCtx<'a> {
     direct_sets: &'a BTreeMap<&'a str, BTreeSet<&'a Method>>,
+    sort_direct_sets: &'a BTreeMap<&'a str, BTreeSet<&'a Method>>,
     generic_owners: &'a BTreeSet<&'a str>,
     closures: &'a BTreeMap<&'a str, Closure<'a>>,
+    sort_closures: &'a BTreeMap<&'a str, Closure<'a>>,
     opaque: &'a BTreeSet<&'a str>,
     required: &'a BTreeSet<&'a str>,
     interfaces: &'a [&'a [Method]],
     effective_sortable: &'a BTreeSet<&'a str>,
+    same_pkg_effective_sortable: &'a BTreeSet<&'a str>,
     sort: &'a SortOutcome<'a>,
 }
 
 impl MethodCtx<'_> {
     fn sort_possible(&self, owner: &str) -> bool {
         self.sort.possible.contains(owner)
+            || (self.same_pkg_effective_sortable.contains(owner) && self.sort.unresolved_same_pkg)
             || (self.effective_sortable.contains(owner)
-                && (self.sort.unresolved_same_pkg
-                    || (self.sort.unresolved_cross_pkg && is_exported(owner))))
+                && self.sort.unresolved_cross_pkg
+                && is_exported(owner))
             || (self.sort.unresolved_cross_pkg && self.sort.embedded_cross_pkg.contains(owner))
     }
 
@@ -86,9 +90,9 @@ impl MethodCtx<'_> {
             if self.sort.retained.contains(owner) {
                 out.retained.insert(name);
             } else if self.sort_possible(owner)
-                || self.closures.iter().any(|(&w, info)| {
+                || self.sort_closures.iter().any(|(&w, info)| {
                     info.ancestors.contains(owner)
-                        && !shadows(self.direct_sets, w, name)
+                        && !shadows(self.sort_direct_sets, w, name)
                         && (self.sort.retained.contains(w) || self.sort_possible(w))
                 })
             {
@@ -106,26 +110,31 @@ pub(crate) fn contracts<'a>(facts: &'a LangFactMap, path: &Path) -> Contracts<'a
     if target.methods.is_empty() && target.opaque_methods.is_empty() {
         return result;
     }
-    let package: Vec<&Types> = facts
-        .files
-        .iter()
-        .filter(|(p, _)| p.parent() == path.parent() && !is_test_go(p))
-        .filter_map(|(_, f)| f.go_types.as_deref())
-        .filter(|t| t.package == target.package)
-        .collect();
-    let mut direct_sets = BTreeMap::<&str, BTreeSet<&Method>>::new();
-    let (mut generic_owners, mut concrete_types) = (BTreeSet::new(), BTreeSet::new());
-    let mut embeds = BTreeMap::<&str, Vec<&EmbedTarget>>::new();
-    for t in &package {
-        concrete_types.extend(t.concrete.iter().map(String::as_str));
-        generic_owners.extend(t.generic_owners.iter().map(String::as_str));
-        for (owner, sig) in &t.methods {
-            direct_sets.entry(owner.as_str()).or_default().insert(sig);
+    let (mut package, mut same_pkg_tests): (Vec<&Types>, Vec<&Types>) = (Vec::new(), Vec::new());
+    for (p, f) in &facts.files {
+        if p.parent() != path.parent() {
+            continue;
         }
-        for (owner, embedded) in &t.embeds {
-            embeds.entry(owner.as_str()).or_default().push(embedded);
+        let Some(t) = f
+            .go_types
+            .as_deref()
+            .filter(|t| t.package == target.package)
+        else {
+            continue;
+        };
+        if is_test_go(p) {
+            same_pkg_tests.push(t);
+        } else {
+            package.push(t);
         }
     }
+    let prod = build_pkg_index(&package);
+    let with_tests = (!same_pkg_tests.is_empty()).then(|| {
+        let mut all = package.clone();
+        all.extend(same_pkg_tests);
+        build_pkg_index(&all)
+    });
+    let test_index = with_tests.as_ref().unwrap_or(&prod);
     let opaque: BTreeSet<&str> = package
         .iter()
         .flat_map(|t| t.opaque_requirements.iter().map(String::as_str))
@@ -135,18 +144,17 @@ pub(crate) fn contracts<'a>(facts: &'a LangFactMap, path: &Path) -> Contracts<'a
         .flat_map(|t| &t.interfaces)
         .flat_map(|(_, methods)| methods.iter().map(|m| m.name.as_str()))
         .collect();
-    let closures = build_closures(&direct_sets, &embeds, &concrete_types, &generic_owners);
-    let sort_sets = build_sort_sets(&direct_sets, &generic_owners, &closures);
-    let sort = resolve_sort_calls(
-        facts,
-        path,
-        &target.package,
-        TargetSortSets {
-            direct: &sort_sets.direct,
-            decided: &sort_sets.decided,
-            opaque: &sort_sets.opaque,
-        },
-    );
+    let prod_sets = TargetSortSets {
+        direct: &prod.sort_sets.direct,
+        decided: &prod.sort_sets.decided,
+        opaque: &prod.sort_sets.opaque,
+    };
+    let test_sets = TargetSortSets {
+        direct: &test_index.sort_sets.direct,
+        decided: &test_index.sort_sets.decided,
+        opaque: &test_index.sort_sets.opaque,
+    };
+    let sort = resolve_sort_calls(facts, path, &target.package, &prod_sets, &test_sets);
     for name in &target.opaque_methods {
         if opaque.contains(name.as_str())
             || required.contains(name.as_str())
@@ -160,13 +168,16 @@ pub(crate) fn contracts<'a>(facts: &'a LangFactMap, path: &Path) -> Contracts<'a
         .flat_map(|t| t.interfaces.iter().map(|(_, req)| req.as_slice()))
         .collect();
     let ctx = MethodCtx {
-        direct_sets: &direct_sets,
-        generic_owners: &generic_owners,
-        closures: &closures,
+        direct_sets: &prod.direct_sets,
+        sort_direct_sets: &test_index.direct_sets,
+        generic_owners: &prod.generic_owners,
+        closures: &prod.closures,
+        sort_closures: &test_index.closures,
         opaque: &opaque,
         required: &required,
         interfaces: &interfaces,
-        effective_sortable: &sort_sets.effective,
+        effective_sortable: &prod.sort_sets.effective,
+        same_pkg_effective_sortable: &test_index.sort_sets.effective,
         sort: &sort,
     };
     for (owner, sig) in &target.methods {

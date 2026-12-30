@@ -68,6 +68,7 @@ pub(super) fn parse_with_sources(
         assembly_name: assembly_name.clone(),
         root_namespace: xml_tag(source, "RootNamespace").unwrap_or(assembly_name),
         is_test: usings::is_test_project(source, &metadata.package_references),
+        item_links: metadata.item_links,
         copied_files: metadata.copied_files,
         copy_patterns: metadata.copy_patterns,
         compile_files,

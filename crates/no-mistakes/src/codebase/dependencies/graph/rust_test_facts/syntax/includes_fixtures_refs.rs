@@ -184,15 +184,17 @@ pub(in super::super) fn record_helper_call(parsed: &mut Parsed, call: &syn::Expr
 }
 
 pub(super) fn record_rerun(parsed: &mut Parsed, mac: &syn::Macro) {
-    let Ok(literal) = mac.parse_body::<syn::LitStr>() else {
+    let literal = |input: syn::parse::ParseStream<'_>| {
+        let text = input.parse::<syn::LitStr>()?;
+        input.parse::<Option<syn::Token![,]>>()?;
+        Ok(text.value())
+    };
+    let Ok(value) = mac.parse_body_with(literal) else {
         return;
     };
-    let value = literal.value();
-    if let Some(path) = value
+    let path = value
         .strip_prefix("cargo:rerun-if-changed=")
         .or_else(|| value.strip_prefix("cargo::rerun-if-changed="))
-        .filter(|path| !path.contains(['{', '}']))
-    {
-        parsed.rerun_paths.push(path.to_owned());
-    }
+        .filter(|path| !path.contains(['{', '}']));
+    parsed.rerun_paths.extend(path.map(str::to_owned));
 }

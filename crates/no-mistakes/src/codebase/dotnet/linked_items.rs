@@ -44,21 +44,62 @@ pub(super) fn project(
     else {
         return;
     };
-    for files in [&mut facts.copied_files, &mut facts.compile_files] {
-        let mut targets = Vec::new();
-        files.retain(|path| {
-            if visible.contains(path.as_path()) {
-                return true;
-            }
-            let paths = links.project_walk(path, false, |link| {
-                facts.item_links.insert(link.to_owned());
-            });
-            if paths.is_empty() {
-                return true;
-            }
-            targets.extend(paths.into_iter().filter(|p| visible.contains(p.as_path())));
-            false
+    project_links(facts, visible, links);
+}
+
+pub(super) fn project_links(
+    facts: &mut DotnetProjectFacts,
+    visible: &FxHashSet<&Path>,
+    links: &crate::codebase::dependencies::graph::LinkedInputs,
+) {
+    let mut project = |path: &Path| {
+        if visible.contains(path) {
+            return None;
+        }
+        let paths = links.project_walk(path, false, |link| {
+            facts.item_links.insert(link.to_owned());
         });
-        files.extend(targets);
+        (!paths.is_empty()).then(|| paths.into_iter().filter(|p| visible.contains(p.as_path())))
+    };
+    let mut copies = Vec::new();
+    facts.copied_files.retain(|path| {
+        let Some(paths) = project(path) else {
+            return true;
+        };
+        copies.extend(paths);
+        false
+    });
+    facts.copied_files.extend(copies);
+
+    let mut additions = Vec::new();
+    facts.compile_files.retain(|path| {
+        let Some(paths) = project(path) else {
+            return true;
+        };
+        let speculative = facts.speculative_files.remove(path);
+        let widened = facts.widened_compile_files.remove(path);
+        let removed = facts.uncertain_removed_files.remove(path);
+        additions.extend(paths.map(|target| (target, speculative, widened, removed)));
+        false
+    });
+    // Multiple spellings can denote one file. A definite include wins over
+    // any possible one, and a literal possibility wins over a widened one.
+    for (target, speculative, widened, removed) in additions {
+        let new = facts.compile_files.insert(target.clone());
+        if !speculative {
+            facts.speculative_files.remove(&target);
+            facts.widened_compile_files.remove(&target);
+            facts.uncertain_removed_files.remove(&target);
+        } else if new || facts.speculative_files.contains(&target) {
+            facts.speculative_files.insert(target.clone());
+            if !widened {
+                facts.widened_compile_files.remove(&target);
+            } else if new {
+                facts.widened_compile_files.insert(target.clone());
+            }
+            if removed {
+                facts.uncertain_removed_files.insert(target);
+            }
+        }
     }
 }

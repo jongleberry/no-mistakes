@@ -119,3 +119,7 @@ mod tests {
         assert_eq!(project_index(&projects).get(&file), Some(&nested));
     }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+#[path = "linked_owner_tests.rs"]
+mod linked_owner_tests;

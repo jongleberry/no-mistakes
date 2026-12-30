@@ -162,16 +162,13 @@ impl<'a> PythonLayout<'a> {
                 let options = options::parse(path, &text).unwrap_or_default();
                 if let Some(links) = links {
                     for name in options.testpaths {
-                        let dir = crate::codebase::ts_resolver::normalize_path(
-                            &path.parent().unwrap_or(self.root).join(name),
+                        testpaths::record(
+                            path.parent().unwrap_or(self.root),
+                            &name,
+                            links,
+                            self.paths,
+                            &mut configs.testpaths,
                         );
-                        let mut crossed = Vec::new();
-                        if let Some(target) = links
-                            .project_walk(&dir, false, |link| crossed.push(link.to_owned()))
-                            .pop()
-                        {
-                            configs.testpaths.push((target, crossed));
-                        }
                     }
                 }
                 if text.contains("addopts") {
@@ -196,3 +193,6 @@ pub fn is_python_test_name(name: &str) -> bool {
 
 #[path = "python_options.rs"]
 mod options;
+
+#[path = "python_testpaths.rs"]
+mod testpaths;

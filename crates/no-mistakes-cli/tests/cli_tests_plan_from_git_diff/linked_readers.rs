@@ -216,6 +216,18 @@ fn native_directory_inputs_select_link_and_backing_file() {
             "real/test_item.py",
         ),
         (
+            "native-inputs/testpaths-child",
+            "python",
+            "test_item.py",
+            "real/test_item.py",
+        ),
+        (
+            "native-inputs/testpaths-prefix",
+            "python",
+            "test_item.py",
+            "real/test_item.py",
+        ),
+        (
             "native-inputs/Content",
             "dotnet",
             "item.txt",
@@ -256,5 +268,39 @@ fn native_directory_inputs_select_link_and_backing_file() {
                 .collect();
             assert_eq!(selected, [expected], "{case} {change:?}: {plan}");
         }
+    }
+}
+
+#[test]
+fn native_directory_inputs_keep_globs_after_last_match_disappears() {
+    for kind in ["Compile", "Content", "None"] {
+        let root = tempfile::tempdir().unwrap();
+        let fixture = fixture_dir(&format!("linked-target/native-inputs/{kind}"));
+        copy_dir_all(&fixture.join("tests"), &root.path().join("tests"));
+        let config = ".no-mistakes.yml";
+        std::fs::copy(fixture.join(config), root.path().join(config)).unwrap();
+        // The destination contains a file of the wrong extension for this item.
+        let other = if kind == "Compile" {
+            "Content"
+        } else {
+            "Compile"
+        };
+        let files = fixture_dir(&format!("linked-target/native-inputs/{other}/real"));
+        copy_dir_all(&files, &root.path().join("real"));
+        symlink("real", root.path().join("alias")).unwrap();
+        let diff = fixture_dir("linked-target/native-inputs/link.diff");
+        let plan = report(
+            root.path(),
+            &["tests", "plan", "dotnet", "--full-suite-threshold", "off"],
+            &["--diff", diff.to_str().unwrap()],
+        );
+        assert!(
+            plan["selected_tests"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|test| test["test_file"] == "tests/ReaderTests.cs"),
+            "{kind}: {plan}"
+        );
     }
 }

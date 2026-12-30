@@ -174,6 +174,11 @@ impl PreparedScope {
             .as_ref()
             .and_then(|calls| calls.projection_for(&file).zip(calls.diagnostics_for(&file)))
             .context("ordinary call-sites projection is missing")?;
+        let facts = projection
+            .facts
+            .as_deref()
+            .unwrap_or_else(|| self.traversal.prepared_facts());
+        let files = projection.files.import_sources(Some(facts));
         let report = no_mistakes::codebase::queries::call_sites::project_report(
             root,
             &file,
@@ -181,11 +186,8 @@ impl PreparedScope {
             symbols,
             no_mistakes::codebase::queries::call_sites::PreparedCallSitesProjection {
                 graph: &projection.graph,
-                facts: projection
-                    .facts
-                    .as_deref()
-                    .unwrap_or_else(|| self.traversal.prepared_facts()),
-                files: projection.files.indexable(),
+                facts,
+                files: files.as_ref(),
                 diagnostics,
             },
         )?;

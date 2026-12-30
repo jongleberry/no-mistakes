@@ -118,4 +118,5 @@ mod component_imports_tests;
 mod component_projection_tests;
 mod component_reverse_parity_tests;
 mod component_variants_tests;
+mod component_workspace_tests;
 mod mdx_imports_tests;

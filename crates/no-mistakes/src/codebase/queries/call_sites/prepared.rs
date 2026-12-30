@@ -65,9 +65,10 @@ fn expand_ordinary_components(
     owner: &Target,
     catalog: &crate::codebase::ts_resolver::TsConfigCatalog,
     files: &crate::codebase::dependencies::graph::GraphFiles,
+    workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
     facts: &crate::codebase::ts_source::facts::TsFactMap,
     plan: TsFactPlan,
-) -> crate::codebase::ts_source::facts::TsFactMap {
+) -> crate::codebase::ts_source::facts::collect::components::ComponentExpansion {
     let resolver = crate::codebase::dependencies::graph::GraphImportResolver::new(
         catalog.config_for(&owner.abs_file),
         Some(catalog),
@@ -80,6 +81,8 @@ fn expand_ordinary_components(
         files.indexable(),
         facts,
         &resolver,
+        workspace,
+        files,
         &owner.session,
         plan,
         &crate::codebase::ts_source::facts::TsFactContext::default(),

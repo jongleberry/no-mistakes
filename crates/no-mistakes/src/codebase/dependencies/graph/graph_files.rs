@@ -116,7 +116,8 @@ impl GraphFiles {
             .share_universe(other.canonical_visible.universe());
     }
 
-    pub(crate) fn import_sources(
+    #[doc(hidden)]
+    pub fn import_sources(
         &self,
         facts: Option<&dyn TsFactLookup>,
     ) -> std::borrow::Cow<'_, [PathBuf]> {

@@ -99,10 +99,13 @@ The reverse scan adds `partial` and `incompleteFiles` to structured output.
 Each incomplete file reports a root-relative `file`, a `reason`
 (`operational-error`, `parse-error`, `component-resource-gap`, `missing-facts`, `missing-symbols`,
 `computed-created-require`, `computed-import`, `unresolved-glob`,
-`incomplete-cjs-exports`, or `unread-include`), and a `message`. The
-list covers the prepared
-TS/JS candidate inventory: a failed file
-may contain an import that cannot be recovered, so its relevance can be unknown.
+`incomplete-cjs-exports`, or `unread-include`), and a `message`. The list covers the prepared TS/JS candidate inventory as well as reached
+component scripts (`.vue`, `.svelte`, `.astro`, `.mdx`) and Angular resource
+metadata: external `<script src>`, unsupported script `lang`, markup or script
+syntax errors, unresolved workspace component imports, and builder-dependent,
+non-literal, or missing Angular resource metadata are reported with
+`component-resource-gap`. A failed file may contain an import that cannot be
+recovered, so its relevance can be unknown.
 Recovered imports may still contribute results when a parser diagnostic exists.
 `partial: false` means no recorded collection gaps; it does not guarantee that
 all runtime references or unsupported syntax were resolved. When `partial` is

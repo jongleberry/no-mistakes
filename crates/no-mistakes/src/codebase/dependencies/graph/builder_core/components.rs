@@ -54,23 +54,28 @@ pub(super) fn expand_missing_components(
     graph_files: &GraphFiles,
     facts: Option<&dyn TsFactLookup>,
     resolver: &dyn ImportResolution,
+    workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
     session: &AnalysisSession,
     fact_plan: TsFactPlan,
     fact_context: &TsFactContext,
     edge_sources: &SourceStore,
-) -> Option<TsFactMap> {
-    let lookup = facts.filter(|_| fact_plan.needs_import_facts() || fact_plan.symbols)?;
-    let extra =
+) -> (Option<TsFactMap>, Vec<(PathBuf, String)>) {
+    let Some(lookup) = facts.filter(|_| fact_plan.needs_import_facts() || fact_plan.symbols) else {
+        return (None, Vec::new());
+    };
+    let expansion =
         crate::codebase::ts_source::facts::collect::components::expand_missing_with_resolver(
             graph_files.indexable(),
             lookup,
             resolver,
+            workspace,
+            graph_files,
             session,
             fact_plan,
             fact_context,
             edge_sources,
         );
-    (!extra.is_empty()).then_some(extra)
+    ((!expansion.extra.is_empty()).then_some(expansion.extra), expansion.gaps)
 }
 
 pub(super) fn record_missing_angular_resources(

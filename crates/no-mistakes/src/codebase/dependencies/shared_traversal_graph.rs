@@ -100,22 +100,17 @@ impl SharedTraversalContext {
             Some(&self.import_resolution_cache),
             &self.session,
         );
-        let extra =
-            crate::codebase::ts_source::facts::collect::components::expand_missing_with_resolver(
-                self.graph_files.indexable(),
-                self.facts.as_ref().expect("TS facts initialized"),
-                &resolver,
-                &self.session,
-                self.fact_plan,
-                &self.fact_context,
-                sources,
-            );
-        if !extra.is_empty() {
-            self.facts
-                .as_mut()
-                .expect("TS facts initialized")
-                .extend(extra);
+        use crate::codebase::ts_source::facts::collect::components;
+        let expansion = components::expand_missing_with_resolver(
+            self.graph_files.indexable(), self.facts.as_ref().expect("TS facts initialized"),
+            &resolver, self.prepared_graph.workspace(), &self.graph_files,
+            &self.session, self.fact_plan, &self.fact_context, sources,
+        );
+        let facts = self.facts.as_mut().expect("TS facts initialized");
+        if !expansion.extra.is_empty() {
+            facts.extend(expansion.extra);
         }
+        components::record_expansion_gaps(facts, expansion.gaps);
     }
 
     pub fn prepare_canonical_graph_with_check_facts(

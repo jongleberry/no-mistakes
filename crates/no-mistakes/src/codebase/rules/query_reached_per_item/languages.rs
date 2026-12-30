@@ -1,9 +1,8 @@
-use super::config::Options;
 use crate::codebase::rules::allow_audit::AllowAudit;
 use crate::codebase::rules::RuleFinding;
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use anyhow::{bail, Result};
-pub(super) use no_mistakes_rule_kernel::effect_policy::known;
+pub use no_mistakes_rule_kernel::effect_policy::{known, QueryReachedPerItemOptions as Options};
 use std::path::Path;
 
 #[doc(hidden)]

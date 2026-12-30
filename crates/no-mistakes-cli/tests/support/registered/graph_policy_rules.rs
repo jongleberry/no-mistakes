@@ -7,14 +7,16 @@ use no_mistakes_core::codebase::check_outcome::{
 use no_mistakes_core::codebase::dependencies::graph::{from_raw_maps, DepGraph, GraphBuildPlan};
 use no_mistakes_core::codebase::rules::host::GraphRuleRequest;
 use no_mistakes_core::codebase::rules::{
-    NO_SINGLE_ENQUEUE_IN_LOOP, REQUIRED_ENTRYPOINT_REACHABILITY, UNCONSTRUCTED_ERROR_CLASS,
+    run_check, NO_SINGLE_ENQUEUE_IN_LOOP, REQUIRED_ENTRYPOINT_REACHABILITY,
+    UNCONSTRUCTED_ERROR_CLASS,
 };
 use no_mistakes_core::codebase::ts_resolver::{normalize_path, TsConfig};
 use no_mistakes_core::config::v2::load_v2_config;
 use no_mistakes_core::config::v2::schema::{RuleDef, RuleScope};
 use no_mistakes_core::config::v2::NoMistakesConfig;
+use no_mistakes_core::test_support::materialize_saved_fixture;
 use no_mistakes_core::test_support::registered::graph_rule_findings_for_test;
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
 #[test]
@@ -29,6 +31,11 @@ fn graph_policy_dispatch_propagates_owned_configuration_errors() {
             REQUIRED_ENTRYPOINT_REACHABILITY,
             "sourceGlobs: [sources/static.ts]\nentrypoints: [entrypoints/api.ts]",
             "include contains invalid glob",
+        ),
+        (
+            "query-reached-per-item",
+            "{}",
+            "options.effects must select at least one",
         ),
     ] {
         let mut config = NoMistakesConfig::default();
@@ -137,4 +144,32 @@ fn failed_named_graph_prerequisite_skips_only_its_original_application() {
         session.check_prerequisite("codebase.canonical-graph"),
         Some(Prerequisite::Ready(()))
     ));
+}
+
+#[test]
+fn saved_stage_workload_preserves_all_48_exact_findings() {
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/query-reached-per-item/stage-import-index-workload");
+    let fixture = materialize_saved_fixture(&source);
+    let findings = run_check(fixture.path(), None, None).unwrap();
+    let actual = findings
+        .iter()
+        .map(|finding| {
+            (
+                finding.file.as_str(),
+                finding.line,
+                finding.import.as_deref().unwrap_or_default(),
+            )
+        })
+        .collect::<BTreeSet<_>>();
+    let expected = (0..24)
+        .flat_map(|stage| {
+            [
+                ("src/caller.mts", 28 + stage * 4, "stage.run"),
+                ("src/caller.mts", 29 + stage * 4, "stage.check"),
+            ]
+        })
+        .collect::<BTreeSet<_>>();
+    assert_eq!(actual, expected);
+    assert_eq!(findings.len(), 48);
 }

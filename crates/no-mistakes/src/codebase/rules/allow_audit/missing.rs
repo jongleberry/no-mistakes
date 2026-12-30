@@ -4,7 +4,7 @@ use crate::config::v2::{schema::RuleDef, DisableDirectivePolicy, NoMistakesConfi
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-pub(crate) struct MissingFiles {
+pub struct MissingFiles {
     root: PathBuf,
     inventory: Arc<FileInventory>,
     filter: RulePathFilter,
@@ -13,7 +13,7 @@ pub(crate) struct MissingFiles {
 }
 
 impl MissingFiles {
-    pub(crate) fn new(
+    pub fn new(
         root: &Path,
         config: &NoMistakesConfig,
         rule: &RuleDef,
@@ -26,7 +26,7 @@ impl MissingFiles {
     }
 
     /// The proof itself, for stale rows that no `reportUnusedAllowEntries` policy governs.
-    pub(crate) fn complete(
+    pub fn complete(
         root: &Path,
         config: &NoMistakesConfig,
         rule: &RuleDef,
@@ -44,7 +44,7 @@ impl MissingFiles {
         Self::from_inferred(root, config, rule, sources, &mut inferred)
     }
 
-    pub(crate) fn new_with_inferred(
+    pub fn new_with_inferred(
         root: &Path,
         config: &NoMistakesConfig,
         rule: &RuleDef,
@@ -76,12 +76,12 @@ impl MissingFiles {
         })
     }
 
-    pub(crate) fn contains(&self, selector: &str) -> bool {
+    pub fn contains(&self, selector: &str) -> bool {
         is_literal_file(selector) && self.lacks_file(selector)
     }
 
     /// `file` is a path and never a glob: `app/[id]/page.tsx` names one file.
-    pub(crate) fn lacks_file(&self, file: &str) -> bool {
+    pub fn lacks_file(&self, file: &str) -> bool {
         let path = crate::codebase::ts_resolver::normalize_path(&self.root.join(file));
         self.includes_path(&path)
             && self.inventory.id_for_normalized_path(&path).is_none()
@@ -89,11 +89,7 @@ impl MissingFiles {
     }
 
     /// `file` is a path, as in `lacks_file`. One that Git still tracks can be absent only from a sparse checkout.
-    pub(super) fn is_deleted(
-        &self,
-        file: &str,
-        git_index: impl FnOnce() -> Arc<Vec<PathBuf>>,
-    ) -> bool {
+    pub fn is_deleted(&self, file: &str, git_index: impl FnOnce() -> Arc<Vec<PathBuf>>) -> bool {
         self.lacks_file(file) && {
             let path = crate::codebase::ts_resolver::normalize_path(&self.root.join(file));
             let compare =
@@ -102,13 +98,13 @@ impl MissingFiles {
         }
     }
 
-    pub(super) fn includes_file(&self, file: &str) -> bool {
+    pub fn includes_file(&self, file: &str) -> bool {
         self.includes_path(&crate::codebase::ts_resolver::normalize_path(
             &self.root.join(file),
         ))
     }
 
-    pub(crate) fn includes_path(&self, path: &Path) -> bool {
+    pub fn includes_path(&self, path: &Path) -> bool {
         path.starts_with(&self.root)
             && self.filter.is_match(path)
             && self.roots.iter().any(|root| {
@@ -187,7 +183,7 @@ impl super::AllowAudit {
             .is_some_and(|scope| scope.includes_path(path))
     }
 
-    pub(crate) fn is_missing(&self, file: &str) -> bool {
+    pub fn is_missing(&self, file: &str) -> bool {
         self.missing
             .as_ref()
             .is_some_and(|scope| scope.contains(file))

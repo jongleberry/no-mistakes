@@ -21,12 +21,12 @@ impl PreparedTestPlanInputs {
             &deps.sources,
             &self.root,
             &self.config.filesystem.skip_directories,
-            |link| {
+            Some(&|link| {
                 self.collected
                     .manual_aliases
                     .get(&relative_slash_path(&self.root, link))
                     .map(|target| self.root.join(target))
-            },
+            }),
         ) else {
             return LinkedTargets::default();
         };

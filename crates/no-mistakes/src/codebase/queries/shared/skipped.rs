@@ -1,6 +1,6 @@
 use super::{ReversePrepared, Target};
 use crate::codebase::dependencies::graph::{
-    GraphFiles, OmittedBuildOutputProbe, SkippedImportProbe,
+    GraphFiles, LinkedInputs, OmittedBuildOutputProbe, SkippedImportProbe,
 };
 use crate::codebase::queries::reverse::collect_reverse_facts;
 use crate::codebase::ts_resolver::TsConfigCatalog;
@@ -16,6 +16,21 @@ pub(crate) struct SkippedAdmission {
 }
 
 impl Target {
+    pub(in crate::codebase::queries) fn query_links(
+        &self,
+    ) -> Result<Option<std::sync::Arc<LinkedInputs>>> {
+        if !self.sources.inventory().has_symlinks {
+            return Ok(None);
+        }
+        let config = self.config(self.explicit_config.as_deref())?;
+        Ok(LinkedInputs::prepare(
+            &self.sources,
+            &self.root,
+            &config.filesystem.skip_directories,
+            None,
+        ))
+    }
+
     /// Returns the facts of admitted files that `facts` does not cover and the
     /// number of non-computed imports into withheld build-output folders.
     pub(crate) fn admit_skipped_imports(

@@ -58,7 +58,7 @@ impl SharedTraversalContext {
             &sources,
             &root,
             &config.filesystem.skip_directories,
-            |_| None,
+            None,
         );
         graph_files.set_deferred_skipped_candidates(
             &root,

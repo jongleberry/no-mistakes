@@ -32,7 +32,7 @@ pub fn collect_report(args: &SymbolsArgs) -> Result<SignatureImpactReport> {
         &sources,
         &root,
         &config.filesystem.skip_directories,
-        |_| None,
+        None,
     );
     let workspace = dataset.workspace();
     let framework_plan = crate::codebase::testing_analysis::plan::FrameworkPreparationPlan::for_graph(

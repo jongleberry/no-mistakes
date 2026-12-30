@@ -97,3 +97,82 @@ fn standalone_linked_imports_reject_cycles_and_external_directories() {
         std::fs::remove_file(link).unwrap();
     }
 }
+
+#[test]
+fn linked_workspace_package_preserves_planner_selection() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("repo");
+    copy_dir_all(&fixture_dir("linked-target/pnpm"), &root);
+    copy_dir_all(
+        &fixture_dir("linked-target/initial/src"),
+        &root.join("node_modules/@scope"),
+    );
+    symlink("../../packages/pkg", root.join("node_modules/@scope/pkg")).unwrap();
+    symlink("node_modules/@scope/pkg", root.join("folder")).unwrap();
+
+    for manual in [false, true] {
+        let mut args = vec![
+            "tests",
+            "plan",
+            "vitest",
+            "--full-suite-threshold",
+            "off",
+            "--changed-file",
+            "packages/pkg/price.ts",
+        ];
+        if manual {
+            args.extend(["--changed-file", "folder"]);
+        }
+        let plan = query(&root, &args);
+        assert_eq!(plan["fallback_triggered"], false);
+        assert_eq!(
+            plan["selected_tests"][0]["test_file"], "folder.test.ts",
+            "{plan}"
+        );
+        assert_eq!(plan["selected_tests"].as_array().unwrap().len(), 1);
+    }
+    assert_eq!(
+        query(&root, &["resolve-check", "folder.test.ts"])["unresolved"],
+        json!(["./folder/price"])
+    );
+}
+
+#[test]
+fn linked_workspace_root_preserves_relative_paths() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("repo");
+    copy_dir_all(&fixture_dir("linked-target/initial"), &root);
+    symlink("src", root.join("folder")).unwrap();
+    symlink("repo", dir.path().join("alias")).unwrap();
+    let output = Command::new(bin())
+        .current_dir(dir.path())
+        .args([
+            "dependencies",
+            "folder.test.ts",
+            "--root",
+            "alias",
+            "--format",
+            "json",
+        ])
+        .output()
+        .unwrap();
+    let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(report["files"][0]["path"], "src/price.ts", "{report}");
+}
+
+#[test]
+fn linked_workspace_skips_configured_directory() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("repo");
+    copy_dir_all(&fixture_dir("linked-target/initial"), &root);
+    copy_dir_all(&fixture_dir("linked-target/skipped"), &root);
+    symlink("src", root.join("folder")).unwrap();
+    assert_eq!(
+        query(&root, &["resolve-check", "folder.test.ts"])["unresolved"],
+        json!(["./folder/price"])
+    );
+    assert_eq!(
+        query(&root, &["dead-exports", "src/price.ts"])["results"][0]["referenced"],
+        false
+    );
+}

@@ -25,7 +25,10 @@ a repository symlink can run alongside tests that import it directly. Planning
 follows file links, directory links and chains within the root. A broken link
 pointing inside the root is still followed to its target path; cycles and
 targets outside the root are ignored. The changed-file list keeps the input
-spelling. Dependency queries still distinguish the link and target.
+spelling. Planning also follows a directory link through `node_modules` when
+it resolves back into the workspace. Dependency queries follow directory
+links to imported files, omit the directory itself and exclude links that
+point into `node_modules` by either their written or resolved path.
 
 ### Git diff (explicit)
 

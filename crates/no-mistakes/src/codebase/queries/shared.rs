@@ -121,12 +121,7 @@ impl Target {
                 all,
                 self.visible_paths.paths_for(&self.root).as_ref().clone(),
             );
-        graph_files.query_imports = crate::codebase::dependencies::graph::LinkedInputs::prepare(
-            &self.sources,
-            &self.root,
-            &[],
-            |_| None,
-        );
+        graph_files.query_imports = self.query_links()?;
         graph_files.set_deferred_skipped_candidates(
             &self.root,
             Arc::clone(&visible_paths),

@@ -20,7 +20,8 @@ impl PreparedTestProjects {
         }
     }
 
-    pub(crate) fn jest_mappers(&self) -> Vec<BoundMapper> {
+    #[doc(hidden)]
+    pub fn jest_mappers(&self) -> Vec<BoundMapper> {
         self.bound_mappers
             .iter()
             .filter(|((runner, _), _)| *runner == TestRunner::Jest)
@@ -31,7 +32,8 @@ impl PreparedTestProjects {
     /// Re-resolve setup modules after parsed project scopes seed the final
     /// importer-scoped catalog. Runner config source/AST facts remain cached;
     /// this only refreshes resolver-derived setup paths and candidates.
-    pub(crate) fn reresolve_vitest_setups(
+    #[doc(hidden)]
+    pub fn reresolve_vitest_setups(
         &mut self,
         root: &std::path::Path,
         catalog: &crate::codebase::ts_resolver::TsConfigCatalog,

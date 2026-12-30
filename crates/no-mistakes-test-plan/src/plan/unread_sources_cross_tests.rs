@@ -1,6 +1,6 @@
 use super::{compile_globs, is_framework_file, path_source_language};
-use crate::codebase::lang_frontends::source_text::SourceLanguage;
-use crate::tests::TestFramework;
+use no_mistakes_core::codebase::lang_frontends::source_text::SourceLanguage;
+use no_mistakes_core::tests::TestFramework;
 use std::path::Path;
 
 #[test]
@@ -65,8 +65,8 @@ fn compile_globs_handles_empty_and_valid_patterns() {
 
 #[test]
 fn warnings_filters_non_language_frameworks_and_keeps_all_for_none() {
-    use crate::codebase::lang_frontends::source_text::read_or_record;
-    use crate::codebase::ts_source::{FileInventory, SourceStore};
+    use no_mistakes_core::codebase::lang_frontends::source_text::read_or_record;
+    use no_mistakes_core::codebase::ts_source::{FileInventory, SourceStore};
     use std::path::PathBuf;
     use std::sync::Arc;
 

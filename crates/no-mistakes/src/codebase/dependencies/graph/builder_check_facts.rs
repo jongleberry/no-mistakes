@@ -65,7 +65,7 @@ impl DepGraph {
         )
     }
 
-    pub(crate) fn build_with_plan_files_prepared_config_facts_resolution_cache_and_session(
+    pub fn build_with_plan_files_prepared_config_facts_resolution_cache_and_session(
         input: PreparedGraphBuild<'_>,
         session: std::sync::Arc<crate::codebase::analysis_session::AnalysisSession>,
     ) -> Result<Self> {

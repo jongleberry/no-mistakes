@@ -3,13 +3,13 @@ use super::{
     GraphBuildPlan, GraphFiles, PreparedImpactGraph, PreparedImpactGraphRequest,
     PreparedTestProjectRequest, Result, TestRunner, TsConfig, TsConfigCatalog,
 };
-use no_mistakes::codebase::test_discovery::PreparedTestProjects;
+use no_mistakes_core::codebase::test_discovery::PreparedTestProjects;
 
 pub(super) struct Inputs {
     pub(super) projects: PreparedTestProjects,
     pub(super) graph_plan: GraphBuildPlan,
     pub(super) graph_files: GraphFiles,
-    pub(super) codebase_config: no_mistakes::codebase::config::Config,
+    pub(super) codebase_config: no_mistakes_core::codebase::config::Config,
     pub(super) catalog: Arc<TsConfigCatalog>,
     pub(super) tsconfig: TsConfig,
 }
@@ -31,24 +31,25 @@ pub(super) fn build_test_impact_graph_for_request(
     } = request;
     let visible_paths = visible.paths_for(root);
     let sources = Arc::clone(sources);
-    let tsconfig = no_mistakes::codebase::ts_resolver::resolve_tsconfig_from_visible_and_sources(
-        tsconfig_path,
-        root,
-        &visible_paths,
-        &sources,
-    )
-    .or_else(|error| {
-        if tsconfig_path.is_some() {
-            Err(error)
-        } else {
-            Ok(TsConfig {
-                dir: root.to_path_buf(),
-                paths: Vec::new(),
-                paths_dir: root.to_path_buf(),
-                base_url: None,
-            })
-        }
-    })?;
+    let tsconfig =
+        no_mistakes_core::codebase::ts_resolver::resolve_tsconfig_from_visible_and_sources(
+            tsconfig_path,
+            root,
+            &visible_paths,
+            &sources,
+        )
+        .or_else(|error| {
+            if tsconfig_path.is_some() {
+                Err(error)
+            } else {
+                Ok(TsConfig {
+                    dir: root.to_path_buf(),
+                    paths: Vec::new(),
+                    paths_dir: root.to_path_buf(),
+                    base_url: None,
+                })
+            }
+        })?;
     let mut catalog_roots = vec![root.to_path_buf()];
     catalog_roots.extend(configured_runner_config_dirs_from_visible(
         root,
@@ -70,7 +71,7 @@ pub(super) fn build_test_impact_graph_for_request(
     let framework_plan = FrameworkPreparationPlan::all();
     let excluded_configs = framework_plan.excluded_config_paths(root, config, &visible_paths);
     let mut graph_files = GraphFiles::from_files_with_resource_candidates_excluding_indexable(
-        no_mistakes::codebase::ts_source::discover_files_from_visible(
+        no_mistakes_core::codebase::ts_source::discover_files_from_visible(
             root,
             &config.filesystem.skip_directories,
             &visible_paths,
@@ -94,31 +95,31 @@ pub(super) fn build_test_impact_graph_for_request(
         ..GraphBuildPlan::test_impact().with_symbols(include_symbols)
     };
     let codebase_config =
-        no_mistakes::codebase::config::config_from_loaded_v2(root, config_path, config);
+        no_mistakes_core::codebase::config::config_from_loaded_v2(root, config_path, config);
     let preliminary_graph_config =
-        no_mistakes::codebase::dependencies::graph::prepare_graph_config_with_test_filter(
+        no_mistakes_core::codebase::dependencies::graph::prepare_graph_config_with_test_filter(
             root,
             graph_plan,
             &codebase_config,
             config,
             visible,
-            no_mistakes::codebase::test_filter::TestFileFilter::fallback_only(),
+            no_mistakes_core::codebase::test_filter::TestFileFilter::fallback_only(),
         )?;
     let (mut runner_fact_plan, runner_fact_context) =
-        no_mistakes::codebase::dependencies::graph::ts_fact_plan_and_context_for_plan_with_prepared(
+        no_mistakes_core::codebase::dependencies::graph::ts_fact_plan_and_context_for_plan_with_prepared(
             root,
             graph_plan,
             &preliminary_graph_config,
         );
     runner_fact_plan.include(additional_fact_plan);
     let discovery_files =
-        no_mistakes::codebase::ts_source::filter_discovered_files_by_skip_directories(
+        no_mistakes_core::codebase::ts_source::filter_discovered_files_by_skip_directories(
             root,
             &config.filesystem.skip_directories,
             graph_files.all(),
         );
     let mut projects =
-        no_mistakes::codebase::test_discovery::prepare_test_projects_from_visible_with_sources_and_plan(
+        no_mistakes_core::codebase::test_discovery::prepare_test_projects_from_visible_with_sources_and_plan(
             root,
             config,
             &visible_paths,
@@ -128,14 +129,14 @@ pub(super) fn build_test_impact_graph_for_request(
                 graph: (graph_files.indexable(), runner_fact_plan, runner_fact_context),
                 sources: Arc::clone(&sources),
                 collect_graph_facts: true,
-                playwright: if no_mistakes::playwright::integration_routes::configured(config) {
+                playwright: if no_mistakes_core::playwright::integration_routes::configured(config) {
                     preliminary_graph_config.playwright_fact_plan(root, &tsconfig, visible)?
                 } else { None },
                 preparation_plan: &framework_plan,
             },
         );
     catalog_roots.extend(projects.tsconfig_candidate_roots(root));
-    let catalog = no_mistakes::codebase::test_discovery::reuse_or_rebuild_prepared_catalog(
+    let catalog = no_mistakes_core::codebase::test_discovery::reuse_or_rebuild_prepared_catalog(
         preliminary_catalog,
         &preliminary_roots,
         &mut catalog_roots,
@@ -180,7 +181,7 @@ pub(super) fn build_test_impact_graph_for_request(
 pub(super) fn runner_projects(
     projects: &PreparedTestProjects,
     runner: TestRunner,
-) -> Vec<no_mistakes::integration_tests::types::ConfigProject> {
+) -> Vec<no_mistakes_core::integration_tests::types::ConfigProject> {
     projects
         .prepared_projects(runner)
         .unwrap_or_default()

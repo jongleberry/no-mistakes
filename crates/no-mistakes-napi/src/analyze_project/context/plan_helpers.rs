@@ -13,7 +13,7 @@ fn graph_build_plan(options: &AnalyzeProjectOptions) -> Result<GraphBuildPlan> {
         if super::graph_direction(&request.report_type).is_some() {
             let args = super::traverse_args(request, options)?;
             let allowed = relationship_filter(&args.relationships);
-            plan.include(GraphBuildPlan::from_allowed(allowed.as_ref()).with_symbols(
+            plan.include(GraphBuildPlan::from_allowed(allowed.as_ref()).with_import_roles(true).with_symbols(
                 no_mistakes::codebase::dependencies::traversal_needs_symbol_facts(&args),
             ));
         } else if request.report_type == "importUsages" {
@@ -123,7 +123,7 @@ fn check_fact_plan(
     graph.0.source |= signature;
     let requested = |name: &str| options.reports.iter().any(|r| r.report_type == name);
     graph.0.string_literals = requested("stringLiterals");
-    graph.0.erased_imports = requested("resolveCheckDependencies");
+    graph.0.erased_imports |= requested("resolveCheckDependencies");
     let call_property_files = static_call_property_files(options)?;
     graph.0.static_calls = !call_property_files.is_empty();
     graph.1.static_call_files = std::sync::Arc::new(call_property_files.into_iter().collect());

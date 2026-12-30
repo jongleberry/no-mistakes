@@ -133,3 +133,15 @@ fn storage_state_gap_is_advisory_even_in_error_mode() {
         "{joined}"
     );
 }
+
+#[test]
+fn storage_state_opaque_use_warns_and_preserves_written_paths() {
+    for config in ["branch.yml", "factory.yml", "spread.yml"] {
+        let plan = plan_for("playwright-fallthrough", config, "app/b/page.tsx");
+        assert_eq!(plan["warnings"][0]["type"], "playwright-storage-state-unresolved", "{plan}");
+    }
+    let known = plan_for("playwright-fallthrough", "branch.yml", "a.json");
+    assert!(!selected(&known).is_empty(), "{known}");
+    let device = plan_for("playwright-fallthrough", "device.yml", "app/b/page.tsx");
+    assert_eq!(device["warnings"], json!([]), "{device}");
+}

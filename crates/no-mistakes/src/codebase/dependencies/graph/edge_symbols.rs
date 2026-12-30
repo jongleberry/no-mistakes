@@ -68,6 +68,10 @@ fn push_jsdoc_symbol_edges(
         return;
     }
     for jsdoc in &file_facts.jsdoc.symbol_imports {
+        // Whole namespaces use the same finalized exports as TS import types.
+        if jsdoc.imported == "*" && jsdoc.members.is_none() {
+            continue;
+        }
         let found = input.resolver.classify_import(
             &jsdoc.source,
             input.path,
@@ -101,20 +105,6 @@ fn push_jsdoc_symbol_edges(
                     NodeId::symbol_in(input.interner, target, member),
                     kind,
                 ));
-            }
-        } else if let Some(target_symbols) = input
-            .facts
-            .get_ts_facts(target)
-            .and_then(|f| f.symbols.as_ref())
-        {
-            for export in &target_symbols.exports {
-                if export.name != "*" {
-                    edges.push((
-                        reader.clone(),
-                        NodeId::symbol_in(input.interner, target, export_symbol_name(export)),
-                        kind,
-                    ));
-                }
             }
         }
     }

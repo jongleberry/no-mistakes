@@ -77,11 +77,14 @@ warnings remain available after compaction. Generate plans for `tests audit`,
 readers reject a compacted full-suite recommendation with the recommendation
 and regeneration hint.
 
-A compacted full-suite recommendation omits `unaccounted_changed_files` and
-the warnings `runner-environment-unaccounted`, `typescript-config-unaccounted`
-and `unaccounted-change`. Use
-`--full-suite-threshold off --report-size-limit off` to verify which changes
-the selection accounts for.
+A compacted full-suite recommendation omits `unaccounted_changed_files`. A
+selection that already exceeds the file threshold skips unaccounted accounting,
+so the plan can lack the warnings `runner-environment-unaccounted`,
+`typescript-config-unaccounted` and `unaccounted-change` produced by that step.
+Warnings produced while analyzing the input, such as .NET copied-file warnings,
+remain after file-threshold compaction. Report-size compaction removes all
+three warning types. Use `--full-suite-threshold off --report-size-limit off`
+to verify which changes the selection accounts for.
 
 ## `tests plan`
 
@@ -255,8 +258,9 @@ Key flags:
     affected suite or enable `unaccountedChangedFilesFallback`.
   - `typescript-config-unaccounted` covers JavaScript, TypeScript, and
     all-framework plans when no test accounts for a catalog config, including
-    inherited files such as `tsconfig.base`. Outside the catalog, deletions match
-    `tsconfig.json`, `jsconfig.json`, `tsconfig.*.json`, or `jsconfig.*.json`.
+    inherited files such as `tsconfig.base`. Outside the catalog, existing and
+    deleted files named `tsconfig.json`, `jsconfig.json`, `tsconfig.*.json`, or
+    `jsconfig.*.json` are covered too.
     Other deleted `.json` files need a `compilerOptions`, `typeAcquisition`, or
     `watchOptions` object or a nonempty `references` array with a string `path`
     in every entry in the diff or base revision. Inheritance alone does not

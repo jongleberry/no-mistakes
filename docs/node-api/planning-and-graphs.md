@@ -165,8 +165,8 @@ suite. A compacted full-suite plan has an empty `selectedTests` list and
 omits the group and targets. Set `fullSuiteThreshold` and `reportSizeLimit`
 to `"off"` for individual owners.
 `directTestOwner` conflicts with `limitPercent`, `limitFiles`,
-`globalConfigFallback` and `entrypoints`. Use `testsImpact()` for explicit
-entrypoint traversal. The returned warnings retain
+`globalConfigFallback`, `unresolvedConfig`, `changes` and `entrypoints`. Use
+`testsImpact()` for explicit entrypoint traversal. The returned warnings retain
 canonical graph diagnostics for dynamic resource calls and globs that cannot be
 parsed in changed files, so
 incomplete reverse ownership is visible to API consumers.
@@ -177,5 +177,22 @@ to `false`.
 
 Vitest literal setup paths use each effective project root, including paths
 without `./`. Package and tsconfig aliases take precedence over relative fallback.
+
+File entries in `DependencyResult` (`DependencyFile`) expose optional
+`roles?: ImportRole[]` (`export type ImportRole = "compiler" | "runtime"`),
+labeling whether TypeScript selected the file, code loaded it or referenced
+its path at runtime, or both. The `via` field identifies the relationship. `ResolveCheckImport` keeps `resolved` and adds
+`compilerTarget?: string | null` and `runtimeTarget?: string`.
+In `analyzeProject`, adding `dependencies` leaves `check`, `flow`, `effects`,
+`rscCallers` and queue reports unchanged. Only the role-reporting traversal
+follows additional sibling declaration edges.
+Symbol dependents report roles for the whole file pair. A separate value
+import, dynamic import or `require()` can contribute `runtime` to a type query.
+A plain `require()` in TypeScript and calls through a `createRequire` loader
+are runtime references only. TypeScript also resolves `import x = require(...)`
+and ordinary `require()` calls in JavaScript.
+An unresolved or unknown row can retain a compiler-selected declaration.
+A runtime target also covers paths referenced by `require.resolve()` or a URL,
+even if the code never loads the file.
 
 [Node/N-API guide](../node-api.md)

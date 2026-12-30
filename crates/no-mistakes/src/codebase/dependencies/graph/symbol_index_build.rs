@@ -38,7 +38,9 @@ impl SymbolIndex {
 
                     let classify = |source: &str, kind| {
                         let found = resolver.classify_import(source, path, workspace, graph_files, kind);
-                        [found.typescript_preferred_path(), found.additional_runtime_path(kind)]
+                        let sibling = (glob_inputs.report_roles && file.has_compiler_reference(path, source, kind))
+                            .then(|| found.local_compiler_sibling(source, kind, graph_files)).flatten();
+                        [found.typescript_preferred_path(), found.additional_runtime_path(kind).or(sibling.as_deref())]
                             .map(|target| target.and_then(|file| graph_files.visible_path(file)))
                             .into_iter()
                             .flatten()
@@ -111,7 +113,10 @@ impl SymbolIndex {
                         }
                     }
 
-                    for ni in &symbols.imports {
+                    // ModuleReaders records the selected type members, or the
+                    // whole namespace when selection is unknown. A second
+                    // wildcard entry would mask that selection.
+                    for ni in symbols.imports.iter().filter(|ni| !(ni.is_type_only && ni.imported == "*")) {
                         for target in classify(&ni.source, ni.import_kind()) {
                             insert_source_bucket_entry(
                                 &mut buckets,
@@ -162,7 +167,8 @@ impl SymbolIndex {
                         intern: &mut intern,
                         file: &importer,
                         resolve: &|source, kind| {
-                            resolve_module_reads((source, kind), path, resolver, workspace, graph_files)
+                            resolve_module_reads_with_roles((source, kind), path, resolver, workspace, graph_files,
+                                glob_inputs.report_roles && file.has_compiler_reference(path, source, kind))
                                 .map(|entry| {
                                     let (target, edge) = entry?;
                                     Some((graph_files.visible_path(&target)?, edge))

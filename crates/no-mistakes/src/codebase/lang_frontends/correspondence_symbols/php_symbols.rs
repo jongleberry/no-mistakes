@@ -1,20 +1,15 @@
-use super::{children, parsed, text, walk, SubjectSymbols};
+use super::{children, text, walk, SubjectSymbols};
 use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::Node;
 
 mod events;
 mod laravel;
+mod messenger;
 mod phpunit;
 mod values;
 pub use phpunit::phpunit_classes;
 
-pub(crate) fn php(source: &str) -> Option<SubjectSymbols> {
-    parsed(tree_sitter_php::LANGUAGE_PHP.into(), source, |root| {
-        Some(php_symbols(root, source))
-    })
-}
-
-fn php_symbols(root: Node<'_>, source: &str) -> SubjectSymbols {
+pub(crate) fn php_symbols(root: Node<'_>, source: &str) -> SubjectSymbols {
     let mut symbols = SubjectSymbols::default();
     each_namespace(root, source, |nodes, namespace| {
         collect_namespace(nodes, namespace, source, &mut symbols);
@@ -85,6 +80,9 @@ fn collect_namespace(
             }
         }
         walk(node, |node| {
+            if messenger::is_type(node) {
+                messenger::record(node, namespace, source, &imports.classes, symbols);
+            }
             if node.kind() == "scoped_call_expression" {
                 symbols.laravel_dispatches.extend(laravel::dispatch(
                     node,

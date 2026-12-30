@@ -490,3 +490,6 @@ fn vitest_string_cwd_root_check_matches_implicit_root() {
     assert_eq!(checks[0]["cwd"], ".");
     assert_eq!(checks[0]["kind"], "test");
 }
+
+#[path = "vitest_root_precedence.rs"]
+mod vitest_root_precedence;

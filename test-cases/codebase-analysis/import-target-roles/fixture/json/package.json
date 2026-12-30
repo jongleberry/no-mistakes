@@ -1,0 +1,1 @@
+{"name":"json-example","private":true,"type":"module","imports":{"#data":"./data.json"}}

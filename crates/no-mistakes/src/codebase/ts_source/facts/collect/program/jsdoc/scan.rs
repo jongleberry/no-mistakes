@@ -1,9 +1,6 @@
-//! JSDoc comment-margin stripping and `import(` / identifier offset discovery.
-//! `oxc` parses TypeScript types, but not Closure/JSDoc-only wrappers
-//! (`Array.<T>`, `T=`, `...T`, `function(T=): R`, trailing prose), so this
-//! module locates `import(` and fallback identifier offsets outside quotes and
-//! flags skipped template interpolations as gaps while all syntax parsing goes
-//! through `oxc`.
+//! JSDoc comment margins and inline import positions. Closure wrappers can
+//! prevent parsing the enclosing type, so locate import fragments for Oxc.
+//! Binding names come exclusively from the parsed type.
 
 pub(super) fn has_margin_star(source: &str, byte_offset: usize) -> bool {
     let prefix = &source[..byte_offset.min(source.len())];
@@ -80,77 +77,6 @@ fn match_import_call(bytes: &[u8], i: usize) -> Option<usize> {
         j += 1;
     }
     (bytes.get(j) == Some(&b'(')).then_some(j + 1)
-}
-
-pub(super) struct IdentScan {
-    pub(super) offsets: Vec<usize>,
-    pub(super) skipped_template_ident: bool,
-}
-
-/// Byte offsets of word-bounded `ident` outside quoted/template literals,
-/// excluding member accesses (`.ident`) and object-type property keys
-/// (`{ ident: ... }`, `{ ident?: ... }`).
-/// Flags when a skipped template literal contains `${` and `ident`.
-pub(super) fn scan_ident_offsets(text: &str, ident: &str) -> IdentScan {
-    let (bytes, needle) = (text.as_bytes(), ident.as_bytes());
-    let (mut offsets, mut skipped_template_ident, mut i) = (Vec::new(), false, 0);
-    while i < bytes.len() {
-        if matches!(bytes[i], b'\'' | b'"') {
-            i = skip_quoted(bytes, i);
-        } else if bytes[i] == b'`' {
-            let end = skip_quoted(bytes, i);
-            let inner = &text[i + 1..end.min(bytes.len())];
-            skipped_template_ident |= inner.contains("${")
-                && (0..inner.len()).any(|j| match_ident_token(inner.as_bytes(), j, needle, true));
-            i = end;
-        } else if match_ident_token(bytes, i, needle, false)
-            && !is_member_or_property_key(bytes, i, i + needle.len())
-        {
-            offsets.push(i);
-            i += needle.len();
-        } else {
-            i += 1;
-        }
-    }
-    IdentScan {
-        offsets,
-        skipped_template_ident,
-    }
-}
-
-fn match_ident_token(bytes: &[u8], start: usize, needle: &[u8], reject_dot: bool) -> bool {
-    let end = start + needle.len();
-    !needle.is_empty()
-        && bytes[start..].starts_with(needle)
-        && (start == 0
-            || (!is_ident(bytes[start - 1])
-                && !(reject_dot && bytes[start - 1] == b'.' && !bytes[..start].ends_with(b"..."))))
-        && (end >= bytes.len() || !is_ident(bytes[end]))
-}
-
-fn is_member_or_property_key(bytes: &[u8], start: usize, end: usize) -> bool {
-    let mut prev = start;
-    while prev > 0 && bytes[prev - 1].is_ascii_whitespace() {
-        prev -= 1;
-    }
-    let prev_byte = prev.checked_sub(1).map(|idx| bytes[idx]);
-    if prev_byte == Some(b'.') {
-        return !bytes[..prev].ends_with(b"...");
-    }
-    if !matches!(prev_byte, Some(b'{' | b',' | b';')) {
-        return false;
-    }
-    let mut next = end;
-    while next < bytes.len() && bytes[next].is_ascii_whitespace() {
-        next += 1;
-    }
-    if bytes.get(next) == Some(&b'?') {
-        next += 1;
-        while next < bytes.len() && bytes[next].is_ascii_whitespace() {
-            next += 1;
-        }
-    }
-    bytes.get(next) == Some(&b':')
 }
 
 pub(super) fn first_unquoted_angle(text: &str) -> Option<usize> {

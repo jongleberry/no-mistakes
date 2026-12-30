@@ -37,6 +37,10 @@ impl SourceStore {
 }
 
 impl SourceStore {
+    pub fn existing_queue_tree(&self, path: &Path) -> Option<Tree> {
+        self.queue.get()?.get(path)?.get()?.clone()
+    }
+
     pub fn queue_tree(&self, path: &Path, source: &str) -> Option<Tree> {
         let language = match path.extension()?.to_str()? {
             "go" => return self.go_tree(path, source),
@@ -49,6 +53,8 @@ impl SourceStore {
         };
         let slot = once_lock_slot(self.queue.get_or_init(DashMap::new), path.to_path_buf());
         slot.get_or_init(|| {
+            #[cfg(any(test, feature = "test-support"))]
+            crate::ast::record_parse_path(path);
             let mut parser = tree_sitter::Parser::new();
             parser.set_language(&language.into()).ok()?;
             parser.parse(source, None)
@@ -56,3 +62,6 @@ impl SourceStore {
         .clone()
     }
 }
+
+#[cfg(test)]
+mod test_support;

@@ -236,6 +236,7 @@ fn resolve_check_fails_only_for_a_missing_worker_script() {
             json!({ "specifier": specifier, "kind": "url", "status": status, "computed": false });
         if let Some(resolved) = resolved {
             row["resolved"] = json!(resolved);
+            row["runtimeTarget"] = json!(resolved);
         }
         row
     };

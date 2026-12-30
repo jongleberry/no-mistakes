@@ -147,6 +147,7 @@ pub(crate) fn python_method_target(
 }
 
 include!("python_method_refs_resolution.rs");
+include!("python_method_lookup.rs");
 include!("python_method_refs_c3.rs");
 include!("python_method_refs_modules.rs");
 
@@ -169,3 +170,7 @@ mod member_write_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "python_method_refs_dispatch_tests.rs"]
 mod dispatch_tests;
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "python_method_refs_own_tests.rs"]
+mod own_tests;

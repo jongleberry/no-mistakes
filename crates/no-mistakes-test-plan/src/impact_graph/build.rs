@@ -6,7 +6,7 @@ use super::{
 use no_mistakes_core::codebase::{
     check_facts, dependencies::graph, test_discovery, ts_source::facts as ts_facts,
 };
-use no_mistakes_core::tests::{plan, queue_globs, unread_markdown};
+use no_mistakes_core::tests::{plan, queue_globs, unread_markdown, WarningFiles};
 
 include!("missing_facts.rs");
 
@@ -156,7 +156,9 @@ pub(super) fn finish(
         impact: ImpactGraph {
             config_warnings: projects
                 .dotnet_facts()
-                .map(|facts| plan::dotnet_warnings::evaluation(root, sources, facts))
+                .map(|facts| {
+                    plan::dotnet_warnings::evaluation(root, sources, facts, WarningFiles::All)
+                })
                 .unwrap_or_default()
                 .into_iter()
                 .chain(super::suite_warnings(&vitest_projects))

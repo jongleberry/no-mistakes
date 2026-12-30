@@ -3,8 +3,13 @@ use serde_json::Value;
 use std::path::Path;
 
 fn query(runner: &str, mode: &str, file: &str) -> Value {
+    fixture_query("runnable-classes", runner, mode, file)
+}
+
+fn fixture_query(fixture: &str, runner: &str, mode: &str, file: &str) -> Value {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/napi/runnable-classes")
+        .join("../../fixtures/napi")
+        .join(fixture)
         .canonicalize()
         .unwrap();
     let mut args = vec![
@@ -165,5 +170,164 @@ fn runnable_annotated_and_custom_suite_bases_select_only_descendants() {
             query(runner, "targets", base)["tests"],
             serde_json::json!([])
         );
+    }
+}
+
+#[test]
+fn jvm_convention_calls_are_possible_even_with_a_confirmed_importer() {
+    for (name, expected) in [
+        ("Iterator", vec!["ForPair", "Loop"]),
+        ("HasNext", vec!["ForPair", "Loop"]),
+        ("Next", vec!["ForPair", "Loop"]),
+        ("Component", vec!["ForPair", "Lambda", "Local"]),
+        ("Skipped", vec![]),
+        ("Read", vec!["Mutable", "ReadOnly"]),
+        ("Write", vec!["Mutable"]),
+        ("Provide", vec!["Mutable", "ReadOnly"]),
+        ("Compare", vec!["Comparison"]),
+        ("Index", vec!["Update"]),
+        ("Store", vec!["Update"]),
+        ("Text", vec!["Braces", "Spread", "Template"]),
+        ("Ordinary", vec![]),
+    ] {
+        let file = format!("kt/ops/{name}.kt");
+        let plan = fixture_query("jvm-conventions", "kotlin", "plan", &file);
+        assert_eq!(plan["fallback_triggered"], false, "{plan}");
+        let tests = plan["selected_tests"].as_array().unwrap();
+        assert_eq!(tests.len(), expected.len() + 1, "{plan}");
+        assert_eq!(tests[0]["test_file"], "kt/checks/ConfirmedTest.kt");
+        assert_eq!(tests[0]["confidence"], "high");
+        for (test, case) in tests[1..].iter().zip(expected) {
+            assert_eq!(test["test_file"], format!("kt/ops/{case}Test.kt"), "{plan}");
+            assert_eq!(test["confidence"], "low");
+            assert_eq!(test["reasons"][0]["via"][0], "possible-kotlin-extension");
+        }
+    }
+}
+
+#[test]
+fn jvm_convention_runner_names_select_concrete_subclasses() {
+    for (runner, base, prefix, suffix) in [
+        (
+            "java",
+            "java/base/ParamTest.java",
+            "java/checks/Param",
+            "java",
+        ),
+        (
+            "java",
+            "java/base/SpringTest.java",
+            "java/checks/Spring",
+            "java",
+        ),
+        (
+            "java",
+            "java/base/MockitoTest.java",
+            "java/checks/Mockito",
+            "java",
+        ),
+        ("kotlin", "kt/ops/BaseTest.kt", "kt/checks/", "kt"),
+        ("kotlin", "kt/ops/SpringTest.kt", "kt/checks/Spring", "kt"),
+        ("kotlin", "kt/ops/MockitoTest.kt", "kt/checks/Mockito", "kt"),
+        ("kotlin", "kt/ops/EmptyTest.kt", "kt/checks/Empty", "kt"),
+    ] {
+        let plan = fixture_query("jvm-conventions", runner, "plan", base);
+        assert_eq!(plan["fallback_triggered"], false, "{plan}");
+        let tests = plan["selected_tests"].as_array().unwrap();
+        assert_eq!(tests.len(), 2, "{plan}");
+        for (test, name) in tests.iter().zip(["Child", "Second"]) {
+            assert_eq!(
+                test["test_file"],
+                format!("{prefix}{name}Test.{suffix}"),
+                "{plan}"
+            );
+            assert_eq!(test["confidence"], "high");
+        }
+    }
+    for (runner, file) in [
+        ("java", "java/base/CategoryTest.java"),
+        ("kotlin", "kt/ops/CategoryTest.kt"),
+        ("java", "java/base/GroupTest.java"),
+        ("java", "java/base/AllTest.java"),
+        ("java", "java/base/NestTest.java"),
+        ("java", "java/base/OuterTest.java"),
+        ("kotlin", "kt/ops/GroupTest.kt"),
+    ] {
+        let plan = fixture_query("jvm-conventions", runner, "plan", file);
+        let tests = plan["selected_tests"].as_array().unwrap();
+        assert_eq!(tests.len(), 1, "{plan}");
+        assert_eq!(tests[0]["test_file"], file, "{plan}");
+        let targets = fixture_query("jvm-conventions", runner, "targets", file);
+        assert_eq!(
+            targets["tests"].as_array().unwrap().len(),
+            1,
+            "{file}: {targets}"
+        );
+    }
+    for (runner, base, children) in [
+        (
+            "java",
+            "java/base/CustomTest.java",
+            vec!["java/checks/CustomChildTest.java"],
+        ),
+        (
+            "kotlin",
+            "kt/ops/CustomTest.kt",
+            vec![
+                "kt/checks/CustomChildTest.kt",
+                "kt/checks/CustomSecondTest.kt",
+            ],
+        ),
+    ] {
+        let plan = fixture_query("jvm-conventions", runner, "plan", base);
+        assert_eq!(plan["fallback_triggered"], false, "{plan}");
+        let tests = plan["selected_tests"].as_array().unwrap();
+        assert_eq!(tests.len(), children.len() + 1, "{plan}");
+        for file in std::iter::once(base).chain(children) {
+            assert!(tests.iter().any(|test| test["test_file"] == file), "{plan}");
+        }
+    }
+}
+
+#[test]
+fn jvm_qualified_and_aliased_runners_preserve_inherited_tests() {
+    for (runner, dir, package, ext, ordinary) in [
+        (
+            "java",
+            "java",
+            "base",
+            "java",
+            &["Stubs", "Silent", "Robot"][..],
+        ),
+        (
+            "kotlin",
+            "kt",
+            "ops",
+            "kt",
+            &["Stubs", "Strict", "Robot", "SpringAlias", "Params"][..],
+        ),
+    ] {
+        for name in ordinary
+            .iter()
+            .copied()
+            .chain(["Other", "Foreign", "Platform"])
+        {
+            let base = format!("{dir}/{package}/{name}Test.{ext}");
+            let child = format!("{dir}/checks/{name}ChildTest.{ext}");
+            let plan = fixture_query("jvm-conventions", runner, "plan", &base);
+            assert_eq!(plan["fallback_triggered"], false, "{plan}");
+            let tests = plan["selected_tests"].as_array().unwrap();
+            assert!(
+                tests.iter().any(|test| test["test_file"] == child),
+                "{plan}"
+            );
+            let keep_base = !ordinary.contains(&name);
+            assert_eq!(tests.len(), 1 + usize::from(keep_base), "{plan}");
+            assert_eq!(
+                tests.iter().any(|test| test["test_file"] == base),
+                keep_base,
+                "{plan}"
+            );
+        }
     }
 }

@@ -17,6 +17,7 @@ fn entry(path: &str, depth: usize) -> NodeEntry {
         node: NodeId::file(p(path)),
         depth,
         via: vec![],
+        roles: crate::codebase::dependencies::graph::ImportRoles::EMPTY,
     }
 }
 
@@ -25,6 +26,7 @@ fn entry_with_via(path: &str, depth: usize, via: Vec<EdgeKind>) -> NodeEntry {
         node: NodeId::file(p(path)),
         depth,
         via,
+        roles: crate::codebase::dependencies::graph::ImportRoles::EMPTY,
     }
 }
 
@@ -33,6 +35,7 @@ fn queue_job_entry(queue_file: &str, job: &str, depth: usize) -> NodeEntry {
         node: NodeId::queue_job(p(queue_file), job),
         depth,
         via: vec![],
+        roles: crate::codebase::dependencies::graph::ImportRoles::EMPTY,
     }
 }
 
@@ -41,6 +44,7 @@ fn workflow_job_entry(workflow_file: &str, job: &str, depth: usize) -> NodeEntry
         node: NodeId::workflow_job(p(workflow_file), job),
         depth,
         via: vec![],
+        roles: crate::codebase::dependencies::graph::ImportRoles::EMPTY,
     }
 }
 
@@ -49,6 +53,7 @@ fn workflow_step_entry(workflow_file: &str, job: &str, step: usize, depth: usize
         node: NodeId::workflow_step(p(workflow_file), job, step),
         depth,
         via: vec![EdgeKind::WorkflowStep],
+        roles: crate::codebase::dependencies::graph::ImportRoles::EMPTY,
     }
 }
 
@@ -57,6 +62,7 @@ fn trpc_procedure_entry(router_file: &str, procedure: &str, depth: usize) -> Nod
         node: NodeId::trpc_procedure(p(router_file), procedure),
         depth,
         via: vec![EdgeKind::TrpcCall],
+        roles: crate::codebase::dependencies::graph::ImportRoles::EMPTY,
     }
 }
 
@@ -65,6 +71,7 @@ fn module_entry(specifier: &str, depth: usize, via: Vec<EdgeKind>) -> NodeEntry 
         node: NodeId::module(specifier),
         depth,
         via,
+        roles: crate::codebase::dependencies::graph::ImportRoles::EMPTY,
     }
 }
 
@@ -73,6 +80,7 @@ fn symbol_entry(file: &str, symbol: &str, depth: usize, via: Vec<EdgeKind>) -> N
         node: NodeId::symbol(p(file), symbol),
         depth,
         via,
+        roles: crate::codebase::dependencies::graph::ImportRoles::EMPTY,
     }
 }
 

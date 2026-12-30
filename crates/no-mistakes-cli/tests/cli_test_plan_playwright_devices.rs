@@ -461,7 +461,9 @@ fn changed_playwright_storage_state_selects_only_the_consuming_project() {
     assert_eq!(selected[0]["test_file"], "feather/e2e/robin.spec.ts");
     assert_eq!(selected[0]["targets"][0]["project"], "robin");
     assert!(plan.get("unaccounted_changed_files").is_none());
-    assert_eq!(plan["fallback_triggered"], false);
+    assert_eq!(plan["fallback_triggered"], true);
+    assert_eq!(plan["warnings"].as_array().unwrap().len(), 1, "{plan}");
+    assert_eq!(plan["warnings"][0]["type"], "playwright-storage-state-unresolved");
 }
 
 #[test]

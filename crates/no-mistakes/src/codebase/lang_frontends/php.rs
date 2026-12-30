@@ -32,7 +32,7 @@ pub(crate) fn collect_php_facts(
         files.extend(files_under(all_files, &roots, "yml"));
     }
     let mut facts = collect_files_parallel(files, SourceLanguage::Php, sources, |path, source| {
-        parse_php_file(path, &roots, apps, laravel, symfony, source)
+        parse_php_file(path, &roots, apps, laravel, symfony, source, sources)
     });
     let declarations = imports::declarations(&facts);
     imports::link(&mut facts, &declarations);
@@ -40,12 +40,14 @@ pub(crate) fn collect_php_facts(
         queue::link_laravel(&mut facts);
     }
     if symfony {
+        messenger::link(&mut facts, &declarations);
         services::link(&mut facts, &roots, apps, sources, &declarations);
     }
     facts
 }
 #[path = "php_imports.rs"]
 mod imports;
+mod messenger;
 mod services;
 fn parse_php_file(
     path: &Path,
@@ -54,20 +56,19 @@ fn parse_php_file(
     laravel: bool,
     symfony: bool,
     source: &str,
+    sources: &SourceStore,
 ) -> LangFileFacts {
     let ext = path.extension().and_then(|ext| ext.to_str());
     if matches!(ext, Some("yaml" | "yml")) {
         return http::yaml_route_facts(path, roots, apps, source);
     }
     let text = strip_comments_keep_strings(source);
-    let php_names = imports::parse(path, source);
-    let declaration_lines = php_classes(&super::syntax_mask::php(source));
+    let (php_names, declaration_lines) = imports::parse_and_mask(path, source, sources)
+        .map_or_else(
+            || (None, Default::default()),
+            |(n, m)| (Some(n), php_classes(&m)),
+        );
     let (classes, declaration_lines): (Vec<_>, _) = declaration_lines.into_iter().unzip();
-    let queue_workers = if symfony {
-        queue::extract_messenger_workers(&text)
-    } else {
-        Vec::new()
-    };
     let uses = php_use_bindings(&text);
     let requires = queue::extract_php_requires(&text);
     LangFileFacts {
@@ -98,7 +99,6 @@ fn parse_php_file(
             Vec::new()
         },
         php_names,
-        queue_workers,
         mods: Vec::new(),
         ..Default::default()
     }

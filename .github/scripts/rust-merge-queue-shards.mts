@@ -2,6 +2,7 @@ import { once } from "node:events";
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { closeSync, mkdirSync, openSync, readFileSync, readSync, writeFileSync } from "node:fs";
+import { lstat, readdir, rm } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { stripVTControlCharacters } from "node:util";
@@ -104,6 +105,9 @@ function resolveSelection(group, env, loadMetadata) {
 
 function codegenOverrides() {
   return [
+    // Omit repeated static symbol tables at link time. Panic locations live in the code.
+    "--config",
+    'profile.test.strip="symbols"',
     "--config",
     "profile.dev.package.no-mistakes-core.codegen-units=64",
     "--config",
@@ -250,29 +254,187 @@ function annotate(message, log = process.stderr) {
   log.write(`\n::warning::${message}\n`);
 }
 
-async function attemptListing(args, env, timeoutMs, log) {
+const DEFAULT_LIST_STALL_MS = 60_000;
+const DEFAULT_LIST_MAX_MS = 2 * 60_000;
+const DEFAULT_LIST_POLL_MS = 10_000;
+
+function formatBytes(bytes) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 ** 2) return `${(bytes / 1024).toFixed(1)} KiB`;
+  if (bytes < 1024 ** 3) return `${(bytes / 1024 ** 2).toFixed(1)} MiB`;
+  return `${(bytes / 1024 ** 3).toFixed(2)} GiB`;
+}
+
+function extractedTarget(args) {
+  const index = args.indexOf("--extract-to");
+  return index === -1 ? null : join(args[index + 1], "target");
+}
+
+function listingLimits(limits) {
+  if (typeof limits === "number") {
+    return {
+      stallMs: limits,
+      maxMs: limits * 3,
+      pollMs: Math.min(DEFAULT_LIST_POLL_MS, Math.max(10, Math.floor(limits / 4))),
+    };
+  }
+  const stallMs = limits.stallMs ?? DEFAULT_LIST_STALL_MS;
+  const maxMs = limits.maxMs ?? DEFAULT_LIST_MAX_MS;
+  const pollMs =
+    limits.pollMs ?? Math.min(DEFAULT_LIST_POLL_MS, Math.max(10, Math.floor(stallMs / 4)));
+  return { stallMs, maxMs, pollMs };
+}
+
+async function ignoreMissing(promise, fallback) {
+  try {
+    return await promise;
+  } catch (error) {
+    if (error?.code === "ENOENT") return fallback;
+    throw error;
+  }
+}
+
+async function measureExtracted(directory) {
+  let bytes = 0;
+  let newest = null;
+  const stack = [directory];
+  while (stack.length > 0) {
+    const current = stack.pop();
+    const entries = await ignoreMissing(readdir(current, { withFileTypes: true }), []);
+    for (const entry of entries) {
+      const fullPath = join(current, entry.name);
+      if (entry.isDirectory()) {
+        stack.push(fullPath);
+        continue;
+      }
+      if (!entry.isFile()) continue;
+      const stats = await ignoreMissing(lstat(fullPath), null);
+      if (!stats) continue;
+      bytes += stats.size;
+      if (!newest || stats.mtimeMs >= newest.mtimeMs) {
+        newest = { path: fullPath, size: stats.size, mtimeMs: stats.mtimeMs };
+      }
+    }
+  }
+  return { bytes, newest };
+}
+
+// Track extracted size without walking target/ every second: check the newest file
+// with a single lstat first, and only walk the extraction tree when that file stops growing
+// or when taking an exact measurement at timeout.
+function createExtractionTracker(extractDir) {
+  let bytes = 0;
+  let lastGrowthAt = null;
+  let watched = null;
+  return {
+    async sample(now, exact = false) {
+      if (!extractDir) return false;
+      if (!exact && watched) {
+        const stats = await ignoreMissing(lstat(watched.path), null);
+        if (stats && stats.size > watched.size) {
+          bytes += stats.size - watched.size;
+          watched = { path: watched.path, size: stats.size, mtimeMs: stats.mtimeMs };
+          lastGrowthAt = now;
+          return true;
+        }
+      }
+      const measured = await measureExtracted(extractDir);
+      watched = measured.newest;
+      if (measured.bytes > bytes) {
+        bytes = measured.bytes;
+        lastGrowthAt = now;
+        return true;
+      }
+      bytes = measured.bytes;
+      return false;
+    },
+    summary(now) {
+      const age =
+        lastGrowthAt === null
+          ? "never grew"
+          : `last grew ${Math.max(0, Math.round(now - lastGrowthAt))} ms ago`;
+      return `extracted ${formatBytes(bytes)}, ${age}`;
+    },
+  };
+}
+
+async function resetExtractDir(extractDir) {
+  if (!extractDir) return;
+  await rm(extractDir, { recursive: true, force: true });
+}
+
+async function attemptListing(args, env, { stallMs, maxMs, pollMs }, log) {
   const start = performance.now();
+  const tracker = createExtractionTracker(extractedTarget(args));
   const child = spawn("cargo", args, { env, detached: true, stdio: ["ignore", "pipe", "pipe"] });
   let stdout = "";
   let stderr = "";
+  let lastOutputAt = start;
+  let lastGrowthAt = 0;
+  let closed = false;
+  let progressError;
   let stuck;
+  let timer;
   child.stdout.setEncoding("utf8").on("data", (chunk) => {
+    if (chunk.length > 0) lastOutputAt = performance.now();
     stdout += chunk;
   });
   child.stderr.setEncoding("utf8").on("data", (chunk) => {
+    if (chunk.length > 0) lastOutputAt = performance.now();
     log.write(chunk);
     stderr += chunk;
   });
-  const timer = setTimeout(() => {
-    stuck = listingProcesses(child.pid, stderr);
+  const abortListing = (reason, now) => {
+    if (closed || stuck) return;
+    stuck = `${listingProcesses(child.pid, stderr)}; ${tracker.summary(now)}; ${reason}`;
+    stopListing();
+  };
+  const stopListing = () => {
     // A child outside the group must not keep the listing pipes open indefinitely.
     child.stdout.destroy();
     child.stderr.destroy();
     signalGroup(child.pid, "KILL");
     child.kill("SIGKILL");
-  }, timeoutMs);
+  };
+  const scheduleNext = (now) => {
+    const remainingMax = maxMs - (now - start);
+    const remainingStall = stallMs - (now - Math.max(lastOutputAt, lastGrowthAt));
+    const waitMs = Math.max(1, Math.min(pollMs, remainingMax, remainingStall));
+    timer = setTimeout(() => {
+      void checkProgress().catch((error) => {
+        if (closed || stuck) return;
+        progressError = new Error(`cargo nextest list progress check failed: ${error.message}`, {
+          cause: error,
+        });
+        stopListing();
+      });
+    }, waitMs);
+  };
+  const checkProgress = async () => {
+    if (closed || stuck) return;
+    const now = performance.now();
+    const hitLimit = now - start >= maxMs;
+    const grew = await tracker.sample(now, hitLimit);
+    if (closed || stuck) return;
+    const checkedAt = performance.now();
+    if (grew) lastGrowthAt = checkedAt;
+    if (hitLimit || checkedAt - start >= maxMs) {
+      if (!hitLimit) await tracker.sample(checkedAt, true);
+      if (closed || stuck) return;
+      abortListing(`reached ${maxMs} ms limit`, checkedAt);
+      return;
+    }
+    const idleMs = checkedAt - Math.max(lastOutputAt, lastGrowthAt);
+    if (idleMs >= stallMs) {
+      abortListing(`no progress for ${Math.round(idleMs)} ms`, checkedAt);
+      return;
+    }
+    scheduleNext(checkedAt);
+  };
+  scheduleNext(start);
   try {
     const [code, signal] = await once(child, "close");
+    if (progressError) throw progressError;
     const elapsed = Math.round(performance.now() - start);
     if (stuck)
       return { hang: `cargo nextest list timed out after ${elapsed} ms (${stuck})`, stderr };
@@ -280,17 +442,22 @@ async function attemptListing(args, env, timeoutMs, log) {
       throw new Error(`cargo nextest list exited ${code ?? signal}: ${stderr.trim()}`);
     return { stdout };
   } finally {
+    closed = true;
     clearTimeout(timer);
   }
 }
 
 // nextest can hang here in the same way as before its first test (nextest-rs/nextest#3444).
-// Listing runs no test, so one more start hides no failure. A real shard needs 4 to 16 seconds.
-async function listCargo(args, env, timeoutMs = 60_000, log = process.stderr) {
-  const first = await attemptListing(args, env, timeoutMs, log);
+// Listing runs no test, so one more start hides no failure. Limit idle time without progress
+// (60s, matching normal hang detection) plus a hard 2-minute per-attempt cap so a slow disk
+// finishes while a stuck or runaway listing still fails well inside the 15-minute step.
+async function listCargo(args, env, limits = {}, log = process.stderr) {
+  const resolved = listingLimits(limits);
+  const first = await attemptListing(args, env, resolved, log);
   if (!first.hang) return first.stdout;
   annotate(`${first.hang}; starting it once more`, log);
-  const second = await attemptListing(args, env, timeoutMs, log);
+  await resetExtractDir(extractedTarget(args));
+  const second = await attemptListing(args, env, resolved, log);
   if (second.hang)
     throw new Error(`${second.hang}, for the second time\nstderr: ${second.stderr.trim()}`);
   return second.stdout;
@@ -364,11 +531,12 @@ async function attemptNextest(args, env, startMs, delayMs) {
 
 // A normal run starts its first test within a second. nextest can hang before that, while it lists
 // the tests (nextest-rs/nextest#3444). No test ran then, so one more start hides no failure.
-// The limits leave room for two listings, both starts and both diagnoses within the 15-minute step.
+// Budget 240s for two listings, 95s for a failed start (60s + 30s diagnosis + 5s drain),
+// then 480s from restart plus 30s for stacks. That leaves 55s of the 900s step for overhead.
 export async function runNextest(
   args,
   env,
-  { startMs = 60_000, delayMs = 10 * 60_000 }: { startMs?: number; delayMs?: number } = {},
+  { startMs = 60_000, delayMs = 8 * 60_000 }: { startMs?: number; delayMs?: number } = {},
 ) {
   const first = await attemptNextest(args, env, startMs, delayMs);
   if (!first.repeat) return first.code;
@@ -481,6 +649,7 @@ if (import.meta.main) {
 }
 
 export {
+  formatBytes,
   listingStatus,
   listCargo,
   archive,

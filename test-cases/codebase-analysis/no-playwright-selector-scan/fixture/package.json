@@ -1,0 +1,5 @@
+{
+  "name": "no-playwright-selector-scan-fixture",
+  "private": true,
+  "type": "module"
+}

@@ -1,3 +1,5 @@
+<!-- cspell:ignore haml jbuilder Robolectric -->
+
 # `no-mistakes tests plan`
 
 Long lists of files in planner warnings show the first five sorted paths,
@@ -111,13 +113,17 @@ limit. The recommendation itself can exceed a small limit. Paths and
 commands fail without printing a partial list.
 
 A plan compacted by the full-suite file threshold or report-size limit keeps
-warnings about unresolved Kotlin tasks and Cargo targets. It omits
-`unaccounted_changed_files` and the `runner-environment-unaccounted`,
-`typescript-config-unaccounted` and `unaccounted-change` warnings. Determining
-which changes lack a matching test requires the reasons the planner stopped
-collecting. A missing list on such a plan leaves that question open. Use both
-`--full-suite-threshold off` and `--report-size-limit off` when checking
-unaccounted changes.
+warnings about unresolved Kotlin tasks and Cargo targets. Both kinds of
+compaction omit `unaccounted_changed_files`. A selection that already exceeds
+the file threshold skips unaccounted accounting, so such a plan can lack the
+`runner-environment-unaccounted`, `typescript-config-unaccounted` and
+`unaccounted-change` warnings produced by that step. Warnings produced while
+analyzing the input, such as .NET copied-file warnings, remain after
+file-threshold compaction. Report-size compaction removes all three warning
+types. Determining which changes lack a matching test requires the reasons the
+planner stopped collecting. A missing list on such a plan leaves that question
+open. Use both `--full-suite-threshold off` and `--report-size-limit off` when
+checking unaccounted changes.
 
 In a Python plan, assigning a request URL to a variable preserves the
 HTTP reason for selecting a test. For example, `url = "/health"` followed
@@ -198,7 +204,14 @@ runnable test. Java, Kotlin and PHP plans keep identifiable abstract bases
 and helpers in dependency paths and omit their standalone commands and
 runnable counts. Changing a base can still select concrete descendants in
 other packages. Spring annotations on a Java base and custom PHPUnit
-suite layouts do not make an abstract class runnable. Discovery keeps
+suite layouts do not make an abstract class runnable. Java and Kotlin inspect the runner in
+`@RunWith`, including explicit imports and Kotlin aliases. `Suite`, `Enclosed`
+and `Categories` keep the abstract base as a suite entry point. Ordinary
+runners such as SpringRunner, RobolectricTestRunner, Parameterized and
+MockitoJUnitRunner select only concrete subclasses. Mockito's nested
+`StrictStubs`, `Silent` and `Strict` follow the same rule. An unrelated
+`Other.StrictStubs` stays unknown. Unknown runners and `JUnitPlatform`,
+which can also launch suites, keep both the base and concrete subclasses. Discovery keeps
 explicitly listed concrete tests and ambiguous files, including Java files
 with multiple top-level classes and PHP files with Pest registrations.
 
@@ -264,8 +277,15 @@ their own diagnostics. Other YAML follows the same rules as other test data.
 
 Rails plans give the same warning for an
 unaccounted `Gemfile.lock` or `.gemspec` change because a gem can expose a
-different name to `require`. A compacted full-suite recommendation omits this
-warning.
+different name to `require`. A plan whose selection already exceeds the file
+threshold can lack it because unaccounted accounting is skipped; report-size
+compaction removes it.
+
+Rails can render a template and call its helpers without importing either in
+the test. A change to any file under `app/views` or a Ruby file under
+`app/helpers` therefore selects the owning app’s tests. This includes views
+such as `index.html.haml` and `index.json.jbuilder`, even when a direct helper
+test already matches.
 
 With a baseline, Python and PHP plans trace package upgrades through the
 same import graph as JavaScript lockfiles, including shared setup. Composer
@@ -617,16 +637,18 @@ full-suite recommendation, or a test accounts for the file.
 JavaScript, TypeScript, and all-framework plans emit
 `typescript-config-unaccounted` when no test accounts for a compiler config.
 Compiler options can change emitted code and module resolution. The warning
-covers catalog entries, including inherited files such as `tsconfig.base`.
-A compacted full-suite recommendation, fallback for unaccounted changes and
-`--direct-test-owner` suppress it.
+covers catalog entries, including inherited files such as `tsconfig.base`, as
+well as existing files named `tsconfig.json`, `jsconfig.json`,
+`tsconfig.*.json`, and `jsconfig.*.json` (for example `tsconfig.spec.json`
+referenced by `ts-jest`). A compacted full-suite recommendation, fallback for
+unaccounted changes and `--direct-test-owner` suppress it.
 
-For deletions outside the catalog, the planner recognizes `tsconfig.json`,
-`jsconfig.json`, `tsconfig.*.json`, and `jsconfig.*.json` by name. For other
-`.json` files, the diff or base revision must show a `compilerOptions`,
-`typeAcquisition`, or `watchOptions` object, or a nonempty `references` array
-whose entries all have a string `path`. A deleted `shared.json` containing
-only `extends`, `files`, `include`, or `exclude` therefore goes undetected.
-The planner skips paths confirmed absent from the base revision.
+For deletions outside the catalog, the planner recognizes the same compiler
+config names. For other `.json` files, the diff or base revision must show a
+`compilerOptions`, `typeAcquisition`, or `watchOptions` object, or a nonempty
+`references` array whose entries all have a string `path`. A deleted
+`shared.json` containing only `extends`, `files`, `include`, or `exclude`
+therefore goes undetected. The planner skips paths confirmed absent from the
+base revision.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/tests-plan.md)

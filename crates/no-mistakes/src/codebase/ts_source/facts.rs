@@ -4,7 +4,7 @@ use crate::codebase::dependencies::extract::{
     UnreachableCallRange, ValueFlowFacts,
 };
 use crate::codebase::ts_http_calls::HttpCall;
-use crate::codebase::ts_process_spawn::{LaunchGap, SpawnEdge};
+use crate::codebase::ts_process_spawn::{LaunchGap, PendingShell, SpawnEdge};
 use crate::codebase::ts_resources::{ResourceCall, ResourceDiagnostic};
 use crate::codebase::ts_routes::refs::{RouteHelper, RouteHelperImport, RouteHelperRef, RouteRef};
 use crate::codebase::ts_symbols::FileSymbols;
@@ -16,6 +16,7 @@ mod cache_types;
 mod call_demand;
 mod call_demand_injected;
 mod demand_vec;
+mod import_erasure;
 pub use call_demand::VitestReceiverRef;
 pub(crate) use call_demand::{
     classify_vitest_receiver_ref, ImportReachability, VitestImportReceiver,
@@ -160,6 +161,7 @@ pub struct TsFileFacts {
     pub(crate) queue_project: Option<queue_facts::FileFacts>,
     pub http_calls: Vec<HttpCall>,
     pub(crate) project_http_calls: Vec<domain::ProjectHttpCall>,
+    pub(crate) pending_shells: Vec<PendingShell>,
     pub process_spawns: Vec<SpawnEdge>,
     pub(crate) process_spawn_gaps: Vec<LaunchGap>,
     pub(crate) server_routes: Option<Box<react_analysis::server::FileFacts>>,
@@ -187,14 +189,12 @@ pub struct TsFactMap {
     plan: TsFactPlan,
     /// Unique generations keep independently mutated clones from sharing stale cache entries.
     playwright_scan_epoch: Arc<AtomicU64>,
-    /// Copied on `Clone` so an unmutated clone keeps the previous universe.
     pub(crate) playwright_scan_generation: u64,
     pub(crate) app_selector_occurrences_cache: AppSelectorOccurrencesCache,
     pub(crate) playwright_routes_cache: PlaywrightRoutesCache,
     pub(crate) app_text_targets_cache: AppTextTargetsCache,
     pub(crate) route_reachable_files_cache: RouteReachableFilesCache,
 }
-
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod domain_visible_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

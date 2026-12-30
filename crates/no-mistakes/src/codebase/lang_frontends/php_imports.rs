@@ -4,13 +4,27 @@ use std::path::{Path, PathBuf};
 
 pub(super) type Declarations = BTreeMap<String, Vec<(Option<String>, PathBuf)>>;
 
-pub(super) fn parse(path: &Path, source: &str) -> Option<Box<SubjectSymbols>> {
+pub(super) fn parse_and_mask(
+    path: &Path,
+    source: &str,
+    sources: &crate::codebase::ts_source::SourceStore,
+) -> Option<(Box<SubjectSymbols>, String)> {
     if !path.extension().is_some_and(|ext| ext == "php") {
         return None;
     }
-    #[cfg(any(test, feature = "test-support"))]
-    crate::ast::record_parse_path(path);
-    super::super::correspondence_symbols::php(source).map(Box::new)
+    let tree = sources.existing_queue_tree(path).or_else(|| {
+        #[cfg(any(test, feature = "test-support"))]
+        crate::ast::record_parse_path(path);
+        let mut parser = tree_sitter::Parser::new();
+        parser
+            .set_language(&tree_sitter_php::LANGUAGE_PHP.into())
+            .expect("bundled PHP grammar matches the tree-sitter ABI");
+        parser.parse(source, None)
+    })?;
+    let root = tree.root_node();
+    let names = super::super::correspondence_symbols::php_symbols(root, source);
+    let masked = super::super::syntax_mask::php_from_root(root, source);
+    Some((Box::new(names), masked))
 }
 
 /// A class import is absolute even inside a namespace. The general symbol

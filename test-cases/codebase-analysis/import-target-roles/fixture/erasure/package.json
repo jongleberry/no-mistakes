@@ -1,0 +1,1 @@
+{"name":"example-erasure","private":true,"type":"module","imports":{"#limit":"./limit.ts"}}

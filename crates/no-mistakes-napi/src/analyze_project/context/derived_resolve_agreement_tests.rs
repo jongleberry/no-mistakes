@@ -54,16 +54,18 @@ fn derived_resolve_check_matches_standalone_when_the_nearest_config_excludes_the
         .unwrap(),
     )
     .unwrap();
+    let alias = standalone["results"][0]["imports"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["specifier"] == "@/value")
+        .unwrap();
     assert_eq!(
-        standalone["results"][0]["imports"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .find(|row| row["specifier"] == "@/value")
-            .unwrap()["status"],
-        "resolved",
+        alias["status"], "resolved",
         "the nearest config declares the alias even though it excludes the file: {standalone}"
     );
+    assert_eq!(alias["compilerTarget"], "nested/src/value.ts");
+    assert_eq!(alias["runtimeTarget"], "nested/src/value.ts");
     let derived: Value = serde_json::from_str(
         &analyze_project_json_impl(crate::options::test_json_arg(
             json!({"root": root, "reports": [
@@ -153,6 +155,7 @@ fn derived_resolve_check_matches_standalone_where_an_alias_has_no_file() {
         "src/missing.ts",
         "src/nested.ts",
         "src/shape-values.ts",
+        "src/unjudged.ts",
         "strict/kept.ts"
     ]);
     assert_eq!(standalone["unresolvedFiles"], unresolved);

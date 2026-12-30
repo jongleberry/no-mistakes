@@ -59,13 +59,13 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         (rules::rule_set::quality().validate_markdown_child_links)(rule)
     }),
     (rules::no_raw_ephemeral_port::RULE_ID, |rule, _| {
-        rules::no_raw_ephemeral_port::compile_options(rule.strict_rule_options()?).map(drop)
+        rules::no_raw_ephemeral_port::validate_rule(rule)
     }),
     (rules::no_single_enqueue_in_loop::RULE_ID, |rule, _| {
         rules::no_single_enqueue_in_loop::validate_rule(rule)
     }),
     (rules::no_sparse_checkout::RULE_ID, |rule, _| {
-        rules::no_sparse_checkout::compile_options(rule.strict_rule_options()?).map(drop)
+        rules::no_sparse_checkout::validate_rule(rule)
     }),
     (rules::no_test_git_sha::RULE_ID, |rule, _| {
         rules::no_test_git_sha::compile_options(rule.strict_rule_options()?).map(drop)

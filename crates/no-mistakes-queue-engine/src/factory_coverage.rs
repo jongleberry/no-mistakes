@@ -13,6 +13,8 @@ pub(crate) struct ForwardingSites {
     pub(crate) workers: HashMap<usize, String>,
     // These modules can expose factories without a named binding.
     pub(crate) namespace_sources: Vec<String>,
+    pub(crate) namespace_calls: Vec<(usize, String)>,
+    pub(crate) namespace_aliases: Vec<(oxc_span::Span, String, String)>,
     pub(crate) uses: HashMap<String, Uses>,
 }
 

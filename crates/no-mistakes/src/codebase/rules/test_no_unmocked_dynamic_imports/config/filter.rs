@@ -51,9 +51,15 @@ fn test_filter_from_configs(
             base,
             extract_test_property_strings(&source, "include"),
         ));
+        let roots = extract_property_strings(&source, "rootDir");
+        let jest_root = match (config_file.runner, roots.as_slice()) {
+            (super::discovery::Runner::Jest, [dir]) =>
+                Some(crate::codebase::ts_resolver::normalize_path(&base.join(dir))),
+            _ => None,
+        };
         config_includes.extend(normalize_matcher_patterns(
             root,
-            base,
+            jest_root.as_deref().unwrap_or(base),
             extract_property_strings(&source, "testMatch"),
         ));
         include_regex.extend(extract_test_regexes(&source));
@@ -80,4 +86,17 @@ fn test_filter_from_configs(
         exclude: build_globset(&excludes)?,
         required: None,
     })
+}
+
+#[cfg(test)]
+#[test]
+fn nested_jest_filter_uses_declared_root() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test-cases/codebase-analysis/review-163/fixture"),
+    );
+    let filter = test_filter_from_configs(&root, &[ConfigFile {
+        path: root.join("config/jest.config.js"), runner: super::discovery::Runner::Jest
+    }], None, true).unwrap();
+    assert!(filter.is_match("tests/login.check.ts"));
+    assert!(!filter.is_match("config/tests/login.check.ts"));
 }

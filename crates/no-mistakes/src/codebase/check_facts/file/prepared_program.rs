@@ -93,8 +93,12 @@ pub(super) fn collect<'a>(
     ts_plan.symbols |= support.is_some();
     // A read-only module can still load a writer through a side-effect import.
     // Preserve the whole path from each spec independently of semantic demand.
-    ts_plan.imports |=
-        has_specs || support.is_some() || fixture_support || project_list_exports || plan.flow_test;
+    ts_plan.imports |= has_specs
+        || support.is_some()
+        || fixture_support
+        || project_list_exports
+        || plan.flow_test
+        || plan.request.server_route_client_boundary;
     let ts = facts::collect_file_facts_from_program_with_semantic(
         path,
         ts_plan,

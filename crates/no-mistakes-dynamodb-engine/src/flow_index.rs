@@ -28,6 +28,7 @@ pub(crate) struct Response {
     pub items: bool,
     pub ambiguous_items: bool,
     pub definite_items_return: bool,
+    pub key_passed_back: bool,
     pub token: bool,
     pub returned: bool,
     pub loss: fields::Loss,
@@ -82,8 +83,6 @@ pub(crate) struct FlowIndex {
     callback: untracked::Callback,
     pub conditional_depth: usize,
     pub escaped_var_guards: FxHashSet<usize>,
-    // (page-producing call offset, binding of a helper receiving its cursor).
-    pub cursor_arguments: FxHashSet<(usize, u32)>,
     pub returnable_cursor_aliases: FxHashMap<u32, Option<usize>>,
     pub mutations: FxHashMap<usize, fields::Fields>,
     pub setters: FxHashMap<usize, Request>,

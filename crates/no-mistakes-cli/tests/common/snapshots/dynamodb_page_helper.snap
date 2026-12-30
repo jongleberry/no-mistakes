@@ -26,6 +26,22 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "dynamodb-access-safety",
           "sourceLine": "const { Items, LastEvaluatedKey } = await page(10, cursor);",
           "target": "dropped-continuation-token"
+        },
+        {
+          "file": "pages.ts",
+          "line": 24,
+          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; return LastEvaluatedKey with the items. Use Limit: 1 only for a single-item lookup.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const res = await page(10);",
+          "target": "dropped-continuation-token"
+        },
+        {
+          "file": "pages.ts",
+          "line": 40,
+          "message": "Cannot verify dynamodb-access-safety: unresolved pagination through a local helper. Return LastEvaluatedKey with Items from the caller to expose the continuation. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const res = await byOptions({ size: 10 });",
+          "target": "unanalyzable"
         }
       ],
       "warnings": []

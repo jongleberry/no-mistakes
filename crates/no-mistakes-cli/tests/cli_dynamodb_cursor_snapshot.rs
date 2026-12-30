@@ -67,6 +67,11 @@ fn dynamodb_page_helper_check_json_snapshot() {
     actual.sort_unstable();
     assert_eq!(
         actual,
-        [(15, "unanalyzable"), (17, "dropped-continuation-token")]
+        [
+            (15, "unanalyzable"),
+            (17, "dropped-continuation-token"),
+            (24, "dropped-continuation-token"),
+            (40, "unanalyzable"),
+        ]
     );
 }

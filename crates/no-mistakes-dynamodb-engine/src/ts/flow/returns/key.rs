@@ -25,9 +25,17 @@ impl FlowIndex {
         let Some(binding) = self.timers.declaration(id) else {
             return;
         };
-        for arg in &call.arguments {
-            if let Some(key) = arg.as_expression().and_then(|expr| self.bare_key(expr)) {
-                self.cursor_arguments.insert((key.call, binding));
+        for arg in call.arguments.iter().filter_map(|arg| arg.as_expression()) {
+            // Reuse the return-value analysis for object literals so a later
+            // property can replace a cursor under the same name.
+            let keys = match unwrap_ast(arg) {
+                Expression::ObjectExpression(_) => self.carried(arg),
+                _ => self.bare_key(arg).into_iter().collect(),
+            };
+            for key in keys {
+                if self.timers.same_binding_at(key.call, binding) {
+                    self.calls.entry(key.call).or_default().key_passed_back = true;
+                }
             }
         }
     }

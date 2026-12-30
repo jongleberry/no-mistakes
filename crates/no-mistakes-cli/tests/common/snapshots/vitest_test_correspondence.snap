@@ -187,6 +187,35 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "scope_missing": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes.yml",
+          "line": 1,
+          "message": "missing-source: configured scope does not exist. Correct the path or remove it from scopes.",
+          "rule": "vitest-test-correspondence",
+          "sourceLine": "rules:",
+          "target": "missing-source"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-test-correspondence"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "scope_normalized_clean": {
     "exitCode": 0,
     "report": {

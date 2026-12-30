@@ -54,3 +54,6 @@ coarser directory-level test presence policy.
 For Rust and TS/JS profiles with subject checks, see the separate [`test-correspondence`](test-correspondence.md) rule.
 
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/vitest-test-correspondence.md).
+
+A missing scope such as `missing-source` when only `src` exists is a configuration finding.
+An existing empty directory is a valid scope.

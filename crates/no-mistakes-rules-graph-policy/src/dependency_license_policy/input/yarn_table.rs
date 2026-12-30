@@ -25,6 +25,7 @@ pub(super) fn parse(source: &str) -> Result<Vec<RawEntry>, (usize, String)> {
         };
         match kind {
             "info" | "warning" | "activityStart" | "activityTick" | "activityEnd" => {}
+            "progressStart" | "progressTick" | "progressFinish" => {}
             "error" => {
                 let msg = value
                     .get("data")

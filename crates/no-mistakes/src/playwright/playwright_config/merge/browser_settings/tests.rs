@@ -346,6 +346,9 @@ fn both_readers_keep_the_urls_that_an_unread_base_url_spells_out() {
         assert_eq!(
             written,
             [
+                ("prior-use", urls(&["http://web:4000", shop])),
+                ("prior-direct", urls(&["http://web:4000", shop])),
+                ("prior-unknown", urls(&["http://web:4000", shop])),
                 ("fallback", urls(&[shop])),
                 ("template", urls(&[shop])),
                 ("local-names", urls(&["http://web:4000"])),

@@ -28,14 +28,14 @@ impl PlaywrightTestFacts {
     pub(crate) fn suite_occurrences(
         &self,
         key: &PlaywrightOccurrenceKey,
-        planning: bool,
+        configless: bool,
     ) -> Option<TestFileOccurrences> {
         let mut result = self.select(key)?;
-        self.apply_bases(&mut result, planning);
+        self.apply_bases(&mut result, true, configless);
         Some(result)
     }
 
-    fn apply_bases(&self, result: &mut TestFileOccurrences, planning: bool) {
+    fn apply_bases(&self, result: &mut TestFileOccurrences, planning: bool, configless: bool) {
         if self.suite_bases.is_empty() {
             return;
         }
@@ -78,7 +78,18 @@ impl PlaywrightTestFacts {
                     .and_then(|url| url.join(&visit.value).ok())
                 {
                     let mut mapped = visit.clone();
-                    mapped.value = target.into();
+                    // Without a config there is no project origin for the route
+                    // matcher. Only the suite's own origin can supply a path.
+                    mapped.value = if configless
+                        && base
+                            .url
+                            .as_ref()
+                            .is_some_and(|url| url.origin() == target.origin())
+                    {
+                        target.path().to_owned()
+                    } else {
+                        target.into()
+                    };
                     resolved.push(mapped);
                 }
             }
@@ -152,7 +163,7 @@ impl PlaywrightTestFacts {
                 ));
             }
         }
-        self.apply_bases(&mut selected, false);
+        self.apply_bases(&mut selected, false, false);
         groups.push((selected, false));
         Some(groups)
     }

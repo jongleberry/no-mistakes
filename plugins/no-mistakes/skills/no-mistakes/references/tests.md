@@ -603,6 +603,12 @@ its location, expression, and a static rewrite on stderr and in
 conservative plan. For a Vitest config that is not fully read, `error` fails
 `tests plan vitest` and `impacted-checks` whatever files changed.
 
+A `playwright-storage-state-unresolved` warning means a changed storage
+file may miss its readers. This warning is advisory even with
+`unresolvedConfig: error`. Use a literal or an imported Node
+`path.join(__dirname, "auth.json")` with literal segments. Run the project
+if a changed file could supply the dynamic state.
+
 Treat `test-config-fallback` for an unresolved Playwright project list as
 incomplete selection, even when the plan is empty. Check the reported config
 and replace opaque spreads such as `...makeProjects("desktop")` with literal

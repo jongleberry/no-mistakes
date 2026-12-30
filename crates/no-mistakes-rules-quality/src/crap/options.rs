@@ -44,6 +44,8 @@ pub struct CrapRuleOptions {
     #[serde(default)]
     pub count_optional_chaining: bool,
     #[serde(default)]
+    pub include_generated: bool,
+    #[serde(default)]
     pub lcov_files: Vec<String>,
     #[serde(default)]
     pub lcov_providers: no_mistakes_rule_kernel::lcov_providers::LcovProviders,
@@ -80,7 +82,7 @@ impl CompiledCrapOptions {
         };
         let limits = CompiledComplexityOptions::compile_for(
             ComplexityRuleOptions {
-                include_generated: false,
+                include_generated: raw.include_generated,
                 max: raw.max,
                 file_max: None,
                 thresholds: raw.thresholds,

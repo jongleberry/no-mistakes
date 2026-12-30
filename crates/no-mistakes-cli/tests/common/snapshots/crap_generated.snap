@@ -1,0 +1,50 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "default": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "exclude": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "include": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "generated.ts",
+          "line": 2,
+          "message": "function `choose` has CRAP score 6.00 (complexity 2, 0.0% line coverage), above limit 2; add tests or simplify branching",
+          "rule": "crap",
+          "sourceLine": "export function choose(flag: boolean) { return flag ? 1 : 0; }",
+          "target": "choose"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

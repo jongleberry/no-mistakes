@@ -28,23 +28,26 @@ fn reachable_callback_argument_scopes(
 }
 
 fn import_file_pass(
-    (path, facts): (&Path, &TsFileFacts),
-    reachable: &std::collections::HashSet<crate::codebase::dependencies::extract::CallableId>,
-    report_roles: bool,
+    (path, facts, reachable): (
+        &Path,
+        &crate::codebase::ts_source::facts::TsFileFacts,
+        &std::collections::HashSet<crate::codebase::dependencies::extract::CallableId>,
+    ),
+    plan: GraphBuildPlan,
     resolver: &dyn ImportResolution,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
     template_index: &TemplatePathIndex<'_>,
     interner: &PathInterner,
 ) -> FileImportPass {
     let graph_files = template_index.graph_files;
-    let emit = graph_files.role_emit(path, report_roles);
+    let emit = graph_files.role_emit(path, plan.import_roles);
     let mut edges = Vec::new();
     let mut edge_roles = fx_map();
     let mut targets = Vec::new();
     let mut possible_edges = Vec::new();
     let mut template_prefixes = Vec::new();
     let mut callback_argument_scopes = None;
-    for (index, extracted) in module_references(facts).enumerate() {
+    for (index, extracted) in graph_module_references(facts, plan.jsdoc_imports).enumerate() {
         for_each_import_operation(extracted, |imp| {
             if imp.computed {
                 if matches!(imp.kind, ImportKind::Dynamic | ImportKind::Require) {

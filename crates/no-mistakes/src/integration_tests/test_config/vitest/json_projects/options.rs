@@ -32,11 +32,12 @@ pub(super) fn parse(object: &Map<String, Value>, path: &Path) -> Result<Options>
     for key in ["typecheck", "benchmark"] {
         if let Some(fields) = object.get(key).and_then(Value::as_object) {
             let suite = suites.get_mut(key);
-            suite.enabled = fields.get("enabled").and_then(Value::as_bool);
+            suite.enabled = fields
+                .get("enabled")
+                .map(|value| value.as_bool().ok_or_else(|| path.to_owned()));
             let include = optional_strings(fields, "include");
             let exclude = optional_strings(fields, "exclude");
-            let unread_enabled = fields.contains_key("enabled") && suite.enabled.is_none();
-            if unread_enabled || include.is_err() || exclude.is_err() {
+            if include.is_err() || exclude.is_err() {
                 suite.unresolved = Some(path.to_owned());
             }
             suite.include = include.unwrap_or_else(|_| Some(Vec::new()));

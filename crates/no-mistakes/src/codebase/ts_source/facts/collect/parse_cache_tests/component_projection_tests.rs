@@ -45,7 +45,7 @@ return Astro.redirect("/next");
     assert!(jsx.gap.is_none());
     assert!(jsx.text.contains("<b />"));
 
-    // Verify self-closing external script still produces a gap.
+    // Verify empty external script still produces a gap.
     let ext =
         components::script(Path::new("Ext.vue"), r#"<script src="./a.ts"></script>"#).unwrap();
     assert_eq!(ext.gap.as_deref(), Some("external component script"));
@@ -70,53 +70,6 @@ return Astro.redirect("/next");
         facts.component_resource_gap.is_some(),
         "expected component_resource_gap for component syntax error"
     );
-}
-
-#[test]
-fn importers_with_tests_matches_direct_importers_and_diagnostics() {
-    use crate::codebase::queries::importers::{run_json, ImportersArgs};
-
-    let run = |root: PathBuf, file: &str, tests: bool| -> serde_json::Value {
-        let json = run_json(ImportersArgs {
-            file: PathBuf::from(file),
-            tests,
-            root: Some(root),
-            tsconfig: None,
-            format: None,
-            json: true,
-        })
-        .expect("importers run_json");
-        serde_json::from_str(&json).unwrap()
-    };
-
-    let alias_root = fixture_root("component-alias-and-routes");
-    let plain = run(alias_root.clone(), "src/pigment.ts", false);
-    let with_tests = run(alias_root, "src/pigment.ts", true);
-    assert_eq!(with_tests["directImporters"], plain["directImporters"]);
-    assert_eq!(with_tests["dependentsCount"], plain["dependentsCount"]);
-    assert!(
-        plain["directImporters"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .any(|v| v == "src/components/Panel.vue"),
-        "expected src/components/Panel.vue in {plain}"
-    );
-    assert!(
-        with_tests["testImpact"]["tests"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .any(|v| v == "src/display.test.ts"),
-        "expected src/display.test.ts in {with_tests}"
-    );
-
-    let gaps_root = fixture_root("component-gaps");
-    let gaps_plain = run(gaps_root.clone(), "sample.ts", false);
-    let gaps_tests = run(gaps_root, "sample.ts", true);
-    assert_eq!(gaps_tests["partial"], gaps_plain["partial"]);
-    assert_eq!(gaps_tests["incompleteFiles"], gaps_plain["incompleteFiles"]);
-    assert_eq!(gaps_plain["partial"], true);
 }
 
 #[test]

@@ -17,9 +17,8 @@ fn collect_symbol_import_selectors(
     let sources = graph_edge_sources(session, input);
     let external =
         ExternalStarProjection::new(input, facts, resolver, workspace, session, &sources);
-    let export_results: Vec<_> = input
-        .graph_files
-        .indexable()
+    let source_files = input.graph_files.import_sources(Some(facts));
+    let export_results: Vec<_> = source_files
         .par_iter()
         .filter_map(|path| {
             let file_facts = facts.get_ts_facts(path)?;
@@ -56,9 +55,7 @@ fn collect_symbol_import_selectors(
         export_edges.insert(path, file_export_edges);
     }
     let exported = ExportedSymbols::from_edges(export_edges.values().flatten());
-    let chunks: Vec<_> = input
-        .graph_files
-        .indexable()
+    let chunks: Vec<_> = source_files
         .par_iter()
         .filter_map(|path| {
             let file_facts = facts.get_ts_facts(path)?;

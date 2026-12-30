@@ -57,21 +57,6 @@ fn every_reverse_command_reports_same_component_gaps() {
     .unwrap();
     assert_eq!(incomplete_files(&importers), expected, "importers");
 
-    let importers_tests = importers_json(ImportersArgs {
-        file: PathBuf::from("sample.ts"),
-        tests: true,
-        root: Some(root.clone()),
-        tsconfig: None,
-        format: None,
-        json: true,
-    })
-    .unwrap();
-    assert_eq!(
-        incomplete_files(&importers_tests),
-        expected,
-        "importers --tests"
-    );
-
     let dead = dead_exports_json(DeadExportsArgs {
         file: PathBuf::from("sample.ts"),
         names: vec![],

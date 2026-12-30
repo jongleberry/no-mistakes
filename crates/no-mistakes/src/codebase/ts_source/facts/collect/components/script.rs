@@ -68,11 +68,15 @@ impl ScriptState<'_> {
     fn copy_body(&mut self, bytes: &mut [u8], range: std::ops::Range<usize>, text: &str) {
         match self.lang.map(str::to_ascii_lowercase).as_deref() {
             None | Some("js" | "ts" | "javascript" | "typescript") => {
+                let end = range.end;
                 bytes[range].copy_from_slice(text.as_bytes());
+                terminate_block(bytes, end);
             }
             Some("jsx" | "tsx") => {
                 self.jsx = true;
+                let end = range.end;
                 bytes[range].copy_from_slice(text.as_bytes());
+                terminate_block(bytes, end);
             }
             Some(other) => {
                 self.error.get_or_insert_with(|| {
@@ -80,6 +84,15 @@ impl ScriptState<'_> {
                 });
             }
         }
+    }
+}
+
+// Keep a comment and statement boundary in the masked gap after a script body
+// or frontmatter without shifting byte offsets or `\n` line numbers.
+pub(super) fn terminate_block(bytes: &mut [u8], end: usize) {
+    if bytes.get(end..end + 2) == Some(b"  ") {
+        bytes[end] = b'\r';
+        bytes[end + 1] = b';';
     }
 }
 
@@ -98,8 +111,11 @@ fn is_script_type(value: Option<&str>) -> bool {
 }
 
 // Preserve byte offsets and line breaks for OXC and all downstream consumers.
-// Only JS/TS script bodies and Astro frontmatter survive, never markup or CSS.
+// Only JS/TS script bodies, Astro frontmatter, and MDX ESM or dynamic imports survive.
 pub(crate) fn script(path: &Path, source: &str) -> Option<ScriptProjection> {
+    if super::is_mdx(path) {
+        return super::mdx::script(path, source);
+    }
     let dialect = dialect(path)?;
     let mut bytes: Vec<_> = source
         .bytes()
@@ -138,7 +154,9 @@ pub(crate) fn script(path: &Path, source: &str) -> Option<ScriptProjection> {
                 ScriptAttr::None => {}
             },
             EventKind::Token(TokenKind::RawText) if state.front => {
+                let end = range.end;
                 bytes[range].copy_from_slice(text.as_bytes());
+                terminate_block(&mut bytes, end);
             }
             EventKind::Token(TokenKind::RawText)
                 if state.in_script && is_script_type(state.script_type) =>

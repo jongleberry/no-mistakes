@@ -46,7 +46,7 @@ Reverse query JSON includes `partial` and `incompleteFiles`; each file has a
 root-relative `file`, `reason`, and `message`. Reasons are `operational-error`,
 `parse-error`, `component-resource-gap`, `missing-facts`, `missing-symbols`,
 `computed-created-require`, `computed-import`, `unresolved-glob`,
-`incomplete-cjs-exports`, and `unread-include`. `component-resource-gap` covers
+`jsdoc-import`, `incomplete-cjs-exports`, and `unread-include`. `component-resource-gap` covers
 external component `<script src>`, unsupported script languages, component
 markup or script parse errors, and non-literal, computed-key, or missing
 Angular resource metadata. Check these before

@@ -535,5 +535,8 @@ mod cli_dynamodb_post_read_filter_snapshot;
 #[path = "cli_dynamodb_rust_static_clients.rs"]
 mod cli_dynamodb_rust_static_clients;
 
+#[path = "cli_component_script_parity.rs"]
+mod cli_component_script_parity;
+
 #[path = "cli_go_workspace.rs"]
 mod cli_go_workspace;

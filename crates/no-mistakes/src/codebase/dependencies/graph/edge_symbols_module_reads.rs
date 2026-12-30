@@ -57,7 +57,9 @@ fn collect_module_read_edges(
             let reads = facts.get_ts_facts(path).map(untraced_module_reads);
             reads.into_iter().flatten().filter_map(|read| {
                 let (target, kind) = resolve(&read.specifier, read.kind, path)?;
-                let target = target.as_file().filter(|target| is_indexable(target))?;
+                let target = target.as_file().filter(|target| {
+                    is_indexable(target) || crate::codebase::ts_source::is_component(target)
+                })?;
                 Some((path.as_path(), Arc::<Path>::from(target), kind, read))
             })
         })

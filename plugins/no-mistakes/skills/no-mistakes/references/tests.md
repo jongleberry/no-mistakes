@@ -174,7 +174,13 @@ Key flags:
   match underscore-separated classes with or without a trailing `_`) and links
   local PHP function and constant helpers (imports, qualified calls/reads, and
   global fallbacks). A matching file that reaches no configured test warns with
-  `package-dependency-untraceable` even if other files do. Neither
+  `package-dependency-untraceable` even if other files do. For long file lists,
+  warnings in `tests plan` and `impacted-checks` show five sorted paths and the
+  remaining count. Add `--full-warning-files` for every path in JSON. Pass
+  `fullWarningFiles: true` to `testsPlan()`, `impactedChecks()` or their
+  `analyzeProject()` reports for the same result in Node. Repeat the same
+  `no-mistakes tests plan` query with `--format explain` in place of `--json`
+  or the previous format to list every path. Neither
   reads installed packages. Gaps for these lockfiles (unmatched packages,
   missing baselines, malformed revisions) do not trigger
   `globalConfigFallback`; run the affected suite or set

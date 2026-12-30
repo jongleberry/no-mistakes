@@ -44,7 +44,9 @@ pub(super) fn classify(
         };
     }
     let specifier = imp.specifier.as_str();
-    let equals_index = index.checked_sub(importer.facts.imports.len());
+    let equals_index = index
+        .checked_sub(importer.facts.imports.len())
+        .filter(|&i| i < importer.facts.namespaces.import_equals.len());
     let equals = equals_index.is_some();
     let ambient = equals_index.is_some_and(|index| {
         importer
@@ -174,7 +176,14 @@ pub(super) fn import_rows(
             rows.push(row(&type_import, source, index));
         }
     }
-    for (index, imp) in importer.facts.namespaces.import_equals.iter().enumerate() {
+    for (index, imp) in importer
+        .facts
+        .namespaces
+        .import_equals
+        .iter()
+        .chain(&importer.facts.jsdoc.imports)
+        .enumerate()
+    {
         rows.push(row(
             imp,
             &imp.specifier,

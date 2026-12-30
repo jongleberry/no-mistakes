@@ -37,12 +37,7 @@ pub(super) fn ts_extract_plan(
         .any(|scan| scan.includes(root, path));
     ts_plan.call_sites = plan.requires_call_sites(path) || executor_warning;
     ts_plan.module_bindings |= executor_warning;
-    if !ts_plan.call_arguments {
-        ts_plan.call_arguments = plan
-            .forbidden_call_arguments
-            .as_ref()
-            .is_some_and(|scope| scope.applies(path));
-    }
+    ts_plan.call_arguments |= plan.requires_arguments(path);
     let low_sql = crate::codebase::postgres_analysis::identifier_plan::selected(root, path, plan);
     ts_plan.module_bindings |= low_sql;
     ts_plan.imports |= crate::codebase::postgres_analysis::identifier_plan::member_evidence(plan);
@@ -151,16 +146,29 @@ pub(super) fn requires_parse(
         }
         .is_empty()
         || (plan.graph.sql_relations && plan.graph_context.sql_relation_targets.contains_key(path))
-        || plan
-            .forbidden_call_arguments
-            .as_ref()
-            .is_some_and(|scope| scope.applies(path))
+        || plan.requires_arguments(path)
         || playwright.is_some_and(|plan| playwright_requires_parse(plan, path))
         || plan.source
         || (!plan.raw_source && playwright.is_none())
 }
 
 impl CheckFactPlan {
+    pub(in crate::codebase::check_facts) fn accepts_script(&self, path: &Path) -> bool {
+        crate::codebase::dependencies::extract::is_indexable(path) || self.component_arguments(path)
+    }
+
+    pub(super) fn component_arguments(&self, path: &Path) -> bool {
+        crate::codebase::ts_source::is_component(path) && self.requires_arguments(path)
+    }
+
+    fn requires_arguments(&self, path: &Path) -> bool {
+        self.graph.call_arguments
+            || self
+                .forbidden_call_arguments
+                .as_ref()
+                .is_some_and(|scope| scope.applies(path))
+    }
+
     pub(crate) fn requires_tokens(&self, path: &Path) -> bool {
         self.test_body_paths.contains(path)
             || (self.baseline_ratchet

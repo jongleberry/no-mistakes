@@ -12,7 +12,7 @@ type Output<'a> = (
     Option<&'a crate::codebase::rules::path_filter::GlobMatcher>,
 );
 
-pub(super) fn entry_files<'a>(
+pub fn entry_files<'a>(
     root: &'a Path,
     inputs: &'a [String],
     symbols: &'a [Option<String>],
@@ -47,7 +47,7 @@ pub(super) fn for_plan(
 
 /// Proven reads already participate in graph traversal. Both kinds of reader
 /// can have consumers whose dependency list is not statically known.
-pub(super) fn extend(
+pub fn extend(
     root: &Path,
     graph: &DepGraph,
     filter: &TestFileFilter,

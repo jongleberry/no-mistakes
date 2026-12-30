@@ -23,11 +23,12 @@ pub mod static_call_properties;
 pub mod string_literals;
 
 mod diagnostics;
+pub(crate) use diagnostics::jsdoc_gap_may_name_target;
 pub use diagnostics::QueryDiagnostics;
 #[doc(hidden)]
 pub use diagnostics::{glob_may_load, may_load};
 mod file_facts;
-mod render;
+pub mod render;
 mod reverse;
 mod shared;
 #[cfg(test)]

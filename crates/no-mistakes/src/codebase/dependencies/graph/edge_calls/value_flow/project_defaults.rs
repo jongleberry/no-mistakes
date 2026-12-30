@@ -7,7 +7,11 @@ pub(in super::super) fn project_defaults(
     indexes: &CallableResolutionIndexes,
     pass: &mut CallPass,
 ) {
-    if !inputs.graph_files.indexable().iter().any(|file| {
+    if !inputs
+        .graph_files
+        .import_sources(Some(facts))
+        .iter()
+        .any(|file| {
         facts
             .get_ts_facts(file)
             .is_some_and(|ts| !ts.value_flow.callbacks.initializer_ranges.is_empty())

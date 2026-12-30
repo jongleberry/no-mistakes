@@ -23,7 +23,7 @@ pub(super) fn module_may_expose_reader(
     read_bindings(graph, index, asset, Pending::Namespace(target)) != ReadBinding::Other
 }
 
-mod exports;
+pub mod exports;
 use exports::{export_candidates, visible_exports};
 
 enum Pending<'a> {

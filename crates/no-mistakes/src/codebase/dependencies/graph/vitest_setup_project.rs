@@ -27,6 +27,10 @@ pub(crate) struct VitestSetupProject {
 }
 
 impl VitestSetupProject {
+    fn setups_for<'a>(&'a self, relative: &'a str) -> impl Iterator<Item = &'a (PathBuf, VitestSetupField)> {
+        self.setups.iter().filter(move |(_, field)| self.filter.uses_setup(relative, *field))
+    }
+
     fn owns_setup(&self, relative: &str, test: &Path) -> bool {
         self.matches_setup(relative)
             || (self.runner != crate::codebase::test_discovery::TestRunner::Playwright
@@ -48,7 +52,7 @@ pub(crate) struct StorageState {
 }
 
 impl DepGraph {
-    pub(crate) fn is_playwright_prerequisite(&self, file: &Path) -> bool {
+    pub fn is_playwright_prerequisite(&self, file: &Path) -> bool {
         self.playwright_setup_projects().next().is_some()
             && self.dependents_of_node(&NodeId::file(file)).is_some_and(|edges| {
                 edges.iter().any(|(_, kind)| *kind == EdgeKind::PlaywrightProjectDependency)

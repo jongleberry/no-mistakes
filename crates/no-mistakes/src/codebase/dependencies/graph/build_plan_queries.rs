@@ -6,6 +6,7 @@ impl GraphBuildPlan {
     pub fn test_impact() -> Self {
         Self {
             runtime_workspace_entries: true,
+            injected_require: true,
             route_imports: false,
             ..Self::all()
         }
@@ -30,6 +31,11 @@ impl GraphBuildPlan {
         self
     }
 
+    pub fn without_jsdoc_imports(mut self) -> Self {
+        self.jsdoc_imports = false;
+        self
+    }
+
     /// Whether this plan adds nodes or edges that `narrower` left out and that
     /// even an unfiltered traversal excludes, such as symbol nodes or calls.
     /// The standard relationships of `all()` never count.
@@ -47,6 +53,7 @@ impl GraphBuildPlan {
         let mut domains = self;
         domains.imports = false;
         domains.import_roles = false;
+        domains.jsdoc_imports = false;
         domains.route_imports = false;
         self.imports && domains == Self::default()
     }

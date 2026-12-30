@@ -7,22 +7,16 @@ fn import_neighbors(
     fact_source: LazyImportFacts<'_>,
     session: &crate::codebase::analysis_session::AnalysisSession,
 ) -> (Vec<(NodeId, EdgeKind, ImportRoles)>, Option<TsFileFacts>) {
+    let neighbors_for = |facts: &TsFileFacts| {
+        import_neighbors_from_facts(
+            path, facts, resolver, workspace, visibility, allowed, session.interner(),
+        )
+    };
     if let Some(facts) = fact_source
         .prepared
         .and_then(|facts| facts.get_ts_facts(path))
     {
-        return (
-            import_neighbors_from_facts(
-                path,
-                facts,
-                resolver,
-                workspace,
-                visibility,
-                allowed,
-                session.interner(),
-            ),
-            None,
-        );
+        return (neighbors_for(facts), None);
     }
     if let Some(cache) = fact_source.live_cache {
         let facts = cache
@@ -32,28 +26,12 @@ fn import_neighbors(
             })
             .clone();
         return (
-            import_neighbors_from_facts(
-                path,
-                facts.as_ref(),
-                resolver,
-                workspace,
-                visibility,
-                allowed,
-                session.interner(),
-            ),
+            neighbors_for(facts.as_ref()),
             fact_source.retain_collected.then(|| facts.as_ref().clone()),
         );
     }
     let facts = collect_lazy_file_facts(path, fact_source, session);
-    let neighbors = import_neighbors_from_facts(
-        path,
-        &facts,
-        resolver,
-        workspace,
-        visibility,
-        allowed,
-        session.interner(),
-    );
+    let neighbors = neighbors_for(&facts);
     (neighbors, Some(facts))
 }
 fn collect_lazy_file_facts(
@@ -117,19 +95,26 @@ fn import_neighbors_from_facts(
 ) -> Vec<(NodeId, EdgeKind, ImportRoles)> {
     let emit = visibility.graph_files.role_emit(path, visibility.report_roles);
     let reachable = reachable_function_scopes(file_facts);
-    let mut neighbors: Vec<(NodeId, EdgeKind, ImportRoles)> = Vec::new();
-    for (index, extracted) in module_references(file_facts).enumerate() {
+    let mut neighbors = Vec::new();
+    let wants_type = allowed.is_none_or(|k| {
+        k.contains(&EdgeKind::TypeImport) || k.contains(&EdgeKind::WorkspaceTypeImport)
+    });
+    if let Some(catalog) = visibility.catalog.filter(|_| wants_type) {
+        for gap in &file_facts.jsdoc.gaps {
+            push_jsdoc_diag(catalog, path, gap.line, &gap.text);
+        }
+    }
+    let refs = module_references(file_facts)
+        .map(|imp| (imp, false))
+        .chain(file_facts.jsdoc.imports.iter().map(|imp| (imp, true)));
+    for (index, (extracted, is_jsdoc)) in refs.enumerate() {
         for_each_import_operation(extracted, |imp| {
             let Some(kind) = graph_edge_kind_for_extracted_import(imp, file_facts, &reachable)
             else {
                 return;
             };
             let classification = resolver.classify_import(
-                &imp.specifier,
-                path,
-                workspace,
-                visibility.lookup(),
-                imp.kind,
+                &imp.specifier, path, workspace, visibility.lookup(), imp.kind,
             );
             let resolver_target = classification
                 .resolver_path()
@@ -139,11 +124,9 @@ fn import_neighbors_from_facts(
             }).map(|p| p.and_then(|target| visibility.visible_path(target)));
             let workspace_target = &entries[0];
             let target = if classification.typescript_workspace_checked() {
-                if keeps_workspace_target(kind, imp.kind) || imp.kind == ImportKind::RequireResolve {
-                    classification.workspace_path().and_then(|p| visibility.visible_path(p))
-                } else {
-                    None
-                }
+                (keeps_workspace_target(kind, imp.kind) || imp.kind == ImportKind::RequireResolve)
+                    .then(|| classification.workspace_path().and_then(|p| visibility.visible_path(p)))
+                    .flatten()
             } else {
                 resolver_target.or_else(|| {
                     (keeps_workspace_target(kind, imp.kind)
@@ -169,6 +152,13 @@ fn import_neighbors_from_facts(
                 });
                 if let Some(role) = role { neighbors.push((node, edge_kind, role)); }
             };
+            if is_jsdoc && wants_type && target.is_none() && entries.iter().all(Option::is_none)
+                && specifier_is_project(resolver, path, &imp.specifier, &classification, workspace)
+            {
+                if let Some(catalog) = visibility.catalog {
+                    push_jsdoc_diag(catalog, path, imp.line, &imp.specifier);
+                }
+            }
             if classification.additional_runtime_path(imp.kind).is_some() {
                 for entry in entries.iter().flatten().filter(|entry| links_target(kind, entry)) {
                     push_neighbor(&mut neighbors, NodeId::file_in(interner, entry), kind, Some(entry));
@@ -197,4 +187,13 @@ fn import_neighbors_from_facts(
     neighbors.retain(|(_, kind, _)| allowed.is_none_or(|a| a.contains(kind)));
     neighbors.sort_by_cached_key(|(node, kind, _)| (cached_node_sort_key(node), kind.sort_key()));
     neighbors
+}
+
+fn push_jsdoc_diag(catalog: &TsConfigCatalog, path: &Path, line: u32, text: &str) {
+    use crate::codebase::ts_resolver::{TsConfigDiagnostic, TsConfigDiagnosticKind};
+    catalog.push_diagnostic(TsConfigDiagnostic {
+        kind: TsConfigDiagnosticKind::JsdocImport,
+        config: None, file: Some(path.to_owned()), line: Some(line),
+        detail: format!("Incomplete JSDoc type import: {text}"), candidates: Vec::new(),
+    });
 }

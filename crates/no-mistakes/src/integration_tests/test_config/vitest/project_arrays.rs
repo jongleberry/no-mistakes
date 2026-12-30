@@ -53,6 +53,7 @@ use project_entries::{
     selected_string_project_roots,
 };
 pub(super) use root_config::root_config;
+pub(crate) use string_projects::is_vitest_project_config;
 pub(in crate::integration_tests::test_config::vitest) use string_projects::{
     parse_string_project_with_resolver, string_project_paths_with_resolver,
     string_project_roots_with_resolver,

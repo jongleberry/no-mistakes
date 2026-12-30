@@ -109,17 +109,15 @@ impl OrdinaryCallSitesPlan {
                     all.extend(admitted);
                     all
                 });
-                let extra_components = super::expand_ordinary_components(
+                super::expand_ordinary_components(
                     owner,
                     &self.catalog.tsconfig_catalog,
                     &files,
-                    extended.as_ref().unwrap_or(facts),
+                    &self.catalog.workspace,
+                    facts,
+                    &mut extended,
                     plan,
                 );
-                if !extra_components.is_empty() {
-                    let all = extended.get_or_insert_with(|| facts.clone());
-                    all.extend(extra_components);
-                }
                 let extended = extended.map(std::sync::Arc::new);
                 let facts = extended.as_deref().unwrap_or(facts);
                 // Call resolution depends on the universe, each importing file's

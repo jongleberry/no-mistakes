@@ -140,3 +140,38 @@ fn role_edges_do_not_change_effects_rsc_or_queue_reports() {
         assert_eq!(mixed[0], alone[0], "{report}");
     }
 }
+
+#[test]
+fn jsdoc_roles_survive_a_batched_check() {
+    let root = analysis_fixture("import-target-roles").join("jsdoc");
+    let check = json!({"type":"check"});
+    let alone = batch(&root, "rules.yml", vec![check.clone()]);
+    assert_eq!(alone[0]["rules"], json!([]));
+    let mixed = batch(
+        &root,
+        "rules.yml",
+        vec![
+            check,
+            json!({"type":"dependencies","files":["main.js"]}),
+            json!({"type":"resolveCheck","file":"main.js"}),
+        ],
+    );
+    assert_eq!(mixed[0], alone[0]);
+    let files = mixed[1]["files"].as_array().unwrap();
+    for (path, roles) in [
+        ("model.js", json!(["compiler"])),
+        ("value.js", json!(["compiler", "runtime"])),
+    ] {
+        assert!(
+            files
+                .iter()
+                .any(|file| file["path"] == path && file["roles"] == roles),
+            "{mixed:?}"
+        );
+    }
+    assert!(mixed[2]["imports"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|row| row["compilerTarget"] == "model.js" && row.get("runtimeTarget").is_none()));
+}

@@ -22,13 +22,15 @@ fn collect_symbol_edges_for_core(
     let facts = facts.expect("symbol plan requires TS facts");
     let graph_files = edge_inputs.graph_files;
     let interner = &edge_inputs.interner;
+    let source_files = graph_files.import_sources(Some(facts));
     let (edges, members) = collect_symbol_edges(
         edge_inputs.root,
         SymbolGraphFiles {
-            indexable: graph_files.indexable(),
+            indexable: source_files.as_ref(),
             all: graph_files.all(),
             visible: graph_files,
             graph_files,
+            jsdoc_imports: edge_inputs.plan.jsdoc_imports,
         },
         facts,
         resolver,
@@ -47,8 +49,7 @@ fn collect_symbol_edges_for_core(
             interner,
         )
     };
-    let files = graph_files.indexable();
-    let reads = collect_module_read_edges(files, &edges, &members, facts, resolve);
+    let reads = collect_module_read_edges(source_files.as_ref(), &edges, &members, facts, resolve);
     selectors.1.module_read_edges.extend(reads.iter().cloned());
     selectors.0.extend(edges);
     selectors.0.extend(reads);

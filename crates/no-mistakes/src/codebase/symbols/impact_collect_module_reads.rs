@@ -41,7 +41,7 @@ fn with_module_read_callers(
             let used = symbols.iter().any(|symbol| may_read(read, symbol));
             used.then_some(kind)
             })
-        });
+        }).or_else(|| jsdoc_read_caller_kind(facts, file, context, target_symbols, resolver));
         if let Some(kind) = kind {
             callers.push(CallerEntry {
                 possible: false,
@@ -53,6 +53,43 @@ fn with_module_read_callers(
         }
     }
     callers
+}
+
+fn jsdoc_read_caller_kind(
+    facts: &crate::codebase::ts_source::facts::TsFileFacts,
+    file: &Path,
+    context: &LocalCallerContext<'_>,
+    target_symbols: &BTreeMap<PathBuf, BTreeSet<String>>,
+    resolver: &dyn crate::codebase::ts_resolver::ImportResolution,
+) -> Option<crate::codebase::dependencies::EdgeKind> {
+    use crate::codebase::dependencies::extract::ImportKind;
+    use crate::codebase::dependencies::graph;
+    if target_symbols.contains_key(file) {
+        return None;
+    }
+    facts
+        .jsdoc
+        .symbol_imports
+        .iter()
+        .filter(|imp| imp.used_in_jsdoc)
+        .find_map(|imp| {
+            graph::resolve_module_reads(
+                (&imp.source, ImportKind::Type),
+                file,
+                resolver,
+                context.workspace,
+                context.visible_files,
+            )
+            .into_iter()
+            .flatten()
+            .find_map(|(target, kind)| {
+                let symbols = target_symbols.get(&context.remapper.remap(&target)?)?;
+                symbols
+                    .iter()
+                    .any(|symbol| imp.matches_export(symbol))
+                    .then_some(kind)
+            })
+        })
 }
 
 /// `symbol` is `ns.name` when the module re-exports the target as `ns`.

@@ -138,7 +138,12 @@ pub(super) fn generate_framework_plan(
         .filter(|_| framework == crate::tests::TestFramework::Dotnet)
     {
         super::dotnet_warnings::copied_inputs(&mut plan.warnings, root, facts, &changed_files);
-        super::dotnet_warnings::extend(&mut plan.warnings, root, facts);
+        super::dotnet_warnings::extend_with_files(
+            &mut plan.warnings,
+            root,
+            facts,
+            args.warning_files(),
+        );
         plan.warnings.extend(super::dotnet_warnings::evaluation(
             root,
             prepared.source_store(),

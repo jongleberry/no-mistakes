@@ -127,7 +127,10 @@ fn scoped_seed_diagnostics_keep_fileless_and_skip_duplicates() {
     super::extend_scoped_seed_diagnostics(
         &mut runtime,
         &[duplicate.clone(), fileless.clone(), outside],
+        &[],
         &entries,
+        None,
+        None,
     );
     assert_eq!(runtime, vec![duplicate, fileless]);
 }
@@ -159,7 +162,10 @@ fn scoped_seed_diagnostics_match_symlink_spellings() {
     super::extend_scoped_seed_diagnostics(
         &mut runtime,
         std::slice::from_ref(&diagnostic),
+        &[],
         &entries,
+        None,
+        None,
     );
     assert_eq!(runtime, vec![diagnostic]);
 }

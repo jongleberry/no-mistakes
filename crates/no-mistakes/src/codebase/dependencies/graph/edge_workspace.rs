@@ -3,8 +3,7 @@ fn collect_workspace_edges(
     resolver: &dyn ImportResolution,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
     graph_files: &GraphFiles,
-    report_roles: bool,
-    retain_runtime: bool,
+    plan: GraphBuildPlan,
     interner: &PathInterner,
 ) -> (Vec<Edge>, EdgeRoles) {
     if !workspace.has_resolvable_packages() {
@@ -13,10 +12,10 @@ fn collect_workspace_edges(
     let collected: Vec<(Vec<Edge>, EdgeRoles)> = parsed_imports
         .par_iter()
         .map(|(path, facts, reachable)| {
-            let emit = graph_files.role_emit(path, report_roles);
+            let emit = graph_files.role_emit(path, plan.import_roles);
             let mut edges = Vec::new();
             let mut roles = fx_map();
-            for (index, extracted) in module_references(facts).enumerate() {
+            for (index, extracted) in graph_module_references(facts, plan.jsdoc_imports).enumerate() {
                 for_each_import_operation(extracted, |imp| {
                     if matches!(
                         graph_edge_kind_for_extracted_import(imp, facts, reachable),
@@ -30,8 +29,8 @@ fn collect_workspace_edges(
                     let found =
                         resolver.classify_import(spec, path, workspace, graph_files, imp.kind);
                     let entries =
-                        workspace_edge_targets(&found, resolver, imp, path, retain_runtime, |l| {
-                            !retain_runtime && graph_files.visible_path(l).is_some()
+                        workspace_edge_targets(&found, resolver, imp, path, plan.runtime_workspace_entries, |l| {
+                            !plan.runtime_workspace_entries && graph_files.visible_path(l).is_some()
                         });
                     let kind = if imp.kind == ImportKind::Type {
                         EdgeKind::WorkspaceTypeImport

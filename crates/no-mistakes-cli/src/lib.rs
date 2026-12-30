@@ -111,7 +111,7 @@ pub use no_mistakes_test_plan::impacted_checks::{run as impacted_checks_run, Imp
 #[doc(hidden)]
 pub mod tests {
     pub use no_mistakes_core::tests::*;
-    pub use no_mistakes_test_plan::{audit, comment, graph, targets, why};
+    pub use no_mistakes_test_plan::{audit, comment, graph, impact, targets, why};
 }
 
 pub mod dynamodb_api {

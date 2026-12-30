@@ -37,4 +37,5 @@ pub(crate) use host::{
 use no_mistakes_ts_analysis::comment_parser::line_comment_and_block_bodies;
 #[path = "disable_comments/host_comments.rs"]
 mod host_comments;
-pub(crate) use host_comments::host_comments_for_path;
+#[doc(hidden)]
+pub use host_comments::host_comments_for_path;

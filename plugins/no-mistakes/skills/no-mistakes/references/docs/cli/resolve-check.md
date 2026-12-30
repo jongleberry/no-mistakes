@@ -2,6 +2,10 @@
 
 Check whether every import in one or more files resolves.
 
+JavaScript JSDoc `@import` clauses and inline import types appear as `type`
+rows. A resolved local type can have a `compilerTarget`. The comment never
+loads the module, so its row omits `runtimeTarget`.
+
 ```sh
 no-mistakes resolve-check src/new-feature.test.ts --format json
 no-mistakes resolve-check src/new-feature.test.ts src/changed-module.ts --format json

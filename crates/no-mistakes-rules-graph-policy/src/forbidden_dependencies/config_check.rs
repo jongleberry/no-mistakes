@@ -50,7 +50,7 @@ fn check_with_config_tsconfig_and_files(
         .map(|rule| rule.try_rule_options())
         .collect::<Result<_>>()?;
     let union_allowed = union_allowed_set(&opts_list);
-    let plan = GraphBuildPlan::from_allowed(union_allowed.as_ref());
+    let plan = GraphBuildPlan::from_allowed(union_allowed.as_ref()).without_jsdoc_imports();
     let (fact_plan, graph_context) =
         ts_fact_plan_and_context_for_plan_with_config(root, plan, config_path);
     let facts = collect_check_facts(

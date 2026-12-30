@@ -7,6 +7,7 @@ impl GraphBuildPlan {
         self.include_call_analysis(other);
         self.imports |= other.imports;
         self.import_roles |= other.import_roles;
+        self.jsdoc_imports |= other.jsdoc_imports;
         self.injected_require |= other.injected_require;
         self.route_imports |= other.route_imports;
         self.workspace |= other.workspace;

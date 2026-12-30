@@ -90,6 +90,7 @@ pub(in crate::integration_tests) fn unread_project(input: ConfigProjectInput<'_>
 }
 
 pub(crate) use patterns::is_vitest_project_array_path;
+pub(crate) use project_arrays::is_vitest_project_config;
 
 pub(in crate::integration_tests) fn parse_json_with_resolver(
     source: &str,
@@ -110,6 +111,7 @@ fn to_project(
     let config_dir = options.config_base.as_deref().unwrap_or(config_dir);
     let unproven_include = options.unproven_include();
     let any_folder = options.any_folder();
+    let defaults = options.include.is_none() && unproven_include.is_empty();
     let mut include = options.include.unwrap_or_else(default_include);
     if options.proven_only || options.unread_exclude {
         include.retain(|pattern| !unproven_include.contains(pattern));
@@ -156,6 +158,10 @@ fn to_project(
         resolver,
     );
     let runtime_aliases = options::combined_aliases(options.test_aliases, options.aliases);
+    let additional_suites =
+        options
+            .suites
+            .patterns(root, &project_root, defaults.then_some(&include));
     ConfigProject {
         config: None,
         run_config: options.standalone_config_path.map(|path| {
@@ -177,7 +183,7 @@ fn to_project(
         matcher_warnings: Vec::new(),
         module_name_mapper: mappings::for_project(&runtime_aliases, &project_root),
         runtime_aliases,
-        additional_suites: options.suites.patterns(root, &project_root),
+        additional_suites,
         vitest_concurrent: options.concurrent.unwrap_or(false),
         playwright_storage_state: None,
         playwright_patterns: None,

@@ -20,6 +20,8 @@ exclude = [
     "/src/integration_tests/runner_config/tests_access.rs",
     "**/benches/**",
     "**/fixtures/**",
+    # Rust fixture analysis ships with the graph builder.
+    "!/src/codebase/dependencies/graph/rust_test_facts/test_modules/fixtures/*.rs",
     "**/test-cases/**",
     "**/AGENTS.md",
     "**/*_tests.rs",
@@ -98,12 +100,14 @@ apple-plist = { version = "1.0", default-features = false, features = ["openstep
 oxc_allocator = "0.164.0"
 oxc_ast = "0.164.0"
 oxc_ast_visit = "0.164.0"
+oxc_jsdoc = "0.164.0"
 oxc_parser = "0.164.0"
 oxc_span = "0.164.0"
 oxc_syntax = { version = "0.164.0", features = ["to_js_string"] }
 proc-macro2 = { version = "1", default-features = false, features = ["span-locations"] }
 percent-encoding = "2.3"
 url = "2.5"
+markdown = "1.0"
 pulldown-cmark = { version = "0.13", default-features = false }
 ra-ap-rustc_lexer = "=0.186.0"
 rayon = "1.10"

@@ -37,7 +37,7 @@ impl PackageManifestAnalysis {
         }
     }
 
-    pub(in crate::tests) fn directory_resolver<'a>(
+    pub fn directory_resolver<'a>(
         &'a self,
         catalog: &'a TsConfigCatalog,
     ) -> Option<ScopedImportResolver<'a>> {

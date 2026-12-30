@@ -1,9 +1,5 @@
-// Full-suite trigger logic for configured test plans.
-//
-// Legacy triggers request a framework-wide fallback. Structured triggers
-// select named runner projects. Pattern lists deliberately use ordered
-// last-match-wins semantics so a later positive pattern can re-include a path
-// excluded by `!pattern`.
+// Legacy triggers request a framework-wide fallback. Structured triggers select
+// named runner projects. The last matching pattern decides inclusion.
 
 use super::super::plan::relative_path;
 use super::TestFramework;
@@ -22,16 +18,16 @@ mod dep_triggers_named;
 mod dep_triggers_validate;
 
 #[derive(Debug, Default)]
-pub(super) struct DependencyTriggers {
-    pub(super) fallback: Option<(String, PathBuf)>,
+pub struct DependencyTriggers {
+    pub fallback: Option<(String, PathBuf)>,
     /// Changed files that selected each runner-project name. A `BTree*` shape
     /// makes both selection and rendered reasons deterministic.
-    pub(super) targeted: BTreeMap<PathBuf, BTreeSet<String>>,
-    /// Structured warnings emitted while evaluating opt-in task inputs.
-    pub(super) warnings: Vec<crate::tests::Warning>,
+    pub targeted: BTreeMap<PathBuf, BTreeSet<String>>,
+    /// Warnings from trigger pattern and task input analysis.
+    pub warnings: Vec<crate::tests::Warning>,
 }
 
-pub(super) fn dependency_triggers(
+pub fn dependency_triggers(
     root: &Path,
     config: &NoMistakesConfig,
     framework: TestFramework,
@@ -77,10 +73,16 @@ pub(super) fn dependency_triggers(
         };
         let patterns = project_dependency_patterns(project_name, project, trigger);
         let compiled_patterns = compile_ordered_patterns(&patterns)?;
-        let aliases = linked_patterns(sources, &compiled_patterns, None)?;
+        let aliases = linked_patterns(
+            sources,
+            &compiled_patterns,
+            None,
+            project_name,
+            &mut result.warnings,
+        );
         for changed in &dependency_only_changed_files {
             let rel = relative_path(root, changed);
-            if !matches_change(aliases.as_ref(), changed, &rel, |path| {
+            if !matches_change(&aliases, changed, &rel, |path| {
                 matches_ordered(&compiled_patterns, path)
             }) {
                 continue;
@@ -124,7 +126,7 @@ pub(super) fn dependency_triggers(
     Ok(result)
 }
 
-pub(super) fn structured_trigger_skips_changed_test(
+pub fn structured_trigger_skips_changed_test(
     changed: &Path,
     discovered_test_files: &HashSet<PathBuf>,
     ignored_sets: &[HashSet<PathBuf>],

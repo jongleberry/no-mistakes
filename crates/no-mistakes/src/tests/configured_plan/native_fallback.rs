@@ -30,10 +30,12 @@ pub(super) struct NativeFallbackScope<'a> {
     pub(super) allow_full_suite_fallback: bool,
     pub(super) unknown_users: Option<UnknownUsers<'a>>,
     pub(super) graph: Option<&'a DepGraph>,
+    pub(super) sources: &'a no_mistakes::codebase::ts_source::SourceStore,
     pub(super) links: Option<&'a no_mistakes::codebase::dependencies::graph::LinkedInputs>,
 }
 
 pub(super) struct NativeFallbackSelectionInputs<'a> {
+    pub(super) warning_files: crate::tests::WarningFiles,
     pub(super) scope: NativeFallbackScope<'a>,
     pub(super) changed_files: &'a [PathBuf],
     pub(super) deleted_files: &'a [PathBuf],
@@ -71,6 +73,7 @@ pub(super) fn native_fallback_selection(
 ) -> NativeFallbackResult {
     let NativeFallbackSelectionInputs {
         scope,
+        warning_files,
         changed_files,
         deleted_files,
         selected_map,
@@ -132,17 +135,13 @@ pub(super) fn native_fallback_selection(
             warnings,
         };
     }
-    let trigger_list = triggers
-        .keys()
-        .map(|trigger| format!("`{}`", relative_path(root, trigger)))
-        .collect::<Vec<_>>()
-        .join(", ");
+    let trigger_list = warning_files.paths(root, triggers.keys());
     let cause = if scoped_deletion {
         " because deleted Compile items have uncertain ownership, using containing projects and their dependents".to_owned()
     } else if framework == TestFramework::Go {
-        go_programs::cause(root, &triggers)
+        go_programs::cause(root, &triggers, warning_files)
     } else {
-        unknown_users::cause(root, &triggers)
+        unknown_users::cause(root, &triggers, warning_files)
     };
     let name = framework_name(framework);
     let reason = format!(

@@ -284,3 +284,36 @@ fn non_source_requires_keep_runtime_targets_in_both_languages() {
         );
     }
 }
+
+#[test]
+fn jsdoc_roles_are_compiler_only() {
+    let root = fixture("import-target-roles").join("jsdoc");
+    let full = run_json(&root, &["dependencies", "main.js"]);
+    assert_eq!(
+        entry(&full, "value.js")["roles"],
+        json!(["compiler", "runtime"])
+    );
+    for (command, source, target) in [
+        ("dependencies", "main.js", "model.js"),
+        ("dependents", "model.js", "main.js"),
+    ] {
+        for mode in [&[][..], &["--relationship", "import-type"][..]] {
+            let report = run_json(&root, &[&[command, source][..], mode].concat());
+            assert_eq!(
+                entry(&report, target)["roles"],
+                json!(["compiler"]),
+                "{report}"
+            );
+        }
+    }
+    let resolve = run_json(&root, &["resolve-check", "main.js"]);
+    let rows = resolve["imports"].as_array().unwrap();
+    assert_eq!(rows.len(), 2, "{resolve}");
+    let model = rows
+        .iter()
+        .find(|row| row["compilerTarget"] == "model.js")
+        .unwrap();
+    assert_eq!(model["kind"], "type");
+    assert!(model.get("runtimeTarget").is_none());
+    assert!(rows.iter().any(|row| row["runtimeTarget"] == "value.js"));
+}

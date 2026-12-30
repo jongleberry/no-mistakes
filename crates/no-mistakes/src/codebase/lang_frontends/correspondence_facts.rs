@@ -1,44 +1,23 @@
 use super::facts::{KotlinSymbols, SubjectSymbols};
-use super::CollectedLangFacts;
+use super::jvm::JvmSymbols;
+use super::{CollectedLangFacts, LangFileFacts};
 use crate::codebase::ts_source::SourceStore;
 use no_mistakes_rule_kernel::source_access::reread_source;
 use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 #[derive(Default)]
 pub(crate) struct CorrespondenceFacts {
     subjects: BTreeMap<PathBuf, SubjectSymbols>,
     php_declarations: BTreeMap<Option<String>, BTreeSet<String>>,
-    kotlin: BTreeMap<PathBuf, KotlinSymbols>,
+    java: BTreeMap<PathBuf, Arc<SubjectSymbols>>,
+    kotlin: BTreeMap<PathBuf, Arc<KotlinSymbols>>,
 }
 
 impl CorrespondenceFacts {
     pub(super) fn collect(facts: &CollectedLangFacts, sources: &SourceStore) -> Self {
-        let files: Vec<_> = [&facts.java, &facts.kotlin]
-            .into_iter()
-            .flat_map(|facts| facts.files.keys())
-            .collect();
-        let parsed: Vec<_> = files
-            .par_iter()
-            .filter_map(|path| {
-                let extension = path.extension()?.to_str()?;
-                if !matches!(extension, "java" | "kt") {
-                    return None;
-                }
-                let source = reread_source(sources, path)?;
-                #[cfg(any(test, feature = "test-support"))]
-                crate::ast::record_parse_path(path);
-                let subject = match extension {
-                    "java" => super::correspondence_symbols::java(&source),
-                    _ => None,
-                };
-                let kotlin = (extension == "kt")
-                    .then(|| super::kotlin::collect_correspondence_symbols(&source))
-                    .flatten();
-                Some(((*path).clone(), subject, kotlin))
-            })
-            .collect();
         // Go names come from the tree the fact pass already parsed.
         let mut result = Self::php_only(facts);
         for (path, file) in &facts.go.files {
@@ -46,15 +25,67 @@ impl CorrespondenceFacts {
                 result.subjects.insert(path.clone(), names.clone());
             }
         }
-        for (path, subject, kotlin) in parsed {
-            if let Some(subject) = subject {
-                result.subjects.insert(path.clone(), subject);
+        result.add_jvm(facts, sources, |_| true);
+        result
+    }
+
+    pub(crate) fn siblings(
+        facts: &CollectedLangFacts,
+        sources: &SourceStore,
+        target: &LangFileFacts,
+    ) -> Self {
+        let mut result = Self::default();
+        let target_namespace = target.jvm_namespace();
+        let kotlin_namespace = if target.path.extension().is_some_and(|ext| ext == "kt") {
+            match symbols(target, sources) {
+                Some(JvmSymbols::Kotlin(kt)) => Some(kt.namespace.as_str()),
+                _ => target_namespace,
             }
-            if let Some(kotlin) = kotlin {
-                result.kotlin.insert(path, kotlin);
+        } else {
+            target_namespace
+        };
+        result.add_jvm(facts, sources, |file| {
+            if file.package.is_some() && file.package != target.package {
+                return false;
+            }
+            let hint = file.jvm.as_ref().and_then(|jvm| jvm.namespace.as_deref());
+            if file.path.extension().is_some_and(|ext| ext == "java") {
+                file.jvm_namespace()
+                    .is_some_and(|ns| Some(ns) == target_namespace)
+            } else {
+                hint.is_none() || hint == kotlin_namespace || file.path == target.path
+            }
+        });
+        result
+    }
+
+    fn add_jvm(
+        &mut self,
+        facts: &CollectedLangFacts,
+        sources: &SourceStore,
+        include: impl Fn(&LangFileFacts) -> bool,
+    ) {
+        let files: Vec<_> = facts
+            .java
+            .files
+            .values()
+            .chain(facts.kotlin.files.values())
+            .filter(|file| include(file))
+            .collect();
+        let parsed: Vec<_> = files
+            .par_iter()
+            .filter_map(|file| Some((&file.path, symbols(file, sources)?)))
+            .collect();
+        for (path, names) in parsed {
+            match names {
+                JvmSymbols::Java(names) => {
+                    self.java.insert(path.clone(), Arc::clone(names));
+                }
+                JvmSymbols::Kotlin(names) => {
+                    self.kotlin.insert(path.clone(), Arc::clone(names));
+                }
             }
         }
-        result
     }
 
     pub(super) fn php_only(facts: &CollectedLangFacts) -> Self {
@@ -117,13 +148,51 @@ impl CorrespondenceFacts {
     }
 
     pub(crate) fn subject(&self, path: &Path) -> Option<&SubjectSymbols> {
-        self.subjects.get(path)
+        self.subjects
+            .get(path)
+            .or_else(|| self.java.get(path).map(Arc::as_ref))
     }
     pub(crate) fn kotlin(&self, path: &Path) -> Option<&KotlinSymbols> {
-        self.kotlin.get(path)
+        self.kotlin.get(path).map(Arc::as_ref)
     }
+}
+
+fn symbols<'a>(file: &'a LangFileFacts, sources: &SourceStore) -> Option<&'a JvmSymbols> {
+    let path = &file.path;
+    file.jvm
+        .as_ref()?
+        .symbols
+        .get_or_init(|| {
+            let source = reread_source(sources, path)?;
+            #[cfg(any(test, feature = "test-support"))]
+            crate::ast::record_parse_path(path);
+            match path.extension()?.to_str()? {
+                "java" => Some(JvmSymbols::Java(Arc::new(
+                    super::correspondence_symbols::java(&source)?,
+                ))),
+                "kt" => Some(JvmSymbols::Kotlin(Arc::new(
+                    super::kotlin::collect_correspondence_symbols(&source)?,
+                ))),
+                _ => None,
+            }
+        })
+        .as_ref()
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 #[path = "correspondence_facts_tests.rs"]
 mod tests;
+
+impl CollectedLangFacts {
+    pub(crate) fn php_subjects(&self) -> &CorrespondenceFacts {
+        self.correspondence.get().unwrap_or_else(|| {
+            self.php_subjects
+                .get_or_init(|| CorrespondenceFacts::php_only(self))
+        })
+    }
+
+    pub(crate) fn correspondence(&self, sources: &SourceStore) -> &CorrespondenceFacts {
+        self.correspondence
+            .get_or_init(|| CorrespondenceFacts::collect(self, sources))
+    }
+}

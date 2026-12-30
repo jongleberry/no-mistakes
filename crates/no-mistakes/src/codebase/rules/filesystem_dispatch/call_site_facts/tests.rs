@@ -30,7 +30,6 @@ fn invalid_fact_demands_fail_before_collection() {
             "workspaceRoots: 42",
             "workspaceRoots",
         ),
-        ("forbidden-lint-suppressions", "files: 42", "files"),
         (
             "required-companion-imports",
             "companionGlobs: 42",

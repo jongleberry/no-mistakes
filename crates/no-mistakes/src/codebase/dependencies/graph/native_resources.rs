@@ -5,6 +5,7 @@ use super::{
 };
 use crate::codebase::ts_source::cmp_os_str_paths;
 use crate::fx::FxHashMap;
+use std::borrow::Cow;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -51,9 +52,13 @@ fn runtime_edges<'a>(
     interner: &PathInterner,
     edges: &mut Vec<Edge>,
 ) {
-    let mut readers: FxHashMap<&Path, Vec<&Path>> = FxHashMap::default();
+    let mut readers: FxHashMap<Cow<'_, Path>, Vec<&Path>> = FxHashMap::default();
     // Keep the lexical dependency and follow only links whose target is
     // also present in this request. Resolve each referenced link once.
+    let directories = sources
+        .plan_links
+        .get()
+        .filter(|links| !links.directory_links.is_empty());
     let mut links = FxHashMap::default();
     let visible = |target: &Path| {
         resources
@@ -64,7 +69,20 @@ fn runtime_edges<'a>(
         for link in file.runtime_links.iter().filter(|p| visible(p).is_some()) {
             push_file_edges(edges, &file.path, [link], EdgeKind::Resource, interner);
         }
-        for path in file.runtime_files.iter().filter(|p| visible(p).is_some()) {
+        for path in &file.runtime_files {
+            if visible(path).is_none() {
+                if let Some(inputs) = directories {
+                    let targets = inputs.descendant_targets(path);
+                    push_file_edges(
+                        edges,
+                        &file.path,
+                        targets.iter().filter(|p| visible(p).is_some()),
+                        EdgeKind::Resource,
+                        interner,
+                    );
+                }
+                continue;
+            }
             push_file_edges(edges, &file.path, [path], EdgeKind::Resource, interner);
             if sources
                 .inventory()
@@ -86,6 +104,9 @@ fn runtime_edges<'a>(
             }
         }
         for dir in &file.runtime_dirs {
+            let dir = directories
+                .and_then(|inputs| inputs.project(dir))
+                .map_or(Cow::Borrowed(dir.as_path()), Cow::Owned);
             readers.entry(dir).or_default().push(&file.path);
         }
     }

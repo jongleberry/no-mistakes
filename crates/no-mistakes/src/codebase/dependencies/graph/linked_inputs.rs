@@ -9,6 +9,19 @@ pub(crate) struct LinkedInputs {
 }
 
 impl LinkedInputs {
+    // A skipped destination can leave only the written path in the inventory.
+    // Keep it alongside projected candidates until the consumer checks visibility.
+    fn candidates(path: PathBuf, targets: Vec<PathBuf>) -> Vec<PathBuf> {
+        let mut paths = vec![path];
+        paths.extend(targets);
+        paths
+    }
+
+    fn file_candidates(path: PathBuf, links: Option<&Self>) -> Vec<PathBuf> {
+        let targets = links.map(|links| links.descendant_targets(&path)).unwrap_or_default();
+        Self::candidates(path, targets)
+    }
+
     // Go imports and directory reads name a folder. Resolve that prefix first,
     // then intersect its children with the consumer's prepared inventory.
     pub(crate) fn project(&self, path: &Path) -> Option<PathBuf> {
@@ -16,14 +29,19 @@ impl LinkedInputs {
     }
 
     pub(crate) fn project_targets(&self, path: &Path) -> Vec<PathBuf> {
-        self.project_walk(path, false)
+        self.project_walk(path, false, |_| {})
     }
 
     pub(crate) fn route_root_targets(&self, path: &Path) -> Vec<PathBuf> {
-        self.project_walk(path, true)
+        self.project_walk(path, true, |_| {})
     }
 
-    fn project_walk(&self, path: &Path, include_final_dir_link: bool) -> Vec<PathBuf> {
+    pub(crate) fn project_walk<'a>(
+        &'a self,
+        path: &Path,
+        include_final_dir_link: bool,
+        mut followed: impl FnMut(&'a Path),
+    ) -> Vec<PathBuf> {
         let Some(link) = path.ancestors().find(|p| self.links.contains_key(*p)) else {
             return Vec::new();
         };
@@ -35,12 +53,18 @@ impl LinkedInputs {
         let Ok(rest) = path.strip_prefix(link) else {
             return Vec::new();
         };
+        if let Some(dir) = self.directory_links.get(link) {
+            followed(dir);
+        }
         let mut target = self.links[link].clone();
         let mut out = Vec::new();
         let mut parts = rest.iter().peekable();
         while let Some(part) = parts.next() {
             target.push(part);
             if let Some(next) = self.links.get(&target) {
+                if let Some(dir) = self.directory_links.get(&target) {
+                    followed(dir);
+                }
                 let keep_dir = include_final_dir_link && parts.peek().is_none();
                 if (keep_dir || !self.directory_links.contains(&target)) && !out.contains(&target) {
                     out.push(target.clone());
@@ -103,7 +127,7 @@ impl GraphFiles {
         ProjectImportResolver::new_with_prepared_visible(
             tsconfig,
             catalog,
-            Arc::new(lookup),
+            Arc::new(LinkedResolverScope::new(lookup)),
             None,
             session,
         )
@@ -114,3 +138,42 @@ include!("linked_inputs_resource.rs");
 
 mod linked_patterns;
 pub(crate) use linked_patterns::LinkedPatterns;
+
+// A linked projection accepts paths outside its ordinary set. Give the frozen
+// pair its own identity so each tsconfig can key its cache without copying and
+// sorting the entire inventory, or sharing answers with an unlinked resolver.
+struct LinkedResolverScope {
+    lookup: LinkedVisible,
+    identity: crate::codebase::ts_resolver::VisibleScopeIdentity,
+}
+
+impl LinkedResolverScope {
+    fn new(lookup: LinkedVisible) -> Self {
+        Self {
+            lookup,
+            identity: Default::default(),
+        }
+    }
+}
+
+impl VisiblePathLookup for LinkedResolverScope {
+    fn contains_visible(&self, path: &Path) -> bool {
+        self.lookup.contains_visible(path)
+    }
+
+    fn visible_len(&self) -> usize {
+        self.lookup.visible_len()
+    }
+
+    fn visible_cache_key(&self) -> Vec<PathBuf> {
+        self.lookup.visible_cache_key()
+    }
+
+    fn scope_identity(&self) -> Option<crate::codebase::ts_resolver::VisibleScopeIdentity> {
+        Some(self.identity.clone())
+    }
+}
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "linked_inputs_tests.rs"]
+mod linked_inputs_tests;

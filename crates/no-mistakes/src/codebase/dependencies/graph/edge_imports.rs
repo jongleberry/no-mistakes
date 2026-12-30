@@ -18,7 +18,7 @@ fn collect_import_edges(
     resolver: &dyn ImportResolution,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
     graph_files: &GraphFiles,
-    report_roles: bool,
+    plan: GraphBuildPlan,
     interner: &PathInterner,
 ) -> ImportPass {
     let template_index = TemplatePathIndex::new(graph_files);
@@ -26,8 +26,12 @@ fn collect_import_edges(
         .par_iter()
         .map(|(path, facts, reachable)| {
             import_file_pass(
-                (path, facts), reachable, report_roles,
-                resolver, workspace, &template_index, interner,
+                (path, facts, reachable),
+                plan,
+                resolver,
+                workspace,
+                &template_index,
+                interner,
             )
         })
         .collect::<Vec<_>>();
@@ -54,14 +58,7 @@ fn collect_import_edges(
         }
         record_file_template_prefixes(&mut pass.targets, importer, template_prefixes);
     }
-    project_injected_paths(
-        &mut pass,
-        parsed_imports,
-        resolver,
-        workspace,
-        graph_files,
-        interner,
-    );
+    project_injected_paths(&mut pass, parsed_imports, resolver, workspace, graph_files, interner);
     pass
 }
 include!("edge_import_template_index.rs");

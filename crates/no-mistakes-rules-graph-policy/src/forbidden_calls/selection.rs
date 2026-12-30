@@ -112,7 +112,10 @@ fn check_application<'a>(input: ApplicationCheck<'a>) -> Result<Vec<RuleFinding>
     let mut callers = CallerSources::new(&source_nodes);
     let mut findings = candidate_sites(graph, &roots, options, &path_filter)
         .into_iter()
-        .filter(|site| no_mistakes_core::codebase::dependencies::extract::is_indexable(&site.file))
+        .filter(|site| {
+            no_mistakes_core::codebase::dependencies::extract::is_indexable(&site.file)
+                || no_mistakes_core::codebase::ts_source::is_component(&site.file)
+        })
         .filter(|site| invocations.contains(&site.invocation))
         .filter(|site| {
             let selected = |site: &'a ResolvedCallSite| {

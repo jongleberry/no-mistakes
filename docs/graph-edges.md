@@ -2,6 +2,14 @@
 
 # Graph Edges
 
+JavaScript files in scope contribute type-only edges for JSDoc `@import`
+clauses and inline import types such as `@param {import("./ledger.js").Credit}`.
+This includes files without `checkJs` or `@ts-check`. A type-inclusive traversal
+can reach these files even when a runtime-only traversal cannot. Examples and
+ordinary prose do not create imports. A local JSDoc type import contributes
+only the compiler role. In a batch, dependency reports can show this edge
+without changing which files existing `check` rules visit.
+
 Rust call edges connect a caller to a declaration identified by its source
 file and scope. An imported alias can lead to a declaration in another
 workspace crate. A generic parameter named `Service` can also hide a concrete
@@ -178,12 +186,19 @@ input through the generated output to its downstream consumers and tests.
 ## Component imports
 
 A test can import a component whose only reference to a helper appears in
-markup. The graph follows explicit relative imports and `tsconfig` path
-aliases of discovered Vue, Svelte and Astro files, including nested
-components. Imports in ordinary scripts, Vue setup scripts and Astro front
-matter count as consumers even if the template alone reads the binding.
-Rendering a tag establishes no function call. Detached components, tag
+markup. The graph follows explicit relative imports, `tsconfig` path aliases,
+and workspace package names of discovered Vue, Svelte and Astro files,
+including nested components. Imports in ordinary scripts, Vue setup scripts and
+Astro front matter count as consumers even if the template alone reads the
+binding. Rendering a tag establishes no function call. Detached components, tag
 auto-imports and builder conventions supply no edges.
+
+MDX ESM imports and re-exports (top-level or nested in JSX) and literal
+`import()` calls in MDX expressions or JSX attributes are also followed
+(including `tsconfig` path aliases and workspace package names), parsed with
+`markdown-rs` and `oxc_parser`. Non-literal `import()` specifiers in MDX
+expressions record a component resource gap. Imports inside fenced or indented
+code examples, block quotes, lists, and prose supply no edges.
 
 An Angular class decorated with the imported `@angular/core` `Component`
 depends on its component-relative `templateUrl`, singular `styleUrl`, and
@@ -275,6 +290,11 @@ metadata (such as `builder:` schemes, spreads, or absolute paths) do not fail
 | `elixir-ref`                 | `ElixirReference`             | `elixir`                                                                         | Elixir file -> file declaring a referenced module, including qualified calls, captures and structs                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | [`elixir-qualified-modules`](../test-cases/codebase-analysis/elixir-qualified-modules/fixture)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `dart-import`                | `DartImport`                  | `dart`                                                                           | Dart file -> configured file named by an `import`, `export`, `part` or URI `part of` directive. Relative paths start at the declaring file. A `package:` URI names a configured package by its pubspec name and a path under `lib/`. For duplicate names the importing package wins when it contains the file. Otherwise all matching files remain candidates.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | [`dart-visibility`](../test-cases/codebase-analysis/dart-visibility)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `dart-ref`                   | `DartReference`               | `dart`                                                                           | Dart file -> declaration of a referenced type visible in its library or through an import and any public exports. Parts share the library’s imports. Prefixes, `show` and `hide` limit which declarations are visible. An enclosing type parameter shadows an unqualified type name.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | [`dart-visibility`](../test-cases/codebase-analysis/dart-visibility)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+
+When Go interface requirements cannot be analyzed, including a generic interface
+or an alias of an interface literal, no `go-implements` edge is invented.
+Queries that follow Go edges report `unanalyzable-go-source` for that interface
+instead of treating the missing edge as complete.
 
 A Python subprocess that runs a local script or `python -m shop.price` adds a
 `python-import` edge to the entry point. Running a package reaches its

@@ -1,5 +1,9 @@
 # `no-mistakes tests plan`
 
+Long lists of files in planner warnings show the first five sorted paths,
+the remaining count and the total. The full list is available with
+`--full-warning-files` without changing the selection policy.
+
 An unfinished TypeScript or JavaScript edit can hide a path to a test.
 A `source-parse-error` warning names the file even when the selection is empty.
 Recovered imports still select tests. The warning alone never selects a full suite.
@@ -28,6 +32,21 @@ links from configured clients so their tests remain eligible. The
 
 The plan identifies tests relevant to a change. It records selection reasons and
 fallback decisions so reviewers can judge the scope of the proposed run.
+
+When a JavaScript workspace has no root runner config or explicit Vitest
+selection, the repository plan combines package runs. Each workspace member's
+`vitest.config.*` takes precedence over its `vite.config.*`. The plan also
+loads the package's `vitest.workspace.*` and `vitest.projects.*` files so it
+includes tests selected only by a project array. Inferred commands run from
+the package directory so relative test and setup paths work.
+Filename discovery still covers tests outside those packages. A package can
+run additional configs, so the planner keeps unmatched filename candidates
+and reports `vitest-filename-fallback` when it selects one in that package.
+
+If the planner cannot resolve a package's typecheck settings, it reports
+`test-config-fallback` so callers can run the full project. Strict mode can
+fail the plan even for an unrelated change. This applies to inferred and
+explicitly listed package configs.
 
 A Vitest project with `test.typecheck.enabled: true` runs type tests during
 a plain run. Changing an exported type can therefore select a file such as

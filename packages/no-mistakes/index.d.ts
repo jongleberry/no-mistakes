@@ -75,6 +75,7 @@ import type {
 export type { QueueRateLimitFindingKind, QueueWaitFindingKind } from "./queue-report-types";
 export type * from "./queue-factory-types";
 export * from "./types";
+export type { FullWarningFiles } from "./test-types";
 export * from "./index-ci-infra";
 export * from "./index-complexity";
 export * from "./index-dynamodb";
@@ -166,7 +167,7 @@ export function writeCheckBaseline(
 export function validateMermaidMarkdown(
   options: WithInvocationOptions<MermaidValidationOptions>,
 ): Promise<WithInvocationResult<MermaidValidationResult>>;
-/** Follows reachable component scripts and relative Angular template and style assets. */
+/** Follows reachable component scripts, MDX ESM imports, and relative Angular template and style assets. */
 export function testsPlan(
   options: WithInvocationOptions<CompactJsonOptions<TestsPlanOptions>>,
 ): Promise<WithInvocationResult<CompactTestPlan>>;

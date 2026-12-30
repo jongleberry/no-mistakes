@@ -9,5 +9,23 @@
     <Content Include="..\linked\**\*.json" Exclude="..\linked\excluded\**\*.json" Link="linked\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../retired/**/*.json" Exclude="../retired/excluded/**/*.json" CopyToOutputDirectory="Always" />
     <None Update="data/unused.json" CopyToOutputDirectory="Never" />
+    <Content Remove="../retired/deleted.json;../retired/updated.json;../retired/restored.json" />
+    <Content Update="../retired/updated.json" CopyToOutputDirectory="Always" />
+    <Content Include="../retired/restored.json" />
+    <Content Update="../retired/restored.json" CopyToOutputDirectory="Always" />
   </ItemGroup>
+  <Target Name="AddData" BeforeTargets="BeforeBuild">
+    <ItemGroup>
+      <Content Include="data/runtime/*.json" CopyToOutputDirectory="Always" />
+    </ItemGroup>
+  </Target>
+  <ItemGroup>
+    <Content Remove="data/runtime/changed.json;data/runtime/deleted.json" />
+    <Content Include="data/static.json" CopyToOutputDirectory="Always" />
+  </ItemGroup>
+  <Target Name="OptionalCleanup">
+    <ItemGroup>
+      <Content Remove="data/static.json" />
+    </ItemGroup>
+  </Target>
 </Project>

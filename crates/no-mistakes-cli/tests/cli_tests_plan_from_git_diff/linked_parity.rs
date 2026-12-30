@@ -360,3 +360,65 @@ fn linked_ruby_cross_app_require_by_name() {
         "{plan}"
     );
 }
+
+#[test]
+fn linked_native_reads_and_cargo_binary_select_consumers() {
+    let dir = tempfile::tempdir().unwrap();
+    copy_dir_all(&fixture_dir("linked-target/native-reads"), dir.path());
+    symlink("data", dir.path().join("alias")).unwrap();
+    symlink("tools", dir.path().join("linked")).unwrap();
+    symlink("binaries", dir.path().join("src")).unwrap();
+    for (framework, changed, expected) in [
+        ("python", "data/price.txt", &["test_price.py"][..]),
+        (
+            "go",
+            "data/price.txt",
+            &["directory_test.go", "price_test.go"],
+        ),
+        ("vitest", "tools/main.rs", &["workflow.test.ts"]),
+        (
+            "vitest",
+            "binaries/bin/nested/main.rs",
+            &["workflow.test.ts"],
+        ),
+    ] {
+        let plan = report(
+            dir.path(),
+            &["tests", "plan", framework, "--full-suite-threshold", "off"],
+            &["--changed-file", changed],
+        );
+        assert_eq!(plan["fallback_triggered"], false, "{plan}");
+        assert_eq!(selected_names(&plan), expected, "{plan}");
+    }
+}
+
+#[test]
+fn retargeted_fixture_directory_tracks_all_readers() {
+    assert_fixture_readers("data", "change.diff");
+    assert_fixture_readers("old", "missing.diff");
+    assert_fixture_readers("old", "nested.diff");
+}
+
+fn assert_fixture_readers(target: &str, diff: &str) {
+    let dir = tempfile::tempdir().unwrap();
+    copy_dir_all(&fixture_dir("linked-target/cargo-retarget"), dir.path());
+    symlink(target, dir.path().join("fixtures")).unwrap();
+    if diff == "nested.diff" {
+        symlink("../empty", dir.path().join("old/nested")).unwrap();
+    }
+    let plan = report(
+        dir.path(),
+        &["tests", "plan", "cargo", "--full-suite-threshold", "off"],
+        &["--diff", diff],
+    );
+    assert_eq!(
+        selected_names(&plan),
+        [
+            "tests/direct.rs",
+            "tests/file.rs",
+            "tests/folder.rs",
+            "tests/repo.rs"
+        ],
+        "{plan}"
+    );
+}

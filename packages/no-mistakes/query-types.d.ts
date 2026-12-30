@@ -27,6 +27,7 @@ export type QueryIncompleteReason =
   | "computed-created-require"
   | "incomplete-cjs-exports"
   | "computed-import"
+  | "jsdoc-import"
   | "unknown-types-version"
   | "unread-include"
   | "unresolved-glob"
@@ -98,7 +99,7 @@ export type DeadExportReason =
 export interface DeadExportResult {
   name: string;
   referenced: boolean;
-  /** Includes imports from reachable Vue, Svelte and Astro scripts. */
+  /** Includes imports from reachable Vue, Svelte, Astro, and MDX scripts. */
   importerCount: number;
   /** Implicit use, or a possible use when uncertain. Excluded from anyDead. */
   reason?: DeadExportReason;

@@ -32,7 +32,7 @@ pub fn run(args: ImpactArgs) -> Result<ExitCode> {
             .map(PlanFormat::from)
             .unwrap_or(PlanFormat::Json)
     };
-    let output = super::plan_output::prepare(&plan, format, "tests impact");
+    let output = super::plan_output::prepare(&plan, format, "tests impact", Default::default());
     crate::invocation::commit_timeout()?;
     // Before a failed render: the warning can name the tests that made it fail.
     if matches!(format, PlanFormat::Commands | PlanFormat::Paths) {

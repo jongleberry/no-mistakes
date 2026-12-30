@@ -75,6 +75,7 @@ import type {
 export type { QueueRateLimitFindingKind, QueueWaitFindingKind } from "./queue-report-types";
 export type * from "./queue-factory-types";
 export * from "./types";
+export type { FullWarningFiles } from "./test-types";
 export * from "./index-ci-infra";
 export * from "./index-complexity";
 export * from "./index-dynamodb";

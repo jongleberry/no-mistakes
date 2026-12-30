@@ -1,6 +1,8 @@
 use anyhow::Result;
 use std::process::ExitCode;
 
+mod warning_files;
+use warning_files::WarningFiles;
 pub mod args;
 pub mod changed_files;
 #[doc(hidden)]

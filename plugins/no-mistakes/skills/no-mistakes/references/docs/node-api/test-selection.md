@@ -2,6 +2,11 @@
 
 # Test selection and analysis scope
 
+`testsPlan()` and `impactedChecks()` show five sorted paths in long planner
+warnings by default. Set `fullWarningFiles: true` on either call or on its
+`analyzeProject()` report to see every path. This also works with compact
+test plan JSON. The option changes diagnostic text only.
+
 Vitest targets use a root-relative `cwd` when a config declares a working
 directory. Both `config` and paths in `runnerArgs` use that directory.
 `impactedChecks()` includes the same `cwd` on each mapped `CheckCommand`. Its

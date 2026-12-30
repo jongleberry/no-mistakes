@@ -1,6 +1,5 @@
 ---
 source: crates/no-mistakes-cli/tests/cli_check_queue_class_fields.rs
-assertion_line: 136
 expression: "queues(\"namespace-enqueue\", &[\"edges\"])"
 ---
 [
@@ -32,6 +31,11 @@ expression: "queues(\"namespace-enqueue\", &[\"edges\"])"
   {
     "from": "src/factory.ts",
     "to": "src/warehouse.ts#sent-direct",
+    "kind": "queue-enqueue"
+  },
+  {
+    "from": "src/factory.ts",
+    "to": "src/warehouse.ts#sent-nested",
     "kind": "queue-enqueue"
   },
   {
@@ -141,6 +145,11 @@ expression: "queues(\"namespace-enqueue\", &[\"edges\"])"
   },
   {
     "from": "src/warehouse.ts#sent-direct",
+    "to": "src/workers.ts",
+    "kind": "queue-worker"
+  },
+  {
+    "from": "src/warehouse.ts#sent-nested",
     "to": "src/workers.ts",
     "kind": "queue-worker"
   },

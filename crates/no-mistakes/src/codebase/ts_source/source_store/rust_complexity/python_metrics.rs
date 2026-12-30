@@ -156,7 +156,7 @@ impl<'a> Visitor<'a> for Walk<'_> {
                     self.visit_parameters(parameters);
                 }
                 return self.enter("<lambda>", lambda.range(), None, |w| {
-                    w.visit_expr(&lambda.body)
+                    w.visit_expr(&lambda.body);
                 });
             }
             Expr::If(_) => self.add(1),

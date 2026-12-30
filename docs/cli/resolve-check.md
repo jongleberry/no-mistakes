@@ -3,6 +3,12 @@
 Unresolved imports can make downstream impact reports incomplete. The result
 identifies imports whose targets could not be resolved.
 
+A React Native or Expo app can import `./Button` while keeping separate
+implementations for each platform. For local source files and directory
+indexes, TypeScript's `moduleSuffixes` determines which sibling the selected
+configuration sees. An import can resolve to a different file under another
+configuration. A single result describes only the selected configuration.
+
 JavaScript JSDoc `@import` clauses and inline import types appear as `type`
 rows. A resolved local type can have a `compilerTarget`. The comment never
 loads the module, so its row omits `runtimeTarget`. An unresolved JSDoc type

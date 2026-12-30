@@ -28,6 +28,7 @@ include!("ts_resolver/resolver_cache_impl.rs");
 include!("ts_resolver/resolver_extensions.rs");
 include!("ts_resolver/resolver_directory_main.rs");
 include!("ts_resolver/resolver_paths.rs");
+include!("ts_resolver/module_suffixes.rs");
 include!("ts_resolver/resolver_candidates.rs");
 include!("ts_resolver/path.rs");
 include!("ts_resolver/catalog.rs");

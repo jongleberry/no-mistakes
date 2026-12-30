@@ -88,10 +88,10 @@ impl ImportResolver<'_> {
 
     fn path_resolution_candidates(&self, base: &Path) -> std::collections::BTreeSet<PathBuf> {
         let mut candidates = std::collections::BTreeSet::new();
-        self.try_path(base, &mut |candidate, _| {
+        self.with_module_suffixes(&mut |candidate, _| {
             candidates.insert(candidate.to_path_buf());
             false
-        });
+        }, |probe| self.try_path(base, &mut |p, k| probe(p, k)));
         candidates
     }
 }

@@ -9,12 +9,14 @@ fn import_resolution_cache_clear_removes_raw_and_classified_entries() {
     let target = root.join("apps/web/src/runtime/value.ts");
     let cache = ImportResolutionCache::default();
     let key = ResolveKey {
+        module_suffixes: None,
         importing_file: Arc::from(importer),
         specifier: Arc::from("@runtime/value"),
     };
     cache.raw_entries.insert(key.clone(), Some(target.clone()));
     let classification_key = ClassificationKey {
         local_types: false,
+        module_suffixes: None,
         importing_file: Arc::clone(&key.importing_file),
         specifier: Arc::clone(&key.specifier),
         policy: ClassificationPolicy::Standard,
@@ -45,6 +47,7 @@ fn classification_keys_include_workspace_projection() {
     let other_workspace = crate::workspace_resolution::IndexedWorkspaceMap::default();
     let key = ClassificationKey {
         local_types: false,
+        module_suffixes: None,
         importing_file: Arc::from(Path::new("src/a.ts")),
         specifier: Arc::from("./b"),
         policy: ClassificationPolicy::Standard,
@@ -71,10 +74,12 @@ fn classification_keys_include_workspace_projection() {
 fn interned_resolve_keys_hit_shared_cache() {
     let interner = crate::path_interner::PathInterner::new();
     let first = ResolveKey {
+        module_suffixes: None,
         importing_file: interner.intern_path("src/a.ts"),
         specifier: interner.intern_str("./b"),
     };
     let second = ResolveKey {
+        module_suffixes: None,
         importing_file: interner.intern_path("src/./a.ts"),
         specifier: interner.intern_str("./b"),
     };
@@ -90,10 +95,12 @@ fn interned_resolve_keys_hit_shared_cache() {
 fn local_arc_resolve_keys_match_interned_keys_by_path_bytes() {
     let interner = crate::path_interner::PathInterner::new();
     let lookup_key = ResolveKey {
+        module_suffixes: None,
         importing_file: interner.intern_path("src/./a.ts"),
         specifier: interner.intern_str("./b"),
     };
     let local = ResolveKey {
+        module_suffixes: None,
         importing_file: Arc::from(normalize_path(Path::new("src/a.ts"))),
         specifier: Arc::from("./b"),
     };
@@ -217,4 +224,35 @@ fn node_builtins_cover_supported_stream_internals_and_exact_subpaths() {
         alternate_node_builtin_specifier("node:test/reporters"),
         None
     );
+}
+
+#[test]
+fn module_suffixes_follow_the_importers_config() {
+    let root = normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/tsconfig/module-suffixes"),
+    );
+    let importer = root.join("view.test.ts");
+    let visible = [
+        root.join("tsconfig.json"),
+        root.join("base.json"),
+        importer.clone(),
+    ];
+    let catalog = TsConfigCatalog::from_visible(&root, std::slice::from_ref(&root), &visible);
+    let resolver = ScopedImportResolver::unbounded(&catalog);
+    assert_eq!(
+        resolver.resolve("./Button", &importer),
+        Some(root.join("Button.ios.tsx"))
+    );
+    assert_eq!(
+        resolver.resolve("./card", &importer),
+        Some(root.join("card/index.native.ts"))
+    );
+    let path = root.join("android.json");
+    let forced = TsConfigCatalog::forced(&root, load_tsconfig(&path).unwrap(), Some(path));
+    let android = ScopedImportResolver::unbounded(&forced);
+    assert_eq!(
+        android.resolve("./Button", &importer),
+        Some(root.join("Button.android.tsx"))
+    );
+    assert_eq!(android.resolve("./card", &importer), None);
 }

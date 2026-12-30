@@ -136,6 +136,7 @@ impl<'a> ScopedImportResolver<'a> {
             None => crate::hooks::current_observer(),
         };
         let mut resolver = ImportResolver::new_observed(config, observer);
+        resolver.module_suffixes = catalog.configs[0].module_suffixes.clone();
         let mode = catalog.configs[0].resolution_mode();
         resolver.bundler = mode.is_some_and(|m| m.eq_ignore_ascii_case("bundler"));
         resolver.set_module_resolution(mode);

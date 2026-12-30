@@ -197,6 +197,12 @@ no-mistakes registry-extension src/plugins/index.ts --format json
 
 ## `resolve-check <file> [file...]`
 
+For React Native and Expo, check the effective TypeScript `moduleSuffixes`.
+For example, `[".ios", ".native", ""]` tries iOS, native and then unsuffixed
+files for each source extension. Include `""` to allow the plain filename.
+Use `--tsconfig` to check a particular platform config. Repeat for each target
+you ship. A Jest preset can choose a different implementation.
+
 TypeScript `import x = require("./x")` produces a `require` row and
 `import type x = require("./x")` produces a `type` row. A local alias such as
 `import y = x.y` adds no row. If an exported alias is the only possible runtime use

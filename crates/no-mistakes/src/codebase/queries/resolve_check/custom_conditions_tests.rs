@@ -48,8 +48,42 @@ fn row_summary(report: &super::ResolveCheckReport) -> Vec<ExpectedRow<'_>> {
 }
 
 fn assert_rows(case: RowCase<'_>) {
+    assert_rows_in(fixture_root(), case);
+}
+
+#[test]
+fn module_suffixes_match_in_standalone_and_prepared_reports() {
+    let root = normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/tsconfig/module-suffixes"),
+    );
+    assert_rows_in(
+        root.clone(),
+        (
+            "view.test.ts",
+            None,
+            true,
+            &[
+                ("./Button", "static", "resolved", Some("Button.ios.tsx")),
+                ("./card", "static", "resolved", Some("card/index.native.ts")),
+            ],
+        ),
+    );
+    assert_rows_in(
+        root,
+        (
+            "view.test.ts",
+            Some("android.json"),
+            false,
+            &[
+                ("./Button", "static", "resolved", Some("Button.android.tsx")),
+                ("./card", "static", "unresolved", None),
+            ],
+        ),
+    );
+}
+
+fn assert_rows_in(root: PathBuf, case: RowCase<'_>) {
     let (file, tsconfig, expected_all_resolve, expected) = case;
-    let root = fixture_root();
     let args = ResolveCheckArgs {
         files: vec![PathBuf::from(file)],
         root: Some(root.clone()),

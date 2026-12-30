@@ -1,13 +1,12 @@
-use markdown::mdast::Node;
 use markdown::{to_mdast, Constructs, MdxSignal, ParseOptions};
 use oxc_allocator::Allocator;
 use oxc_span::{GetSpan, SourceType};
 use std::path::Path;
 
 // Preserve byte offsets and line breaks for OXC and all downstream consumers.
-// Parse top-level MDX ESM blocks using markdown-rs's MDX grammar and OXC's
-// parser so blocks spanning blank lines or immediately following comments/JSX
-// are recognized, while fenced code, block quotes, and lists stay excluded.
+// Parse MDX ESM blocks (top-level and nested in JSX) and literal `import()`
+// calls in MDX expressions using markdown-rs's MDX grammar and OXC's parser
+// so fenced code, block quotes, and lists stay excluded.
 pub(super) fn script(path: &Path, source: &str) -> Option<super::script::ScriptProjection> {
     let mut bytes: Vec<u8> = source
         .bytes()
@@ -23,8 +22,9 @@ pub(super) fn script(path: &Path, source: &str) -> Option<super::script::ScriptP
     };
     let gap = match to_mdast(source, &options) {
         Ok(root) => {
-            copy_mdx_esm(&root, source.as_bytes(), &mut bytes);
-            None
+            let mut expr_gap = None;
+            super::mdx_expressions::collect_node(&root, path, source, &mut bytes, &mut expr_gap);
+            expr_gap
         }
         Err(message) => Some(format!("MDX parse error: {message}")),
     };
@@ -34,22 +34,6 @@ pub(super) fn script(path: &Path, source: &str) -> Option<super::script::ScriptP
         jsx: true,
         allow_return: false,
     })
-}
-
-fn copy_mdx_esm(node: &Node, source: &[u8], bytes: &mut [u8]) {
-    if let Node::MdxjsEsm(esm) = node {
-        if let Some(pos) = &esm.position {
-            let start = pos.start.offset.min(bytes.len());
-            let end = pos.end.offset.min(bytes.len());
-            bytes[start..end].copy_from_slice(&source[start..end]);
-        }
-        return;
-    }
-    if let Some(children) = node.children() {
-        for child in children {
-            copy_mdx_esm(child, source, bytes);
-        }
-    }
 }
 
 fn parse_mdx_esm(path: &Path, value: &str) -> MdxSignal {

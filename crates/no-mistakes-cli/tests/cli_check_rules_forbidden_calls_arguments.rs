@@ -60,3 +60,40 @@ fn forbidden_calls_spread_prefix_check_json_snapshot() {
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0]["line"], 1);
 }
+
+#[test]
+fn component_arguments_match_typescript_under_both_unknown_policies() {
+    let root =
+        crate::check_json_snapshot::rules_path("forbidden-calls", "component-arguments", "fixture");
+    let report = crate::check_json_snapshot::assert_saved_fixture_report(
+        "forbidden_calls_component_arguments",
+        &[
+            ("default", root.clone(), root.join(".no-mistakes.yml")),
+            ("ignore", root.clone(), root.join("ignore.yml")),
+        ],
+        &[],
+        &[],
+    );
+    for policy in ["default", "ignore"] {
+        let sites = report[policy]["report"]["rules"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|finding| {
+                (
+                    finding["file"].as_str().unwrap(),
+                    finding["line"].as_u64().unwrap(),
+                )
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(
+            sites,
+            [
+                ("Panel.astro", 5),
+                ("Panel.svelte", 5),
+                ("Panel.vue", 5),
+                ("entry.ts", 7)
+            ]
+        );
+    }
+}

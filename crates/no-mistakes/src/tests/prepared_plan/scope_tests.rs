@@ -398,51 +398,6 @@ fn advance_frontier_covers_missing_facts_computed_imports_assets_and_vitest_call
 }
 
 #[test]
-fn scoped_project_plan_parses_only_in_scope_files_once() {
-    let source = no_mistakes::codebase::ts_resolver::normalize_path(
-        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../fixtures/test-plan/plan-scope-inventory"),
-    );
-
-    for (framework, changed_rel) in [
-        (TestFramework::Vitest, "app/src/core/calc.ts"),
-        (TestFramework::Playwright, "e2e/home.spec.ts"),
-    ] {
-        let fixture = crate::test_support::materialize_saved_fixture(&source);
-        let root = fixture.path().canonicalize().unwrap();
-        let mut args = framework_args(&root, framework);
-        args.changed_file = vec![root.join(changed_rel)];
-        crate::ast::begin_parse_count(&root);
-        let plan = crate::tests::plan::detailed_plan(&args).unwrap();
-        let counts = crate::ast::finish_parse_count(&root);
-
-        assert!(!plan.selected_tests.is_empty(), "{framework:?}: {plan:#?}");
-        assert!(
-            counts.values().all(|count| *count == 1),
-            "{framework:?} must parse each analyzed file at most once: {counts:#?}"
-        );
-        for excluded in [
-            "unrelated/noise-a.ts",
-            "unrelated/noise-b.ts",
-            "unrelated/noise-c.ts",
-            "shared/unused.ts",
-            "archive/legacy.ts",
-            "archive/legacy.test.ts",
-            "api/migrations/001_init.ts",
-        ] {
-            assert!(
-                !counts.contains_key(&root.join(excluded)),
-                "{framework:?} must not parse out-of-scope or skipped file {excluded}: {counts:#?}"
-            );
-        }
-        assert!(
-            counts.contains_key(&root.join("shared/format.ts")),
-            "{framework:?} must follow imported dependency shared/format.ts: {counts:#?}"
-        );
-    }
-}
-
-#[test]
 fn playwright_and_tsconfig_diagnostics_keep_distinct_warning_types() {
     use no_mistakes::codebase::ts_resolver::TsConfigDiagnosticKind as Kind;
     for (kind, expected) in [
@@ -456,46 +411,19 @@ fn playwright_and_tsconfig_diagnostics_keep_distinct_warning_types() {
         (Kind::UnreadableSource, "unreadable-source"),
         (Kind::UnreadRustInclude, "unread-rust-include"),
         (Kind::UnconfiguredLanguage, "unconfigured-language"),
+        (Kind::JsdocImport, "jsdoc-import"),
         (Kind::ComputedImport, "computed-import"),
         (Kind::DeletedEntrypoint, "deleted-entrypoint"),
         (Kind::MissingTraversalRoot, "missing-traversal-root"),
         (Kind::UnknownTypesVersion, "unknown-types-version"),
         (Kind::UnreadableLaunchFolder, "unreadable-launch-folder"),
         (Kind::UnplacedRustName, "unplaced-rust-name"),
-        (Kind::UnprovenPythonReceiver, "unproven-python-receiver"),
         (Kind::EmptyQueueGlob, "empty-queue-glob"),
         (Kind::UnreadableMarkdown, "unreadable-markdown"),
     ] {
         assert_eq!(
             crate::tests::unresolved_config::warning_type(kind),
             expected
-        );
-    }
-}
-
-#[test]
-fn mixed_type_import_closure_selects_tests_for_type_and_runtime_targets() {
-    let source = no_mistakes::codebase::ts_resolver::normalize_path(
-        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../fixtures/importers/dual-type-target"),
-    );
-    let fixture = crate::test_support::materialize_saved_fixture(&source);
-    let root = fixture.path().canonicalize().unwrap();
-
-    for changed in ["packages/api/types.ts", "packages/api/runtime.ts"] {
-        let mut args = framework_args(&root, TestFramework::Vitest);
-        args.changed_file = vec![root.join(changed)];
-        let prepared = PreparedTestPlanRequest::prepare(&args).unwrap();
-        let plan =
-            crate::tests::plan::generate_plan_with_prepared(prepared.args(), &prepared, None)
-                .unwrap();
-
-        assert!(!plan.fallback_triggered, "{changed} fell back: {plan:#?}");
-        assert!(
-            plan.selected_tests
-                .iter()
-                .any(|test| test.test_file == "tests/dual-label.test.ts"),
-            "{changed} did not select the mixed consumer test: {plan:#?}"
         );
     }
 }

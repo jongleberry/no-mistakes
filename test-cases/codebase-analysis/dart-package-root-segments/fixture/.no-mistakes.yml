@@ -1,0 +1,12 @@
+tests:
+  dart:
+    packages:
+      - lib/my_app
+      - test/sample_test
+testPlan:
+  dart:
+    environments:
+      pre-push:
+        groups:
+          - type: direct
+          - type: dependencies

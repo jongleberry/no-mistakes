@@ -17,8 +17,17 @@ impl PreparedProjects for PreparedTestProjects {
         runner: TestRunner,
         visible_paths: &[PathBuf],
         tsconfig: &TsConfig,
+        sources: &crate::codebase::ts_source::SourceStore,
     ) -> Result<DiscoveredTests> {
-        discover_tests_from_prepared_projects(root, config, runner, self, visible_paths, tsconfig)
+        discover_tests_from_prepared_projects(
+            root,
+            config,
+            runner,
+            self,
+            visible_paths,
+            tsconfig,
+            Some(sources),
+        )
     }
 
     fn project_filters(&self) -> Vec<(TestRunner, ProjectTestFilter)> {

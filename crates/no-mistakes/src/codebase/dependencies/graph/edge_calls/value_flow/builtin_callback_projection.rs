@@ -13,7 +13,11 @@ pub(in super::super) fn project_builtin_callbacks(
     indexes: &CallableResolutionIndexes,
     pass: &mut CallPass,
 ) {
-    let prepared: Vec<_> = inputs.graph_files.indexable().par_iter().filter_map(|path| {
+    let prepared: Vec<_> = inputs
+        .graph_files
+        .import_sources(Some(facts))
+        .par_iter()
+        .filter_map(|path| {
         let file = facts.get_ts_facts(path)?;
         if !file.builtin_callback_calls.values().any(|proof| {
             proof.as_ref().is_some_and(|positions| !positions.is_empty())

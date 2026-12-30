@@ -89,7 +89,8 @@ pub fn run(mut args: TraverseArgs, direction: Direction) -> Result<()> {
             continue;
         }
         let suffix = match kind {
-            crate::codebase::ts_resolver::TsConfigDiagnosticKind::ComputedImport => {
+            crate::codebase::ts_resolver::TsConfigDiagnosticKind::ComputedImport
+            | crate::codebase::ts_resolver::TsConfigDiagnosticKind::JsdocImport => {
                 if let Some(file) = &diagnostic.file {
                     computed
                         .entry(&diagnostic.detail)

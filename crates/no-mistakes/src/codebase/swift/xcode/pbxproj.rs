@@ -34,7 +34,7 @@ pub(super) fn parse_pbxproj(
     parse_pbxproj_source(project_path, &pbxproj_path, &source, all_files, diagnostics)
 }
 
-pub(super) fn parse_pbxproj_source(
+pub fn parse_pbxproj_source(
     project_path: &Path,
     pbxproj_path: &Path,
     source: &str,

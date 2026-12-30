@@ -207,6 +207,7 @@ collection diagnostics: `partial` and `incompleteFiles` (exported types
 entry contains its root-relative path, a reason (`operational-error`,
 `parse-error`, `component-resource-gap`, `missing-facts`, `missing-symbols`,
 `computed-created-require`, `computed-import`, `unresolved-glob`, `unknown-types-version`,
+`jsdoc-import` (unsupported or unresolved local JSDoc type import),
 `incomplete-cjs-exports`, `build-output-imports-skipped`, `unread-include`, or
 `unproven-python-receiver`), a message, and an optional one-based `line`.
 Python receiver gaps use `unproven-python-receiver` and include the call's

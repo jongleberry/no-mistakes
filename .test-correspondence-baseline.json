@@ -1378,7 +1378,6 @@
     {"file":"crates/no-mistakes/src/codebase/symbols/output/tests/write_errors.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/terraform/tests/parse_cases.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/test_discovery/api_coverage_tests.rs","check":"test-location","target":null},
-    {"file":"crates/no-mistakes/src/codebase/test_discovery/projects/swift_prefix_plan_tests.rs","check":"test-subject","target":"crates/no-mistakes/src/codebase/test_discovery/projects.rs"},
     {"file":"crates/no-mistakes/src/codebase/test_discovery/tests/coverage_edges.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/test_discovery/tests/prepared_catalog_reuse.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/test_discovery/tests/project_metadata.rs","check":"test-location","target":null},

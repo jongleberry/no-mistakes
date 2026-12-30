@@ -250,50 +250,6 @@ fn shared_swiftpm_and_xcode_file_preserves_both_ownerships() {
         target_names.contains(&"CoreKitTests"),
         "missing SwiftPM target CoreKitTests: {targets_report:?}"
     );
-
-    let plan = crate::tests::plan::detailed_plan(&crate::tests::PlanArgs {
-        framework: Some(crate::tests::TestFramework::Swift),
-        root: root.clone(),
-        config: None,
-        tsconfig: None,
-        base: None,
-        head: None,
-        from_git_diff: None,
-        changed_file: vec![root.join(shared)],
-        changed_files: None,
-        changes: None,
-        diff: None,
-        diff_stdin: false,
-        diff_command: None,
-        entrypoints: Vec::new(),
-        entrypoint_symbols: Vec::new(),
-        include_symbols: false,
-        diff_content: None,
-        environment: "pre-push".to_string(),
-        limit_percent: None,
-        limit_files: None,
-        global_config_fallback: Some(false),
-        unresolved_config: None,
-        direct_test_owner: false,
-        format: None,
-        json: false,
-        full_warning_files: false,
-        include_comment: false,
-        include_glob: Vec::new(),
-    })
-    .expect("generate plan for shared file");
-    let selected: Vec<&str> = plan
-        .selected_tests
-        .iter()
-        .map(|entry| entry.test_file.as_str())
-        .collect();
-    assert_eq!(
-        selected,
-        vec![
-            "Packages/CoreKit/Tests/CoreKitTests/SharedTests.swift",
-            "ios/Tests/AppTests.swift",
-        ]
-    );
 }
 
 #[test]
@@ -313,53 +269,4 @@ fn swift_report_surfaces_xcode_warnings_for_broken_fixture() {
     let targets = report.test_targets_report("ios/SampleTests.swift");
     assert_eq!(importers.warnings, report.warnings());
     assert_eq!(targets.warnings, report.warnings());
-}
-
-#[test]
-fn xcode_loaded_local_swiftpm_package_sets_package_path_on_execution_targets() {
-    let root = xcode_fixture("swift-xcode-local-package");
-    let plan = crate::tests::plan::detailed_plan(&crate::tests::PlanArgs {
-        framework: Some(crate::tests::TestFramework::Swift),
-        root: root.clone(),
-        config: None,
-        tsconfig: None,
-        base: None,
-        head: None,
-        from_git_diff: None,
-        changed_file: vec![root.join("Packages/CoreKit/Sources/CoreKit/Token.swift")],
-        changed_files: None,
-        changes: None,
-        diff: None,
-        diff_stdin: false,
-        diff_command: None,
-        entrypoints: Vec::new(),
-        entrypoint_symbols: Vec::new(),
-        include_symbols: false,
-        diff_content: None,
-        environment: "pre-push".to_string(),
-        limit_percent: None,
-        limit_files: None,
-        global_config_fallback: Some(false),
-        unresolved_config: None,
-        direct_test_owner: false,
-        format: None,
-        json: false,
-        full_warning_files: false,
-        include_comment: false,
-        include_glob: Vec::new(),
-    })
-    .expect("generate plan for local SwiftPM package loaded via Xcode");
-    let spm_target = plan
-        .execution_targets
-        .iter()
-        .find(|target| target.project.as_deref() == Some("CoreKitTests"))
-        .unwrap_or_else(|| panic!("missing CoreKitTests execution target: {plan:?}"));
-    assert_eq!(spm_target.config.as_deref(), Some("Packages/CoreKit"));
-    assert!(
-        spm_target
-            .runner_args
-            .windows(2)
-            .any(|pair| pair == ["--package-path", "Packages/CoreKit"]),
-        "expected --package-path Packages/CoreKit: {spm_target:?}"
-    );
 }

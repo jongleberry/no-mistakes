@@ -45,7 +45,7 @@ return Astro.redirect("/next");
     assert!(jsx.gap.is_none());
     assert!(jsx.text.contains("<b />"));
 
-    // Verify self-closing external script still produces a gap.
+    // Verify empty external script still produces a gap.
     let ext =
         components::script(Path::new("Ext.vue"), r#"<script src="./a.ts"></script>"#).unwrap();
     assert_eq!(ext.gap.as_deref(), Some("external component script"));

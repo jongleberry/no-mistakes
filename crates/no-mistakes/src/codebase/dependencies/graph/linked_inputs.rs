@@ -161,7 +161,7 @@ impl GraphFiles {
         ProjectImportResolver::new_with_prepared_visible(
             tsconfig,
             catalog,
-            Arc::new(lookup),
+            Arc::new(LinkedResolverScope::new(lookup)),
             None,
             session,
         )
@@ -172,3 +172,42 @@ include!("linked_inputs_resource.rs");
 
 mod linked_patterns;
 pub(crate) use linked_patterns::LinkedPatterns;
+
+// A linked projection accepts paths outside its ordinary set. Give the frozen
+// pair its own identity so each tsconfig can key its cache without copying and
+// sorting the entire inventory, or sharing answers with an unlinked resolver.
+struct LinkedResolverScope {
+    lookup: LinkedVisible,
+    identity: crate::codebase::ts_resolver::VisibleScopeIdentity,
+}
+
+impl LinkedResolverScope {
+    fn new(lookup: LinkedVisible) -> Self {
+        Self {
+            lookup,
+            identity: Default::default(),
+        }
+    }
+}
+
+impl VisiblePathLookup for LinkedResolverScope {
+    fn contains_visible(&self, path: &Path) -> bool {
+        self.lookup.contains_visible(path)
+    }
+
+    fn visible_len(&self) -> usize {
+        self.lookup.visible_len()
+    }
+
+    fn visible_cache_key(&self) -> Vec<PathBuf> {
+        self.lookup.visible_cache_key()
+    }
+
+    fn scope_identity(&self) -> Option<crate::codebase::ts_resolver::VisibleScopeIdentity> {
+        Some(self.identity.clone())
+    }
+}
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "linked_inputs_tests.rs"]
+mod linked_inputs_tests;

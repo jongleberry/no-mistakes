@@ -84,8 +84,8 @@ impl Task for JsonTask {
     }
 }
 
-fn utf8_json(options_json: &Buffer) -> napi::Result<&str> {
-    std::str::from_utf8(options_json.as_ref())
+pub(super) fn utf8_json_bytes(options_json: &[u8]) -> napi::Result<&str> {
+    std::str::from_utf8(options_json)
         .map_err(|error| napi::Error::from_reason(format!("options JSON must be UTF-8: {error}")))
 }
 

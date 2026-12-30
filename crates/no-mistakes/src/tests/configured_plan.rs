@@ -42,7 +42,7 @@ mod discovery;
 mod dotnet_owners;
 pub(crate) mod environment;
 mod fallback;
-mod finalize;
+pub(super) mod finalize;
 mod graph;
 pub mod group_selection;
 mod group_selection_types;

@@ -12,10 +12,11 @@ fn class_ancestry_for_graph(
         workspace,
         inputs.graph_files,
     );
+    let source_files = inputs.graph_files.import_sources(Some(facts));
     session.class_ancestry(AncestryRequest {
         root: inputs.root,
         resolve_bases: inputs.plan.extends,
-        paths: inputs.graph_files.indexable(),
+        paths: &source_files,
         facts,
         resolver: &resolver,
         tsconfig: inputs.tsconfig,

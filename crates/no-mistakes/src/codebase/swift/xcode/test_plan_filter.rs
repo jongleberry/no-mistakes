@@ -3,7 +3,7 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) enum TestPlanFilterEntry {
+pub enum TestPlanFilterEntry {
     Class(String),
     Method {
         class: String,
@@ -17,7 +17,7 @@ pub(crate) enum TestPlanFilterEntry {
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) struct XcodeTargetTestFilter {
+pub struct XcodeTargetTestFilter {
     /// Source `.xctestplan` path for diagnostics when an entry cannot be matched.
     pub plan_path: PathBuf,
     /// `None` when `selectedTests` is absent (automatic inclusion) or had an unparseable/unmatched entry.

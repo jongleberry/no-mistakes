@@ -60,6 +60,12 @@ conservatively: a namespace import (`import * as ns`) or an `export *` barrel
 keeps every forwarded named export marked `referenced` even when a specific
 export is never read through it. A reference does not prove a read.
 
+A JavaScript file can depend on a type only in a comment. Both
+`@import { Credit as Balance } from "./ledger.js"` and
+`@type {import("./ledger.js").Credit}` keep `Credit` live without counting
+other exports from the same file. A `jsdoc-import` gap marks a partial report
+when a type import is unsupported or its local target cannot be resolved.
+
 An explicit name that the file is known not to export fails with exit 2 (and
 Node `deadExports()` rejects) instead of looking dead. In TypeScript and
 JavaScript, an explicit importer still identifies a removed export; wildcard

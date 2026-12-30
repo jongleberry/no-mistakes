@@ -1,16 +1,3 @@
-use crate::integration_tests::types::ConfigProject;
-use std::collections::{BTreeMap, BTreeSet};
-
-#[derive(Clone, Copy)]
-struct DiscoveryRequest<'a> {
-    root: &'a Path,
-    config: &'a NoMistakesConfig,
-    runner: TestRunner,
-    visible_paths: &'a [PathBuf],
-    tsconfig: &'a crate::codebase::ts_resolver::TsConfig,
-    swift_facts: Option<&'a crate::codebase::swift::SwiftFactMap>,
-}
-
 impl<'a> DiscoveryRequest<'a> {
     fn new(
         root: &'a Path,
@@ -26,7 +13,16 @@ impl<'a> DiscoveryRequest<'a> {
             visible_paths,
             tsconfig,
             swift_facts: None,
+            sources: None,
         }
+    }
+
+    fn with_sources(
+        mut self,
+        sources: Option<&'a crate::codebase::ts_source::SourceStore>,
+    ) -> Self {
+        self.sources = sources;
+        self
     }
 
     fn with_swift_facts(
@@ -188,6 +184,9 @@ fn discover_from_projects_from_files(
     discovered.additional_configs = additional_configs;
     discovered.matcher_fallback_projects_by_path = matcher_fallback_projects_by_path;
     targets::narrow_filters(request, &mut discovered)?;
+    if request.runner == TestRunner::Dart {
+        retain_proven_dart_suites(request, &mut discovered);
+    }
     Ok(discovered)
 }
 

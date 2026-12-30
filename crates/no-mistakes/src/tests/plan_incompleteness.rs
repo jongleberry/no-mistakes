@@ -15,7 +15,7 @@ pub enum PlanIncompletenessKind {
 }
 
 impl PlanIncompletenessKind {
-    pub(crate) const fn as_str(self) -> &'static str {
+    pub const fn as_str(self) -> &'static str {
         match self {
             Self::DependencyBaselineMissing => "dependency-baseline-missing",
         }

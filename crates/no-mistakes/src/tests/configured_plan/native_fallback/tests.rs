@@ -31,6 +31,9 @@ fn unscoped_native_full_suite_fallback_requires_explicit_opt_in() {
     };
     let changed = vec![root.join("src/App.cs")];
 
+    let test_store = no_mistakes::codebase::ts_source::SourceStore::new(std::sync::Arc::new(
+        no_mistakes::codebase::ts_source::FileInventory::from_paths(&[]),
+    ));
     let select = |allow_full_suite_fallback| {
         native_fallback_selection(NativeFallbackSelectionInputs {
             warning_files: Default::default(),
@@ -44,6 +47,7 @@ fn unscoped_native_full_suite_fallback_requires_explicit_opt_in() {
                 allow_full_suite_fallback,
                 unknown_users: None,
                 graph: None,
+                sources: &test_store,
                 links: None,
             },
             changed_files: &changed,
@@ -85,55 +89,64 @@ fn native_source_detection_handles_backslash_paths() {
         TestFramework::Swift,
         root,
         &config,
-        r"swift-clients\core\Sources\App\Config.swift"
+        r"swift-clients\core\Sources\App\Config.swift",
+        &test_store()
     ));
     assert!(!is_native_source_or_project_change(
         TestFramework::Swift,
         root,
         &config,
-        r"swift-clients\core\Tests\AppTests\ConfigTests.swift"
+        r"swift-clients\core\Tests\AppTests\ConfigTests.swift",
+        &test_store()
     ));
     assert!(!is_native_source_or_project_change(
         TestFramework::Swift,
         root,
         &config,
-        r"swift-clients\core\tests\AppTests\ConfigTests.swift"
+        r"swift-clients\core\tests\AppTests\ConfigTests.swift",
+        &test_store()
     ));
     assert!(is_native_source_or_project_change(
         TestFramework::Cargo,
         root,
         &config,
-        r"crates\tool\src\lib.rs"
+        r"crates\tool\src\lib.rs",
+        &test_store()
     ));
     assert!(is_native_source_or_project_change(
         TestFramework::Cargo,
         root,
         &config,
-        r"crates\tool\Cargo.toml"
+        r"crates\tool\Cargo.toml",
+        &test_store()
     ));
     assert!(!is_native_source_or_project_change(
         TestFramework::Cargo,
         root,
         &config,
-        r"crates\tool\tests\plan.rs"
+        r"crates\tool\tests\plan.rs",
+        &test_store()
     ));
     assert!(is_native_source_or_project_change(
         TestFramework::Dotnet,
         root,
         &config,
-        r"dotnet-clients\App.sln"
+        r"dotnet-clients\App.sln",
+        &test_store()
     ));
     assert!(is_native_source_or_project_change(
         TestFramework::Dotnet,
         root,
         &config,
-        r"dotnet-clients\src\App\AppConfig.cs"
+        r"dotnet-clients\src\App\AppConfig.cs",
+        &test_store()
     ));
     assert!(!is_native_source_or_project_change(
         TestFramework::Dotnet,
         root,
         &config,
-        r"dotnet-clients\tests\App.Tests\AppConfigTests.cs"
+        r"dotnet-clients\tests\App.Tests\AppConfigTests.cs",
+        &test_store()
     ));
 }
 
@@ -143,6 +156,7 @@ fn native_changes_include_deleted_paths() {
     let config = NoMistakesConfig::default();
     let changed = PathBuf::from("/repo/src/App/App.csproj");
     let deleted = PathBuf::from("/repo/src/Other/Other.csproj");
+    let test_store = test_store();
     let triggers = untraced_native_changes(
         NativeFallbackScope {
             framework: TestFramework::Dotnet,
@@ -154,6 +168,7 @@ fn native_changes_include_deleted_paths() {
             allow_full_suite_fallback: false,
             unknown_users: None,
             graph: None,
+            sources: &test_store,
             links: None,
         },
         [from_ref(&changed), from_ref(&deleted)],
@@ -194,6 +209,7 @@ fn native_fallback_does_not_trigger_when_every_candidate_is_already_used() {
         },
     );
     let used = HashSet::from([relative_path(root, &test)]);
+    let test_store = test_store();
     assert!(native_fallback_selection(NativeFallbackSelectionInputs {
         warning_files: Default::default(),
         scope: NativeFallbackScope {
@@ -206,6 +222,7 @@ fn native_fallback_does_not_trigger_when_every_candidate_is_already_used() {
             allow_full_suite_fallback: false,
             unknown_users: None,
             graph: None,
+            sources: &test_store,
             links: None,
         },
         changed_files: &[root.join("Package.swift")],
@@ -496,4 +513,10 @@ fn project_fallback_tests_selects_referencing_test_project() {
     )
     .files
     .is_empty());
+}
+
+fn test_store() -> no_mistakes::codebase::ts_source::SourceStore {
+    no_mistakes::codebase::ts_source::SourceStore::new(std::sync::Arc::new(
+        no_mistakes::codebase::ts_source::FileInventory::from_paths(&[]),
+    ))
 }

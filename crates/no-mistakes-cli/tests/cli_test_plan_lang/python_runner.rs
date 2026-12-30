@@ -68,3 +68,16 @@ fn python_runner_errors_name_the_setting() {
         assert!(String::from_utf8_lossy(&output.stderr).contains(option));
     }
 }
+
+#[test]
+fn python_runner_warning_requires_an_import() {
+    for (file, count) in [
+        ("tests/test_forms.py", 1),
+        ("tests/test_dates.py", 1),
+        ("tests/test_plain.py", 0),
+    ] {
+        let report: Value =
+            serde_json::from_str(&stdout(&invoke(".no-mistakes.yml", file, "json"))).unwrap();
+        assert_eq!(report["warnings"].as_array().unwrap().len(), count, "{file}");
+    }
+}

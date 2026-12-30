@@ -106,10 +106,14 @@ importer, but the other patterns of the call still do. When an exclusion or the
 `base` uses such an alias, the whole call gives none, because each match is in
 doubt. The file is listed with the reason `unresolved-glob`, unless the patterns
 in doubt end in another extension: an `@assets/*.svg` glob leaves a `.ts` file
-certain. To fix it, add the alias to `paths`. Wildcard edges are counted conservatively: an
-`export *` barrel or `import * as ns` that may forward a symbol keeps it
-"referenced" even if that specific symbol is shadowed or unused through the
-barrel — `dead-exports` favors a false "referenced" over a false "dead".
+certain. To fix it, add the alias to `paths`.
+
+A runtime namespace import (`import * as ns`) counts every export as
+referenced. An `export *` barrel keeps forwarded names referenced even if
+unused. A type-only namespace import (`import type * as ns`) counts only
+the members read. For example, `type Paint = ns.Color` keeps only `Color`
+referenced, while `type Module = typeof ns` counts the whole namespace.
+
 Consumers that import through a recognized **workspace package name** such as
 `@scope/pkg` are resolved through the workspace package's visible entry points,
 so cross-package imports can keep exports alive. A configured tsconfig `paths`

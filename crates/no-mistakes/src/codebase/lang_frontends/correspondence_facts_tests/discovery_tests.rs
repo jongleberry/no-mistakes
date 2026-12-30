@@ -1,3 +1,4 @@
+// no-mistakes-disable-file test-correspondence: child module of correspondence_facts_tests.rs
 use super::{collect_all_lang_facts, fixture, LangFrontendConfig};
 use crate::codebase::test_discovery::{
     discover_tests_from_prepared_projects, discover_tests_with_snapshot,

@@ -57,11 +57,11 @@ impl QueryDiagnostics {
             if self.incomplete_files.iter().any(|entry| entry.file == rel) {
                 continue;
             }
-            self.incomplete_files.push(QueryIncompleteFile {
-                file: rel,
-                reason: Reason::JsdocImport,
-                message: gap.message.clone(),
-            });
+            self.incomplete_files.push(QueryIncompleteFile::new(
+                rel,
+                Reason::JsdocImport,
+                gap.message.clone(),
+            ));
         }
         self.incomplete_files.sort_by(|a, b| a.file.cmp(&b.file));
         self.partial = !self.incomplete_files.is_empty();

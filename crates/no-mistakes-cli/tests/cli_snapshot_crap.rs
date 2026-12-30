@@ -162,10 +162,15 @@ fn crap_generated_source_opt_in() {
         &[
             ("default", root.clone(), root.join(".no-mistakes.yml")),
             ("exclude", root.clone(), root.join("exclude.yml")),
+            ("baseline", root.clone(), root.join("baseline.yml")),
             ("include", root.clone(), root.join("include.yml")),
         ],
         &[],
         &[],
+    );
+    assert_eq!(
+        result["baseline"]["report"]["rules"][0]["target"],
+        "stale-baseline"
     );
     assert_eq!(result["default"], result["exclude"]);
     assert_eq!(result["exclude"]["exitCode"], 0);

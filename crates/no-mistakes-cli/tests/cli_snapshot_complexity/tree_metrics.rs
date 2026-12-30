@@ -78,6 +78,7 @@ fn csharp_generated_headers_are_skipped_in_complexity() {
     let baseline = result["baseline"]["report"]["rules"].as_array().unwrap();
     assert_eq!(baseline.len(), 1, "{result}");
     assert_eq!(baseline[0]["file"], "baseline.json");
+    assert_eq!(baseline[0]["line"], 4);
     assert_eq!(baseline[0]["target"], "stale-baseline");
     let message = baseline[0]["message"].as_str().unwrap();
     assert!(message.contains("GeneratedOk::Pick"), "{message}");

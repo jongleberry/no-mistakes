@@ -16,6 +16,7 @@ use rust_input::rust_input;
 #[doc(hidden)]
 pub struct CollectedFileComplexity {
     pub file: String,
+    pub(super) skipped_generated: bool,
     pub functions: Vec<FunctionComplexity>,
     pub unanalyzable: Vec<RuleFinding>,
 }
@@ -52,14 +53,21 @@ pub fn collect_inputs(
     files
         .par_iter()
         .filter(|path| is_supported_source(path))
-        .filter(|path| {
-            // Keep unreadable inputs so collect_single_file reports the failure.
-            include_generated
-                || !reread_source(sources, path).is_some_and(|source| {
+        .map(|path| {
+            // Keep an empty entry for baseline auditing. Unreadable inputs
+            // still reach collect_single_file for their normal diagnostic.
+            if !include_generated
+                && reread_source(sources, path).is_some_and(|source| {
                     crate::codebase::generated_sources::has_generated_header_marker(path, &source)
                 })
-        })
-        .map(|path| {
+            {
+                return Ok(CollectedFileComplexity {
+                    file: relative_slash_path(root, path),
+                    skipped_generated: true,
+                    functions: Vec::new(),
+                    unanalyzable: Vec::new(),
+                });
+            }
             let input = collect_single_file(root, path, count_optional_chaining, facts, sources)?;
             if let Some(index) = input
                 .functions
@@ -93,6 +101,7 @@ fn collect_single_file(
                 finding.message = format!("cannot verify {RULE_ID}: {reason}");
             }
             return Ok(CollectedFileComplexity {
+                skipped_generated: false,
                 file,
                 functions: Vec::new(),
                 unanalyzable: vec![finding],
@@ -107,6 +116,7 @@ fn collect_single_file(
             bail!("{RULE_ID}: missing prepared complexity projection for {file}");
         };
         return Ok(CollectedFileComplexity {
+            skipped_generated: false,
             file,
             functions: functions.clone(),
             unanalyzable: Vec::new(),
@@ -125,6 +135,7 @@ fn collect_single_file(
         Ok(source) => source,
         Err(error) => {
             return Ok(CollectedFileComplexity {
+                skipped_generated: false,
                 file,
                 functions: Vec::new(),
                 unanalyzable: vec![read_failure(root, path, RULE_ID, &error)],

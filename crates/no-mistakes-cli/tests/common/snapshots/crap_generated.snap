@@ -2,6 +2,27 @@
 source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
 ---
 {
+  "baseline": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "baseline.json",
+          "line": 4,
+          "message": "stale baseline entry for `choose` in `generated.ts`: function no longer exists; remove the entry",
+          "rule": "crap",
+          "sourceLine": "{ \"file\": \"generated.ts\", \"symbol\": \"choose\", \"max\": 6 }",
+          "target": "stale-baseline"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "default": {
     "exitCode": 0,
     "report": {

@@ -44,7 +44,7 @@ pub fn collect_report(
     let mut unanalyzable = Vec::new();
     let mut files_analyzed = 0usize;
     for input in inputs {
-        files_analyzed += usize::from(input.unanalyzable.is_empty());
+        files_analyzed += usize::from(!input.skipped_generated && input.unanalyzable.is_empty());
         functions.extend(input.functions);
         unanalyzable.extend(input.unanalyzable.into_iter().map(|finding| {
             ComplexityUnanalyzableFile {

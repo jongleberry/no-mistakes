@@ -14,4 +14,18 @@
     <Content Include="../retired/restored.json" />
     <Content Update="../retired/restored.json" CopyToOutputDirectory="Always" />
   </ItemGroup>
+  <Target Name="AddData" BeforeTargets="BeforeBuild">
+    <ItemGroup>
+      <Content Include="data/runtime/*.json" CopyToOutputDirectory="Always" />
+    </ItemGroup>
+  </Target>
+  <ItemGroup>
+    <Content Remove="data/runtime/changed.json;data/runtime/deleted.json" />
+    <Content Include="data/static.json" CopyToOutputDirectory="Always" />
+  </ItemGroup>
+  <Target Name="OptionalCleanup">
+    <ItemGroup>
+      <Content Remove="data/static.json" />
+    </ItemGroup>
+  </Target>
 </Project>

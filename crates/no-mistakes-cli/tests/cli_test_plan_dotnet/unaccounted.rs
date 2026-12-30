@@ -93,6 +93,8 @@ fn copied_data_selects_only_the_copying_project_and_warns_once_per_input() {
     let root =
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/test-plan/dotnet-copied-data");
     for changed in [
+        "suite/data/runtime/changed.json",
+        "suite/data/static.json",
         "suite/data/tea.json",
         "coffee.json",
         "suite/data/glob/nested/oolong.json",
@@ -178,7 +180,8 @@ fn deleted_copied_data_selects_only_the_matching_project() {
         [
             "retired/nested/last.json",
             "retired/restored.json",
-            "suite/data/glob/deleted.json"
+            "suite/data/glob/deleted.json",
+            "suite/data/runtime/deleted.json"
         ]
     );
     assert_eq!(

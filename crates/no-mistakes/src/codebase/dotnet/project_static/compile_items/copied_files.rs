@@ -28,11 +28,21 @@ pub(super) fn collect(
     directory: &Path,
     inventory: &[PathBuf],
 ) -> (BTreeSet<PathBuf>, Vec<CopyPattern>) {
-    let patterns: Vec<_> = project
-        .descendants()
-        .filter(Node::is_element)
-        .filter_map(copy_item)
-        .collect();
+    // MSBuild evaluates static items before executing targets. Keep that order
+    // for both inventory matching and replay against deleted paths.
+    let mut patterns = Vec::new();
+    let mut target_patterns = Vec::new();
+    for item in project.descendants().filter(Node::is_element) {
+        let Some(pattern) = copy_item(item) else {
+            continue;
+        };
+        if scope::inside_target(item) {
+            target_patterns.push(pattern);
+        } else {
+            patterns.push(pattern);
+        }
+    }
+    patterns.extend(target_patterns);
     let files = evaluate(directory, &patterns, inventory);
     (files, patterns)
 }

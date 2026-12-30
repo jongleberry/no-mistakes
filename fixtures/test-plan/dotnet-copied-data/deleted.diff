@@ -34,3 +34,9 @@ deleted file mode 100644
 +++ /dev/null
 @@ -1 +0,0 @@
 -1
+diff --git a/suite/data/runtime/deleted.json b/suite/data/runtime/deleted.json
+deleted file mode 100644
+--- a/suite/data/runtime/deleted.json
++++ /dev/null
+@@ -1 +0,0 @@
+-1

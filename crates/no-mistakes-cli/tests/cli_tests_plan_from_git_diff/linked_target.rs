@@ -291,3 +291,6 @@ fn trigger_on_linked_directory_fires_for_inner_file_link() {
     assert_eq!(retargeted["fallback_triggered"], true, "{retargeted}");
     assert_eq!(retargeted["selected_tests"][0]["test_file"], "app.test.ts", "{retargeted}");
 }
+
+#[path = "linked_paths_layer1.rs"]
+mod linked_paths_layer1;

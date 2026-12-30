@@ -17,6 +17,61 @@ impl LinkedInputs {
         }
     }
 
+    fn resource_targets_or(&self, path: &Path) -> Vec<PathBuf> {
+        let found = self.descendant_targets(path);
+        if found.is_empty() {
+            vec![path.to_path_buf()]
+        } else {
+            found
+        }
+    }
+
+    fn expand_first_match(
+        &self,
+        paths: &[PathBuf],
+        mut resolve: impl FnMut(&Path) -> Vec<PathBuf>,
+    ) -> Option<Vec<PathBuf>> {
+        let out = paths.iter().find_map(|place| {
+            let mut found: Vec<_> = self
+                .resource_targets_or(place)
+                .iter()
+                .flat_map(|p| resolve(p))
+                .collect();
+            if found.is_empty() {
+                None
+            } else {
+                found.sort();
+                found.dedup();
+                Some(found)
+            }
+        });
+        Some(out.unwrap_or_default())
+    }
+
+    fn expand_html_bundle(
+        &self,
+        page: &Path,
+        candidates: &[PathBuf],
+        session: &crate::codebase::analysis_session::AnalysisSession,
+    ) -> Option<Vec<PathBuf>> {
+        let (mut out, mut ok) = (Vec::new(), false);
+        for p in self.resource_targets_or(page) {
+            if let Some(path) = exact_candidate(&p, candidates).first() {
+                if let Some(mut scripts) = html_scripts::targets(path, candidates, session) {
+                    ok = true;
+                    out.append(&mut scripts);
+                }
+            }
+        }
+        if ok {
+            out.sort();
+            out.dedup();
+            Some(out)
+        } else {
+            None
+        }
+    }
+
     fn expand_resource(
         &self,
         key: &ResourceResolutionKey,
@@ -24,19 +79,6 @@ impl LinkedInputs {
         session: &crate::codebase::analysis_session::AnalysisSession,
     ) -> Option<Vec<PathBuf>> {
         use ResourceResolutionKey as Key;
-        let targets_or = |path: &Path| {
-            let found = self.descendant_targets(path);
-            if found.is_empty() {
-                vec![path.to_path_buf()]
-            } else {
-                found
-            }
-        };
-        let sort_dedup = |mut out: Vec<PathBuf>| {
-            out.sort();
-            out.dedup();
-            out
-        };
         let linked = match key {
             Key::Glob { .. } if self.directory_links.is_empty() => {
                 return expand_resource_key(key, candidates);
@@ -46,47 +88,21 @@ impl LinkedInputs {
         };
         match key {
             Key::Exact(path) => {
-                let out: Vec<_> = targets_or(path)
+                let mut out: Vec<_> = self
+                    .resource_targets_or(path)
                     .iter()
                     .flat_map(|p| exact_candidate(p, candidates))
                     .cloned()
                     .collect();
-                Some(sort_dedup(out))
+                out.sort();
+                out.dedup();
+                Some(out)
             }
             Key::FirstExisting(paths) => {
-                let out = paths.iter().find_map(|place| {
-                    let found: Vec<_> = targets_or(place)
-                        .iter()
-                        .flat_map(|p| exact_candidate(p, candidates))
-                        .cloned()
-                        .collect();
-                    (!found.is_empty()).then(|| sort_dedup(found))
-                });
-                Some(out.unwrap_or_default())
+                self.expand_first_match(paths, |p| exact_candidate(p, candidates).to_vec())
             }
-            Key::Emitted(paths) => {
-                let out = paths.iter().find_map(|place| {
-                    let found: Vec<_> = targets_or(place)
-                        .iter()
-                        .flat_map(|p| emitted_targets(p, candidates))
-                        .collect();
-                    (!found.is_empty()).then(|| sort_dedup(found))
-                });
-                Some(out.unwrap_or_default())
-            }
-            Key::HtmlBundle(page) => {
-                let (mut out, mut ok) = (Vec::new(), false);
-                for p in targets_or(page) {
-                    if let Some(path) = exact_candidate(&p, candidates).first() {
-                        if let Some(mut scripts) = html_scripts::targets(path, candidates, session)
-                        {
-                            ok = true;
-                            out.append(&mut scripts);
-                        }
-                    }
-                }
-                ok.then(|| sort_dedup(out))
-            }
+            Key::Emitted(paths) => self.expand_first_match(paths, |p| emitted_targets(p, candidates)),
+            Key::HtmlBundle(page) => self.expand_html_bundle(page, candidates, session),
             Key::Glob { .. } | Key::Directory(_) => match linked.as_ref().unwrap_or(key) {
                 Key::Glob { cwd, pattern } => glob_targets(candidates, cwd, pattern, Some(self)),
                 probe => expand_resource_key(probe, candidates),

@@ -127,28 +127,13 @@ fn absolute_lockfile_path_is_supported() {
 fn lockfile_format_requires_lockfile_and_rejects_cargo() {
     let missing_lockfile =
         config("packages: [\"@acme/app\"]\nforbidden: [\"@acme/secret\"]\nlockfileFormat: npm\n");
-    assert!(
-        crate::codebase::rules::forbidden_dependencies::validate::workspace_closure(
-            &missing_lockfile.rules[0]
-        )
-        .is_err()
-    );
+    assert!(super::options::validate_rule(&missing_lockfile.rules[0]).is_err());
     let with_cargo = config(
         "packages: [\"app\"]\nforbidden: [\"secret\"]\nlockfile: bun.lock\nlockfileFormat: bun\ncargo:\n  manifest: Cargo.toml\n",
     );
-    assert!(
-        crate::codebase::rules::forbidden_dependencies::validate::workspace_closure(
-            &with_cargo.rules[0]
-        )
-        .is_err()
-    );
+    assert!(super::options::validate_rule(&with_cargo.rules[0]).is_err());
     let valid = config(
         "packages: [\"@acme/app\"]\nforbidden: [\"@acme/secret\"]\nlockfile: custom.lock\nlockfileFormat: bun\n",
     );
-    assert!(
-        crate::codebase::rules::forbidden_dependencies::validate::workspace_closure(
-            &valid.rules[0]
-        )
-        .is_ok()
-    );
+    assert!(super::options::validate_rule(&valid.rules[0]).is_ok());
 }

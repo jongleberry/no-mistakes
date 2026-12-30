@@ -12,7 +12,13 @@ scopes, Axum nesting and Rocket `mount` calls contribute one row per known
 mounted path. A Go helper can take multiple routers. Each route uses its
 receiver's argument, including groups derived from that parameter and
 forwarded to another helper in the same file, package or an explicitly
-imported package.
+imported package. For an unaliased Go import, the package declaration
+can supply the local name even when the import path ends in `/v2`.
+
+Rocket mounts and Actix services resolve handlers in the Cargo target
+that owns the registration. A test or example can have its own imports
+and handlers without redirecting a binary's routes. A binary can also
+refer to its library's handlers by crate name.
 
 When a known router or handler has an unreadable mount prefix, the report
 warns and keeps its unmounted path alongside any readable mounts. FastAPI

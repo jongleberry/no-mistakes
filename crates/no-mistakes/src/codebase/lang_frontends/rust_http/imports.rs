@@ -8,6 +8,20 @@ pub(super) struct Imports {
 }
 
 impl Imports {
+    pub(super) fn merge(&mut self, other: &Self) {
+        self.globs.extend(other.globs.iter().cloned());
+        for (name, path) in &other.names {
+            let current = self
+                .names
+                .entry(name.clone())
+                .or_insert_with(|| path.clone());
+            if current != path {
+                // Conflicting conditional imports cannot prove a unique handler.
+                current.clear();
+            }
+        }
+    }
+
     pub(super) fn with_block(&self, block: &syn::Block) -> Option<Self> {
         let mut inner = None;
         for stmt in &block.stmts {
@@ -68,6 +82,9 @@ impl Lookup<'_> {
             }
             let imports = block.or_else(|| self.scopes.get(&scope));
             if let Some(alias) = imports.and_then(|i| i.names.get(first)) {
+                if alias.is_empty() {
+                    return Err(());
+                }
                 let mut target = alias.clone();
                 target.extend_from_slice(&path[1..]);
                 if target != path {

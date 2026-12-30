@@ -62,7 +62,7 @@ pub(crate) fn collect_rust_facts(
     let scanned_files = parsed.len();
     let mut unread_files = Vec::new();
     let mut file_facts = Vec::new();
-    let mut external_by_file = Vec::new();
+    let mut links = Vec::new();
     let mut rust_members = std::collections::BTreeMap::new();
     for (path, item) in parsed {
         if include_gaps.contains_key(&path) {
@@ -70,7 +70,7 @@ pub(crate) fn collect_rust_facts(
         }
         match item {
             Ok((file, external, members)) => {
-                external_by_file.push((file.path.clone(), external));
+                links.push((file.path.clone(), external));
                 rust_members.insert(file.path.clone(), members);
                 file_facts.push(file);
             }
@@ -78,19 +78,19 @@ pub(crate) fn collect_rust_facts(
         }
     }
     let mut facts = super::facts::index_parsed_files(file_facts);
-    http::link_cross_file(&mut facts, &hs.into_iter().collect());
+    let routes = hs.into_iter().collect();
     facts.rust_origins = sources.needs_rust_origins();
     facts.scanned_files = scanned_files;
     facts.include_gaps = include_gaps;
     facts.rust_members = rust_members;
     facts.unread_files = unread_paths(&workspace, &unread_files, sources);
-    let (borrowed, unlisted) = find_borrowed(&workspace, all_files, &external_by_file, sources);
-    let lost = apply_workspace_facts(&workspace, &external_by_file, &borrowed, &mut facts);
+    let (borrowed, unlisted) = find_borrowed(&workspace, all_files, &links, sources);
+    let lost = apply_workspace_facts(&workspace, &links, &borrowed, &mut facts, &routes);
     sources.record_origin_traces(facts.rust_origin_traces);
     record_borrowed(root, &workspace, (borrowed, lost), &mut facts);
     record_unreadable(&workspace, &unread_files, &mut facts);
     // Saved for Cargo ownership, which must not parse these files again.
-    for (path, external) in external_by_file.into_iter().chain(unlisted) {
+    for (path, external) in links.into_iter().chain(unlisted) {
         sources.save_rust_projection(&path, external.into_projection());
     }
     facts

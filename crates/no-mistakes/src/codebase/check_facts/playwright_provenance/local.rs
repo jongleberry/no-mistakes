@@ -178,7 +178,7 @@ fn apply_clients(files: &mut FileIdMap<CheckFileFacts>, clients: Clients, values
                 boundary.unresolved_receivers.push((
                     line,
                     "cannot determine whether the factory returns an HTTP client".into(),
-                ))
+                ));
             }
             Some((_, false)) => boundary
                 .unresolved_receivers

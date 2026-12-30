@@ -97,3 +97,33 @@ fn framework_present_detects_configured_language_packages() {
         );
     }
 }
+
+#[test]
+fn nested_elixir_and_dart_commands_run_from_their_project_roots() {
+    let cases = [
+        (
+            "elixir-nested-test-plan",
+            "apps/web/lib/nested_demo/value.ex",
+            "apps/web",
+            "mix test test/value_test.exs",
+        ),
+        (
+            "dart-nested-test-plan",
+            "packages/app/lib/value.dart",
+            "packages/app",
+            "dart test test/value_test.dart",
+        ),
+    ];
+    for (fixture_name, changed, cwd, expected) in cases {
+        let mut a = args(&[changed]);
+        a.root = lang_test_plan_fixture(fixture_name);
+        let (report, _) = generate_impacted_checks_with_stats(&a).unwrap();
+        let check = report
+            .checks
+            .iter()
+            .find(|check| check.kind == CheckKind::Test)
+            .unwrap_or_else(|| panic!("{fixture_name}: no test check in {report:#?}"));
+        assert_eq!(check.cwd.as_deref(), Some(cwd), "{fixture_name}");
+        assert_eq!(check.command.join(" "), expected, "{fixture_name}");
+    }
+}

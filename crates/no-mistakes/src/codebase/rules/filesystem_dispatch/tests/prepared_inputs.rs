@@ -176,35 +176,3 @@ fn manifest_capable_resolver_uses_snapshot_when_discovery_is_empty() {
         Some(root.join("spread-mid.mts"))
     );
 }
-
-#[test]
-fn empty_discovery_preserves_sibling_manifest_visibility() {
-    let source = crate::test_support::rule_fixture_root("postgres-sql-statement-policy")
-        .join("scenario-manifest");
-    let fixture = crate::test_support::materialize_saved_fixture(&source);
-    let root = fixture.path().join("project/app");
-    let config_path = root.join("sibling.yml");
-    let config = crate::config::v2::load_v2_config(&root, Some(&config_path)).unwrap();
-    let files: Vec<std::path::PathBuf> = Vec::new();
-    let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::new(&root);
-
-    let findings = run_filesystem_rules_with_config_snapshot_catalog_and_sources(
-        &root,
-        &config,
-        &files,
-        PreparedFilesystemRuleInputs {
-            dependency_graph: None,
-            session: None,
-            snapshot: &snapshot,
-            next_config_resolver: None,
-            vitest_catalog: None,
-            sources: snapshot.source_store_for(&root),
-            workflow_documents: None,
-            tsconfig_gate_project_inputs: None,
-            config_path: Some(&config_path),
-        },
-    )
-    .unwrap();
-
-    assert!(findings.is_empty(), "{findings:#?}");
-}

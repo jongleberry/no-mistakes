@@ -30,7 +30,8 @@ use std::path::{Path, PathBuf};
 
 pub use super::testing_analysis::plan::FrameworkPreparationPlan;
 pub use cargo_targets::cargo_base_command;
-pub(crate) use dotnet_ownership::could_own_with_facts;
+#[doc(hidden)]
+pub use dotnet_ownership::could_own_with_facts;
 pub use dotnet_ownership::dotnet_failure_could_own;
 #[doc(hidden)]
 pub use filters::compile_project_filter;

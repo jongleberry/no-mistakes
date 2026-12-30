@@ -3,6 +3,7 @@ use crate::postgres_sql_fragment_escape as fragment_escape;
 use anyhow::Result;
 use no_mistakes_core::codebase::analysis_session::AnalysisSession;
 use no_mistakes_core::codebase::dependencies::graph::PreparedGraphConfig;
+use no_mistakes_core::codebase::rules::postgres_sql_fragment_escape::demands_analysis;
 use no_mistakes_core::codebase::rules::rule_enabled;
 use no_mistakes_core::codebase::rules::run::GraphRuleRequest;
 use no_mistakes_rule_kernel::finding::RuleFinding;
@@ -29,7 +30,7 @@ pub(super) fn collect(
         let result = (|| -> Result<()> {
             let resolution = session
                 .zip(request.tsconfig_catalog.zip(prepared_graph))
-                .filter(|_| fragment_escape::demands_analysis(config))
+                .filter(|_| demands_analysis(config))
                 .map(|(session, (catalog, prepared))| {
                     fragment_escape::FragmentImportResolution::new(
                         session,

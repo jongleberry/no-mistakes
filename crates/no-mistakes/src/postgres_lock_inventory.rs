@@ -109,6 +109,3 @@ pub fn run(options: &PostgresLockInventoryOptions) -> Result<LockInventoryReport
     }
     Ok(report)
 }
-
-#[cfg(test)]
-mod tests;

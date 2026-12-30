@@ -1657,7 +1657,7 @@ Future<void> loadUsers() async {
 and files outside configured packages are non-edges. The Dart queue cell is declined because no
 language-specific producer or worker is documented; Kafka static topics still
 use the shared scanner. Native fallback is
-`pubspec.yaml` plus non-test `.dart` files, including helpers under `test/`.
+`pubspec.yaml`, `dart_test.yaml`, and `build.yaml` plus non-test `.dart` files, including helpers under `test/`.
 `*_test.dart` files count as tests anywhere, including suites under `integration_test/` or a `test/` directory inside `lib/`. The one exclusion is library code of the owning package — a file directly under the package's top-level `lib/` — proven not to be a suite because its source declares no top-level `main`; a file that cannot be read stays in the plan. v1 emits `dart test`, not `flutter test`.
 
 ## Shared Domain Rules

@@ -12,7 +12,7 @@ impl PreparedTestPlanRequest {
     /// the graph returns them, or prints them itself when it has no field for
     /// them, as `tests why` does. That includes other frameworks' plans: an edge
     /// between two languages can run through such an import.
-    pub(crate) fn append_python_import_warnings(&self, warnings: &mut Vec<Warning>) {
+    pub fn append_python_import_warnings(&self, warnings: &mut Vec<Warning>) {
         warnings.extend(self.route_warnings());
         let gaps = self.source_store().python_import_gaps().iter();
         warnings.extend(gaps.map(|(path, message)| {

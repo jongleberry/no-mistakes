@@ -2,18 +2,27 @@
 
 pub(crate) mod call_site_allow;
 pub mod cross_module;
+pub mod declared_payload_compatibility;
+pub mod dependency_license_policy;
 pub mod entrypoint_effect_barrier;
 pub mod forbidden_calls;
 pub mod forbidden_dependencies;
 pub mod forbidden_workspace_closure;
 pub mod no_cross_package_relative_imports;
 pub mod no_single_enqueue_in_loop;
+pub mod production_dependency_declarations;
 pub mod production_exports_test_only;
 pub mod query_reached_per_item;
 pub mod required_entrypoint_reachability;
+pub mod server_route_client_boundary;
+pub mod tsconfig_alias_folder_mapping;
+pub mod tsconfig_file_coverage;
 pub mod unconstructed_error_class;
+pub mod workspace_package_cycles;
 
-use no_mistakes_core::codebase::rules::rule_set::graph_policy::ExportDepRules;
+use no_mistakes_core::codebase::rules::rule_set::graph_policy::{
+    BoundaryRules, ExportDepRules, PolicyRules,
+};
 use no_mistakes_core::codebase::rules::rule_set::GraphPolicyRules;
 
 /// Registered graph and policy rule table wired by the `no-mistakes` facade.
@@ -50,6 +59,34 @@ pub static RULES: GraphPolicyRules = GraphPolicyRules {
         relative_imports_accept_options: no_cross_package_relative_imports::accept_declared_options,
         relative_imports_validate_options: no_cross_package_relative_imports::validate_options,
         relative_imports_check: no_cross_package_relative_imports::check,
+    },
+    policy: PolicyRules {
+        declared_payload_diagnostics:
+            declared_payload_compatibility::diagnostics_with_files_and_sources,
+        dependency_license_validate: dependency_license_policy::validate_rule,
+        dependency_license_diagnostics:
+            dependency_license_policy::diagnostics_with_files_and_sources,
+        production_dep_check:
+            production_dependency_declarations::check_with_files_sources_and_facts,
+    },
+    boundary: BoundaryRules {
+        server_route_validate: server_route_client_boundary::validate_rule,
+        server_route_extract_program: server_route_client_boundary::extract_program,
+        server_route_configured_native_paths:
+            server_route_client_boundary::native::configured_native_paths,
+        server_route_extract_native: server_route_client_boundary::native::extract_native,
+        server_route_uses_csharp_projects: server_route_client_boundary::uses_csharp_projects,
+        server_route_check: server_route_client_boundary::check,
+        server_route_diagnostics:
+            server_route_client_boundary::diagnostics_with_facts_for_aggregate_and_session,
+        workspace_cycles_validate: workspace_package_cycles::validate_rule,
+        workspace_cycles_check: workspace_package_cycles::check_with_files_and_sources,
+        tsconfig_alias_validate: tsconfig_alias_folder_mapping::validate_rule,
+        tsconfig_alias_check: tsconfig_alias_folder_mapping::check,
+        tsconfig_alias_diagnostics:
+            tsconfig_alias_folder_mapping::diagnostics_with_files_and_sources,
+        tsconfig_coverage_validate: tsconfig_file_coverage::validate_rule,
+        tsconfig_coverage_check: tsconfig_file_coverage::check_with_files_and_sources,
     },
 };
 

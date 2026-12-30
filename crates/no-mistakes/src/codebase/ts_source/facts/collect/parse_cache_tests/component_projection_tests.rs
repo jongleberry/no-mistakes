@@ -45,7 +45,7 @@ return Astro.redirect("/next");
     assert!(jsx.gap.is_none());
     assert!(jsx.text.contains("<b />"));
 
-    // Verify self-closing external script still produces a gap.
+    // Verify empty external script still produces a gap.
     let ext =
         components::script(Path::new("Ext.vue"), r#"<script src="./a.ts"></script>"#).unwrap();
     assert_eq!(ext.gap.as_deref(), Some("external component script"));
@@ -167,4 +167,74 @@ fn fallback_lookup_forwards_playwright_imports_companion_plans_and_production_im
     assert!(wrapped.playwright_imports().is_some());
     assert_eq!(wrapped.companion_import_plans().len(), 0);
     assert!(wrapped.get_production_imports(&path).is_some());
+}
+
+#[test]
+fn adjacent_component_scripts_keep_both_imports_and_offsets() {
+    use super::super::components;
+    use crate::codebase::queries::importers::{run_json, ImportersArgs};
+
+    for (name, src) in [
+        (
+            "VueAdjacent.vue",
+            r#"<script>import { a } from "./a"</script><script setup>import { b } from "./b"</script>"#,
+        ),
+        (
+            "VueComment.vue",
+            r#"<script>import { a } from "./a" // c</script><script setup>import { b } from "./b"</script>"#,
+        ),
+        (
+            "SvelteComment.svelte",
+            r#"<script context="module">import { a } from "./a" // c</script><script>import { b } from "./b"</script>"#,
+        ),
+        (
+            "AstroComment.astro",
+            r#"<script>import { a } from "./a" // c</script><script>import { b } from "./b"</script>"#,
+        ),
+    ] {
+        let proj = components::script(Path::new(name), src).expect("script projection");
+        assert!(proj.gap.is_none(), "{name}: {:?}", proj.gap);
+        assert_eq!(proj.text.len(), src.len(), "{name}: byte length changed");
+        assert_eq!(
+            proj.text.bytes().filter(|&b| b == b'\n').count(),
+            src.bytes().filter(|&b| b == b'\n').count(),
+            "{name}: line count changed"
+        );
+        let a_pos = src.find("import { a }").unwrap();
+        let b_pos = src.find("import { b }").unwrap();
+        assert_eq!(proj.text.find("import { a }"), Some(a_pos), "{name}");
+        assert_eq!(proj.text.find("import { b }"), Some(b_pos), "{name}");
+    }
+
+    let root = fixture_root("component-adjacent-scripts");
+    for target in ["a.ts", "b.ts"] {
+        let json = run_json(ImportersArgs {
+            file: PathBuf::from(target),
+            tests: false,
+            root: Some(root.clone()),
+            tsconfig: None,
+            format: None,
+            json: true,
+        })
+        .expect("importers run_json");
+        let report: serde_json::Value = serde_json::from_str(&json).unwrap();
+        assert_eq!(report["partial"], false, "{target}: {report}");
+        let importers: Vec<&str> = report["directImporters"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|v| v.as_str())
+            .collect();
+        for expected in [
+            "AstroComment.astro",
+            "SvelteComment.svelte",
+            "VueAdjacent.vue",
+            "VueComment.vue",
+        ] {
+            assert!(
+                importers.contains(&expected),
+                "{target}: missing {expected} in {report}"
+            );
+        }
+    }
 }

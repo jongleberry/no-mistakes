@@ -13,8 +13,9 @@ use rayon::prelude::*;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
-fn covers_demand(file: &TsFileFacts, plan: TsFactPlan) -> bool {
-    (!plan.function_calls || file.function_calls.is_present())
+fn covers_demand(file: &TsFileFacts, plan: TsFactPlan, lookup_covers_plan: bool) -> bool {
+    lookup_covers_plan
+        && (!plan.function_calls || file.function_calls.is_present())
         && (!plan.symbol_references || file.symbol_references.is_present())
 }
 
@@ -45,32 +46,23 @@ fn collect_frontier(
 }
 
 // Expand component imports (relative, tsconfig path aliases, and workspace
-// package names) that are not yet present in `lookup`, returning the newly
-// collected component facts and any unresolved workspace component gaps.
+// package names) not yet in `lookup`, and collect components again when their
+// existing facts do not cover the requested `plan`. Returns newly collected
+// component facts and any unresolved workspace component gaps.
 pub(crate) fn expand_missing_with_resolver(req: ExpandMissingRequest<'_>) -> ComponentExpansion {
-    let ExpandMissingRequest {
-        seed_paths,
-        lookup,
-        resolver,
-        workspace,
-        visible,
-        session,
-        plan,
-        context,
-        sources,
-    } = req;
-    let mut extra = TsFactMap::from_iter_with_plan_and_inventory(
-        [],
-        plan,
-        std::sync::Arc::clone(sources.inventory()),
-    );
+    let (seed_paths, lookup, resolver) = (req.seed_paths, req.lookup, req.resolver);
+    let (workspace, visible, session) = (req.workspace, req.visible, req.session);
+    let (plan, context, sources) = (req.plan, req.context, req.sources);
+    let inv = sources.inventory();
+    let mut extra = TsFactMap::from_iter_with_plan_and_inventory([], plan, inv.clone());
     let mut gaps = Vec::new();
-    let has_components = sources.inventory().paths().iter().any(|p| is_component(p));
+    let has_components = inv.paths().iter().any(|p| is_component(p));
     if (!plan.needs_import_facts() && !plan.symbols)
         || (!has_components && !workspace.has_resolvable_packages())
     {
         return ComponentExpansion { extra, gaps };
     }
+    let lookup_covers_plan = lookup.covers_ts_fact_plan(plan);
     let pkg_resolver = WorkspaceFallbackResolver::new(resolver, workspace, visible);
     let mut seen = HashSet::new();
     let mut frontier = Vec::new();
@@ -78,17 +70,20 @@ pub(crate) fn expand_missing_with_resolver(req: ExpandMissingRequest<'_>) -> Com
         for import in &file.imports {
             let spec = &import.specifier;
             let is_workspace = workspace.recognizes_specifier_from(spec, path);
-            if !spec.starts_with('.')
+            if !has_components && !is_workspace {
+                continue;
+            }
+            if !is_workspace
+                && !spec.starts_with('.')
                 && !spec.starts_with('/')
                 && !resolver.matches_paths_alias(spec, path)
-                && !is_workspace
             {
                 continue;
             }
             if let Some(target) = pkg_resolver.resolve_for_load(spec, path, import.kind) {
                 let target = normalize_path(&target);
                 if is_component(&target) {
-                    if sources.inventory().id_for_path(&target).is_some() {
+                    if inv.id_for_path(&target).is_some() {
                         next.push(target);
                     } else if is_workspace {
                         gaps.push((path.to_path_buf(), workspace_gap_message(spec)));
@@ -105,14 +100,16 @@ pub(crate) fn expand_missing_with_resolver(req: ExpandMissingRequest<'_>) -> Com
             }
         }
     };
-    for path in sources.inventory().paths().iter() {
-        if is_mdx(path)
-            || (is_component(path)
-                && lookup
-                    .get_ts_facts(path)
-                    .is_some_and(|f| !covers_demand(f, plan)))
-        {
-            frontier.push(path.clone());
+    if has_components {
+        for path in inv.paths().iter() {
+            if is_mdx(path)
+                || (is_component(path)
+                    && lookup
+                        .get_ts_facts(path)
+                        .is_some_and(|f| !covers_demand(f, plan, lookup_covers_plan)))
+            {
+                frontier.push(path.clone());
+            }
         }
     }
     for path in seed_paths {
@@ -126,12 +123,12 @@ pub(crate) fn expand_missing_with_resolver(req: ExpandMissingRequest<'_>) -> Com
         let mut batch = Vec::new();
         let mut next = Vec::new();
         for path in std::mem::take(&mut frontier) {
-            if !seen.insert(path.clone()) || sources.inventory().id_for_path(&path).is_none() {
+            if !seen.insert(path.clone()) || inv.id_for_path(&path).is_none() {
                 continue;
             }
             if let Some(existing) = lookup
                 .get_ts_facts(&path)
-                .filter(|file| covers_demand(file, plan))
+                .filter(|file| covers_demand(file, plan, lookup_covers_plan))
             {
                 enqueue(&path, existing, &mut next, &mut gaps);
             } else {

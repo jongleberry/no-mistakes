@@ -1,0 +1,26 @@
+version: 2
+effects:
+  timer:
+    targets:
+      - { module: './base', export: timer }
+rules:
+  - rule: unconstructed-error-class
+    scope: repository
+    options: {}
+  - rule: forbidden-calls
+    scope: repository
+    include: ["src/**"]
+    options:
+      roots:
+        - { file: src/entry.ts }
+      traversal: transitive
+      unknownCalls: ignore
+      targets:
+        - moduleExport: { module: './base', export: readUser }
+  - rule: entrypoint-effect-barrier
+    scope: repository
+    options:
+      entrypoints: [src/entry.ts]
+      effects: [timer]
+      barriers:
+        - { module: './base', export: barrier }

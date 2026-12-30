@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 pub mod facts;
+pub use facts::collect::components::is_component;
 pub use no_mistakes_ts_facts::jsx;
 pub mod module_facts;
 

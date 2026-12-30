@@ -7,7 +7,7 @@ use std::process::ExitCode;
 pub fn run(args: CommentArgs) -> Result<ExitCode> {
     let content = fs::read_to_string(&args.plan)
         .with_context(|| format!("Failed to read plan from {}", args.plan.display()))?;
-    let plan: TestPlan = serde_json::from_str(&content)
+    let plan = TestPlan::from_saved_json(&content)
         .context("Failed to parse plan JSON. Make sure it is a valid output of `tests plan`.")?;
 
     let markdown = render_markdown_plan(&plan);

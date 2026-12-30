@@ -220,12 +220,12 @@ fn symfony_opaque_messages_abstain_only_on_the_opposite_side() {
             .join("../../fixtures/server-queues-lang")
             .join(format!("symfony-{case}"));
         let report = analyze_project(&root, None, &[]).unwrap();
-        let notes: Vec<_> = report
+        let notes = report
             .diagnostics
             .iter()
             .filter(|note| note.kind == crate::queue::DiagnosticKind::PolicyNote)
-            .collect();
-        assert_eq!(notes.len(), 1, "{case}");
+            .count();
+        assert_eq!(notes, 1, "{case}");
         if matches!(case, "opaque-handler" | "opaque-selector") {
             assert!(report.workers.is_empty());
             assert!(report.check.is_empty());

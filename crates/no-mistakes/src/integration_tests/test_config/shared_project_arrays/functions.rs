@@ -23,7 +23,7 @@ impl<'a> std::ops::Deref for FnMap<'a> {
     }
 }
 
-impl<'a> FnMap<'a> {
+impl FnMap<'_> {
     pub(in crate::integration_tests::test_config) fn declarations(
         &self,
     ) -> &BTreeMap<String, Option<Span>> {

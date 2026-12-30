@@ -610,16 +610,18 @@ full-suite recommendation, or a test accounts for the file.
 JavaScript, TypeScript, and all-framework plans emit
 `typescript-config-unaccounted` when no test accounts for a compiler config.
 Compiler options can change emitted code and module resolution. The warning
-covers catalog entries, including inherited files such as `tsconfig.base`.
-A compacted full-suite recommendation, fallback for unaccounted changes and
-`--direct-test-owner` suppress it.
+covers catalog entries, including inherited files such as `tsconfig.base`, as
+well as existing files named `tsconfig.json`, `jsconfig.json`,
+`tsconfig.*.json`, and `jsconfig.*.json` (for example `tsconfig.spec.json`
+referenced by `ts-jest`). A compacted full-suite recommendation, fallback for
+unaccounted changes and `--direct-test-owner` suppress it.
 
-For deletions outside the catalog, the planner recognizes `tsconfig.json`,
-`jsconfig.json`, `tsconfig.*.json`, and `jsconfig.*.json` by name. For other
-`.json` files, the diff or base revision must show a `compilerOptions`,
-`typeAcquisition`, or `watchOptions` object, or a nonempty `references` array
-whose entries all have a string `path`. A deleted `shared.json` containing
-only `extends`, `files`, `include`, or `exclude` therefore goes undetected.
-The planner skips paths confirmed absent from the base revision.
+For deletions outside the catalog, the planner recognizes the same compiler
+config names. For other `.json` files, the diff or base revision must show a
+`compilerOptions`, `typeAcquisition`, or `watchOptions` object, or a nonempty
+`references` array whose entries all have a string `path`. A deleted
+`shared.json` containing only `extends`, `files`, `include`, or `exclude`
+therefore goes undetected. The planner skips paths confirmed absent from the
+base revision.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/tests-plan.md)

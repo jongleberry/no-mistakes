@@ -11,6 +11,7 @@ pub(in crate::integration_tests::test_config::vitest::project_arrays) fn project
     ctx: &mut Ctx<'_, '_>,
 ) -> Result<Options> {
     let scope = Scope {
+        projects: super::parts::Expansion::Local,
         program: None,
         argument: None,
         unstable: &Unstable::default(),

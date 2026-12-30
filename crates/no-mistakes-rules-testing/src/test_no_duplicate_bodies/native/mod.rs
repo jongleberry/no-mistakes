@@ -1,14 +1,17 @@
-use super::extract::{Segment, TestBody};
+use super::extract::{Segment, TestBody, TestSpan};
 use crate::xctest::{judge_files, Parsed};
-use rustc_hash::{FxHashMap, FxHasher};
-use std::hash::{Hash, Hasher};
+use rustc_hash::FxHashMap;
+use std::hash::Hash;
 use std::path::{Path, PathBuf};
 use tree_sitter::Node;
 
 mod csharp;
 pub(crate) mod go;
 mod rust;
+mod segments;
 pub(crate) mod swift;
+
+use segments::{collect_block_segments, hash_tag, test_span, ts_statement_segment};
 
 pub use no_mistakes_testing_engine::csharp_usings::CsharpUsings;
 pub use no_mistakes_testing_engine::test_no_duplicate_bodies::is_native_test_source;
@@ -33,78 +36,13 @@ pub fn collect(path: &Path, source: &str) -> Result<Vec<TestBody>, String> {
     }
 }
 
-pub(super) fn hash_tag(tag: impl Hash) -> u64 {
-    let mut hasher = FxHasher::default();
-    tag.hash(&mut hasher);
-    hasher.finish()
-}
-
-pub(super) fn ts_statement_segment(node: Node<'_>, source: &str) -> Segment {
-    let mut tokens = Vec::new();
-    let mut syntax = Vec::new();
-    let mut stack = vec![node];
-    while let Some(cur) = stack.pop() {
-        if cur.is_extra()
-            || matches!(
-                cur.kind(),
-                "comment" | "line_comment" | "block_comment" | "multiline_comment"
-            )
-        {
-            continue;
-        }
-        syntax.push(hash_tag((cur.kind(), cur.child_count())));
-        if cur.child_count() == 0 {
-            let kind = cur.kind();
-            if kind == ";" {
-                continue;
-            }
-            if let Some(bytes) = source.as_bytes().get(cur.byte_range()) {
-                let len = bytes.len() as u32;
-                tokens.extend_from_slice(&len.to_le_bytes());
-                tokens.extend_from_slice(bytes);
-            }
-        } else {
-            let start = stack.len();
-            let mut cursor = cur.walk();
-            stack.extend(cur.children(&mut cursor));
-            stack[start..].reverse();
-        }
-    }
-    Segment { tokens, syntax }
-}
-
-pub(super) fn collect_block_segments(
-    body: Node<'_>,
-    source: &str,
-    skip_kind: impl Fn(&str) -> bool,
-) -> Vec<Segment> {
-    let mut segments = Vec::new();
-    let mut cursor = body.walk();
-    for child in body.named_children(&mut cursor) {
-        let kind = child.kind();
-        if skip_kind(kind)
-            || child.is_extra()
-            || matches!(
-                kind,
-                "comment"
-                    | "line_comment"
-                    | "block_comment"
-                    | "multiline_comment"
-                    | "empty_statement"
-            )
-        {
-            continue;
-        }
-        segments.push(ts_statement_segment(child, source));
-    }
-    segments
-}
+use segments::extend_bounds;
 
 pub fn push_block_body(node: Node<'_>, source: &str, suite: Option<u32>, out: &mut Vec<TestBody>) {
     let Some(body) = node.child_by_field_name("body") else {
         return;
     };
-    let segments = collect_block_segments(body, source, |k| matches!(k, "{" | "}"));
+    let (segments, bounds) = collect_block_segments(body, source, |k| matches!(k, "{" | "}"));
     if segments.is_empty() {
         return;
     }
@@ -116,6 +54,7 @@ pub fn push_block_body(node: Node<'_>, source: &str, suite: Option<u32>, out: &m
         collecting_classes: Vec::new(),
         line: node.start_position().row + 1,
         column: node.start_position().column + 1,
+        span: test_span(node, body, bounds),
         title,
         suite,
         segments,
@@ -143,6 +82,7 @@ impl Statement {
 pub fn statement_body(
     line: usize,
     column: usize,
+    span: TestSpan,
     title: String,
     statements: Vec<Statement>,
     suite: Option<u32>,
@@ -151,6 +91,7 @@ pub fn statement_body(
         collecting_classes: Vec::new(),
         line,
         column,
+        span,
         title: Some(title),
         suite,
         segments: statements
@@ -162,22 +103,25 @@ pub fn statement_body(
 }
 
 pub fn block_body(
+    outer: Node<'_>,
     body: Node<'_>,
     source: &str,
     line: usize,
     title: String,
     suite: Option<u32>,
 ) -> Option<TestBody> {
-    let segments = if matches!(body.kind(), "body_statement" | "block_body" | "block") {
+    let (segments, bounds) = if matches!(body.kind(), "body_statement" | "block_body" | "block") {
         collect_block_segments(body, source, |_| false)
     } else {
         // A Kotlin expression body owns its operator as well as the operands.
-        vec![ts_statement_segment(body, source)]
+        let (segment, seg_bounds) = ts_statement_segment(body, source);
+        (vec![segment], seg_bounds)
     };
     (!segments.is_empty()).then_some(TestBody {
         collecting_classes: Vec::new(),
         line,
         column: 1,
+        span: test_span(outer, body, bounds),
         title: Some(title),
         suite,
         segments,

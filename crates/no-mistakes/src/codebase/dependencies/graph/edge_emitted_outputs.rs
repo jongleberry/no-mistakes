@@ -12,7 +12,8 @@ fn collect_emitted_output_edges(edge_inputs: &GraphEdgeBuildInputs<'_>) -> Vec<E
             if !catalog.has_emit_layouts() {
                 return Vec::new();
             }
-            computed = catalog.emitted_outputs(edge_inputs.graph_files.indexable());
+            let source_candidates = edge_inputs.graph_files.emitted_source_candidates();
+            computed = catalog.emitted_outputs(source_candidates.as_ref());
             &computed
         }
     };

@@ -1,19 +1,12 @@
+use crate::v2::schema::RuleOptions;
 use anyhow::{bail, Result};
-use serde_yaml::{Mapping, Value};
 
 use super::super::analysis_policy::{canonical_sql_policy, project_sql_policy, sql_policy_rule};
-use super::super::schema::ProjectPostgresTrustedSqlTag;
-
-pub(super) fn ensure_mapping<'a>(options: &'a mut Value, rule: &str) -> Result<&'a mut Mapping> {
-    if options.is_null() {
-        *options = Value::Mapping(Mapping::new());
-    }
-    options
-        .as_mapping_mut()
-        .ok_or_else(|| anyhow::anyhow!("{rule} options must be a mapping"))
-}
-
-pub(super) fn string_list(value: Option<&Value>, rule: &str, key: &str) -> Result<Vec<String>> {
+pub(super) fn string_list(
+    value: Option<&RuleOptions>,
+    rule: &str,
+    key: &str,
+) -> Result<Vec<String>> {
     let Some(value) = value else {
         return Ok(Vec::new());
     };
@@ -24,7 +17,6 @@ pub(super) fn string_list(value: Option<&Value>, rule: &str, key: &str) -> Resul
         bail!("{rule} options.{key} must be a list of globs");
     };
     items
-        .iter()
         .map(|item| {
             item.as_str()
                 .map(str::to_string)
@@ -34,7 +26,7 @@ pub(super) fn string_list(value: Option<&Value>, rule: &str, key: &str) -> Resul
 }
 
 /// Catalog-only rules deny unknown fields and only read `schemaCatalogPath`.
-pub(super) fn write_catalog_only(rule: &str, options: &mut Mapping, path: &str) -> bool {
+pub(super) fn write_catalog_only(rule: &str, options: &mut RuleOptions, path: &str) -> bool {
     if !matches!(
         rule,
         "postgres-column-naming"
@@ -46,84 +38,45 @@ pub(super) fn write_catalog_only(rule: &str, options: &mut Mapping, path: &str) 
         return false;
     }
     if !path.is_empty() {
-        set_string(options, "schemaCatalogPath", path);
+        options["schemaCatalogPath"] = path.into();
     }
     true
 }
 
-pub(super) fn write_embedded_catalog(rule: &str, options: &mut Mapping, path: &str) {
+pub(super) fn write_embedded_catalog(rule: &str, options: &mut RuleOptions, path: &str) {
     if !path.is_empty()
-        && (rule != "postgres-no-duplicate-keyed-lookups" || contains_key(options, "views"))
+        && (rule != "postgres-no-duplicate-keyed-lookups" || options.contains_key("views"))
     {
-        set_string(options, "schemaCatalogPath", path);
+        options["schemaCatalogPath"] = path.into();
     }
 }
 
-pub(super) fn set_string(map: &mut Mapping, key: &str, value: &str) {
-    map.insert(
-        Value::String(key.to_string()),
-        Value::String(value.to_string()),
-    );
-}
-
-pub(super) fn set_bool(map: &mut Mapping, key: &str, value: bool) {
-    map.insert(Value::String(key.to_string()), Value::Bool(value));
-}
-
-pub(super) fn set_strings(map: &mut Mapping, key: &str, values: &[String]) {
-    let items = values
-        .iter()
-        .cloned()
-        .map(Value::String)
-        .collect::<Vec<_>>();
-    map.insert(Value::String(key.to_string()), Value::Sequence(items));
-}
-
-pub(super) fn set_tags(map: &mut Mapping, tags: &[ProjectPostgresTrustedSqlTag]) {
-    let items = tags
-        .iter()
-        .map(|tag| {
-            let mut mapping = Mapping::new();
-            mapping.insert(
-                Value::String("module".to_string()),
-                Value::String(tag.module.clone()),
-            );
-            mapping.insert(
-                Value::String("name".to_string()),
-                Value::String(tag.name.clone()),
-            );
-            Value::Mapping(mapping)
-        })
-        .collect();
-    map.insert(
-        Value::String("trustedSqlTags".to_string()),
-        Value::Sequence(items),
-    );
-}
-
 /// Rewrite the repository-relative globs of a rule that repeat a project root.
-pub(super) fn literal_project_roots(map: &mut Mapping, scope: &super::Scope) {
+pub(super) fn literal_project_roots(map: &mut RuleOptions, scope: &super::Scope) {
     for (key, allowed) in [
         ("include", scope.option_includes.as_slice()),
         ("exclude", &[]),
         ("sqlInclude", scope.sql_include.as_slice()),
     ] {
-        let Some(Value::Sequence(items)) = map.get_mut(Value::String(key.to_string())) else {
+        let Some(items) = map.get_mut(key) else {
             continue;
         };
-        for item in items {
-            if let Value::String(pattern) = item {
-                *pattern = super::narrow::literal_project_root(&scope.roots, pattern, allowed);
-            }
-        }
+        let Some(sequence) = items.as_sequence() else {
+            continue;
+        };
+        let rewritten: RuleOptions = sequence
+            .map(|item| match item.as_str() {
+                Some(pattern) => {
+                    super::narrow::literal_project_root(&scope.roots, pattern, allowed).into()
+                }
+                None => item.clone(),
+            })
+            .collect();
+        *items = rewritten;
     }
 }
 
-pub(super) fn contains_key(map: &Mapping, key: &str) -> bool {
-    map.contains_key(Value::String(key.to_string()))
-}
-
-pub(super) fn set_unanalyzable(map: &mut Mapping, rule: &str, value: &str) {
+pub(super) fn set_unanalyzable(map: &mut RuleOptions, rule: &str, value: &str) {
     let value = if sql_policy_rule(rule) {
         project_sql_policy(value)
             .map(|policy| canonical_sql_policy(rule, policy))
@@ -131,5 +84,5 @@ pub(super) fn set_unanalyzable(map: &mut Mapping, rule: &str, value: &str) {
     } else {
         value
     };
-    set_string(map, "unanalyzableSql", value);
+    map["unanalyzableSql"] = value.into();
 }

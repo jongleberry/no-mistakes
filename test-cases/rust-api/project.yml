@@ -1,0 +1,14 @@
+projects:
+  ledger:
+    root: ledger
+    postgres:
+      sqlInclude: ["ddl/**"]
+      executors:
+        importSpecifier: "@synthetic/ledger"
+        trustedSqlTags:
+          - module: "@synthetic/query"
+            name: statement
+rules:
+  - rule: postgres-no-offset
+    projects: [ledger]
+    options: null

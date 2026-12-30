@@ -118,7 +118,7 @@ fn standalone_rule_reports_the_path_of_unreadable_or_malformed_input() {
 fn configured(unanalyzable: Option<&str>) -> NoMistakesConfig {
     let options = match unanalyzable {
         Some(mode) => serde_yaml::from_str(&format!("unanalyzable: {mode}")).unwrap(),
-        None => serde_yaml::Value::Null,
+        None => Default::default(),
     };
     NoMistakesConfig {
         rules: vec![RuleDef {

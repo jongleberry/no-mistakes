@@ -29,3 +29,12 @@ fn default_run_working_directory(value: &serde_yaml::Value) -> Option<&str> {
         .get("working-directory")?
         .as_str()
 }
+
+impl WorkflowRunResolver<'_> {
+    fn visible_targets(&self, path: PathBuf) -> Vec<PathBuf> {
+        let targets = self.sources.and_then(|sources| sources.plan_links.get())
+            .map(|links| links.descendant_targets(&path)).unwrap_or_default();
+        let candidates = if targets.is_empty() { vec![path] } else { targets };
+        candidates.into_iter().filter(|target| target.starts_with(&self.root) && self.universe.contains(target)).collect()
+    }
+}

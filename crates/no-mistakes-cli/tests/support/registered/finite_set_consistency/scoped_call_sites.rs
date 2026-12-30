@@ -19,7 +19,7 @@ fn finite_set_call_sources_skip_unrelated_walks_without_changing_findings() {
     let files = vec![call.clone(), registry.clone(), unrelated.clone()];
     let mut config = call_literal_config("register");
     // Plain TS shares the historical import projection's physical parse mode.
-    config.rules[0].options["sets"][0]["file"] = serde_yaml::Value::String("schedules.ts".into());
+    config.rules[0].options["sets"][0]["file"] = "schedules.ts".into();
     let requested = try_required_call_site_fact_files(&root, &config).unwrap();
     assert_eq!(requested, vec![registry.clone(), call.clone()]);
     let collect = |broad| {

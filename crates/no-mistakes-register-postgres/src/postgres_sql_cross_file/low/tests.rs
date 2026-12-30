@@ -71,7 +71,7 @@ fn low_check_rejects_option_glob_and_policy_failures_before_files() {
     assert!(error.contains("include"), "{error}");
 }
 
-fn saved_options(name: &str) -> serde_yaml::Value {
+fn saved_options(name: &str) -> no_mistakes_core::config::v2::schema::RuleOptions {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join(
             "../../test-cases/rules/postgres-no-unbounded-sql-identifier/fixture/coverage-options",

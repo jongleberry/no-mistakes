@@ -1,0 +1,8 @@
+tests:
+  bun:
+    configs: bunfig.toml
+    projects:
+      login:
+        include: ["auth.test.js"]
+      external:
+        include: ["oauth.test.js"]

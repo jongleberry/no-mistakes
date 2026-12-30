@@ -238,11 +238,7 @@ fn caller_option_routing_requires_explicit_configuration() {
         .unwrap()
         .join("configs/caller-options.yml");
     let mut config = no_mistakes_core::config::v2::load_v2_config(&root, Some(&path)).unwrap();
-    config.rules[0]
-        .options
-        .as_mapping_mut()
-        .unwrap()
-        .remove(serde_yaml::Value::String("executorOptions".into()));
+    config.rules[0].options.remove("executorOptions");
     let findings = check(&root, &config).unwrap();
     assert!(
         findings

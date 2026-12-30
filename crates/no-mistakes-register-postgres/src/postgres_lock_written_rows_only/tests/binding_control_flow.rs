@@ -6,7 +6,10 @@ fn findings(case: &str, policy: &str) -> Vec<(usize, String)> {
         "/../../test-cases/rules/postgres-lock-written-rows-only/configs/checks-fail.yml"
     )))
     .unwrap();
-    config.rules[0].options["unanalyzableSql"] = serde_yaml::to_value(policy).unwrap();
+    config.rules[0]
+        .options
+        .set("unanalyzableSql", policy)
+        .unwrap();
     let mut findings: Vec<_> = check(&fixture(case), &config)
         .unwrap()
         .into_iter()

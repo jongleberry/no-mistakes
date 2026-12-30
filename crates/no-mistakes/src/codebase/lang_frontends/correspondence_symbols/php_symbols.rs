@@ -1,5 +1,5 @@
 use super::{children, parsed, text, walk, SubjectSymbols};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::Node;
 
 mod events;
@@ -56,7 +56,7 @@ fn collect_namespace(
     let mut imports = values::PhpImports {
         classes: BTreeMap::new(),
         functions: BTreeMap::new(),
-        consts: BTreeMap::new(),
+        consts: BTreeSet::new(),
     };
     for &node in nodes {
         if node.kind() == "namespace_use_declaration" {
@@ -68,8 +68,8 @@ fn collect_namespace(
                     imports.functions.insert(alias, full);
                 }
                 values::ImportKind::Const => {
-                    symbols.php_const_imports.insert(full.to_ascii_lowercase());
-                    imports.consts.insert(alias, full);
+                    symbols.php_const_imports.insert(full);
+                    imports.consts.insert(alias);
                 }
                 values::ImportKind::Class => {
                     symbols.php_imports.insert(full.to_ascii_lowercase());

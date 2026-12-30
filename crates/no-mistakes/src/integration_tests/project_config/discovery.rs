@@ -77,6 +77,20 @@ const VITEST_CONFIGS: &[&str] = &[
     "vitest.projects.json",
 ];
 
+/// Vitest loads global options independently of workspace project discovery.
+/// Its Vite fallback follows Vitest extension order, not Vite CLI order.
+pub(crate) fn vitest_root_config(root: &Path, visible: &crate::fx::PathSet) -> Option<String> {
+    ["vitest", "vite"]
+        .into_iter()
+        .flat_map(|runner| {
+            VITEST_CONFIGS.iter().filter_map(move |name| {
+                name.strip_prefix("vitest.config.")
+                    .map(|ext| format!("{runner}.config.{ext}"))
+            })
+        })
+        .find(|name| visible.contains(&resolve_config_path(root, name)))
+}
+
 pub(crate) fn discovered_config_paths(
     root: &Path,
     framework: Framework,

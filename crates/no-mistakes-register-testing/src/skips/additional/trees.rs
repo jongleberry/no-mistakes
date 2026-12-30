@@ -106,7 +106,7 @@ pub(super) fn collect(
                         let title = field(node, "arguments", source).to_owned();
                         cases
                             .bodies
-                            .extend(native::block_body(body, source, line, title, rspec));
+                            .extend(native::block_body(node, body, source, line, title, rspec));
                         calls(body, source, false, &mut cases);
                     }
                     continue;

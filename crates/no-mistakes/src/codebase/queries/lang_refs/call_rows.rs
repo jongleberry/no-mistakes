@@ -1,11 +1,29 @@
-use super::{kind, lines, rust_selection, unread_uses, view, view_meta, CallSiteRow, CallSiteRows};
+use super::{
+    kind, lines, python_receivers, rust_selection, unread_uses, view, view_meta, CallSiteRow,
+    CallSiteRows,
+};
 use anyhow::{bail, Result};
 
 pub(super) fn build_call_rows(view: &view::View, export_name: &str) -> Result<CallSiteRows> {
     let mut selection = rust_selection::Selection::resolve(view, export_name);
-    if selection.candidates.is_empty() && !view.declarations.iter().any(|name| name == export_name)
+    let receivers = python_receivers::method_matches(view, export_name);
+    if selection.candidates.is_empty()
+        && !view.declarations.iter().any(|name| name == export_name)
+        && receivers.is_none()
     {
         bail!("`{export_name}` is not a declaration of {}", view.rel_file);
+    }
+    let mut receiver_lines = std::collections::BTreeMap::new();
+    for use_ in receivers
+        .as_ref()
+        .into_iter()
+        .flat_map(|(_, matches)| matches.certain.iter())
+        .filter(|use_| use_.file != view.abs_file)
+    {
+        receiver_lines
+            .entry(use_.file.clone())
+            .and_modify(|line: &mut u32| *line = (*line).min(use_.line))
+            .or_insert(use_.line);
     }
     let mut unread = unread_uses::UnreadUses::new(view);
     let mut site_lines: std::collections::BTreeMap<std::path::PathBuf, Option<u32>> =
@@ -16,7 +34,23 @@ pub(super) fn build_call_rows(view: &view::View, export_name: &str) -> Result<Ca
         &mut selection,
         &mut unread,
         |path, current_file, current_name, selection| {
-            let found_line = selection.paths.get(path).copied().or_else(|| {
+            let receiver_line = receiver_lines.get(path).copied();
+            let reference_line = if view.frontend() == kind::Frontend::Python {
+                view_meta::capture_line(&view.facts, path, current_file, current_name)
+            } else {
+                selection.paths.get(path).copied()
+            };
+            let proven_line =
+                if view.frontend() == kind::Frontend::Python && export_name.contains('.') {
+                    receiver_line
+                } else {
+                    match (receiver_line, reference_line) {
+                        (Some(left), Some(right)) => Some(left.min(right)),
+                        (Some(line), None) | (None, Some(line)) => Some(line),
+                        (None, None) => None,
+                    }
+                };
+            let found_line = proven_line.or_else(|| {
                 view_meta::capture_line(&view.facts, path, current_file, current_name).or_else(
                     || {
                         if view.frontend() == kind::Frontend::Rust {

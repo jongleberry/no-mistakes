@@ -24,18 +24,42 @@ even when the count is zero. With `uncertain: true`, that reason identifies a
 possible use. Neither case sets `anyDead` or contributes a name to paths output.
 
 - In a package that declares Next.js, an App Router page default
-  (`next-page`) or package-level Next config default (`next-config`) has a
-  framework consumer. A named helper in the same file gets no exemption.
+  (`next-page`), a package-level Next config default (`next-config`), or an
+  HTTP method export of an App Router route file (`next-route`) has a
+  framework consumer. A root `app` directory takes precedence over `src/app`.
+  In that case, unused page defaults and route methods under `src/app` can
+  be reported dead. A named helper in the same file gets no exemption.
+- The default of the active Vite config of a configured `type: vitejs`
+  project has reason `vite-config`. The default of a Vitest config selected
+  by the configured test targets, directly or as a static project config, has
+  reason `vitest-config`. With configured Vitest projects and no explicit
+  config list, Vitest loads the first root `vitest.config.*` or falls back to
+  the first `vite.config.*` in Vitest order. A workspace or projects file
+  can supply the project list alongside that root config. Shadowed configs
+  and named helpers remain subject to the check.
+- Go package-level test, benchmark, example and fuzz functions in a
+  `_test.go` file of a configured module have reason `go-test`. A similarly
+  named method, type, variable or constant gets no exemption. Functions
+  must match the runner signature. The last comment group in an example
+  body must specify expected output, even inside a nested block. Later
+  statements do not change that group.
 - Go methods in a complete local interface implementation or a method set
-  passed to `sort.Sort` in the same package have reason `go-interface`.
-  When a local interface signature cannot be checked, a method with the
-  required name stays uncertain. An unresolved or interface-typed sort
-  argument leaves matching method sets uncertain. A method named `Less` alone
-  is insufficient.
-- A bound C# extension call counts its file once for the method and the
-  declaring static class (`csharp-extension`). A call on an integer cannot keep
-  a string extension alive. Unresolved receivers, conversions and competing
-  viable overloads can leave a candidate uncertain.
+  passed to `sort.Sort` in the same package or another analyzed package have
+  reason `go-interface`. When a local interface signature cannot be checked
+  (including generic interfaces and aliases of interface literals), a method
+  with the required name stays uncertain. Methods promoted by struct embedding,
+  sort method sets on generic types, and unresolved or interface-typed sort
+  arguments leave plausible matches uncertain (`uncertain: true`). A method
+  named `Less` alone is insufficient.
+- A bound C# extension call counts its file (`importerCount`) once for the
+  method and the declaring static class (`csharp-extension`) only for
+  primitive receiver and argument types (`string`, `int`, `bool`, or `char`),
+  including extension classes imported with `using static`. A call on an
+  integer cannot keep a string extension alive, and numeric receiver
+  conversions stay excluded. Non-primitive types, unresolved receivers,
+  ordinary argument conversions (such as `char` to `int`), and competing
+  viable overloads leave a candidate uncertain without inventing an importer
+  count.
 
 For a known export, `referenced` and `importerCount` describe its consumers.
 Exit 1 means at least one checked export is dead; exit 0 means no checked
@@ -163,3 +187,9 @@ code with the reason `unread-include`: check by hand which file it compiles or
 which declaration it uses, or write the path as a literal and the re-export
 outside the macro. See
 [Names that repeat](../graph-edges.md#names-that-repeat).
+
+For Python methods, check `incompleteFiles` for `unproven-python-receiver`
+before removing a method. Inspect the call at the reported file and line.
+A proven receiver in another file counts toward `importerCount`. If only
+unproven same-named calls exist, the method is `uncertain` and does not
+count toward `anyDead`.

@@ -35,6 +35,7 @@ pub use no_mistakes_ts_analysis::source_access::SourceReadOutcome;
 use read::once_lock_slot;
 pub(crate) use read::resolve_path_preserving_symlinks;
 use validation::ValidatedPathCache;
+pub(crate) use yaml::yaml_error_line;
 type JsonParseSlots = DashMap<PathBuf, Arc<OnceLock<JsonParseOutcome>>>;
 type YamlDocumentSlots = DashMap<(PathBuf, yaml::YamlProjection), Arc<OnceLock<yaml::CachedYaml>>>;
 /// Request-local inventory retaining successful reads and failures until drop.
@@ -45,6 +46,7 @@ pub struct SourceStore {
     skipped: Arc<OnceLock<DashMap<PathBuf, String>>>,
     policy: Arc<OnceLock<policy::ReadPolicy>>,
     python_diagnostics: python::Diagnostics,
+    pub(crate) plan_links: OnceLock<Arc<crate::codebase::dependencies::graph::LinkedInputs>>,
     pub(crate) ruby_mixin_gaps: OnceLock<Vec<(PathBuf, u32)>>,
     pub(crate) unread_sources: OnceLock<DashMap<(PathBuf, SourceLanguage), String>>,
     inventory: Arc<FileInventory>,
@@ -100,6 +102,7 @@ impl SourceStore {
             reads: (0..inventory.len()).map(|_| OnceLock::new()).collect(),
             inventory,
             python_diagnostics: Default::default(),
+            plan_links: OnceLock::new(),
             ruby_mixin_gaps: Default::default(),
             unread_sources: OnceLock::new(),
             complete_inventory: false,

@@ -1,5 +1,5 @@
 use super::{
-    modules::{declared_files, ParsedFile},
+    modules::{ModuleFiles, ParsedFile},
     syntax, Package,
 };
 use crate::codebase::lang_frontends::source_text::{read_or_record, SourceLanguage};
@@ -15,17 +15,7 @@ mod records;
 mod shadows;
 #[cfg(any(test, feature = "test-support"))]
 pub use records::parse_rust_for_test;
-pub(super) use records::{find_owner, record_owner, TargetOwners};
-
-pub(super) struct OwnershipInput<'a, 'b> {
-    pub(super) files: &'a [PathBuf],
-    pub(super) inventory: &'a PathSet,
-    pub(super) roots: &'b PathSet,
-    pub(super) external: &'b [(PathBuf, PathBuf)],
-    pub(super) graph: &'b super::WorkspaceDepGraph,
-    pub(super) raw: &'b FxHashMap<PathBuf, toml::Value>,
-    pub(super) packages: &'a FxHashMap<PathBuf, Package>,
-}
+pub(super) use records::{find_owner, record_owner, OwnershipInput, TargetOwners};
 
 pub(super) fn owned_files<'a>(
     input: OwnershipInput<'a, '_>,
@@ -41,7 +31,9 @@ pub(super) fn owned_files<'a>(
         packages,
         raw,
         graph,
+        links,
     } = input;
+    let module_files = ModuleFiles { inventory, links };
     let mut parsed: FxHashMap<&'a Path, Option<syntax::Parsed>> = files
         .par_iter()
         .filter(|file| file.extension().is_some_and(|ext| ext == "rs"))
@@ -79,7 +71,7 @@ pub(super) fn owned_files<'a>(
             macros.record(file, source);
             for declaration in &source.modules {
                 let children =
-                    declared_files(file, declaration, inventory, directory_owned, plan_mode);
+                    module_files.declared_files(file, declaration, directory_owned, plan_mode);
                 for child in children {
                     pending.push((child.file, roots.contains(child.file) || child.by_path));
                 }
@@ -103,10 +95,11 @@ pub(super) fn owned_files<'a>(
                 } else {
                     file.parent().unwrap_or(file).to_path_buf()
                 };
-                if let Some(child) = inventory
-                    .get(&crate::codebase::ts_resolver::normalize_path(
+                for child in module_files
+                    .get_all(&crate::codebase::ts_resolver::normalize_path(
                         &base.join(&inc.path),
                     ))
+                    .into_iter()
                     .map(PathBuf::as_path)
                 {
                     macros.attach(file, child);
@@ -127,7 +120,7 @@ pub(super) fn owned_files<'a>(
         for (dir, meta) in &graph.packages {
             if let Some(script) = meta.build_script.as_ref().and_then(|s| inventory.get(s)) {
                 let build =
-                    build::BuildFiles::collect(dir, script, inventory, &mut parsed, sources);
+                    build::BuildFiles::collect(dir, script, &module_files, &mut parsed, sources);
                 owners.builds.insert(dir.clone(), build);
             }
         }
@@ -154,23 +147,7 @@ pub(super) fn owned_files<'a>(
             };
             let (dir, package) = packages.get_key_value(owner_dir)?;
             let owner = dir.as_path();
-            if let Some(source) = parsed.as_mut().filter(|p| p.std_feature_cfg) {
-                // Only modern editions resolve absolute paths via the extern prelude.
-                if package.legacy(|| Some(file))
-                    || source
-                        .bindings
-                        .iter()
-                        .any(|binding| binding.name == "std" && binding.path.import.is_none())
-                    || raw
-                        .get(owner)
-                        .is_none_or(super::manifests::workspace_deps::binds_std)
-                {
-                    source.unjudgeable_test_macro = true;
-                    source.unresolved_fixture_read = true;
-                    let kind = syntax::macros::conditions::Kind::UnjudgeableMacro;
-                    source.why.note(kind, None);
-                }
-            }
+            records::check_std_feature_cfg(file, owner, package, raw, parsed.as_mut());
             if plan_mode {
                 owners.record(file, parsed.as_ref(), sources);
             }

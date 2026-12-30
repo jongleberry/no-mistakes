@@ -40,7 +40,7 @@ fn check_application_rejects_bad_options_and_visit_failures() {
     assert!(error.contains("blocked visit"), "{error}");
 }
 
-fn saved_options(name: &str) -> serde_yaml::Value {
+fn saved_options(name: &str) -> no_mistakes_core::config::v2::schema::RuleOptions {
     let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join(
             "../../test-cases/rules/postgres-no-unbounded-sql-identifier/fixture/coverage-options",

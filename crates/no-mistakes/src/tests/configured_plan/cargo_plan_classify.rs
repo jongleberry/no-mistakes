@@ -16,6 +16,7 @@ pub(super) struct CargoTriggerContext<'a> {
     pub(super) binary: &'a HashSet<String>,
     pub(super) unit_only: &'a PathSet,
     pub(super) changed: &'a [PathBuf],
+    pub(super) links: Option<&'a no_mistakes::codebase::dependencies::graph::LinkedInputs>,
 }
 
 mod helpers;
@@ -26,6 +27,7 @@ use helpers::{is_unjudgeable_file, requires_crate_rebuild};
 pub(super) fn classify_cargo_trigger(
     ctx: &CargoTriggerContext<'_>,
     path: &Path,
+    real_path: &Path,
     deleted: bool,
     full_suite_reasons: &mut Vec<String>,
     pkg_triggers: &mut BTreeMap<PathBuf, (String, Vec<PathBuf>)>,
@@ -37,7 +39,8 @@ pub(super) fn classify_cargo_trigger(
         traced,
         ..
     } = *ctx;
-    let rel = relative_path(root, path);
+    let rel = relative_path(root, real_path);
+    let match_rel = relative_path(root, path);
     let name = path.file_name().and_then(|n| n.to_str());
     let owner = owner_pkg_dir(facts, view, path);
     if ctx.nested_workspace(path, owner.as_deref()) {
@@ -78,7 +81,7 @@ pub(super) fn classify_cargo_trigger(
         }
         let why = ctx.unjudgeable(path, &rel);
         Some((why.clone(), why, false))
-    } else if ctx.untraced_fixture(&rel) {
+    } else if ctx.untraced_fixture(&match_rel, &rel) {
         let msg = format!("fixture `{rel}` matched no static Cargo test reference");
         let self_only = !(deleted && is_rs) || deleted_rs_self_only(owner.as_deref(), path);
         Some((msg.clone(), msg, self_only))

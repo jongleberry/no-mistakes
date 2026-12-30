@@ -1,0 +1,1 @@
+tests: { dotnet: { projects: { char_arg: { project: CharArg.csproj } } } }

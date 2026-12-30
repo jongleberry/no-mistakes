@@ -1,0 +1,6 @@
+tests:
+  python: {packages: ["."]}
+  vitest:
+    projects:
+      unit:
+        include: ["*.test.ts"]

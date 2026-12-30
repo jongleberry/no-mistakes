@@ -61,6 +61,7 @@ fn lookup(
             };
             let scope = Scope {
                 program: Some(program),
+                projects: scope.projects,
                 argument: scope.argument,
                 unstable: &Unstable::default(),
                 lenient: scope.lenient,
@@ -72,8 +73,9 @@ fn lookup(
     ctx.seen.remove(&path);
     let mut config = result?;
     if let Some(config) = &mut config {
-        // Vitest resolves project paths from the config it runs, not from this file.
-        let moved = path.parent() != ctx.path.parent();
+        // A mapped config resolves project paths from its mapped folder. Without
+        // a mapping, the imported file may have used a different directory.
+        let moved = ctx.project_base.is_none() && path.parent() != ctx.path.parent();
         let projects = &config.projects;
         if moved
             && projects.explicit

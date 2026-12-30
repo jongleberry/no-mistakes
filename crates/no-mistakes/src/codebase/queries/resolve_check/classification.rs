@@ -44,11 +44,24 @@ pub(super) fn classify(
     let declaration_require = operation == ImportKind::Require
         && imp.kind == ImportKind::Static
         && is_declaration_file(importer.file);
-    let classification = if types.is_some() || declaration_require {
+    let mut classification = if types.is_some() || declaration_require {
         resolver.classify_type_require(specifier, importer.file, conditions, workspace, visible)
     } else {
         resolver.classify_import(specifier, importer.file, workspace, visible, operation)
     };
+    let alternatives = if erased && selected_target(&classification, imp.kind, true).is_none() {
+        importer.virtual_paths(specifier)
+    } else {
+        Vec::new()
+    };
+    for path in &alternatives {
+        let candidate =
+            resolver.classify_import(path, importer.file, workspace, visible, ImportKind::Type);
+        if selected_target(&candidate, imp.kind, true).is_some() {
+            classification = candidate;
+            break;
+        }
+    }
     let target_path = selected_target(&classification, imp.kind, erased);
     let ambiguous_export = importer.ambiguous_export(imp, erased, ambient)
         && target_path.is_some_and(is_declaration_file);
@@ -87,19 +100,20 @@ pub(super) fn classify(
     } else {
         Status::External
     };
-    let candidates = if status == Status::Unresolved {
-        import_candidates(
-            resolver,
-            (specifier, operation, conditions),
-            erased,
-            importer.file,
-            importer.root,
-            workspace,
-            visible,
-        )
-    } else {
-        Vec::new()
-    };
+    let mut candidates = Vec::new();
+    if status == Status::Unresolved {
+        for path in std::iter::once(specifier).chain(alternatives.iter().map(String::as_str)) {
+            candidates.extend(import_candidates(
+                resolver,
+                (path, operation, conditions),
+                erased,
+                importer.file,
+                importer.root,
+                workspace,
+                visible,
+            ));
+        }
+    }
     let roles = resolve_target_roles(RoleRequest {
         specifier,
         require_load: imp.kind == ImportKind::Require,
@@ -164,28 +178,4 @@ pub(super) fn import_rows(
         ));
     }
     rows
-}
-
-pub(super) fn computed(specifier: &str, kind: ImportKind) -> ImportRow {
-    ImportRow {
-        specifier: specifier.to_owned(),
-        kind: kind_str(kind),
-        status: Status::Unresolved,
-        resolved: None,
-        compiler_target: None,
-        runtime_target: None,
-        computed: true,
-        ignored_by: None,
-        candidates: Vec::new(),
-    }
-}
-
-pub(super) fn kind_str(kind: ImportKind) -> &'static str {
-    match kind {
-        ImportKind::Static => "static",
-        ImportKind::Type => "type",
-        ImportKind::Dynamic => "dynamic",
-        ImportKind::Require => "require",
-        ImportKind::RequireResolve => "require-resolve",
-    }
 }

@@ -9,6 +9,7 @@ pub(super) fn is_declaration_file(path: &Path) -> bool {
 #[derive(Clone, Copy)]
 pub(super) struct Importer<'a> {
     pub(super) file: &'a Path,
+    pub(super) root_dirs: &'a [std::path::PathBuf],
     pub(super) root: &'a Path,
     pub(super) emit: &'a crate::codebase::ts_resolver::EmitOptions,
     pub(super) role_emit: &'a crate::codebase::ts_resolver::EmitOptions,
@@ -28,7 +29,8 @@ impl Importer<'_> {
     /// Whether the import needs no runtime module: it is a type import, its names
     /// are only used as types, or the importing file has no output itself.
     fn is_erased(&self, imp: &ExtractedImport, equals: bool) -> bool {
-        self.facts.import_is_erased(self.file, imp, equals, self.emit)
+        self.facts
+            .import_is_erased(self.file, imp, equals, self.emit)
     }
 }
 
@@ -54,5 +56,56 @@ fn selected_target(
         selected.and_then(|path| Some(path).filter(answers).or(runtime))
     } else {
         runtime
+    }
+}
+
+impl Importer<'_> {
+    // TypeScript overlays the suffix below the longest matching root, probing
+    // the other roots in declaration order only after the physical path misses.
+    fn virtual_paths(&self, specifier: &str) -> Vec<String> {
+        if self.root_dirs.is_empty()
+            || !specifier.starts_with("./") && !specifier.starts_with("../")
+        {
+            return Vec::new();
+        }
+        let target =
+            crate::codebase::ts_resolver::normalize_path(&self.file.with_file_name(specifier));
+        let Some((origin, suffix)) = self
+            .root_dirs
+            .iter()
+            .filter_map(|dir| target.strip_prefix(dir).ok().map(|suffix| (dir, suffix)))
+            .max_by_key(|(dir, _)| dir.components().count())
+        else {
+            return Vec::new();
+        };
+        self.root_dirs
+            .iter()
+            .filter(|dir| *dir != origin)
+            .filter_map(|dir| dir.join(suffix).to_str().map(str::to_owned))
+            .collect()
+    }
+}
+
+pub(super) fn computed(specifier: &str, kind: ImportKind) -> ImportRow {
+    ImportRow {
+        specifier: specifier.to_owned(),
+        kind: kind_str(kind),
+        status: Status::Unresolved,
+        resolved: None,
+        compiler_target: None,
+        runtime_target: None,
+        computed: true,
+        ignored_by: None,
+        candidates: Vec::new(),
+    }
+}
+
+pub(super) fn kind_str(kind: ImportKind) -> &'static str {
+    match kind {
+        ImportKind::Static => "static",
+        ImportKind::Type => "type",
+        ImportKind::Dynamic => "dynamic",
+        ImportKind::Require => "require",
+        ImportKind::RequireResolve => "require-resolve",
     }
 }

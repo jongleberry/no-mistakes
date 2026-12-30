@@ -266,3 +266,22 @@ fn equal_truncation_counts_keep_one_warning_per_framework() {
         .collect();
     assert_eq!(groups, ["playwright.groups[0]", "vitest.groups[0]"]);
 }
+
+#[test]
+fn mdx_imports_select_impacted_checks() {
+    let root = no_mistakes_core::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test-cases/mdx-imports"),
+    );
+    for file in ["note.jsx", "src/components/badge.astro"] {
+        let report = generate_impacted_checks(&request(root.clone(), None, &[file]))
+            .expect("generate impacted-checks");
+        let names: Vec<_> = report.checks.iter().map(|c| c.name.as_str()).collect();
+        assert_eq!(names, vec!["render"], "expected render check for {file}");
+    }
+    let fenced = generate_impacted_checks(&request(root, None, &["fenced.jsx"]))
+        .expect("generate impacted-checks");
+    assert!(
+        fenced.checks.is_empty(),
+        "fenced.jsx should not select render"
+    );
+}

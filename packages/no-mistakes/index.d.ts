@@ -167,7 +167,7 @@ export function writeCheckBaseline(
 export function validateMermaidMarkdown(
   options: WithInvocationOptions<MermaidValidationOptions>,
 ): Promise<WithInvocationResult<MermaidValidationResult>>;
-/** Follows reachable component scripts and relative Angular template and style assets. */
+/** Follows reachable component scripts, MDX ESM imports, and relative Angular template and style assets. */
 export function testsPlan(
   options: WithInvocationOptions<CompactJsonOptions<TestsPlanOptions>>,
 ): Promise<WithInvocationResult<CompactTestPlan>>;

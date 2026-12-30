@@ -396,69 +396,85 @@ checks:
       fileArgs: none
     - name: rust-postgres-rules-contract
       include:
-        - "crates/no-mistakes/src/codebase/rules/postgres_no_test_state_mutation{.rs,/**}"
+        - crates/no-mistakes/src/codebase/rules/postgres_no_test_state_mutation.rs
+        - "crates/no-mistakes-register-postgres/src/postgres_no_test_state_mutation{.rs,/**}"
         - "test-cases/rules/postgres-no-test-state-mutation/configs/executed-without-helpers.yml"
         - "test-cases/rules/postgres-no-test-state-mutation/fixture/**"
         - "test-cases/rules/postgres-lock-reason/fixture/{callback-semicolons,pass}/**"
-        - "crates/no-mistakes/src/codebase/rules/postgres_lock_reason{.rs,/**}"
+        - crates/no-mistakes/src/codebase/rules/postgres_lock_reason.rs
+        - "crates/no-mistakes-register-postgres/src/postgres_lock_reason{.rs,/**}"
         - "test-cases/rules/postgres-required-predicates/fixture/{fail,pass}/**"
-        - "crates/no-mistakes/src/codebase/rules/postgres_required_predicates{.rs,/**}"
+        - crates/no-mistakes/src/codebase/rules/postgres_required_predicates.rs
+        - "crates/no-mistakes-register-postgres/src/postgres_required_predicates{.rs,/**}"
         - "test-cases/rules/postgres-lock-ordering/fixture/fail/**"
         - "test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/{scalar-subqueries,pass}/**"
         - "test-cases/rules/postgres-no-duplicate-keyed-lookups/configs/enabled-sql.yml"
-        - "crates/no-mistakes/src/codebase/rules/postgres_lock_ordering{.rs,/**}"
-        - "crates/no-mistakes/src/codebase/rules/postgres_no_duplicate_keyed_lookups{.rs,/**}"
+        - crates/no-mistakes/src/codebase/rules/postgres_lock_ordering.rs
+        - "crates/no-mistakes-register-postgres/src/postgres_lock_ordering{.rs,/**}"
+        - crates/no-mistakes/src/codebase/rules/postgres_no_duplicate_keyed_lookups.rs
+        - "crates/no-mistakes-register-postgres/src/postgres_no_duplicate_keyed_lookups{.rs,/**}"
         - "test-cases/rules/postgres-generated-column-predicates/fixture/{fail,pass}/**"
-        - "crates/no-mistakes/src/codebase/rules/postgres_generated_column_predicates{.rs,/**}"
+        - crates/no-mistakes/src/codebase/rules/postgres_generated_column_predicates.rs
+        - "crates/no-mistakes-register-postgres/src/postgres_generated_column_predicates{.rs,/**}"
         - "test-cases/rules/postgres-idempotent-insert/fixture/{fail-volatile,pass-do-nothing}/**"
         - "test-cases/rules/postgres-no-generated-column-writes/fixture/**"
-        - "crates/no-mistakes/src/codebase/rules/postgres_idempotent_insert{.rs,/**}"
-        - "crates/no-mistakes/src/codebase/rules/postgres_no_generated_column_writes{.rs,/**}"
+        - crates/no-mistakes/src/codebase/rules/postgres_idempotent_insert.rs
+        - "crates/no-mistakes-register-postgres/src/postgres_idempotent_insert{.rs,/**}"
+        - crates/no-mistakes/src/codebase/rules/postgres_no_generated_column_writes.rs
+        - "crates/no-mistakes-register-postgres/src/postgres_no_generated_column_writes{.rs,/**}"
         - "crates/no-mistakes-postgres-rules/**"
         - crates/no-mistakes-cli/tests/postgres_rules_contract.rs
         - "crates/no-mistakes-cli/tests/postgres_rules_contract/**"
         - crates/no-mistakes/src/codebase/rules/postgres_array_columns.rs
-        - "crates/no-mistakes/src/codebase/rules/postgres_array_columns/**"
+        - "crates/no-mistakes-register-postgres/src/postgres_array_columns{.rs,/**}"
         - crates/no-mistakes/src/codebase/rules/postgres_bounded_statements.rs
-        - "crates/no-mistakes/src/codebase/rules/postgres_bounded_statements/**"
+        - "crates/no-mistakes-register-postgres/src/postgres_bounded_statements{.rs,/**}"
         - crates/no-mistakes/src/codebase/rules/postgres_column_check_constraints.rs
-        - "crates/no-mistakes/src/codebase/rules/postgres_column_check_constraints/**"
+        - "crates/no-mistakes-register-postgres/src/postgres_column_check_constraints{.rs,/**}"
         - crates/no-mistakes/src/codebase/rules/postgres_column_naming.rs
-        - "crates/no-mistakes/src/codebase/rules/postgres_column_naming/**"
+        - "crates/no-mistakes-register-postgres/src/postgres_column_naming{.rs,/**}"
         - crates/no-mistakes/src/codebase/rules/postgres_column_requires_trigger.rs
-        - "crates/no-mistakes/src/codebase/rules/postgres_column_requires_trigger/**"
+        - "crates/no-mistakes-register-postgres/src/postgres_column_requires_trigger{.rs,/**}"
         - crates/no-mistakes/src/codebase/rules/postgres_constraint_validate.rs
+        - crates/no-mistakes-register-postgres/src/postgres_constraint_validate.rs
         - crates/no-mistakes/src/codebase/rules/postgres_duplicate_function_body.rs
+        - crates/no-mistakes-register-postgres/src/postgres_duplicate_function_body.rs
         - crates/no-mistakes/src/codebase/rules/postgres_explicit_columns.rs
-        - "crates/no-mistakes/src/codebase/rules/postgres_explicit_columns/**"
+        - "crates/no-mistakes-register-postgres/src/postgres_explicit_columns{.rs,/**}"
         - crates/no-mistakes/src/codebase/rules/postgres_finite_text_columns.rs
+        - "crates/no-mistakes-register-postgres/src/postgres_finite_text_columns{.rs,/**}"
         - crates/no-mistakes/src/codebase/rules/postgres_fk_index.rs
+        - crates/no-mistakes-register-postgres/src/postgres_fk_index.rs
         - crates/no-mistakes/src/codebase/rules/postgres_grouping_not_aggregation.rs
-        - "crates/no-mistakes/src/codebase/rules/postgres_grouping_not_aggregation/**"
+        - "crates/no-mistakes-register-postgres/src/postgres_grouping_not_aggregation{.rs,/**}"
         - crates/no-mistakes/src/codebase/rules/postgres_identifier_length.rs
+        - "crates/no-mistakes-register-postgres/src/postgres_identifier_length{.rs,/**}"
         - crates/no-mistakes/src/codebase/rules/postgres_json_relation_ids.rs
-        - "crates/no-mistakes/src/codebase/rules/postgres_json_relation_ids/**"
+        - "crates/no-mistakes-register-postgres/src/postgres_json_relation_ids{.rs,/**}"
         - crates/no-mistakes/src/codebase/rules/postgres_key_column_types.rs
-        - "crates/no-mistakes/src/codebase/rules/postgres_key_column_types/**"
+        - "crates/no-mistakes-register-postgres/src/postgres_key_column_types{.rs,/**}"
         - crates/no-mistakes/src/codebase/rules/postgres_materialized_view_shape.rs
-        - "crates/no-mistakes/src/codebase/rules/postgres_materialized_view_shape/**"
+        - "crates/no-mistakes-register-postgres/src/postgres_materialized_view_shape{.rs,/**}"
         - crates/no-mistakes/src/codebase/rules/postgres_no_add_column.rs
+        - "crates/no-mistakes-register-postgres/src/postgres_no_add_column{.rs,/**}"
         - crates/no-mistakes/src/codebase/rules/postgres_object_naming.rs
-        - "crates/no-mistakes/src/codebase/rules/postgres_object_naming/**"
+        - "crates/no-mistakes-register-postgres/src/postgres_object_naming{.rs,/**}"
         - crates/no-mistakes/src/codebase/rules/postgres_polymorphic_target.rs
-        - "crates/no-mistakes/src/codebase/rules/postgres_polymorphic_target/**"
+        - "crates/no-mistakes-register-postgres/src/postgres_polymorphic_target{.rs,/**}"
         - crates/no-mistakes/src/codebase/rules/postgres_redundant_index.rs
-        - "crates/no-mistakes/src/codebase/rules/postgres_redundant_index/**"
+        - "crates/no-mistakes-register-postgres/src/postgres_redundant_index{.rs,/**}"
         - crates/no-mistakes/src/codebase/rules/postgres_relational_storage.rs
+        - crates/no-mistakes-register-postgres/src/postgres_relational_storage.rs
         - crates/no-mistakes/src/codebase/rules/postgres_require_fk_on_delete.rs
+        - "crates/no-mistakes-register-postgres/src/postgres_require_fk_on_delete{.rs,/**}"
         - crates/no-mistakes/src/codebase/rules/postgres_require_named_constraints.rs
+        - "crates/no-mistakes-register-postgres/src/postgres_require_named_constraints{.rs,/**}"
         - crates/no-mistakes/src/codebase/rules/postgres_required_comments.rs
-        - "crates/no-mistakes/src/codebase/rules/postgres_required_comments/**"
+        - "crates/no-mistakes-register-postgres/src/postgres_required_comments{.rs,/**}"
         - crates/no-mistakes/src/codebase/rules/postgres_status_with_lifecycle_timestamps.rs
-        - "crates/no-mistakes/src/codebase/rules/postgres_status_with_lifecycle_timestamps/**"
+        - "crates/no-mistakes-register-postgres/src/postgres_status_with_lifecycle_timestamps{.rs,/**}"
         - crates/no-mistakes/src/codebase/rules/postgres_table_shape.rs
-        - "crates/no-mistakes/src/codebase/rules/postgres_table_shape/**"
-        - "crates/no-mistakes/src/codebase/rules/simple_schema_rule/**"
+        - "crates/no-mistakes-register-postgres/src/postgres_table_shape{.rs,/**}"
         - crates/no-mistakes-register-postgres/src/simple_schema_rule.rs
         - "test-cases/impacted-checks/crate-contract-routing/**"
         - "test-cases/rules/postgres-array-columns/fixture/{fail,fail-stale-allow}/**"
@@ -1416,6 +1432,30 @@ rules:
           programs: [cargo]
           expect:
             - rust-postgres-rules-contract
+        - files:
+            - crates/no-mistakes-register-postgres/src/postgres_bounded_statements.rs
+            - crates/no-mistakes-register-postgres/src/postgres_column_check_constraints.rs
+            - crates/no-mistakes-register-postgres/src/postgres_column_requires_trigger.rs
+            - crates/no-mistakes-register-postgres/src/postgres_explicit_columns.rs
+            - crates/no-mistakes-register-postgres/src/postgres_generated_column_predicates.rs
+            - crates/no-mistakes-register-postgres/src/postgres_required_predicates.rs
+            - crates/no-mistakes-register-postgres/src/postgres_idempotent_insert.rs
+            - crates/no-mistakes-register-postgres/src/postgres_json_relation_ids.rs
+            - crates/no-mistakes-register-postgres/src/postgres_no_generated_column_writes.rs
+            - crates/no-mistakes-register-postgres/src/postgres_lock_ordering.rs
+            - crates/no-mistakes-register-postgres/src/postgres_no_duplicate_keyed_lookups.rs
+            - crates/no-mistakes-register-postgres/src/postgres_key_column_types.rs
+            - crates/no-mistakes-register-postgres/src/postgres_materialized_view_shape.rs
+            - crates/no-mistakes-register-postgres/src/postgres_polymorphic_target.rs
+            - crates/no-mistakes-register-postgres/src/postgres_redundant_index.rs
+            - crates/no-mistakes-register-postgres/src/postgres_required_comments.rs
+            - crates/no-mistakes-register-postgres/src/postgres_status_with_lifecycle_timestamps.rs
+          programs: [cargo]
+          expect:
+            - rust-integration-validation
+            - rust-napi-validation
+            - rust-postgres-rules-contract
+            - rust-register-postgres-validation
         - files:
             - crates/no-mistakes/src/codebase/rules/postgres_bounded_statements.rs
             - crates/no-mistakes/src/codebase/rules/postgres_column_check_constraints.rs

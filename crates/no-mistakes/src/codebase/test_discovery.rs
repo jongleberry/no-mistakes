@@ -34,9 +34,7 @@ pub(crate) use dotnet_ownership::could_own_with_facts;
 pub use dotnet_ownership::dotnet_failure_could_own;
 #[doc(hidden)]
 pub use filters::compile_project_filter;
-pub(crate) use filters::{
-    compile_any_folder_filter, compile_candidate_filter, fallback_runner_match,
-};
+pub(crate) use filters::{compile_any_folder_filter, fallback_runner_match};
 pub use filters::{fallback_test_path, ProjectTestFilter};
 pub use named_projects::RunnerProjects;
 pub(crate) use named_projects::{NamedProjects, Ownership};
@@ -54,11 +52,36 @@ pub(crate) fn runner_candidate_filter(
     runner: TestRunner,
     project: &ConfigProject,
 ) -> anyhow::Result<ProjectTestFilter> {
+    with_default_suite(project, runner_primary_filter(runner, project)?)
+}
+
+fn runner_primary_filter(
+    runner: TestRunner,
+    project: &ConfigProject,
+) -> anyhow::Result<ProjectTestFilter> {
     if runner == TestRunner::Vitest {
         let possible = &project.unproven_include;
         return ProjectTestFilter::vitest(&project.proven_include(), &project.exclude, possible);
     }
-    compile_candidate_filter(project)
+    filters::compile_primary_filter(project)
+}
+
+fn with_default_suite(
+    project: &ConfigProject,
+    filter: ProjectTestFilter,
+) -> anyhow::Result<ProjectTestFilter> {
+    let Some(suite) = project
+        .additional_suites
+        .iter()
+        .find(|suite| suite.runs_by_default)
+    else {
+        return Ok(filter);
+    };
+    Ok(filter.with_typecheck(ProjectTestFilter::vitest(
+        &suite.include,
+        &suite.exclude,
+        &[],
+    )?))
 }
 
 pub(crate) fn playwright_fallback_target(
@@ -88,4 +111,46 @@ pub(crate) fn resolve_tsconfig_lossy(
             paths_dir: root.to_path_buf(),
             base_url: None,
         })
+}
+
+/// Absent tests cannot occur in the list of discovered test files. Use the
+/// prepared runner patterns, falling back to names only for unconfigured runners.
+pub(crate) fn omitted_test_matches(
+    filters: &[(TestRunner, ProjectTestFilter)],
+    runner: Option<TestRunner>,
+    rel: &str,
+) -> bool {
+    let mut applicable = filters
+        .iter()
+        .filter(|(kind, _)| runner.is_none_or(|requested| requested == *kind))
+        .peekable();
+    if applicable.peek().is_none() {
+        return runner.map_or_else(
+            || fallback_test_path(rel),
+            |kind| fallback_runner_match(kind, rel),
+        );
+    }
+    applicable.any(|(_, filter)| filter.is_match(rel))
+}
+
+pub(crate) fn omitted_runner_configs(
+    root: &Path,
+    config: &NoMistakesConfig,
+    runners: &[TestRunner],
+    missing: &[PathBuf],
+) -> crate::fx::PathSet {
+    use crate::integration_tests::project_config::{
+        config_values_from_visible, resolve_config_path,
+    };
+
+    runners
+        .iter()
+        .copied()
+        .filter(|runner| runner.has_js_runner_config())
+        .flat_map(|runner| {
+            let (configured, _) = projects::runner_config(config, runner);
+            config_values_from_visible(root, runner, configured, missing)
+        })
+        .map(|name| resolve_config_path(root, &name))
+        .collect()
 }

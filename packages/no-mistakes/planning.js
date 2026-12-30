@@ -142,7 +142,7 @@ async function testsGraph(options) {
   return camelizeValue(await jsonApis.testsGraph(await decamelizePlanOptions(options)));
 }
 
-function createArtifactWriter(analyzeProject, binding) {
+function createArtifactWriter(analyzeProject, binding = native) {
   const acquire = createPlanningArtifactLock(binding);
   async function rename(from, to) {
     if (await binding.renameNoReplace(from, to)) return true;

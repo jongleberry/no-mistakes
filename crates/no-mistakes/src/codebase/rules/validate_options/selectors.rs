@@ -3,7 +3,7 @@ use crate::codebase::rules;
 
 pub(super) const VALIDATORS: &[RuleValidator] = &[
     (rules::cross_module::COMPONENT_SPREADS, |rule, _| {
-        rules::cross_module::selector_options(rule).map(drop)
+        rules::cross_module::validate_component_spreads(rule)
     }),
     (rules::DEPENDABOT_COOLDOWN_POLICY, |rule, _| {
         rules::dependabot_cooldown_policy::compile_options(&rule.strict_rule_options()?).map(drop)
@@ -24,11 +24,7 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         (rules::rule_set::quality().swift.validate_max_lines_per_file)(rule, context.root)
     }),
     (rules::REQUIRE_STORYBOOK_STORIES, |rule, context| {
-        rules::require_storybook_stories::types::validate_options(&rule.strict_rule_options()?)?;
-        if context.config.rule_has_effective_target(rule) {
-            rules::require_storybook_stories::runner::validate_target(rule)?;
-        }
-        Ok(())
+        (rules::rule_set::web().storybook_validate_options)(rule, context.config)
     }),
     (rules::REQUIRED_COMPANION_IMPORTS, |rule, _| {
         rules::required_companion_imports::validate_options(&rule.strict_rule_options()?).map(drop)
@@ -38,8 +34,6 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
             .map(drop)
     }),
     (rules::UNCONSTRUCTED_ERROR_CLASS, |rule, _| {
-        rule.strict_rule_options::<rules::unconstructed_error_class::config::Options>()?
-            .test_file_matcher()
-            .map(drop)
+        rules::unconstructed_error_class::validate_rule(rule)
     }),
 ];

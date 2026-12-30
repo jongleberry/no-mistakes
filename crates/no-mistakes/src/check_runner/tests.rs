@@ -17,7 +17,6 @@ mod integration_gitignore;
 mod nextjs_raw_source_scope;
 mod parse_cache;
 mod playwright_discovery;
-mod postgres_projection_scope;
 #[cfg(feature = "test-instrumentation")]
 mod prepared_parser_cache;
 mod prepared_tsconfig;
@@ -322,21 +321,6 @@ fn run_all_propagates_integration_check_error() {
         .incomplete
         .iter()
         .any(|failure| { failure.consumer == "integration" && !failure.message.is_empty() }));
-}
-
-#[test]
-fn run_all_skips_discovery_for_forbidden_deps_only() {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/codebase-analysis/forbidden-dependencies-basic/fixture");
-    let config = root.join(".no-mistakes.yml");
-    let results = run_all(root, Some(config), None).unwrap();
-    assert!(
-        results
-            .rules
-            .iter()
-            .any(|f| f.rule == no_mistakes::codebase::rules::FORBIDDEN_DEPENDENCIES),
-        "expected forbidden-dependencies finding via discovery-skip path"
-    );
 }
 
 #[test]

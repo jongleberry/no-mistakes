@@ -24,6 +24,8 @@ mod cli_changes_diff;
 mod cli_ci;
 #[path = "cli_codebase_acceptance.rs"]
 mod cli_codebase_acceptance;
+#[path = "cli_compact_json.rs"]
+mod cli_compact_json;
 #[path = "cli_computed_created_require.rs"]
 mod cli_computed_created_require;
 #[path = "cli_computed_import.rs"]
@@ -60,6 +62,8 @@ mod cli_graph_config;
 mod cli_import_usages;
 #[path = "cli_imported_skipped_files.rs"]
 mod cli_imported_skipped_files;
+#[path = "cli_incomplete_edits.rs"]
+mod cli_incomplete_edits;
 #[path = "cli_infra_swift.rs"]
 mod cli_infra_swift;
 #[path = "cli_integration_route_coverage.rs"]

@@ -196,12 +196,6 @@ fn low_typed_candidates_cannot_repair_missing_semantic_bindings() {
 #[path = "transport_shape_tests.rs"]
 mod transport_shape_tests;
 
-#[path = "producer_consumer_tests.rs"]
-mod producer_consumer_tests;
-
-#[path = "freeze_phase2_tests.rs"]
-mod freeze_phase2_tests;
-
 pub(crate) fn collect(
     program: &Program<'_>,
     ts: &TsFileFacts,

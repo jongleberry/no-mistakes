@@ -1,18 +1,18 @@
-pub(crate) use crate::codebase::ts_source::facts::VitestReceiverRef as VitestReceiver;
+pub use crate::codebase::ts_source::facts::VitestReceiverRef as VitestReceiver;
 use crate::codebase::ts_source::facts::{
     classify_vitest_receiver_ref, TsFileFacts, VitestImportReceiver,
 };
 
-pub(crate) struct VitestImportCall<'a> {
-    pub(crate) caller: Option<&'a str>,
-    pub(crate) caller_id: Option<crate::codebase::dependencies::extract::CallableId>,
-    pub(crate) line: u32,
-    pub(crate) specifier: &'a str,
-    pub(crate) computed: bool,
-    pub(crate) receiver: VitestReceiver<'a>,
+pub struct VitestImportCall<'a> {
+    pub caller: Option<&'a str>,
+    pub caller_id: Option<crate::codebase::dependencies::extract::CallableId>,
+    pub line: u32,
+    pub specifier: &'a str,
+    pub computed: bool,
+    pub receiver: VitestReceiver<'a>,
 }
 
-pub(crate) fn vitest_import_calls(facts: &TsFileFacts) -> Vec<VitestImportCall<'_>> {
+pub fn vitest_import_calls(facts: &TsFileFacts) -> Vec<VitestImportCall<'_>> {
     if facts.call_demand.vitest_import_calls_collected {
         return facts
             .call_demand

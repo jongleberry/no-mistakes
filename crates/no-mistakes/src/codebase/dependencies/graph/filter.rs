@@ -3,6 +3,13 @@ pub struct FilterSpec {
     folder_specs: Vec<FolderSpec>,
 }
 
+impl FilterSpec {
+    pub(super) fn matches_path(&self, rel: &Path) -> bool {
+        self.file_set.as_ref().is_some_and(|set| set.is_match(rel))
+            || self.folder_specs.iter().any(|spec| spec.set.is_match(rel))
+    }
+}
+
 struct FolderSpec {
     ancestor_depth: usize,
     set: GlobSet,
@@ -109,6 +116,13 @@ pub fn apply_filter(
     }
 
     result
+}
+
+impl DepGraph {
+    #[doc(hidden)]
+    pub fn rust_test_facts(&self) -> &rust_test_facts::RustTestFacts {
+        &self.rust_test_facts
+    }
 }
 
 // ── Symbol index ─────────────────────────────────────────────────────────────

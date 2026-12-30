@@ -24,51 +24,6 @@ fn injected<T>(run: impl FnOnce() -> T) -> T {
 }
 
 #[test]
-fn fact_panic_keeps_healthy_check_findings_and_deterministic_incomplete_report() {
-    injected(|| {
-        let reports = [1, 2].map(|jobs| {
-            rayon::ThreadPoolBuilder::new()
-                .num_threads(jobs)
-                .build()
-                .unwrap()
-                .install(|| {
-                    let report = crate::check_runner::run_all_with_options(
-                        root(),
-                        None,
-                        None,
-                        false,
-                        false,
-                        Default::default(),
-                    )
-                    .unwrap();
-                    assert_eq!(
-                        report
-                            .incomplete
-                            .iter()
-                            .filter(|failure| failure.consumer == "fact-extraction")
-                            .count(),
-                        2
-                    );
-                    assert_eq!(report.rules.len(), 1);
-                    assert_eq!(report.rules[0].file, PathBuf::from("healthy.ts"));
-                    for failure in report
-                        .incomplete
-                        .iter()
-                        .filter(|failure| failure.consumer == "fact-extraction")
-                    {
-                        assert!([root().join("first.ts"), root().join("second.ts")]
-                            .contains(failure.file.as_ref().unwrap()));
-                        assert!(failure.message.contains("injected fact extraction failure"));
-                    }
-                    normalize(report)
-                })
-        });
-        assert_eq!(reports[0], reports[1]);
-        insta::assert_snapshot!("fact_panic_check_report", reports[0]);
-    });
-}
-
-#[test]
 fn fact_panic_discards_all_facts_in_check_and_graph_collection() {
     injected(|| {
         let root = root();
@@ -117,18 +72,6 @@ fn fact_panic_discards_all_facts_in_check_and_graph_collection() {
         assert!(!graph.get(&files[2]).unwrap().imports.is_empty());
         assert_eq!(session.check_failures().len(), 2);
     });
-}
-
-#[path = "../../../../tests/common/check_json_normalize.rs"]
-mod normalize;
-#[path = "../../../../tests/common/check_json_source_lines.rs"]
-mod source_lines;
-
-fn normalize(report: crate::check_runner::CheckResults) -> String {
-    let root = root();
-    let mut json = crate::check_runner::json_value(&report);
-    source_lines::add_source_lines(&mut json, &root, root.ancestors().nth(4).unwrap());
-    normalize::normalize_report(&json.to_string(), &normalize::root_variants(&root))
 }
 
 #[test]

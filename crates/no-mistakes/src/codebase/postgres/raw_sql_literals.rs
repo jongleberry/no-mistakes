@@ -14,10 +14,11 @@ mod render;
 mod visit;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct RawSqlLiteralSite {
-    pub(crate) line: usize,
-    pub(crate) span_start: usize,
-    pub(crate) span_end: usize,
+#[doc(hidden)]
+pub struct RawSqlLiteralSite {
+    pub line: usize,
+    pub span_start: usize,
+    pub span_end: usize,
 }
 
 pub(crate) fn configure_scans(

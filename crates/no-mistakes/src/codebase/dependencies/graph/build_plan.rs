@@ -64,6 +64,8 @@ pub struct GraphBuildPlan {
     pub assets: bool,
     /// File reads, static globs, and module and worker URLs in TS/JS.
     pub resources: bool,
+    /// Declared generator output → input edges from `generatedSources`.
+    pub generated_sources: bool,
     pub react: bool,
     pub symbols: bool,
     #[doc(hidden)]
@@ -112,6 +114,7 @@ impl GraphBuildPlan {
             process: true,
             assets: true,
             resources: true,
+            generated_sources: true,
             react: true,
             dotnet: true,
             swift: true,

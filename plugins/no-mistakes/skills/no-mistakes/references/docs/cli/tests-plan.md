@@ -1,5 +1,23 @@
 # `no-mistakes tests plan`
 
+An `incomplete-checkout` warning counts missing tracked JavaScript and
+TypeScript sources in the plan's ordinary discovery scope. The plan counts
+them as skipped. An empty selection can mean that Git left out a test or an
+intermediate import.
+
+In project mode the warning covers project seeds and matching runner tests.
+It can miss a shared module outside all project roots that only enters the
+plan through imports. The count also omits files under built-in exclusions
+such as `fixtures/` and build output, even with `filesystem.followBuildOutput`
+enabled. Directory membership alone cannot establish which omitted files the
+import graph would reach.
+
+Run `git sparse-checkout disable` to restore the full tree. For paths marked
+manually, inspect `git ls-files -t` for `S` entries. For each absent path,
+run `git update-index --no-skip-worktree -- <path>` and `git restore -- <path>`.
+Repeat the query. If a base commit is missing in a shallow clone,
+run `git fetch --unshallow` and retry.
+
 When a Fastify prefix hides a changed handler, the plan follows possible
 links from configured clients so their tests remain eligible. The
 `omitted-server-route` warning explains why the plan includes these links.
@@ -7,6 +25,17 @@ links from configured clients so their tests remain eligible. The
 Use `--report-size-limit 500000` to bound a detailed report by UTF-16
 units, including the final newline. The default is 536,870,888. See
 [test planning](../../tests.md) for file thresholds and process limits.
+
+Use `--format compact-json` for opt-in compact JSON v1 (`compactVersion: 1`),
+which hoists repeated warning templates into a top-level `messages` map keyed
+by warning `type`. Omitted or `--format json` output stays unchanged.
+
+Keep a warning's inline `message` when present. Otherwise look up
+`messages[warning.type]`, replace every `{file}` with the warning's `file`,
+then replace every `line {line}` with `line <line>` when the row has a line number.
+Saved compact plans work with `tests comment`, `tests why`, `tests graph` and
+Node `planJson`. Use `--include-comment` to embed Markdown in compact output.
+The size limit counts the compact report including the escaped comment.
 
 Select tests to run from changed files, diffs, configured environments, and
 dependency graph analysis.
@@ -249,7 +278,8 @@ verify what the planner analyzed without inspecting `--verbose-timings`:
 
 - `scope`: `"projects"` or `"repository"`
 - `total_files`: total files included in the planner universe
-- `skipped_files`: discovered files excluded by `filesystem.skipDirectories`
+- `skipped_files` counts discovered files excluded by `filesystem.skipDirectories`
+  plus missing tracked sources counted by `incomplete-checkout`.
 - `sources`: disjoint per-source counts (`repository`, `projects`, `runner_tests`,
   `runner_setups`, `framework_scope`, `imports`, `explicit_inputs`)
 - `projects`: per-project `{ name, files }` counts of non-skipped files matching
@@ -883,9 +913,12 @@ precedence over a project-relative fallback. A change to either configured modul
 import/re-export reachable from one, selects only the tests owned by that
 Vitest project. Explicit `tests.vitest.projects.<name>.setup_files` declarations
 also add setup dependencies from repository-relative paths, scoped to the
-policy's include/exclude patterns. Inline projects inherit root setup fields only with
-`extends: true`; otherwise (including the default and `extends: false`) their
-own value applies, and `[]` clears it. A static string `extends` value on an
+policy's include/exclude patterns. Vitest 5 inline projects inherit setup files
+and aliases by default. Set `extends: false` to opt out or use `[]` to clear
+a setup list. With a local dependency range limited to Vitest 4 or earlier,
+set `extends: true` to inherit. A referenced config can register its own
+projects starting in Vitest 5. The plan uses the qualified project name,
+for example `pkg (unit)`. A static string `extends` value on an
 inline project (for example `extends: './vite.config.js'`) inherits that
 config's `setupFiles` and `globalSetup`; local values are appended. A config
 referenced as a string in `test.projects` is parsed as an independent config

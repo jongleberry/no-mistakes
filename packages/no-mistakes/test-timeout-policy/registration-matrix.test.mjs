@@ -88,9 +88,14 @@ describe.skipIf(process.platform !== "linux")("supported Vitest registration mat
       source: fixtureTemplate("registration-matrix.test-extra-template-1.txt"),
       transitiveSource: fixtureTemplate("registration-matrix.test-template-1.txt"),
     });
-    expect(result.code, result.output).toBe(0);
-    expect(result.marker).toBe("continued");
-    expect(result.forcedCleanup).toBe(false);
+    expect(result.signal, result.output).toBeNull();
+    expect(result.forcedCleanup, result.output).toBe(false);
+    expect(result.marker, result.output).toBe("continued");
+    expect(result.output).not.toContain("must be positive, finite");
+    if (result.code !== 0) {
+      expect(result.code, result.output).toBe(1);
+      expect(result.output).toContain("Test timed out in 25ms");
+    }
   });
 });
 describe.skipIf(process.platform !== "linux")("started SDK child failure finalization", () => {

@@ -15,40 +15,6 @@ pub use run_all::{run_all_with_sql_verdicts, write_baseline, write_baseline_allo
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 #[path = "check_runner/coverage_effort/tests.rs"]
 mod coverage_effort;
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod low_assignment_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-mod low_loop_header_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-mod sql_verdict_annotation_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod sql_verdict_catalog_coverage_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod sql_verdict_conflict_pruning_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod sql_verdict_consumer_recovery_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod sql_verdict_decision_coverage_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod sql_verdict_edge_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod sql_verdict_final_gate_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod sql_verdict_helper_advisory_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod sql_verdict_matrix_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod sql_verdict_modes_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-mod sql_verdict_obligation_coverage_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-mod sql_verdict_replay_coverage_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod sql_verdict_sibling_order_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-mod sql_verdict_subchecks_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-mod sql_verdict_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
@@ -58,26 +24,6 @@ mod unique_html_ids_effort;
 #[path = "check_runner/unique_test_ids_effort/tests.rs"]
 mod unique_test_ids_effort;
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod append_composition_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod append_static_invalid_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-mod low_reference_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod mutable_registry_low_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod truncated_append_parity_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-mod unbounded_effort_tests;
-
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 #[path = "check_runner/payload_compatibility_effort/tests.rs"]
 mod payload_compatibility_effort;
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-#[path = "check_runner/transformed_uuid_predicates/tests.rs"]
-mod transformed_uuid_predicates;
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod parse_failure_locations_tests;

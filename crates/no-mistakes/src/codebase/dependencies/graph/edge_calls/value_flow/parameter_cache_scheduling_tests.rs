@@ -9,9 +9,6 @@ pub(super) enum Event {
     Resuming,
 }
 
-#[path = "parameter_cache_fixture_tests.rs"]
-mod fixture;
-
 #[derive(Debug, PartialEq, Eq)]
 enum Scheduled {
     CallerOwned,

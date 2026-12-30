@@ -31,10 +31,13 @@ pub(super) struct Mapping {
     pub paths: Vec<String>,
     pub methods: Vec<String>,
     pub line: usize,
+    pub gap_line: Option<usize>,
 }
 
 impl Mapping {
     pub fn emit(&self, prefix: &Self, handler: &str, file: &mut LangFileFacts) {
+        let gap_line = prefix.gap_line.or(self.gap_line);
+        let owner = file.path.clone();
         let mut methods = prefix.methods.clone();
         methods.extend(self.methods.iter().cloned());
         if methods.is_empty() || methods.iter().any(|m| m == "*") {
@@ -49,13 +52,20 @@ impl Mapping {
                     join_route(Some(base), suffix)
                 };
                 for method in &methods {
-                    file.routes.push(NativeRouteFact {
+                    let route = NativeRouteFact {
                         method: method.clone(),
                         path: path.clone(),
                         handler: handler.into(),
                         line: self.line,
                         implicit_head: method == "GET",
-                    });
+                    };
+                    if let Some(line) = gap_line {
+                        file.mount_handlers
+                            .entry(line)
+                            .or_default()
+                            .insert((owner.clone(), route.clone()));
+                    }
+                    file.routes.push(route);
                 }
             }
         }

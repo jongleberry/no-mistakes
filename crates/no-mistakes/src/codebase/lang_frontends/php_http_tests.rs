@@ -112,6 +112,48 @@ class ItemController {
 }
 
 #[test]
+fn symfony_unresolved_application_parents_and_traits_warn_but_vendor_bases_do_not() {
+    let source = r#"<?php
+namespace App;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+#[Route('/missing-parent')]
+class MissingParent extends MissingBase {}
+#[Route('/missing-trait')]
+class MissingTraitUser { use MissingTrait; }
+#[Route('/vendor')]
+class Vendor extends AbstractController {}
+"#;
+    let mut parser = tree_sitter::Parser::new();
+    parser
+        .set_language(&tree_sitter_php::LANGUAGE_PHP.into())
+        .unwrap();
+    let tree = parser.parse(source, None).unwrap();
+    let mut file = LangFileFacts::default();
+    file.php_names = Some(Box::new(
+        super::super::super::correspondence_symbols::php_symbols(tree.root_node(), source),
+    ));
+    let mut contributions = Default::default();
+    super::super::routes::attributes(tree.root_node(), source, &mut file, &mut contributions);
+    let mut facts = super::super::LangFactMap::default();
+    facts.files.insert(file.path.clone(), file);
+    super::super::routes::link(
+        &mut facts,
+        &Default::default(),
+        vec![(vec![], contributions)],
+    );
+    let file = facts.files.values().next().unwrap();
+    let diagnostics = file
+        .route_diagnostics
+        .iter()
+        .filter(|(_, message)| message.contains("parent or trait"))
+        .collect::<Vec<_>>();
+    assert_eq!(diagnostics.len(), 2, "{:#?}", file.route_diagnostics);
+    assert!(diagnostics.iter().all(|(_, message)| {
+        message == "Symfony controller parent or trait is unresolved. Inherited routes may be missing."
+    }));
+}
+
+#[test]
 fn yaml_literal_routes_extract() {
     let source = r#"
 users:

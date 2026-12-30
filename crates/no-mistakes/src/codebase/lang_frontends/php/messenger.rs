@@ -13,7 +13,8 @@ pub(super) fn link(facts: &mut LangFactMap, declarations: &Declarations) {
         let mut messages = BTreeSet::new();
         let mut unknown = BTreeSet::new();
         for ty in names.messenger.values().filter(|ty| !ty.is_trait) {
-            let (methods, incomplete) = effective_methods_incomplete(ty, facts, declarations, &file.package);
+            let (methods, incomplete) =
+                effective_methods_incomplete(ty, facts, declarations, &file.package);
             let mut registered = false;
             for target in ty
                 .registrations
@@ -61,21 +62,22 @@ pub(super) fn link(facts: &mut LangFactMap, declarations: &Declarations) {
     }
 }
 
-pub(super) fn effective_methods<'a>(
-    ty: &'a MessengerType,
-    facts: &'a LangFactMap,
-    declarations: &Declarations,
-    package: &Option<String>,
-) -> BTreeMap<&'a str, &'a MessengerMethod> {
-    effective_methods_incomplete(ty, facts, declarations, package).0
-}
-
 fn effective_methods_incomplete<'a>(
     ty: &'a MessengerType,
     facts: &'a LangFactMap,
     declarations: &Declarations,
     package: &Option<String>,
 ) -> (BTreeMap<&'a str, &'a MessengerMethod>, bool) {
+    let (methods, missing) = effective_methods_missing(ty, facts, declarations, package);
+    (methods, !missing.is_empty())
+}
+
+pub(super) fn effective_methods_missing<'a>(
+    ty: &'a MessengerType,
+    facts: &'a LangFactMap,
+    declarations: &Declarations,
+    package: &Option<String>,
+) -> (BTreeMap<&'a str, &'a MessengerMethod>, BTreeSet<String>) {
     let lookup = |name: &str| {
         let (_, path) = declarations
             .get(name)?
@@ -89,9 +91,9 @@ fn effective_methods_incomplete<'a>(
             .messenger
             .get(name)
     };
-    let mut incomplete = false;
-    let methods = methods(ty, &lookup, &mut BTreeSet::new(), &mut incomplete);
-    (methods, incomplete)
+    let mut missing = BTreeSet::new();
+    let methods = methods(ty, &lookup, &mut BTreeSet::new(), &mut missing);
+    (methods, missing)
 }
 
 // PHP gives a class's own methods precedence over traits, then the parent.
@@ -100,7 +102,7 @@ fn methods<'a>(
     ty: &'a MessengerType,
     lookup: &impl Fn(&str) -> Option<&'a MessengerType>,
     visiting: &mut BTreeSet<*const MessengerType>,
-    incomplete: &mut bool,
+    missing: &mut BTreeSet<String>,
 ) -> BTreeMap<&'a str, &'a MessengerMethod> {
     let mut result = BTreeMap::new();
     if !visiting.insert(std::ptr::from_ref(ty)) {
@@ -108,15 +110,15 @@ fn methods<'a>(
     }
     if let Some(name) = ty.parent.as_deref() {
         if let Some(parent) = lookup(name) {
-            result = methods(parent, lookup, visiting, incomplete);
+            result = methods(parent, lookup, visiting, missing);
         } else {
-            *incomplete = true;
+            missing.insert(name.to_owned());
         }
     }
     let mut selected = BTreeMap::new();
     for name in &ty.traits {
         if let Some(used) = lookup(name) {
-            let supplied = methods(used, lookup, visiting, incomplete);
+            let supplied = methods(used, lookup, visiting, missing);
             for (alias, (owner, original)) in &ty.aliases {
                 if owner.as_ref().is_none_or(|owner| owner == name) {
                     if let Some(method) = supplied.get(original.as_str()) {
@@ -126,7 +128,7 @@ fn methods<'a>(
             }
             result.extend(supplied);
         } else {
-            *incomplete = true;
+            missing.insert(name.clone());
         }
     }
     result.extend(selected);

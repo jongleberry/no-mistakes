@@ -1,7 +1,7 @@
 use super::run;
 use serde_json::Value;
 
-fn query(fixture: &str, args: &[&str]) -> (Value, String) {
+pub(super) fn query(fixture: &str, args: &[&str]) -> (Value, String) {
     let root = format!(
         "{}/../../fixtures/server-routes/mount-prefixes/{fixture}",
         env!("CARGO_MANIFEST_DIR")
@@ -14,7 +14,7 @@ fn query(fixture: &str, args: &[&str]) -> (Value, String) {
     (serde_json::from_slice(&output.stdout).unwrap(), warnings)
 }
 
-fn routes(fixture: &str) -> (Vec<String>, String) {
+pub(super) fn routes(fixture: &str) -> (Vec<String>, String) {
     let (report, warnings) = query(fixture, &["server", "routes"]);
     let mut paths: Vec<_> = report
         .as_array()
@@ -26,7 +26,7 @@ fn routes(fixture: &str) -> (Vec<String>, String) {
     (paths, warnings)
 }
 
-fn plan(fixture: &str, runner: &str, file: &str) -> Value {
+pub(super) fn plan(fixture: &str, runner: &str, file: &str) -> Value {
     query(fixture, &["tests", "plan", runner, "--changed-file", file]).0
 }
 
@@ -304,4 +304,92 @@ fn cargo_without_web_dependencies_keeps_ordinary_ownership() {
             .contains("only by unit tests"),
         "{report}"
     );
+}
+
+pub(super) fn omitted_warnings(report: &Value) -> Vec<&Value> {
+    report["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|warning| warning["type"] == "omitted-server-route")
+        .collect()
+}
+
+pub(super) fn assert_mount_warning(report: &Value, file: &str, line: u64) {
+    let warnings = omitted_warnings(report);
+    assert_eq!(warnings.len(), 1, "{report}");
+    assert_eq!(warnings[0]["file"], file, "{report}");
+    assert_eq!(warnings[0]["line"], line, "{report}");
+}
+
+pub(super) fn assert_query_gap(fixture: &str, command: &str, handler: &str, file: &str, line: u64) {
+    let (report, _) = query(fixture, &[command, handler]);
+    let diagnostics = report["diagnostics"].as_array().unwrap();
+    let [diagnostic] = diagnostics.as_slice() else {
+        panic!("{command} {handler}: {report}");
+    };
+    assert_eq!(diagnostic["kind"], "omitted-server-route", "{report}");
+    assert_eq!(diagnostic["file"], file, "{report}");
+    assert_eq!(diagnostic["line"], line, "{report}");
+}
+
+#[test]
+fn spring_class_prefix_gaps_reach_only_affected_queries() {
+    for (runner, handler, client, wrong, other, known, plain) in [
+        (
+            "java",
+            "java/Bins.java",
+            "java/src/test/java/BinsClientTest.java",
+            "java/src/test/java/WrongMethodTest.java",
+            "java/Other.java",
+            "java/src/test/java/KnownClientTest.java",
+            "java/src/test/java/PlainClientTest.java",
+        ),
+        (
+            "kotlin",
+            "kotlin/Visits.kt",
+            "kotlin/src/test/kotlin/VisitsClientTest.kt",
+            "kotlin/src/test/kotlin/WrongMethodTest.kt",
+            "kotlin/Other.kt",
+            "kotlin/src/test/kotlin/KnownClientTest.kt",
+            "kotlin/src/test/kotlin/PlainClientTest.kt",
+        ),
+    ] {
+        let line = 1;
+        for queried in [handler, client] {
+            assert_query_gap("controller-gaps", "dependents", queried, handler, line);
+            assert_query_gap("controller-gaps", "related", queried, handler, line);
+        }
+        for changed in [handler, client] {
+            assert_mount_warning(&plan("controller-gaps", runner, changed), handler, line);
+        }
+        for quiet in [wrong, other, known, plain] {
+            let report = plan("controller-gaps", runner, quiet);
+            assert!(omitted_warnings(&report).is_empty(), "{quiet}: {report}");
+        }
+    }
+    let (_, warnings) = routes("controller-gaps");
+    assert!(warnings.contains("java/Bins.java:1"), "{warnings}");
+    assert!(warnings.contains("kotlin/Visits.kt:1"), "{warnings}");
+    for quiet in [
+        "java/Bins.java:7",
+        "java/Bins.java:13",
+        "java/Bins.java:19",
+        "kotlin/Visits.kt:7",
+        "kotlin/Visits.kt:13",
+    ] {
+        assert!(!warnings.contains(quiet), "{warnings}");
+    }
+}
+
+#[test]
+fn controller_plans_without_routes_stay_quiet() {
+    for (runner, changed) in [
+        ("java", "java/Plain.java"),
+        ("kotlin", "kotlin/Plain.kt"),
+        ("php", "php/src/Plain.php"),
+    ] {
+        let report = plan("controller-plain", runner, changed);
+        assert!(omitted_warnings(&report).is_empty(), "{report}");
+    }
 }

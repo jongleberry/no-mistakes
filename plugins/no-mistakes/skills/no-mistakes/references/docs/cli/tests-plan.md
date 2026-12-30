@@ -23,8 +23,9 @@ run `git update-index --no-skip-worktree -- <path>` and `git restore -- <path>`.
 Repeat the query. If a base commit is missing in a shallow clone,
 run `git fetch --unshallow` and retry.
 
-For configured Go and Rust roots, `omitted-server-route` names the file and
-line of an unresolved registration. FastAPI uses `fastapi-route-unresolved`.
+For configured Go and Rust roots, Spring Java and Kotlin packages, and
+Symfony applications, `omitted-server-route` names the file and line of an
+unresolved registration. FastAPI uses `fastapi-route-unresolved`.
 These warnings apply when a changed file or a file on a selected test's
 path is the registration, an affected handler, or a possible client. A
 matching HTTP method and path suffix can identify a possible client when

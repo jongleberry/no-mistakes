@@ -1,4 +1,4 @@
-use super::super::{imports::Declarations, messenger::effective_methods, LangFactMap};
+use super::super::{imports::Declarations, messenger::effective_methods_missing, LangFactMap};
 use super::{children, mappings, LangFileFacts, Mapping, Node};
 use std::path::PathBuf;
 
@@ -76,8 +76,12 @@ pub(super) fn link(
             .as_ref()
             .expect("recorded controller")
             .messenger[&controller.qualified];
-        let mut output = LangFileFacts::default();
-        for (name, method) in effective_methods(ty, facts, declarations, &file.package) {
+        let mut output = LangFileFacts {
+            path: controller.path.clone(),
+            ..Default::default()
+        };
+        let (methods, missing) = effective_methods_missing(ty, facts, declarations, &file.package);
+        for (name, method) in methods {
             if name == "__invoke" && method.routes.is_empty() {
                 for prefix in &controller.prefixes {
                     prefix.emit(&empty, &controller.name, &mut output);
@@ -101,11 +105,29 @@ pub(super) fn link(
                 }
             }
         }
-        facts
+        let application_missing = missing.iter().any(|name| {
+            let controller_root = controller.qualified.split('.').next().unwrap_or_default();
+            !name.contains('.') || name.split('.').next() == Some(controller_root)
+        });
+        let file = facts
             .files
             .get_mut(&controller.path)
-            .expect("recorded controller")
-            .routes
-            .extend(output.routes);
+            .expect("recorded controller");
+        if application_missing {
+            file.route_diagnostics.push((
+                controller.line,
+                "Symfony controller parent or trait is unresolved. Inherited routes may be missing."
+                    .into(),
+            ));
+            file.route_diagnostics.sort();
+            file.route_diagnostics.dedup();
+        }
+        file.routes.extend(output.routes);
+        for (line, handlers) in output.mount_handlers {
+            file.mount_handlers
+                .entry(line)
+                .or_default()
+                .extend(handlers);
+        }
     }
 }

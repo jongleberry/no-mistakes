@@ -27,8 +27,9 @@ The JSON target records that root-relative directory in `cwd`. Its config and
 test arguments are relative to that directory. Test identities stay relative
 to the repository so they still match changed files.
 
-For configured Go and Rust roots, `omitted-server-route` names the file and
-line of an unresolved registration. FastAPI uses `fastapi-route-unresolved`.
+For configured Go and Rust roots, Spring Java and Kotlin packages, and
+Symfony applications, `omitted-server-route` names the file and line of an
+unresolved registration. FastAPI uses `fastapi-route-unresolved`.
 These warnings apply when a changed file or a file on a selected test's
 path is the registration, an affected handler, or a possible client. A
 matching HTTP method and path suffix can identify a possible client when

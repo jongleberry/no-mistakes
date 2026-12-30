@@ -824,8 +824,9 @@ warns and retains the unmounted path. FastAPI reports
 `fastapi-route-unresolved`. Imported FastAPI routers retain their
 known prefixes across decorator files. A direct Rocket builder chain can
 use an immutable local `routes!` list in the same block. Other unreadable
-lists can warn without identifying a handler. Go and Rust mount gaps reach
-`dependents` and affected test plans as `omitted-server-route`.
+lists can warn without identifying a handler. Go, Rust, Spring, and
+Symfony mount gaps reach `dependents` and affected test plans as
+`omitted-server-route`.
 
 **Queues.** `queues edges`, `queues related`, and `queues check` connect
 TS/JS producers to virtual job nodes to workers. `queues.requiredJobOptions`

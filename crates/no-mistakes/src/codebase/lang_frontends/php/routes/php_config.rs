@@ -32,18 +32,29 @@ pub(super) fn php(node: Node<'_>, source: &str, root: &Path, dir: &Path, loads: 
             .child_by_field_name("scope")
             .is_some_and(|n| source[n.byte_range()].rsplit('\\').next() == Some("Routes"))
     {
+        let line = node.start_position().row + 1;
         if let Some(array) = node
             .child_by_field_name("arguments")
             .and_then(|n| children(n).next())
             .and_then(|n| children(n).last())
+            .filter(|n| n.kind() == "array_creation_expression")
         {
+            let before = loads.len();
             yaml(&config_value(array, source), root, dir, loads);
+            for load in &mut loads[before..] {
+                load.line = line;
+            }
+        } else {
+            add(root, dir, None, None, false, line, loads);
         }
         return;
     }
     if node.kind() == "member_call_expression" && name(node) == Some("import") {
         let resource = arg(node, 0);
-        if controller_resource(resource, arg(node, 1)) {
+        let kind = arg(node, 1);
+        let unreadable_controller_resource = resource.is_none()
+            && kind.is_none_or(|kind| matches!(kind, "attribute" | "annotation"));
+        if controller_resource(resource, kind) || unreadable_controller_resource {
             let mut prefix = Some("");
             let mut excluded = false;
             let mut parent = node.parent();
@@ -55,7 +66,15 @@ pub(super) fn php(node: Node<'_>, source: &str, root: &Path, dir: &Path, loads: 
                 }
                 parent = call.parent();
             }
-            add(root, dir, resource, prefix, excluded, loads);
+            add(
+                root,
+                dir,
+                resource,
+                prefix,
+                excluded,
+                node.start_position().row + 1,
+                loads,
+            );
         }
     }
     for child in children(node) {

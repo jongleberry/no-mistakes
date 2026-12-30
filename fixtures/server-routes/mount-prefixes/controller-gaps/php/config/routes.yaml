@@ -1,0 +1,13 @@
+attributes:
+  resource: ../src/Attribute
+  type: attribute
+  prefix: '%attribute.prefix%'
+annotations:
+  resource:
+    path: ../src/Annotation
+  type: annotation
+  prefix: '%annotation.prefix%'
+known:
+  resource: ../src/Known
+  type: attribute
+  prefix: /known

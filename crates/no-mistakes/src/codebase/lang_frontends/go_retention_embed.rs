@@ -1,11 +1,14 @@
 //! Track Go struct embedding closures and cross-package embedded consumers.
-use super::super::facts::LangFactMap;
 use super::retention::Closure;
-use super::retention_resolve::SortOutcome;
-use super::retention_sort::{is_exported, is_test_go, match_import, sort_member};
+use super::retention_sort::sort_member;
 use super::{EmbedTarget, Method, Types};
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
+
+#[path = "go_retention_embed_cross.rs"]
+mod embed_cross;
+#[path = "go_retention_embed_graph.rs"]
+mod embed_graph;
+pub(super) use embed_cross::collect_cross_pkg_embeds;
 
 fn walk_embeds<'a>(
     owner: &'a str,
@@ -123,75 +126,4 @@ pub(super) fn is_decided_sortable(files: &[&Types], ty_name: &str) -> bool {
         }
     }
     found.len() == 3
-}
-
-pub(super) fn collect_cross_pkg_embeds<'a>(
-    facts: &'a LangFactMap,
-    by_pkg: &BTreeMap<(Option<&'a Path>, &'a str), Vec<&'a Types>>,
-    target_path: &Path,
-    target_pkg: &str,
-    out: &mut SortOutcome<'a>,
-) {
-    let Some(target_mod) = facts
-        .files
-        .get(target_path)
-        .and_then(|f| f.module.as_deref())
-    else {
-        return;
-    };
-    for (p, file) in &facts.files {
-        if is_test_go(p) {
-            continue;
-        }
-        let Some(types) = file.go_types.as_deref() else {
-            continue;
-        };
-        if p.parent() == target_path.parent() && types.package == target_pkg {
-            continue;
-        }
-        let pkg_files = by_pkg
-            .get(&(p.parent(), types.package.as_str()))
-            .map(Vec::as_slice)
-            .unwrap_or(&[]);
-        for (wrapper, embed) in &types.embeds {
-            let (alias, ty) = match embed {
-                EmbedTarget::Qualified(pkg, ty) => (Some(pkg.as_str()), ty.as_str()),
-                EmbedTarget::Local(ty) => (None, ty.as_str()),
-                EmbedTarget::Opaque => continue,
-            };
-            if !is_exported(ty)
-                || match_import(facts, file, target_mod, target_pkg, alias).is_none()
-            {
-                continue;
-            }
-            out.embedded_cross_pkg.insert(ty);
-            record_wrapper_interfaces(pkg_files, wrapper, ty, out);
-        }
-    }
-}
-
-fn record_wrapper_interfaces<'a>(
-    pkg_files: &[&'a Types],
-    wrapper: &str,
-    ty_name: &'a str,
-    out: &mut SortOutcome<'a>,
-) {
-    let direct_names: BTreeSet<&str> = pkg_files
-        .iter()
-        .flat_map(|t| &t.methods)
-        .filter(|(owner, _)| owner == wrapper)
-        .map(|(_, sig)| sig.name.as_str())
-        .collect();
-    for t in pkg_files {
-        let iface_names = t
-            .interfaces
-            .iter()
-            .flat_map(|(_, methods)| methods.iter().map(|m| m.name.as_str()))
-            .chain(t.opaque_requirements.iter().map(String::as_str));
-        for req_name in iface_names {
-            if !direct_names.contains(req_name) {
-                out.cross_pkg_interface_methods.insert((ty_name, req_name));
-            }
-        }
-    }
 }

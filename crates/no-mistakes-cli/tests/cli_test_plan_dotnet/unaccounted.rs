@@ -93,6 +93,8 @@ fn copied_data_selects_only_the_copying_project_and_warns_once_per_input() {
     let root =
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/test-plan/dotnet-copied-data");
     for changed in [
+        "suite/data/runtime/changed.json",
+        "suite/data/static.json",
         "suite/data/tea.json",
         "coffee.json",
         "suite/data/glob/nested/oolong.json",
@@ -175,10 +177,154 @@ fn deleted_copied_data_selects_only_the_matching_project() {
     copied.sort_unstable();
     assert_eq!(
         copied,
-        ["retired/nested/last.json", "suite/data/glob/deleted.json"]
+        [
+            "retired/nested/last.json",
+            "retired/restored.json",
+            "suite/data/glob/deleted.json",
+            "suite/data/runtime/deleted.json"
+        ]
     );
     assert_eq!(
         report["unaccounted_changed_files"],
-        json!(["retired/excluded/skip.json"])
+        json!([
+            "retired/deleted.json",
+            "retired/excluded/skip.json",
+            "retired/updated.json"
+        ])
+    );
+}
+
+fn auto_data_plan(changed: &str, extra: &[&str]) -> Value {
+    let root =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/test-plan/dotnet-auto-data");
+    let mut args = vec![
+        "tests",
+        "plan",
+        "dotnet",
+        "--root",
+        root.to_str().unwrap(),
+        "--changed-file",
+        changed,
+        "--format",
+        "json",
+    ];
+    args.extend_from_slice(extra);
+    let output = run(&args);
+    assert!(output.status.success(), "{output:?}");
+    serde_json::from_str(&stdout(&output)).unwrap()
+}
+
+#[test]
+fn auto_data_matches_configured_suite_recommendation() {
+    let changed = "Menu.Tests/large.json";
+    let auto = auto_data_plan(changed, &[]);
+    let configured = auto_data_plan(changed, &["--config", "explicit.yml"]);
+    assert_eq!(auto["fallback_triggered"], true, "{auto}");
+    assert_eq!(auto["fallback_reason"], configured["fallback_reason"]);
+    assert_eq!(auto["warnings"][0]["type"], "unaccounted-change");
+    assert_eq!(auto["warnings"][0]["file"], changed);
+    assert_eq!(auto["warnings"][0], configured["warnings"][0]);
+}
+
+#[test]
+fn auto_data_respects_output_items_and_project_boundaries() {
+    for (changed, copied) in [
+        ("Menu.Tests/large.json", true),
+        ("Menu.Tests/tea.json", true),
+        ("linked.json", true),
+        ("Menu.Tests/data/nested/tea.json", true),
+        ("shared/coffee.json", true),
+        ("shared/excluded/mint.json", false),
+        ("Menu.Tests/unused.json", false),
+        ("Menu.Tests/copies/skip.json", false),
+        ("Menu.Tests/copies/back.json", true),
+        ("Menu.Tests/copies/other.json", true),
+        ("Menu.Tests/copies/conditional.json", true),
+        ("Menu.Tests/copies/keep.json", true),
+        ("Menu.Tests/data/nested/removed1.json", false),
+    ] {
+        let report = auto_data_plan(changed, &["--full-suite-threshold=off"]);
+        let selected: Vec<_> = report["selected_tests"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|test| test["test_file"].as_str().unwrap())
+            .collect();
+        let warnings = report["warnings"].as_array().unwrap();
+        if copied {
+            assert_eq!(
+                selected,
+                ["Menu.Tests/MenuTests.cs", "Menu.Tests/PriceTests.cs"],
+                "{report}"
+            );
+            assert_eq!(warnings.len(), 1, "{report}");
+            assert_eq!(warnings[0]["file"], changed);
+            assert_eq!(warnings[0]["type"], "unaccounted-change");
+        } else {
+            assert!(selected.is_empty() && warnings.is_empty(), "{report}");
+        }
+    }
+}
+
+#[test]
+fn auto_data_preserves_untraceable_central_package_and_fallback_tests() {
+    let fixture = super::saved_fixture::materialize("test-plan", "dotnet-auto-mixed");
+    let root = fixture.path();
+    super::git_init(root);
+    let props = "Directory.Packages.props";
+    let data = "Menu.Tests/large.json";
+    super::replace_from_change(root, "bump.props", props);
+    let baseline = super::semantic_plan(root, props, true);
+    super::replace_from_change(root, "large.json", data);
+    let output = run(&[
+        "tests",
+        "plan",
+        "dotnet",
+        "--root",
+        root.to_str().unwrap(),
+        "--base",
+        "HEAD",
+        "--changed-file",
+        props,
+        "--changed-file",
+        data,
+        "--global-config-fallback",
+        "true",
+        "--full-suite-threshold=off",
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    let mixed: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    for report in [&baseline, &mixed] {
+        let selected: std::collections::BTreeSet<_> = report["selected_tests"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|test| test["test_file"].as_str().unwrap())
+            .collect();
+        assert_eq!(
+            selected,
+            ["Menu.Tests/MenuTests.cs", "Other.Tests/OtherTests.cs"].into(),
+            "{report}"
+        );
+        assert_eq!(report["fallback_triggered"], true, "{report}");
+        assert!(
+            report["warnings"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|warning| warning["type"] == "dotnet-dependency-untraceable"
+                    && warning["file"] == props),
+            "{report}"
+        );
+    }
+    assert!(
+        mixed["warnings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|warning| warning["type"] == "unaccounted-change" && warning["file"] == data),
+        "{mixed}"
     );
 }

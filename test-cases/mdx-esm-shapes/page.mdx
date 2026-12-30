@@ -1,0 +1,34 @@
+---
+title: MDX ESM shapes
+---
+
+import { blankExportHelper } from "./helper"
+export const Demo = () => {
+
+  return <div>{blankExportHelper}</div>
+}
+
+import {
+  multilineImportHelper,
+
+} from "./helper"
+
+{/* note */}
+import { afterCommentHelper } from "./helper"
+
+<div />
+import { afterJsxHelper } from "./helper"
+
+<Callout>
+
+import { nestedJsxHelper } from "./helper"
+
+</Callout>
+
+```jsx
+import { fencedHelper } from "./fenced"
+```
+
+> import { quotedHelper } from "./quoted"
+
+- import { listedHelper } from "./listed"

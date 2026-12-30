@@ -31,6 +31,7 @@ fn discover_with_fallback(
     let exclude_dist = request.runner == TestRunner::Vitest
         && request.config.filesystem.follow_build_output
         && crate::integration_tests::test_config::vitest::defaults::excludes_dist(request.root);
+    let secondary = secondary_config_dirs(request);
     let mut used_fallback = false;
     for path in files {
         if targets_by_path.contains_key(path)
@@ -43,7 +44,8 @@ fn discover_with_fallback(
         if exclude_dist && rel.split('/').any(|component| component == "dist") {
             continue;
         }
-        if filters::fallback_runner_match(request.runner, &rel) {
+        if filters::fallback_runner_match(request.runner, &rel) || (type_test_name(&rel) && path.ancestors().any(|dir| secondary.contains(dir)))
+        {
             used_fallback = true;
             targets_by_path
                 .entry(path.clone())
@@ -59,7 +61,9 @@ fn discover_with_fallback(
             let normalized = crate::codebase::ts_resolver::normalize_path(path);
             let rails = normalized.ancestors().any(|dir| roots.contains(dir));
             if !rel.ends_with("_spec.rb") {
-                if !rel.ends_with("_test.rb") && (rails || !filters::minitest_prefix(&rel)) {
+                // Standalone suites already matched their configured glob or
+                // the fallback basename rule. Rails apps require the suffix.
+                if rails && !rel.ends_with("_test.rb") {
                     return false;
                 }
                 if !rails {
@@ -128,6 +132,17 @@ fn to_discovered(
     }
 }
 
+fn suite_filter(
+    runner: TestRunner,
+    suite: &no_mistakes_testing_engine::vitest_project_merge::SuitePatterns,
+) -> Result<ProjectTestFilter> {
+    if runner == TestRunner::Rails {
+        ProjectTestFilter::minitest(&suite.include, &suite.exclude)
+    } else {
+        ProjectTestFilter::vitest(&suite.include, &suite.exclude, &[])
+    }
+}
+
 fn compile_discovery_projects(
     runner: TestRunner,
     projects: &[ConfigProject],
@@ -138,8 +153,7 @@ fn compile_discovery_projects(
             let mut project_filters = vec![runner_candidate_filter(runner, project)?];
             if runner == TestRunner::Rails {
                 for suite in &project.additional_suites {
-                    project_filters
-                        .push(ProjectTestFilter::from_patterns(&suite.include, &suite.exclude)?);
+                    project_filters.push(suite_filter(runner, suite)?);
                 }
             }
             Ok((project, project_filters))
@@ -170,4 +184,15 @@ fn match_compiled_project(
         }
     }
     (scoped, false, false)
+}
+
+fn type_test_name(rel: &str) -> bool {
+    let Some((stem, ext)) = rel.rsplit_once('.') else {
+        return false;
+    };
+    (stem.ends_with(".test-d") || stem.ends_with(".spec-d"))
+        && matches!(
+            ext.strip_prefix(['m', 'c']).unwrap_or(ext),
+            "js" | "jsx" | "ts" | "tsx"
+        )
 }

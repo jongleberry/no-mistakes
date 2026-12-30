@@ -15,12 +15,11 @@ pub use no_mistakes_core::benchmark_support;
 #[cfg(feature = "test-support")]
 pub use no_mistakes_core::test_support;
 pub use no_mistakes_core::{
-    ast, audit_test_selection, changes, check_discovery, check_parallel, check_ratchet,
-    check_runner, check_tasks, ci, cli, cli_entry, config, data_pw_query, diagnostics,
-    effects_query, fetch, fetches, flow_query, fx, impacted_checks, integration_tests, invocation,
-    perf_trace, playwright, postgres_catalog, postgres_lock_inventory, queue, react_traits,
-    registry_extension_query, routes, rsc_callers_query, server_routes, skills, swift_api,
-    terraform_api, tests, TestAuditObservationsArtifact, TestAuditPlanArtifact, TestPlan,
+    ast, changes, check_discovery, check_parallel, check_ratchet, check_runner, check_tasks, ci,
+    cli, cli_entry, config, data_pw_query, diagnostics, effects_query, fetch, fetches, flow_query,
+    fx, integration_tests, invocation, perf_trace, playwright, postgres_catalog,
+    postgres_lock_inventory, queue, react_traits, registry_extension_query, routes,
+    rsc_callers_query, server_routes, skills, swift_api, terraform_api, TestPlan,
 };
 
 pub mod codebase {
@@ -101,6 +100,19 @@ pub mod codebase {
 }
 
 pub use no_mistakes_register_postgres::postgres_idempotent_insert;
+pub use no_mistakes_test_plan::audit::{
+    audit_test_selection, TestAuditExecutionEvidence, TestAuditObservation,
+    TestAuditObservationsArtifact, TestAuditPlanArtifact, TestAuditProvenance, TestAuditReport,
+    TestAuditSelectionEvidence, TestAuditSymbol,
+};
+pub use no_mistakes_test_plan::impacted_checks;
+pub use no_mistakes_test_plan::impacted_checks::{run as impacted_checks_run, ImpactedChecksArgs};
+
+#[doc(hidden)]
+pub mod tests {
+    pub use no_mistakes_core::tests::*;
+    pub use no_mistakes_test_plan::{audit, comment, graph, impact, targets, why};
+}
 
 pub mod dynamodb_api {
     pub use no_mistakes_register_ops::dynamodb::api::{
@@ -124,6 +136,7 @@ mod registration;
 
 fn install_registered_rules() {
     no_mistakes_core::codebase::rules::rule_set::install(registration::rules());
+    no_mistakes_core::tests::hooks::install(&no_mistakes_test_plan::CLI_HOOKS);
 }
 
 ctor::declarative::ctor! {

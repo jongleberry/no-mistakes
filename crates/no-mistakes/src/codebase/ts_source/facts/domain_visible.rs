@@ -109,7 +109,7 @@ impl TsFactContext {
         use crate::codebase::ts_resolver::VisiblePathLookup;
 
         // Probe the lexical entry before falling back from config directory to
-        // repository root. Store the target for both file and symbol edges.
+        // repository root. Retain the written entry for visibility checks.
         let linked = self
             .visible_files
             .as_ref()
@@ -127,16 +127,13 @@ impl TsFactContext {
         if let Some(links) = &self.plan_links {
             let mut expanded = Vec::with_capacity(facts.edges.len());
             for edge in facts.edges.drain(..) {
-                let targets = links.descendant_targets(&edge.entry);
-                if targets.is_empty() {
-                    expanded.push(edge);
-                } else {
-                    for entry in targets {
-                        let mut next = edge.clone();
-                        next.entry = entry;
-                        expanded.push(next);
-                    }
+                for entry in links.descendant_targets(&edge.entry) {
+                    expanded.push(crate::codebase::ts_process_spawn::SpawnEdge {
+                        entry,
+                        ..edge.clone()
+                    });
                 }
+                expanded.push(edge);
             }
             facts.edges = expanded;
         }

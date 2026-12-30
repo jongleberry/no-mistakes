@@ -5,7 +5,7 @@ use std::sync::Arc;
 /// Extract host-language comment bodies with 1-based physical starting line numbers,
 /// using dedicated parsers for JS/TS (`oxc`), Markdown (`pulldown_cmark`), and Rust
 /// (`ra_ap_rustc_lexer`), and `comment_parser` for other host languages.
-pub(crate) fn host_comments_for_path(source: &str, path: &Path) -> Vec<(usize, String)> {
+pub fn host_comments_for_path(source: &str, path: &Path) -> Vec<(usize, String)> {
     let extension = path.extension().and_then(|ext| ext.to_str()).unwrap_or("");
     if ["md", "markdown", "mdx"]
         .iter()

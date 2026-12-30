@@ -4,9 +4,9 @@ version = 4
 
 [[package]]
 name = "aho-corasick"
-version = "1.1.4"
+version = "1.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ddd31a130427c27518df266943a5308ed92d4b226cc639f5a8f1002816174301"
+checksum = "c982642fa9e8606056828ee9a8505737230110bb1099153c79efe865c59d12ba"
 dependencies = [
  "memchr",
 ]
@@ -1397,6 +1397,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5e5032e24019045c762d3c0f28f5b6b8bbf38563a65908389bf7978758920897"
 
 [[package]]
+name = "markdown"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a5cab8f2cadc416a82d2e783a1946388b31654d391d1c7d92cc1f03e295b1deb"
+dependencies = [
+ "unicode-id",
+]
+
+[[package]]
 name = "markup5ever"
 version = "0.40.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1677,6 +1686,7 @@ dependencies = [
  "no-mistakes-rules-testing",
  "no-mistakes-rules-tsconfig-gate",
  "no-mistakes-rules-web",
+ "no-mistakes-test-plan",
  "no-mistakes-ts-analysis",
  "no-mistakes-ts-facts",
  "oxc_allocator",
@@ -1766,6 +1776,7 @@ dependencies = [
  "java-properties",
  "jsonc-parser",
  "libc",
+ "markdown",
  "memchr",
  "nix 0.32.0",
  "no-mistakes-actions-engine",
@@ -1815,7 +1826,6 @@ dependencies = [
  "serde_path_to_error",
  "shlex",
  "signal-hook",
- "spdx",
  "sqlparser",
  "swc_next_markup_parser",
  "syn 3.0.10",
@@ -2173,6 +2183,7 @@ dependencies = [
  "no-mistakes-metrics",
  "no-mistakes-rule-kernel",
  "no-mistakes-rules-quality",
+ "no-mistakes-testing-engine",
  "no-mistakes-ts-facts",
  "oxc_ast",
  "rayon",
@@ -2275,25 +2286,38 @@ dependencies = [
  "dashmap",
  "globset",
  "ignore",
+ "insta",
+ "jsonc-parser",
+ "no-mistakes-config",
  "no-mistakes-core",
+ "no-mistakes-impacted-checks",
  "no-mistakes-invocation",
  "no-mistakes-lockfile",
  "no-mistakes-rule-kernel",
+ "no-mistakes-testing-engine",
  "no-mistakes-ts-facts",
  "oxc_allocator",
+ "oxc_ast",
+ "oxc_ast_visit",
  "oxc_parser",
  "oxc_semantic",
  "oxc_span",
+ "oxc_syntax",
  "proc-macro2",
  "rayon",
  "regex",
+ "ruff_python_parser",
  "rustc-hash",
  "semver",
  "serde",
  "serde_json",
+ "spdx",
  "syn 3.0.10",
  "tempfile",
  "toml",
+ "tree-sitter",
+ "tree-sitter-c-sharp",
+ "tree-sitter-swift",
  "url",
  "yaml_serde",
 ]
@@ -2441,6 +2465,25 @@ dependencies = [
  "oxc_ast_visit",
  "oxc_semantic",
  "oxc_span",
+ "rayon",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "yaml_serde",
+]
+
+[[package]]
+name = "no-mistakes-test-plan"
+version = "0.119.1"
+dependencies = [
+ "anyhow",
+ "clap",
+ "globset",
+ "insta",
+ "no-mistakes-actions-engine",
+ "no-mistakes-core",
+ "no-mistakes-impacted-checks",
+ "no-mistakes-invocation",
  "rayon",
  "serde",
  "serde_json",
@@ -4165,6 +4208,12 @@ name = "unicode-general-category"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0b993bddc193ae5bd0d623b49ec06ac3e9312875fdae725a975c51db1cc1677f"
+
+[[package]]
+name = "unicode-id"
+version = "0.3.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "65dd75ab2d9d379dbe86d4059e91d8b5a6e7054865eaba1ddbfc7a817ff96392"
 
 [[package]]
 name = "unicode-id-start"

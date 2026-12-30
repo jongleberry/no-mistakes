@@ -12,16 +12,32 @@ pub(crate) fn test_filters_from_prepared(
     let runner = TestRunner::from_name(framework);
     if let Some(runner) = runner {
         let root_visible_paths = visible_paths.paths_for(root);
+        let sources = visible_paths.source_store_for(root);
         let discovered = match prepared_test_projects {
-            Some(prepared) => {
-                prepared.discover_tests(root, config, runner, &root_visible_paths, tsconfig)
-            }
+            Some(prepared) => prepared.discover_tests(
+                root,
+                config,
+                runner,
+                &root_visible_paths,
+                tsconfig,
+                &sources,
+            ),
             None if runner == TestRunner::Cargo => super::super::discover_cargo_tests_with_sources(
                 root,
                 config,
                 &root_visible_paths,
-                &visible_paths.source_store_for(root),
+                &sources,
             ),
+            None if runner == TestRunner::Dart => {
+                super::super::discover_tests_from_visible_with_sources(
+                    root,
+                    config,
+                    runner,
+                    &root_visible_paths,
+                    tsconfig,
+                    Some(&sources),
+                )
+            }
             None => super::super::discover_tests_from_visible(
                 root,
                 config,
@@ -40,7 +56,7 @@ pub(crate) fn test_filters_from_prepared(
                     )
                 })
                 .collect::<Vec<_>>();
-            if filters.is_empty() {
+            if filters.is_empty() && runner != TestRunner::Dart {
                 return test_globs(framework);
             }
             return filters;

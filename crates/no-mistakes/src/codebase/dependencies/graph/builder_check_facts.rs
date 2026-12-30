@@ -65,10 +65,11 @@ impl DepGraph {
         )
     }
 
-    pub(crate) fn build_with_plan_files_prepared_config_and_all_facts(
+    pub(crate) fn build_with_plan_files_prepared_config_facts_resolution_cache_and_session(
         input: PreparedGraphBuild<'_>,
+        session: std::sync::Arc<crate::codebase::analysis_session::AnalysisSession>,
     ) -> Result<Self> {
-        Self::build_with_plan_files_prepared_config_facts_and_resolution_cache(input)
+        Self::build_with_plan_files_prepared_config_and_all_facts(input, session, false)
     }
 
     pub fn build_with_prepared_check_facts_and_session(
@@ -97,7 +98,9 @@ impl DepGraph {
         let workspace = prepared.workspace();
         let import_resolution_cache = playwright
             .and_then(|playwright| playwright.module_resolution())
-            .and_then(|resolver| resolver.graph_classifications(tsconfig_catalog, workspace, graph_files));
+            .and_then(|resolver| {
+                resolver.graph_classifications(tsconfig_catalog, workspace, graph_files)
+            });
         Self::build_with_plan_files_options_and_facts(
             GraphEdgeBuildInputs {
                 route_projection: Default::default(),

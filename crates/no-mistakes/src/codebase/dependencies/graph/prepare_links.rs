@@ -39,9 +39,9 @@ fn resolve_dangling_link(link: &Path) -> Option<PathBuf> {
     } else {
         link.parent()?.join(raw)
     };
-    let normalized = crate::codebase::ts_resolver::normalize_path(&joined);
-    let ancestor = normalized.ancestors().find(|p| p.exists())?;
-    let rest = normalized.strip_prefix(ancestor).ok()?;
+    // Let the OS follow links before interpreting parent components.
+    let ancestor = joined.ancestors().find(|p| p.exists())?;
+    let rest = joined.strip_prefix(ancestor).ok()?;
     Some(crate::codebase::ts_resolver::normalize_path(
         &ancestor.canonicalize().ok()?.join(rest),
     ))

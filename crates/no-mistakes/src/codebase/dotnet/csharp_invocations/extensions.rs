@@ -12,7 +12,7 @@ use crate::codebase::dependencies::graph::dotnet_file_scope;
 use crate::codebase::dotnet::{DotnetFactMap, DotnetFileFacts};
 use crate::fx::{fx_map, FxHashMap};
 use receiver::Bindings;
-pub(super) use shape::MethodShape;
+pub(crate) use shape::MethodShape;
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 

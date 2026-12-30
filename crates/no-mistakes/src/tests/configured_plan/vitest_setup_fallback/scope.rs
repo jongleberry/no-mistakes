@@ -1,7 +1,7 @@
 use super::{
     relative_path, BTreeSet, ConfigProject, DiscoveredTests, Path, PathBuf, VitestSetupDependency,
 };
-use no_mistakes::codebase::test_discovery::{runner_candidate_filter, TestRunner};
+use no_mistakes::codebase::test_discovery::{self, compile_any_folder_filter, TestRunner};
 
 pub(super) fn resolved_config_trigger_paths(
     setup: &VitestSetupDependency,
@@ -95,27 +95,29 @@ pub(super) fn owner_tests(
     project: &ConfigProject,
     discovered: &DiscoveredTests,
     runner_name: &str,
+    field: crate::integration_tests::types::VitestSetupField,
 ) -> Vec<PathBuf> {
-    let scope_filter = project
-        .runner_project_arg
-        .is_none()
-        .then(|| runner_candidate_filter(TestRunner::Vitest, project).ok())
+    let suites = &project.additional_suites;
+    let scoped = project.runner_project_arg.is_none() || suites.iter().any(|s| s.runs_by_default);
+    let scope_filter = scoped
+        .then(|| test_discovery::runner_candidate_filter(TestRunner::Vitest, project).ok())
         .flatten();
-    let any_folder = no_mistakes::codebase::test_discovery::compile_any_folder_filter(project);
-    let any_folder = any_folder.ok().flatten();
+    let any_folder = compile_any_folder_filter(project).ok().flatten();
     discovered
         .tests
         .iter()
         .filter(|test| {
-            if project.runner_project_arg.is_none() {
+            if scoped {
                 let Some(filter) = &scope_filter else {
                     return false;
                 };
                 let relative = no_mistakes::codebase::ts_source::relative_slash_path(root, test);
                 let mut filters = std::iter::once(filter).chain(&any_folder);
-                if !filters.any(|filter| filter.is_match(&relative)) {
+                if !filter.uses_setup(&relative, field) || !filters.any(|f| f.is_match(&relative)) {
                     return false;
                 }
+            }
+            if project.runner_project_arg.is_none() {
                 return discovered.targets_by_path.get(*test).is_none_or(|targets| {
                     unnamed_project_owns_target(project, targets, runner_name)
                 });

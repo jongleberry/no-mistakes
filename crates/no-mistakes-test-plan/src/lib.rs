@@ -1,0 +1,23 @@
+//! Test planning, impacted checks, and test-plan reporting above `no-mistakes-core`.
+
+pub mod audit;
+pub mod comment;
+pub mod graph;
+pub mod impact;
+pub mod impacted_checks;
+mod reverse_query_impact;
+pub mod targets;
+pub mod why;
+
+/// Registered CLI dispatch hooks wired by the `no-mistakes` facade.
+pub static CLI_HOOKS: no_mistakes_core::tests::hooks::TestPlanCliHooks =
+    no_mistakes_core::tests::hooks::TestPlanCliHooks {
+        run_impacted_checks: impacted_checks::run,
+        run_impact: impact::run,
+        run_reverse_query_test_impact: reverse_query_impact::run_reverse_query_test_impact,
+        run_why: why::run,
+        run_comment: comment::run,
+        run_graph: graph::run,
+        run_targets: targets::run,
+        run_audit: audit::run,
+    };

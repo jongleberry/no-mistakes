@@ -64,7 +64,7 @@ fn finish_marks_missing_dependency_baselines_once_and_keeps_other_warnings() {
 
     plan.finish(false, &[]);
     assert_eq!(plan.incomplete.len(), 1);
-    // `finish(false)` does not regenerate or clear a comment from an earlier pass.
+    // `finish(None)` does not regenerate or clear a comment from an earlier pass.
     assert!(plan
         .comment
         .as_deref()

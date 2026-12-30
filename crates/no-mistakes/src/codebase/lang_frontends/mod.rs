@@ -11,6 +11,7 @@ mod go;
 pub use go::folder_import_path as go_folder_import_path;
 pub(crate) mod go_interfaces;
 pub(crate) mod go_packages;
+mod go_testing;
 mod http_clients;
 pub(crate) mod http_evidence;
 pub(super) mod http_routes;
@@ -96,16 +97,17 @@ pub(crate) use cli::{
 pub(crate) use correspondence_facts::CorrespondenceFacts;
 #[doc(hidden)]
 pub use correspondence_symbols::phpunit_classes;
-pub(crate) use dart::{collect_dart_facts, extract_http_call_facts};
+pub(crate) use dart::{collect_dart_facts, extract_http_call_facts, may_supply_main};
 pub(crate) use elixir::collect_elixir_facts;
 pub use facts::configured_roots;
 pub(crate) use facts::{module_from_path, LangFactMap, LangFileFacts, RustMembers, SubjectSymbols};
 pub(crate) use go::build::collect_go_facts;
+pub(crate) use go_testing::test_function as go_test_function;
 pub(crate) use http_clients::{extract_dotnet_facts, normalize_route_pattern};
+pub use http_evidence::NativeRouteFact;
 pub(crate) use http_evidence::{
     call_paths_from_facts, join_route_prefix, methods_compatible, normalize_http_method,
     normalize_route_path, route_pairs_from_facts, static_client_path, NativeHttpCallFact,
-    NativeRouteFact,
 };
 pub(crate) use java::collect_java_facts;
 pub(crate) use kafka::scan_file as scan_kafka_file;
@@ -114,12 +116,12 @@ pub(crate) use kotlin::collect_kotlin_facts;
 pub(crate) use php::collect_php_facts;
 pub(crate) use python::collect_python_facts;
 pub(crate) use python_method_refs::{
-    python_method_matches, python_method_target, PythonMethodMatches, PythonMethodTarget,
+    python_method_matches, python_method_target, PythonMethodMatches, PythonMethodResolver,
+    PythonMethodTarget,
 };
 pub(crate) use ruby::collect_ruby_facts;
-pub(crate) use rustlang::{
-    collect_compiled_files, collect_rust_facts, extract_rust_routes_from_file,
-};
+pub use rustlang::extract_rust_routes_from_file;
+pub(crate) use rustlang::{collect_compiled_files, collect_rust_facts};
 #[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub(crate) struct LangFrontendConfig {
     pub python_packages: Vec<String>,
@@ -183,22 +185,5 @@ pub(crate) fn collect_all_lang_facts(
         dart: collect_dart_facts(root, &parts.dart, &config.dart_packages, sources),
         correspondence: std::sync::OnceLock::new(),
         php_subjects: std::sync::OnceLock::new(),
-    }
-}
-
-impl CollectedLangFacts {
-    pub(crate) fn php_subjects(&self) -> &CorrespondenceFacts {
-        self.correspondence.get().unwrap_or_else(|| {
-            self.php_subjects
-                .get_or_init(|| CorrespondenceFacts::php_only(self))
-        })
-    }
-
-    pub(crate) fn correspondence(
-        &self,
-        sources: &crate::codebase::ts_source::SourceStore,
-    ) -> &CorrespondenceFacts {
-        self.correspondence
-            .get_or_init(|| CorrespondenceFacts::collect(self, sources))
     }
 }

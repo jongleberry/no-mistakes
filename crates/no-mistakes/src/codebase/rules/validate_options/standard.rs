@@ -8,10 +8,9 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
     (rules::agents_md_max_size::RULE_ID, |rule, _| {
         (rules::rule_set::quality().validate_agents_md_max_size)(rule)
     }),
-    (
-        rules::ast_grep_ignore_freshness::RULE_ID,
-        decode::<rules::ast_grep_ignore_freshness::Options>,
-    ),
+    (rules::ast_grep_ignore_freshness::RULE_ID, |rule, _| {
+        rules::ast_grep_ignore_freshness::validate_rule(rule)
+    }),
     (
         rules::declared_payload_compatibility::RULE_ID,
         decode::<rules::declared_payload_compatibility::DeclaredPayloadCompatibilityOptions>,
@@ -54,8 +53,7 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         decode::<rules::no_empty_or_comments_only_files::Options>,
     ),
     (rules::NO_MISTAKES_CONFIG, |rule, _| {
-        rule.strict_rule_options::<rules::no_mistakes_config::options::Options>()?
-            .validate()
+        rules::no_mistakes_config::validate_rule(rule)
     }),
     (
         rules::package_json_export_target_prefix::RULE_ID,
@@ -135,14 +133,12 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
             .rust_manifest
             .validate_structured_config_policy)(rule)
     }),
-    (
-        rules::tsconfig_alias_folder_mapping::RULE_ID,
-        decode::<rules::tsconfig_alias_folder_mapping::Options>,
-    ),
-    (
-        rules::tsconfig_file_coverage::RULE_ID,
-        decode::<rules::tsconfig_file_coverage::Options>,
-    ),
+    (rules::tsconfig_alias_folder_mapping::RULE_ID, |rule, _| {
+        rules::tsconfig_alias_folder_mapping::validate_rule(rule)
+    }),
+    (rules::tsconfig_file_coverage::RULE_ID, |rule, _| {
+        rules::tsconfig_file_coverage::validate_rule(rule)
+    }),
     (rules::tsconfig_gate_coverage::RULE_ID, |rule, _| {
         rules::tsconfig_gate_coverage::validate_options(rule)
     }),
@@ -151,8 +147,7 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         |rule, _| (rules::rule_set::web().vite_validate_options)(rule),
     ),
     (rules::workspace_package_cycles::RULE_ID, |rule, _| {
-        rule.strict_rule_options::<rules::workspace_package_cycles::Options>()?
-            .validate()
+        rules::workspace_package_cycles::validate_rule(rule)
     }),
     (
         "unique-exports",

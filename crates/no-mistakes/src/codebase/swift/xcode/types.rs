@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 /// Structured diagnostic for an Xcode project, workspace, or test plan that
 /// could not be read, parsed, or fully resolved.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) struct SwiftXcodeDiagnostic {
+pub struct SwiftXcodeDiagnostic {
     pub path: PathBuf,
     pub message: String,
 }
@@ -14,7 +14,7 @@ pub(crate) struct SwiftXcodeDiagnostic {
 /// Xcode-specific metadata attached to a `SwiftPackageFacts` entry produced
 /// from an `.xcodeproj` (directly or via one or more `.xcworkspace` files).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) struct SwiftXcodeOrigin {
+pub struct SwiftXcodeOrigin {
     /// The `.xcodeproj` directory itself.
     pub project_path: PathBuf,
     /// Per-container bindings (one per configured `.xcworkspace` referencing
@@ -44,7 +44,7 @@ impl SwiftXcodeOrigin {
 
 /// One container binding for an Xcode project.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) struct SwiftXcodeBinding {
+pub struct SwiftXcodeBinding {
     /// The container passed to `xcodebuild test` (`.xcodeproj` or `.xcworkspace`).
     pub container_path: PathBuf,
     /// True when `container_path` is an `.xcworkspace`, false for `.xcodeproj`.
@@ -67,7 +67,7 @@ pub(crate) struct SwiftXcodeBinding {
 
 impl SwiftXcodeBinding {
     /// Returns true when the bound `.xctestplan` disables or omits `name`.
-    pub(crate) fn is_test_target_disabled(&self, name: &str) -> bool {
+    pub fn is_test_target_disabled(&self, name: &str) -> bool {
         self.disabled_test_targets.contains(name)
             || (self.excludes_unlisted_targets && !self.plan_enabled_test_targets.contains(name))
             || self
@@ -79,7 +79,7 @@ impl SwiftXcodeBinding {
 
 /// Parsed `.xctestplan` JSON structure.
 #[derive(Debug, Clone, Default)]
-pub(crate) struct ParsedXcodeTestPlan {
+pub struct ParsedXcodeTestPlan {
     pub path: PathBuf,
     pub name: String,
     pub targets: Vec<XcodeTestPlanTarget>,
@@ -90,7 +90,7 @@ pub(crate) struct ParsedXcodeTestPlan {
 
 /// Resolution state of an `.xctestplan` target's `containerPath`.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum TestPlanContainer {
+pub enum TestPlanContainer {
     /// Entry omitted `containerPath`, so it applies to any bound project.
     Absent,
     /// Entry used `container:<rel>`, resolved relative to the bound project or
@@ -125,7 +125,7 @@ impl TestPlanContainer {
 
 /// One `testTargets` entry from an `.xctestplan`.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct XcodeTestPlanTarget {
+pub struct XcodeTestPlanTarget {
     pub container_path: TestPlanContainer,
     pub name: String,
     pub identifier: Option<String>,
@@ -135,7 +135,7 @@ pub(crate) struct XcodeTestPlanTarget {
 
 /// Cross-project target dependencies discovered inside a `project.pbxproj`.
 #[derive(Debug, Clone, Default)]
-pub(crate) struct ParsedPbxProject {
+pub struct ParsedPbxProject {
     pub project_path: PathBuf,
     pub pbxproj_path: PathBuf,
     pub project_root: PathBuf,

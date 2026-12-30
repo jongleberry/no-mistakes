@@ -1,11 +1,11 @@
-pub(crate) fn relative_path(root: &Path, absolute: &Path) -> String {
+pub fn relative_path(root: &Path, absolute: &Path) -> String {
     no_mistakes::codebase::ts_source::relative_slash_path(root, absolute)
 }
 fn changed_start_nodes(graph: &DepGraph, changed: &Path, include_symbols: bool) -> Vec<NodeId> {
     symbol_aware_start_nodes(graph, changed, None, include_symbols)
 }
 
-pub(crate) fn symbol_aware_start_nodes(
+pub fn symbol_aware_start_nodes(
     graph: &DepGraph,
     file: &Path,
     symbol: Option<&String>,
@@ -31,12 +31,12 @@ pub(crate) fn symbol_aware_start_nodes(
     starts
 }
 
-pub(crate) type ReachableTestPaths = Vec<(NodeId, Vec<EdgeKind>)>;
-pub(crate) type PathParents = HashMap<NodeId, (NodeId, EdgeKind)>;
+pub type ReachableTestPaths = Vec<(NodeId, Vec<EdgeKind>)>;
+pub type PathParents = HashMap<NodeId, (NodeId, EdgeKind)>;
 
 /// Custom BFS path finder in the reverse (dependents) direction.
 /// Returns reachable test nodes, and a map of node -> (parent, edge_kind) for shortest paths.
-pub(crate) fn bfs_path_find(
+pub fn bfs_path_find(
     graph: &DepGraph,
     start: &NodeId,
     test_filter: &TestFileFilter,
@@ -162,7 +162,7 @@ fn run_bfs_from(
     (reachable, parents)
 }
 
-pub(crate) fn path_confidence(edges: &[EdgeKind]) -> Confidence {
+pub fn path_confidence(edges: &[EdgeKind]) -> Confidence {
     let mut conf = Confidence::High;
     for edge in edges {
         match edge {

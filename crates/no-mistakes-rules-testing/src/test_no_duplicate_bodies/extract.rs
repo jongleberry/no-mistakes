@@ -1,19 +1,18 @@
 use super::registrations::{registration, Registration};
-use no_mistakes_ts_facts::ast::{js_literal, template_quasi_text, Token, TokenKind};
+use no_mistakes_ts_facts::ast::{js_literal, template_quasi_text, Token};
 use oxc_ast::{
-    ast::{Argument, ArrowFunctionBody, Directive, Expression, Statement},
+    ast::{Argument, ArrowFunctionBody, Expression},
     AstKind,
 };
 use oxc_ast_visit::Visit;
 use oxc_semantic::{NodeId, Semantic};
-use oxc_span::{GetSpan, Span};
-use rustc_hash::{FxHashMap, FxHasher};
-use std::{
-    hash::{Hash, Hasher},
-    mem::discriminant,
-};
+use oxc_span::GetSpan;
+use rustc_hash::FxHashMap;
 
-pub use no_mistakes_testing_engine::test_no_duplicate_bodies::{Segment, TestBody};
+mod segment;
+use segment::{extend_bounds, js_line_breaks, segment};
+
+pub use no_mistakes_testing_engine::test_no_duplicate_bodies::{Segment, TestBody, TestSpan};
 
 pub fn collect(semantic: &Semantic<'_>, source: &str, tokens: &[Token]) -> Vec<TestBody> {
     let mut suites = FxHashMap::default();
@@ -44,30 +43,40 @@ pub fn collect(semantic: &Semantic<'_>, source: &str, tokens: &[Token]) -> Vec<T
             Expression::FunctionExpression(function) => (function.body.as_deref(), None),
             _ => continue,
         };
-        let segments = if let Some(body) = body {
-            body.directives
-                .iter()
-                .map(|directive| {
-                    segment(source, tokens, directive.span, |shape| {
-                        shape.visit_directive(directive);
-                    })
-                })
-                .chain(body.statements.iter().map(|statement| {
-                    segment(source, tokens, statement.span(), |shape| {
-                        shape.visit_statement(statement);
-                    })
-                }))
-                .collect::<Vec<_>>()
+        let (segments, bounds, fallback) = if let Some(body) = body {
+            let mut bounds = None;
+            let mut segments = Vec::with_capacity(body.directives.len() + body.statements.len());
+            for d in &body.directives {
+                let (seg, span) = segment(source, tokens, d.span, |s| s.visit_directive(d));
+                extend_bounds(&mut bounds, span);
+                segments.push(seg);
+            }
+            for st in &body.statements {
+                let (seg, span) = segment(source, tokens, st.span(), |s| s.visit_statement(st));
+                extend_bounds(&mut bounds, span);
+                segments.push(seg);
+            }
+            (segments, bounds, (body.span.start, body.span.end))
         } else if let Some(expression) = expression {
-            vec![segment(source, tokens, expression.span(), |shape| {
-                shape.visit_expression(expression);
-            })]
+            let (seg, bounds) = segment(source, tokens, expression.span(), |s| {
+                s.visit_expression(expression);
+            });
+            (
+                vec![seg],
+                bounds,
+                (expression.span().start, expression.span().end),
+            )
         } else {
             continue;
         };
         if segments.is_empty() {
             continue;
         }
+        let outer_end = match semantic.nodes().parent_kind(node_id) {
+            AstKind::ExpressionStatement(stmt) => stmt.span.end,
+            _ => call.span.end,
+        };
+        let (body_start, body_end) = bounds.unwrap_or(fallback);
         let line_index = line_ends.partition_point(|offset| *offset <= call.span.start as usize);
         let line_start = line_index
             .checked_sub(1)
@@ -77,6 +86,12 @@ pub fn collect(semantic: &Semantic<'_>, source: &str, tokens: &[Token]) -> Vec<T
             collecting_classes: Vec::new(),
             line: line_index + 1,
             column,
+            span: TestSpan {
+                outer_start: call.span.start,
+                outer_end,
+                body_start,
+                body_end,
+            },
             title: call.arguments.first().and_then(|title| match title {
                 Argument::StringLiteral(literal) => Some(js_literal(literal).into_owned()),
                 Argument::TemplateLiteral(title) if title.expressions.is_empty() => title
@@ -111,72 +126,4 @@ fn enclosing_suite(
         }
     }
     Ok(nearest)
-}
-
-#[derive(Default)]
-struct Shape {
-    nodes: Vec<u64>,
-    statement_ends: Vec<u32>,
-}
-
-impl<'a> Visit<'a> for Shape {
-    fn visit_statement(&mut self, statement: &Statement<'a>) {
-        if !matches!(statement, Statement::EmptyStatement(_)) {
-            self.statement_ends.push(statement.span().end);
-        }
-        oxc_ast_visit::walk::walk_statement(self, statement);
-    }
-
-    fn visit_directive(&mut self, directive: &Directive<'a>) {
-        self.statement_ends.push(directive.span.end);
-        oxc_ast_visit::walk::walk_directive(self, directive);
-    }
-
-    fn enter_node(&mut self, kind: AstKind<'a>) {
-        // Discriminants carry the node type without retaining the AST.
-        let mut hash = FxHasher::default();
-        discriminant(&kind).hash(&mut hash);
-        self.nodes.push(hash.finish());
-    }
-}
-
-fn segment(source: &str, tokens: &[Token], span: Span, visit: impl FnOnce(&mut Shape)) -> Segment {
-    let mut shape = Shape::default();
-    visit(&mut shape);
-    shape.statement_ends.sort_unstable();
-    let start = tokens.partition_point(|token| token.start() < span.start);
-    let mut normalized = Vec::new();
-    for token in tokens[start..]
-        .iter()
-        .take_while(|token| token.end() <= span.end && token.start() < span.end)
-    {
-        if token.kind() == TokenKind::Semicolon
-            && shape.statement_ends.binary_search(&token.end()).is_ok()
-        {
-            continue;
-        }
-        let value = &source.as_bytes()[token.start() as usize..token.end() as usize];
-        // Length prefixes preserve token boundaries and literal bytes.
-        normalized.extend_from_slice(&(token.end() - token.start()).to_le_bytes());
-        normalized.extend_from_slice(value);
-    }
-    Segment {
-        tokens: normalized,
-        syntax: shape.nodes,
-    }
-}
-
-fn js_line_breaks(source: &str) -> impl Iterator<Item = (usize, usize)> + '_ {
-    source
-        .match_indices(['\n', '\r', '\u{2028}', '\u{2029}'])
-        .filter_map(move |(start, terminator)| {
-            let end = start + terminator.len();
-            match terminator {
-                "\r" if source.as_bytes().get(end) == Some(&b'\n') => None,
-                "\n" if start > 0 && source.as_bytes()[start - 1] == b'\r' => {
-                    Some((start - 1, end))
-                }
-                _ => Some((start, end)),
-            }
-        })
 }

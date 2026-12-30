@@ -130,7 +130,8 @@ impl PlanOutput {
 }
 
 impl TestPlan {
-    pub(in crate::tests) fn require_test_details(&self) -> anyhow::Result<()> {
+    #[doc(hidden)]
+    pub fn require_test_details(&self) -> anyhow::Result<()> {
         if let Some(reason) = self.suite_instruction() {
             anyhow::bail!("{reason} Regenerate the plan with --full-suite-threshold off --report-size-limit off (fullSuiteThreshold: \"off\" and reportSizeLimit: \"off\" in Node) for individual test details.");
         }

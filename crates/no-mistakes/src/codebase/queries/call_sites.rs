@@ -84,6 +84,7 @@ fn compute(args: &CallSitesArgs) -> Result<CallSitesReport> {
     let target = resolve_target(&args.file, args.root.as_deref(), args.tsconfig.as_deref())?;
     let analysis = prepared::prepare(&target)?;
     let symbols = symbols_from_prepared(&target, &analysis.facts)?;
+    let files = analysis.files.import_sources(Some(&analysis.facts));
     project_report(
         &target.root,
         &target.abs_file,
@@ -92,7 +93,7 @@ fn compute(args: &CallSitesArgs) -> Result<CallSitesReport> {
         PreparedCallSitesProjection {
             graph: &analysis.graph,
             facts: &analysis.facts,
-            files: analysis.files.indexable(),
+            files: files.as_ref(),
             diagnostics: &analysis.diagnostics,
         },
     )

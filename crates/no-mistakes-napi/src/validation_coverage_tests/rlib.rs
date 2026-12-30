@@ -23,10 +23,11 @@ fn observed_and_filesystem_reject_malformed_inputs() {
         false
     )
     .is_err());
-    assert!(
-        crate::async_task::observed::execute_pure(json!({ "diagnosticsId": 123 }), ok_json)
-            .is_err()
-    );
+    assert!(crate::async_task::observed::execute_pure_bytes(
+        json!({ "diagnosticsId": 123 }),
+        ok_json
+    )
+    .is_err());
 
     assert!(crate::analyze_project::analyze_project_json_impl(json!({
         "unknownField": true

@@ -31,7 +31,16 @@ pub enum DirectoryBuildPath {
 }
 
 #[derive(Debug, Clone)]
+pub(crate) enum CopyAction {
+    Include { copies: bool },
+    Update,
+    Remove,
+}
+
+#[derive(Debug, Clone)]
 pub(crate) struct CopyPattern {
+    pub kind: &'static str,
+    pub action: CopyAction,
     pub paths: String,
     pub exclude: Option<String>,
 }
@@ -98,6 +107,7 @@ pub struct DotnetFileFacts {
     pub(crate) routes: Vec<crate::codebase::lang_frontends::NativeRouteFact>,
     pub http_calls: Vec<String>,
     pub(crate) http_call_facts: Vec<crate::codebase::lang_frontends::NativeHttpCallFact>,
+    pub(crate) has_extension: bool,
     pub(crate) invocations: super::csharp_invocations::CSharpFileInvocations,
     pub exports: super::csharp_exports::CSharpExportFacts,
     /// Tree-sitter error-recovered over syntax it could not parse, so facts
@@ -117,6 +127,9 @@ pub struct FeatureProject {
 #[derive(Debug, Clone, Default)]
 pub struct DotnetFactMap {
     pub projects: BTreeMap<PathBuf, DotnetProjectFacts>,
+    // Only the owners of changed copies. Package seeding and project fallback
+    // require the complete catalog above and must never see this subset.
+    pub(crate) discovered_copy_owners: Vec<DotnetProjectFacts>,
     pub failed_projects: BTreeSet<PathBuf>,
     pub files: BTreeMap<PathBuf, DotnetFileFacts>,
     pub files_by_namespace: HashMap<String, BTreeSet<PathBuf>>,
@@ -158,12 +171,15 @@ pub(crate) struct AttributeUsage {
 }
 
 impl DotnetFactMap {
+    pub(crate) fn copy_projects(&self) -> impl Iterator<Item = &DotnetProjectFacts> {
+        self.projects.values().chain(&self.discovered_copy_owners)
+    }
+
     /// Trace deleted copies as graph roots even when a manual change has no diff status.
     pub(crate) fn missing_copies(&self, changed: &[PathBuf], live: &[PathBuf]) -> Vec<PathBuf> {
         let live: std::collections::HashSet<_> = live.iter().collect();
         let copied: std::collections::HashSet<_> = self
-            .projects
-            .values()
+            .copy_projects()
             .flat_map(|project| &project.copied_files)
             .collect();
         changed

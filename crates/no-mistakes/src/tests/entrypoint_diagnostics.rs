@@ -11,14 +11,14 @@ use std::path::{Path, PathBuf};
 pub(super) const SYMBOL_WARNING: &str = "unresolved-entrypoint-symbol";
 pub(super) const UNSUPPORTED_SYMBOL: &str = "unsupported-entrypoint-symbol";
 
-pub(super) enum SymbolScope<'a> {
+pub enum SymbolScope<'a> {
     Framework,
     Graph(&'a DepGraph),
     Disabled,
 }
 
 /// A structured file name can itself contain '#', even when no export was supplied.
-pub(super) fn parse(raw: &str, structured: Option<&String>) -> (PathBuf, Option<String>) {
+pub fn parse(raw: &str, structured: Option<&String>) -> (PathBuf, Option<String>) {
     match structured {
         Some(symbol) => (raw.into(), (!symbol.is_empty()).then(|| symbol.clone())),
         None => crate::codebase::dependencies::parse_entrypoint(raw),
@@ -27,7 +27,7 @@ pub(super) fn parse(raw: &str, structured: Option<&String>) -> (PathBuf, Option<
 
 /// A missing seed can still select tests through a deleted import or setup.
 /// Keep those tests and report the input alongside the result.
-pub(super) fn warnings(
+pub fn warnings(
     root: &Path,
     files: &[String],
     symbols: &[Option<String>],
@@ -84,7 +84,8 @@ pub(super) fn warnings(
 
 /// Live explanations have no warning field. Do this only after the planner
 /// has had the chance to explain a deletion or report a project failure.
-pub(super) fn check_live_why(root: &Path, args: &super::WhyArgs) -> Result<()> {
+#[doc(hidden)]
+pub fn check_live_why(root: &Path, args: &super::WhyArgs) -> Result<()> {
     let inputs = std::iter::once(&args.test).chain(args.changed.iter());
     let paths = inputs
         .clone()

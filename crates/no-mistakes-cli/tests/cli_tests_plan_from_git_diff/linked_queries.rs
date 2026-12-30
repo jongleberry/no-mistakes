@@ -80,7 +80,8 @@ fn standalone_linked_imports_reject_cycles_and_external_directories() {
     let fixture = fixture_dir("linked-target/named");
     copy_dir_all(&fixture, &root);
     copy_dir_all(&fixture.join("src"), &dir.path().join("outside"));
-    for target in ["alias", "../outside"] {
+    copy_dir_all(&fixture.join("src"), &root.join("node_modules/pkg"));
+    for target in ["alias", "../outside", "node_modules/pkg"] {
         let link = root.join("alias");
         symlink(target, &link).unwrap();
         let resolve = query(&root, &["resolve-check", "helper.test.ts"]);

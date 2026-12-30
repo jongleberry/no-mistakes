@@ -15,27 +15,27 @@ mod diagnostics;
 mod scope;
 pub(super) use apply::apply_selection;
 pub(super) use diagnostics::framework_warnings;
-#[cfg(test)]
-pub(crate) use diagnostics::warnings;
-pub(crate) use diagnostics::warnings_for_framework;
+#[cfg(any(test, feature = "test-support"))]
+pub use diagnostics::warnings;
+pub use diagnostics::warnings_for_framework;
 use scope::{
     config_path, deleted_transitive_trigger_paths, is_unsafe, owner_is_known, owner_tests,
     project_name, resolved_config_trigger_paths, trigger_paths,
 };
 
 #[derive(Debug)]
-pub(crate) struct SetupFallback {
-    pub(crate) reason: String,
+pub struct SetupFallback {
+    pub reason: String,
     additional_candidates: usize,
-    pub(crate) picked: Vec<SelectedTest>,
-    pub(crate) diagnostics: Vec<Warning>,
+    pub picked: Vec<SelectedTest>,
+    pub diagnostics: Vec<Warning>,
 }
 
 /// Select a conservative, project-bounded fallback only after an unsafe setup
 /// declaration is relevant to this change. `used` is applied before the global
 /// plan limit so ordinary candidates retain their established priority.
-#[cfg(test)]
-pub(crate) fn selection(
+#[cfg(any(test, feature = "test-support"))]
+pub fn selection(
     root: &Path,
     changed_files: &[PathBuf],
     deleted_files: &[PathBuf],
@@ -55,7 +55,7 @@ pub(crate) fn selection(
     )
 }
 
-pub(crate) fn selection_for_framework(
+pub fn selection_for_framework(
     framework: TestFramework,
     root: &Path,
     (changed_files, deleted_files): (&[PathBuf], &[PathBuf]),
@@ -131,7 +131,7 @@ fn select_with_budget(
                 deleted_resolved_triggered |= deleted_resolved;
             }
             resolved_config_triggered |= resolved_config;
-            let owner_tests = owner_tests(root, project, discovered, runner_name);
+            let owner_tests = owner_tests(root, project, discovered, runner_name, setup.field);
             let owner_known = owner_is_known(project);
             let fallback_tests = if owner_known {
                 &owner_tests

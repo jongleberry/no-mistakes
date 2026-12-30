@@ -37,7 +37,8 @@ fn selects_embedded_files(
         .any(|path| is_indexable(path) && filter.includes(&relative_slash_path(root, path))))
 }
 
-pub(crate) fn requires_schema_catalog(
+#[doc(hidden)]
+pub fn requires_schema_catalog(
     root: &Path,
     config: &NoMistakesConfig,
     rule: &RuleDef,
@@ -51,7 +52,8 @@ pub(crate) fn requires_schema_catalog(
         && selects_embedded_files(root, config, rule, files, &options)?)
 }
 
-pub(crate) fn uses_migration_evidence(
+#[doc(hidden)]
+pub fn uses_migration_evidence(
     root: &Path,
     config: &NoMistakesConfig,
     rule: &RuleDef,

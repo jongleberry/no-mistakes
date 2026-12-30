@@ -65,3 +65,36 @@ fn with_cli_args_overrides_rerun_command_and_holder_args() {
         );
     });
 }
+
+#[test]
+fn spawn_failure_returns_ordinary_error_without_running_command_inline() {
+    let args = vec!["no-mistakes".to_string(), "skill".to_string()];
+    let code = super::entry_run::run_from_args_with_spawner(args, false, |_, _| {
+        Err(std::io::Error::new(
+            std::io::ErrorKind::WouldBlock,
+            "spawn refused",
+        ))
+    });
+    assert_eq!(code, 2);
+
+    let cli = <super::Cli as clap::Parser>::parse_from(["no-mistakes", "skill"]);
+    let output = crate::invocation::CliErrorOutput::new(false);
+    let error =
+        super::invocation::run_with_options_with_spawner(cli, output.clone(), false, |_, _| {
+            Err(std::io::Error::new(
+                std::io::ErrorKind::WouldBlock,
+                "spawn refused",
+            ))
+        })
+        .expect_err("spawn error must propagate");
+    let message = format!("{error:#}");
+    assert!(
+        message.contains("failed to start analysis worker thread"),
+        "{message}"
+    );
+    assert!(message.contains("spawn refused"), "{message}");
+    assert_eq!(
+        super::invocation::report_error(&error, &output),
+        std::process::ExitCode::from(2)
+    );
+}

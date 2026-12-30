@@ -15,6 +15,7 @@ pub mod finite_set;
 pub mod lcov_providers;
 pub mod md_links;
 pub mod path_filter;
+pub mod postgres_unanalyzable_schema;
 pub mod rule_context;
 pub mod rule_ids;
 pub mod run;
@@ -30,3 +31,6 @@ pub mod input_failure;
 pub mod paths;
 #[doc(hidden)]
 pub mod workspace_glob;
+
+#[cfg(test)]
+mod postgres_unanalyzable_schema_tests;

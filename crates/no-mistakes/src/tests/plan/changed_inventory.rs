@@ -1,15 +1,15 @@
 use super::{generate_plan_with_prepared_inner, PlanArgs, Result, TestPlan};
 use crate::codebase::rules::path_filter::GlobMatcher;
 use crate::tests::{
-    push_unique_warnings, targets::directory, SelectedTest, TestFramework, Warning,
+    push_unique_warnings, targets_directory as directory, SelectedTest, TestFramework, Warning,
 };
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-pub(crate) fn generate_plan_with_prepared(
+pub fn generate_plan_with_prepared(
     args: &PlanArgs,
     prepared: &crate::tests::prepared_plan::PreparedTestPlanRequest,
-    timing: Option<&mut crate::impacted_checks::timing::TimingTracker>,
+    timing: Option<&mut crate::tests::timing::TimingTracker>,
 ) -> Result<TestPlan> {
     let include_glob = if args.framework.is_none() || args.direct_test_owner {
         &args.include_glob[..]
@@ -112,7 +112,7 @@ fn append_unique_warnings(target: &mut Vec<Warning>, extra: &[Warning]) {
 }
 
 /// Key `selected_map` with native OS path semantics so distinct Unix backslash filenames stay separate.
-pub(crate) fn merge_selected_by_test_file(
+pub fn merge_selected_by_test_file(
     root: &Path,
     selected_map: &mut HashMap<PathBuf, SelectedTest>,
     candidate: &SelectedTest,

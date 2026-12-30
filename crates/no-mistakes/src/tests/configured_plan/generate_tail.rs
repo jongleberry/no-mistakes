@@ -1,4 +1,5 @@
 struct FinalizeInputs<'a> {
+    warning_files: crate::tests::WarningFiles,
     owners: &'a mut dotnet_owners::Owners,
     framework: TestFramework,
     root: &'a Path,
@@ -22,7 +23,7 @@ struct FinalizeInputs<'a> {
 
 fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
     let FinalizeInputs {
-        owners, framework, root, config, changed_files, deleted_files, discovered_tests,
+        owners, warning_files, framework, root, config, changed_files, deleted_files, discovered_tests,
         graph, prepared, cargo_view, native_dependency_candidates, native_semantic_seeds,
         dotnet_facts, global_config_fallback, global_limit, has_global_limit,
         lockfile_seed_result, mut vitest_setup_fallback, selection,
@@ -50,7 +51,7 @@ fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
                     untraceable_package_dependency_warning(&dep.lockfile, &dep.package_name)
                 } else {
                     lockfile_seeds::native_unreached::untraceable_package_importer_warning(
-                        &dep.lockfile, &dep.package_name, &dep.unreached_files,
+                        &dep.lockfile, &dep.package_name, &dep.unreached_files, warning_files,
                     )
                 }
             });
@@ -132,7 +133,7 @@ fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
                 native_traceable_changed_files.extend(prepared.shadowed_python_aliases());
             }
             let native = native_fallback_selection(NativeFallbackSelectionInputs {
-                owners,
+                owners, warning_files,
                 scope: NativeFallbackScope {
                     framework, root, config, all_tests, discovered: discovered_tests,
                     dotnet_facts,
@@ -140,6 +141,7 @@ fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
                     unknown_users: (framework == TestFramework::Python)
                         .then_some(UnknownUsers { graph, sources: prepared.source_store() }),
                     graph: Some(graph),
+                    sources: prepared.source_store(),
                     links: prepared.source_store().plan_links.get().map(std::sync::Arc::as_ref),
                 },
                 changed_files, deleted_files, selected_map: &selected_map,

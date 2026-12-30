@@ -130,18 +130,14 @@ impl PreparedTestProjects {
                         active_resolver,
                     );
                     if let Some(links) = &links {
-                        if let Some(path) = setup.resolved_path.as_mut() {
-                            let mut targets = links.descendant_targets(path);
-                            if let Some(last) = targets.pop() {
+                        if let Some(path) = &setup.resolved_path {
+                            let targets = links.descendant_targets(path);
+                            if !targets.is_empty() {
+                                // Keep the written setup as the key. Two projects can
+                                // reach one target through different directory links.
+                                setup.trigger_paths.insert(path.clone());
                                 setup.trigger_paths.extend(targets.iter().cloned());
-                                setup.trigger_paths.insert(last.clone());
-                                if !targets.is_empty() {
-                                    self.setup_link_aliases
-                                        .entry(last.clone())
-                                        .or_default()
-                                        .extend(targets);
-                                }
-                                *path = last;
+                                self.setup_link_aliases.insert(path.clone(), targets);
                             }
                         }
                         for paths in [

@@ -5,7 +5,7 @@ use crate::config::v2::schema::XcodeContainerConfig;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-pub(super) fn resolve_scheme(
+pub fn resolve_scheme(
     container_path: &Path,
     extra_containers: &[PathBuf],
     container: &XcodeContainerConfig,

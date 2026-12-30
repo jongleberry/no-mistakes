@@ -115,7 +115,8 @@ impl GraphFiles {
             && self.resource_candidates.as_slice() == other.resource_candidates.as_slice()
     }
 
-    pub(crate) fn import_sources(
+    #[doc(hidden)]
+    pub fn import_sources(
         &self,
         facts: Option<&dyn TsFactLookup>,
     ) -> std::borrow::Cow<'_, [PathBuf]> {

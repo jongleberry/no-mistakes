@@ -1,5 +1,10 @@
 # `no-mistakes tests plan`
 
+Use `--full-warning-files` with the same inputs to expand the five-file
+preview in JSON. The equivalent Node option is `fullWarningFiles: true`.
+For a framework-specific explanation, use the runner named in the hint,
+for example `no-mistakes tests plan php --base HEAD --changed-file composer.lock --format explain`.
+
 An `incomplete-checkout` warning counts missing tracked JavaScript and
 TypeScript sources in the plan's ordinary discovery scope. The plan counts
 them as skipped. An empty selection can mean that Git left out a test or an
@@ -939,6 +944,19 @@ outer project strings before either config is parsed.
 For supported inline objects, a nested `test` object owns `setupFiles` and
 `globalSetup`; same-named outer fields are ignored regardless of direct or
 static-spread declaration order.
+
+For a repository plan without root or explicit Vitest projects, workspace
+members use their own `vitest.config.*` or, if absent, `vite.config.*`.
+The plan also loads each member’s `vitest.workspace.*` and `vitest.projects.*`
+files alongside that config.
+Run inferred targets from their `cwd` using the emitted relative arguments.
+A `vitest-filename-fallback` warning means a selected file may need another
+config. List all such configs in `tests.vitest.configs` and map them with
+`tests.vitest.workingDirectories`. For a `test-config-fallback` warning about
+`test.typecheck`, use a literal `enabled` flag and static `include` and
+`exclude` arrays, or run the full package with type checking. With
+`--unresolved-config error`, dynamic typecheck settings can fail the plan
+for an inferred or explicitly listed package even on an unrelated change.
 
 Vitest workspace configs may export a project array directly or through
 `defineWorkspace([...])`. With no `tests.vitest.configs`, root

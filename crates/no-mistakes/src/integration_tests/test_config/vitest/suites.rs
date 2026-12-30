@@ -12,7 +12,8 @@ pub(super) struct Suites {
 #[derive(Clone, Default)]
 pub(super) struct Suite {
     pub unresolved: Option<std::path::PathBuf>,
-    pub enabled: Option<bool>,
+    // A project replaces the scalar flag, but inherits unresolved patterns.
+    pub enabled: Option<Result<bool, std::path::PathBuf>>,
     pub include: Option<Vec<String>>,
     pub exclude: Option<Vec<String>>,
 }
@@ -66,7 +67,7 @@ impl Suites {
             if let Some(next) = next {
                 let base = base.get_or_insert_default();
                 base.unresolved = next.unresolved.or(base.unresolved.take());
-                base.enabled = next.enabled.or(base.enabled);
+                base.enabled = next.enabled.or(base.enabled.take());
                 if let Some(include) = next.include {
                     base.include.get_or_insert_default().extend(include);
                 }
@@ -78,7 +79,12 @@ impl Suites {
         self
     }
 
-    pub fn patterns(self, root: &Path, project: &Path) -> Vec<SuitePatterns> {
+    pub fn patterns(
+        self,
+        root: &Path,
+        project: &Path,
+        defaults: Option<&[String]>,
+    ) -> Vec<SuitePatterns> {
         [
             (self.typecheck, "typecheck", "{test,spec}-d"),
             (self.benchmark, "benchmark", "{bench,benchmark}"),
@@ -86,25 +92,30 @@ impl Suites {
         .into_iter()
         .filter_map(|(suite, name, suffix)| {
             let suite = suite?;
+            let enabled = suite.enabled.transpose();
+            let runs = matches!(enabled, Ok(Some(true)));
+            let unresolved = suite.unresolved.or_else(|| enabled.err());
             // Explicit patterns also name tests run via --typecheck or vitest bench.
             let include = suite
                 .include
                 .or_else(|| {
-                    (suite.enabled == Some(true)).then(|| {
+                    runs.then(|| {
                         vec![format!(
                             "**/*.{suffix}.{{js,jsx,ts,tsx,mjs,mjsx,mts,mtsx,cjs,cjsx,cts,ctsx}}"
                         )]
                     })
                 })
-                .or_else(|| suite.unresolved.as_ref().map(|_| Vec::new()))?;
+                .or_else(|| unresolved.as_ref().map(|_| Vec::new()))?;
             let exclude = suite
                 .exclude
                 .unwrap_or_else(|| vec!["**/node_modules/**".into(), "**/.git/**".into()]);
+            let runs_by_default = name == "typecheck" && runs && unresolved.is_none();
             Some(SuitePatterns {
-                runs_by_default: name == "typecheck"
-                    && suite.enabled == Some(true)
-                    && suite.unresolved.is_none(),
-                unresolved: suite.unresolved.map(|path| {
+                runtime_include: defaults.filter(|_| runs_by_default).map(|patterns| {
+                    prefix_globs(root, project, &super::merge::runtime_defaults(patterns))
+                }),
+                runs_by_default,
+                unresolved: unresolved.map(|path| {
                     (
                         crate::codebase::ts_source::relative_slash_path(root, &path),
                         name,

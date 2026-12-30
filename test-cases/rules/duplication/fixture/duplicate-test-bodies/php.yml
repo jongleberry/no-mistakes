@@ -1,0 +1,8 @@
+version: 2
+rules:
+  - rule: duplication
+    scope: repository
+    include: ["php/**/*.php"]
+  - rule: test-no-duplicate-bodies
+    scope: repository
+    include: ["php/**/*.php"]

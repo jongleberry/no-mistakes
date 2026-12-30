@@ -8,10 +8,11 @@ use no_mistakes::codebase::ts_source::SourceStore;
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 
-pub(crate) const WARNING_TYPE: &str = "unreadable-markdown";
+#[doc(hidden)]
+pub const WARNING_TYPE: &str = "unreadable-markdown";
 
 /// A page that something depends on and whose own links are unknown.
-pub(crate) type UnreadPage = (PathBuf, String);
+pub type UnreadPage = (PathBuf, String);
 
 /// Pages that nothing depends on cannot lead to a test, so they stay out.
 pub(crate) fn unread_pages_with_dependents(
@@ -31,7 +32,7 @@ pub(crate) fn unread_pages_with_dependents(
 /// Any changed file may be a link target of an unread page, so every test
 /// behind the page belongs in the plan. The reason names the page and not the
 /// changed file: no link between the two is known.
-pub(crate) fn unread_page_tests(
+pub fn unread_page_tests(
     root: &Path,
     pages: &[UnreadPage],
     search: impl Fn(&NodeId) -> (ReachableTestPaths, PathParents),
@@ -87,7 +88,8 @@ pub(crate) fn unread_page_tests(
 
 /// Pages that a plan names as the `changed_file` of a reason although nobody
 /// changed them.
-pub(crate) fn unchanged_pages(plan: &TestPlan) -> HashSet<&str> {
+#[doc(hidden)]
+pub fn unchanged_pages(plan: &TestPlan) -> HashSet<&str> {
     plan.warnings
         .iter()
         .filter(|warning| warning.r#type == WARNING_TYPE)

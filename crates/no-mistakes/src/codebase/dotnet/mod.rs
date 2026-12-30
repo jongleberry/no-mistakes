@@ -10,13 +10,16 @@ pub mod csharp_exports;
 mod csharp_exports_helpers;
 mod csharp_exports_scope;
 mod csharp_exports_walk;
-pub(crate) mod csharp_http;
+#[doc(hidden)]
+pub mod csharp_http;
 pub(crate) mod csharp_invocations;
 mod csharp_member_refs;
 mod csharp_namespaces;
+mod demand;
 mod dependency_diff;
 mod dependency_fingerprint;
 mod index;
+pub(crate) use demand::InvocationDemand;
 mod msbuild_paths;
 mod project;
 mod project_index;
@@ -43,7 +46,8 @@ pub(crate) use dependency_diff::{
 pub(crate) use msbuild_paths::resolve_msbuild_path;
 use project::parse_project;
 use project_index::project_index;
-pub(crate) use project_index::{configured_source_files, ProjectOwner};
+#[doc(hidden)]
+pub use project_index::{configured_source_files, ProjectOwner};
 pub(crate) use types::DotnetConfiguredProjects;
 pub use types::SCENARIO_BLOCKER;
 pub use types::{
@@ -60,18 +64,19 @@ pub fn collect_dotnet_facts_with_sources(
     collect_dotnet_facts_with_options(root, all_files, projects, sources, false)
 }
 
-pub(crate) fn collect_dotnet_facts_with_options(
+pub(crate) fn collect_dotnet_facts_with_options<'a>(
     root: &Path,
     all_files: &[PathBuf],
     projects: &[DotnetConfigProject],
     sources: Option<&crate::codebase::ts_source::SourceStore>,
-    include_invocations: bool,
+    include_invocations: impl Into<InvocationDemand<'a>>,
 ) -> DotnetFactMap {
     #[cfg(any(test, feature = "test-instrumentation"))]
     test_support::record_fact_collection(root);
+    let demand = include_invocations.into();
     if projects.is_empty() {
         return DotnetFactMap {
-            invocations_collected: include_invocations,
+            invocations_collected: matches!(demand, InvocationDemand::All),
             ..Default::default()
         };
     }
@@ -91,10 +96,7 @@ pub(crate) fn collect_dotnet_facts_with_options(
         })
         .collect();
 
-    let mut facts = DotnetFactMap {
-        invocations_collected: include_invocations,
-        ..Default::default()
-    };
+    let mut facts = DotnetFactMap::default();
     for (path, project, warnings) in project_facts {
         facts.warnings.extend(warnings);
         if let Some(project) = project {
@@ -135,20 +137,9 @@ pub(crate) fn collect_dotnet_facts_with_options(
         .cloned()
         .collect();
 
-    let mut parsed: Vec<(PathBuf, Option<DotnetFileFacts>)> = cs_files
-        .par_iter()
-        .map(|path| {
-            (
-                path.clone(),
-                parse_csharp_file_with_sources(
-                    path,
-                    project_by_file.get(path).cloned(),
-                    sources,
-                    include_invocations,
-                ),
-            )
-        })
-        .collect();
+    let mut parsed = demand.parse_files(&cs_files, &mut facts, |path, calls| {
+        parse_csharp_file_with_sources(path, project_by_file.get(path).cloned(), sources, calls)
+    });
     parsed.sort_by(|a, b| a.0.cmp(&b.0));
 
     for (path, file) in parsed {

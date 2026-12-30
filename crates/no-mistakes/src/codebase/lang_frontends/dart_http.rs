@@ -5,11 +5,16 @@ pub(crate) fn extract_http_call_facts(source: &str) -> Vec<NativeHttpCallFact> {
     parse(source).1
 }
 
-pub(super) fn parse(source: &str) -> (Option<tree_sitter::Tree>, Vec<NativeHttpCallFact>) {
+pub(super) fn dart_parser() -> Parser {
     let mut parser = Parser::new();
     parser
         .set_language(&tree_sitter_dart::LANGUAGE.into())
         .expect("compatible Dart grammar");
+    parser
+}
+
+pub(super) fn parse(source: &str) -> (Option<tree_sitter::Tree>, Vec<NativeHttpCallFact>) {
+    let mut parser = dart_parser();
     let Some(tree) = parser.parse(source, None) else {
         return (None, Vec::new());
     };

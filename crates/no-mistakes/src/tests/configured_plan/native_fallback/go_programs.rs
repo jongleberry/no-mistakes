@@ -19,6 +19,7 @@ pub(super) fn changes_without_outside_test(
         root,
         config,
         all_tests,
+        sources,
         ..
     } = scope
     else {
@@ -34,6 +35,7 @@ pub(super) fn changes_without_outside_test(
                 root,
                 config,
                 &relative_path(root, file),
+                sources,
             )
         };
         if is_source(changed) {
@@ -90,20 +92,15 @@ fn programs(graph: &DepGraph, changed: &Path, tests: &HashSet<&Path>) -> BTreeSe
     programs
 }
 
-pub(super) fn cause(root: &Path, triggers: &BTreeMap<PathBuf, BTreeSet<PathBuf>>) -> String {
+pub(super) fn cause(
+    root: &Path,
+    triggers: &BTreeMap<PathBuf, BTreeSet<PathBuf>>,
+    files: crate::tests::WarningFiles,
+) -> String {
     let programs: BTreeSet<_> = triggers.values().flatten().collect();
     if programs.is_empty() {
         return String::new();
     }
-    let names: Vec<_> = programs
-        .into_iter()
-        .map(|folder| match relative_path(root, folder).as_str() {
-            "" => "`.`".to_owned(),
-            folder => format!("`{folder}`"),
-        })
-        .collect();
-    format!(
-        ", because a test can start the program in {} without importing it",
-        names.join(", ")
-    )
+    let names = files.paths(root, programs.into_iter());
+    format!(", because a test can start the program in {names} without importing it")
 }

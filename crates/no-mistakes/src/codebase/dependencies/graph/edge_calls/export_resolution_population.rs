@@ -57,7 +57,7 @@ fn populate_callable_export_resolutions(
         .then(|| indexes.for_value_imports());
     let indexes = value_indexes.as_ref().unwrap_or(indexes);
     let mut export_edges = FxHashMap::default();
-    for path in edge_inputs.graph_files.indexable() {
+    for path in edge_inputs.graph_files.import_sources(Some(facts)).iter() {
         let Some(file) = indexes.file(facts, path) else {
             continue;
         };

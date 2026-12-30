@@ -1,11 +1,11 @@
 import { query } from "@example/db";
-import { process } from "node:process";
+import { env } from "node:process";
 
 function inside() {
-  return `SELECT * FROM ${process.env.SCHEMA}.stock`;
+  return `SELECT * FROM ${env.SCHEMA}.stock`;
 }
 function outside(schema: string) {
   return `SELECT * FROM ${schema}.stock`;
 }
 query(inside());
-query(outside(process.env.SCHEMA));
+query(outside(env.SCHEMA));

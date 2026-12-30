@@ -1,15 +1,16 @@
 use crate::config::source_locations::ConfigPath;
 
 /// Keep the public diagnostic spelling separate from the authored YAML shape.
+#[doc(hidden)]
 #[derive(Clone)]
-pub(super) struct Field {
-    pub(super) label: String,
-    pub(super) origin: Option<ConfigPath>,
-    pub(super) rule_index: Option<usize>,
+pub struct Field {
+    pub label: String,
+    pub origin: Option<ConfigPath>,
+    pub rule_index: Option<usize>,
 }
 
 impl Field {
-    pub(super) fn new(key: &str, origins: bool) -> Self {
+    pub fn new(key: &str, origins: bool) -> Self {
         Self {
             label: key.to_string(),
             origin: origins.then(|| ConfigPath::default().key(key)),
@@ -17,7 +18,7 @@ impl Field {
         }
     }
 
-    pub(super) fn key(&self, key: &str) -> Self {
+    pub fn key(&self, key: &str) -> Self {
         Self {
             label: format!("{}.{key}", self.label),
             origin: self.origin.as_ref().map(|path| path.clone().key(key)),
@@ -25,11 +26,11 @@ impl Field {
         }
     }
 
-    pub(super) fn index(&self, index: usize) -> Self {
+    pub fn index(&self, index: usize) -> Self {
         self.index_at(index, index)
     }
 
-    pub(super) fn index_at(&self, displayed: usize, authored: usize) -> Self {
+    pub fn index_at(&self, displayed: usize, authored: usize) -> Self {
         Self {
             label: format!("{}[{displayed}]", self.label),
             origin: self
@@ -44,7 +45,7 @@ impl Field {
         }
     }
 
-    pub(super) fn authored_key(mut self, key: &str) -> Self {
+    pub fn authored_key(mut self, key: &str) -> Self {
         self.origin = self.origin.map(|path| path.key(key));
         self
     }

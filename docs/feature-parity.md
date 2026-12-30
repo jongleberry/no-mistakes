@@ -3,7 +3,8 @@
 # Feature Parity
 
 The CLI and Node API follow [component imports](graph-edges.md#component-imports)
-in test plans and count imports from reachable component scripts in dead-export reports.
+(including MDX ESM imports) in test plans, `dependents`, and `impacted-checks`,
+and count imports from reachable component scripts in dead-export reports.
 
 Vitest plans in the CLI and Node API include type tests enabled by the
 project configuration. Type tests that require a command-line flag and
@@ -40,6 +41,10 @@ TS/JS graph queries and test planning follow direct literal
 [`import.meta.glob` loads](graph-edges.md) in Vite and Bun projects through
 the same graph in CLI and Node requests. Bun tests also follow literal
 `Bun.file` reads and local module scripts in HTML pages imported as routes.
+
+CLI and Node `dead-exports` treat configured runtime consumers the same way:
+Next.js route handlers, Vite and Vitest config defaults, and Go test functions
+keep a zero-importer row out of the dead set with a typed reason.
 
 The opt-in [`complexity`](rules/complexity.md) rule computes per-function
 McCabe cyclomatic complexity for TS/JS (`oxc`, reusing the single shared parse),
@@ -1583,7 +1588,7 @@ it), stay non-edges.
 | ---------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | Module graph     | `import`            | Exact and brace imports, qualified calls, captures and structs                                                               |
 | Package identity | workspace packages  | configured `tests.elixir.apps`                                                                                               |
-| Tests            | `tests plan vitest` | `tests plan elixir` over `*_test.exs`; `mix test <path>` from the Mix project root (nested app targets carry that root as `cwd`) |
+| Tests            | `tests plan vitest` | `tests plan elixir` over `*_test.exs` anywhere; `mix test <path>` from the Mix project root (nested app targets carry that root as `cwd`) |
 | HTTP routes      | `server routes`     | Phoenix verb literals, literal `scope` prefixes, and static `resources` macros                                               |
 | HTTP clients     | `fetch` `http` edge | `HTTPoison` / `Req` / `Tesla` static literals; computed URLs are non-edges                                                   |
 | Queues           | BullMQ              | declined: no documented language-specific producer or worker; Kafka static topics                                            |
@@ -1611,7 +1616,7 @@ blocks, and `mix.lock` / `config.exs` native fallback are non-edges. The Elixir 
 language-specific producer or worker is documented; Kafka static topics still
 use the shared scanner. Native fallback is
 `mix.exs` plus `.ex` files under configured apps and `.exs` helpers under
-`test/`. Only `*_test.exs` files count as tests there.
+`test/`. `*_test.exs` files count as tests anywhere, including inside `lib/`: Mix compiles `.ex` files as library code, never `.exs`.
 
 ## Dart, Flutter
 
@@ -1634,7 +1639,7 @@ non-edges.
 | ---------------- | ------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | Module graph     | `import`                        | exact `import 'package:app/user.dart'` / relative `lib/` URIs                                                    |
 | Package identity | workspace packages              | configured `tests.dart.packages` + `pubspec.yaml` `name:`                                                        |
-| Tests            | `tests plan vitest`             | `tests plan dart` over `*_test.dart`; `dart test <path>` from the package root (nested package targets carry that root as `cwd`) |
+| Tests            | `tests plan vitest`             | `tests plan dart` over `*_test.dart` anywhere except proven library files; `dart test <path>` from the package root (nested package targets carry that root as `cwd`) |
 | HTTP routes      | Next.js / Express client `http` | client `Uri.parse` / `http.*` literals to TS backend routes                                                      |
 | Queues           | BullMQ                          | declined: no documented language-specific producer or worker; Kafka static topics                                |
 | Lockfile         | npm-family                      | later (`pubspec.yaml` native fallback only)                                                                      |
@@ -1653,8 +1658,8 @@ Future<void> loadUsers() async {
 and files outside configured packages are non-edges. The Dart queue cell is declined because no
 language-specific producer or worker is documented; Kafka static topics still
 use the shared scanner. Native fallback is
-`pubspec.yaml` plus non-test `.dart` files, including helpers under `test/`.
-Only `*_test.dart` files count as tests there. v1 emits `dart test`, not `flutter test`.
+`pubspec.yaml`, `dart_test.yaml`, and `build.yaml` plus non-test `.dart` files, including helpers under `test/`.
+Dart counts `*_test.dart` anywhere, including `integration_test/` and nested test directories. The nearest containing configured package root or visible `pubspec.yaml` directory owns the file. Within that package’s top-level `lib/` tree, discovery excludes a file only when it can prove there is no top-level `main`. Unreadable files, parse errors, exports and part directives keep the file eligible. v1 emits `dart test`, not `flutter test`.
 
 ## Shared Domain Rules
 

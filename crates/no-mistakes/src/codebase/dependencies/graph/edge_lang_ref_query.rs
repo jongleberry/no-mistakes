@@ -65,11 +65,12 @@ impl ReferenceFacts<'_> {
         declaration: &Path,
         name: &str,
         linked: &BTreeSet<PathBuf>,
+        python: &mut crate::codebase::lang_frontends::PythonMethodResolver,
         symbols: Option<&crate::codebase::lang_frontends::CorrespondenceFacts>,
     ) -> BTreeSet<PathBuf> {
         match self {
             Self::Lang(facts, _, ref_kind) => {
-                lang_name_files(facts, *ref_kind, declaration, name, linked, symbols)
+                lang_name_files(facts, *ref_kind, declaration, name, linked, python, symbols)
             }
             Self::Php(facts) => php_name_files(facts, declaration, name, linked),
             Self::Swift(facts) => swift_name_files(facts, declaration, name, linked),

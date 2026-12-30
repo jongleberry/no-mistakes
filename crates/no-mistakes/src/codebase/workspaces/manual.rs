@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 pub struct ManualWorkspace {
     pub workspace: WorkspaceMap,
-    pub(crate) visible: PathSet,
+    pub visible: PathSet,
 }
 
 /// Load manifests selected by ordered roots, independent of workspace globs.

@@ -40,6 +40,7 @@ pub(crate) struct CiTopologyImpactOptions {
 #[derive(Debug, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct ImpactedChecksOptions {
+    pub(crate) full_warning_files: bool,
     pub(crate) root: Option<String>,
     pub(crate) config: Option<String>,
     pub(crate) tsconfig: Option<String>,

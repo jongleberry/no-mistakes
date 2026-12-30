@@ -1,5 +1,4 @@
 // no-mistakes-disable-file test-correspondence: production module for the tests subcommand under src/tests/
-use super::relative_path;
 use crate::tests::configured_plan_candidates::dependency_selection_edge_admissible;
 use no_mistakes::codebase::dependencies::graph::{DepGraph, NodeId};
 use no_mistakes::codebase::ts_source::SourceStore;
@@ -41,16 +40,16 @@ impl UnknownUsers<'_> {
     }
 }
 
-pub(super) fn cause(root: &Path, triggers: &BTreeMap<PathBuf, BTreeSet<PathBuf>>) -> String {
+pub(super) fn cause(
+    root: &Path,
+    triggers: &BTreeMap<PathBuf, BTreeSet<PathBuf>>,
+    files: crate::tests::WarningFiles,
+) -> String {
     let unknown: BTreeSet<_> = triggers.values().flatten().collect();
     if unknown.is_empty() {
         return String::new();
     }
-    let names = unknown
-        .into_iter()
-        .map(|file| format!("`{}`", relative_path(root, file)))
-        .collect::<Vec<_>>()
-        .join(", ");
+    let names = files.paths(root, unknown.into_iter());
     format!(" because not every test that uses {names} is known")
 }
 

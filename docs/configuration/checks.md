@@ -22,8 +22,8 @@ A check that needs imports followed names its project's source files in
   for close to every change.
 - `taskInputs` reads configuration files. Following imports would make it build
   the dependency graph too.
-- The result would still differ from Nx, because that graph does not read `.vue`
-  imports, `.nxignore` or `nx-ignore-next-line`.
+- The result would still differ from Nx, because that graph does not read
+  `.nxignore` or `nx-ignore-next-line`.
 
 `entrypoints` costs one more line in each check. It follows the imports that
 exist, so it is narrower than Nx: a library file nothing imports does not select

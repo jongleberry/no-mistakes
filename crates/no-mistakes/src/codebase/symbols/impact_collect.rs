@@ -58,7 +58,12 @@ fn build_report_from_prepared(
         };
     // Caller names are resolved separately from graph traversal. Keep the
     // same bounded probes when identifying the local binding of an export.
-    let lookup = graph_files.import_visibility(session.normalized_visible(&visible_files));
+    let ordinary = session.normalized_visible(&visible_files);
+    let lookup: std::sync::Arc<dyn crate::codebase::ts_resolver::VisiblePathLookup> =
+        match graph_files.import_links() {
+            Some(inputs) => inputs.resolver_scope(ordinary),
+            None => ordinary,
+        };
     let resolver = crate::codebase::ts_resolver::ScopedImportResolver::new_in_session_with_prepared(
         tsconfig_catalog, lookup, *session,
     );

@@ -1,8 +1,6 @@
 use std::path::Path;
 
-pub(in crate::integration_tests::test_config::vitest::project_arrays) fn is_vitest_project_config(
-    path: &Path,
-) -> bool {
+pub(crate) fn is_vitest_project_config(path: &Path) -> bool {
     // Default folder discovery only considers conventional executable config
     // filenames. Explicit project-file entries are handled separately.
     if !is_runtime_project_source(path) {

@@ -1,13 +1,13 @@
 use oxc_allocator::Allocator;
 use oxc_ast::ast::Statement;
-use oxc_parser::Parser as OxcParser;
 use oxc_span::{GetSpan, SourceType};
 use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd};
+use std::path::Path;
 
 // Preserve byte offsets and line breaks for OXC and all downstream consumers.
 // Only top-level Markdown paragraphs containing valid ESM import/re-export
 // declarations survive; code blocks, blockquotes, lists, and prose do not.
-pub(super) fn script(source: &str) -> Option<super::script::ScriptProjection> {
+pub(super) fn script(path: &Path, source: &str) -> Option<super::script::ScriptProjection> {
     let mut bytes: Vec<u8> = source
         .bytes()
         .map(|b| if matches!(b, b'\n' | b'\r') { b } else { b' ' })
@@ -22,7 +22,7 @@ pub(super) fn script(source: &str) -> Option<super::script::ScriptProjection> {
             if matches!(event, Event::End(TagEnd::Paragraph)) {
                 let para_range = para_range.clone();
                 top_paragraph = None;
-                copy_esm_declarations(source, para_range, &mut bytes);
+                copy_esm_declarations(path, source, para_range, &mut bytes);
             }
             continue;
         }
@@ -57,13 +57,18 @@ fn starts_with_esm_keyword(slice: &str) -> bool {
         .is_some_and(|b| !b.is_ascii_alphanumeric() && *b != b'_' && *b != b'$')
 }
 
-fn copy_esm_declarations(source: &str, range: std::ops::Range<usize>, bytes: &mut [u8]) {
+fn copy_esm_declarations(
+    path: &Path,
+    source: &str,
+    range: std::ops::Range<usize>,
+    bytes: &mut [u8],
+) {
     let slice = &source[range.start..range.end];
     if !starts_with_esm_keyword(slice) {
         return;
     }
     let allocator = Allocator::default();
-    let parsed = OxcParser::new(&allocator, slice, SourceType::tsx()).parse();
+    let parsed = crate::ast::parse(path, &allocator, slice, SourceType::tsx());
     let first_error_offset = parsed
         .diagnostics
         .iter()

@@ -101,7 +101,7 @@ fn is_script_type(value: Option<&str>) -> bool {
 // Only JS/TS script bodies and Astro frontmatter survive, never markup or CSS.
 pub(crate) fn script(path: &Path, source: &str) -> Option<ScriptProjection> {
     if super::is_mdx(path) {
-        return super::mdx::script(source);
+        return super::mdx::script(path, source);
     }
     let dialect = dialect(path)?;
     let mut bytes: Vec<_> = source

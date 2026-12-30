@@ -3,7 +3,6 @@ struct ProjectDiscoveryState<'a> {
     targets_by_path: BTreeMap<PathBuf, BTreeSet<TestExecutionTarget>>,
     project_scoped_paths: BTreeSet<PathBuf>,
     authoritative_projects: bool,
-    package_dirs: BTreeSet<&'a Path>,
 }
 
 fn discover_with_fallback(
@@ -16,7 +15,6 @@ fn discover_with_fallback(
         mut targets_by_path,
         project_scoped_paths,
         authoritative_projects,
-        package_dirs,
     } = state;
     if authoritative_projects {
         return to_discovered(targets_by_path, false);
@@ -45,9 +43,7 @@ fn discover_with_fallback(
         if exclude_dist && rel.split('/').any(|component| component == "dist") {
             continue;
         }
-        if filters::fallback_runner_match(request.runner, &rel)
-            && (package_dirs.is_empty() || !Path::new(&rel).ancestors().any(|dir| package_dirs.contains(dir)))
-        {
+        if filters::fallback_runner_match(request.runner, &rel) {
             used_fallback = true;
             targets_by_path
                 .entry(path.clone())
@@ -160,18 +156,4 @@ fn match_compiled_project(
         }
     }
     (scoped, false, false)
-}
-
-fn inferred_vitest_dirs<'a>(
-    request: &DiscoveryRequest<'_>,
-    projects: &'a [ConfigProject],
-) -> BTreeSet<&'a Path> {
-    if request.runner != TestRunner::Vitest || request.config.tests.vitest.configs.is_some() {
-        return BTreeSet::new();
-    }
-    projects
-        .iter()
-        .filter_map(|project| Path::new(project.config.as_deref()?).parent())
-        .filter(|dir| !dir.as_os_str().is_empty())
-        .collect()
 }

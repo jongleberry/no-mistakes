@@ -72,6 +72,7 @@ pub(super) fn apply_vitest_plan_warnings(
     plan: &mut TestPlan,
 ) {
     apply_vitest_project_warnings(&prepared.root, prepared.vitest_plan_gaps(), plan);
+    warn_filename_matches(prepared, plan);
     let files = prepared
         .setup_projects(super::TestFramework::Vitest)
         .unwrap_or_default()
@@ -105,5 +106,40 @@ pub(super) fn apply_vitest_plan_warnings(
                 "{reason}. Run the full Vitest project with type checking to cover missed tests."
             ),
         }));
+    }
+}
+
+fn warn_filename_matches(prepared: &super::PreparedTestPlanRequest, plan: &mut TestPlan) {
+    let vitest = &prepared.config.tests.vitest;
+    if vitest.configs.is_some() || vitest.working_directories.is_empty() {
+        return;
+    }
+    let dirs = vitest
+        .working_directories
+        .values()
+        .map(std::path::Path::new)
+        .collect::<std::collections::BTreeSet<_>>();
+    let reason = "Vitest filename discovery retained tests outside the inferred package config";
+    let mut fallback = false;
+    for test in &plan.selected_tests {
+        if test
+            .targets
+            .iter()
+            .any(|target| target.runner == "vitest" && target.config.is_none())
+            && std::path::Path::new(&test.test_file)
+                .ancestors()
+                .any(|dir| dirs.contains(dir))
+        {
+            fallback = true;
+            plan.warnings.push(Warning {
+                r#type: "vitest-filename-fallback".into(),
+                file: test.test_file.clone(),
+                line: None,
+                message: format!("{reason}. The default command may miss this file. List all runner configs in tests.vitest.configs and set their workingDirectories."),
+            });
+        }
+    }
+    if fallback {
+        mark_fallback(plan, reason);
     }
 }

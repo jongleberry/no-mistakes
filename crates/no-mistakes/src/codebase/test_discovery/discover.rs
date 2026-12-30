@@ -95,11 +95,14 @@ fn discover_from_projects_from_files(
     let files = candidates.as_ref();
     let mut targets_by_path: BTreeMap<PathBuf, BTreeSet<TestExecutionTarget>> = BTreeMap::new();
     let mut matcher_fallback_projects_by_path: BTreeMap<PathBuf, Vec<usize>> = BTreeMap::new();
-    // Inferred package configs only own their own directories. Keep filename
-    // discovery for other packages and for tests at the repository root.
-    let package_dirs = inferred_vitest_dirs(&request, &projects);
+    // An inferred default cannot rule out tests run by another config or
+    // package script. Keep the same filename candidates as an unconfigured run.
+    let vitest = &request.config.tests.vitest;
+    let inferred = request.runner == TestRunner::Vitest
+        && vitest.configs.is_none()
+        && !vitest.working_directories.is_empty();
     let authoritative_projects = match request.runner {
-        TestRunner::Vitest => !projects.is_empty() && package_dirs.is_empty(),
+        TestRunner::Vitest => !projects.is_empty() && !inferred,
         TestRunner::Playwright | TestRunner::Dotnet => !projects.is_empty(),
         // Jest never auto-discovers `jest.config.*`. Recovered configs, an
         // explicit empty `tests.jest.configs` list, and filename fallback
@@ -132,7 +135,7 @@ fn discover_from_projects_from_files(
         for (index, (project, filters)) in compiled.iter().enumerate() {
             let (scoped, is_match, confirmed) =
                 match_compiled_project(request.runner, project, filters, &rel);
-            if scoped {
+            if scoped && !inferred {
                 project_scoped_paths.insert(path.clone());
             }
             if is_match {
@@ -179,7 +182,6 @@ fn discover_from_projects_from_files(
             targets_by_path,
             project_scoped_paths,
             authoritative_projects,
-            package_dirs,
         },
         prepared_reserved_projects,
     );

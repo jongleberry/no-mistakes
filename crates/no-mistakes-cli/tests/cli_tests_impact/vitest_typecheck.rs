@@ -141,8 +141,6 @@ fn vitest_workspace_typecheck_matches_explicit_package_and_keeps_unowned_tests()
         "vitest",
         "--changed-file",
         "packages/a/index.ts",
-        "--changed-file",
-        "packages/b/index.ts",
         "--full-suite-threshold=off",
     ];
     let root = typecheck_report("workspace", &args);
@@ -159,8 +157,42 @@ fn vitest_workspace_typecheck_matches_explicit_package_and_keeps_unowned_tests()
     let tests = root["selected_tests"].as_array().unwrap();
     assert_eq!(tests.len(), 2, "{root:#}");
     assert_eq!(tests[0]["test_file"], "packages/a/tests/count.test-d.ts");
-    assert_eq!(tests[0], explicit["selected_tests"][0]);
+    assert_eq!(
+        tests[0]["test_file"],
+        explicit["selected_tests"][0]["test_file"]
+    );
+    let target = &tests[0]["targets"][0];
+    assert_eq!(target["cwd"], "packages/a");
+    assert_eq!(target["config"], "vite.config.ts");
+    assert_eq!(
+        target["runner_args"],
+        serde_json::json!(["--config", "vite.config.ts", "tests/count.test-d.ts"])
+    );
+    let group = root["execution_targets"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|group| group["cwd"] == "packages/a")
+        .unwrap();
+    assert_eq!(
+        group["runner_args"],
+        serde_json::json!(["--config", "vite.config.ts"])
+    );
+    assert_eq!(
+        group["test_files"],
+        serde_json::json!(["tests/count.test-d.ts"])
+    );
     assert_eq!(tests[1]["test_file"], "root.test.ts");
+    assert!(tests[1]["targets"][0].get("cwd").is_none());
+    assert!(explicit["selected_tests"][0]["targets"][0]
+        .get("cwd")
+        .is_none());
+    let mut mapped = args.to_vec();
+    mapped.extend(["--config", "mapped.yml"]);
+    assert_eq!(
+        typecheck_report("workspace", &mapped)["selected_tests"][0],
+        tests[0]
+    );
 }
 
 #[test]
@@ -207,4 +239,44 @@ fn vitest_workspace_typecheck_respects_root_config() {
     assert_eq!(tests.len(), 1, "{plan:#}");
     assert_eq!(tests[0]["test_file"], "pkg/count.test.ts");
     assert_eq!(tests[0]["targets"][0]["config"], "vitest.config.ts");
+}
+
+#[test]
+fn vitest_workspace_typecheck_keeps_filename_matches_with_a_warning() {
+    for (fixture, changed, unmatched, count) in [
+        (
+            "workspace-multiple",
+            "pkg/src/value.ts",
+            "pkg/integration/value.test.ts",
+            2,
+        ),
+        (
+            "workspace",
+            "packages/b/index.ts",
+            "packages/b/__tests__/count.test-d.ts",
+            1,
+        ),
+    ] {
+        let plan = typecheck_report(
+            fixture,
+            &[
+                "plan",
+                "vitest",
+                "--changed-file",
+                changed,
+                "--full-suite-threshold=off",
+            ],
+        );
+        let tests = plan["selected_tests"].as_array().unwrap();
+        assert_eq!(tests.len(), count, "{plan:#}");
+        assert_eq!(tests[0]["test_file"], unmatched);
+        assert!(tests[0]["targets"][0].get("config").is_none(), "{plan:#}");
+        assert_eq!(plan["fallback_triggered"], true);
+        assert!(
+            plan["warnings"].as_array().unwrap().iter().any(|warning| {
+                warning["type"] == "vitest-filename-fallback" && warning["file"] == unmatched
+            }),
+            "{plan:#}"
+        );
+    }
 }

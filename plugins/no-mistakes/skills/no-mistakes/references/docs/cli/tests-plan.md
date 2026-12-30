@@ -941,10 +941,14 @@ static-spread declaration order.
 
 For a repository plan without root or explicit Vitest projects, workspace
 members use their own `vitest.config.*` or, if absent, `vite.config.*`.
-Set `tests.vitest.configs` to limit discovery to specific configs. For a
-`test-config-fallback` warning about `test.typecheck`, use a literal `enabled`
-flag and static `include` and `exclude` arrays, or run the full package with
-type checking.
+Run inferred targets from their `cwd` using the emitted relative arguments.
+A `vitest-filename-fallback` warning means a selected file may need another
+config. List all such configs in `tests.vitest.configs` and map them with
+`tests.vitest.workingDirectories`. For a `test-config-fallback` warning about
+`test.typecheck`, use a literal `enabled` flag and static `include` and
+`exclude` arrays, or run the full package with type checking. With
+`--unresolved-config error`, dynamic typecheck settings can fail the plan
+for an inferred or explicitly listed package even on an unrelated change.
 
 Vitest workspace configs may export a project array directly or through
 `defineWorkspace([...])`. With no `tests.vitest.configs`, root

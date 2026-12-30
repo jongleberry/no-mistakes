@@ -350,4 +350,9 @@ fn linked_sources_bounds_java_work() {
     assert_eq!(work.get("graph.java_import_edges").copied().unwrap_or(0), 0);
     // One qualified-name scan plus one namespace probe per subjectless source.
     assert_eq!(work["graph.subject_lookups"], 2 * facts.files.len() as u64);
+
+    // The full graph must exercise the import counter on the same input.
+    let full = InvocationObserver::new(true);
+    with_observer(Some(full.clone()), || query.reverse_adjacency());
+    assert_eq!(full.snapshot().work["graph.java_import_edges"], 3);
 }

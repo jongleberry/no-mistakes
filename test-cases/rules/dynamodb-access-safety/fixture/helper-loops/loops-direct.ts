@@ -1756,3 +1756,39 @@ export async function findStraightLineNoLoopDirect(id: string) {
   if (hit) return hit;
   return undefined;
 }
+
+export async function findStrictNeNullDropDirect(id: string) {
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    const r = await page(key); // findStrictNeNullDrop Direct
+    const hit = r.Items?.find((i) => i.id === id);
+    if (hit !== null) return hit;
+    key = r.LastEvaluatedKey;
+  } while (key);
+  return undefined;
+}
+
+export async function findStrictEqNullElseDropDirect(id: string) {
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    const r = await page(key); // findStrictEqNullElseDrop Direct
+    const hit = r.Items?.find((i) => i.id === id);
+    if (hit === null) {
+    } else return hit;
+    key = r.LastEvaluatedKey;
+  } while (key);
+  return undefined;
+}
+
+export async function inLastEvaluatedKeyOtherPropDropDirect() {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    const r = await page(key); // inLastEvaluatedKeyOtherPropDrop Direct
+    all.push(...(r.Items ?? []));
+    const w = { next: r.LastEvaluatedKey };
+    if (!("LastEvaluatedKey" in w)) return all;
+    key = w.next;
+  } while (key);
+  return all;
+}

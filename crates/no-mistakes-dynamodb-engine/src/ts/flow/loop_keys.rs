@@ -81,7 +81,15 @@ impl FlowIndex {
                 if expr.operator == BinaryOperator::In
                     && matches!(unwrap_ast(&expr.left), Expression::StringLiteral(s) if s.value.as_str() == Some("LastEvaluatedKey"))
                 {
-                    let calls = self.object_presence_keys_in(keys, &expr.right);
+                    let Expression::Identifier(id) =
+                        unwrap_ast(self.cursor_return_value(&expr.right))
+                    else {
+                        return None;
+                    };
+                    let binding = self.timers.declaration(id)?;
+                    let calls = keys
+                        .get(&KeySlot::Prop(binding, "LastEvaluatedKey".to_owned()))?
+                        .clone();
                     return (!calls.is_empty()).then_some((calls, true));
                 }
                 let present = match expr.operator {

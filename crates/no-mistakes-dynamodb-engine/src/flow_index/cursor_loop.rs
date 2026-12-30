@@ -2,7 +2,8 @@ use super::Fields;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 /// A function-local binding or direct static property slot carrying an intact
-/// `LastEvaluatedKey` on the current live path.
+/// `LastEvaluatedKey` (`Var`, `Prop`), or tracking an item value produced by
+/// `.find()` / `for ... of` (`PendingItem`, `MatchedItem`), on the current live path.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub(crate) enum KeySlot {
     Var(u32),
@@ -39,8 +40,9 @@ pub(crate) struct LoopCursor {
     pub continues: Vec<CursorExit>,
 }
 
-/// Function-local MUST-flow state tracking which local variables or direct
-/// object properties definitely hold an intact `LastEvaluatedKey`.
+/// Function-local MUST-flow state tracking cursor slots (`Var`, `Prop`) that
+/// definitely hold an intact `LastEvaluatedKey`, and item slots (`PendingItem`,
+/// `MatchedItem`) from `.find()` / `for ... of`.
 pub(crate) struct CursorFlow {
     pub keys: FxHashMap<KeySlot, Vec<usize>>,
     pub live: bool,
@@ -104,7 +106,9 @@ impl CursorFlow {
 /// Join two live `(mutations, keys)` states.
 ///
 /// A slot keeps a call origin when both paths agree on it, or when the other
-/// path has already handled that call's cursor (`cursor_handled`).
+/// path has handled that call's cursor: `cursor_handled()` for cursor slots
+/// (`Var`, `Prop`) and the stricter `cursor_absent` for item slots
+/// (`PendingItem`, `MatchedItem`).
 pub(crate) fn join_cursor_state(
     m1: &mut FxHashMap<usize, Fields>,
     k1: &mut FxHashMap<KeySlot, Vec<usize>>,

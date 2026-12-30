@@ -378,6 +378,9 @@ fn dynamodb_helper_loop_matrix() {
         "findCappedBreakReturn",
         "findKeyNotPassed",
         "findStaleKey",
+        "findStrictNeNullDrop",
+        "findStrictEqNullElseDrop",
+        "inLastEvaluatedKeyOtherPropDrop",
         "findStraightLineNoLoop",
     ];
     let extra_drops_options = [
@@ -421,30 +424,25 @@ fn dynamodb_helper_loop_matrix() {
                         let target = finding["target"].as_str().unwrap();
                         if target == "unbounded-retry-loop" {
                             assert!(
-                                matches!(
-                                    site,
-                                    "caughtContinue Direct"
-                                        | "tryCatchBeforeCallAccept Direct"
-                                        | "tryCatchClobberKeyDrop Direct"
-                                        | "tryCatchMutateOptsDrop Options"
-                                ),
+                                [
+                                    "caughtContinue Direct",
+                                    "tryCatchBeforeCallAccept Direct",
+                                    "tryCatchClobberKeyDrop Direct",
+                                    "tryCatchMutateOptsDrop Options",
+                                ]
+                                .contains(&site),
                                 "unexpected retry finding at {site}"
                             );
                             assert_eq!(category, "rules");
                             retry_findings += 1;
                             continue;
                         }
-                        assert!(
-                            outcomes
-                                .insert(site.to_owned(), format!("{category}/{target}"))
-                                .is_none(),
-                            "duplicate finding at {site} ({policy})"
-                        );
+                        let prev = outcomes.insert(site.to_owned(), format!("{category}/{target}"));
+                        assert!(prev.is_none(), "duplicate finding at {site} ({policy})");
                     }
                 }
                 assert_eq!(retry_findings, 4, "{policy}");
-                // 4 try/catch loops emit retry findings (not per-row-read),
-                // 20 call sites sit outside loops, and 2 loops call page() twice.
+                // 4 try/catch loops emit retry findings, 20 calls sit outside loops, and 2 loops call page() twice.
                 let expected_advice = accepted_direct.len()
                     + accepted_options.len()
                     + 1

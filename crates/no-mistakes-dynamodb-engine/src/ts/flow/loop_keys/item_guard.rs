@@ -23,20 +23,23 @@ pub(super) fn walk_item_guard(
             walk_item_guard(flow, &u.argument, !consequent, on_ident);
         }
         Expression::BinaryExpression(b) => {
-            let is_ne = matches!(
-                b.operator,
-                BinaryOperator::Inequality | BinaryOperator::StrictInequality
-            );
-            let is_eq = matches!(
-                b.operator,
-                BinaryOperator::Equality | BinaryOperator::StrictEquality
-            );
-            if !(is_ne || is_eq) {
-                return;
-            }
-            let target = if flow.absence_literal(&b.right) {
+            let (is_ne, strict) = match b.operator {
+                BinaryOperator::Inequality => (true, false),
+                BinaryOperator::StrictInequality => (true, true),
+                BinaryOperator::Equality => (false, false),
+                BinaryOperator::StrictEquality => (false, true),
+                _ => return,
+            };
+            let matches_absence = |side: &Expression<'_>| {
+                if strict {
+                    matches!(unwrap_ast(side), Expression::Identifier(id) if flow.timers.global_undefined(id))
+                } else {
+                    flow.absence_literal(side)
+                }
+            };
+            let target = if matches_absence(&b.right) {
                 &b.left
-            } else if flow.absence_literal(&b.left) {
+            } else if matches_absence(&b.left) {
                 &b.right
             } else {
                 return;

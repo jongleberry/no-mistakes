@@ -99,7 +99,10 @@ pub fn argument_facts_covered(
     facts
         .graph_file_universe()
         .iter()
-        .filter(|path| crate::codebase::dependencies::extract::is_indexable(path))
+        .filter(|path| {
+            crate::codebase::dependencies::extract::is_indexable(path)
+                || crate::codebase::ts_source::is_component(path)
+        })
         .filter(|path| required.applies(path))
         .all(|path| {
             facts.ts.get(path).is_some_and(|file| {

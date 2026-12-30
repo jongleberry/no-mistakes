@@ -68,7 +68,7 @@ fn collect_direct_reexport_edge(
         let Some(target) = inputs.graph_files.visible_path(&target) else {
             return;
         };
-        if !is_indexable(target) {
+        if !is_indexable(target) && !crate::codebase::ts_source::is_component(target) {
             edges.push((
                 from,
                 NodeId::file_in(interner, target),

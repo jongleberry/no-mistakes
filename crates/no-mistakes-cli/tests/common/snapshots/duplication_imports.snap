@@ -1,0 +1,38 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "body": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "body/a.go",
+          "line": 5,
+          "message": "duplicated code also appears at body/b.go:5–14 (45 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "func computeTotal(prices []int, discount int) int {",
+          "target": "body/b.go#b9a8eff4070ede1b:b9a8eff4070ede1b"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "headers": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

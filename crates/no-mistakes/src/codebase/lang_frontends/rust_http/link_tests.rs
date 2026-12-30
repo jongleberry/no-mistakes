@@ -177,3 +177,29 @@ fn rust_globs_respect_explicit_names_block_aliases_and_crate_roots() {
         .iter()
         .all(|d| d.message.contains("glob imports")));
 }
+
+#[test]
+fn route_target_ownership_keeps_binary_imports_and_library_paths() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/server-routes/mount-prefixes/rust-targets");
+    let report = analyze_project(&root, None, &[]).unwrap();
+    assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
+    let mut rows: Vec<_> = report
+        .routes
+        .iter()
+        .map(|route| (route.file.as_str(), route.route.as_str()))
+        .collect();
+    rows.sort_unstable();
+    assert_eq!(
+        rows,
+        [
+            ("app/benches/speed.rs", "/speed/speed"),
+            ("app/examples/demo.rs", "/demo/demo"),
+            ("app/src/bin/admin.rs", "/admin/admin"),
+            ("app/src/handlers.rs", "/api/index"),
+            ("app/src/handlers.rs", "/api/list"),
+            ("app/src/lib.rs", "/lib/shared"),
+            ("peer/src/main.rs", "/main/main"),
+        ]
+    );
+}

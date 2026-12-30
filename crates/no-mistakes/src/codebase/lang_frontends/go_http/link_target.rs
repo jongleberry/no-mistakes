@@ -24,3 +24,27 @@ fn resolve_target(
         .get(&(dir, pkg.to_owned(), call.callee_name.clone()))
         .cloned()
 }
+
+// An implicit import binds the package clause, even for a versioned path.
+// Keep the path fallback for external packages with no source in this request.
+fn bind_imports(summaries: &mut BTreeMap<PathBuf, GoFileHttpSummary>, facts: &LangFactMap) {
+    let packages: HashMap<_, _> = facts
+        .files_by_module
+        .iter()
+        .filter_map(|(module, files)| {
+            let name = files
+                .iter()
+                .find_map(|file| summaries.get(file)?.package_name.clone())?;
+            Some((module, name))
+        })
+        .collect();
+    for summary in summaries.values_mut() {
+        for module in summary.unaliased.drain(..) {
+            let name = packages
+                .get(&module)
+                .cloned()
+                .unwrap_or_else(|| module.rsplit('/').next().unwrap_or(&module).to_owned());
+            summary.imports.entry(name).or_insert(module);
+        }
+    }
+}

@@ -23,6 +23,7 @@ pub(super) struct GoExportedHelper {
 pub(crate) struct GoFileHttpSummary {
     pub(super) package_name: Option<String>,
     pub(super) imports: HashMap<String, String>,
+    unaliased: Vec<String>,
     pub(super) helpers: Vec<GoExportedHelper>,
     pub(super) calls: Vec<GoHelperCall>,
     pub(super) gaps: Vec<usize>,
@@ -43,12 +44,12 @@ pub(super) fn populate_file_meta(tree: &Tree, source: &str, summary: &mut GoFile
                 summary.package_name = source.get(pkg.byte_range()).map(str::to_owned);
             }
         } else if child.kind() == "import_declaration" {
-            collect_imports(child, source, &mut summary.imports);
+            collect_imports(child, source, summary);
         }
     }
 }
 
-fn collect_imports(node: Node<'_>, source: &str, out: &mut HashMap<String, String>) {
+fn collect_imports(node: Node<'_>, source: &str, out: &mut GoFileHttpSummary) {
     let mut cursor = node.walk();
     for child in node.named_children(&mut cursor) {
         if child.kind() == "import_spec_list" {
@@ -66,13 +67,14 @@ fn collect_imports(node: Node<'_>, source: &str, out: &mut HashMap<String, Strin
             }
             let alias = child
                 .child_by_field_name("name")
-                .and_then(|n| source.get(n.byte_range()))
-                .filter(|a| *a != "_" && *a != ".");
-            let local = alias
-                .or_else(|| raw.rsplit('/').next())
-                .unwrap_or(raw)
-                .to_owned();
-            out.insert(local, raw.to_owned());
+                .and_then(|n| source.get(n.byte_range()));
+            match alias {
+                Some("_" | ".") => {}
+                Some(local) => {
+                    out.imports.insert(local.to_owned(), raw.to_owned());
+                }
+                None => out.unaliased.push(raw.to_owned()),
+            }
         }
     }
 }

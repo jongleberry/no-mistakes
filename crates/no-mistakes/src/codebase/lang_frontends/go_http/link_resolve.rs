@@ -74,7 +74,7 @@ fn collect_prefixes(
 
 pub(crate) fn link_cross_file(
     facts: &mut LangFactMap,
-    summaries: BTreeMap<PathBuf, GoFileHttpSummary>,
+    mut summaries: BTreeMap<PathBuf, GoFileHttpSummary>,
 ) {
     if !summaries
         .values()
@@ -82,6 +82,7 @@ pub(crate) fn link_cross_file(
     {
         return;
     }
+    bind_imports(&mut summaries, facts);
     let mut by_dir_pkg = HashMap::new();
     for (path, sum) in &summaries {
         let (Some(dir), Some(pkg)) = (path.parent(), sum.package_name.as_deref()) else {

@@ -187,3 +187,15 @@ fn go_mixed_and_local_cross_file_helpers_keep_all_expected_mounts() {
 
 #[path = "link_tests/parameters.rs"]
 mod parameters;
+
+#[test]
+fn route_target_ownership_uses_go_package_clause_for_versioned_paths() {
+    let report = analyze_project(&mount_fixture("go-version"), None, &[]).unwrap();
+    assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
+    let rows: Vec<_> = report
+        .routes
+        .iter()
+        .map(|route| (route.file.as_str(), route.route.as_str()))
+        .collect();
+    assert_eq!(rows, [("api/v2/routes.go", "/v1/items")]);
+}

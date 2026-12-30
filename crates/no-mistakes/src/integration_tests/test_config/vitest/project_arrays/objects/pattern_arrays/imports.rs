@@ -140,7 +140,16 @@ fn reexported_pattern<'a>(
     ctx: &mut Ctx<'a, '_>,
 ) -> Result<Option<Patterns>> {
     let changed = sources::changed_import(program, list, ctx);
-    let read = resolve_imported_pattern(list, target.member, ctx, target.name, target.in_spread)?;
+    let mut read =
+        resolve_imported_pattern(list, target.member, ctx, target.name, target.in_spread)?;
+    if changed && target.name == "include" {
+        super::super::super::config_module::extend_literals(
+            &program.body,
+            &sources::import_names(&ctx.imports, list),
+            &mut read.get_or_insert_default().values,
+            ctx.source,
+        );
+    }
     Ok(if changed {
         changed_patterns(read, target.name)
     } else {

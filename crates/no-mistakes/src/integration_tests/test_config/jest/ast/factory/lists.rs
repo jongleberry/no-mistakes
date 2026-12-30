@@ -2,7 +2,7 @@
 //! literal additions so an unread local does not match every changed file.
 use super::super::super::ast_extract::literal_setup;
 use super::super::{JestRawOptions, VitestSetupField};
-use super::{exported_expression, returned_object, shared, unwrap_ts_wrappers};
+use super::{changes::Changes, exported_expression, returned_object, shared, unwrap_ts_wrappers};
 use crate::codebase::ts_source::line_number;
 use crate::integration_tests::{runner_config::record_jest_gap, types::JestGap};
 use oxc_ast::ast::{ArrowFunctionBody, Expression, FunctionBody, Program, Statement};
@@ -38,17 +38,31 @@ pub(in super::super) fn apply<'a>(
         _ => return,
     };
     let locals = shared::function_body_bindings(body);
+    let changes = Changes::new(body, bindings);
     for key in [
         "testMatch",
         "testRegex",
         "setupFiles",
         "setupFilesAfterEnv",
         "globalSetup",
+        "roots",
+        "projects",
     ] {
         let Some(value) = shared::property_expression_deep(object, key, bindings) else {
             continue;
         };
-        let Some(values) = literals(body, &locals, value, source) else {
+        let line = line_number(source, value.span().start) as u32;
+        let changed = changes.affects(value);
+        if changed {
+            record_jest_gap(path, JestGap::Setting(key.to_owned()));
+            mark_changed(key, options, path, line, source, value);
+        }
+        if matches!(key, "roots" | "projects")
+            || (changed && matches!(key, "testMatch" | "testRegex"))
+        {
+            continue;
+        }
+        let Some(values) = literals(body, &locals, value, source, &changes) else {
             continue;
         };
         record_jest_gap(path, JestGap::Setting(key.to_owned()));
@@ -75,7 +89,6 @@ pub(in super::super) fn apply<'a>(
                     &mut options.setup_files
                 };
                 setups.retain(|dep| dep.field != field);
-                let line = line_number(source, value.span().start) as u32;
                 setups.extend(
                     values
                         .into_iter()
@@ -86,11 +99,52 @@ pub(in super::super) fn apply<'a>(
     }
 }
 
+fn mark_changed(
+    key: &str,
+    options: &mut JestRawOptions,
+    path: &Path,
+    line: u32,
+    source: &str,
+    value: &Expression<'_>,
+) {
+    // Clearing the configured matcher restores Jest defaults. A dynamic
+    // matcher instead admits every file, including unrelated non-tests.
+    match key {
+        "testMatch" => {
+            options.test_match = None;
+            options.test_match_has_dynamic = false;
+            options.test_match_lines.clear();
+            options.set_unread("testMatch", Some((path, line)));
+        }
+        "testRegex" => {
+            options.test_regex = None;
+            options.test_regex_has_dynamic = false;
+            options.set_unread("testRegex", Some((path, line)));
+        }
+        "roots" => {
+            options.roots = None;
+            options.roots_unread = true;
+        }
+        "projects" => {
+            options
+                .projects
+                .get_or_insert_default()
+                .push(super::super::JestProjectEntry::Dynamic { line });
+            options.partly_read = true;
+        }
+        _ => {
+            let unread = super::super::setup::unread(Some(key), source, value, path, line);
+            super::super::setup::add(options, unread);
+        }
+    }
+}
+
 fn literals(
     body: &FunctionBody<'_>,
     locals: &BTreeMap<String, &Expression<'_>>,
     value: &Expression<'_>,
     source: &str,
+    changes: &Changes,
 ) -> Option<Vec<String>> {
     let (value, index) = match unwrap_ts_wrappers(value) {
         Expression::ComputedMemberExpression(member) => {
@@ -104,6 +158,9 @@ fn literals(
     let Expression::Identifier(id) = value else {
         return None;
     };
+    if changes.used_in_initializer(id.name.as_str()) {
+        return None;
+    }
     let Expression::ArrayExpression(array) = locals.get(id.name.as_str())? else {
         return None;
     };

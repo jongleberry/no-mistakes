@@ -69,6 +69,7 @@ fn imported_setup_changes_only_select_the_owning_project() {
 #[test]
 fn partial_settings_keep_readable_tests_and_cover_unread_entries() {
     for (runner, case, change, setting) in [
+        ("vitest", "include-barrel", "source.js", "include"),
         ("vitest", "include-import", "source.js", "include"),
         ("vitest", "include-callback", "source.js", "include"),
         ("vitest", "workspace-import", "source.js", "projects"),
@@ -177,4 +178,32 @@ fn jest_callback_lists_keep_their_literals_and_skip_unrelated_files() {
             assert_eq!(selected(file), serde_json::json!([]), "{setting} {file}");
         }
     }
+}
+
+#[test]
+fn jest_callback_writes_keep_default_matches_and_warn() {
+    for (form, key, change) in [
+        ("module", "testMatch", "source.js"),
+        ("initializer", "testMatch", "source.js"),
+        ("alias", "testMatch", "source.js"),
+        ("roots", "roots", "source.js"),
+        ("setup", "setupFilesAfterEnv", "added.js"),
+    ] {
+        let tests = run_plan("jest", "setupFiles-callback", change, key, Some(form));
+        assert_eq!(tests[0]["test_file"], "added/case.test.js", "{form}");
+        assert_eq!(tests[1]["test_file"], "known/case.test.js", "{form}");
+    }
+}
+
+#[test]
+fn jest_project_writes_keep_the_known_project_and_cover_the_added_one() {
+    let tests = run_plan(
+        "jest",
+        "projects",
+        "source.js",
+        "projects",
+        Some("projects"),
+    );
+    assert_eq!(tests[0]["test_file"], "added/case.test.js");
+    assert_eq!(tests[1]["test_file"], "known/case.custom.js");
 }

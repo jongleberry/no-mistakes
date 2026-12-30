@@ -82,7 +82,7 @@ pub(in super::super) fn takes_changed_name(list: &Expression<'_>, ctx: &Ctx<'_, 
 }
 
 /// The names by which a module can change what it takes from another one and passes on.
-fn import_names(
+pub(super) fn import_names(
     imports: &BTreeMap<String, ImportBinding>,
     passed: &ImportBinding,
 ) -> BTreeSet<String> {

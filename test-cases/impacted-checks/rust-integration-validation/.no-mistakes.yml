@@ -45,7 +45,10 @@ checks:
         - "crates/no-mistakes-rules-graph-policy/**"
         - "crates/no-mistakes-rules-web/**"
         - "crates/no-mistakes-test-plan/**"
+        - crates/no-mistakes-cli/build.rs
         - crates/no-mistakes-cli/Cargo.toml
+        - crates/no-mistakes/build.rs
+        - "crates/no-mistakes/tests/**/*.rs"
         - crates/no-mistakes/Cargo.toml
       exclude:
         - crates/no-mistakes-cli/tests/actions_rules_contract.rs

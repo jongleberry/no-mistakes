@@ -63,10 +63,9 @@ pub(in crate::codebase::test_discovery) fn narrow_filters(
             .map(|(_, cwd)| cwd);
         let patterns = members.iter().map(|&(index, _)| {
             let file = &files[index];
-            cwd.map_or_else(
-                || std::borrow::Cow::Borrowed(file.as_bytes()),
-                |cwd| std::borrow::Cow::Owned(directory::relative(cwd, file).into_bytes()),
-            )
+            cwd.map_or(std::borrow::Cow::Borrowed(file.as_bytes()), |cwd| {
+                std::borrow::Cow::Owned(directory::relative(cwd, file).into_bytes())
+            })
         });
         let filters = aho_corasick::AhoCorasick::builder()
             .ascii_case_insensitive(true)

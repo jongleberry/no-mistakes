@@ -1,0 +1,4 @@
+{
+  "name": "web",
+  "targets": {"test": {"inputs": ["{projectRoot}/shared/fixtures/nx.*"]}}
+}

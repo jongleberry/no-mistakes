@@ -68,3 +68,10 @@ Python imports count even for lowercase functions. For example, importing
 `pack` from `helpers.picking` keeps it live. When the resolver reports a gap
 such as a conditional module binding, the report is partial and unconfirmed
 names are uncertain. They do not count toward `anyDead`.
+
+A proven Python method call in another file counts toward `referenced` and
+`importerCount`. If the only possible use of a method is a same-named call
+through an unproven receiver, the method is `uncertain`. The partial report
+lists the call's file and line with `unproven-python-receiver`. For example,
+`Base().price()` keeps `Base.price` live, while `item.price()` alone cannot
+establish which implementation runs.

@@ -7,6 +7,8 @@ mod files;
 mod glob_names;
 mod included;
 mod indexing;
+mod missing;
+pub(super) use files::ModuleFiles;
 
 pub(super) type ParsedFile<'a> = (&'a PathBuf, &'a Path, Option<Parsed>);
 /// Scope, included file, and whether only a test build includes it.
@@ -47,6 +49,7 @@ pub(super) struct Modules<'a> {
     includes_by_module: FxHashMap<Module<'a>, Vec<&'a Path>>,
     includes_by_file: FxHashMap<&'a Path, Vec<IncludeEntry<'a>>>,
     pub(super) inventory: FxHashMap<&'a Path, (&'a Path, &'a Parsed)>,
+    link_aliases: FxHashMap<&'a Path, Vec<&'a Path>>,
 }
 
 impl<'a> Module<'a> {
@@ -65,6 +68,7 @@ impl<'a> Modules<'a> {
         roots: &'a PathSet,
         build_files: &PathSet,
         plan_mode: bool,
+        links: Option<&super::super::LinkedInputs>,
     ) -> Self {
         let mut index = Self {
             files,
@@ -82,13 +86,14 @@ impl<'a> Modules<'a> {
             includes_by_module: fx_map(),
             includes_by_file: fx_map(),
             inventory: fx_map(),
+            link_aliases: fx_map(),
         };
         index
             .inventory
             .extend(parsed.iter().filter_map(|(file, owner, source)| {
                 Some((file.as_path(), (*owner, source.as_ref()?)))
             }));
-        index.register_modules(parsed, build_files, plan_mode);
+        index.register_modules(parsed, build_files, plan_mode, links);
         if plan_mode {
             index.sources = index.child_sources();
             index.included_imports = index.list_included_imports();
@@ -134,13 +139,6 @@ impl<'a> Modules<'a> {
 
     pub(super) fn includes_for_file(&self, file: &Path) -> &[IncludeEntry<'a>] {
         self.includes_by_file
-            .get(file)
-            .map(Vec::as_slice)
-            .unwrap_or_default()
-    }
-
-    pub(super) fn child_file_links(&self, file: &Path) -> &[ChildEntry<'a>] {
-        self.children_by_file
             .get(file)
             .map(Vec::as_slice)
             .unwrap_or_default()
@@ -195,5 +193,6 @@ impl<'a> Modules<'a> {
     }
 }
 
-pub(super) use files::{declared_file, declared_files, explicit_mod_path, record_missing};
+pub(super) use files::{declared_file, declared_files, explicit_mod_path};
+pub(super) use missing::record_missing;
 include!("test_roots.rs");

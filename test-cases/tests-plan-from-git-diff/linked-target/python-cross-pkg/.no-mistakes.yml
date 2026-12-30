@@ -1,0 +1,7 @@
+version: 2
+tests:
+  python:
+    packages:
+      - pkg_a
+      - pkg_b
+      - shared

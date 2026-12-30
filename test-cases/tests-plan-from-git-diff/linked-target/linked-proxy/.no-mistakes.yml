@@ -1,0 +1,6 @@
+version: 2
+testPlan:
+  vitest:
+    environments:
+      ci:
+        globalConfigFallback: true

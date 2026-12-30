@@ -17,7 +17,6 @@ use crate::fx::PathSet;
 use no_mistakes::codebase::dependencies::graph::SwiftReverseSeeds;
 use std::path::PathBuf;
 use std::sync::Arc;
-
 pub(super) struct ScopedFacts {
     pub(super) graph_files: GraphFiles,
     pub(super) visible_paths: Option<VisiblePathSnapshot>,

@@ -101,6 +101,7 @@ impl PreparedTestPlanInputs {
                     .and_then(super::super::plan::changes::ChangesInput::fixture_reads),
             );
             runner_graph_context.injected_require = true;
+            runner_graph_context.plan_links = sources.plan_links.get().cloned();
             runner_graph_context.json_key_uses = json_assets.uses.clone();
             let playwright_fact_plan =
                 if no_mistakes::playwright::integration_routes::configured(config) {

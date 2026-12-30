@@ -108,6 +108,10 @@ fn duplicate_body_non_git_batch_ignores_outer_gitignore_for_nested_report_root()
     ] {
         let saved = materialize_saved_fixture(&RepoPath::resolve_os_path(&review, "include-scope"));
         let batch = saved.path();
+        // A leftover .git directory without HEAD must not enable parent ignores.
+        if outer_ignore == Some((".gitignore.nested-component", ".gitignore")) {
+            std::fs::rename(batch.join(".git.incomplete"), batch.join(".git")).unwrap();
+        }
         if let Some((fixture, target)) = outer_ignore {
             std::fs::rename(
                 RepoPath::resolve_os_path(batch, fixture),

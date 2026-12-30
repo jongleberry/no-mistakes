@@ -1,6 +1,6 @@
 use super::{children, qualified, resolve_class, spelling, text, walk};
 use crate::codebase::lang_frontends::facts::SubjectSymbols;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::Node;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -59,14 +59,27 @@ pub(super) fn imports(
             || path.rsplit('\\').next().unwrap_or(path),
             |alias| text(alias, source),
         );
-        visit(kind, alias.to_ascii_lowercase(), spelling(prefix, path));
+        let full = spelling(prefix, path);
+        if kind == ImportKind::Const {
+            visit(kind, alias.to_owned(), constant_name(full));
+        } else {
+            visit(kind, alias.to_ascii_lowercase(), full);
+        }
     });
+}
+
+// PHP folds namespace segments but compares the constant identifier verbatim.
+fn constant_name(mut name: String) -> String {
+    if let Some(end) = name.rfind('.') {
+        name[..end].make_ascii_lowercase();
+    }
+    name
 }
 
 pub(super) struct PhpImports {
     pub(super) classes: BTreeMap<String, String>,
     pub(super) functions: BTreeMap<String, String>,
-    pub(super) consts: BTreeMap<String, String>,
+    pub(super) consts: BTreeSet<String>,
 }
 
 pub(super) fn record_reference(
@@ -103,21 +116,17 @@ pub(super) fn record_reference(
     }
     if matches!(node.kind(), "qualified_name" | "relative_name") {
         if is_const_reference(node) {
-            symbols.php_const_references.insert(resolve_class(
-                namespace,
-                text(node, source),
-                &imports.classes,
-            ));
+            let full = super::class_spelling(namespace, text(node, source), &imports.classes);
+            symbols.php_const_references.insert(constant_name(full));
         }
         return;
     }
     if node.kind() == "name" && is_const_reference(node) {
         let raw = text(node, source);
-        let lower = raw.to_ascii_lowercase();
-        if !imports.consts.contains_key(&lower) {
+        if !imports.consts.contains(raw) {
             symbols
                 .php_const_fallbacks
-                .insert(qualified(namespace, raw), lower);
+                .insert(constant_name(spelling(namespace, raw)), raw.to_owned());
         }
     }
 }

@@ -33,6 +33,7 @@ fn names_module_url(call: &ResourceCall) -> bool {
 }
 
 struct ResourceResolvers<'a> {
+    links: Option<&'a LinkedInputs>,
     module_urls: &'a ModuleUrlCandidates<'a>,
     session: &'a crate::codebase::analysis_session::AnalysisSession,
 }

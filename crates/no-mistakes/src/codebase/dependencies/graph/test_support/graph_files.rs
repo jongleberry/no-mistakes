@@ -33,6 +33,7 @@ impl GraphFiles {
             all: std::sync::Arc::new(all),
             indexable: std::sync::Arc::new(indexable),
             visible: flags,
+            linked_inputs: None,
             canonical_visible: CanonicalVisible::empty(),
             scoped_visible: std::sync::OnceLock::new(),
             resource_candidates: std::sync::Arc::new(resource_candidates),

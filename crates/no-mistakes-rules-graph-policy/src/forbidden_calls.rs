@@ -12,7 +12,6 @@ pub const RULE_ID: &str = no_mistakes_core::codebase::rules::call_policy::FORBID
 pub use no_mistakes_core::codebase::rules::call_policy::{
     playwright_roots_configured, vitest_roots_configured,
 };
-pub use no_mistakes_core::codebase::rules::forbidden_calls::argument_facts_required;
 pub use selection::{check_with_graph, graph_plan};
 
 pub fn validate_rule(rule: &no_mistakes_core::config::v2::schema::RuleDef) -> anyhow::Result<()> {
@@ -22,8 +21,6 @@ pub fn validate_rule(rule: &no_mistakes_core::config::v2::schema::RuleDef) -> an
 #[cfg(test)]
 mod tests;
 
-#[cfg(test)]
-mod argument_rule_tests;
 #[cfg(test)]
 mod automock_initializers_tests;
 #[cfg(test)]

@@ -48,7 +48,8 @@ impl FlowIndex {
         }
         let state = self.snapshot_cursor();
         let (enter, skip) = self.eval_cursor_test(test, state);
-        if let Some(skip) = skip {
+        if let Some(mut skip) = skip {
+            skip.is_entry_skip = true;
             if let Some(scope) = self.active() {
                 scope.cursor.exits.push(skip);
             }

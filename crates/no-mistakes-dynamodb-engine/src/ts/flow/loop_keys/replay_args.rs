@@ -1,6 +1,7 @@
 use super::super::super::literals::{prop_key_name, unwrap_ast};
 use super::replay::BackEdgeReplay;
 use super::replay_state::{replay_exact_key, replay_presence, split_logical_op, KeyBinding};
+use crate::flow_index::cursor_loop::KeySlot;
 use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind};
 use oxc_ast_visit::Visit;
 
@@ -9,12 +10,21 @@ type Entries = Vec<(Option<String>, Vec<usize>)>;
 impl BackEdgeReplay<'_> {
     pub(super) fn eval_arg_keys(&mut self, expr: &Expression<'_>) -> Vec<usize> {
         let val = unwrap_ast(expr);
+        if let Some(slot) = self.flow.static_prop_slot(val) {
+            return self
+                .state
+                .keys
+                .get(&slot)
+                .map(|kb| kb.call)
+                .into_iter()
+                .collect();
+        }
         match val {
             Expression::Identifier(id) => self
                 .flow
                 .timers
                 .declaration(id)
-                .and_then(|b| self.state.keys.get(&b))
+                .and_then(|b| self.state.keys.get(&KeySlot::Var(b)))
                 .map(|kb| kb.call)
                 .into_iter()
                 .collect(),
@@ -71,6 +81,21 @@ impl BackEdgeReplay<'_> {
         }
     }
 
+    pub(super) fn seed_object_props(&mut self, binding: u32, obj: &ObjectExpression<'_>) {
+        if !self.flow.cursor_flow.can_track_prop(binding) {
+            return;
+        }
+        let mut entries = Entries::new();
+        self.eval_object_entries(obj, &mut entries);
+        for (name, calls) in entries {
+            if let (Some(prop), [call]) = (name, calls.as_slice()) {
+                self.state
+                    .keys
+                    .insert(KeySlot::Prop(binding, prop), KeyBinding::exact(*call));
+            }
+        }
+    }
+
     fn eval_object_entries(&mut self, obj: &ObjectExpression<'_>, entries: &mut Entries) {
         for entry in &obj.properties {
             let (key, value) = match entry {
@@ -84,7 +109,7 @@ impl BackEdgeReplay<'_> {
                             .flow
                             .timers
                             .declaration(id)
-                            .and_then(|b| self.state.keys.get(&b))
+                            .and_then(|b| self.state.keys.get(&KeySlot::Var(b)))
                         {
                             if let Some(props) = kb.props.clone() {
                                 let call = kb.call;
@@ -134,7 +159,7 @@ impl BackEdgeReplay<'_> {
                 .flow
                 .timers
                 .declaration(id)
-                .and_then(|b| self.state.keys.get(&b).cloned());
+                .and_then(|b| self.state.keys.get(&KeySlot::Var(b)).cloned());
         }
         if let Expression::ObjectExpression(obj) = unwrap_ast(expr) {
             let mut entries = Entries::new();

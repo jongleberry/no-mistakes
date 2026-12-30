@@ -2,10 +2,14 @@
 use crate::server_routes::analyze_project;
 use std::path::PathBuf;
 
-fn assert_go_mount_fixture(name: &str) {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+fn mount_fixture(name: &str) -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/server-routes/mount-prefixes")
-        .join(name);
+        .join(name)
+}
+
+fn assert_go_mount_fixture(name: &str) {
+    let root = mount_fixture(name);
     let report = analyze_project(&root, None, &[]).unwrap();
     let mut rows: Vec<_> = report
         .routes

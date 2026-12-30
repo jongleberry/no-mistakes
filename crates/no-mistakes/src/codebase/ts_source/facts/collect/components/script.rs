@@ -175,7 +175,7 @@ pub(crate) fn project(path: &Path, source: &str, calls: bool) -> Option<ScriptPr
                 state.browser_only = true;
             }
             EventKind::Token(TokenKind::AttributeText) if state.in_script => {
-                state.set_attr_value(text)
+                state.set_attr_value(text);
             }
             EventKind::Token(TokenKind::RawText) if state.front => {
                 let end = range.end;

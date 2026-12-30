@@ -183,7 +183,7 @@ impl<'a> Visit<'a> for FlowIndex {
     }
 
     fn visit_while_statement(&mut self, stmt: &WhileStatement<'a>) {
-        let outer = self.enter_loop(stmt.span.start as usize);
+        let outer = self.enter_tested_loop(stmt.span.start as usize, Some(&stmt.test));
         self.walk_cursor_while(stmt);
         self.finish_loop(&stmt.body, Some(&stmt.test), None);
         self.complete_child(false, None);
@@ -191,7 +191,7 @@ impl<'a> Visit<'a> for FlowIndex {
     }
 
     fn visit_do_while_statement(&mut self, stmt: &DoWhileStatement<'a>) {
-        let outer = self.enter_loop(stmt.span.start as usize);
+        let outer = self.enter_tested_loop(stmt.span.start as usize, Some(&stmt.test));
         walk::walk_do_while_statement(self, stmt);
         self.finish_loop(&stmt.body, Some(&stmt.test), None);
         self.complete_child(false, None);

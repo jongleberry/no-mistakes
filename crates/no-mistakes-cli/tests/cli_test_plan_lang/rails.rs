@@ -319,3 +319,22 @@ fn rails_mixin_names_follow_early_and_late_providers() {
         ]
     );
 }
+
+#[test]
+fn rails_rendering_keeps_implicit_consumers_within_the_app() {
+    let root = fixture("rails-rendering");
+    for changed in [
+        "app/helpers/orders_helper.rb",
+        "app/views/orders/index.html.erb",
+    ] {
+        let result = plan("rails", &root, changed);
+        assert_eq!(
+            selected_files(&result),
+            [
+                "test/controllers/orders_controller_test.rb",
+                "test/helpers/orders_helper_test.rb"
+            ],
+            "{changed}: {result}"
+        );
+    }
+}

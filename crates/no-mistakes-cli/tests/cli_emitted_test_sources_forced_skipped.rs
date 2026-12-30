@@ -18,9 +18,19 @@ fn materialize(name: &str) -> tempfile::TempDir {
 fn commit_change(root: &Path, diff: &str) {
     crate::git_tracked_rule::git(root, &["init", "-q", "--initial-branch=main"]);
     crate::git_tracked_rule::git(root, &["add", "."]);
-    crate::git_tracked_rule::git(root, &["commit", "-qm", "base"]);
+    let identity = [
+        "-c",
+        "user.name=t",
+        "-c",
+        "user.email=t@example.invalid",
+        "-c",
+        "commit.gpgsign=false",
+    ];
+    let base = ["commit", "-qm", "base"];
+    crate::git_tracked_rule::git(root, &[&identity[..], &base[..]].concat());
     crate::git_tracked_rule::git(root, &["apply", diff]);
-    crate::git_tracked_rule::git(root, &["commit", "-qam", "change"]);
+    let change = ["commit", "-qam", "change"];
+    crate::git_tracked_rule::git(root, &[&identity[..], &change[..]].concat());
 }
 
 fn json_output(output: std::process::Output) -> serde_json::Value {

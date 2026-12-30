@@ -148,6 +148,7 @@ tempfile = "3"
 oxc_semantic = "0.164.0"
 # npm version ranges.
 nodejs-semver = "8.0.1"
+unicode-ident = "1.0.27"
 
 [target.'cfg(unix)'.dev-dependencies]
 libc = "0.2"
@@ -157,4 +158,3 @@ signal-hook = "0.4"
 [dev-dependencies]
 criterion = { package = "codspeed-criterion-compat", version = "=5.0.1", default-features = false, features = ["cargo_bench_support", "rayon"] }
 insta = "1.49.0"
-unicode-ident = "1.0.27"

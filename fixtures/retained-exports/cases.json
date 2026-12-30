@@ -81,5 +81,8 @@
   ["go-cross-embed-three-pkg", "scores/scores.go", "Len", "go-interface", 0, true],
   ["go-cross-embed-three-pkg", "scores/scores.go", "Less", "go-interface", 0, true],
   ["go-cross-embed-three-pkg", "scores/scores.go", "Swap", "go-interface", 0, true],
-  ["go-cross-embed-three-pkg", "wrap/wrap.go", "Unused", null, 0, false]
+  ["go-cross-embed-three-pkg", "wrap/wrap.go", "Unused", null, 0, false],
+  ["go-cross-embed-chain", "base/base.go", "Title", "go-interface", 0, true],
+  ["go-cross-embed-chain", "base/base.go", "Label", "go-interface", 0, true],
+  ["go-cross-embed-chain", "base/base.go", "Orphan", null, 0, false]
 ]

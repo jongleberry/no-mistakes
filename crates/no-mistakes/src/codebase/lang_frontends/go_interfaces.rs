@@ -92,6 +92,10 @@ fn record_type_spec(facts: &mut Types, spec: Node<'_>, source: &str) -> Option<(
             facts.generic_owners.insert(name.into());
         }
         if ty.kind() == "interface_type" {
+            facts.unsupported_interfaces.push(format!(
+                "could not analyze requirements of Go interface {name} at line {}",
+                spec.start_position().row + 1
+            ));
             facts
                 .opaque_requirements
                 .extend(interface_method_names(ty, source));

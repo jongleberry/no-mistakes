@@ -397,6 +397,10 @@ fn jsdoc_matrix_valid_and_gaps() {
         json: false,
     })
     .unwrap();
+    assert!(gaps
+        .results
+        .iter()
+        .any(|row| row.name == "TemplateGap" && row.referenced));
     assert!(gaps.diagnostics.is_partial());
     let value = serde_json::to_value(&gaps.diagnostics).unwrap();
     let mut rows: Vec<_> = value["incompleteFiles"]
@@ -431,7 +435,7 @@ fn jsdoc_matrix_valid_and_gaps() {
         (
             "namespace_template_gap.js".to_string(),
             "jsdoc-import".to_string(),
-            "Unsupported JSDoc type import on line 2: function(string=): `id-${t.TemplateGap}`".to_string(),
+            "Unsupported JSDoc type import on line 2: t.TemplateGap | %broken".to_string(),
         ),
         (
             "side_effect_import.js".to_string(),

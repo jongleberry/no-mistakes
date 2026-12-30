@@ -217,3 +217,46 @@ fn jsdoc_type_reads_match_typescript_across_templates_and_star_cycles() {
         }
     }
 }
+
+#[test]
+fn jsdoc_type_reads_preserve_closure_callbacks_without_gaps() {
+    let project = "codebase-analysis/jsdoc-imports/closure";
+    for (file, reader, names) in [
+        ("e", "re", &["Usede"][..]),
+        ("f", "rf", &["Usedf"]),
+        ("g", "rg", &["Usedg"]),
+        (
+            "tones",
+            "callbacks",
+            &[
+                "Ink", "Wash", "Brush", "Paper", "Edge", "Shade", "Blend", "Mist", "Pool",
+            ],
+        ),
+        ("unrelated", "", &[]),
+    ] {
+        let source = format!("src/{file}.ts");
+        let (code, dead, stderr) = run(project, &["dead-exports", &source]);
+        let has_dead = matches!(file, "tones" | "unrelated");
+        assert_eq!(code, Some(i32::from(has_dead)), "{stderr} {dead}");
+        assert_eq!(dead["partial"], false, "{dead}");
+        assert_eq!(dead["incompleteFiles"], json!([]), "{dead}");
+        let rows = dead["results"].as_array().unwrap();
+        assert_eq!(rows.len(), names.len() + usize::from(has_dead));
+        for row in rows {
+            let name = row["name"].as_str().unwrap();
+            let used = names.contains(&name);
+            assert_eq!(row["referenced"], used, "{row}");
+            assert_eq!(row["importerCount"], usize::from(used), "{row}");
+            let symbol = format!("{source}#{name}");
+            let (code, deps, stderr) = run(project, &["dependents", &symbol, "--symbols"]);
+            assert_eq!(code, Some(0), "{stderr} {deps}");
+            assert_eq!(deps["diagnostics"], json!([]), "{deps}");
+            let expected = if used {
+                json!([{"path":format!("src/{reader}.js"),"depth":1,"via":["type-import"]}])
+            } else {
+                json!([])
+            };
+            assert_eq!(deps["files"], expected, "{deps}");
+        }
+    }
+}

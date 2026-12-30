@@ -25,11 +25,20 @@ pub(super) fn resolve_imported_bindings(
         if !payload.contains('\\') && !bindings.iter().any(|b| payload.contains(&b.local)) {
             continue;
         }
-        if !collect_parsed_payload(payload, bindings, &mut usages)
-            && !collect_wrapped_type(payload, bindings, &mut usages)
-            && !gaps
-                .iter()
-                .any(|gap| gap.line == line && gap.text == *payload)
+        if collect_parsed_payload(payload, bindings, &mut usages) {
+            continue;
+        }
+        // An unreadable type can still use a binding. Keep its possible
+        // exports live alongside the gap, without inferring a member by text.
+        for (binding, usage) in bindings.iter().zip(&mut usages) {
+            if payload.contains(&binding.local) || payload.contains('\\') {
+                usage.seen = true;
+                usage.whole = true;
+            }
+        }
+        if !gaps
+            .iter()
+            .any(|gap| gap.line == line && gap.text == *payload)
         {
             gaps.push(JsdocImportGap {
                 line,
@@ -54,34 +63,58 @@ fn collect_parsed_payload(
     bindings: &[ImportedBinding],
     usages: &mut [BindingUsage],
 ) -> bool {
-    let fragment = format!("{TYPE_PREFIX}{payload}");
-    with_jsdoc_ts(&fragment, |program, _, ok| {
-        if !ok {
-            return false;
+    let mut fragment = format!("{TYPE_PREFIX}{payload}");
+    let mut functions = 0;
+    // Bound reparses of hostile or malformed comments. Each retry consumes
+    // one Closure wrapper at the location Oxc rejected.
+    for _ in 0..32 {
+        let result = with_jsdoc_ts(&fragment, |program, diagnostic, ok| {
+            if ok {
+                if let [Statement::TSTypeAliasDeclaration(alias)] = program.body.as_slice() {
+                    BindingRefVisitor::new(bindings, usages).visit_ts_type(&alias.type_annotation);
+                    return Ok(());
+                }
+            }
+            Err(diagnostic)
+        });
+        match result {
+            Ok(()) => return true,
+            Err(Some(offset)) if translate_wrapper(&mut fragment, offset, &mut functions) => {}
+            _ => return false,
         }
-        let [Statement::TSTypeAliasDeclaration(alias)] = program.body.as_slice() else {
-            return false;
-        };
-        let mut visitor = BindingRefVisitor::new(bindings, usages);
-        visitor.visit_ts_type(&alias.type_annotation);
-        true
-    })
+    }
+    false
 }
 
-/// Translate common Closure wrappers to their TS equivalents. Only a
-/// successful parse of the complete type can supply binding references.
-fn collect_wrapped_type(
-    payload: &str,
-    bindings: &[ImportedBinding],
-    usages: &mut [BindingUsage],
-) -> bool {
-    let ty = payload.strip_suffix('=').unwrap_or(payload).trim_end();
-    let ty = ty.strip_prefix("...").unwrap_or(ty).trim_start();
-    let ty = ty.strip_prefix(['?', '!']).unwrap_or(ty);
-    let ty = ty.replace(".<", "<");
-    if let Some(rest) = ty.strip_prefix("function(...") {
-        let signature = format!("(...args: {}", rest.replacen("):", ") =>", 1));
-        return collect_parsed_payload(&signature, bindings, usages);
+/// Oxc accepts TypeScript tuples, including rest and labeled elements.
+/// Represent Closure parameters as a tuple and visit the return type as
+/// another union arm. Only type references matter for this projection.
+fn translate_wrapper(text: &mut String, offset: usize, functions: &mut usize) -> bool {
+    let (before, after) = text.split_at(offset);
+    let start = before.trim_end();
+    let tail = after.trim_start();
+    let pos = text.len() - tail.len();
+    if tail.starts_with('(') && start.ends_with("function") {
+        text.replace_range(start.len() - "function".len()..pos + 1, "[");
+        *functions += 1;
+    } else if let Some(rest) = tail.strip_prefix(')').filter(|_| *functions > 0) {
+        let rest = rest.trim_start();
+        if let Some(ret) = rest.strip_prefix(':') {
+            text.replace_range(pos..text.len() - ret.len(), "] | ");
+        } else {
+            text.replace_range(pos..pos + 1, "]");
+        }
+        *functions -= 1;
+    } else if tail.starts_with('<') && start.ends_with('.') {
+        text.remove(start.len() - 1);
+    } else if tail.starts_with('=') && !tail.starts_with("=>") {
+        text.remove(pos);
+    } else if tail.starts_with("...") && start == TYPE_PREFIX.trim_end() {
+        text.replace_range(pos..pos + 3, "");
+    } else if tail.starts_with('*') {
+        text.replace_range(pos..pos + 1, "unknown");
+    } else {
+        return false;
     }
-    ty != payload && collect_parsed_payload(&ty, bindings, usages)
+    true
 }

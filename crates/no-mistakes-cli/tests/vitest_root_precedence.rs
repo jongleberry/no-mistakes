@@ -1,3 +1,4 @@
+// no-mistakes-disable-file test-correspondence: CLI subprocess tests exercise the compiled no-mistakes binary through describe
 use super::describe;
 
 #[test]

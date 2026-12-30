@@ -88,38 +88,27 @@ impl<'g> Changes<'g> {
     }
 }
 
-pub(in super::super) enum Nodes<'g> {
-    Projected {
-        active: &'g Active<'g>,
-        sites: &'g [ResolvedCallSite],
-        calls: &'g TestRuntimeCalls,
-        changes: Changes<'g>,
-    },
-    #[cfg(test)]
-    Fixed(FxHashMap<PathBuf, FxHashMap<u32, NodeId>>),
+pub(in super::super) struct Nodes<'g> {
+    pub(in super::super) active: &'g Active<'g>,
+    pub(in super::super) sites: &'g [ResolvedCallSite],
+    pub(in super::super) calls: &'g TestRuntimeCalls,
+    pub(in super::super) changes: Changes<'g>,
 }
 
 impl Nodes<'_> {
     pub(in super::super) fn get(&self, file: &Path, id: u32) -> Option<&NodeId> {
-        match self {
-            Self::Projected {
-                active,
-                sites,
-                calls,
-                changes,
-            } => {
-                let wanted = (file, id);
-                changes.winner(active.owner_positions(sites), wanted, |i| {
-                    let effective = calls.callers(i, &sites[i]).map(|(target, _)| target);
-                    std::iter::once(active.node(i))
-                        .chain(effective)
-                        .filter(|node| key(node) == Some(wanted))
-                        .last()
-                })
-            }
-            #[cfg(test)]
-            Self::Fixed(map) => map.get(file)?.get(&id),
-        }
+        let wanted = (file, id);
+        let positions = self.active.owner_positions(self.sites);
+        self.changes.winner(positions, wanted, |i| {
+            let effective = self
+                .calls
+                .callers(i, &self.sites[i])
+                .map(|(target, _)| target);
+            std::iter::once(self.active.node(i))
+                .chain(effective)
+                .filter(|node| key(node) == Some(wanted))
+                .last()
+        })
     }
 }
 

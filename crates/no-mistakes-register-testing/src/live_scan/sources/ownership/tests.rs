@@ -23,7 +23,7 @@ fn ownership_keeps_the_last_source_or_projected_target_for_a_callable_id() {
     let index = Index::new(&sites, |_| false);
     let calls = TestRuntimeCalls::default();
     let active = index.active(&FxHashSet::default());
-    let first = Nodes::Projected {
+    let first = Nodes {
         active: &active,
         sites: &sites,
         calls: &calls,
@@ -49,7 +49,7 @@ fn ownership_keeps_the_last_source_or_projected_target_for_a_callable_id() {
     changes.record(2, &replacement);
     changes.record(2, &final_target);
     let group = index.active(&FxHashSet::default());
-    let second = Nodes::Projected {
+    let second = Nodes {
         active: &group,
         sites: &sites,
         calls: &calls,

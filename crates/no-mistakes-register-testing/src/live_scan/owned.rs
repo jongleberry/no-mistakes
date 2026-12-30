@@ -129,7 +129,7 @@ impl<'g> Owners<'g> {
             links: scope.links.clone(),
             root: environment.root.to_owned(),
             callers,
-            nodes: Nodes::Projected {
+            nodes: Nodes {
                 active: environment.active,
                 sites,
                 calls: &scope.calls,

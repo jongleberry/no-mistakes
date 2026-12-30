@@ -1,4 +1,5 @@
-use super::super::coverage::{assemble, blank, call_site, empty_graph, NoFacts};
+use super::super::super::sources::Index;
+use super::super::coverage::{assemble, blank, call_site, empty_graph, parameter_nodes, NoFacts};
 use super::super::escapes::Escapes;
 use super::*;
 use no_mistakes_core::codebase::dependencies::extract::CallableId;
@@ -19,21 +20,16 @@ fn unknown_suffixes_require_complete_named_caller_proof() {
     assert!(!assemble(blank(&graph)).safe_suffix(&tail, &site, &NoFacts, 0));
     tail.param_owner = Some(1);
     let source = NodeId::callable(file, "query", CallableId(1));
+    let sites = std::slice::from_ref(&site);
+    let index = Index::new(sites, |_| true);
+    let active = index.active(&Default::default());
     let mut fixture = blank(&graph);
-    fixture
-        .nodes
-        .entry(file.to_path_buf())
-        .or_default()
-        .insert(1, source.clone());
+    fixture.nodes = parameter_nodes(&active, sites);
     fixture.escaped = Escapes::with_local(file, "query");
     assert!(!assemble(fixture).safe_suffix(&tail, &site, &NoFacts, 0));
     let caller = call_site(Path::new("/repo/test.mts"), "test", 2);
     let mut fixture = blank(&graph);
-    fixture
-        .nodes
-        .entry(file.to_path_buf())
-        .or_default()
-        .insert(1, source.clone());
+    fixture.nodes = parameter_nodes(&active, sites);
     fixture.callers.insert(source, vec![&caller]);
     assert!(!assemble(fixture).safe_suffix(&tail, &site, &NoFacts, 0));
 }
@@ -59,12 +55,11 @@ fn an_explicit_unknown_argument_does_not_use_the_omitted_argument_default() {
     let site = call_site(file, "query", 1);
     let caller = call_site(Path::new("/repo/test.mts"), "test", 2);
     let source = NodeId::callable(file, "query", CallableId(1));
+    let sites = std::slice::from_ref(&site);
+    let index = Index::new(sites, |_| true);
+    let active = index.active(&Default::default());
     let mut fixture = blank(&graph);
-    fixture
-        .nodes
-        .entry(file.to_path_buf())
-        .or_default()
-        .insert(1, source.clone());
+    fixture.nodes = parameter_nodes(&active, sites);
     fixture.callers.insert(source, vec![&caller]);
     let owners = assemble(fixture);
     let mut tail = PathOrigin::unknown();

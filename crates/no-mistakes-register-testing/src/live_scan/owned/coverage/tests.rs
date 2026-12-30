@@ -1,17 +1,19 @@
+use super::super::sources::{Active, Index};
 use super::consumers::Consumed;
 use super::env::EnvWrites;
 use super::escapes::Escapes;
 use super::imports::ImportedWrites;
 use super::setups::ConfiguredSetups;
-use super::Owners;
+use super::{Changes, Nodes, Owners};
 use no_mistakes_core::codebase::dependencies::extract::{CallableId, InvocationKind};
 use no_mistakes_core::codebase::dependencies::graph::from_typed_maps;
 use no_mistakes_core::codebase::dependencies::graph::{
-    DepGraph, NodeId, ResolvedCallSite, ResolvedCallTarget, TsFactLookup,
+    DepGraph, NodeId, ResolvedCallSite, ResolvedCallTarget, TestRuntimeCalls, TsFactLookup,
 };
 use no_mistakes_core::fx::{FxHashMap, FxHashSet};
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
+use std::sync::LazyLock;
 
 pub(super) struct NoFacts;
 
@@ -30,7 +32,7 @@ pub(super) struct Fixture<'a> {
     pub(super) consumed: Consumed,
     pub(super) setups: ConfiguredSetups,
     pub(super) callers: FxHashMap<NodeId, Vec<&'a ResolvedCallSite>>,
-    pub(super) nodes: FxHashMap<PathBuf, FxHashMap<u32, NodeId>>,
+    pub(super) nodes: Nodes<'a>,
     pub(super) reached: FxHashMap<PathBuf, bool>,
 }
 
@@ -46,14 +48,30 @@ pub(super) fn known_setups() -> ConfiguredSetups {
     ConfiguredSetups::new(Path::new("/repo"), None, &[])
 }
 
+pub(super) fn parameter_nodes<'a>(
+    active: &'a Active<'a>,
+    sites: &'a [ResolvedCallSite],
+) -> Nodes<'a> {
+    static CALLS: LazyLock<TestRuntimeCalls> = LazyLock::new(TestRuntimeCalls::default);
+    Nodes {
+        active,
+        sites,
+        calls: &CALLS,
+        changes: Changes::new(),
+    }
+}
+
 pub(super) fn blank(graph: &DepGraph) -> Fixture<'_> {
+    static INDEX: LazyLock<Index> = LazyLock::new(|| Index::new(&[], |_| true));
+    static ACTIVE: LazyLock<Active<'static>> =
+        LazyLock::new(|| INDEX.active(&FxHashSet::default()));
     Fixture {
         graph,
         escaped: Escapes::default(),
         consumed: Consumed::default(),
         setups: known_setups(),
         callers: FxHashMap::default(),
-        nodes: FxHashMap::default(),
+        nodes: parameter_nodes(&ACTIVE, &[]),
         reached: FxHashMap::default(),
     }
 }
@@ -116,7 +134,7 @@ pub(super) fn assemble(fixture: Fixture<'_>) -> Owners<'_> {
         imported: ImportedWrites::new(fixture.graph),
         setups: fixture.setups,
         fixture_dirs: Vec::new(),
-        nodes: super::Nodes::Fixed(fixture.nodes),
+        nodes: fixture.nodes,
         escaped: fixture.escaped,
         environment_consumed: fixture.consumed.clone(),
         consumed: fixture.consumed,

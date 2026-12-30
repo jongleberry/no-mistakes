@@ -106,8 +106,11 @@ fn collect_cargo_bins(
         return CargoBinIndex::default();
     };
 
+    let links = sources
+        .and_then(|store| store.plan_links.get())
+        .map(Arc::as_ref);
     let mut bins = CargoBinIndex::default();
-    add_manifest_bins(&root_manifest, &root_toml, &visible_files, &mut bins);
+    add_manifest_bins(&root_manifest, &root_toml, &visible_files, links, &mut bins);
 
     let members = match crate::codebase::ci_workflows::parse_cargo_workspace_members(&root_toml) {
         Ok(members) => members,
@@ -147,7 +150,7 @@ fn collect_cargo_bins(
         else {
             continue;
         };
-        add_manifest_bins(manifest, &cargo_toml, &visible_files, &mut bins);
+        add_manifest_bins(manifest, &cargo_toml, &visible_files, links, &mut bins);
     }
 
     bins

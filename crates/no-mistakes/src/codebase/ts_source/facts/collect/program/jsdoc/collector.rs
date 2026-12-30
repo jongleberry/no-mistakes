@@ -2,7 +2,7 @@
 use super::{JsdocFacts, JsdocImportGap, JsdocSymbolImport};
 use crate::codebase::dependencies::extract::{ExtractedImport, ImportKind};
 use crate::codebase::ts_symbols::extract_symbols_from_program;
-use oxc_ast::ast::Statement;
+use oxc_ast::ast::{Program, Statement};
 use std::path::Path;
 
 pub(super) struct Collector<'a> {
@@ -28,20 +28,22 @@ impl Collector<'_> {
     }
 
     fn try_leading_import(&mut self, fragment: &str) -> bool {
-        let arena = oxc_allocator::Allocator::default();
-        let parsed = parse_jsdoc_ts(&arena, fragment);
-        if self.try_import_from_program(fragment, &parsed.program.body) {
-            return true;
-        }
-        let Some(offset) = first_diag_offset(&parsed) else {
-            return false;
+        let first_diag = with_jsdoc_ts(fragment, |program, first_diag, _| {
+            if self.try_import_from_program(fragment, &program.body) {
+                Ok(())
+            } else {
+                Err(first_diag)
+            }
+        });
+        let Err(Some(offset)) = first_diag else {
+            return first_diag.is_ok();
         };
         if !(offset > 0 && offset < fragment.len() && fragment.is_char_boundary(offset)) {
             return false;
         }
-        let retry_arena = oxc_allocator::Allocator::default();
-        let retry = parse_jsdoc_ts(&retry_arena, &fragment[..offset]);
-        self.try_import_from_program(&fragment[..offset], &retry.program.body)
+        with_jsdoc_ts(&fragment[..offset], |program, _, _| {
+            self.try_import_from_program(&fragment[..offset], &program.body)
+        })
     }
 
     fn try_import_from_program(&mut self, fragment: &str, body: &[Statement<'_>]) -> bool {
@@ -63,25 +65,25 @@ impl Collector<'_> {
     }
 
     fn try_exact_import(&mut self, fragment: &str) -> bool {
-        let arena = oxc_allocator::Allocator::default();
-        let parsed = parse_jsdoc_ts(&arena, fragment);
-        if !parsed.diagnostics.is_empty() {
-            return false;
-        }
-        let [Statement::ImportDeclaration(decl)] = parsed.program.body.as_slice() else {
-            return false;
-        };
-        if decl.specifiers.is_none() {
-            return false;
-        }
-        self.push_import(no_mistakes_ts_facts::ast::js_literal(&decl.source).into_owned());
-        for name in extract_symbols_from_program(&parsed.program, fragment).imports {
-            self.out.symbol_imports.push(JsdocSymbolImport {
-                source: name.source,
-                imported: name.imported,
-            });
-        }
-        true
+        with_jsdoc_ts(fragment, |program, _, ok| {
+            if !ok {
+                return false;
+            }
+            let [Statement::ImportDeclaration(decl)] = program.body.as_slice() else {
+                return false;
+            };
+            if decl.specifiers.is_none() {
+                return false;
+            }
+            self.push_import(no_mistakes_ts_facts::ast::js_literal(&decl.source).into_owned());
+            for name in extract_symbols_from_program(program, fragment).imports {
+                self.out.symbol_imports.push(JsdocSymbolImport {
+                    source: name.source,
+                    imported: name.imported,
+                });
+            }
+            true
+        })
     }
 
     pub(super) fn push_import(&mut self, specifier: String) {
@@ -107,22 +109,21 @@ impl Collector<'_> {
     }
 }
 
-pub(super) fn parse_jsdoc_ts<'a>(
-    arena: &'a oxc_allocator::Allocator,
-    fragment: &'a str,
-) -> oxc_parser::ParserReturn<'a> {
-    crate::ast::parse(
+pub(super) fn with_jsdoc_ts<T>(
+    fragment: &str,
+    f: impl for<'a> FnOnce(&Program<'a>, Option<usize>, bool) -> T,
+) -> T {
+    let arena = oxc_allocator::Allocator::default();
+    let parsed = crate::ast::parse(
         Path::new("jsdoc.ts"),
-        arena,
+        &arena,
         fragment,
         oxc_span::SourceType::ts(),
-    )
-}
-
-pub(super) fn first_diag_offset(parsed: &oxc_parser::ParserReturn<'_>) -> Option<usize> {
-    parsed
+    );
+    let first_diag = parsed
         .diagnostics
         .first()
         .and_then(|diag| diag.labels.first())
-        .map(|label| label.offset() as usize)
+        .map(|label| label.offset() as usize);
+    f(&parsed.program, first_diag, parsed.diagnostics.is_empty())
 }

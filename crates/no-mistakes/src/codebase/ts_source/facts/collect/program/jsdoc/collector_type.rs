@@ -1,6 +1,6 @@
 //! Parse individual JSDoc `import(...)` type fragments directly with `oxc`
 //! (no hand-written surrounding-type rewriter).
-use super::collector::{first_diag_offset, parse_jsdoc_ts, Collector};
+use super::collector::{with_jsdoc_ts, Collector};
 use super::{scan, JsdocSymbolImport};
 use oxc_ast::ast::{Statement, TSImportType, TSImportTypeQualifier, TSType};
 
@@ -36,29 +36,28 @@ impl Collector<'_> {
 
     fn try_import_type_prefix(&mut self, tail: &str) -> bool {
         let fragment = format!("{TYPE_PREFIX}{tail}");
-        let arena = oxc_allocator::Allocator::default();
-        let parsed = parse_jsdoc_ts(&arena, &fragment);
-        if self.try_alias_from_parsed(&fragment, &parsed) {
-            return true;
+        let result = with_jsdoc_ts(&fragment, |program, first_diag, ok| {
+            if self.try_alias_from_program(&fragment, &program.body, ok) {
+                Ok(())
+            } else {
+                Err(first_diag)
+            }
+        });
+        match result {
+            Ok(()) => true,
+            Err(Some(offset)) => self.try_cut_at_diagnostic(&fragment, offset),
+            Err(None) => false,
         }
-        let Some(offset) = first_diag_offset(&parsed) else {
-            return false;
-        };
-        self.try_cut_at_diagnostic(&fragment, offset)
     }
 
-    fn try_alias_from_parsed(
-        &mut self,
-        fragment: &str,
-        parsed: &oxc_parser::ParserReturn<'_>,
-    ) -> bool {
-        let Some(Statement::TSTypeAliasDeclaration(alias)) = parsed.program.body.first() else {
+    fn try_alias_from_program(&mut self, fragment: &str, body: &[Statement<'_>], ok: bool) -> bool {
+        let Some(Statement::TSTypeAliasDeclaration(alias)) = body.first() else {
             return false;
         };
         let Some(imp) = leading_import_type(&alias.type_annotation) else {
             return false;
         };
-        if parsed.diagnostics.is_empty() {
+        if ok {
             self.record_import_type(imp);
             return true;
         }
@@ -94,19 +93,19 @@ impl Collector<'_> {
     }
 
     fn try_exact_import_type(&mut self, fragment: &str) -> bool {
-        let arena = oxc_allocator::Allocator::default();
-        let parsed = parse_jsdoc_ts(&arena, fragment);
-        if !parsed.diagnostics.is_empty() {
-            return false;
-        }
-        let Some(Statement::TSTypeAliasDeclaration(alias)) = parsed.program.body.first() else {
-            return false;
-        };
-        let Some(imp) = leading_import_type(&alias.type_annotation) else {
-            return false;
-        };
-        self.record_import_type(imp);
-        true
+        with_jsdoc_ts(fragment, |program, _, ok| {
+            if !ok {
+                return false;
+            }
+            let Some(Statement::TSTypeAliasDeclaration(alias)) = program.body.first() else {
+                return false;
+            };
+            let Some(imp) = leading_import_type(&alias.type_annotation) else {
+                return false;
+            };
+            self.record_import_type(imp);
+            true
+        })
     }
 
     fn record_import_type(&mut self, import: &TSImportType<'_>) {

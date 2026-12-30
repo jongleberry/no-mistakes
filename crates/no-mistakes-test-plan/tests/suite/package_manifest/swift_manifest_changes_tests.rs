@@ -62,7 +62,7 @@ fn changed_plan_in(
     git_init(&root);
     git_commit_all(&root, "base");
     std::fs::copy(root.join("changes").join(change), root.join(target)).unwrap();
-    no_mistakes_core::tests::plan::detailed_plan(&plan_args(
+    no_mistakes_test_plan::plan::detailed_plan(&plan_args(
         &root,
         root.join(target),
         Some("HEAD"),
@@ -198,7 +198,7 @@ fn unsupported_dynamic_keeps_causal_selection_and_missing_baseline_honors_fallba
         let root = fixture.path().canonicalize().unwrap();
         git_init(&root);
         git_commit_all(&root, "base");
-        let missing = no_mistakes_core::tests::plan::detailed_plan(&plan_args(
+        let missing = no_mistakes_test_plan::plan::detailed_plan(&plan_args(
             &root,
             root.join("swift-clients/core/Package.swift"),
             None,
@@ -284,9 +284,8 @@ fn swift_plan_names_missing_and_incompatible_packages_and_keeps_valid_tests() {
     let fixture = materialize_saved_fixture(&source);
     let root = fixture.path().canonicalize().unwrap();
     let changed = root.join("garden/Sources/Garden/Seed.swift");
-    let plan =
-        no_mistakes_core::tests::plan::detailed_plan(&plan_args(&root, changed, None, false))
-            .unwrap();
+    let plan = no_mistakes_test_plan::plan::detailed_plan(&plan_args(&root, changed, None, false))
+        .unwrap();
     let missing: Vec<_> = plan
         .warnings
         .iter()

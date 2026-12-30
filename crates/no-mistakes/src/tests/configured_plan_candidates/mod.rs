@@ -25,6 +25,7 @@ pub(super) struct CandidateContext<'a> {
     pub(super) changed_files: &'a [PathBuf],
     pub(super) graph: &'a DepGraph,
     pub(super) all_tests: &'a [PathBuf],
+    pub(super) support: &'a std::collections::BTreeSet<PathBuf>,
     pub(super) all_test_set: &'a HashSet<PathBuf>,
     pub(super) test_filter: &'a no_mistakes::codebase::test_filter::TestFileFilter,
     pub(super) used: &'a HashSet<String>,

@@ -15,15 +15,7 @@ fn matches(path: PathBuf, files: &[PathBuf], ignore_case: bool) -> Vec<PathBuf> 
     if !pattern.contains(['*', '?']) {
         return vec![path];
     }
-    let pattern = globset::escape(&pattern)
-        .replace("[*]", "*")
-        .replace("[?]", "?");
-    let Ok(glob) = globset::GlobBuilder::new(&pattern)
-        .case_insensitive(ignore_case)
-        .literal_separator(true)
-        .backslash_escape(false)
-        .build()
-    else {
+    let Ok(glob) = pattern_glob(&pattern, ignore_case) else {
         return Vec::new();
     };
     let matcher = glob.compile_matcher();
@@ -32,6 +24,20 @@ fn matches(path: PathBuf, files: &[PathBuf], ignore_case: bool) -> Vec<PathBuf> 
         .filter(|file| matcher.is_match(file))
         .cloned()
         .collect()
+}
+
+pub(super) fn pattern_glob(
+    pattern: &str,
+    ignore_case: bool,
+) -> Result<globset::Glob, globset::Error> {
+    let pattern = globset::escape(pattern)
+        .replace("[*]", "*")
+        .replace("[?]", "?");
+    globset::GlobBuilder::new(&pattern)
+        .case_insensitive(ignore_case)
+        .literal_separator(true)
+        .backslash_escape(false)
+        .build()
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

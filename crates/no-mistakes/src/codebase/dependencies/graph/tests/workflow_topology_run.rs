@@ -18,7 +18,7 @@ fn workflow_run_resolution_handles_cycles_cargo_and_unsafe_inputs() {
         cargo_file.clone(),
     ]);
     let mut bins = CargoBinIndex::default();
-    bins.insert(None, "tool".to_string(), cargo_file.clone());
+    bins.insert(None, "tool".to_string(), vec![cargo_file.clone()]);
     let mut resolver = WorkflowRunResolver::new(&root, &universe, &bins, None);
 
     assert_eq!(
@@ -41,9 +41,12 @@ fn workflow_run_resolution_handles_cycles_cargo_and_unsafe_inputs() {
         .resolve("npm run missing", &root.parent().unwrap().join("outside"))
         .is_empty());
     assert!(resolver.resolve("ONLY_ENV=set", &root).is_empty());
-    assert_eq!(resolver.nearest_package_json(root.parent().unwrap()), None);
     assert_eq!(
-        resolver.nearest_package_json(&root.join("scripts")),
+        resolver.nearest_package_json(root.parent().unwrap(), &mut HashSet::new()),
+        None
+    );
+    assert_eq!(
+        resolver.nearest_package_json(&root.join("scripts"), &mut HashSet::new()),
         Some(vec![root.join("package.json")])
     );
     let mut targets = HashSet::new();

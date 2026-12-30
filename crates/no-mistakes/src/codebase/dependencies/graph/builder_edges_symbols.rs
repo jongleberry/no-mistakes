@@ -30,6 +30,7 @@ fn collect_symbol_edges_for_core(
             all: graph_files.all(),
             visible: graph_files,
             graph_files,
+            jsdoc_imports: edge_inputs.plan.jsdoc_imports,
         },
         facts,
         resolver,

@@ -28,7 +28,7 @@ impl PreparedTestPlanRequest {
         )
     }
 
-    pub(crate) fn changes_input(&self) -> Option<&plan::changes::ChangesInput> {
+    pub fn changes_input(&self) -> Option<&plan::changes::ChangesInput> {
         self.changes_input.as_ref()
     }
 
@@ -102,7 +102,7 @@ impl PreparedTestPlanRequest {
         self.framework_discoveries.load(Ordering::Relaxed)
     }
 
-    pub(crate) fn test_filter(&self) -> &no_mistakes::codebase::test_filter::TestFileFilter {
+    pub fn test_filter(&self) -> &no_mistakes::codebase::test_filter::TestFileFilter {
         &self.test_filter
     }
 
@@ -157,10 +157,7 @@ impl PreparedTestPlanRequest {
     /// Returns a config fallback only when the changed effective config
     /// changes this framework. An unreadable historical endpoint deliberately
     /// remains conservative and falls back for the changed config.
-    pub(crate) fn framework_config_trigger(
-        &self,
-        framework: TestFramework,
-    ) -> Option<(String, PathBuf)> {
+    pub fn framework_config_trigger(&self, framework: TestFramework) -> Option<(String, PathBuf)> {
         let trigger_file =
             config_invalidation::changed_config_path(&self.args, &self.root, &self.collected)?;
         let comparison = self.config_invalidation.get_or_init(|| {

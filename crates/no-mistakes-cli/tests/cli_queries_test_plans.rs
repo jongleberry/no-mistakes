@@ -30,6 +30,8 @@ mod cli_test_plan_fallback;
 mod cli_test_plan_json_assets;
 #[path = "cli_test_plan_bun_followups.rs"]
 mod cli_test_plan_bun_followups;
+#[path = "cli_test_plan_lang/runnable.rs"]
+mod cli_test_plan_runnable;
 #[path = "cli_test_plan_lang.rs"]
 mod cli_test_plan_lang;
 #[path = "cli_test_plan_symfony_yaml.rs"]

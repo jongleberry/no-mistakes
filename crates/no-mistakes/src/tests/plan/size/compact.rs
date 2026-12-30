@@ -2,10 +2,7 @@ use super::{Limited, ReportSizeLimit, TestPlan};
 use std::io::{self, Write};
 
 impl ReportSizeLimit {
-    pub(in crate::tests) fn check_cli_compact_json(
-        self,
-        plan: &mut TestPlan,
-    ) -> anyhow::Result<()> {
+    pub fn check_cli_compact_json(self, plan: &mut TestPlan) -> anyhow::Result<()> {
         if self.0 == usize::MAX || plan.suite_instruction().is_some() {
             return Ok(());
         }

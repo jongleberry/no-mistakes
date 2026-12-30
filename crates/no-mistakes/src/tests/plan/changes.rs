@@ -20,9 +20,9 @@ mod selection;
 mod tests;
 use fallback::unplanned_changed_file_reason;
 use matching::CategoryMatches;
-pub(super) use selection::apply;
+pub use selection::apply;
 
-pub(crate) struct ChangesInput {
+pub struct ChangesInput {
     file: String,
     pub(crate) report: Result<ChangesReport, String>,
     fixture_reads: Option<Arc<FixtureReadIndex>>,
@@ -60,7 +60,7 @@ impl ChangesInput {
         self.fixture_reads.as_ref().filter(|_| self.report.is_ok())
     }
 
-    pub(super) fn has_work(&self) -> bool {
+    pub fn has_work(&self) -> bool {
         self.report.as_ref().map_or(true, |report| {
             !report.changed_files.is_empty()
                 || report.categories.values().any(|ids| {
@@ -104,7 +104,7 @@ fn validate_report(
     Ok(report)
 }
 
-pub(super) fn apply_union(
+pub fn apply_union(
     prepared: &PreparedTestPlanRequest,
     input: &ChangesInput,
     plan: &mut TestPlan,
@@ -114,10 +114,12 @@ pub(super) fn apply_union(
             super::global_config::discover_all_tests_from_prepared(prepared)
                 .into_iter()
                 .collect();
+        let mut command_warnings = BTreeMap::new();
         let mut targets_by_path: BTreeMap<_, Vec<_>> = BTreeMap::new();
         for &framework in TestFramework::value_variants() {
             let discovered = prepared.discover_tests(framework)?;
             all_tests.extend(discovered.tests);
+            command_warnings.extend(discovered.command_warnings);
             for (path, targets) in discovered.targets_by_path {
                 targets_by_path.entry(path).or_default().extend(targets);
             }
@@ -125,6 +127,7 @@ pub(super) fn apply_union(
         Ok(DiscoveredTests {
             tests: all_tests.into_iter().collect(),
             targets_by_path,
+            command_warnings,
             ..Default::default()
         })
     })?;

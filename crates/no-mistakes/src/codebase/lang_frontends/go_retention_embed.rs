@@ -1,8 +1,30 @@
 //! Track Go struct embedding closures and cross-package embedded consumers.
+use super::super::facts::LangFactMap;
 use super::retention::Closure;
-use super::retention_sort::sort_member;
+use super::retention_sort::{is_test_go, sort_member};
 use super::{EmbedTarget, Method, Types};
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
+
+pub(super) type PkgMap<'a> =
+    BTreeMap<(Option<&'a Path>, &'a str), (Vec<&'a Types>, Vec<&'a Types>)>;
+
+pub(super) fn build_pkg_map<'a>(facts: &'a LangFactMap) -> PkgMap<'a> {
+    let mut by_pkg: PkgMap<'a> = BTreeMap::new();
+    for (p, file) in &facts.files {
+        if let Some(types) = file.go_types.as_deref() {
+            let entry = by_pkg
+                .entry((p.parent(), types.package.as_str()))
+                .or_default();
+            if is_test_go(p) {
+                entry.1.push(types);
+            } else {
+                entry.0.push(types);
+            }
+        }
+    }
+    by_pkg
+}
 
 #[path = "go_retention_embed_cross.rs"]
 mod embed_cross;
@@ -103,10 +125,41 @@ pub(super) fn build_sort_sets<'a>(
     }
 }
 
-pub(super) fn is_decided_sortable(files: &[&Types], ty_name: &str) -> bool {
+pub(super) struct PkgIndex<'a> {
+    pub direct_sets: BTreeMap<&'a str, BTreeSet<&'a Method>>,
+    pub generic_owners: BTreeSet<&'a str>,
+    pub closures: BTreeMap<&'a str, Closure<'a>>,
+    pub sort_sets: SortSets<'a>,
+}
+
+pub(super) fn build_pkg_index<'a>(files: &[&'a Types]) -> PkgIndex<'a> {
+    let mut direct_sets = BTreeMap::<&'a str, BTreeSet<&'a Method>>::new();
+    let (mut generic_owners, mut concrete_types) = (BTreeSet::new(), BTreeSet::new());
+    let mut embeds = BTreeMap::<&'a str, Vec<&'a EmbedTarget>>::new();
+    for t in files {
+        concrete_types.extend(t.concrete.iter().map(String::as_str));
+        generic_owners.extend(t.generic_owners.iter().map(String::as_str));
+        for (owner, sig) in &t.methods {
+            direct_sets.entry(owner.as_str()).or_default().insert(sig);
+        }
+        for (owner, embedded) in &t.embeds {
+            embeds.entry(owner.as_str()).or_default().push(embedded);
+        }
+    }
+    let closures = build_closures(&direct_sets, &embeds, &concrete_types, &generic_owners);
+    let sort_sets = build_sort_sets(&direct_sets, &generic_owners, &closures);
+    PkgIndex {
+        direct_sets,
+        generic_owners,
+        closures,
+        sort_sets,
+    }
+}
+
+pub(super) fn is_decided_sortable(prod: &[&Types], extra: &[&Types], ty_name: &str) -> bool {
     let (mut concrete, mut generic) = (BTreeSet::new(), BTreeSet::new());
     let mut embeds = BTreeMap::<&str, Vec<&EmbedTarget>>::new();
-    for t in files {
+    for t in prod.iter().chain(extra).copied() {
         concrete.extend(t.concrete.iter().map(String::as_str));
         generic.extend(t.generic_owners.iter().map(String::as_str));
         for (owner, target) in &t.embeds {
@@ -118,7 +171,7 @@ pub(super) fn is_decided_sortable(files: &[&Types], ty_name: &str) -> bool {
         return false;
     }
     let mut found = BTreeSet::new();
-    for t in files {
+    for t in prod.iter().chain(extra).copied() {
         for (owner, sig) in &t.methods {
             if (owner == ty_name || ancestors.contains(owner.as_str())) && sort_member(sig) {
                 found.insert(sig.name.as_str());

@@ -1577,8 +1577,6 @@
     {"file":"crates/no-mistakes/src/tests/configured_plan/lockfile_seeds_dotnet_semantic_seed_tests.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes-test-plan/src/impact_registry_edge_tests.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/tests/plan_extra_inputs/tests.rs","check":"test-location","target":null},
-    {"file":"crates/no-mistakes/src/tests/plan_resource_aggregate_tests.rs","check":"test-location","target":null},
-    {"file":"crates/no-mistakes/src/tests/plan_resources_tests.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes-cli/src/invocation/tests/blocked_check.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes-cli/src/invocation/tests/error_formatting.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes-cli/src/invocation/tests/timeout.rs","check":"test-location","target":null},

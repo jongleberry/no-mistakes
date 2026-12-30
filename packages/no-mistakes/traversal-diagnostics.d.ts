@@ -13,6 +13,7 @@ export type TsConfigDiagnosticKind =
   | "unreadable-launch-folder"
   /** A runtime path leaves the traversal partial. No target is inferred. */
   | "computed-import"
+  | "jsdoc-import"
   | "unplaced-rust-name"
   | "unproven-python-receiver"
   | "omitted-server-route"

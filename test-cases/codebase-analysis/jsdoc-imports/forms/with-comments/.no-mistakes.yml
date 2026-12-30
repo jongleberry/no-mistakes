@@ -1,0 +1,19 @@
+version: 2
+rules:
+  - rule: no-cross-package-relative-imports
+    scope: repository
+    include: ["packages/**"]
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots: ["packages/pkg-a/**"]
+      forbiddenFiles: ["packages/pkg-b/**"]
+      includeTypeImports: true
+  - rule: no-placeholder-never-type-reexports
+    scope: repository
+    include: ["packages/**"]
+  - rule: production-exports-only-used-by-tests
+    scope: repository
+    options:
+      productionRoots: ["packages/pkg-a"]
+      testGlobs: ["**/*.test.js"]

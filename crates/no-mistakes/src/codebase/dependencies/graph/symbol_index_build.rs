@@ -10,17 +10,17 @@ impl SymbolIndex {
         created_require_workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
     ) -> Self {
         let graph_files = glob_inputs.graph_files;
-        let source_buckets = graph_files
+        let (source_buckets, _, mut gaps) = graph_files
             .import_sources(Some(facts))
             .par_iter()
             .fold(
-                || (SourceBuckets::default(), SymbolIndexInterner::default()),
-                |(mut buckets, mut intern), path| {
+                || (SourceBuckets::default(), SymbolIndexInterner::default(), Vec::new()),
+                |(mut buckets, mut intern, mut gaps), path| {
                     let Some((file, symbols)) = facts
                         .get_ts_facts(path)
                         .and_then(|file| file.symbols.as_ref().map(|symbols| (file, symbols)))
                     else {
-                        return (buckets, intern);
+                        return (buckets, intern, gaps);
                     };
 
                     let expected_entries = symbols.imports.len()
@@ -57,10 +57,38 @@ impl SymbolIndex {
                             .or_default()
                             .push(SourceBucketEntry::File(importer.clone()));
                     };
-                    for import in file.imports.iter().filter(|import| file_import(import)) {
-                        for target in classify(&import.specifier, import.kind) {
+                    for import in &file.imports {
+                        if file_import(import) {
+                            for target in classify(&import.specifier, import.kind) {
+                                record(target);
+                            }
+                        }
+                    }
+                    for import in &file.jsdoc.imports {
+                        let spec = &import.specifier;
+                        let found = resolver.classify_import(spec, path, workspace, graph_files, import.kind);
+                        let mut matched = false;
+                        for target in classify(spec, import.kind) {
+                            matched = true;
                             record(target);
                         }
+                        if matched || found.workspace_path().and_then(|f| graph_files.visible_path(f)).is_some() {
+                            continue;
+                        }
+                        if specifier_is_project(resolver, path, spec, &found, workspace) {
+                            gaps.push(JsdocGap {
+                                file: path.clone(),
+                                specifier: Some(spec.clone()),
+                                message: format!("Unresolved JSDoc type import on line {}: {spec}", import.line),
+                            });
+                        }
+                    }
+                    for gap in &file.jsdoc.gaps {
+                        gaps.push(JsdocGap {
+                            file: path.clone(),
+                            specifier: None,
+                            message: format!("Unsupported JSDoc type import on line {}: {}", gap.line, gap.text),
+                        });
                     }
                     for (key, base) in &file.namespaces.created_require_redirects {
                         let require = |from: &Path| resolve_created(key, ImportKind::Require, from);
@@ -90,6 +118,24 @@ impl SymbolIndex {
                                 intern.path(target),
                                 intern.string(&ni.imported),
                                 (importer.clone(), intern.string(&ni.local), false),
+                                expected_entries,
+                            );
+                        }
+                    }
+                    for ni in file.jsdoc.symbol_imports.iter().filter(|ni| ni.imported != "*") {
+                        let found = resolver.classify_import(
+                            &ni.source, path, workspace, graph_files, ImportKind::Type,
+                        );
+                        let target = found
+                            .typescript_preferred_path()
+                            .or_else(|| found.workspace_path())
+                            .and_then(|file| graph_files.visible_path(file));
+                        if let Some(target) = target {
+                            insert_source_bucket_entry(
+                                &mut buckets,
+                                intern.path(target),
+                                intern.string(&ni.imported),
+                                (importer.clone(), intern.string(&ni.imported), false),
                                 expected_entries,
                             );
                         }
@@ -126,20 +172,25 @@ impl SymbolIndex {
                     readers.insert_reads(file, symbols);
                     readers.insert_barrel(symbols);
                     insert_glob_readers(&mut buckets, &mut intern, glob_inputs, &importer, file);
-                    (buckets, intern)
+                    (buckets, intern, gaps)
                 },
             )
             .reduce(
-                || (SourceBuckets::default(), SymbolIndexInterner::default()),
-                |(left, _), (right, _)| {
+                || (SourceBuckets::default(), SymbolIndexInterner::default(), Vec::new()),
+                |(left, _, mut gaps), (right, _, other)| {
+                    gaps.extend(other);
                     (
                         merge_source_buckets(left, right),
                         SymbolIndexInterner::default(),
+                        gaps,
                     )
                 },
-            )
-            .0;
+            );
 
-        Self::from_source_buckets(source_buckets)
+        let mut index = Self::from_source_buckets(source_buckets);
+        gaps.sort();
+        gaps.dedup();
+        index.jsdoc_gaps = gaps;
+        index
     }
 }

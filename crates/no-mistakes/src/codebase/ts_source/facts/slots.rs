@@ -37,6 +37,12 @@ impl TsFactSlot {
     }
 }
 
+impl TsFileFacts {
+    pub fn has_jsdoc_imports(&self) -> bool {
+        !self.jsdoc.imports.is_empty()
+    }
+}
+
 impl std::fmt::Debug for TsFactMap {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         formatter.debug_map().entries(self.iter()).finish()

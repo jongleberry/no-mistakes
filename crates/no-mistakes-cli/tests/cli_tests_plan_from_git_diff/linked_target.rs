@@ -483,3 +483,6 @@ mod linked_parity;
 
 #[path = "directory_audit.rs"]
 mod directory_audit;
+
+#[path = "linked_readers.rs"]
+mod linked_readers;

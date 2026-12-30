@@ -24,6 +24,16 @@ impl<'a> LinkedPatterns<'a> {
         absolute: bool,
         expressions: &[String],
     ) -> anyhow::Result<Self> {
+        Self::with_positive(links, base, absolute, expressions, |_| true)
+    }
+
+    pub(super) fn with_positive(
+        links: &'a LinkedInputs,
+        base: &Path,
+        absolute: bool,
+        expressions: &[String],
+        positive: impl Fn(usize) -> bool,
+    ) -> anyhow::Result<Self> {
         let mut result = Self {
             links,
             prefixes: Vec::new(),
@@ -87,7 +97,8 @@ impl<'a> LinkedPatterns<'a> {
                 if dfas
                     .iter()
                     .zip(next.iter())
-                    .all(|(dfa, &state)| dfa.is_dead_state(state))
+                    .enumerate()
+                    .all(|(i, (dfa, &state))| !positive(i) || dfa.is_dead_state(state))
                 {
                     continue;
                 }
@@ -141,8 +152,6 @@ impl LinkedInputs {
         self.project_targets(path)
     }
 
-    /// Map one path through directory links, including nested links, with a
-    /// bounded BFS visiting each (link directory, classifier-segment flag) once.
     pub(crate) fn directory_aliases(&self, path: &Path) -> Vec<PathBuf> {
         let mut directories: Vec<_> = self
             .links

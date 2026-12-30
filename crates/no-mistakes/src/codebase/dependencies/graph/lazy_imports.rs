@@ -114,7 +114,8 @@ fn lazy_import_walk(
                         path,
                         &resolver,
                         workspace,
-                        ImportNeighborVisibility::new(graph_files, resolution_visible),
+                        ImportNeighborVisibility::new(graph_files, resolution_visible)
+                            .with_catalog(tsconfig_catalog),
                         allowed,
                         facts,
                         session,

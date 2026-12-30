@@ -1,5 +1,6 @@
 //! Resolve Go embedding and package-import relationships once for retention.
 use super::super::super::facts::{LangFactMap, LangFileFacts, SubjectSymbols};
+use super::super::retention_sort::is_test_go;
 use super::super::{EmbedTarget, Types};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -7,23 +8,16 @@ use std::path::Path;
 pub(super) type PkgKey<'a> = (Option<&'a Path>, &'a str);
 pub(super) type TypeKey<'a> = (PkgKey<'a>, &'a str);
 
+// Tests consume the production package. Imports of production code must
+// never bring in that package's test-only interfaces or dependencies.
+pub(super) type ImportKey<'a> = (Option<&'a Path>, bool);
+
 #[derive(Default)]
 pub(super) struct EmbedGraph<'a> {
     pub wrappers: BTreeMap<TypeKey<'a>, BTreeSet<TypeKey<'a>>>,
-    pub imports: BTreeMap<PkgKey<'a>, BTreeSet<PkgKey<'a>>>,
-    pub importers: BTreeMap<PkgKey<'a>, BTreeSet<PkgKey<'a>>>,
-}
-
-fn production_facts(file: &LangFileFacts) -> Option<(&Types, &SubjectSymbols)> {
-    if file
-        .path
-        .file_name()
-        .and_then(|name| name.to_str())
-        .is_some_and(|name| name.ends_with("_test.go"))
-    {
-        return None;
-    }
-    Some((file.go_types.as_deref()?, file.go_names.as_deref()?))
+    pub files: BTreeMap<ImportKey<'a>, Vec<&'a LangFileFacts>>,
+    pub imports: BTreeMap<ImportKey<'a>, BTreeSet<ImportKey<'a>>>,
+    pub importers: BTreeMap<ImportKey<'a>, BTreeSet<ImportKey<'a>>>,
 }
 
 fn module_keys<'a>(facts: &'a LangFactMap, module: &str) -> BTreeSet<PkgKey<'a>> {
@@ -32,28 +26,48 @@ fn module_keys<'a>(facts: &'a LangFactMap, module: &str) -> BTreeSet<PkgKey<'a>>
         .get(module)
         .into_iter()
         .flatten()
+        .filter(|path| !is_test_go(path))
         .filter_map(|path| facts.files.get(path))
         .filter_map(|file| {
-            let (types, _) = production_facts(file)?;
+            let types = file.go_types.as_deref()?;
             Some((file.path.parent(), types.package.as_str()))
         })
         .collect()
 }
 
-fn record_import<'a>(
-    facts: &'a LangFactMap,
-    file: &'a LangFileFacts,
-    source: PkgKey<'a>,
-    import: &str,
-    graph: &mut EmbedGraph<'a>,
-) {
-    for module in facts.go_modules(&file.path, import) {
-        for target in module_keys(facts, module) {
-            if target == source {
-                continue;
+impl<'a> EmbedGraph<'a> {
+    fn connect(&mut self, source: ImportKey<'a>, target: ImportKey<'a>) {
+        if target != source {
+            self.importers.entry(target).or_default().insert(source);
+            self.imports.entry(source).or_default().insert(target);
+        }
+    }
+
+    fn record_file(&mut self, facts: &'a LangFactMap, file: &'a LangFileFacts) {
+        let dir = file.path.parent();
+        let test = is_test_go(&file.path);
+        let source = (dir, test);
+        self.files.entry(source).or_default().push(file);
+        if test {
+            self.connect(source, (dir, false));
+        }
+        let mut record = |import: &str| {
+            for module in facts.go_modules(&file.path, import) {
+                for path in facts.files_by_module.get(module).into_iter().flatten() {
+                    if !is_test_go(path) {
+                        self.connect(source, (path.parent(), false));
+                    }
+                }
             }
-            graph.importers.entry(target).or_default().insert(source);
-            graph.imports.entry(source).or_default().insert(target);
+        };
+        if let Some(names) = &file.go_names {
+            for import in names.go_import_aliases.keys() {
+                record(import);
+            }
+        } else {
+            for import in &file.imports {
+                record(import);
+            }
         }
     }
 }
@@ -136,13 +150,12 @@ fn record_embeds<'a>(
 pub(super) fn build_embed_graph(facts: &LangFactMap) -> EmbedGraph<'_> {
     let mut graph = EmbedGraph::default();
     for file in facts.files.values() {
-        let Some((types, names)) = production_facts(file) else {
+        graph.record_file(facts, file);
+        let (Some(types), Some(names)) = (file.go_types.as_deref(), file.go_names.as_deref())
+        else {
             continue;
         };
         let source = (file.path.parent(), types.package.as_str());
-        for import in names.go_import_aliases.keys() {
-            record_import(facts, file, source, import, &mut graph);
-        }
         record_embeds(facts, file, names, source, types, &mut graph);
     }
     graph

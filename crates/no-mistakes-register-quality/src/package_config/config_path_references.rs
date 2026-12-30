@@ -1,7 +1,7 @@
 use anyhow::Result;
 use no_mistakes_core::codebase::rules::{
-    file_allowed_by_roots_and_skip, matching_files, path_filter, read_language_source,
-    skip_dir_set, sort_findings, suppress_rule_findings_with_sources, target_roots,
+    file_allowed_by_roots_and_skip, matching_files, path_filter, skip_dir_set, sort_findings,
+    suppress_rule_findings_with_sources, target_roots,
 };
 use no_mistakes_core::codebase::structured_value::parse_structured_value;
 use no_mistakes_core::codebase::ts_source::{relative_slash_path, SourceStore};
@@ -124,8 +124,16 @@ fn scan(
     let mut report = Report::default();
     for path in &config_files {
         let rel = relative_slash_path(root, path);
-        let Some(source) = read_language_source(sources, path) else {
-            continue;
+        let source = match sources.read_source_path(path) {
+            Ok(source) => source,
+            Err(error) => {
+                report
+                    .unread
+                    .push(no_mistakes_rule_kernel::source_access::read_failure(
+                        root, path, RULE_ID, &error,
+                    ));
+                continue;
+            }
         };
         let value = match parse_structured_value(path, &source) {
             Ok(value) => value,

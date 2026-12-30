@@ -8,7 +8,7 @@ mod file;
 mod program;
 pub(crate) use file::collect_file_facts_from_program;
 pub(super) use file::collect_file_facts_with_sources_and_session;
-pub(crate) use program::collect_file_facts_from_program_with_semantic;
+pub(crate) use program::{collect_file_facts_from_program_with_semantic, JsdocFacts};
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod parse_cache_tests;

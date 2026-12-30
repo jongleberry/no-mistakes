@@ -30,10 +30,10 @@ fn add_manifest_bins(
         return;
     };
     for (name, rel_path) in parsed_bins {
-        if let Some(source_file) =
-            resolve_cargo_bin_source(manifest_dir, &name, &rel_path, visible_files, links)
-        {
-            bins.insert(package.as_deref(), name, source_file);
+        let sources =
+            resolve_cargo_bin_source(manifest_dir, &name, &rel_path, visible_files, links);
+        if !sources.is_empty() {
+            bins.insert(package.as_deref(), name, sources);
         }
     }
 }
@@ -44,23 +44,17 @@ fn resolve_cargo_bin_source(
     rel_path: &str,
     visible_files: &crate::fx::PathSet,
     links: Option<&LinkedInputs>,
-) -> Option<PathBuf> {
+) -> Vec<PathBuf> {
     let declared = crate::codebase::ts_resolver::normalize_path(&manifest_dir.join(rel_path));
-    let visible = |path: PathBuf| {
-        if visible_files.contains(&path) {
-            return Some(path);
+    let mut sources = Vec::new();
+    for path in [declared, manifest_dir.join("src/bin").join(name).join("main.rs")] {
+        let found = LinkedInputs::file_candidates(path, links, |link| sources.push(link.to_owned()))
+            .into_iter()
+            .find(|p| visible_files.contains(p));
+        if let Some(file) = found {
+            sources.push(file);
+            break;
         }
-        links?
-            .project(&path)
-            .filter(|target| visible_files.contains(target))
-    };
-    visible(declared).or_else(|| {
-        visible(
-            manifest_dir
-                .join("src")
-                .join("bin")
-                .join(name)
-                .join("main.rs"),
-        )
-    })
+    }
+    sources
 }

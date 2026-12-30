@@ -376,6 +376,8 @@ fn linked_native_reads_and_cargo_binary_select_consumers() {
             &["directory_test.go", "price_test.go"],
         ),
         ("vitest", "tools/main.rs", &["workflow.test.ts"]),
+        ("vitest", "linked", &["workflow.test.ts"]),
+        ("vitest", "src", &["workflow.test.ts"]),
         (
             "vitest",
             "binaries/bin/nested/main.rs",

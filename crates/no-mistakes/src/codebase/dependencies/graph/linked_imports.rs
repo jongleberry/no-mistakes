@@ -68,12 +68,12 @@ fn probe_import(
             if facts.files.contains_key(&own_probe) {
                 return;
             }
+            probe(&own_probe);
             if links
                 .project_targets(&own_probe)
                 .into_iter()
                 .any(|target| facts.files.contains_key(&target))
             {
-                probe(&own_probe);
                 return;
             }
             let mut matched_dests = Vec::new();
@@ -136,13 +136,12 @@ fn go(links: &LinkedInputs, facts: &LangFactMap, edges: &mut Vec<Edge>, interner
             members.entry(dir).or_default().push(path);
         }
     }
-    if members.is_empty() {
-        return;
-    }
     for file in facts.files.values() {
         for import in &file.imports {
             let mut probe = |dir: &Path| {
-                let Some(target) = links.project(dir) else {
+                let Some(target) = links.project_walk(dir, false, |link| {
+                    push_file_edges(edges, &file.path, [&link.to_owned()], EdgeKind::GoImport, interner);
+                }).pop() else {
                     return;
                 };
                 if let Some(paths) = members.get(target.as_path()) {

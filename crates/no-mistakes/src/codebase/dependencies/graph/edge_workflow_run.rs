@@ -80,7 +80,7 @@ impl<'a> WorkflowRunResolver<'a> {
                 self.resolve_package_script(script, &folder, script_stack, targets);
                 continue;
             }
-            let is_file = |word: &str| !self.local_paths(word, working_directory).is_empty();
+            let is_file = |word: &str| !self.local_paths(word, working_directory, &mut HashSet::new()).is_empty();
             let (script, preloads) = interpreter_targets(&words, &is_file);
             for target in script.into_iter().chain(preloads) {
                 self.insert_local_path(target, working_directory, targets);
@@ -105,7 +105,7 @@ impl<'a> WorkflowRunResolver<'a> {
         let cargo_targets = crate::codebase::ci_workflows::extract_cargo_targets(&source);
         for target in &cargo_targets {
             if let Some(path) = self.cargo_bins.get_cargo_target(target) {
-                targets.insert(path.clone());
+                targets.extend(path.iter().cloned());
             }
         }
         for binary in crate::codebase::ci_workflows::extract_binary_names(&source) {
@@ -113,7 +113,7 @@ impl<'a> WorkflowRunResolver<'a> {
                 continue;
             }
             if let Some(path) = self.cargo_bins.by_name.get(&binary) {
-                targets.insert(path.clone());
+                targets.extend(path.iter().cloned());
             }
         }
     }
@@ -128,7 +128,7 @@ impl<'a> WorkflowRunResolver<'a> {
         if !is_static_path_token(script) {
             return;
         }
-        let Some(manifests) = self.nearest_package_json(working_directory) else {
+        let Some(manifests) = self.nearest_package_json(working_directory, targets) else {
             return;
         };
         let manifest = manifests.first().expect("non-empty manifests").clone();
@@ -146,12 +146,12 @@ impl<'a> WorkflowRunResolver<'a> {
         script_stack.remove(&key);
     }
 
-    fn nearest_package_json(&self, working_directory: &Path) -> Option<Vec<PathBuf>> {
+    fn nearest_package_json(&self, working_directory: &Path, targets: &mut HashSet<PathBuf>) -> Option<Vec<PathBuf>> {
         let mut directory = crate::codebase::ts_resolver::normalize_path(working_directory);
         loop {
             let manifest =
                 crate::codebase::ts_resolver::normalize_path(&directory.join("package.json"));
-            let found = self.visible_targets(manifest);
+            let found = self.visible_targets(manifest, targets);
             if !found.is_empty() {
                 return Some(found);
             }
@@ -180,14 +180,15 @@ impl<'a> WorkflowRunResolver<'a> {
     }
 
     fn insert_local_path(&self, raw: &str, dir: &Path, targets: &mut HashSet<PathBuf>) {
-        targets.extend(self.local_paths(raw, dir));
+        let files = self.local_paths(raw, dir, targets);
+        targets.extend(files);
     }
 
-    fn local_paths(&self, raw: &str, working_directory: &Path) -> Vec<PathBuf> {
+    fn local_paths(&self, raw: &str, working_directory: &Path, targets: &mut HashSet<PathBuf>) -> Vec<PathBuf> {
         if !is_static_path_token(raw) { return Vec::new(); }
         // Joining an absolute path gives that path.
         let path = crate::codebase::ts_resolver::normalize_path(&working_directory.join(raw));
-        self.visible_targets(path)
+        self.visible_targets(path, targets)
     }
 }
 

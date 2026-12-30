@@ -59,6 +59,7 @@ fn imported_setup_changes_only_select_the_owning_project() {
 #[test]
 fn partial_settings_keep_readable_tests_and_cover_unread_entries() {
     for (runner, case, change, setting) in [
+        ("vitest", "include-import", "source.js", "include"),
         ("vitest", "include-callback", "source.js", "include"),
         ("vitest", "workspace-import", "source.js", "projects"),
         ("vitest", "projects-barrel", "source.js", "projects"),

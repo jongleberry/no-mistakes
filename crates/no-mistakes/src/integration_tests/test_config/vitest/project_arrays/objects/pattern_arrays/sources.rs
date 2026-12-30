@@ -111,6 +111,15 @@ pub(in super::super) fn changed_in_module<'a>(
     list: &'a Expression<'a>,
     ctx: &Ctx<'a, '_>,
 ) -> bool {
+    !list_names(exported, member, list, ctx).is_disjoint(&changed_names(program, ctx))
+}
+
+pub(super) fn list_names(
+    exported: &Expression<'_>,
+    member: Option<&str>,
+    list: &Expression<'_>,
+    ctx: &Ctx<'_, '_>,
+) -> BTreeSet<String> {
     let mut names = Names::default();
     collect(list, ctx, &mut names);
     let same = ctx
@@ -121,7 +130,7 @@ pub(in super::super) fn changed_in_module<'a>(
     if let Some(object) = expression_object(exported, &ctx.bindings).filter(|_| member.is_some()) {
         names.roots.extend(holders::of_object(object, member, ctx));
     }
-    !names.roots.is_disjoint(&changed_names(program, ctx))
+    names.roots
 }
 
 /// The same for an export, or one of its members, that is looked up by name.

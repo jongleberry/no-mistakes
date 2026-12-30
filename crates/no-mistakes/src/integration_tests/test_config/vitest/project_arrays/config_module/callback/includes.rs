@@ -24,28 +24,38 @@ pub(super) fn retain_literals(
                 }
             }
         }
-        for statement in &body.statements {
-            let Statement::ExpressionStatement(statement) = statement else {
-                continue;
-            };
-            let Expression::CallExpression(call) = &statement.expression else {
-                continue;
-            };
-            let Expression::StaticMemberExpression(member) = &call.callee else {
-                continue;
-            };
-            let Expression::Identifier(id) = &member.object else {
-                continue;
-            };
-            if list.names.contains(id.name.as_str())
-                && matches!(member.property.name.as_str(), "push" | "unshift")
-            {
-                patterns.extend(
-                    call.arguments
-                        .iter()
-                        .filter_map(|arg| shared::optional_string(arg.as_expression()?, source)),
-                );
-            }
+        extend_includes(&body.statements, &list.names, patterns, source);
+    }
+}
+
+/// Both callbacks and the module that exports a list can add literal patterns.
+pub(in super::super::super) fn extend_includes(
+    statements: &[Statement<'_>],
+    names: &std::collections::BTreeSet<String>,
+    patterns: &mut Vec<String>,
+    source: &str,
+) {
+    for statement in statements {
+        let Statement::ExpressionStatement(statement) = statement else {
+            continue;
+        };
+        let Expression::CallExpression(call) = &statement.expression else {
+            continue;
+        };
+        let Expression::StaticMemberExpression(member) = &call.callee else {
+            continue;
+        };
+        let Expression::Identifier(id) = &member.object else {
+            continue;
+        };
+        if names.contains(id.name.as_str())
+            && matches!(member.property.name.as_str(), "push" | "unshift")
+        {
+            patterns.extend(
+                call.arguments
+                    .iter()
+                    .filter_map(|arg| shared::optional_string(arg.as_expression()?, source)),
+            );
         }
     }
 }

@@ -1,5 +1,4 @@
 mod aliases;
-mod name;
 use super::{
     deadlines::declaration, pattern_arrays::resolve_pattern_array, setup_dependencies, shared, Ctx,
     Extends, Options, VitestSetupField,
@@ -33,7 +32,7 @@ pub(super) fn merge_property(
             options.aliases = aliases::read(value, ctx, &mut options.alias_sources)
                 .map_or(RuntimeAliases::Unknown, RuntimeAliases::Vite);
         }
-        Some("name") => options.name = name::static_project_name(resolved, ctx.source),
+        Some("name") => options.name = static_project_name(resolved, ctx.source),
         Some("root") => {
             let root = super::config_root::config_root(value, ctx);
             options.unread_root = root.is_err();
@@ -93,33 +92,25 @@ fn read_patterns(
     ctx: &mut Ctx<'_, '_>,
 ) -> Result<()> {
     use super::pattern_arrays::{sources, Patterns};
+    let list = match resolve_pattern_array(value, ctx, key) {
+        Err(_) if sources::takes_changed_name(value, ctx) => Patterns {
+            changed: true,
+            ..Patterns::default()
+        },
+        result => result?,
+    };
+    let unread = list.changed || list.unread_spread;
     if key == "include" {
-        let include = match resolve_pattern_array(value, ctx, "include") {
-            Err(_) if sources::takes_changed_name(value, ctx) => Patterns {
-                unread_spread: true,
-                ..Patterns::default()
-            },
-            include => include?,
-        };
-        if ctx.test_scope != TestScope::Suite && include.values.is_empty() && !include.unread_spread
-        {
+        if ctx.test_scope != TestScope::Suite && list.values.is_empty() && !unread {
             anyhow::bail!("expected string literal or string array for include");
         }
-        options.unread_include = include.unread_spread || include.changed;
+        options.unread_include = unread;
         options.include_sources = vec![sources::of_include(value, ctx)];
-        options.include = Some(include.values);
+        options.include = Some(list.values);
     } else {
-        let exclude = match resolve_pattern_array(value, ctx, "exclude") {
-            // The other fields still apply, as for a spread of the same list.
-            Err(_) if sources::takes_changed_name(value, ctx) => Patterns {
-                changed: true,
-                ..Patterns::default()
-            },
-            exclude => exclude?,
-        };
         options.exclude_sources = sources::of_list(value, ctx)?;
-        options.unread_exclude = exclude.changed || exclude.unread_spread;
-        options.exclude = Some(exclude.values);
+        options.unread_exclude = unread;
+        options.exclude = Some(list.values);
     }
     Ok(())
 }
@@ -184,4 +175,24 @@ fn merge_suite(options: &mut Options, key: &str, value: &Expression<'_>, ctx: &m
         .map(|flag| flag.map_err(|()| ctx.path.to_owned()));
     suite.include = nested.include;
     suite.exclude = nested.exclude;
+}
+
+fn static_project_name(value: &Expression<'_>, source: &str) -> Option<String> {
+    shared::optional_string(value, source).or_else(|| {
+        let Expression::ObjectExpression(object) = unwrap_ts_wrappers(value) else {
+            return None;
+        };
+        object
+            .properties
+            .iter()
+            .find_map(|property| match property {
+                ObjectPropertyKind::ObjectProperty(property)
+                    if !property.key.is_computed()
+                        && shared::property_key_name(&property.key).as_deref() == Some("label") =>
+                {
+                    shared::optional_string(&property.value, source)
+                }
+                _ => None,
+            })
+    })
 }

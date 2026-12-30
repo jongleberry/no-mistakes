@@ -166,8 +166,11 @@ pub(super) fn build_dep_graph(
         graph.link_name_gaps();
         graph.link_route_gaps();
         graph.link_possible_type_readers();
-        let mut graph = graph
-            .with_vitest_setup_projects(request.prepared_test_projects.vitest_setup_projects());
+        let mut graph = graph.with_vitest_setup_projects(
+            request
+                .prepared_test_projects
+                .plan_setup_projects(Some(request.prepared_graph_config.workspace())),
+        );
         if !request.args.direct_test_owner
             && request.args.framework == Some(crate::tests::TestFramework::Playwright)
         {

@@ -1,0 +1,34 @@
+/// Runtime choices for one Vitest project. An opaque list can enable any
+/// export key, including one nested under another custom condition.
+#[derive(Clone, Debug, Default)]
+pub struct VitestConditions {
+    pub names: Vec<String>,
+    pub browser: Option<bool>,
+    pub unknown: bool,
+}
+
+impl VitestConditions {
+    pub fn set_environment(&mut self, name: Option<&str>) {
+        match name {
+            Some("node" | "edge-runtime") => self.browser = Some(false),
+            Some("jsdom" | "happy-dom" | "browser") => self.browser = Some(true),
+            _ => self.unknown = true,
+        }
+    }
+
+    pub fn merged(mut self, other: Self) -> Self {
+        self.names.extend(other.names);
+        self.browser = other.browser.or(self.browser);
+        self.unknown |= other.unknown;
+        self
+    }
+}
+
+/// Runner facts that determine whether a workspace entry can execute.
+#[derive(Debug, Clone, Default)]
+pub enum RuntimeAliases {
+    #[default]
+    Absent,
+    Vite(Vec<(String, String)>),
+    Unknown,
+}

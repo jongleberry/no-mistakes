@@ -123,8 +123,8 @@ pub(super) fn extract_resolved_targets(
             let load = crate::codebase::ts_resolver::workspace_import_kind(
                 resolver, workspace, path, imp.kind,
             );
-            targets.extend(scope.jest.iter().filter_map(|mapper| {
-                lookup.jest_mapped_target(mapper, &imp.specifier, load, scope.session)
+            targets.extend(scope.jest.iter().flat_map(|mapper| {
+                lookup.runner_targets(path, mapper, &imp.specifier, load, scope.session)
             }));
         }
         classify(&imp.specifier, imp.kind, &mut targets);
@@ -160,7 +160,7 @@ pub(super) fn extract_resolved_targets(
         scope
             .jest
             .iter()
-            .filter_map(|mapper| lookup.jest_mapped_target(mapper, specifier, load, scope.session))
+            .flat_map(|mapper| lookup.runner_targets(path, mapper, specifier, load, scope.session))
             .chain(mock_resolver.resolve_for_load(specifier, path, kind))
             .collect::<Vec<_>>()
     }));

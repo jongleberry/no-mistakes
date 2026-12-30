@@ -171,6 +171,9 @@ fn parse_options(object: &ObjectExpression<'_>, ctx: &mut Ctx<'_, '_>) -> Result
 fn obscure_aliases(options: &mut Options, ctx: &Ctx<'_, '_>, spread: Option<&Expression<'_>>) {
     let may_set =
         |key| spread.is_none_or(|value| spread_keys::may_set(value, &[key], &ctx.bindings));
+    if !ctx.test_scope.is_nested() && (may_set("resolve") || may_set("ssr")) {
+        options.conditions.unknown = true;
+    }
     if !ctx.test_scope.is_nested() && may_set("resolve") {
         options.aliases = RuntimeAliases::Unknown;
     }

@@ -121,7 +121,7 @@ pub(super) fn finish(
             session,
         },
         &facts,
-        &projects.jest_mappers(),
+        &projects.plan_mappers(prepared_graph_config.workspace()),
         |paths| {
             ts_facts::collect_ts_facts_with_context_sources_and_session(
                 session,
@@ -175,7 +175,9 @@ pub(super) fn finish(
                 sources,
                 &graph,
             ),
-            graph: graph.with_vitest_setup_projects(projects.vitest_setup_projects()),
+            graph: graph.with_vitest_setup_projects(
+                projects.plan_setup_projects(Some(prepared_graph_config.workspace())),
+            ),
             test_filter,
             vitest_projects,
             jest_projects,

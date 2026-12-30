@@ -54,6 +54,7 @@ impl Config {
         self.projects.options.extend(next.projects.options);
         let base = &mut self.options;
         let next = next.options;
+        base.conditions = std::mem::take(&mut base.conditions).merged(next.conditions);
         base.aliases = combined_aliases(next.aliases, std::mem::take(&mut base.aliases));
         base.test_aliases =
             combined_aliases(next.test_aliases, std::mem::take(&mut base.test_aliases));

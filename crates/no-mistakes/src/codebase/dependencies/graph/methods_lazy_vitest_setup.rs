@@ -25,6 +25,9 @@ impl DepGraph {
             .collect::<std::collections::BTreeSet<_>>();
         known_files.extend(self.import_targets.keys().cloned());
         if self.vitest_setup_projects.iter().any(|p| !p.module_name_mapper.is_empty()) {
+            if self.vitest_setup_projects.iter().any(|p| p.module_name_mapper.iter().any(|m| matches!(m, crate::integration_tests::test_config::jest::mapper::BoundMapper::Vitest(_)))) {
+                tests.extend(self.import_targets.keys().cloned());
+            }
             known_files.extend(self.visible_files.iter().cloned());
         }
         known_files.extend(previous.into_iter().flatten().cloned());
@@ -107,6 +110,13 @@ impl DepGraph {
                     .push(source.clone());
                 pending.push(path.to_path_buf());
             };
+            // A mapped file link can be a barrel. Continue the same project
+            // walk from its visible source so nested #imports keep the owner.
+            if let Some(target) = self.plan_links.as_ref().and_then(|links| links.links.get(&source)) {
+                if known_files.contains(target) {
+                    follow(target);
+                }
+            }
             let Some(targets) = self.import_targets.get(&source) else {
                 continue;
             };
@@ -127,8 +137,8 @@ impl DepGraph {
                     }
                 }
                 for mapper in &project.module_name_mapper {
-                    if let Some(resolved) = mapper.resolve_visible(
-                        specifier,
+                    for resolved in mapper.project_targets(
+                        &source, specifier,
                         records.by_kind.keys().map(|kind| targets.emitted_load(kind)),
                         |candidate| known_files.contains(candidate),
                     ) {
@@ -169,32 +179,4 @@ impl DepGraph {
     }
 }
 
-fn vitest_project_is_dominated(
-    project: &VitestSetupProject,
-    matched: &[&VitestSetupProject],
-) -> bool {
-    let Some(scope) = project.scope.as_deref() else {
-        return false;
-    };
-    matched.iter().any(|other| {
-        other.runner == project.runner
-            && other.config != project.config
-            && other
-                .scope
-                .as_deref()
-                .is_some_and(|other_scope| vitest_scope_is_descendant(scope, other_scope))
-    })
-}
-
-fn vitest_scope_is_descendant(ancestor: &str, descendant: &str) -> bool {
-    let ancestor = if ancestor == "." { "" } else { ancestor };
-    let descendant = if descendant == "." { "" } else { descendant };
-    ancestor != descendant
-        && if ancestor.is_empty() {
-            !descendant.is_empty()
-        } else {
-            descendant
-                .strip_prefix(ancestor)
-                .is_some_and(|rest| rest.starts_with('/'))
-        }
-}
+include!("vitest_dominance.rs");

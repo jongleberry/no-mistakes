@@ -1,0 +1,13 @@
+{
+  "name": "kit",
+  "type": "module",
+  "exports": {
+    "./tool": "./tool.js"
+  },
+  "imports": {
+    "#mode": {
+      "development": "./dev.js",
+      "default": "./prod.js"
+    }
+  }
+}

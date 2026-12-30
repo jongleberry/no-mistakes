@@ -84,7 +84,9 @@ fn build_scoped_graph(
         session: &session,
         // Admit mapped candidates to the shared fact pass. Only the owning
         // project emits edges in the lazy setup traversal.
-        jest: request.prepared_test_projects.jest_mappers(),
+        jest: request
+            .prepared_test_projects
+            .plan_mappers(request.prepared_graph_config.workspace()),
         resolver: &resolver,
         workspace: request.prepared_graph_config.workspace(),
         lookup: &discovery_lookup,

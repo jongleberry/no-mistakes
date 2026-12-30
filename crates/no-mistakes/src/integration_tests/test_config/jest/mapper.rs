@@ -8,7 +8,8 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 #[derive(Clone)]
-pub(crate) struct CompiledModuleNameMapping {
+#[doc(hidden)]
+pub struct CompiledModuleNameMapping {
     regex: Regex,
     replacements: Vec<String>,
 }

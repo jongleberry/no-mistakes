@@ -68,6 +68,11 @@ fn runnable_commands_keep_custom_suites_and_ambiguous_sources() {
         ("java", "java/base/BaseTest.java", false),
         ("java", "java/leaf/HelperTest.java", false),
         ("java", "java/leaf/MultiTest.java", true),
+        ("java", "java/annotated/NestedTest.java", true),
+        ("java", "java/annotated/SuiteTest.java", true),
+        ("java", "java/annotated/RunnerTest.java", true),
+        ("java", "java/annotated/ContainerTest.java", true),
+        ("php", "suites/tests/Explicit.php", true),
         ("java", "java/leaf/DirectTest.java", true),
         ("kotlin", "kt/BaseTest.kt", false),
         ("kotlin", "kt/ExtraTest.kt", true),
@@ -121,4 +126,44 @@ fn runnable_same_package_users_prevent_module_fallback() {
         query("php", "plan", "php/tests/Helper.php")["fallback_triggered"],
         true
     );
+}
+
+#[test]
+fn runnable_annotated_and_custom_suite_bases_select_only_descendants() {
+    for (runner, base, expected) in [
+        (
+            "java",
+            "java/annotated/BaseIT.java",
+            vec!["java/annotated/ChildTest.java"],
+        ),
+        (
+            "php",
+            "custom/tests/TestCase.php",
+            vec!["custom/tests/ExampleCheck.php"],
+        ),
+        (
+            "php",
+            "suites/tests/TestCase.php",
+            vec![
+                "suites/tests/Explicit.php",
+                "suites/tests/Feature/FeatureTest.php",
+                "suites/tests/Unit/UnitTest.php",
+            ],
+        ),
+    ] {
+        let plan = query(runner, "plan", base);
+        assert_eq!(plan["fallback_triggered"], false, "{plan}");
+        let mut files: Vec<_> = plan["selected_tests"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|test| test["test_file"].as_str().unwrap())
+            .collect();
+        files.sort_unstable();
+        assert_eq!(files, expected, "{plan}");
+        assert_eq!(
+            query(runner, "targets", base)["tests"],
+            serde_json::json!([])
+        );
+    }
 }

@@ -33,15 +33,7 @@ fn collect_symbols(root: Node<'_>, source: &str) -> KotlinSymbols {
     let mut type_parameters: BTreeMap<usize, BTreeSet<&str>> = BTreeMap::new();
     let mut nodes = vec![root];
     while let Some(node) = nodes.pop() {
-        match node.kind() {
-            "function_declaration" | "property_declaration" => {
-                receivers::declaration(node, source, &mut symbols);
-            }
-            "navigation_expression" | "infix_expression" => {
-                receivers::access(node, source, &mut symbols);
-            }
-            _ => {}
-        }
+        receivers::collect(node, source, &mut symbols);
         match node.kind() {
             "call_expression" | "callable_reference"
                 if node.kind() == "call_expression" || text(node, source).starts_with("::") =>

@@ -8,6 +8,7 @@ impl GraphBuildPlan {
         self.imports |= other.imports;
         self.route_imports |= other.route_imports;
         self.workspace |= other.workspace;
+        self.emitted_outputs |= other.emitted_outputs;
         self.runtime_workspace_entries |= other.runtime_workspace_entries;
         self.package |= other.package;
         self.tests |= other.tests;

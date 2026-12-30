@@ -1,0 +1,27 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "aliased_type": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [
+        {
+          "exportKind": "type",
+          "exportName": "Label",
+          "file": "paired.ts",
+          "line": 3,
+          "message": "type export `Label` is already exported from other.ts:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export { Label };"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

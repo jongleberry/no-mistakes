@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 
 pub(super) fn find_target_export_origin<R: ImportResolverFacade>(
     target: &Path,
-    imported: &str,
+    (imported, type_only): (&str, bool),
     files: &HashMap<PathBuf, SourceFile>,
     resolver: &R,
     workspace: &WorkspaceMap,
@@ -22,7 +22,7 @@ pub(super) fn find_target_export_origin<R: ImportResolverFacade>(
         remapper,
         visiting,
     }
-    .find(target, imported)
+    .find(target, imported, type_only)
 }
 
 struct OriginSearch<'a, R: ImportResolverFacade> {
@@ -34,7 +34,7 @@ struct OriginSearch<'a, R: ImportResolverFacade> {
 }
 
 impl<R: ImportResolverFacade> OriginSearch<'_, R> {
-    fn find(&mut self, target: &Path, imported: &str) -> Option<ExportOrigin> {
+    fn find(&mut self, target: &Path, imported: &str, type_only: bool) -> Option<ExportOrigin> {
         let target = self.remapper.remap(target)?;
         let file = self.files.get(&target)?;
         // A disabled re-export target is absent from ordinary analysis. Keep
@@ -56,15 +56,23 @@ impl<R: ImportResolverFacade> OriginSearch<'_, R> {
             return None;
         }
 
-        let found = file
-            .symbols
+        // A declaration alone remains the shared origin of type-only barrels.
+        let has_type = type_only
+            && file.symbols.exports.iter().any(|export| {
+                export.is_type_only
+                    && crate::codebase::ts_symbols::export_public_name(export) == imported
+            });
+        let symbols = &file.symbols;
+        let found = symbols
             .exports
             .iter()
-            // Origin lookup carries directive provenance to a re-export even
-            // for ordinary checks. The caller suppresses that re-export
-            // consistently with audit mode; only file-disabled sources stay
-            // absent through the early return above.
-            .find_map(|export| self.find_export(file, export, imported));
+            .enumerate()
+            // Keep directive provenance for ordinary checks and suppression audits.
+            .filter(|(_, export)| !has_type || !export.separate_from_type_import(symbols))
+            .find_map(|(index, export)| {
+                self.find_export(file, export, imported, type_only)
+                    .map(|origin| super::forms::mark_split_type(origin, symbols, index))
+            });
         self.visiting.remove(&target);
         found
     }
@@ -74,6 +82,7 @@ impl<R: ImportResolverFacade> OriginSearch<'_, R> {
         file: &SourceFile,
         export: &Export,
         imported: &str,
+        type_only: bool,
     ) -> Option<ExportOrigin> {
         match &export.kind {
             ExportKind::Default if imported == "default" => Some(origin_for_export(
@@ -85,7 +94,7 @@ impl<R: ImportResolverFacade> OriginSearch<'_, R> {
                 source,
                 imported: reimported,
             } if export.name == imported => {
-                self.explicit_reexport_origin(file, export, source, reimported)
+                self.explicit_reexport_origin(file, export, source, reimported, type_only)
             }
             ExportKind::ReExport {
                 source,
@@ -98,7 +107,7 @@ impl<R: ImportResolverFacade> OriginSearch<'_, R> {
                 self.remapper,
                 export_source_load_kind(export),
             )
-            .and_then(|resolved| self.find(&resolved, imported))
+            .and_then(|resolved| self.find(&resolved, imported, type_only || export.is_type_only))
             .map(|origin| self.with_current_suppression(file, export, origin)),
             _ if export.name == imported => Some(origin_for_export(
                 file,
@@ -115,6 +124,7 @@ impl<R: ImportResolverFacade> OriginSearch<'_, R> {
         export: &Export,
         source: &str,
         reimported: &str,
+        type_only: bool,
     ) -> Option<ExportOrigin> {
         let resolved_origin = resolve_export_source(
             source,
@@ -124,27 +134,18 @@ impl<R: ImportResolverFacade> OriginSearch<'_, R> {
             self.remapper,
             export_source_load_kind(export),
         )
-        .and_then(|resolved| self.find(&resolved, reimported));
+        .and_then(|resolved| self.find(&resolved, reimported, type_only || export.is_type_only));
+        let Some(mut origin) = resolved_origin else {
+            return Some(origin_for_export(
+                file,
+                export,
+                ExportBucket::from_export(export),
+            ));
+        };
         if export.is_type_only {
-            if let Some(origin) = resolved_origin {
-                Some(self.with_current_suppression(
-                    file,
-                    export,
-                    ExportOrigin {
-                        bucket: ExportBucket::Type,
-                        ..origin
-                    },
-                ))
-            } else {
-                Some(origin_for_export(file, export, ExportBucket::Type))
-            }
-        } else {
-            if let Some(origin) = resolved_origin {
-                Some(self.with_current_suppression(file, export, origin))
-            } else {
-                Some(origin_for_export(file, export, ExportBucket::Value))
-            }
+            origin.bucket = ExportBucket::Type;
         }
+        Some(self.with_current_suppression(file, export, origin))
     }
 
     fn with_current_suppression(
@@ -168,6 +169,7 @@ pub(super) fn origin_for_export(
 ) -> ExportOrigin {
     let suppression_location = super::collector::current_suppression_location(file, export);
     ExportOrigin {
+        split_name: None,
         file: file.rel.clone(),
         name: export.name.clone(),
         bucket,

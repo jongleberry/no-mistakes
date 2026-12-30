@@ -1,6 +1,7 @@
 impl SharedTraversalContext {
-    /// Add the files in built-in skipped folders that analyzed files import.
-    /// Call it after the facts of this universe are installed.
+    /// Add the files in built-in skipped folders, and emitted outputs
+    /// (including unbuilt/virtual ones outside skipped folders), that analyzed
+    /// files import. Call it after the facts of this universe are installed.
     pub fn admit_skipped_imports(&mut self) -> Result<()> {
         if !self.fact_plan.imports || !self.graph_files.has_skipped_candidates() {
             return Ok(());

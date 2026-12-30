@@ -49,6 +49,16 @@ A stable barrel alias may shield a consumer. For wider type propagation,
 intersect `dependents` with the owning TypeScript project's file list and
 confirm new diagnostics with the compiler.
 
+If a function shares its name with a type import, keep all function callers
+and suggested tests in scope. An argument or inferred return type can depend
+on the import even when the caller only invokes the function. Signature impact
+does not exclude calls on that basis.
+
+A parsed file may also appear in both callers and `unanalyzed` with the reason
+`Cannot determine whether this import reads the type or the same-named function`.
+Inspect the import and computed namespace member in that file. Keep the
+possible caller until you can identify what it reads.
+
 This report groups the symbol definition, export/re-export paths, production
 callers, test callers, and suggested focused tests. Signature-impact results
 include `unanalyzed`, an array of `{ file, reason }` records. Unrelated failures

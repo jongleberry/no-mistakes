@@ -3,6 +3,7 @@ use super::{
     CheckFactMap, CompiledOptions, DepGraph, GuardKind, SqlCall, ValueExpression, ValueFlowFacts,
 };
 use no_mistakes_core::codebase::dependencies::extract::{CallableId, TextOrigin};
+use no_mistakes_core::codebase::dependencies::graph::TsFactLookup;
 use no_mistakes_core::fx::FxHashSet;
 
 pub(super) fn proven(
@@ -24,7 +25,7 @@ pub(super) fn proven(
         opts,
         facts,
         bindings,
-        call,
+        file: &call.file,
         flow,
         allow_closed_types: false,
     }
@@ -36,7 +37,7 @@ pub(in super::super) fn hole_proven(
     opts: &CompiledOptions,
     facts: &CheckFactMap,
     bindings: &Bindings<'_>,
-    call: &SqlCall<'_>,
+    file: &std::path::Path,
     flow: &ValueFlowFacts,
     value: (&ValueExpression, Option<&TextOrigin>),
 ) -> bool {
@@ -45,11 +46,32 @@ pub(in super::super) fn hole_proven(
         opts,
         facts,
         bindings,
-        call,
+        file,
         flow,
         allow_closed_types: false,
     }
     .expression(value.0, value.1, &mut FxHashSet::default())
+}
+
+pub(in super::super) fn helper_proof<'a>(
+    graph: &'a DepGraph,
+    opts: &'a CompiledOptions,
+    facts: &'a CheckFactMap,
+) -> impl Fn(&Bindings<'_>, &std::path::Path, &ValueExpression) -> bool + 'a {
+    move |bindings, file, value| {
+        let Some(ts) = facts.get_ts_facts(file) else {
+            return false;
+        };
+        hole_proven(
+            graph,
+            opts,
+            facts,
+            bindings,
+            file,
+            &ts.value_flow,
+            (value, None),
+        )
+    }
 }
 
 mod values;
@@ -60,7 +82,7 @@ struct Proof<'a, 'b> {
     opts: &'a CompiledOptions,
     facts: &'a CheckFactMap,
     bindings: &'a Bindings<'b>,
-    call: &'a SqlCall<'a>,
+    file: &'a std::path::Path,
     flow: &'a ValueFlowFacts,
     allow_closed_types: bool,
 }
@@ -88,16 +110,13 @@ impl Proof<'_, '_> {
         }
         if self
             .bindings
-            .widened_finite_string(&self.call.file, scope, name, offset)
+            .widened_finite_string(self.file, scope, name, offset)
         {
             return false;
         }
         if self.allow_closed_types
-            && (self
-                .bindings
-                .closed_member(&self.call.file, scope, name, members)
-                || (members.is_empty()
-                    && self.bindings.closed_parameter(&self.call.file, scope, name)))
+            && (self.bindings.closed_member(self.file, scope, name, members)
+                || (members.is_empty() && self.bindings.closed_parameter(self.file, scope, name)))
         {
             return true;
         }
@@ -106,14 +125,14 @@ impl Proof<'_, '_> {
                 return proven;
             }
         }
-        let Some(binding) = self.bindings.value(&self.call.file, scope, name, offset) else {
+        let Some(binding) = self.bindings.value(self.file, scope, name, offset) else {
             return false;
         };
         if binding_proven(
             self.graph,
             self.facts,
             self.bindings,
-            &self.call.file,
+            self.file,
             self.flow,
             binding,
             members,
@@ -121,7 +140,7 @@ impl Proof<'_, '_> {
             return true;
         }
         let key = (binding.scope, binding.name.clone(), binding.declared_at);
-        let keeps = self.bindings.keeps_value(&self.call.file, binding);
+        let keeps = self.bindings.keeps_value(self.file, binding);
         if !keeps || !seen.insert(key.clone()) {
             return false;
         }
@@ -164,7 +183,7 @@ impl Proof<'_, '_> {
                 self.member_expression(base, std::slice::from_ref(key), None, seen)
             }
             ValueExpression::Call(_, _) | ValueExpression::Awaited(_) => {
-                self.bindings.identifier_value(&self.call.file, value, &[])
+                self.bindings.identifier_value(self.file, value, &[])
             }
             ValueExpression::Undefined | ValueExpression::Null | ValueExpression::Scalar(_) => true,
             _ => false,

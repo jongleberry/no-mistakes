@@ -80,6 +80,7 @@ pub fn is_process_env(expr: &ValueExpression) -> bool {
 }
 
 mod helpers;
+mod returned_template;
 use helpers::{contains, named_provenance, value_call_at};
 
 #[cfg(test)]

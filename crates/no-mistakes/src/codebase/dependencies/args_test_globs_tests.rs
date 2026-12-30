@@ -107,4 +107,3 @@ fn proven_non_suite_needs_lib_and_no_main() {
         no_main
     ));
 }
-

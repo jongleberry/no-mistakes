@@ -1,0 +1,18 @@
+diff --git a/retired/nested/last.json b/retired/nested/last.json
+deleted file mode 100644
+--- a/retired/nested/last.json
++++ /dev/null
+@@ -1 +0,0 @@
+-1
+diff --git a/retired/excluded/skip.json b/retired/excluded/skip.json
+deleted file mode 100644
+--- a/retired/excluded/skip.json
++++ /dev/null
+@@ -1 +0,0 @@
+-1
+diff --git a/suite/data/glob/deleted.json b/suite/data/glob/deleted.json
+deleted file mode 100644
+--- a/suite/data/glob/deleted.json
++++ /dev/null
+@@ -1 +0,0 @@
+-1

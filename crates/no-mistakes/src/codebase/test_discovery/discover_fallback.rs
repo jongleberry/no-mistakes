@@ -65,7 +65,7 @@ fn discover_with_fallback(
                     return false;
                 }
                 if !rails {
-                    minitest_commands(&rel, targets);
+                    minitest_commands(request.root, &rel, targets);
                 }
             }
             used_fallback |= targets.iter().any(|target| target.config.is_none());
@@ -75,17 +75,31 @@ fn discover_with_fallback(
     to_discovered(targets_by_path, used_fallback)
 }
 
-fn minitest_commands(rel: &str, targets: &mut BTreeSet<TestExecutionTarget>) {
-    let Some(base) = rel
+fn minitest_base<'a>(root: &Path, rel: &'a str, config: Option<&str>) -> Option<&'a str> {
+    // Prefer the first test directory below the suite, even for test/engine/test.
+    let local = config
+        .and_then(|entry| {
+            let suite = lang_projects::normalized_root(root, entry);
+            let prefix = crate::codebase::ts_source::relative_slash_path(root, &suite);
+            rel.strip_prefix(&prefix)?.strip_prefix('/')
+        })
+        .unwrap_or(rel);
+    let file = local
         .strip_prefix("test/")
-        .map(|_| String::new())
-        .or_else(|| rel.split_once("/test/").map(|(dir, _)| format!("{dir}/")))
-    else {
-        return;
-    };
+        .or_else(|| local.split_once("/test/").map(|(_, file)| file))
+        // The suite can start at or inside its owning test directory.
+        .or_else(|| rel.rsplit_once("/test/").map(|(_, file)| file))
+        .or_else(|| rel.strip_prefix("test/"))?;
+    rel.strip_suffix(file)?.strip_suffix("test/")
+}
+
+fn minitest_commands(root: &Path, rel: &str, targets: &mut BTreeSet<TestExecutionTarget>) {
     *targets = std::mem::take(targets)
         .into_iter()
         .map(|mut target| {
+            let Some(base) = minitest_base(root, rel, target.config.as_deref()) else {
+                return target;
+            };
             // Plans batch files. Ruby otherwise treats every path after the first
             // as an argument to the first script.
             target.base_command = vec![

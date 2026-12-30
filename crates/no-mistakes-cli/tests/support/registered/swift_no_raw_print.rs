@@ -1,12 +1,12 @@
-use crate::registration::quality::swift::no_raw_print::{
-    diagnostics_prepared, DEFAULT_MESSAGE, RULE_ID,
-};
 use crate::{codebase, config, test_support};
 use codebase::analysis_session::AnalysisSession;
 use codebase::rules::source_store_for_files;
 use config::v2::{
     schema::{RuleDef, RuleScope},
     NoMistakesConfig,
+};
+use no_mistakes_register_quality::swift::no_raw_print::{
+    diagnostics_prepared, DEFAULT_MESSAGE, RULE_ID,
 };
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};

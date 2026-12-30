@@ -8,6 +8,8 @@ mod pytest;
 mod python;
 #[path = "cli_test_plan_lang/rails.rs"]
 mod rails;
+#[path = "cli_test_plan_lang/rails_minitest.rs"]
+mod rails_minitest;
 use crate::common;
 use common::{fixture, run, stdout};
 

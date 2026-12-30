@@ -36,6 +36,9 @@ fn forwarded(
     symbols: &FileSymbols,
     export: &no_mistakes_core::codebase::ts_symbols::Export,
 ) -> bool {
+    if export.separate_from_type_import(symbols) {
+        return false;
+    }
     matches!(export.kind, ExportKind::ReExport { .. })
         || symbols
             .imports

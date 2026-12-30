@@ -12,7 +12,7 @@ mod collection_imports;
 mod collections;
 mod generated;
 mod guard_aliases;
-pub(super) use guard_aliases::hole_proven;
+pub(super) use guard_aliases::{helper_proof, hole_proven};
 mod metadata;
 mod validators;
 use no_mistakes_postgres_rules::no_unbounded_sql_identifier::subjects::{

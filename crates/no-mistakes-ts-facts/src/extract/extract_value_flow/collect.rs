@@ -129,6 +129,9 @@ impl ImportCollector {
                 }
             }
         }
+        if self.collect_identifier_provenance {
+            self.note_template_parameters(owner, params, followed);
+        }
         self.record_table_parameters(params, owner, followed);
     }
     pub(in super::super) fn record_value_call(&mut self, call: &CallExpression<'_>) {

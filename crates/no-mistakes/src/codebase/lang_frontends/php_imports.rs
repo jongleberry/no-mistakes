@@ -16,10 +16,17 @@ pub(super) fn parse(path: &Path, source: &str) -> Option<Box<SubjectSymbols>> {
 /// A class import is absolute even inside a namespace. The general symbol
 /// index also stores short names for queries, so it cannot answer this lookup.
 pub(super) fn declarations(facts: &LangFactMap) -> Declarations {
+    collect_declarations(facts, |names| &names.declarations)
+}
+
+fn collect_declarations(
+    facts: &LangFactMap,
+    select: impl Fn(&SubjectSymbols) -> &std::collections::BTreeSet<String>,
+) -> Declarations {
     let mut declarations = BTreeMap::new();
     for file in facts.files.values() {
         if let Some(names) = &file.php_names {
-            for name in &names.declarations {
+            for name in select(names) {
                 declarations
                     .entry(name.clone())
                     .or_insert_with(Vec::new)
@@ -31,15 +38,25 @@ pub(super) fn declarations(facts: &LangFactMap) -> Declarations {
 }
 
 pub(super) fn link(facts: &mut LangFactMap, declarations: &Declarations) {
+    let function_decls = collect_declarations(facts, |names| &names.php_function_declarations);
+    let const_decls = collect_declarations(facts, |names| &names.php_const_declarations);
     for file in facts.files.values_mut() {
         let Some(names) = &file.php_names else {
             continue;
         };
-        file.resolved_imports.extend(
-            targets(&file.package, &names.php_imports, declarations)
-                .filter(|path| *path != &file.path)
-                .cloned(),
-        );
+        let resolved = targets(&file.package, &names.php_imports, declarations)
+            .chain(targets(
+                &file.package,
+                &names.php_function_imports,
+                &function_decls,
+            ))
+            .chain(targets(
+                &file.package,
+                &names.php_const_imports,
+                &const_decls,
+            ));
+        file.resolved_imports
+            .extend(resolved.filter(|path| *path != &file.path).cloned());
     }
 }
 

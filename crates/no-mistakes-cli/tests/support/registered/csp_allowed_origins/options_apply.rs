@@ -1,5 +1,5 @@
 use crate::config::v2::schema::NoMistakesConfig;
-use crate::registration::quality::ts_graph::csp_allowed_origins::options::applications;
+use no_mistakes_register_quality::ts_graph::csp_allowed_origins::options::applications;
 use serde_yaml::Value;
 use std::path::PathBuf;
 

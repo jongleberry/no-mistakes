@@ -100,11 +100,46 @@ pub(super) fn alias_env_from_chain(
 
 fn imported_from_process(facts: &dyn Facts, file: &Path, local: &str, names: &[&str]) -> bool {
     facts.get_ts_facts(file).is_some_and(|ts| {
-        ts.imported_bindings.iter().any(|binding| {
-            !binding.is_type_only
-                && binding.local == local
-                && names.contains(&binding.imported.as_str())
-                && is_process_specifier(&binding.specifier)
-        })
+        ts.imported_bindings
+            .iter()
+            .chain(&ts.value_flow.commonjs_imported_bindings)
+            .any(|binding| {
+                !binding.is_type_only
+                    && binding.local == local
+                    && names.contains(&binding.imported.as_str())
+                    && is_process_specifier(&binding.specifier)
+            })
     })
+}
+
+/// Resolve a scoped process root before the legacy name-based environment check.
+pub(super) fn helper_process(
+    bindings: &super::Bindings<'_>,
+    file: &Path,
+    source: &ValueExpression,
+) -> Option<bool> {
+    let mut root = source;
+    while let ValueExpression::Member(inner, _) = root {
+        root = inner;
+    }
+    let ValueExpression::Named {
+        name,
+        scope: Some(scope),
+        offset,
+        ..
+    } = root
+    else {
+        return Some(true);
+    };
+    if name != "process"
+        || (*scope == 0 && imported_process(bindings.facts, file, name, Some(*scope)))
+    {
+        return Some(true);
+    }
+    let flow = bindings.facts.get_ts_facts(file)?.value_flow;
+    if flow.identifiers.ambient_process_scopes.contains(scope) {
+        return Some(true);
+    }
+    let binding = bindings.value(file, *scope, name, *offset)?;
+    matches!(binding.value, ValueExpression::Object(..)).then_some(false)
 }

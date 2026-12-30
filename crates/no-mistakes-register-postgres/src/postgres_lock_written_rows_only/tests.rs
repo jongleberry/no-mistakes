@@ -107,3 +107,40 @@ fn annotation_claims_lock_runs_via_standalone_check_with_files() {
     assert!(lines.contains(&("src/helper.ts", 5, Some("annotation-claims-lock"))));
     assert!(lines.contains(&("src/query.ts", 79, Some("annotation-claims-lock"))));
 }
+
+#[test]
+fn lock_catalog_predicates_match() {
+    use no_mistakes_core::codebase::rules::postgres_hooks::CORE_RULES;
+
+    let root = fixture("row-unwritten");
+    let files = [root.join("src/query.ts")];
+    let config: NoMistakesConfig = serde_yaml::from_str(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-lock-written-rows-only/configs/disabled.yml"
+    )))
+    .unwrap();
+    let mut rule = config.rules[0].clone();
+    rule.options["schemaCatalogPath"] = "schema.json".into();
+    let verify = |rule: &no_mistakes_core::config::v2::schema::RuleDef, expected, case: &str| {
+        for (name, hooks) in [("registered", &crate::RULES), ("core", &CORE_RULES)] {
+            let schema =
+                (hooks.lock_written_rows_only_requires_catalog)(&root, &config, rule, &files)
+                    .unwrap();
+            let migrations = (hooks.lock_written_rows_only_uses_migration_evidence)(
+                &root, &config, rule, &files,
+            )
+            .unwrap();
+            assert_eq!((schema, migrations), (expected, expected), "{name}: {case}");
+        }
+    };
+    verify(&rule, false, "defaults ignored, opt-ins absent");
+    for check in CHECKS {
+        rule.options["checks"][check] = "ignore".into();
+    }
+    verify(&rule, false, "all ignored");
+    for check in CHECKS {
+        rule.options["checks"][check] = "advise".into();
+        verify(&rule, check != TRIGGER_LOCK, check);
+        rule.options["checks"][check] = "ignore".into();
+    }
+}

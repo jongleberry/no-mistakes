@@ -138,6 +138,7 @@ What are you trying to find?
 | `import-require`    | String-literal `require()` and `require.resolve()`, and `import x = require()`; `require()` in a function that nothing calls or exports gives `conditional-require`, while `require.resolve()` there gives no edge |
 | `route-import`      | Runtime static imports/re-exports and literal dynamic imports, conservatively including function-scoped imports for Playwright route reachability; excludes type-only imports and `require()` |
 | `workspace`         | Cross-package npm workspace imports                                                                                                                                                           |
+| `emitted-output`    | Emitted JavaScript output → TypeScript or JavaScript source (via tsconfig `rootDir` and `outDir`)                                                                                             |
 | `package`           | `package.json` dependency declarations to workspace entries or external module nodes                                                                                                          |
 | `test`              | source/test correspondence, Playwright route tests, Next layouts, and selector coverage                                                                                                       |
 | `route`             | route refs, Playwright route tests, and Next layouts                                                                                                                                          |

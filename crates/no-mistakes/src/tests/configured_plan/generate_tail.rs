@@ -45,15 +45,16 @@ fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
             return Ok(Ok(plan));
         }
         if let Some(seed_result) = lockfile_seed_result {
-            push_unique_warnings(
-                &mut warnings,
-                seed_result.untraceable_dependencies.iter().map(|dependency| {
-                    untraceable_package_dependency_warning(
-                        &dependency.lockfile,
-                        &dependency.package_name,
+            let seed_warnings = seed_result.untraceable_dependencies.iter().map(|dep| {
+                if dep.unreached_files.is_empty() {
+                    untraceable_package_dependency_warning(&dep.lockfile, &dep.package_name)
+                } else {
+                    lockfile_seeds::native_unreached::untraceable_package_importer_warning(
+                        &dep.lockfile, &dep.package_name, &dep.unreached_files,
                     )
-                }),
-            );
+                }
+            });
+            push_unique_warnings(&mut warnings, seed_warnings);
             let fallback = if lockfile_seeds_injected {
                 if let Some(dependency) = global_config_fallback.then(|| {
                     seed_result.untraceable_dependencies.iter().find(|dep| {

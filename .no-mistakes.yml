@@ -106,10 +106,8 @@ checks:
         - "crates/no-mistakes/src/codebase/rules/github_actions_pinned_hash{.rs,/**}"
         - "crates/no-mistakes/src/codebase/rules/github_actions_workflow_files/pr_diff_range{.rs,/**}"
         - "crates/no-mistakes/src/codebase/rules/github_actions_reusable_workflow_permissions{.rs,/**}"
-        - "crates/no-mistakes/src/codebase/rules/github_actions_workflow_files/yaml_images.rs"
         - "crates/no-mistakes/src/codebase/rules/github_actions_run_command_policy{.rs,/**}"
         - "crates/no-mistakes/src/codebase/rules/github_actions_runner_policy{.rs,/**}"
-        - "crates/no-mistakes/src/codebase/rules/github_actions_workflow_files/reusable_reference.rs"
         - "crates/no-mistakes/src/codebase/rules/github_actions_script_expressions{.rs,/**}"
         - "crates/no-mistakes/src/codebase/rules/github_actions_secret_allowlist{.rs,/**}"
         - "crates/no-mistakes/src/codebase/rules/github_actions_step_timeouts{.rs,/**}"
@@ -233,7 +231,7 @@ checks:
         - crates/no-mistakes/src/codebase/posix_path.rs
         - crates/no-mistakes/src/codebase/rules/file_extension_policy.rs
         - crates/no-mistakes/src/codebase/rules/nextjs_no_api_routes.rs
-        - crates/no-mistakes/src/codebase/playwright_facts/paths.rs
+        - crates/no-mistakes-playwright/src/facts/paths.rs
       command:
         [cargo, test, --locked, -p, no-mistakes, --test, suite_contracts, "invocation_contract::"]
       fileArgs: none
@@ -461,7 +459,7 @@ checks:
         - crates/no-mistakes/src/codebase/rules/postgres_table_shape.rs
         - "crates/no-mistakes/src/codebase/rules/postgres_table_shape/**"
         - "crates/no-mistakes/src/codebase/rules/simple_schema_rule/**"
-        - crates/no-mistakes/src/codebase/rules/simple_schema_rule.rs
+        - crates/no-mistakes-register-postgres/src/simple_schema_rule.rs
         - "test-cases/impacted-checks/crate-contract-routing/**"
         - "test-cases/rules/postgres-array-columns/fixture/{fail,fail-stale-allow}/**"
         - "test-cases/rules/postgres-bounded-statements/issue-3445/fixture/**"
@@ -927,7 +925,7 @@ checks:
         - crates/no-mistakes/src/codebase/ts_resolver.rs
         - crates/no-mistakes/src/codebase/ts_source/source_store/read.rs
         - crates/no-mistakes/src/routes.rs
-        - crates/no-mistakes/src/playwright/analysis/duplicates.rs
+        - crates/no-mistakes-playwright/src/analysis/duplicates.rs
         - "fixtures/tsconfig/workspace-resolution/**"
         - "fixtures/gitignore/non-git-discovery/**"
         - test-cases/check-runner/playwright-unique-test-ids/fixture/.no-mistakes.yml
@@ -1889,12 +1887,14 @@ tests:
       - crates/no-mistakes-dynamodb-engine
       - crates/no-mistakes-coverage
       - crates/no-mistakes-rules-quality
+      - crates/no-mistakes-register-quality
       - crates/no-mistakes-actions-engine
       - crates/no-mistakes-rules-actions
       - crates/no-mistakes-queue-engine
       - crates/no-mistakes-rules-queues
       - crates/no-mistakes-testing-engine
       - crates/no-mistakes-rules-testing
+      - crates/no-mistakes-register-testing
       - crates/no-mistakes-rules-graph-policy
       - crates/no-mistakes-rules-web
       - crates/no-mistakes-impacted-checks

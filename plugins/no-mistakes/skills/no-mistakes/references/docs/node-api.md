@@ -21,8 +21,8 @@ compact JSON v1 (`compactVersion: 1`) using the exported types
 `CompactTestsTargetsReport`. Existing typed options still return full reports.
 `CompactJsonOptions<T>` selects compact output, including through
 `collectDiagnostics()`. Single-file results carry a required version while
-batch entries use `CompactResolveCheckRow`. Saved compact plans restore warning
-messages when read by the comment, graph and why APIs.
+batch entries use `CompactResolveCheckRow`. Saved compact JSON plans restore
+hoisted warning messages when read by the comment, graph and why APIs.
 
 When [`baselineRatchet`](configuration/baseline-ratchet.md) is configured,
 `check()` and check reports from `analyzeProject()` include
@@ -380,7 +380,7 @@ it.
 | `reactCheck` | `ReactCheckOptions` | those of `reactAnalyze`, `assertNoFetch` |
 | `reactUsages` | `ReactUsagesOptions` | `root`, `tsconfig`, `config`, `targets`, `files`, `target`, `include` |
 | `resolveConfig` | `ConfigResolveOptions` | `root`, `config`, `view`; `tsconfig` (no effect) |
-| `check` | `CheckOptions` | the project and the `check` flags; no `files`, `targets` or `filters` |
+| `check` | `CheckOptions` | `root`, `tsconfig`, `config`, `files`, `base`, `connectionEnv`, `catalogConflicts`, `catalogConflictTreatment`, `timings`, `effort`, `only`, `skip`, `includeSuppressed`, `includeRunnerConfigDeadlines`, `includeSqlVerdicts`; no `targets` or `filters` |
 | `playwrightEdges` | `PlaywrightOptions` | `root`, `config`, `playwrightConfig`, `project`, `app`, `assertConditionalTests`, `allowSkippedTests` |
 | `playwrightCheck` | `PlaywrightCheckOptions` | those of `playwrightEdges`, `assertUniqueTestIds`, `assertUniqueHtmlIds` |
 | `playwrightTests`, `playwrightRelated` | `PlaywrightTestsOptions`, `PlaywrightRelatedOptions` | those of `playwrightEdges`, `files` |
@@ -443,7 +443,8 @@ under its folder or in its compile items): the path carries it in
 For a root listed in the index or `HEAD` but absent from the working tree,
 check `diagnostics` for `missing-traversal-root`. Its `file` identifies the
 missing path. Restore it, include it in the sparse checkout or query the new
-name after a rename. An empty `files` list cannot rule out consumers.
+name after a rename. An empty `files` list cannot rule out dependencies or
+dependents.
 
 For `dependencies()`, `dependents()`, `related()`, and their batched
 `analyzeProject()` reports, a file deleted in an earlier Git commit (or a
@@ -887,7 +888,7 @@ and `importers` stay TypeScript.
 | `effects`                                  | `effects(options)`                                                                                                                                                                                                                                                         |
 | `rsc-callers`                              | `rscCallers(options)`                                                                                                                                                                                                                                                      |
 | `registry-extension`                       | `registryExtension(options)`                                                                                                                                                                                                                                               |
-| `tests plan`                               | `testsPlan(options)`; `framework` accepts `vitest`, `playwright`, `dotnet`, `swift`, `python`, `go`, `cargo`, `rails`, `php`, `java`, `kotlin`, `elixir`, `dart`, or `jest`. Import `TestPlanFramework` for that union instead of indexing `TestExecutionTarget['runner']`. Returns `inventory` (`TestPlanInventory`, `TestPlanInventoryScope`, `TestPlanInventorySources`, `TestPlanInventoryProject`) describing the analyzed scope and per-source file counts |
+| `tests plan`                               | `testsPlan(options)`; `framework` accepts `vitest`, `playwright`, `dotnet`, `swift`, `python`, `go`, `cargo`, `rails`, `php`, `java`, `kotlin`, `elixir`, `dart`, `bun`, `node`, or `jest`. Import `TestPlanFramework` for that union instead of indexing `TestExecutionTarget['runner']`. Returns `inventory` (`TestPlanInventory`, `TestPlanInventoryScope`, `TestPlanInventorySources`, `TestPlanInventoryProject`) describing the analyzed scope and per-source file counts |
 | `tests targets`                            | `testsTargets(options)`                                                                                                                                                                                                                                                    |
 | `tests impact`                             | `testsImpact(options)`                                                                                                                                                                                                                                                     |
 | `tests why`                                | `testsWhy(options)`                                                                                                                                                                                                                                                        |

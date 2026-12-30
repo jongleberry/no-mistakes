@@ -5,6 +5,9 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
     <Content Include="../coffee.json" Link="coffee.json" CopyToOutputDirectory="Always" />
+    <None Update="data\glob\**\*.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\linked\**\*.json" Exclude="..\linked\excluded\**\*.json" Link="linked\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../retired/**/*.json" Exclude="../retired/excluded/**/*.json" CopyToOutputDirectory="Always" />
     <None Update="data/unused.json" CopyToOutputDirectory="Never" />
   </ItemGroup>
 </Project>

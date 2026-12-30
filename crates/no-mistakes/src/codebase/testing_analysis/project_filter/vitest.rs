@@ -3,8 +3,9 @@ use super::{ProjectTestFilter, Result, VitestGlobSet};
 
 impl ProjectTestFilter {
     pub(crate) fn uses_setup(&self, path: &str, field: VitestSetupField) -> bool {
-        // Type collection is independent. Only a type-only match skips per-file setup.
+        // A miss against a guessed root cannot prove that a test runs only under typecheck.
         field != VitestSetupField::SetupFiles
+            || self.unread_root
             || !self
                 .typecheck
                 .as_ref()
@@ -23,7 +24,9 @@ impl ProjectTestFilter {
         mut self,
         filter: Self,
         runtime: Option<&[String]>,
+        unread_root: bool,
     ) -> Result<Self> {
+        self.unread_root = unread_root;
         self.typecheck = Some(Box::new(filter));
         self.runtime_include = runtime.map(VitestGlobSet::build).transpose()?;
         Ok(self)

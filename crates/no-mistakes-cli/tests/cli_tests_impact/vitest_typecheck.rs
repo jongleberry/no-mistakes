@@ -254,3 +254,40 @@ fn vitest_setup_overlap_respects_runtime_collection() {
         }
     }
 }
+
+fn assert_unread_root_setup(case: &str, via: &str) {
+    let report = typecheck_report(
+        case,
+        &[
+            "plan",
+            "vitest",
+            "--changed-file",
+            "setup.ts",
+            "--full-suite-threshold=off",
+        ],
+    );
+    // Default discovery also finds a.test.ts. Only the configured patterns find b.unit.ts.
+    let selected = report["selected_tests"].as_array().unwrap();
+    let files = selected
+        .iter()
+        .map(|test| test["test_file"].as_str().unwrap())
+        .collect::<Vec<_>>();
+    assert_eq!(
+        files,
+        ["app/tests/a.test.ts", "app/tests/b.unit.ts"],
+        "{report}"
+    );
+    for test in selected {
+        assert_eq!(test["reasons"][0]["via"][0], via, "{report}");
+    }
+}
+
+#[test]
+fn vitest_unread_root_keeps_setup_edge() {
+    assert_unread_root_setup("unread-root", "vitest-setup");
+}
+
+#[test]
+fn vitest_unread_root_keeps_named_setup_fallback() {
+    assert_unread_root_setup("unread-root-named", "Vitest setup fallback");
+}

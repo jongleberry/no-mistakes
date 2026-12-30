@@ -27,6 +27,7 @@ pub struct ProjectTestFilter {
     /// A type suite has its own exclusions, independent of the runtime tests.
     typecheck: Option<Box<Self>>,
     runtime_include: Option<VitestGlobSet>,
+    unread_root: bool,
     /// Tests that an unread config can also own.
     possible: Option<Patterns>,
     exclude: Option<Patterns>,
@@ -39,6 +40,7 @@ impl ProjectTestFilter {
             include: Patterns::Standard(compile_globset(include)?),
             typecheck: None,
             runtime_include: None,
+            unread_root: false,
             possible: None,
             confirmed_include: None,
             exclude: compile_optional_globset(exclude)?.map(Patterns::Standard),
@@ -65,6 +67,7 @@ impl ProjectTestFilter {
             exclude: Some(compile(exclude)?),
             typecheck: None,
             runtime_include: None,
+            unread_root: false,
             possible: None,
             confirmed_include: None,
         })
@@ -86,6 +89,7 @@ impl ProjectTestFilter {
             include,
             typecheck: None,
             runtime_include: None,
+            unread_root: false,
             possible: optional(possible)?,
             exclude: optional(exclude)?,
         })

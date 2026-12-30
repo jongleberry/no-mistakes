@@ -20,6 +20,40 @@ fn check(input: serde_json::Value) -> serde_json::Value {
 }
 
 #[test]
+fn legacy_guardrails_config_rejects_check_and_project_analysis() {
+    let base = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/config-v2/legacy-guardrails/fixture");
+    for (directory, file) in [
+        ("yaml", ".guardrailsrc.yaml"),
+        ("yml", ".guardrailsrc.yml"),
+        ("json", ".guardrailsrc.json"),
+        ("jsonc", ".guardrailsrc.jsonc"),
+    ] {
+        let root = no_mistakes::codebase::ts_resolver::normalize_path(&base.join(directory));
+        let input = json!({"root": root});
+        let error = check_json_impl(crate::options::test_json_arg(input.to_string()))
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains(file), "{directory}: {error}");
+        assert!(error.contains("no longer read"), "{directory}: {error}");
+        assert!(
+            error.contains("move its settings to .no-mistakes.yml"),
+            "{directory}: {error}"
+        );
+    }
+
+    let root = no_mistakes::codebase::ts_resolver::normalize_path(&base.join("yaml"));
+    let input = json!({"root": root, "reports": [{"type": "check"}]});
+    let error = crate::analyze_project::analyze_project_json_impl(crate::options::test_json_arg(
+        input.to_string(),
+    ))
+    .unwrap_err()
+    .to_string();
+    assert!(error.contains(".guardrailsrc.yaml"), "{error}");
+    assert!(error.contains("no longer read"), "{error}");
+}
+
+#[test]
 fn config_locations_check_and_project_keep_authored_entries_and_rule_names() {
     for (name, file, lines) in [
         ("locations", ".no-mistakes.yml", vec![4, 11, 12, 17, 19]),

@@ -86,6 +86,97 @@ fn invalid_root_and_project_configurations_exit_two_before_analysis() {
 }
 
 #[test]
+fn legacy_guardrails_configs_exit_two_before_analysis() {
+    let base = fixture()
+        .join("../../legacy-guardrails/fixture")
+        .canonicalize()
+        .unwrap();
+    for (directory, file) in [
+        ("yaml", ".guardrailsrc.yaml"),
+        ("yml", ".guardrailsrc.yml"),
+        ("json", ".guardrailsrc.json"),
+        ("jsonc", ".guardrailsrc.jsonc"),
+    ] {
+        let out = check(&base.join(directory), None);
+        let stderr = String::from_utf8(out.stderr).unwrap();
+        assert_eq!(out.status.code(), Some(2), "{directory}: {stderr}");
+        assert!(
+            out.stdout.is_empty(),
+            "{directory}: printed a partial report"
+        );
+        assert!(stderr.contains(file), "{directory}: {stderr}");
+        assert!(stderr.contains("no longer read"), "{directory}: {stderr}");
+        assert!(
+            stderr.contains("move its settings to .no-mistakes.yml"),
+            "{directory}: {stderr}"
+        );
+    }
+}
+
+#[test]
+fn legacy_guardrails_explicit_config_and_config_reading_queries_exit_two() {
+    let base = fixture()
+        .join("../../legacy-guardrails/fixture")
+        .canonicalize()
+        .unwrap();
+    let explicit = base.join("explicit");
+    for config in [".guardrailsrc.yml", "guardrailsrc.yml"] {
+        let out = check(&explicit, Some(config));
+        let stderr = String::from_utf8(out.stderr).unwrap();
+        assert_eq!(out.status.code(), Some(2), "{config}: {stderr}");
+        assert!(stderr.contains(config), "{config}: {stderr}");
+        assert!(stderr.contains("no longer read"), "{config}: {stderr}");
+    }
+
+    let query = base.join("query");
+    let out = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args([
+            "--jobs",
+            "1",
+            "dependents",
+            "src/b.ts",
+            "--format",
+            "json",
+            "--root",
+        ])
+        .arg(&query)
+        .output()
+        .unwrap();
+    let stderr = String::from_utf8(out.stderr).unwrap();
+    assert_eq!(out.status.code(), Some(2), "{stderr}");
+    assert!(out.stdout.is_empty(), "printed a partial report");
+    assert!(stderr.contains(".guardrailsrc.yml"), "{stderr}");
+}
+
+#[test]
+fn modern_config_takes_precedence_and_config_free_commands_ignore_legacy_files() {
+    let base = fixture()
+        .join("../../legacy-guardrails/fixture")
+        .canonicalize()
+        .unwrap();
+    let modern = check(&base.join("modern"), None);
+    assert_eq!(
+        modern.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&modern.stderr)
+    );
+    assert!(serde_json::from_slice::<serde_json::Value>(&modern.stdout).is_ok());
+
+    let out = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .current_dir(base.join("yaml"))
+        .args(["skill", "no-mistakes"])
+        .output()
+        .unwrap();
+    assert_eq!(
+        out.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+}
+
+#[test]
 fn inherited_annotation_policy_uses_normalized_project_value() {
     let root = fixture().join("../../../codebase-analysis/rule-analysis-policy/fixture");
     let output = check(&root, Some("project-annotation-ignore.yml"));

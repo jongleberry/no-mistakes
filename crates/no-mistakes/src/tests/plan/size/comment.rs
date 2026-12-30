@@ -29,7 +29,11 @@ impl ReportSizePolicy {
 const COMMENT_FIELD_UNITS: usize = ",\"comment\":\"\"".len();
 
 fn json_format(args: &PlanArgs) -> bool {
-    args.json || matches!(args.format, None | Some(PlanFormat::Json))
+    args.json
+        || matches!(
+            args.format,
+            None | Some(PlanFormat::Json | PlanFormat::CompactJson)
+        )
 }
 
 impl PlanOutput {
@@ -46,7 +50,11 @@ impl PlanOutput {
         );
         prepared.apply_native_filters(plan);
         if let Some(size) = size {
-            size.limit.render_json_comment(plan, size.json_newline)?;
+            size.limit.render_json_comment(
+                plan,
+                size.json_newline,
+                args.format == Some(PlanFormat::CompactJson),
+            )?;
         }
         Ok(())
     }
@@ -66,13 +74,21 @@ impl ReportSizeLimit {
         self,
         plan: &mut TestPlan,
         newline: bool,
+        compact: bool,
     ) -> anyhow::Result<()> {
         let budget = self.0.saturating_sub(usize::from(newline));
         let mut counter = Limited {
             remaining: budget,
             inner: io::sink(),
         };
-        let fits = counter.json(plan)? && counter.remaining >= COMMENT_FIELD_UNITS && {
+        let report_fits = if compact {
+            let encoded =
+                no_mistakes::cli::encode_compact_json_value(serde_json::to_value(&*plan)?);
+            counter.json(&encoded)?
+        } else {
+            counter.json(plan)?
+        };
+        let fits = report_fits && counter.remaining >= COMMENT_FIELD_UNITS && {
             let mut comment = JsonEscaped {
                 remaining: counter.remaining - COMMENT_FIELD_UNITS,
                 output: String::new(),

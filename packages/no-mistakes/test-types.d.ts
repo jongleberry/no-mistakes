@@ -90,6 +90,8 @@ export interface TestsPlanOptionsBase {
   includeComment?: boolean;
   /** Keep only selected tests whose relative path matches one of these globs. */
   includeGlob?: string[];
+  /** Output JSON shape. Defaults to `"json"`. */
+  format?: "json";
 }
 
 /**
@@ -141,6 +143,8 @@ export interface TestsTargetsOptions {
   /** Path to the no-mistakes config file (e.g. .no-mistakes.yml). Auto-discovered in root if omitted. */
   config?: string;
   files: string[];
+  /** Output JSON shape. Defaults to `"json"`. */
+  format?: "json";
 }
 
 export type * from "./test-plan-result-types";

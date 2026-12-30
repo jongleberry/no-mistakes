@@ -123,7 +123,7 @@ test("analyzeProject declarations mirror report-specific runtime requirements", 
   );
   assert.match(
     analyzeProjectDeclarations,
-    /type: "testsPlan"; id\?: string } & BatchedRootTsConfigOptions<TestsPlanOptions>/,
+    /type: "testsPlan"; id\?: string } & BatchedRootTsConfigOptions<\s*BatchedJsonOptions<TestsPlanOptions>\s*>/,
   );
   assert.match(
     analyzeProjectDeclarations,
@@ -182,4 +182,10 @@ test("query annotation configuration exposes the unknown SQL policy", () => {
 test("test-no-retries exposes the cap used for Bun defaults", () => {
   const declaration = packageFile("test-reliability-types.d.ts");
   assert.match(declaration, /export interface TestNoRetriesOptions \{[^}]*maxRetries\?: number;/);
+});
+
+test("dead export reasons are named and optional", () => {
+  const source = packageFile("query-types.d.ts");
+  assert.match(source, /export type DeadExportReason =/);
+  assert.match(source, /reason\?: DeadExportReason;/);
 });

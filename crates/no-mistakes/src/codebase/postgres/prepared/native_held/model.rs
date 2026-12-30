@@ -9,13 +9,13 @@ pub(super) use binding::{push_binding_fallback, BindingKind};
 pub(crate) use call::CallIr;
 pub(crate) use handler::Handler;
 pub(crate) use handoff::{Effect, Handoffs, Param, Requests};
-pub(crate) use site::{Site, SiteKind};
+pub use site::{Site, SiteKind};
 
 /// Separates the name of a variable from the place that declares it, where a scope hides names.
 pub(super) const SCOPED: char = '#';
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) enum NativeLang {
+pub enum NativeLang {
     Go,
     CSharp,
     Swift,
@@ -23,7 +23,7 @@ pub(crate) enum NativeLang {
 }
 
 impl NativeLang {
-    pub(crate) fn label(self) -> &'static str {
+    pub fn label(self) -> &'static str {
         match self {
             Self::Go => "Go",
             Self::CSharp => "C#",
@@ -32,7 +32,7 @@ impl NativeLang {
         }
     }
 
-    pub(crate) fn driver_name(self) -> &'static str {
+    pub fn driver_name(self) -> &'static str {
         match self {
             Self::Go => "pgxpool",
             Self::CSharp => "Npgsql",

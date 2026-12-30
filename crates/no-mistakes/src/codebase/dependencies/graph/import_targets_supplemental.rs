@@ -3,7 +3,7 @@ use std::collections::HashSet;
 use std::path::Path;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum SupplementalImportKind {
+pub enum SupplementalImportKind {
     ExternalNodeModule,
     UnresolvedRelative,
 }
@@ -17,7 +17,7 @@ fn is_relative_module_specifier(specifier: &str) -> bool {
 }
 
 impl DepGraph {
-    pub(crate) fn supplemental_import_targets<'a>(
+    pub fn supplemental_import_targets<'a>(
         &'a self,
         importer: &Path,
         allowed: Option<&HashSet<EdgeKind>>,

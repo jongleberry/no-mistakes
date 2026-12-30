@@ -28,7 +28,7 @@ impl ResourceVisitor<'_> {
                 };
                 if let Some(path) = self.static_resource_path(arg) {
                     if !path.value.contains("://") {
-                        self.read_argument = Some(arg.span());
+                        self.read_arguments.push(arg.span());
                         self.bun_resource(ResourceCallKind::ReadFile, path, call.span.start);
                     }
                 } else {

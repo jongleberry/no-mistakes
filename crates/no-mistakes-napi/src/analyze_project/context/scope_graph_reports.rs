@@ -76,8 +76,15 @@ impl PreparedScope {
     ) -> Result<Box<RawValue>> {
         let raw = super::flow_options(request, options)?;
         let parsed: crate::options::FlowOptions = serde_json::from_str(&raw)?;
+        let format = parsed.format;
         let options = crate::project::build_flow_options(parsed)?;
-        Ok(json_raw_report(&self.traversal.flow_report(&options)?))
+        let report = self.traversal.flow_report(&options)?;
+        match format {
+            crate::options::JsonOutputFormat::Json => Ok(json_raw_report(&report)),
+            crate::options::JsonOutputFormat::CompactJson => {
+                json_raw_text(no_mistakes::cli::to_compact_json_string(&report)?)
+            }
+        }
     }
 
     pub(super) fn effects_report(

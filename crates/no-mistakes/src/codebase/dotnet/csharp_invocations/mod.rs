@@ -15,7 +15,7 @@ mod resolve_ctx;
 mod resolve_helpers;
 mod types;
 
-pub(crate) use extensions::extension_callers;
+pub(crate) use extensions::{extension_callers, extension_usage};
 pub(crate) use parse::extract_csharp_invocations;
 pub(crate) use resolve::resolve_dotnet_invocations;
 pub(crate) use types::CSharpFileInvocations;

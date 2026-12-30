@@ -1,137 +1,84 @@
-use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
-use crate::codebase::check_facts::CheckFactMap;
-use crate::codebase::dependencies::graph::{DepGraph, GraphBuildPlan};
+use crate::codebase::dependencies::graph::GraphBuildPlan;
+use crate::codebase::rules::path_filter::GlobMatcher;
+use crate::codebase::rules::selected_rule_files_matching_with_sources;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
-use crate::config::v2::{schema::RuleDef, NoMistakesConfig, Unanalyzable};
+use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
-use super::postgres_held_client::project::ProjectedGraph;
-pub(crate) use no_mistakes_postgres_rules::explain_write_rollback::{
-    validate_options, CompiledOptions, Options,
-};
-use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
-use no_mistakes_rule_kernel::finding::RuleFinding;
-use std::{
-    path::{Path, PathBuf},
-    sync::Arc,
-};
+use serde::Deserialize;
+use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
-pub use no_mistakes_postgres_rules::explain_write_rollback::RULE_ID;
+pub const RULE_ID: &str = "postgres-explain-write-rollback";
 
-mod factories;
-mod selection;
-pub(in crate::codebase::rules) use factories::diagnostics_with_graph;
-pub use factories::graph_plan;
-pub use selection::required_files;
-use selection::{selected_embedded_for_rule, selected_sql_for_rule};
-
-fn resolve_unanalyzable(config: &NoMistakesConfig, rule: &RuleDef) -> Result<Unanalyzable> {
-    let explicit = rule.options.get("unanalyzable").is_some()
-        || rule.options.get("unanalyzableSql").is_some()
-        || config.unanalyzable.is_some()
-        || config.unanalyzable_sql.is_some();
-    if explicit {
-        Ok(config.effective_rule_analysis(rule)?.unanalyzable)
-    } else {
-        Ok(Unanalyzable::Advise)
-    }
+#[derive(Default, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+struct GraphPlanOptions {
+    transaction_factories: Vec<serde_yaml::Value>,
+    rollback_helpers: Vec<serde_yaml::Value>,
 }
 
-pub(crate) fn check_with_files(
-    root: &Path,
-    config: &NoMistakesConfig,
-    files: &[PathBuf],
-) -> Result<Vec<RuleFinding>> {
-    super::check_with_source_store(root, config, files, check_with_files_and_sources)
-}
-
-pub(crate) fn check_with_files_and_sources(
-    root: &Path,
-    config: &NoMistakesConfig,
-    files: &[PathBuf],
-    sources: &Arc<SourceStore>,
-) -> Result<Vec<RuleFinding>> {
-    diagnostics_with_files_sources_and_facts(root, config, files, sources, None, false)
-        .map(|diagnostics| diagnostics.findings)
+#[derive(Default, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+struct SqlSelectionOptions {
+    sql_include: Option<Vec<String>>,
+    sql_exclude: Vec<String>,
 }
 
 #[doc(hidden)]
-pub fn diagnostics_with_files_sources_and_facts(
-    root: &Path,
-    config: &NoMistakesConfig,
-    files: &[PathBuf],
-    sources: &Arc<SourceStore>,
-    facts: Option<&CheckFactMap>,
-    defer_suppression: bool,
-) -> Result<AnalysisDiagnostics> {
-    let local_facts = match facts {
-        Some(_) => None,
-        None => Some(selection::collect_facts(root, config, files, sources)?),
-    };
-    let facts = facts.or(local_facts.as_ref()).expect("prepared facts");
-    diagnostics(root, config, files, sources, facts, None, defer_suppression)
+pub fn graph_plan(config: &NoMistakesConfig) -> Option<GraphBuildPlan> {
+    let configured = config
+        .rules
+        .iter()
+        .filter(|rule| rule.enabled && rule.rule == RULE_ID)
+        .any(|rule| {
+            let options = rule.rule_options::<GraphPlanOptions>();
+            !options.transaction_factories.is_empty() || !options.rollback_helpers.is_empty()
+        });
+    configured.then(|| GraphBuildPlan {
+        calls: true,
+        imports: true,
+        ..Default::default()
+    })
 }
 
-fn diagnostics(
+#[doc(hidden)]
+pub fn required_files(
     root: &Path,
     config: &NoMistakesConfig,
     files: &[PathBuf],
     sources: &SourceStore,
-    facts: &CheckFactMap,
-    projected: Option<&ProjectedGraph>,
-    defer_suppression: bool,
-) -> Result<AnalysisDiagnostics> {
-    let mut diagnostics = AnalysisDiagnostics::default();
-    for rule in config.rule_applications(RULE_ID) {
-        let policy = resolve_unanalyzable(config, rule)?;
-        let options: Options = rule.try_rule_options()?;
-        let compiled = validate_options(&options)?;
-        let mut findings = Vec::new();
-        let mut unanalyzable = Vec::new();
-        for path in selected_sql_for_rule(root, config, rule, &compiled, files, sources)? {
-            let file = relative_slash_path(root, &path);
-            let file_facts = facts.postgres().explain_write_rollback(&path)?;
-            no_mistakes_postgres_rules::explain_write_rollback::evaluate(
-                &file,
-                file_facts,
-                &mut findings,
-                &mut unanalyzable,
-            );
-        }
-        let factory_at = factories::lookup(projected, &compiled.transaction_factories);
-        let helper_matches =
-            factories::rollback_helper_lookup(projected, &compiled.rollback_helpers);
-        for path in selected_embedded_for_rule(root, config, rule, &compiled, files, sources)? {
-            let file = relative_slash_path(root, &path);
-            let embedded = facts.embedded_sql(&path, &compiled.embedded)?;
-            no_mistakes_postgres_rules::explain_write_rollback::evaluate_embedded(
-                &file,
-                embedded,
-                &|span, arg| helper_matches(&path, span, arg),
-                &|offset| factory_at(&path, offset),
-                &mut findings,
-                &mut unanalyzable,
-            );
-        }
-        if let Some(prefix) = &rule.message {
-            for finding in findings.iter_mut().chain(unanalyzable.iter_mut()) {
-                finding.message = with_message(Some(prefix), std::mem::take(&mut finding.message));
-            }
-        }
-        if !defer_suppression {
-            super::suppress_rule_findings_with_sources(root, &mut findings, sources);
-            super::suppress_rule_findings_with_sources(root, &mut unanalyzable, sources);
-        }
-        diagnostics.findings.extend(findings);
-        for finding in unanalyzable {
-            diagnostics.unanalyzable(policy, finding);
-        }
-    }
-    super::sort_findings(&mut diagnostics.findings);
-    diagnostics.findings.dedup();
-    super::sort_findings(&mut diagnostics.advisories);
-    diagnostics.advisories.dedup();
-    Ok(diagnostics)
+) -> Result<Arc<BTreeSet<PathBuf>>> {
+    (super::rule_set::postgres().explain_write_rollback_required_files)(root, config, files, sources)
 }
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod tests;
+pub(super) fn fallback_required_files(
+    root: &Path,
+    config: &NoMistakesConfig,
+    files: &[PathBuf],
+    sources: &SourceStore,
+) -> Result<Arc<BTreeSet<PathBuf>>> {
+    let mut selected = BTreeSet::new();
+    for rule in config.rule_applications(RULE_ID) {
+        let options: SqlSelectionOptions = rule.try_rule_options()?;
+        let Some(include) = options.sql_include else {
+            continue;
+        };
+        let include = GlobMatcher::new(&include, &format!("{RULE_ID} sqlInclude"))?;
+        let exclude = GlobMatcher::new(&options.sql_exclude, &format!("{RULE_ID} sqlExclude"))?;
+        selected.extend(selected_rule_files_matching_with_sources(
+            root,
+            config,
+            rule,
+            files,
+            sources,
+            |path| {
+                let rel = relative_slash_path(root, path);
+                path.extension().is_some_and(|ext| ext == "sql")
+                    && include.is_match(&rel)
+                    && !exclude.is_match(&rel)
+            },
+        )?);
+    }
+    Ok(Arc::new(selected))
+}

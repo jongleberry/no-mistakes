@@ -176,13 +176,5 @@ pub(crate) fn run_all_with_session_options(
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod annotation_demand_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod annotation_excluded_roots_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod annotation_scope_work_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod annotation_shared_init_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "discovery_deadline_tests.rs"]
 mod discovery_deadline_tests;

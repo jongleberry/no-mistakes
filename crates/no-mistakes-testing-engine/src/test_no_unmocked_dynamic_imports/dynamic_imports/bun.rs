@@ -169,3 +169,6 @@ impl Registration {
                     && self.after > earlier.after))
     }
 }
+
+#[cfg(test)]
+mod tests;

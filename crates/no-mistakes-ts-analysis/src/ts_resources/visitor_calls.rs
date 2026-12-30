@@ -1,14 +1,13 @@
-use super::bindings::{
-    fs_method, fs_promise_method, glob_method, import_binding, require_module, Binding,
-};
+use super::bindings::{fs_method, fs_promise_method, glob_method, import_binding, Binding};
 use super::bindings_calls::{inline_require_callee, nested_fs_promise_callee};
+use super::bindings_require::require_module;
 use super::{ResourceCall, ResourceCallKind, ResourceDiagnosticKind, ResourceVisitor};
 use oxc_ast::ast::{CallExpression, Expression};
 use oxc_span::GetSpan;
 
 impl ResourceVisitor<'_> {
     pub(super) fn record_call(&mut self, call: &CallExpression<'_>) {
-        if self.record_bun_resource(call) {
+        if self.record_bun_resource(call) || self.record_proto_resource(call) {
             return;
         }
         let Some((binding_name, kind)) = self.resolve_callee(&call.callee) else {
@@ -40,7 +39,7 @@ impl ResourceVisitor<'_> {
             );
             return;
         };
-        self.read_argument = Some(argument.span());
+        self.read_arguments.push(argument.span());
         let cwd = if is_glob {
             match self.static_glob_cwd(call.arguments.get(1)) {
                 Ok(cwd) => cwd,

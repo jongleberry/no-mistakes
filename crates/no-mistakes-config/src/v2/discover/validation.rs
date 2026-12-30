@@ -65,6 +65,7 @@ pub(super) fn validate_v2_config(config: &NoMistakesConfig, path: &Path) -> Resu
     targeted_triggers::validate(config, path)?;
     super::test_config::validate(config)?;
     super::external_config::validate(config)?;
+    super::generated_sources::validate(config)?;
     path_globs::validate_playwright_selector_wrappers(&config.tests.playwright.selectors.wrappers)?;
     Ok(())
 }

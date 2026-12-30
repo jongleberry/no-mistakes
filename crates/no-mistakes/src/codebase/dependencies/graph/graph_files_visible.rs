@@ -76,7 +76,8 @@ impl GraphFiles {
         self.visible_path(path)
     }
 
-    pub(crate) fn visible_path(&self, path: &Path) -> Option<&Path> {
+    #[doc(hidden)]
+    pub fn visible_path(&self, path: &Path) -> Option<&Path> {
         if let Some(index) = self.visible_index(path) {
             return Some(self.all[index].as_path());
         }

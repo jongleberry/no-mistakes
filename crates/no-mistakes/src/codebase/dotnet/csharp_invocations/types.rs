@@ -81,6 +81,7 @@ pub(crate) enum CSharpCallKind {
     Member {
         receiver_chain: Vec<String>,
         receiver_created_type: Option<String>,
+        literal_type: Option<&'static str>,
         is_this: bool,
         member: String,
     },

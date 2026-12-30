@@ -8,16 +8,16 @@ pub(crate) struct PreparedGraphBuildRequest<'a> {
     pub(crate) facts: Option<&'a dyn TsFactLookup>,
 }
 
-pub(crate) struct PreparedCheckFactGraphBuildRequest<'a> {
-    pub(crate) root: &'a Path,
-    pub(crate) tsconfig: &'a TsConfig,
-    pub(crate) tsconfig_catalog: &'a crate::codebase::ts_resolver::TsConfigCatalog,
-    pub(crate) plan: GraphBuildPlan,
-    pub(crate) files: Vec<PathBuf>,
-    pub(crate) config_path: Option<&'a Path>,
-    pub(crate) facts: &'a crate::codebase::check_facts::CheckFactMap,
-    pub(crate) playwright: Option<&'a crate::playwright::rules::PreparedPlaywrightRules>,
-    pub(crate) prepared: &'a PreparedGraphConfig,
+pub struct PreparedCheckFactGraphBuildRequest<'a> {
+    pub root: &'a Path,
+    pub tsconfig: &'a TsConfig,
+    pub tsconfig_catalog: &'a crate::codebase::ts_resolver::TsConfigCatalog,
+    pub plan: GraphBuildPlan,
+    pub files: Vec<PathBuf>,
+    pub config_path: Option<&'a Path>,
+    pub facts: &'a crate::codebase::check_facts::CheckFactMap,
+    pub playwright: Option<&'a crate::playwright::rules::PreparedPlaywrightRules>,
+    pub prepared: &'a PreparedGraphConfig,
 }
 
 #[doc(hidden)]
@@ -119,7 +119,7 @@ impl DepGraph {
         )
     }
 
-    pub(crate) fn build_with_prepared_check_facts_and_session(
+    pub fn build_with_prepared_check_facts_and_session(
         request: PreparedCheckFactGraphBuildRequest<'_>,
         session: std::sync::Arc<crate::codebase::analysis_session::AnalysisSession>,
     ) -> Result<Self> {

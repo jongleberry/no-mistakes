@@ -21,9 +21,9 @@ impl RuleInput {
                 "no relations or required partition keys are configured"
             }
             "postgres-sql-shape-policy"
-                if !crate::codebase::rules::postgres_sql_shape_policy::uses_schema_evidence(
-                    &self.banned_shapes,
-                ) =>
+                if !(crate::codebase::rules::rule_set::postgres()
+                    .sql_shape_policy
+                    .uses_schema_evidence)(&self.banned_shapes) =>
             {
                 "none of the selected shapes use a catalog"
             }

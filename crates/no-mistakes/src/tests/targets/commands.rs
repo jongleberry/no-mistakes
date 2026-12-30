@@ -17,6 +17,9 @@ mod list_tests;
 pub(super) fn render_targets(report: &TestsTargetsReport, format: TargetsFormat) -> Result<String> {
     Ok(match format {
         TargetsFormat::Json => format!("{}\n", serde_json::to_string(report)?),
+        TargetsFormat::CompactJson => {
+            format!("{}\n", no_mistakes::cli::to_compact_json_string(report)?)
+        }
         TargetsFormat::Commands => {
             let mut commands = Vec::new();
             for row in &report.tests {

@@ -49,7 +49,7 @@ impl TestFileFilter {
         Self::from_visible_with_sources(root, config, visible_paths, None)
     }
 
-    pub(crate) fn from_visible_with_sources(
+    pub fn from_visible_with_sources(
         root: &Path,
         config: &NoMistakesConfig,
         visible_paths: &[std::path::PathBuf],

@@ -27,7 +27,7 @@ fn graph_files_constructor_does_not_eagerly_canonicalize() {
     let source = include_str!("../graph_files.rs");
     let constructor = graph_files_source_function_body(
         source,
-        "pub(crate) fn from_files_with_resource_candidates_excluding_indexable(",
+        "pub fn from_files_with_resource_candidates_excluding_indexable(",
     );
     assert!(
         !constructor.contains("canonicalize"),
@@ -51,7 +51,7 @@ fn graph_files_visible_does_not_build_a_pathbuf_hashset() {
     );
     let constructor = graph_files_source_function_body(
         source,
-        "pub(crate) fn from_files_with_resource_candidates_excluding_indexable(",
+        "pub fn from_files_with_resource_candidates_excluding_indexable(",
     );
     assert!(
         constructor.contains("vec![1u8; all.len()]"),

@@ -326,7 +326,7 @@ fn files_config_unprepared_graph_config_compiles_project_filters_without_session
     });
 
     let unprepared = include_str!("../builder.rs")
-        .split("pub(crate) fn build_with_plan_files_config_and_facts(")
+        .split("pub fn build_with_plan_files_config_and_facts(")
         .nth(1)
         .and_then(|source| {
             source

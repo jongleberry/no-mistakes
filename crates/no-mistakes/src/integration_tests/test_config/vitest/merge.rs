@@ -82,7 +82,10 @@ pub(super) fn merge_options(root: &Options, mut project: Options, modern: bool) 
         exclude_sources: Vec::new(),
         unread_root: project.unread_root || (root.unread_root && moves_with_config),
         enabled: project.enabled.or(root.enabled),
-        suites: root.suites.clone().merged(project.suites),
+        suites: root
+            .suites
+            .clone()
+            .merged_project(project.suites, may_inherit),
         concurrent,
         deadlines,
         name: project.name.or_else(|| root.name.clone()),

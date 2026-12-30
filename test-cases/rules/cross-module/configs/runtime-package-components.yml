@@ -1,0 +1,5 @@
+unanalyzable: report
+rules:
+  - rule: playwright-consistent-component-attribute
+    scope: repository
+    include: [component-runtime-package-entry.tsx]

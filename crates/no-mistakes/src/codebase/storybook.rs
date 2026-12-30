@@ -5,30 +5,35 @@ use std::collections::HashSet;
 mod dynamic;
 mod wrappers;
 
-pub(crate) use crate::codebase::storybook_mdx::extract_mdx_source;
+pub fn extract_mdx_source(source: &str) -> StorybookFileFacts {
+    crate::codebase::storybook_mdx::extract_mdx_source(source)
+}
 pub(crate) use dynamic::DynamicStoryImports;
-pub(crate) use wrappers::{ArgumentCall, Shape, WrappedExport, WrapperFacts};
+pub use wrappers::{ArgumentCall, Shape, WrappedExport, WrapperFacts};
 
 #[derive(Debug, Clone, Default)]
-pub(crate) struct StorybookFileFacts {
-    pub(crate) used_runtime_imports: Vec<UsedRuntimeImport>,
-    pub(crate) side_effect_imports: Vec<StorybookSideEffectImport>,
-    pub(crate) wrappers: WrapperFacts,
+#[doc(hidden)]
+pub struct StorybookFileFacts {
+    pub used_runtime_imports: Vec<UsedRuntimeImport>,
+    pub side_effect_imports: Vec<StorybookSideEffectImport>,
+    pub wrappers: WrapperFacts,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct UsedRuntimeImport {
-    pub(crate) source: String,
-    pub(crate) imported: String,
-    pub(crate) local: String,
-    pub(crate) namespace: bool,
-    pub(crate) line: u32,
+#[doc(hidden)]
+pub struct UsedRuntimeImport {
+    pub source: String,
+    pub imported: String,
+    pub local: String,
+    pub namespace: bool,
+    pub line: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct StorybookSideEffectImport {
-    pub(crate) source: String,
-    pub(crate) line: u32,
+#[doc(hidden)]
+pub struct StorybookSideEffectImport {
+    pub source: String,
+    pub line: u32,
 }
 
 pub(crate) fn extract_program_with_references(

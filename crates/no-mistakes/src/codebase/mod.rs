@@ -4,7 +4,7 @@ pub mod analysis_session;
 pub mod check_facts;
 pub mod ci_graph;
 pub mod ci_workflows;
-pub(crate) mod command_lex;
+pub mod command_lex;
 pub mod comment_only;
 pub mod config;
 pub mod dependencies;
@@ -39,7 +39,8 @@ pub(crate) mod relative_path;
 #[doc(hidden)]
 pub mod rule_analysis_hooks;
 pub mod rules;
-pub(crate) mod storybook;
+#[doc(hidden)]
+pub mod storybook;
 pub(crate) mod storybook_mdx;
 #[doc(hidden)]
 pub mod structured_value;

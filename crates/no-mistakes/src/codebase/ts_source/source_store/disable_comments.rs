@@ -63,7 +63,7 @@ impl SourceDisableComments {
         }
     }
 
-    pub(crate) fn matching(
+    pub fn matching(
         &self,
         rule: &str,
         line: Option<u32>,

@@ -136,7 +136,7 @@ fn why_steps_with_context(args: &WhyArgs, context: &WhyContext) -> Result<WhySte
 fn read_plan(plan_path: &Path) -> Result<TestPlan> {
     let content = fs::read_to_string(plan_path)
         .with_context(|| format!("Failed to read plan from {}", plan_path.display()))?;
-    Ok(serde_json::from_str(&content)?)
+    Ok(TestPlan::from_saved_json(&content)?)
 }
 
 /// Convert a decoded plan into `tests why` steps. Keeping this pure lets

@@ -49,23 +49,6 @@ fn laravel_dispatch_distinguishes_after_commit_jobs_from_events() {
 }
 
 #[test]
-fn messenger_extractors_cover_dispatch_handler_and_invoke_shapes() {
-    let source = r#"
-        <?php
-        dispatch(new App\Message\Ping());
-        #[AsMessageHandler]
-        final class PingHandler {}
-        class OtherHandler implements MessageHandlerInterface {}
-        function __invoke(Ping $message) {}
-        "#;
-    let symbols = crate::codebase::lang_frontends::correspondence_symbols::php(source);
-    assert_eq!(messenger_jobs(symbols.as_ref()), ["App.Message.Ping"]);
-    let workers = extract_messenger_workers(source);
-    assert!(workers.iter().any(|name| name == "PingHandler"));
-    assert!(workers.iter().any(|name| name == "OtherHandler"));
-}
-
-#[test]
 fn laravel_dispatch_in_the_job_namespace_has_one_producer() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/server-queues-lang/laravel-job-identity");

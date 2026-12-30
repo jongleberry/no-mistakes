@@ -27,6 +27,7 @@ pub(crate) struct SubjectSymbols {
     pub laravel_dispatches: BTreeSet<String>,
     pub laravel_workers: Vec<String>,
     pub laravel_events: BTreeSet<String>,
+    pub php_handlers: BTreeSet<String>,
     pub php_dispatches: BTreeSet<String>,
     pub php_imports: BTreeSet<String>,
     pub php_function_declarations: BTreeSet<String>,

@@ -64,7 +64,11 @@ fn parse_php_file(
     let declaration_lines = php_classes(&super::syntax_mask::php(source));
     let (classes, declaration_lines): (Vec<_>, _) = declaration_lines.into_iter().unzip();
     let queue_workers = if symfony {
-        queue::extract_messenger_workers(&text)
+        php_names
+            .iter()
+            .flat_map(|names| &names.php_handlers)
+            .cloned()
+            .collect()
     } else {
         Vec::new()
     };

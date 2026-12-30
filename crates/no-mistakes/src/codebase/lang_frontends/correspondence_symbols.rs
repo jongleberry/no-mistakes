@@ -4,7 +4,9 @@ use tree_sitter::{Language, Node, Parser};
 mod go_symbols;
 mod php_symbols;
 pub(super) use go_symbols::go_names;
+#[cfg(test)]
 pub(super) use php_symbols::php;
+pub(super) use php_symbols::php_symbols;
 pub use php_symbols::phpunit_classes;
 
 pub(super) fn java(source: &str) -> Option<SubjectSymbols> {
@@ -13,7 +15,7 @@ pub(super) fn java(source: &str) -> Option<SubjectSymbols> {
     })
 }
 
-fn java_symbols(root: Node<'_>, source: &str) -> SubjectSymbols {
+pub(super) fn java_symbols(root: Node<'_>, source: &str) -> SubjectSymbols {
     let mut symbols = SubjectSymbols::default();
     walk_children(root, |parent, node| {
         let named = match node.kind() {

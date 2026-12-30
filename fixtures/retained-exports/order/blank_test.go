@@ -7,3 +7,15 @@ func Example_blank() {
 	//
 	// Output: opal
 }
+
+func Example_block() {
+	fmt.Println("yes")
+	/* */
+	// Output: yes
+}
+
+func Example_slash() {
+	fmt.Println("yes")
+	// */
+	// Output: yes
+}

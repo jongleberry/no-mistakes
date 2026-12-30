@@ -85,13 +85,18 @@ pub(super) fn merge_options(base: &mut Options, next: Options) {
 
 impl Options {
     // Keep the outer root (including an unread value) while test.root wins.
-    // A shallow replacement of test exposes the latest outer root again.
+    // An undefined test.root is absent, so it clears any earlier nested value
+    // and leaves the outer root visible. A shallow replacement of test does too.
     pub(super) fn set_root(
         &mut self,
         nested: bool,
         (root, unread): (Option<std::path::PathBuf>, bool),
     ) {
         if nested {
+            if root.is_none() && !unread {
+                self.clear_test_root();
+                return;
+            }
             if self.shadowed_root.is_none() {
                 self.shadowed_root = Some((self.root.take(), self.unread_root));
             }

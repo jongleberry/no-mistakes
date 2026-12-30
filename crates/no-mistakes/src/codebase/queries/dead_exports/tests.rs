@@ -448,12 +448,12 @@ fn generated_sources_invalid_config_fails_immediately() {
 
 #[test]
 fn blank_comment_before_output_keeps_go_example() {
-    let mut query = args("blank_test.go", &["Example_blank"]);
-    query.root = Some(
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/retained-exports/order"),
-    );
+    let names = ["Example_blank", "Example_block", "Example_slash"];
+    let mut query = args("blank_test.go", &names);
+    query.root = Some(retained_fixture("order"));
     let report = compute(&query).unwrap();
-    assert_eq!(report.results[0].reason, Some("go-test"));
+    let reasons: Vec<_> = report.results.iter().map(|r| r.reason).collect();
+    assert_eq!(reasons, [Some("go-test"), Some("go-test"), None]);
 }
 
 #[test]

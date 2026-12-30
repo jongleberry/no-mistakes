@@ -147,7 +147,11 @@ fn has_output(body: Node<'_>, source: &str) -> bool {
 fn output_marker(comment: &str) -> Option<bool> {
     let text = comment
         .strip_prefix("//")
-        .or_else(|| comment.strip_prefix("/*"))
+        .or_else(|| {
+            comment
+                .strip_prefix("/*")
+                .and_then(|body| body.strip_suffix("*/"))
+        })
         .unwrap_or(comment)
         .trim_start()
         .to_ascii_lowercase();

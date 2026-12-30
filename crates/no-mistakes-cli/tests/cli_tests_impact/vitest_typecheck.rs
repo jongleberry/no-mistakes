@@ -133,3 +133,76 @@ fn vitest_typecheck_project_warns_on_unreadable_enabled() {
         );
     }
 }
+
+#[test]
+fn vitest_workspace_typecheck_matches_explicit_package_and_keeps_unowned_tests() {
+    let args = [
+        "plan",
+        "vitest",
+        "--changed-file",
+        "packages/a/index.ts",
+        "--changed-file",
+        "packages/b/index.ts",
+        "--full-suite-threshold=off",
+    ];
+    let root = typecheck_report("workspace", &args);
+    let mut explicit_args = args.to_vec();
+    explicit_args.extend(["--config", "explicit.yml"]);
+    let explicit = typecheck_report("workspace", &explicit_args);
+    assert_eq!(root["fallback_triggered"], false, "{root:#}");
+    assert_eq!(root["warnings"], serde_json::json!([]));
+    assert_eq!(
+        explicit["selected_tests"].as_array().unwrap().len(),
+        1,
+        "{explicit:#}"
+    );
+    let tests = root["selected_tests"].as_array().unwrap();
+    assert_eq!(tests.len(), 2, "{root:#}");
+    assert_eq!(tests[0]["test_file"], "packages/a/tests/count.test-d.ts");
+    assert_eq!(tests[0], explicit["selected_tests"][0]);
+    assert_eq!(tests[1]["test_file"], "root.test.ts");
+}
+
+#[test]
+fn vitest_workspace_typecheck_warns_and_falls_back_for_dynamic_flag() {
+    let plan = typecheck_report(
+        "workspace-dynamic",
+        &[
+            "plan",
+            "vitest",
+            "--changed-file",
+            "pkg/index.ts",
+            "--full-suite-threshold=off",
+        ],
+    );
+    assert_eq!(plan["fallback_triggered"], true, "{plan:#}");
+    assert!(
+        plan["warnings"].as_array().unwrap().iter().any(|warning| {
+            warning["type"] == "test-config-fallback"
+                && warning["file"] == "pkg/vite.config.ts"
+                && warning["message"]
+                    .as_str()
+                    .unwrap()
+                    .contains("test.typecheck")
+        }),
+        "{plan:#}"
+    );
+}
+
+#[test]
+fn vitest_workspace_typecheck_respects_root_config() {
+    let plan = typecheck_report(
+        "workspace-root",
+        &[
+            "plan",
+            "vitest",
+            "--changed-file",
+            "pkg/index.ts",
+            "--full-suite-threshold=off",
+        ],
+    );
+    let tests = plan["selected_tests"].as_array().unwrap();
+    assert_eq!(tests.len(), 1, "{plan:#}");
+    assert_eq!(tests[0]["test_file"], "pkg/count.test.ts");
+    assert_eq!(tests[0]["targets"][0]["config"], "vitest.config.ts");
+}

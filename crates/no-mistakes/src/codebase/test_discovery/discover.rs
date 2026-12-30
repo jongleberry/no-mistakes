@@ -95,8 +95,12 @@ fn discover_from_projects_from_files(
     let files = candidates.as_ref();
     let mut targets_by_path: BTreeMap<PathBuf, BTreeSet<TestExecutionTarget>> = BTreeMap::new();
     let mut matcher_fallback_projects_by_path: BTreeMap<PathBuf, Vec<usize>> = BTreeMap::new();
+    // Inferred package configs only own their own directories. Keep filename
+    // discovery for other packages and for tests at the repository root.
+    let package_dirs = inferred_vitest_dirs(&request, &projects);
     let authoritative_projects = match request.runner {
-        TestRunner::Vitest | TestRunner::Playwright | TestRunner::Dotnet => !projects.is_empty(),
+        TestRunner::Vitest => !projects.is_empty() && package_dirs.is_empty(),
+        TestRunner::Playwright | TestRunner::Dotnet => !projects.is_empty(),
         // Jest never auto-discovers `jest.config.*`. Recovered configs, an
         // explicit empty `tests.jest.configs` list, and filename fallback
         // must not invent a default-on suite.
@@ -175,6 +179,7 @@ fn discover_from_projects_from_files(
             targets_by_path,
             project_scoped_paths,
             authoritative_projects,
+            package_dirs,
         },
         prepared_reserved_projects,
     );

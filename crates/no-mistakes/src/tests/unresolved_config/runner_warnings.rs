@@ -49,11 +49,7 @@ pub(super) fn push_runner_warnings<'a>(
     if iter.peek().is_none() {
         return;
     }
-    plan.fallback_triggered = true;
-    plan.fallback_reason = Some(plan.fallback_reason.take().map_or_else(
-        || reason.to_string(),
-        |previous| format!("{previous}; {reason}"),
-    ));
+    mark_fallback(plan, reason);
     plan.warnings
         .extend(iter.map(|(path, line, message)| Warning {
             r#type: super::WARNING_TYPE.into(),
@@ -61,4 +57,39 @@ pub(super) fn push_runner_warnings<'a>(
             line: Some(line),
             message,
         }));
+}
+
+fn mark_fallback(plan: &mut TestPlan, reason: &str) {
+    plan.fallback_triggered = true;
+    plan.fallback_reason = Some(plan.fallback_reason.take().map_or_else(
+        || reason.to_string(),
+        |previous| format!("{previous}; {reason}"),
+    ));
+}
+
+pub(super) fn apply_vitest_plan_warnings(
+    prepared: &super::PreparedTestPlanRequest,
+    plan: &mut TestPlan,
+) {
+    apply_vitest_project_warnings(&prepared.root, prepared.vitest_plan_gaps(), plan);
+    let files = prepared
+        .setup_projects(super::TestFramework::Vitest)
+        .unwrap_or_default()
+        .iter()
+        .flat_map(|project| &project.additional_suites)
+        .filter_map(|suite| suite.unresolved.as_ref())
+        .filter_map(|(path, name)| (*name == "typecheck").then_some(path))
+        .collect::<std::collections::BTreeSet<_>>();
+    if !files.is_empty() {
+        let reason = "Vitest test.typecheck could not be resolved statically";
+        mark_fallback(plan, reason);
+        plan.warnings.extend(files.into_iter().map(|file| Warning {
+            r#type: super::WARNING_TYPE.into(),
+            file: file.clone(),
+            line: None,
+            message: format!(
+                "{reason}. Run the full Vitest project with type checking to cover missed tests."
+            ),
+        }));
+    }
 }

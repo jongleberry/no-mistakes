@@ -939,6 +939,13 @@ For supported inline objects, a nested `test` object owns `setupFiles` and
 `globalSetup`; same-named outer fields are ignored regardless of direct or
 static-spread declaration order.
 
+For a repository plan without root or explicit Vitest projects, workspace
+members use their own `vitest.config.*` or, if absent, `vite.config.*`.
+Set `tests.vitest.configs` to limit discovery to specific configs. For a
+`test-config-fallback` warning about `test.typecheck`, use a literal `enabled`
+flag and static `include` and `exclude` arrays, or run the full package with
+type checking.
+
 Vitest workspace configs may export a project array directly or through
 `defineWorkspace([...])`. With no `tests.vitest.configs`, root
 `vitest.workspace.*` and `vitest.projects.*` files are discovered by default,

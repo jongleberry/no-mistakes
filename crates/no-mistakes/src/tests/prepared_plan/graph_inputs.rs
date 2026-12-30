@@ -15,12 +15,13 @@ impl PreparedTestPlanInputs {
         let Self {
             args,
             root,
-            config,
             visible_paths,
             root_visible_paths,
             collected,
             ..
         } = self;
+        let inferred = self.workspace_vitest_config(workspace_map, sources);
+        let config = inferred.as_ref().unwrap_or(&self.config);
         let prelim = crate::perf_trace::trace("tests_plan.resolver", || -> Result<_> {
             let mut tsconfig_candidate_roots = Vec::with_capacity(workspace_map.packages.len() + 1);
             tsconfig_candidate_roots.push(root.clone());
@@ -167,7 +168,6 @@ impl PreparedTestPlanInputs {
                     },
                 )
             })?;
-
         let seed_inventory = crate::perf_trace::trace("tests_plan.resolver", || {
             scope::build_seed_inventory(scope::SeedScopeRequest {
                 root,

@@ -1,9 +1,9 @@
 use crate::codebase::rules::changed_lines::{ChangedLines, ChangedLinesSpec};
 use crate::codebase::rules::crap::check_with_files;
-use crate::registration::quality::metrics::crap::scope::Selection;
 use crate::test_support::{git_commit_all, git_init, materialize_saved_fixture};
 use anyhow::Result;
 use git2::Repository;
+use no_mistakes_register_quality::metrics::crap::scope::Selection;
 use no_mistakes_rules_quality::crap::CrapScope;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};

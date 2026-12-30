@@ -4,7 +4,7 @@ use crate::config::v2::{
     schema::{RuleDef, RuleScope},
     NoMistakesConfig, Unanalyzable,
 };
-use crate::registration::quality::ts_graph::query_reached_per_item_languages::selection::{
+use no_mistakes_register_quality::ts_graph::query_reached_per_item_languages::selection::{
     filtered, rooted_files,
 };
 use no_mistakes_rules_quality::query_reached_per_item::empty_roots;

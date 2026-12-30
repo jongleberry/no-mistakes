@@ -1,14 +1,14 @@
-use crate::registration::quality::swift::max_lines_per_file::prepared::{
-    self, is_test_file, PreparedRule, DEFAULT_SRC_MAX, DEFAULT_TEST_MAX, DEFAULT_TEST_ROOTS,
-};
-use crate::registration::quality::swift::max_lines_per_file::{
-    check, diagnostics_with_files_and_sources, RULE_ID,
-};
 use crate::{codebase, config};
 use codebase::rules::{path_filter::GlobMatcher, run_filesystem_rules, source_store_for_files};
 use config::v2::{
     schema::{RuleDef, RuleScope},
     NoMistakesConfig,
+};
+use no_mistakes_register_quality::swift::max_lines_per_file::prepared::{
+    self, is_test_file, PreparedRule, DEFAULT_SRC_MAX, DEFAULT_TEST_MAX, DEFAULT_TEST_ROOTS,
+};
+use no_mistakes_register_quality::swift::max_lines_per_file::{
+    check, diagnostics_with_files_and_sources, RULE_ID,
 };
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};

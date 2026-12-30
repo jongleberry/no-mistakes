@@ -1,4 +1,5 @@
 //! C# and Swift complexity projections from one syntax walk.
+mod generated;
 use crate::model::{
     callable_fingerprint, disambiguate_duplicate_names, AnonymousNamer, FunctionComplexity,
 };
@@ -14,6 +15,9 @@ pub struct Projections {
 }
 
 pub fn collect(source: &str, file: &str) -> Result<Projections, String> {
+    if file.ends_with(".cs") && generated::is_generated_csharp(source) {
+        return Ok(Projections::default());
+    }
     let language = if file.ends_with(".cs") {
         tree_sitter_c_sharp::LANGUAGE
     } else {

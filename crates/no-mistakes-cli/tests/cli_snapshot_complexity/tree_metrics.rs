@@ -57,3 +57,18 @@ fn php_hooks_and_closures_and_repeated_ruby_methods() {
         &[],
     );
 }
+
+#[test]
+fn csharp_generated_headers_are_skipped_in_complexity() {
+    let root = rules_path("complexity", "fixture", "csharp-generated");
+    let result = assert_saved_fixture_report(
+        "complexity_csharp_generated",
+        &[("scores", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let findings = result["scores"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 1, "{result}");
+    assert_eq!(findings[0]["file"], "normal_with_string.cs");
+    assert_eq!(findings[0]["target"], "NormalWithString::Marker");
+}

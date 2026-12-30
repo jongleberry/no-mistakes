@@ -61,3 +61,6 @@ fn node_modules_factories_are_not_followed() {
         }
     }
 }
+
+#[path = "factory_coverage_tests.rs"]
+mod coverage;

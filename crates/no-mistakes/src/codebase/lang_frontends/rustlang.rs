@@ -41,7 +41,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use workspace_edges::{apply_workspace_facts, resolve_file_location, unread_paths};
 
-pub(crate) use http::extract_from_file as extract_rust_routes_from_file;
+pub use http::extract_from_file as extract_rust_routes_from_file;
 
 pub(crate) fn collect_rust_facts(
     root: &Path,

@@ -11,15 +11,16 @@ pub(crate) mod component;
 pub(crate) use no_mistakes_ts_analysis::server_routes_extract::model as server;
 pub(crate) mod usages;
 
+#[doc(hidden)]
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(crate) struct ServerRouteClientBoundaryFacts {
-    pub(crate) unresolved_route: bool,
-    pub(crate) unresolved_receivers: Vec<(usize, String)>,
-    pub(crate) global_mvc_import: bool,
-    pub(crate) mvc_attribute_lines: Vec<usize>,
-    pub(crate) has_server_route_shape: bool,
-    pub(crate) client_call_lines: Vec<usize>,
-    pub(crate) disabled: bool,
+pub struct ServerRouteClientBoundaryFacts {
+    pub unresolved_route: bool,
+    pub unresolved_receivers: Vec<(usize, String)>,
+    pub global_mvc_import: bool,
+    pub mvc_attribute_lines: Vec<usize>,
+    pub has_server_route_shape: bool,
+    pub client_call_lines: Vec<usize>,
+    pub disabled: bool,
 }
 
 type ComponentExtractor = fn(

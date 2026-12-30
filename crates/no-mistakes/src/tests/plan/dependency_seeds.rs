@@ -3,7 +3,9 @@ use super::{
     SelectedTest, TestPlan, Warning, WarningKey,
 };
 use crate::tests::configured_plan::lockfile_seeds::{
-    native_unreached, package_scope::PackageSubpaths, walks::Walks,
+    native_unreached::{self, untraceable_package_importer_warning},
+    package_scope::PackageSubpaths,
+    walks::Walks,
 };
 use crate::tests::configured_plan::native_semantic_seeds::NativeSemanticSeedResult;
 use crate::tests::prepared_plan::PreparedTestPlanRequest;
@@ -116,7 +118,7 @@ pub(super) fn trace_and_fallback(
             .iter()
             .map(|(file, pkg)| untraceable_package_dependency_warning(file, pkg))
             .chain(unreached_importers.iter().map(|(file, pkg, files)| {
-                native_unreached::untraceable_package_importer_warning(file, pkg, files)
+                untraceable_package_importer_warning(file, pkg, files, ctx.args.warning_files())
             })),
     );
     if let Some((file, _)) = global_config_fallback(ctx.args)

@@ -181,7 +181,9 @@ fn direct_owner_warnings(
         .dotnet_facts()
         .filter(|_| framework == TestFramework::Dotnet)
     {
-        crate::tests::plan::dotnet_warnings::extend(&mut warnings, &prepared.root, facts);
+        use crate::tests::plan::dotnet_warnings::extend_with_files;
+        let files = prepared.args().warning_files();
+        extend_with_files(&mut warnings, &prepared.root, facts, files);
     }
     sorted_warnings(warnings)
 }

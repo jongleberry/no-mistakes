@@ -434,3 +434,66 @@ test(
 );
 
 require("./api-tests/framework-plan-parity");
+
+test("PHP importer previews preserve the full explain query", { skip: !compiled }, async () => {
+  const { testsPlan } = require("../index.js");
+  const cli =
+    process.env.NO_MISTAKES_TEST_CLI_PATH ||
+    join(dirname(addonPath), process.platform === "win32" ? "no-mistakes.exe" : "no-mistakes");
+  for (const count of [2, 7]) {
+    const root = await mkdtemp(join(tmpdir(), "php-importers-"));
+    try {
+      const fixture = join(repository, "fixtures/test-plan", `lock-imports-php-${count}`);
+      await cp(fixture, root, { recursive: true });
+      const lock = join(root, "composer.lock");
+      await cp(lock + ".base", lock);
+      const git = (...args) => execFileSync("git", ["-C", root, ...args]);
+      git("init", "-q");
+      git("add", ".");
+      git(
+        "-c",
+        "user.name=Example",
+        "-c",
+        "user.email=example@example.invalid",
+        "-c",
+        "commit.gpgsign=false",
+        "commit",
+        "-qm",
+        "base",
+      );
+      await cp(join(fixture, "composer.lock"), lock);
+      const plan = await testsPlan({
+        root,
+        framework: "php",
+        base: "HEAD",
+        changedFiles: ["composer.lock"],
+      });
+      assert.equal(plan.fallbackTriggered, true);
+      const [warning] = plan.warnings;
+      assert.equal(warning.type, "package-dependency-untraceable");
+      const names =
+        count === 2 ? ["One", "Two"] : ["Five", "Four", "One", "Seven", "Six", "Three", "Two"];
+      const files = names.map((name) => "`src/" + name + ".php`");
+      assert.ok(warning.message.includes(files.slice(0, 5).join(", ")));
+      assert.equal(warning.message.includes("and 2 more"), count === 7);
+      for (const file of files.slice(5))
+        assert.ok(!JSON.stringify(plan).includes(file.slice(1, -1)));
+      const { stdout } = await execute(cli, [
+        "tests",
+        "plan",
+        "php",
+        "--root",
+        root,
+        "--base",
+        "HEAD",
+        "--changed-file",
+        "composer.lock",
+        "--format",
+        "explain",
+      ]);
+      assert.ok(stdout.includes(files.join(", ")), stdout);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  }
+});

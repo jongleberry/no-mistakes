@@ -42,7 +42,7 @@ pub(super) fn write_markdown_plan(
 ) -> std::fmt::Result {
     out.write_str("# 🧪 Test Impact Analysis\n\n")?;
 
-    if let Some(warning) = plan.unaccounted_warning() {
+    if let Some(warning) = plan.unaccounted_warning(crate::tests::WarningFiles::Preview) {
         writeln!(out, "⚠️ {warning}\n")?;
     }
     if plan.fallback_triggered {

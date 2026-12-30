@@ -33,6 +33,7 @@ fn unscoped_native_full_suite_fallback_requires_explicit_opt_in() {
 
     let select = |allow_full_suite_fallback| {
         native_fallback_selection(NativeFallbackSelectionInputs {
+            warning_files: Default::default(),
             scope: NativeFallbackScope {
                 framework: TestFramework::Dotnet,
                 root: &root,
@@ -192,6 +193,7 @@ fn native_fallback_does_not_trigger_when_every_candidate_is_already_used() {
     );
     let used = HashSet::from([relative_path(root, &test)]);
     assert!(native_fallback_selection(NativeFallbackSelectionInputs {
+        warning_files: Default::default(),
         scope: NativeFallbackScope {
             framework: TestFramework::Swift,
             root,

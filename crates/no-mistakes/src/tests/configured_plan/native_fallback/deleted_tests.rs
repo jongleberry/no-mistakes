@@ -31,6 +31,7 @@ fn deleted_helper_warns_and_triggers_package_fallback() {
     let deleted = vec![root.join("bakery/tests/Support/LoafFactory.php")];
 
     let result = native_fallback_selection(NativeFallbackSelectionInputs {
+        warning_files: Default::default(),
         scope: NativeFallbackScope {
             framework: TestFramework::Php,
             root,
@@ -68,6 +69,7 @@ fn deleted_helper_warns_when_all_tests_is_empty() {
     let deleted = vec![root.join("empty/test/support/empty_factory.dart")];
 
     let result = native_fallback_selection(NativeFallbackSelectionInputs {
+        warning_files: Default::default(),
         scope: NativeFallbackScope {
             framework: TestFramework::Dart,
             root,
@@ -107,6 +109,7 @@ fn deleted_helper_warns_when_owning_package_has_no_tests() {
     let deleted = vec![root.join("empty/tests/Support/EmptyFactory.php")];
 
     let result = native_fallback_selection(NativeFallbackSelectionInputs {
+        warning_files: Default::default(),
         scope: NativeFallbackScope {
             framework: TestFramework::Php,
             root,
@@ -146,6 +149,7 @@ fn deleted_test_file_emits_no_fallback_or_warning() {
     let deleted = vec![root.join("bakery/tests/Unit/GoneTest.php")];
 
     let result = native_fallback_selection(NativeFallbackSelectionInputs {
+        warning_files: Default::default(),
         scope: NativeFallbackScope {
             framework: TestFramework::Php,
             root,
@@ -220,6 +224,7 @@ fn edited_php_helper_self_reason_still_triggers_package_fallback() {
     };
     let run = |changed: &PathBuf, map: &BTreeMap<PathBuf, SelectedTest>| {
         native_fallback_selection(NativeFallbackSelectionInputs {
+            warning_files: Default::default(),
             scope: NativeFallbackScope {
                 framework: TestFramework::Php,
                 root,

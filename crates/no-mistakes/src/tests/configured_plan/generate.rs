@@ -175,7 +175,7 @@ pub(super) fn generate_configured_plan_with_prepared(
         owners.direct.extend(changed_files.iter().map(|path| relative_path(root, path)));
     }
     let mut plan = finish_configured_plan(FinalizeInputs {
-        owners: &mut owners,
+        owners: &mut owners, warning_files: args.warning_files(),
         framework, root, config, changed_files, deleted_files, discovered_tests, graph,
         sources: prepared.source_store(), cargo_view: cargo_view.as_ref(),
         native_dependency_candidates, native_semantic_seeds,

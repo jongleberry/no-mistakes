@@ -1,8 +1,8 @@
 //! `string-literals`: the static string values in the given TS/JS files.
 
 use super::diagnostics::QueryDiagnostics;
-use super::render::{to_json, Report};
-use crate::cli::Format;
+use super::render::{to_compact_json, to_json, Report};
+use crate::cli::CompactJsonFormat;
 use crate::codebase::dependencies::graph::TsFactLookup;
 use crate::codebase::ts_source::facts::{
     collect_ts_facts_with_session_and_context, TsFactContext, TsFactPlan,
@@ -35,9 +35,9 @@ pub struct StringLiteralsArgs {
     #[arg(long, value_name = "PATH")]
     pub root: Option<PathBuf>,
 
-    /// Output format: json, yml, md, paths, human.
+    /// Output format: json, compact-json, yml, md, paths, human.
     #[arg(long, value_name = "FORMAT")]
-    pub format: Option<Format>,
+    pub format: Option<CompactJsonFormat>,
 
     /// Shorthand for `--format json`.
     #[arg(long, default_value_t = false)]
@@ -100,11 +100,15 @@ fn compute(args: &StringLiteralsArgs) -> Result<StringLiteralsReport> {
 }
 
 pub fn run(args: StringLiteralsArgs) -> Result<ExitCode> {
-    super::file_facts::print(&compute(&args)?, args.json, args.format)
+    super::file_facts::print_compact(&compute(&args)?, args.json, args.format)
 }
 
 pub fn run_json(args: StringLiteralsArgs) -> Result<String> {
     to_json(&compute(&args)?)
+}
+
+pub fn run_compact_json(args: StringLiteralsArgs) -> Result<String> {
+    to_compact_json(&compute(&args)?)
 }
 
 /// The `analyzeProject` form, over facts the request has already collected.
@@ -113,4 +117,12 @@ pub fn json_with_facts(
     facts: &dyn TsFactLookup,
 ) -> Result<String> {
     to_json(&prepared.report(facts))
+}
+
+/// The `analyzeProject` compact JSON v1 form, over facts the request has already collected.
+pub fn compact_json_with_facts(
+    prepared: &PreparedStringLiterals,
+    facts: &dyn TsFactLookup,
+) -> Result<String> {
+    to_compact_json(&prepared.report(facts))
 }

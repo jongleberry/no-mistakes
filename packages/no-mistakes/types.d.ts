@@ -103,6 +103,7 @@ export type * from "./postgres-catalog-counts-types";
 export type * from "./postgres-held-client-imported-calls-types";
 
 export type * from "./test-correspondence-types";
+export type * from "./compact-json-types";
 export type * from "./dynamodb-types";
 export type * from "./dynamodb-budgets-types";
 export type { RustSymbolCandidate, RustSymbolReference } from "./signature-impact-types";

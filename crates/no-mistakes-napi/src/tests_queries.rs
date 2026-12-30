@@ -130,7 +130,7 @@ fn pass4b_query_cli_and_napi_reports_share_gitignore_visibility() {
             files: vec![PathBuf::from("query/source.ts")],
             root: Some(root),
             tsconfig: None,
-            format: Some(no_mistakes::cli::Format::Json),
+            format: Some(no_mistakes::cli::CompactJsonFormat::Json),
             json: true,
         },
     )

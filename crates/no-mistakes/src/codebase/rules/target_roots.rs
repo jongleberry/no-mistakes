@@ -79,7 +79,7 @@ pub fn skip_dir_set(config: &crate::config::v2::NoMistakesConfig) -> HashSet<&st
         .collect()
 }
 
-pub(crate) fn target_project_root(
+pub fn target_project_root(
     root: &Path,
     project: &crate::config::v2::schema::Project,
     inferred_roots: &mut crate::codebase::config::InferredRoots,

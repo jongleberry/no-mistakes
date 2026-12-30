@@ -1,8 +1,11 @@
-use no_mistakes::codebase::check_facts::{collect_check_facts, CheckFactPlan};
-use no_mistakes::codebase::rules::run_check_with_facts;
+use no_mistakes::codebase::check_facts::{
+    collect_check_facts, collect_check_facts_with_supplemental_call_sites, CheckFactPlan,
+};
+use no_mistakes::codebase::rules::{run_check, run_check_with_facts};
 use no_mistakes::codebase::ts_resolver::normalize_path;
-use no_mistakes::codebase::ts_source::discover_files;
+use no_mistakes::codebase::ts_source::{discover_files, FileInventory, SourceStore};
 use std::path::PathBuf;
+use std::sync::Arc;
 
 fn fixture(path: &str) -> PathBuf {
     let mut parts = path.splitn(3, '/');
@@ -18,6 +21,33 @@ fn fixture(path: &str) -> PathBuf {
         p = p.join(rest);
     }
     normalize_path(&p)
+}
+
+#[test]
+fn run_check_executes_storybook_rule() {
+    let root = fixture("rules/require-storybook-stories/covered");
+    let findings = run_check(&root, None, None).unwrap();
+    assert!(findings.is_empty(), "{findings:#?}");
+}
+
+#[test]
+fn run_check_with_facts_executes_storybook_rule() {
+    let root = fixture("rules/require-storybook-stories/covered");
+    let files = discover_files(&root, &[]);
+    let facts = collect_check_facts(
+        &root,
+        files,
+        CheckFactPlan {
+            symbols: true,
+            react: true,
+            storybook: true,
+            source: true,
+            dynamic_imports: true,
+            ..Default::default()
+        },
+    );
+    let findings = run_check_with_facts(&root, None, None, &facts).unwrap();
+    assert!(findings.is_empty(), "{findings:#?}");
 }
 
 #[test]
@@ -54,4 +84,41 @@ fn aggregate_check_propagates_nextjs_caching_missing_source_error() {
             root.join("web/app/bad.ts").display()
         )
     );
+}
+
+#[test]
+fn supplemental_nested_controls_preserve_their_scoped_facts() {
+    let root = normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/rules/react-no-nested-buttons-and-links/fixture"),
+    );
+    let jsx = root.join("variants.jsx");
+    let sources = Arc::new(SourceStore::new(Arc::new(FileInventory::from_paths(
+        std::slice::from_ref(&jsx),
+    ))));
+    let plan = CheckFactPlan {
+        nested_control_paths: Arc::new([jsx.clone()].into_iter().collect()),
+        ..Default::default()
+    };
+    let facts = collect_check_facts_with_supplemental_call_sites(
+        &no_mistakes::codebase::analysis_session::AnalysisSession::disabled(),
+        &root,
+        (Vec::new(), Vec::new()),
+        Vec::new(),
+        plan,
+        None,
+        sources,
+    );
+    let locations = facts
+        .ts
+        .get(&jsx)
+        .and_then(|file| file.nested_controls.as_deref())
+        .and_then(|payload| {
+            payload.downcast_ref::<no_mistakes_rules_web::nested_controls::extract::FileControls>()
+        })
+        .expect("supplemental nested-control facts");
+    assert!(locations.has_location_on_line(9));
+    assert_eq!(facts.stats.files_parsed, 1);
+    assert!(facts.files().is_empty());
+    assert!(facts.graph_file_universe().is_empty());
 }

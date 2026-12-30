@@ -1,5 +1,5 @@
 use super::{CatalogCheckInputs, Reports, Scope};
-use crate::codebase::rules::empty_replay::{application_finding, Application};
+use crate::codebase::rules::rule_set::{self, PostgresEmptyReplayRequest};
 use crate::config::v2::schema::RuleDef;
 use anyhow::Result;
 use no_mistakes_postgres_engine::catalog::supplement::static_projection;
@@ -51,8 +51,8 @@ pub(super) fn report(
             &empty
         }
     };
-    let found = application_finding(
-        &Application {
+    let found = (rule_set::postgres().empty_replay_finding)(
+        &PostgresEmptyReplayRequest {
             root: input.root,
             config: input.config,
             rule,

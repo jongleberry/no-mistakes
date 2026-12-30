@@ -143,6 +143,8 @@ export interface CallSitesResult extends QueryDiagnostics {
 
 export type ResolveCheckOptions = QueryFileOptions & {
   files?: never;
+  /** Output JSON shape. Defaults to `"json"`. */
+  format?: "json";
 };
 
 /** Batch form of `resolveCheck`; `files` always returns the batch schema. */
@@ -155,6 +157,8 @@ export interface ResolveCheckFilesOptions {
   root?: string;
   /** Path to tsconfig.json for alias resolution. Searched upward if omitted. */
   tsconfig?: string;
+  /** Output JSON shape. Defaults to `"json"`. */
+  format?: "json";
 }
 
 /**

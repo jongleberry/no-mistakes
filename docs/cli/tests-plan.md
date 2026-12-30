@@ -56,8 +56,14 @@ one or two of two files recommends the full suite. Selecting one of two
 keeps the detailed list. Selecting three of five produces a recommendation
 with the counts and threshold in `fallback_reason` and `fallback_triggered`
 set to true. `--full-suite-threshold off` disables only this file threshold;
-the report size limit still applies. The empty `selected_tests` array in that
-response means the runner should run the suite. Omitting paths and reasons keeps
+the report size limit still applies. `--format compact-json` emits opt-in
+compact JSON v1 (`compactVersion: 1`) with repeated warning templates hoisted
+into a top-level `messages` map keyed by warning `type`; default `--format json`
+stays unchanged. Compact plans retain requested Markdown comments and count
+the compact payload toward the size limit. The comment, graph and why commands
+restore warning messages when they read a saved compact plan.
+
+An empty `selected_tests` array with a full-suite recommendation means the runner should run the suite. Omitting paths and reasons keeps
 the report small even when many dependencies reach the same tests. The planner still
 collects edge and resource warnings for every selected path, including
 paths from later changed files. Markdown and explain output keep the warnings
@@ -218,6 +224,25 @@ their own diagnostics. Other YAML follows the same rules as other test data.
 Rails plans give the same warning for an
 unaccounted `Gemfile.lock` or `.gemspec` change because a gem can expose a
 different name to `require`. Compact plans omit this warning.
+
+With a baseline, Python and PHP plans trace package upgrades through the
+same import graph as JavaScript lockfiles, including shared setup. Composer
+provides PSR-4 and PSR-0 namespaces in either revision and traces class,
+function, and constant imports (`use`, `use function`, `use const`, grouped
+forms) as well as qualified function calls and constant reads. PSR-0 prefixes
+match underscore-separated class names with or without a trailing `_` (for
+example `Legacy_` matches `Legacy_Client` and `Ember` matches `Ember_Config`)
+while staying separate from PSR-4 so PSR-4 prefixes never widen across `_`.
+For uv and Poetry, distribution names are only a hint. A change to `quill-box`
+selects tests that import `quill_box` or `quill.box` and their submodules. An
+unrelated import name can still escape detection. Each package without a path
+to a test gets a warning, even when another package in the lock selected
+tests. Unmatched packages, missing baselines, and malformed revisions for these
+lockfiles do not trigger `globalConfigFallback`; they remain unaccounted for
+opt-in `unaccountedChangedFilesFallback`. Non-owning runners still emit
+`unaccounted-change` for these lockfiles unless the owning runner is
+configured and planned in the same request or the plan already warns for the
+file.
 
 JUnit Jupiter can run an extension before a test that never imports it.
 If any module or test task under a configured Java root enables automatic

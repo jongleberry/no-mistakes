@@ -1,15 +1,18 @@
-//! Web-frontend rules (Next.js, Vite) registered above `no-mistakes-core`.
+//! Web-frontend rules (React, Next.js, Vite, Storybook) registered above `no-mistakes-core`.
 
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::config::InferredRoots;
 use crate::codebase::dependencies::graph::DepGraph;
 use crate::codebase::rules::nextjs_redirect_destinations::PreparedConfigResolver;
+use crate::codebase::rules::require_storybook_stories::PreparedStorybookCheck;
 use crate::codebase::ts_source::{SourceStore, VisiblePathSnapshot};
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use anyhow::Result;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
+use std::any::Any;
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 mod fallback;
@@ -17,6 +20,30 @@ pub(super) use fallback::CORE_FALLBACK;
 
 #[cfg(test)]
 mod tests;
+
+pub type NestedControlsCollectProgram = for<'a> fn(
+    &str,
+    &oxc_ast::ast::Program<'a>,
+    Option<&oxc_semantic::Semantic<'a>>,
+) -> Box<dyn Any + Send + Sync>;
+
+pub type NestedControlsDiagnosticsWithGraph = fn(
+    &Path,
+    &NoMistakesConfig,
+    &[PathBuf],
+    (Option<&CheckFactMap>, Option<&DepGraph>),
+    &SourceStore,
+    Option<&AnalysisSession>,
+    bool,
+) -> Result<AnalysisDiagnostics>;
+
+pub type StorybookValidateOptions = fn(&RuleDef, &NoMistakesConfig) -> Result<()>;
+pub type StorybookConfiguredStoryFiles =
+    fn(&Path, &[PathBuf], &NoMistakesConfig, &SourceStore) -> Result<BTreeSet<PathBuf>>;
+pub type StorybookAuthorizeSources = fn(&Path, &NoMistakesConfig, &[PathBuf], &SourceStore);
+pub type StorybookCheckPrepared = fn(PreparedStorybookCheck<'_>) -> Result<AnalysisDiagnostics>;
+pub type StorybookCheckStandalone =
+    fn(&Path, &NoMistakesConfig, Option<&Path>) -> Result<Vec<RuleFinding>>;
 
 pub type ViteCheckPrepared =
     fn(&Path, &NoMistakesConfig, &[PathBuf], &SourceStore, bool) -> Result<Vec<RuleFinding>>;
@@ -66,6 +93,13 @@ pub type NextjsRedirectDiagnosticsPrepared = fn(
 ) -> Result<AnalysisDiagnostics>;
 
 pub struct WebRules {
+    pub nested_controls_collect_program: NestedControlsCollectProgram,
+    pub nested_controls_diagnostics_with_graph: NestedControlsDiagnosticsWithGraph,
+    pub storybook_validate_options: StorybookValidateOptions,
+    pub storybook_configured_story_files: StorybookConfiguredStoryFiles,
+    pub storybook_authorize_configured_sources: StorybookAuthorizeSources,
+    pub storybook_check_prepared: StorybookCheckPrepared,
+    pub storybook_check_standalone: StorybookCheckStandalone,
     pub vite_validate_options: fn(&RuleDef) -> Result<()>,
     pub vite_check_prepared: ViteCheckPrepared,
     pub nextjs_interrupt_validate_options: fn(&RuleDef) -> Result<()>,

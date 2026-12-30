@@ -35,10 +35,10 @@ fn collect_symbols(root: Node<'_>, source: &str) -> KotlinSymbols {
     while let Some(node) = nodes.pop() {
         match node.kind() {
             "function_declaration" | "property_declaration" => {
-                receivers::declaration(node, source, &mut symbols)
+                receivers::declaration(node, source, &mut symbols);
             }
             "navigation_expression" | "infix_expression" => {
-                receivers::access(node, source, &mut symbols)
+                receivers::access(node, source, &mut symbols);
             }
             _ => {}
         }

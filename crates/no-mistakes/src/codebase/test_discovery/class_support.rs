@@ -21,7 +21,7 @@ pub(super) fn split(request: DiscoveryRequest<'_>, discovered: &mut DiscoveredTe
     ) {
         return;
     }
-    let custom = php::custom_roots(request, sources);
+    let custom = php::custom_roots(request, sources, &mut discovered.warnings);
     let support: BTreeSet<_> = discovered
         .tests
         .par_iter()

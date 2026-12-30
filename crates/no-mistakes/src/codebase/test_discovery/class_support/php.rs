@@ -1,6 +1,11 @@
 use super::{children, DiscoveryRequest, Node, PathBuf, SourceStore, TestRunner};
+use crate::codebase::testing_analysis::discovered_tests::DiscoveryProjectWarning;
 
-pub(super) fn custom_roots(request: DiscoveryRequest<'_>, sources: &SourceStore) -> Vec<PathBuf> {
+pub(super) fn custom_roots(
+    request: DiscoveryRequest<'_>,
+    sources: &SourceStore,
+    warnings: &mut Vec<DiscoveryProjectWarning>,
+) -> Vec<PathBuf> {
     if request.runner != TestRunner::Php {
         return vec![];
     }
@@ -20,7 +25,20 @@ pub(super) fn custom_roots(request: DiscoveryRequest<'_>, sources: &SourceStore)
                         && match sources.read_path(&path) {
                             Ok(xml) => custom_suite(&xml),
                             // Without readable suite rules every candidate must stay.
-                            Err(_) => true,
+                            Err(error) => {
+                                let file = crate::codebase::ts_source::relative_slash_path(
+                                    request.root, &path,
+                                );
+                                let message = format!(
+                                    "Cannot read PHPUnit configuration ({error}). Keeping all test candidates."
+                                );
+                                warnings.push(DiscoveryProjectWarning {
+                                    r#type: "unreadable-phpunit-config".into(),
+                                    file,
+                                    message,
+                                });
+                                true
+                            }
                         }
                 })
         })

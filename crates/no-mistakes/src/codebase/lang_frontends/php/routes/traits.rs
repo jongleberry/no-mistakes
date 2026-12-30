@@ -102,11 +102,11 @@ pub(super) fn link(
                 }
             }
         }
-        facts
+        let file = facts
             .files
             .get_mut(&controller.path)
-            .expect("recorded controller")
-            .routes
-            .extend(output.routes);
+            .expect("recorded controller");
+        file.routes.extend(output.routes);
+        file.route_diagnostics.extend(output.route_diagnostics);
     }
 }

@@ -29,6 +29,7 @@ pub(super) fn children(n: Node<'_>) -> impl Iterator<Item = Node<'_>> {
 #[derive(Default, Clone, Debug, PartialEq, Eq)]
 pub(super) struct Mapping {
     pub paths: Vec<String>,
+    pub localized: std::collections::BTreeMap<String, Vec<String>>,
     pub methods: Vec<String>,
     pub line: usize,
 }
@@ -41,23 +42,49 @@ impl Mapping {
             methods.clear();
             methods.push("*".into());
         }
-        for base in &prefix.paths {
-            for suffix in &self.paths {
-                let path = if suffix.is_empty() && !base.is_empty() {
-                    normalize_path(base)
-                } else {
-                    join_route(Some(base), suffix)
-                };
-                for method in &methods {
-                    file.routes.push(NativeRouteFact {
-                        method: method.clone(),
-                        path: path.clone(),
-                        handler: handler.into(),
-                        line: self.line,
-                        implicit_head: method == "GET",
-                    });
+        let mut emit = |bases: &[String], suffixes: &[String]| {
+            for base in bases {
+                for suffix in suffixes {
+                    let path = if suffix.is_empty() && !base.is_empty() {
+                        normalize_path(base)
+                    } else {
+                        join_route(Some(base), suffix)
+                    };
+                    for method in &methods {
+                        file.routes.push(NativeRouteFact {
+                            method: method.clone(),
+                            path: path.clone(),
+                            handler: handler.into(),
+                            line: self.line,
+                            implicit_head: method == "GET",
+                        });
+                    }
                 }
             }
+        };
+        match (prefix.localized.is_empty(), self.localized.is_empty()) {
+            (true, true) => emit(&prefix.paths, &self.paths),
+            (true, false) => {
+                for paths in self.localized.values() {
+                    emit(&prefix.paths, paths);
+                }
+            }
+            (false, true) => {
+                for bases in prefix.localized.values() {
+                    emit(bases, &self.paths);
+                }
+            }
+            // Symfony AttributeClassLoader rejects the entire mapping on either mismatch.
+            (false, false) if prefix.localized.keys().eq(self.localized.keys()) => {
+                for (locale, bases) in &prefix.localized {
+                    emit(bases, &self.localized[locale]);
+                }
+            }
+            (false, false) => file.route_diagnostics.push((
+                self.line,
+                "Symfony route locales differ. Use the same locale keys on the class and method."
+                    .into(),
+            )),
         }
     }
 }

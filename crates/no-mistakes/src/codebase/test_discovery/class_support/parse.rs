@@ -1,5 +1,5 @@
-//! Parse discovery candidates locally and retain only the compact facts
-//! needed by language frontends instead of keeping full syntax trees.
+//! Cache compact discovery facts and return the syntax tree to the caller.
+//! Spring route collection can also reuse a tree held by the source store.
 use super::TestRunner;
 use crate::codebase::lang_frontends::{extract_jvm_symbols, extract_php_tree_facts};
 use crate::codebase::ts_source::SourceStore;

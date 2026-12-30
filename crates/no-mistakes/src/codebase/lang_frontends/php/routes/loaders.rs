@@ -12,6 +12,7 @@ use std::path::{Path, PathBuf};
 pub(in crate::codebase::lang_frontends::php) struct Load {
     directory: PathBuf,
     prefix: Option<String>,
+    excluded: bool,
 }
 
 pub(in crate::codebase::lang_frontends::php) fn from_tree(
@@ -108,7 +109,7 @@ fn add(
     excluded: bool,
     loads: &mut Vec<Load>,
 ) {
-    let excluded = excluded || raw.is_some_and(|r| r.ends_with(".php"));
+    let single_file = raw.is_some_and(|r| r.ends_with(".php"));
     let directory = match raw {
         Some("routing.controllers") => Some(root.to_path_buf()),
         Some(path) if !path.is_empty() && !path.contains(['%', '$', '*', '?', '{', '@', '[']) => {
@@ -117,11 +118,12 @@ fn add(
         _ => None,
     };
     let prefix = prefix
-        .filter(|p| directory.is_some() && !excluded && !p.contains(['%', '$']))
+        .filter(|p| directory.is_some() && !single_file && !p.contains(['%', '$']))
         .map(str::to_owned);
     loads.push(Load {
         directory: directory.unwrap_or_else(|| root.to_path_buf()),
         prefix,
+        excluded,
     });
 }
 
@@ -151,8 +153,13 @@ pub(in crate::codebase::lang_frontends::php) fn link(
             .flatten()
             .filter(|l| file.path.starts_with(&l.directory))
         {
-            if load.prefix.is_none() {
-                let message = "Symfony route loader prefix may be missing. Use a literal directory and prefix.";
+            if load.prefix.is_none() || load.excluded {
+                prefixes.insert("");
+                let message = if load.excluded && load.prefix.is_some() {
+                    "Symfony route loader prefix may be missing because of exclusions. Keeping both local and prefixed paths."
+                } else {
+                    "Symfony route loader prefix may be missing. Use a literal directory and prefix."
+                };
                 file.route_diagnostics
                     .push((file.routes[0].line, message.into()));
             }

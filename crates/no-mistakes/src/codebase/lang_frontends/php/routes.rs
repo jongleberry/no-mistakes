@@ -89,7 +89,7 @@ fn parse(
     route: &mut Mapping,
     file: &mut LangFileFacts,
 ) -> Option<()> {
-    let mut paths = Some(vec![String::new()]);
+    let mut paths = Some(vec![(None, String::new())]);
     for (index, arg) in children(args).enumerate() {
         let key = arg
             .child_by_field_name("name")
@@ -99,10 +99,19 @@ fn parse(
             (Some("path"), _) | (None, 0) => {
                 paths = if val.kind() == "array_creation_expression" {
                     children(val)
-                        .map(|item| path_literal(children(item).last()?, source))
+                        .enumerate()
+                        .map(|(index, item)| {
+                            let mut parts = children(item);
+                            let first = parts.next()?;
+                            let (locale, value) = match parts.next() {
+                                Some(value) => (strings::decode(first, source)?, value),
+                                None => (index.to_string(), first),
+                            };
+                            Some((Some(locale), path_literal(value, source)?))
+                        })
                         .collect()
                 } else {
-                    path_literal(val, source).map(|p| vec![p])
+                    path_literal(val, source).map(|p| vec![(None, p)])
                 };
             }
             (Some("methods"), _) | (None, 6) => {
@@ -120,16 +129,20 @@ fn parse(
     // A trailing default accepts both the complete and shortened URL.
     // Materialize both before the reporter treats '?' as a query delimiter.
     let paths = paths.filter(|p| !p.is_empty())?;
-    for path in paths {
-        expand(&path, route);
+    for (locale, path) in paths {
+        let target = match locale {
+            Some(key) => route.localized.entry(key).or_default(),
+            None => &mut route.paths,
+        };
+        expand(&path, target);
     }
     Some(())
 }
 
-fn expand(path: &str, route: &mut Mapping) {
+fn expand(path: &str, paths: &mut Vec<String>) {
     let mut current = path;
     loop {
-        route.paths.push(current.replace("?}", "}"));
+        paths.push(current.replace("?}", "}"));
         let Some((base, segment)) = current.rsplit_once('/') else {
             break;
         };

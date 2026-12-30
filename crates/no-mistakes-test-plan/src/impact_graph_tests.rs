@@ -87,3 +87,33 @@ fn impact_graph_connects_final_catalog_setup_alias_to_its_owner() {
         )]
     );
 }
+
+#[test]
+fn impact_graph_collects_integration_route_coverage_links() {
+    let root = no_mistakes_core::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/playwright/integration-route-coverage"),
+    );
+    let (_, impact) = build_test_impact_graph(&root, None, None, false).unwrap();
+
+    let dependents = impact.graph.dependents_of(
+        &[NodeId::file(root.join("web/app/healthz/page.tsx"))],
+        None,
+        None,
+    );
+    assert!(
+        dependents
+            .iter()
+            .any(|entry| entry.node == NodeId::file(root.join("integration/web.test.ts"))),
+        "expected routeCoverageSources link to integration/web.test.ts, got {dependents:?}"
+    );
+}
+
+#[test]
+fn impact_graph_handles_invalid_auto_and_explicit_tsconfig() {
+    let root = no_mistakes_core::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/tsconfig/invalid-json"),
+    );
+    assert!(build_test_impact_graph(&root, None, None, false).is_ok());
+    assert!(build_test_impact_graph(&root, Some(Path::new("tsconfig.json")), None, false).is_err());
+}

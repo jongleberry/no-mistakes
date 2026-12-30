@@ -1,3 +1,4 @@
+// no-mistakes-disable-file test-correspondence: Exercises multiple compiled Rust queries through the public N-API entrypoint.
 const assert = require("node:assert/strict");
 const { join } = require("node:path");
 const test = globalThis.test || require("node:test").test;

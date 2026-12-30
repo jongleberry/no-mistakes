@@ -3,8 +3,15 @@ use crate::codebase::storybook::{
 };
 
 pub(crate) fn extract_mdx_source(source: &str) -> StorybookFileFacts {
-    let mut used_runtime_imports = Vec::new();
-    let mut side_effect_imports = Vec::new();
+    let mut facts = StorybookFileFacts::default();
+    let mut record_import = |import: &str, line| {
+        push_mdx_import_line(
+            &mut facts.used_runtime_imports,
+            &mut facts.side_effect_imports,
+            import,
+            line,
+        );
+    };
     let mut pending_import: Option<(String, u32)> = None;
     let mut active_code_fence: Option<&'static str> = None;
     let mut reference_source = String::new();
@@ -17,14 +24,13 @@ pub(crate) fn extract_mdx_source(source: &str) -> StorybookFileFacts {
             }
             continue;
         }
-        let opened = ["```", "~~~"]
+        active_code_fence = ["```", "~~~"]
             .into_iter()
             .find(|it| trimmed.starts_with(it));
-        if opened.is_some() {
-            active_code_fence = opened;
+        if active_code_fence.is_some() {
             continue;
         }
-        if is_indented_code_block(line) {
+        if line.starts_with("    ") && trimmed.starts_with("import ") {
             continue;
         }
         if let Some((pending, _)) = pending_import.as_mut() {
@@ -35,52 +41,35 @@ pub(crate) fn extract_mdx_source(source: &str) -> StorybookFileFacts {
                 pending.push_str(trimmed);
                 if mdx_import_complete(pending) {
                     let (import, line) = pending_import.take().expect("pending import exists");
-                    push_mdx_import_line(
-                        &mut used_runtime_imports,
-                        &mut side_effect_imports,
-                        &import,
-                        line,
-                    );
+                    record_import(&import, line);
                 }
                 continue;
             }
         }
-        let Some(import) = trimmed.strip_prefix("import ") else {
+        let Some(import) = trimmed.strip_prefix("import ").map(str::trim) else {
             reference_source.push_str(line);
             reference_source.push('\n');
             continue;
         };
-        let import = import.trim();
         if import.starts_with("type ") {
             continue;
         }
         if mdx_import_complete(import) {
-            push_mdx_import_line(
-                &mut used_runtime_imports,
-                &mut side_effect_imports,
-                import,
-                line_number,
-            );
+            record_import(import, line_number);
         } else {
             pending_import = Some((import.to_string(), line_number));
         }
     }
-    used_runtime_imports.retain(|import| mdx_references_local(&reference_source, &import.local));
-    StorybookFileFacts {
-        used_runtime_imports,
-        side_effect_imports,
-        ..Default::default()
-    }
+    facts
+        .used_runtime_imports
+        .retain(|import| mdx_references_local(&reference_source, &import.local));
+    facts
 }
 
 fn mdx_references_local(source: &str, local: &str) -> bool {
     source.contains(&format!("<{local}"))
         || source.contains(&format!("{{{local}"))
         || source.contains(&format!("{{ {local}"))
-}
-
-fn is_indented_code_block(line: &str) -> bool {
-    line.starts_with("    ")
 }
 
 fn mdx_import_complete(import: &str) -> bool {

@@ -106,6 +106,13 @@ impl Evaluator<'_> {
         self.cells.get(&cell).cloned().unwrap_or_default()
     }
 
+    /// A write can exist even when its right-hand side has no known values.
+    pub(super) fn has_field_write(&mut self, receiver: Receiver, name: TextId) -> bool {
+        self.read |= group(receiver);
+        self.cells.contains_key(&Cell::Field(receiver, name))
+            || self.cells.contains_key(&Cell::Field(receiver, ANY_MEMBER))
+    }
+
     /// The names written on an object, a class or an instance.
     pub(super) fn field_names(&mut self, receiver: Receiver) -> Vec<TextId> {
         self.read |= group(receiver);

@@ -124,7 +124,8 @@ pub(super) struct Class {
     /// Holds the static field initializers and static blocks.
     pub statics: FunctionId,
     pub members: Vec<Member>,
-    pub field_types: Vec<(Text, ExprId)>,
+    /// Field name, declared type and whether the field is optional.
+    pub field_types: Vec<(Text, ExprId, bool)>,
 }
 
 #[derive(Debug)]

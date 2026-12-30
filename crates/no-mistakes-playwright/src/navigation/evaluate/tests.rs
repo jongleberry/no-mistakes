@@ -189,3 +189,18 @@ module.exports.dup = '/second';
         ]
     );
 }
+
+#[test]
+fn optional_field_needs_a_value_before_following_its_declared_type() {
+    let source =
+        |name| crate::test_support::fixture_source(&["playwright", "optional-field", name]);
+    let modules = MemoryModules::from_sources(&[
+        ("spec.ts", &source("spec.ts")),
+        ("./server.ts", &source("server.ts")),
+        ("./settings.ts", &source("settings.ts")),
+    ]);
+    let (evaluator, found) = eval_with_state(&modules, "spec.ts");
+    // Instance copies share a source. Count only modules loaded by the evaluator.
+    assert_eq!(evaluator.file_ids.values().flatten().count(), 2);
+    assert_eq!(found.urls, BTreeSet::from(["/settings".to_string()]));
+}

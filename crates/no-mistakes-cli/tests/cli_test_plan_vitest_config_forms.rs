@@ -152,6 +152,9 @@ fn an_ordinary_vitest_config_keeps_the_tests_planned_before() {
         "vitest.setup.ts",
     ];
     let text = describe_against_saved(ORDINARY, &kept, &[]);
+    let asset = describe(ORDINARY, "env-dotenv", "theme.css");
+    assert!(asset.contains("vitest-setup-dynamic"), "{asset}");
+    assert!(asset.contains("lib/money.test.ts"), "{asset}");
     insta::assert_snapshot!("vitest_config_ordinary_plan", text);
 }
 

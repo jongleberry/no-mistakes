@@ -93,6 +93,7 @@ an unrelated README edit stays outside the Jest fallback.
 Logging the list, loading environment variables or sharing a path utility
 does not change the setup value. Both runners can read literal setup paths
 written with `require.resolve` or `path.join(__dirname, ...)`.
+Vitest retains its existing fallback for `path.resolve` setup entries.
 
 A wide plan recommends running the full suite when it selects more than
 half of the scoped test files, regardless of suite size. Selecting one of

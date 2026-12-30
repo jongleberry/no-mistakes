@@ -922,6 +922,7 @@ Vitest keeps any change in the owning scope. Jest also does so when
 extension list to restrict Jest to module changes. Logging a setup list or
 loading dotenv alongside `require.resolve("./setup.js")` does not make the
 list unreadable. Both runners also read `path.join(__dirname, "setup.js")`.
+Vitest retains its existing fallback for `path.resolve` setup entries.
 
 Vitest `setupFiles` and `globalSetup` are included in the test dependency
 graph automatically. Literal setup paths resolve from each effective Vitest project

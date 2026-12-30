@@ -12,3 +12,15 @@ fn review_8908_rule_reports() {
     });
     assert_saved_fixture("review_8908", &cases);
 }
+
+#[test]
+fn review_8908_terraform_references() {
+    let cases = ["conditional", "direct"].map(|name| {
+        case(
+            name,
+            "test-cases/rules/csp-allowed-origins/fixture/report-only",
+            &format!("{name}.yml"),
+        )
+    });
+    assert_saved_fixture("review_8908_terraform", &cases);
+}

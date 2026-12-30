@@ -40,11 +40,12 @@ fn read(value: &Value, header: Option<HeaderName>, policies: &mut CspPolicySet) 
                 let key = field.and_then(HeaderName::of_key);
                 // Terraform references have no literal text. Only a header's
                 // value slot has policy semantics, not its sibling attributes.
-                if matches!(value, Value::Tagged(tag) if tag.tag == "terraform-reference")
-                    && (key == Some(HeaderName::Enforced)
-                        || (named == Some(HeaderName::Enforced) && field == Some("value")))
+                if (key == Some(HeaderName::Enforced)
+                    || (named == Some(HeaderName::Enforced) && field == Some("value")))
+                    && contains_reference(value)
                 {
                     policies.unread_value = true;
+                    continue;
                 }
                 read(value, key.or(named).or(header), policies);
             }
@@ -94,5 +95,15 @@ fn parse_items(items: &[String]) -> Vec<CspPolicy> {
             .iter()
             .flat_map(|item| CspPolicy::parse_unnamed(item))
             .collect()
+    }
+}
+
+// Conditional and composite expressions are represented as sequences.
+fn contains_reference(value: &Value) -> bool {
+    match value {
+        Value::Tagged(tag) => tag.tag == "terraform-reference" || contains_reference(&tag.value),
+        Value::Sequence(items) => items.iter().any(contains_reference),
+        Value::Mapping(entries) => entries.values().any(contains_reference),
+        _ => false,
     }
 }

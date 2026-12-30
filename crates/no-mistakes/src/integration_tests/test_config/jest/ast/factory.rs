@@ -40,7 +40,7 @@ pub(super) fn exported_expression<'a>(program: &'a Program<'a>) -> Option<&'a Ex
         })
 }
 
-/// What a function without parameters returns, when it does nothing else.
+/// The direct return of a parameterless function with no branching statements.
 pub(super) fn returned_expression<'a>(value: &'a Expression<'a>) -> Option<&'a Expression<'a>> {
     match unwrap_ts_wrappers(value) {
         Expression::ArrowFunctionExpression(arrow) if arrow.params.items.is_empty() => {
@@ -57,7 +57,18 @@ pub(super) fn returned_expression<'a>(value: &'a Expression<'a>) -> Option<&'a E
 }
 
 fn single_return<'a>(body: &'a FunctionBody<'a>) -> Option<&'a Expression<'a>> {
-    let [Statement::ReturnStatement(statement)] = body.statements.as_slice() else {
+    // A straight-line callback can still expose literal fields. Local values
+    // stay unresolved so setup and matcher readers retain their scoped fallback.
+    let (last, prefix) = body.statements.split_last()?;
+    if !prefix.iter().all(|item| {
+        matches!(
+            item,
+            Statement::VariableDeclaration(_) | Statement::ExpressionStatement(_)
+        )
+    }) {
+        return None;
+    }
+    let Statement::ReturnStatement(statement) = last else {
         return None;
     };
     statement.argument.as_ref()

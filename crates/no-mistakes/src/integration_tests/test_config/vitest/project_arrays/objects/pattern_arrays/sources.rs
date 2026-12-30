@@ -104,7 +104,7 @@ pub(super) fn changed_import<'a>(
 
 /// Whether the module changes a list that it exports, through any name that holds it.
 /// `list` is the member of the exported object, or the exported value itself.
-pub(super) fn changed_in_module<'a>(
+pub(in super::super) fn changed_in_module<'a>(
     program: &Program<'a>,
     exported: &'a Expression<'a>,
     member: Option<&str>,

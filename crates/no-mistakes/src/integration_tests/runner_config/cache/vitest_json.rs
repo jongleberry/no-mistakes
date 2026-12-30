@@ -13,7 +13,16 @@ use std::path::{Path, PathBuf};
 #[derive(Clone, Debug, Default)]
 pub struct VitestPlanGaps {
     pub projects: Vec<(PathBuf, u32)>,
+    pub patterns: std::collections::BTreeSet<(PathBuf, &'static str)>,
     pub sources: std::collections::BTreeSet<(PathBuf, u32)>,
+}
+
+pub(in crate::integration_tests) fn record_vitest_pattern_gap(path: &Path, key: &'static str) {
+    REQUEST_CACHES.with(|caches| {
+        if let Some(cache) = caches.borrow_mut().last_mut() {
+            cache.vitest_patterns.insert((path.to_owned(), key));
+        }
+    });
 }
 
 pub(in crate::integration_tests) fn record_vitest_source_gap(path: &Path, line: u32) {
@@ -34,6 +43,7 @@ pub(crate) fn take_vitest_plan_gaps() -> VitestPlanGaps {
             projects: std::mem::take(&mut cache.unresolved_vitest_projects)
                 .into_iter()
                 .collect(),
+            patterns: std::mem::take(&mut cache.vitest_patterns),
             sources: std::mem::take(&mut cache.vitest_source_gaps),
         }
     })

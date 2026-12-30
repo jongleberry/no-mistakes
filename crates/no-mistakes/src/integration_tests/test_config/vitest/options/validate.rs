@@ -16,6 +16,14 @@ impl Options {
             self.unread_include |= include_gap;
             self.unread_exclude |= exclude_gap;
         }
+        for (key, unread) in [
+            ("include", self.unread_include && self.include.is_some()),
+            ("exclude", self.unread_exclude),
+        ] {
+            if unread {
+                crate::integration_tests::runner_config::record_vitest_pattern_gap(path, key);
+            }
+        }
         self
     }
 }

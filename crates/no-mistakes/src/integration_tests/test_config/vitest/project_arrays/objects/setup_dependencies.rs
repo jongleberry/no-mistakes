@@ -126,7 +126,7 @@ fn take_dependencies(
     Some(dependencies)
 }
 
-fn setup_dependency(
+pub(super) fn setup_dependency(
     expression: &Expression<'_>,
     field: VitestSetupField,
     ctx: &Ctx<'_, '_>,

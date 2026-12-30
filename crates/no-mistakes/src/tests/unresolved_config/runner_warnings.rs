@@ -32,6 +32,15 @@ pub fn apply_vitest_project_warnings(
         "Vitest projects could not be resolved statically",
         plan,
     );
+    let patterns = gaps.patterns.iter().map(|(path, key)| {
+        (path.as_path(), 1, format!("Cannot resolve all Vitest `{key}` patterns. Use a static array to narrow test selection."))
+    });
+    push_runner_warnings(
+        root,
+        patterns,
+        "Vitest patterns could not be resolved statically",
+        plan,
+    );
     let reason = "Vitest includeSource discovery is incomplete";
     let entries = gaps.sources.iter().map(|(path, line)| {
         (path.as_path(), *line, format!("{reason}. Some patterns or imports could not be resolved. Run the full Vitest project to cover missed tests."))

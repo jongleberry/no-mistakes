@@ -1,4 +1,5 @@
 mod aliases;
+mod name;
 use super::{
     deadlines::declaration, pattern_arrays::resolve_pattern_array, setup_dependencies, shared, Ctx,
     Extends, Options, VitestSetupField,
@@ -32,7 +33,7 @@ pub(super) fn merge_property(
             options.aliases = aliases::read(value, ctx, &mut options.alias_sources)
                 .map_or(RuntimeAliases::Unknown, RuntimeAliases::Vite);
         }
-        Some("name") => options.name = static_project_name(resolved, ctx.source),
+        Some("name") => options.name = name::static_project_name(resolved, ctx.source),
         Some("root") => {
             let root = super::config_root::config_root(value, ctx);
             options.unread_root = root.is_err();
@@ -93,7 +94,13 @@ fn read_patterns(
 ) -> Result<()> {
     use super::pattern_arrays::{sources, Patterns};
     if key == "include" {
-        let include = resolve_pattern_array(value, ctx, "include")?;
+        let include = match resolve_pattern_array(value, ctx, "include") {
+            Err(_) if sources::takes_changed_name(value, ctx) => Patterns {
+                unread_spread: true,
+                ..Patterns::default()
+            },
+            include => include?,
+        };
         if ctx.test_scope != TestScope::Suite && include.values.is_empty() && !include.unread_spread
         {
             anyhow::bail!("expected string literal or string array for include");
@@ -111,7 +118,7 @@ fn read_patterns(
             exclude => exclude?,
         };
         options.exclude_sources = sources::of_list(value, ctx)?;
-        options.unread_exclude = exclude.changed;
+        options.unread_exclude = exclude.changed || exclude.unread_spread;
         options.exclude = Some(exclude.values);
     }
     Ok(())
@@ -177,24 +184,4 @@ fn merge_suite(options: &mut Options, key: &str, value: &Expression<'_>, ctx: &m
         .map(|flag| flag.map_err(|()| ctx.path.to_owned()));
     suite.include = nested.include;
     suite.exclude = nested.exclude;
-}
-
-fn static_project_name(value: &Expression<'_>, source: &str) -> Option<String> {
-    shared::optional_string(value, source).or_else(|| {
-        let Expression::ObjectExpression(object) = unwrap_ts_wrappers(value) else {
-            return None;
-        };
-        object
-            .properties
-            .iter()
-            .find_map(|property| match property {
-                ObjectPropertyKind::ObjectProperty(property)
-                    if !property.key.is_computed()
-                        && shared::property_key_name(&property.key).as_deref() == Some("label") =>
-                {
-                    shared::optional_string(&property.value, source)
-                }
-                _ => None,
-            })
-    })
 }

@@ -31,49 +31,10 @@ pub struct SetupFallback {
     pub diagnostics: Vec<Warning>,
 }
 
-/// Select a conservative, project-bounded fallback only after an unsafe setup
-/// declaration is relevant to this change. `used` is applied before the global
-/// plan limit so ordinary candidates retain their established priority.
+mod selection;
 #[cfg(any(test, feature = "test-support"))]
-pub fn selection(
-    root: &Path,
-    changed_files: &[PathBuf],
-    deleted_files: &[PathBuf],
-    projects: Option<&[ConfigProject]>,
-    discovered: &DiscoveredTests,
-    used: &HashSet<String>,
-    limit: usize,
-) -> Option<SetupFallback> {
-    selection_for_framework(
-        TestFramework::Vitest,
-        root,
-        (changed_files, deleted_files),
-        projects,
-        discovered,
-        used,
-        limit,
-    )
-}
-
-pub fn selection_for_framework(
-    framework: TestFramework,
-    root: &Path,
-    (changed_files, deleted_files): (&[PathBuf], &[PathBuf]),
-    projects: Option<&[ConfigProject]>,
-    discovered: &DiscoveredTests,
-    used: &HashSet<String>,
-    limit: usize,
-) -> Option<SetupFallback> {
-    select_with_budget(
-        framework,
-        root,
-        (changed_files, deleted_files),
-        projects,
-        discovered,
-        used,
-        (limit, &HashSet::new()),
-    )
-}
+pub use selection::selection;
+pub use selection::selection_for_framework;
 
 fn select_with_budget(
     framework: TestFramework,
@@ -95,7 +56,41 @@ fn select_with_budget(
     let mut deleted_resolved_triggered = false;
     let mut resolved_config_triggered = false;
 
+    let mut mapper_triggered = false;
     for project in projects {
+        if framework == TestFramework::Jest
+            && matches!(
+                project.runtime_aliases,
+                no_mistakes_testing_engine::vitest_project_merge::RuntimeAliases::Unknown
+            )
+        {
+            // A mapper can redirect an import from anywhere into this project.
+            // Keep these possible consumers out of the canonical import graph.
+            let tests = owner_tests(
+                root,
+                project,
+                discovered,
+                runner_name,
+                crate::integration_tests::types::VitestSetupField::SetupFiles,
+            );
+            for trigger in changed_files.iter().chain(deleted_files) {
+                for candidate in selected_from_paths(
+                    root,
+                    &tests,
+                    "Jest moduleNameMapper fallback",
+                    Some(trigger),
+                ) {
+                    if !used.contains(&candidate.test_file) {
+                        mapper_triggered = true;
+                        selected_owner = true;
+                        candidates
+                            .entry(candidate.test_file.clone())
+                            .and_modify(|existing| merge_selected(existing, &candidate))
+                            .or_insert(candidate);
+                    }
+                }
+            }
+        }
         for setup in &project.vitest_setup {
             let unsafe_setup = is_unsafe(setup);
             // A resolved Playwright setup and its config already have resource edges.
@@ -162,7 +157,7 @@ fn select_with_budget(
         }
     }
 
-    if !triggered {
+    if !triggered && !mapper_triggered {
         return None;
     }
     let scope = match (selected_owner, selected_framework) {
@@ -179,7 +174,7 @@ fn select_with_budget(
         (true, false, true) => format!("{label} setup dependencies could not be resolved statically and setup configuration changed; {scope}"),
         (false, true, true) => format!("A transitive dependency of a resolved setup was deleted and setup configuration changed; {scope}"),
         (true, true, true) => format!("{label} setup dependencies could not be resolved statically, a transitive dependency of a resolved setup was deleted, and setup configuration changed; {scope}"),
-        (false, false, false) => unreachable!("a relevant setup fallback has a trigger type"),
+        (false, false, false) => format!("Jest moduleNameMapper could not be resolved statically; {scope}"),
     };
     diagnostics.sort_by(|a, b| (&a.file, a.line, &a.message).cmp(&(&b.file, b.line, &b.message)));
     diagnostics.dedup();

@@ -116,12 +116,19 @@ fn exported_setup_dependencies<'a>(
     ctx: &mut Ctx<'_, '_>,
 ) -> Option<Vec<VitestSetupDependency>> {
     if let Some(mut expression) = exported_setup_expression(program, bindings, exported) {
+        let initial = expression;
         if let Some(member) = member {
             let object = super::expression_object(expression, bindings)?;
             expression = shared::property_expression_deep(object, member, bindings)?;
         }
         if is_static_setup_expression(expression, bindings, &mut BTreeSet::new()) {
-            return Some(setup_dependencies(expression, field, ctx));
+            let mut dependencies = setup_dependencies(expression, field, ctx);
+            if super::sources::changed_in_module(program, initial, member, expression, ctx) {
+                dependencies.push(super::setup_dependencies::setup_dependency(
+                    expression, field, ctx,
+                ));
+            }
+            return Some(dependencies);
         }
         return None;
     }

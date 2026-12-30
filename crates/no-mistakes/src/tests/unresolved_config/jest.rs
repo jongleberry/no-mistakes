@@ -10,6 +10,10 @@ const UNRUNNABLE: &str = "A Jest config cannot be run from the plan root";
 /// The plan's fallback reason and the warning for one gap of `config`.
 fn describe(gap: &JestGap, config: &str) -> (&'static str, String) {
     match gap {
+        JestGap::Setting(key) => (
+            UNRESOLVED,
+            format!("Cannot resolve all Jest `{key}` entries. Use static configuration values to narrow test selection."),
+        ),
         JestGap::Unresolved => (
             UNRESOLVED,
             "Cannot resolve all Jest projects or matchers. Use static configuration objects and literal arrays.".into(),

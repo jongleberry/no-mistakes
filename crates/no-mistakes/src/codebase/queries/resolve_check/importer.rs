@@ -23,3 +23,28 @@ impl Importer<'_> {
         self.facts.import_is_erased(self.file, imp, equals, self.emit)
     }
 }
+
+/// Select the existing resolved path independently of the optional role labels.
+fn selected_target(
+    classification: &crate::codebase::ts_resolver::ImportClassification,
+    kind: ImportKind,
+    erased: bool,
+) -> Option<&Path> {
+    // An alias with a file comes before a workspace package of the same name.
+    // Workspace targets use the graph's visible projection.
+    let answers = |path: &&Path| !is_declaration_file(path) || erased;
+    // A declaration file answers only an erased import, so a value load whose
+    // TypeScript target is a declaration still needs the runtime entry that
+    // carries the implementation. The fallback cannot leak a mode-inconsistent
+    // answer: it fires only when TypeScript resolution did select the package.
+    let typescript_owned = erased || matches!(kind, ImportKind::Static | ImportKind::Type);
+    let selected = classification.resolver_path();
+    let runtime = classification.workspace_path().filter(answers);
+    if !classification.typescript_workspace_checked() {
+        selected.filter(answers).or(runtime)
+    } else if typescript_owned {
+        selected.and_then(|path| Some(path).filter(answers).or(runtime))
+    } else {
+        runtime
+    }
+}

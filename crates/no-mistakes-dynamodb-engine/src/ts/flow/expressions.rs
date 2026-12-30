@@ -1,57 +1,30 @@
+mod state;
+pub(super) use state::{Outcomes, State};
+
 use super::super::literals::unwrap_ast;
-use crate::flow_index::{batch_paths::Path, Binding, FlowIndex};
+use crate::flow_index::{Binding, FlowIndex};
 use oxc_ast::ast::{ConditionalExpression, Expression, LogicalExpression};
 use oxc_ast_visit::Visit;
 use oxc_syntax::operator::LogicalOperator;
-use rustc_hash::FxHashMap;
-
-// Keep read evidence separate by result until all short-circuit successors run.
-#[derive(Clone)]
-pub(super) struct State {
-    pub(super) mutations: FxHashMap<usize, crate::flow_index::Fields>,
-    pub(super) bindings: Vec<FxHashMap<String, Option<Binding>>>,
-    paths: Vec<Path>,
-    pub(super) items: Vec<Binding>,
-}
-
-#[derive(Default)]
-pub(super) struct Outcomes {
-    pub(super) truthy: Option<State>,
-    falsy: Option<State>,
-    nullish: Option<State>,
-}
 
 impl FlowIndex {
-    pub(super) fn expression_state(&mut self) -> State {
-        State {
-            mutations: std::mem::take(&mut self.mutations),
-            bindings: std::mem::take(&mut self.scopes),
-            paths: self.batch_switch(Vec::new()),
-            items: Vec::new(),
-        }
-    }
-
-    pub(super) fn install_expression_state(&mut self, state: State) {
-        self.mutations = state.mutations;
-        self.scopes = state.bindings;
-        self.batch_switch(state.paths);
-    }
-
     pub(super) fn join_expression_states(
         &mut self,
         left: Option<State>,
         right: Option<State>,
     ) -> Option<State> {
-        let (mut left, mut right) = match (left, right) {
+        let (mut left, right) = match (left, right) {
             (Some(left), Some(right)) => (left, right),
             (state, None) | (None, state) => return state,
         };
-        for (key, value) in &mut left.mutations {
-            value.join(right.mutations.remove(key).unwrap_or_default());
-        }
-        for (key, value) in right.mutations {
-            left.mutations.entry(key).or_default().join(value);
-        }
+        left.live = crate::flow_index::cursor_loop::join_live_cursor(
+            &mut left.mutations,
+            &mut left.keys,
+            left.live,
+            right.mutations,
+            right.keys,
+            right.live,
+        );
         for (left, right) in left.bindings.iter_mut().zip(right.bindings) {
             for (id, binding) in left.iter_mut() {
                 if !right.contains_key(id) {
@@ -102,7 +75,7 @@ impl FlowIndex {
             .then(|| self.return_binding(expr))
             .flatten()
             .filter(|binding| matches!(binding, Binding::SavedItems(_)));
-        let presence = self.presence_test(expr);
+        let presence = self.carried_presence_test(expr);
         let mut outcomes = Outcomes::default();
         match expr {
             Expression::NullLiteral(_) => outcomes.nullish = Some(self.expression_state()),
@@ -126,7 +99,6 @@ impl FlowIndex {
                 let mut state = self.expression_state();
                 outcomes.falsy = Some(state.clone());
                 outcomes.nullish = Some(state.clone());
-                // An Items array can only be the value on a truthy outcome.
                 state.items.extend(items);
                 outcomes.truthy = Some(state);
             }

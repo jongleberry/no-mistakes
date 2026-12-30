@@ -40,7 +40,7 @@ test("test plan declarations require current results but accept saved legacy pla
     /export type SelectedTestKind = "support";/,
     /export interface SelectedTest \{[^}]*kind\?: SelectedTestKind;/,
     /export type SavedTestPlan =[\s\S]*Omit<TestPlan, "changedFiles"> & \{ changedFiles\?: string\[\] \}/,
-    /\| \{ plan\?: never; planJson\?: SavedTestPlan \| string \}/,
+    /\| \{ plan\?: never; planJson\?: SavedTestPlan \| SnakeCaseSavedTestPlan \| string \}/,
     /export interface WhyStep \{[^}]*fallbackReason\?: string;/,
     /export type TestsWhyOptions = SavedPlanInput & \{[\s\S]*framework\?: "cargo";/,
     /export interface TestsPlanOptionsBase \{/,

@@ -78,8 +78,81 @@ fn csharp_generated_headers_are_skipped_in_complexity() {
     let baseline = result["baseline"]["report"]["rules"].as_array().unwrap();
     assert_eq!(baseline.len(), 1, "{result}");
     assert_eq!(baseline[0]["file"], "baseline.json");
+    assert_eq!(baseline[0]["line"], 4);
     assert_eq!(baseline[0]["target"], "stale-baseline");
     let message = baseline[0]["message"].as_str().unwrap();
     assert!(message.contains("GeneratedOk::Pick"), "{message}");
     assert!(message.contains("generated_ok.cs"), "{message}");
+}
+
+#[test]
+fn complexity_headers_and_decorated_directives() {
+    let root = rules_path("complexity", "fixture", "headers");
+    let result = assert_saved_fixture_report(
+        "complexity_headers",
+        &[
+            ("default", root.clone(), root.join(".no-mistakes.yml")),
+            ("include", root.clone(), root.join("include.yml")),
+        ],
+        &[],
+        &[],
+    );
+    for (case, generated) in [("default", 0), ("include", 11)] {
+        let report = &result[case]["report"];
+        assert_eq!(report["advisories"], serde_json::json!([]));
+        let findings = report["rules"].as_array().unwrap();
+        let count = |name: &str| {
+            findings
+                .iter()
+                .filter(|row| {
+                    row["target"]
+                        .as_str()
+                        .is_some_and(|target| target.ends_with(name))
+                })
+                .count()
+        };
+        assert_eq!(count("neighbor"), 11);
+        assert_eq!(count("generated"), generated);
+        assert_eq!(findings.len(), 11 + generated);
+    }
+}
+
+#[test]
+fn decoded_headers_and_declaration_directives() {
+    let root = rules_path("complexity", "fixture", "declaration-headers");
+    let bytes = std::fs::read(root.join("generated.cs")).unwrap();
+    assert!(bytes.starts_with(&[0xff, 0xfe]) || bytes.starts_with(&[0xfe, 0xff]));
+    let result = assert_saved_fixture_report(
+        "complexity_declaration_headers",
+        &[
+            ("exclude", root.clone(), root.join(".no-mistakes.yml")),
+            ("duplication", root.clone(), root.join("duplication.yml")),
+            ("include", root.clone(), root.join("include.yml")),
+        ],
+        &[],
+        &[],
+    );
+    for (case, included) in [("exclude", false), ("include", true)] {
+        let report = &result[case]["report"];
+        assert_eq!(report["advisories"], serde_json::json!([]));
+        let findings = report["rules"].as_array().unwrap();
+        for rule in ["complexity", "crap"] {
+            let reported = |file: &str| {
+                findings
+                    .iter()
+                    .any(|row| row["rule"] == rule && row["file"] == file)
+            };
+            assert_eq!(reported("generated.cs"), included, "{case} {rule}");
+            assert!(reported("mixed.cs"), "{case} {rule}");
+        }
+        for file in ["docs.rs", "fields.ts"] {
+            let targets = findings
+                .iter()
+                .filter(|row| row["file"] == file)
+                .map(|row| row["target"].as_str().unwrap())
+                .collect::<Vec<_>>();
+            assert_eq!(targets.len(), 1, "{targets:?}");
+            assert!(targets[0].ends_with("::neighbor"));
+        }
+    }
 }

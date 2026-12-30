@@ -56,6 +56,7 @@ impl FlowIndex {
     pub(super) fn delete_field(&mut self, expr: &Expression<'_>) -> bool {
         if let Some(member) = unwrap_ast(expr).as_member_expression() {
             self.forget_carried_alias(member);
+            self.clear_carried_member(member.object());
         }
         match unwrap_ast(expr) {
             Expression::StaticMemberExpression(m) => {
@@ -153,6 +154,7 @@ impl FlowIndex {
         walk: impl FnOnce(&mut Self),
     ) {
         let mutations = std::mem::take(&mut self.mutations);
+        let cursor_flow = std::mem::take(&mut self.cursor_flow);
         let conditional_depth = std::mem::take(&mut self.conditional_depth);
         let base = std::mem::replace(&mut self.function_base, self.scopes.len());
         let patterns = params
@@ -164,12 +166,16 @@ impl FlowIndex {
             for id in patterns.flat_map(|p| p.get_binding_identifiers()) {
                 flow.declare(id.name.as_str(), id.span.start as usize);
                 flow.bind_value(id.name.to_string(), None);
+                let binding = flow.timers.binding_id(id.span.start);
+                flow.cursor_flow.local_decls.insert(binding);
             }
+            flow.declare_param_captures(params);
             walk(flow);
             flow.record_pending_cursor_loss();
         });
         self.function_base = base;
         self.mutations = mutations;
+        self.cursor_flow = cursor_flow;
         self.conditional_depth = conditional_depth;
     }
 }

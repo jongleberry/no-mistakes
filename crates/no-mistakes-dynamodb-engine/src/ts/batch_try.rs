@@ -12,6 +12,7 @@ impl FlowIndex {
         }
         let continues = self.batch_paths().map_or(0, |paths| paths.continuing.len());
         let switch_breaks = self.pending_switch_breaks();
+        let before_live = self.cursor_flow.live;
         if stmt.handler.is_some() {
             self.begin_cursor_catch();
         }
@@ -59,7 +60,10 @@ impl FlowIndex {
                 paths.live.extend(paths.continuing.drain(continues..));
                 Some(split)
             });
+            let saved_live = self.cursor_flow.live;
+            self.cursor_flow.live |= before_live;
             self.try_edges(stmt);
+            self.cursor_flow.live &= saved_live;
             if let (Some(split), Some(paths)) = (split, self.batch_paths()) {
                 paths.continuing.extend(paths.live.drain(split..));
             }

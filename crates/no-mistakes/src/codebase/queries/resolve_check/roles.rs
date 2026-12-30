@@ -26,6 +26,7 @@ impl TargetRoles {
 pub(super) struct RoleRequest<'a> {
     pub(super) specifier: &'a str,
     pub(super) compiler_reference: bool,
+    pub(super) require_load: bool,
     pub(super) status: Status,
     pub(super) erased: bool,
     pub(super) importer: Importer<'a>,
@@ -50,15 +51,17 @@ fn is_runtime_module_file(path: &Path) -> bool {
 
 pub(super) fn resolve_target_roles(req: RoleRequest<'_>) -> TargetRoles {
     let rel = |path: &Path| rel_str(path, req.importer.root);
-    if !req.compiler_reference {
-        let runtime = (req.status == Status::Resolved)
+    let resolved_runtime = || {
+        (req.status == Status::Resolved && !req.erased)
             .then_some(req.target_path)
             .flatten()
             .filter(|path| !is_declaration_file(path))
-            .map(rel);
+            .map(rel)
+    };
+    if !req.compiler_reference {
         return TargetRoles {
             compiler: None,
-            runtime,
+            runtime: resolved_runtime(),
         };
     }
     match req.status {
@@ -71,10 +74,16 @@ pub(super) fn resolve_target_roles(req: RoleRequest<'_>) -> TargetRoles {
         }
         Status::Resolved | Status::Unresolved | Status::Ignored => {}
     }
-    if req.classification.typescript_workspace_checked() {
-        return workspace_roles(&req, rel);
+    let mut roles = if req.classification.typescript_workspace_checked() {
+        workspace_roles(&req, rel)
+    } else {
+        local_or_unconfigured_roles(&req, rel)
+    };
+    // Native modules and other non-source files are still loaded by require.
+    if req.require_load && roles.runtime.is_none() {
+        roles.runtime = resolved_runtime();
     }
-    local_or_unconfigured_roles(&req, rel)
+    roles
 }
 
 fn workspace_roles(req: &RoleRequest<'_>, rel: impl Fn(&Path) -> String) -> TargetRoles {

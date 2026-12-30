@@ -3,6 +3,7 @@ fn collect_workspace_edges(
     resolver: &dyn ImportResolution,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
     graph_files: &GraphFiles,
+    report_roles: bool,
     retain_runtime: bool,
     interner: &PathInterner,
 ) -> (Vec<Edge>, EdgeRoles) {
@@ -12,7 +13,7 @@ fn collect_workspace_edges(
     let collected: Vec<(Vec<Edge>, EdgeRoles)> = parsed_imports
         .par_iter()
         .map(|(path, facts, reachable)| {
-            let emit = graph_files.role_emit(path);
+            let emit = graph_files.role_emit(path, report_roles);
             let mut edges = Vec::new();
             let mut roles = fx_map();
             for (index, extracted) in module_references(facts).enumerate() {

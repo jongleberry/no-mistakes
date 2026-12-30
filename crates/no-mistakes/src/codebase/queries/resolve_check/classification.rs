@@ -127,6 +127,7 @@ pub(super) fn classify(
     };
     let roles = resolve_target_roles(RoleRequest {
         specifier,
+        require_load: imp.kind == ImportKind::Require,
         compiler_reference: importer
             .facts
             .compiler_reference(importer.file, imp.kind, index),

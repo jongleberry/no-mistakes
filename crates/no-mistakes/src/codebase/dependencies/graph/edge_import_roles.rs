@@ -38,10 +38,17 @@ impl GraphFiles {
         Ok(())
     }
 
-    fn role_emit(&self, path: &Path) -> Option<EmitOptions> {
-        self.role_configs.as_ref().map(|configs| {
-            configs.explicit.clone().unwrap_or_else(|| configs.dataset.importer_config(path, &configs.visible, &configs.catalog).1)
-        })
+    // Shared files may have options prepared for a different report.
+    fn role_emit(&self, path: &Path, report: bool) -> Option<EmitOptions> {
+        if !report {
+            return None;
+        }
+        let emit = self.role_configs.as_ref().map(|configs| {
+            configs.explicit.clone().unwrap_or_else(|| {
+                configs.dataset.importer_config(path, &configs.visible, &configs.catalog).1
+            })
+        });
+        Some(emit.unwrap_or_default())
     }
 }
 

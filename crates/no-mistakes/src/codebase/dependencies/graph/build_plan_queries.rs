@@ -34,8 +34,8 @@ impl GraphBuildPlan {
     /// even an unfiltered traversal excludes, such as symbol nodes or calls.
     /// The standard relationships of `all()` never count.
     pub fn adds_opt_in_projection(self, mut narrower: Self) -> bool {
-        // Sibling declarations are part of the standard structured import report.
-        narrower.include(Self::all().with_import_roles(true));
+        // Role reports can add declaration siblings to ordinary import edges.
+        narrower.include(Self::all());
         let mut widened = narrower;
         widened.include(self);
         widened != narrower

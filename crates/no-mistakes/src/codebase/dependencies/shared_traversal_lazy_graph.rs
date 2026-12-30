@@ -53,6 +53,7 @@ impl SharedTraversalContext {
                     self.fact_plan,
                     &self.fact_context,
                 )
+                .with_import_roles(self.build_plan.import_roles)
                 .with_live_cache(&self.live_lazy_facts)
                 .with_source_store(&sources)
                 .retain_collected(),

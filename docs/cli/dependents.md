@@ -45,8 +45,9 @@ File entries carry `roles` (`compiler`, `runtime`, or both) alongside `via` to
 distinguish TypeScript compiler edges from runtime edges.
 For symbol queries through a chain of re-exports, each dependent shows the
 roles of its own connection to the preceding module. Roles apply to the
-whole file pair. A separate value import or re-export from the same module
-can add `runtime` even when the queried symbol is a type.
+whole file pair. A separate value import, re-export, `require()` or dynamic
+`import()` of the same module can add `runtime` even when the queried symbol
+is a type.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/dependents.md)
 

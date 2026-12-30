@@ -1,6 +1,7 @@
 /// The resolve inputs a glob match needs, shared by the edge builder, the
 /// reverse symbol index and the reverse query diagnostics.
 pub(crate) struct GlobMatchInputs<'a> {
+    report_roles: bool,
     pub(crate) root: &'a Path,
     tsconfig: &'a TsConfig,
     tsconfig_catalog: Option<&'a crate::codebase::ts_resolver::TsConfigCatalog>,
@@ -8,6 +9,11 @@ pub(crate) struct GlobMatchInputs<'a> {
 }
 
 impl<'a> GlobMatchInputs<'a> {
+    pub(crate) fn with_import_roles(mut self, report: bool) -> Self {
+        self.report_roles = report;
+        self
+    }
+
     pub(crate) fn new(
         root: &'a Path,
         tsconfig: &'a TsConfig,
@@ -15,6 +21,7 @@ impl<'a> GlobMatchInputs<'a> {
         graph_files: &'a GraphFiles,
     ) -> Self {
         Self {
+            report_roles: false,
             root,
             tsconfig,
             tsconfig_catalog,

@@ -39,6 +39,10 @@ and `runtimeTarget` (the local file loaded or referenced by path at runtime).
 A plain `require()` in TypeScript and calls through a `createRequire` loader
 are runtime references only. TypeScript also resolves `import x = require(...)`
 and ordinary `require()` calls in JavaScript.
+A resolved `require("./addon.node")` reports the native file as its
+`runtimeTarget` in both JavaScript and TypeScript. JavaScript reports
+`compilerTarget: null` and TypeScript omits that field.
+
 The owning tsconfig supplies emit options unless a config is forced.
 A checked but unresolved import with no compiler file has `compilerTarget: null`.
 An `unresolved` or `unknown` row can still name a declaration TypeScript selected.

@@ -6,6 +6,7 @@ pub struct LazyImportFacts<'a> {
     context: &'a TsFactContext,
     sources: Option<&'a crate::codebase::ts_source::SourceStore>,
     retain_collected: bool,
+    report_roles: bool,
 }
 
 impl<'a> LazyImportFacts<'a> {
@@ -21,7 +22,13 @@ impl<'a> LazyImportFacts<'a> {
             context,
             sources: None,
             retain_collected: false,
+            report_roles: false,
         }
+    }
+
+    pub(crate) fn with_import_roles(mut self, report: bool) -> Self {
+        self.report_roles = report;
+        self
     }
 
     pub fn with_live_cache(

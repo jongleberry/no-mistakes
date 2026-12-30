@@ -252,7 +252,7 @@ fn excluded_importer_uses_owning_emit_options() {
 fn symbol_roles_describe_the_connection_between_files() {
     let root = fixture("import-target-roles").join("mixed-symbols");
     let report = run_json(&root, &["dependents", "model.ts#Shape"]);
-    for file in ["user.ts", "barrel.ts"] {
+    for file in ["user.ts", "barrel.ts", "require.ts", "dynamic.ts"] {
         assert_eq!(
             entry(&report, file)["roles"],
             json!(["compiler", "runtime"]),
@@ -268,4 +268,19 @@ fn compiler_sibling_is_not_a_forbidden_dependency_in_plain_checks() {
     assert_eq!(entry(&graph, "foo.d.ts")["roles"], json!(["compiler"]));
     let check = run_json(&root, &["check", "--config", "rules.yml"]);
     assert_eq!(check["rules"], json!([]), "{check}");
+}
+
+#[test]
+fn non_source_requires_keep_runtime_targets_in_both_languages() {
+    let root = fixture("import-target-roles").join("requires");
+    for importer in ["asset.js", "asset.ts"] {
+        let report = run_json(&root, &["resolve-check", importer]);
+        let row = &report["imports"][0];
+        assert_eq!(row["runtimeTarget"], "addon.node", "{report}");
+        assert_eq!(
+            row.get("compilerTarget"),
+            (importer == "asset.js").then_some(&Value::Null),
+            "{report}"
+        );
+    }
 }

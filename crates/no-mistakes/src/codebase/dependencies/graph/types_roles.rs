@@ -140,10 +140,19 @@ impl<'a> EdgeRoleView<'a> {
         importer: &NodeId,
         kind: EdgeKind,
     ) {
+        // A symbol identifies the file pair. Other imports between the same
+        // files can contribute a runtime or compiler role independently.
         let mut role = self.get(source, importer, kind);
-        // Named symbol records use Import even for explicit type imports.
-        if role.is_empty() && kind == EdgeKind::Import {
-            role = self.get(source, importer, EdgeKind::TypeImport);
+        for edge in [
+            EdgeKind::Import, EdgeKind::TypeImport, EdgeKind::DynamicImport,
+            EdgeKind::ConditionalDynamicImport, EdgeKind::Require, EdgeKind::ConditionalRequire,
+            EdgeKind::RequireResolve, EdgeKind::WorkspaceImport, EdgeKind::WorkspaceTypeImport,
+            EdgeKind::AssetImport,
+        ] {
+            if role == ImportRoles::BOTH { break; }
+            if edge != kind {
+                role = role.union(self.get(source, importer, edge));
+            }
         }
         if !role.is_empty() {
             let current = roles.entry(importer.clone()).or_default();

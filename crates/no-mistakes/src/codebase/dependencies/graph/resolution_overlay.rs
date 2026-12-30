@@ -111,6 +111,7 @@ fn contains_sorted(paths: &[PathBuf], path: &Path) -> bool {
 }
 
 pub(crate) struct ImportNeighborVisibility<'a> {
+    report_roles: bool,
     pub(crate) graph_files: &'a GraphFiles,
     pub(crate) resolution_visible: Option<&'a dyn VisiblePathLookup>,
 }
@@ -123,7 +124,13 @@ impl<'a> ImportNeighborVisibility<'a> {
         Self {
             graph_files,
             resolution_visible,
+            report_roles: false,
         }
+    }
+
+    fn with_import_roles(mut self, report: bool) -> Self {
+        self.report_roles = report;
+        self
     }
 
     fn lookup(&self) -> &dyn VisiblePathLookup {

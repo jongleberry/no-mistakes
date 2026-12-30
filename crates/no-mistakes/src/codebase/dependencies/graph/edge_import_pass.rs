@@ -28,16 +28,16 @@ fn reachable_callback_argument_scopes(
 }
 
 fn import_file_pass(
-    path: &Path,
-    facts: &crate::codebase::ts_source::facts::TsFileFacts,
+    (path, facts): (&Path, &TsFileFacts),
     reachable: &std::collections::HashSet<crate::codebase::dependencies::extract::CallableId>,
+    report_roles: bool,
     resolver: &dyn ImportResolution,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
     template_index: &TemplatePathIndex<'_>,
     interner: &PathInterner,
 ) -> FileImportPass {
     let graph_files = template_index.graph_files;
-    let emit = graph_files.role_emit(path);
+    let emit = graph_files.role_emit(path, report_roles);
     let mut edges = Vec::new();
     let mut edge_roles = fx_map();
     let mut targets = Vec::new();

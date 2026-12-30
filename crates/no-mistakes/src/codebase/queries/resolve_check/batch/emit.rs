@@ -7,7 +7,7 @@ pub(super) struct ImportConfig {
     pub(super) roles: crate::codebase::ts_resolver::EmitOptions,
 }
 
-/// Resolve aliases, modes and conditions as before, even for excluded files.
+/// Resolve aliases, modes and conditions even for excluded files.
 /// Only role labels use the owning project's emit options.
 /// An explicit configuration is authoritative, even when ignored by Git.
 pub(super) fn import_configs<'a>(

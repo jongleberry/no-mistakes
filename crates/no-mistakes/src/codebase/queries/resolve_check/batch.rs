@@ -76,9 +76,9 @@ fn target_imports<'a>(
 }
 
 /// Collect the union import demand once, then classify independent inputs in
-/// parallel against their owning (or explicit) tsconfig. The source facts are
-/// recovered parser facts, retaining imports from syntactically malformed
-/// files exactly like the project-wide analysis pipeline.
+/// parallel against their nearest (or explicit) tsconfig. Role labels use the
+/// owning config. Recovered parser facts retain imports from syntactically
+/// malformed files just as they do in project-wide analysis.
 pub(super) fn compute_many(args: &ResolveCheckArgs) -> Result<Vec<ResolveCheckReport>> {
     let targets = super::super::shared::resolve_targets(
         &args.files,

@@ -183,8 +183,11 @@ File entries in `DependencyResult` (`DependencyFile`) expose optional
 labeling whether TypeScript selected the file, code loaded it or referenced
 its path at runtime, or both. The `via` field identifies the relationship. `ResolveCheckImport` keeps `resolved` and adds
 `compilerTarget?: string | null` and `runtimeTarget?: string`.
+In `analyzeProject`, adding `dependencies` leaves `check`, `flow`, `effects`,
+`rscCallers` and queue reports unchanged. Only the role-reporting traversal
+follows additional sibling declaration edges.
 Symbol dependents report roles for the whole file pair. A separate value
-import from the same module can contribute `runtime` to a type query.
+import, dynamic import or `require()` can contribute `runtime` to a type query.
 A plain `require()` in TypeScript and calls through a `createRequire` loader
 are runtime references only. TypeScript also resolves `import x = require(...)`
 and ordinary `require()` calls in JavaScript.

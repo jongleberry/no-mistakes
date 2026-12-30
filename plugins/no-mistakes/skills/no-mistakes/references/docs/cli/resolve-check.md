@@ -203,6 +203,10 @@ Each row keeps `resolved`, `status`, and `allResolve` as before, and adds:
   no code loads it. Erased imports and bundler-only transformations have no
   runtime target.
 
+A resolved `require("./addon.node")` reports the native file as its
+`runtimeTarget` in both JavaScript and TypeScript. JavaScript reports
+`compilerTarget: null` and TypeScript omits that field.
+
 Node API: `resolveCheck({ file, ... })` returns the single-file result;
 `resolveCheck({ files, ... })` always returns the batch result, including for a
 one-element `files` array. Provide exactly one of `file` or a nonempty `files`

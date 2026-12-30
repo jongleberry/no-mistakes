@@ -85,3 +85,58 @@ fn queue_queries_keep_a_check_that_does_not_read_the_broken_file() {
     assert_eq!(mixed[0], check);
     assert_eq!(mixed[1], edges);
 }
+
+#[test]
+fn role_edges_stay_out_of_check_and_flow() {
+    let root = analysis_fixture("import-target-roles").join("split");
+    let config = "rules.yml";
+    let dependencies = json!({"type":"dependencies","files":["value.ts"]});
+    let check = json!({"type":"check"});
+    let alone = batch(&root, config, vec![check.clone()]);
+    assert_eq!(alone[0]["rules"], json!([]));
+    let lazy = json!({"type":"dependencies","files":["value.ts"],"relationships":["import"]});
+    let mixed = batch(&root, config, vec![check.clone(), lazy]);
+    assert_eq!(mixed[0], alone[0]);
+    let lazy_files = &mixed[1]["files"];
+    let mixed = batch(&root, config, vec![check, dependencies.clone()]);
+    assert_eq!(lazy_files, &mixed[1]["files"]);
+    assert_eq!(mixed[0], alone[0]);
+    assert!(
+        mixed[1]["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|entry| entry["path"] == "foo.d.ts" && entry["roles"] == json!(["compiler"])),
+        "{mixed:?}"
+    );
+
+    let flow =
+        json!({"type":"flow","target":"value.ts","direction":"deps","relationships":["import"]});
+    let alone = batch(&root, config, vec![flow.clone()]);
+    let mixed = batch(&root, config, vec![dependencies, flow]);
+    assert_eq!(mixed[1], alone[0]);
+    assert!(mixed[0]["files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|entry| entry["path"] == "foo.d.ts"));
+}
+
+#[test]
+fn role_edges_do_not_change_effects_rsc_or_queue_reports() {
+    let (_fixture, root) = fixture_project();
+    let config = "no-rules.yml";
+    let dependencies = json!({"type":"dependencies","files":["src/direct.ts"]});
+    for report in [
+        json!({"type":"effects","kind":"fetch","entry":"web/app/page.tsx"}),
+        json!({"type":"rscCallers","component":"web/app/orders-button.tsx"}),
+        json!({"type":"queues"}),
+        json!({"type":"queueEdges"}),
+        json!({"type":"queueRelated","files":["api/queue.ts"],"direction":"deps"}),
+        json!({"type":"queueCheck"}),
+    ] {
+        let alone = batch(&root, config, vec![report.clone()]);
+        let mixed = batch(&root, config, vec![report.clone(), dependencies.clone()]);
+        assert_eq!(mixed[0], alone[0], "{report}");
+    }
+}

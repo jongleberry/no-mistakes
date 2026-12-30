@@ -97,6 +97,7 @@ fn collect_asset_edges_for_core(
         parsed_imports,
         resolver,
         edge_inputs.graph_files,
+        edge_inputs.plan.import_roles,
         &edge_inputs.interner,
     );
     for (path, facts, _) in parsed_imports {

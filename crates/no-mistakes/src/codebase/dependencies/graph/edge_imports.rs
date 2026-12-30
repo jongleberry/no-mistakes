@@ -18,6 +18,7 @@ fn collect_import_edges(
     resolver: &dyn ImportResolution,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
     graph_files: &GraphFiles,
+    report_roles: bool,
     interner: &PathInterner,
 ) -> ImportPass {
     let template_index = TemplatePathIndex::new(graph_files);
@@ -25,7 +26,7 @@ fn collect_import_edges(
         .par_iter()
         .map(|(path, facts, reachable)| {
             import_file_pass(
-                path, facts, reachable,
+                (path, facts), reachable, report_roles,
                 resolver, workspace, &template_index, interner,
             )
         })
@@ -105,6 +106,7 @@ fn collect_asset_edges(
     parsed_imports: &ParsedImports<'_>,
     resolver: &dyn ImportResolution,
     graph_files: &GraphFiles,
+    report_roles: bool,
     interner: &PathInterner,
 ) -> (Vec<Edge>, EdgeRoles) {
     parsed_imports.par_iter().fold(
@@ -131,7 +133,7 @@ fn collect_asset_edges(
                 if is_json_path(target)
                     && !crate::codebase::ts_resolver::is_stripped_query_or_fragment(&imp.specifier, target)
                 {
-                    if let Some(emit) = graph_files.role_emit(path) {
+                    if let Some(emit) = graph_files.role_emit(path, report_roles) {
                         let erased = facts.import_is_erased(path, imp, false, &emit);
                         let role = json_import_roles(erased, emit.resolves_json() && facts.compiler_reference(path, imp.kind, index));
                         merge_edge_role(&mut roles, &edge.0, &edge.1, edge.2, role);

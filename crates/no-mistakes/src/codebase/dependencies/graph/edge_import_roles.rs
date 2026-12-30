@@ -15,6 +15,8 @@ fn is_json_path(path: &Path) -> bool {
 }
 
 struct RoleConfigs {
+    // The import and workspace passes share this request's catalog and visible paths.
+    by_importer: dashmap::DashMap<PathBuf, EmitOptions>,
     dataset: Arc<crate::codebase::analysis_dataset::AnalysisDataset>,
     catalog: Arc<crate::codebase::ts_resolver::TsConfigCatalog>,
     explicit: Option<EmitOptions>,
@@ -34,7 +36,7 @@ impl GraphFiles {
         let visible = paths.iter()
             .filter(|path| matches!(path.file_name().and_then(|s| s.to_str()), Some("tsconfig.json" | "jsconfig.json")))
             .cloned().collect();
-        self.role_configs = Some(Arc::new(RoleConfigs { dataset, explicit, visible, catalog }));
+        self.role_configs = Some(Arc::new(RoleConfigs { dataset, explicit, visible, catalog, by_importer: Default::default() }));
         Ok(())
     }
 
@@ -45,8 +47,13 @@ impl GraphFiles {
         }
         let emit = self.role_configs.as_ref().map(|configs| {
             configs.explicit.clone().unwrap_or_else(|| {
-                configs.catalog.emit_for(path).cloned()
-                    .unwrap_or_else(|| configs.dataset.nearest_config(path, &configs.visible).1)
+                if let Some(emit) = configs.by_importer.get(path) {
+                    return emit.clone();
+                }
+                configs.by_importer.entry(path.to_owned()).or_insert_with(|| {
+                    configs.catalog.emit_for(path).cloned()
+                        .unwrap_or_else(|| configs.dataset.nearest_config(path, &configs.visible).1)
+                }).clone()
             })
         });
         Some(emit.unwrap_or_default())

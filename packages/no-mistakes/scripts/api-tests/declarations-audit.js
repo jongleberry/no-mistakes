@@ -97,6 +97,7 @@ test("reverse query declarations export bounded collection diagnostics", () => {
   assert.match(deadExports[1], /^  generated\?: boolean;$/m);
   const traversal = readFileSync(join(packageRoot, "traversal-types.d.ts"), "utf8");
   assert.ok(traversal.includes('| "generated-source"'));
+  assert.ok(traversal.includes('| "emitted-output"'));
   const callSite = /^export interface CallSite \{([^}]+)\}/m.exec(declarations);
   assert.ok(callSite);
   const members = callSite[1].replace(/\/\*[\s\S]*?\*\/|\/\/[^\r\n]*/g, "");

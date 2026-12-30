@@ -42,6 +42,8 @@ mod cli_diagnostic_resources;
 mod cli_diagnostics;
 #[path = "cli_dot_slash_globs.rs"]
 mod cli_dot_slash_globs;
+#[path = "cli_emitted_test_sources.rs"]
+mod cli_emitted_test_sources;
 #[path = "cli_exported_value_receivers.rs"]
 mod cli_exported_value_receivers;
 #[path = "cli_extra.rs"]

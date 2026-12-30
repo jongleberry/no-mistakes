@@ -1,4 +1,6 @@
 type FastApiEdge = ((PathBuf, String), String, PathBuf, usize);
+type FastApiIncoming = BTreeMap<(PathBuf, String), Vec<FastApiEdge>>;
+type FastApiGaps = Vec<(PathBuf, usize, String)>;
 
 fn resolve_fastapi_ref(
     facts: &LangFactMap,
@@ -56,12 +58,18 @@ fn fastapi_prefixes_for(
         let parent_prefixes = fastapi_prefixes_for(parent, names, incoming, seen, gaps);
         seen.remove(parent);
         if parent_prefixes.is_empty() {
-            match names.get(&parent.0).and_then(|s| s.fastapi.routers.get(&parent.1)).map(|i| &i.prefix) {
+            match names
+                .get(&parent.0)
+                .and_then(|s| s.fastapi.routers.get(&parent.1))
+                .map(|i| &i.prefix)
+            {
                 Some(FastApiPrefix::Literal(p)) if !p.is_empty() => {
                     out.insert(join_route_prefix(p, &local));
                 }
                 Some(FastApiPrefix::Unreadable(_)) => {}
-                _ => { out.insert(local); }
+                _ => {
+                    out.insert(local);
+                }
             }
         } else {
             for outer in parent_prefixes {
@@ -76,10 +84,7 @@ fn collect_fastapi_mounts(
     facts: &LangFactMap,
     names: &BTreeMap<PathBuf, Names>,
     modules: &Modules,
-) -> (
-    BTreeMap<(PathBuf, String), Vec<FastApiEdge>>,
-    Vec<(PathBuf, usize, String)>,
-) {
+) -> (FastApiIncoming, FastApiGaps) {
     let mut incoming: BTreeMap<(PathBuf, String), Vec<FastApiEdge>> = BTreeMap::new();
     let mut gaps = Vec::new();
     for (source, scope) in names {
@@ -104,10 +109,12 @@ fn collect_fastapi_mounts(
                 )));
                 continue;
             };
-            incoming
-                .entry(child)
-                .or_default()
-                .push((parent, prefix.clone(), source.clone(), inc.line));
+            incoming.entry(child).or_default().push((
+                parent,
+                prefix.clone(),
+                source.clone(),
+                inc.line,
+            ));
         }
         for info in scope.fastapi.routers.values() {
             if let FastApiPrefix::Unreadable(line) = info.prefix {
@@ -131,7 +138,7 @@ fn link_fastapi_mounts(
     modules: &Modules,
 ) {
     use crate::codebase::lang_frontends::http_evidence::{
-        join_route_prefix, route_pairs_from_facts, NativeRouteFact,
+        apply_mount_replacements, join_route_prefix, push_route_diagnostics, NativeRouteFact,
     };
     let active = names.values().any(|scope| {
         let f = &scope.fastapi;
@@ -173,23 +180,9 @@ fn link_fastapi_mounts(
                 replacements.push((raw.clone(), mounted));
             }
         }
-        if !replacements.is_empty() {
-            if let Some(file) = facts.files.get_mut(source) {
-                for (raw, mounted) in replacements {
-                    file.routes.retain(|r| r != &raw);
-                    file.routes.extend(mounted);
-                }
-                file.routes.sort();
-                file.routes.dedup();
-                file.route_handlers = route_pairs_from_facts(&file.routes);
-            }
+        if let Some(file) = facts.files.get_mut(source) {
+            apply_mount_replacements(file, replacements);
         }
     }
-    for (file, line, message) in gaps {
-        if let Some(entry) = facts.files.get_mut(&file) {
-            entry.route_diagnostics.push((line, message));
-            entry.route_diagnostics.sort();
-            entry.route_diagnostics.dedup();
-        }
-    }
+    push_route_diagnostics(facts, gaps);
 }

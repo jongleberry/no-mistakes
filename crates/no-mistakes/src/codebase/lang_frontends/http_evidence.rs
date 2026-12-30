@@ -160,6 +160,35 @@ pub(crate) fn unquote_any_string(raw: &str) -> Option<&str> {
         .or_else(|| raw.strip_prefix('\'').and_then(|s| s.strip_suffix('\'')))
 }
 
+pub(crate) fn apply_mount_replacements(
+    file: &mut super::facts::LangFileFacts,
+    replacements: Vec<(NativeRouteFact, Vec<NativeRouteFact>)>,
+) {
+    if replacements.is_empty() {
+        return;
+    }
+    for (raw, mounted) in replacements {
+        file.routes.retain(|r| r != &raw);
+        file.routes.extend(mounted);
+    }
+    file.routes.sort();
+    file.routes.dedup();
+    file.route_handlers = route_pairs_from_facts(&file.routes);
+}
+
+pub(crate) fn push_route_diagnostics(
+    facts: &mut super::facts::LangFactMap,
+    gaps: Vec<(std::path::PathBuf, usize, String)>,
+) {
+    for (file, line, message) in gaps {
+        if let Some(entry) = facts.files.get_mut(&file) {
+            entry.route_diagnostics.push((line, message));
+            entry.route_diagnostics.sort();
+            entry.route_diagnostics.dedup();
+        }
+    }
+}
+
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "http_evidence_tests.rs"]
 mod tests;

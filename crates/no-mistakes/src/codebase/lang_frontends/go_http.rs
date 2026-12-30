@@ -28,11 +28,6 @@ pub(super) fn extract_with_summary(
     (routes, summary)
 }
 
-#[cfg(test)]
-pub(super) fn extract_from_tree(tree: &Tree, source: &str) -> Vec<NativeRouteFact> {
-    extract_with_summary(tree, source).0
-}
-
 pub(super) fn parse_go(source: &str) -> Option<Tree> {
     let mut parser = Parser::new();
     parser

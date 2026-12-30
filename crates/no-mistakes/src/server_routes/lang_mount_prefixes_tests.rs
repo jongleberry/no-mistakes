@@ -13,7 +13,7 @@ fn route_set(report: &crate::server_routes::ProjectReport) -> Vec<(&str, &str, &
         .iter()
         .map(|r| (r.file.as_str(), r.method.as_str(), r.route.as_str()))
         .collect();
-    rows.sort();
+    rows.sort_unstable();
     rows
 }
 

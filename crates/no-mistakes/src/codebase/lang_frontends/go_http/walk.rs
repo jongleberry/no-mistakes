@@ -141,10 +141,6 @@ fn first_router_param(func: Node<'_>, source: &str) -> (usize, String) {
     (0, String::new())
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "Propagates shared Go route walker state"
-)]
 pub(super) fn visit_node(
     node: Node<'_>,
     source: &str,

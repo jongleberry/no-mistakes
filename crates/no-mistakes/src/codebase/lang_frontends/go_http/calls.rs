@@ -7,10 +7,6 @@ use crate::codebase::lang_frontends::http_evidence::NativeRouteFact;
 use std::collections::HashMap;
 use tree_sitter::Node;
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "Propagates shared Go route walker state"
-)]
 pub(super) fn handle_call(
     node: Node<'_>,
     source: &str,

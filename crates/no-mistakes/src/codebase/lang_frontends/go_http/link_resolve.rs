@@ -1,5 +1,7 @@
 use crate::codebase::lang_frontends::facts::LangFactMap;
-use crate::codebase::lang_frontends::http_evidence::{join_route_prefix, route_pairs_from_facts};
+use crate::codebase::lang_frontends::http_evidence::{
+    apply_mount_replacements, join_route_prefix, push_route_diagnostics,
+};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -155,23 +157,9 @@ fn apply_links(
                 replacements.push((raw.clone(), mounted));
             }
         }
-        if !replacements.is_empty() {
-            if let Some(file) = facts.files.get_mut(path) {
-                for (raw, mounted) in replacements {
-                    file.routes.retain(|r| r != &raw);
-                    file.routes.extend(mounted);
-                }
-                file.routes.sort();
-                file.routes.dedup();
-                file.route_handlers = route_pairs_from_facts(&file.routes);
-            }
+        if let Some(file) = facts.files.get_mut(path) {
+            apply_mount_replacements(file, replacements);
         }
     }
-    for (file, line, message) in gaps {
-        if let Some(entry) = facts.files.get_mut(&file) {
-            entry.route_diagnostics.push((line, message));
-            entry.route_diagnostics.sort();
-            entry.route_diagnostics.dedup();
-        }
-    }
+    push_route_diagnostics(facts, gaps);
 }

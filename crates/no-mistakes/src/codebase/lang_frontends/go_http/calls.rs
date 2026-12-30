@@ -129,8 +129,7 @@ pub(super) fn handle_call(
             helpers,
             env,
             node.start_position().row + 1,
-            sink.caller.as_deref(),
-            &mut sink.calls,
+            sink,
         );
     }
     if depth >= 4 || func.kind() != "identifier" {
@@ -142,7 +141,11 @@ pub(super) fn handle_call(
                 .get(helper.param_index)
                 .map(|a| eval_receiver(*a, source, env))
             {
-                sink.mounted.insert(source[func.byte_range()].to_owned());
+                let name = &source[func.byte_range()];
+                if sink.caller.as_deref() == Some(name) || !sink.active.insert(name.to_owned()) {
+                    return;
+                }
+                sink.mounted.insert(name.to_owned());
                 let mut sub_env = HashMap::new();
                 sub_env.insert(helper.param_name.clone(), state);
                 let mut nested = Vec::new();
@@ -157,6 +160,7 @@ pub(super) fn handle_call(
                     &mut nested,
                 );
                 sink.owners = prev;
+                sink.active.remove(name);
                 sink.owners.resize(out.len() + nested.len(), None);
                 out.extend(nested);
             }

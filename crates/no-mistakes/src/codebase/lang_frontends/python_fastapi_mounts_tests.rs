@@ -144,3 +144,15 @@ fn fastapi_route_gap_kind_is_distinct_from_django() {
         "django-route-unresolved"
     );
 }
+
+#[test]
+fn fastapi_options_warn_only_for_possible_prefixes_in_router_files() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/server-routes/mount-prefixes/fastapi-options");
+    let report = analyze_project(&root, None, &[]).unwrap();
+    let mut paths: Vec<_> = report.routes.iter().map(|r|r.route.as_str()).collect();
+    paths.sort_unstable();
+    assert_eq!(paths, ["/known/two","/one","/two"]);
+    assert_eq!(report.diagnostics.len(),2,"{:?}",report.diagnostics);
+    assert!(report.diagnostics.iter().all(|d| d.file=="api.py" && d.message.contains("prefix")));
+}

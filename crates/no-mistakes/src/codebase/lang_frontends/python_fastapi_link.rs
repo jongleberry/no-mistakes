@@ -76,10 +76,13 @@ fn collect_fastapi_mounts(
     let mut incoming: FastApiIncoming = BTreeMap::new();
     let mut unreadable: FastApiUnreadable = BTreeSet::new();
     let mut gaps = Vec::new();
-    let has_routers = names.values().any(|s| !s.fastapi.routers.is_empty());
     for (source, scope) in names {
         for inc in &scope.fastapi.includes {
             let child = resolve_fastapi_ref(facts, names, modules, source, &inc.child);
+            let parent = resolve_fastapi_ref(facts, names, modules, source, &inc.parent);
+            if parent.is_none() && child.is_none() && scope.fastapi.routers.is_empty() {
+                continue;
+            }
             let prefix = match &inc.prefix {
                 FastApiPrefix::Unreadable(line) => {
                     if let Some(child) = child {
@@ -92,7 +95,6 @@ fn collect_fastapi_mounts(
                 }
                 FastApiPrefix::Literal(prefix) => prefix,
             };
-            let parent = resolve_fastapi_ref(facts, names, modules, source, &inc.parent);
             match (parent, child) {
                 (Some(parent), Some(child)) => incoming.entry(child).or_default().push((
                     Some(parent),
@@ -116,11 +118,10 @@ fn collect_fastapi_mounts(
                         inc.line,
                     ));
                 }
-                (None, None) if has_routers => gaps.push((source.clone(), inc.line, format!(
+                (None, None) => gaps.push((source.clone(), inc.line, format!(
                     "Cannot resolve FastAPI include_router receiver or target on line {}. Mounted route prefixes may be missing.",
                     inc.line
                 ))),
-                (None, None) => {}
             }
         }
         for (name, info) in &scope.fastapi.routers {

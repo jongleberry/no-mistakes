@@ -1,44 +1,48 @@
-use super::resolve::{collect_use_aliases, route_macro_segments, ScopedUseAliases};
+use super::imports::{collect_use_aliases, Imports, Lookup, ScopedUseAliases};
+use super::resolve::route_macro_segments;
 use crate::codebase::lang_frontends::facts::LangFactMap;
 use crate::codebase::lang_frontends::http_evidence::{join_route_prefix, NativeRouteFact};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use syn::visit::{self, Visit};
 use syn::{Expr, ExprMethodCall};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) enum RocketMountPrefix {
+pub(super) enum RouteMountPrefix {
     Literal(String),
     Unreadable,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) enum RocketMountTargets {
+pub(super) enum RouteMountTargets {
     Handlers(Vec<Vec<String>>),
+    Service(Vec<String>),
     Unreadable,
 }
 
 #[derive(Clone, Debug)]
-pub(super) struct RocketMount {
-    pub(super) prefix: RocketMountPrefix,
-    pub(super) targets: RocketMountTargets,
+pub(super) struct RouteMount {
+    pub(super) prefix: RouteMountPrefix,
+    pub(super) targets: RouteMountTargets,
     pub(super) line: usize,
+    pub(super) block: Option<Imports>,
     pub(super) inline_mod: Vec<String>,
 }
 
 #[derive(Clone, Debug, Default)]
 pub(crate) struct RustFileHttpSummary {
     pub(super) attr_routes: HashMap<String, Vec<NativeRouteFact>>,
-    pub(super) use_aliases: HashMap<String, Vec<String>>,
+    pub(super) module: Vec<String>,
+    pub(super) gaps: BTreeSet<(usize, String)>,
     pub(super) scoped_use_aliases: ScopedUseAliases,
-    pub(super) mounts: Vec<RocketMount>,
+    pub(super) mounts: Vec<RouteMount>,
 }
 
 impl RustFileHttpSummary {
     pub(crate) fn is_empty(&self) -> bool {
         self.attr_routes.is_empty()
             && self.mounts.is_empty()
-            && self.use_aliases.is_empty()
+            && self.gaps.is_empty()
             && self.scoped_use_aliases.is_empty()
     }
 }
@@ -46,17 +50,23 @@ impl RustFileHttpSummary {
 pub(super) fn extract_summary(
     parsed: &syn::File,
     attr_routes: HashMap<String, Vec<NativeRouteFact>>,
+    module: Option<&str>,
 ) -> RustFileHttpSummary {
-    let mut visitor = MountVisitor::default();
+    let module: Vec<_> = module
+        .into_iter()
+        .flat_map(|m| m.split('.'))
+        .map(str::to_owned)
+        .collect();
+    let mut visitor = MountVisitor {
+        mod_stack: module.clone(),
+        ..Default::default()
+    };
+    visitor.collect_scope(&parsed.items);
     visitor.visit_file(parsed);
-    let use_aliases = visitor
-        .scoped_use_aliases
-        .get(&Vec::new())
-        .cloned()
-        .unwrap_or_default();
     RustFileHttpSummary {
         attr_routes,
-        use_aliases,
+        module,
+        gaps: BTreeSet::new(),
         scoped_use_aliases: visitor.scoped_use_aliases,
         mounts: visitor.mounts,
     }
@@ -65,44 +75,68 @@ pub(super) fn extract_summary(
 #[derive(Default)]
 struct MountVisitor {
     mod_stack: Vec<String>,
+    block: Option<Imports>,
     scoped_use_aliases: ScopedUseAliases,
-    mounts: Vec<RocketMount>,
+    mounts: Vec<RouteMount>,
+}
+
+impl MountVisitor {
+    fn collect_scope(&mut self, items: &[syn::Item]) {
+        for item in items {
+            if let syn::Item::Use(item) = item {
+                let map = self
+                    .scoped_use_aliases
+                    .entry(self.mod_stack.clone())
+                    .or_default();
+                collect_use_aliases(&item.tree, &mut Vec::new(), map);
+            }
+        }
+    }
 }
 
 impl<'ast> Visit<'ast> for MountVisitor {
     fn visit_item_mod(&mut self, item: &'ast syn::ItemMod) {
-        if item.content.is_some() {
+        if let Some((_, items)) = &item.content {
             self.mod_stack.push(item.ident.to_string());
+            self.collect_scope(items);
             visit::visit_item_mod(self, item);
             self.mod_stack.pop();
         }
     }
 
-    fn visit_item_use(&mut self, item: &'ast syn::ItemUse) {
-        let map = self
-            .scoped_use_aliases
-            .entry(self.mod_stack.clone())
-            .or_default();
-        collect_use_aliases(&item.tree, &mut Vec::new(), map);
-        visit::visit_item_use(self, item);
+    fn visit_block(&mut self, block: &'ast syn::Block) {
+        let empty = Imports::default();
+        let parent = self
+            .block
+            .as_ref()
+            .or_else(|| self.scoped_use_aliases.get(&self.mod_stack))
+            .unwrap_or(&empty);
+        if let Some(imports) = parent.with_block(block) {
+            let old = self.block.replace(imports);
+            visit::visit_block(self, block);
+            self.block = old;
+        } else {
+            visit::visit_block(self, block);
+        }
     }
 
     fn visit_expr_method_call(&mut self, mc: &'ast ExprMethodCall) {
         if mc.method == "mount" && is_rocket_mount(mc) {
             let prefix = match mc.args.first().and_then(super::eval_helpers::lit_str) {
-                Some(p) if p.starts_with('/') => RocketMountPrefix::Literal(p),
-                _ => RocketMountPrefix::Unreadable,
+                Some(p) if p.starts_with('/') => RouteMountPrefix::Literal(p),
+                _ => RouteMountPrefix::Unreadable,
             };
             let targets = match mc.args.get(1) {
                 Some(Expr::Macro(mac)) => route_macro_segments(mac)
-                    .map_or(RocketMountTargets::Unreadable, RocketMountTargets::Handlers),
-                _ => RocketMountTargets::Unreadable,
+                    .map_or(RouteMountTargets::Unreadable, RouteMountTargets::Handlers),
+                _ => RouteMountTargets::Unreadable,
             };
-            self.mounts.push(RocketMount {
+            self.mounts.push(RouteMount {
                 prefix,
                 targets,
                 line: mc.method.span().start().line,
                 inline_mod: self.mod_stack.clone(),
+                block: self.block.clone(),
             });
         }
         visit::visit_expr_method_call(self, mc);

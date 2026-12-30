@@ -17,6 +17,17 @@ pub(super) fn eval_block(
     env: &mut HashMap<String, RouterValue>,
     mounted: &mut HashSet<String>,
 ) -> RouterValue {
+    let empty = super::imports::Imports::default();
+    let parent = ctx
+        .block
+        .or_else(|| ctx.use_aliases.get(ctx.mod_prefix))
+        .unwrap_or(&empty);
+    let imports = parent.with_block(block);
+    let ctx = EvalCtx {
+        block: imports.as_ref().or(ctx.block),
+        line: block.brace_token.span.open().start().line,
+        ..ctx
+    };
     let mut accumulated = Vec::new();
     for stmt in &block.stmts {
         match stmt {

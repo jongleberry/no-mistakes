@@ -135,6 +135,8 @@ fn rust_scope_matrix_preserves_rocket_actix_and_axum_prefixes() {
         ("GET", "/alpha/same"),
         ("GET", "/beta/same"),
         ("GET", "/actix-local/items"),
+        ("GET", "/parent/root"),
+        ("GET", "/glob/users"),
         ("GET", "/actix-use/ext"),
         ("GET", "/actix-qual/items"),
         ("GET", "/api/top"),
@@ -145,4 +147,32 @@ fn rust_scope_matrix_preserves_rocket_actix_and_axum_prefixes() {
         assert!(rows.contains(&expected), "missing {expected:?} in {rows:?}");
     }
     assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
+}
+
+#[test]
+fn rust_globs_respect_explicit_names_block_aliases_and_crate_roots() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/server-routes/mount-prefixes/rust-globs");
+    let report = analyze_project(&root, None, &[]).unwrap();
+    let mut paths: Vec<_> = report.routes.iter().map(|r| r.route.as_str()).collect();
+    paths.sort_unstable();
+    assert_eq!(
+        paths,
+        [
+            "/a/first",
+            "/api/v1/shared",
+            "/b/second",
+            "/c/first",
+            "/crate/root",
+            "/explicit/second",
+            "/export/shared",
+            "/inline/nested",
+            "/other"
+        ]
+    );
+    assert_eq!(report.diagnostics.len(), 2, "{:?}", report.diagnostics);
+    assert!(report
+        .diagnostics
+        .iter()
+        .all(|d| d.message.contains("glob imports")));
 }

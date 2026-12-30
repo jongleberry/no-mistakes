@@ -167,10 +167,10 @@ pub(crate) fn apply_mount_replacements(
     if replacements.is_empty() {
         return;
     }
-    for (raw, mounted) in replacements {
-        file.routes.retain(|r| r != &raw);
-        file.routes.extend(mounted);
-    }
+    let raw: std::collections::HashSet<_> = replacements.iter().map(|(route, _)| route).collect();
+    file.routes.retain(|route| !raw.contains(route));
+    file.routes
+        .extend(replacements.into_iter().flat_map(|(_, mounted)| mounted));
     file.routes.sort();
     file.routes.dedup();
     file.route_handlers = route_pairs_from_facts(&file.routes);

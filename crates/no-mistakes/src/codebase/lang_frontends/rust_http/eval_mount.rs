@@ -17,7 +17,28 @@ pub(super) fn apply_service(
     };
     if let Expr::Path(p) = arg {
         let segs = path_segments(&p.path);
-        if let Some(key) = ctx.resolve_attr(&segs) {
+        if let Some(services) = ctx.services {
+            // Carry nested scopes through the builder until all package imports are known.
+            let pos = mc.method.span().start();
+            let id = format!("{}:{}", pos.line, pos.column);
+            services
+                .borrow_mut()
+                .entry(id.clone())
+                .or_insert_with(|| super::link::RouteMount {
+                    line: pos.line,
+                    inline_mod: ctx.mod_prefix.to_vec(),
+                    block: ctx.block.cloned(),
+                    prefix: super::link::RouteMountPrefix::Literal(String::new()),
+                    targets: super::link::RouteMountTargets::Service(segs),
+                });
+            routes.push(NativeRouteFact {
+                method: "__SERVICE__".into(),
+                handler: id,
+                path: scope.unwrap_or_default().into(),
+                line: pos.line,
+                ..Default::default()
+            });
+        } else if let Some(key) = ctx.resolve_attr(&segs) {
             mounted.insert(key.clone());
             push_scoped(routes, ctx.attrs[&key].clone(), scope);
         }
@@ -37,6 +58,10 @@ pub(super) fn apply_mount(
     ctx: EvalCtx<'_>,
     mounted: &mut HashSet<String>,
 ) {
+    // Project mounts are linked once against the complete package, including globs.
+    if ctx.services.is_some() {
+        return;
+    }
     let (Some(prefix), Some(Expr::Macro(mac))) =
         (mc.args.first().and_then(lit_str), mc.args.get(1))
     else {

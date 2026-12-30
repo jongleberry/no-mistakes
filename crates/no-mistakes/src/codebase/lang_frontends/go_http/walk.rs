@@ -6,6 +6,7 @@ use std::collections::{HashMap, HashSet};
 use tree_sitter::{Node, Tree};
 
 pub(super) struct WalkSink {
+    pub(super) active: HashSet<String>,
     pub(super) mounted: HashSet<String>,
     pub(super) owners: Vec<Option<String>>,
     pub(super) calls: Vec<GoHelperCall>,
@@ -23,6 +24,7 @@ pub(super) fn extract_with_summary(
     populate_file_meta(tree, source, &mut summary);
     let mut out = Vec::new();
     let mut sink = WalkSink {
+        active: HashSet::new(),
         mounted: HashSet::new(),
         owners: Vec::new(),
         calls: Vec::new(),
@@ -135,21 +137,23 @@ fn visit_node_scoped(
                 .children_by_field_name("name", &mut cursor)
                 .filter_map(|n| source.get(n.byte_range()))
                 .collect();
-            let val = node
-                .child_by_field_name("value")
-                .and_then(|v| v.named_child(0));
-            let state = if let Some(rhs) = val {
-                eval_receiver(rhs, source, env)
-            } else {
-                let ty = node
-                    .child_by_field_name("type")
-                    .and_then(|t| source.get(t.byte_range()))
-                    .unwrap_or("");
-                super::fields::declared_router(ty)
-            };
-            for name in names {
+            let values = node.child_by_field_name("value");
+            let states: Vec<_> = (0u32..)
+                .take(names.len())
+                .map(|i| match values {
+                    Some(v) => v.named_child(i).map_or(RouterState::NotRouter, |rhs| {
+                        eval_receiver(rhs, source, env)
+                    }),
+                    None => super::fields::declared_router(
+                        node.child_by_field_name("type")
+                            .and_then(|t| source.get(t.byte_range()))
+                            .unwrap_or(""),
+                    ),
+                })
+                .collect();
+            for (name, state) in names.into_iter().zip(states) {
                 locals.insert(name.to_string());
-                env.insert(name.to_string(), state.clone());
+                env.insert(name.to_string(), state);
             }
         }
         "block"

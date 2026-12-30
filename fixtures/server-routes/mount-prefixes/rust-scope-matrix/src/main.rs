@@ -119,3 +119,25 @@ fn axum_app() -> Router {
         .nest("/api", axum_routes::router())
         .nest("/api-use", used_router())
 }
+
+#[actix_web::get("/root")]
+async fn root_handler() {}
+
+mod config {
+    use super::*;
+
+    pub fn configure() {
+        actix_web::web::scope("/parent").service(root_handler);
+    }
+}
+
+mod helpers {
+    pub fn users() -> Router {
+        Router::new().route("/users", get(list))
+    }
+}
+
+fn from_glob() -> Router {
+    use helpers::*;
+    Router::new().nest("/glob", users())
+}

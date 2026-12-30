@@ -1,16 +1,21 @@
 use super::eval::{eval_block, RouterValue};
-use super::resolve::{collect_scoped_use_aliases, EvalCtx};
+use super::resolve::EvalCtx;
 use crate::codebase::lang_frontends::http_evidence::NativeRouteFact;
 use std::collections::{HashMap, HashSet};
 use syn::{Item, ReturnType, Signature, Type};
 
 pub(super) fn extract_router_routes(
     parsed: &syn::File,
-    attr_routes: &HashMap<String, Vec<NativeRouteFact>>,
+    summary: &mut super::link::RustFileHttpSummary,
+    project: bool,
 ) -> (Vec<NativeRouteFact>, HashSet<String>) {
-    let use_aliases = collect_scoped_use_aliases(parsed);
+    let gaps = std::cell::RefCell::default();
     let mut fn_map = HashMap::new();
     collect_items(&parsed.items, &mut Vec::new(), &mut fn_map);
+    for (scope, _, _) in fn_map.values_mut() {
+        scope.splice(..0, summary.module.iter().cloned());
+    }
+    let services = std::cell::RefCell::new(HashMap::new());
     let mut helper_names: Vec<String> = fn_map
         .iter()
         .filter(|(_, f)| returns_router_or_scope(&f.1.output))
@@ -21,6 +26,18 @@ pub(super) fn extract_router_routes(
     let mut routes = Vec::new();
     let mut mounted = HashSet::new();
     let mut helper_routes: HashMap<String, Vec<NativeRouteFact>> = HashMap::new();
+    let empty = HashMap::new();
+    let base = EvalCtx {
+        attrs: &summary.attr_routes,
+        block: None,
+        services: project.then_some(&services),
+        module: &summary.module,
+        gaps: &gaps,
+        line: 0,
+        helpers: &empty,
+        use_aliases: &summary.scoped_use_aliases,
+        mod_prefix: &[],
+    };
     // Bounded fixed-point pass for helpers calling helpers (e.g. api_router -> v1_router).
     for _ in 0..4 {
         let mut changed = false;
@@ -29,10 +46,9 @@ pub(super) fn extract_router_routes(
             let mut env = seed_router_params(sig);
             let mut local_mounted = HashSet::new();
             let ctx = EvalCtx {
-                attrs: attr_routes,
                 helpers: &helper_routes,
-                use_aliases: &use_aliases,
                 mod_prefix,
+                ..base
             };
             let val = eval_block(body, true, ctx, &mut env, &mut local_mounted);
             let found = val.into_routes();
@@ -52,10 +68,9 @@ pub(super) fn extract_router_routes(
         let (mod_prefix, sig, body) = &fn_map[name];
         let mut env = seed_router_params(sig);
         let ctx = EvalCtx {
-            attrs: attr_routes,
             helpers: &helper_routes,
-            use_aliases: &use_aliases,
             mod_prefix,
+            ..base
         };
         let val = eval_block(
             body,
@@ -73,6 +88,19 @@ pub(super) fn extract_router_routes(
             routes.extend(helper_routes.remove(&name).unwrap_or_default());
         }
     }
+    let services = services.into_inner();
+    routes.retain(|route| {
+        if route.method != "__SERVICE__" {
+            return true;
+        }
+        if let Some(service) = services.get(&route.handler) {
+            let mut mount = service.clone();
+            mount.prefix = super::link::RouteMountPrefix::Literal(route.path.clone());
+            summary.mounts.push(mount);
+        }
+        false
+    });
+    summary.gaps = gaps.into_inner();
     (routes, mounted)
 }
 

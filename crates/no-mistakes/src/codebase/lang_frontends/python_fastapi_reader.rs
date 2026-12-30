@@ -5,6 +5,9 @@ impl Reader<'_> {
 
     fn fastapi_prefix(&self, call: &ruff_python_ast::ExprCall) -> super::FastApiPrefix {
         match call.arguments.find_keyword("prefix") {
+            None if call.arguments.keywords.iter().any(|kw| kw.arg.is_none()) => {
+                super::FastApiPrefix::Unreadable(self.fastapi_line(call.start().to_usize()))
+            }
             None => super::FastApiPrefix::Literal(String::new()),
             Some(kw) => match self.route_string(&kw.value) {
                 Some(p) => super::FastApiPrefix::Literal(p),

@@ -6,60 +6,45 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 type HelperKey = (PathBuf, String);
-type Edge = (Option<HelperKey>, String);
+type Edge = (Option<HelperKey>, String, bool, usize);
 
-fn resolve_target(
-    caller: &Path,
-    call: &GoHelperCall,
-    summaries: &BTreeMap<PathBuf, GoFileHttpSummary>,
-    by_dir_pkg: &HashMap<(PathBuf, String, String), HelperKey>,
-    facts: &LangFactMap,
-) -> Option<HelperKey> {
-    let caller_sum = summaries.get(caller)?;
-    if let Some(alias) = &call.callee_pkg {
-        let import_path = caller_sum.imports.get(alias)?;
-        let files = facts.files_by_module.get(import_path)?;
-        for file in files {
-            if let Some(sum) = summaries.get(file) {
-                if sum.helpers.iter().any(|h| h.name == call.callee_name) {
-                    return Some((file.clone(), call.callee_name.clone()));
-                }
-            }
-        }
-        return None;
-    }
-    let dir = caller.parent()?.to_path_buf();
-    let pkg = caller_sum.package_name.as_deref()?;
-    by_dir_pkg
-        .get(&(dir, pkg.to_owned(), call.callee_name.clone()))
-        .cloned()
-}
+include!("link_target.rs");
 
 fn collect_prefixes(
     node: &HelperKey,
     incoming: &BTreeMap<HelperKey, Vec<Edge>>,
     unreadable: &BTreeSet<HelperKey>,
     seen: &mut BTreeSet<HelperKey>,
-    depth: usize,
+    gaps: &mut Vec<(PathBuf, usize, String)>,
 ) -> (BTreeSet<String>, bool) {
     let mut keep_raw = unreadable.contains(node);
-    let Some(edges) = incoming.get(node).filter(|_| depth < 8) else {
+    let Some(edges) = incoming.get(node) else {
         return (BTreeSet::new(), keep_raw);
     };
     let mut out = BTreeSet::new();
-    for (caller_opt, seg) in edges {
+    for (caller_opt, seg, local, line) in edges {
+        // The walker already expanded direct local mounts into the caller's routes.
+        if *local && seen.len() == 1 && caller_opt.as_ref() != Some(node) {
+            continue;
+        }
         let Some(caller_key) = caller_opt else {
             out.insert(seg.clone());
             continue;
         };
-        if !seen.insert(caller_key.clone()) {
+        if seen.len() > 8 || !seen.insert(caller_key.clone()) {
+            let message = format!(
+                "Cannot resolve cyclic or deep Go router helper chain through {}. Keeping the unmounted route.",
+                caller_key.1
+            );
+            gaps.push((caller_key.0.clone(), *line, message));
+            keep_raw = true;
             continue;
         }
         let (outer, caller_unreadable) =
-            collect_prefixes(caller_key, incoming, unreadable, seen, depth + 1);
+            collect_prefixes(caller_key, incoming, unreadable, seen, gaps);
         seen.remove(caller_key);
         keep_raw |= caller_unreadable;
-        if outer.is_empty() {
+        if outer.is_empty() && !caller_unreadable {
             out.insert(seg.clone());
         } else {
             for p in outer {
@@ -114,15 +99,18 @@ pub(crate) fn link_cross_file(
                         ),
                     ));
                 }
-                (GoCallPrefix::Known(seg), Some(target_key)) if target_key.0 != *caller => {
+                (GoCallPrefix::Known(seg), Some(target_key)) => {
+                    let local = target_key.0 == *caller;
                     let caller_key = call
                         .caller_helper
                         .as_ref()
                         .map(|h| (caller.clone(), h.clone()));
-                    incoming
-                        .entry(target_key)
-                        .or_default()
-                        .push((caller_key, seg.clone()));
+                    incoming.entry(target_key).or_default().push((
+                        caller_key,
+                        seg.clone(),
+                        local,
+                        call.line,
+                    ));
                 }
                 (prefix, None) if should_warn_unresolved_go(call, prefix, sum, facts) => {
                     let name = match &call.callee_pkg {
@@ -153,7 +141,7 @@ fn apply_links(
     summaries: &BTreeMap<PathBuf, GoFileHttpSummary>,
     incoming: &BTreeMap<HelperKey, Vec<Edge>>,
     unreadable: &BTreeSet<HelperKey>,
-    gaps: Vec<(PathBuf, usize, String)>,
+    mut gaps: Vec<(PathBuf, usize, String)>,
 ) {
     for (path, sum) in summaries {
         let mut replacements = Vec::new();
@@ -164,7 +152,8 @@ fn apply_links(
             }
             let key = (path.clone(), helper.name.clone());
             let mut seen = BTreeSet::from([key.clone()]);
-            let (prefixes, keep_raw) = collect_prefixes(&key, incoming, unreadable, &mut seen, 0);
+            let (prefixes, keep_raw) =
+                collect_prefixes(&key, incoming, unreadable, &mut seen, &mut gaps);
             if prefixes.is_empty() && !keep_raw {
                 continue;
             }
@@ -196,5 +185,7 @@ fn apply_links(
             }
         }
     }
+    gaps.sort();
+    gaps.dedup();
     push_route_diagnostics(facts, gaps);
 }

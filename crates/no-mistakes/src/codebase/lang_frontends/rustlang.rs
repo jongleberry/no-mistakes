@@ -147,7 +147,7 @@ fn parse_rust_file(
         .as_ref()
         .map(|f| {
             (
-                http::extract_and_record(f, path, http_summaries),
+                http::extract_and_record(f, module.as_deref(), path, http_summaries),
                 super::http_clients::extract_rust_facts_from_file(f),
             )
         })

@@ -180,3 +180,30 @@ fn go_mixed_and_local_cross_file_helpers_keep_all_expected_mounts() {
         report.diagnostics
     );
 }
+
+#[test]
+fn go_local_chain_preserves_each_mount_and_stops_at_cycles_and_depth_limit() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/server-routes/mount-prefixes/gin-chain");
+    let report = analyze_project(&root, None, &[]).unwrap();
+    let mut paths: Vec<_> = report.routes.iter().map(|r| r.route.as_str()).collect();
+    paths.sort_unstable();
+    assert_eq!(
+        paths,
+        [
+            "/a/first",
+            "/b/second",
+            "/end",
+            "/leaf",
+            "/one/outer/local",
+            "/one/outer/shop/bins",
+            "/tree/leaf",
+            "/two/outer/local",
+            "/two/outer/shop/bins"
+        ]
+    );
+    assert_eq!(report.diagnostics.len(), 2, "{:?}", report.diagnostics);
+    for name in ["recursive", "Register"] {
+        assert!(report.diagnostics.iter().any(|d| d.message.contains(name)));
+    }
+}

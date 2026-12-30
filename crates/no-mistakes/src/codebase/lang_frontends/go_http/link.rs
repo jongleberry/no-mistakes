@@ -1,4 +1,4 @@
-use super::env::{eval_receiver, GoHelper, RouterState};
+use super::env::{eval_receiver, RouterState};
 use crate::codebase::lang_frontends::http_evidence::NativeRouteFact;
 use std::collections::HashMap;
 use tree_sitter::{Node, Tree};
@@ -82,27 +82,22 @@ fn collect_imports(node: Node<'_>, source: &str, out: &mut HashMap<String, Strin
     }
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "Records potential cross-file Go router helper calls"
-)]
 pub(super) fn record_call(
     func: Node<'_>,
     args: &[Node<'_>],
     source: &str,
-    helpers: &HashMap<String, GoHelper<'_>>,
+    helpers: &HashMap<String, super::env::GoHelper<'_>>,
     env: &HashMap<String, RouterState>,
     line: usize,
-    caller_helper: Option<&str>,
-    sink: &mut Vec<GoHelperCall>,
+    sink: &mut super::walk::WalkSink,
 ) {
-    let (callee_pkg, callee_name, is_local) = match func.kind() {
+    let (callee_pkg, callee_name) = match func.kind() {
         "identifier" => {
             let name = source.get(func.byte_range()).unwrap_or("");
             if name.is_empty() {
                 return;
             }
-            (None, name.to_owned(), helpers.contains_key(name))
+            (None, name.to_owned())
         }
         "selector_expression" => {
             let (Some(op), Some(field)) = (
@@ -128,20 +123,22 @@ pub(super) fn record_call(
             ) else {
                 return;
             };
-            (Some(pkg.to_owned()), name.to_owned(), false)
+            (Some(pkg.to_owned()), name.to_owned())
         }
         _ => return,
     };
-    for arg in args {
+    let local = helpers.get(&callee_name).filter(|_| callee_pkg.is_none());
+    for (index, arg) in args.iter().enumerate() {
+        if local.is_some_and(|h| h.param_index != index) {
+            continue;
+        }
         let prefix = match eval_receiver(*arg, source, env) {
-            RouterState::Prefix(p) | RouterState::PartialGroup(p) if !is_local => {
-                GoCallPrefix::Known(p)
-            }
+            RouterState::Prefix(p) | RouterState::PartialGroup(p) => GoCallPrefix::Known(p),
             RouterState::Tainted => GoCallPrefix::Unreadable,
             _ => continue,
         };
-        sink.push(GoHelperCall {
-            caller_helper: caller_helper.map(str::to_owned),
+        sink.calls.push(GoHelperCall {
+            caller_helper: sink.caller.clone(),
             callee_pkg,
             callee_name,
             line,

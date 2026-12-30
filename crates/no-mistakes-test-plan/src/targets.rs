@@ -166,6 +166,4 @@ pub use no_mistakes_core::tests::targets_commands::{
     commands_for_plan, ensure_plan_commands_available, shell_join,
 };
 use render::render_targets;
-#[cfg(test)]
-use render::target_command;
 pub use render::{TargetWarning, TestTargetRow, TestsTargetsReport};

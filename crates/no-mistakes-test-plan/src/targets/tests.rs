@@ -1,3 +1,4 @@
+use super::render::target_command;
 use super::*;
 use no_mistakes_core::tests::TestPlan;
 use std::path::PathBuf;

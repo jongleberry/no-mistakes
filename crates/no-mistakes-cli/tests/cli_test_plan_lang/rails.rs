@@ -457,15 +457,19 @@ fn rails_test_helper_traces_requiring_tests_across_queries() {
 #[test]
 fn minitest_load_paths_follow_the_owning_suite() {
     let root = fixture("minitest-load-paths");
-    for (layout, base) in [
-        ("engine", "test/engine"),
-        ("named-test", "test"),
-        ("repository", "gems/foo"),
+    for (layout, base, file) in [
+        ("engine", "test/engine", "test_sum.rb"),
+        ("named-test", "test", "test_sum.rb"),
+        ("repository", "gems/foo", "test_sum.rb"),
+        ("dot-gem", "gem", "sum_test.rb"),
+        ("test-root", "gem", "sum_test.rb"),
+        ("inside-test", "gem", "unit/sum_test.rb"),
     ] {
-        let changed = format!("{base}/test/test_sum.rb");
+        let changed = format!("{base}/test/{file}");
         let result = plan("rails", &root.join(layout), &changed);
         assert_eq!(selected_files(&result), [changed.as_str()], "{result}");
         let command = &result["selected_tests"][0]["targets"][0]["base_command"];
+        assert_eq!(command[0], "ruby", "{layout}: {result}");
         assert_eq!(command[1], format!("-I{base}/lib"), "{result}");
         assert_eq!(command[2], format!("-I{base}/test"), "{result}");
     }

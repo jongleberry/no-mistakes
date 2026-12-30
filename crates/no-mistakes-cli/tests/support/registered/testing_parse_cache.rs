@@ -1,4 +1,6 @@
-use crate::test_support::registered::{prepare_default_with_session, run_all_with_session};
+use crate::test_support::registered::{
+    prepare_default_with_session, run_all_with_session, run_all_with_session_config,
+};
 use no_mistakes::check_runner::{run_all_with_evidence, CheckResults};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -310,4 +312,56 @@ fn duplicate_body_standalone_filesystem_rules_share_comment_and_body_parse() {
         Some(&1),
         "{counts:?}"
     );
+}
+
+#[test]
+fn duplication_and_duplicate_bodies_share_single_ts_parse() {
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/duplication/fixture/duplicate-test-bodies");
+    let fixture = crate::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    let config = root.join("both.yml");
+    let observer = no_mistakes::diagnostics::InvocationObserver::new(true);
+    let session =
+        no_mistakes::codebase::analysis_session::AnalysisSession::new(Some(Arc::clone(&observer)));
+    no_mistakes::ast::begin_parse_count(&root);
+    let result = {
+        let _guard = no_mistakes::diagnostics::InvocationGuard::install(Arc::clone(&observer));
+        run_all_with_session_config(&session, root.clone(), Some(config.clone())).unwrap()
+    };
+    let rules: Vec<_> = result.rules.iter().map(|f| f.rule.as_str()).collect();
+    assert_eq!(rules, ["test-no-duplicate-bodies"], "{:#?}", result.rules);
+    let work = observer.snapshot().work;
+    assert_eq!(
+        work.get("parse.files_after_extract"),
+        work.get("parse.files"),
+        "{work:#?}"
+    );
+    let counts = no_mistakes::ast::finish_parse_count(&root);
+    let reads = session.work_snapshot().source_reads;
+    for file in ["exact/alpha.test.ts", "exact/beta.test.ts"] {
+        assert_eq!(counts.get(&root.join(file)), Some(&1), "{counts:#?}");
+        assert_eq!(reads.get(&root.join(file)), Some(&1), "{reads:#?}");
+    }
+
+    no_mistakes::ast::begin_parse_count(&root);
+    let standalone = no_mistakes::codebase::rules::filesystem_dispatch::run_filesystem_rules(
+        &root,
+        Some(&config),
+    )
+    .unwrap();
+    let standalone_counts = no_mistakes::ast::finish_parse_count(&root);
+    let standalone_rules: Vec<_> = standalone.iter().map(|f| f.rule.as_str()).collect();
+    assert_eq!(
+        standalone_rules,
+        ["test-no-duplicate-bodies"],
+        "{standalone:#?}"
+    );
+    for file in ["exact/alpha.test.ts", "exact/beta.test.ts"] {
+        assert_eq!(
+            standalone_counts.get(&root.join(file)),
+            Some(&1),
+            "{standalone_counts:#?}"
+        );
+    }
 }

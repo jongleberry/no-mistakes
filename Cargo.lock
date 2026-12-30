@@ -2173,6 +2173,7 @@ dependencies = [
  "no-mistakes-metrics",
  "no-mistakes-rule-kernel",
  "no-mistakes-rules-quality",
+ "no-mistakes-testing-engine",
  "no-mistakes-ts-facts",
  "oxc_ast",
  "rayon",

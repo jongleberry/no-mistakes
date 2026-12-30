@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "kind": "advisory:test-no-duplicate-bodies",
+      "file": "exact/alpha.test.ts",
+      "fingerprint": "a3ad92315923104dde0119a159ec2dd5",
+      "count": 1
+    }
+  ]
+}

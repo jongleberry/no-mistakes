@@ -110,7 +110,7 @@ fn analyze_unique_exports<R: ImportResolverFacade>(
     }
 
     if options.unique_across_types_and_values {
-        forms::fold_split_types(&mut occurrences, &by_path);
+        forms::fold_split_types(&mut occurrences);
     }
     unique_export_findings(occurrences, options)
 }

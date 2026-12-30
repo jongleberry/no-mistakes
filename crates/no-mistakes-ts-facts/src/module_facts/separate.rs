@@ -12,6 +12,7 @@ pub(super) fn in_type_query(semantic: &Semantic<'_>, node: oxc_syntax::node::Nod
     semantic
         .nodes()
         .ancestor_kinds(node)
+        .take_while(|kind| !matches!(kind, AstKind::TSTypeParameterInstantiation(_)))
         .any(|kind| matches!(kind, AstKind::TSTypeQuery(_)))
 }
 

@@ -227,3 +227,12 @@ fn split_review_only_the_specifier_reexports_never() {
         &[("split_never", root.clone(), root.join(".no-mistakes.yml"))],
     );
 }
+
+#[test]
+fn split_review_strict_keeps_independent_type_exports() {
+    let root = fixture("unique-exports-split");
+    crate::check_json_snapshot::assert_saved_fixture(
+        "unique_exports_split_strict",
+        &[("strict", root.clone(), root.join("strict.yml"))],
+    );
+}

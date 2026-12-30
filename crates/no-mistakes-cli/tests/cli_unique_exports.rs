@@ -215,12 +215,20 @@ fn check_skip_directories_reopened_file_does_not_break_unique_exports() {
 #[test]
 fn split_exports_share_the_imported_type_origin() {
     let root = fixture("unique-exports-split");
-    for config in [".no-mistakes.yml", "strict.yml"] {
-        let report = check_report(&root, config);
-        assert_eq!(
-            report["codebase"],
-            serde_json::json!([]),
-            "{config}: {report}"
-        );
-    }
+    let report = check_report(&root, ".no-mistakes.yml");
+    assert_eq!(report["codebase"], serde_json::json!([]), "{report}");
+    let strict = check_report(&root, "strict.yml");
+    assert_eq!(
+        finding_files(&strict, "codebase"),
+        ["barrel.ts", "types.ts"]
+    );
+}
+
+#[test]
+fn split_exports_strict_findings_match_declarations() {
+    let root = fixture("unique-exports-split-parity");
+    let declared = check_report(&root.join("declaration"), ".no-mistakes.yml");
+    let paired = check_report(&root.join("specifier"), ".no-mistakes.yml");
+    assert_eq!(finding_files(&declared, "codebase"), ["view.ts"]);
+    assert_eq!(paired["codebase"], declared["codebase"]);
 }

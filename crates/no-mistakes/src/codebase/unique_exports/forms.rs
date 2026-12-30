@@ -68,43 +68,30 @@ pub(super) fn namespace_origin<'a, R: ImportResolverFacade>(
         file: file.rel.clone(),
         name: "*".to_string(),
         bucket: ExportBucket::Value,
+        split_name: None,
         suppressed: false,
         suppression_location: None,
     }
 }
 
-/// Strict mode counts the two meanings of a single specifier once. Keep the
-/// local value so that another function publishing the same name still clashes.
-/// Fold only the paired type's origin under that public name, including barrels.
-pub(super) fn fold_split_types(
-    occurrences: &mut Vec<super::ExportOccurrence>,
-    files: &HashMap<PathBuf, SourceFile>,
-) {
-    let mut pairs = HashSet::new();
-    for file in files.values() {
-        let symbols = &file.symbols;
-        if symbols.functions_beside_type_imports.is_empty() {
-            continue;
-        }
-        for (index, ty) in symbols.exports.iter().enumerate() {
-            if symbols.is_split_type(index) {
-                pairs.insert((file.rel.as_str(), ty.name.as_str(), ty.line));
-            }
-        }
+/// Carry the specifier's public name through origin lookup. Its declaration
+/// and independent barrels resolve to the same origin without crossing it.
+pub(super) fn mark_split_type(
+    mut origin: ExportOrigin,
+    symbols: &FileSymbols,
+    index: usize,
+) -> ExportOrigin {
+    if symbols.is_split_type(index) {
+        origin.split_name = Some(symbols.exports[index].name.clone());
     }
-    if pairs.is_empty() {
-        return;
-    }
-    let paired: std::collections::BTreeSet<_> = occurrences
-        .iter()
-        .filter(|item| {
-            item.bucket == ExportBucket::Type
-                && pairs.contains(&(item.file.as_str(), item.name.as_str(), item.line))
-        })
-        .map(|item| (item.name.clone(), item.origin.clone()))
-        .collect();
+    origin
+}
+
+/// A barrel may give the type a new name of its own. Only fold a second
+/// meaning when the corresponding value is also published under this name.
+pub(super) fn fold_split_types(occurrences: &mut Vec<super::ExportOccurrence>) {
     occurrences.retain(|item| {
         item.bucket != ExportBucket::Type
-            || !paired.contains(&(item.name.clone(), item.origin.clone()))
+            || item.origin.split_name.as_deref() != Some(item.name.as_str())
     });
 }

@@ -251,6 +251,7 @@ fn occurrence(file: &str, line: u32, suppressed: bool) -> ExportOccurrence {
         line,
         kind: "value".to_string(),
         origin: ExportOrigin {
+            split_name: None,
             file: file.to_string(),
             name: "Dup".to_string(),
             bucket: ExportBucket::Value,

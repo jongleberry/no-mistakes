@@ -23,8 +23,12 @@ fn separate_namespaces_keep_annotations_and_calls_on_their_declarations() {
     let import = &facts.bindings[facts.imports[0].bindings[0].binding_id];
     assert_eq!(import.span.start, type_span.start);
     assert!(import.imported && import.type_only);
-    assert_eq!(import.references.len(), 1);
-    assert!(import.references[0].type_only);
+    assert_eq!(import.references.len(), 2);
+    assert!(import.references.iter().all(|r| r.type_only && !r.runtime));
+    assert!(import
+        .references
+        .iter()
+        .any(|r| { source[..r.span.start as usize].ends_with("typeof make<") }));
     let function = facts
         .bindings
         .iter()

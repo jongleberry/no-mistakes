@@ -131,7 +131,7 @@ pub(super) fn collect_file_exports<R: ImportResolverFacade>(
                     file: file.rel.clone(),
                     line: export.line,
                     kind: export_kind_str(&export.kind).to_string(),
-                    origin,
+                    origin: super::forms::mark_split_type(origin, &file.symbols, index),
                     suppressed: current_suppressed || origin_suppressed,
                     suppression_location,
                 });

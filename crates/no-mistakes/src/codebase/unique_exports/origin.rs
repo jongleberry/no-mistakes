@@ -56,23 +56,23 @@ impl<R: ImportResolverFacade> OriginSearch<'_, R> {
             return None;
         }
 
-        // A declaration alone is still the shared origin of type-only
-        // barrels. Prefer the imported type only if it is published too.
+        // A declaration alone remains the shared origin of type-only barrels.
         let has_type = type_only
             && file.symbols.exports.iter().any(|export| {
                 export.is_type_only
                     && crate::codebase::ts_symbols::export_public_name(export) == imported
             });
-        let found = file
-            .symbols
+        let symbols = &file.symbols;
+        let found = symbols
             .exports
             .iter()
-            // Origin lookup carries directive provenance to a re-export even
-            // for ordinary checks. The caller suppresses that re-export
-            // consistently with audit mode; only file-disabled sources stay
-            // absent through the early return above.
-            .filter(|export| !has_type || !export.separate_from_type_import(&file.symbols))
-            .find_map(|export| self.find_export(file, export, imported, type_only));
+            .enumerate()
+            // Keep directive provenance for ordinary checks and suppression audits.
+            .filter(|(_, export)| !has_type || !export.separate_from_type_import(symbols))
+            .find_map(|(index, export)| {
+                self.find_export(file, export, imported, type_only)
+                    .map(|origin| super::forms::mark_split_type(origin, symbols, index))
+            });
         self.visiting.remove(&target);
         found
     }
@@ -169,6 +169,7 @@ pub(super) fn origin_for_export(
 ) -> ExportOrigin {
     let suppression_location = super::collector::current_suppression_location(file, export);
     ExportOrigin {
+        split_name: None,
         file: file.rel.clone(),
         name: export.name.clone(),
         bucket,

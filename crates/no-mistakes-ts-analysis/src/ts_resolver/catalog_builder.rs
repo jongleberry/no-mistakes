@@ -166,6 +166,7 @@ impl<'a> CatalogBuilder<'a> {
                 || referenced_configs.contains(&config.path)
         });
         project(&mut configs);
+        let has_emit_layouts = configs.iter().any(|config| config.emit_layout.is_some());
         let indexes = ownership_indexes(&configs);
         TsConfigCatalog {
             configs,
@@ -177,6 +178,7 @@ impl<'a> CatalogBuilder<'a> {
             empty: empty_config(&self.root),
             forced: false,
             covering_ownership: self.covering_ownership,
+            has_emit_layouts,
             build_diagnostics: self.diagnostics,
             diagnostics: Mutex::new(BTreeSet::new()),
             runtime_diagnostics_gate: Mutex::new(()),

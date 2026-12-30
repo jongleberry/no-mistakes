@@ -1,0 +1,36 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "strict": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [
+        {
+          "exportKind": "export",
+          "exportName": "Caption",
+          "file": "barrel.ts",
+          "line": 1,
+          "message": "export `Caption` is already exported from alias.ts:3; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export type { Label as Caption } from './types';"
+        },
+        {
+          "exportKind": "export",
+          "exportName": "Label",
+          "file": "types.ts",
+          "line": 1,
+          "message": "export `Label` is already exported from named.ts:3; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export type Label = { title: string };"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

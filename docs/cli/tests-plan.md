@@ -285,13 +285,17 @@ the star export either. A runtime, merged, or unresolved local name still
 shadows it; when that runtime factory cannot be read statically, the plan
 remains incomplete instead of using the star candidate.
 
-When a .NET project names a file in a literal `None`, `Content`, or
-`EmbeddedResource` item with `CopyToOutputDirectory` set to `Always`,
+When a .NET project names a file in a literal or wildcard `None`, `Content`,
+or `EmbeddedResource` item with `CopyToOutputDirectory` set to `Always`,
 `PreserveNewest`, or `IfDifferent`, dependency planning selects the project’s
-tests when that file changes. `tests plan dotnet` without `--direct-test-owner`
-and `impacted-checks` emit the copied-file warning (`unaccounted-change`).
-The copy identifies the project but leaves individual runtime readers unknown.
-A JSON file’s location alone does not trigger this warning.
+tests when that file changes. `Include` and `Update` paths can use MSBuild
+`*`, `?`, and `**` wildcards. A linked item connects through its `Include`
+source path, and an `Exclude` on that `Include` removes matching inputs.
+MSBuild expressions in those paths are not expanded. `tests plan dotnet`
+without `--direct-test-owner` and `impacted-checks` emit the copied-file
+warning (`unaccounted-change`). The copy identifies the project but leaves
+individual runtime readers unknown. A JSON file’s location alone does not
+trigger this warning.
 
 A .NET test file can belong to several projects. Editing the file runs every
 owner. When only a referenced library changes, the plan runs the owners that

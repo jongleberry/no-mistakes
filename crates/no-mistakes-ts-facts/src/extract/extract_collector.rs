@@ -70,6 +70,8 @@ struct ImportCollector {
     destructuring_phase_receipts: Option<extract_value_flow::phase_receipts::PhaseReceipts>,
     /// Present only while the normal visitor records this exact assignment leaf.
     assignment_target_start: Option<u32>,
+    // Scoped parameter dependencies of locals and rest bindings in returned templates.
+    template_inputs: FxHashMap<(CallableId, usize), FxHashMap<String, Option<usize>>>,
     value_parameter_indexes: FxHashMap<usize, FxHashMap<String, Vec<usize>>>,
     opaque_text_parameter_defaults: FxHashSet<usize>,
     text_origins: extract_value_flow::TextOrigins,

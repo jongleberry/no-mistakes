@@ -462,3 +462,38 @@ fn rust_path_module_behind_link_outside_packages_gets_edge() {
 
 #[path = "linked_nested_files.rs"]
 mod linked_nested_files;
+
+#[test]
+fn trigger_on_linked_directory_fires_for_inner_file_link() {
+    let dir = tempfile::tempdir().unwrap();
+    copy_dir_all(&fixture_dir("linked-target/many-triggers"), dir.path());
+    let src_data = dir.path().join("src/t20/data.json");
+    let target = dir.path().join("target.json");
+    let other = dir.path().join("other.json");
+    std::fs::rename(&src_data, &target).unwrap();
+    std::fs::copy(&target, &other).unwrap();
+    symlink("../../target.json", &src_data).unwrap();
+    symlink("src", dir.path().join("alias")).unwrap();
+    setup_git_repo(dir.path());
+
+    // Editing the final target fires the trigger on alias/**.
+    let edited = report(
+        dir.path(),
+        &["tests", "plan", "vitest", "--full-suite-threshold", "off"],
+        &["--changed-file", "target.json"],
+    );
+    assert_eq!(edited["fallback_triggered"], true, "{edited}");
+    assert_eq!(edited["selected_tests"][0]["test_file"], "app.test.ts", "{edited}");
+
+    // Retargeting the inner file link fires the trigger on alias/**.
+    std::fs::remove_file(&src_data).unwrap();
+    symlink("../../other.json", &src_data).unwrap();
+    git_commit_all(dir.path(), "retarget inner trigger file");
+    let retargeted = report(
+        dir.path(),
+        &["tests", "plan", "vitest", "--full-suite-threshold", "off"],
+        &["--base", "HEAD~1"],
+    );
+    assert_eq!(retargeted["fallback_triggered"], true, "{retargeted}");
+    assert_eq!(retargeted["selected_tests"][0]["test_file"], "app.test.ts", "{retargeted}");
+}

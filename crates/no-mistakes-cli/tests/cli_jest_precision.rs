@@ -247,3 +247,9 @@ fn jest_base_folder_and_merged_config_select_without_a_fallback() {
         assert_eq!(plan["fallback_triggered"], false, "{fixture}");
     }
 }
+
+#[test]
+fn assigned_mapper_selects_alias_importer() {
+    let plan = run_plan("jest-assigned-mapper", "src/login.js");
+    assert_eq!(plan["selected_tests"][0]["test_file"], "login.test.js", "{plan}");
+}

@@ -84,6 +84,9 @@ impl PreparedTestPlanInputs {
             } = &self;
             let tsconfig =
                 super::plan_inputs_guard::resolve_plan_tsconfig(args, root, root_visible_paths)?;
+            // This plan owns its source store. Cargo needs module and test links,
+            // but only reference queries consume the per-item Rust use index.
+            sources.declare_no_rust_item_queries();
             let revisions = RevisionSources::prepare(root, args, Arc::clone(&sources));
             let json_assets = JsonAssetChanges::prepare(
                 args,

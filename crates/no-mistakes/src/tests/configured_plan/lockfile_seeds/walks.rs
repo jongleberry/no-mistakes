@@ -4,7 +4,7 @@ use super::{
 };
 use std::collections::HashMap;
 
-pub(in crate::tests) fn package_starts(
+pub fn package_starts(
     graph: &DepGraph,
     prepared: &crate::tests::prepared_plan::PreparedTestPlanRequest,
     changes: &[crate::tests::prepared_plan::LockfileChangedPackage],
@@ -25,12 +25,12 @@ pub(in crate::tests) fn package_starts(
 /// Keep only repeated walks. The key includes the ordered starts, package
 /// prefixes and edge kinds, so a different scope or tie order gets its own BFS.
 /// The graph and test catalog are fixed for the lifetime of this batch.
-pub(in crate::tests) struct Walks<'a, T> {
+pub struct Walks<'a, T> {
     repeated: HashMap<&'a ScopedImporterStart, Option<T>>,
 }
 
 impl<'a, T> Walks<'a, T> {
-    pub(in crate::tests) fn new(starts: &'a [Vec<ScopedImporterStart>]) -> Self {
+    pub fn new(starts: &'a [Vec<ScopedImporterStart>]) -> Self {
         let mut seen = std::collections::HashSet::new();
         let repeated = starts
             .iter()
@@ -41,11 +41,7 @@ impl<'a, T> Walks<'a, T> {
         Self { repeated }
     }
 
-    pub(in crate::tests) fn trace(
-        &mut self,
-        start: &ScopedImporterStart,
-        walk: impl FnOnce() -> T,
-    ) -> T
+    pub fn trace(&mut self, start: &ScopedImporterStart, walk: impl FnOnce() -> T) -> T
     where
         T: Clone,
     {

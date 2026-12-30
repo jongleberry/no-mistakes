@@ -2,6 +2,6 @@
   "name": "jsdoc-signature-impact",
   "type": "module",
   "devDependencies": {
-    "vitest": "^1.0.0"
+    "vitest": "^4.1.12"
   }
 }

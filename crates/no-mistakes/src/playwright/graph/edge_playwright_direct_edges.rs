@@ -28,10 +28,16 @@ pub(super) fn direct_test_edges(
                         settings.html_ids,
                         &attributes,
                     );
-                    playwright.suite_occurrences(&key, true).map(|occurrences| {
-                        test_file::analyze_test_occurrences(test_file, test_analysis, &occurrences)
+                    playwright
+                        .suite_occurrences(&key, settings.playwright_configs.is_empty())
+                        .map(|occurrences| {
+                            test_file::analyze_test_occurrences(
+                                test_file,
+                                test_analysis,
+                                &occurrences,
+                            )
                             .edges
-                    })
+                        })
                 }
                 None => {
                     if facts.is_some_and(|facts| {

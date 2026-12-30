@@ -136,33 +136,38 @@ test("an unused namespace import reads no exports", { skip: !compiled }, async (
   }
 });
 
-test(
-  "compiled retained exports agree in direct and prepared reports",
-  { skip: !compiled },
-  async () => {
-    const api = require("../../index.js");
-    const base = resolve(__dirname, "../../../../fixtures/retained-exports");
-    for (const [project, file, name, reason, importerCount, uncertain] of require(
-      resolve(base, "cases.json"),
-    )) {
-      const root = resolve(base, project);
-      const options = { file, names: [name] };
-      const direct = await api.deadExports({ root, ...options });
-      const batch = await api.analyzeProject({
-        root,
-        reports: [{ type: "deadExports", ...options }],
-      });
-      assert.deepEqual(batch.reports[0].result.results, direct.results);
-      assert.equal(direct.anyDead, !reason);
-      assert.deepEqual(direct.results, [
-        {
-          name,
-          importerCount,
-          referenced: importerCount > 0,
-          ...(reason && { reason }),
-          ...(uncertain && { uncertain }),
-        },
-      ]);
-    }
-  },
-);
+// Each project is its own test because one test over every case outgrew the timeout.
+const retainedExports = resolve(__dirname, "../../../../fixtures/retained-exports");
+const retainedCases = new Map();
+for (const [project, ...expected] of require(resolve(retainedExports, "cases.json"))) {
+  retainedCases.set(project, [...(retainedCases.get(project) ?? []), expected]);
+}
+for (const [project, cases] of retainedCases) {
+  test(
+    `compiled retained exports agree in direct and prepared reports for ${project}`,
+    { skip: !compiled },
+    async () => {
+      const api = require("../../index.js");
+      const root = resolve(retainedExports, project);
+      for (const [file, name, reason, importerCount, uncertain] of cases) {
+        const options = { file, names: [name] };
+        const direct = await api.deadExports({ root, ...options });
+        const batch = await api.analyzeProject({
+          root,
+          reports: [{ type: "deadExports", ...options }],
+        });
+        assert.deepEqual(batch.reports[0].result.results, direct.results);
+        assert.equal(direct.anyDead, !reason);
+        assert.deepEqual(direct.results, [
+          {
+            name,
+            importerCount,
+            referenced: importerCount > 0,
+            ...(reason && { reason }),
+            ...(uncertain && { uncertain }),
+          },
+        ]);
+      }
+    },
+  );
+}

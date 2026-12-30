@@ -177,6 +177,7 @@ fn discover_from_projects_from_files(
     );
     discovered.additional_configs = additional_configs;
     discovered.matcher_fallback_projects_by_path = matcher_fallback_projects_by_path;
+    class_support::split(request, &mut discovered);
     targets::narrow_filters(request, &mut discovered)?;
     if request.runner == TestRunner::Dart {
         retain_proven_dart_suites(request, &mut discovered);

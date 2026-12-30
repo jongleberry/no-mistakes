@@ -22,7 +22,9 @@ pub(super) fn collect(
     if factory::actual_loader(call) {
         facts.module_mock_actual_spans.push(call.span.into());
     }
-    let Some((method, optional)) = bindings::mock_method(call, semantic) else {
+    let method = bindings::mock_method(call, semantic);
+    super::super::manual::collect(call, semantic, method.is_some(), facts);
+    let Some((method, optional)) = method else {
         return;
     };
     let argument = call

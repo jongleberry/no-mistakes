@@ -2,7 +2,7 @@
 //! could still use.
 use super::unread_uses::UnreadUses;
 use super::{load, view, PreparedLangContext};
-use crate::codebase::queries::diagnostics::QueryDiagnostics;
+use crate::codebase::queries::diagnostics::{QueryDiagnostics, Reason};
 use anyhow::{Context, Result};
 use std::path::Path;
 
@@ -126,10 +126,19 @@ fn build_dead_rows(view: &view::View, names: &[String]) -> Result<DeadExportRows
         Some(&source),
         &view.generated_sources,
     );
+    let mut diagnostics = unread.diagnostics();
+    for file in &contracts.incomplete {
+        diagnostics.record_gap(
+            file,
+            &view.root,
+            Reason::ParseError,
+            "Could not parse Go declarations for interface analysis".into(),
+        );
+    }
     Ok(DeadExportRows {
         file: view.rel_file.clone(),
         generated,
         rows,
-        diagnostics: unread.diagnostics(),
+        diagnostics,
     })
 }

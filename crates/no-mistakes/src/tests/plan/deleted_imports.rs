@@ -100,7 +100,7 @@ pub(in crate::tests) fn deleted_import_tests(
 /// Explicit paths have no diff status. The prepared request already separated
 /// live files and warned about missing paths unknown to Git. Reuse both facts
 /// without assigning Git diff provenance to the caller's input.
-pub(in crate::tests) fn import_deletions(prepared: &PreparedTestPlanRequest) -> Vec<PathBuf> {
+pub fn import_deletions(prepared: &PreparedTestPlanRequest) -> Vec<PathBuf> {
     let collected = &prepared.collected;
     let mut deleted = collected.deleted.clone();
     if collected.manual_files.is_empty() {
@@ -123,10 +123,7 @@ pub(in crate::tests) fn import_deletions(prepared: &PreparedTestPlanRequest) -> 
 /// Generic plans have a file catalog but no runner targets. Recover deleted
 /// prerequisites against retained project matchers, then apply the same live
 /// file scope as the rest of the generic plan.
-pub(super) fn generic(
-    prepared: &PreparedTestPlanRequest,
-    live: &[PathBuf],
-) -> Result<Vec<SelectedTest>> {
+pub fn generic(prepared: &PreparedTestPlanRequest, live: &[PathBuf]) -> Result<Vec<SelectedTest>> {
     let mut possible = HashMap::new();
     let hooks = HookScope::Recover(&mut possible, HashSet::new());
     let mut selected = deleted_import_tests(prepared, None, hooks)?;
@@ -160,7 +157,7 @@ pub(super) fn generic(
     Ok(selected)
 }
 
-pub(in crate::tests) fn configured_deleted_imports(
+pub fn configured_deleted_imports(
     prepared: &PreparedTestPlanRequest,
     framework: crate::tests::TestFramework,
     catalog: &HashSet<PathBuf>,
@@ -182,7 +179,7 @@ pub(in crate::tests) fn configured_deleted_imports(
     Ok((deleted, possible.into_values().collect()))
 }
 
-pub(in crate::tests) fn deleted_group_candidates(
+pub fn deleted_group_candidates(
     deleted: &[SelectedTest],
     group: no_mistakes::config::v2::schema::TestPlanGroupType,
 ) -> Vec<SelectedTest> {

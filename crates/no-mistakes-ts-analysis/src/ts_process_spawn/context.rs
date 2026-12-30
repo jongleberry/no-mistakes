@@ -30,7 +30,8 @@ impl SpawnContext<'_> {
         )
     }
 
-    /// Adds an edge for the script and for each loaded file that exists.
+    /// Records resolved scripts and loaded files, plus failed probes
+    /// accepted by `keep_probe` so their directory links remain traceable.
     /// `offset` is where the launching call starts.
     pub(super) fn push(
         &self,

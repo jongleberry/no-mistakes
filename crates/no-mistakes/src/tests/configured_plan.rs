@@ -1,3 +1,4 @@
+mod manual_warnings;
 use super::configured_plan_candidates::CandidateContext;
 use super::diff_parser::DiffFile;
 use super::plan::relative_path;
@@ -14,21 +15,20 @@ use no_mistakes::config::v2::schema::NoMistakesConfig;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
-pub(crate) struct ConfiguredPlanInputs<'a> {
-    pub(crate) args: &'a PlanArgs,
-    pub(crate) framework: TestFramework,
-    pub(crate) root: &'a Path,
-    pub(crate) config: &'a NoMistakesConfig,
-    pub(crate) changed_files: &'a [PathBuf],
-    pub(crate) deleted_files: &'a [PathBuf],
-    pub(crate) diff_files: &'a [DiffFile],
-    pub(crate) lockfile_changed_packages:
-        &'a [crate::tests::prepared_plan::LockfileChangedPackage],
-    pub(crate) workspace_map: &'a WorkspaceMap,
-    pub(crate) forced_fallback: Option<(String, PathBuf)>,
-    pub(crate) discovered_tests: &'a DiscoveredTests,
-    pub(crate) prepared: &'a super::prepared_plan::PreparedTestPlanRequest,
-    pub(crate) timing: Option<&'a mut crate::tests::timing::TimingTracker>,
+pub struct ConfiguredPlanInputs<'a> {
+    pub args: &'a PlanArgs,
+    pub framework: TestFramework,
+    pub root: &'a Path,
+    pub config: &'a NoMistakesConfig,
+    pub changed_files: &'a [PathBuf],
+    pub deleted_files: &'a [PathBuf],
+    pub diff_files: &'a [DiffFile],
+    pub lockfile_changed_packages: &'a [crate::tests::prepared_plan::LockfileChangedPackage],
+    pub workspace_map: &'a WorkspaceMap,
+    pub forced_fallback: Option<(String, PathBuf)>,
+    pub discovered_tests: &'a DiscoveredTests,
+    pub prepared: &'a super::prepared_plan::PreparedTestPlanRequest,
+    pub timing: Option<&'a mut crate::tests::timing::TimingTracker>,
 }
 
 mod cargo_plan;
@@ -40,25 +40,25 @@ pub mod dep_triggers;
 mod direct_test_owner;
 mod discovery;
 mod dotnet_owners;
-pub(crate) mod environment;
+pub mod environment;
 mod fallback;
-pub(super) mod finalize;
+pub mod finalize;
 mod graph;
 pub mod group_selection;
 mod group_selection_types;
 mod hints;
 mod hints_domains;
-pub(crate) mod lockfile_seeds;
+pub mod lockfile_seeds;
 mod native_fallback;
 mod native_fallback_lang;
 mod native_semantic_fallback;
-pub(crate) mod native_semantic_seeds;
+pub mod native_semantic_seeds;
 mod possible_consumers;
 mod project_consumers;
-pub(super) use project_consumers::ProjectConsumers;
+pub use project_consumers::ProjectConsumers;
 mod project_candidates;
 mod project_traversal;
-pub(super) use possible_consumers::{setup_consumers, storage_consumers};
+pub use possible_consumers::{setup_consumers, storage_consumers};
 pub mod runner_config;
 mod setup_projects;
 pub(super) use setup_projects::candidates as project_dependents;
@@ -69,9 +69,9 @@ mod vitest_setup_groups;
 use cargo_plan::{cargo_fallback_selection, cargo_upgrade_fallback_targets, CargoFallbackInputs};
 pub use cargo_plan_targets::CargoPlanView;
 pub use dep_triggers::dependency_triggers;
-pub(crate) use direct_test_owner::generate_direct_test_owner_plan_with_prepared;
-pub(crate) use discovery::{compile_globset, discover_framework_tests_from_prepared};
-pub(super) use environment::framework_name;
+pub use direct_test_owner::generate_direct_test_owner_plan_with_prepared;
+pub use discovery::{compile_globset, discover_framework_tests_from_prepared};
+pub use environment::framework_name;
 use environment::{
     configured_environment, configured_groups, effective_global_config_fallback, limit_count,
     override_limit,

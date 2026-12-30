@@ -29,6 +29,7 @@ pub(crate) fn note_export_default<'a>(
                 } else {
                     let expr = expr.get_inner_expression();
                     if let Some(params) = callable_params(expr) {
+                        crate::job_options::note_factory_variable(visitor, "default", expr);
                         visitor.facts.has_default_function = true;
                         visitor.facts.tracked_default_job = default_input(visitor, params);
                     }

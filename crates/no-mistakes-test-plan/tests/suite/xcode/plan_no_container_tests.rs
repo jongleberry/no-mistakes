@@ -19,7 +19,7 @@ fn plan_without_container_path_infers_when_unambiguous_and_warns_otherwise() {
     );
 
     let plan =
-        no_mistakes_core::tests::plan::generate_plan(&plan_args(&root, "ios/Sources/Router.swift"))
+        no_mistakes_test_plan::plan::generate_plan(&plan_args(&root, "ios/Sources/Router.swift"))
             .expect("generate plan for no-container inferred plan");
     assert_eq!(plan.selected_tests.len(), 1);
     assert_eq!(

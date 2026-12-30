@@ -57,7 +57,7 @@ pub(in crate::tests) fn unreached_native_importers(
     unreached
 }
 
-pub(in crate::tests) fn untraceable_package_importer_warning(
+pub fn untraceable_package_importer_warning(
     lockfile: &str,
     package_name: &str,
     files: &[String],
@@ -82,7 +82,7 @@ pub(in crate::tests) fn untraceable_package_importer_warning(
     }
 }
 
-pub(in crate::tests) fn record_unreached_importer(
+pub fn record_unreached_importer(
     root: &Path,
     graph: &DepGraph,
     native_nodes: Option<&BTreeSet<NodeId>>,

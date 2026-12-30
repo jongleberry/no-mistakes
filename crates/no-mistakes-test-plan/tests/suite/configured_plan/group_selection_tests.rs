@@ -1,8 +1,9 @@
 use super::tests::vitest_setup_args;
 use no_mistakes_core::config::v2::schema::TestPlanLimit;
 use no_mistakes_core::tests::configured_plan::group_selection::effective_limit;
-use no_mistakes_core::tests::{plan::detailed_plan, plan_output, PlanFormat, TestPlanGroupResult};
+use no_mistakes_core::tests::{PlanFormat, TestPlanGroupResult};
 use no_mistakes_core::tests::{TestFramework, TestPlan};
+use no_mistakes_test_plan::{plan::detailed_plan, plan_output};
 use std::path::PathBuf;
 
 fn plan(environment: &str) -> TestPlan {

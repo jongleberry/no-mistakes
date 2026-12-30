@@ -24,7 +24,7 @@ fn applies_only_selected_test_plan_and_reports_ambiguous_unnamed_plans() {
     );
 
     let plan =
-        no_mistakes_core::tests::plan::detailed_plan(&plan_args(&root, "ios/Sources/Router.swift"))
+        no_mistakes_test_plan::plan::detailed_plan(&plan_args(&root, "ios/Sources/Router.swift"))
             .expect("generate multi-plan test plan");
     let selected: Vec<&str> = plan
         .selected_tests
@@ -130,7 +130,7 @@ fn retains_sync_group_membership_and_scopes_exclusions_per_root() {
     assert_eq!(shared_b_targets[0].target, "SyncAppTests");
 
     let dual_plan =
-        no_mistakes_core::tests::plan::detailed_plan(&plan_args(&root, "ios/SyncA/Dual.swift"))
+        no_mistakes_test_plan::plan::detailed_plan(&plan_args(&root, "ios/SyncA/Dual.swift"))
             .expect("generate plan for dual file");
     assert_eq!(dual_plan.selected_tests.len(), 1, "{dual_plan:?}");
     assert_eq!(
@@ -139,7 +139,7 @@ fn retains_sync_group_membership_and_scopes_exclusions_per_root() {
     );
 
     let shared_b_plan =
-        no_mistakes_core::tests::plan::detailed_plan(&plan_args(&root, "ios/SyncB/Shared.swift"))
+        no_mistakes_test_plan::plan::detailed_plan(&plan_args(&root, "ios/SyncB/Shared.swift"))
             .expect("generate plan for SyncB/Shared.swift");
     assert_eq!(shared_b_plan.selected_tests.len(), 1, "{shared_b_plan:?}");
     assert_eq!(

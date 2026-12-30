@@ -47,7 +47,7 @@ fn playwright_scoped_plan_reuses_snapshot_and_source_store_without_reclassifying
     let args = framework_args(&root, TestFramework::Playwright);
     let observer = no_mistakes_core::diagnostics::InvocationObserver::new(true);
     let plan = no_mistakes_core::diagnostics::with_observer(Some(Arc::clone(&observer)), || {
-        no_mistakes_core::tests::plan::detailed_plan(&args).unwrap()
+        no_mistakes_test_plan::plan::detailed_plan(&args).unwrap()
     });
 
     let snapshot = observer.snapshot();
@@ -105,7 +105,7 @@ fn repository_plan_reuses_snapshot_and_preserves_resolve_check_output_parity() {
 
     let observer = no_mistakes_core::diagnostics::InvocationObserver::new(true);
     let plan = no_mistakes_core::diagnostics::with_observer(Some(Arc::clone(&observer)), || {
-        no_mistakes_core::tests::plan::generate_plan(&args).unwrap()
+        no_mistakes_test_plan::plan::generate_plan(&args).unwrap()
     });
 
     let snapshot = observer.snapshot();
@@ -144,7 +144,7 @@ fn broad_project_scope_collects_facts_once_and_preserves_plan_output() {
 
     let observer = no_mistakes_core::diagnostics::InvocationObserver::new(true);
     let plan = no_mistakes_core::diagnostics::with_observer(Some(Arc::clone(&observer)), || {
-        no_mistakes_core::tests::plan::detailed_plan(&args).unwrap()
+        no_mistakes_test_plan::plan::detailed_plan(&args).unwrap()
     });
 
     let snapshot = observer.snapshot();
@@ -179,7 +179,7 @@ fn broad_project_scope_parses_explicit_ignored_seed() {
 
     let observer = no_mistakes_core::diagnostics::InvocationObserver::new(true);
     let plan = no_mistakes_core::diagnostics::with_observer(Some(Arc::clone(&observer)), || {
-        no_mistakes_core::tests::plan::generate_plan(&args).unwrap()
+        no_mistakes_test_plan::plan::generate_plan(&args).unwrap()
     });
 
     assert_eq!(
@@ -211,7 +211,7 @@ fn playwright_builds_one_intercepted_page_index_per_frontend() {
 
     let observer = no_mistakes_core::diagnostics::InvocationObserver::new(true);
     let plan = no_mistakes_core::diagnostics::with_observer(Some(Arc::clone(&observer)), || {
-        no_mistakes_core::tests::plan::generate_plan(&args).unwrap()
+        no_mistakes_test_plan::plan::generate_plan(&args).unwrap()
     });
 
     assert_eq!(plan.selected_tests.len(), 1);

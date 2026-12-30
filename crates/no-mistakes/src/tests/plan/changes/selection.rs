@@ -3,6 +3,7 @@ use super::{
     ImpactReason, Path, PreparedTestPlanRequest, SelectedTest, TestFramework, TestPlan, ValueEnum,
     Warning,
 };
+use crate::tests::configured_plan::finalize::attach_command_warnings;
 pub fn apply(
     prepared: &PreparedTestPlanRequest,
     input: &ChangesInput,
@@ -181,6 +182,7 @@ impl Selection<'_> {
                 .or_insert(test);
         }
         self.plan.selected_tests = tests.into_values().collect();
+        attach_command_warnings(self.plan, &self.prepared.root, self.discovered);
         let (root, selected_tests) = (&self.prepared.root, &self.plan.selected_tests);
         let remaining = self.discovered.tests.iter().filter(|p| {
             selected_tests

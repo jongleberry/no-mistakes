@@ -1,6 +1,10 @@
-import type { PostgresCompleteCatalog } from "no-mistakes";
+import {
+  postgresIdempotentInsert,
+  type PostgresCompleteCatalog,
+  type PostgresCompleteCatalogInput,
+} from "no-mistakes";
 
-export const sparseCompleteCatalog: PostgresCompleteCatalog = {
+export const sparseCompleteCatalog: PostgresCompleteCatalogInput = {
   formatVersion: 2,
   coverage: "complete",
   schema: "public",
@@ -40,6 +44,30 @@ export const sparseCompleteCatalog: PostgresCompleteCatalog = {
   views: {},
 };
 
-export function foreignKeyDeferrable(catalog: PostgresCompleteCatalog): boolean | undefined {
+declare const generatedCompleteCatalog: PostgresCompleteCatalog;
+
+void postgresIdempotentInsert({ inputs: [], catalog: sparseCompleteCatalog });
+void postgresIdempotentInsert({ inputs: [], catalog: generatedCompleteCatalog });
+
+export function foreignKeyDeferrable(catalog: PostgresCompleteCatalogInput): boolean | undefined {
   return catalog.tables.ledger_entries.foreignKeys.ledger_entries_parent_id_fkey.deferrable;
+}
+
+export function strictGeneratedCatalogFacts(catalog: PostgresCompleteCatalog): {
+  tableComment: string | null;
+  columnComment: string | null;
+  identity: "a" | "d" | null;
+  physicalPartition: {
+    key: string;
+    defaultOnly?: boolean;
+    defaultLeafOnly?: boolean;
+  } | null;
+} {
+  const table = catalog.tables.ledger_entries;
+  return {
+    tableComment: table.comment,
+    columnComment: table.columns.id.comment,
+    identity: table.columns.id.identity,
+    physicalPartition: table.physicalPartition,
+  };
 }

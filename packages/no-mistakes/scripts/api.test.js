@@ -1057,9 +1057,10 @@ test("table shape options export catalog comment evidence", () => {
   assert.match(types, /generatedFrom\?: PostgresTableShapeGeneratedFrom;/);
   assert.match(types, /matchDefaultOnlyRangePartition\?: boolean;/);
   const catalog = readFileSync(join(packageRoot, "postgres-catalog-types.d.ts"), "utf8");
+  assert.match(catalog, /export type PostgresCompleteCatalogInput =/);
   assert.match(
     catalog,
-    /physicalPartition\?: \{\s+key: string;[^}]*defaultOnly\?: boolean;[^}]*defaultLeafOnly\?: boolean;/,
+    /physicalPartition: \{\s+key: string;[^}]*defaultOnly\?: boolean;[^}]*defaultLeafOnly\?: boolean;/,
   );
   assert.match(types, /reportDuplicateColumnSets\?: boolean;/);
   assert.match(types, /commentReasonTokens\?: string\[\];/);

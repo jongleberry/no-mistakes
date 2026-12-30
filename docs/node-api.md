@@ -370,8 +370,11 @@ them. [SQL output facts](node-api/postgres-extraction.md#sql-output-facts)
 distinguish a discarded call from a fragment that reaches an output.
 
 The asynchronous `postgresIdempotentInsert` API runs `postgres-idempotent-insert`
-over ordered `{ fileName, sql }` inputs and a `PostgresCompleteCatalog` without
-executing SQL or caller code. It accepts the rule's trigger exceptions
+over ordered `{ fileName, sql }` inputs and a catalog typed as
+`PostgresCompleteCatalogInput` without executing SQL or caller code. A generated
+`PostgresCompleteCatalog` satisfies that input type; saved or hand-written
+catalogs may omit the serde-defaulted `comment`, `identity`, and
+`physicalPartition` facts. It accepts the rule's trigger exceptions
 (`replaySafeTriggerFunctions`, `triggerWrittenColumns`) and check toggles, and
 returns `PostgresIdempotentInsertReport` (`{ findings, advisories, diagnostics }`)
 with source attribution and explicit `PostgresIdempotentInsertDiagnostic`

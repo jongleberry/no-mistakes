@@ -25,10 +25,12 @@ pub(super) fn diagnostics(plan: &TestPlan) -> impl Iterator<Item = String> + '_ 
 
 pub fn stderr_diagnostics(plan: &TestPlan) -> impl Iterator<Item = String> + '_ {
     filter_diagnostics(plan, |w| {
-        w.r#type == WARNING_TYPE || w.r#type == "project-include-empty"
+        matches!(
+            w.r#type.as_str(),
+            WARNING_TYPE | "project-include-empty" | "playwright-storage-state-unresolved"
+        )
     })
 }
-
 fn filter_diagnostics<'a>(
     plan: &'a TestPlan,
     keep: impl Fn(&Warning) -> bool + 'a,

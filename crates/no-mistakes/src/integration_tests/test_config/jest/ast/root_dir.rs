@@ -14,7 +14,7 @@ type Bindings<'n, 'a> = &'n BTreeMap<String, &'a Expression<'a>>;
 /// planner reads it. The folder of the config, also in `path.join` and `path.resolve` with
 /// literal segments, is that of `path`, the file that writes it: a base config can be in
 /// another folder than the config that spreads it.
-pub(super) fn evaluate<'a>(
+pub(in crate::integration_tests::test_config) fn evaluate<'a>(
     value: &'a Expression<'a>,
     bindings: Bindings<'_, 'a>,
     source: &str,

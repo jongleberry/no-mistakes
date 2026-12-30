@@ -663,6 +663,7 @@ src/price.ts: fallback=false
   --config vitest.projects-objects.config.ts --project checks checks/price.check.ts
   --config vitest.projects-objects.config.ts --project unit src/price.test.ts
 vitest.setup.ts: fallback=false
+  --config vitest.projects-objects.config.ts --project checks checks/price.check.ts
   --config vitest.projects-objects.config.ts --project unit src/heavy.test.ts
   --config vitest.projects-objects.config.ts --project unit src/price.test.ts
 ## projects-package

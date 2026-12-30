@@ -4,7 +4,7 @@ use std::sync::LazyLock;
 
 /// Generation markers are a textual header convention, not language syntax.
 /// Match only leading comment lines so examples in strings cannot hide a file.
-pub(super) fn generated(language: DuplicationLanguage, source: &str) -> bool {
+pub(crate) fn generated(language: DuplicationLanguage, source: &str) -> bool {
     static GO: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(concat!(
             r"\A(?:[ \t]*(?://[^\n]*|/\*(?:[^*]|\*+[^*/])*\*+/[ \t]*)?\r?\n)*",

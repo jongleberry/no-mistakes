@@ -35,7 +35,7 @@ impl DepGraph {
         )
     }
 
-    pub(crate) fn deps_of_excluding_files(
+    pub fn deps_of_excluding_files(
         &self,
         roots: &[NodeId],
         allowed: Option<&HashSet<EdgeKind>>,

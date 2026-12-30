@@ -27,6 +27,7 @@ export interface SymbolFile {
 export interface SymbolsResult {
   roots: string[];
   files: SymbolFile[];
+  unanalyzed?: import("./signature-impact-types").UnanalyzedFile[];
 }
 
 export type {

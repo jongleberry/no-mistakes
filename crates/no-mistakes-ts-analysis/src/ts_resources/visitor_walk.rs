@@ -1,4 +1,4 @@
-use super::bindings::{require_member_binding, require_module_or_promises};
+use super::bindings_require::{require_member_binding, require_module_or_promises};
 use super::ResourceVisitor;
 use oxc_ast::ast::{
     ArrowFunctionExpression, BindingPattern, ExportDefaultDeclaration,

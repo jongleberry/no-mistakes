@@ -28,6 +28,8 @@ pub fn ts_fact_plan_and_context_for_plan_with_config(
 
 #[derive(Clone, Default)]
 struct GraphConfigOptions {
+    python_lock: bool,
+    composer_lock: bool,
     route: crate::codebase::config::RouteOptions,
     queue: crate::codebase::config::QueueOptions,
     http_route: crate::codebase::config::HttpRouteOptions,
@@ -64,6 +66,7 @@ struct GraphConfigOptions {
     trpc_routers: Vec<String>,
     terraform: crate::config::v2::schema::TerraformConfig,
     ci: crate::config::v2::schema::CiConfig,
+    generated_sources: Vec<crate::config::v2::schema::GeneratedSourceConfig>,
     assertion_owners: Vec<crate::config::v2::schema::RuleDef>,
 }
 
@@ -116,6 +119,8 @@ fn graph_config_options_from_loaded_with_test_filter(
         &v2_config.tests.dotnet,
     );
     GraphConfigOptions {
+        python_lock: false,
+        composer_lock: false,
         route: config.rule_options("route-consistency"),
         queue: config.rule_options("queue-dashboard-reachability"),
         http_route: config.rule_options("http-route-static-paths"),
@@ -160,6 +165,7 @@ fn graph_config_options_from_loaded_with_test_filter(
         trpc_routers: flatten_trpc_routers(v2_config),
         terraform: v2_config.infra.terraform.clone(),
         ci: v2_config.ci.clone(),
+        generated_sources: v2_config.generated_sources.clone(),
         assertion_owners: v2_config.rule_applications(crate::codebase::testing_analysis::hooks().assertion_owner_rule_id).into_iter().cloned().collect(),
     }
 }

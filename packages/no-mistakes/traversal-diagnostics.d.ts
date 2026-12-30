@@ -5,6 +5,7 @@ export type TsConfigDiagnosticKind =
   | "invalid-extends"
   | "invalid-reference"
   | "unresolved-playwright-projects"
+  | "source-parse-error"
   | "unanalyzable-go-source"
   | "unreadable-source"
   | "unread-rust-include"
@@ -16,6 +17,7 @@ export type TsConfigDiagnosticKind =
   | "omitted-server-route"
   | "dotnet-msbuild-fallback"
   | "deleted-entrypoint"
+  | "missing-traversal-root"
   | "swift-manifest-incomplete"
   | "swift-xcode-incomplete"
   /** A `projects.<name>.queues` glob selects no file. `config` names its file. */

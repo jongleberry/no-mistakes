@@ -7,9 +7,13 @@ const UNKNOWN_CHANGED_FILE_TYPE: &str = "unknown-changed-file";
 
 impl Warning {
     pub(in crate::tests) fn unknown_changed_file(file: String) -> Self {
+        Self::unknown_path(file, UNKNOWN_CHANGED_FILE)
+    }
+
+    fn unknown_path(file: String, message: &str) -> Self {
         Self {
             r#type: UNKNOWN_CHANGED_FILE_TYPE.into(),
-            message: UNKNOWN_CHANGED_FILE.into(),
+            message: message.into(),
             file,
             line: None,
         }
@@ -20,6 +24,7 @@ impl Warning {
         matches!(
             self.r#type.as_str(),
             "dotnet-msbuild-fallback"
+                | "source-parse-error"
                 | crate::tests::configured_plan::UNTRACED_DELETED_FILE_WARNING
                 | "go-module-not-in-go-work"
                 | "go-work-unreadable"
@@ -59,9 +64,11 @@ pub(super) fn unknown_file_warnings(
     let warnings = named.iter().filter(|file| unknown.contains(*file));
     Ok(warnings
         .map(|file| {
-            Warning::unknown_changed_file(crate::codebase::ts_source::relative_slash_path(
-                root, file,
-            ))
+            Warning::unknown_path(
+                crate::codebase::ts_source::relative_slash_path(root, file),
+                "path missing from disk and Git inputs. Results may be incomplete. \
+                 Check the spelling or, for a rename, pass the new path or the diff containing the rename.",
+            )
         })
         .collect())
 }

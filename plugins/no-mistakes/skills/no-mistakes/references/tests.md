@@ -113,6 +113,16 @@ For Go modules configured in `tests.go.modules`, pass the embedded file to
 or test files embed it, run
 `no-mistakes dependents store/queries/Get.sql --root . --relationship resource`.
 
+For Vitest 4 and 5, `test.typecheck.enabled: true` adds the project's
+`typecheck.include` matches to ordinary targets after `typecheck.exclude`.
+The defaults match `**/*.{test,spec}-d.?(c|m)[jt]s?(x)` and exclude
+`**/node_modules/**` and `**/.git/**`. Specifying patterns alone leaves
+type checking opt-in. Inline projects inherit root type checking with
+`extends: true` or by default in Vitest 5. Set `extends: false` to opt out.
+Policy `include` replaces runtime patterns only. Policy `exclude` also filters
+type tests. Use a literal boolean for `typecheck.enabled` to avoid a
+`vitest-suite-unresolved` warning.
+
 Runner selection is applied to test endpoints before impact traversal:
 Vitest plans terminate only at Vitest-owned tests and Playwright plans only at
 Playwright-owned tests. Configured Vitest/Playwright project globs are closed
@@ -141,6 +151,19 @@ Key flags:
   package versions. JSON then includes
   `incomplete: [{ kind: "dependency-baseline-missing", files: [...] }]`
   (`incomplete` on `testsPlan()`; import `TestPlanIncompleteness`).
+- For `uv.lock`, `poetry.lock` and `composer.lock`, inspect each
+  `package-dependency-untraceable` warning even if tests were selected.
+  Python matches normalized distribution names against dotted import prefixes.
+  Composer uses declared autoload namespaces (PSR-4 and PSR-0, including
+  function/constant imports and qualified calls/constant reads; PSR-0 prefixes
+  match underscore-separated classes with or without a trailing `_`). Neither
+  reads installed packages. Gaps for these lockfiles (unmatched packages,
+  missing baselines, malformed revisions) do not trigger
+  `globalConfigFallback`; run the affected suite or set
+  `unaccountedChangedFilesFallback: true` in the runner's test plan
+  environment to cover them. Non-owning runners still emit
+  `unaccounted-change` unless the owning runner is configured and planned in
+  the same request (or the plan already warns for the file).
   `dotnet-dependency-no-baseline` uses that same kind for `.csproj`,
   `Directory.Packages.props`, and NuGet lockfiles.
   `swift-manifest-no-baseline` and `swift-resolved-no-baseline` use it for
@@ -258,6 +281,13 @@ that target, reports `configured-trigger`, and does not mark the plan as a
 fallback. Environment filters and limits run afterward. Legacy `true` and path
 list entries remain broad fallbacks. Trigger paths are ordered: later `!`
 patterns exclude earlier matches and later positive patterns can re-include.
+
+For an `unaccounted-change` warning about a Prisma schema, SQL migration or
+package test script, add the relevant paths to the owning project's trigger.
+For example, use `paths: ["db/**/*.prisma", "db/migrations/**/*.sql", "package.json"]`
+only if that project uses all three inputs. Supply `--base HEAD` for a working
+tree edit to compare `scripts.test`. The trigger matches the manifest path,
+so it can also select tests for other manifest edits.
 
 If the matching changed file is a discovered test, a structured target trigger
 does not expand by default. The changed test and tests that depend on it still
@@ -398,8 +428,10 @@ and the plan is less precise.
 `tests plan vitest` and `testsPlan()` statically trace each project's effective
 `setupFiles` and `globalSetup`, including their ordinary import/re-export
 closure. A changed setup dependency selects only tests owned by that Vitest
-project. Inline projects inherit root setup with `extends: true`.
-Omitting `extends` or setting it to `false` keeps the project independent.
+project. Inline projects inherit root setup by default on Vitest 5 and later.
+The planner also assumes inheritance when it cannot determine the version.
+On Vitest 4 and earlier, set `extends: true` to inherit root setup.
+Set `extends: false` to keep setup independent on any version.
 If the value is unknown, the planner keeps possible root setup and module
 dependencies so a change to one still selects the project. A string config
 in `test.projects` is likewise independent of its referencing config. A static

@@ -183,9 +183,5 @@ pub fn check_json_observed(
     Ok((output, observer.snapshot()))
 }
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod annotation_diagnostics_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod annotation_timings_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;

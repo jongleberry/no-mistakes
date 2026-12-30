@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::PathBuf;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
-pub(crate) struct DotnetConfigProject {
+pub struct DotnetConfigProject {
     pub name: String,
     pub project: String,
     pub include: Vec<String>,
@@ -11,7 +11,7 @@ pub(crate) struct DotnetConfigProject {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub(crate) struct DotnetSolutionDiagnostic {
+pub struct DotnetSolutionDiagnostic {
     pub path: PathBuf,
     pub message: String,
 }
@@ -23,7 +23,7 @@ pub(crate) struct DotnetConfiguredProjects {
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) enum DirectoryBuildPath {
+pub enum DirectoryBuildPath {
     #[default]
     Auto,
     Explicit(PathBuf),
@@ -31,7 +31,7 @@ pub(crate) enum DirectoryBuildPath {
 }
 
 #[derive(Debug, Clone, Default)]
-pub(crate) struct DotnetProjectFacts {
+pub struct DotnetProjectFacts {
     pub name: String,
     pub project_path: PathBuf,
     pub project_dir: PathBuf,
@@ -67,7 +67,7 @@ pub(crate) struct DotnetProjectFacts {
 }
 
 #[derive(Debug, Clone, Default)]
-pub(crate) struct DotnetFileFacts {
+pub struct DotnetFileFacts {
     pub path: PathBuf,
     pub project: Option<PathBuf>,
     pub uncertain_resolution_projects: BTreeSet<PathBuf>,
@@ -88,11 +88,11 @@ pub(crate) struct DotnetFileFacts {
     pub has_assembly_attribute: bool,
     pub methods: Vec<String>,
     pub route_handlers: Vec<(String, String)>,
-    pub routes: Vec<crate::codebase::lang_frontends::NativeRouteFact>,
+    pub(crate) routes: Vec<crate::codebase::lang_frontends::NativeRouteFact>,
     pub http_calls: Vec<String>,
-    pub http_call_facts: Vec<crate::codebase::lang_frontends::NativeHttpCallFact>,
-    pub invocations: super::csharp_invocations::CSharpFileInvocations,
-    pub exports: super::csharp_exports::CSharpExportFacts,
+    pub(crate) http_call_facts: Vec<crate::codebase::lang_frontends::NativeHttpCallFact>,
+    pub(crate) invocations: super::csharp_invocations::CSharpFileInvocations,
+    pub(crate) exports: super::csharp_exports::CSharpExportFacts,
     /// Tree-sitter error-recovered over syntax it could not parse, so facts
     /// may be incomplete: a file serving routes can look like it serves none.
     pub has_parse_error: bool,
@@ -102,13 +102,13 @@ pub const SCENARIO_BLOCKER: &str = "Scenarios in .feature files have no class to
 
 /// The `.feature` files of one test project.
 #[derive(Debug, Clone, Default)]
-pub(crate) struct FeatureProject {
+pub struct FeatureProject {
     pub files: BTreeSet<PathBuf>,
     pub own_steps: bool,
 }
 
 #[derive(Debug, Clone, Default)]
-pub(crate) struct DotnetFactMap {
+pub struct DotnetFactMap {
     pub projects: BTreeMap<PathBuf, DotnetProjectFacts>,
     pub failed_projects: BTreeSet<PathBuf>,
     pub files: BTreeMap<PathBuf, DotnetFileFacts>,

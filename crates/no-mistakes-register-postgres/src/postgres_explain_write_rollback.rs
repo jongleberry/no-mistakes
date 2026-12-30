@@ -1,0 +1,118 @@
+use super::postgres_held_client::project::ProjectedGraph;
+use anyhow::Result;
+use no_mistakes_core::codebase::check_facts::CheckFactMap;
+use no_mistakes_core::codebase::dependencies::graph::{DepGraph, GraphBuildPlan};
+use no_mistakes_core::codebase::ts_source::{relative_slash_path, SourceStore};
+use no_mistakes_core::config::v2::{schema::RuleDef, NoMistakesConfig, Unanalyzable};
+pub(crate) use no_mistakes_postgres_rules::explain_write_rollback::{
+    validate_options, CompiledOptions, Options,
+};
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
+use std::{
+    path::{Path, PathBuf},
+    sync::Arc,
+};
+
+pub use no_mistakes_postgres_rules::explain_write_rollback::RULE_ID;
+
+mod factories;
+mod selection;
+pub(crate) use factories::diagnostics_with_graph;
+pub use factories::graph_plan;
+pub use selection::required_files;
+use selection::{selected_embedded_for_rule, selected_sql_for_rule};
+
+fn resolve_unanalyzable(config: &NoMistakesConfig, rule: &RuleDef) -> Result<Unanalyzable> {
+    let explicit = rule.options.get("unanalyzable").is_some()
+        || rule.options.get("unanalyzableSql").is_some()
+        || config.unanalyzable.is_some()
+        || config.unanalyzable_sql.is_some();
+    if explicit {
+        Ok(config.effective_rule_analysis(rule)?.unanalyzable)
+    } else {
+        Ok(Unanalyzable::Advise)
+    }
+}
+
+#[doc(hidden)]
+pub fn diagnostics_with_files_sources_and_facts(
+    root: &Path,
+    config: &NoMistakesConfig,
+    files: &[PathBuf],
+    sources: &Arc<SourceStore>,
+    facts: Option<&CheckFactMap>,
+    defer_suppression: bool,
+) -> Result<AnalysisDiagnostics> {
+    let local_facts = match facts {
+        Some(_) => None,
+        None => Some(selection::collect_facts(root, config, files, sources)?),
+    };
+    let facts = facts.or(local_facts.as_ref()).expect("prepared facts");
+    diagnostics(root, config, files, sources, facts, None, defer_suppression)
+}
+
+fn diagnostics(
+    root: &Path,
+    config: &NoMistakesConfig,
+    files: &[PathBuf],
+    sources: &SourceStore,
+    facts: &CheckFactMap,
+    projected: Option<&ProjectedGraph>,
+    defer_suppression: bool,
+) -> Result<AnalysisDiagnostics> {
+    let mut diagnostics = AnalysisDiagnostics::default();
+    for rule in config.rule_applications(RULE_ID) {
+        let policy = resolve_unanalyzable(config, rule)?;
+        let options: Options = rule.try_rule_options()?;
+        let compiled = validate_options(&options)?;
+        let mut findings = Vec::new();
+        let mut unanalyzable = Vec::new();
+        for path in selected_sql_for_rule(root, config, rule, &compiled, files, sources)? {
+            let file = relative_slash_path(root, &path);
+            let file_facts = facts.postgres().explain_write_rollback(&path)?;
+            no_mistakes_postgres_rules::explain_write_rollback::evaluate(
+                &file,
+                file_facts,
+                &mut findings,
+                &mut unanalyzable,
+            );
+        }
+        let factory_at = factories::lookup(projected, &compiled.transaction_factories);
+        let helper_matches =
+            factories::rollback_helper_lookup(projected, &compiled.rollback_helpers);
+        for path in selected_embedded_for_rule(root, config, rule, &compiled, files, sources)? {
+            let file = relative_slash_path(root, &path);
+            let embedded = facts.embedded_sql(&path, &compiled.embedded)?;
+            no_mistakes_postgres_rules::explain_write_rollback::evaluate_embedded(
+                &file,
+                embedded,
+                &|span, arg| helper_matches(&path, span, arg),
+                &|offset| factory_at(&path, offset),
+                &mut findings,
+                &mut unanalyzable,
+            );
+        }
+        if let Some(prefix) = &rule.message {
+            for finding in findings.iter_mut().chain(unanalyzable.iter_mut()) {
+                finding.message = with_message(Some(prefix), std::mem::take(&mut finding.message));
+            }
+        }
+        if !defer_suppression {
+            super::suppress_rule_findings_with_sources(root, &mut findings, sources);
+            super::suppress_rule_findings_with_sources(root, &mut unanalyzable, sources);
+        }
+        diagnostics.findings.extend(findings);
+        for finding in unanalyzable {
+            diagnostics.unanalyzable(policy, finding);
+        }
+    }
+    super::sort_findings(&mut diagnostics.findings);
+    diagnostics.findings.dedup();
+    super::sort_findings(&mut diagnostics.advisories);
+    diagnostics.advisories.dedup();
+    Ok(diagnostics)
+}
+
+#[cfg(test)]
+mod tests;

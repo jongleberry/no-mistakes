@@ -1,6 +1,7 @@
 mod caller_alias;
 pub(crate) mod file;
-pub(crate) mod map;
+#[doc(hidden)]
+pub mod map;
 pub(crate) use map::prepare;
 pub(crate) mod relative_scope;
 pub(crate) mod source_demand;

@@ -18,40 +18,21 @@ function shadowsFetch(def) {
   return LOCAL_BINDING_TYPES.has(def?.type) && !typeOnlyImport(def);
 }
 
-function isFetchShadowed(scope) {
+function lookupVariable(scope, name) {
   while (scope) {
-    const get = scope.set?.get;
-    const variable = typeof get === "function" ? get.call(scope.set, "fetch") : null;
-    if (variable) return variable.defs.some(shadowsFetch);
-    if (!scope.set || typeof get !== "function") {
-      const fallback = scope.variables?.find((item) => item.name === "fetch");
-      if (fallback) return fallback.defs.some(shadowsFetch);
-    }
-    scope = scope.upper;
-  }
-  return false;
-}
-
-function unboundRoot(node, context) {
-  if (node?.type !== "Identifier" || !FETCH_ROOTS.has(node.name)) return false;
-  let scope = context.sourceCode.getScope(node);
-  while (scope) {
-    const variable = scope.variables?.find((item) => item.name === node.name);
-    if (variable) return !variable.defs?.some(shadowsFetch);
-    scope = scope.upper;
-  }
-  return true;
-}
-
-function bindingVariable(node, context) {
-  if (!context?.sourceCode?.getScope) return null;
-  let scope = context.sourceCode.getScope(node);
-  while (scope) {
-    const variable = scope.variables?.find((item) => item.name === node.name);
+    const variable =
+      typeof scope.set?.get === "function"
+        ? scope.set.get(name)
+        : scope.variables?.find((item) => item.name === name);
     if (variable) return variable;
     scope = scope.upper;
   }
   return null;
+}
+
+function unboundRoot(node, context) {
+  if (node?.type !== "Identifier" || !FETCH_ROOTS.has(node.name)) return false;
+  return !lookupVariable(context.sourceCode.getScope(node), node.name)?.defs?.some(shadowsFetch);
 }
 
 function fetchCallee(node, context, seen) {
@@ -63,9 +44,8 @@ function fetchCallee(node, context, seen) {
     return unboundRoot(unwrapExpression(node.object), context);
   }
   if (node.type === "Identifier") {
-    if (node.name === "fetch" && !isFetchShadowed(context?.sourceCode?.getScope?.(node)))
-      return true;
-    const variable = bindingVariable(node, context);
+    const variable = lookupVariable(context?.sourceCode?.getScope?.(node), node.name);
+    if (node.name === "fetch" && !variable?.defs.some(shadowsFetch)) return true;
     if (!variable || visiting.has(variable) || variable.defs.length !== 1) return false;
     visiting.add(variable);
     const def = variable.defs[0];

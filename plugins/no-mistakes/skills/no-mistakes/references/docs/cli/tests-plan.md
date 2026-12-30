@@ -843,6 +843,15 @@ mentions `@Test` in a string. For Swift, indirect base classes and custom
 attributes may need separate handling. Missing or incomplete parses leave the field
 absent, so absence alone does not guarantee a runnable class.
 
+Java and Kotlin inspect the runner in
+`@RunWith`, including explicit imports and Kotlin aliases. `Suite`, `Enclosed`
+and `Categories` keep the abstract base as a suite entry point. Ordinary
+runners such as SpringRunner, RobolectricTestRunner, Parameterized and
+MockitoJUnitRunner select only concrete subclasses. Mockito's nested
+`StrictStubs`, `Silent` and `Strict` follow the same rule. An unrelated
+`Other.StrictStubs` stays unknown. Unknown runners and `JUnitPlatform`,
+which can also launch suites, keep both the base and concrete subclasses.
+
 Dotnet and Swift plans require explicit config to build the native source graph
 that maps changed source files to test projects or targets. `tests.dotnet.projects`
 or `tests.dotnet.solutions`, and `tests.swift.packages`, are the source-graph

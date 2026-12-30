@@ -9,6 +9,7 @@ impl Options {
         mut self,
         path: &Path,
     ) -> Self {
+        let path = self.standalone_config_path.as_deref().unwrap_or(path);
         let include_gap = retain_readable(&mut self.include);
         let exclude_gap = retain_readable(&mut self.exclude);
         if include_gap || exclude_gap {

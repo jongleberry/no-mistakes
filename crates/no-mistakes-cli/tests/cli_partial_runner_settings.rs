@@ -85,3 +85,33 @@ fn partial_settings_keep_readable_tests_and_cover_unread_entries() {
         );
     }
 }
+
+#[test]
+fn workspace_reports_the_partial_include_only_on_its_child_config() {
+    let root =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/test-plan/vitest-config-owners");
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["tests", "plan", "vitest", "--root"])
+        .arg(root)
+        .args([
+            "--config",
+            "forms/workspace-json.yml",
+            "--changed-file",
+            "packages/ui/src/label.ts",
+            "--full-suite-threshold",
+            "off",
+            "--json",
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let plan: Value = serde_json::from_slice(&output.stdout).unwrap();
+    let warnings = plan["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 1, "{plan}");
+    assert_eq!(warnings[0]["file"], "packages/ui/vitest.config.ts");
+    assert!(warnings[0]["message"].as_str().unwrap().contains("include"));
+}

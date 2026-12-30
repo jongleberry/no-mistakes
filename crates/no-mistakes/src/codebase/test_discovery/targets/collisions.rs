@@ -4,7 +4,7 @@ use crate::codebase::testing_analysis::discovered_tests::{
     DiscoveredTests, DiscoveryProjectWarning,
 };
 use crate::codebase::ts_source::relative_slash_path;
-use crate::tests::targets::directory;
+use crate::tests::targets_directory as directory;
 use std::collections::BTreeMap;
 
 // Keep ordinary commands stable. Index the filters once so that finding a

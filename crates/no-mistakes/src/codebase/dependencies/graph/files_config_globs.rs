@@ -54,7 +54,8 @@ pub(crate) fn authored_project_glob(root: Option<&str>, glob: &str) -> String {
     }
 }
 
-pub(crate) fn prefix_project_globs(root: Option<&str>, globs: &[String]) -> Vec<String> {
+#[doc(hidden)]
+pub fn prefix_project_globs(root: Option<&str>, globs: &[String]) -> Vec<String> {
     let prefix = project_glob_prefix(root);
     globs
         .iter()

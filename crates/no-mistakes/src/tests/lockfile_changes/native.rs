@@ -3,7 +3,7 @@ use crate::tests::prepared_plan::{LockfileChangedPackage, PreparedTestPlanReques
 use crate::tests::TestFramework;
 use std::path::Path;
 
-pub(crate) fn native_manager(name: &str) -> Option<PackageManager> {
+pub fn native_manager(name: &str) -> Option<PackageManager> {
     detect_manager(name).filter(|manager| {
         matches!(
             manager,
@@ -12,7 +12,7 @@ pub(crate) fn native_manager(name: &str) -> Option<PackageManager> {
     })
 }
 
-pub(crate) fn native_framework(path: &str) -> Option<TestFramework> {
+pub fn native_framework(path: &str) -> Option<TestFramework> {
     match native_manager(Path::new(path).file_name()?.to_str()?)? {
         PackageManager::Composer => Some(TestFramework::Php),
         _ => Some(TestFramework::Python),

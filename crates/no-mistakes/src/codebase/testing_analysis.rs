@@ -13,7 +13,8 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 
 mod catalog;
-pub(crate) mod discovered_tests;
+#[doc(hidden)]
+pub mod discovered_tests;
 pub mod dynamic_imports;
 #[doc(hidden)]
 pub mod integration;

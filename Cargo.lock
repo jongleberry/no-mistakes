@@ -1677,6 +1677,7 @@ dependencies = [
  "no-mistakes-rules-testing",
  "no-mistakes-rules-tsconfig-gate",
  "no-mistakes-rules-web",
+ "no-mistakes-test-plan",
  "no-mistakes-ts-analysis",
  "no-mistakes-ts-facts",
  "oxc_allocator",
@@ -2442,6 +2443,25 @@ dependencies = [
  "oxc_ast_visit",
  "oxc_semantic",
  "oxc_span",
+ "rayon",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "yaml_serde",
+]
+
+[[package]]
+name = "no-mistakes-test-plan"
+version = "0.119.1"
+dependencies = [
+ "anyhow",
+ "clap",
+ "globset",
+ "insta",
+ "no-mistakes-actions-engine",
+ "no-mistakes-core",
+ "no-mistakes-impacted-checks",
+ "no-mistakes-invocation",
  "rayon",
  "serde",
  "serde_json",

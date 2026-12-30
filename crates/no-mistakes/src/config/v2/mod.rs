@@ -16,7 +16,9 @@ pub(crate) use no_mistakes_config::v2::{
     validate_low_alias, DEFAULT_POSTGRES_BASELINE_FILE,
 };
 mod postgres_project_scope;
-pub(crate) use postgres_project_scope::{postgres_project_pattern, postgres_root_prefix};
+#[doc(hidden)]
+pub use postgres_project_scope::postgres_project_pattern;
+pub(crate) use postgres_project_scope::postgres_root_prefix;
 
 pub mod discover {
     pub use super::super::core_loaders::{

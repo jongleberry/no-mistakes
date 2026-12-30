@@ -1,5 +1,5 @@
 use crate::tests::configured_plan_candidates::selected_from_paths;
-use crate::tests::targets::fits_cargo_command;
+use crate::tests::targets_commands::fits_cargo_command;
 use crate::tests::SelectedTest;
 use no_mistakes::codebase::dependencies::graph::rust_test_facts::{
     RustTestFacts, RustTestModuleTarget,

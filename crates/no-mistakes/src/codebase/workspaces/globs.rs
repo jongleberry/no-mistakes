@@ -43,9 +43,10 @@ fn load_workspace_metadata_from_files(
             ));
         }
         let root_package = load_optional_root_package(root, &visible, sources);
-        let root_dependency_names = root_package
-            .as_ref()
-            .map_or_else(std::collections::HashSet::new, PackageJson::dependency_names);
+        let root_dependency_names = root_package.as_ref().map_or_else(
+            std::collections::HashSet::new,
+            PackageJson::dependency_names,
+        );
         let root_package_type = root_package
             .as_ref()
             .and_then(|package| package.package_type.clone());
@@ -106,15 +107,6 @@ fn load_optional_root_package(
         .and_then(|value| serde_json::from_value::<PackageJson>((*value).clone()).ok())
 }
 
-#[cfg(test)]
-fn expand_workspace_globs_from_files(
-    root: &Path,
-    glob_strs: &[String],
-    files: &[PathBuf],
-) -> Vec<PathBuf> {
-    expand_workspace_globs_with_links(root, glob_strs, files, None).0
-}
-
 fn expand_workspace_globs_with_links(
     root: &Path,
     glob_strs: &[String],
@@ -124,12 +116,10 @@ fn expand_workspace_globs_with_links(
     Vec<PathBuf>,
     std::collections::BTreeMap<PathBuf, Vec<PathBuf>>,
 ) {
-    let include = no_mistakes_rule_kernel::workspace_glob::WorkspaceGlobSet::build_lossy(
-        glob_strs, false,
-    );
-    let exclude = no_mistakes_rule_kernel::workspace_glob::WorkspaceGlobSet::build_lossy(
-        glob_strs, true,
-    );
+    let include =
+        no_mistakes_rule_kernel::workspace_glob::WorkspaceGlobSet::build_lossy(glob_strs, false);
+    let exclude =
+        no_mistakes_rule_kernel::workspace_glob::WorkspaceGlobSet::build_lossy(glob_strs, true);
 
     let mut dirs = Vec::new();
     let mut linked_dirs: std::collections::BTreeMap<PathBuf, Vec<PathBuf>> =

@@ -118,7 +118,7 @@ fn import_file_pass(
             ));
             if let Some(kind) = kind {
                 if let Some(links) = graph_files.linked_inputs.as_ref().filter(|l| !l.directory_links.is_empty()) {
-                    links.import_links(path, imp, kind, &classification, workspace, interner, &mut edges);
+                    links.import_links((path, imp, kind), &classification, workspace, interner, &mut edges);
                 }
                 if let Some(raw_targets) =
                     resolved_import_edge_targets(edge_kind, &classification, imp, graph_files)

@@ -5,6 +5,14 @@ fn pkg(content: &str) -> PackageJson {
     serde_json::from_str(content).unwrap()
 }
 
+fn expand_workspace_globs_from_files(
+    root: &Path,
+    glob_strs: &[String],
+    files: &[PathBuf],
+) -> Vec<PathBuf> {
+    expand_workspace_globs_with_links(root, glob_strs, files, None).0
+}
+
 #[test]
 fn workspace_globs_and_expansion_cover_empty_and_outside_paths() {
     let dir = super::materialize_workspace_fixture("workspace-globs-empty");

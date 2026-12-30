@@ -23,10 +23,14 @@ impl LinkedInputs {
         Self::candidates(path, targets)
     }
 
-    fn import_links(&self, importer: &Path, imp: &ExtractedImport, kind: EdgeKind,
+    fn import_links(
+        &self,
+        (importer, imp, kind): (&Path, &ExtractedImport, EdgeKind),
         classification: &crate::codebase::ts_resolver::ImportClassification,
         workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
-        interner: &PathInterner, edges: &mut Vec<Edge>) {
+        interner: &PathInterner,
+        edges: &mut Vec<Edge>,
+    ) {
         let (primary, fallback) = raw_import_candidates(kind, classification, imp);
         let mut record = |path: &Path| {
             self.project_walk(path, false, |link| {

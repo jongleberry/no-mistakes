@@ -14,6 +14,7 @@ export type TsConfigDiagnosticKind =
   /** A runtime path leaves the traversal partial. No target is inferred. */
   | "computed-import"
   | "unplaced-rust-name"
+  | "unproven-python-receiver"
   | "omitted-server-route"
   | "dotnet-msbuild-fallback"
   | "deleted-entrypoint"

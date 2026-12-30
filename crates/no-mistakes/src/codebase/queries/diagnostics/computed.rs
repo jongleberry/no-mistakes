@@ -53,11 +53,8 @@ impl QueryDiagnostics {
             let Some((reason, message)) = gap.filter(|_| !listed) else {
                 continue;
             };
-            self.incomplete_files.push(QueryIncompleteFile {
-                file: rel,
-                reason,
-                message: message.into(),
-            });
+            self.incomplete_files
+                .push(QueryIncompleteFile::new(rel, reason, message.into()));
         }
         self.incomplete_files.sort_by(|a, b| a.file.cmp(&b.file));
         self.partial = !self.incomplete_files.is_empty();

@@ -41,7 +41,7 @@ pub(super) fn prepare_with_settings(
     root: &Path,
     config: &NoMistakesConfig,
     snapshot: Arc<VisiblePathSnapshot>,
-    tsconfig: Arc<crate::codebase::ts_resolver::TsConfig>,
+    _tsconfig: Arc<crate::codebase::ts_resolver::TsConfig>,
     workspace: Arc<crate::codebase::workspace_resolution::IndexedWorkspaceMap>,
     options: PreparationOptions,
     settings_for_project: &mut SettingsForProject<'_>,
@@ -163,16 +163,7 @@ pub(super) fn prepare_with_settings(
     warnings.dedup();
     fact_plan.set_matcher_warnings(warnings.clone());
     fact_plan.set_test_files_by_project(test_files_by_project.into_iter().collect());
-    if let Some(tsconfig_catalog) = options.tsconfig_catalog {
-        fact_plan.configure_module_resolution_with_catalog(
-            tsconfig_catalog,
-            workspace,
-            snapshot.as_ref(),
-            root,
-        );
-    } else {
-        fact_plan.configure_module_resolution(tsconfig, workspace, snapshot.as_ref(), root);
-    }
+    fact_plan.configure_report_resolution(root, &snapshot, workspace, options.tsconfig_catalog);
     Ok(Some(PreparedPlaywrightRules {
         snapshot,
         selections: prepared_selections,

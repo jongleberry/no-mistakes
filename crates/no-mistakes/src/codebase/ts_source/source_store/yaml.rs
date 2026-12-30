@@ -1,57 +1,28 @@
 mod parse;
+use no_mistakes_ts_analysis::source_access::DocumentLoadError;
 use parse::cached_from_str;
-use std::io;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock};
 
 /// Cached failure while loading a YAML document.
-#[derive(Debug, Clone)]
 #[doc(hidden)]
-pub enum YamlLoadError {
-    Io(Arc<io::Error>),
-    Syntax(Arc<serde_yaml::Error>),
-}
+pub(crate) type YamlLoadError = DocumentLoadError<serde_yaml::Error>;
 
-impl YamlLoadError {
-    #[doc(hidden)]
-    pub fn is_io(&self) -> bool {
-        matches!(self, Self::Io(_))
-    }
-
-    pub(crate) fn line(&self) -> usize {
-        match self {
-            Self::Io(_) => 1,
-            Self::Syntax(error) => error.location().map_or(1, |location| location.line()),
-        }
-    }
-}
-
-impl std::fmt::Display for YamlLoadError {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Io(error) => write!(formatter, "{error}"),
-            Self::Syntax(error) => write!(formatter, "{error}"),
-        }
-    }
-}
-
-impl std::error::Error for YamlLoadError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        match self {
-            Self::Io(error) => Some(error.as_ref()),
-            Self::Syntax(error) => Some(error.as_ref()),
-        }
+pub(crate) fn yaml_error_line(error: &YamlLoadError) -> usize {
+    match error {
+        YamlLoadError::Io(_) => 1,
+        YamlLoadError::Syntax(error) => error.location().map_or(1, |location| location.line()),
     }
 }
 
 #[doc(hidden)]
-pub type YamlParseOutcome = Result<Arc<serde_yaml::Value>, YamlLoadError>;
+pub(crate) type YamlParseOutcome = Result<Arc<serde_yaml::Value>, YamlLoadError>;
 
 /// Every YAML document in one file that parsed. A later broken document does
 /// not drop the documents before it. An empty failure is a syntax error.
 #[doc(hidden)]
-pub type YamlDocumentsOutcome = Result<Arc<[Arc<serde_yaml::Value>]>, YamlLoadError>;
+pub(crate) type YamlDocumentsOutcome = Result<Arc<[Arc<serde_yaml::Value>]>, YamlLoadError>;
 
 #[derive(Clone, Copy, Default, Eq, Hash, PartialEq)]
 pub(super) struct YamlProjection {
@@ -91,7 +62,7 @@ impl CachedYaml {
 
 impl super::SourceStore {
     #[doc(hidden)]
-    pub fn parse_yaml_path(&self, path: &Path) -> YamlParseOutcome {
+    pub(crate) fn parse_yaml_path(&self, path: &Path) -> YamlParseOutcome {
         self.parse_single_yaml(self.load_yaml(path))
     }
 
@@ -125,7 +96,7 @@ impl super::SourceStore {
     /// The single-document view rejects an empty, partial, or multi-document
     /// stream. A later call does not deserialize the file again.
     #[doc(hidden)]
-    pub fn parse_yaml_documents_path(&self, path: &Path) -> YamlDocumentsOutcome {
+    pub(crate) fn parse_yaml_documents_path(&self, path: &Path) -> YamlDocumentsOutcome {
         self.load_yaml(path)
             .get()
             .expect("yaml cache is initialized")

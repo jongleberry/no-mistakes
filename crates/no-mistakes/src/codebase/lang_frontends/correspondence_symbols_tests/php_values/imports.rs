@@ -22,10 +22,19 @@ function run() {
     A\aliased_call();
     namespace\local_call();
     $x = \Glint\Flame\DIRECT_CONST;
+    $y = [TEMP, Temp];
     return [A\ALIASED_CONST, namespace\LOCAL_CONST];
 }
 "#;
     let symbols = php(source).expect("symbols");
+    assert_eq!(
+        symbols
+            .php_const_fallbacks
+            .get("demo.Temp")
+            .map(String::as_str),
+        Some("Temp")
+    );
+    assert!(!symbols.php_const_fallbacks.contains_key("demo.TEMP"));
     for expected in [
         "glint.flame.spark",
         "glint.flame.flash",
@@ -46,12 +55,12 @@ function run() {
         );
     }
     for expected in [
-        "glint.flame.heat",
-        "glint.flame.warmth",
-        "glint.group.min",
-        "glint.group.sub.max",
-        "glint.mixed.spark",
-        "glint.upper.up_const",
+        "glint.flame.HEAT",
+        "glint.flame.WARMTH",
+        "glint.group.MIN",
+        "glint.group.sub.MAX",
+        "glint.mixed.SPARK",
+        "glint.upper.UP_CONST",
     ] {
         assert!(
             symbols.php_const_imports.contains(expected),
@@ -82,9 +91,9 @@ function run() {
         );
     }
     for expected in [
-        "glint.flame.direct_const",
-        "glint.alias.aliased_const",
-        "demo.local_const",
+        "glint.flame.DIRECT_CONST",
+        "glint.alias.ALIASED_CONST",
+        "demo.LOCAL_CONST",
     ] {
         assert!(
             symbols.php_const_references.contains(expected),

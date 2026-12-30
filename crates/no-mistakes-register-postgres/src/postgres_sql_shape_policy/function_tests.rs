@@ -31,7 +31,7 @@ fn empty_and_blank_function_names_are_configuration_errors_only_when_enabled() {
 fn dynamic_calls_use_the_new_shape_target_and_suppression_is_consistent() {
     let root = fixture();
     let mut cfg = config("pg_sleep");
-    cfg.rules[0].options["unanalyzableSql"] = serde_yaml::Value::String("fail".into());
+    cfg.rules[0].options["unanalyzableSql"] = "fail".into();
     let files = [root.join("disabled.sql"), root.join("disabled-file.sql")];
     let mut findings = check_with_files(&root, &cfg, &files).unwrap();
     assert_eq!(findings.len(), 3);

@@ -1,3 +1,4 @@
+use no_mistakes_core::codebase::ci_workflows::WorkflowYamlSource;
 use no_mistakes_core::codebase::dependencies::graph::TsFactLookup;
 use no_mistakes_core::codebase::ts_source::{facts::TsFactPlan, SourceStore};
 use no_mistakes_rule_kernel::finding::RuleFinding;
@@ -18,8 +19,8 @@ impl FiniteSetInputs for PreparedInputs<'_> {
 
     fn parse_yaml_path(&self, path: &Path) -> Result<Arc<serde_yaml::Value>, String> {
         self.sources
-            .parse_yaml_path(path)
-            .map_err(|error| error.to_string())
+            .parse_workflow_yaml(path)
+            .map_err(|error| error.message)
     }
 
     fn parse_json_path(&self, path: &Path) -> Result<Arc<serde_json::Value>, String> {

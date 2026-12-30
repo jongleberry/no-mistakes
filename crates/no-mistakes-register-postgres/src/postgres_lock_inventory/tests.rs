@@ -211,7 +211,7 @@ fn scopes_helper_only_and_native_applications_to_their_own_baselines() {
     );
 
     let mut duplicate = config.as_ref().clone();
-    duplicate.rules[1].options["baselineFile"] = serde_yaml::Value::String("./helpers.json".into());
+    duplicate.rules[1].options["baselineFile"] = "./helpers.json".into();
     assert!(check(&duplicate)
         .unwrap_err()
         .to_string()

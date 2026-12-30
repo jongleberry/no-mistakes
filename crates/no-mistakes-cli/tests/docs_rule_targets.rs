@@ -44,7 +44,10 @@ fn untargeted_entries(code: &str) -> Vec<String> {
             if rule.get("file").is_some() {
                 return None; // a finding in a sample report
             }
-            let id = no_mistakes_rule_kernel::config::rules::RuleDef::raw_id(&rule)?.to_string();
+            let id = no_mistakes_rule_kernel::config::rules::RuleDef::raw_id(|key| {
+                rule.get(key)?.as_str()
+            })?
+            .to_string();
             document.insert("rules".into(), Value::Sequence(vec![rule.clone()]));
             let config: NoMistakesConfig =
                 serde_yaml::from_value(Value::Mapping(document.clone())).ok()?;

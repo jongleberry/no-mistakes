@@ -10,6 +10,23 @@ fn lang_name_files(
     let Some(target) = facts.files.get(declaration) else {
         return sources;
     };
+    if kind == EdgeKind::PythonReference {
+        if let Some(method) = crate::codebase::lang_frontends::python_method_target(
+            facts, declaration, name,
+        ) {
+            let matches = crate::codebase::lang_frontends::python_method_matches(facts, &method);
+            sources.extend(
+                matches
+                    .certain
+                    .into_iter()
+                    .map(|use_| use_.file)
+                    .filter(|path| path != declaration),
+            );
+            if name.contains('.') {
+                return sources;
+            }
+        }
+    }
     // A package function and a receiver method can share a name. In that case
     // also collect conservative method references from the exported-name lookup.
     if kind == EdgeKind::GoReference {

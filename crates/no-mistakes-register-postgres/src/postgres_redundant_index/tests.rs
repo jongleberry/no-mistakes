@@ -1,7 +1,7 @@
 use super::*;
 use std::path::Path;
 
-fn fixture_rule_options(yaml: &str) -> serde_yaml::Value {
+fn fixture_rule_options(yaml: &str) -> no_mistakes_rule_kernel::config::rules::RuleOptions {
     serde_yaml::from_str(yaml).expect("parse fixture rule options")
 }
 

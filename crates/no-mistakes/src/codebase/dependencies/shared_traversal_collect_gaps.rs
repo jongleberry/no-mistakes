@@ -23,9 +23,10 @@ fn native_gaps(
         let parse = parse.filter(|(path, _)| path.extension().is_some_and(|ext| ext == "go"));
         gaps.extend(parse.map(|(path, detail)| (Kind::UnanalyzableGoSource, path, detail.into())));
         let interfaces = graph.go.interface_gaps.iter();
-        gaps.extend(interfaces.map(|(path, detail)| {
-            (Kind::UnanalyzableGoSource, path.as_path(), detail.clone())
-        }));
+        gaps.extend(
+            interfaces
+                .map(|(path, detail)| (Kind::UnanalyzableGoSource, path.as_path(), detail.clone())),
+        );
     }
     if rust {
         // A dependency starts at a file that this report reached, or at the file with
@@ -35,21 +36,67 @@ fn native_gaps(
         let includes = graph.rust_test_facts().hidden_links().filter(|one| {
             matches!(direction, Direction::Dependents) || files.iter().any(|at| one.concerns(at))
         });
-        gaps.extend(includes.map(|one| (Kind::UnreadRustInclude, one.file.as_path(), one.message())));
+        gaps.extend(
+            includes.map(|one| (Kind::UnreadRustInclude, one.file.as_path(), one.message())),
+        );
     }
     gaps.sort_unstable();
     gaps.dedup();
-    let gaps = gaps.into_iter().map(|(kind, path, detail)| TsConfigDiagnostic {
-        kind,
-        config: None,
-        file: Some(path.to_path_buf()),
-        line: None,
-        detail,
-        candidates: Vec::new(),
-    });
+    let gaps = gaps
+        .into_iter()
+        .map(|(kind, path, detail)| TsConfigDiagnostic {
+            kind,
+            config: None,
+            file: Some(path.to_path_buf()),
+            line: None,
+            detail,
+            candidates: Vec::new(),
+        });
     Ok(gaps.collect())
 }
 
 fn is_rust(file: &Path) -> bool {
     file.extension().is_some_and(|extension| extension == "rs")
+}
+
+fn file_source_gap(
+    file: &Path,
+    facts: &crate::codebase::ts_source::facts::TsFileFacts,
+    scripts: bool,
+    shared: &SharedTraversalContext,
+) -> Option<String> {
+    if !scripts {
+        return None;
+    }
+    if let Some(detail) = facts
+        .parse_error
+        .as_deref()
+        .and_then(no_mistakes_ts_facts::syntax_error::unlocated)
+        .or(facts.component_resource_gap.as_deref())
+    {
+        return Some(detail.to_owned());
+    }
+    shared
+        .graph_files
+        .angular_resource_targets(file, &facts.angular_resources)
+        .find_map(|(rel, target)| {
+            target
+                .is_none()
+                .then(|| graph::GraphFiles::missing_angular_resource_message(rel))
+        })
+}
+
+fn source_parse_error_diagnostic(
+    file: &Path,
+    detail: &str,
+) -> crate::codebase::ts_resolver::TsConfigDiagnostic {
+    use crate::codebase::ts_resolver::{TsConfigDiagnostic, TsConfigDiagnosticKind};
+    TsConfigDiagnostic {
+        kind: TsConfigDiagnosticKind::SourceParseError,
+        file: Some(file.to_owned()),
+        detail: format!("{detail}. Dependencies may be missing"),
+        config: None,
+        line: None,
+        candidates: Vec::new(),
+    }
 }

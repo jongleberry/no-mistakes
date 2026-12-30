@@ -3,6 +3,8 @@ use no_mistakes_core::test_support::traversal_root_fixture;
 
 #[test]
 fn missing_traversal_root_warns_only_when_absent() {
+    let detail = "traversal root is missing from the working tree. \
+                  Empty results cannot rule out dependencies or dependents.";
     for state in ["deleted", "renamed", "sparse", "present"] {
         let fixture = traversal_root_fixture(state);
         for command in ["dependents", "dependencies", "related"] {
@@ -19,13 +21,13 @@ fn missing_traversal_root_warns_only_when_absent() {
             let diagnostics = body["diagnostics"].as_array().unwrap();
             assert!(
                 diagnostics.iter().any(|item| {
-                    item["kind"] == "missing-traversal-root" && item["file"] == "src/value.mjs"
+                    item["kind"] == "missing-traversal-root"
+                        && item["file"] == "src/value.mjs"
+                        && item["detail"] == detail
                 }),
                 "{state}: {body}"
             );
-            assert!(
-                stderr.contains("src/value.mjs: traversal root is missing from the working tree")
-            );
+            assert!(stderr.contains(&format!("src/value.mjs: {detail}")));
         }
     }
 }

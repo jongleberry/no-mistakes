@@ -15,10 +15,12 @@ use no_mistakes_core::codebase::ts_source::discover_files;
 use no_mistakes_core::config::v2::load_v2_config;
 use no_mistakes_core::config::v2::schema::{RuleDef, RuleScope};
 use no_mistakes_core::config::v2::NoMistakesConfig;
+use no_mistakes_core::diagnostics::{InvocationGuard, InvocationObserver};
 use no_mistakes_core::test_support::materialize_saved_fixture;
 use no_mistakes_core::test_support::registered::graph_rule_findings_for_test;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 fn fixture(name: &str) -> PathBuf {
     normalize_path(
@@ -73,6 +75,27 @@ fn run_all_skips_discovery_for_forbidden_deps_only() {
         .rules
         .iter()
         .any(|f| f.rule == FORBIDDEN_DEPENDENCIES));
+}
+
+#[test]
+fn lint_suppressions_and_call_graph_share_one_ast_parse() {
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/forbidden-lint-suppressions/fixture/shared");
+    let fixture = materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    let observer = InvocationObserver::new(true);
+    let result = {
+        let _guard = InvocationGuard::install(Arc::clone(&observer));
+        run_all_with_evidence(root, None, None, false, false).unwrap()
+    };
+    assert!(result
+        .rules
+        .iter()
+        .any(|f| f.rule == "forbidden-lint-suppressions"));
+    assert!(result.rules.iter().any(|f| f.rule == "forbidden-calls"));
+    let work = observer.snapshot().work;
+    assert_eq!(work.get("parse.files"), Some(&1), "{work:#?}");
+    assert_eq!(work.get("parse.files_after_extract"), Some(&1), "{work:#?}");
 }
 
 #[test]

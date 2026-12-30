@@ -1,7 +1,10 @@
-/// The types that a file declares, and which of their names also have a value.
+/// Types declared here or imported beside a local function, and the names
+/// that also have a value.
 #[derive(Default)]
 struct LocalTypes {
     kinds: HashMap<String, ExportKind>,
+    functions: Vec<String>,
+    type_imports: HashSet<String>,
     value_names: HashSet<String>,
 }
 
@@ -25,6 +28,13 @@ impl LocalTypes {
         self.value_names.extend(names);
     }
 
+    fn add_function(&mut self, function: &oxc_ast::ast::Function<'_>) {
+        self.add_values(&function.id);
+        if let Some(id) = function.id.as_ref().filter(|_| function.body.is_some()) {
+            self.functions.push(id.name.to_string());
+        }
+    }
+
     fn add_declaration(&mut self, declaration: &Declaration<'_>) {
         match declaration {
             Declaration::TSTypeAliasDeclaration(alias) => {
@@ -33,7 +43,7 @@ impl LocalTypes {
             Declaration::TSInterfaceDeclaration(iface) => {
                 self.add_type(&iface.id, ExportKind::Interface);
             }
-            Declaration::FunctionDeclaration(func) => self.add_values(&func.id),
+            Declaration::FunctionDeclaration(func) => self.add_function(func),
             Declaration::ClassDeclaration(cls) => self.add_values(&cls.id),
             Declaration::VariableDeclaration(var) => {
                 for decl in &var.declarations {
@@ -54,23 +64,23 @@ impl LocalTypes {
             ExportDefaultDeclarationKind::TSInterfaceDeclaration(iface) => {
                 self.add_type(&iface.id, ExportKind::Interface);
             }
-            ExportDefaultDeclarationKind::FunctionDeclaration(func) => self.add_values(&func.id),
+            ExportDefaultDeclarationKind::FunctionDeclaration(func) => self.add_function(func),
             ExportDefaultDeclarationKind::ClassDeclaration(cls) => self.add_values(&cls.id),
             _ => {}
         }
     }
 
     fn add_import(&mut self, import: &ImportDeclaration<'_>) {
-        if import.import_kind.is_type() {
-            return;
-        }
         for specifier in import.specifiers.iter().flatten() {
             match specifier {
                 ImportDeclarationSpecifier::ImportSpecifier(named) => {
-                    if !named.import_kind.is_type() {
+                    if import.import_kind.is_type() || named.import_kind.is_type() {
+                        self.type_imports.insert(named.local.name.to_string());
+                    } else {
                         self.add_values([&named.local]);
                     }
                 }
+                _ if import.import_kind.is_type() => {}
                 ImportDeclarationSpecifier::ImportNamespaceSpecifier(namespace) => {
                     self.add_values([&namespace.local]);
                 }
@@ -95,6 +105,14 @@ fn local_types(program: &Program<'_>) -> LocalTypes {
                 }
             }
         }
+    }
+    // Only a local function supplies the value beside an imported type.
+    types
+        .functions
+        .retain(|name| types.type_imports.contains(name));
+    // Match the representation of an explicit `export type { X }` specifier.
+    for name in &types.functions {
+        types.kinds.insert(name.clone(), ExportKind::Const);
     }
     types
 }

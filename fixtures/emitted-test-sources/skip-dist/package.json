@@ -1,0 +1,7 @@
+{
+  "name": "@synth/skip-dist",
+  "type": "module",
+  "exports": {
+    ".": "./dist/index.js"
+  }
+}

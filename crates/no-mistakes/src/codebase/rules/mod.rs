@@ -24,6 +24,8 @@ pub mod graph_source_prerequisites;
 pub mod host;
 mod ids;
 #[doc(hidden)]
+pub mod lcov_reports;
+#[doc(hidden)]
 pub mod lexical_mask;
 #[doc(hidden)]
 pub mod runtime_aliases;
@@ -34,7 +36,8 @@ pub mod manifest_analysis;
 #[doc(hidden)]
 pub mod masked_source;
 pub mod path_filter;
-mod playwright_project_catalog;
+#[doc(hidden)]
+pub mod playwright_project_catalog;
 #[doc(hidden)]
 pub mod postgres_hooks;
 #[doc(hidden)]

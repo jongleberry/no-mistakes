@@ -5,10 +5,10 @@ use crate::config::v2::schema::{
     DotnetProjectConfig, EffectKindConfig, EffectTargetConfig, RuleDef, RuleScope,
 };
 use crate::config::v2::{NoMistakesConfig, Unanalyzable};
-use crate::registration::quality::ts_graph::query_reached_per_item_languages::selection::{
+use no_mistakes_register_quality::ts_graph::query_reached_per_item_languages::selection::{
     filtered, rooted_files, Files,
 };
-use crate::registration::quality::ts_graph::query_reached_per_item_languages::sink_list;
+use no_mistakes_register_quality::ts_graph::query_reached_per_item_languages::sink_list;
 use no_mistakes_rule_kernel::effect_policy::{known, QueryReachedPerItemOptions as Options};
 use no_mistakes_rules_graph_policy::query_reached_per_item::config::validate;
 use no_mistakes_rules_quality::query_reached_per_item::{Ctx, Sink};

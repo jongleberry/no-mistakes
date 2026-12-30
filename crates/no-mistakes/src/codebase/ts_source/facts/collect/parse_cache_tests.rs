@@ -112,3 +112,9 @@ fn sequential_same_path_reuses_parse_until_evicted() {
         "evicting after the first collect forces a second physical parse: {counts:#?}"
     );
 }
+
+mod component_check_tests;
+mod component_imports_tests;
+mod component_projection_tests;
+mod component_reverse_parity_tests;
+mod component_variants_tests;

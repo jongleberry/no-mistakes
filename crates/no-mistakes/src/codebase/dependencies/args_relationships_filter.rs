@@ -53,6 +53,7 @@ fn non_workflow_relationship_edges(relationship: &RelationshipArg) -> &'static [
         ],
         RelationshipArg::RouteImport => &[EdgeKind::RouteImport],
         RelationshipArg::Workspace => &[EdgeKind::WorkspaceImport, EdgeKind::WorkspaceTypeImport],
+        RelationshipArg::EmittedOutput => &[EdgeKind::EmittedOutput],
         RelationshipArg::Package => &[EdgeKind::PackageDependency],
         RelationshipArg::Test => &[
             EdgeKind::TestOf,
@@ -114,6 +115,7 @@ fn standard_relationship_edges() -> std::collections::HashSet<EdgeKind> {
         EdgeKind::MarkdownLink,
         EdgeKind::WorkspaceImport,
         EdgeKind::WorkspaceTypeImport,
+        EdgeKind::EmittedOutput,
         EdgeKind::PackageDependency,
         EdgeKind::CiInvocation,
         EdgeKind::WorkflowJob,
@@ -178,21 +180,9 @@ fn workflow_relationship_edges(relationship: &RelationshipArg) -> Option<&'stati
         RelationshipArg::WorkflowJob => Some(&[EdgeKind::WorkflowJob]),
         RelationshipArg::WorkflowStep => Some(&[EdgeKind::WorkflowJob, EdgeKind::WorkflowStep]),
         RelationshipArg::WorkflowNeeds => Some(&[EdgeKind::WorkflowJob, EdgeKind::WorkflowNeeds]),
-        RelationshipArg::WorkflowUses => Some(&[
-            EdgeKind::WorkflowJob,
-            EdgeKind::WorkflowStep,
-            EdgeKind::WorkflowUses,
-        ]),
-        RelationshipArg::WorkflowRun => Some(&[
-            EdgeKind::WorkflowJob,
-            EdgeKind::WorkflowStep,
-            EdgeKind::WorkflowRun,
-        ]),
-        RelationshipArg::WorkflowArtifact => Some(&[
-            EdgeKind::WorkflowJob,
-            EdgeKind::WorkflowStep,
-            EdgeKind::WorkflowArtifact,
-        ]),
+        RelationshipArg::WorkflowUses => Some(&[EdgeKind::WorkflowJob, EdgeKind::WorkflowStep, EdgeKind::WorkflowUses]),
+        RelationshipArg::WorkflowRun => Some(&[EdgeKind::WorkflowJob, EdgeKind::WorkflowStep, EdgeKind::WorkflowRun]),
+        RelationshipArg::WorkflowArtifact => Some(&[EdgeKind::WorkflowJob, EdgeKind::WorkflowStep, EdgeKind::WorkflowArtifact]),
         _ => None,
     }
 }

@@ -17,6 +17,7 @@ fn catalog_matcher_respects_files_includes_excludes_and_out_dir() {
         includes: None,
         excludes: Vec::new(),
         out_dir: None,
+        root_dir: None,
         allow_js: false,
     };
     assert!(matcher.owns(&explicit));
@@ -31,6 +32,7 @@ fn catalog_matcher_respects_files_includes_excludes_and_out_dir() {
         includes: Some(vec![GlobRule::new(&root, "src/**/*.ts").unwrap()]),
         excludes: vec![GlobRule::new(&root, "src/excluded/**").unwrap()],
         out_dir: Some(root.join("dist")),
+        root_dir: None,
         allow_js: false,
     };
     assert!(matcher.owns(&root.join("src/ok.ts")));

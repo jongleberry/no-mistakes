@@ -16,7 +16,22 @@ checks:
     - name: verify
       command: ["verify"]
       include: ["src/*.ts", "!**/*.spec.ts"]
-      exclude: ["src/", "dist/**/", "src/*/", "**/"]
+      exclude:
+        - "src/"
+        - "dist/**/"
+        - "src/*/"
+        - "**/"
+        - "**/dist/"
+        - "packages/*/dist/"
+        - "*/generated/"
+        - "{dist,build}/"
+        - "{dist/**,build}/"
+        - "{dist/**,build/}"
+        - "dist/**"
+        - "src/*"
+        - "**"
+        - "{dist/**,build/**}"
+        - "{dist/**,build/**}/"
 tests:
   vitest:
     projects:

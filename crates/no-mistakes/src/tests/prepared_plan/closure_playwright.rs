@@ -1,5 +1,4 @@
 use super::closure_edges::{advance_frontier, ClosureFiles, ClosureScope};
-use super::closure_repo::build_final_graph_files;
 use super::PreparedTestPlanRequest;
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::{
@@ -84,7 +83,11 @@ pub(super) fn collect_playwright_closure(
             files,
         );
     }
-    let graph_files = build_final_graph_files(request, std::mem::take(&mut files.paths));
+    let graph_files = super::closure_edges::build_final_graph_files_excluding(
+        request,
+        std::mem::take(&mut files.paths),
+        scope.lookup.unparsed_emitted_outputs(),
+    );
     let final_visible = request
         .visible_paths
         .with_request_paths(&request.root, graph_files.all());
@@ -112,7 +115,14 @@ pub(super) fn collect_playwright_closure(
     let check_facts = collect_check_facts_with_precollected_file_facts(
         AnalysisSession::disabled().as_ref().into(),
         &request.root,
-        (Vec::new(), graph_files.iter_visible().cloned().collect()),
+        (
+            Vec::new(),
+            graph_files
+                .iter_visible()
+                .filter(|path| !scope.lookup.is_unparsed_emitted_output(path))
+                .cloned()
+                .collect(),
+        ),
         final_plan,
         final_playwright,
         Arc::clone(&request.sources),

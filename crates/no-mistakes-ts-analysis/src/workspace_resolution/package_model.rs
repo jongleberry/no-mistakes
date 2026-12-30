@@ -49,8 +49,9 @@ impl WorkspacePackage {
                 path
             }
         };
-        if (conditions.is_empty() && load == WorkspaceLoadKind::Import)
-            || exports_to_entry_path(exports).as_deref() == Some(target.as_str())
+        if ((conditions.is_empty() && load == WorkspaceLoadKind::Import)
+            || exports_to_entry_path(exports).as_deref() == Some(target.as_str()))
+            && self.entry.is_some()
         {
             return self.entry.clone();
         }
@@ -142,3 +143,7 @@ impl WorkspacePackage {
             .is_some_and(|target| !target.starts_with("./"))
     }
 }
+
+#[cfg(test)]
+#[path = "package_model_tests.rs"]
+mod package_model_tests;

@@ -16,7 +16,7 @@ impl Proof<'_, '_> {
             guard.name == name
                 && (if matches!(guard.kind, GuardKind::Lookup) {
                     self.bindings
-                        .value(&self.call.file, scope, name, offset)
+                        .value(self.file, scope, name, offset)
                         .is_some_and(|binding| bounded(self.flow, binding, members, true))
                 } else {
                     guard.members.as_slice() == members
@@ -26,7 +26,7 @@ impl Proof<'_, '_> {
                 && offset < guard.until
                 && guard_subject_holds(
                     self.flow,
-                    self.bindings.value(&self.call.file, scope, name, offset),
+                    self.bindings.value(self.file, scope, name, offset),
                     name,
                     scope,
                     guard,
@@ -37,7 +37,7 @@ impl Proof<'_, '_> {
                     self.opts,
                     self.facts,
                     self.bindings,
-                    &self.call.file,
+                    self.file,
                     guard,
                 )
         })
@@ -136,8 +136,8 @@ impl Proof<'_, '_> {
         seen: &mut FxHashSet<(usize, String, u32)>,
     ) -> Option<bool> {
         // A sibling block can declare the same name again. Its own binding wins.
-        let binding = self.bindings.value(&self.call.file, scope, name, offset);
-        let rewritten = self.bindings.rewritten(&self.call.file, scope, name);
+        let binding = self.bindings.value(self.file, scope, name, offset);
+        let rewritten = self.bindings.rewritten(self.file, scope, name);
         let local = rewritten.filter(|local| {
             local.declared_at <= offset
                 && binding.is_none_or(|binding| binding.declared_at == local.declared_at)

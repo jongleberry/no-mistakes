@@ -20,7 +20,7 @@ pub struct SwiftPackageFacts {
     /// these facts do not hold.
     pub(crate) manifest_gaps: Vec<(PathBuf, super::manifest::ManifestGap)>,
     pub targets: BTreeMap<String, SwiftTargetFacts>,
-    pub(crate) xcode: Option<super::xcode::SwiftXcodeOrigin>,
+    pub xcode: Option<super::xcode::SwiftXcodeOrigin>,
 }
 
 impl SwiftPackageFacts {
@@ -125,5 +125,5 @@ pub struct SwiftFactMap {
     /// Explicit tests.swift.packages entries without a usable manifest.
     pub missing_package_roots: BTreeSet<PathBuf>,
     pub invocations_collected: bool,
-    pub(crate) xcode_diagnostics: Vec<super::xcode::SwiftXcodeDiagnostic>,
+    pub xcode_diagnostics: Vec<super::xcode::SwiftXcodeDiagnostic>,
 }

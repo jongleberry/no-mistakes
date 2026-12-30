@@ -267,3 +267,35 @@ fn importers_with_tests_matches_direct_importers_and_diagnostics() {
         "importers --tests component gaps"
     );
 }
+
+#[test]
+fn jsdoc_importers_tests_preserves_gaps() {
+    ensure_hooks();
+    let root = no_mistakes_core::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/codebase-analysis/jsdoc-imports/gaps"),
+    );
+    let without = no_mistakes_core::codebase::queries::importers::run_json(ImportersArgs {
+        file: PathBuf::from("types.ts"),
+        tests: false,
+        root: Some(root.clone()),
+        tsconfig: None,
+        format: None,
+        json: false,
+    })
+    .unwrap();
+    let with_tests = no_mistakes_core::codebase::queries::importers::run_json(ImportersArgs {
+        file: PathBuf::from("types.ts"),
+        tests: true,
+        root: Some(root),
+        tsconfig: None,
+        format: None,
+        json: false,
+    })
+    .unwrap();
+    let a: serde_json::Value = serde_json::from_str(&without).unwrap();
+    let b: serde_json::Value = serde_json::from_str(&with_tests).unwrap();
+    assert_eq!(a["partial"], true);
+    assert_eq!(b["partial"], true);
+    assert_eq!(a["incompleteFiles"], b["incompleteFiles"]);
+}

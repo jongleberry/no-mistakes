@@ -149,22 +149,14 @@ fn empty_options_has_no_findings() {
 }
 
 #[test]
-fn required_file_exists_but_unreadable_skips_content_checks() {
-    // File is in the rel_set (passed as a tracked file) but cannot be read
-    // (non-existent on disk).  The scan should skip content checks and not panic.
+fn unreadable_required_file_reports_only_the_read_failure() {
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path();
-    // Register a file path that doesn't actually exist on disk
-    let ghost = root.join("GHOST.md");
     let config = config_with_rule("requiredFiles: [GHOST.md]\nrequiredHeading: \"## Title\"");
-    // Pass the ghost path so it appears in the rel_set — it "exists" per tracking
-    let findings = check_with_files(root, &config, &[ghost]).unwrap();
-    // Content checks are skipped with `continue` when read_to_string fails,
-    // so no heading-missing finding should be emitted.
-    assert!(
-        findings.is_empty(),
-        "unreadable required file should produce no content findings, got: {findings:?}"
-    );
+    let findings = check_with_files(root, &config, &[root.join("GHOST.md")]).unwrap();
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].target.as_deref(), Some("unanalyzable"));
+    assert_eq!(findings[0].file, "GHOST.md");
 }
 
 #[test]
@@ -180,19 +172,14 @@ fn required_substring_spec_is_checked_without_required_file_entry() {
 }
 
 #[test]
-fn banned_substring_in_unreadable_file_skipped() {
-    // Files listed in `files` that cannot be read should be silently skipped
-    // in the banned_substrings loop.
+fn banned_substring_in_unreadable_file_is_unanalyzable() {
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path();
-    let ghost = root.join("ghost.md");
-    // Do NOT create ghost.md on disk — read will fail
-    let config = config_with_rule("bannedSubstrings: [\"badword\"]");
-    let findings = check_with_files(root, &config, &[ghost]).unwrap();
-    assert!(
-        findings.is_empty(),
-        "unreadable file in banned_substrings loop should be silently skipped"
-    );
+    let config = config_with_rule("bannedSubstrings: [badword]");
+    let findings = check_with_files(root, &config, &[root.join("ghost.md")]).unwrap();
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].target.as_deref(), Some("unanalyzable"));
+    assert_eq!(findings[0].file, "ghost.md");
 }
 
 #[test]

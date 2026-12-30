@@ -8,6 +8,10 @@ no-mistakes dead-exports src/utils.mts --format json
 no-mistakes dead-exports src/utils.mts oldHelper legacyFn --format json
 ```
 
+JavaScript JSDoc `@import` and inline `import()` types count even without
+`checkJs`. Inspect `incompleteFiles` for `jsdoc-import` before removing a type.
+Use `dependents --relationship import-type` to isolate the type consumers.
+
 With no names, every export of the file is checked. A name the file is known
 not to export gives ``FILE exports no `NAME` `` and exit 2. Node `deadExports`
 rejects the same input. For TypeScript and JavaScript, an explicit importer
@@ -123,7 +127,7 @@ The reverse scan adds `partial` and `incompleteFiles` to structured output.
 Each incomplete file reports a root-relative `file`, a `reason`
 (`operational-error`, `parse-error`, `component-resource-gap`, `missing-facts`, `missing-symbols`,
 `computed-created-require`, `computed-import`, `unresolved-glob`,
-`incomplete-cjs-exports`, or `unread-include`), and a `message`. The list covers the prepared TS/JS candidate inventory as well as reached
+`jsdoc-import`, `incomplete-cjs-exports`, or `unread-include`), and a `message`. The list covers the prepared TS/JS candidate inventory as well as reached
 component scripts (`.vue`, `.svelte`, `.astro`, `.mdx`) and Angular resource
 metadata: external `<script src>`, unsupported script `lang`, markup or script
 syntax errors, unresolved workspace component imports, and builder-dependent,

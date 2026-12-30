@@ -50,20 +50,6 @@ impl LinkedInputs {
         }
     }
 
-    fn append_tsconfig_link_edges(
-        edge_inputs: &GraphEdgeBuildInputs<'_>,
-        parsed_imports: &ParsedImports<'_>,
-        edges: &mut Vec<Edge>,
-    ) {
-        let Some(catalog) = edge_inputs.tsconfig_catalog.filter(|c| c.has_linked_configs()) else { return; };
-        if !edge_inputs.graph_files.linked_inputs.as_ref().is_some_and(|l| !l.directory_links.is_empty()) { return; }
-        for (path, _, _) in parsed_imports {
-            for link in catalog.linked_dirs_for(path) {
-                edges.push((NodeId::file_in(&edge_inputs.interner, *path), NodeId::file_in(&edge_inputs.interner, &link), EdgeKind::Import));
-            }
-        }
-    }
-
     // Go imports and directory reads name a folder. Resolve that prefix first,
     // then intersect its children with the consumer's prepared inventory.
     pub(crate) fn project(&self, path: &Path) -> Option<PathBuf> {
@@ -181,7 +167,7 @@ impl GraphFiles {
         ProjectImportResolver::new_with_prepared_visible(
             tsconfig,
             catalog,
-            Arc::new(lookup),
+            Arc::new(LinkedResolverScope::new(lookup)),
             None,
             session,
         )
@@ -189,6 +175,11 @@ impl GraphFiles {
 }
 
 include!("linked_inputs_resource.rs");
+include!("linked_inputs_scope.rs");
 
 mod linked_patterns;
 pub(crate) use linked_patterns::LinkedPatterns;
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "linked_inputs_tests.rs"]
+mod linked_inputs_tests;

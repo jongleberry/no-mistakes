@@ -103,6 +103,7 @@ pub(super) fn matches_rule(
     rel: &str,
     root: &Path,
     roots: &[String],
+    sources: &no_mistakes::codebase::ts_source::SourceStore,
 ) -> bool {
     if rule
         .named_manifests
@@ -118,7 +119,8 @@ pub(super) fn matches_rule(
     rule.manifests
         .iter()
         .any(|manifest| rel.ends_with(manifest))
-        || (is_source_or_test_folder_helper(rel, rule) && !is_rule_test(rel, name, rule))
+        || (is_source_or_test_folder_helper(rel, rule)
+            && !is_rule_test(rel, name, rule, root, roots, sources))
 }
 
 fn is_source_or_test_folder_helper(rel: &str, rule: &LanguageFallbackRule) -> bool {
@@ -133,7 +135,19 @@ fn in_folder(rel: &str, folder: &str) -> bool {
     rel.starts_with(&format!("{folder}/")) || rel.contains(&format!("/{folder}/"))
 }
 
-fn is_rule_test(rel: &str, name: &str, rule: &LanguageFallbackRule) -> bool {
+fn is_rule_test(
+    rel: &str,
+    name: &str,
+    rule: &LanguageFallbackRule,
+    root: &Path,
+    roots: &[String],
+    sources: &no_mistakes::codebase::ts_source::SourceStore,
+) -> bool {
+    if name.ends_with("_test.dart")
+        && crate::codebase::dependencies::dart_library_without_main(root, rel, roots, sources)
+    {
+        return false;
+    }
     rule.test_suffixes.iter().any(|s| name.ends_with(s))
         || rule.test_name_fn.is_some_and(|f| f(name))
         || rule.test_rel_suffixes.iter().any(|s| rel.ends_with(s))

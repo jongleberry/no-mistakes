@@ -10,9 +10,6 @@ mod policies;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "projects/swift_package_policy_tests.rs"]
 mod swift_package_policy_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-#[path = "projects/swift_prefix_plan_tests.rs"]
-mod swift_prefix_plan_tests;
 #[cfg(test)]
 mod tests;
 

@@ -100,6 +100,23 @@ include!("test_discovery/prepared_catalog.rs");
 include!("test_discovery/prepared_vitest_resolution.rs");
 include!("test_discovery/prepared_vitest_reparse.rs");
 include!("test_discovery/prepared_vitest_setup.rs");
+use crate::integration_tests::types::ConfigProject;
+use std::collections::{BTreeMap, BTreeSet};
+
+#[derive(Clone, Copy)]
+struct DiscoveryRequest<'a> {
+    root: &'a Path,
+    config: &'a NoMistakesConfig,
+    runner: TestRunner,
+    visible_paths: &'a [PathBuf],
+    tsconfig: &'a crate::codebase::ts_resolver::TsConfig,
+    swift_facts: Option<&'a crate::codebase::swift::SwiftFactMap>,
+    sources: Option<&'a crate::codebase::ts_source::SourceStore>,
+    linked_tests: Option<&'a linked_discovery::LinkedTestMap>,
+}
+
+include!("test_discovery/dart_suites.rs");
+
 // A second config can enable type checking independently of the inferred
 // default. A single dynamic config already has a project fallback warning.
 fn secondary_config_dirs(request: DiscoveryRequest<'_>) -> BTreeSet<&Path> {

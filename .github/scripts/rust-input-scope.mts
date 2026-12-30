@@ -67,6 +67,7 @@ const NATIVE_MARKDOWN_PREFIXES = [
   "fixtures/test-plan/test-runner-selector-grouping/",
   "fixtures/tsconfig/paths-precedence/",
   "fixtures/tsconfig/symlink-workspace/",
+  "fixtures/codebase/deep-chains-base/",
   "fixtures/codebase/dependencies/bounded-import-closure/",
   "fixtures/gitignore/forbidden-dependencies-untracked-resource/",
   "test-cases/codebase-analysis/check-configured-only/fixture/",

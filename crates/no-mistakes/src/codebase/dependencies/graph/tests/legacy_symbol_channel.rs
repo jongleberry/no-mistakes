@@ -64,6 +64,7 @@ fn graph_uses_standard_symbols_instead_of_legacy_list_symbols() {
             all: std::slice::from_ref(&file),
             visible: &visible,
             graph_files: &GraphFiles::from_files(visible.iter().cloned().collect()),
+            jsdoc_imports: true,
         },
         &facts,
         &resolver,

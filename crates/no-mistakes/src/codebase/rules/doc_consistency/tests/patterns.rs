@@ -1,10 +1,10 @@
 use super::super::{check, check_with_files, check_with_files_and_sources, RULE_ID};
 use super::{config_with_rule, fixture_root};
-use no_mistakes_rule_kernel::suppression::SuppressionDirectiveKind;
 use crate::codebase::rules::source_store_for_files;
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::config::v2::schema::{RuleDef, RuleScope};
 use crate::config::v2::NoMistakesConfig;
+use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_rule_kernel::suppression::SuppressionDirectiveKind;
 use std::path::PathBuf;
 
 const PIN: &str = "Move this pin to versions.md.";
@@ -88,9 +88,10 @@ fn saved_config_error(subpath: &str, files: &[PathBuf]) -> String {
 }
 
 #[test]
-fn saved_patterns_report_real_match_lines() {
+fn raw_patterns_keep_suppressed_matches_and_real_lines() {
     let (root, config) = patterns_config();
     let findings = check(&root, &config).unwrap();
+    assert!(findings.iter().all(|finding| finding.rule == RULE_ID));
     let actual = keys(&findings);
     let expected: Vec<_> = expected_raw()
         .into_iter()
@@ -273,12 +274,15 @@ fn supplied_inventory_is_not_rediscovered() {
 }
 
 #[test]
-fn substring_and_pattern_share_one_source_read() {
+fn raw_substring_and_pattern_share_one_source_read() {
     let (root, config) = patterns_config();
     let living = vec![root.join("docs/living.md")];
     let sources = source_store_for_files(&living);
     let findings = check_with_files_and_sources(&root, &config, &living, &sources).unwrap();
     assert_eq!(sources.physical_read_count(), 1);
+    assert!(findings
+        .iter()
+        .all(|finding| finding.target.as_deref() != Some("unanalyzable")));
     assert!(findings.iter().any(|finding| finding.line == 1));
     assert!(findings.iter().any(|finding| finding.line == 7));
 
@@ -384,7 +388,7 @@ fn valid_pattern_on_an_empty_selection_reads_nothing() {
 }
 
 #[test]
-fn unreadable_path_is_skipped() {
+fn unreadable_path_reports_one_gap_across_both_checks() {
     let root = fixture_root("patterns");
     let ghost = root.join("ghost.md");
     let findings = check_with_files(
@@ -395,7 +399,9 @@ fn unreadable_path_is_skipped() {
         &[ghost],
     )
     .unwrap();
-    assert!(findings.is_empty());
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].target.as_deref(), Some("unanalyzable"));
+    assert_eq!(findings[0].file, "ghost.md");
 }
 
 #[test]

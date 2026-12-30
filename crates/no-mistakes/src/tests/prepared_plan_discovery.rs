@@ -32,7 +32,7 @@ impl PreparedTestPlanRequest {
         self.changes_input.as_ref()
     }
 
-    pub(crate) fn planning_changed_files(&self, framework: Option<TestFramework>) -> Vec<PathBuf> {
+    pub fn planning_changed_files(&self, framework: Option<TestFramework>) -> Vec<PathBuf> {
         // Prepared resource candidates already include deleted files. Trace their
         // graph nodes even though the files no longer pass the existence check.
         let swift_removed =
@@ -84,7 +84,7 @@ impl PreparedTestPlanRequest {
             .cloned()
             .collect()
     }
-    pub(crate) fn is_dependency_only_manifest(
+    pub fn is_dependency_only_manifest(
         &self,
         path: &Path,
         framework: Option<TestFramework>,
@@ -122,6 +122,7 @@ impl PreparedTestPlanRequest {
                     self.test_projects_for(framework),
                     &self.root_visible_paths,
                     &self.tsconfig,
+                    Some(&self.sources),
                 )
                 .map(|mut discovered| {
                     // Automatic test discovery follows regular files, matching the pre-snapshot

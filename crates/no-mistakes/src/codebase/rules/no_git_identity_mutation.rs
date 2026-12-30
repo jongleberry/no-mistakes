@@ -1,7 +1,7 @@
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::ts_source::relative_slash_path;
 use anyhow::Result;
 use globset::{Glob, GlobSet, GlobSetBuilder};
+use no_mistakes_rule_kernel::finding::RuleFinding;
 
 use regex::Regex;
 use serde::Deserialize;
@@ -26,25 +26,19 @@ mod audit;
 mod commands;
 mod parsed;
 mod scan;
-pub(crate) use audit::check_with_files_and_sources;
+pub use audit::diagnostics_prepared;
 use scan::{check_source, is_read_only_config_match};
 
-pub fn check(
-    root: &Path,
-    config: &crate::config::v2::NoMistakesConfig,
-) -> Result<Vec<RuleFinding>> {
-    let files =
-        crate::codebase::ts_source::discover_files(root, &config.filesystem.skip_directories);
-    let sources = super::source_access::complete_source_store_for_files(&files);
-    check_with_files_and_sources(root, config, &files, &sources)
-}
+super::source_rule_entrypoints!(standalone);
 
-pub(crate) fn check_with_files(
+// The raw rule API leaves directive suppression to its caller.
+pub(crate) fn check_with_files_and_sources(
     root: &Path,
     config: &crate::config::v2::NoMistakesConfig,
     files: &[PathBuf],
-) -> Result<Vec<RuleFinding>> {
-    super::check_with_borrowed_source_store(root, config, files, check_with_files_and_sources)
+    sources: &crate::codebase::ts_source::SourceStore,
+) -> Result<Vec<super::RuleFinding>> {
+    diagnostics_prepared(root, config, files, sources, None, true).map(|result| result.findings)
 }
 
 pub(crate) fn build_exclude_globset(patterns: &[String]) -> GlobSet {

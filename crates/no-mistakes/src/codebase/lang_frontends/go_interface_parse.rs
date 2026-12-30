@@ -106,34 +106,33 @@ pub(super) fn record_embeds(
         if field.kind() != "field_declaration" || field.child_by_field_name("name").is_some() {
             continue;
         }
-        let Some(mut ft) = field.child_by_field_name("type") else {
-            continue;
+        if let Some(ft) = field.child_by_field_name("type") {
+            out.push((owner.to_owned(), embed_target(ft, source)));
+        }
+    }
+}
+
+pub(super) fn embed_target(mut ty: Node<'_>, source: &str) -> EmbedTarget {
+    loop {
+        let inner = match ty.kind() {
+            "pointer_type" | "parenthesized_type" => ty.named_child(0),
+            "generic_type" => ty.child_by_field_name("type"),
+            _ => break,
         };
-        if ft.kind() == "pointer_type" {
-            let Some(inner) = ft.named_child(0) else {
-                out.push((owner.to_owned(), EmbedTarget::Opaque));
-                continue;
-            };
-            ft = inner;
-        }
-        if ft.kind() == "generic_type" {
-            let Some(inner) = ft.child_by_field_name("type") else {
-                out.push((owner.to_owned(), EmbedTarget::Opaque));
-                continue;
-            };
-            ft = inner;
-        }
-        let target = match ft.kind() {
-            "type_identifier" => EmbedTarget::Local(text(ft, source).to_owned()),
-            "qualified_type" => match (
-                retention_sort::field(ft, "package", source),
-                retention_sort::field(ft, "name", source),
-            ) {
-                (Some(pkg), Some(name)) => EmbedTarget::Qualified(pkg.to_owned(), name.to_owned()),
-                _ => EmbedTarget::Opaque,
-            },
+        let Some(inner) = inner else {
+            return EmbedTarget::Opaque;
+        };
+        ty = inner;
+    }
+    match ty.kind() {
+        "type_identifier" => EmbedTarget::Local(text(ty, source).to_owned()),
+        "qualified_type" => match (
+            retention_sort::field(ty, "package", source),
+            retention_sort::field(ty, "name", source),
+        ) {
+            (Some(pkg), Some(name)) => EmbedTarget::Qualified(pkg.to_owned(), name.to_owned()),
             _ => EmbedTarget::Opaque,
-        };
-        out.push((owner.to_owned(), target));
+        },
+        _ => EmbedTarget::Opaque,
     }
 }

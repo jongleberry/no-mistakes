@@ -100,8 +100,9 @@ Changed files may also be passed as positional arguments.
 
 - Changed files, repository files, parsed facts, and the dependency graph are
   prepared once per invocation and reused across the
-  configured frameworks (`dotnet`, `vitest`, `jest`, `playwright`, `swift`, `python`,
-  `go`, `cargo`, `rails`, `php`, `java`, `kotlin`, `elixir`, and `dart`). Test
+  configured frameworks (`dotnet`, `vitest`, `jest`, `playwright`, `bun`, `node`,
+  `swift`, `python`, `go`, `cargo`, `rails`, `php`, `java`, `kotlin`, `elixir`,
+  and `dart`). Test
   checks are grouped per execution target `(runner, config, project, cwd, arguments)`:
   file-accepting runners (such as Vitest and Playwright) append every matched
   test file or selector argument once to that target's command, while

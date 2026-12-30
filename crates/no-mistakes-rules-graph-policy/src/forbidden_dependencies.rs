@@ -1,6 +1,4 @@
 use anyhow::Result;
-#[cfg(test)]
-use no_mistakes_core::codebase::dependencies::graph::GraphBuildPlan;
 use no_mistakes_core::config::v2::NoMistakesConfig;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::Path;
@@ -19,8 +17,6 @@ pub use no_mistakes_core::codebase::rules::forbidden_dependencies::{
 };
 pub use prepared::diagnostics_with_prepared_facts_and_graph;
 pub use shared::check_with_prepared_facts_and_graph;
-#[cfg(test)]
-use shared::union_allowed_set;
 
 pub(crate) mod options;
 mod selectors;

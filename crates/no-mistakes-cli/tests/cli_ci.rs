@@ -401,3 +401,42 @@ fn impacted_checks_follows_an_injected_loader_called_from_a_component() {
         serde_json::json!(["card.test.ts"])
     );
 }
+
+fn component_loader_query(command: &[&str]) -> serde_json::Value {
+    let root = case("impacted-checks/component-loader");
+    let mut args = command.to_vec();
+    args.extend([
+        "palette.ts",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    let output = run(&args);
+    assert!(output.status.success(), "{}", stderr(&output));
+    serde_json::from_slice(&output.stdout).unwrap()
+}
+
+#[test]
+fn component_loader_impact_traces_the_injected_path() {
+    let report = component_loader_query(&["tests", "impact"]);
+    assert_eq!(report["fallback_triggered"], false);
+    let test = &report["selected_tests"][0];
+    assert_eq!(test["test_file"], "card.test.ts");
+    assert_eq!(
+        test["reasons"][0]["path"],
+        serde_json::json!(["palette.ts", "Card.vue", "card.test.ts"])
+    );
+}
+
+#[test]
+fn component_loader_impact_preserves_ordinary_importers() {
+    let plain = component_loader_query(&["importers"]);
+    let report = component_loader_query(&["importers", "--tests"]);
+    assert_eq!(report["directImporters"], plain["directImporters"]);
+    assert_eq!(report["dependentsCount"], plain["dependentsCount"]);
+    assert_eq!(
+        report["testImpact"],
+        serde_json::json!({"tests": ["card.test.ts"], "count": 1})
+    );
+}

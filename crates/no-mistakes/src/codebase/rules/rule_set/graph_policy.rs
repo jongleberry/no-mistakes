@@ -17,6 +17,8 @@ pub mod boundary;
 pub use boundary::BoundaryRules;
 pub mod export_dep;
 pub use export_dep::ExportDepRules;
+pub mod lint_config;
+pub use lint_config::LintConfigRules;
 pub mod policy;
 pub use policy::PolicyRules;
 
@@ -82,4 +84,5 @@ pub struct GraphPolicyRules {
     pub export_dep: ExportDepRules,
     pub policy: PolicyRules,
     pub boundary: BoundaryRules,
+    pub lint_config: LintConfigRules,
 }

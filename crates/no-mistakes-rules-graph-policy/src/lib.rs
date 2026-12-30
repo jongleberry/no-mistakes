@@ -1,5 +1,6 @@
 //! Graph and policy rule implementations registered directly above `no-mistakes-core`.
 
+pub mod ast_grep_ignore_freshness;
 pub(crate) mod call_site_allow;
 pub mod cross_module;
 pub mod declared_payload_compatibility;
@@ -7,8 +8,11 @@ pub mod dependency_license_policy;
 pub mod entrypoint_effect_barrier;
 pub mod forbidden_calls;
 pub mod forbidden_dependencies;
+pub mod forbidden_lint_suppressions;
 pub mod forbidden_workspace_closure;
+pub mod lint_rule_enforcement;
 pub mod no_cross_package_relative_imports;
+pub mod no_mistakes_config;
 pub mod no_single_enqueue_in_loop;
 pub mod production_dependency_declarations;
 pub mod production_exports_test_only;
@@ -21,7 +25,7 @@ pub mod unconstructed_error_class;
 pub mod workspace_package_cycles;
 
 use no_mistakes_core::codebase::rules::rule_set::graph_policy::{
-    BoundaryRules, ExportDepRules, PolicyRules,
+    BoundaryRules, ExportDepRules, LintConfigRules, PolicyRules,
 };
 use no_mistakes_core::codebase::rules::rule_set::GraphPolicyRules;
 
@@ -88,7 +92,45 @@ pub static RULES: GraphPolicyRules = GraphPolicyRules {
         tsconfig_coverage_validate: tsconfig_file_coverage::validate_rule,
         tsconfig_coverage_check: tsconfig_file_coverage::check_with_files_and_sources,
     },
+    lint_config: LintConfigRules {
+        forbidden_lint_validate: forbidden_lint_suppressions::validate_rule,
+        forbidden_lint_collect_opaque: forbidden_lint_suppressions::collect_opaque,
+        forbidden_lint_collect_non_ts_opaque: forbidden_lint_suppressions::collect_non_ts_opaque,
+        forbidden_lint_required_files: forbidden_lint_suppressions::required_files,
+        forbidden_lint_attribute_paths: forbidden_lint_suppressions::attribute_paths::selected,
+        forbidden_lint_application_has_files:
+            forbidden_lint_suppressions::application_has_files_with_inferred,
+        forbidden_lint_check_with_files: forbidden_lint_suppressions::check_with_files,
+        forbidden_lint_check_prepared: forbidden_lint_suppressions::check_prepared,
+        lint_enforcement_validate: lint_rule_enforcement::validate_rule,
+        lint_enforcement_required_files: lint_rule_enforcement::required_files,
+        lint_enforcement_covered_files: lint_rule_enforcement::covered_files,
+        lint_enforcement_coalesce: lint_rule_enforcement::coalesce,
+        lint_enforcement_check_with_files: lint_rule_enforcement::check_with_files,
+        lint_enforcement_check_prepared: lint_rule_enforcement::check_prepared,
+        ast_grep_validate: ast_grep_ignore_freshness::validate_rule,
+        ast_grep_check: ast_grep_ignore_freshness::check_with_files_and_sources,
+        no_mistakes_config_validate: no_mistakes_config::validate_rule,
+        no_mistakes_config_check: no_mistakes_config::check_with_files_and_sources,
+    },
 };
 
 #[cfg(test)]
 pub(crate) mod tests;
+
+type SourcedFilesRuleFn = fn(
+    &std::path::Path,
+    &no_mistakes_core::config::v2::NoMistakesConfig,
+    &[std::path::PathBuf],
+    &no_mistakes_core::codebase::ts_source::SourceStore,
+) -> anyhow::Result<Vec<no_mistakes_rule_kernel::finding::RuleFinding>>;
+
+pub(crate) fn check_with_sources_for_files(
+    root: &std::path::Path,
+    config: &no_mistakes_core::config::v2::NoMistakesConfig,
+    all_files: &[std::path::PathBuf],
+    run: SourcedFilesRuleFn,
+) -> anyhow::Result<Vec<no_mistakes_rule_kernel::finding::RuleFinding>> {
+    let sources = no_mistakes_core::codebase::rules::source_store_for_files(all_files);
+    run(root, config, all_files, &sources)
+}

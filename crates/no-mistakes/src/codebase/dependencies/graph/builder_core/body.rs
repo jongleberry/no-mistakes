@@ -94,17 +94,19 @@
         }
         let mut edge_state = builder_core_components::EdgeBuildState::default();
         let edge_sources = graph_edge_sources(&session, &edge_inputs);
-        let extra_components = builder_core_components::expand_missing_components(
-            graph_files,
-            facts,
-            &resolver,
-            &session,
-            fact_plan,
-            &fact_context(),
-            &edge_sources,
+        let needs_workspace = plan.imports || plan.resources || plan.workspace || plan.package
+            || plan.symbols || plan.symbol_import_selectors || plan.barrel_reexport_selectors
+            || plan.calls || plan.extends;
+        let owned_workspace = (needs_workspace && edge_inputs.workspace.is_none()).then(|| {
+            load_indexed_from_files(root, graph_files.all()).unwrap_or_default()
+        });
+        let empty_workspace = crate::codebase::workspace_resolution::IndexedWorkspaceMap::default();
+        let workspace = edge_inputs.workspace.or(owned_workspace.as_ref()).unwrap_or(&empty_workspace);
+        let (extra_components, component_gaps) = builder_core_components::expand_missing_components(
+            graph_files, facts, &resolver, workspace, &session, (fact_plan, &fact_context(), &edge_sources),
         );
         let component_lookup = facts.zip(extra_components.as_ref()).map(|(primary, extra)| {
-            FallbackTsFactLookup::new(primary, extra, false, graph_files.all(), graph_files)
+            FallbackTsFactLookup::new(primary, extra, true, graph_files.all(), graph_files)
         });
         let facts: Option<&dyn TsFactLookup> = component_lookup
             .as_ref()
@@ -120,23 +122,10 @@
         }
         let parsed_imports = parsed_imports_for_plan(plan, files, facts)?;
         crate::invocation::check_timeout()?;
-        let needs_workspace = plan.imports
-            || plan.resources
-            || plan.workspace
-            || plan.package
-            || plan.symbols
-            || plan.symbol_import_selectors
-            || plan.barrel_reexport_selectors
-            || plan.calls
-            || plan.extends;
-        let owned_workspace = (needs_workspace && edge_inputs.workspace.is_none()).then(|| {
-            load_indexed_from_files(root, graph_files.all()).unwrap_or_default()
-        });
-        let empty_workspace = crate::codebase::workspace_resolution::IndexedWorkspaceMap::default();
-        let workspace = edge_inputs.workspace
-            .or(owned_workspace.as_ref())
-            .unwrap_or(&empty_workspace);
         let mut fact_diagnostics = graph_fact_diagnostics(fact_plan, files, facts);
+        for (path, gap) in component_gaps {
+            fact_diagnostics.component_resource_gaps.entry(path).or_insert(gap);
+        }
         builder_core_components::record_missing_angular_resources(
             graph_files,
             &parsed_imports,

@@ -57,7 +57,8 @@ impl CheckFactMap {
 }
 
 impl CheckFactMap {
-    pub(crate) fn lint_suppressions_payload(
+    #[doc(hidden)]
+    pub fn lint_suppressions_payload(
         &self,
         path: &std::path::Path,
     ) -> Option<&(dyn std::any::Any + Send + Sync)> {

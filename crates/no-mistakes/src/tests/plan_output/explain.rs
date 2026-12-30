@@ -17,7 +17,7 @@ pub(super) fn render(plan: &TestPlan, output: &mut impl Write) -> Result<()> {
     } else {
         writeln!(output, "Fallback: not triggered")?;
     }
-    if let Some(warning) = plan.unaccounted_warning() {
+    if let Some(warning) = plan.unaccounted_warning(crate::tests::WarningFiles::All) {
         writeln!(output, "Warning: {warning}")?;
     }
     if let Some(inventory) = &plan.inventory {

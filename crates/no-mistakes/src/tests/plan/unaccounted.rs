@@ -12,17 +12,6 @@ use std::path::Path;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 include!("../prepared_plan/tsconfig_warnings_tests.rs");
 
-impl TestPlan {
-    pub(crate) fn unaccounted_warning(&self) -> Option<String> {
-        (!self.unaccounted_changed_files.is_empty()).then(|| {
-            format!(
-                "No selected test or reason accounted for these changed files: {}",
-                self.unaccounted_changed_files.join(", ")
-            )
-        })
-    }
-}
-
 pub(super) fn apply(
     args: &PlanArgs,
     prepared: &PreparedTestPlanRequest,
@@ -119,7 +108,7 @@ pub(super) fn apply(
     plan.fallback_triggered = true;
     let reason = format!(
         "Unaccounted changed files triggered selection of all eligible tests: {}",
-        plan.unaccounted_changed_files.join(", ")
+        args.warning_files().plain(&plan.unaccounted_changed_files)
     );
     plan.fallback_reason = Some(match plan.fallback_reason.take() {
         Some(previous) => format!("{previous}. {reason}"),

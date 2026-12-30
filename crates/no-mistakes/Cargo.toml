@@ -106,6 +106,7 @@ oxc_syntax = { version = "0.164.0", features = ["to_js_string"] }
 proc-macro2 = { version = "1", default-features = false, features = ["span-locations"] }
 percent-encoding = "2.3"
 url = "2.5"
+markdown = "1.0"
 pulldown-cmark = { version = "0.13", default-features = false }
 ra-ap-rustc_lexer = "=0.186.0"
 rayon = "1.10"

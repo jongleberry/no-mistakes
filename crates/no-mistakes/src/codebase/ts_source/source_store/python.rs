@@ -142,11 +142,8 @@ impl SourceStore {
         self.with_python_file(path, source, |file| Arc::clone(&file.module))
     }
 
-    pub(crate) fn python_comments(
-        &self,
-        path: &Path,
-        source: &str,
-    ) -> Result<Arc<[TextRange]>, String> {
+    #[doc(hidden)]
+    pub fn python_comments(&self, path: &Path, source: &str) -> Result<Arc<[TextRange]>, String> {
         self.with_python_file(path, source, |file| Arc::clone(&file.comments))
     }
 

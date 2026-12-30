@@ -23,6 +23,16 @@ pub use resolve::looks_like_file_path;
 #[derive(Debug, Default)]
 pub struct SpawnFacts {
     pub edges: Vec<SpawnEdge>,
+    pub pending: Vec<PendingShell>,
+    pub gaps: Vec<LaunchGap>,
+}
+
+/// A local tag only counts when the graph can verify its runtime export.
+#[derive(Debug, Clone)]
+pub struct PendingShell {
+    pub source: String,
+    pub name: String,
+    pub edges: Vec<SpawnEdge>,
     pub gaps: Vec<LaunchGap>,
 }
 
@@ -115,7 +125,10 @@ pub fn extract_spawn_facts_with_probes(
     keep_probe: &dyn Fn(&Path) -> bool,
 ) -> SpawnFacts {
     // Only Bun launches need bindings.
-    let semantic = (source.contains("Bun") || source.contains("bun")).then(|| {
+    let semantic = (source.contains("Bun")
+        || source.contains("bun")
+        || (source.contains('`') && source.contains("import")))
+    .then(|| {
         oxc_semantic::SemanticBuilder::new()
             .with_build_nodes(true)
             .build(program)
@@ -133,11 +146,13 @@ pub fn extract_spawn_facts_with_probes(
             gaps: Default::default(),
         },
         chained: Vec::new(),
+        pending: Vec::new(),
         edges: Vec::new(),
     };
     visitor.visit_program(program);
     SpawnFacts {
         edges: visitor.edges,
+        pending: visitor.pending,
         gaps: visitor.ctx.gaps.into_inner(),
     }
 }

@@ -90,7 +90,12 @@ fn changed_playwright_manual_storage_deletion() {
             assert_eq!(tests[1]["test_file"], wren, "{report}");
             assert_eq!(tests[1]["confidence"], "low");
         }
-        assert_eq!(report["warnings"], json!([]), "{report}");
+        if direct {
+            assert_eq!(report["warnings"], json!([]), "{report}");
+            continue;
+        }
+        assert_eq!(report["warnings"].as_array().unwrap().len(), 1, "{report}");
+        assert_eq!(report["warnings"][0]["type"], "playwright-storage-state-unresolved");
     }
 }
 

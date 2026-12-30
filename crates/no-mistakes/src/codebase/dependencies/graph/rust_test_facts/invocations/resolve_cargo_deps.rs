@@ -72,7 +72,7 @@ pub(super) fn discover_package_deps(
     let mut packages: FxHashMap<PathBuf, PackageDeps> = fx_map();
 
     for pm in parsed_manifests {
-        let Some(raw) = pm.raw.as_ref().filter(|_| !overridden) else {
+        let Some(raw) = pm.raw.as_ref() else {
             packages.insert(
                 pm.pkg_root,
                 PackageDeps {
@@ -120,7 +120,7 @@ pub(super) fn discover_package_deps(
             PackageDeps {
                 lib_name: pm.lib_name,
                 lib_path: pm.lib_path,
-                manifest_ok: true,
+                manifest_ok: !overridden,
                 deps,
                 build_deps,
             },
@@ -140,10 +140,7 @@ impl super::resolve_index::RustCallIndex<'_> {
                 .filter(|(dir, _)| file.starts_with(dir))
                 .max_by_key(|(dir, _)| dir.components().count())
                 .map(|(_, pkg)| pkg)?;
-            if !pkg.manifest_ok {
-                return (!is_std).then(|| CrateDepTarget::Ambiguous(Vec::new()));
-            }
-            return pkg.deps.get(head).cloned();
+            return candidate(pkg.deps.get(head).cloned(), pkg.manifest_ok, is_std);
         }
         let results = crates
             .iter()
@@ -160,9 +157,6 @@ impl super::resolve_index::RustCallIndex<'_> {
     ) -> Option<Option<CrateDepTarget>> {
         let info = self.target_info.get(target_root)?;
         let pkg = self.packages.get(&info.pkg_root)?;
-        if !pkg.manifest_ok {
-            return Some((!is_std).then(|| CrateDepTarget::Ambiguous(Vec::new())));
-        }
         let entry = match info.kind {
             TargetKind::BuildScript => pkg.build_deps.get(head).cloned(),
             TargetKind::Lib => pkg.deps.get(head).cloned(),
@@ -176,6 +170,22 @@ impl super::resolve_index::RustCallIndex<'_> {
                 }
             }
         };
-        Some(entry)
+        Some(candidate(entry, pkg.manifest_ok, is_std))
     }
+}
+
+// Overrides weaken a declared path to a possible caller. Keep its root so
+// resolve_paths can attach uncertain references to the matching functions.
+fn candidate(
+    entry: Option<CrateDepTarget>,
+    reliable: bool,
+    is_std: bool,
+) -> Option<CrateDepTarget> {
+    if reliable {
+        return entry;
+    }
+    let unknown = CrateDepTarget::Ambiguous(Vec::new());
+    entry
+        .map(|dep| merge_dep_target(dep, unknown.clone()))
+        .or_else(|| (!is_std).then_some(unknown))
 }

@@ -1,0 +1,232 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "135": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "136": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "use.ts",
+          "line": 14,
+          "message": "Job options could not be judged because the receiver may be a queue from a module namespace. Import the queue by name.",
+          "rule": "queues-check",
+          "sourceLine": "return lazy.parcels.add(\"ship\", {});",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "use.ts",
+          "line": 17,
+          "message": "Job options could not be judged because the receiver may be a queue from a module namespace. Import the queue by name.",
+          "rule": "queues-check",
+          "sourceLine": "export const aliased = () => alias.parcels.add(\"ship\", {});",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "use.ts",
+          "line": 3,
+          "message": "Job options could not be judged because the receiver may be a queue from a module namespace. Import the queue by name.",
+          "rule": "queues-check",
+          "sourceLine": "export const dynamic = (name: \"parcels\") => queues[name].add(\"ship\", {});",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "use.ts",
+          "line": 4,
+          "message": "Job options could not be judged because the receiver may be a queue from a module namespace. Import the queue by name.",
+          "rule": "queues-check",
+          "sourceLine": "export const nested = () => shop.warehouse.parcels.add(\"ship\", {});",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "use.ts",
+          "line": 5,
+          "message": "Job options could not be judged because the receiver may be a queue from a module namespace. Import the queue by name.",
+          "rule": "queues-check",
+          "sourceLine": "export const passed = (all: typeof queues) => all.parcels.add(\"ship\", {});",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "use.ts",
+          "line": 9,
+          "message": "Job options could not be judged because the receiver may be a queue from a module namespace. Import the queue by name.",
+          "rule": "queues-check",
+          "sourceLine": "return this.queues.parcels.add(\"ship\", {});",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "142": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/relative-caller.ts",
+          "import": "withTx",
+          "line": 6,
+          "message": "The configured transaction entry has an unknown argument prefix. Export a function with explicit parameters and pass its arguments directly so the client lifetime can be checked.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await withTx(pool, async () => {",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-held-client-imported-calls"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "20": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/lib.rs",
+          "line": 2,
+          "message": "directive names unknown rule `complexty`; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "no-mistakes-disable-next-line duplication, complexty",
+          "target": "complexty"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "205": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes.yml",
+          "import": "job-state-as-record",
+          "line": 12,
+          "message": "stale job-state-as-record allowPaths entry `live.ts` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- live.ts",
+          "target": "live.ts"
+        },
+        {
+          "file": ".no-mistakes.yml",
+          "import": "unbounded-job-retention",
+          "line": 15,
+          "message": "stale unbounded-job-retention allowPaths entry `live.ts` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- live.ts",
+          "target": "live.ts"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "283": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "example.test.ts",
+          "line": 1,
+          "message": "Bun retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "import { test } from \"./wrapper\"; test(\"example\", () => {}, {retry: 2});",
+          "target": "Bun retry"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-retries"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "98": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/routes/api.ts",
+          "line": 1,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "import http from \"../http\"; export const GET = () => http.get(\"/orders\");"
+        },
+        {
+          "file": "src/routes/api.ts",
+          "line": 3,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "import client from \"../client\"; client.post(\"/orders\");"
+        },
+        {
+          "file": "src/routes/api.ts",
+          "line": 4,
+          "message": "cannot verify server-route-client-boundary: only one branch exports an HTTP client. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "import maybe from \"../maybe\"; maybe.get(\"/orders\");",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "server-route-client-boundary"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

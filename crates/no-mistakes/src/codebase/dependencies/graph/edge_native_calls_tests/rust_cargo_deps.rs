@@ -173,3 +173,17 @@ fn cargo_deps_scope_workspace_crate_heads_to_declared_dependencies() {
         "local_entry"
     ));
 }
+
+#[test]
+fn overrides_keep_declared_paths_as_candidates() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &rel(std::path::Path::new(env!("CARGO_MANIFEST_DIR")), "../../test-cases/codebase-analysis/review-241/fixture"),
+    );
+    let graph = build_native_graph(&root, native_plan());
+    let caller = rel(&root, "app/src/lib.rs");
+    let target = rel(&root, "lib/src/lib.rs");
+    let hit = call_site(&graph, &caller, "entry", "lib::work");
+    assert!(hit.has_unknown_target());
+    assert_eq!(candidate_functions(hit), [(target.clone(), "work".into())]);
+    assert!(!has_call_edge(&graph, &caller, "entry", &target, "work"));
+}

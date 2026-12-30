@@ -9,6 +9,19 @@ pub(crate) struct LinkedInputs {
 }
 
 impl LinkedInputs {
+    // A skipped destination can leave only the written path in the inventory.
+    // Keep it alongside projected candidates until the consumer checks visibility.
+    fn candidates(path: PathBuf, targets: Vec<PathBuf>) -> Vec<PathBuf> {
+        let mut paths = vec![path];
+        paths.extend(targets);
+        paths
+    }
+
+    fn file_candidates(path: PathBuf, links: Option<&Self>) -> Vec<PathBuf> {
+        let targets = links.map(|links| links.descendant_targets(&path)).unwrap_or_default();
+        Self::candidates(path, targets)
+    }
+
     // Go imports and directory reads name a folder. Resolve that prefix first,
     // then intersect its children with the consumer's prepared inventory.
     pub(crate) fn project(&self, path: &Path) -> Option<PathBuf> {

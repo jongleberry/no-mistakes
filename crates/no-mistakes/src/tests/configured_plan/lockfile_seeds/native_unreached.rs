@@ -61,6 +61,7 @@ pub(in crate::tests) fn untraceable_package_importer_warning(
     lockfile: &str,
     package_name: &str,
     files: &[String],
+    warning_files: crate::tests::WarningFiles,
 ) -> Warning {
     let message = if files.len() == 1 {
         format!(
@@ -68,11 +69,7 @@ pub(in crate::tests) fn untraceable_package_importer_warning(
             files[0]
         )
     } else {
-        let list = files
-            .iter()
-            .map(|file| format!("`{file}`"))
-            .collect::<Vec<_>>()
-            .join(", ");
+        let list = warning_files.quoted(files.iter());
         format!(
             "`{lockfile}` changed `{package_name}`; matching files {list} do not reach a configured test. Run the affected suite or enable unaccountedChangedFilesFallback."
         )

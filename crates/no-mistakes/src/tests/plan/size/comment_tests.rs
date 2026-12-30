@@ -37,7 +37,7 @@ fn json_comment_rendering_does_not_allocate_the_oversized_comment() {
     assert!(full_comment.len() > 100_000);
     let limit = ReportSizeLimit(4096);
     let (result, bytes) = crate::test_support::allocations::observe_bytes(|| {
-        limit.render_json_comment(&mut plan, false, false)
+        limit.render_json_comment(&mut plan, false, false, Default::default())
     });
     result.unwrap();
     let comment = plan.comment.as_deref().unwrap();
@@ -59,7 +59,24 @@ fn json_comment_rendering_preserves_the_complete_comment_when_it_fits() {
     let policy = ReportSizePolicy::node(ReportSizeLimit(usize::MAX));
     policy
         .limit
-        .render_json_comment(&mut plan, policy.json_newline, false)
+        .render_json_comment(&mut plan, policy.json_newline, false, Default::default())
         .unwrap();
     assert_eq!(plan.comment.as_deref(), Some(expected.as_str()));
+}
+
+#[test]
+fn json_comment_rendering_honors_full_warning_files() {
+    let mut plan = TestPlan {
+        unaccounted_changed_files: (1..=7).map(|i| format!("input-{i}.txt")).collect(),
+        ..Default::default()
+    };
+    let limit = ReportSizeLimit(8192);
+    limit
+        .render_json_comment(&mut plan, false, false, Default::default())
+        .unwrap();
+    assert!(plan.comment.take().unwrap().contains("and 2 more"));
+    limit
+        .render_json_comment(&mut plan, false, false, crate::tests::WarningFiles::All)
+        .unwrap();
+    assert!(plan.comment.unwrap().contains("input-6.txt, input-7.txt"));
 }

@@ -39,6 +39,7 @@ fn plan(root: &Path) -> no_mistakes_core::tests::TestPlan {
         direct_test_owner: false,
         format: None,
         json: false,
+        full_warning_files: false,
         include_comment: true,
         include_glob: Vec::new(),
     })

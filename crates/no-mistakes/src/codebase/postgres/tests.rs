@@ -46,13 +46,3 @@ fn public_extractors_are_callable_from_the_module_root() {
         extract_locking_select_metadata("SELECT * FROM t WHERE id = ANY($1) FOR UPDATE").unwrap();
     assert!(locks[0].has_multi_row_predicate);
 }
-
-/// Existing behavior fixtures select their database explicitly; omission tests
-/// deliberately construct rule options without this helper.
-pub(crate) fn fixture_rule_options(yaml: &str) -> crate::config::v2::schema::RuleOptions {
-    let mut options: crate::config::v2::schema::RuleOptions = serde_yaml::from_str(yaml).unwrap();
-    if !options.contains_key("importSpecifier") {
-        options.set("importSpecifier", "@example/db").unwrap();
-    }
-    options
-}

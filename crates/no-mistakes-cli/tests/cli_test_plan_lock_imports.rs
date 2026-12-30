@@ -388,3 +388,21 @@ fn non_owning_runner_warns_when_owner_unconfigured() {
         "{mixed_no_base}"
     );
 }
+
+#[test]
+fn php_importer_warning_previews_only_long_lists() {
+    for (dir, names) in [
+        ("lock-imports-php-2", "`src/One.php`, `src/Two.php`"),
+        ("lock-imports-php-7", "`src/Five.php`, `src/Four.php`, `src/One.php`, `src/Seven.php`, `src/Six.php` and 2 more"),
+    ] {
+        let plan = upgrade_with(dir, None, "php", "composer.lock", &["--base", "HEAD"]);
+        assert_eq!(selected(&plan), ["tests/ItemTest.php"]);
+        let warning = &plan["warnings"][0];
+        assert_eq!(warning["type"], "package-dependency-untraceable");
+        let message = warning["message"].as_str().unwrap();
+        assert!(message.contains(names), "{message}");
+        assert!(message.contains("Run the affected suite or enable unaccountedChangedFilesFallback."));
+        assert_eq!(message.contains("--format explain"), dir.ends_with('7'));
+        assert!(!plan.to_string().contains("src/Three.php"));
+    }
+}

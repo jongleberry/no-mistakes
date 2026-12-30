@@ -39,6 +39,7 @@ fn workspace_plan_args(
         direct_test_owner: false,
         format: None,
         json: false,
+        full_warning_files: false,
         include_comment: false,
         include_glob: Vec::new(),
     }
@@ -126,6 +127,7 @@ fn nested_non_workspace_manifest_remains_available_to_broad_triggers() {
         direct_test_owner: false,
         format: None,
         json: false,
+        full_warning_files: false,
         include_comment: false,
         include_glob: Vec::new(),
     })

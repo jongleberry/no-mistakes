@@ -40,6 +40,7 @@ fn explicit_ignored_changed_sources_impact_visible_tests_without_ignored_shadows
             direct_test_owner: false,
             format: None,
             json: false,
+            full_warning_files: false,
             include_comment: false,
             include_glob: Vec::new(),
         })

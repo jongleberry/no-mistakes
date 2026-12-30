@@ -36,7 +36,7 @@ pub(super) fn path_kind(value: &str) -> Kind {
     }
 }
 
-pub(crate) use crate::config::v2::test_plan::framework_plans as frameworks;
+pub use crate::config::v2::test_plan::framework_plans as frameworks;
 
 fn push_list(refs: &mut Vec<Ref>, field: Field, kind: Kind, values: &Option<StringOrList>) {
     let Some(values) = values else {

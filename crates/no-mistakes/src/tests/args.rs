@@ -141,19 +141,18 @@ pub struct PlanArgs {
     /// so test ownership is explicit.
     #[arg(long = "direct-test-owner")]
     pub direct_test_owner: bool,
-
     /// Output format.
     #[arg(long, value_enum, conflicts_with = "json")]
     pub format: Option<PlanFormat>,
-
     /// Shorthand for --format json.
     #[arg(long, default_value_t = false, conflicts_with = "format")]
     pub json: bool,
-
+    /// List every file in planner warnings instead of previewing five.
+    #[arg(long)]
+    pub full_warning_files: bool,
     /// Include the markdown PR comment on the plan JSON (`comment` field).
     #[arg(long = "include-comment", default_value_t = false)]
     pub include_comment: bool,
-
     /// Keep only selected tests whose relative path matches one of these globs.
     #[arg(long = "include-glob")]
     pub include_glob: Vec<String>,

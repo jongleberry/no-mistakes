@@ -44,16 +44,16 @@ impl PlanOutput {
         args: &PlanArgs,
     ) -> anyhow::Result<()> {
         let size = self.json_comment_size(plan, args);
-        plan.finish(
-            args.include_comment && json_format(args) && size.is_none(),
-            &prepared.config.tests.swift.packages,
-        );
+        let comment = (args.include_comment && json_format(args) && size.is_none())
+            .then(|| args.warning_files());
+        plan.finish_with_files(comment, &prepared.config.tests.swift.packages);
         prepared.apply_native_filters(plan);
         if let Some(size) = size {
             size.limit.render_json_comment(
                 plan,
                 size.json_newline,
                 args.format == Some(PlanFormat::CompactJson),
+                args.warning_files(),
             )?;
         }
         Ok(())
@@ -75,6 +75,7 @@ impl ReportSizeLimit {
         plan: &mut TestPlan,
         newline: bool,
         compact: bool,
+        files: crate::tests::WarningFiles,
     ) -> anyhow::Result<()> {
         let budget = self.0.saturating_sub(usize::from(newline));
         let mut counter = Limited {
@@ -94,7 +95,7 @@ impl ReportSizeLimit {
                 output: String::new(),
                 exceeded: false,
             };
-            if crate::tests::comment_render::write_markdown_plan(plan, &mut comment).is_ok()
+            if crate::tests::comment_render::write_markdown_plan(plan, &mut comment, files).is_ok()
                 && !comment.exceeded
             {
                 plan.comment = Some(comment.output);

@@ -239,6 +239,7 @@
   "ForbiddenLintSuppressionDirective",
   "ForbiddenLintSuppressionsOptions",
   "FullSuiteThreshold",
+  "FullWarningFiles",
   "FunctionComplexity",
   "GetSkillOptions",
   "GhApiArgumentSafetyOptions",

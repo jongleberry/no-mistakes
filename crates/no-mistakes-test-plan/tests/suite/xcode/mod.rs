@@ -38,6 +38,7 @@ pub(super) fn plan_args(root: &Path, changed: &str) -> PlanArgs {
         direct_test_owner: false,
         format: None,
         json: false,
+        full_warning_files: false,
         include_comment: false,
         include_glob: Vec::new(),
     }

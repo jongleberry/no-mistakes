@@ -434,3 +434,5 @@ test(
 );
 
 require("./api-tests/framework-plan-parity");
+
+require("./api-tests/warning-files");

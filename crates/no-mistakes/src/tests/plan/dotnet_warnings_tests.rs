@@ -51,3 +51,33 @@ fn unresolved_package_and_project_references_emit_warnings() {
         .message
         .contains("ProjectReference Include `$(SharedProj)`"));
 }
+
+#[test]
+fn msbuild_file_preview_keeps_five_and_explains_all_six() {
+    let mut facts = DotnetFactMap::default();
+    let project = Path::new("/repo/app/App.csproj").to_path_buf();
+    facts.projects.insert(
+        project.clone(),
+        DotnetProjectFacts {
+            project_path: project,
+            unresolved_compile_includes: (1..=6)
+                .rev()
+                .map(|i| format!("$(Sources)/Part{i}.cs"))
+                .collect(),
+            ..Default::default()
+        },
+    );
+    let mut warnings = Vec::new();
+    extend(&mut warnings, Path::new("/repo"), &facts);
+    let preview = &warnings[0].message;
+    assert!(preview.contains("`$(Sources)/Part5.cs` and 1 more"));
+    assert!(!preview.contains("Part6.cs"));
+    super::extend_with_files(
+        &mut warnings,
+        Path::new("/repo"),
+        &facts,
+        crate::tests::WarningFiles::All,
+    );
+    assert!(warnings[1].message.contains("`$(Sources)/Part6.cs`"));
+    assert_eq!(warnings[0].r#type, warnings[1].r#type);
+}

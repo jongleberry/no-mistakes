@@ -36,6 +36,7 @@ pub(super) fn vitest_setup_args(root: PathBuf, changed_file: Vec<PathBuf>) -> Pl
         direct_test_owner: false,
         format: None,
         json: false,
+        full_warning_files: false,
         include_comment: false,
         include_glob: Vec::new(),
     }
@@ -406,6 +407,7 @@ fn dependency_trigger_ignores_changed_test_discovery_errors_for_source_changes()
         direct_test_owner: false,
         format: None,
         json: false,
+        full_warning_files: false,
         include_comment: false,
         include_glob: Vec::new(),
     };

@@ -5,10 +5,10 @@ use no_mistakes::codebase::dependencies::graph::EdgeKind;
 use std::collections::{hash_map::Entry, HashMap};
 
 mod subpaths;
-pub(in crate::tests) use subpaths::PackageSubpaths;
+pub use subpaths::PackageSubpaths;
 
 impl PackageSubpaths {
-    pub(in crate::tests) fn start_nodes(
+    pub fn start_nodes(
         &self,
         graph: &DepGraph,
         change: &LockfileChangedPackage,
@@ -134,13 +134,13 @@ impl StartEntry {
 }
 
 #[derive(PartialEq, Eq, Hash)]
-pub(in crate::tests) enum ScopedImporterStart {
+pub enum ScopedImporterStart {
     Direct(Vec<NodeId>),
     Prefixed(Vec<(NodeId, NodeId, EdgeKind)>),
 }
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-pub(in crate::tests) fn scoped_importer_start_nodes(
+#[cfg(any(test, feature = "test-support"))]
+pub fn scoped_importer_start_nodes(
     graph: &DepGraph,
     package: &NodeId,
     manifest_scopes: &[PathBuf],

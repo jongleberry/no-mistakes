@@ -90,6 +90,42 @@ pub(super) fn interface_method_names<'a>(
         .filter_map(move |n| retention_sort::field(n, "name", source).map(str::to_owned))
 }
 
+fn is_top_level_named_interface(node: Node<'_>) -> bool {
+    let Some(spec) = node.parent() else {
+        return false;
+    };
+    if !matches!(spec.kind(), "type_spec" | "type_alias")
+        || spec.child_by_field_name("type").map(|n| n.id()) != Some(node.id())
+    {
+        return false;
+    }
+    let Some(decl) = spec.parent().filter(|n| n.kind() == "type_declaration") else {
+        return false;
+    };
+    decl.parent().is_some_and(|n| n.kind() == "source_file")
+}
+
+pub(super) fn inline_interface_methods(root: Node<'_>, source: &str, out: &mut Vec<String>) {
+    if !source.contains("interface") {
+        return;
+    }
+    let mut cursor = root.walk();
+    loop {
+        let node = cursor.node();
+        if node.kind() == "interface_type" && !is_top_level_named_interface(node) {
+            out.extend(interface_method_names(node, source));
+        }
+        if cursor.goto_first_child() {
+            continue;
+        }
+        while !cursor.goto_next_sibling() {
+            if !cursor.goto_parent() {
+                return;
+            }
+        }
+    }
+}
+
 pub(super) fn record_embeds(
     owner: &str,
     ty: Node<'_>,
@@ -106,34 +142,33 @@ pub(super) fn record_embeds(
         if field.kind() != "field_declaration" || field.child_by_field_name("name").is_some() {
             continue;
         }
-        let Some(mut ft) = field.child_by_field_name("type") else {
-            continue;
+        if let Some(ft) = field.child_by_field_name("type") {
+            out.push((owner.to_owned(), embed_target(ft, source)));
+        }
+    }
+}
+
+pub(super) fn embed_target(mut ty: Node<'_>, source: &str) -> EmbedTarget {
+    loop {
+        let inner = match ty.kind() {
+            "pointer_type" | "parenthesized_type" => ty.named_child(0),
+            "generic_type" => ty.child_by_field_name("type"),
+            _ => break,
         };
-        if ft.kind() == "pointer_type" {
-            let Some(inner) = ft.named_child(0) else {
-                out.push((owner.to_owned(), EmbedTarget::Opaque));
-                continue;
-            };
-            ft = inner;
-        }
-        if ft.kind() == "generic_type" {
-            let Some(inner) = ft.child_by_field_name("type") else {
-                out.push((owner.to_owned(), EmbedTarget::Opaque));
-                continue;
-            };
-            ft = inner;
-        }
-        let target = match ft.kind() {
-            "type_identifier" => EmbedTarget::Local(text(ft, source).to_owned()),
-            "qualified_type" => match (
-                retention_sort::field(ft, "package", source),
-                retention_sort::field(ft, "name", source),
-            ) {
-                (Some(pkg), Some(name)) => EmbedTarget::Qualified(pkg.to_owned(), name.to_owned()),
-                _ => EmbedTarget::Opaque,
-            },
+        let Some(inner) = inner else {
+            return EmbedTarget::Opaque;
+        };
+        ty = inner;
+    }
+    match ty.kind() {
+        "type_identifier" => EmbedTarget::Local(text(ty, source).to_owned()),
+        "qualified_type" => match (
+            retention_sort::field(ty, "package", source),
+            retention_sort::field(ty, "name", source),
+        ) {
+            (Some(pkg), Some(name)) => EmbedTarget::Qualified(pkg.to_owned(), name.to_owned()),
             _ => EmbedTarget::Opaque,
-        };
-        out.push((owner.to_owned(), target));
+        },
+        _ => EmbedTarget::Opaque,
     }
 }

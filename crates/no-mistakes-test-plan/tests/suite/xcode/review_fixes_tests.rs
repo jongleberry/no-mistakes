@@ -9,7 +9,7 @@ use no_mistakes_core::swift_api;
 fn inferred_test_plan_is_used_in_execution_targets_and_discovery() {
     let root = fixture_root("swift-xcode-inferred-plan");
     let plan =
-        no_mistakes_core::tests::plan::detailed_plan(&plan_args(&root, "ios/Sources/Router.swift"))
+        no_mistakes_test_plan::plan::detailed_plan(&plan_args(&root, "ios/Sources/Router.swift"))
             .expect("generate inferred-plan test plan");
 
     let selected: Vec<&str> = plan
@@ -97,7 +97,7 @@ fn direct_xcode_project_loads_referenced_local_swift_package() {
     assert!(target_names.contains(&"AppTests"), "{targets:?}");
     assert!(target_names.contains(&"CoreKitTests"), "{targets:?}");
 
-    let plan = no_mistakes_core::tests::plan::detailed_plan(&plan_args(
+    let plan = no_mistakes_test_plan::plan::detailed_plan(&plan_args(
         &root,
         "Packages/CoreKit/Sources/CoreKit/Token.swift",
     ))
@@ -136,7 +136,7 @@ fn sibling_xcode_projects_preserve_cross_project_dependencies() {
     assert_eq!(targets[0].target, "AppTests");
     assert_eq!(targets[0].package, "ios/App.xcodeproj");
 
-    let plan = no_mistakes_core::tests::plan::detailed_plan(&plan_args(
+    let plan = no_mistakes_test_plan::plan::detailed_plan(&plan_args(
         &root,
         "ios/CoreSources/Engine.swift",
     ))
@@ -185,7 +185,7 @@ fn external_sync_root_files_are_analyzed_with_exclusions_preserved() {
     assert!(report.test_targets("Shared/Ignored.swift").is_empty());
 
     let helper_plan =
-        no_mistakes_core::tests::plan::detailed_plan(&plan_args(&root, "Shared/Helper.swift"))
+        no_mistakes_test_plan::plan::detailed_plan(&plan_args(&root, "Shared/Helper.swift"))
             .expect("generate plan for external sync root file");
     let selected: Vec<&str> = helper_plan
         .selected_tests
@@ -195,7 +195,7 @@ fn external_sync_root_files_are_analyzed_with_exclusions_preserved() {
     assert_eq!(selected, vec!["ios/Tests/AppTests.swift"]);
 
     let ignored_plan =
-        no_mistakes_core::tests::plan::detailed_plan(&plan_args(&root, "Shared/Ignored.swift"))
+        no_mistakes_test_plan::plan::detailed_plan(&plan_args(&root, "Shared/Ignored.swift"))
             .expect("generate plan for excluded external sync root file");
     assert!(ignored_plan.selected_tests.is_empty(), "{ignored_plan:?}");
 }

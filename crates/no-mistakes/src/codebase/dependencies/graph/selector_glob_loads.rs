@@ -92,7 +92,7 @@ fn collect_glob_selectors(
             continue;
         };
         let (targets, linked_failed) =
-            glob_matched_targets(input.graph_files, &rules, glob.exhaustive, importer);
+            glob_matched_targets(input.graph_files, &rules, glob.exhaustive, importer, |_| {});
         if linked_failed {
             unknown.insert(glob.line, UNREAD_GLOB);
             loads.unread.push(UnreadGlob {

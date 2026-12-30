@@ -24,6 +24,7 @@ pub(crate) enum SourceLanguage {
     Kotlin,
     Elixir,
     Dart,
+    Csharp,
     Queue,
 }
 

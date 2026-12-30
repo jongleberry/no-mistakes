@@ -62,7 +62,7 @@ impl ImpactReason {
         }
     }
 
-    pub(in crate::tests) fn append_hop(&mut self, file: String, via: String) {
+    pub fn append_hop(&mut self, file: String, via: String) {
         let chain = Arc::make_mut(&mut self.chain);
         chain.path.push(file.into());
         let edges = Arc::make_mut(&mut chain.edges);
@@ -74,14 +74,14 @@ impl ImpactReason {
 /// Package walks derive labels and metadata entirely from ordered edge kinds.
 /// Resource paths with per-file provenance use the ordinary constructor.
 #[derive(Default)]
-pub(in crate::tests) struct PackageReasons {
+pub struct PackageReasons {
     budget: Option<(usize, crate::fx::FxHashSet<String>)>,
     names: std::collections::HashMap<NodeId, PathNode>,
     edges: std::collections::HashMap<Vec<EdgeKind>, Arc<ReasonEdges>>,
 }
 
 impl PackageReasons {
-    pub(in crate::tests) fn with_limit(limit: usize) -> Self {
+    pub fn with_limit(limit: usize) -> Self {
         Self {
             budget: (limit != usize::MAX).then(|| (limit, Default::default())),
             ..Default::default()
@@ -89,7 +89,7 @@ impl PackageReasons {
     }
 
     // The same reader can occur in several package walks and lockfiles.
-    pub(in crate::tests) fn count_only(&mut self, file: &str) -> bool {
+    pub fn count_only(&mut self, file: &str) -> bool {
         let Some((limit, seen)) = &mut self.budget else {
             return false;
         };
@@ -99,14 +99,14 @@ impl PackageReasons {
         seen.len() > *limit
     }
 
-    pub(in crate::tests) fn name(&mut self, node: &NodeId, root: &std::path::Path) -> PathNode {
+    pub fn name(&mut self, node: &NodeId, root: &std::path::Path) -> PathNode {
         self.names
             .entry(node.clone())
             .or_insert_with(|| crate::tests::plan::slash_node_name(node, root).into())
             .clone()
     }
 
-    pub(in crate::tests) fn reason(
+    pub fn reason(
         &mut self,
         file: &str,
         path: Vec<PathNode>,
@@ -132,7 +132,7 @@ impl PackageReasons {
 }
 
 impl super::SelectedTest {
-    pub(in crate::tests) fn without_reasons(test_file: String) -> Self {
+    pub fn without_reasons(test_file: String) -> Self {
         Self {
             test_file,
             confidence: super::Confidence::High,
@@ -143,7 +143,7 @@ impl super::SelectedTest {
         }
     }
 
-    pub(in crate::tests) fn retarget(&mut self, file: &str) {
+    pub fn retarget(&mut self, file: &str) {
         for reason in &mut self.reasons {
             if reason.changed_file != file {
                 file.clone_into(&mut reason.changed_file);
@@ -151,7 +151,7 @@ impl super::SelectedTest {
         }
     }
 
-    pub(in crate::tests) fn append_evidence(&mut self, seed: &mut Self) {
+    pub fn append_evidence(&mut self, seed: &mut Self) {
         self.confidence = self.confidence.max(seed.confidence);
         self.reasons.append(&mut seed.reasons);
         self.targets.append(&mut seed.targets);
@@ -184,7 +184,7 @@ impl super::SelectedTest {
 }
 
 impl super::TestPlan {
-    pub(in crate::tests) fn attribute_cargo_fallback(&mut self) {
+    pub fn attribute_cargo_fallback(&mut self) {
         let [changed] = self.changed_files.as_slice() else {
             return;
         };

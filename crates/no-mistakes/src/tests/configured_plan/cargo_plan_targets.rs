@@ -16,9 +16,9 @@ use std::path::{Path, PathBuf};
 pub struct CargoPlanView {
     pub(super) workspace_config_fallback: bool,
     pub(super) filtered_discovered: DiscoveredTests,
-    pub(in crate::tests) unfiltered_discovered: DiscoveredTests,
+    pub unfiltered_discovered: DiscoveredTests,
     pub(super) candidate_test_set: HashSet<PathBuf>,
-    pub(in crate::tests) disabled_changes: BTreeSet<String>,
+    pub disabled_changes: BTreeSet<String>,
     pub(super) configured_packages: PathSet,
     pub(super) allowed_fallback_entries: PathSet,
 }

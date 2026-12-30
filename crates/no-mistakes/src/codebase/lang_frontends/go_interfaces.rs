@@ -11,7 +11,9 @@ mod retention_resolve;
 #[path = "go_retention_sort.rs"]
 mod retention_sort;
 pub(crate) use matching::matches;
-use parse::{interface_method_names, method, primitive, receiver, record_embeds};
+use parse::{
+    inline_interface_methods, interface_method_names, method, primitive, receiver, record_embeds,
+};
 pub(crate) use retention::contracts;
 #[path = "go_aliases.rs"]
 mod aliases;
@@ -33,6 +35,7 @@ pub(crate) struct Types {
     sort_calls: Vec<retention_sort::SortArg>,
     concrete: Vec<String>,
     embeds: Vec<(String, EmbedTarget)>,
+    underlying: Vec<(String, EmbedTarget)>,
     generic_owners: BTreeSet<String>,
     pub(crate) unsupported_interfaces: Vec<String>,
     interfaces: Vec<(String, Vec<Method>)>,
@@ -84,14 +87,25 @@ fn record_type_spec(facts: &mut Types, spec: Node<'_>, source: &str) -> Option<(
             .then(|| text(ty, source).to_owned());
         facts.bindings.push((name.into(), target));
     }
-    if ty.kind() == "struct_type" && !alias {
+    if ty.kind() == "struct_type" {
         record_embeds(name, ty, source, &mut facts.embeds);
+    } else {
+        // Aliases preserve methods, defined types preserve embedded fields.
+        // Use both only as possible promotion paths, never as proven method sets.
+        let target = parse::embed_target(ty, source);
+        if target != EmbedTarget::Opaque {
+            facts.underlying.push((name.into(), target));
+        }
     }
     if generic || alias {
         if generic && !alias {
             facts.generic_owners.insert(name.into());
         }
         if ty.kind() == "interface_type" {
+            facts.unsupported_interfaces.push(format!(
+                "could not analyze requirements of Go interface {name} at line {}",
+                spec.start_position().row + 1
+            ));
             facts
                 .opaque_requirements
                 .extend(interface_method_names(ty, source));
@@ -149,5 +163,8 @@ pub(crate) fn extract(tree: &Tree, source: &str) -> Option<Types> {
             _ => {}
         }
     }
+    inline_interface_methods(root, source, &mut facts.opaque_requirements);
+    facts.opaque_requirements.sort();
+    facts.opaque_requirements.dedup();
     (!facts.package.is_empty()).then_some(facts)
 }

@@ -67,7 +67,7 @@ fn collect_file_facts_unchecked(
         Ok(source) => source,
         Err(err) => return Some(super::file_parse_error::read_facts(root, path, plan, err)),
     };
-    if plan.production_import_paths.contains(path) {
+    if plan.production_import_paths.contains(path) || plan.component_arguments(path) {
         return production_imports::collect_variants(
             session,
             root,

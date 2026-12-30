@@ -14,7 +14,7 @@ fn untraceable_lockfile_dependency_falls_back_even_when_another_dependency_is_re
     let lockfile = root.join("pnpm-lock.yaml");
     std::fs::copy(root.join("changes/pnpm-lock.yaml"), &lockfile).unwrap();
 
-    let plan = no_mistakes_core::tests::plan::generate_plan(&PlanArgs {
+    let plan = no_mistakes_test_plan::plan::generate_plan(&PlanArgs {
         framework: Some(TestFramework::Vitest),
         root: root.clone(),
         config: None,
@@ -106,7 +106,7 @@ fn direct_workspace_dependency_bump_selects_importing_vitest_test_without_warnin
     .unwrap();
     git_commit_all(&root, "bump direct dependency");
 
-    let plan = no_mistakes_core::tests::plan::detailed_plan(&workspace_plan_args(root)).unwrap();
+    let plan = no_mistakes_test_plan::plan::detailed_plan(&workspace_plan_args(root)).unwrap();
 
     assert!(!plan.fallback_triggered, "{plan:#?}");
     assert!(plan.warnings.is_empty(), "{plan:#?}");
@@ -141,7 +141,7 @@ fn transitive_only_workspace_dependency_bump_warns_untraceable() {
     .unwrap();
     git_commit_all(&root, "bump transitive dependency");
 
-    let plan = no_mistakes_core::tests::plan::generate_plan(&workspace_plan_args(root)).unwrap();
+    let plan = no_mistakes_test_plan::plan::generate_plan(&workspace_plan_args(root)).unwrap();
 
     assert!(!plan.fallback_triggered, "{plan:#?}");
     assert!(plan.selected_tests.is_empty(), "{plan:#?}");
@@ -173,7 +173,7 @@ fn hoisted_transitive_child_still_selects_direct_importer_test_without_warning()
     .unwrap();
     git_commit_all(&root, "bump hoisted child");
 
-    let plan = no_mistakes_core::tests::plan::detailed_plan(&workspace_plan_args(root)).unwrap();
+    let plan = no_mistakes_test_plan::plan::detailed_plan(&workspace_plan_args(root)).unwrap();
 
     assert!(!plan.fallback_triggered, "{plan:#?}");
     assert!(plan.warnings.is_empty(), "{plan:#?}");
@@ -211,7 +211,7 @@ fn frameworkless_plan_warns_when_imported_parent_has_no_test_and_skips_covered_c
 
     let mut args = workspace_plan_args(root);
     args.framework = None;
-    let plan = no_mistakes_core::tests::plan::generate_plan(&args).unwrap();
+    let plan = no_mistakes_test_plan::plan::generate_plan(&args).unwrap();
 
     assert!(!plan.fallback_triggered, "{plan:#?}");
     assert!(plan.selected_tests.is_empty(), "{plan:#?}");
@@ -233,7 +233,7 @@ fn pnpm_peer_bump_selects_only_the_peer_importer() {
     }
     git_commit_all(&root, "bump peer");
 
-    let plan = no_mistakes_core::tests::plan::generate_plan(&workspace_plan_args(root)).unwrap();
+    let plan = no_mistakes_test_plan::plan::generate_plan(&workspace_plan_args(root)).unwrap();
     assert!(!plan.fallback_triggered, "{plan:#?}");
     assert!(plan.warnings.is_empty(), "{plan:#?}");
     assert_eq!(plan.selected_tests.len(), 1, "{plan:#?}");
@@ -260,7 +260,7 @@ fn covered_peer_does_not_trigger_global_fallback() {
     git_commit_all(&root, "change ordinary child and rebind peer");
     let mut args = workspace_plan_args(root);
     args.global_config_fallback = Some(true);
-    let plan = no_mistakes_core::tests::plan::generate_plan(&args).unwrap();
+    let plan = no_mistakes_test_plan::plan::generate_plan(&args).unwrap();
     assert!(!plan.fallback_triggered, "{plan:#?}");
     assert!(plan.warnings.is_empty(), "{plan:#?}");
     assert_eq!(plan.selected_tests.len(), 1, "{plan:#?}");
@@ -293,7 +293,7 @@ fn peer_selection_distinguishes_auto_installs_from_patched_carriers() {
         let mut args = workspace_plan_args(root);
         for fallback in [false, true] {
             args.global_config_fallback = Some(fallback);
-            let plan = no_mistakes_core::tests::plan::generate_plan(&args).unwrap();
+            let plan = no_mistakes_test_plan::plan::generate_plan(&args).unwrap();
             assert!(!plan.fallback_triggered, "{case}: {plan:#?}");
             assert!(plan.warnings.is_empty(), "{case}: {plan:#?}");
             assert_eq!(plan.selected_tests.len(), 1, "{case}: {plan:#?}");

@@ -34,3 +34,11 @@ type Duplicate = rune
 type Ambiguous interface {
 	Draw(Duplicate)
 }
+
+type Generic[T any] interface {
+	Read() int
+}
+
+type Literal = interface {
+	Read() int
+}

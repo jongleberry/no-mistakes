@@ -105,7 +105,7 @@ impl TsFactContext {
         path: &Path,
     ) -> crate::codebase::ts_process_spawn::SpawnFacts {
         use crate::codebase::dependencies::graph::LinkedVisible;
-        use crate::codebase::ts_process_spawn::extract_spawn_facts_from_program;
+        use crate::codebase::ts_process_spawn::extract_spawn_facts_with_probes;
         use crate::codebase::ts_resolver::VisiblePathLookup;
 
         // Probe the lexical entry before falling back from config directory to
@@ -122,8 +122,12 @@ impl TsFactContext {
             .as_ref()
             .map(|v| v as &dyn VisiblePathLookup)
             .or_else(|| self.visible_files.as_deref().map(|files| files as _));
-        let mut facts =
-            extract_spawn_facts_from_program(program, source, path, &self.root, visible);
+        let keep_probe = |path: &Path| self.plan_links.as_ref().is_some_and(|links| {
+            path.ancestors().any(|p| links.directory_links.contains(p))
+        });
+        let mut facts = extract_spawn_facts_with_probes(
+            program, source, path, &self.root, visible, &keep_probe,
+        );
         if let Some(links) = &self.plan_links {
             let mut expanded = Vec::with_capacity(facts.edges.len());
             for edge in facts.edges.drain(..) {

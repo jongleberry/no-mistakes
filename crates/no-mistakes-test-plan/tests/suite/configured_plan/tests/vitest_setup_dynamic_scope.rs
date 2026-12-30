@@ -23,7 +23,7 @@ fn selected_files(plan: &no_mistakes_core::tests::TestPlan) -> Vec<String> {
 
 fn plan_for(name: &str, changed: &str) -> no_mistakes_core::tests::TestPlan {
     let (_fixture, root) = fixture(name);
-    no_mistakes_core::tests::plan::detailed_plan(&vitest_setup_args(
+    no_mistakes_test_plan::plan::detailed_plan(&vitest_setup_args(
         root.clone(),
         vec![root.join(changed)],
     ))

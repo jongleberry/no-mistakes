@@ -91,6 +91,9 @@ pub(crate) fn finish_reverse_analysis(
     );
     analysis
         .diagnostics
+        .record_jsdoc_gaps(&analysis.index, &target.abs_file, &target.root);
+    analysis
+        .diagnostics
         .record_build_output_imports_skipped(omitted_build_output_imports);
     super::record_missing_angular_resource_gaps(
         &prepared.graph_files,

@@ -14,6 +14,7 @@ fn collect_symbol_edges(
         all: all_files,
         visible: visible_files,
         graph_files,
+        jsdoc_imports,
     } = graph_files;
     let http_route_defs = collect_symbol_http_route_defs(root, all_files, facts, config_options);
     let (by_file, members): (Vec<Vec<Edge>>, Vec<NamespaceMembers>) = files
@@ -30,6 +31,7 @@ fn collect_symbol_edges(
                     visible_files,
                     graph_files,
                     http_route_defs: &http_route_defs,
+                    jsdoc_imports,
                     interner,
                 });
                 edges.extend(found);
@@ -43,6 +45,7 @@ fn collect_symbol_edges(
     (edges, members.into_iter().flatten().collect())
 }
 
+#[derive(Clone, Copy)]
 struct SymbolFileEdgeInputs<'a> {
     path: &'a Path,
     facts: &'a dyn TsFactLookup,
@@ -51,5 +54,68 @@ struct SymbolFileEdgeInputs<'a> {
     visible_files: &'a dyn crate::codebase::ts_resolver::VisiblePathLookup,
     graph_files: &'a GraphFiles,
     http_route_defs: &'a [(PathBuf, String)],
+    jsdoc_imports: bool,
     interner: &'a PathInterner,
+}
+
+fn push_jsdoc_symbol_edges(
+    reader: &NodeId,
+    input: &SymbolFileEdgeInputs<'_>,
+    file_facts: &crate::codebase::ts_source::facts::TsFileFacts,
+    edges: &mut Vec<Edge>,
+) {
+    if !input.jsdoc_imports {
+        return;
+    }
+    for jsdoc in &file_facts.jsdoc.symbol_imports {
+        let found = input.resolver.classify_import(
+            &jsdoc.source,
+            input.path,
+            input.workspace,
+            input.visible_files,
+            ImportKind::Type,
+        );
+        let Some(target) = found
+            .typescript_preferred_path()
+            .or_else(|| found.workspace_path())
+            .and_then(|file| input.graph_files.visible_path(file))
+            .filter(|file| is_indexable(file))
+        else {
+            continue;
+        };
+        let kind = if found.typescript_workspace_checked() {
+            EdgeKind::WorkspaceTypeImport
+        } else {
+            EdgeKind::TypeImport
+        };
+        if jsdoc.imported != "*" {
+            edges.push((
+                reader.clone(),
+                NodeId::symbol_in(input.interner, target, &jsdoc.imported),
+                kind,
+            ));
+        } else if let Some(members) = &jsdoc.members {
+            for member in members {
+                edges.push((
+                    reader.clone(),
+                    NodeId::symbol_in(input.interner, target, member),
+                    kind,
+                ));
+            }
+        } else if let Some(target_symbols) = input
+            .facts
+            .get_ts_facts(target)
+            .and_then(|f| f.symbols.as_ref())
+        {
+            for export in &target_symbols.exports {
+                if export.name != "*" {
+                    edges.push((
+                        reader.clone(),
+                        NodeId::symbol_in(input.interner, target, export_symbol_name(export)),
+                        kind,
+                    ));
+                }
+            }
+        }
+    }
 }

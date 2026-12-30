@@ -14,8 +14,8 @@ use std::sync::Arc;
 mod baseline;
 mod entries;
 mod rule_line;
-pub use entries::config_entries;
-pub(crate) use entries::{config_file, loaded_config_file};
+pub(crate) use entries::config_file;
+pub use entries::{config_entries, loaded_config_file};
 
 const FALLBACK_FILE: &str = ".no-mistakes.yml";
 

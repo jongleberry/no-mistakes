@@ -1,8 +1,13 @@
 use super::options::Options;
 use super::patterns::{self, CompiledPattern};
 use super::RULE_ID;
-use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use anyhow::Result;
+use no_mistakes_core::codebase::analysis_session::AnalysisSession;
+use no_mistakes_core::codebase::markdown_sections::has_required_heading;
+use no_mistakes_core::codebase::rules::source_access::read_selected_source;
+use no_mistakes_core::codebase::ts_source::{
+    byte_offset_to_line, relative_slash_path, SourceStore,
+};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use rayon::prelude::*;
 use std::collections::HashSet;
@@ -13,7 +18,7 @@ pub(super) fn scan_with_sources(
     opts: &Options,
     files: &[PathBuf],
     sources: &SourceStore,
-    session: Option<&crate::codebase::analysis_session::AnalysisSession>,
+    session: Option<&AnalysisSession>,
 ) -> Result<Vec<RuleFinding>> {
     // Reject invalid patterns before any source read, including an empty selection.
     let compiled = patterns::compile(&opts.banned_patterns)?;
@@ -39,7 +44,7 @@ fn required_findings(
     opts: &Options,
     rel_set: &HashSet<String>,
     sources: &SourceStore,
-    session: Option<&crate::codebase::analysis_session::AnalysisSession>,
+    session: Option<&AnalysisSession>,
 ) -> Vec<RuleFinding> {
     let required: HashSet<&str> = opts
         .required_files
@@ -72,7 +77,7 @@ fn required_file_findings(
     opts: &Options,
     rel_set: &HashSet<String>,
     sources: &SourceStore,
-    session: Option<&crate::codebase::analysis_session::AnalysisSession>,
+    session: Option<&AnalysisSession>,
     req_file: &str,
 ) -> Vec<RuleFinding> {
     if !rel_set.contains(req_file) {
@@ -81,10 +86,8 @@ fn required_file_findings(
     if !needs_content(opts, req_file) {
         return Vec::new();
     }
-    let path = crate::config::resolve(root, Path::new(req_file));
-    let content = match super::super::source_access::read_selected_source(
-        root, &path, RULE_ID, sources, session,
-    ) {
+    let path = no_mistakes_core::config::resolve(root, Path::new(req_file));
+    let content = match read_selected_source(root, &path, RULE_ID, sources, session) {
         Ok(content) => content,
         Err(finding) => return vec![*finding],
     };
@@ -94,7 +97,7 @@ fn required_file_findings(
         .as_ref()
         .filter(|_| opts.required_files.iter().any(|file| file == req_file))
     {
-        if !crate::codebase::markdown_sections::has_required_heading(&content, heading) {
+        if !has_required_heading(&content, heading) {
             local.push(RuleFinding {
                 causes: Vec::new(),
                 uncovered_lines: Vec::new(),
@@ -147,7 +150,7 @@ fn ban_findings(
     compiled: &[CompiledPattern],
     files: &[PathBuf],
     sources: &SourceStore,
-    session: Option<&crate::codebase::analysis_session::AnalysisSession>,
+    session: Option<&AnalysisSession>,
 ) -> Vec<RuleFinding> {
     files
         .par_iter()
@@ -161,16 +164,14 @@ fn ban_findings(
             {
                 return local;
             }
-            let content = match super::super::source_access::read_selected_source(
-                root, path, RULE_ID, sources, session,
-            ) {
+            let content = match read_selected_source(root, path, RULE_ID, sources, session) {
                 Ok(content) => content,
                 Err(finding) if !needs_content(opts, &rel) => return vec![*finding],
                 Err(_) => return local,
             };
             for banned in opts.banned_substrings.iter().filter(|_| !declares_ban) {
                 if let Some(offset) = content.find(banned.as_str()) {
-                    let line = crate::codebase::ts_source::byte_offset_to_line(&content, offset);
+                    let line = byte_offset_to_line(&content, offset);
                     local.push(RuleFinding {
                         causes: Vec::new(),
                         uncovered_lines: Vec::new(),

@@ -22,7 +22,7 @@ pub(crate) fn config_file(root: &Path, config: &NoMistakesConfig, rule: &RuleDef
 }
 
 /// Like [`config_file`], but nothing for a config that no file declares.
-pub(crate) fn loaded_config_file(
+pub fn loaded_config_file(
     root: &Path,
     config: &NoMistakesConfig,
     rule: &RuleDef,

@@ -1,9 +1,42 @@
 use super::*;
-use crate::codebase::rules::source_store_for_files;
-use crate::config::v2::{
+use no_mistakes_core::codebase::rules::source_store_for_files;
+use no_mistakes_core::config::v2::{
     schema::{RuleDef, RuleScope},
     NoMistakesConfig,
 };
+
+fn check(
+    root: &Path,
+    config: &NoMistakesConfig,
+) -> Result<Vec<no_mistakes_rule_kernel::finding::RuleFinding>> {
+    no_mistakes_core::codebase::rules::selected_files::check_complete_standalone(
+        root,
+        config,
+        check_with_files_and_sources,
+    )
+}
+
+fn check_with_files(
+    root: &Path,
+    config: &NoMistakesConfig,
+    all_files: &[PathBuf],
+) -> Result<Vec<no_mistakes_rule_kernel::finding::RuleFinding>> {
+    no_mistakes_core::codebase::rules::check_with_borrowed_source_store(
+        root,
+        config,
+        all_files,
+        check_with_files_and_sources,
+    )
+}
+
+fn check_with_files_and_sources(
+    root: &Path,
+    config: &NoMistakesConfig,
+    files: &[PathBuf],
+    sources: &SourceStore,
+) -> Result<Vec<no_mistakes_rule_kernel::finding::RuleFinding>> {
+    diagnostics_prepared(root, config, files, sources, None, true).map(|result| result.findings)
+}
 use std::path::Path;
 
 fn config_with_rule(yaml: &str) -> NoMistakesConfig {
@@ -18,7 +51,8 @@ fn config_with_rule(yaml: &str) -> NoMistakesConfig {
 }
 
 fn fixture_root(subpath: &str) -> std::path::PathBuf {
-    crate::codebase::ts_resolver::normalize_path(
+    crate::tests::ensure_installed();
+    no_mistakes_core::codebase::ts_resolver::normalize_path(
         &Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../test-cases/rules/doc-consistency/fixture")
             .join(subpath),
@@ -26,8 +60,9 @@ fn fixture_root(subpath: &str) -> std::path::PathBuf {
 }
 
 fn case_root(name: &str) -> std::path::PathBuf {
-    crate::codebase::ts_resolver::normalize_path(
-        &crate::test_support::rule_fixture_root("doc-consistency")
+    crate::tests::ensure_installed();
+    no_mistakes_core::codebase::ts_resolver::normalize_path(
+        &no_mistakes_core::test_support::rule_fixture_root("doc-consistency")
             .join("cases")
             .join(name),
     )
@@ -39,7 +74,7 @@ fn pass_fixture_has_no_findings() {
     let config_path = root.join(".no-mistakes.yml");
     let findings = check(
         &root,
-        &crate::config::v2::load_v2_config(&root, Some(&config_path)).unwrap(),
+        &no_mistakes_core::config::v2::load_v2_config(&root, Some(&config_path)).unwrap(),
     )
     .unwrap();
     assert!(
@@ -54,7 +89,7 @@ fn fail_fixture_has_findings() {
     let config_path = root.join(".no-mistakes.yml");
     let findings = check(
         &root,
-        &crate::config::v2::load_v2_config(&root, Some(&config_path)).unwrap(),
+        &no_mistakes_core::config::v2::load_v2_config(&root, Some(&config_path)).unwrap(),
     )
     .unwrap();
     assert!(
@@ -65,7 +100,7 @@ fn fail_fixture_has_findings() {
 
 #[test]
 fn missing_required_file_flagged() {
-    let tmp = tempfile::tempdir().unwrap();
+    let tmp = no_mistakes_core::test_support::tempdir().unwrap();
     let root = tmp.path();
     let config = config_with_rule("requiredFiles: [NONEXISTENT.md]");
     let findings = check(root, &config).unwrap();
@@ -150,7 +185,7 @@ fn empty_options_has_no_findings() {
 
 #[test]
 fn unreadable_required_file_reports_only_the_read_failure() {
-    let tmp = tempfile::tempdir().unwrap();
+    let tmp = no_mistakes_core::test_support::tempdir().unwrap();
     let root = tmp.path();
     let config = config_with_rule("requiredFiles: [GHOST.md]\nrequiredHeading: \"## Title\"");
     let findings = check_with_files(root, &config, &[root.join("GHOST.md")]).unwrap();
@@ -173,7 +208,7 @@ fn required_substring_spec_is_checked_without_required_file_entry() {
 
 #[test]
 fn banned_substring_in_unreadable_file_is_unanalyzable() {
-    let tmp = tempfile::tempdir().unwrap();
+    let tmp = no_mistakes_core::test_support::tempdir().unwrap();
     let root = tmp.path();
     let config = config_with_rule("bannedSubstrings: [badword]");
     let findings = check_with_files(root, &config, &[root.join("ghost.md")]).unwrap();
@@ -198,7 +233,7 @@ fn invalid_options_and_empty_rule_set() {
         .is_empty());
 
     let files = [root.join("CLAUDE.md")];
-    let sources = super::super::source_store_for_files(&files);
+    let sources = source_store_for_files(&files);
     let findings =
         check_with_files_and_sources(&root, &config_with_rule("{}"), &files, sources.as_ref())
             .unwrap();
@@ -226,8 +261,9 @@ fn entrypoint_option_and_include_errors_propagate() {
 
 fn load_pattern_fixture(name: &str) -> (std::path::PathBuf, NoMistakesConfig) {
     let root = fixture_root(&format!("pattern-config/{name}"));
-    let config = crate::config::v2::load_v2_config(&root, Some(&root.join(".no-mistakes.yml")))
-        .unwrap_or_else(|error| panic!("{name} config should load: {error}"));
+    let config =
+        no_mistakes_core::config::v2::load_v2_config(&root, Some(&root.join(".no-mistakes.yml")))
+            .unwrap_or_else(|error| panic!("{name} config should load: {error}"));
     (root, config)
 }
 
@@ -247,7 +283,8 @@ fn pattern_config_error(name: &str) -> String {
 fn empty_matching_patterns_fail_at_config_load() {
     let root = fixture_root("patterns-empty");
     let error =
-        crate::config::v2::load_v2_config(&root, Some(&root.join(".no-mistakes.yml"))).unwrap_err();
+        no_mistakes_core::config::v2::load_v2_config(&root, Some(&root.join(".no-mistakes.yml")))
+            .unwrap_err();
     let message = error.to_string();
     assert!(message.contains("bannedPatterns[0]"), "{message}");
     assert!(message.contains("`a*|QQ`"), "{message}");

@@ -50,7 +50,8 @@ pub struct AuditedRuleContext<'a> {
     pub scope: super::allow_audit::CheckedScope,
 }
 
-pub(crate) fn check_complete_standalone(
+#[doc(hidden)]
+pub fn check_complete_standalone(
     root: &Path,
     config: &NoMistakesConfig,
     check: impl FnOnce(

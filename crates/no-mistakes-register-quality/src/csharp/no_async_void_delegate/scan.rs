@@ -1,6 +1,9 @@
 use super::{CompiledOptions, RULE_ID};
-use crate::codebase::dotnet::csharp_http::parse_csharp;
-use crate::codebase::ts_source::SourceStore;
+use no_mistakes_core::codebase::dotnet::csharp_http::parse_csharp;
+use no_mistakes_core::codebase::rules::lexical_mask::csharp_code_mask;
+use no_mistakes_core::codebase::rules::masked_source::{scan_masked_file, MaskedFileContext};
+use no_mistakes_core::codebase::rules::source_access;
+use no_mistakes_core::codebase::ts_source::SourceStore;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -13,19 +16,12 @@ pub(super) fn check_file(
     sources: &SourceStore,
     defer_suppression: bool,
 ) -> Vec<RuleFinding> {
-    super::super::scan_masked_file(
-        super::super::MaskedFileContext::new(
-            root,
-            path,
-            RULE_ID,
-            &opts.allow,
-            sources,
-            defer_suppression,
-        ),
-        super::super::lexical_mask::csharp_code_mask,
+    scan_masked_file(
+        MaskedFileContext::new(root, path, RULE_ID, &opts.allow, sources, defer_suppression),
+        csharp_code_mask,
         |code, masked, rel| {
             let Some(tree) = parse_csharp(code) else {
-                return vec![super::super::source_access::unanalyzable_source(
+                return vec![source_access::unanalyzable_source(
                     root,
                     path,
                     RULE_ID,

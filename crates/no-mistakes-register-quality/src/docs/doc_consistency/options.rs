@@ -32,23 +32,27 @@ impl Options {
     pub(super) fn retain_selected_substrings(
         &mut self,
         root: &std::path::Path,
-        config: &crate::config::v2::NoMistakesConfig,
+        config: &no_mistakes_core::config::v2::NoMistakesConfig,
         target_roots: &[std::path::PathBuf],
-        filter: &super::super::path_filter::RulePathFilter,
+        filter: &no_mistakes_core::codebase::rules::path_filter::RulePathFilter,
     ) {
-        let skip = super::super::skip_dir_set(config);
+        let skip = no_mistakes_core::codebase::rules::skip_dir_set(config);
         self.required_substrings.retain(|spec| {
-            let path = crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(
-                root,
-                std::path::Path::new(&spec.file),
-            ));
+            let path = no_mistakes_core::codebase::ts_resolver::normalize_path(
+                &no_mistakes_core::config::resolve(root, std::path::Path::new(&spec.file)),
+            );
             filter.is_match(&path)
-                && super::super::file_allowed_by_roots_and_skip(root, &skip, &path, target_roots)
+                && no_mistakes_core::codebase::rules::file_allowed_by_roots_and_skip(
+                    root,
+                    &skip,
+                    &path,
+                    target_roots,
+                )
         });
     }
 }
 
-pub(in crate::codebase::rules) fn validate_options(opts: &Options) -> anyhow::Result<()> {
+pub(crate) fn validate_options(opts: &Options) -> anyhow::Result<()> {
     super::patterns::compile(&opts.banned_patterns)?;
     Ok(())
 }

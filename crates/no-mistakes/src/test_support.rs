@@ -33,6 +33,10 @@ pub fn rule_fixture_root(rule: &str) -> std::path::PathBuf {
         .join("fixture")
 }
 
+pub fn tempdir() -> std::io::Result<tempfile::TempDir> {
+    tempfile::tempdir()
+}
+
 mod policy_advisories;
 pub use policy_advisories::{without_hygiene_advisories, without_hygiene_advisory_json};
 

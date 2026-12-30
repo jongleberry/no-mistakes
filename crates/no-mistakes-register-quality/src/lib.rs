@@ -1,3 +1,5 @@
+pub mod csharp;
+pub mod docs;
 pub mod markdown;
 pub mod metrics;
 pub mod package_config;
@@ -6,9 +8,14 @@ pub mod rust_manifest;
 pub mod swift;
 pub mod ts_graph;
 
+#[cfg(test)]
+mod tests;
+
 use no_mistakes_core::codebase::rules::rule_set::QualityRules;
 
 pub static RULES: QualityRules = QualityRules {
+    csharp: &csharp::RULES,
+    docs: &docs::RULES,
     metrics: &metrics::RULES,
     package_config: &package_config::RULES,
     path_layout: &path_layout::RULES,

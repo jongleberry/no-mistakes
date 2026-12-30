@@ -1,13 +1,13 @@
-use crate::codebase::rules::{
+use anyhow::{Context, Result};
+use globset::{GlobBuilder, GlobSetBuilder};
+use no_mistakes_core::codebase::rules::{
     file_diagnostics::{classified_applications, ClassifiedInputFindings, FileRuleInputs},
     source_access::read_failure,
     RuleFinding,
 };
+use no_mistakes_core::codebase::ts_source::{relative_slash_path, SourceStore};
+use no_mistakes_core::config::v2::NoMistakesConfig;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
-use crate::codebase::ts_source::{relative_slash_path, SourceStore};
-use crate::config::v2::NoMistakesConfig;
-use anyhow::{Context, Result};
-use globset::{GlobBuilder, GlobSetBuilder};
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
@@ -24,8 +24,10 @@ pub fn check_required_doc_section(
     root: &Path,
     config: &NoMistakesConfig,
 ) -> Result<Vec<RuleFinding>> {
-    let files =
-        crate::codebase::ts_source::discover_files(root, &config.filesystem.skip_directories);
+    let files = no_mistakes_core::codebase::ts_source::discover_files(
+        root,
+        &config.filesystem.skip_directories,
+    );
     check_required_doc_section_with_files(root, config, &files)
 }
 
@@ -34,7 +36,7 @@ pub(crate) fn check_required_doc_section_with_files(
     config: &NoMistakesConfig,
     all_files: &[PathBuf],
 ) -> Result<Vec<RuleFinding>> {
-    let sources = crate::codebase::rules::source_store_for_files(all_files);
+    let sources = no_mistakes_core::codebase::rules::source_store_for_files(all_files);
     diagnostics_with_files_and_sources(root, config, all_files, &sources, true)
         .map(|output| output.findings)
 }
@@ -83,11 +85,16 @@ pub(super) fn scan_doc_section_with_sources(
         let content = match sources.read_source_path(file) {
             Ok(content) => content,
             Err(error) => {
-                findings.push(read_failure(root, file, REQUIRED_DOC_SECTION_RULE_ID, &error));
+                findings.push(read_failure(
+                    root,
+                    file,
+                    REQUIRED_DOC_SECTION_RULE_ID,
+                    &error,
+                ));
                 continue;
             }
         };
-        if !crate::codebase::markdown_sections::has_required_heading(
+        if !no_mistakes_core::codebase::markdown_sections::has_required_heading(
             &content,
             &opts.required_heading,
         ) {
@@ -109,9 +116,7 @@ pub(super) fn scan_doc_section_with_sources(
     Ok(findings)
 }
 
-pub(in crate::codebase::rules) fn compile_options(
-    opts: &DocSectionOptions,
-) -> Result<Option<globset::GlobSet>> {
+pub(crate) fn compile_options(opts: &DocSectionOptions) -> Result<Option<globset::GlobSet>> {
     if opts.glob.is_empty() || opts.required_heading.is_empty() {
         return Ok(None);
     }

@@ -1,6 +1,6 @@
-use super::super::path_filter::GlobMatcher;
-use crate::codebase::ts_source::relative_slash_path;
 use anyhow::Result;
+use no_mistakes_core::codebase::rules::path_filter::GlobMatcher;
+use no_mistakes_core::codebase::ts_source::relative_slash_path;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
@@ -19,7 +19,7 @@ pub(crate) struct Options {
     pub(crate) test_roots: Option<Vec<String>>,
 }
 
-pub(in crate::codebase::rules) struct PreparedRule {
+pub(crate) struct PreparedRule {
     src_max: usize,
     test_max: usize,
     pub(super) roots: Vec<PathBuf>,
@@ -29,11 +29,7 @@ pub(in crate::codebase::rules) struct PreparedRule {
 }
 
 impl PreparedRule {
-    pub(in crate::codebase::rules) fn new(
-        opts: &Options,
-        root: &Path,
-        target_roots: &[PathBuf],
-    ) -> Result<Self> {
+    pub(crate) fn new(opts: &Options, root: &Path, target_roots: &[PathBuf]) -> Result<Self> {
         let excludes = effective_excludes(opts);
         let test_root_patterns = effective_test_roots(opts);
         Ok(Self {
@@ -91,12 +87,12 @@ fn normalize_roots(opts: &Options, root: &Path, target_roots: &[PathBuf]) -> Vec
         .map(|roots| {
             roots
                 .iter()
-                .map(|rule_root| crate::config::resolve(root, rule_root))
+                .map(|rule_root| no_mistakes_core::config::resolve(root, rule_root))
                 .collect()
         })
         .unwrap_or_else(|| target_roots.to_vec())
         .into_iter()
-        .map(|root| crate::codebase::ts_resolver::normalize_path(&root))
+        .map(|root| no_mistakes_core::codebase::ts_resolver::normalize_path(&root))
         .collect()
 }
 

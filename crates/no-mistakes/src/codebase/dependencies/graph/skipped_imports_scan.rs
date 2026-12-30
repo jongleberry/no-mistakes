@@ -9,9 +9,10 @@ impl GraphFiles {
         if self.is_skipped_tiered_or_probed() || !self.has_skipped_candidates() {
             return Vec::new();
         }
-        let prefilter = SkippedPreFilter::new(
+        let prefilter = SkippedPreFilter::new_with_emitted(
             self.skipped_root(),
             self.candidate_dir_mask() | withheld_mask,
+            self.emitted_outputs(),
             probe.tsconfig,
             probe.tsconfig_catalog,
             probe.session,
@@ -103,7 +104,8 @@ fn file_has_candidate_specifier(
         .any(|call| !call.computed && candidate(call.specifier))
 }
 
-/// The targets of one file's imports that only a skipped folder holds.
+/// The targets of one file's imports that only a skipped folder or emitted
+/// output holds (including unbuilt/virtual outputs outside skipped folders).
 fn skipped_targets(
     path: &Path,
     facts: &TsFileFacts,

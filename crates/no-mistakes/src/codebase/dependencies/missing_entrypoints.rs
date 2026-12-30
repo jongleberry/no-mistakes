@@ -51,7 +51,7 @@ impl SharedTraversalContext {
                     continue;
                 }
                 (path, TsConfigDiagnosticKind::MissingTraversalRoot,
-                 "traversal root is missing from the working tree. Empty results cannot rule out consumers.")
+                 "traversal root is missing from the working tree. Empty results cannot rule out dependencies or dependents.")
             } else if self.graph_has_node(&entrypoints[argument.index].node)? {
                 continue;
             } else if let Some((path, detail)) = argument.history_warning(&classified.warned) {

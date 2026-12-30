@@ -9,7 +9,13 @@ fn resource_resolution_key(
             ResourceResolutionKey::HtmlBundle(resolve_resource_path(root, consumer, &call.path))
         }
         ResourceCallKind::ReadFile | ResourceCallKind::ReadFileSync => {
-            ResourceResolutionKey::Exact(resolve_resource_path(root, consumer, &call.path))
+            let fallback = resolve_resource_path(root, consumer, &call.path);
+            if matches!(call.path.base, ResourcePathBase::IncludeDirs(_)) {
+                let paths = call.path.include_paths().map(|path| resolve_resource_path(root, consumer, &path));
+                ResourceResolutionKey::FirstExisting(paths.chain([fallback]).collect())
+            } else {
+                ResourceResolutionKey::Exact(fallback)
+            }
         }
         ResourceCallKind::ReadDirectory | ResourceCallKind::ReadDirectorySync => {
             ResourceResolutionKey::Directory(resolve_resource_path(root, consumer, &call.path))
@@ -49,7 +55,7 @@ fn resolve_resource_path(root: &Path, consumer: &Path, path: &ResourcePath) -> P
     let raw = no_mistakes_invocation::RepoPath::slash_portable_display(Path::new(&path.value));
     let candidate = PathBuf::from(raw);
     let base = match path.base {
-        ResourcePathBase::AnalysisRoot => root,
+        ResourcePathBase::AnalysisRoot | ResourcePathBase::IncludeDirs(_) => root,
         ResourcePathBase::SourceModule => consumer.parent().unwrap_or(root),
     };
     let resolved = if candidate.is_absolute() {
@@ -82,7 +88,7 @@ fn key_candidates<'a>(key: &ResourceResolutionKey, candidates: &'a [PathBuf]) ->
     match key {
         ResourceResolutionKey::HtmlBundle(path) | ResourceResolutionKey::Exact(path) => exact_candidate(path, candidates),
         // Each name is looked up on its own in `matching_targets`.
-        ResourceResolutionKey::Emitted(_) => candidates,
+        ResourceResolutionKey::Emitted(_) | ResourceResolutionKey::FirstExisting(_) => candidates,
         ResourceResolutionKey::Directory(directory) => paths_with_prefix(candidates, directory),
         ResourceResolutionKey::Glob { cwd, pattern } => {
             let directory = cwd.join(literal_directory(pattern));
@@ -120,6 +126,9 @@ fn matching_targets(key: &ResourceResolutionKey, all: &[PathBuf]) -> Option<Vec<
         ResourceResolutionKey::HtmlBundle(path) | ResourceResolutionKey::Exact(path) => {
             candidates.filter(|candidate| *candidate == path).cloned().collect()
         }
+        ResourceResolutionKey::FirstExisting(paths) => paths.iter()
+            .find_map(|path| exact_candidate(path, all).first().cloned())
+            .into_iter().collect(),
         ResourceResolutionKey::Emitted(paths) => paths
             .iter()
             .map(|path| emitted_targets(path, all))

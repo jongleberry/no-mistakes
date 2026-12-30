@@ -20,9 +20,11 @@ mod test_accessors;
 pub use sql_verdicts::{SqlApplicationFacts, SqlFactContext};
 
 #[derive(Clone, Default)]
-pub(crate) struct PostgresMapFacts {
+#[doc(hidden)]
+pub struct PostgresMapFacts {
     pub(crate) deferred_warnings: Arc<std::sync::Mutex<std::collections::BTreeSet<String>>>,
-    pub(crate) prepared: PreparedPostgresFacts,
+    #[doc(hidden)]
+    pub prepared: PreparedPostgresFacts,
     pub(crate) catalog_projection_paths: BTreeMap<String, Option<String>>,
     pub(crate) partial_catalogs: std::collections::BTreeSet<String>,
     pub(crate) migration_histories: Arc<HistoryCache>,
@@ -102,7 +104,8 @@ impl CheckFactMap {
 }
 
 impl PostgresMapFacts {
-    pub(crate) fn into_payload(self) -> MapPayload {
+    #[doc(hidden)]
+    pub fn into_payload(self) -> MapPayload {
         Some(Arc::new(self))
     }
 }

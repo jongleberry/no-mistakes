@@ -437,6 +437,7 @@ fn option_parsers_cover_all_supported_values() {
         "import-require",
         "route-import",
         "workspace",
+        "emitted-output",
         "package",
         "test",
         "route",

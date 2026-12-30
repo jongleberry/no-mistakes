@@ -120,7 +120,7 @@ pub(super) fn apply<'a>(
     let Some(project) = project else {
         return;
     };
-    items.metadata.copied_files = copied_files::collect(&project, directory);
+    items.metadata.copied_files = copied_files::collect(&project, directory, inventory.files);
     let root = project.root_element();
     let implicit = attribute(root, "Sdk").is_some()
         || !root.children().any(|node| {

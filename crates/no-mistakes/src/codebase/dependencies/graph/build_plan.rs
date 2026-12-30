@@ -45,6 +45,8 @@ pub struct GraphBuildPlan {
     pub jsdoc_imports: bool,
     pub route_imports: bool,
     pub workspace: bool,
+    /// Emitted JS output -> TS/JS source links when tsconfig names rootDir and outDir.
+    pub emitted_outputs: bool,
     /// Keep shadowed package entries for test selection.
     pub runtime_workspace_entries: bool,
     pub package: bool,
@@ -103,6 +105,7 @@ impl GraphBuildPlan {
             // of unioning it with ordinary call-pruned imports.
             route_imports: false,
             workspace: true,
+            emitted_outputs: true,
             package: true,
             tests: true,
             markdown: true,

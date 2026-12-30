@@ -16,7 +16,9 @@ fn import_source_diagnostics(
     let jsdoc = wants_type_import || wants(EdgeKind::WorkspaceTypeImport);
     // Use this traversal's fact demand, not the union prepared for a batch.
     // Workspace links, renders and other source edges need no ordinary imports.
-    let scripts = !graph::GraphBuildPlan::from_allowed(allowed).ts_fact_plan().is_empty();
+    let scripts = !graph::GraphBuildPlan::from_allowed(allowed)
+        .ts_fact_plan()
+        .is_empty();
     if args.depth == Some(0) || !(computed || jsdoc || scripts) {
         return Ok(Vec::new());
     }
@@ -35,6 +37,9 @@ fn import_source_diagnostics(
             .graph_files
             .indexable()
             .iter()
+            .chain(shared.graph_files.all().iter().filter(|p| {
+                crate::codebase::ts_source::facts::collect::components::is_component(p)
+            }))
             .map(PathBuf::as_path)
             .collect(),
     };
@@ -52,12 +57,8 @@ fn import_source_diagnostics(
         else {
             continue;
         };
-        if let Some(detail) = facts.parse_error.as_deref()
-            .filter(|_| scripts)
-            .and_then(no_mistakes_ts_facts::syntax_error::unlocated)
-        {
-            let kind = crate::codebase::ts_resolver::TsConfigDiagnosticKind::SourceParseError;
-            gaps.push(source_gap_diagnostic(kind, file, None, format!("{detail}. Dependencies may be missing")));
+        if let Some(detail) = file_source_gap(file, facts, scripts, shared) {
+            gaps.push(source_parse_error_diagnostic(file, &detail));
         }
         if jsdoc && !lazy_walk {
             if !facts.jsdoc.imports.is_empty() && type_graph.is_none() {

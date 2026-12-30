@@ -38,6 +38,7 @@ impl GraphBuildPlan {
                 || allowed.contains(&EdgeKind::WorkspaceTypeImport),
             workspace: allowed.contains(&EdgeKind::WorkspaceImport)
                 || allowed.contains(&EdgeKind::WorkspaceTypeImport),
+            emitted_outputs: allowed.contains(&EdgeKind::EmittedOutput),
             package: allowed.contains(&EdgeKind::PackageDependency),
             tests: allowed.contains(&EdgeKind::TestOf)
                 || allowed.iter().any(|kind| {

@@ -40,9 +40,13 @@ leading `!` there to subtract files from triggers and Vitest CI path
 coverage. Moving it to `exclude` would lose that subtraction. Rule scoping
 reads `!` literally, so add a separate exclude for rules if needed.
 
-Use `src/**` to exclude a subtree. In project rule scopes and check
-commands, `src/*.ts` includes nested files too. Commands normalize
-`dist/**/` to `dist/**`. Project rule scopes keep the trailing slash.
+Use `src/**` or `**/dist/**` to exclude a subtree. In project rule scopes
+and check commands, `src/*.ts` includes nested files too. Commands drop
+trailing slashes, so `dist/**/`, `src/*`, `**` and `{dist/**,build/**}`
+still exclude descendants while `**/dist/`, `packages/*/dist/` and
+`{dist,build}/` miss files below the directory. For brace lists with a
+dead branch such as `{dist/**,build}/` or `{dist/**,build/}`, end each
+directory branch with `/**`. Project rule scopes keep the trailing slash.
 
 A leading `./` is ignored, so `./tests/**` matches the same files as `tests/**`,
 in the globs of runner projects and `configs`, `testPlan` environments,

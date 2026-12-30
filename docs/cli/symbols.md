@@ -24,6 +24,16 @@ callers. A barrel can keep its public name, so an importer on this list
 may still compile. Consumers of a different type that embeds the changed
 type can also break without importing it.
 
+When a TypeScript function shares its name with a type import, signature
+impact keeps all callers of that function and their suggested tests. A caller
+can break when the type changes a parameter or an inferred return type, even
+if the caller never names the type. This conservative result can include
+calls that only depend on the value.
+
+A computed namespace read can leave the selected member unknown. The reader
+remains in the callers and also appears in `unanalyzed` when the analysis
+cannot distinguish the imported type from the function.
+
 A TypeScript caller can import a shared function through an alias defined
 only in its own nested project. Signature impact uses the same covering
 configuration as dependency traversal, so the report includes that caller

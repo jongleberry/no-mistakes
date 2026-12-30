@@ -71,7 +71,12 @@ path coverage uses the same trigger patterns. A full check skips the
 include warning for these projects.
 
 A directory exclude like `src/` leaves descendants visible. Commands drop
-the trailing slash, so `dist/**/` still excludes descendants there. Project
+the trailing slash, so `**/dist/`, `packages/*/dist/` and `{dist,build}/`
+also miss descendants and warn with a `/**` suggestion, and brace lists
+with a dead branch such as `{dist/**,build}/` or `{dist/**,build/}` warn
+that not every branch excludes descendants. Normalized command excludes
+that still reach descendants in every branch, such as `dist/**`,
+`dist/**/`, `src/*`, `**` and `{dist/**,build/**}`, stay quiet. Project
 rule scopes keep the slash. In both scopes a single `*` crosses directory
 separators, so `src/*.ts` matches `src/nested/a.ts` without a warning.
 These diagnostics leave file selection unchanged.

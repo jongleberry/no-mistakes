@@ -6,11 +6,11 @@ pub enum ImportTarget<P = PathBuf> {
     Unresolved,
     Ambiguous,
 }
-pub(crate) type ImportTargetMap = FxHashMap<PathBuf, FileImportTargets>;
+pub type ImportTargetMap = FxHashMap<PathBuf, FileImportTargets>;
 include!("import_targets_dynamic.rs");
 
 #[derive(Default)]
-pub(crate) struct FileImportTargets {
+pub struct FileImportTargets {
     used_exports: Vec<Option<PathBuf>>,
     ambiguous_exports: Box<[PathBuf]>,
     runtime_callbacks: FxHashMap<(u32, NodeId), RuntimeBodyCallbacks>,
@@ -40,7 +40,7 @@ struct SpecifierImportTargets {
 }
 
 #[derive(Clone)]
-pub(crate) struct ImportTargetRecord {
+pub struct ImportTargetRecord {
     target: ImportTarget,
     // A paths alias can shadow a distinct runtime workspace entry.
     workspace_entry: Option<FileNode>,
@@ -86,21 +86,17 @@ impl FileImportTargets {
     }
 
     fn emitted_load(&self, kind: &ImportKind) -> ImportKind {
-        if self.static_require && *kind == ImportKind::Static {
-            ImportKind::Require
-        } else {
-            *kind
-        }
+        if self.static_require && *kind == ImportKind::Static { ImportKind::Require } else { *kind }
     }
 
-    pub(crate) fn get(&self, specifier: &str) -> Option<&ImportTarget> {
+    pub fn get(&self, specifier: &str) -> Option<&ImportTarget> {
         self.records
             .get(specifier)
             .and_then(|records| records.aggregate.as_ref())
             .map(|record| &record.target)
     }
 
-    pub(crate) fn get_for_kind(&self, specifier: &str, kind: ImportKind) -> Option<&ImportTarget> {
+    pub fn get_for_kind(&self, specifier: &str, kind: ImportKind) -> Option<&ImportTarget> {
         self.record_for_kind(specifier, kind)
             .map(|record| &record.target)
     }

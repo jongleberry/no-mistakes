@@ -26,6 +26,7 @@ enum ParseMode {
     WithTopLevelReturn,
     TypeScriptFallback,
     LegacySymbols,
+    Component { jsx: bool, allow_return: bool },
 }
 
 type CachedPrograms = FxHashMap<(Arc<Path>, ParseMode), Result<Rc<CachedProgram>, String>>;
@@ -43,8 +44,7 @@ mod cell {
     }
 }
 
-/// A same-thread, request-scoped parser cache. OXC programs never cross a
-/// thread boundary; only owned facts derived from them may leave the scope.
+/// Same-thread, request-scoped: OXC programs stay here; only owned facts leave.
 #[derive(Clone, Default)]
 pub struct ParsedProgramCache {
     interned_paths: Rc<RefCell<FxHashMap<Arc<Path>, ()>>>,

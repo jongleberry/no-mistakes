@@ -228,7 +228,7 @@ checks:
         - crates/no-mistakes/src/codebase/ts_source/discovery/git_ls.rs
         - crates/no-mistakes/src/codebase/rules/changed_lines/candidates.rs
         - crates/no-mistakes/src/codebase/rules/shell_compatibility.rs
-        - crates/no-mistakes/src/codebase/rules/forbidden_dependencies/selectors/path_selector.rs
+        - crates/no-mistakes-rules-graph-policy/src/forbidden_dependencies/selectors/path_selector.rs
         - crates/no-mistakes-napi/src/filesystem.rs
         - crates/no-mistakes/src/codebase/posix_path.rs
         - crates/no-mistakes/src/codebase/rules/file_extension_policy.rs

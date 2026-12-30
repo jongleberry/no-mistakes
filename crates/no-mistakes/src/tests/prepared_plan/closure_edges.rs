@@ -33,6 +33,7 @@ pub(super) struct ClosureScope<'a> {
     pub(super) lookup: &'a GraphFiles,
     pub(super) explicit_set: &'a PathSet,
     pub(super) excluded_configs: &'a HashSet<PathBuf>,
+    pub(super) emitted_sources: &'a crate::fx::FxHashMap<PathBuf, Vec<PathBuf>>,
 }
 
 #[derive(Default)]
@@ -66,6 +67,12 @@ pub(super) fn advance_frontier<'a>(
     next
 }
 
+#[path = "closure_edges_emitted.rs"]
+mod emitted;
+pub(super) use emitted::{
+    build_final_graph_files_excluding, discovery_playwright_plan, emitted_source_map,
+};
+
 fn admit_targets(
     targets: impl Iterator<Item = PathBuf>,
     scope: &ClosureScope<'_>,
@@ -73,16 +80,7 @@ fn admit_targets(
     next: &mut Vec<PathBuf>,
 ) {
     for target in targets {
-        if files.included.insert(target.clone()) {
-            files.paths.push(target.clone());
-            files.added_count += 1;
-            if is_indexable(&target)
-                && (scope.explicit_set.contains(&target)
-                    || !scope.excluded_configs.contains(&target))
-            {
-                next.push(target);
-            }
-        }
+        emitted::admit_with_emitted_sources(target, scope, files, next);
     }
 }
 

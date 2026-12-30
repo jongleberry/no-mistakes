@@ -10,8 +10,10 @@ use std::{
 
 mod batches;
 mod embedded;
-pub(crate) mod held;
-pub(crate) mod native_held;
+#[doc(hidden)]
+pub mod held;
+#[doc(hidden)]
+pub mod native_held;
 use no_mistakes_postgres_engine::explain_write_rollback;
 mod profile_map;
 mod sql;
@@ -27,14 +29,16 @@ pub use profile_map::ProfileMap;
 pub struct PreparedPostgresFacts {
     pub(crate) explain_write_rollback: BTreeMap<PathBuf, Entry<ExplainWriteRollbackFile>>,
     pub(crate) ratchet_native_files: BTreeMap<PathBuf, super::ratchet::native::RatchetNativeFile>,
-    pub(crate) held: BTreeMap<PathBuf, Result<Vec<held::Site>, String>>,
-    pub(crate) native_held: BTreeMap<PathBuf, Result<Vec<native_held::Site>, String>>,
+    #[doc(hidden)]
+    pub held: BTreeMap<PathBuf, Result<Vec<held::Site>, String>>,
+    #[doc(hidden)]
+    pub native_held: BTreeMap<PathBuf, Result<Vec<native_held::Site>, String>>,
     pub schema: BTreeMap<PathBuf, Entry<SqlSchemaFileFacts>>,
     pub statements: BTreeMap<PathBuf, Entry<Vec<SqlStatementFileFacts>>>,
     pub embedded: ProfileMap<Entry<Vec<SqlStatementFileFacts>>>,
     pub embedded_parse_failures: Vec<EmbeddedSqlParseFailure>,
-    pub(crate) non_ts_embedded:
-        BTreeMap<(PathBuf, EmbeddedSqlOptions), Arc<super::EmbeddedSqlFileFacts>>,
+    #[doc(hidden)]
+    pub non_ts_embedded: BTreeMap<(PathBuf, EmbeddedSqlOptions), Arc<super::EmbeddedSqlFileFacts>>,
     pub(crate) ratchet_non_ts: BTreeSet<(PathBuf, EmbeddedSqlOptions)>,
     pub(crate) ratchet_trees: BTreeMap<PathBuf, Arc<tree_sitter::Tree>>,
     pub(crate) ratchet_python_literals: BTreeMap<PathBuf, python_sql::LiteralTokens>,
@@ -93,10 +97,8 @@ pub(crate) fn prepare(
 }
 
 impl PreparedPostgresFacts {
-    pub(crate) fn explain_write_rollback(
-        &self,
-        path: &Path,
-    ) -> anyhow::Result<&ExplainWriteRollbackFile> {
+    #[doc(hidden)]
+    pub fn explain_write_rollback(&self, path: &Path) -> anyhow::Result<&ExplainWriteRollbackFile> {
         entry(self.explain_write_rollback.get(path), path).map(Arc::as_ref)
     }
     pub fn sql_source_not_found(&self, path: &Path) -> bool {

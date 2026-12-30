@@ -11,17 +11,37 @@ impl SharedTraversalContext {
 
     fn ensure_ordinary_facts(&mut self) {
         if crate::codebase::playwright_facts::integration::configured(&self.config)
-            && self.facts.as_ref().is_none_or(|facts| facts.integration_route_links.is_empty())
+            && self
+                .facts
+                .as_ref()
+                .is_none_or(|facts| facts.integration_route_links.is_empty())
         {
             if let Ok(Some(playwright)) = self.prepared_graph.scoped_playwright_fact_plan(
-                &self.root, &self.tsconfig, self.dataset.visible_paths(), Some(&self.tsconfig_catalog),
+                &self.root,
+                &self.tsconfig,
+                self.dataset.visible_paths(),
+                Some(&self.tsconfig_catalog),
             ) {
-                let routes = self.prepared_test_projects.as_ref()
-                    .map(|projects| projects.graph_route_occurrences().clone()).unwrap_or_default();
+                let routes = self
+                    .prepared_test_projects
+                    .as_ref()
+                    .map(|projects| projects.graph_route_occurrences().clone())
+                    .unwrap_or_default();
                 let collected = crate::codebase::check_facts::collect_precollected_route_facts(
-                    &self.session, &self.root, (Vec::new(), self.graph_files.indexable().to_vec(), true),
-                    crate::codebase::check_facts::CheckFactPlan { graph: self.fact_plan, graph_context: self.fact_context.clone(), ..Default::default() },
-                    playwright, crate::codebase::check_facts::PrecollectedRouteFacts { ts: self.facts.take().unwrap_or_default(), routes }, self.dataset.sources_for(&self.root),
+                    &self.session,
+                    &self.root,
+                    (Vec::new(), self.graph_files.indexable().to_vec(), true),
+                    crate::codebase::check_facts::CheckFactPlan {
+                        graph: self.fact_plan,
+                        graph_context: self.fact_context.clone(),
+                        ..Default::default()
+                    },
+                    playwright,
+                    crate::codebase::check_facts::PrecollectedRouteFacts {
+                        ts: self.facts.take().unwrap_or_default(),
+                        routes,
+                    },
+                    self.dataset.sources_for(&self.root),
                 );
                 self.use_check_facts(&collected);
                 return;
@@ -38,6 +58,7 @@ impl SharedTraversalContext {
             })
             .cloned()
             .collect::<Vec<_>>();
+        let sources = self.dataset.sources_for(&self.root);
         if remaining.is_empty() {
             self.facts.get_or_insert_with(|| {
                 crate::codebase::ts_source::facts::TsFactMap::from_iter_with_plan(
@@ -45,29 +66,56 @@ impl SharedTraversalContext {
                     self.fact_plan,
                 )
             });
+            self.expand_missing_components(&sources);
             return;
         }
-        let sources = self.dataset.sources_for(&self.root);
         self.collect_playwright_navigation_closure(&mut remaining, &sources);
-        if remaining.is_empty() {
-            return;
+        if !remaining.is_empty() {
+            let collected =
+                crate::codebase::ts_source::facts::collect_ts_facts_with_context_sources_and_session(
+                    &self.session,
+                    &remaining,
+                    self.fact_plan,
+                    &self.fact_context,
+                    &sources,
+                );
+            self.facts
+                .get_or_insert_with(|| {
+                    crate::codebase::ts_source::facts::TsFactMap::from_iter_with_plan(
+                        std::iter::empty(),
+                        self.fact_plan,
+                    )
+                })
+                .extend(collected);
         }
-        let collected =
-            crate::codebase::ts_source::facts::collect_ts_facts_with_context_sources_and_session(
+        self.expand_missing_components(&sources);
+    }
+
+    fn expand_missing_components(&mut self, sources: &crate::codebase::ts_source::SourceStore) {
+        let resolver = graph::GraphImportResolver::new(
+            &self.tsconfig,
+            Some(&self.tsconfig_catalog),
+            &self.graph_files,
+            None,
+            Some(&self.import_resolution_cache),
+            &self.session,
+        );
+        let extra =
+            crate::codebase::ts_source::facts::collect::components::expand_missing_with_resolver(
+                self.graph_files.indexable(),
+                self.facts.as_ref().expect("TS facts initialized"),
+                &resolver,
                 &self.session,
-                &remaining,
                 self.fact_plan,
                 &self.fact_context,
-                &sources,
+                sources,
             );
-        self.facts
-            .get_or_insert_with(|| {
-                crate::codebase::ts_source::facts::TsFactMap::from_iter_with_plan(
-                    std::iter::empty(),
-                    self.fact_plan,
-                )
-            })
-            .extend(collected);
+        if !extra.is_empty() {
+            self.facts
+                .as_mut()
+                .expect("TS facts initialized")
+                .extend(extra);
+        }
     }
 
     pub fn prepare_canonical_graph_with_check_facts(

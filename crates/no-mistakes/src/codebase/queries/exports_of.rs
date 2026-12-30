@@ -109,8 +109,7 @@ fn compute_with_config(
     let resolver = base_resolver.as_ref().zip(workspace.as_deref());
 
     let exports = symbols
-        .exports
-        .iter()
+        .listed_exports()
         .map(|export| {
             let target_path = if let ExportKind::ReExport { source, .. } = &export.kind {
                 let (resolver, workspace) = resolver.expect("re-export resolver is prepared");

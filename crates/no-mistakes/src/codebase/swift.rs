@@ -1,4 +1,4 @@
-pub(crate) mod exports;
+pub mod exports;
 #[doc(hidden)]
 pub mod imports;
 mod manifest;
@@ -18,9 +18,8 @@ pub use manifest_files::{
     select_primary_manifest, select_primary_manifest_on_disk, SwiftToolchainVersion,
 };
 use target_membership::{collect_swift_source_files, index_parsed_swift_files, target_index};
-pub(crate) use types::{
-    SwiftFactMap, SwiftFileFacts, SwiftPackageFacts, SwiftTargetFacts, SwiftTestMethod,
-};
+pub use types::{SwiftFactMap, SwiftFileFacts, SwiftPackageFacts};
+pub(crate) use types::{SwiftTargetFacts, SwiftTestMethod};
 pub(crate) use xcode::is_xcode_manifest_path;
 
 use crate::codebase::ts_source::SourceStore;
@@ -39,7 +38,7 @@ pub(crate) use source::http::{extract_routes_from_tree, labeled_args, trailing_c
 pub(crate) use source::invocations::resolve_swift_invocations;
 use source::parse_swift_file_with_sources;
 
-pub(crate) fn collect_swift_facts_with_toolchain(
+pub fn collect_swift_facts_with_toolchain(
     root: &Path,
     all_files: &[PathBuf],
     packages: &[String],

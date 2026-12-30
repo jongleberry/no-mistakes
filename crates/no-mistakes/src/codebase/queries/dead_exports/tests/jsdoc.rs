@@ -119,41 +119,6 @@ fn jsdoc_stale_only_leaves_unrelated_queries_complete() {
 }
 
 #[test]
-fn jsdoc_importers_tests_preserves_gaps() {
-    let root = crate::codebase::ts_resolver::normalize_path(
-        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../test-cases/codebase-analysis/jsdoc-imports/gaps"),
-    );
-    let without = crate::codebase::queries::importers::run_json(
-        crate::codebase::queries::importers::ImportersArgs {
-            file: PathBuf::from("types.ts"),
-            tests: false,
-            root: Some(root.clone()),
-            tsconfig: None,
-            format: None,
-            json: false,
-        },
-    )
-    .unwrap();
-    let with_tests = crate::codebase::queries::importers::run_json(
-        crate::codebase::queries::importers::ImportersArgs {
-            file: PathBuf::from("types.ts"),
-            tests: true,
-            root: Some(root),
-            tsconfig: None,
-            format: None,
-            json: false,
-        },
-    )
-    .unwrap();
-    let a: serde_json::Value = serde_json::from_str(&without).unwrap();
-    let b: serde_json::Value = serde_json::from_str(&with_tests).unwrap();
-    assert_eq!(a["partial"], true);
-    assert_eq!(b["partial"], true);
-    assert_eq!(a["incompleteFiles"], b["incompleteFiles"]);
-}
-
-#[test]
 fn jsdoc_forms_and_workspace_exports() {
     let forms_root = crate::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))

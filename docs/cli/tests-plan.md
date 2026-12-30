@@ -197,7 +197,10 @@ runnable test. Java, Kotlin and PHP plans keep identifiable abstract bases
 and helpers in dependency paths and omit their standalone commands and
 runnable counts. Changing a base can still select concrete descendants in
 other packages. Spring annotations on a Java base and custom PHPUnit
-suite layouts do not make an abstract class runnable. Discovery keeps
+suite layouts do not make an abstract class runnable. Java RunWith keeps
+an abstract entry point for Suite and Enclosed because they run other
+classes. Kotlin checks the annotation name so a display name mentioning
+Suite cannot hide the concrete subclasses. Discovery keeps
 explicitly listed concrete tests and ambiguous files, including Java files
 with multiple top-level classes and PHP files with Pest registrations.
 

@@ -1,7 +1,7 @@
 use super::{TestPlan, Warning};
 use no_mistakes::codebase::ts_resolver::TsConfigDiagnosticKind;
 
-pub(in crate::tests) fn warning_type(kind: TsConfigDiagnosticKind) -> &'static str {
+pub fn warning_type(kind: TsConfigDiagnosticKind) -> &'static str {
     config_or_source_warning_type(kind)
         .or_else(|| extra_warning_type(kind))
         .expect("every TsConfigDiagnosticKind has a warning type")

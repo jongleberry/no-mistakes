@@ -19,7 +19,7 @@ pub fn native_framework(path: &str) -> Option<TestFramework> {
     }
 }
 
-pub(crate) fn applies(file: &str, framework: Option<TestFramework>) -> bool {
+pub fn applies(file: &str, framework: Option<TestFramework>) -> bool {
     framework.is_none_or(|runner| {
         native_framework(file).map_or_else(
             || crate::tests::prepared_plan::javascript_dependency_framework(framework),
@@ -29,14 +29,12 @@ pub(crate) fn applies(file: &str, framework: Option<TestFramework>) -> bool {
 }
 
 impl PreparedTestPlanRequest {
-    pub(in crate::tests) fn package_changes(
-        &self,
-    ) -> std::borrow::Cow<'_, [LockfileChangedPackage]> {
+    pub fn package_changes(&self) -> std::borrow::Cow<'_, [LockfileChangedPackage]> {
         self.package_manifest_analysis
             .with_resolution_seeds(&self.lockfile_changed_packages)
     }
 
-    pub(crate) fn framework_packages(
+    pub fn framework_packages(
         &self,
         framework: TestFramework,
     ) -> std::borrow::Cow<'_, [LockfileChangedPackage]> {

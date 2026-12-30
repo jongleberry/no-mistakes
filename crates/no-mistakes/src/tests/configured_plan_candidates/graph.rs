@@ -62,8 +62,12 @@ fn graph_candidates(
             continue;
         }
         let rel_changed = relative_path(root, changed);
-        let reachable_tests = if barrels.is_empty() {
-            let (hits, parents) = bfs_path_find_set(graph, &start_node, all_test_set);
+        let php_support = framework == super::args::TestFramework::Php
+            && context.support.contains(changed);
+        let reachable_tests = if barrels.is_empty() || php_support {
+            let (hits, parents) = search_from(
+                graph, std::slice::from_ref(&start_node), all_test_set, php_support,
+            );
             hits.into_iter()
                 .map(|(test, kinds)| {
                     let path = path_to_test(&test, kinds.len(), &parents);

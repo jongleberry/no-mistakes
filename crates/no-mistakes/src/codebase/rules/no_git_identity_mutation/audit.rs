@@ -1,17 +1,21 @@
 use super::super::allow_audit::{AllowAudit, CheckedScope};
-use super::{Path, PathBuf, Result, RuleFinding, RULE_ID, Options, build_exclude_globset, Glob, build_patterns, relative_slash_path, has_shell_shebang, check_source, GlobSet, is_managed_runner_only};
-use crate::codebase::ts_source::SourceStore;
+use super::{
+    build_exclude_globset, build_patterns, check_source, has_shell_shebang, is_managed_runner_only,
+    relative_slash_path, Glob, GlobSet, Options, Path, PathBuf, Result, RULE_ID,
+};
 use crate::config::v2::NoMistakesConfig;
 use rayon::prelude::*;
 
-pub(crate) fn check_with_files_and_sources(
+#[doc(hidden)]
+pub fn diagnostics_prepared(
     root: &Path,
     config: &NoMistakesConfig,
     all_files: &[PathBuf],
-    sources: &SourceStore,
-) -> Result<Vec<RuleFinding>> {
-    let mut findings = Vec::new();
-    for rule in config.rule_applications(RULE_ID) {
+    sources: &crate::codebase::ts_source::SourceStore,
+    session: Option<&crate::codebase::analysis_session::AnalysisSession>,
+    defer_suppression: bool,
+) -> Result<no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics> {
+    super::super::source_access::collect_parallel_diagnostics(config, RULE_ID, |rule| {
         let opts: Options = rule.try_rule_options()?;
         let files =
             super::super::selected_rule_files_with_sources(root, config, rule, all_files, sources)?;
@@ -31,16 +35,19 @@ pub(crate) fn check_with_files_and_sources(
             .collect();
         let patterns = build_patterns();
         let checked = dashmap::DashSet::new();
-        let raw: Vec<_> = files
+        let mut findings: Vec<_> = files
             .par_iter()
             .flat_map(|path| {
-                let Some(content) = super::super::read_language_source(sources, path) else {
-                    return Vec::new();
-                };
                 let rel = relative_slash_path(root, path);
                 if exclusions.is_match(&rel) {
                     return Vec::new();
                 }
+                let content = match super::super::source_access::read_selected_source(
+                    root, path, RULE_ID, sources, session,
+                ) {
+                    Ok(content) => content,
+                    Err(finding) => return vec![*finding],
+                };
                 let ext = path.extension().and_then(|ext| ext.to_str()).unwrap_or("");
                 if !matches!(ext, "sh" | "bash" | "zsh" | "fish" | "yml" | "yaml")
                     && !has_shell_shebang(&content)
@@ -71,7 +78,6 @@ pub(crate) fn check_with_files_and_sources(
                 raw
             })
             .collect();
-        findings.extend(raw);
         let checked: Vec<_> = checked.iter().map(|path| path.key().clone()).collect();
         let scope = CheckedScope::new(root, Some(sources), &checked);
         findings.extend(audit.finish_files(
@@ -91,7 +97,13 @@ pub(crate) fn check_with_files_and_sources(
             },
             |index| opts.conditionally_allowed_workflows[index].clone(),
         ));
-    }
-    super::super::sort_findings(&mut findings);
-    Ok(findings)
+        super::super::file_diagnostics::unprefixed_read_application(
+            root,
+            sources,
+            config,
+            rule,
+            findings,
+            defer_suppression,
+        )
+    })
 }

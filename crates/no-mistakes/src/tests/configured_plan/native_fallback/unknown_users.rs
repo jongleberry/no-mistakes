@@ -74,6 +74,15 @@ pub(super) fn supplemental_only(
             (graph, tests)
         });
     move |changed| {
+        // Class support files have no runnable self target. A parsed user
+        // counts as a trace here. Untraced changes still fall back in scope.
+        if matches!(
+            scope.framework,
+            TestFramework::Java | TestFramework::Kotlin | TestFramework::Php
+        ) && scope.discovered.support.contains(changed)
+        {
+            return false;
+        }
         index
             .as_ref()
             .is_some_and(|(graph, tests)| relies_on_parsed_references(graph, tests, changed))

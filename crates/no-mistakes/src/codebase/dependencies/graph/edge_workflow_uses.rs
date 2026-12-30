@@ -22,19 +22,17 @@ fn resolve_local_action_descriptors(
     {
         return Vec::new();
     }
+    let mut targets = Vec::new();
     for name in ["action.yml", "action.yaml"] {
         let path = crate::codebase::ts_resolver::normalize_path(&directory.join(name));
-        let found: Vec<_> = expand_workflow_targets(path, links)
+        let found: Vec<_> = LinkedInputs::file_candidates(path, links, |link| targets.push(link.to_owned()))
             .into_iter()
             .filter(|p| universe.contains(p))
             .collect();
         if !found.is_empty() {
-            return found;
+            targets.extend(found);
+            break;
         }
     }
-    Vec::new()
-}
-
-fn expand_workflow_targets(path: PathBuf, links: Option<&LinkedInputs>) -> Vec<PathBuf> {
-    LinkedInputs::file_candidates(path, links)
+    targets
 }

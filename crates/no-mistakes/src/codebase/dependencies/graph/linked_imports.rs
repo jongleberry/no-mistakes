@@ -19,16 +19,13 @@ pub(super) fn emit(
     ] {
         for file in language.files.values() {
             let mut probe = |path: &Path| {
-                let projected = links.project_targets(path);
-                let candidates = if kind == EdgeKind::RubyRequire {
-                    LinkedInputs::candidates(path.to_owned(), projected)
-                } else {
-                    projected
-                };
-                let targets: Vec<_> = candidates
-                    .into_iter()
-                    .filter(|target| language.files.contains_key(target))
-                    .collect();
+                let (mut targets, followed) = links.matched_projection(path, |target| {
+                    language.files.contains_key(target)
+                });
+                targets.extend(followed);
+                if kind == EdgeKind::RubyRequire && language.files.contains_key(path) {
+                    targets.push(path.to_owned());
+                }
                 if !targets.is_empty() {
                     push_file_edges(edges, &file.path, &targets, kind, interner);
                 }
@@ -71,12 +68,12 @@ fn probe_import(
             if facts.files.contains_key(&own_probe) {
                 return;
             }
+            probe(&own_probe);
             if links
                 .project_targets(&own_probe)
                 .into_iter()
                 .any(|target| facts.files.contains_key(&target))
             {
-                probe(&own_probe);
                 return;
             }
             let mut matched_dests = Vec::new();
@@ -139,13 +136,12 @@ fn go(links: &LinkedInputs, facts: &LangFactMap, edges: &mut Vec<Edge>, interner
             members.entry(dir).or_default().push(path);
         }
     }
-    if members.is_empty() {
-        return;
-    }
     for file in facts.files.values() {
         for import in &file.imports {
             let mut probe = |dir: &Path| {
-                let Some(target) = links.project(dir) else {
+                let Some(target) = links.project_walk(dir, false, |link| {
+                    push_file_edges(edges, &file.path, [&link.to_owned()], EdgeKind::GoImport, interner);
+                }).pop() else {
                     return;
                 };
                 if let Some(paths) = members.get(target.as_path()) {

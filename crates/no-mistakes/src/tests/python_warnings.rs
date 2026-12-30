@@ -46,7 +46,7 @@ impl PreparedTestPlanRequest {
     }
 
     /// The warnings of a plan for `framework`, or for no framework.
-    pub(crate) fn python_warnings(&self, framework: Option<TestFramework>) -> Vec<Warning> {
+    pub fn python_warnings(&self, framework: Option<TestFramework>) -> Vec<Warning> {
         let sources = self.source_store();
         let errors = match framework {
             Some(TestFramework::Python) => sources.python_fixture_errors(),

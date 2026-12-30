@@ -131,12 +131,20 @@ impl PreparedTestProjects {
                     );
                     if let Some(links) = &links {
                         if let Some(path) = &setup.resolved_path {
-                            let targets = links.descendant_targets(path);
+                            let mut followed = Vec::new();
+                            let mut targets = if links.directory_links.is_empty() || links.links.contains_key(path) {
+                                Vec::new()
+                            } else {
+                                links.project_walk(path, false, |link| followed.push(link.to_owned()))
+                            };
                             if !targets.is_empty() {
                                 // Keep the written setup as the key. Two projects can
                                 // reach one target through different directory links.
                                 setup.trigger_paths.insert(path.clone());
                                 setup.trigger_paths.extend(targets.iter().cloned());
+                                // A link is an edge to the setup reader. Treating it as
+                                // a configuration trigger also forces a project fallback.
+                                targets.extend(followed);
                                 self.setup_link_aliases.insert(path.clone(), targets);
                             }
                         }

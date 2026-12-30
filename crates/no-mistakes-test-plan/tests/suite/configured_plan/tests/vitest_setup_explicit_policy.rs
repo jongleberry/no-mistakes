@@ -8,7 +8,7 @@ fn explicit_policy_setup_and_helper_select_only_matching_project_tests() {
     let root = fixture.path().canonicalize().unwrap();
     for file in ["setup/web.ts", "setup/helper.ts"] {
         let args = vitest_setup_args(root.clone(), vec![root.join(file)]);
-        let plan = no_mistakes_core::tests::plan::generate_plan(&args).unwrap();
+        let plan = no_mistakes_test_plan::plan::generate_plan(&args).unwrap();
         assert_eq!(
             plan.selected_tests
                 .iter()
@@ -65,7 +65,7 @@ fn invalid_explicit_setup_policies_fail_planning_and_impact_without_a_rule() {
         let config = root.join(format!(".no-mistakes-{name}.yml"));
         let mut args = vitest_setup_args(root.clone(), vec![root.join("setup/web.ts")]);
         args.config = Some(config.clone());
-        let error = no_mistakes_core::tests::plan::generate_plan(&args).unwrap_err();
+        let error = no_mistakes_test_plan::plan::generate_plan(&args).unwrap_err();
         assert!(error.to_string().contains(expected), "{name}: {error}");
         let error = no_mistakes_test_plan::impact::generate_impact_plan(
             &no_mistakes_core::tests::ImpactArgs {
@@ -96,7 +96,7 @@ fn explicit_setup_triggers_use_the_effective_policy_configuration() {
     ] {
         let mut args = vitest_setup_args(root.clone(), vec![root.join(file)]);
         args.config = Some(root.join("custom.yml"));
-        let plan = no_mistakes_core::tests::plan::generate_plan(&args).unwrap();
+        let plan = no_mistakes_test_plan::plan::generate_plan(&args).unwrap();
         assert_eq!(
             plan.selected_tests
                 .iter()

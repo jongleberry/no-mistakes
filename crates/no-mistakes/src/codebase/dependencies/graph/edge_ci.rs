@@ -38,7 +38,7 @@ fn add_ci_edges(
                             .any(|target| target.binary == **binary_name)
                     })
                     .filter_map(|binary_name| bins.by_name.get(binary_name));
-                for source_file in cargo_target_files.chain(direct_binary_files) {
+                for source_file in cargo_target_files.chain(direct_binary_files).flatten() {
                     edges.push((
                         NodeId::file_in(interner, path.as_path()),
                         NodeId::file_in(interner, source_file),
@@ -54,8 +54,8 @@ fn add_ci_edges(
 
 #[derive(Default)]
 struct CargoBinIndex {
-    by_name: HashMap<String, PathBuf>,
-    by_package_and_name: HashMap<(String, String), PathBuf>,
+    by_name: HashMap<String, Vec<PathBuf>>,
+    by_package_and_name: HashMap<(String, String), Vec<PathBuf>>,
 }
 
 impl CargoBinIndex {
@@ -63,20 +63,20 @@ impl CargoBinIndex {
         self.by_name.is_empty()
     }
 
-    fn insert(&mut self, package: Option<&str>, name: String, source_file: PathBuf) {
+    fn insert(&mut self, package: Option<&str>, name: String, source_files: Vec<PathBuf>) {
         self.by_name
             .entry(name.clone())
-            .or_insert_with(|| source_file.clone());
+            .or_insert_with(|| source_files.clone());
         if let Some(package) = package {
             self.by_package_and_name
-                .insert((package.to_string(), name), source_file);
+                .insert((package.to_string(), name), source_files);
         }
     }
 
     fn get_cargo_target(
         &self,
         target: &crate::codebase::ci_workflows::CargoTarget,
-    ) -> Option<&PathBuf> {
+    ) -> Option<&Vec<PathBuf>> {
         match &target.package {
             Some(package) => self
                 .by_package_and_name

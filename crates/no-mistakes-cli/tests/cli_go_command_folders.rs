@@ -293,3 +293,43 @@ fn test_targets_warn_without_failing_on_invalid_go_work() {
         "{stderr}"
     );
 }
+
+#[test]
+fn late_go_selections_keep_one_workspace_warning() {
+    let root = fixture("go-work-gap");
+    for extra in [
+        &["--changes", "incomplete.json"][..],
+        &[
+            "go",
+            "--config",
+            "fallback.yml",
+            "--environment",
+            "ci",
+            "--changed-file",
+            "fallback.yml",
+        ],
+    ] {
+        let mut args = vec![
+            "tests",
+            "plan",
+            "--root",
+            root.to_str().unwrap(),
+            "--format",
+            "json",
+            "--full-suite-threshold=off",
+        ];
+        args.extend_from_slice(extra);
+        let output = run(&args);
+        assert!(output.status.success(), "{output:?}");
+        let plan: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+        let warnings = plan["warnings"].as_array().unwrap();
+        assert_eq!(
+            warnings
+                .iter()
+                .filter(|w| w["type"] == "go-module-not-in-go-work")
+                .count(),
+            1,
+            "{plan}"
+        );
+    }
+}

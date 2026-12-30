@@ -66,10 +66,7 @@ impl AllowAudit {
             usage: AllowUsage::new(count),
             missing: None,
             in_baseline: false,
-            mapping: rule
-                .options
-                .get(option)
-                .is_some_and(serde_yaml::Value::is_mapping),
+            mapping: rule.options.get(option).is_some_and(|v| v.is_mapping()),
             anchor,
             baseline_profile,
             rule: rule.rule.clone(),
@@ -140,10 +137,8 @@ impl AllowAudit {
         file: impl Fn(usize) -> String,
         selector: impl Fn(usize) -> String,
     ) -> Vec<RuleFinding> {
-        self.finish(
-            |index| eligible(index) || self.is_missing(&file(index)),
-            selector,
-        )
+        let eligible = |index| eligible(index) || self.is_missing(&file(index));
+        self.finish(eligible, selector)
     }
 
     pub fn finish(

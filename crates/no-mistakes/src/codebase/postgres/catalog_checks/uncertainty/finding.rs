@@ -4,14 +4,10 @@ use no_mistakes_postgres_engine::catalog::checks::ReplayGap;
 use no_mistakes_postgres_engine::SchemaCoverageCategory as Category;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
-fn trigger_columns_configured(options: &serde_yaml::Value) -> bool {
+fn trigger_columns_configured(options: &crate::config::v2::schema::RuleOptions) -> bool {
     options
         .get("triggerMaintainedColumns")
-        .is_some_and(|value| {
-            value
-                .as_sequence()
-                .is_none_or(|columns| !columns.is_empty())
-        })
+        .is_some_and(|value| value.as_sequence().is_none_or(|columns| columns.len() != 0))
 }
 
 fn needs_full_column_evidence(rule: &RuleDef) -> bool {
@@ -22,7 +18,7 @@ fn needs_full_column_evidence(rule: &RuleDef) -> bool {
         && rule
             .options
             .get("allowEnumElements")
-            .and_then(serde_yaml::Value::as_bool)
+            .and_then(|value| value.as_bool())
             .unwrap_or(false)
 }
 

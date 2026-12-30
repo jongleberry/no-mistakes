@@ -70,7 +70,7 @@ pub struct RuleConfig {
     #[serde(default = "default_true")]
     pub enabled: bool,
     #[serde(flatten, default)]
-    pub options: serde_yaml::Value,
+    pub options: crate::config::v2::schema::RuleOptions,
 }
 
 fn default_true() -> bool {
@@ -100,7 +100,7 @@ impl Config {
     pub fn rule_options<T: for<'de> Deserialize<'de> + Default>(&self, rule_id: &str) -> T {
         self.rules
             .get(rule_id)
-            .and_then(|rule| serde_yaml::from_value(rule.options.clone()).ok())
+            .and_then(|rule| rule.options.decode().ok())
             .unwrap_or_default()
     }
 

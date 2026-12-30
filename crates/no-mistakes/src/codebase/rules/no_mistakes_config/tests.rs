@@ -405,3 +405,46 @@ fn runner_config_globs_warn_only_when_unmatched() {
     assert_eq!(refs.len(), 2);
     assert!(refs.iter().all(|item| item.kind == paths::Kind::Glob));
 }
+
+#[test]
+fn custom_yaml_tagged_stale_paths_are_collected_and_reported() {
+    let root = fixture("pass");
+    let config = enable(
+        serde_yaml::from_str(
+            r#"
+rules:
+  - rule: forbidden-dependencies
+    options:
+      roots: !custom missing-dir
+      excludeRoots: !list [!custom missing-dir/**]
+"#,
+        )
+        .unwrap(),
+    );
+    let refs = super::paths::references(&config, false);
+    assert_eq!(refs.len(), 2);
+    assert_eq!(refs[0].field, "rules[1].options.roots[0]");
+    assert_eq!(refs[0].value, "missing-dir");
+    assert_eq!(refs[1].field, "rules[1].options.excludeRoots[0]");
+    assert_eq!(refs[1].value, "missing-dir/**");
+
+    let findings = check_with_files(&root, &config, &files(&root)).unwrap();
+    let messages: Vec<_> = findings
+        .iter()
+        .map(|finding| finding.message.as_str())
+        .collect();
+    assert!(
+        messages.iter().any(|message| {
+            message.contains("rules[1] (forbidden-dependencies).options.roots[0]")
+                && message.contains("missing-dir")
+        }),
+        "{messages:?}"
+    );
+    assert!(
+        messages.iter().any(|message| {
+            message.contains("rules[1] (forbidden-dependencies).options.excludeRoots[0]")
+                && message.contains("missing-dir/**")
+        }),
+        "{messages:?}"
+    );
+}

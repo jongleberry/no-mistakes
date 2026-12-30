@@ -44,5 +44,5 @@ tree-sitter = "=0.27.3"
 no-mistakes-core = { workspace = true, features = ["test-support"] }
 oxc_ast_visit = "0.164.0"
 serde = { version = "1", features = ["derive"] }
-serde_yaml = "0.9"
+serde_yaml.workspace = true
 tempfile = "3"

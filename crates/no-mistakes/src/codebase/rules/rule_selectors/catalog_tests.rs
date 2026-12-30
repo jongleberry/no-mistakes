@@ -126,7 +126,7 @@ fn migration_rule_catalog_selector_follows_selected_supplement() {
         super::application_requires_schema_catalog(std::path::Path::new("."), &config, rule, &[])
     };
     assert!(!requires(&rule));
-    rule.options["schemaCatalogPath"] = serde_yaml::Value::String("schema.json".into());
+    rule.options["schemaCatalogPath"] = "schema.json".into();
     assert!(requires(&rule));
     rule.include = vec!["migrations/*.sql".into()];
     assert!(!requires(&rule));

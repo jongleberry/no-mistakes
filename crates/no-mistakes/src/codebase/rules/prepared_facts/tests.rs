@@ -12,7 +12,7 @@ use crate::config::v2::NoMistakesConfig;
 use anyhow::anyhow;
 use std::path::{Path, PathBuf};
 
-fn options(name: &str) -> serde_yaml::Value {
+fn options(name: &str) -> crate::config::v2::schema::RuleOptions {
     let source = match name {
         "parent-catalog.yml" => {
             include_str!(

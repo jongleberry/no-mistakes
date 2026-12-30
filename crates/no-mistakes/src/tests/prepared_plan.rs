@@ -47,8 +47,8 @@ mod swift_graph_scope;
 mod swift_graph_scope_dotnet;
 mod tsconfig_warnings;
 pub use tsconfig_warnings::script_graph_warnings;
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-pub(in crate::tests) use tsconfig_warnings::{is_compiler_config_name, is_compiler_config_source};
+#[cfg(any(all(test, any(nm_shard_all, nm_shard_2)), feature = "test-support"))]
+pub use tsconfig_warnings::{is_compiler_config_name, is_compiler_config_source};
 mod workspace_vitest;
 mod xcode_filters;
 pub use helpers::test_runner;
@@ -120,16 +120,16 @@ pub(crate) enum ResolutionChange {
     Directory(PathBuf),
 }
 #[derive(Clone, Debug)]
-pub(crate) struct LockfileChangedPackage {
-    pub(crate) package_name: String,
-    pub(crate) lockfile_rel: String,
+pub struct LockfileChangedPackage {
+    pub package_name: String,
+    pub lockfile_rel: String,
     pub(crate) manifest_scope: Vec<PathBuf>,
     pub(crate) resolution_change: ResolutionChange,
-    pub(crate) warn_if_untraceable: bool,
+    pub warn_if_untraceable: bool,
 }
 
 pub struct PreparedTestPlanRequest {
-    pub(in crate::tests) output: super::plan::threshold::PlanOutput,
+    pub output: super::plan::threshold::PlanOutput,
     args: PlanArgs,
     pub root: PathBuf,
     pub visible_paths: Arc<VisiblePathSnapshot>,
@@ -145,12 +145,12 @@ pub struct PreparedTestPlanRequest {
     linked_targets: linked_targets::LinkedTargets,
     json_assets: JsonAssetChanges,
     pub package_manifest_analysis: PackageManifestAnalysis,
-    pub(crate) lockfile_analysis: LockfileAnalysis,
-    pub(crate) swift_resolved_analysis: SwiftResolvedAnalysis,
+    pub lockfile_analysis: LockfileAnalysis,
+    pub swift_resolved_analysis: SwiftResolvedAnalysis,
     pub swift_manifest_analysis: SwiftManifestAnalysis,
-    pub(crate) dotnet_dependency_analysis: DotnetDependencyAnalysis,
-    pub(crate) lockfile_changed_packages: Vec<LockfileChangedPackage>,
-    pub(crate) workspace_map: WorkspaceMap,
+    pub dotnet_dependency_analysis: DotnetDependencyAnalysis,
+    pub lockfile_changed_packages: Vec<LockfileChangedPackage>,
+    pub workspace_map: WorkspaceMap,
     discovery_files: Vec<PathBuf>,
     excluded_configs: HashSet<PathBuf>,
     resource_candidates: Vec<PathBuf>,

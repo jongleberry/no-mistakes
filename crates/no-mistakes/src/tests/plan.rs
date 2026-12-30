@@ -192,8 +192,4 @@ fn generate_plan_with_prepared_inner(
 
 include!("plan_bfs.rs");
 include!("plan_node_names.rs");
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-include!("plan_resources_tests.rs");
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-include!("plan_resource_aggregate_tests.rs");
 include!("plan_resource_details.rs");

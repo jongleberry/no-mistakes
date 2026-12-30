@@ -8,8 +8,8 @@ use no_mistakes::codebase::dependencies::graph::DepGraph;
 use std::collections::HashSet;
 use std::path::Path;
 
-pub(crate) struct NativeSemanticSeedResult {
-    pub(crate) candidates: Vec<SelectedTest>,
+pub struct NativeSemanticSeedResult {
+    pub candidates: Vec<SelectedTest>,
     untraceable: Vec<NativeSemanticArtifact>,
     unread_pages: Vec<Warning>,
 }
@@ -33,17 +33,13 @@ impl NativeSemanticSeedResult {
         untraceable.chain(self.unread_pages.iter().cloned())
     }
 
-    pub(crate) fn first_untraceable(&self) -> Option<&str> {
+    pub fn first_untraceable(&self) -> Option<&str> {
         self.untraceable
             .first()
             .map(|artifact| artifact.file.as_str())
     }
 
-    pub(crate) fn extend_warnings(
-        &self,
-        warnings: &mut Vec<Warning>,
-        seen: &mut HashSet<WarningKey>,
-    ) {
+    pub fn extend_warnings(&self, warnings: &mut Vec<Warning>, seen: &mut HashSet<WarningKey>) {
         for warning in self.warnings() {
             if seen.insert(warning_key(&warning)) {
                 warnings.push(warning);
@@ -52,7 +48,7 @@ impl NativeSemanticSeedResult {
     }
 }
 
-pub(crate) fn native_semantic_seed_candidates(
+pub fn native_semantic_seed_candidates(
     root: &Path,
     prepared: &PreparedTestPlanRequest,
     graph: &DepGraph,

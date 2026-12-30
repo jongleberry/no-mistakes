@@ -95,7 +95,7 @@ impl PreparedTestPlanRequest {
     /// Python runtime reads already point to both the link and the content
     /// they read. A resolve().with_name(...) reader depends on the link but
     /// reads a sibling, so only an explicit link change should trace it.
-    pub(in crate::tests) fn selection_roots<'a>(
+    pub fn selection_roots<'a>(
         &self,
         graph: &DepGraph,
         changed: &'a [PathBuf],
@@ -145,7 +145,7 @@ impl PreparedTestPlanRequest {
 
     /// Keep the lexical import walk as evidence but credit the input that
     /// triggered it, including when no test imports the target directly.
-    pub(in crate::tests) fn attribute_links(&self, plan: &mut TestPlan) {
+    pub fn attribute_links(&self, plan: &mut TestPlan) {
         if self.linked_targets.aliases.is_empty() {
             return;
         }

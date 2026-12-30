@@ -9,9 +9,6 @@ use no_mistakes::codebase::test_discovery::DiscoveredTests;
 use std::collections::{BTreeMap, HashSet};
 use std::path::Path;
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-include!("../prepared_plan/tsconfig_warnings_tests.rs");
-
 pub(super) fn apply(
     args: &PlanArgs,
     prepared: &PreparedTestPlanRequest,
@@ -116,9 +113,6 @@ pub(super) fn apply(
     });
     Ok(())
 }
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-include!("unaccounted_tests.rs");
 
 // Excluded test entries can still feed scoped tests as helpers or libraries.
 type RunnableTargets<'a> = HashSet<(&'a std::path::PathBuf, &'static str, &'a String)>;

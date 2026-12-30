@@ -42,9 +42,9 @@ impl std::str::FromStr for FullSuiteThreshold {
 /// Internal consumers such as impacted-checks need the individual targets.
 /// Only a public plan installs a policy, before discovery starts.
 #[derive(Debug, Default)]
-pub(in crate::tests) struct PlanOutput {
-    pub(super) threshold: Option<FullSuiteThreshold>,
-    pub(super) report_size: Option<ReportSizePolicy>,
+pub struct PlanOutput {
+    pub threshold: Option<FullSuiteThreshold>,
+    pub report_size: Option<ReportSizePolicy>,
     suite: OnceLock<usize>,
 }
 
@@ -55,7 +55,7 @@ impl PlanOutput {
         }
     }
 
-    pub(in crate::tests) fn trace_limit(&self, args: &PlanArgs) -> usize {
+    pub fn trace_limit(&self, args: &PlanArgs) -> usize {
         if args.include_glob.is_empty() {
             self.limit()
         } else {
@@ -79,7 +79,7 @@ impl PlanOutput {
     }
 
     // Include runnable Cargo fallbacks missing from the sorted projection.
-    pub(super) fn total(
+    pub fn total(
         &self,
         prepared: &PreparedTestPlanRequest,
         plan: &TestPlan,
@@ -104,11 +104,11 @@ impl PlanOutput {
                 .count()
     }
 
-    pub(super) fn exceeded(&self, selected: usize, total: usize) -> bool {
+    pub fn exceeded(&self, selected: usize, total: usize) -> bool {
         selected > self.limit_for(total)
     }
 
-    pub(super) fn compact(&self, plan: &mut TestPlan, total: usize) {
+    pub fn compact(&self, plan: &mut TestPlan, total: usize) {
         let selected = plan.selected_tests.len();
         if !self.exceeded(selected, total) {
             return;
@@ -138,7 +138,7 @@ impl TestPlan {
         Ok(())
     }
 
-    pub(in crate::tests) fn suite_instruction(&self) -> Option<&str> {
+    pub fn suite_instruction(&self) -> Option<&str> {
         self.fallback_reason.as_deref().filter(|reason| {
             self.fallback_triggered
                 && self.selected_tests.is_empty()
@@ -167,7 +167,7 @@ pub(in crate::tests) fn discover_slice(
     Ok(())
 }
 
-pub(super) fn discover_union(
+pub fn discover_union(
     prepared: &PreparedTestPlanRequest,
     matcher: &super::GlobMatcher,
     tests: &super::HashSet<super::PathBuf>,
@@ -182,7 +182,7 @@ pub(super) fn discover_union(
     });
 }
 
-pub(super) fn discover_fallback(
+pub fn discover_fallback(
     prepared: &PreparedTestPlanRequest,
     matcher: &super::GlobMatcher,
     plan: &TestPlan,

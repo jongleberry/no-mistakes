@@ -7,8 +7,8 @@
 fn untracked_resource_files_select_their_consuming_tests() {
     let fixture = resource_fixture_root();
     let root = fixture.path().canonicalize().unwrap();
-    crate::test_support::git_init(&root);
-    crate::test_support::git_add_all(&root);
+    no_mistakes_core::test_support::git_init(&root);
+    no_mistakes_core::test_support::git_add_all(&root);
     let output = std::process::Command::new("git")
         .current_dir(&root)
         .args([

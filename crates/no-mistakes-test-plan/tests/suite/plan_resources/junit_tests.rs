@@ -1,7 +1,5 @@
-use super::{TestFramework, SERVICE};
-use crate::tests::plan::{generate_plan, resource_plan_args};
-use crate::tests::TestPlan;
-use std::path::Path;
+use no_mistakes_core::tests::TestPlan;
+const SERVICE: &str = "META-INF/services/org.junit.jupiter.api.extension.Extension";
 
 fn plan(changed: &str) -> TestPlan {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))

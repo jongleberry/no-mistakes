@@ -3,7 +3,7 @@ use crate::config::v2::schema::UnresolvedTestConfig;
 use anyhow::Result;
 use no_mistakes::codebase::ts_resolver::TsConfigDiagnosticKind;
 use std::collections::BTreeSet;
-pub(super) fn warning_type(kind: TsConfigDiagnosticKind) -> &'static str {
+pub fn warning_type(kind: TsConfigDiagnosticKind) -> &'static str {
     match kind {
         TsConfigDiagnosticKind::AmbiguousOwnership => "tsconfig-ambiguous-ownership",
         TsConfigDiagnosticKind::InvalidConfig => "tsconfig-invalid-config",
@@ -52,7 +52,7 @@ pub(super) fn diagnostics(plan: &TestPlan) -> impl Iterator<Item = String> + '_ 
     filter_diagnostics(plan, |w| w.r#type == WARNING_TYPE)
 }
 
-pub(super) fn stderr_diagnostics(plan: &TestPlan) -> impl Iterator<Item = String> + '_ {
+pub fn stderr_diagnostics(plan: &TestPlan) -> impl Iterator<Item = String> + '_ {
     filter_diagnostics(plan, |w| {
         w.r#type == WARNING_TYPE || w.r#type == "project-include-empty"
     })
@@ -68,7 +68,7 @@ fn filter_diagnostics<'a>(
         .map(|w| format!("{}:{}: {}", w.file, w.line.unwrap_or(1), w.message))
 }
 
-pub(super) fn apply(
+pub fn apply(
     args: &PlanArgs,
     prepared: &PreparedTestPlanRequest,
     plan: &mut TestPlan,

@@ -20,9 +20,9 @@ mod selection;
 mod tests;
 use fallback::unplanned_changed_file_reason;
 use matching::CategoryMatches;
-pub(super) use selection::apply;
+pub use selection::apply;
 
-pub(crate) struct ChangesInput {
+pub struct ChangesInput {
     file: String,
     pub(crate) report: Result<ChangesReport, String>,
     fixture_reads: Option<Arc<FixtureReadIndex>>,
@@ -60,7 +60,7 @@ impl ChangesInput {
         self.fixture_reads.as_ref().filter(|_| self.report.is_ok())
     }
 
-    pub(super) fn has_work(&self) -> bool {
+    pub fn has_work(&self) -> bool {
         self.report.as_ref().map_or(true, |report| {
             !report.changed_files.is_empty()
                 || report.categories.values().any(|ids| {
@@ -104,7 +104,7 @@ fn validate_report(
     Ok(report)
 }
 
-pub(super) fn apply_union(
+pub fn apply_union(
     prepared: &PreparedTestPlanRequest,
     input: &ChangesInput,
     plan: &mut TestPlan,

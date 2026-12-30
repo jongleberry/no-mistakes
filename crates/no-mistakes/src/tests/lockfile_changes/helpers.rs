@@ -4,13 +4,13 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct ComposerNamespace {
+pub struct ComposerNamespace {
     pub kind: lockfile::validate::ComposerAutoloadKind,
     pub prefix: String,
 }
 
 #[derive(Clone, Default)]
-pub(crate) struct LockfileAnalysis {
+pub struct LockfileAnalysis {
     pub namespaces: BTreeMap<PathBuf, BTreeMap<String, Vec<ComposerNamespace>>>,
     pub diff_by_lockfile: Vec<(PathBuf, LockfileDiff)>,
     pub pnpm_importer_paths: BTreeMap<PathBuf, BTreeMap<String, Vec<String>>>,

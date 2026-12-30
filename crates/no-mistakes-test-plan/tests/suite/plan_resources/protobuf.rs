@@ -1,20 +1,19 @@
 // no-mistakes-disable-file test-correspondence: end-to-end Jest plans exercise protobuf reads from no-mistakes-ts-analysis/src/ts_resources/visitor_proto.rs
 #[test]
 fn jest_plan_tracks_runtime_contracts_and_inline_node_launches() {
-    use crate::tests::TestFramework;
-    for (case, changed) in [
+        for (case, changed) in [
         ("proto-loader", "hero.proto"),
         ("protobufjs", "hero.proto"),
         ("include-dirs", "protos/hero.proto"),
         ("inline-launch", "worker.js"),
     ] {
-        let source = no_mistakes::codebase::ts_resolver::normalize_path(
+        let source = no_mistakes_core::codebase::ts_resolver::normalize_path(
             &no_mistakes_invocation::RepoPath::resolve_os_path(
                 Path::new(env!("CARGO_MANIFEST_DIR")),
                 &format!("../../fixtures/test-plan/protobuf-runtime-reads/{case}"),
             ),
         );
-        let fixture = crate::test_support::materialize_saved_fixture(&source);
+        let fixture = no_mistakes_core::test_support::materialize_saved_fixture(&source);
         let root = fixture.path().canonicalize().unwrap();
         let mut args = resource_plan_args(
             &root,

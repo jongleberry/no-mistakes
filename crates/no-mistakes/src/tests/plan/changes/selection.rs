@@ -3,7 +3,7 @@ use super::{
     ImpactReason, Path, PreparedTestPlanRequest, SelectedTest, TestFramework, TestPlan, ValueEnum,
     Warning,
 };
-pub(in crate::tests::plan) fn apply(
+pub fn apply(
     prepared: &PreparedTestPlanRequest,
     input: &ChangesInput,
     framework: Option<TestFramework>,

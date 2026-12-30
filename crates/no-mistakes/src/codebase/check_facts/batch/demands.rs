@@ -14,6 +14,7 @@ pub(super) fn demands_by_path(
         let graph_only = super::super::graph_only_files(&request.files, &request.graph_files);
         let graph_plan = CheckFactPlan {
             postgres_importer_evidence: request.plan.needs_sql_importers(),
+            component_calls: request.plan.component_calls.clone(),
             forbidden_call_arguments: request.plan.forbidden_call_arguments.clone(),
             graph: request.plan.graph,
             call_site_paths: request.plan.call_site_paths.clone(),

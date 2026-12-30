@@ -76,14 +76,18 @@ fn file_source_gap(
     {
         return Some(detail.to_owned());
     }
-    shared
-        .graph_files
-        .angular_resource_targets(file, &facts.angular_resources)
-        .find_map(|(rel, target)| {
-            target
-                .is_none()
-                .then(|| graph::GraphFiles::missing_angular_resource_message(rel))
-        })
+    if facts.component_scripts.is_empty() && facts.angular_resources.is_empty() {
+        return None;
+    }
+    let resolver = graph::GraphImportResolver::new(
+        &shared.tsconfig,
+        Some(&shared.tsconfig_catalog),
+        &shared.graph_files,
+        None,
+        Some(&shared.import_resolution_cache),
+        &shared.session,
+    );
+    graph::missing_component_resource(&shared.root, file, facts, &shared.graph_files, &resolver)
 }
 
 fn source_parse_error_diagnostic(

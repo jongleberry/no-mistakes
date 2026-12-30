@@ -71,7 +71,7 @@ pub(crate) fn build_reverse_analysis_with_plan(
 }
 
 /// Project prepared reverse facts through the ordinary catalog and record
-/// diagnostics, including missing visible Angular resource targets.
+/// diagnostics, including missing component resources.
 pub(crate) fn finish_reverse_analysis(
     target: &Target,
     prepared: &ReversePrepared,
@@ -81,25 +81,21 @@ pub(crate) fn finish_reverse_analysis(
     let index = build_reverse_index_from_prepared(target, prepared, &facts);
     let sources = prepared.graph_files.import_sources(Some(&facts));
     let mut analysis = ReverseAnalysis::from_prepared(index, facts, sources.as_ref(), &target.root);
-    analysis
-        .diagnostics
-        .record_versioned_readers(prepared, target);
-    analysis.diagnostics.record_computed_loads(
+    let diagnostics = &mut analysis.diagnostics;
+    diagnostics.record_versioned_readers(prepared, target);
+    diagnostics.record_computed_loads(
         &prepared.glob_inputs(target),
         &analysis.facts,
         &target.abs_file,
     );
-    analysis
-        .diagnostics
-        .record_jsdoc_gaps(&analysis.index, &target.abs_file, &target.root);
-    analysis
-        .diagnostics
-        .record_build_output_imports_skipped(omitted_build_output_imports);
-    super::record_missing_angular_resource_gaps(
+    diagnostics.record_jsdoc_gaps(&analysis.index, &target.abs_file, &target.root);
+    diagnostics.record_build_output_imports_skipped(omitted_build_output_imports);
+    super::record_missing_resource_gaps(
         &prepared.graph_files,
         &analysis.facts,
-        &target.root,
-        &mut analysis.diagnostics,
+        target,
+        &prepared.tsconfig_catalog,
+        diagnostics,
     );
     analysis
 }

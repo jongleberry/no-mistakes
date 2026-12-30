@@ -27,3 +27,24 @@ impl DepGraph {
         include!("builder_core/body.rs")
     }
 }
+
+/// Resolve resource gaps against the query's own visible files and tsconfig.
+/// Keep parser facts independent of which projection reads them.
+pub(crate) fn missing_component_resource(
+    root: &Path,
+    file: &Path,
+    facts: &TsFileFacts,
+    files: &GraphFiles,
+    resolver: &dyn ImportResolution,
+) -> Option<String> {
+    if !facts.component_scripts.is_empty() {
+        let scripts = builder_core_components::Scripts::resolve(root, file, facts, files, resolver);
+        if let Some((_, reason)) = scripts.missing.into_iter().next() {
+            return Some(reason);
+        }
+    }
+    files.angular_resource_targets(file, &facts.angular_resources)
+        .find_map(|(rel, target)| {
+            target.is_none().then(|| GraphFiles::missing_angular_resource_message(rel))
+        })
+}

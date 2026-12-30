@@ -95,11 +95,12 @@ impl OrdinaryCallSitesPlan {
             .into_iter()
             .map(|(target, mut files)| {
                 let owner = &self.targets[target];
+                let configs = &self.catalog.tsconfig_catalog;
                 let mut plan = TsFactPlan::imports_and_symbols();
                 plan.include(super::fact_plan());
                 let admission = owner.admit_skipped_imports(
                     &mut files,
-                    &self.catalog.tsconfig_catalog,
+                    configs,
                     &self.catalog.workspace,
                     facts,
                     plan,
@@ -111,7 +112,7 @@ impl OrdinaryCallSitesPlan {
                 });
                 super::expand_ordinary_components(
                     owner,
-                    &self.catalog.tsconfig_catalog,
+                    configs,
                     &files,
                     &self.catalog.workspace,
                     facts,
@@ -127,24 +128,24 @@ impl OrdinaryCallSitesPlan {
                     files.all() == shared_files.all()
                         && files.indexable() == shared_files.indexable()
                         && files.iter_visible().eq(shared_files.iter_visible())
-                        && files.indexable().iter().all(|path| {
-                            self.catalog.tsconfig_catalog.config_for(path)
-                                == catalog.config_for(path)
-                        })
+                        && files
+                            .indexable()
+                            .iter()
+                            .all(|path| configs.config_for(path) == catalog.config_for(path))
                 });
                 let graph = if let Some((_, _, graph)) = shared {
-                    self.targets[target].session.record_work("graph.reuses", 1);
+                    owner.session.record_work("graph.reuses", 1);
                     graph.clone()
                 } else {
                     std::sync::Arc::new(build_graph(
-                        &self.targets[target],
+                        owner,
                         &files,
-                        &self.catalog.tsconfig_catalog,
+                        configs,
                         self.catalog.workspace.clone(),
                         facts,
                     )?)
                 };
-                let mut gaps = shared_diagnostics(&self.targets[target], &files, facts);
+                let mut gaps = shared_diagnostics(owner, &files, facts, configs);
                 gaps.record_build_output_imports_skipped(admission.omitted_build_output_imports);
                 Ok((
                     OrdinaryCallSitesProjection {

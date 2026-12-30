@@ -33,7 +33,14 @@ fn mdx_expressions_follow_literal_imports_and_preserve_offsets() {
     assert!(!proj.text.contains("commented.js"));
 
     let root = fixture_root("mdx-expression-imports");
-    for target in ["widget.js", "lazy.js", "nested.js", "options.js"] {
+    for target in [
+        "widget.js",
+        "lazy.js",
+        "nested.js",
+        "options.js",
+        "quoted.js",
+        "listed.js",
+    ] {
         let json = run_json(ImportersArgs {
             file: PathBuf::from(target),
             tests: false,
@@ -77,6 +84,7 @@ fn mdx_expressions_report_gap_for_non_literal_dynamic_import() {
     .expect("importers run_json");
     let report: serde_json::Value = serde_json::from_str(&json).unwrap();
     assert_eq!(report["partial"], true, "{report}");
+    assert_eq!(report["incompleteFiles"].as_array().unwrap().len(), 1);
     assert!(
         report["incompleteFiles"]
             .as_array()

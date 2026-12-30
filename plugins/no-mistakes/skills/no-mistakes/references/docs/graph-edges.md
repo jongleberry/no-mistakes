@@ -208,11 +208,18 @@ the component). These asset edges let a template edit or a stylesheet build
 failure select the component's tests. Matching keys in an ordinary object
 supply no edges.
 
-External `<script src>`, unsupported component script languages, component
-markup parse errors, and non-literal or builder-dependent Angular resource
-metadata (such as `builder:` schemes, spreads, or absolute paths) do not fail
-`check` or record a syntax `parse_error`; they leave reverse reports
-`partial` and emit a warning on test plans.
+A component with a local `<script src>` has an `import` edge to the resolved
+script. Import-only queries follow the same edge in both directions.
+A change to that script can therefore select the component's dependents
+and tests. Browser-only script URLs add no edge.
+
+Missing local scripts, unsupported script languages and component markup
+errors can leave reverse reports `partial` and produce test plan warnings.
+When a check requires the affected component, `forbidden-calls` and
+`forbidden-dependencies` report script gaps through `unanalyzable`. Non-literal
+or builder-dependent Angular resource metadata (such as `builder:` schemes,
+spreads or absolute paths) still leaves reverse reports partial and emits a
+test plan warning without failing `check`.
 
 ## Supported Edges
 

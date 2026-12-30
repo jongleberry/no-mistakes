@@ -1,4 +1,5 @@
 use super::super::facts::LangFactMap;
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
@@ -19,13 +20,13 @@ enum Ancestor {
     Prepended,
 }
 
-type App<'a> = BTreeMap<&'a str, Vec<&'a PathBuf>>;
+type App<'a> = BTreeMap<Cow<'a, str>, Vec<&'a PathBuf>>;
 
 fn namespace_exists(app: &App<'_>, key: &str) -> bool {
     let prefix = format!("{key}/");
     app.contains_key(key)
         || app
-            .range(prefix.as_str()..)
+            .range(Cow::Borrowed(prefix.as_str())..)
             .next()
             .is_some_and(|(path, _)| path.starts_with(&prefix))
 }
@@ -60,15 +61,13 @@ fn resolve_nesting(app: &App<'_>, raw: &[String]) -> Vec<String> {
 }
 
 pub(super) fn attach_zeitwerk_refs(facts: &mut LangFactMap, reads: Vec<(PathBuf, Reads)>) {
-    // A Rails module key is relative to its innermost configured app. Each
-    // directory immediately under app/ contributes an autoload root.
     let mut index: BTreeMap<_, App<'_>> = BTreeMap::new();
     for file in facts.files.values() {
         if let Some(key) = file.module.as_deref().and_then(app_relative) {
             index
                 .entry(&file.package)
                 .or_default()
-                .entry(key)
+                .entry(autoload_key(key))
                 .or_default()
                 .push(&file.path);
         }
@@ -164,26 +163,34 @@ fn app_relative(module: &str) -> Option<&str> {
 }
 
 pub(super) fn zeitwerk_rel(name: &str) -> String {
-    name.split("::")
-        .map(underscore)
-        .collect::<Vec<_>>()
-        .join("/")
+    let parts: Vec<_> = name.split("::").map(underscore).collect();
+    parts.join("/")
+}
+
+// Rails camelizes both report_2025.rb and report2025.rb to Report2025.
+// Only normalize Zeitwerk paths. ActiveSupport autoload uses underscore directly.
+fn autoload_key(path: &str) -> Cow<'_, str> {
+    static NUMBER: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+    NUMBER
+        .get_or_init(|| regex::Regex::new(r"_([0-9])").expect("numeric word"))
+        .replace_all(path, "$1")
 }
 
 fn underscore(name: &str) -> String {
-    let chars: Vec<char> = name.chars().collect();
-    let mut out = String::new();
-    for (index, &ch) in chars.iter().enumerate() {
-        if ch.is_uppercase() {
-            let prev_lower = index > 0 && chars[index - 1].is_lowercase();
-            let next_lower = chars.get(index + 1).is_some_and(|next| next.is_lowercase());
-            if index > 0 && (prev_lower || next_lower) {
-                out.push('_');
-            }
-            out.extend(ch.to_lowercase());
-        } else {
-            out.push(ch);
+    let mut chars = name.chars().peekable();
+    let mut prev = '_';
+    let mut out = String::with_capacity(name.len());
+    while let Some(ch) = chars.next() {
+        if ch.is_ascii_uppercase()
+            && (prev.is_ascii_lowercase()
+                || prev.is_ascii_digit()
+                || (prev.is_ascii_uppercase()
+                    && chars.peek().is_some_and(char::is_ascii_lowercase)))
+        {
+            out.push('_');
         }
+        out.extend(ch.to_lowercase());
+        prev = ch;
     }
     out
 }

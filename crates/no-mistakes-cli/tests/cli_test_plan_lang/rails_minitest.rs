@@ -243,7 +243,11 @@ fn ruby_autoload_keeps_indirect_callers_alongside_direct_tests() {
 #[test]
 fn ruby_active_support_autoload_keeps_callers_for_direct_and_eager_loads() {
     let root = fixture("ruby-active-autoload");
-    for changed in ["lib/parcel/pricing/rate.rb", "lib/parcel/pricing/tax.rb"] {
+    for changed in [
+        "lib/parcel/pricing/rate.rb",
+        "lib/parcel/pricing/tax.rb",
+        "lib/parcel/pricing/v2_api.rb",
+    ] {
         let result = plan("rails", &root, changed);
         assert!(
             selected_files(&result).contains(&"test/total_test.rb"),
@@ -253,4 +257,27 @@ fn ruby_active_support_autoload_keeps_callers_for_direct_and_eager_loads() {
     }
     let unrelated = plan("rails", &root, "lib/parcel/pricing/discount.rb");
     assert_eq!(selected_files(&unrelated), ["test/discount_test.rb"]);
+}
+
+#[test]
+fn rails_resolves_numbered_constants_in_concerns_and_app_roots() {
+    let root = fixture("rails-numbered-constants");
+    for changed in [
+        "app/models/concerns/api/v2_api.rb",
+        "app/services/report_2025.rb",
+    ] {
+        let result = plan("rails", &root, changed);
+        assert_eq!(selected_files(&result), ["test/report_test.rb"], "{result}");
+        assert_eq!(result["fallback_triggered"], false, "{result}");
+    }
+    for changed in [
+        "app/models/api/v2api.rb",
+        "second/app/services/report_2025.rb",
+    ] {
+        let result = plan("rails", &root, changed);
+        assert!(
+            !selected_files(&result).contains(&"test/report_test.rb"),
+            "{result}"
+        );
+    }
 }

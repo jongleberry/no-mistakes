@@ -11,6 +11,10 @@ fn underscore_splits_camel_case() {
     assert_eq!(underscore("WelcomeJob"), "welcome_job");
     assert_eq!(underscore("APIClient"), "api_client");
     assert_eq!(underscore("SSLError"), "ssl_error");
+    assert_eq!(underscore("V2API"), "v2_api");
+    assert_eq!(underscore("HTTP2XXError"), "http2_xx_error");
+    assert_eq!(underscore("API_Client"), "api_client");
+    assert_eq!(zeitwerk_rel("V2API::XMLParser"), "v2_api/xml_parser");
 }
 
 #[test]

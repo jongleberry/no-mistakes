@@ -20,6 +20,8 @@ pub enum JestGap {
     /// A project or matcher that cannot be read from the source.
     Unresolved,
     Setting(String),
+    /// A readable callback can narrow a plan that previously used Jest defaults.
+    CallbackScope,
     /// The `projects` of a config that another config lists as a project.
     IgnoredProjects,
     /// An inline `rootDir`, as written, that names no folder with a visible file.

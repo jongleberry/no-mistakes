@@ -271,7 +271,8 @@ fn jest_callback_prefixes_cannot_silently_narrow_any_setting() {
 #[test]
 fn literal_callback_declarations_keep_the_configured_scope() {
     for (runner, case) in [("jest", "callback-matrix"), ("vitest", "holder")] {
-        let tests = run_plan(runner, case, "source.js", "", Some("literal"));
+        let notice = if runner == "jest" { "fewer tests" } else { "" };
+        let tests = run_plan(runner, case, "source.js", notice, Some("literal"));
         assert_eq!(tests.as_array().unwrap().len(), 1, "{runner} {tests}");
         assert_eq!(tests[0]["test_file"], "known/case.test.js");
     }

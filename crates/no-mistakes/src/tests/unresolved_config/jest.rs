@@ -8,8 +8,9 @@ const MISSING_ROOT_DIR: &str = "A Jest project `rootDir` names no folder";
 const UNRUNNABLE: &str = "A Jest config cannot be run from the plan root";
 
 /// The plan's fallback reason and the warning for one gap of `config`.
-fn describe(gap: &JestGap, config: &str) -> (&'static str, String) {
-    match gap {
+fn describe(gap: &JestGap, config: &str) -> Option<(&'static str, String)> {
+    Some(match gap {
+        JestGap::CallbackScope => return None,
         JestGap::Setting(key) => (
             UNRESOLVED,
             format!("Cannot resolve all Jest `{key}` entries. Use static configuration values to narrow test selection."),
@@ -37,7 +38,7 @@ fn describe(gap: &JestGap, config: &str) -> (&'static str, String) {
             UNRUNNABLE,
             format!("Jest uses `{config}` for its own `projects` list only when it is started in that list's folder. Started at the plan root, it looks for the folder's default config instead of this file, so the printed command does not run this config's tests. Remove `projects` from it: a list that names only its own folder adds nothing."),
         ),
-    }
+    })
 }
 
 pub(super) fn apply(args: &PlanArgs, prepared: &PreparedTestPlanRequest, plan: &mut TestPlan) {
@@ -59,12 +60,23 @@ pub fn append(
     projects: &[ConfigProject],
     plan: &mut TestPlan,
 ) {
+    // A complete callback needs a scope notice, not a full-suite fallback.
+    for ((path, gap), line) in gaps {
+        if *gap == JestGap::CallbackScope {
+            plan.warnings.push(Warning {
+                r#type: "jest-callback-scope".into(),
+                file: super::super::plan::relative_path(root, path),
+                line: Some(*line),
+                message: "Using the Jest callback’s returned settings. These can select fewer tests than Jest’s default patterns. Check the configured scope with jest --listTests.".into(),
+            });
+        }
+    }
     for reason in [UNRESOLVED, IGNORED, MISSING_ROOT_DIR, UNRUNNABLE] {
         super::runner_warnings::push_runner_warnings(
             root,
             gaps.iter().filter_map(|((path, gap), line)| {
                 let config = super::super::plan::relative_path(root, path);
-                let (found, message) = describe(gap, &config);
+                let (found, message) = describe(gap, &config)?;
                 (found == reason).then_some((path.as_path(), *line, message))
             }),
             reason,

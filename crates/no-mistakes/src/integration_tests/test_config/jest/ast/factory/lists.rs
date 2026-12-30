@@ -18,6 +18,18 @@ pub(in super::super) fn apply<'a>(
     options: &mut JestRawOptions,
 ) {
     if shared::inert_prefix(body) {
+        // Only a bare return was readable before callback locals were supported.
+        if body.statements.len() > 1
+            && (options.test_match.is_some()
+                || options.test_regex.is_some()
+                || options.test_path_ignore_patterns.is_some()
+                || options.root_dir.is_some()
+                || options.roots.is_some()
+                || options.projects.is_some()
+                || !options.module_name_mapper.is_empty())
+        {
+            record_jest_gap(path, JestGap::CallbackScope);
+        }
         return;
     }
     // Readable fields are evidence for inclusion, never for ruling out

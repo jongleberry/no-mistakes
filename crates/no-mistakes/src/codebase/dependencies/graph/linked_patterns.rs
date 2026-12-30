@@ -7,7 +7,7 @@ use regex_automata::{Anchored, Input, MatchKind};
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 
-/// One representative prefix per reachable (directory, matcher state tuple).
+/// Expand each reachable (directory, matcher state tuple) once.
 /// States include exclusions, so two ways into a folder coalesce only when
 /// every expression agrees on which suffixes can match. Repeating a link is
 /// useful for back/back/*, while a globstar at the same directory cannot grow
@@ -97,10 +97,12 @@ impl<'a> LinkedPatterns<'a> {
                     .unwrap_or(&alias)
                     .components()
                     .any(|c| c.as_os_str().to_str().is_some_and(|s| s.starts_with('.')));
-                if links.project(&alias).as_ref() == Some(target)
-                    && seen.insert((target.as_path(), has_hidden, next.clone()))
-                {
-                    pending.push_back((target.as_path(), alias.clone(), next));
+                if links.project(&alias).as_ref() == Some(target) {
+                    // The final dot-segment check can distinguish aliases that
+                    // reach the same DFA state. Bound traversal, not candidates.
+                    if seen.insert((target.as_path(), has_hidden, next.clone())) {
+                        pending.push_back((target.as_path(), alias.clone(), next));
+                    }
                     result.prefixes.push((target.as_path(), alias));
                 }
             }

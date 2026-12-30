@@ -1,0 +1,6 @@
+diff --git a/a/price.rb b/a/price.rb
+--- a/a/price.rb
++++ b/a/price.rb
+@@ -1 +1 @@
+-PRICE = 0
++PRICE = 1

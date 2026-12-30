@@ -55,8 +55,8 @@ impl FlowIndex {
 
     pub(in crate::ts) fn walk_cursor_switch(&mut self, stmt: &SwitchStatement<'_>) {
         self.visit_expression(&stmt.discriminant);
-        let presence = self.carried_presence_test(&stmt.discriminant);
-        let boolean = self.exact_carried_key(&stmt.discriminant).is_none();
+        let presence = self.carried_presence_tests(&stmt.discriminant);
+        let boolean = self.exact_carried_keys(&stmt.discriminant).is_empty();
         self.push();
         self.cursor_switches.push(CursorSwitch {
             function_base: self.function_base,
@@ -75,18 +75,22 @@ impl FlowIndex {
                     self.visit_expression(test);
                     let mut matched = self.expression_state();
                     self.install_expression_state(matched.clone());
-                    if let Some((call, present)) = presence {
+                    if let Some((calls, present)) = &presence {
                         if !boolean && self.absence_literal(test) {
-                            matched.mutations.entry(call).or_default().cursor_absent = true;
+                            for &call in calls {
+                                matched.mutations.entry(call).or_default().cursor_absent = true;
+                            }
                         } else if let (true, Expression::BooleanLiteral(value)) = (boolean, test) {
                             // Matching true excludes false from the remaining
                             // cases only when the discriminant is boolean.
-                            let absent = if value.value != present {
+                            let absent = if value.value != *present {
                                 &mut matched.mutations
                             } else {
                                 &mut self.mutations
                             };
-                            absent.entry(call).or_default().cursor_absent = true;
+                            for &call in calls {
+                                absent.entry(call).or_default().cursor_absent = true;
+                            }
                         }
                     }
                     matched

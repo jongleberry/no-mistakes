@@ -33,11 +33,11 @@ fn import_neighbors(
     let mut collect = || {
         let mut facts = collect_lazy_file_facts(path, fact_source, session);
         if !facts.component_scripts.is_empty() {
-            let resolved = resolve(&facts);
-            if let Some((_, reason)) = resolved.missing.first() {
+            let targets = resolve(&facts);
+            if let Some((_, reason)) = targets.missing.first() {
                 facts.component_resource_gap.get_or_insert_with(|| reason.clone());
             }
-            scripts = Some(resolved);
+            scripts = Some(targets);
         }
         facts
     };

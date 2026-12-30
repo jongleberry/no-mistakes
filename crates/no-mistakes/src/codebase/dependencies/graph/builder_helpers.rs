@@ -84,7 +84,6 @@ fn collect_http_process_edges(
             inputs.root,
             facts,
             &[],
-            inputs.graph_files.indexable(),
             inputs.graph_files,
             &inputs.interner,
         ));
@@ -148,8 +147,7 @@ fn merge_language_frontend_edges(
 ) {
     let files = inputs.graph_files.all_shared();
     let edges = collect_language_frontend_edges(
-        inputs.root, &files,
-        inputs.config_options,
+        inputs.root, &files, inputs.config_options,
         sources,
         &inputs.interner,
         session,

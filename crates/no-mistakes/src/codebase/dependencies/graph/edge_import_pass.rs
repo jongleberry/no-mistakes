@@ -121,21 +121,19 @@ fn import_file_pass(
                 },
             ));
             if let Some(kind) = kind {
-                let runtime = classification.additional_runtime_path(imp.kind)
-                    .and_then(|entry| graph_files.visible_path(entry));
-                for target in std::iter::once(target_path).chain(runtime.map(Some)) {
-                    edges.extend(import_edge(interner, path, kind, imp, target, &classification));
-                }
-                if let Some(target) = classification
-                    .possible_path()
-                    .and_then(|file| graph_files.visible_path(file))
-                    .filter(|file| links_target(kind, file))
+                if let Some(raw_targets) =
+                    resolved_import_edge_targets(edge_kind, &classification, imp, graph_files)
                 {
-                    possible_edges.push((
-                        NodeId::file_in(interner, path),
-                        NodeId::file_in(interner, target),
-                        kind,
-                    ));
+                    for target in raw_targets.into_iter().filter(|t| links_target(kind, t)) {
+                        edges.push((NodeId::file_in(interner, path), NodeId::file_in(interner, target), kind));
+                    }
+                } else {
+                    edges.extend(import_edge(interner, path, kind, imp, target_path, &classification));
+                }
+                if let Some(raw) = classification.possible_path() {
+                    for target in graph_files.visible_paths(raw).into_iter().filter(|t| links_target(kind, t)) {
+                        possible_edges.push((NodeId::file_in(interner, path), NodeId::file_in(interner, target), kind));
+                    }
                 }
             }
         });

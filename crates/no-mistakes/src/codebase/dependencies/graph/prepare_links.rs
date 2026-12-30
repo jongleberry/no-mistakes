@@ -26,7 +26,8 @@ impl LinkedInputs {
                 let filter = manual.is_none() && directory_links.contains(link);
                 if let Some(relative) = link_destination(link, &physical, manual, filter) {
                     // Use the inventory's spelling even when --root traverses a link.
-                    links.insert(link.to_path_buf(), root.join(relative));
+                    let target = no_mistakes_invocation::RepoPath::resolve_native_path(root, &relative);
+                    links.insert(link.to_path_buf(), target);
                 }
             }
             Arc::new(Self {

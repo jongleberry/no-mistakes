@@ -1,0 +1,1 @@
+tests: {dotnet: {projects: {app: {project: App.csproj}}}}

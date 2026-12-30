@@ -158,10 +158,19 @@ impl super::DotnetFactMap {
             .iter()
             .filter(|path| path.extension().is_some_and(|ext| ext == "csproj"))
         {
-            let Ok(source) =
-                crate::codebase::ts_source::SourceStore::read_any_encoding(Some(sources), path)
-            else {
-                continue;
+            let source = match crate::codebase::ts_source::SourceStore::read_any_encoding(
+                Some(sources),
+                path,
+            ) {
+                Ok(source) => source,
+                Err(error) => {
+                    sources.record_msbuild_error(
+                        path,
+                        format!("Cannot read project copy items: {error}"),
+                    );
+                    self.failed_projects.insert(path.clone());
+                    continue;
+                }
             };
             let mut project = parse_with_sources(path, &source, files, &inventory, Some(sources));
             project.match_changed_copies(changed);

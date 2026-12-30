@@ -1,0 +1,124 @@
+use crate::common::run;
+use serde_json::Value;
+use std::path::Path;
+
+fn query(runner: &str, mode: &str, file: &str) -> Value {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/napi/runnable-classes")
+        .canonicalize()
+        .unwrap();
+    let mut args = vec![
+        "tests",
+        mode,
+        runner,
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ];
+    if mode == "plan" {
+        args.extend(["--full-suite-threshold", "off", "--changed-file"]);
+    }
+    args.push(file);
+    let result = run(&args);
+    assert!(result.status.success(), "{result:?}");
+    serde_json::from_slice(&result.stdout).unwrap()
+}
+
+#[test]
+fn runnable_inherited_cases_cross_packages_and_abstract_intermediates() {
+    for (runner, base, direct, indirect, intermediate) in [
+        (
+            "java",
+            "java/base/BaseTest.java",
+            "java/leaf/DirectTest.java",
+            "java/leaf/AmountTest.java",
+            "java/mid/MiddleTest.java",
+        ),
+        (
+            "php",
+            "php/tests/Base.php",
+            "php/tests/FirstTest.php",
+            "php/tests/AmountTest.php",
+            "php/tests/Second.php",
+        ),
+    ] {
+        let plan = query(runner, "plan", base);
+        assert_eq!(plan["fallback_triggered"], false, "{plan}");
+        let tests = plan["selected_tests"].as_array().unwrap();
+        assert_eq!(tests.len(), 2, "{plan}");
+        assert!(tests.iter().any(|t| t["test_file"] == direct));
+        let leaf = tests.iter().find(|t| t["test_file"] == indirect).unwrap();
+        assert_eq!(
+            leaf["reasons"][0]["path"],
+            serde_json::json!([base, intermediate, indirect])
+        );
+    }
+    let kotlin = query("kotlin", "plan", "kt/BaseTest.kt");
+    assert!(kotlin["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|t| t["test_file"] == "kt/AmountTest.kt"));
+}
+
+#[test]
+fn runnable_commands_keep_custom_suites_and_ambiguous_sources() {
+    for (runner, file, expected) in [
+        ("java", "java/base/BaseTest.java", false),
+        ("java", "java/leaf/HelperTest.java", false),
+        ("java", "java/leaf/MultiTest.java", true),
+        ("java", "java/leaf/DirectTest.java", true),
+        ("kotlin", "kt/BaseTest.kt", false),
+        ("kotlin", "kt/ExtraTest.kt", true),
+        ("php", "php/tests/Base.php", false),
+        ("php", "php/tests/Helper.php", false),
+        ("php", "php/tests/ProviderMock.php", false),
+        ("php", "php/tests/AddTest.php", true),
+        ("php", "custom/tests/ExampleCheck.php", true),
+    ] {
+        let result = query(runner, "targets", file);
+        assert_eq!(
+            result["tests"].as_array().unwrap().len(),
+            usize::from(expected),
+            "{file}: {result}"
+        );
+    }
+    // VSTest already widens inherited cases to a single project command.
+    let plan = query("dotnet", "plan", "cs/Basis.cs");
+    let targets = plan["execution_targets"].as_array().unwrap();
+    assert_eq!(targets.len(), 1);
+    assert_eq!(
+        targets[0]["runner_args"],
+        serde_json::json!(["cs/Checks.csproj", "--no-restore"])
+    );
+}
+
+#[test]
+fn runnable_same_package_users_prevent_module_fallback() {
+    for (runner, base, concrete) in [
+        (
+            "java",
+            "java/local/BaseTest.java",
+            "java/local/LowTest.java",
+        ),
+        ("kotlin", "kt/BaseVatTest.kt", "kt/ImplTest.kt"),
+        ("kotlin", "kt/BaseTest.kt", "kt/AmountTest.kt"),
+        ("php", "php/tests/BaseTest.php", "php/tests/LowTest.php"),
+        (
+            "php",
+            "php/tests/SharedChecks.php",
+            "php/tests/TraitTest.php",
+        ),
+    ] {
+        let plan = query(runner, "plan", base);
+        let tests = plan["selected_tests"].as_array().unwrap();
+        assert_eq!(tests.len(), 1, "{plan}");
+        assert_eq!(tests[0]["test_file"], concrete, "{plan}");
+        assert_eq!(plan["fallback_triggered"], false, "{plan}");
+    }
+    assert_eq!(
+        query("php", "plan", "php/tests/Helper.php")["fallback_triggered"],
+        true
+    );
+}

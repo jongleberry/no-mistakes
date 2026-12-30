@@ -50,7 +50,8 @@ impl DepGraph {
                 for state in project.storage_state.iter().flatten().filter(|s| s.certain && !s.projected_by_target) {
                     edges.push(CanonicalEdge::new(NodeId::file(&test), NodeId::file(&state.file), EdgeKind::Resource));
                 }
-                edges.extend(project.setups_for(&relative).map(|(setup, field)| {
+                let setup_rel = project.linked_tests.get(&test).map_or(relative.as_str(), |(a, _)| a.as_str());
+                edges.extend(project.setups_for(setup_rel).map(|(setup, field)| {
                     CanonicalEdge::new(
                         NodeId::file(test.clone()),
                         NodeId::file(setup.clone()),
@@ -67,10 +68,9 @@ impl DepGraph {
             }
         }
         self.append_playwright_setup_edges(&owners, &mut edges);
+        self.append_linked_discovery_edges(&mut edges);
         for (project, tests) in self.vitest_setup_projects.iter().zip(owners) {
-            if tests.is_empty() || project.module_name_mapper.is_empty() {
-                continue;
-            }
+            if tests.is_empty() || project.module_name_mapper.is_empty() { continue; }
             self.emit_mapped_imports(&tests, project, &known_files, &mut edges);
         }
         edges

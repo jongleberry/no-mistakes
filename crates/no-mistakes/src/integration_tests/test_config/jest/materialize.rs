@@ -64,7 +64,12 @@ pub(super) fn materialize_project(
     }
     let effective_root_dir =
         resolve_effective_root_dir(ctx.config_dir, options.root_dir.as_deref());
-    let effective_roots = resolve_roots(ctx.root, &effective_root_dir, options.roots.as_deref());
+    let effective_roots = super::linked_roots::project_effective_roots(
+        ctx.raw_config,
+        &effective_root_dir,
+        resolve_roots(ctx.root, &effective_root_dir, options.roots.as_deref()),
+        options.test_match.as_mut(),
+    );
     let scope_dir = if effective_roots.len() == 1 {
         &effective_roots[0]
     } else {

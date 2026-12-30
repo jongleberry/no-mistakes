@@ -43,7 +43,15 @@ impl CatalogBuilder<'_> {
         let content = match self.sources {
             Some(sources) => match sources.read_path(path) {
                 Ok(content) => content,
-                Err(error) => return Err(format!("reading {}: {error}", path.display())),
+                Err(error) => match sources
+                    .has_directory_links()
+                    .then(|| sources.project_linked_path(path))
+                    .flatten()
+                    .and_then(|target| sources.read_path(&target).ok())
+                {
+                    Some(content) => content,
+                    None => return Err(format!("reading {}: {error}", path.display())),
+                },
             },
             None => match std::fs::read_to_string(path) {
                 Ok(content) => std::sync::Arc::<str>::from(content),

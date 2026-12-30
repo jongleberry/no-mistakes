@@ -66,8 +66,14 @@ impl PreparedTestProjects {
                 }
                 setups.sort();
                 setups.dedup();
-                (runner == TestRunner::Playwright || !setups.is_empty() || !project.module_name_mapper.is_empty()).then(|| {
-                    let tests: Vec<_> = self
+                let linked_tests: std::collections::BTreeMap<PathBuf, (String, Vec<PathBuf>)> = self
+                    .linked_discovery_tests
+                    .range((runner, index, PathBuf::new())..)
+                    .take_while(|((r, i, _), _)| *r == runner && *i == index)
+                    .map(|((_, _, path), value)| (path.clone(), value.clone()))
+                    .collect();
+                (runner == TestRunner::Playwright || !setups.is_empty() || !project.module_name_mapper.is_empty() || !linked_tests.is_empty()).then(|| {
+                    let mut tests: Vec<_> = self
                         .discovery_files
                         .iter()
                         .filter(|path| {
@@ -75,10 +81,12 @@ impl PreparedTestProjects {
                                 &self.root,
                                 path,
                             );
-                            filter.is_match(&relative) || any_folder_tests.contains(*path)
+                            filter.is_match(&relative) || any_folder_tests.contains(*path) || linked_tests.contains_key(*path)
                         })
                         .cloned()
                         .collect();
+                    tests.sort();
+                    tests.dedup();
                     // Deleting a project's last setup test still affects its dependents.
                     (playwright_setup.is_some() || !tests.is_empty()).then(|| crate::codebase::dependencies::graph::VitestSetupProject {
                         runner,
@@ -88,11 +96,12 @@ impl PreparedTestProjects {
                         tests,
                         any_folder_tests,
                         setups,
-                        playwright_setup,
                         storage_state,
+                        playwright_setup,
                         runner_project: project.runner_project_arg.clone(),
                         needs_confirmation: runner == TestRunner::Playwright && (!project.matcher_warnings.is_empty() || !project.unproven_include.is_empty()),
                         module_name_mapper: self.bound_mappers.get(&(runner, index)).cloned().unwrap_or_default(),
+                        linked_tests,
                     })
                 }).flatten()
             })

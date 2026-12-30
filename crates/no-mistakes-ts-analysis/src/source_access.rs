@@ -67,6 +67,21 @@ pub trait SourceAccess: Send + Sync {
     fn contains_visible_path(&self, _path: &Path) -> Option<bool> {
         None
     }
+    fn has_directory_links(&self) -> bool {
+        false
+    }
+    fn project_linked_path(&self, _path: &Path) -> Option<std::path::PathBuf> {
+        None
+    }
+    fn project_linked_walk(
+        &self,
+        _path: &Path,
+    ) -> (Vec<std::path::PathBuf>, Vec<std::path::PathBuf>) {
+        (Vec::new(), Vec::new())
+    }
+    fn linked_directory_aliases(&self, _path: &Path) -> Vec<std::path::PathBuf> {
+        Vec::new()
+    }
 }
 
 impl<S: SourceAccess + ?Sized> SourceAccess for Arc<S> {
@@ -84,6 +99,25 @@ impl<S: SourceAccess + ?Sized> SourceAccess for Arc<S> {
 
     fn contains_visible_path(&self, path: &Path) -> Option<bool> {
         self.as_ref().contains_visible_path(path)
+    }
+
+    fn has_directory_links(&self) -> bool {
+        self.as_ref().has_directory_links()
+    }
+
+    fn project_linked_path(&self, path: &Path) -> Option<std::path::PathBuf> {
+        self.as_ref().project_linked_path(path)
+    }
+
+    fn project_linked_walk(
+        &self,
+        path: &Path,
+    ) -> (Vec<std::path::PathBuf>, Vec<std::path::PathBuf>) {
+        self.as_ref().project_linked_walk(path)
+    }
+
+    fn linked_directory_aliases(&self, path: &Path) -> Vec<std::path::PathBuf> {
+        self.as_ref().linked_directory_aliases(path)
     }
 }
 

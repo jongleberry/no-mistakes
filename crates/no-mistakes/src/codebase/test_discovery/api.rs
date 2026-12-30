@@ -111,7 +111,8 @@ pub fn discover_tests_from_prepared_projects(
         .ok_or_else(|| anyhow::anyhow!("{} runner projects were not prepared", runner.as_str()))?;
     let mut discovered = discover_from_projects_from_files(
         DiscoveryRequest::new(root, config, runner, visible_paths, tsconfig)
-            .with_swift_facts(prepared.swift_facts.as_ref()),
+            .with_swift_facts(prepared.swift_facts.as_ref())
+            .with_linked_tests((!prepared.linked_discovery_tests.is_empty()).then_some(&prepared.linked_discovery_tests)),
         projects,
         match runner {
             TestRunner::Vitest => Some(TestRunner::Playwright),

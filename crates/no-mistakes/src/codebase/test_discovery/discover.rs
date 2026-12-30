@@ -9,6 +9,7 @@ struct DiscoveryRequest<'a> {
     visible_paths: &'a [PathBuf],
     tsconfig: &'a crate::codebase::ts_resolver::TsConfig,
     swift_facts: Option<&'a crate::codebase::swift::SwiftFactMap>,
+    linked_tests: Option<&'a linked_discovery::LinkedTestMap>,
 }
 
 impl<'a> DiscoveryRequest<'a> {
@@ -19,21 +20,16 @@ impl<'a> DiscoveryRequest<'a> {
         visible_paths: &'a [PathBuf],
         tsconfig: &'a crate::codebase::ts_resolver::TsConfig,
     ) -> Self {
-        Self {
-            root,
-            config,
-            runner,
-            visible_paths,
-            tsconfig,
-            swift_facts: None,
-        }
+        Self { root, config, runner, visible_paths, tsconfig, swift_facts: None, linked_tests: None }
     }
 
-    fn with_swift_facts(
-        mut self,
-        swift_facts: Option<&'a crate::codebase::swift::SwiftFactMap>,
-    ) -> Self {
+    fn with_swift_facts(mut self, swift_facts: Option<&'a crate::codebase::swift::SwiftFactMap>) -> Self {
         self.swift_facts = swift_facts;
+        self
+    }
+
+    fn with_linked_tests(mut self, linked_tests: Option<&'a linked_discovery::LinkedTestMap>) -> Self {
+        self.linked_tests = linked_tests;
         self
     }
 }
@@ -140,6 +136,9 @@ fn discover_from_projects_from_files(
             }
             if is_match {
                 matched.push((index, *project, confirmed));
+            } else if request.linked_tests.is_some_and(|m| m.contains_key(&(request.runner, index, path.clone()))) {
+                if !inferred { project_scoped_paths.insert(path.clone()); }
+                matched.push((index, *project, true));
             }
         }
         let possible = any_folder.get(path).into_iter().flatten();
@@ -160,12 +159,12 @@ fn discover_from_projects_from_files(
                     path: input.to_owned(),
                 });
             }
+            let target_rel = request
+                .linked_tests
+                .and_then(|m| m.get(&(request.runner, index, path.clone())))
+                .map_or(rel.as_str(), |(alias, _)| alias.as_str());
             swift_projects::xcode::insert_project_targets(
-                &request,
-                files,
-                project,
-                &rel,
-                &mut matched_targets,
+                &request, files, project, target_rel, &mut matched_targets,
             );
         }
         if !matched_targets.is_empty() {

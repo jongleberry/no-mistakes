@@ -70,11 +70,13 @@ impl PreparedTestPlanInputs {
         &self.root_visible_paths
     }
     pub fn finish(mut self) -> Result<PreparedTestPlanRequest> {
-        let mut deps = crate::perf_trace::trace("tests_plan.dependencies", || -> Result<_> {
+        let sources = self.visible_paths.source_store_for(&self.root);
+        let mut changed_files = existing_changed_files(&self.collected);
+        let linked_targets = self.expand_links_for(&sources, &mut changed_files);
+        let deps = crate::perf_trace::trace("tests_plan.dependencies", || -> Result<_> {
             let Self {
                 args,
                 root,
-                visible_paths,
                 root_visible_paths,
                 config,
                 collected,
@@ -82,9 +84,7 @@ impl PreparedTestPlanInputs {
             } = &self;
             let tsconfig =
                 super::plan_inputs_guard::resolve_plan_tsconfig(args, root, root_visible_paths)?;
-            let sources = visible_paths.source_store_for(root);
             let revisions = RevisionSources::prepare(root, args, Arc::clone(&sources));
-            let changed_files = existing_changed_files(collected);
             let json_assets = JsonAssetChanges::prepare(
                 args,
                 root,
@@ -127,7 +127,6 @@ impl PreparedTestPlanInputs {
                 lockfile_changed_packages,
             })
         })?;
-        let linked_targets = self.expand_links(&mut deps);
         let GraphInputs {
             tsconfig_catalog,
             discovery_files,

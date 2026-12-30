@@ -30,6 +30,7 @@ pub struct EffectiveConfig {
     resolve_json: Option<Option<bool>>,
     verbatim_module_syntax: Option<bool>,
     pub references: Vec<PathBuf>,
+    linked_dirs: BTreeSet<PathBuf>,
     identity: BTreeSet<PathBuf>,
 }
 
@@ -72,6 +73,7 @@ impl EffectiveConfig {
             resolve_json: None,
             verbatim_module_syntax: None,
             references: Vec::new(),
+            linked_dirs: BTreeSet::new(),
             identity,
         }
     }
@@ -126,6 +128,7 @@ impl EffectiveConfig {
         }
         if base.verbatim_module_syntax.is_some() { self.verbatim_module_syntax = base.verbatim_module_syntax; }
         self.uses_config_dir |= base.uses_config_dir;
+        self.linked_dirs.extend(base.linked_dirs);
         self.identity.extend(base.identity);
         // TypeScript does not inherit `references` through `extends`.
     }
@@ -187,6 +190,7 @@ impl EffectiveConfig {
             out_dir: self.out_dir.clone(),
             root_dir: self.root_dir.clone().flatten(),
             allow_js: self.allow_js.unwrap_or(self.default_allow_js),
+            linked: None,
         }
     }
 }

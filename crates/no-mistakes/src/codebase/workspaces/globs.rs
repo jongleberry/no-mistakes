@@ -106,11 +106,24 @@ fn load_optional_root_package(
         .and_then(|value| serde_json::from_value::<PackageJson>((*value).clone()).ok())
 }
 
+#[cfg(test)]
 fn expand_workspace_globs_from_files(
     root: &Path,
     glob_strs: &[String],
     files: &[PathBuf],
 ) -> Vec<PathBuf> {
+    expand_workspace_globs_with_links(root, glob_strs, files, None).0
+}
+
+fn expand_workspace_globs_with_links(
+    root: &Path,
+    glob_strs: &[String],
+    files: &[PathBuf],
+    links: Option<&crate::codebase::dependencies::graph::LinkedInputs>,
+) -> (
+    Vec<PathBuf>,
+    std::collections::BTreeMap<PathBuf, Vec<PathBuf>>,
+) {
     let include = no_mistakes_rule_kernel::workspace_glob::WorkspaceGlobSet::build_lossy(
         glob_strs, false,
     );
@@ -118,20 +131,42 @@ fn expand_workspace_globs_from_files(
         glob_strs, true,
     );
 
-    let mut dirs: Vec<PathBuf> = files
-        .iter()
-        .filter(|path| path.file_name().and_then(|name| name.to_str()) == Some("package.json"))
-        .filter_map(|path| path.parent())
-        .filter_map(|dir| {
-            let rel = dir.strip_prefix(root).ok()?;
+    let mut dirs = Vec::new();
+    let mut linked_dirs: std::collections::BTreeMap<PathBuf, Vec<PathBuf>> =
+        std::collections::BTreeMap::new();
+    for path in files {
+        if path.file_name().and_then(|name| name.to_str()) != Some("package.json") {
+            continue;
+        }
+        let Some(dir) = path.parent() else {
+            continue;
+        };
+        if let Ok(rel) = dir.strip_prefix(root) {
             if include.is_match_path(rel) && !exclude.is_match_path(rel) {
-                Some(dir.to_path_buf())
-            } else {
-                None
+                dirs.push(dir.to_path_buf());
+                continue;
             }
-        })
-        .collect();
+        }
+        let Some(links) = links else {
+            continue;
+        };
+        let normalized_dir = normalize_path(dir);
+        for alias in links.directory_aliases(&normalized_dir) {
+            let Ok(rel) = alias.strip_prefix(root) else {
+                continue;
+            };
+            if include.is_match_path(rel) && !exclude.is_match_path(rel) {
+                dirs.push(dir.to_path_buf());
+                let entry = linked_dirs.entry(normalized_dir.clone()).or_default();
+                links.project_walk(&alias, false, |link| entry.push(link.to_path_buf()));
+            }
+        }
+    }
+    for links in linked_dirs.values_mut() {
+        links.sort();
+        links.dedup();
+    }
     dirs.sort();
     dirs.dedup();
-    dirs
+    (dirs, linked_dirs)
 }

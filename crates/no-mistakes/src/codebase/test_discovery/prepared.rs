@@ -41,36 +41,22 @@ fn prepare_projects(
         playwright,
         preparation_plan,
     } = request;
-    if playwright
-        .as_ref()
-        .is_some_and(|plan| plan.integration_route_settings().next().is_some())
-    {
+    if playwright.as_ref().is_some_and(|p| p.integration_route_settings().next().is_some()) {
         graph_plan.imports = true;
     }
     let discovery_files = discovery_files.to_vec();
     let prepared_dotnet = preparation_plan.contains(TestRunner::Dotnet).then(|| {
         dotnet_projects::dotnet_projects_and_facts_from_visible_with_sources(
-            root,
-            config,
-            visible_paths,
-            Some(&sources),
+            root, config, visible_paths, Some(&sources),
         )
     });
-    let prepared_swift = preparation_plan
-        .contains(TestRunner::Swift)
-        .then(|| match swift {
-            SwiftOwnership::Plan => {
-                swift_projects::collect_plan_facts(root, &discovery_files, config, Some(&sources))
-            }
-            SwiftOwnership::Manifest => crate::codebase::swift::collect_swift_facts_with_config(
-                root,
-                &discovery_files,
-                &config.tests.swift.packages,
-                config.tests.swift.toolchain_version.as_deref(),
-                &config.tests.swift.xcode,
-                Some(&sources),
-            ),
-        });
+    let prepared_swift = preparation_plan.contains(TestRunner::Swift).then(|| match swift {
+        SwiftOwnership::Plan => swift_projects::collect_plan_facts(root, &discovery_files, config, Some(&sources)),
+        SwiftOwnership::Manifest => crate::codebase::swift::collect_swift_facts_with_config(
+            root, &discovery_files, &config.tests.swift.packages,
+            config.tests.swift.toolchain_version.as_deref(), &config.tests.swift.xcode, Some(&sources),
+        ),
+    });
     let cargo_targets = preparation_plan
         .contains(TestRunner::Cargo)
         .then(|| cargo_targets::CargoTargets::prepare(root, config, visible_paths, &sources));
@@ -78,6 +64,7 @@ fn prepare_projects(
         .contains(TestRunner::Go)
         .then(|| go_commands::read_go_work(root, visible_paths, &sources))
         .flatten();
+    let plan_links = sources.plan_links.get().cloned();
     let runner_configs = crate::integration_tests::runner_config::prepare_with_catalog_and_sources(
         root,
         config,
@@ -100,7 +87,7 @@ fn prepare_projects(
     };
     let mut reserved_playwright = None;
     let (
-        (projects, unresolved_playwright_projects, vitest_plan_gaps, jest_gaps, plain_vitest_json),
+        (projects, unresolved_playwright_projects, vitest_plan_gaps, jest_gaps, linked_roots, plain_vitest_json),
         helper_facts,
     ) = runner_configs.with_request_cache(collect_graph_facts.then_some(runner_fact_plan), || {
         let projects = preparation_plan
@@ -168,9 +155,13 @@ fn prepare_projects(
             crate::integration_tests::runner_config::take_unresolved_projects(),
             crate::integration_tests::runner_config::take_vitest_plan_gaps(),
             crate::integration_tests::runner_config::take_jest_gaps(),
+            crate::integration_tests::runner_config::take_linked_roots(),
             plain_json,
         )
     });
+    let linked_discovery_tests = linked_discovery::collect_all_linked_tests(
+        root, &projects, &discovery_files, &linked_roots, plan_links.as_deref(),
+    );
     PreparedTestProjects {
         plain_vitest_json,
         unresolved_playwright_projects,
@@ -181,6 +172,8 @@ fn prepare_projects(
         projects,
         bound_mappers: BTreeMap::new(),
         setup_link_aliases: BTreeMap::new(),
+        linked_roots,
+        linked_discovery_tests,
         discovery_files,
         dotnet_facts: prepared_dotnet.map(|(_, facts)| facts),
         swift_facts: prepared_swift,

@@ -62,7 +62,8 @@ impl PreparedTestProjects {
 
     #[doc(hidden)]
     pub fn project_filters(&self) -> Vec<(TestRunner, ProjectTestFilter)> {
-        self.projects
+        let mut filters: Vec<_> = self
+            .projects
             .iter()
             .filter_map(|(runner, projects)| {
                 projects.as_ref().ok().map(|projects| (*runner, projects))
@@ -74,7 +75,14 @@ impl PreparedTestProjects {
                     .flat_map(move |project| classification_filters(runner, project))
                     .map(move |filter| (runner, filter))
             })
-            .collect()
+            .collect();
+        if !self.linked_discovery_tests.is_empty() {
+            filters.extend(linked_discovery::linked_test_filters(
+                &self.root,
+                &self.linked_discovery_tests,
+            ));
+        }
+        filters
     }
 
     #[doc(hidden)]

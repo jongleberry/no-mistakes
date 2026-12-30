@@ -107,6 +107,35 @@ impl no_mistakes_ts_analysis::source_access::SourceAccess for SourceStore {
                 .is_some_and(super::super::FileClassification::target_is_file),
         )
     }
+
+    fn has_directory_links(&self) -> bool {
+        self.plan_links
+            .get()
+            .is_some_and(|links| !links.directory_links.is_empty())
+    }
+
+    fn project_linked_path(&self, path: &Path) -> Option<std::path::PathBuf> {
+        self.plan_links.get()?.project(path)
+    }
+
+    fn project_linked_walk(
+        &self,
+        path: &Path,
+    ) -> (Vec<std::path::PathBuf>, Vec<std::path::PathBuf>) {
+        let Some(links) = self.plan_links.get() else {
+            return (Vec::new(), Vec::new());
+        };
+        let mut followed = Vec::new();
+        let targets = links.project_walk(path, false, |link| followed.push(link.to_owned()));
+        (targets, followed)
+    }
+
+    fn linked_directory_aliases(&self, path: &Path) -> Vec<std::path::PathBuf> {
+        self.plan_links
+            .get()
+            .map(|links| links.directory_aliases(path))
+            .unwrap_or_default()
+    }
 }
 
 impl super::SourceStore {

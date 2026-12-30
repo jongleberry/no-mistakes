@@ -24,6 +24,7 @@ pub(crate) struct VitestSetupProject {
     pub(crate) runner_project: Option<String>,
     pub(crate) needs_confirmation: bool,
     pub(crate) module_name_mapper: Vec<crate::integration_tests::test_config::jest::mapper::BoundMapper>,
+    pub(crate) linked_tests: BTreeMap<PathBuf, (String, Vec<PathBuf>)>,
 }
 
 impl VitestSetupProject {
@@ -33,6 +34,7 @@ impl VitestSetupProject {
 
     fn owns_setup(&self, relative: &str, test: &Path) -> bool {
         self.matches_setup(relative)
+            || self.linked_tests.contains_key(test)
             || (self.runner != crate::codebase::test_discovery::TestRunner::Playwright
                 && self.any_folder_tests.contains(test))
     }
@@ -191,3 +193,5 @@ impl DepGraph {
         }
     }
 }
+
+include!("vitest_setup_linked.rs");

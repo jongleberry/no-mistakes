@@ -131,13 +131,8 @@ fn collect_import_edges_for_core(
     if !edge_inputs.plan.imports && !edge_inputs.plan.resources {
         return ImportPass::default();
     }
-    let mut pass = collect_import_edges(
-        parsed_imports,
-        resolver,
-        workspace,
-        edge_inputs.graph_files,
-        &edge_inputs.interner,
-    );
+    let mut pass = collect_import_edges(parsed_imports, resolver, workspace, edge_inputs.graph_files, &edge_inputs.interner);
+    LinkedInputs::append_tsconfig_link_edges(edge_inputs, parsed_imports, &mut pass.edges);
     append_possible_module_urls(edge_inputs, parsed_imports, resolver, workspace, &mut pass);
     if edge_inputs.plan.imports {
         append_glob_edges(edge_inputs, parsed_imports, &mut pass);

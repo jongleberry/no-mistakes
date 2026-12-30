@@ -25,12 +25,18 @@ impl LinkedInputs {
 
     fn import_links(&self, importer: &Path, imp: &ExtractedImport, kind: EdgeKind,
         classification: &crate::codebase::ts_resolver::ImportClassification,
+        workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
         interner: &PathInterner, edges: &mut Vec<Edge>) {
         let (primary, fallback) = raw_import_candidates(kind, classification, imp);
         let mut record = |path: &Path| {
             self.project_walk(path, false, |link| {
                 edges.push((NodeId::file_in(interner, importer), NodeId::file_in(interner, link), kind));
             });
+            if classification.workspace_path().is_some() {
+                for link in workspace.linked_package_links_for_target(path) {
+                    edges.push((NodeId::file_in(interner, importer), NodeId::file_in(interner, link), kind));
+                }
+            }
         };
         if let Some(path) = primary.or(fallback) {
             record(path);
@@ -41,6 +47,20 @@ impl LinkedInputs {
         }
         if let Some(path) = classification.additional_runtime_path(imp.kind) {
             record(path);
+        }
+    }
+
+    fn append_tsconfig_link_edges(
+        edge_inputs: &GraphEdgeBuildInputs<'_>,
+        parsed_imports: &ParsedImports<'_>,
+        edges: &mut Vec<Edge>,
+    ) {
+        let Some(catalog) = edge_inputs.tsconfig_catalog.filter(|c| c.has_linked_configs()) else { return; };
+        if !edge_inputs.graph_files.linked_inputs.as_ref().is_some_and(|l| !l.directory_links.is_empty()) { return; }
+        for (path, _, _) in parsed_imports {
+            for link in catalog.linked_dirs_for(path) {
+                edges.push((NodeId::file_in(&edge_inputs.interner, *path), NodeId::file_in(&edge_inputs.interner, &link), EdgeKind::Import));
+            }
         }
     }
 

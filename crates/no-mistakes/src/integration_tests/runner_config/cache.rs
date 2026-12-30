@@ -12,9 +12,12 @@ struct AnalysisCollector {
 }
 
 mod jest_gaps;
+mod linked_roots;
 mod playwright_projects;
 mod vitest_json;
 pub(crate) use jest_gaps::take_jest_gaps;
+pub(in crate::integration_tests) use linked_roots::{project_linked_dir, record_linked_root};
+pub(crate) use linked_roots::{take_linked_roots, LinkedDiscoveryRoot};
 pub(in crate::integration_tests) use jest_gaps::{
     forget_ignored_jest_projects, record_jest_gap, record_unresolved_jest_config, without_jest_gaps,
 };
@@ -29,6 +32,7 @@ pub(crate) use vitest_json::{take_vitest_plan_gaps, with_unresolved_vitest_proje
 struct RequestCache {
     plain_configs: HashSet<PathBuf>,
     unresolved_projects: BTreeMap<PathBuf, UnresolvedPlaywrightProject>,
+    linked_roots: Vec<LinkedDiscoveryRoot>,
     jest_gaps: BTreeMap<(PathBuf, JestGap), u32>,
     unresolved_vitest_projects: BTreeMap<PathBuf, u32>,
     vitest_source_gaps: std::collections::BTreeSet<(PathBuf, u32)>,
@@ -48,6 +52,7 @@ impl RequestCache {
             plain_configs: HashSet::new(),
             programs: crate::ast::current_request_parse_cache().unwrap_or_default(),
             unresolved_projects: BTreeMap::new(),
+            linked_roots: Vec::new(),
             jest_gaps: BTreeMap::new(),
             unresolved_vitest_projects: BTreeMap::new(),
             vitest_source_gaps: Default::default(),
@@ -111,9 +116,7 @@ thread_local! {
 mod source;
 pub(super) use source::read_request_source_with_session;
 pub use source::with_request_sources;
-pub(in crate::integration_tests) use source::{
-    cached_sources, read_request_source, scoped_resolver,
-};
+pub(in crate::integration_tests) use source::{cached_sources, read_request_source, scoped_resolver};
 
 impl PreparedIntegrationRunnerConfigs {
     pub(crate) fn with_request_cache<T>(
@@ -192,7 +195,5 @@ pub(super) fn collect_analyses<T>(
     (result, analyses)
 }
 
-mod helper_facts;
-mod programs;
-pub(in crate::integration_tests) use programs::with_program;
-pub(super) use programs::with_request_program;
+mod helper_facts; mod programs;
+pub(in crate::integration_tests) use programs::with_program; pub(super) use programs::with_request_program;

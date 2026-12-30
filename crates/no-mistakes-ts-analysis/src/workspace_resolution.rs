@@ -17,6 +17,7 @@ include!("workspace_resolution/indexed_candidates.rs");
 include!("workspace_resolution/indexed_prefix_candidates.rs");
 include!("workspace_resolution/indexed_created_require.rs");
 include!("workspace_resolution/indexed_package_types.rs");
+include!("workspace_resolution/indexed_linked_dirs.rs");
 
 #[doc(hidden)]
 pub mod test_helpers;

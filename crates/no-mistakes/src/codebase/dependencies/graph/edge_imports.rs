@@ -178,6 +178,13 @@ fn collect_workspace_edges(
                             NodeId::file_in(interner, entry),
                             kind,
                         ));
+                        for link in workspace.linked_package_links_for_target(entry) {
+                            edges.push((
+                                NodeId::file_in(interner, *path),
+                                NodeId::file_in(interner, link),
+                                kind,
+                            ));
+                        }
                     }
                 });
             }

@@ -21,6 +21,3 @@ fn duplicate_body_caches_a_negative_directive_scan() {
     assert_eq!(comments.has_javascript_directive.get(), Some(&false));
     assert!(comments.javascript.get().is_none());
 }
-
-#[path = "disable_comments_utf16_tests.rs"]
-mod utf16;

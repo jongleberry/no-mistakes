@@ -1,5 +1,6 @@
-use super::super::*;
+use super::*;
 use crate::codebase::lang_frontends::source_text::read_frontend_source;
+use crate::codebase::ts_source::DisableDirective;
 use crate::diagnostics::InvocationObserver;
 
 const CASES: [(&str, &str, Option<u32>, DisableDirective); 6] = [
@@ -66,7 +67,7 @@ fn assert_shared_directive(
     let tokenized = read_frontend_source(path, sources).unwrap();
     let audited = sources.read_suppression_source_outcome(path).unwrap();
     assert!(Arc::ptr_eq(&scored, &tokenized), "{label}");
-    assert!(Arc::ptr_eq(&scored, &comments.source), "{label}");
+    assert!(Arc::ptr_eq(&scored, comments.cached_source()), "{label}");
     assert!(Arc::ptr_eq(&scored, &audited), "{label}");
     assert_eq!(
         comments.matching(rule, line, true),
@@ -94,7 +95,7 @@ fn utf16_csharp_suppressions_share_decoded_source_without_rereading() {
             let path = dir.join(name);
             let observer = InvocationObserver::new(true);
             let sources = SourceStore::new_observed(
-                Arc::new(super::super::super::FileInventory::from_paths(
+                Arc::new(super::super::FileInventory::from_paths(
                     std::slice::from_ref(&path),
                 )),
                 Some(Arc::clone(&observer)),
@@ -123,7 +124,7 @@ fn utf16_big_endian_csharp_suppressions_share_decoded_source_without_redecoding(
         }
         let invalid = String::from_utf8(bytes).unwrap_err();
         let observer = InvocationObserver::new(true);
-        let inventory = Arc::new(super::super::super::FileInventory::from_paths(
+        let inventory = Arc::new(super::super::FileInventory::from_paths(
             std::slice::from_ref(&path),
         ));
         let id = inventory.id_for_normalized_path(&path).unwrap();
@@ -150,7 +151,7 @@ fn any_encoding_path_handles_supplemental_missing_broken_and_non_csharp() {
     let supplemental = fixture_dir("utf16le").join("ComplexityFile.cs");
     let observer = InvocationObserver::new(true);
     let store = SourceStore::new_observed(
-        Arc::new(super::super::super::FileInventory::from_paths(&[])),
+        Arc::new(super::super::FileInventory::from_paths(&[])),
         Some(Arc::clone(&observer)),
     );
     let first = store
@@ -171,7 +172,7 @@ fn any_encoding_path_handles_supplemental_missing_broken_and_non_csharp() {
         .unwrap();
     let broken_observer = InvocationObserver::new(true);
     let broken_store = SourceStore::new_observed(
-        Arc::new(super::super::super::FileInventory::from_paths(
+        Arc::new(super::super::FileInventory::from_paths(
             std::slice::from_ref(&broken),
         )),
         Some(Arc::clone(&broken_observer)),

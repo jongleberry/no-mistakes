@@ -124,3 +124,7 @@ fn decode_any(bytes: &[u8]) -> Option<Arc<str>> {
 fn one_file_store(path: &Path) -> SourceStore {
     SourceStore::new(Arc::new(FileInventory::from_paths(&[PathBuf::from(path)])))
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+#[path = "optional_tests.rs"]
+mod tests;

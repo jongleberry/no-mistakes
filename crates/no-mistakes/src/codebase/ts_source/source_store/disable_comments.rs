@@ -64,6 +64,11 @@ impl SourceDisableComments {
         }
     }
 
+    #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+    pub(super) fn cached_source(&self) -> &Arc<str> {
+        &self.source
+    }
+
     pub fn matching(
         &self,
         rule: &str,

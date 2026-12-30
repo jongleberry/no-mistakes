@@ -193,7 +193,8 @@ pub fn with_recovered_program_status_observed<T>(
 
 mod compatibility;
 pub use compatibility::{
-    with_legacy_symbols_program_observed, with_recovered_typescript_program_observed,
+    with_legacy_symbols_program_observed, with_recovered_component_program_observed,
+    with_recovered_typescript_program_observed,
 };
 
 #[cfg(test)]

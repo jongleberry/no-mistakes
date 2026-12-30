@@ -78,10 +78,10 @@ fn collect_file_facts_unchecked(
         source.len() as u64,
         || {
             crate::diagnostics::hot_files::with_file(path, || {
-                // Project-wide collection filters to known TS/JS extensions. Parse those
-                // in standard recovered mode so runner-config analysis can share the same
-                // request cache. The direct-file test/support path retains the historical
-                // TypeScript fallback for unknown extensions.
+                // Parse known TS/JS extensions in standard recovered mode so runner-config
+                // analysis can share the same request cache. Reached component files are
+                // projected to their scripts and parsed in component mode. Direct files with
+                // unknown extensions use the TypeScript fallback.
                 let stored_source = plan.source.then(|| Arc::clone(&source));
                 let result = if is_indexable(path) {
                     session.with_recovered_program_status(
@@ -98,6 +98,29 @@ fn collect_file_facts_unchecked(
                                 stored_source.clone(),
                             );
                             facts.fatal_parse_error = panicked;
+                            facts
+                        },
+                    )
+                } else if let Some(proj) = super::components::script(path, &source) {
+                    let projected = Arc::<str>::from(proj.text);
+                    session.with_recovered_component_program(
+                        path,
+                        &projected,
+                        proj.jsx,
+                        proj.allow_return,
+                        |program, parsed, parse_error| {
+                            let mut facts = collect_file_facts_from_program(
+                                path,
+                                plan,
+                                context,
+                                parsed,
+                                program,
+                                None,
+                                stored_source,
+                            );
+                            if facts.component_resource_gap.is_none() {
+                                facts.component_resource_gap = proj.gap.or(parse_error);
+                            }
                             facts
                         },
                     )

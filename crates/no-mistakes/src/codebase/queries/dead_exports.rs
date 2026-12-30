@@ -84,8 +84,7 @@ fn compute_with_config(
     // names are passed explicitly.
     let entries: Vec<(String, Option<&Export>)> = if args.names.is_empty() {
         symbols
-            .exports
-            .iter()
+            .listed_exports()
             .map(|export| (export.name.clone(), Some(export)))
             .collect()
     } else {

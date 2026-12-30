@@ -99,8 +99,12 @@ pub fn check_with_graph_and_session(
                             continue;
                         }
                         let mut consumers = traversal::consumers(graph, file, name);
-                        let undetermined =
-                            consumers.settle(&export.kind, |file| options.test(file));
+                        let kind = if export.separate_from_type_import(symbols) {
+                            &ExportKind::Function
+                        } else {
+                            &export.kind
+                        };
+                        let undetermined = consumers.settle(kind, |file| options.test(file));
                         let exposed = consumers.exposed.iter();
                         let globs = exposed.flat_map(|export| graph.glob_readers(export));
                         let mut loaded = consumers.files.iter().chain(globs);

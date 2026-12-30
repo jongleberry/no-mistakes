@@ -134,6 +134,9 @@ fn collect_export_reference_edges(
         if matches!(export.kind, ExportKind::ReExport { .. }) || export.name == "*" {
             continue;
         }
+        if export.separate_from_type_import(inputs.symbols) {
+            continue;
+        }
         let local_symbol = export_local_name(export);
         let resolved = namespace_imports
             .get(&local_symbol)

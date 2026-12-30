@@ -1815,6 +1815,7 @@ dependencies = [
  "signal-hook",
  "spdx",
  "sqlparser",
+ "swc_next_markup_parser",
  "syn 3.0.10",
  "tempfile",
  "toml",
@@ -3720,6 +3721,22 @@ name = "strsim"
 version = "0.11.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7da8b5736845d9f2fcb837ea5d9e2628564b3b043a70948a3f0b778838c5fb4f"
+
+[[package]]
+name = "swc_next_markup_parser"
+version = "0.13.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "39f03af2f058835051d6e3cf3fe36fa2eb38a8b39cfbc062136fa16ab8085358"
+dependencies = [
+ "memchr",
+ "swc_next_simd",
+]
+
+[[package]]
+name = "swc_next_simd"
+version = "0.13.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7bc3ecf228f742be940481623c22644927f2f32b9d227c453dfd75f241af957a"
 
 [[package]]
 name = "syn"

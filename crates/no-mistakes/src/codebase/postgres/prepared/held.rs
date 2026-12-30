@@ -3,7 +3,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use syn::{spanned::Spanned, Expr, Pat, Stmt};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum SiteKind {
+pub enum SiteKind {
     HeldPoolQuery,
     External {
         module: String,
@@ -16,7 +16,7 @@ pub(crate) enum SiteKind {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct Site {
+pub struct Site {
     pub line: usize,
     pub callee: String,
     pub kind: SiteKind,

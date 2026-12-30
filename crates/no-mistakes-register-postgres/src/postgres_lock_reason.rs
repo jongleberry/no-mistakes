@@ -139,7 +139,7 @@ pub fn diagnostics_with_files_sources_and_facts(
             diagnostics.unanalyzable(policy, finding);
         }
     }
-    let unmatched = no_mistakes_core::codebase::rules::postgres_unmatched_executors::check(
+    let unmatched = crate::postgres_unmatched_executors::check(
         root,
         config,
         RULE_ID,

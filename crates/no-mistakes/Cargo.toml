@@ -48,7 +48,6 @@ test-instrumentation = [
   "no-mistakes-invocation/test-instrumentation",
   "no-mistakes-playwright/test-instrumentation",
   "no-mistakes-postgres-engine/test-instrumentation",
-  "no-mistakes-postgres-rules/test-instrumentation",
   "no-mistakes-postgres-sql/test-instrumentation",
   "no-mistakes-rule-kernel/test-instrumentation",
   "no-mistakes-queue-engine/test-instrumentation",
@@ -69,7 +68,6 @@ no-mistakes-invocation.workspace = true
 no-mistakes-impacted-checks.workspace = true
 no-mistakes-lockfile.workspace = true
 no-mistakes-postgres-engine.workspace = true
-no-mistakes-postgres-rules.workspace = true
 no-mistakes-postgres-sql.workspace = true
 aho-corasick = "1"
 anyhow = "1"

@@ -1,4 +1,5 @@
 impl DepGraph {
+    #[doc(hidden)]
     pub fn matches_module_export(
         &self,
         module: &str,

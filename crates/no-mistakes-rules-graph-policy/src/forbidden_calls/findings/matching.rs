@@ -1,0 +1,123 @@
+use super::super::config::{names_global, ModuleExportSelector, Target};
+use no_mistakes_core::codebase::dependencies::graph::{
+    DepGraph, KnownCallTargetRef, ResolvedCallSite,
+};
+use no_mistakes_core::codebase::ts_resolver::normalize_path;
+use no_mistakes_core::config::resolve;
+use std::path::Path;
+
+pub(in crate::forbidden_calls) fn target_matches(
+    root: &Path,
+    selector: &Target,
+    site: &ResolvedCallSite,
+    graph: Option<&DepGraph>,
+) -> bool {
+    if let Target::Exact(selector) = selector {
+        return site.source_callee == selector.exact;
+    }
+    if let Target::Terminal(selector) = selector {
+        if site.has_unknown_target()
+            && site
+                .source_callee
+                .rsplit_once('.')
+                .is_some_and(|(_, terminal)| terminal == selector.terminal)
+        {
+            return true;
+        }
+    }
+    site.targets().any(|candidate| match selector {
+        Target::Global(selector) => matches!(candidate.target,
+            KnownCallTargetRef::Global { name } if names_global(name, &selector.global)),
+        Target::Exact(_) => false,
+        Target::Terminal(selector) => terminal_name(candidate.target) == selector.terminal,
+        Target::ModuleExport(selector) => module_matches(
+            root,
+            &selector.module_export,
+            candidate.target,
+            graph,
+            &site.file,
+        ),
+        Target::Function(selector) => {
+            let expected_file = normalize_path(&resolve(root, Path::new(&selector.function.file)));
+            match candidate.target {
+                KnownCallTargetRef::RepositoryFunction { file, scope }
+                | KnownCallTargetRef::ModuleExport {
+                    repository_target: Some((file, scope)),
+                    ..
+                } => file == expected_file.as_path() && scope == selector.function.symbol,
+                _ => false,
+            }
+        }
+    })
+}
+
+fn module_matches(
+    root: &Path,
+    selector: &ModuleExportSelector,
+    target: KnownCallTargetRef<'_>,
+    graph: Option<&DepGraph>,
+    importer: &Path,
+) -> bool {
+    let KnownCallTargetRef::ModuleExport {
+        specifier,
+        export_path,
+        repository_target,
+        ..
+    } = target
+    else {
+        return false;
+    };
+    if selector.export != "*" && selector.export != export_path {
+        return false;
+    }
+    let module = selector.module.as_str();
+    if module == specifier {
+        return true;
+    }
+    let file = repository_target.map(|(file, _)| file).or_else(|| {
+        let graph = graph?;
+        let module = graph.call_module_in(importer, specifier)?;
+        // The prepared export table retains value origins without a callable scope.
+        Some(
+            graph
+                .resolve_exported_value_binding(module, export_path)
+                .map_or(module, |(file, _)| file),
+        )
+    });
+    let Some(relative) = file.and_then(|file| file.strip_prefix(root).ok()) else {
+        return false;
+    };
+    match module.strip_suffix("/**") {
+        Some(directory) => relative.starts_with(directory),
+        None => relative.extension().is_some() && relative == Path::new(module),
+    }
+}
+
+// Factory-built exports retain their module even without a callable scope.
+pub(super) fn unresolved_import(
+    graph: &DepGraph,
+    site: &ResolvedCallSite,
+    targets: &[Target],
+) -> bool {
+    targets
+        .iter()
+        .any(|target| matches!(target, Target::ModuleExport(_)))
+        && site.targets().any(|candidate| {
+            matches!(candidate.target,
+            KnownCallTargetRef::ModuleExport { specifier, repository_target: None, .. }
+                if (specifier.starts_with("./") || specifier.starts_with("../"))
+                    && graph.call_module_in(&site.file, specifier).is_none())
+        })
+}
+
+fn terminal_name(target: KnownCallTargetRef<'_>) -> &str {
+    match target {
+        KnownCallTargetRef::Global { name } => name.rsplit('.').next().unwrap_or(name),
+        KnownCallTargetRef::ModuleExport { export_path, .. } => {
+            export_path.rsplit('.').next().unwrap_or(export_path)
+        }
+        KnownCallTargetRef::RepositoryFunction { scope, .. } => {
+            scope.rsplit('/').next().unwrap_or(scope)
+        }
+    }
+}

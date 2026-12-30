@@ -143,9 +143,7 @@ impl ConfigMatcher {
         // TypeScript unions `files` and `include`. `files` is exclusive only
         // when `include` is absent.
         let excluded_by_out_dir = self.out_dir.as_ref().is_some_and(|out| {
-            file.starts_with(out) && !self.root_dir.as_ref().is_some_and(|root| {
-                root.starts_with(out) && file.starts_with(root) && (root != out || is_ts_only_source(file))
-            })
+            file.starts_with(out) && !self.root_dir.as_ref().is_some_and(|root| root.starts_with(out) && file.starts_with(root) && (root != out || is_ts_only_source(file)))
         });
         if (self.files.is_some() && self.includes.is_none())
             || !is_config_source(file, self.allow_js)

@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": 123,
+    "paths": {
+      "@app/*": ["./src/*"]
+    }
+  },
+  "include": ["src"]
+}

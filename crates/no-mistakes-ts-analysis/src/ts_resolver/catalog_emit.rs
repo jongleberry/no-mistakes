@@ -11,7 +11,7 @@ impl EffectiveConfig {
             return None;
         }
         let root_dir = self.root_dir.clone().flatten()?;
-        let out_dir = self.out_dir.clone().flatten()?;
+        let out_dir = self.out_dir.clone()?;
         let real_root_dir = real_path(&root_dir).unwrap_or_else(|| root_dir.clone());
         Some(EmitLayout { root_dir, real_root_dir, out_dir, jsx_preserve: self.jsx_preserve.unwrap_or(false) })
     }

@@ -73,9 +73,12 @@ impl EffectiveConfig {
             self.allow_js = Some(parsed);
         }
         if let Some(out_dir) = compiler.get("outDir") {
-            self.out_dir = Some(
-                config_relative_path(out_dir, dir, &self.config_dir, "compilerOptions.outDir").ok(),
-            );
+            self.out_dir = Some(config_relative_path(
+                out_dir,
+                dir,
+                &self.config_dir,
+                "compilerOptions.outDir",
+            )?);
         }
         if let Some(root_dir) = compiler.get("rootDir") {
             self.root_dir = Some(

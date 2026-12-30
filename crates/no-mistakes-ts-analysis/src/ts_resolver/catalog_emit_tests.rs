@@ -164,3 +164,21 @@ fn rootdir_equal_to_outdir_links_ts_sources_and_skips_js_siblings() {
     assert_eq!(first_emitted(&catalog, dir.join("src/calc.ts")), Some(dir.join("src/calc.js")));
     assert_eq!(first_emitted(&catalog, dir.join("src/calc.js")), None);
 }
+
+#[test]
+fn forced_catalog_reports_mistyped_outdir_instead_of_dropping_links_silently() {
+    let dir = fixture_root("catalog-layouts/mistyped-outdir");
+    let tsconfig_path = dir.join("tsconfig.json");
+    let src = dir.join("src/a.ts");
+    let forced_cfg = load_tsconfig(&tsconfig_path).unwrap();
+    let forced = TsConfigCatalog::forced(&dir, forced_cfg, Some(tsconfig_path));
+    assert_eq!(first_emitted(&forced, src), None);
+    let diagnostics = forced.request_diagnostics();
+    assert!(
+        diagnostics.iter().any(|d| {
+            d.kind == TsConfigDiagnosticKind::InvalidConfig
+                && d.detail.contains("compilerOptions.outDir")
+        }),
+        "expected InvalidConfig diagnostic for compilerOptions.outDir, got: {diagnostics:?}"
+    );
+}

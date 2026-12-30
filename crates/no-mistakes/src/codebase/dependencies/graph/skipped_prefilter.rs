@@ -53,7 +53,7 @@ impl<'a> SkippedPreFilter<'a> {
                 if active {
                     match catalog.additional_scope_roots(|i| rules[i].is_active()) {
                         Some(paths) if paths.iter().all(|path| path.starts_with(root)) => {
-                            active_dir_set.extend(paths)
+                            active_dir_set.extend(paths);
                         }
                         _ => has_unrestricted_active = true,
                     }

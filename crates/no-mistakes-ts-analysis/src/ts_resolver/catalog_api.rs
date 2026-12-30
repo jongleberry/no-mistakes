@@ -51,9 +51,10 @@ impl TsConfigCatalog {
     #[doc(hidden)]
     pub fn forced(root: &Path, config: TsConfig, path: Option<PathBuf>) -> Self {
         let root = normalize_path(root);
-        let effective = path
-            .as_deref()
-            .and_then(|path| forced_effective_config(&root, path));
+        let (effective, build_diagnostics) = match path.as_deref() {
+            Some(path) => forced_effective_config(&root, path),
+            None => (None, BTreeSet::new()),
+        };
         let path = match path.as_deref().and_then(real_path) {
             Some(path) => path,
             None => normalize_path(&config.dir.join("tsconfig.json")),
@@ -72,7 +73,7 @@ impl TsConfigCatalog {
             forced: true,
             covering_ownership: false,
             has_emit_layouts,
-            build_diagnostics: BTreeSet::new(),
+            build_diagnostics,
             diagnostics: Mutex::new(BTreeSet::new()),
             runtime_diagnostics_gate: Mutex::new(()),
         }

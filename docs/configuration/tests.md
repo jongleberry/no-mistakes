@@ -106,3 +106,10 @@ the tests of the wrong target and miss the right ones without a word. Such a
 name or path is left out, and a warning gives its line. When only the name of a
 product is computed, its package is still known, so an `import` in the source
 finds the module there.
+
+## Python test commands
+
+An explicit Python runner lets test plans and direct targets use the same
+environment as the application. Django tests need initialized settings before
+collection. Without an explicit runner, the existing filename convention stays
+in effect and a warning flags Django tests without apparent pytest integration.

@@ -211,6 +211,14 @@ so batched files all execute; `*_spec.rb` files stay on `rspec`.
 Each `tests.python.packages` entry also sets where absolute imports resolve; see
 [Python import roots](../../tests.md#python-import-roots).
 
+## Python runner
+
+Set [`tests.python.runner`](../../tests.md#python-runner) to `pytest`, `unittest`
+or `django`. All listed packages use this choice. For Django also set
+`tests.python.settingsModule` to a dotted module name. Explicit commands run
+from each owning package. With no runner, `tests.py` uses unittest and other
+files use pytest from the repository root.
+
 ## Unsupported Vitest keys
 
 Configuration loading rejects these keys. Use the supported fields below.

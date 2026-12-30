@@ -30,6 +30,7 @@ impl Warning {
                 | "go-work-unreadable"
                 | "junit-extension-autodetection"
                 | "kotlin-task-unresolved"
+                | "python-django-runner"
                 | crate::tests::entrypoint_diagnostics::SYMBOL_WARNING
                 | crate::tests::entrypoint_diagnostics::UNSUPPORTED_SYMBOL
                 | "python-import-unresolved"

@@ -129,9 +129,11 @@ fn grouped_execution_targets(
             } else {
                 None
             };
+            // Python targets may end in --settings rather than a file selector.
             let file = target
                 .cwd
                 .as_ref()
+                .filter(|_| target.runner != "python")
                 .and_then(|_| target.runner_args.last())
                 .unwrap_or(&test.test_file);
             let (runner_args, mut selector) = split_runner_file_arg(target, file);

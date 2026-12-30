@@ -179,7 +179,8 @@ fn minitest_suite_agrees_across_checks_impact_and_plan() {
     let root = fixture("minitest-cross");
     let mut config = no_mistakes::config::v2::NoMistakesConfig::default();
     config.tests.rails.apps = vec![".".to_owned()];
-    let filter = no_mistakes::codebase::test_filter::TestFileFilter::new(&root, &config);
+    let filter =
+        no_mistakes::codebase::testing_analysis::test_filter::TestFileFilter::new(&root, &config);
     let test = "test/test_helpers/test_session.rb";
     for (file, is_test) in [
         ("test/test_helpers/session_test_helper.rb", false),

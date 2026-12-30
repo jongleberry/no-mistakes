@@ -17,9 +17,11 @@ impl ReferenceFacts<'_> {
         let interner = PathInterner::new();
         let kinds: &[EdgeKind] = match self {
             Self::Lang(facts, import_kind, ref_kind) => {
-                emit_lang_edges(
+                // Only reference edges survive below. Some languages use
+                // the same edge kind for both imports and references.
+                emit_selected_lang_edges(
                     facts,
-                    *import_kind,
+                    (import_kind == ref_kind).then_some(*import_kind),
                     *ref_kind,
                     &mut edges,
                     &interner,

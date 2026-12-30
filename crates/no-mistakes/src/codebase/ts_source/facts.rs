@@ -50,11 +50,11 @@ pub mod react_analysis;
 pub use call_sites::CallSiteFact;
 pub(crate) use collect::{
     collect_file_facts_from_program, collect_file_facts_from_program_with_semantic,
-    collect_ts_facts_with_context_sources_and_session,
-    collect_ts_facts_with_context_sources_and_session_serializing_paths,
 };
 pub use collect::{
     collect_ts_facts, collect_ts_facts_with_context, collect_ts_facts_with_context_and_sources,
+    collect_ts_facts_with_context_sources_and_session,
+    collect_ts_facts_with_context_sources_and_session_serializing_paths,
     collect_ts_facts_with_session_and_context,
 };
 pub use domain::{
@@ -183,8 +183,7 @@ impl TsFileFacts {
 }
 #[derive(Clone)]
 pub struct TsFactMap {
-    pub(crate) integration_route_links:
-        crate::codebase::playwright_facts::integration::PreparedLinks,
+    pub integration_route_links: crate::codebase::playwright_facts::integration::PreparedLinks,
     facts: crate::codebase::ts_source::FileIdMap<TsFactSlot>,
     plan: TsFactPlan,
     /// Unique generations keep independently mutated clones from sharing stale cache entries.

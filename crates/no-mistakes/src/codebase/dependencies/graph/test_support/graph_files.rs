@@ -34,6 +34,7 @@ impl GraphFiles {
             indexable: std::sync::Arc::new(indexable),
             visible: flags,
             linked_inputs: None,
+            query_imports: None,
             canonical_visible: CanonicalVisible::empty(),
             role_configs: None,
             scoped_visible: std::sync::OnceLock::new(),

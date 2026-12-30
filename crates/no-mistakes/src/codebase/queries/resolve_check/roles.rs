@@ -50,7 +50,17 @@ fn is_runtime_module_file(path: &Path) -> bool {
 }
 
 pub(super) fn resolve_target_roles(req: RoleRequest<'_>) -> TargetRoles {
-    let rel = |path: &Path| rel_str(path, req.importer.root);
+    // Keep the written path in `resolved`, but identify the same physical
+    // files as graph traversal for both roles.
+    let rel = |path: &Path| {
+        let physical = req
+            .importer
+            .sources
+            .query_links
+            .get()
+            .and_then(|links| links.project(path));
+        rel_str(physical.as_deref().unwrap_or(path), req.importer.root)
+    };
     let resolved_runtime = || {
         (req.status == Status::Resolved && !req.erased)
             .then_some(req.target_path)

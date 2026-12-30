@@ -12,7 +12,7 @@ use rustc_hash::FxHashSet;
 enum LeftoversSource {
     Alias(Request),
     Field(Request, u8),
-    Cursor(Request),
+    Cursor(usize),
 }
 
 impl FlowIndex {
@@ -88,6 +88,9 @@ impl FlowIndex {
     fn leftovers_test(&self, test: &Expression<'_>) -> Option<(LeftoversSource, bool)> {
         use oxc_syntax::operator::BinaryOperator::{StrictEquality, StrictInequality};
         let test = unwrap_ast(test);
+        if let Some((call, present)) = self.presence_test(test) {
+            return Some((LeftoversSource::Cursor(call), !present));
+        }
         let (value, on_true) = match test {
             Expression::Identifier(_)
             | Expression::StaticMemberExpression(_)
@@ -109,24 +112,12 @@ impl FlowIndex {
         };
         let source = match unwrap_ast(value) {
             Expression::Identifier(id) => LeftoversSource::Alias(self.request(id.name.as_str())),
-            Expression::StaticMemberExpression(member)
-                if member.property.name == "LastEvaluatedKey" =>
-            {
-                LeftoversSource::Cursor(self.request(&name(&member.object)?))
-            }
             Expression::StaticMemberExpression(member) => {
                 let mask = subset_mask(member.property.name.as_str());
                 if mask == 0 {
                     return None;
                 }
                 LeftoversSource::Field(self.request(&name(&member.object)?), mask)
-            }
-            Expression::ComputedMemberExpression(member)
-                if member
-                    .static_property_name()
-                    .is_some_and(|key| key == "LastEvaluatedKey") =>
-            {
-                LeftoversSource::Cursor(self.request(&name(&member.object)?))
             }
             _ => return None,
         };
@@ -149,10 +140,8 @@ impl FlowIndex {
         };
         for source in outcome.iter().flatten() {
             match source {
-                LeftoversSource::Cursor((id, _)) => {
-                    if let Some(crate::flow_index::Binding::Call(call)) = self.binding(id) {
-                        self.mutations.entry(call).or_default().cursor_absent = true;
-                    }
+                LeftoversSource::Cursor(call) => {
+                    self.mutations.entry(*call).or_default().cursor_absent = true;
                 }
                 LeftoversSource::Alias(source) => {
                     if let Some(paths) = self.batch_paths() {

@@ -24,13 +24,13 @@ pub(super) fn custom_roots(
                     request.visible_paths.contains(&path)
                         && match sources.read_path(&path) {
                             Ok(xml) => custom_suite(&xml),
-                            // Without readable suite rules every candidate must stay.
+                            // Without readable suite rules keep ambiguous candidates.
                             Err(error) => {
                                 let file = crate::codebase::ts_source::relative_slash_path(
                                     request.root, &path,
                                 );
                                 let message = format!(
-                                    "Cannot read PHPUnit configuration ({error}). Keeping all test candidates."
+                                    "Cannot read PHPUnit configuration ({error}). Keeping ambiguous test candidates."
                                 );
                                 warnings.push(DiscoveryProjectWarning {
                                     r#type: "unreadable-phpunit-config".into(),
@@ -71,17 +71,17 @@ fn custom_suite(xml: &str) -> bool {
         )
 }
 
-pub(super) fn only_support(root: Node<'_>, source: &str) -> bool {
+pub(super) fn only_support(root: Node<'_>, source: &str, custom: bool) -> bool {
     let mut seen = false;
     for node in children(root) {
         match node.kind() {
             "php_tag" | "namespace_use_declaration" | "declare_statement" => {}
             "namespace_definition" if node.child_by_field_name("body").is_none() => {}
-            "trait_declaration" if !seen => seen = true,
+            "trait_declaration" if !custom && !seen => seen = true,
             "class_declaration" if !seen => {
                 seen = true;
                 if !children(node).any(|n| n.kind() == "abstract_modifier")
-                    && !plain_helper(node, source)
+                    && (custom || !plain_helper(node, source))
                 {
                     return false;
                 }

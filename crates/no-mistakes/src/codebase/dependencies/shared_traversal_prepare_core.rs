@@ -53,6 +53,13 @@ impl SharedTraversalContext {
                 graph_resource_candidates,
                 &excluded_configs,
             );
+        let sources = dataset.sources_for(&root);
+        graph_files.query_imports = graph::LinkedInputs::prepare(
+            &sources,
+            &root,
+            &config.filesystem.skip_directories,
+            None,
+        );
         graph_files.set_deferred_skipped_candidates(
             &root,
             std::sync::Arc::clone(&root_visible_paths),
@@ -89,7 +96,7 @@ impl SharedTraversalContext {
                 workspace: &workspace,
                 root_visible_paths: &root_visible_paths,
                 visible_paths: dataset.visible_paths(),
-                sources: dataset.sources_for(&root),
+                sources,
                 build_plan,
                 graph_files: &graph_files,
                 collect_graph_facts: build_plan

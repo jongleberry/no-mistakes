@@ -1,1 +1,3 @@
-<?php class ExampleCheck {}
+<?php
+namespace Tests;
+class ExampleCheck extends TestCase {}

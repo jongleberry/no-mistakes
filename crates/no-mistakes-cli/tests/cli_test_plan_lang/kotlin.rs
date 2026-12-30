@@ -218,3 +218,49 @@ fn kotlin_extension_candidates_keep_shadowed_receivers_and_cross_source_roots() 
         assert_eq!(stdout(&result).trim(), "lib/ConfirmedTest.kt");
     }
 }
+
+#[test]
+fn kotlin_implicit_extensions_keep_possible_callers_without_fallback() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/napi/kotlin-implicit")
+        .canonicalize()
+        .unwrap();
+    let result = run(&[
+        "tests",
+        "plan",
+        "kotlin",
+        "--root",
+        root.to_str().unwrap(),
+        "--changed-file",
+        "paint/Tools.kt",
+        "--full-suite-threshold",
+        "off",
+        "--format",
+        "json",
+    ]);
+    assert!(result.status.success(), "{result:?}");
+    let plan: serde_json::Value = serde_json::from_slice(&result.stdout).unwrap();
+    assert_eq!(plan["fallback_triggered"], false, "{plan}");
+    let tests = plan["selected_tests"].as_array().unwrap();
+    let files: Vec<_> = tests
+        .iter()
+        .map(|t| t["test_file"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        files,
+        [
+            "checks/ConfirmedTest.kt",
+            "checks/PropertyTest.kt",
+            "checks/ReferenceTest.kt",
+            "paint/AdditionTest.kt",
+            "paint/BoundTest.kt",
+            "paint/ImplicitTest.kt",
+            "paint/OperatorsTest.kt",
+        ]
+    );
+    assert_eq!(tests[0]["confidence"], "high");
+    for test in &tests[1..] {
+        assert_eq!(test["confidence"], "low", "{test}");
+        assert_eq!(test["reasons"][0]["via"][0], "possible-kotlin-extension");
+    }
+}

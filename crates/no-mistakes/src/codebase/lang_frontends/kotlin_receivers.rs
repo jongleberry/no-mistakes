@@ -19,7 +19,7 @@ fn identifier<'s>(node: Node<'_>, source: &'s str) -> Option<&'s str> {
         .map(|n| text(n, source))
 }
 
-pub(super) fn declaration(node: Node<'_>, source: &str, symbols: &mut KotlinSymbols) {
+fn declaration(node: Node<'_>, source: &str, symbols: &mut KotlinSymbols) {
     let Some(parent) = node.parent() else { return };
     if !matches!(parent.kind(), "source_file" | "class_body") {
         return;
@@ -59,10 +59,83 @@ pub(super) fn declaration(node: Node<'_>, source: &str, symbols: &mut KotlinSymb
     symbols.extensions.insert((scope, label.to_owned()));
 }
 
-pub(super) fn access(node: Node<'_>, source: &str, symbols: &mut KotlinSymbols) {
-    if let [_, member, ..] = named_children(node).as_slice() {
-        if member.kind() == "identifier" {
-            symbols.accesses.insert(text(*member, source).to_owned());
+pub(super) fn collect(node: Node<'_>, source: &str, symbols: &mut KotlinSymbols) {
+    match node.kind() {
+        "function_declaration" | "property_declaration" => declaration(node, source, symbols),
+        "identifier" if expression_name(node) => {
+            symbols.accesses.insert(text(node, source).to_owned());
         }
+        _ => {
+            symbols
+                .accesses
+                .extend(operators(node).iter().copied().map(str::to_owned));
+        }
+    }
+}
+
+// Read names in expression positions, including implicit receivers inside
+// lambdas. Import paths, declaration names and type names are not uses.
+fn expression_name(node: Node<'_>) -> bool {
+    node.parent().is_some_and(|parent| {
+        parent.kind().ends_with("_expression")
+            || matches!(
+                parent.kind(),
+                "callable_reference"
+                    | "block"
+                    | "lambda_literal"
+                    | "function_body"
+                    | "property_declaration"
+                    | "value_argument"
+                    | "interpolation"
+                    | "string_literal"
+                    | "multiline_string_literal"
+                    | "when_subject"
+                    | "when_entry"
+                    | "while_statement"
+                    | "do_while_statement"
+                    | "for_statement"
+                    | "assignment"
+                    | "collection_literal"
+                    | "function_value_parameters"
+                    | "property_delegate"
+                    | "range_test"
+            )
+    })
+}
+
+fn operators(node: Node<'_>) -> &'static [&'static str] {
+    match node.kind() {
+        "binary_expression" | "unary_expression" | "assignment" => {
+            let op = node.child_by_field_name("operator").map(|n| n.kind());
+            operator_names(op, node.kind() == "unary_expression")
+        }
+        "in_expression" | "range_test" => &["contains"],
+        "range_expression" if has_token(node, "..<") => &["rangeUntil"],
+        "range_expression" => &["rangeTo"],
+        "index_expression" => &["get", "set"],
+        "call_expression" => &["invoke"],
+        _ => &[],
+    }
+}
+
+fn operator_names(op: Option<&str>, unary: bool) -> &'static [&'static str] {
+    match op {
+        Some("+") if unary => &["unaryPlus"],
+        Some("-") if unary => &["unaryMinus"],
+        Some("+") => &["plus"],
+        Some("-") => &["minus"],
+        Some("*") => &["times"],
+        Some("/") => &["div"],
+        Some("%") => &["rem"],
+        Some("+=") => &["plusAssign", "plus"],
+        Some("-=") => &["minusAssign", "minus"],
+        Some("*=") => &["timesAssign", "times"],
+        Some("/=") => &["divAssign", "div"],
+        Some("%=") => &["remAssign", "rem"],
+        Some("++") => &["inc"],
+        Some("--") => &["dec"],
+        Some("!") => &["not"],
+        Some("<" | ">" | "<=" | ">=") => &["compareTo"],
+        _ => &[],
     }
 }

@@ -21,7 +21,8 @@ pub struct CompanionImportSourceCheck {
 }
 
 impl PreparedCompanionImportPlan {
-    pub(crate) fn new(
+    #[doc(hidden)]
+    pub fn new(
         root: PathBuf,
         config: NoMistakesConfig,
         checks: Vec<CompanionImportSourceCheck>,

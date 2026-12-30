@@ -27,6 +27,7 @@ fn compute_target(
     target: &super::super::shared::Target,
     facts: &crate::codebase::ts_source::facts::TsFileFacts,
     config: &emit::ImportConfig,
+    resolution_visible: &dyn crate::codebase::ts_resolver::VisiblePathLookup,
     resolver: &ImportResolver<'_>,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
 ) -> Result<(String, Vec<ImportRow>)> {
@@ -38,7 +39,7 @@ fn compute_target(
         role_emit: &config.roles,
         sources: &target.sources,
     };
-    let mut rows = import_rows(importer, resolver, workspace, target.visible_files());
+    let mut rows = import_rows(importer, resolver, workspace, resolution_visible);
     rows.extend(unresolved_glob_alias_rows(
         &facts.namespaces.import_meta_globs,
         resolver,
@@ -100,7 +101,13 @@ pub(super) fn compute_many(args: &ResolveCheckArgs) -> Result<Vec<ResolveCheckRe
     let facts = super::super::reverse::collect_target_import_facts(&targets[0], &targets);
     let workspace = targets[0].session.workspace(&targets[0].root);
     let first = &targets[0];
-    let visible = first.session.prepared_visible(first.visible_files());
+    use crate::codebase::ts_resolver::VisiblePathLookup;
+    use std::sync::Arc;
+    let ordinary = first.session.prepared_visible(first.visible_scope());
+    let visible: Arc<dyn VisiblePathLookup> = match first.query_links()? {
+        Some(inputs) => inputs.resolver_scope(ordinary),
+        None => ordinary,
+    };
     let configs = import_configs(
         &first.root,
         &first.session,
@@ -143,6 +150,7 @@ pub(super) fn compute_many(args: &ResolveCheckArgs) -> Result<Vec<ResolveCheckRe
                 target,
                 target_imports(target, &facts)?,
                 selected,
+                visible.as_ref(),
                 &resolvers[index],
                 &workspace,
             )

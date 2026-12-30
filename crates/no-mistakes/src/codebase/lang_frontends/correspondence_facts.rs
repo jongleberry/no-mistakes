@@ -4,7 +4,6 @@ use super::facts::{KotlinSymbols, SubjectSymbols};
 use super::jvm::JvmSymbols;
 use super::{CollectedLangFacts, LangFileFacts};
 use crate::codebase::ts_source::SourceStore;
-use no_mistakes_rule_kernel::source_access::reread_source;
 use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -162,24 +161,10 @@ impl CorrespondenceFacts {
 }
 
 fn symbols<'a>(file: &'a LangFileFacts, sources: &SourceStore) -> Option<&'a JvmSymbols> {
-    let path = &file.path;
     file.jvm
         .as_ref()?
         .symbols
-        .get_or_init(|| {
-            let source = reread_source(sources, path)?;
-            #[cfg(any(test, feature = "test-support"))]
-            crate::ast::record_parse_path(path);
-            match path.extension()?.to_str()? {
-                "java" => Some(JvmSymbols::Java(Arc::new(
-                    super::correspondence_symbols::java(&source)?,
-                ))),
-                "kt" => Some(JvmSymbols::Kotlin(Arc::new(
-                    super::kotlin::collect_correspondence_symbols(&source)?,
-                ))),
-                _ => None,
-            }
-        })
+        .get_or_init(|| super::jvm::parse_jvm_symbols(&file.path, sources))
         .as_ref()
 }
 

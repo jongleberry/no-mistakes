@@ -2,7 +2,11 @@
 //! created in the return cannot have escaped to an earlier unrelated call.
 use super::super::shared_project_arrays::FnMap;
 use super::{property_key_name, unwrap_ts_wrappers};
-use oxc_ast::ast::*;
+use oxc_ast::ast::{
+    ArrowFunctionExpression, AssignmentExpression, CallExpression, Expression, ForOfStatement,
+    ForStatementLeft, Function, FunctionBody, IdentifierReference, ObjectProperty, ReturnStatement,
+    Statement, UnaryExpression, UnaryOperator, UpdateExpression,
+};
 use oxc_ast_visit::{walk, Visit};
 use oxc_syntax::scope::ScopeFlags;
 use std::collections::{BTreeMap, BTreeSet};
@@ -86,7 +90,7 @@ struct Effects<'a, 'c> {
     returns: usize,
 }
 
-impl<'a> Effects<'a, '_> {
+impl Effects<'_, '_> {
     fn call(&mut self, name: &str) {
         if !self.called.insert(name.to_owned()) {
             return;
@@ -110,7 +114,7 @@ impl<'a> Effects<'a, '_> {
                 Expression::ArrowFunctionExpression(f) => self.visit_arrow_function_body(&f.body),
                 Expression::FunctionExpression(f) => {
                     if let Some(body) = &f.body {
-                        self.visit_function_body(body)
+                        self.visit_function_body(body);
                     }
                 }
                 Expression::Identifier(id) => self.call(id.name.as_str()),
@@ -162,7 +166,7 @@ impl<'a> Visit<'a> for Effects<'a, '_> {
     }
     fn visit_unary_expression(&mut self, u: &UnaryExpression<'a>) {
         if u.operator == UnaryOperator::Delete {
-            self.writes.visit_expression(&u.argument)
+            self.writes.visit_expression(&u.argument);
         }
         walk::walk_unary_expression(self, u);
     }

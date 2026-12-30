@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    line_number, parse_object_options, shared, unwrap_ts_wrappers, BTreeMap, BTreeSet, Expression,
+    GetSpan, JestProjectEntry, Result, Scope,
+};
 
 pub(super) fn extract_projects(
     value: &Expression<'_>,

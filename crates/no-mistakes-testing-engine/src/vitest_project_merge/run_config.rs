@@ -22,26 +22,41 @@ impl RunConfig {
         if imported.is_empty() {
             return existing;
         }
+        let extend_unique = |target: &mut Vec<String>, extra: Vec<String>| {
+            for path in extra {
+                if !target.contains(&path) {
+                    target.push(path);
+                }
+            }
+        };
         match existing {
-            None => Some(Self::AlsoReadsImported(imported)),
+            None => {
+                let mut deduped = Vec::new();
+                extend_unique(&mut deduped, imported);
+                Some(Self::AlsoReadsImported(deduped))
+            }
             Some(Self::AlsoReadsImported(mut prev)) => {
-                prev.extend(imported);
+                extend_unique(&mut prev, imported);
                 Some(Self::AlsoReadsImported(prev))
             }
             Some(Self::WithImported {
                 listing,
                 imported: mut prev,
             }) => {
-                prev.extend(imported);
+                extend_unique(&mut prev, imported);
                 Some(Self::WithImported {
                     listing,
                     imported: prev,
                 })
             }
-            Some(listing) => Some(Self::WithImported {
-                listing: Box::new(listing),
-                imported,
-            }),
+            Some(listing) => {
+                let mut deduped = Vec::new();
+                extend_unique(&mut deduped, imported);
+                Some(Self::WithImported {
+                    listing: Box::new(listing),
+                    imported: deduped,
+                })
+            }
         }
     }
 

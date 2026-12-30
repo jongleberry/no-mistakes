@@ -13,6 +13,8 @@ use std::collections::{BTreeMap, BTreeSet};
 mod assign;
 mod assignments;
 mod display;
+mod factory_call;
+mod json_merge;
 mod setup;
 use crate::integration_tests::runner_config::record_unresolved_jest_config;
 mod factory;
@@ -35,6 +37,10 @@ pub(super) fn parse_program_options(
     let bindings = shared::top_level_object_bindings(program);
     let assigned = assign::parse_exported_assign(program, &bindings, source, &scope)?;
     let (mut options, found) = if let Some(opts) = assigned {
+        (opts, true)
+    } else if let Some(opts) =
+        factory_call::parse_exported_factory_call(program, &bindings, source, &scope)?
+    {
         (opts, true)
     } else {
         match shared::default_export_object(program, &bindings)

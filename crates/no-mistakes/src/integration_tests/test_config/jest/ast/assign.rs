@@ -48,6 +48,25 @@ pub(super) fn apply_object_assign(
     Ok(())
 }
 
+/// Parse an exported `Object.assign(...)` call expression directly into `options`.
+pub(super) fn apply_exported_assign(
+    program: &oxc_ast::ast::Program<'_>,
+    bindings: &BTreeMap<String, &Expression<'_>>,
+    source: &str,
+    scope: &Scope<'_>,
+    options: &mut JestRawOptions,
+) -> Result<bool> {
+    let Some(exported) = super::factory::exported_expression(program) else {
+        return Ok(false);
+    };
+    let resolved = shared::expression_value(exported, bindings);
+    let Some(call) = as_object_assign(resolved) else {
+        return Ok(false);
+    };
+    apply_object_assign(call, bindings, source, scope, &mut BTreeSet::new(), options)?;
+    Ok(true)
+}
+
 /// Parse an exported `Object.assign(...)` call expression when present.
 pub(super) fn parse_exported_assign(
     program: &oxc_ast::ast::Program<'_>,
@@ -55,23 +74,12 @@ pub(super) fn parse_exported_assign(
     source: &str,
     scope: &Scope<'_>,
 ) -> Result<Option<JestRawOptions>> {
-    let Some(exported) = super::factory::exported_expression(program) else {
-        return Ok(None);
-    };
-    let resolved = shared::expression_value(exported, bindings);
-    let Some(call) = as_object_assign(resolved) else {
-        return Ok(None);
-    };
     let mut options = JestRawOptions::default();
-    apply_object_assign(
-        call,
-        bindings,
-        source,
-        scope,
-        &mut BTreeSet::new(),
-        &mut options,
-    )?;
-    Ok(Some(options))
+    if apply_exported_assign(program, bindings, source, scope, &mut options)? {
+        Ok(Some(options))
+    } else {
+        Ok(None)
+    }
 }
 
 fn mark_unresolved(

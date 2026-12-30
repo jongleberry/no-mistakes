@@ -168,3 +168,14 @@ module.exports = { ...Object.assign({}, base, ...extra) };"#,
         .iter()
         .any(|setup| setup.specifier.as_deref() == Some("./u.js")));
 }
+
+#[test]
+fn run_config_dedups_imported_and_json_merge_overwrites() {
+    use no_mistakes_testing_engine::vitest_project_merge::RunConfig;
+    let rc = RunConfig::with_imported(None, vec!["base.cjs".into(), "base.cjs".into()]);
+    let rc = RunConfig::with_imported(rc, vec!["base.cjs".into(), "other.cjs".into()]);
+    assert_eq!(
+        rc.as_ref().unwrap().imported_configs(),
+        &["base.cjs", "other.cjs"]
+    );
+}

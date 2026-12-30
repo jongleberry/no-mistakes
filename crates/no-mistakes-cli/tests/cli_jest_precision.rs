@@ -267,3 +267,53 @@ fn jest_object_assign_tracks_setup_files_and_required_base_config() {
         serde_json::json!(["runner-config"])
     );
 }
+
+#[test]
+fn jest_object_assign_base_keeps_mapper_and_later_assignments() {
+    for changed in ["src/math.js", "setup/after.js", "setup/env.js", "jest.base.cjs"] {
+        let plan = run_plan("jest-object-assign-base", changed);
+        assert_eq!(selected(&plan), vec!["src/math.test.js"], "{changed}: {plan}");
+    }
+    let base_plan = run_plan("jest-object-assign-base", "jest.base.cjs");
+    assert_eq!(
+        base_plan["selected_tests"][0]["reasons"][0]["via"],
+        serde_json::json!(["runner-config"])
+    );
+}
+
+#[test]
+fn jest_object_assign_projects_tracks_listing_base_config() {
+    let plan = run_plan("jest-object-assign-projects", "jest.base.cjs");
+    assert_eq!(
+        selected(&plan),
+        vec!["inline/a.test.js", "pkg/b.test.js"],
+        "{plan}"
+    );
+    assert_eq!(plan["fallback_triggered"], false, "{plan}");
+}
+
+#[test]
+fn jest_require_json_base_reads_options_and_tracks_file() {
+    for changed in ["setup/env.js", "setup/after.js", "jest.base.json"] {
+        let plan = run_plan("jest-require-json-base", changed);
+        assert_eq!(selected(&plan), vec!["src/a.test.js"], "{changed}: {plan}");
+    }
+    let base_plan = run_plan("jest-require-json-base", "jest.base.json");
+    assert_eq!(
+        base_plan["selected_tests"][0]["reasons"][0]["via"],
+        serde_json::json!(["runner-config"])
+    );
+}
+
+#[test]
+fn jest_required_factory_follows_returned_object_assign() {
+    for changed in ["setup/env.js", "setup/after.js", "jest.base.cjs"] {
+        let plan = run_plan("jest-required-factory", changed);
+        assert_eq!(selected(&plan), vec!["src/a.test.js"], "{changed}: {plan}");
+    }
+    let base_plan = run_plan("jest-required-factory", "jest.base.cjs");
+    assert_eq!(
+        base_plan["selected_tests"][0]["reasons"][0]["via"],
+        serde_json::json!(["runner-config"])
+    );
+}

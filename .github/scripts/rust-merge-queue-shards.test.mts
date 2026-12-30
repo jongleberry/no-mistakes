@@ -608,6 +608,10 @@ test("listing timeout identifies active binaries without dumping arbitrary argum
     listingStatus(extracting, snapshot),
     "test discovery; processes: cargo-nextest, suite_a --list, suite_b --list",
   );
+  assert.equal(
+    listingStatus(extracting, "bash /tools/cargo nextest list\n[sleep]\n[sleep] <defunct>"),
+    "archive extraction; processes: cargo",
+  );
   assert.equal(listingStatus(extracting, null), "archive extraction; processes: unavailable");
   assert.equal(listingStatus("", ""), "startup; processes: unavailable");
 });

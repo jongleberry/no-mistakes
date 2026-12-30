@@ -113,6 +113,7 @@ fn sequential_same_path_reuses_parse_until_evicted() {
     );
 }
 
+mod component_adjacent_scripts_tests;
 mod component_check_tests;
 mod component_expand_fast_path_tests;
 mod component_imports_tests;

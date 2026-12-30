@@ -8,7 +8,7 @@ use no_mistakes::codebase::postgres::{
     ExecutedPostgresSource, SchemaCatalog, TrustedSqlTag,
 };
 use no_mistakes::codebase::postgres::{
-    parse_postgres_source, parse_postgres_sources, PostgresSqlSource,
+    parse_postgres_source, try_parse_postgres_sources, PostgresSqlSource,
 };
 use no_mistakes::config::v2::Unanalyzable;
 use no_mistakes::postgres_idempotent_insert::{evaluate_sql_batch, BatchPolicyOptions, SqlInput};
@@ -19,7 +19,9 @@ pub(crate) fn parse_postgres_sql_json_impl(value: serde_json::Value) -> napi::Re
     // Not an untagged enum: its error would not name the unknown field.
     let facts = if value.is_array() {
         let sources = super::options::parse_options_value::<Vec<PostgresSqlSource>>(value)?;
-        serde_json::to_string(&parse_postgres_sources(&sources))
+        serde_json::to_string(
+            &try_parse_postgres_sources(&sources).map_err(super::async_task::to_napi_error)?,
+        )
     } else {
         let source = super::options::parse_options_value::<PostgresSqlSource>(value)?;
         serde_json::to_string(&parse_postgres_source(&source))

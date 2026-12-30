@@ -1,9 +1,10 @@
 use super::{
     analysis_stack_size, on_analysis_stack, rayon_pool_builder, resolve_stack_size,
-    run_with_analysis_stack, ANALYSIS_STACK_SIZE,
+    run_with_analysis_stack, run_with_analysis_stack_with, ANALYSIS_STACK_SIZE,
 };
 use rayon::prelude::*;
 use std::collections::HashSet;
+use std::io;
 use std::thread;
 
 #[inline(never)]
@@ -35,11 +36,13 @@ fn run_with_analysis_stack_moves_off_caller_and_reenters_inline() {
         let inner = run_with_analysis_stack(|| {
             assert!(on_analysis_stack());
             thread::current().id()
-        });
+        })
+        .expect("re-entrant call runs inline");
         // 12,000 frames * >512 B each exceeds 6 MiB, verifying the larger stack.
         let depth_sum = recurse(12_000, 0);
         (outer, inner, saw_flag, depth_sum)
-    });
+    })
+    .expect("spawn analysis thread");
     assert_ne!(outer, caller);
     assert_eq!(outer, inner);
     assert!(saw_flag);
@@ -48,8 +51,25 @@ fn run_with_analysis_stack_moves_off_caller_and_reenters_inline() {
 }
 
 #[test]
+fn run_with_analysis_stack_returns_spawn_error_without_running_work_inline() {
+    let mut ran = false;
+    let error = run_with_analysis_stack_with(
+        || {
+            ran = true;
+        },
+        |_, _| Err(io::Error::new(io::ErrorKind::WouldBlock, "spawn refused")),
+    )
+    .expect_err("spawn failure must be returned");
+    assert_eq!(error.kind(), io::ErrorKind::WouldBlock);
+    assert!(error.to_string().contains("spawn refused"), "{error}");
+    assert!(!ran, "work must not fall back to the caller stack");
+}
+
+#[test]
 fn run_with_analysis_stack_propagates_panics() {
-    let result = std::panic::catch_unwind(|| run_with_analysis_stack(|| panic!("boom")));
+    let result = std::panic::catch_unwind(|| {
+        run_with_analysis_stack(|| panic!("boom")).expect("thread spawns")
+    });
     let payload = result.expect_err("panic should propagate");
     assert_eq!(payload.downcast_ref::<&str>(), Some(&"boom"));
 }
@@ -66,7 +86,8 @@ fn rayon_pool_builder_marks_workers_and_honors_thread_count() {
             .map(|_| {
                 assert!(on_analysis_stack());
                 let worker = thread::current().id();
-                let nested = run_with_analysis_stack(|| thread::current().id());
+                let nested =
+                    run_with_analysis_stack(|| thread::current().id()).expect("inline reentry");
                 assert_eq!(nested, worker);
                 assert_eq!(recurse(12_000, 1), 12_001);
                 worker

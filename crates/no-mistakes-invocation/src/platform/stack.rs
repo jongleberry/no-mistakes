@@ -1,5 +1,6 @@
 //! Shared 32 MiB thread stack policy for threads that parse or walk source.
 use std::cell::Cell;
+use std::io;
 
 /// Stack size (32 MiB) for analysis entry threads and Rayon worker pools.
 pub const ANALYSIS_STACK_SIZE: usize = 32 * 1024 * 1024;
@@ -30,21 +31,41 @@ fn mark_on_analysis_stack() {
 /// Run `work` on a thread carrying at least [`ANALYSIS_STACK_SIZE`] bytes of stack.
 ///
 /// Re-entrant calls and calls already executing on a configured Rayon worker run inline.
-pub fn run_with_analysis_stack<T: Send>(work: impl FnOnce() -> T + Send) -> T {
+/// Returns the OS spawn error if the thread cannot be created; never falls back to a small stack.
+pub fn run_with_analysis_stack<T: Send>(work: impl FnOnce() -> T + Send) -> io::Result<T> {
+    run_with_analysis_stack_with(work, spawn_analysis_thread)
+}
+
+#[doc(hidden)]
+pub fn run_with_analysis_stack_with<T: Send>(
+    work: impl FnOnce() -> T + Send,
+    spawn: impl FnOnce(usize, Box<dyn FnOnce() -> T + Send + '_>) -> io::Result<T>,
+) -> io::Result<T> {
     if on_analysis_stack() {
-        return work();
+        return Ok(work());
     }
+    spawn(
+        analysis_stack_size(),
+        Box::new(move || {
+            mark_on_analysis_stack();
+            work()
+        }),
+    )
+}
+
+#[doc(hidden)]
+pub fn spawn_analysis_thread<T: Send>(
+    stack_size: usize,
+    work: Box<dyn FnOnce() -> T + Send + '_>,
+) -> io::Result<T> {
     std::thread::scope(|scope| {
-        std::thread::Builder::new()
+        let handle = std::thread::Builder::new()
             .name("no-mistakes-analysis".to_string())
-            .stack_size(analysis_stack_size())
-            .spawn_scoped(scope, || {
-                mark_on_analysis_stack();
-                work()
-            })
-            .expect("spawn analysis worker thread")
+            .stack_size(stack_size)
+            .spawn_scoped(scope, work)?;
+        Ok(handle
             .join()
-            .unwrap_or_else(|panic| std::panic::resume_unwind(panic))
+            .unwrap_or_else(|panic| std::panic::resume_unwind(panic)))
     })
 }
 

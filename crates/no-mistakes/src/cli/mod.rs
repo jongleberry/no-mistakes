@@ -23,7 +23,7 @@ pub(crate) use traversal::{
 };
 
 use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
+use std::sync::{Mutex, OnceLock};
 
 /// Resolve edge traversal depth for commands that optionally start from roots.
 ///
@@ -50,6 +50,7 @@ pub struct JobsArg {
 }
 
 static RECORDED_RAYON_THREADS: OnceLock<usize> = OnceLock::new();
+static INIT_RAYON_LOCK: Mutex<()> = Mutex::new(());
 
 /// Warning when a later request cannot resize the process-wide Rayon pool.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -65,18 +66,32 @@ pub struct JobsPoolWarning {
 ///
 /// Returns a warning when this call's resolved count differs from the recorded
 /// size. A successful first install records that count and does not warn.
-pub fn init_rayon_threads(args: JobsArg) -> Option<JobsPoolWarning> {
+pub fn init_rayon_threads(args: JobsArg) -> anyhow::Result<Option<JobsPoolWarning>> {
     let environment = std::env::var("RAYON_NUM_THREADS").ok();
     let requested = rayon_thread_count(args, environment.as_deref());
-    let recorded = *RECORDED_RAYON_THREADS.get_or_init(|| {
-        let count = install_global_pool(requested);
-        no_mistakes_postgres_sql::source::record_global_rayon_threads(count);
-        count
-    });
-    jobs_pool_mismatch(requested, Some(recorded))
+    let recorded = match RECORDED_RAYON_THREADS.get().copied() {
+        Some(count) => count,
+        None => {
+            let _guard = INIT_RAYON_LOCK
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            match RECORDED_RAYON_THREADS.get().copied() {
+                Some(count) => count,
+                None => {
+                    let count = install_global_pool(requested)?;
+                    no_mistakes_postgres_sql::source::record_global_rayon_threads(count);
+                    let _ = RECORDED_RAYON_THREADS.set(count);
+                    count
+                }
+            }
+        }
+    };
+    Ok(jobs_pool_mismatch(requested, Some(recorded)))
 }
 
-pub fn init_rayon_threads_if_requested(jobs: Option<usize>) -> Option<JobsPoolWarning> {
+pub fn init_rayon_threads_if_requested(
+    jobs: Option<usize>,
+) -> anyhow::Result<Option<JobsPoolWarning>> {
     init_rayon_threads(JobsArg {
         jobs: jobs.unwrap_or(0),
     })
@@ -122,30 +137,38 @@ pub fn attach_jobs_pool_warning(json: String, warning: Option<JobsPoolWarning>) 
     value.to_string()
 }
 
-fn pool_size_after_build(requested: usize, error: Option<&str>) -> usize {
-    if error.is_none() {
-        return requested;
+fn install_global_pool_with(
+    requested: usize,
+    build: impl FnOnce(usize) -> Result<(), rayon::ThreadPoolBuildError>,
+    query_global: impl FnOnce() -> anyhow::Result<usize>,
+) -> anyhow::Result<usize> {
+    match build(requested) {
+        Ok(()) => Ok(requested),
+        Err(error) if std::error::Error::source(&error).is_some() => Err(anyhow::anyhow!(
+            "failed to initialize analysis worker pool ({requested} threads): {error}"
+        )),
+        Err(_) => query_global(),
     }
-    global_pool_size(rayon::current_num_threads)
 }
 
-fn global_pool_size(query: fn() -> usize) -> usize {
+fn global_pool_size(query: fn() -> usize) -> anyhow::Result<usize> {
     // A caller may be inside a local Rayon pool. Only a fresh OS thread queries
     // the global pool; failures unwind before RECORDED_RAYON_THREADS is set.
-    std::thread::Builder::new()
+    let handle = std::thread::Builder::new()
         .name("no-mistakes-global-pool".to_string())
         .spawn(query)
-        .expect("query global Rayon pool")
+        .map_err(|error| anyhow::anyhow!("failed to query global Rayon pool size: {error}"))?;
+    Ok(handle
         .join()
-        .unwrap_or_else(|panic| std::panic::resume_unwind(panic))
+        .unwrap_or_else(|panic| std::panic::resume_unwind(panic)))
 }
 
-fn install_global_pool(requested: usize) -> usize {
-    let error = no_mistakes_invocation::stack::rayon_pool_builder(requested)
-        .build_global()
-        .err()
-        .map(|error| error.to_string());
-    pool_size_after_build(requested, error.as_deref())
+fn install_global_pool(requested: usize) -> anyhow::Result<usize> {
+    install_global_pool_with(
+        requested,
+        |count| no_mistakes_invocation::stack::rayon_pool_builder(count).build_global(),
+        || global_pool_size(rayon::current_num_threads),
+    )
 }
 
 pub fn resolve_root(root: &Path, cwd: &Path) -> PathBuf {

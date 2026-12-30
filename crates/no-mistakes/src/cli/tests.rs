@@ -83,13 +83,13 @@ fn resolve_optional_root_resolves_provided_root() {
 
 #[test]
 fn init_rayon_threads_uses_cpu_default_without_jobs_or_env() {
-    init_rayon_threads(JobsArg { jobs: 0 });
+    let _ = init_rayon_threads(JobsArg { jobs: 0 }).expect("init rayon pool");
 }
 
 #[test]
 fn init_rayon_threads_if_requested_defaults_unset_jobs_to_cpu_count() {
-    init_rayon_threads_if_requested(None);
-    init_rayon_threads_if_requested(Some(0));
+    let _ = init_rayon_threads_if_requested(None).expect("init rayon pool");
+    let _ = init_rayon_threads_if_requested(Some(0)).expect("init rayon pool");
 }
 
 #[test]
@@ -111,16 +111,30 @@ fn rayon_thread_count_prefers_jobs_then_env_then_cpu_default() {
 }
 
 #[test]
-fn pool_size_after_build_records_actual_global_size_on_any_error() {
+fn install_global_pool_queries_existing_pool_and_returns_spawn_errors() {
     let global = rayon::current_num_threads();
     let requested = global + 1;
-    assert_eq!(super::pool_size_after_build(requested, None), requested);
-    for error in [
-        "thread spawn failed",
-        "the global thread pool has already been initialized",
-    ] {
-        assert_eq!(super::pool_size_after_build(requested, Some(error)), global);
-    }
+    assert_eq!(
+        super::install_global_pool_with(requested, |_| Ok(()), || unreachable!()).unwrap(),
+        requested
+    );
+    let already_initialized = || {
+        let _ = rayon::ThreadPoolBuilder::new()
+            .num_threads(1)
+            .build_global();
+        rayon::ThreadPoolBuilder::new()
+            .num_threads(1)
+            .build_global()
+    };
+    assert_eq!(
+        super::install_global_pool_with(
+            requested,
+            |_| already_initialized(),
+            || super::global_pool_size(rayon::current_num_threads)
+        )
+        .unwrap(),
+        global
+    );
     let local = rayon::ThreadPoolBuilder::new()
         .num_threads(requested)
         .build()
@@ -128,21 +142,49 @@ fn pool_size_after_build_records_actual_global_size_on_any_error() {
     local.install(|| {
         assert_eq!(rayon::current_num_threads(), requested);
         assert_eq!(
-            super::pool_size_after_build(requested, Some("thread spawn failed")),
+            super::install_global_pool_with(
+                requested,
+                |_| already_initialized(),
+                || super::global_pool_size(rayon::current_num_threads)
+            )
+            .unwrap(),
             global
         );
     });
+    let spawn_failure = no_mistakes_invocation::stack::rayon_pool_builder(requested)
+        .spawn_handler(|_| {
+            Err(std::io::Error::new(
+                std::io::ErrorKind::WouldBlock,
+                "spawn refused",
+            ))
+        })
+        .build()
+        .unwrap_err();
+    let error = super::install_global_pool_with(
+        requested,
+        |_| Err(spawn_failure),
+        || panic!("spawn failure must not query existing global pool"),
+    )
+    .expect_err("worker spawn error must propagate");
+    let message = error.to_string();
+    assert!(
+        message.contains("failed to initialize analysis worker pool"),
+        "{message}"
+    );
+    assert!(message.contains("spawn refused"), "{message}");
 }
 
 #[test]
 fn failed_global_pool_query_does_not_record_a_fictional_size() {
     let recorded = std::sync::OnceLock::<usize>::new();
     let result = std::panic::catch_unwind(|| {
-        recorded.get_or_init(|| super::global_pool_size(|| panic!("global initialization failed")));
+        if let Ok(size) = super::global_pool_size(|| panic!("global initialization failed")) {
+            let _ = recorded.set(size);
+        }
     });
     assert!(result.is_err());
     assert!(recorded.get().is_none());
-    assert_eq!(*recorded.get_or_init(|| super::global_pool_size(|| 3)), 3);
+    assert_eq!(super::global_pool_size(|| 3).unwrap(), 3);
 }
 
 #[test]
@@ -159,17 +201,21 @@ fn jobs_pool_mismatch_warns_only_when_resolved_count_differs() {
 
 #[test]
 fn later_init_with_different_jobs_warns_and_does_not_resize() {
-    let _ = init_rayon_threads(JobsArg { jobs: 0 });
+    let _ = init_rayon_threads(JobsArg { jobs: 0 }).expect("init rayon pool");
     let recorded = recorded_rayon_threads().expect("pool recorded");
     let before = rayon::current_num_threads();
     assert_eq!(before, recorded);
     let requested = if recorded == 1 { 2 } else { 1 };
-    let warning = init_rayon_threads(JobsArg { jobs: requested }).expect("mismatch warns");
+    let warning = init_rayon_threads(JobsArg { jobs: requested })
+        .expect("init rayon pool")
+        .expect("mismatch warns");
     assert_eq!(warning.requested_jobs, requested);
     assert_eq!(warning.effective_jobs, recorded);
     assert_eq!(rayon::current_num_threads(), before);
     assert_eq!(recorded_rayon_threads(), Some(recorded));
-    assert!(init_rayon_threads(JobsArg { jobs: recorded }).is_none());
+    assert!(init_rayon_threads(JobsArg { jobs: recorded })
+        .expect("init rayon pool")
+        .is_none());
 }
 
 #[test]

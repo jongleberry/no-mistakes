@@ -86,7 +86,7 @@ pub fn extract_executed_postgres_sql_with_session(
                 })
             })
             .collect()
-    });
+    })?;
     let mut report = ExecutedPostgresSqlReport {
         sql_outputs: options.sql_output_helpers.as_ref().map(|_| Vec::new()),
         ..Default::default()
@@ -121,7 +121,7 @@ pub fn extract_executed_postgres_sql_with_imports_and_session(
                 })
             })
             .collect()
-    });
+    })?;
     let mut entries = batches.into_iter().collect::<Result<Vec<_>>>()?;
     let resolve = resolver(&entries, imports)?;
     imports::project_choices(&mut entries, &resolve);

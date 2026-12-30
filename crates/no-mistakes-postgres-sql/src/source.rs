@@ -80,11 +80,27 @@ pub fn parse_postgres_sources(sources: &[PostgresSqlSource]) -> Vec<PostgresSqlF
     parse_postgres_sources_with_jobs(sources, 0)
 }
 
+/// Fallible batch parse that propagates worker pool creation failures.
+pub fn try_parse_postgres_sources(
+    sources: &[PostgresSqlSource],
+) -> anyhow::Result<Vec<PostgresSqlFacts>> {
+    try_parse_postgres_sources_with_jobs(sources, 0)
+}
+
 #[doc(hidden)]
 pub fn parse_postgres_sources_with_jobs(
     sources: &[PostgresSqlSource],
     jobs: usize,
 ) -> Vec<PostgresSqlFacts> {
+    try_parse_postgres_sources_with_jobs(sources, jobs)
+        .expect("create PostgreSQL source worker pool")
+}
+
+#[doc(hidden)]
+pub fn try_parse_postgres_sources_with_jobs(
+    sources: &[PostgresSqlSource],
+    jobs: usize,
+) -> anyhow::Result<Vec<PostgresSqlFacts>> {
     use rayon::prelude::*;
     batch_pool::install(jobs, || {
         sources.par_iter().map(parse_postgres_source).collect()

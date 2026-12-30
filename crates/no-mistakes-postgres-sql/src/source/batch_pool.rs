@@ -7,7 +7,7 @@ pub fn record_global_rayon_threads(threads: usize) {
     let _ = RECORDED_RAYON_THREADS.set(threads);
 }
 
-pub fn install<T: Send>(jobs: usize, work: impl FnOnce() -> T + Send) -> T {
+pub fn install<T: Send>(jobs: usize, work: impl FnOnce() -> T + Send) -> anyhow::Result<T> {
     let environment = std::env::var("RAYON_NUM_THREADS").ok();
     let recorded = RECORDED_RAYON_THREADS.get().copied();
     let threads = worker_limit(jobs, environment.as_deref(), recorded);
@@ -41,15 +41,29 @@ fn dispatch<T: Send>(
     threads: usize,
     recorded: Option<usize>,
     work: impl FnOnce() -> T + Send,
-) -> T {
+) -> anyhow::Result<T> {
+    dispatch_with(threads, recorded, work, |count| {
+        no_mistakes_invocation::stack::rayon_pool_builder(count)
+            .thread_name(|index| format!("no-mistakes-sql-{index}"))
+            .build()
+    })
+}
+
+fn dispatch_with<T: Send>(
+    threads: usize,
+    recorded: Option<usize>,
+    work: impl FnOnce() -> T + Send,
+    build: impl FnOnce(usize) -> Result<rayon::ThreadPool, rayon::ThreadPoolBuildError>,
+) -> anyhow::Result<T> {
     if recorded == Some(threads) {
-        return work();
+        return Ok(work());
     }
-    no_mistakes_invocation::stack::rayon_pool_builder(threads)
-        .thread_name(|index| format!("no-mistakes-sql-{index}"))
-        .build()
-        .expect("create PostgreSQL source worker pool")
-        .install(work)
+    let pool = build(threads).map_err(|error| {
+        anyhow::anyhow!(
+            "failed to create PostgreSQL source worker pool ({threads} threads): {error}"
+        )
+    })?;
+    Ok(pool.install(work))
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1, nm_shard_postgres_source)))]

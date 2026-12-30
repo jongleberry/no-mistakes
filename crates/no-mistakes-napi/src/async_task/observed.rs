@@ -11,51 +11,75 @@ pub(crate) fn execute_json(
     run: impl FnOnce(Value) -> napi::Result<String> + Send,
     text: bool,
 ) -> napi::Result<Buffer> {
-    let input = input.as_ref();
-    no_mistakes::invocation::stack::run_with_analysis_stack(|| {
-        let (mut options, invocation_options) =
-            no_mistakes::invocation::extract_napi_options_value(super::utf8_json_bytes(input)?)
-                .map_err(to_napi_error)?;
-        let request = DiagnosticRequestGuard::extract(&mut options).map_err(to_napi_error)?;
-        let mut invocation_guard = None;
-        let output = (|| {
-            ensure_roots(&options).map_err(to_napi_error)?;
-            let prepare = || no_mistakes::invocation::InvocationGuard::acquire(invocation_options);
-            invocation_guard = Some(
-                match &request {
+    execute_json_with_spawner(
+        input.as_ref(),
+        run,
+        text,
+        no_mistakes::invocation::stack::spawn_analysis_thread,
+    )
+    .map(Buffer::from)
+}
+
+pub(crate) fn execute_json_with_spawner(
+    input: &[u8],
+    run: impl FnOnce(Value) -> napi::Result<String> + Send,
+    text: bool,
+    spawn: impl FnOnce(
+        usize,
+        Box<dyn FnOnce() -> napi::Result<Vec<u8>> + Send + '_>,
+    ) -> std::io::Result<napi::Result<Vec<u8>>>,
+) -> napi::Result<Vec<u8>> {
+    no_mistakes::invocation::stack::run_with_analysis_stack_with(
+        || {
+            let (mut options, invocation_options) =
+                no_mistakes::invocation::extract_napi_options_value(super::utf8_json_bytes(input)?)
+                    .map_err(to_napi_error)?;
+            let request = DiagnosticRequestGuard::extract(&mut options).map_err(to_napi_error)?;
+            let mut invocation_guard = None;
+            let output = (|| {
+                ensure_roots(&options).map_err(to_napi_error)?;
+                let prepare =
+                    || no_mistakes::invocation::InvocationGuard::acquire(invocation_options);
+                invocation_guard = Some(
+                    match &request {
+                        Some(request) => request.observer.trace(
+                            "invocation.prepare",
+                            TimingKind::Serial,
+                            prepare,
+                        ),
+                        None => prepare(),
+                    }
+                    .map_err(to_invocation_napi_error)?,
+                );
+                let warning =
+                    no_mistakes::cli::init_rayon_threads_if_requested(invocation_options.jobs)
+                        .map_err(to_napi_error)?;
+                no_mistakes::invocation::check_timeout().map_err(to_invocation_napi_error)?;
+                let run = || no_mistakes::ast::with_request_parse_cache(|| run(options));
+                let output = match &request {
                     Some(request) => {
                         request
                             .observer
-                            .trace("invocation.prepare", TimingKind::Serial, prepare)
+                            .trace("invocation.dispatch", TimingKind::Serial, run)
                     }
-                    None => prepare(),
+                    None => run(),
+                };
+                no_mistakes::invocation::check_timeout().map_err(to_invocation_napi_error)?;
+                if text {
+                    output
+                } else {
+                    output.map(|json| no_mistakes::cli::attach_jobs_pool_warning(json, warning))
                 }
-                .map_err(to_invocation_napi_error)?,
-            );
-            let warning =
-                no_mistakes::cli::init_rayon_threads_if_requested(invocation_options.jobs);
-            no_mistakes::invocation::check_timeout().map_err(to_invocation_napi_error)?;
-            let run = || no_mistakes::ast::with_request_parse_cache(|| run(options));
-            let output = match &request {
-                Some(request) => {
-                    request
-                        .observer
-                        .trace("invocation.dispatch", TimingKind::Serial, run)
-                }
-                None => run(),
-            };
-            no_mistakes::invocation::check_timeout().map_err(to_invocation_napi_error)?;
-            if text {
-                output
-            } else {
-                output.map(|json| no_mistakes::cli::attach_jobs_pool_warning(json, warning))
-            }
-        })();
-        let output = finish_bytes(output, request.as_ref(), text);
-        drop(invocation_guard);
-        output
-    })
-    .map(Buffer::from)
+            })();
+            let output = finish_bytes(output, request.as_ref(), text);
+            drop(invocation_guard);
+            output
+        },
+        spawn,
+    )
+    .map_err(|error| {
+        napi::Error::from_reason(format!("failed to start analysis worker thread: {error}"))
+    })?
 }
 
 /// Check the `root` of a call, and of each report in an `analyzeProject()` call.
@@ -84,6 +108,9 @@ pub(crate) fn execute_pure_bytes(
         };
         finish_bytes(output, request.as_ref(), false)
     })
+    .map_err(|error| {
+        napi::Error::from_reason(format!("failed to start analysis worker thread: {error}"))
+    })?
 }
 
 fn finish_bytes(

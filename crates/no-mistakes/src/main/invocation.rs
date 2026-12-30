@@ -63,60 +63,81 @@ pub fn run_with_output(cli: Cli, output: CliErrorOutput) -> Result<ExitCode> {
 }
 
 pub fn run_with_options(cli: Cli, output: CliErrorOutput, own_process: bool) -> Result<ExitCode> {
-    no_mistakes_invocation::stack::run_with_analysis_stack(move || {
-        let observer = cli.diagnostics.observer();
-        let _diagnostics_guard = observer
-            .as_ref()
-            .map(|observer| InvocationGuard::install(Arc::clone(observer)));
-        let progress_guard = observer
-            .as_ref()
-            .zip(cli.diagnostics.progress_interval())
-            .map(|(observer, interval)| ProgressGuard::install(Arc::clone(observer), interval));
-        let mut execution_guard = None;
-        let result = (|| {
-            let prepare = || {
-                if own_process {
-                    ExecutionGuard::acquire_for_cli_with_output(
-                        cli.invocation.options(),
-                        output.clone(),
-                    )
-                } else {
-                    ExecutionGuard::acquire(cli.invocation.options())
-                }
-            };
-            // `lock status` must stay answerable while another invocation holds the lock, and
-            // `skill` only prints text compiled into the binary, so it never waits for the lock.
-            if !matches!(cli.command, Command::Lock(_) | Command::Skill(_)) {
-                execution_guard = Some(match &observer {
-                    Some(observer) => {
-                        observer.trace("invocation.prepare", TimingKind::Serial, prepare)
+    run_with_options_with_spawner(
+        cli,
+        output,
+        own_process,
+        no_mistakes_invocation::stack::spawn_analysis_thread,
+    )
+}
+
+pub(crate) fn run_with_options_with_spawner(
+    cli: Cli,
+    output: CliErrorOutput,
+    own_process: bool,
+    spawn: impl FnOnce(
+        usize,
+        Box<dyn FnOnce() -> Result<ExitCode> + Send + '_>,
+    ) -> std::io::Result<Result<ExitCode>>,
+) -> Result<ExitCode> {
+    no_mistakes_invocation::stack::run_with_analysis_stack_with(
+        move || {
+            let observer = cli.diagnostics.observer();
+            let _diagnostics_guard = observer
+                .as_ref()
+                .map(|observer| InvocationGuard::install(Arc::clone(observer)));
+            let progress_guard = observer
+                .as_ref()
+                .zip(cli.diagnostics.progress_interval())
+                .map(|(observer, interval)| ProgressGuard::install(Arc::clone(observer), interval));
+            let mut execution_guard = None;
+            let result = (|| {
+                let prepare = || {
+                    if own_process {
+                        ExecutionGuard::acquire_for_cli_with_output(
+                            cli.invocation.options(),
+                            output.clone(),
+                        )
+                    } else {
+                        ExecutionGuard::acquire(cli.invocation.options())
                     }
-                    None => prepare(),
-                }?);
-            }
-            init_rayon_threads(cli.jobs);
-            no_mistakes::invocation::check_timeout()?;
-            let dispatch =
-                || no_mistakes::ast::with_request_parse_cache(|| run_command(cli.command));
-            let result = match &observer {
-                Some(observer) => {
-                    observer.trace("invocation.dispatch", TimingKind::Serial, dispatch)
+                };
+                // `lock status` must stay answerable while another invocation holds the lock, and
+                // `skill` only prints text compiled into the binary, so it never waits for the lock.
+                if !matches!(cli.command, Command::Lock(_) | Command::Skill(_)) {
+                    execution_guard = Some(match &observer {
+                        Some(observer) => {
+                            observer.trace("invocation.prepare", TimingKind::Serial, prepare)
+                        }
+                        None => prepare(),
+                    }?);
                 }
-                None => dispatch(),
-            };
-            no_mistakes::invocation::check_timeout()?;
-            result
-        })();
-        drop(progress_guard);
-        if let Some(observer) = observer {
-            match &result {
-                Ok(_) => observer.increment("output.renders", 1),
-                Err(_) => observer.increment("output.errors", 1),
+                init_rayon_threads(cli.jobs)?;
+                no_mistakes::invocation::check_timeout()?;
+                let dispatch =
+                    || no_mistakes::ast::with_request_parse_cache(|| run_command(cli.command));
+                let result = match &observer {
+                    Some(observer) => {
+                        observer.trace("invocation.dispatch", TimingKind::Serial, dispatch)
+                    }
+                    None => dispatch(),
+                };
+                no_mistakes::invocation::check_timeout()?;
+                result
+            })();
+            drop(progress_guard);
+            if let Some(observer) = observer {
+                match &result {
+                    Ok(_) => observer.increment("output.renders", 1),
+                    Err(_) => observer.increment("output.errors", 1),
+                }
+                observer.render_progress_stderr();
+                observer.render_stderr();
             }
-            observer.render_progress_stderr();
-            observer.render_stderr();
-        }
-        drop(execution_guard);
-        result
-    })
+            drop(execution_guard);
+            result
+        },
+        spawn,
+    )
+    .context("failed to start analysis worker thread")?
 }

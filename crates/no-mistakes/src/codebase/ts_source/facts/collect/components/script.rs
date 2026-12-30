@@ -18,6 +18,70 @@ enum ScriptAttr {
     Type,
 }
 
+struct ScriptState<'a> {
+    depth: usize,
+    in_script: bool,
+    front: bool,
+    jsx: bool,
+    attr: ScriptAttr,
+    lang: Option<&'a str>,
+    script_type: Option<&'a str>,
+    src: bool,
+    error: Option<String>,
+}
+
+impl<'a> ScriptState<'a> {
+    fn new() -> Self {
+        Self {
+            depth: 0,
+            in_script: false,
+            front: false,
+            jsx: false,
+            attr: ScriptAttr::None,
+            lang: None,
+            script_type: None,
+            src: false,
+            error: None,
+        }
+    }
+
+    fn reset_tag(&mut self, in_script: bool) {
+        self.in_script = in_script;
+        self.attr = ScriptAttr::None;
+        self.lang = None;
+        self.script_type = None;
+        self.src = false;
+    }
+
+    fn set_attr_name(&mut self, text: &str) {
+        self.attr = match text {
+            "lang" => ScriptAttr::Lang,
+            "type" => ScriptAttr::Type,
+            "src" => {
+                self.src = true;
+                ScriptAttr::None
+            }
+            _ => ScriptAttr::None,
+        };
+    }
+
+    fn copy_body(&mut self, bytes: &mut [u8], range: std::ops::Range<usize>, text: &str) {
+        match self.lang.map(str::to_ascii_lowercase).as_deref() {
+            None | Some("js" | "ts" | "javascript" | "typescript") => {
+                bytes[range].copy_from_slice(text.as_bytes());
+            }
+            Some("jsx" | "tsx") => {
+                self.jsx = true;
+                bytes[range].copy_from_slice(text.as_bytes());
+            }
+            Some(other) => {
+                self.error
+                    .get_or_insert_with(|| format!("unsupported component script language {other}"));
+            }
+        }
+    }
+}
+
 fn is_script_type(value: Option<&str>) -> bool {
     let Some(value) = value else {
         return true;
@@ -40,92 +104,54 @@ pub(crate) fn script(path: &Path, source: &str) -> Option<ScriptProjection> {
         .bytes()
         .map(|b| if matches!(b, b'\n' | b'\r') { b } else { b' ' })
         .collect();
-    let mut depth = 0;
-    let mut in_script = false;
-    let mut front = false;
-    let mut error = None;
-    let mut jsx = false;
-    let mut attr = ScriptAttr::None;
-    let mut script_lang: Option<&str> = None;
-    let mut script_type: Option<&str> = None;
-    let mut script_src = false;
+    let mut state = ScriptState::new();
     parse(source, ParseOptions { dialect }, |event| {
         let text = span_text(source, event.span);
+        let range = event.span.start as usize..event.span.end as usize;
         match event.kind {
-            EventKind::Start(SyntaxKind::FrontMatter) => front = true,
-            EventKind::End(SyntaxKind::FrontMatter) => front = false,
+            EventKind::Start(SyntaxKind::FrontMatter) => state.front = true,
+            EventKind::End(SyntaxKind::FrontMatter) => state.front = false,
             EventKind::Start(SyntaxKind::Element(_)) => {
-                depth += 1;
-                in_script = false;
-                attr = ScriptAttr::None;
-                script_lang = None;
-                script_type = None;
-                script_src = false;
+                state.depth += 1;
+                state.reset_tag(false);
             }
             EventKind::End(SyntaxKind::Element(_)) => {
-                if in_script && script_src && is_script_type(script_type) {
-                    error.get_or_insert_with(|| "external component script".into());
+                if state.in_script && state.src && is_script_type(state.script_type) {
+                    state
+                        .error
+                        .get_or_insert_with(|| "external component script".into());
                 }
-                depth -= 1;
-                in_script = false;
-                attr = ScriptAttr::None;
-                script_lang = None;
-                script_type = None;
-                script_src = false;
+                state.depth -= 1;
+                state.reset_tag(false);
             }
-            EventKind::Token(TokenKind::TagName) if !in_script => {
-                in_script = text == "script" && (depth == 1 || dialect == Dialect::Astro);
-                attr = ScriptAttr::None;
-                script_lang = None;
-                script_type = None;
-                script_src = false;
+            EventKind::Token(TokenKind::TagName) if !state.in_script => {
+                let is_script = text == "script" && (state.depth == 1 || dialect == Dialect::Astro);
+                state.reset_tag(is_script);
             }
-            EventKind::Token(TokenKind::AttributeName) if in_script => {
-                attr = match text {
-                    "lang" => ScriptAttr::Lang,
-                    "type" => ScriptAttr::Type,
-                    "src" => {
-                        script_src = true;
-                        ScriptAttr::None
-                    }
-                    _ => ScriptAttr::None,
-                };
+            EventKind::Token(TokenKind::AttributeName) if state.in_script => {
+                state.set_attr_name(text);
             }
-            EventKind::Token(TokenKind::AttributeText) if in_script => match attr {
-                ScriptAttr::Lang => script_lang = Some(text),
-                ScriptAttr::Type => script_type = Some(text),
+            EventKind::Token(TokenKind::AttributeText) if state.in_script => match state.attr {
+                ScriptAttr::Lang => state.lang = Some(text),
+                ScriptAttr::Type => state.script_type = Some(text),
                 ScriptAttr::None => {}
             },
-            EventKind::Token(TokenKind::RawText) if front => {
-                bytes[event.span.start as usize..event.span.end as usize]
-                    .copy_from_slice(text.as_bytes());
+            EventKind::Token(TokenKind::RawText) if state.front => {
+                bytes[range].copy_from_slice(text.as_bytes());
             }
-            EventKind::Token(TokenKind::RawText) if in_script && is_script_type(script_type) => {
-                match script_lang.map(str::to_ascii_lowercase).as_deref() {
-                    None | Some("js" | "ts" | "javascript" | "typescript") => {
-                        bytes[event.span.start as usize..event.span.end as usize]
-                            .copy_from_slice(text.as_bytes());
-                    }
-                    Some("jsx" | "tsx") => {
-                        jsx = true;
-                        bytes[event.span.start as usize..event.span.end as usize]
-                            .copy_from_slice(text.as_bytes());
-                    }
-                    Some(other) => {
-                        error.get_or_insert_with(|| {
-                            format!("unsupported component script language {other}")
-                        });
-                    }
-                }
+            EventKind::Token(TokenKind::RawText)
+                if state.in_script && is_script_type(state.script_type) =>
+            {
+                state.copy_body(&mut bytes, range, text);
             }
-            EventKind::Error(kind) => error = Some(format!("component markup: {kind:?}")),
+            EventKind::Error(kind) => state.error = Some(format!("component markup: {kind:?}")),
             _ => {}
         }
     });
     Some(ScriptProjection {
         text: String::from_utf8(bytes).ok()?,
-        gap: error,
-        jsx,
+        gap: state.error,
+        jsx: state.jsx,
         allow_return: dialect == Dialect::Astro,
     })
 }

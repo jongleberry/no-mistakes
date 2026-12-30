@@ -32,11 +32,11 @@ pub(super) fn record(
         return;
     };
     let matcher = glob.compile_matcher();
-    let mut matched = crate::fx::FxHashSet::default();
+    let mut seen_paths = crate::fx::FxHashSet::default();
     for file in files {
         for alias in links.directory_aliases(file) {
             if let Some(dir) = alias.ancestors().find(|dir| matcher.is_match(dir)) {
-                if matched.insert(dir.to_owned()) {
+                if seen_paths.insert(dir.to_owned()) {
                     add(dir);
                 }
             }

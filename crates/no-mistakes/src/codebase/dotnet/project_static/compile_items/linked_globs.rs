@@ -24,7 +24,7 @@ fn record(
         .filter(|item| item.tag_name().name().eq_ignore_ascii_case("Compile"))
         .filter(|item| scope::classify_scope(*item) != scope::Scope::Disabled)
         .filter_map(|item| attribute(item, "Include"));
-    let copied = copies
+    let output_paths = copies
         .iter()
         .filter(|p| {
             matches!(
@@ -34,7 +34,7 @@ fn record(
         })
         .map(|p| p.paths.as_str());
     let expressions: Vec<_> = compile
-        .chain(copied)
+        .chain(output_paths)
         .flat_map(|list| list.split(';'))
         .map(str::trim)
         .filter(|part| part.contains(['*', '?']) && !has_msbuild_expression(part))

@@ -139,6 +139,7 @@ pub fn collect_tokens(program: &Program<'_>, source: &str, tokens: &[Token]) -> 
     let encoder = TokenEncoder::new(source);
     let mut projected = Vec::with_capacity(tokens.len());
     let mut import_index = 0;
+    let mut emitted_import = None;
     for (index, token) in tokens.iter().enumerate() {
         let (start, end) = (token.start(), token.end());
         if start >= end || matches!(token.kind(), Kind::Eof | Kind::Undetermined | Kind::Skip) {
@@ -147,12 +148,6 @@ pub fn collect_tokens(program: &Program<'_>, source: &str, tokens: &[Token]) -> 
         let Some(text) = source.get(start as usize..end as usize) else {
             continue;
         };
-        let kind = classify(token.kind());
-        let fixed_name = keys.0.contains(&start)
-            || index
-                .checked_sub(1)
-                .is_some_and(|prev| matches!(tokens[prev].kind(), Kind::Dot | Kind::QuestionDot));
-        let mut source_token = encoder.encode(kind, text, start, end, fixed_name);
         while imports.get(import_index).is_some_and(|&(_, e)| e <= start) {
             import_index += 1;
         }
@@ -160,9 +155,19 @@ pub fn collect_tokens(program: &Program<'_>, source: &str, tokens: &[Token]) -> 
             .get(import_index)
             .is_some_and(|&(s, e)| s <= start && end <= e)
         {
-            source_token.mark_non_substantive();
+            if emitted_import != Some(import_index) {
+                let (s, e) = imports[import_index];
+                projected.push(encoder.boundary(s, e));
+                emitted_import = Some(import_index);
+            }
+            continue;
         }
-        projected.push(source_token);
+        let kind = classify(token.kind());
+        let fixed_name = keys.0.contains(&start)
+            || index
+                .checked_sub(1)
+                .is_some_and(|prev| matches!(tokens[prev].kind(), Kind::Dot | Kind::QuestionDot));
+        projected.push(encoder.encode(kind, text, start, end, fixed_name));
     }
     projected
 }

@@ -105,11 +105,11 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "src/clone.go",
-          "line": 1,
-          "message": "duplicated code at src/clone.go:1–10, src/original.go:1–10, src/renamed.go:1–10; extract a shared helper",
+          "line": 3,
+          "message": "duplicated code at src/clone.go:3–10, src/original.go:3–10, src/renamed.go:3–10; extract a shared helper",
           "rule": "duplication",
-          "sourceLine": "package billing",
-          "target": "group:[[\"src/clone.go\",\"536932ffd34e5e10\",1],[\"src/original.go\",\"536932ffd34e5e10\",1],[\"src/renamed.go\",\"44872750a299d946\",1]]"
+          "sourceLine": "func SendOrder(order Order) (int, string) {",
+          "target": "group:[[\"src/clone.go\",\"7f1e4baebe1d7d5d\",1],[\"src/original.go\",\"7f1e4baebe1d7d5d\",1],[\"src/renamed.go\",\"9b553d13a0b45d6b\",1]]"
         }
       ],
       "warnings": []
@@ -180,11 +180,11 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "src/clone.php",
-          "line": 1,
-          "message": "duplicated code at src/clone.php:1–9, src/original.php:1–9, src/renamed.php:1–9; extract a shared helper",
+          "line": 2,
+          "message": "duplicated code at src/clone.php:2–9, src/original.php:2–9, src/renamed.php:2–9; extract a shared helper",
           "rule": "duplication",
-          "sourceLine": "<?php",
-          "target": "group:[[\"src/clone.php\",\"bd9a40b385a118a6\",1],[\"src/original.php\",\"bd9a40b385a118a6\",1],[\"src/renamed.php\",\"868674956da48fd8\",1]]"
+          "sourceLine": "function sendOrder($order) {",
+          "target": "group:[[\"src/clone.php\",\"1006a2533a7a0706\",1],[\"src/original.php\",\"1006a2533a7a0706\",1],[\"src/renamed.php\",\"551e52b70e3183b8\",1]]"
         }
       ],
       "warnings": []

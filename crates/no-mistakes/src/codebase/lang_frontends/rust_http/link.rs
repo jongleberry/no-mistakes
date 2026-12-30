@@ -91,32 +91,20 @@ fn is_rocket_mount(mc: &ExprMethodCall) -> bool {
         return true;
     }
     let mut cur: &Expr = &mc.receiver;
-    loop {
-        match cur {
-            Expr::MethodCall(inner) if inner.method == "mount" => return true,
-            Expr::MethodCall(inner) => cur = &inner.receiver,
-            Expr::Call(call) => {
-                if let Expr::Path(p) = call.func.as_ref() {
-                    let segs: Vec<_> = p
-                        .path
-                        .segments
-                        .iter()
-                        .map(|s| s.ident.to_string())
-                        .collect();
-                    return matches!(
-                        segs.iter()
-                            .map(String::as_str)
-                            .collect::<Vec<_>>()
-                            .as_slice(),
-                        ["rocket", "build"] | ["rocket", "custom"]
-                    );
-                }
-                return false;
-            }
-            Expr::Paren(p) => cur = &p.expr,
-            _ => return false,
+    while let Expr::MethodCall(inner) = cur {
+        if inner.method == "mount" {
+            return true;
         }
+        cur = &inner.receiver;
     }
+    let Expr::Call(call) = cur else { return false };
+    let Expr::Path(p) = call.func.as_ref() else {
+        return false;
+    };
+    let mut segs = p.path.segments.iter().map(|s| &s.ident);
+    matches!(segs.next(), Some(id) if id == "rocket")
+        && matches!(segs.next(), Some(id) if id == "build" || id == "custom")
+        && segs.next().is_none()
 }
 
 fn route_macro_segments(mac: &syn::ExprMacro) -> Option<Vec<Vec<String>>> {

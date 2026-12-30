@@ -18,7 +18,8 @@ func (Impl) Attach(g *echo.Group) {
 	g.GET("/bins", List)
 }
 
-func Setup(app *echo.Echo, reg Registrar) {
+func Setup(app *echo.Echo, reg Registrar, attachFn func(*echo.Group)) {
 	reg.Attach(app.Group("/v1"))
+	attachFn(app.Group("/v2"))
 	http.ListenAndServe(":8080", app)
 }

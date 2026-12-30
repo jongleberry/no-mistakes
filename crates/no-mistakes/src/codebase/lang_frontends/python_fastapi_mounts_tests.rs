@@ -17,22 +17,33 @@ fn fastapi_mount_prefixes_project_proven_mounts_and_warn_on_computed() {
         ("api.py", "GET", "/v1/shop/bins"),
         ("api.py", "GET", "/v1/dual/items"),
         ("api.py", "GET", "/v2/dual/items"),
-        ("api.py", "GET", "/outer/sub/nested/leaf"),
+        ("api.py", "GET", "/root/outer/sub/nested/leaf"),
         ("api.py", "GET", "/computed"),
         ("api.py", "GET", "/alone"),
+        ("api.py", "GET", "/own"),
+        ("api.py", "GET", "/pass"),
+        ("api.py", "GET", "/loop"),
         ("other.py", "GET", "/bins"),
     ] {
         assert!(rows.contains(&expected), "{rows:?}");
     }
     assert!(!rows.contains(&("api.py", "GET", "/bins")), "{rows:?}");
-    assert!(
-        report
-            .diagnostics
-            .iter()
-            .any(|d| d.file == "api.py" && d.message.contains("include_router prefix")),
-        "{:?}",
-        report.diagnostics
-    );
+    for needle in [
+        "include_router prefix",
+        "include_router target",
+        "router prefix",
+        "passed to a call that cannot be followed",
+        "Cyclic FastAPI include_router mount",
+    ] {
+        assert!(
+            report
+                .diagnostics
+                .iter()
+                .any(|d| d.file == "api.py" && d.message.contains(needle)),
+            "missing diagnostic {needle:?}: {:?}",
+            report.diagnostics
+        );
+    }
     for from in ["client.py", "api.py"] {
         assert!(
             report

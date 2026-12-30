@@ -52,3 +52,37 @@ def leaf():
 
 
 outer.include_router(inner, prefix="/sub")
+app.include_router(outer, prefix="/root")
+
+dyn_own = APIRouter(prefix=dyn_prefix)
+
+
+@dyn_own.get("/own")
+def own():
+    return []
+
+
+app.include_router(dyn_own, prefix="/v1")
+app.include_router(get_router(), prefix="/v1")
+
+unfollowed = APIRouter(prefix="/u")
+
+
+@unfollowed.get("/pass")
+def passed():
+    return []
+
+
+pass_elsewhere(unfollowed)
+
+cyc_a = APIRouter(prefix="/ca")
+cyc_b = APIRouter(prefix="/cb")
+
+
+@cyc_a.get("/loop")
+def loop():
+    return []
+
+
+cyc_a.include_router(cyc_b)
+cyc_b.include_router(cyc_a)

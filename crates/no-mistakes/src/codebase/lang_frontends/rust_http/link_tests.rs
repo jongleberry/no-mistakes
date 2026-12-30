@@ -17,6 +17,7 @@ fn rocket_mount_prefixes_project_proven_mounts_and_warn_on_computed() {
         ("src/handlers.rs", "GET", "/v1/bins"),
         ("src/handlers.rs", "GET", "/v1/dual"),
         ("src/handlers.rs", "GET", "/v2/dual"),
+        ("src/handlers.rs", "GET", "/v3/bins"),
         ("src/handlers.rs", "GET", "/computed"),
         ("src/handlers.rs", "GET", "/alone"),
         ("src/lib.rs", "GET", "/bins"),
@@ -28,14 +29,16 @@ fn rocket_mount_prefixes_project_proven_mounts_and_warn_on_computed() {
         !rows.contains(&("src/handlers.rs", "GET", "/bins")),
         "{rows:?}"
     );
-    assert!(
-        report
-            .diagnostics
-            .iter()
-            .any(|d| d.file == "src/lib.rs" && d.message.contains("Rocket mount prefix")),
-        "{:?}",
-        report.diagnostics
-    );
+    for needle in ["Rocket mount prefix", "Rocket mount routes![] target"] {
+        assert!(
+            report
+                .diagnostics
+                .iter()
+                .any(|d| d.file == "src/lib.rs" && d.message.contains(needle)),
+            "missing diagnostic {needle:?}: {:?}",
+            report.diagnostics
+        );
+    }
 }
 
 #[test]
@@ -48,7 +51,13 @@ fn rocket_inline_module_mounts_preserve_prefix() {
         .iter()
         .map(|r| (r.file.as_str(), r.method.as_str(), r.route.as_str()))
         .collect();
-    assert_eq!(routes, vec![("src/lib.rs", "GET", "/users")]);
+    assert_eq!(
+        routes,
+        vec![
+            ("src/lib.rs", "GET", "/users"),
+            ("src/lib.rs", "GET", "/users/detail"),
+        ]
+    );
     assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
 }
 

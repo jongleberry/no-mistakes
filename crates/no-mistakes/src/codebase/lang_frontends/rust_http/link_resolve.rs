@@ -3,17 +3,9 @@ fn resolve_module_path(caller_mod: Option<&str>, mod_segs: &[String]) -> Option<
         .map(|m| m.split('.').map(str::to_owned).collect())
         .unwrap_or_default();
     let mut iter = mod_segs.iter().peekable();
-    if let Some(first) = iter.peek() {
-        match first.as_str() {
-            "crate" => {
-                parts.clear();
-                iter.next();
-            }
-            "self" => {
-                iter.next();
-            }
-            _ => {}
-        }
+    if iter.peek().is_some_and(|s| s.as_str() == "crate") {
+        parts.clear();
+        iter.next();
     }
     for seg in iter {
         if seg == "super" {

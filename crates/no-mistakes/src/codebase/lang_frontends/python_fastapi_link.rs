@@ -59,9 +59,13 @@ fn fastapi_prefixes_for(
             ));
             continue;
         }
+        let gaps_before = gaps.len();
         let parent_prefixes = fastapi_prefixes_for(parent, names, incoming, seen, gaps);
         seen.remove(parent);
         if parent_prefixes.is_empty() {
+            if gaps.len() > gaps_before {
+                continue;
+            }
             match names
                 .get(&parent.0)
                 .and_then(|s| s.fastapi.routers.get(&parent.1))
@@ -93,14 +97,14 @@ fn collect_fastapi_mounts(
     let mut gaps = Vec::new();
     for (source, scope) in names {
         for inc in &scope.fastapi.includes {
-            if let FastApiPrefix::Unreadable(line) = inc.prefix {
-                gaps.push((source.clone(), line, format!(
-                    "Cannot resolve FastAPI include_router prefix on line {line}. Mounted route prefixes may be missing."
-                )));
-                continue;
-            }
-            let FastApiPrefix::Literal(prefix) = &inc.prefix else {
-                continue;
+            let prefix = match &inc.prefix {
+                FastApiPrefix::Unreadable(line) => {
+                    gaps.push((source.clone(), *line, format!(
+                        "Cannot resolve FastAPI include_router prefix on line {line}. Mounted route prefixes may be missing."
+                    )));
+                    continue;
+                }
+                FastApiPrefix::Literal(prefix) => prefix,
             };
             let parent = resolve_fastapi_ref(facts, names, modules, source, &inc.parent);
             let child = resolve_fastapi_ref(facts, names, modules, source, &inc.child);

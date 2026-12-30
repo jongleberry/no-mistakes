@@ -16,7 +16,6 @@ pub(super) struct GoHelperCall {
     pub(super) callee_name: String,
     pub(super) line: usize,
     pub(super) prefix: GoCallPrefix,
-    pub(super) receiver_is_router: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -97,13 +96,13 @@ pub(super) fn record_call(
     caller_helper: Option<&str>,
     sink: &mut Vec<GoHelperCall>,
 ) {
-    let (callee_pkg, callee_name, is_local, receiver_is_router) = match func.kind() {
+    let (callee_pkg, callee_name, is_local) = match func.kind() {
         "identifier" => {
             let name = source.get(func.byte_range()).unwrap_or("");
             if name.is_empty() {
                 return;
             }
-            (None, name.to_owned(), helpers.contains_key(name), false)
+            (None, name.to_owned(), helpers.contains_key(name))
         }
         "selector_expression" => {
             let (Some(op), Some(field)) = (
@@ -112,22 +111,24 @@ pub(super) fn record_call(
             ) else {
                 return;
             };
-            if op.kind() != "identifier" {
+            if op.kind() != "identifier"
+                || matches!(
+                    eval_receiver(op, source, env),
+                    RouterState::Prefix(_)
+                        | RouterState::PartialGroup(_)
+                        | RouterState::Inline(_)
+                        | RouterState::Tainted
+                )
+            {
                 return;
             }
-            let pkg = source.get(op.byte_range()).unwrap_or("");
-            let name = source.get(field.byte_range()).unwrap_or("");
-            if pkg.is_empty() || name.is_empty() {
+            let (Some(pkg), Some(name)) = (
+                source.get(op.byte_range()).filter(|s| !s.is_empty()),
+                source.get(field.byte_range()).filter(|s| !s.is_empty()),
+            ) else {
                 return;
-            }
-            let is_router = matches!(
-                eval_receiver(op, source, env),
-                RouterState::Prefix(_)
-                    | RouterState::PartialGroup(_)
-                    | RouterState::Inline(_)
-                    | RouterState::Tainted
-            );
-            (Some(pkg.to_owned()), name.to_owned(), false, is_router)
+            };
+            (Some(pkg.to_owned()), name.to_owned(), false)
         }
         _ => return,
     };
@@ -145,7 +146,6 @@ pub(super) fn record_call(
             callee_name,
             line,
             prefix,
-            receiver_is_router,
         });
         break;
     }
@@ -157,9 +157,6 @@ fn should_warn_unresolved_go(
     caller_sum: &GoFileHttpSummary,
     facts: &crate::codebase::lang_frontends::facts::LangFactMap,
 ) -> bool {
-    if call.receiver_is_router {
-        return false;
-    }
     if let Some(alias) = &call.callee_pkg {
         if let Some(import_path) = caller_sum.imports.get(alias) {
             if !facts.files_by_module.contains_key(import_path) {

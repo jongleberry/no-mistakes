@@ -39,12 +39,39 @@ fn assert_go_mount_fixture(name: &str) {
 
 #[test]
 fn echo_mount_prefixes_project_proven_mounts_and_warn_on_computed() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/server-routes/mount-prefixes/echo");
+    let report = analyze_project(&root, None, &[]).unwrap();
     assert_go_mount_fixture("echo");
+    let rows: Vec<_> = report
+        .routes
+        .iter()
+        .map(|r| (r.file.as_str(), r.method.as_str(), r.route.as_str()))
+        .collect();
+    assert!(
+        rows.contains(&("nested.go", "GET", "/v1/nested/leaf")),
+        "{rows:?}"
+    );
+    assert!(
+        rows.contains(&("sub/routes.go", "GET", "/v1/sub-bins")),
+        "{rows:?}"
+    );
 }
 
 #[test]
 fn gin_mount_prefixes_project_proven_mounts_and_warn_on_computed() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/server-routes/mount-prefixes/gin");
+    let report = analyze_project(&root, None, &[]).unwrap();
     assert_go_mount_fixture("gin");
+    assert!(
+        report
+            .routes
+            .iter()
+            .all(|r| r.route != "/test-only/shop/bins"),
+        "{:?}",
+        report.routes
+    );
 }
 
 #[test]
@@ -52,14 +79,16 @@ fn go_interface_group_call_warns_without_warning_on_stdlib_calls() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/server-routes/mount-prefixes/go-interface");
     let report = analyze_project(&root, None, &[]).unwrap();
-    assert!(
-        report
-            .diagnostics
-            .iter()
-            .any(|d| d.file == "routes.go" && d.message.contains("reg.Attach")),
-        "{:?}",
-        report.diagnostics
-    );
+    for needle in ["reg.Attach", "attachFn"] {
+        assert!(
+            report
+                .diagnostics
+                .iter()
+                .any(|d| d.file == "routes.go" && d.message.contains(needle)),
+            "missing diagnostic {needle:?}: {:?}",
+            report.diagnostics
+        );
+    }
     assert!(
         !report
             .diagnostics

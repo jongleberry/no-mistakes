@@ -20,3 +20,7 @@ func AttachComputed(parent *echo.Group) {
 func AttachNever(parent *echo.Group) {
 	parent.GET("/alone", List)
 }
+
+func AttachOuter(parent *echo.Group) {
+	AttachInner(parent.Group("/nested"))
+}

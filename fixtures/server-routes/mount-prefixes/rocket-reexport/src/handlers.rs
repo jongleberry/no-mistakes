@@ -1,1 +1,1 @@
-pub use crate::inner::bins;
+pub use super::inner::bins as aliased_bins;

@@ -1,5 +1,4 @@
-use super::closure::PreparedGraph;
-use super::PreparedTestPlanRequest;
+use super::{closure::PreparedGraph, PreparedTestPlanRequest};
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::{
     collect_check_facts_with_precollected_graph_facts_and_sources, CheckFactPlan,
@@ -169,7 +168,8 @@ pub(super) fn build_dep_graph(
             )
             .map_err(|error| format!("{error:#}"))?
         };
-        let inputs = request.changed_files.iter().chain(&request.collected.deleted);
+        let changed = request.changed_files.iter();
+        let inputs = changed.chain(&request.collected.deleted);
         let files = graph_files.iter_visible().chain(inputs);
         graph.link_unreadable_launches(files.map(PathBuf::as_path));
         graph.link_name_gaps();

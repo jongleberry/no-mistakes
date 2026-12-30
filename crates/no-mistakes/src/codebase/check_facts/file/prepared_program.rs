@@ -44,9 +44,7 @@ pub(super) fn collect<'a>(
             .as_module_declaration()
             .is_some_and(ModuleDeclaration::is_export)
     });
-    let fixture_support = (plan.request.playwright_fixture_support
-        || plan.request.playwright_test_flow)
-        && has_export;
+    let fixture_support = super::plan::needs_fixture_exports(plan.request, has_export);
     let project_list_exports = plan.request.test_reliability_project_lists && has_export;
     let local_project_lists = plan.request.test_reliability_project_lists
         && (testing_analysis::hooks().has_local_project_list_exports)(program);

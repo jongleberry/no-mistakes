@@ -59,11 +59,7 @@ pub(super) fn classify(
     } else {
         runtime
     };
-    let ambiguous_export = erased
-        && !ambient
-        && imp.kind != ImportKind::Type
-        && !is_declaration_file(importer.file)
-        && importer.facts.erased_imports.exported_alias(specifier)
+    let ambiguous_export = importer.ambiguous_export(imp, erased, ambient)
         && target_path.is_some_and(is_declaration_file);
     let status = if ambiguous_export {
         Status::UnknownAlias

@@ -81,7 +81,13 @@ fn standalone_linked_imports_reject_cycles_and_external_directories() {
     copy_dir_all(&fixture, &root);
     copy_dir_all(&fixture.join("src"), &dir.path().join("outside"));
     copy_dir_all(&fixture.join("src"), &root.join("node_modules/pkg"));
-    for target in ["alias", "../outside", "node_modules/pkg"] {
+    symlink("../src", root.join("node_modules/workspace")).unwrap();
+    for target in [
+        "alias",
+        "../outside",
+        "node_modules/pkg",
+        "node_modules/workspace",
+    ] {
         let link = root.join("alias");
         symlink(target, &link).unwrap();
         let resolve = query(&root, &["resolve-check", "helper.test.ts"]);

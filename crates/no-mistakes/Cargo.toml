@@ -20,6 +20,8 @@ exclude = [
     "/src/integration_tests/runner_config/tests_access.rs",
     "**/benches/**",
     "**/fixtures/**",
+    # Rust fixture analysis ships with the graph builder.
+    "!/src/codebase/dependencies/graph/rust_test_facts/test_modules/fixtures/*.rs",
     "**/test-cases/**",
     "**/AGENTS.md",
     "**/*_tests.rs",

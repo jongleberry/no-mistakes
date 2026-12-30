@@ -37,13 +37,6 @@ pub(super) fn union_allowed_set(opts_list: &[Options]) -> Option<HashSet<EdgeKin
     (!union.is_empty()).then_some(union)
 }
 
-pub fn eligible_partial_graph_plan(config: &NoMistakesConfig) -> Option<GraphBuildPlan> {
-    super::try_graph_plan(config)
-        .ok()
-        .flatten()
-        .filter(|plan| plan.is_lazy_import_plan())
-}
-
 pub(super) fn validate_shared_graph_plan(
     root: &Path,
     config_path: Option<&Path>,
@@ -73,7 +66,7 @@ pub(super) fn validate_shared_graph_plan(
     Ok(())
 }
 
-pub use no_mistakes_core::codebase::rules::forbidden_dependencies::PreparedConfig;
+pub(super) use no_mistakes_core::codebase::rules::forbidden_dependencies::PreparedConfig;
 
 pub(super) fn application_dotnet_diagnostics(
     graph: &DepGraph,

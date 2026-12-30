@@ -147,7 +147,7 @@ pub(super) fn component_gaps(
         return Vec::new();
     }
     graph
-        .component_resource_gaps()
+        .component_script_gaps()
         .into_iter()
         .filter(|(path, _)| is_component(path) && reached.contains(*path))
         .map(|(path, reason)| RuleFinding {

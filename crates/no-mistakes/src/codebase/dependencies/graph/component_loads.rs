@@ -108,7 +108,7 @@ impl DepGraph {
         mut enqueue: impl FnMut(&'a NodeId, bool),
     ) {
         for target in loads.by_caller.get(node).into_iter().flatten() {
-            enqueue(target, false);
+            enqueue(target, loads.owners.contains(target));
         }
         if let NodeId::File(file) = node {
             let scripts = self
@@ -121,9 +121,11 @@ impl DepGraph {
                     && !deferred.is_some_and(|set| set.contains(target))
                 {
                     let active = scripts.is_some_and(|paths| {
-                        paths.iter().any(|path| target.as_file() == Some(path))
+                        paths.iter().any(|path| {
+                            target.as_file() == Some(path) && self.parse_error(path).is_none()
+                        })
                     });
-                    enqueue(target, active);
+                    enqueue(target, active || loads.owners.contains(target));
                 }
             }
         }

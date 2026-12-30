@@ -83,18 +83,14 @@ fn check_application<'a>(input: ApplicationCheck<'a>) -> Result<Vec<RuleFinding>
     if options.native() {
         return native::check(&input, &target_roots);
     }
-    let (mut roots, unknown) = callbacks::expand(&input, &target_roots)?;
-    if matches!(options.traversal, Traversal::Transitive) {
-        no_mistakes_core::codebase::rules::graph_source_prerequisites::require_import_sources(
-            RULE_ID, graph, &roots, None,
-        )?;
-    }
     let path_filter = no_mistakes_core::codebase::rules::path_filter::RulePathFilter::new(
         root,
         config,
         application,
     )?;
-    let (gaps, loads) = components::select(&input, &mut roots, &path_filter);
+    let mut scripts = components::Scripts::new(&input, &path_filter);
+    let (roots, unknown) = callbacks::expand(&input, &target_roots, &mut scripts)?;
+    let (gaps, loads) = scripts.select(&input, &roots)?;
     let mock_reach = matches!(options.traversal, Traversal::Transitive)
         .then(|| graph.mock_export_reach(&roots, options.max_depth, &loads));
     let source_nodes = if let Some(reach) = &mock_reach {

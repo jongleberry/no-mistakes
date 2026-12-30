@@ -477,3 +477,4 @@ fn catalog_roots_follow_configured_root_kind() {
     assert!(!vitest_roots_configured(&collection));
     assert!(playwright_roots_configured(&collection));
 }
+mod component_matrix;

@@ -105,6 +105,24 @@ impl super::DepGraph {
     pub fn component_scripts(&self) -> impl Iterator<Item = (&PathBuf, &Vec<PathBuf>)> {
         self.component_scripts.iter()
     }
+    pub fn scripts_for_component(&self, path: &std::path::Path) -> &[PathBuf] {
+        self.component_scripts.get(path).map_or(&[], Vec::as_slice)
+    }
+
+    pub fn component_script_gaps(&self) -> Vec<(&std::path::Path, &str)> {
+        let mut gaps = self.component_resource_gaps();
+        for (owner, scripts) in self.component_scripts() {
+            for script in scripts {
+                if let Some(reason) = self.parse_error(script) {
+                    gaps.push((owner.as_path(), reason));
+                }
+            }
+        }
+        gaps.sort_unstable();
+        gaps.dedup();
+        gaps
+    }
+
     pub fn has_component_inputs(&self) -> bool {
         !self.component_scripts.is_empty() || !self.component_resource_gaps.is_empty()
     }
@@ -142,6 +160,13 @@ pub(super) fn resolve_scripts(
     inventory: &GraphFiles,
     resolver: &dyn ImportResolution,
 ) {
+    // Inline scripts execute on import even when no external edge exists.
+    if crate::codebase::ts_source::is_component(path) {
+        diagnostics
+            .component_scripts
+            .entry(path.to_owned())
+            .or_default();
+    }
     for spec in &file_facts.component_scripts {
         // A web-root URL is a browser resource unless it names a visible source.
         let web_root = spec.strip_prefix('/');

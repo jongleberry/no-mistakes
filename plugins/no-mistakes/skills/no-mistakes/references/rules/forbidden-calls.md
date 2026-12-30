@@ -23,6 +23,12 @@ at `maxDepth: 1` and included at `maxDepth: 2`. Only reachable calls enter
 the script's functions. A file root on the component includes the script's functions.
 The rule checks required scripts for gaps independently of `maxDepth`.
 
+Inline and external scripts use the same root selection. A file root includes
+every function. A module root starts at initialization, while function and
+callback roots start only at the selected callable. Transitive imports run
+the component's initialization and follow its calls within the depth limit.
+An unused function in an imported component stays out of the result.
+
 Browser scripts add no dependencies or diagnostics. These include URLs with
 a scheme or leading `//`, scripts in `svelte:head`, and Astro scripts with
 a computed `src` or any attribute besides `src`.

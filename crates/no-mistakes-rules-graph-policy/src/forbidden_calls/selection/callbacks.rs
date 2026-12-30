@@ -1,4 +1,4 @@
-use super::super::config::{names_global, Root, UnknownCalls};
+use super::super::config::{names_global, UnknownCalls};
 use super::{roots, ApplicationCheck, NodeId, PathBuf, ResolvedCallSite, Result, RULE_ID};
 use anyhow::Context;
 use no_mistakes_core::codebase::dependencies::extract::{InvocationKind, ValueExpression};
@@ -11,6 +11,7 @@ use std::path::Path;
 pub(super) fn expand<'a>(
     input: &ApplicationCheck<'a>,
     target_roots: &[PathBuf],
+    scripts: &mut super::components::Scripts<'_>,
 ) -> Result<(Vec<NodeId>, Vec<&'a ResolvedCallSite>)> {
     let request = roots::ExpandRequest {
         rule: RULE_ID,
@@ -24,17 +25,18 @@ pub(super) fn expand<'a>(
         graph_files: input.graph_files,
         target_roots,
     };
-    if !request.roots.iter().any(|r| matches!(r, Root::Callback(_))) {
-        return Ok((roots::expand(request)?, Vec::new()));
-    }
     let mut unknown = Vec::new();
-    let (nodes, _) = roots::expand_with_callbacks(request, |selector, files| {
-        let mut nodes = Vec::new();
-        for file in files {
-            select_file(input, file, selector, &mut nodes, &mut unknown)?;
-        }
-        Ok(nodes)
-    })?;
+    let (nodes, _) = roots::expand_projected(
+        request,
+        |root, callback| {
+            scripts.expand(root, callback, |file, selector| {
+                let mut nodes = Vec::new();
+                select_file(input, file, selector, &mut nodes, &mut unknown)?;
+                Ok(nodes)
+            })
+        },
+        |_, node| node,
+    )?;
     // Overlapping selectors can select one occurrence more than once.
     unknown.sort_unstable_by_key(|site| (&site.file, site.offset));
     unknown.dedup_by_key(|site| (&site.file, site.offset));

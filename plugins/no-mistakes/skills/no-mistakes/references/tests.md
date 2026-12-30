@@ -36,9 +36,11 @@ limits this diagnostic to setup fallbacks that contribute a matching test.
 
 When `jest-callback-scope` appears, compare the returned settings with
 `jest --listTests --config <config>`. A readable callback can narrow the
-default matches. To avoid a callback fallback in either runner, return
-the config directly or use only simple constant declarations before the
-return. Calls, assignments and loops make the returned settings uncertain.
+default matches. Both runners fall back if a statement before the return
+can change or expose a returned setting, or if the planner cannot rule
+that out. Check aliases, containing objects and helpers, including helpers
+passed to other functions. Keep the returned settings separate from that
+work. Unrelated logging, environment loading and plugin setup can stay.
 
 ## Wide plans
 

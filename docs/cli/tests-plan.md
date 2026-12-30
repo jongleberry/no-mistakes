@@ -73,12 +73,14 @@ files. When a configuration lists project files, changes to the list and
 changes to a listed file both reach the tests they affect. Changing just one
 child leaves tests owned only by its siblings out of the selection.
 
-Jest and Vitest keep readable callback settings when a statement before
-the return could change them. The plan warns and includes default matches
-because even a call with no arguments can change the configuration. When
-a Jest callback only declares constants with readable initializers, its
-returned settings can narrow the plan. The `jest-callback-scope` warning
-explains that change without triggering a full-suite fallback.
+Jest and Vitest warn and keep both readable settings and default matches
+when a statement before the return could change or expose a returned
+setting. This includes access through an alias, a containing object or a
+helper. If the planner cannot rule out that access, it falls back.
+Logging a message, loading environment variables or building an unrelated
+plugin list leaves the test settings exact. A readable Jest callback can
+narrow the plan. The `jest-callback-scope` warning explains that change
+without triggering a full-suite fallback.
 
 A wide plan recommends running the full suite when it selects more than
 half of the scoped test files, regardless of suite size. Selecting one of

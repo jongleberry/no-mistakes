@@ -234,7 +234,7 @@ fn vitest_callback_writes_through_the_config_keep_default_matches() {
 
 #[test]
 fn jest_callback_prefixes_cannot_silently_narrow_any_setting() {
-    // Main cannot read these callbacks and selects both default tests.
+    // Both default tests remain candidates when a callback can change its settings.
     for setting in [
         "testMatch",
         "testRegex",
@@ -330,6 +330,47 @@ fn callback_reachability_keeps_literal_settings_and_bounds_setup_changes() {
                     "{config}: {plan}"
                 );
             }
+        }
+    }
+}
+
+#[test]
+fn callback_invocations_follow_settings_and_ignore_unrelated_work() {
+    for (runner, case, warning, notice) in [
+        ("jest", "callback-matrix", "testMatch", "fewer tests"),
+        ("vitest", "holder", "Vitest", ""),
+    ] {
+        for form in [
+            "inline",
+            "declaration",
+            "arrow",
+            "expression",
+            "iife",
+            "passed",
+        ] {
+            for write in ["direct", "alias"] {
+                let name = format!("invoke-{form}-{write}");
+                let tests = run_plan(runner, case, "source.js", warning, Some(&name));
+                assert_eq!(
+                    tests[0]["test_file"], "added/case.test.js",
+                    "{runner} {name}"
+                );
+                assert_eq!(
+                    tests[1]["test_file"], "known/case.test.js",
+                    "{runner} {name}"
+                );
+            }
+        }
+        let opaque = run_plan(runner, case, "source.js", warning, Some("invoke-eval"));
+        assert_eq!(opaque[0]["test_file"], "added/case.test.js");
+        for form in ["env", "log", "plugin", "ci"] {
+            let name = format!("ordinary-{form}");
+            let tests = run_plan(runner, case, "source.js", notice, Some(&name));
+            assert_eq!(tests.as_array().unwrap().len(), 1, "{runner} {name}");
+            assert_eq!(
+                tests[0]["test_file"], "known/case.test.js",
+                "{runner} {name}"
+            );
         }
     }
 }

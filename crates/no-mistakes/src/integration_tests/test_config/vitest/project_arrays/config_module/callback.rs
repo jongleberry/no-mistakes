@@ -170,10 +170,6 @@ fn read_return(
             &scoped.bindings,
             &scoped.functions,
             |key| ROOT_KEYS.contains(&key) || TEST_KEYS.contains(&key),
-            &|callee| {
-                super::calls::role(callee, None, &scoped).is_some()
-                    || objects::config_root::node_function(callee, &scoped).is_some()
-            },
             |name| effects::is_constant(name, &scoped),
         )
     }) {

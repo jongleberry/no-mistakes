@@ -9,6 +9,22 @@ use oxc_ast::ast::{Expression, FunctionBody, ObjectExpression, Statement};
 use oxc_span::GetSpan;
 use std::{collections::BTreeMap, path::Path};
 
+pub(super) const SETTINGS: &[&str] = &[
+    "testMatch",
+    "testRegex",
+    "testPathIgnorePatterns",
+    "setupFiles",
+    "setupFilesAfterEnv",
+    "globalSetup",
+    "rootDir",
+    "globalTeardown",
+    "moduleNameMapper",
+    "displayName",
+    "testTimeout",
+    "roots",
+    "projects",
+];
+
 pub(in super::super) fn apply<'a>(
     body: &'a FunctionBody<'a>,
     object: &'a ObjectExpression<'a>,
@@ -19,7 +35,7 @@ pub(in super::super) fn apply<'a>(
     changed: bool,
 ) {
     if !changed {
-        // Only a bare return was readable before callback locals were supported.
+        // Warn when a multi-statement callback can narrow the default scope.
         if body.statements.len() > 1
             && (options.test_match.is_some()
                 || options.test_regex.is_some()
@@ -43,21 +59,7 @@ pub(in super::super) fn apply<'a>(
     options.test_path_ignore_patterns = None;
     options.test_match_has_dynamic = false;
     options.test_regex_has_dynamic = false;
-    for key in [
-        "testMatch",
-        "testRegex",
-        "testPathIgnorePatterns",
-        "setupFiles",
-        "setupFilesAfterEnv",
-        "globalSetup",
-        "rootDir",
-        "globalTeardown",
-        "moduleNameMapper",
-        "displayName",
-        "testTimeout",
-        "roots",
-        "projects",
-    ] {
+    for &key in SETTINGS {
         let Some(value) = shared::property_expression_deep(object, key, bindings) else {
             continue;
         };

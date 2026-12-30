@@ -32,8 +32,7 @@ pub(super) fn parse_program_options(
 ) -> Result<JestRawOptions> {
     let mut scope = Scope::new(program, path, resolver, &BTreeSet::new());
     let mut bindings = shared::top_level_object_bindings(program);
-    let (found, body) = factory::config(program, &mut bindings);
-    scope.callback = body.is_some();
+    let (found, body) = factory::config(program, &mut bindings, &mut scope.callback);
     let mut options = match found {
         Some(object) => parse_object_options(object, &bindings, source, &scope)?,
         None => {
@@ -99,6 +98,19 @@ fn apply_object_properties(
                         seen_spreads,
                         options,
                     )?;
+                    // The first object argument supplies candidates, but a factory
+                    // can also add setup modules of its own.
+                    if scope.callback
+                        && matches!(
+                            unwrap_ts_wrappers(shared::expression_value(
+                                &spread.argument,
+                                bindings
+                            )),
+                            Expression::CallExpression(_)
+                        )
+                    {
+                        setup::unread_spread(spread, source, scope.path, options);
+                    }
                 } else if !scope.apply_import(&spread.argument, options)? {
                     let line = line_number(source, spread.span().start) as u32;
                     record_unresolved_jest_config(scope.path, line);

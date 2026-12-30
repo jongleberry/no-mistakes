@@ -26,6 +26,7 @@ fn callback_body<'a>(value: &'a Expression<'a>) -> Option<&'a FunctionBody<'a>> 
 pub(super) fn config<'a>(
     program: &'a Program<'a>,
     bindings: &mut BTreeMap<String, &'a Expression<'a>>,
+    is_callback: &mut bool,
 ) -> (
     Option<&'a ObjectExpression<'a>>,
     Option<&'a FunctionBody<'a>>,
@@ -69,6 +70,8 @@ pub(super) fn config<'a>(
                 _ => None,
             }
         });
+    // Direct object exports returned above. Concise arrows have no block body.
+    *is_callback = object.is_some() || body.is_some();
     (object, body)
 }
 
@@ -123,8 +126,7 @@ pub(super) fn changed<'a>(
             value,
             bindings,
             &functions,
-            |_| true,
-            &|_| false,
+            |key| lists::SETTINGS.contains(&key),
             |_| false,
         )
     })

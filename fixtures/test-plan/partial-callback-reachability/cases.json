@@ -174,5 +174,13 @@
     "test/setup.ts": "known",
     "README.md": "none",
     "warning": "jest-callback-scope"
+  },
+  {
+    "runner": "jest",
+    "name": "factory-setup",
+    "source.js": "known",
+    "test/setup.ts": "known",
+    "README.md": "none",
+    "warning": "jest-setup-dynamic"
   }
 ]

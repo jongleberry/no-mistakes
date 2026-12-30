@@ -83,25 +83,30 @@ pub(super) fn spread(
     scope: &super::Scope<'_>,
     options: &mut JestRawOptions,
 ) {
-    if scope.callback && factory_input(&spread.argument, bindings, source, scope.path, options) {
-        return;
+    if scope.callback {
+        factory_input(&spread.argument, bindings, source, scope.path, options);
     }
-    let line = super::line_number(source, spread.span.start) as u32;
-    add(
-        options,
-        unread(None, source, &spread.argument, scope.path, line),
-    );
+    unread_spread(spread, source, scope.path, options);
 }
 
-/// A factory can add settings. Recover the setup modules passed to it without
-/// inventing four dynamic setup declarations for an opaque return value.
+pub(super) fn unread_spread(
+    spread: &oxc_ast::ast::SpreadElement<'_>,
+    source: &str,
+    path: &Path,
+    options: &mut JestRawOptions,
+) {
+    let line = super::line_number(source, spread.span.start) as u32;
+    add(options, unread(None, source, &spread.argument, path, line));
+}
+
+/// Keep setup inputs as candidates even when the factory adds its own modules.
 pub(super) fn factory_input(
     value: &Expression<'_>,
     bindings: &BTreeMap<String, &Expression<'_>>,
     source: &str,
     path: &Path,
     options: &mut JestRawOptions,
-) -> bool {
+) {
     let mut input = super::shared::expression_value(value, bindings);
     loop {
         match super::unwrap_ts_wrappers(input) {
@@ -137,11 +142,11 @@ pub(super) fn factory_input(
                     }
                 }
                 if !matches!(call.callee, Expression::CallExpression(_)) {
-                    return true;
+                    return;
                 }
                 input = &call.callee;
             }
-            _ => return false,
+            _ => return,
         }
     }
 }

@@ -1,11 +1,10 @@
-//! Follow the identity of returned values and writes separately. A fresh object
-//! created in the return cannot have escaped to an earlier unrelated call.
+//! A callback can expose a setting without writing it directly. Compare the
+//! values reachable from its return with everything its prefix can reach.
 use super::super::shared_project_arrays::FnMap;
-use super::{property_key_name, unwrap_ts_wrappers};
+use super::{inert_statement, property_key_name};
 use oxc_ast::ast::{
-    ArrowFunctionExpression, AssignmentExpression, CallExpression, Expression, ForOfStatement,
-    ForStatementLeft, Function, FunctionBody, IdentifierReference, ObjectProperty, ReturnStatement,
-    Statement, UnaryExpression, UnaryOperator, UpdateExpression,
+    ArrowFunctionExpression, CallExpression, Expression, Function, FunctionBody,
+    IdentifierReference, ObjectProperty, ReturnStatement, Statement,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_syntax::scope::ScopeFlags;
@@ -19,29 +18,23 @@ pub(in crate::integration_tests::test_config) fn changed<'a>(
     bindings: &Bindings<'a>,
     functions: &FnMap<'a>,
     selects: fn(&str) -> bool,
-    reader: &dyn Fn(&Expression<'a>) -> bool,
     constant: impl Fn(&str) -> bool,
 ) -> bool {
-    let mut returned = Names::new(bindings, selects);
-    returned.visit_expression(value);
-    let mut effects = Effects {
-        writes: Names::new(bindings, |_| true),
-        reader,
-        functions: functions.clone(),
-        called: BTreeSet::new(),
-        returns: 0,
+    let Some((Statement::ReturnStatement(_), prefix)) = body.statements.split_last() else {
+        return true;
     };
-    for statement in &body.statements {
-        if let Statement::FunctionDeclaration(f) = statement {
-            if let (Some(name), Some(body)) = (&f.id, &f.body) {
-                effects.functions.insert(name.name.to_string(), body);
-            }
+    let mut returned = Names::new(bindings, functions, Some(selects));
+    returned.visit_expression(value);
+    let mut exposed = Names::new(bindings, functions, None);
+    for statement in prefix {
+        // Plain const aliases are followed from their uses through bindings.
+        if !inert_statement(statement) {
+            exposed.visit_statement(statement);
         }
     }
-    effects.visit_function_body(body);
-    effects.returns != 1
-        || effects
-            .writes
+    exposed.early_return
+        || exposed.opaque
+        || exposed
             .seen
             .intersection(&returned.seen)
             .any(|name| !constant(name))
@@ -49,125 +42,98 @@ pub(in crate::integration_tests::test_config) fn changed<'a>(
 
 struct Names<'a, 'b> {
     bindings: &'b Bindings<'a>,
+    functions: &'b FnMap<'a>,
     seen: BTreeSet<String>,
-    selects: fn(&str) -> bool,
+    selects: Option<fn(&str) -> bool>,
+    nested: bool,
+    early_return: bool,
+    opaque: bool,
 }
+
 impl<'a, 'b> Names<'a, 'b> {
-    fn new(bindings: &'b Bindings<'a>, selects: fn(&str) -> bool) -> Self {
+    fn new(
+        bindings: &'b Bindings<'a>,
+        functions: &'b FnMap<'a>,
+        selects: Option<fn(&str) -> bool>,
+    ) -> Self {
         Self {
             bindings,
+            functions,
             seen: BTreeSet::new(),
             selects,
+            nested: false,
+            early_return: false,
+            opaque: false,
         }
     }
-    fn follow(&mut self, name: &str) {
-        if self.seen.insert(name.to_owned()) {
-            if let Some(value) = self.bindings.get(name).copied() {
-                self.visit_expression(value);
-            }
-        }
+
+    fn nested(&mut self, visit: impl FnOnce(&mut Self)) {
+        let previous = self.nested;
+        self.nested = true;
+        visit(self);
+        self.nested = previous;
     }
 }
+
 impl<'a> Visit<'a> for Names<'a, '_> {
     fn visit_identifier_reference(&mut self, id: &IdentifierReference<'a>) {
-        self.follow(id.name.as_str());
-    }
-    fn visit_object_property(&mut self, p: &ObjectProperty<'a>) {
-        if property_key_name(&p.key)
-            .as_deref()
-            .is_none_or(self.selects)
-        {
-            self.visit_expression(&p.value);
-        }
-    }
-}
-
-struct Effects<'a, 'c> {
-    reader: &'c dyn Fn(&Expression<'a>) -> bool,
-    writes: Names<'a, 'c>,
-    functions: FnMap<'a>,
-    called: BTreeSet<String>,
-    returns: usize,
-}
-
-impl Effects<'_, '_> {
-    fn call(&mut self, name: &str) {
-        if !self.called.insert(name.to_owned()) {
+        let name = id.name.as_str();
+        if !self.seen.insert(name.to_owned()) {
             return;
         }
-        let returns = self.returns;
-        if let Some(body) = self.functions.get(name).copied() {
-            self.visit_function_body(body);
-            // A helper can create its own alias before mutating a captured object.
-            let locals = super::function_body_bindings(body);
-            let mut aliases = Names::new(&locals, |_| true);
-            for name in &self.writes.seen {
-                if let Some(value) = locals.get(name) {
-                    aliases.visit_expression(value);
-                }
-            }
-            for name in aliases.seen {
-                self.writes.follow(&name);
-            }
-        } else if let Some(value) = self.writes.bindings.get(name).copied() {
-            match unwrap_ts_wrappers(value) {
-                Expression::ArrowFunctionExpression(f) => self.visit_arrow_function_body(&f.body),
-                Expression::FunctionExpression(f) => {
-                    if let Some(body) = &f.body {
-                        self.visit_function_body(body);
-                    }
-                }
-                Expression::Identifier(id) => self.call(id.name.as_str()),
-                _ => {}
-            }
+        if let Some(value) = self.bindings.get(name).copied() {
+            self.visit_expression(value);
         }
-        self.returns = returns;
+        if let Some(body) = self.functions.get(name).copied() {
+            self.nested(|this| this.visit_function_body(body));
+        }
     }
-}
 
-impl<'a> Visit<'a> for Effects<'a, '_> {
+    fn visit_expression(&mut self, expr: &Expression<'a>) {
+        // A container can use arbitrary keys, even when its member supplies
+        // a setting with a known key.
+        let selects = self.selects;
+        if expr.is_member_expression() {
+            self.selects = None;
+        }
+        walk::walk_expression(self, expr);
+        self.selects = selects;
+    }
+
+    fn visit_object_property(&mut self, p: &ObjectProperty<'a>) {
+        if let Some(selects) = self.selects {
+            if property_key_name(&p.key).as_deref().is_none_or(selects) {
+                self.visit_expression(&p.value);
+            }
+        } else {
+            walk::walk_object_property(self, p);
+        }
+    }
+
+    fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
+        if self.selects.is_some()
+            && matches!(&call.callee, Expression::Identifier(id)
+            if !self.bindings.contains_key(id.name.as_str()) && !self.functions.contains_key(id.name.as_str()))
+        {
+            // A factory's identity is distinct from the value it constructs.
+            self.visit_arguments(&call.arguments);
+        } else {
+            // Direct eval can reference a local without naming it in the AST.
+            self.opaque |= call.callee.is_specific_id("eval");
+            walk::walk_call_expression(self, call);
+        }
+    }
+
     fn visit_return_statement(&mut self, stmt: &ReturnStatement<'a>) {
-        self.returns += 1;
+        self.early_return |= !self.nested;
         walk::walk_return_statement(self, stmt);
     }
-    fn visit_function(&mut self, _: &Function<'a>, _: ScopeFlags) {}
-    fn visit_arrow_function_expression(&mut self, _: &ArrowFunctionExpression<'a>) {}
-    fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
-        if (self.reader)(&call.callee) {
-            return self.visit_arguments(&call.arguments);
-        }
-        match unwrap_ts_wrappers(&call.callee) {
-            Expression::Identifier(id) => self.call(id.name.as_str()),
-            Expression::StaticMemberExpression(m) => self.writes.visit_expression(&m.object),
-            Expression::ComputedMemberExpression(m) => self.writes.visit_expression(&m.object),
-            _ => {}
-        }
-        self.writes.visit_arguments(&call.arguments);
-        walk::walk_call_expression(self, call);
+
+    fn visit_function(&mut self, f: &Function<'a>, flags: ScopeFlags) {
+        self.nested(|this| walk::walk_function(this, f, flags));
     }
-    fn visit_for_of_statement(&mut self, stmt: &ForOfStatement<'a>) {
-        walk::walk_for_of_statement(self, stmt);
-        if let ForStatementLeft::VariableDeclaration(decl) = &stmt.left {
-            for item in &decl.declarations {
-                for id in item.id.get_binding_identifiers() {
-                    if self.writes.seen.contains(id.name.as_str()) {
-                        self.writes.visit_expression(&stmt.right);
-                    }
-                }
-            }
-        }
-    }
-    fn visit_assignment_expression(&mut self, a: &AssignmentExpression<'a>) {
-        self.writes.visit_assignment_target(&a.left);
-        self.visit_expression(&a.right);
-    }
-    fn visit_update_expression(&mut self, u: &UpdateExpression<'a>) {
-        self.writes.visit_update_expression(u);
-    }
-    fn visit_unary_expression(&mut self, u: &UnaryExpression<'a>) {
-        if u.operator == UnaryOperator::Delete {
-            self.writes.visit_expression(&u.argument);
-        }
-        walk::walk_unary_expression(self, u);
+
+    fn visit_arrow_function_expression(&mut self, f: &ArrowFunctionExpression<'a>) {
+        self.nested(|this| walk::walk_arrow_function_expression(this, f));
     }
 }

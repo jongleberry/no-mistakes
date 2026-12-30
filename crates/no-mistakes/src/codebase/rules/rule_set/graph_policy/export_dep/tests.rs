@@ -2,6 +2,7 @@ use super::{ExportDepRules, CORE_FALLBACK};
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::dependencies::graph::test_support::from_typed_maps;
+use crate::codebase::rules::forbidden_calls::RULE_ID as FORBIDDEN_CALLS;
 use crate::codebase::rules::forbidden_dependencies::PreparedConfig;
 use crate::codebase::rules::source_store_for_files;
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
@@ -25,6 +26,23 @@ fn core_fallback_export_dep_hooks_are_safe_noops() {
             .unwrap()
             .is_empty()
     );
+
+    (table.forbidden_calls_validate)(&rule).unwrap();
+    assert!((table.forbidden_calls_graph_plan)(&config).is_none());
+    let mut calls_config = NoMistakesConfig::default();
+    calls_config.rules.push(RuleDef {
+        rule: FORBIDDEN_CALLS.to_owned(),
+        scope: Some(crate::config::v2::schema::RuleScope::Repository),
+        enabled: true,
+        ..RuleDef::default()
+    });
+    assert!(
+        (table.forbidden_calls_graph_plan)(&calls_config)
+            .unwrap()
+            .calls
+    );
+    let out = (table.forbidden_calls_check)(root, &config, &graph, None, None, &[], None).unwrap();
+    assert!(out.findings.is_empty() && out.advisories.is_empty());
 
     (table.forbidden_dependencies_validate)(&rule, root).unwrap();
     assert!(

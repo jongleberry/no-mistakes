@@ -1,13 +1,13 @@
 type SuppressedCalls = FxHashSet<(PathBuf, u32)>;
 type MockGuard = (FxHashSet<NodeId>, SuppressedCalls);
 
-pub(crate) struct MockExportReach {
+pub struct MockExportReach {
     ordinary: FxHashSet<NodeId>,
     guards: Vec<MockGuard>,
 }
 
 impl MockExportReach {
-    pub(crate) fn sources(&self) -> FxHashSet<NodeId> {
+    pub fn sources(&self) -> FxHashSet<NodeId> {
         let mut nodes = self.ordinary.clone();
         for (guard_nodes, _) in &self.guards {
             nodes.extend(guard_nodes.iter().cloned());
@@ -17,7 +17,7 @@ impl MockExportReach {
 }
 
 impl DepGraph {
-    pub(crate) fn mock_export_reach(
+    pub fn mock_export_reach(
         &self,
         roots: &[NodeId],
         max_depth: Option<usize>,
@@ -49,7 +49,7 @@ impl DepGraph {
     }
 }
 
-pub(crate) fn mock_reach_keeps(
+pub fn mock_reach_keeps(
     reach: &MockExportReach,
     source: &NodeId,
     file: &Path,

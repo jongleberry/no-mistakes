@@ -3,6 +3,7 @@
 pub(crate) mod call_site_allow;
 pub mod cross_module;
 pub mod entrypoint_effect_barrier;
+pub mod forbidden_calls;
 pub mod forbidden_dependencies;
 pub mod forbidden_workspace_closure;
 pub mod no_cross_package_relative_imports;
@@ -33,6 +34,9 @@ pub static RULES: GraphPolicyRules = GraphPolicyRules {
         forbidden_workspace_closure_validate: forbidden_dependencies::validate::workspace_closure,
         forbidden_workspace_closure_check:
             forbidden_workspace_closure::check_with_files_and_sources,
+        forbidden_calls_validate: forbidden_calls::validate_rule,
+        forbidden_calls_graph_plan: forbidden_calls::graph_plan,
+        forbidden_calls_check: forbidden_calls::check_with_graph,
         forbidden_dependencies_validate: forbidden_dependencies::validate::dependencies,
         forbidden_dependencies_check_with_config: forbidden_dependencies::check_with_config,
         forbidden_dependencies_diagnostics:

@@ -58,6 +58,8 @@ pub(super) fn resolve_target_roles(req: RoleRequest<'_>) -> TargetRoles {
             .sources
             .query_links
             .get()
+            // Direct file links are already distinct inventory nodes.
+            .filter(|links| !links.links.contains_key(path))
             .and_then(|links| links.project(path));
         rel_str(physical.as_deref().unwrap_or(path), req.importer.root)
     };

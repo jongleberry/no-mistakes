@@ -80,6 +80,7 @@ impl TsComplexityCollector<'_> {
             FunctionComplexity {
                 file: self.file.to_string(),
                 name: frame.name,
+                alternate_line: None,
                 start_line: frame.start_line,
                 end_line: frame.end_line,
                 complexity: frame.complexity,
@@ -108,6 +109,32 @@ impl TsComplexityCollector<'_> {
         }
     }
 
+    fn walk_method(
+        &mut self,
+        it: &oxc_ast::ast::MethodDefinition<'_>,
+        body: &oxc_ast::ast::FunctionBody<'_>,
+    ) {
+        use oxc_span::GetSpan;
+        let local = property_key_name(&it.key, self.source).unwrap_or_else(|| "method".to_string());
+        let start = if it.decorators.is_empty() {
+            it.span.start
+        } else {
+            it.key.span().start
+        };
+        self.enter_scoped(local, start, it.span.end, |this| {
+            walk::walk_formal_parameters(this, &it.value.params);
+            walk::walk_function_body(this, body);
+        });
+        self.record_decorator(&it.decorators);
+    }
+
+    // The callable finishes after its nested functions.
+    fn record_decorator(&mut self, decorators: &[Decorator<'_>]) {
+        if let (Some(first), Some((function, _))) = (decorators.first(), self.finished.last_mut()) {
+            function.alternate_line = Some(self.lines.line_of(first.span.start));
+        }
+    }
+
     pub(super) fn walk_class_field<'a>(
         &mut self,
         decorators: &[Decorator<'a>],
@@ -127,6 +154,12 @@ impl TsComplexityCollector<'_> {
             self.walk_named_expression(key_name, value);
         } else {
             self.with_isolated_frame(|this| this.walk_named_expression(key_name, value));
+        }
+        if matches!(
+            naming::unwrap_function_expr(value),
+            Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_)
+        ) {
+            self.record_decorator(decorators);
         }
     }
 }

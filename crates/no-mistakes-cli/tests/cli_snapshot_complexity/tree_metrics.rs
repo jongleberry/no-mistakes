@@ -83,3 +83,35 @@ fn csharp_generated_headers_are_skipped_in_complexity() {
     assert!(message.contains("GeneratedOk::Pick"), "{message}");
     assert!(message.contains("generated_ok.cs"), "{message}");
 }
+
+#[test]
+fn complexity_headers_and_decorated_directives() {
+    let root = rules_path("complexity", "fixture", "headers");
+    let result = assert_saved_fixture_report(
+        "complexity_headers",
+        &[
+            ("default", root.clone(), root.join(".no-mistakes.yml")),
+            ("include", root.clone(), root.join("include.yml")),
+        ],
+        &[],
+        &[],
+    );
+    for (case, generated) in [("default", 0), ("include", 11)] {
+        let report = &result[case]["report"];
+        assert_eq!(report["advisories"], serde_json::json!([]));
+        let findings = report["rules"].as_array().unwrap();
+        let count = |name: &str| {
+            findings
+                .iter()
+                .filter(|row| {
+                    row["target"]
+                        .as_str()
+                        .is_some_and(|target| target.ends_with(name))
+                })
+                .count()
+        };
+        assert_eq!(count("neighbor"), 11);
+        assert_eq!(count("generated"), generated);
+        assert_eq!(findings.len(), 11 + generated);
+    }
+}

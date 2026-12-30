@@ -39,6 +39,18 @@ pub(crate) fn generated(language: DuplicationLanguage, source: &str) -> bool {
         .unwrap()
     });
     let source = source.strip_prefix('\u{feff}').unwrap_or(source);
+    // C# also permits CR-only lines. Stop the header at the first code
+    // token even when a line comment has no LF terminator.
+    let normalized;
+    let source = if language == DuplicationLanguage::CSharp
+        && source.contains('\r')
+        && !source.contains('\n')
+    {
+        normalized = source.replace('\r', "\n");
+        normalized.as_str()
+    } else {
+        source
+    };
     // Rust permits whitespace and comments between #! and an attribute's [.
     if language == DuplicationLanguage::Rust
         && source.starts_with("#!")
@@ -55,5 +67,7 @@ pub(crate) fn generated(language: DuplicationLanguage, source: &str) -> bool {
         DuplicationLanguage::Php => &PHP,
         _ => &SLASH,
     };
-    (language == DuplicationLanguage::Python && crate::codebase::ts_source::django_generated(source)) || MARKER.is_match(header.find(source).unwrap().as_str())
+    (language == DuplicationLanguage::Python
+        && crate::codebase::ts_source::django_generated(source))
+        || MARKER.is_match(header.find(source).unwrap().as_str())
 }

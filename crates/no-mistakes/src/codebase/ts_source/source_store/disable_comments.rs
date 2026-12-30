@@ -30,6 +30,7 @@ pub struct SourceDisableComments {
     path: PathBuf,
     observer: Option<Arc<crate::diagnostics::InvocationObserver>>,
     physical: DisableCommentIndex<Arc<str>>,
+    complexity_lines: OnceLock<std::collections::BTreeMap<u32, u32>>,
     host: HostSlots,
     has_javascript_directive: OnceLock<bool>,
     javascript: OnceLock<Arc<[HostDirective]>>,
@@ -57,6 +58,7 @@ impl SourceDisableComments {
             source,
             path,
             observer,
+            complexity_lines: OnceLock::new(),
             host: HostSlots::default(),
             has_javascript_directive: OnceLock::new(),
             javascript: OnceLock::new(),
@@ -69,10 +71,29 @@ impl SourceDisableComments {
         line: Option<u32>,
         track_quotes: bool,
     ) -> Option<DisableDirective> {
-        match self.own_directives(rule) {
+        let lookup = |line| match self.own_directives(rule) {
             Some(found) => covering_host_directive(found, rule, line).map(|item| item.directive),
             None => self.host_matching(rule, line, track_quotes),
-        }
+        };
+        lookup(line).or_else(|| {
+            if rule != "complexity" {
+                return None;
+            }
+            let other = self.complexity_lines.get()?.get(&line?)?;
+            lookup(Some(*other)).filter(|d| matches!(d, DisableDirective::NextLine { .. }))
+        })
+    }
+
+    pub(crate) fn record_complexity_lines(
+        &self,
+        functions: &[no_mistakes_metrics::FunctionComplexity],
+    ) {
+        self.complexity_lines.get_or_init(|| {
+            functions
+                .iter()
+                .filter_map(|f| f.alternate_line.map(|line| (f.start_line, line)))
+                .collect()
+        });
     }
 
     #[doc(hidden)]

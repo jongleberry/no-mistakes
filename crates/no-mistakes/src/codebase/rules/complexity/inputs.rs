@@ -4,7 +4,7 @@ use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use anyhow::{bail, Result};
 use no_mistakes_metrics::FunctionComplexity;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use no_mistakes_rule_kernel::source_access::{read_failure, unanalyzable_source};
+use no_mistakes_rule_kernel::source_access::{read_failure, reread_source, unanalyzable_source};
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
@@ -45,13 +45,32 @@ pub fn collect_inputs(
     root: &Path,
     files: &[PathBuf],
     count_optional_chaining: bool,
+    include_generated: bool,
     facts: Option<&CheckFactMap>,
     sources: &SourceStore,
 ) -> Result<Vec<CollectedFileComplexity>> {
     files
         .par_iter()
         .filter(|path| is_supported_source(path))
-        .map(|path| collect_single_file(root, path, count_optional_chaining, facts, sources))
+        .filter(|path| {
+            // Keep unreadable inputs so collect_single_file reports the failure.
+            include_generated
+                || !reread_source(sources, path).is_some_and(|source| {
+                    crate::codebase::generated_sources::has_generated_header_marker(path, &source)
+                })
+        })
+        .map(|path| {
+            let input = collect_single_file(root, path, count_optional_chaining, facts, sources)?;
+            if let Some(index) = input
+                .functions
+                .iter()
+                .find(|f| f.alternate_line.is_some())
+                .and_then(|_| sources.suppressions_for_path(path))
+            {
+                index.record_complexity_lines(&input.functions);
+            }
+            Ok(input)
+        })
         .collect()
 }
 
@@ -94,7 +113,10 @@ fn collect_single_file(
         });
     }
     let ext = path.extension().and_then(|e| e.to_str());
-    let read = if matches!(ext, Some("cs" | "py" | "php" | "rb" | "java" | "kt" | "kts")) {
+    let read = if matches!(
+        ext,
+        Some("cs" | "py" | "php" | "rb" | "java" | "kt" | "kts")
+    ) {
         crate::codebase::lang_frontends::source_text::read_frontend_source(path, sources)
     } else {
         sources.read_path(path)

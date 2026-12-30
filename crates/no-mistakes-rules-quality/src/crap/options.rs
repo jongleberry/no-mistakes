@@ -80,6 +80,7 @@ impl CompiledCrapOptions {
         };
         let limits = CompiledComplexityOptions::compile_for(
             ComplexityRuleOptions {
+                include_generated: false,
                 max: raw.max,
                 file_max: None,
                 thresholds: raw.thresholds,

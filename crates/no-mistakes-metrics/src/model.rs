@@ -11,6 +11,9 @@ pub struct FunctionComplexity {
     pub start_line: u32,
     pub end_line: u32,
     pub complexity: u32,
+    /// Other end of a decorated declaration's header, for next-line directives only.
+    #[serde(skip)]
+    pub alternate_line: Option<u32>,
 }
 
 impl FunctionComplexity {

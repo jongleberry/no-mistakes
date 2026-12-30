@@ -65,6 +65,8 @@ export interface ComplexityRuleOptions {
   exceptions?: ComplexityBaselineEntry[];
   /** Count TS/JS, C# and Swift optional chaining (`?.`) as a decision point (default: `false`). */
   countOptionalChaining?: boolean;
+  /** Analyze files with a recognized generator header (default: false). */
+  includeGenerated?: boolean;
   /** Policy for files that fail to read or parse (default: `"report"`). */
   unanalyzable?: Unanalyzable;
 }
@@ -96,6 +98,8 @@ export interface ComplexityOptions {
   exclude?: string[];
   /** Count TS/JS, C# and Swift optional chaining (`?.`) as a decision point (default: `false`). */
   countOptionalChaining?: boolean;
+  /** Analyze files with a recognized generator header (default: false). */
+  includeGenerated?: boolean;
 }
 
 /** Structured report returned by the asynchronous `complexity()` programmatic API. */

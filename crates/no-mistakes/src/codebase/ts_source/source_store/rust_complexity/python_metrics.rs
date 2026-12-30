@@ -9,14 +9,6 @@ pub(super) fn collect(
     source: &str,
     file: &str,
 ) -> Result<native::Projections, String> {
-    if crate::codebase::ts_source::django_generated(source)
-        || source
-            .split(['\r', '\n'])
-            .take_while(|line| line.trim().is_empty() || line.starts_with('#'))
-            .any(|line| line.starts_with("# Code generated ") && line.ends_with(" DO NOT EDIT."))
-    {
-        return Ok(native::Projections::default());
-    }
     let module = sources.python_module(path, source)?;
     let mut walk = Walk {
         file,
@@ -66,7 +58,13 @@ impl Walk<'_> {
         }
     }
 
-    fn enter(&mut self, name: &str, range: TextRange, body: impl FnOnce(&mut Self)) {
+    fn enter(
+        &mut self,
+        name: &str,
+        range: TextRange,
+        decorator: Option<usize>,
+        body: impl FnOnce(&mut Self),
+    ) {
         let parent = self.current.replace(self.functions.len());
         self.scope.push(name.into());
         let line = |pos| self.starts.partition_point(|start| *start <= pos) as u32;
@@ -74,6 +72,7 @@ impl Walk<'_> {
             FunctionComplexity {
                 file: self.file.into(),
                 name: self.scope.join("::"),
+                alternate_line: decorator.map(line),
                 start_line: line(range.start().to_usize()),
                 end_line: line(range.end().to_usize().saturating_sub(1)),
                 complexity: 1,
@@ -107,6 +106,7 @@ impl<'a> Visitor<'a> for Walk<'_> {
                 return self.enter(
                     f.name.as_str(),
                     TextRange::new(f.name.start(), f.end()),
+                    f.decorator_list.first().map(|d| d.start().to_usize()),
                     |w| w.visit_body(&f.body),
                 );
             }
@@ -155,7 +155,9 @@ impl<'a> Visitor<'a> for Walk<'_> {
                 if let Some(parameters) = &lambda.parameters {
                     self.visit_parameters(parameters);
                 }
-                return self.enter("<lambda>", lambda.range(), |w| w.visit_expr(&lambda.body));
+                return self.enter("<lambda>", lambda.range(), None, |w| {
+                    w.visit_expr(&lambda.body)
+                });
             }
             Expr::If(_) => self.add(1),
             Expr::BoolOp(b) => self.add(b.values.len().saturating_sub(1)),

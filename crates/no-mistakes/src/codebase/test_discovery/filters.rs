@@ -172,14 +172,9 @@ fn is_elixir_test_path(rel: &str) -> bool {
 }
 
 fn is_dart_test_path(rel: &str) -> bool {
-    // Suffix-only here: a `*_test.dart` under the owning package's `lib/` is
-    // excluded only when discovery proves it declares no top-level `main`
-    // (see dart_proven_non_suite), which needs package roots and parsed
-    // sources this name-only matcher does not have.
-    rel.rsplit('/')
-        .next()
-        .unwrap_or(rel)
-        .ends_with("_test.dart")
+    // Discovery checks package ownership and possible entry points together
+    // in dart_library_without_main once it has the source inventory.
+    rel.ends_with("_test.dart")
 }
 
 fn has_path_segment_pair(path: &str, first: &str, second: &str) -> bool {

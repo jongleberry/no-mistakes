@@ -1658,7 +1658,7 @@ and files outside configured packages are non-edges. The Dart queue cell is decl
 language-specific producer or worker is documented; Kafka static topics still
 use the shared scanner. Native fallback is
 `pubspec.yaml`, `dart_test.yaml`, and `build.yaml` plus non-test `.dart` files, including helpers under `test/`.
-`*_test.dart` files count as tests anywhere, including suites under `integration_test/` or a `test/` directory inside `lib/`. The one exclusion is library code of the owning package — a file directly under the package's top-level `lib/` — proven not to be a suite because its source declares no top-level `main`; a file that cannot be read stays in the plan. v1 emits `dart test`, not `flutter test`.
+Dart counts `*_test.dart` anywhere, including `integration_test/` and nested test directories. The nearest containing configured package root or visible `pubspec.yaml` directory owns the file. Within that package’s top-level `lib/` tree, discovery excludes a file only when it can prove there is no top-level `main`. Unreadable files, parse errors, exports and part directives keep the file eligible. v1 emits `dart test`, not `flutter test`.
 
 ## Shared Domain Rules
 

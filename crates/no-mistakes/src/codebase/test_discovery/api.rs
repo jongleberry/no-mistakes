@@ -25,7 +25,7 @@ pub fn discover_tests_with_snapshot(
             &sources,
         );
     }
-    let mut discovered = discover_tests_from_visible(root, config, runner, &visible_paths, &tsconfig)?;
+    let mut discovered = discover_tests_from_visible_with_sources(root, config, runner, &visible_paths, &tsconfig, Some(&sources))?;
     if runner == TestRunner::Python {
         split_python_support(root, &sources, &mut discovered);
     }
@@ -69,30 +69,10 @@ pub fn discover_tests_from_visible(
             &snapshot.source_store_for(root),
         );
     }
-    let go_work = (runner == TestRunner::Go)
-        .then(|| {
-            let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::from_paths(root, visible_paths);
-            go_commands::read_go_work(root, visible_paths, &snapshot.source_store_for(root))
-        })
-        .flatten();
-    let (projects, swift_facts) = if runner == TestRunner::Swift {
-        let (projects, facts) =
-            swift_projects::swift_projects_and_facts_from_visible(root, config, visible_paths);
-        (projects, Some(facts))
-    } else {
-        (projects::runner_projects_from_visible(root, config, runner, visible_paths, tsconfig)?, None)
-    };
-    let mut discovered = discover_from_projects_from_visible(
-        DiscoveryRequest::new(root, config, runner, visible_paths, tsconfig)
-            .with_swift_facts(swift_facts.as_ref()),
-        projects,
-        None,
-    )?;
-    if runner == TestRunner::Go {
-        go_commands::run_from_root(&mut discovered, root, visible_paths, go_work.as_ref());
-    }
-    Ok(discovered)
+    discover_tests_from_visible_with_sources(root, config, runner, visible_paths, tsconfig, None)
 }
+
+include!("visible_discovery.rs");
 
 #[doc(hidden)]
 pub fn discover_tests_from_prepared_projects(

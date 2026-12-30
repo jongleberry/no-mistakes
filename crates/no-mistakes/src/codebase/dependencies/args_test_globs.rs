@@ -37,7 +37,11 @@ pub(crate) fn test_globs(framework: &str) -> Vec<String> {
         "**/playwright/**/*.spec.jsx",
     ];
     const CARGO: &[&str] = &["**/tests/**/*.rs", "**/src/**/tests.rs", "src/**/*_test.rs"];
-    const DOTNET: &[&str] = &["**/Tests/**/*.cs", "**/*.Tests/**/*.cs", "**/*Tests/**/*.cs"];
+    const DOTNET: &[&str] = &[
+        "**/Tests/**/*.cs",
+        "**/*.Tests/**/*.cs",
+        "**/*Tests/**/*.cs",
+    ];
     const SWIFT: &[&str] = &["**/Tests/**/*.swift"];
 
     match framework {
@@ -68,77 +72,50 @@ fn globs_to_strings(globs: &[&str]) -> Vec<String> {
     globs.iter().map(|&s| s.to_string()).collect()
 }
 
-/// Whether a slash-separated repository-relative path is library code of its
-/// owning Dart or Elixir package: inside the `lib/` directory directly under
-/// the package root. The owning package is the longest configured package or
-/// app root containing the file, or else the nearest ancestor directory with
-/// a `pubspec.yaml` or `mix.exs` (`manifest_dirs`, repository-relative).
-pub(crate) fn in_owning_package_lib(
+/// The nearest containing Dart package wins across configured roots and
+/// visible pubspec.yaml directories, regardless of which supplied the root.
+fn in_owning_package_lib(
     rel: &str,
     configured_roots: &[String],
-    manifest_dirs: &std::collections::BTreeSet<String>,
+    nearest_manifest: Option<&str>,
 ) -> bool {
-    let configured = configured_roots
+    configured_roots
         .iter()
-        .map(|root| root.trim_end_matches('/'))
-        .map(|root| if root == "." { "" } else { root });
-    let manifests = manifest_dirs.iter().map(|dir| dir.as_str());
-    let mut base_len: Option<usize> = None;
-    for root in configured.chain(manifests) {
-        let len = if root.is_empty() {
-            Some(0)
-        } else if rel.starts_with(&format!("{root}/")) {
-            Some(root.len() + 1)
-        } else {
-            None
-        };
-        if let Some(len) = len {
-            if base_len.is_none_or(|best| len > best) {
-                base_len = Some(len);
-            }
-        }
-    }
-    let Some(base) = base_len else {
+        .map(String::as_str)
+        .chain(nearest_manifest)
+        .map(|dir| dir.trim_start_matches("./").trim_end_matches('/'))
+        .filter_map(|dir| match dir {
+            "" | "." => Some(rel),
+            _ => rel.strip_prefix(dir)?.strip_prefix('/'),
+        })
+        .min_by_key(|rest| rest.len())
+        .is_some_and(|rest| rest.starts_with("lib/"))
+}
+
+/// Look up ancestors in the session inventory, including nested packages
+/// even when a containing directory was configured as a package.
+pub(crate) fn dart_library_without_main(
+    root: &std::path::Path,
+    rel: &str,
+    roots: &[String],
+    sources: &crate::codebase::ts_source::SourceStore,
+) -> bool {
+    use no_mistakes_ts_analysis::source_access::SourceAccess;
+    let Ok(relative) =
+        no_mistakes_invocation::RepoPath::from_relative_os_path(std::path::Path::new(rel))
+    else {
         return false;
     };
-    rel[base..].starts_with("lib/")
+    let path = relative.to_os_path(root);
+    let manifest = path
+        .ancestors()
+        .skip(1)
+        .take_while(|dir| dir.starts_with(root))
+        .find(|dir| sources.contains_visible_path(&dir.join("pubspec.yaml")) == Some(true))
+        .map(|dir| crate::codebase::ts_source::relative_slash_path(root, dir));
+    if !in_owning_package_lib(rel, roots, manifest.as_deref()) {
+        return false;
+    }
+    crate::codebase::lang_frontends::source_text::read_frontend_source(&path, sources)
+        .is_ok_and(|source| !crate::codebase::lang_frontends::may_supply_main(&source))
 }
-
-/// Repository-relative directories containing a package manifest, built from
-/// the visible file inventory.
-pub(crate) fn package_manifest_dirs(
-    root: &std::path::Path,
-    files: &[std::path::PathBuf],
-    manifest_names: &[&str],
-) -> std::collections::BTreeSet<String> {
-    files
-        .iter()
-        .filter(|path| {
-            path.file_name()
-                .and_then(|name| name.to_str())
-                .is_some_and(|name| manifest_names.contains(&name))
-        })
-        .filter_map(|path| {
-            let dir = path.parent()?;
-            Some(crate::codebase::ts_source::relative_slash_path(root, dir))
-        })
-        .collect()
-}
-
-/// Whether a `*_test.dart` path is proven not to be a runnable suite: it is
-/// library code of its owning package and its source declares no top-level
-/// `main`. `None` source — the file could not be read or decoded — is not
-/// proof, so the file stays in the plan: a missed test is worse than an
-/// extra one.
-pub(crate) fn dart_proven_non_suite(
-    rel: &str,
-    configured_roots: &[String],
-    manifest_dirs: &std::collections::BTreeSet<String>,
-    source: Option<&str>,
-) -> bool {
-    in_owning_package_lib(rel, configured_roots, manifest_dirs)
-        && source.is_some_and(|source| {
-            !crate::codebase::lang_frontends::declares_top_level_main(source)
-        })
-}
-

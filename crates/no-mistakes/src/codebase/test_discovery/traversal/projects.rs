@@ -17,6 +17,7 @@ impl PreparedProjects for PreparedTestProjects {
         runner: TestRunner,
         visible_paths: &[PathBuf],
         tsconfig: &TsConfig,
+        sources: &crate::codebase::ts_source::SourceStore,
     ) -> Result<DiscoveredTests> {
         discover_tests_from_prepared_projects(
             root,
@@ -25,7 +26,7 @@ impl PreparedProjects for PreparedTestProjects {
             self,
             visible_paths,
             tsconfig,
-            None,
+            Some(sources),
         )
     }
 

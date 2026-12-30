@@ -149,35 +149,27 @@ fn pubspec_name(source: &str) -> Option<String> {
         .and_then(|cap| cap.get(1).map(|m| m.as_str().to_string()))
 }
 
-/// Whether the source declares a `main` function at the top level, the entry
-/// point `dart test` needs. Strings and comments are masked first so only real
-/// code counts; a `main` nested inside a class or another function sits at a
-/// deeper brace level and does not qualify. When in doubt the caller keeps the
-/// file in the plan, so this scan favors finding a `main`.
-pub(crate) fn declares_top_level_main(source: &str) -> bool {
-    let text = strip_comments_keep_strings(source);
-    let masked = super::strip::mask_strings(&text);
-    let mut depth = 0usize;
-    let bytes = masked.as_bytes();
-    let mut positions = Vec::new();
-    for &byte in bytes {
-        match byte {
-            b'{' => depth += 1,
-            b'}' => depth = depth.saturating_sub(1),
-            _ => {}
-        }
-        positions.push(depth);
+/// Only a complete library without an entry point proves a non-suite.
+/// Exports and parts can supply main from a different compilation unit.
+pub(crate) fn may_supply_main(source: &str) -> bool {
+    let Some(tree) = http::dart_parser().parse(source, None) else {
+        return true;
+    };
+    let root = tree.root_node();
+    if root.has_error() {
+        return true;
     }
-    main_re().find_iter(&masked).any(|hit| {
-        // Depth recorded after the byte before the match: zero means `main`
-        // sits at the top level.
-        hit.start() == 0 || positions.get(hit.start() - 1).copied().unwrap_or(0) == 0
+    let mut cursor = root.walk();
+    let mut declarations = root.named_children(&mut cursor);
+    declarations.any(|node| match node.kind() {
+        "function_declaration" | "external_function_declaration" => node
+            .child_by_field_name("signature")
+            .and_then(|signature| signature.child_by_field_name("name"))
+            .is_none_or(|name| source.get(name.byte_range()) == Some("main")),
+        "part_directive" => true,
+        "import_or_export" => directives::child(node, "library_export").is_some(),
+        _ => false,
     })
-}
-
-fn main_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| Regex::new(r"\bmain\s*\(").expect("main"))
 }
 
 fn dart_decl_re() -> &'static Regex {

@@ -140,3 +140,79 @@ fn dart_package_rooted_under_test_excludes_its_main_less_library() {
         "{report}"
     );
 }
+
+#[test]
+fn dart_targets_keep_possible_entry_points() {
+    let root = fixture("dart-entry-points");
+    let output = run(&[
+        "tests",
+        "targets",
+        "dart",
+        "--root",
+        root.to_str().unwrap(),
+        "lib/sample_test.dart",
+        "lib/raw_test.dart",
+        "lib/symbol_test.dart",
+        "lib/export_test.dart",
+        "lib/part_test.dart",
+        "lib/broken_test.dart",
+        "--json",
+    ]);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+    let files: Vec<_> = report["tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|test| test["testFile"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        files,
+        [
+            "lib/broken_test.dart",
+            "lib/export_test.dart",
+            "lib/part_test.dart",
+            "lib/raw_test.dart",
+            "lib/symbol_test.dart"
+        ],
+        "{report}"
+    );
+    assert_eq!(report["warnings"][0]["file"], "lib/sample_test.dart");
+}
+
+#[test]
+fn dart_filter_excludes_libraries_even_without_any_suites() {
+    for (name, expected) in [
+        ("dart-library-only", vec![]),
+        ("dart-lib-test-name", vec!["test/value_test.dart"]),
+    ] {
+        let root = fixture(name);
+        let output = run(&[
+            "dependents",
+            "lib/value.dart",
+            "--root",
+            root.to_str().unwrap(),
+            "--test",
+            "dart",
+            "--format",
+            "json",
+        ]);
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+        let paths: Vec<_> = report["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|file| file["path"].as_str().unwrap())
+            .collect();
+        assert_eq!(paths, expected, "{report}");
+    }
+}

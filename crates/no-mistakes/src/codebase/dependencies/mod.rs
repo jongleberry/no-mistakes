@@ -131,6 +131,10 @@ fn apply_filters(
             prepared_test_projects,
         ));
     }
+    // An empty discovered test set must not turn into an unrestricted traversal.
+    if all_filters.is_empty() && !args.tests.is_empty() {
+        return Ok(Vec::new());
+    }
     let filter = graph::build_filter(&all_filters)?;
     let entries = graph::apply_filter(entries, filter.as_ref(), root);
     let entries = if !all_filters.is_empty() && args.target_modules.is_empty() {

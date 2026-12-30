@@ -192,15 +192,7 @@ fn discover_from_projects_from_files(
     discovered.matcher_fallback_projects_by_path = matcher_fallback_projects_by_path;
     targets::narrow_filters(request, &mut discovered)?;
     if request.runner == TestRunner::Dart {
-        if let Some(sources) = request.sources {
-            retain_proven_dart_suites(
-                request.root,
-                request.config,
-                sources,
-                request.visible_paths,
-                &mut discovered,
-            );
-        }
+        retain_proven_dart_suites(request, &mut discovered);
     }
     Ok(discovered)
 }

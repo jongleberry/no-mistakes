@@ -99,7 +99,15 @@ pub(super) fn compute_many(args: &ResolveCheckArgs) -> Result<Vec<ResolveCheckRe
     let facts = super::super::reverse::collect_target_import_facts(&targets[0], &targets);
     let workspace = targets[0].session.workspace(&targets[0].root);
     let first = &targets[0];
-    let visible = first.session.prepared_visible(first.visible_files());
+    use crate::codebase::dependencies::graph::{LinkedInputs, LinkedVisible};
+    use crate::codebase::ts_resolver::VisiblePathLookup;
+    use std::sync::Arc;
+    let ordinary = first.session.prepared_visible(first.visible_files());
+    let visible: Arc<dyn VisiblePathLookup> =
+        match LinkedInputs::prepare(&first.sources, &first.root, &[], |_| None) {
+            Some(inputs) => Arc::new(LinkedVisible { ordinary, inputs }),
+            None => ordinary,
+        };
     let configs = import_configs(
         &first.root,
         &first.session,

@@ -84,6 +84,20 @@ impl VisiblePathLookup for LinkedVisible {
 }
 
 impl GraphFiles {
+    pub(crate) fn import_links(&self) -> Option<&Arc<LinkedInputs>> {
+        self.linked_inputs.as_ref().or(self.query_imports.as_ref())
+    }
+
+    pub(crate) fn import_visibility(
+        &self,
+        ordinary: Arc<dyn VisiblePathLookup>,
+    ) -> Arc<dyn VisiblePathLookup> {
+        match self.import_links().filter(|i| !i.directory_links.is_empty()) {
+            Some(inputs) => Arc::new(LinkedVisible { ordinary, inputs: Arc::clone(inputs) }),
+            None => ordinary,
+        }
+    }
+
     fn import_resolver<'a>(
         &self,
         tsconfig: &'a TsConfig,
@@ -92,7 +106,7 @@ impl GraphFiles {
         cache: Option<&'a ImportResolutionCache>,
         session: &'a crate::codebase::analysis_session::AnalysisSession,
     ) -> ProjectImportResolver<'a> {
-        let Some(inputs) = self.linked_inputs.as_ref().filter(|i| !i.directory_links.is_empty()) else {
+        let Some(inputs) = self.import_links().filter(|i| !i.directory_links.is_empty()) else {
             return ProjectImportResolver::new(tsconfig, catalog, visible, cache, session);
         };
         let lookup = LinkedVisible {
@@ -110,6 +124,7 @@ impl GraphFiles {
     }
 }
 
+include!("prepare_links.rs");
 include!("linked_inputs_resource.rs");
 
 mod linked_patterns;

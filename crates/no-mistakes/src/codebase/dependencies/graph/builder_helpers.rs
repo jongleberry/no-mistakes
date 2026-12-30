@@ -152,7 +152,7 @@ fn merge_language_frontend_edges(
         &inputs.interner,
         session,
         FrontendEdgeFlags {
-            links: inputs.graph_files.linked_inputs.as_deref(),
+            links: inputs.graph_files.import_links().map(Arc::as_ref),
             resources: inputs.graph_files.resource_candidates(),
             correspondence: inputs.plan.correspondence_frontends,
             skip_rust: inputs.plan.rust_test_plan,

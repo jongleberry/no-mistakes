@@ -1,6 +1,9 @@
 include!("linked_inputs.rs");
 
 pub struct GraphFiles {
+    // Standalone queries only project imports. Resource and Cargo edges
+    // retain the planner's separate opt-in below.
+    pub(crate) query_imports: Option<Arc<LinkedInputs>>,
     pub(crate) linked_inputs: Option<std::sync::Arc<LinkedInputs>>,
     all: std::sync::Arc<Vec<PathBuf>>,
     indexable: std::sync::Arc<Vec<PathBuf>>,
@@ -94,6 +97,7 @@ impl GraphFiles {
             indexable: std::sync::Arc::new(indexable),
             visible,
             linked_inputs: None,
+            query_imports: None,
             canonical_visible: CanonicalVisible::empty(),
             scoped_visible: std::sync::OnceLock::new(),
             resource_candidates,
@@ -101,24 +105,14 @@ impl GraphFiles {
         }
     }
 
-    pub(crate) fn universe_identity(&self) -> &std::sync::Arc<()> {
-        self.canonical_visible.universe()
-    }
-
     /// Exact universe equality for the one sibling-scope cache sharing check.
     pub(crate) fn same_universe_content(&self, other: &Self) -> bool {
         self.linked_inputs == other.linked_inputs
+            && self.query_imports == other.query_imports
             && self.all.as_slice() == other.all.as_slice()
             && self.visible == other.visible
             && self.indexable.as_slice() == other.indexable.as_slice()
             && self.resource_candidates.as_slice() == other.resource_candidates.as_slice()
-    }
-
-    /// Join a cache-sharing cohort only after `same_universe_content` proves
-    /// the universes equal. A later mutation mints a fresh identity again.
-    pub(crate) fn share_universe_identity_from(&mut self, other: &Self) {
-        self.canonical_visible
-            .share_universe(other.canonical_visible.universe());
     }
 
     pub(crate) fn import_sources(
@@ -188,6 +182,7 @@ impl GraphFiles {
             .cloned()
             .collect();
         let mut subset = Self::from_files_with_resource_candidates(paths, resource_candidates);
+        subset.query_imports = self.query_imports.clone();
         subset.linked_inputs = self.linked_inputs.clone();
         subset.skipped.root = self.skipped.root.clone();
         subset.skipped.source = self.skipped.source.clone();

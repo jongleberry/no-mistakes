@@ -35,6 +35,7 @@ pub struct FileInventory {
     paths: Arc<Vec<PathBuf>>,
     path_slots: Box<[FileId]>,
     classifications: Arc<Vec<FileClassification>>,
+    pub(crate) has_symlinks: bool,
     metadata_stats: usize,
     pub(super) omitted: Vec<PathBuf>,
     checkout_candidates: std::sync::OnceLock<std::collections::HashSet<PathBuf>>,
@@ -62,11 +63,16 @@ impl FileInventory {
             u32::try_from(entries.len()).is_ok(),
             "request file inventory exceeds the FileId address space"
         );
+        let mut has_symlinks = false;
         let (paths, classifications): (Vec<PathBuf>, Vec<FileClassification>) = entries
             .into_iter()
-            .map(|entry| (entry.path, entry.classification))
+            .map(|entry| {
+                has_symlinks |= entry.classification.is_lexical_symlink();
+                (entry.path, entry.classification)
+            })
             .unzip();
         Self {
+            has_symlinks,
             path_slots: Self::index_paths(&paths),
             paths: Arc::new(paths),
             classifications: Arc::new(classifications),

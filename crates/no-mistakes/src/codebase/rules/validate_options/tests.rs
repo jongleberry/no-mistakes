@@ -63,6 +63,7 @@ fn every_registered_configurable_rule_id_has_a_unique_option_validator() {
         crate::codebase::rules::VITEST_DEFAULT_EXCLUDES,
         crate::codebase::rules::POSTGRES_LOCK_REASON,
         crate::codebase::rules::POSTGRES_ARRAY_COLUMNS,
+        crate::codebase::rules::POSTGRES_BOUNDED_STATEMENTS,
         crate::codebase::rules::POSTGRES_CATALOG_COUNTS,
         crate::codebase::rules::POSTGRES_COLUMN_CHECK_CONSTRAINTS,
         crate::codebase::rules::POSTGRES_COLUMN_NAMING,
@@ -70,10 +71,16 @@ fn every_registered_configurable_rule_id_has_a_unique_option_validator() {
         crate::codebase::rules::POSTGRES_CONFLICT_ORDERING,
         crate::codebase::rules::POSTGRES_CONSTRAINT_VALIDATE,
         crate::codebase::rules::POSTGRES_DUPLICATE_FUNCTION_BODY,
+        crate::codebase::rules::POSTGRES_EXPLAIN_WRITE_ROLLBACK,
+        crate::codebase::rules::POSTGRES_EXPLICIT_COLUMNS,
         crate::codebase::rules::POSTGRES_FINITE_TEXT_COLUMNS,
         crate::codebase::rules::POSTGRES_FK_INDEX,
+        crate::codebase::rules::POSTGRES_GENERATED_COLUMN_PREDICATES,
         crate::codebase::rules::POSTGRES_GROUPING_NOT_AGGREGATION,
+        crate::codebase::rules::postgres_held_client::RULE_ID,
+        crate::codebase::rules::POSTGRES_IDEMPOTENT_INSERT,
         crate::codebase::rules::POSTGRES_IDENTIFIER_LENGTH,
+        crate::codebase::rules::POSTGRES_INDEXED_PREDICATES,
         crate::codebase::rules::POSTGRES_JSON_RELATION_IDS,
         crate::codebase::rules::POSTGRES_KEY_COLUMN_TYPES,
         crate::codebase::rules::POSTGRES_LOCK_INVENTORY,
@@ -82,15 +89,24 @@ fn every_registered_configurable_rule_id_has_a_unique_option_validator() {
         crate::codebase::rules::POSTGRES_MATERIALIZED_VIEW_SHAPE,
         crate::codebase::rules::POSTGRES_NO_ADD_COLUMN,
         crate::codebase::rules::POSTGRES_NO_DUPLICATE_KEYED_LOOKUPS,
+        crate::codebase::rules::POSTGRES_NO_GENERATED_COLUMN_WRITES,
+        crate::codebase::rules::POSTGRES_NO_MUTABLE_SQL_REGISTRY,
         crate::codebase::rules::POSTGRES_NO_OFFSET,
         crate::codebase::rules::POSTGRES_NO_TEST_STATE_MUTATION,
+        crate::codebase::rules::POSTGRES_NO_TRANSFORMED_UUID_PREDICATES,
+        crate::codebase::rules::POSTGRES_NO_UNBOUNDED_SQL_IDENTIFIER,
         crate::codebase::rules::POSTGRES_OBJECT_NAMING,
         crate::codebase::rules::POSTGRES_POLYMORPHIC_TARGET,
         crate::codebase::rules::POSTGRES_REDUNDANT_INDEX,
         crate::codebase::rules::POSTGRES_RELATIONAL_STORAGE,
         crate::codebase::rules::POSTGRES_REQUIRE_FK_ON_DELETE,
         crate::codebase::rules::POSTGRES_REQUIRE_NAMED_CONSTRAINTS,
+        crate::codebase::rules::POSTGRES_REQUIRE_QUERY_ANNOTATION,
         crate::codebase::rules::POSTGRES_REQUIRED_COMMENTS,
+        crate::codebase::rules::POSTGRES_REQUIRED_PREDICATES,
+        crate::codebase::rules::POSTGRES_SQL_FRAGMENT_ESCAPE,
+        crate::codebase::rules::POSTGRES_SQL_SHAPE_POLICY,
+        crate::codebase::rules::POSTGRES_SQL_STATEMENT_POLICY,
         crate::codebase::rules::POSTGRES_STATUS_WITH_LIFECYCLE_TIMESTAMPS,
         crate::codebase::rules::POSTGRES_TABLE_SHAPE,
     ]
@@ -98,7 +114,6 @@ fn every_registered_configurable_rule_id_has_a_unique_option_validator() {
     .chain(
         VALIDATORS
             .iter()
-            .chain(POSTGRES_VALIDATORS.iter())
             .flat_map(|group| group.iter().map(|(id, _)| *id)),
     ) {
         assert!(

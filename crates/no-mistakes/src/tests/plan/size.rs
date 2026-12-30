@@ -2,6 +2,7 @@ use super::TestPlan;
 use std::io::{self, Write};
 
 mod comment;
+mod compact;
 
 #[derive(Clone, Copy, Debug)]
 pub struct ReportSizeLimit(pub usize);

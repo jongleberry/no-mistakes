@@ -34,7 +34,7 @@ pub(super) fn application_requires_schema_catalog(
                 && options.get("useSchemaCatalog").and_then(Value::as_bool) == Some(true)
         }
         "postgres-column-check-constraints" => !path.is_empty(),
-        "postgres-lock-written-rows-only" => (crate::codebase::rules::rule_set::postgres()
+        "postgres-lock-written-rows-only" => (super::super::rule_set::postgres()
             .lock_written_rows_only_requires_catalog)(
             root, config, rule, files
         )
@@ -60,8 +60,10 @@ pub(super) fn application_requires_schema_catalog(
         | "postgres-no-generated-column-writes" => !path.trim().is_empty(),
         "postgres-sql-shape-policy" => {
             !path.trim().is_empty()
-                && super::super::postgres_sql_shape_policy::requires_schema_catalog(rule)
-                    .unwrap_or(false)
+                && (super::super::rule_set::postgres()
+                    .sql_shape_policy
+                    .requires_schema_catalog)(rule)
+                .unwrap_or(false)
         }
         id => crate::codebase::postgres::SCHEMA_CATALOG_RULE_IDS.contains(&id),
     }

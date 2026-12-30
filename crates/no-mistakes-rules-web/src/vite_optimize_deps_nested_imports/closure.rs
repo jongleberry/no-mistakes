@@ -93,7 +93,7 @@ pub(super) fn runtime_imports(
                 },
             )?;
         let entry_imports::ModuleImports {
-            imports: mut module_imports,
+            imports: module_imports,
             relative,
         } = collected;
         for specifier in relative {
@@ -106,18 +106,19 @@ pub(super) fn runtime_imports(
                 pending.push_back(target_path);
             }
         }
-        for import in &mut module_imports {
-            closure_aliases::apply(
+        for mut import in module_imports {
+            if closure_aliases::apply(
                 root,
                 dir,
                 &resolver,
                 &mut pending,
-                import,
-                manifest.aliases,
+                &mut import,
+                manifest,
                 own_package,
-            )?;
+            )? {
+                imports.push(import);
+            }
         }
-        imports.extend(module_imports);
     }
     Ok(imports)
 }

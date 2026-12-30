@@ -1,0 +1,16 @@
+{
+  "name": "widgets",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "./index.js",
+  "imports": {
+    "#data": "./data.json",
+    "#styles": "./styles.css",
+    "#node-fs": "node:fs",
+    "#files": "fs",
+    "#self": "widgets"
+  },
+  "dependencies": {
+    "items": "1.0.0"
+  }
+}

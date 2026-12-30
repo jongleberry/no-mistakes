@@ -10,7 +10,7 @@ mod included_rule;
 mod migration;
 mod schema;
 pub use included_rule::run_included_postgres_rule;
-pub(crate) use schema::prepare_schema_rule_facts;
+pub use schema::check_prepared_schema_rule;
 
 /// Prepare SQL facts for one standalone rule with its own declared fact demand.
 pub fn prepare_sql_rule_facts(
@@ -29,7 +29,7 @@ pub fn prepare_sql_rule_facts(
     )
 }
 
-pub fn check_prepared_schema_rule(
+pub fn check_prepared_sql_rule(
     root: &Path,
     config: &NoMistakesConfig,
     all_files: &[PathBuf],
@@ -43,19 +43,17 @@ pub fn check_prepared_schema_rule(
         &CheckFactMap,
     ) -> Result<Vec<RuleFinding>>,
 ) -> Result<Vec<RuleFinding>> {
-    if migration::requested(config, rule_id) {
-        return migration::check(root, config, all_files, sources, rule_id, check);
-    }
-    let facts = prepare_schema_rule_facts(root, config, all_files, sources, rule_id)?;
-    check(root, config, all_files, sources, &facts)
+    let hooks = super::rule_set::postgres();
+    check_prepared_sql_rule_with_hooks(root, config, all_files, sources, rule_id, hooks, check)
 }
 
-pub fn check_prepared_sql_rule(
+pub fn check_prepared_sql_rule_with_hooks(
     root: &Path,
     config: &NoMistakesConfig,
     all_files: &[PathBuf],
     sources: &Arc<SourceStore>,
     rule_id: &str,
+    hooks: &super::rule_set::PostgresRules,
     check: impl Fn(
         &Path,
         &NoMistakesConfig,
@@ -87,7 +85,7 @@ pub fn check_prepared_sql_rule(
         let mut findings = check(root, config, all_files, sources, facts)?;
         if super::postgres_unanalyzable_schema::RULE_IDS.contains(&rule_id) {
             findings.extend(
-                super::postgres_unanalyzable_schema::diagnostics_for_rule(
+                (hooks.unanalyzable_schema_diagnostics_for_rule)(
                     root, config, all_files, facts, rule_id,
                 )?
                 .findings,
@@ -95,7 +93,7 @@ pub fn check_prepared_sql_rule(
         }
         // JSON relation advice is restricted to recovered literal writes, never opaque SQL.
         if rule_id != super::POSTGRES_JSON_RELATION_IDS {
-            findings.extend(super::postgres_undeclared_executors::check(
+            findings.extend((hooks.undeclared_executors_check)(
                 root, config, rule_id, all_files, facts,
             )?);
         }
@@ -187,7 +185,7 @@ pub fn check_with_borrowed_source_store(
     })
 }
 
-pub(crate) fn schema_options(
+pub fn schema_options(
     sql_include: &[String],
     locked: bool,
 ) -> crate::codebase::postgres::PostgresSchemaOptions {

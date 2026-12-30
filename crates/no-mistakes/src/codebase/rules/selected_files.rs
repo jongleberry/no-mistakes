@@ -6,9 +6,6 @@ use rayon::prelude::*;
 use serde::de::DeserializeOwned;
 use std::path::{Path, PathBuf};
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod sql_entrypoint_parity_tests;
-
 mod scope;
 pub(crate) use scope::*;
 pub use scope::{

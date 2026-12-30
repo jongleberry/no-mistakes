@@ -58,7 +58,8 @@ impl TsFactMap {
         }
     }
 
-    pub(crate) fn from_shared_iter_with_plan(
+    #[doc(hidden)]
+    pub fn from_shared_iter_with_plan(
         facts: impl IntoIterator<Item = (PathBuf, Arc<TsFileFacts>)>,
         plan: TsFactPlan,
     ) -> Self {
@@ -147,7 +148,7 @@ impl TsFactMap {
         self.facts.values().map(TsFactSlot::as_facts)
     }
 
-    pub(crate) fn extend(&mut self, other: Self) {
+    pub fn extend(&mut self, other: Self) {
         if other.is_empty() {
             return;
         }

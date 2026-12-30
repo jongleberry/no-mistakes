@@ -27,7 +27,7 @@ impl NativeRouteFact {
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub(crate) struct NativeHttpCallFact {
+pub struct NativeHttpCallFact {
     pub method: String,
     pub path: String,
     pub line: usize,

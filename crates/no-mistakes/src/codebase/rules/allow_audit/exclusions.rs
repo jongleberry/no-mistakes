@@ -148,13 +148,9 @@ fn explicit_inputs(
             (crate::codebase::rules::rule_set::dynamodb().budgets_explicit_inputs)(root, rule)?
         );
     } else if rule.rule == doc_consistency::RULE_ID {
-        let options: doc_consistency::options::Options = rule.try_rule_options()?;
-        checked_paths.extend(
-            options
-                .required_substrings
-                .iter()
-                .map(|spec| normalized(&spec.file)),
-        );
+        checked_paths.extend((super::super::rule_set::quality()
+            .docs
+            .doc_consistency_explicit_inputs)(root, rule)?);
     } else if rule.rule == dependency_license_policy::RULE_ID {
         if let Some(path) = rule
             .options

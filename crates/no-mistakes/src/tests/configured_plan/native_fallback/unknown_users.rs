@@ -104,6 +104,12 @@ fn relies_on_parsed_references(
         if node.as_file().is_some_and(|file| tests.contains(file)) {
             return false;
         }
+        if node
+            .as_file()
+            .is_some_and(|file| graph.possible_kotlin_callers(file).next().is_some())
+        {
+            supplemental = true;
+        }
         for (dependent, kind) in graph.dependents_of_node(&node).into_iter().flatten() {
             if !dependency_selection_edge_admissible(*kind, node == start) {
                 continue;

@@ -107,7 +107,7 @@ pub struct SwiftFileFacts {
     pub helper_calls: Vec<String>,
     pub endpoint_paths: Vec<String>,
     pub(crate) routes: Vec<NativeRouteFact>,
-    pub(crate) http_call_facts: Vec<NativeHttpCallFact>,
+    pub http_call_facts: Vec<NativeHttpCallFact>,
     pub(crate) invocations: super::source::invocations::SwiftFileInvocations,
     pub exports: super::exports::SwiftExportFacts,
 }

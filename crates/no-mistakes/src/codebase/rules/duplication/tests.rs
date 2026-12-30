@@ -46,7 +46,7 @@ fn duplication_languages_cover_display_names_and_errors() {
                 suppressed: &[]
             },
         ],
-        go_a.len(),
+        go_a.len() - 1,
         0,
     )
     .is_empty());

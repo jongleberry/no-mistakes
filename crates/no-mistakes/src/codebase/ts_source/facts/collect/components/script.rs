@@ -31,18 +31,20 @@ struct ScriptState<'a> {
     attr: ScriptAttr,
     lang: Option<&'a str>,
     script_type: Option<&'a str>,
-    src: bool,
+    has_src: bool,
+    src: Option<&'a str>,
+    scripts: Vec<String>,
     error: Option<String>,
 }
 
-impl ScriptState<'_> {
+impl<'a> ScriptState<'a> {
     fn reset_tag(&mut self, in_script: bool) {
         self.in_script = in_script;
         self.browser_only = false;
         self.attr = ScriptAttr::None;
         self.lang = None;
         self.script_type = None;
-        self.src = false;
+        self.has_src = false;
     }
 
     fn processed(&self) -> bool {
@@ -54,32 +56,51 @@ impl ScriptState<'_> {
             "lang" => ScriptAttr::Lang,
             "type" => ScriptAttr::Type,
             "src" => {
-                self.src = true;
+                self.has_src = true;
                 ScriptAttr::Src
             }
             _ => ScriptAttr::None,
         };
     }
 
+    fn set_attr_value(&mut self, text: &'a str) {
+        match self.attr {
+            ScriptAttr::Src => self.src = Some(text),
+            ScriptAttr::Lang => self.lang = Some(text),
+            ScriptAttr::Type => self.script_type = Some(text),
+            ScriptAttr::None => {}
+        }
+    }
+
+    fn finish_element(&mut self) {
+        if self.processed() && self.has_src {
+            if let Some(spec) = self.src.map(str::trim) {
+                if !spec.starts_with("//") && url::Url::parse(spec).is_err() {
+                    self.scripts.push(spec.to_owned());
+                }
+            } else {
+                self.error
+                    .get_or_insert_with(|| "external component script".into());
+            }
+        }
+        self.depth -= 1;
+        self.reset_tag(false);
+    }
+
     fn copy_body(&mut self, bytes: &mut [u8], range: std::ops::Range<usize>, text: &str) {
         match self.lang.map(str::to_ascii_lowercase).as_deref() {
-            None | Some("js" | "ts" | "javascript" | "typescript") => {
-                let end = range.end;
-                bytes[range].copy_from_slice(text.as_bytes());
-                terminate_block(bytes, end);
-            }
-            Some("jsx" | "tsx") => {
-                self.jsx = true;
-                let end = range.end;
-                bytes[range].copy_from_slice(text.as_bytes());
-                terminate_block(bytes, end);
-            }
+            None | Some("js" | "ts" | "javascript" | "typescript") => {}
+            Some("jsx" | "tsx") => self.jsx = true,
             Some(other) => {
                 self.error.get_or_insert_with(|| {
                     format!("unsupported component script language {other}")
                 });
+                return;
             }
         }
+        let end = range.end;
+        bytes[range].copy_from_slice(text.as_bytes());
+        terminate_block(bytes, end);
     }
 }
 
@@ -118,8 +139,6 @@ pub(crate) fn script(path: &Path, source: &str) -> Option<ScriptProjection> {
     Some(projection)
 }
 pub(crate) fn project(path: &Path, source: &str, calls: bool) -> Option<ScriptProjection> {
-    let mut scripts = Vec::new();
-    let mut src: Option<&str> = None;
     if super::is_mdx(path) {
         return super::mdx::script(path, source, calls);
     }
@@ -136,26 +155,11 @@ pub(crate) fn project(path: &Path, source: &str, calls: bool) -> Option<ScriptPr
             EventKind::Start(SyntaxKind::FrontMatter) => state.front = true,
             EventKind::End(SyntaxKind::FrontMatter) => state.front = false,
             EventKind::Start(SyntaxKind::Element(_)) => {
-                src = None;
+                state.src = None;
                 state.depth += 1;
                 state.reset_tag(false);
             }
-            EventKind::End(SyntaxKind::Element(_)) => {
-                if state.processed() && state.src {
-                    if let Some(spec) = src {
-                        let spec = spec.trim();
-                        if !spec.starts_with("//") && url::Url::parse(spec).is_err() {
-                            scripts.push(spec.to_owned());
-                        }
-                    } else {
-                        state
-                            .error
-                            .get_or_insert_with(|| "external component script".into());
-                    }
-                }
-                state.depth -= 1;
-                state.reset_tag(false);
-            }
+            EventKind::End(SyntaxKind::Element(_)) => state.finish_element(),
             EventKind::Token(TokenKind::TagName) if !state.in_script => {
                 let is_script = text == "script" && (state.depth == 1 || dialect == Dialect::Astro);
                 state.reset_tag(is_script);
@@ -170,12 +174,9 @@ pub(crate) fn project(path: &Path, source: &str, calls: bool) -> Option<ScriptPr
             {
                 state.browser_only = true;
             }
-            EventKind::Token(TokenKind::AttributeText) if state.in_script => match state.attr {
-                ScriptAttr::Src => src = Some(text),
-                ScriptAttr::Lang => state.lang = Some(text),
-                ScriptAttr::Type => state.script_type = Some(text),
-                ScriptAttr::None => {}
-            },
+            EventKind::Token(TokenKind::AttributeText) if state.in_script => {
+                state.set_attr_value(text)
+            }
             EventKind::Token(TokenKind::RawText) if state.front => {
                 let end = range.end;
                 bytes[range].copy_from_slice(text.as_bytes());
@@ -190,7 +191,7 @@ pub(crate) fn project(path: &Path, source: &str, calls: bool) -> Option<ScriptPr
     });
     Some(ScriptProjection {
         text: String::from_utf8(bytes).ok()?,
-        scripts,
+        scripts: state.scripts,
         gap: state.error,
         jsx: state.jsx,
         allow_return: dialect == Dialect::Astro,

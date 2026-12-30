@@ -102,7 +102,7 @@ pub(super) fn record_reference(
         return;
     }
     if matches!(node.kind(), "qualified_name" | "relative_name") {
-        if !is_class_or_call_position(node) {
+        if is_const_reference(node) {
             symbols.php_const_references.insert(resolve_class(
                 namespace,
                 text(node, source),
@@ -111,7 +111,7 @@ pub(super) fn record_reference(
         }
         return;
     }
-    if node.kind() == "name" && is_unqualified_const_reference(node) {
+    if node.kind() == "name" && is_const_reference(node) {
         let raw = text(node, source);
         let lower = raw.to_ascii_lowercase();
         if !imports.consts.contains_key(&lower) {
@@ -122,31 +122,7 @@ pub(super) fn record_reference(
     }
 }
 
-fn is_class_or_call_position(node: Node<'_>) -> bool {
-    let Some(parent) = node.parent() else {
-        return false;
-    };
-    matches!(
-        parent.kind(),
-        "namespace_use_clause"
-            | "object_creation_expression"
-            | "class_constant_access_expression"
-            | "scoped_call_expression"
-            | "scoped_property_access_expression"
-            | "base_clause"
-            | "class_interface_clause"
-            | "use_declaration"
-            | "named_type"
-    ) || (parent.kind() == "binary_expression"
-        && parent
-            .child_by_field_name("operator")
-            .is_some_and(|operator| operator.kind() == "instanceof")
-        && parent.child_by_field_name("right") == Some(node))
-        || (parent.kind() == "function_call_expression"
-            && parent.child_by_field_name("function") == Some(node))
-}
-
 #[path = "values_const.rs"]
 mod const_pos;
-use const_pos::is_unqualified_const_reference;
+use const_pos::is_const_reference;
 pub(super) use const_pos::record_declarations;

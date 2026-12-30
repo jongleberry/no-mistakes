@@ -64,7 +64,7 @@ fn defined_const(
     super::super::phpunit::static_qualified_name(arg, source)
 }
 
-pub(super) fn is_unqualified_const_reference(node: Node<'_>) -> bool {
+pub(super) fn is_const_reference(node: Node<'_>) -> bool {
     let Some(parent) = node.parent() else {
         return false;
     };
@@ -88,6 +88,7 @@ pub(super) fn is_unqualified_const_reference(node: Node<'_>) -> bool {
             | "named_label_statement"
             | "goto_statement"
             | "declare_directive"
+            | "variable_name"
             | "attribute"
             | "object_creation_expression"
             | "class_constant_access_expression"

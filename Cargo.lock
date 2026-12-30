@@ -2213,21 +2213,28 @@ name = "no-mistakes-rules-graph-policy"
 version = "0.119.1"
 dependencies = [
  "anyhow",
+ "dashmap",
  "globset",
  "ignore",
  "no-mistakes-core",
  "no-mistakes-invocation",
+ "no-mistakes-lockfile",
  "no-mistakes-rule-kernel",
  "no-mistakes-ts-facts",
  "oxc_allocator",
  "oxc_parser",
+ "oxc_semantic",
  "oxc_span",
  "rayon",
  "regex",
+ "rustc-hash",
+ "semver",
  "serde",
  "serde_json",
  "serde_yaml",
  "tempfile",
+ "toml",
+ "url",
 ]
 
 [[package]]

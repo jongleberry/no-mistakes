@@ -15,9 +15,6 @@ pub struct Projections {
 }
 
 pub fn collect(source: &str, file: &str) -> Result<Projections, String> {
-    if file.ends_with(".cs") && generated::is_generated_csharp(source) {
-        return Ok(Projections::default());
-    }
     let language = if file.ends_with(".cs") {
         tree_sitter_c_sharp::LANGUAGE
     } else {
@@ -31,6 +28,9 @@ pub fn collect(source: &str, file: &str) -> Result<Projections, String> {
         .parse(source, None)
         .ok_or("failed to parse source: parser stopped")?;
     let root = tree.root_node();
+    if file.ends_with(".cs") && generated::is_generated_csharp(root, source) {
+        return Ok(Projections::default());
+    }
     if has_syntax_error(root) {
         return Err(if file.ends_with(".cs") {
             "failed to parse source: syntax error".into()

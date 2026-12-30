@@ -2,6 +2,27 @@
 source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
 ---
 {
+  "baseline": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "baseline.json",
+          "line": 4,
+          "message": "stale baseline entry for `GeneratedOk::Pick` in `generated_ok.cs`: function no longer exists; remove it from the complexity baseline",
+          "rule": "complexity",
+          "sourceLine": "{ \"file\": \"generated_ok.cs\", \"symbol\": \"GeneratedOk::Pick\", \"max\": 2, \"reason\": \"Legacy generated file\" }",
+          "target": "stale-baseline"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "scores": {
     "exitCode": 1,
     "report": {

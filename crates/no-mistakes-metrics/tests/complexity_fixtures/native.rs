@@ -44,6 +44,8 @@ fn csharp_generated_headers_skip_file_without_matching_strings() {
         "csharp-generated/generated_notice.cs",
         "csharp-generated/generated_block.cs",
         "csharp-generated/generated_if_header.cs",
+        "csharp-generated/generated_cr_only.cs",
+        "csharp-generated/generated_block_cr_only.cs",
     ] {
         let metrics = no_mistakes_metrics::native::collect(&read_fixture(file), file).unwrap();
         assert!(

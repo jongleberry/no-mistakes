@@ -1,4 +1,5 @@
 use anyhow::Result;
+use no_mistakes_core::codebase::rules::nextjs_no_api_routes::target_roots;
 use no_mistakes_core::config::v2::schema::NoMistakesConfig;
 use no_mistakes_playwright::nextjs_no_api_routes::prepared::{collect_routes, RouteFacts};
 use no_mistakes_playwright::nextjs_no_api_routes::{evaluate_routes, load_routes};
@@ -93,29 +94,6 @@ where
     }
     no_mistakes_rule_kernel::finding::sort_findings(&mut findings);
     Ok(findings)
-}
-
-fn target_roots(
-    root: &Path,
-    config: &NoMistakesConfig,
-    inferred_roots: Option<&no_mistakes_core::codebase::config::InferredRoots>,
-) -> Vec<PathBuf> {
-    let mut inferred_roots = inferred_roots.cloned().unwrap_or_default();
-    let mut roots: Vec<_> = config
-        .rule_applications(RULE_ID)
-        .into_iter()
-        .flat_map(|rule| {
-            no_mistakes_core::codebase::rules::target_roots_with_inferred(
-                root,
-                config,
-                rule,
-                &mut inferred_roots,
-            )
-        })
-        .collect();
-    roots.sort();
-    roots.dedup();
-    roots
 }
 
 #[cfg(test)]

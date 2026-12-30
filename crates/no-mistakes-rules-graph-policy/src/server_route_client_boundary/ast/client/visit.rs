@@ -1,8 +1,8 @@
 use super::{binding_names, is_client_http_module, ClientHttpVisitor};
 use oxc_ast::ast::{
-    AssignmentExpression, CallExpression, Class, ClassType, ForInStatement, ForOfStatement,
-    ForStatement, FunctionType, ImportOrExportKind, Program, SwitchStatement,
-    TSImportEqualsDeclaration, TSModuleReference, VariableDeclarationKind,
+    AssignmentExpression, CallExpression, Class, ClassType, ExportDefaultDeclaration,
+    ForInStatement, ForOfStatement, ForStatement, FunctionType, ImportOrExportKind, Program,
+    SwitchStatement, TSImportEqualsDeclaration, TSModuleReference, VariableDeclarationKind,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_syntax::scope::ScopeFlags;
@@ -181,13 +181,18 @@ impl<'a> Visit<'a> for ClientHttpVisitor<'a> {
         self.leave_scope();
     }
 
+    fn visit_export_default_declaration(&mut self, decl: &ExportDefaultDeclaration<'a>) {
+        self.default_client = self.default_export(decl);
+        walk::walk_export_default_declaration(self, decl);
+    }
+
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
+        let line =
+            || no_mistakes_core::codebase::ts_source::line_number(self.source, call.span.start);
         if self.client_call_expr(&call.callee) {
-            self.lines
-                .push(no_mistakes_core::codebase::ts_source::line_number(
-                    self.source,
-                    call.span.start,
-                ));
+            self.lines.push(line());
+        } else if let Some(name) = self.pending_client(&call.callee) {
+            self.pending.push((line(), name));
         }
         walk::walk_call_expression(self, call);
     }

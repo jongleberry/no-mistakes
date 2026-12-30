@@ -1,0 +1,7 @@
+reportUnusedDisableDirectives: report
+rules:
+  - rule: complexity
+    scope: repository
+    options: { max: 1 }
+  - rule: duplication
+    scope: repository

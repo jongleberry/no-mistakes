@@ -15,6 +15,7 @@ pub use no_mistakes_rule_kernel::source_access::{
     checked_source, read_failure, read_language_source, unanalyzable_source,
 };
 
+#[doc(hidden)]
 pub fn read_selected_source(
     root: &std::path::Path,
     path: &std::path::Path,

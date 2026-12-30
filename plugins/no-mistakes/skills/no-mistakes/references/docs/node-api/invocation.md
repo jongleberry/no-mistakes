@@ -6,8 +6,9 @@ Async analysis functions accept these common options, except `version()`,
 `lockStatus()`, `diagnosticsSnapshot({ id })`, `parsePostgresSql(...)`, and
 `extractExecutedPostgresSql(...)`. `lockStatus()` takes no arguments.
 `diagnosticsSnapshot` accepts only `id`. `parsePostgresSql` parses supplied
-text and ignores other fields, including invocation options such as `timeout`.
-`extractExecutedPostgresSql` rejects unknown fields.
+text. Its source input accepts `sql` and optional `fileName`; unknown fields,
+including invocation options such as `timeout`, reject the request.
+`extractExecutedPostgresSql` also rejects unknown fields.
 
 ```ts
 interface InvocationOptions {

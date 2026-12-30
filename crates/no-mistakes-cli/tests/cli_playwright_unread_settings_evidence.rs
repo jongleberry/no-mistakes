@@ -128,12 +128,14 @@ fn a_call_that_another_app_answers_gives_no_warning() {
     let page = "apps/shop/app/cart/page.tsx";
     let bound = plan(TWO_APPS, ".no-mistakes.yml", page);
     assert_eq!(selected(&bound), ["e2e/shop/cart.spec.ts"]);
-    assert_eq!(bound["warnings"], json!([]), "{bound}");
+    assert_eq!(bound["warnings"].as_array().unwrap().len(), 1, "{bound}");
+    assert_eq!(bound["warnings"][0]["type"], "playwright-storage-state-unresolved");
 
     let unbound = plan(TWO_APPS, "unbound.no-mistakes.yml", page);
     assert_eq!(selected(&unbound), ["e2e/shop/cart.spec.ts"]);
     let warnings = unbound["warnings"].as_array().unwrap();
-    assert_eq!(warnings.len(), 1, "{unbound}");
+    assert_eq!(warnings.len(), 2, "{unbound}");
+    assert_eq!(warnings[1]["type"], "playwright-storage-state-unresolved");
     assert_eq!(warnings[0]["type"], "playwright-app-binding-ambiguous");
 
     // `--app` reads the specs of both apps, but only the selectors of one.
@@ -146,7 +148,8 @@ fn a_call_that_no_app_answers_is_named_behind_one_that_an_app_answers() {
     let config = "lost.no-mistakes.yml";
     let plan = plan(TWO_APPS, config, "apps/shop/app/cart/page.tsx");
     let warnings = plan["warnings"].as_array().unwrap();
-    assert_eq!(warnings.len(), 1, "{plan}");
+    assert_eq!(warnings.len(), 2, "{plan}");
+    assert_eq!(warnings[1]["type"], "playwright-storage-state-unresolved");
     let message = warnings[0]["message"].as_str().unwrap();
     let call = "Spec `e2e/lost/cart.spec.ts` calls `getByTestId(receipt)` at line 6, which matches no selector in the app. Coverage";
     assert!(message.contains(call), "{plan}");

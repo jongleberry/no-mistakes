@@ -1,0 +1,9 @@
+rules:
+  - rule: postgres-held-client-imported-calls
+    scope: repository
+    options:
+      transactionHelpers:
+        - module: "@fixture/tx"
+          export: withTx
+          poolArgument: 0
+          callbackArgument: 1

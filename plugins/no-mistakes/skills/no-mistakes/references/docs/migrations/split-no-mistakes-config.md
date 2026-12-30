@@ -13,7 +13,7 @@ to `.no-mistakes/rules/policies.yml` by removing the outer `rules:` key:
   name: product repositories
   scope: repository
   options:
-    roots: [src]
+    roots: [{ glob: "src/**/*.test.ts" }]
 ```
 
 The root file and fragment directory can coexist. The root file is merged first,

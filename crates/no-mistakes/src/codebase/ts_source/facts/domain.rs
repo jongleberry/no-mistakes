@@ -1,7 +1,7 @@
 use super::call_sites::CallSiteFact;
 use super::TsFactPlan;
 use crate::codebase::ts_http_calls::HttpCall;
-use crate::codebase::ts_process_spawn::{LaunchGap, SpawnEdge};
+use crate::codebase::ts_process_spawn::{LaunchGap, PendingShell, SpawnEdge};
 use crate::codebase::ts_routes::defs_backend::extract_backend_routes_with_semantic;
 use crate::codebase::ts_routes::refs::{
     extract_route_ref_facts_from_program_with_env, RouteHelper, RouteHelperImport, RouteHelperRef,
@@ -40,6 +40,7 @@ pub(crate) struct DomainFacts {
     pub queue: QueueFileFacts,
     pub http_calls: Vec<HttpCall>,
     pub project_http_calls: Vec<ProjectHttpCall>,
+    pub(crate) pending_shells: Vec<PendingShell>,
     pub process_spawns: Vec<SpawnEdge>,
     pub process_spawn_gaps: Vec<LaunchGap>,
     pub server_routes: Option<super::react_analysis::server::FileFacts>,
@@ -141,6 +142,7 @@ pub(crate) fn collect_domain_facts(
             Vec::new()
         },
         process_spawns: spawns.edges,
+        pending_shells: spawns.pending,
         process_spawn_gaps: spawns.gaps,
         server_routes,
         rsc_environment,

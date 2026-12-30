@@ -4,9 +4,10 @@ use no_mistakes_core::codebase::check_facts::CheckFactMap;
 use no_mistakes_core::codebase::dependencies::graph::{DepGraph, ImportTarget, TsFactLookup};
 use no_mistakes_core::codebase::rules::analysis_policy::AnalysisDiagnostics;
 use no_mistakes_core::codebase::ts_resolver::normalize_path;
+use no_mistakes_core::codebase::ts_source::relative_slash_path;
 use no_mistakes_core::config::v2::schema::NoMistakesConfig;
 use no_mistakes_core::fx::FxHashSet;
-use no_mistakes_postgres_rules::held_client::options::{compile_options, Options};
+use no_mistakes_postgres_rules::held_client::{check_audited, options as held};
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 
@@ -38,8 +39,8 @@ pub(crate) fn check(
     session: Option<&AnalysisSession>,
     projection: &no_mistakes_core::codebase::rules::rule_set::PostgresGraphProjection,
 ) -> Result<AnalysisDiagnostics> {
-    let mut diagnostics = AnalysisDiagnostics::default();
     let applications = config.rule_applications(RULE_ID);
+    let mut diagnostics = AnalysisDiagnostics::default();
     if applications.is_empty() {
         return Ok(diagnostics);
     }
@@ -49,8 +50,20 @@ pub(crate) fn check(
         .unwrap_or_else(|| super::source_store_for_files(facts.graph_file_universe()));
     let projected = project::projected_graph(projection, &root, graph, facts);
     for application in applications {
-        let options = application.try_rule_options::<Options>()?;
-        let compiled = compile_options(&options)?;
+        let options = application.try_rule_options::<held::Options>()?;
+        let mut compiled = held::compile_options(&options)?;
+        let named = compiled.transaction_helpers.len() + compiled.transaction_factories.len() > 0;
+        if let Some(session) = session.filter(|_| named) {
+            let workspace = session.workspace(&root);
+            let visible: FxHashSet<_> = facts.graph_file_universe().iter().cloned().collect();
+            let resolve = |module: &str| {
+                let file = workspace.resolve_specifier_from_visible(module, &visible)?;
+                Some(relative_slash_path(&root, &file))
+            };
+            // A workspace package need not be imported by its public name.
+            options::add_workspace_entries(&mut compiled.transaction_helpers, &resolve);
+            options::add_workspace_entries(&mut compiled.transaction_factories, &resolve);
+        }
         let selected_paths =
             super::selected_rule_files(&root, config, application, facts.graph_file_universe())?;
         if let Some(session) = session {
@@ -70,14 +83,13 @@ pub(crate) fn check(
             .collect();
         let usage = (!options.allow_modules.is_empty() && audit.audit.reports_unused())
             .then_some(&audit.audit.usage);
-        let findings = no_mistakes_postgres_rules::held_client::check_audited(
+        diagnostics.findings.extend(check_audited(
             &projected.project,
             &compiled,
             &selected_ids,
             application.message.as_deref(),
             usage,
-        );
-        diagnostics.findings.extend(findings);
+        ));
         let rust_complete = rust_sites::collect(
             &root,
             config,

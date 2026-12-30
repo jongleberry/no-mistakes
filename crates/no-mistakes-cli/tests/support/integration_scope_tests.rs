@@ -149,3 +149,117 @@ fn resolver_only_edits_select_the_shared_cli_harness() {
     assert_eq!(checks[0]["name"], "rust-workspace-validation");
     assert_eq!(checks[0]["files"], serde_json::json!(["Cargo.lock", path]));
 }
+
+fn compile_route_globs(entry: &serde_yaml::Value, key: &str) -> globset::GlobSet {
+    let mut builder = globset::GlobSetBuilder::new();
+    if let Some(items) = entry.get(key).and_then(serde_yaml::Value::as_sequence) {
+        for pat in items.iter().filter_map(serde_yaml::Value::as_str) {
+            let normalized = no_mistakes_rule_kernel::paths::normalize_glob(pat);
+            builder.add(globset::Glob::new(&normalized).unwrap());
+        }
+    }
+    builder.build().unwrap()
+}
+
+fn matches_route(route: &(String, bool, globset::GlobSet, globset::GlobSet), path: &str) -> bool {
+    route.2.is_match(path) && !route.3.is_match(path)
+}
+
+fn entry_source(repo_root: &Path, member: &str) -> String {
+    for rel in ["src/lib.rs", "src/main.rs"] {
+        let candidate = format!("{member}/{rel}");
+        if repo_root.join(&candidate).is_file() {
+            return candidate;
+        }
+    }
+    panic!("workspace member {member} has neither src/lib.rs nor src/main.rs");
+}
+
+#[test]
+fn every_workspace_crate_source_matches_a_rust_validation_route() {
+    let repo_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let workspace: toml::Value =
+        toml::from_str(&std::fs::read_to_string(repo_root.join("Cargo.toml")).unwrap()).unwrap();
+    let config: serde_yaml::Value =
+        serde_yaml::from_str(&std::fs::read_to_string(repo_root.join(".no-mistakes.yml")).unwrap())
+            .unwrap();
+    let routes: Vec<_> = config["checks"]["commands"]
+        .as_sequence()
+        .unwrap()
+        .iter()
+        .map(|entry| {
+            let name = entry["name"].as_str().unwrap().to_string();
+            let argv: Vec<_> = entry["command"]
+                .as_sequence()
+                .unwrap()
+                .iter()
+                .filter_map(serde_yaml::Value::as_str)
+                .collect();
+            let is_rust_validation =
+                name.ends_with("-validation") && argv.starts_with(&["cargo", "test"]);
+            (
+                name,
+                is_rust_validation,
+                compile_route_globs(entry, "include"),
+                compile_route_globs(entry, "exclude"),
+            )
+        })
+        .collect();
+    let members: Vec<&str> = workspace["workspace"]["members"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|value| value.as_str().unwrap())
+        .collect();
+    let mut member_by_name = std::collections::BTreeMap::new();
+    for member in &members {
+        let source = entry_source(&repo_root, member);
+        assert!(
+            routes
+                .iter()
+                .any(|route| route.1 && matches_route(route, &source)),
+            "workspace crate {member} ({source}) matches no cargo test *-validation route in .no-mistakes.yml"
+        );
+        let manifest: toml::Value = toml::from_str(
+            &std::fs::read_to_string(repo_root.join(member).join("Cargo.toml")).unwrap(),
+        )
+        .unwrap();
+        let pkg_name = manifest["package"]["name"].as_str().unwrap().to_string();
+        let depends_on_core = manifest
+            .get("dependencies")
+            .and_then(toml::Value::as_table)
+            .is_some_and(|deps| deps.contains_key("no-mistakes-core"));
+        member_by_name.insert(pkg_name, (source, depends_on_core));
+    }
+    let cli_manifest: toml::Value = toml::from_str(
+        &std::fs::read_to_string(repo_root.join("crates/no-mistakes-cli/Cargo.toml")).unwrap(),
+    )
+    .unwrap();
+    let integration_route = routes
+        .iter()
+        .find(|route| route.0 == "rust-integration-validation")
+        .unwrap();
+    let napi_route = routes
+        .iter()
+        .find(|route| route.0 == "rust-napi-validation")
+        .unwrap();
+    let mut tier2b_checked = Vec::new();
+    for dep in cli_manifest["dependencies"].as_table().unwrap().keys() {
+        let Some((source, true)) = member_by_name.get(dep) else {
+            continue;
+        };
+        assert!(
+            matches_route(integration_route, source),
+            "Tier 2b crate {dep} ({source}) must match rust-integration-validation"
+        );
+        assert!(
+            matches_route(napi_route, source),
+            "Tier 2b crate {dep} ({source}) must match rust-napi-validation"
+        );
+        tier2b_checked.push(dep.as_str());
+    }
+    assert!(
+        tier2b_checked.len() >= 7,
+        "expected at least 7 Tier 2b crates above no-mistakes-core, got {tier2b_checked:?}"
+    );
+}

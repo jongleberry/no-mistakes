@@ -7,13 +7,24 @@ pub fn evaluation(
     root: &Path,
     sources: &crate::codebase::ts_source::SourceStore,
     facts: &DotnetFactMap,
+    files: crate::tests::WarningFiles,
 ) -> Vec<Warning> {
-    crate::codebase::dotnet::project_failures(
+    let discovered: std::collections::HashSet<_> = facts
+        .discovered_copy_owners
+        .iter()
+        .map(|owner| &owner.project_path)
+        .collect();
+    crate::codebase::dotnet::project_failures_with_files(
         root,
         sources.msbuild_errors(),
         &[],
-        |path| facts.projects.contains_key(path) || facts.failed_projects.contains(path),
+        |path| {
+            facts.projects.contains_key(path)
+                || facts.failed_projects.contains(path)
+                || discovered.contains(path)
+        },
         "dotnet",
+        |names| files.render(names.into_iter(), ", "),
     )
     .into_iter()
     .map(|failure| Warning {
@@ -39,7 +50,7 @@ pub fn extend_with_files(
     facts: &DotnetFactMap,
     files: crate::tests::WarningFiles,
 ) {
-    for project in facts.projects.values() {
+    for project in facts.copy_projects() {
         let mut details = Vec::new();
         if let Some(error) = &project.xml_error {
             details.push(format!("Fix the malformed MSBuild XML: {error}"));

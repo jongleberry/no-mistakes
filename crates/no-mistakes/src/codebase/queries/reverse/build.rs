@@ -71,7 +71,7 @@ pub(crate) fn build_reverse_analysis_with_plan(
 }
 
 /// Project prepared reverse facts through the ordinary catalog and record
-/// diagnostics, including missing visible Angular resource targets.
+/// diagnostics, including missing component resources.
 pub(crate) fn finish_reverse_analysis(
     target: &Target,
     prepared: &ReversePrepared,
@@ -80,33 +80,22 @@ pub(crate) fn finish_reverse_analysis(
 ) -> ReverseAnalysis {
     let index = build_reverse_index_from_prepared(target, prepared, &facts);
     let sources = prepared.graph_files.import_sources(Some(&facts));
-    let mut analysis = ReverseAnalysis::from_prepared(
-        index,
-        facts,
-        std::sync::Arc::clone(&prepared.tsconfig_catalog),
-        sources.as_ref(),
-        &target.root,
-    );
-    analysis
-        .diagnostics
-        .record_versioned_readers(prepared, target);
-    analysis.diagnostics.record_computed_loads(
+    let mut analysis = ReverseAnalysis::from_prepared(index, facts, sources.as_ref(), &target.root);
+    let diagnostics = &mut analysis.diagnostics;
+    diagnostics.record_versioned_readers(prepared, target);
+    diagnostics.record_computed_loads(
         &prepared.glob_inputs(target),
         &analysis.facts,
         &target.abs_file,
     );
-    analysis
-        .diagnostics
-        .record_jsdoc_gaps(&analysis.index, &target.abs_file, &target.root);
-    analysis
-        .diagnostics
-        .record_build_output_imports_skipped(omitted_build_output_imports);
+    diagnostics.record_jsdoc_gaps(&analysis.index, &target.abs_file, &target.root);
+    diagnostics.record_build_output_imports_skipped(omitted_build_output_imports);
     super::record_missing_resource_gaps(
         &prepared.graph_files,
         &analysis.facts,
         target,
         &prepared.tsconfig_catalog,
-        &mut analysis.diagnostics,
+        diagnostics,
     );
     analysis
 }
@@ -169,7 +158,16 @@ pub(crate) fn collect_prepared_reverse_facts(
 ) -> anyhow::Result<(crate::codebase::ts_source::facts::TsFactMap, usize)> {
     let mut plan = crate::codebase::ts_source::facts::TsFactPlan::imports_and_symbols();
     plan.include(additional_plan);
-    let mut facts = collect_reverse_facts(target, prepared.graph_files.indexable(), plan);
+    let facts = collect_reverse_facts(target, prepared.graph_files.indexable(), plan);
+    complete_reverse_facts(target, prepared, facts, plan)
+}
+
+pub(crate) fn complete_reverse_facts(
+    target: &Target,
+    prepared: &mut ReversePrepared,
+    mut facts: crate::codebase::ts_source::facts::TsFactMap,
+    plan: crate::codebase::ts_source::facts::TsFactPlan,
+) -> anyhow::Result<(crate::codebase::ts_source::facts::TsFactMap, usize)> {
     let admission = prepared.admit_skipped_imports(target, &facts, plan)?;
     if let Some(admitted) = admission.admitted {
         facts.extend(admitted);

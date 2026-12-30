@@ -17,6 +17,14 @@ struct ClientScope {
 }
 
 impl ClientScopes {
+    pub(super) fn targets_module(&self, name: &str) -> bool {
+        !self
+            .stack
+            .iter()
+            .skip(1)
+            .any(|scope| Self::name_present(scope, name))
+    }
+
     pub(super) fn module_scope(&self) -> bool {
         self.stack.len() == 1
     }

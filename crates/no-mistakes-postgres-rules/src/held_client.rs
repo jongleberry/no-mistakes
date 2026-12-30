@@ -135,8 +135,7 @@ fn report_unknown_arguments(
         });
         let factory = helpers
             .resolve_factory(project, id, site)
-            .and_then(|entry| entry.pool_argument)
-            .is_some_and(obscured);
+            .is_some_and(|entry| entry.pool_argument.map_or(spread == 0, obscured));
         if !helper && !factory {
             continue;
         }

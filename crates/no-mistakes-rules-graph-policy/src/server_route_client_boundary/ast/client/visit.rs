@@ -40,7 +40,7 @@ impl<'a> Visit<'a> for ClientHttpVisitor<'a> {
     }
 
     fn visit_variable_declaration(&mut self, declaration: &oxc_ast::ast::VariableDeclaration<'a>) {
-        self.record_constants(declaration);
+        self.record_declarations(declaration);
         let previous_in_var_declaration = self.in_var_declaration;
         self.in_var_declaration = declaration.kind == VariableDeclarationKind::Var;
         walk::walk_variable_declaration(self, declaration);
@@ -48,6 +48,7 @@ impl<'a> Visit<'a> for ClientHttpVisitor<'a> {
     }
 
     fn visit_assignment_expression(&mut self, assignment: &AssignmentExpression<'a>) {
+        self.note_reassignment(&assignment.left);
         if !assignment.operator.is_assign() {
             walk::walk_assignment_expression(self, assignment);
             return;
@@ -184,13 +185,11 @@ impl<'a> Visit<'a> for ClientHttpVisitor<'a> {
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
-        let line =
-            || no_mistakes_core::codebase::ts_source::line_number(self.source, call.span.start);
-        if self.client_call_expr(&call.callee) {
-            self.lines.push(line());
-        } else if let Some((name, kind)) = self.pending_client(&call.callee) {
-            self.pending.push((line(), name, kind));
-        }
+        self.record_call(call);
         walk::walk_call_expression(self, call);
+    }
+
+    fn visit_function_body(&mut self, body: &oxc_ast::ast::FunctionBody<'a>) {
+        self.walk_factory_body(body);
     }
 }

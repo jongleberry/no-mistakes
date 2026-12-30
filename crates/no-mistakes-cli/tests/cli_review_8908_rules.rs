@@ -36,3 +36,20 @@ fn unreported_clients_11105() {
     });
     assert_saved_fixture("unreported_clients_11105", &cases);
 }
+
+#[test]
+fn client_factory_results_and_inferred_pool() {
+    let cases = [
+        "client-factory-results",
+        "inferred-transaction-pool",
+        "bun-star-retries",
+    ]
+    .map(|name| {
+        case(
+            name,
+            &format!("test-cases/codebase-analysis/{name}/fixture"),
+            ".no-mistakes.yml",
+        )
+    });
+    assert_saved_fixture("client_factory_results_and_inferred_pool", &cases);
+}

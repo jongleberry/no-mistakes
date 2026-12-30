@@ -1,4 +1,5 @@
 mod exports;
+mod factories;
 use no_mistakes_core::codebase::ts_source::facts::react_analysis::ClientKind;
 mod assignment;
 mod calls;
@@ -28,12 +29,14 @@ pub(in crate::server_route_client_boundary) fn client_call_lines_from_program(
 ) -> super::super::FileFacts {
     let mut visitor = ClientHttpVisitor::new(source);
     visitor.visit_program(program);
+    visitor.finish_exports();
     visitor.lines.sort_unstable();
     visitor.lines.dedup();
     super::super::FileFacts {
         client_call_lines: visitor.lines,
         pending_clients: visitor.pending,
         client_exports: visitor.exports,
+        client_results: visitor.results,
         ..Default::default()
     }
 }
@@ -44,6 +47,10 @@ struct ClientHttpVisitor<'a> {
     in_var_declaration: bool,
     lines: Vec<usize>,
     exports: Vec<(String, ClientKind, bool)>,
+    factory_bodies: std::collections::HashMap<u32, Vec<String>>,
+    created_client: bool,
+    results: Vec<(String, String)>,
+    reassigned: std::collections::HashSet<String>,
     pending: Vec<(usize, String, ClientKind)>,
 }
 
@@ -54,6 +61,10 @@ impl<'a> ClientHttpVisitor<'a> {
             scopes: ClientScopes::new(),
             in_var_declaration: false,
             lines: Vec::new(),
+            factory_bodies: Default::default(),
+            created_client: false,
+            results: Vec::new(),
+            reassigned: Default::default(),
             pending: Vec::new(),
             exports: Vec::new(),
         }

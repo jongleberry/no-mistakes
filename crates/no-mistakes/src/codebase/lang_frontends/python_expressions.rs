@@ -81,6 +81,7 @@ impl<'a> Reader<'a> {
                 if !self.annotation {
                     self.track_loop_call(call);
                     self.string_target(call);
+                    self.fastapi_call(call);
                 }
                 self.enqueue(call);
             }

@@ -1,0 +1,9 @@
+rules:
+  - rule: forbidden-calls
+    scope: repository
+    options:
+      roots: [{ file: entry.ts }]
+      traversal: transitive
+      targets:
+        - moduleExport: { module: 'example-api', export: execute }
+      maxDepth: 2

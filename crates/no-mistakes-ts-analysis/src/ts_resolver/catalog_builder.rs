@@ -5,6 +5,7 @@ pub struct CatalogBuilder<'a> {
     root: PathBuf,
     root_real: PathBuf,
     visible: crate::fx::PathSet,
+    reference_visibility: Option<&'a crate::fx::PathSet>,
     visible_paths: &'a [PathBuf],
     visible_real: std::cell::OnceCell<BTreeSet<PathBuf>>,
     candidate_roots: Vec<PathBuf>,
@@ -76,6 +77,7 @@ impl<'a> CatalogBuilder<'a> {
                     .collect()
             },
             visible_paths,
+            reference_visibility: None,
             visible_real: std::cell::OnceCell::new(),
             candidate_roots,
             sources,

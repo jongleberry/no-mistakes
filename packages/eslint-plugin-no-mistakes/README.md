@@ -11,7 +11,8 @@ npm install --save-dev eslint-plugin-no-mistakes
 
 For `async-call-disposition` to inspect imported callback implementations when
 the linter does not provide a TypeScript program (including Oxlint's
-`--type-aware` mode), install TypeScript 5 or 6. For a new project, use:
+`--type-aware` mode), install TypeScript 6. TypeScript 5 also satisfies the
+optional peer range (`>=5 <7`).
 
 ```sh
 npm install --save-dev typescript@6

@@ -89,9 +89,10 @@ and `module.exports` stay unproven. A `require()` consumer stays unproven in
 either mode. Missing bodies, unresolved imports, `noResolve`, writes, and
 escaping implementations stay unproven. Unknown consumers keep reporting.
 
-The cross-file source proof uses the JavaScript compiler API in TypeScript 5
-and 6. TypeScript 7 does not expose that API from `typescript`, so installing
-it alone leaves imported callbacks unproven.
+For the cross-file source proof, install TypeScript 6 with
+`npm install --save-dev typescript@6`. TypeScript 5 also satisfies the optional
+peer range (`>=5 <7`). TypeScript 7 does not expose the JavaScript compiler API
+from `typescript`, so installing it alone leaves imported callbacks unproven.
 `@typescript-eslint/parser` is optional: when absent, the proof parses supported
 source syntax with `ts.createSourceFile`, without constructing a TypeScript
 program. In TypeScript-only mode, an `enum`, a `class`, labels, and the other

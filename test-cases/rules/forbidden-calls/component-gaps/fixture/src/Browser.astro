@@ -1,0 +1,13 @@
+---
+const u = './browser.ts'
+---
+<script src="/analytics.js"></script>
+<script src="https://example.invalid/widget.js"></script>
+<script src="//example.invalid/widget.js"></script>
+<script src={u}></script>
+<script src="./browser.ts" async></script>
+<script is:inline src="./missing.js"></script>
+<script is:inline>
+import { execute } from 'browser-only'
+execute('restricted')
+</script>

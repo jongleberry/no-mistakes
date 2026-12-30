@@ -176,3 +176,40 @@ fn linked_workspace_skips_configured_directory() {
         false
     );
 }
+
+#[test]
+fn linked_import_target_roles() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    copy_dir_all(&fixture_dir("linked-target/roles"), root);
+    symlink("src", root.join("folder")).unwrap();
+
+    for importer in ["value.ts", "types.ts"] {
+        let report = query(root, &["resolve-check", importer]);
+        assert_eq!(report["allResolve"], true, "{report}");
+        let row = &report["imports"][0];
+        assert_eq!(row["resolved"], "folder/foo.js", "{report}");
+        assert_eq!(row["compilerTarget"], "src/foo.d.ts", "{report}");
+        if importer == "value.ts" {
+            assert_eq!(row["runtimeTarget"], "src/foo.js", "{report}");
+        } else {
+            assert!(row.get("runtimeTarget").is_none(), "{report}");
+        }
+    }
+
+    for target in ["src/foo.d.ts", "src/foo.js"] {
+        let report = query(root, &["dependents", target]);
+        let files = report["files"].as_array().unwrap();
+        assert_eq!(files.len(), 2, "{report}");
+        assert_eq!(files[0]["path"], "types.ts", "{report}");
+        assert_eq!(files[1]["path"], "value.ts", "{report}");
+        if target == "src/foo.js" {
+            assert!(files[0].get("roles").is_none(), "{report}");
+            assert_eq!(files[1]["roles"], json!(["runtime"]), "{report}");
+        } else {
+            for file in files {
+                assert_eq!(file["roles"], json!(["compiler"]), "{report}");
+            }
+        }
+    }
+}

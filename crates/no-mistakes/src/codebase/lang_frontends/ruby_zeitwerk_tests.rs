@@ -8,9 +8,21 @@ fn zeitwerk_rel_underscores_nested_constants() {
 
 #[test]
 fn underscore_splits_camel_case() {
-    assert_eq!(underscore("WelcomeJob"), "welcome_job");
-    assert_eq!(underscore("APIClient"), "api_client");
-    assert_eq!(underscore("SSLError"), "ssl_error");
+    assert_eq!(zeitwerk_rel("WelcomeJob"), "welcome_job");
+    assert_eq!(zeitwerk_rel("APIClient"), "api_client");
+    assert_eq!(zeitwerk_rel("SSLError"), "ssl_error");
+    assert_eq!(zeitwerk_rel("V2API"), "v2_api");
+    assert_eq!(zeitwerk_rel("HTTP2XXError"), "http2_xx_error");
+    assert_eq!(zeitwerk_rel("API_Client"), "api_client");
+    assert_eq!(zeitwerk_rel("V2API::XMLParser"), "v2_api/xml_parser");
+}
+
+#[test]
+fn accented_letters_split_words_only_for_zeitwerk() {
+    assert_eq!(zeitwerk_rel("CaféService"), "café_service");
+    assert_eq!(zeitwerk_rel("MenuÉtoile"), "menu_étoile");
+    assert_eq!(autoload_rel("Shop::CaféService"), "shop/caféservice");
+    assert_eq!(autoload_rel("Shop::RateTable"), "shop/rate_table");
 }
 
 #[test]

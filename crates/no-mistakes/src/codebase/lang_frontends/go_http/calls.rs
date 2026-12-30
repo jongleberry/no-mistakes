@@ -1,26 +1,19 @@
 use super::env::{
     eval_receiver, mux_verb, parse_go_pattern, seed_params, string_literal, GoHelper, RouterState,
 };
-use super::mount::handle_mount;
-use super::walk::visit_node;
-use crate::codebase::lang_frontends::http_evidence::{
-    join_route_prefix, normalize_route_path, NativeRouteFact,
-};
-use std::collections::{HashMap, HashSet};
+use super::mount::{handle_mount, handler_name};
+use super::walk::{visit_node, WalkSink};
+use crate::codebase::lang_frontends::http_evidence::NativeRouteFact;
+use std::collections::HashMap;
 use tree_sitter::Node;
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "Propagates shared Go route walker state"
-)]
 pub(super) fn handle_call(
     node: Node<'_>,
     source: &str,
     helpers: &HashMap<String, GoHelper<'_>>,
     env: &mut HashMap<String, RouterState>,
     depth: usize,
-    mounted: &mut HashSet<String>,
-    owners: &mut Vec<Option<String>>,
+    sink: &mut WalkSink,
     out: &mut Vec<NativeRouteFact>,
 ) {
     let Some(func) = node.child_by_field_name("function") else {
@@ -46,8 +39,10 @@ pub(super) fn handle_call(
             } else {
                 eval_receiver(recv, source, env)
             };
-            if let (RouterState::Prefix(base), Some(raw), Some(h)) = (
-                receiver,
+            if let (Some(base), Some(raw), Some(h)) = (
+                receiver
+                    .prefix()
+                    .filter(|_| matches!(receiver.concrete(), RouterState::Prefix(_))),
                 args.first().and_then(|a| string_literal(*a, source)),
                 args.get(1).and_then(|a| handler_name(*a, source)),
             ) {
@@ -55,12 +50,12 @@ pub(super) fn handle_call(
                     let implicit_head = method == "GET";
                     out.push(NativeRouteFact {
                         method,
-                        path: join_if(&base, &pat),
+                        path: join_if(base, &pat),
                         handler: h,
                         line: node.start_position().row + 1,
                         implicit_head,
                     });
-                    owners.push(owner);
+                    sink.owners.push((owner, receiver.slot()));
                 }
             }
             return;
@@ -71,26 +66,32 @@ pub(super) fn handle_call(
                 args.first().and_then(|a| string_literal(*a, source)),
                 args.get(1).and_then(|a| handler_name(*a, source)),
             ) {
-                let accept_empty = matches!(&state, RouterState::Prefix(base) if !base.is_empty());
-                let (RouterState::Prefix(base) | RouterState::PartialGroup(base)) = state else {
+                let Some(base) = state.prefix() else {
                     return;
                 };
+                let accept_empty =
+                    matches!(state.concrete(), RouterState::Prefix(p) if !p.is_empty());
                 if raw.starts_with('/') || (accept_empty && raw.is_empty()) {
                     out.push(NativeRouteFact {
                         method: method.to_string(),
-                        path: join_if(&base, &raw),
+                        path: join_if(base, &raw),
                         handler: h,
                         line: node.start_position().row + 1,
                         implicit_head: false,
                     });
-                    owners.push(owner);
+                    sink.owners.push((owner, state.slot()));
+                    if matches!(state, RouterState::UnknownParameter) {
+                        sink.gaps.push(node.start_position().row + 1);
+                    }
                 }
             }
             return;
         }
         if field == "Route" && depth < 4 {
             if let (
-                parent @ (RouterState::Prefix(_) | RouterState::PartialGroup(_)),
+                parent @ (RouterState::Prefix(_)
+                | RouterState::PartialGroup(_)
+                | RouterState::Parameter(..)),
                 Some(prefix),
                 Some(cb),
             ) = (
@@ -105,17 +106,17 @@ pub(super) fn handle_call(
                     }
                     if let Some(body) = cb.child_by_field_name("body") {
                         let mut nested = Vec::new();
+                        let prev = std::mem::take(&mut sink.owners);
                         visit_node(
                             body,
                             source,
                             helpers,
                             &mut sub_env,
                             depth + 1,
-                            mounted,
-                            &mut Vec::new(),
+                            sink,
                             &mut nested,
                         );
-                        owners.resize(out.len() + nested.len(), owner);
+                        sink.restore_owners(prev, owner);
                         out.extend(nested);
                     }
                 }
@@ -123,45 +124,66 @@ pub(super) fn handle_call(
             return;
         }
         if field == "Mount" && depth < 4 {
-            handle_mount(
-                recv, &args, owner, source, helpers, env, depth, mounted, owners, out,
-            );
+            handle_mount(recv, &args, owner, source, helpers, env, depth, sink, out);
             return;
         }
+    }
+    let states: Vec<_> = args
+        .iter()
+        .map(|arg| eval_receiver(*arg, source, env))
+        .collect();
+    if depth == 0 {
+        super::link::record_call(
+            func,
+            &states,
+            source,
+            env,
+            node.start_position().row + 1,
+            sink,
+        );
     }
     if depth >= 4 || func.kind() != "identifier" {
         return;
     }
-    if let Some(helper) = source.get(func.byte_range()).and_then(|n| helpers.get(n)) {
-        if !helper.param_name.is_empty() {
-            if let Some(state @ (RouterState::Prefix(_) | RouterState::PartialGroup(_))) = args
-                .get(helper.param_index)
-                .map(|a| eval_receiver(*a, source, env))
-            {
-                mounted.insert(source[func.byte_range()].to_owned());
-                let mut sub_env = HashMap::new();
-                sub_env.insert(helper.param_name.clone(), state);
-                let mut nested = Vec::new();
-                visit_node(
-                    helper.body,
-                    source,
-                    helpers,
-                    &mut sub_env,
-                    depth + 1,
-                    mounted,
-                    &mut Vec::new(),
-                    &mut nested,
-                );
-                owners.resize(out.len() + nested.len(), None);
-                out.extend(nested);
-            }
-        }
+    let name = &source[func.byte_range()];
+    let Some(helper) = helpers.get(name) else {
+        return;
+    };
+    let mut sub_env = helper.bind(&states);
+    if !sub_env
+        .values()
+        .any(|s| s.prefix().is_some() || matches!(s, RouterState::Bound(_)))
+        || sink.caller.as_deref() == Some(name)
+        || !sink.active.insert(name.to_owned())
+    {
+        return;
     }
+    sink.mounted.insert(name.to_owned());
+    let mut nested = Vec::new();
+    let prev = std::mem::take(&mut sink.owners);
+    visit_node(
+        helper.body,
+        source,
+        helpers,
+        &mut sub_env,
+        depth + 1,
+        sink,
+        &mut nested,
+    );
+    sink.restore_owners(prev, None);
+    sink.active.remove(name);
+    out.extend(nested);
 }
+
+pub(super) use super::mount::join_if;
 
 fn call_args(node: Node<'_>) -> Vec<Node<'_>> {
     node.child_by_field_name("arguments")
-        .map(|args| args.named_children(&mut args.walk()).collect())
+        .map(|args| {
+            args.named_children(&mut args.walk())
+                .filter(|n| n.kind() != "comment")
+                .collect()
+        })
         .unwrap_or_default()
 }
 
@@ -170,27 +192,4 @@ fn first_param_name(func: Node<'_>, source: &str) -> Option<String> {
     source
         .get(param.child_by_field_name("name")?.byte_range())
         .map(str::to_string)
-}
-
-fn handler_name(node: Node<'_>, source: &str) -> Option<String> {
-    // A function literal has a registration site but no named declaration.
-    if node.kind() == "func_literal" {
-        return Some(String::new());
-    }
-    matches!(
-        node.kind(),
-        "identifier" | "selector_expression" | "call_expression"
-    )
-    .then(|| source.get(node.byte_range()).map(str::trim))
-    .flatten()
-    .filter(|text| !text.is_empty())
-    .map(str::to_string)
-}
-
-pub(super) fn join_if(base: &str, path: &str) -> String {
-    if base.is_empty() {
-        normalize_route_path(path)
-    } else {
-        join_route_prefix(base, path)
-    }
 }

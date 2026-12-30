@@ -52,8 +52,8 @@ fn multi_report_shares_resolver_keys_without_losing_known_dependencies() {
     assert_eq!(
         reports[0]["files"],
         json!([
-            {"path": "packages/core/src/index.ts", "depth": 1, "via": ["import", "type-import"]},
-            {"path": "src/button.tsx", "depth": 1, "via": ["import", "react-render"]}
+            {"path": "packages/core/src/index.ts", "depth": 1, "via": ["import", "type-import"], "roles": ["compiler", "runtime"]},
+            {"path": "src/button.tsx", "depth": 1, "via": ["import", "react-render"], "roles": ["compiler", "runtime"]}
         ])
     );
     let work = observer.snapshot().work;
@@ -135,4 +135,23 @@ fn symbol_prewarm_replays_automatic_catalog_diagnostics() {
     .unwrap();
     assert!(ambiguous(2), "{output}");
     assert_eq!(reports[2]["diagnostics"], parse_json(separate)["diagnostics"]);
+}
+
+#[test]
+fn graph_only_batch_requests_erasure_for_import_roles() {
+    let root = analysis_fixture("import-target-roles").join("erasure");
+    let options = json!({
+        "root": root,
+        "reports": [
+            {"id":"forward","type":"dependencies","files":["main.ts"],"relationships":["import"]},
+            {"id":"reverse","type":"dependents","files":["shape.ts"]}
+        ]
+    });
+    let output = analyze_project_json_impl(crate::options::test_json_arg(options)).unwrap();
+    let reports = report_results(&output);
+    for (report, path) in reports.iter().zip(["shape.ts", "main.ts"]) {
+        let entry = report["files"].as_array().unwrap().iter()
+            .find(|entry| entry["path"] == path).unwrap_or_else(|| panic!("{report}"));
+        assert_eq!(entry["roles"], json!(["compiler"]), "{report}");
+    }
 }

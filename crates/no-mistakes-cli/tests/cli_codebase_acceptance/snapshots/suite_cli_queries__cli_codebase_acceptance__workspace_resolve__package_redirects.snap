@@ -53,6 +53,7 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
       "kind": "static",
       "status": "resolved",
       "resolved": "packages/app/src/foo bar.js",
+      "runtimeTarget": "packages/app/src/foo bar.js",
       "computed": false
     },
     {
@@ -60,6 +61,7 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
       "kind": "require",
       "status": "resolved",
       "resolved": "packages/app/src/foo bar.js",
+      "runtimeTarget": "packages/app/src/foo bar.js",
       "computed": false
     },
     {
@@ -67,6 +69,7 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
       "kind": "static",
       "status": "resolved",
       "resolved": "packages/app/src/foo%20bar.js",
+      "runtimeTarget": "packages/app/src/foo%20bar.js",
       "computed": false
     },
     {
@@ -200,6 +203,7 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
       "kind": "static",
       "status": "resolved",
       "resolved": "packages/app/src/foo bar.js",
+      "runtimeTarget": "packages/app/src/foo bar.js",
       "computed": false
     },
     {
@@ -207,6 +211,7 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
       "kind": "require",
       "status": "resolved",
       "resolved": "packages/app/src/foo bar.js",
+      "runtimeTarget": "packages/app/src/foo bar.js",
       "computed": false
     },
     {

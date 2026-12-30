@@ -3,6 +3,7 @@ checks:
     - name: rust-architecture-validation
       include:
         - "crates/no-mistakes/src/**/*.rs"
+        - crates/no-mistakes/build.rs
         - crates/no-mistakes/Cargo.toml
         - Cargo.toml
         - Cargo.lock

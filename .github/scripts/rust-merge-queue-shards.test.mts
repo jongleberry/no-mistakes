@@ -168,8 +168,10 @@ test("archive writes verified bundle metadata and supports warm-only and empty s
       },
     );
     assert.equal(calls.length, 2);
-    for (const call of calls)
+    for (const call of calls) {
+      assert.ok(call.includes('profile.test.strip="symbols"'));
       assert.equal(call[call.indexOf("--cargo-message-format") + 1], "json-render-diagnostics");
+    }
     assert.equal(readFileSync(path.join(warmDir, "cargo-messages.jsonl"), "utf8"), "1\n2\n");
     assert.ok(calls[0].includes("--lib"));
     assert.ok(calls[0].includes("--no-run"));
@@ -220,6 +222,7 @@ test("archive, verify, weightedPartition, and shard run weighted filtersets and 
     });
     assert.equal(invocations.length, 1);
     assert.ok(invocations[0].includes("archive"));
+    assert.ok(invocations[0].includes('profile.test.strip="symbols"'));
     const build = verify(bundle, env);
     assert.equal(build.empty, false);
     assert.ok(build.archiveSha256);
@@ -604,6 +607,10 @@ test("listing timeout identifies active binaries without dumping arbitrary argum
   assert.equal(
     listingStatus(extracting, snapshot),
     "test discovery; processes: cargo-nextest, suite_a --list, suite_b --list",
+  );
+  assert.equal(
+    listingStatus(extracting, "bash /tools/cargo nextest list\n[sleep]\n[sleep] <defunct>"),
+    "archive extraction; processes: cargo",
   );
   assert.equal(listingStatus(extracting, null), "archive extraction; processes: unavailable");
   assert.equal(listingStatus("", ""), "startup; processes: unavailable");

@@ -15,6 +15,7 @@ use std::path::Path;
 #[derive(Default)]
 struct Scope {
     factories: BTreeSet<String>,
+    fastapi_locals: BTreeMap<String, String>,
     guards: BTreeMap<String, Vec<super::StarGuard>>,
     modules: BTreeMap<String, Option<String>>,
     global_writes: BTreeMap<String, Option<String>>,

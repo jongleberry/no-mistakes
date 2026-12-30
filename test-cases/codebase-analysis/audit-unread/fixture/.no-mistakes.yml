@@ -1,0 +1,24 @@
+reportUnusedDisableDirectives: ignore
+rules:
+  - rule: config-path-references
+    scope: repository
+    options:
+      files: [blocked.yml]
+      keys: [path]
+  - rule: config-path-references
+    scope: repository
+    options:
+      presets: [sgconfig]
+  - rule: doc-consistency
+    scope: repository
+    options:
+      requiredSubstrings: [{ file: blocked.md, substring: Install }]
+      bannedPatterns: [{ files: ["*.md"], pattern: FIXME, message: Remove placeholder }]
+  - rule: no-git-identity-mutation
+    scope: repository
+    include: ['*.sh']
+tests:
+  dotnet:
+    projects:
+      app:
+        project: App.csproj

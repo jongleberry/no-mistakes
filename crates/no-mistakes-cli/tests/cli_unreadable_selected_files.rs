@@ -171,3 +171,71 @@ fn recorded_file_gap_suppresses_unused_disable_directive() {
         .findings;
     assert!(suppressed.is_empty(), "{suppressed:?}");
 }
+
+#[cfg(unix)]
+#[test]
+fn selected_read_errors_reach_checks_traversal_and_queues() {
+    use std::os::unix::fs::PermissionsExt;
+    let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/audit-unread/fixture");
+    let copy = saved_fixture::materialize_path(&fixture);
+    let root = copy.path();
+    for file in [
+        "blocked.sh",
+        "blocked.md",
+        "blocked.yml",
+        "sgconfig.yml",
+        "notes.md",
+        "blocked.ts",
+        "Blocked.cs",
+    ] {
+        std::fs::set_permissions(root.join(file), std::fs::Permissions::from_mode(0)).unwrap();
+    }
+    if std::fs::File::open(root.join("blocked.md")).is_ok() {
+        return; // Privileged users bypass mode bits.
+    }
+    let query = |args: &[&str]| {
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .args(args)
+            .arg("--root")
+            .arg(root)
+            .args(["--format", "json"])
+            .output()
+            .unwrap();
+        let value: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        (
+            output.status.code(),
+            value,
+            String::from_utf8(output.stderr).unwrap(),
+        )
+    };
+    let (exit, checks, _) = query(&["check"]);
+    assert_eq!(exit, Some(1), "{checks}");
+    let findings = checks["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 3, "{checks}");
+    assert_eq!(checks["advisories"].as_array().unwrap().len(), 2);
+    assert_eq!(checks["advisories"][0]["rule"], "config-path-references");
+    assert_eq!(checks["advisories"][0]["target"], "unanalyzable");
+    for rule in ["doc-consistency", "no-git-identity-mutation"] {
+        assert!(
+            findings
+                .iter()
+                .any(|f| f["rule"] == rule && f["target"] == "unanalyzable"),
+            "{checks}"
+        );
+    }
+    let (exit, report, _) = query(&["dependencies", "App.cs"]);
+    assert_eq!(exit, Some(0));
+    assert!(
+        report["diagnostics"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|d| d["kind"] == "unreadable-source" && d["file"] == "Blocked.cs"),
+        "{report}"
+    );
+    let (exit, queues, warnings) = query(&["queues", "check"]);
+    assert_eq!(exit, Some(0));
+    assert_eq!(queues, serde_json::json!([]));
+    assert!(warnings.contains("warning: blocked.ts:1"), "{warnings}");
+}

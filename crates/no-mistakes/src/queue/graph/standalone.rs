@@ -134,8 +134,10 @@ fn analyze_project_inner<T>(
     let diagnostics = ts_facts
         .iter()
         .filter_map(|(path, file)| {
-            if file.operational_error.is_some() {
-                return None;
+            if let Some(error) = &file.operational_error {
+                let mut diagnostic = super::warnings::warning(root, path, error);
+                diagnostic.message = format!("queue analysis skipped this file: {error}");
+                return Some(diagnostic);
             }
             let error = file.parse_error.as_deref()?;
             Some(super::warnings::warning(root, path, error))

@@ -2,6 +2,7 @@ use super::*;
 
 #[test]
 fn original_heads_and_rejected_branch_actions_reach_every_schema_rule() {
+    crate::tests::install_for_test();
     let root = fixture().join("issue-2731");
     let expected: std::collections::BTreeMap<String, Vec<(usize, usize, String)>> =
         serde_json::from_str(&std::fs::read_to_string(root.join("expected.json")).unwrap())
@@ -22,7 +23,7 @@ fn original_heads_and_rejected_branch_actions_reach_every_schema_rule() {
             *rows,
             "{name}"
         );
-        let statements = crate::codebase::postgres::extract_sql_statement_facts(&sql);
+        let statements = no_mistakes_core::codebase::postgres::extract_sql_statement_facts(&sql);
         // Statement facts model executed SQL; dormant function bodies are schema-only.
         let statement_rows: Vec<_> = rows
             .iter()
@@ -58,7 +59,7 @@ fn original_heads_and_rejected_branch_actions_reach_every_schema_rule() {
     }
     for config_name in ["report.yml", "low.yml"] {
         let config = load_v2_config(&root, Some(&root.join(config_name))).unwrap();
-        let facts = crate::codebase::postgres::prepare_rule_sql_facts(
+        let facts = no_mistakes_core::codebase::postgres::prepare_rule_sql_facts(
             &root,
             &files,
             source_store_for_files(&files),
@@ -124,11 +125,12 @@ fn original_heads_and_rejected_branch_actions_reach_every_schema_rule() {
 
 #[test]
 fn rejected_branch_actions_follow_the_body_default_without_moving_their_heads() {
+    crate::tests::install_for_test();
     let root = fixture().join("issue-2731");
     let config = load_v2_config(&root, Some(&root.join("default.yml"))).unwrap();
     let file = root.join("migrations/branch-bodies.sql");
     let files = vec![file.clone()];
-    let facts = crate::codebase::postgres::prepare_rule_sql_facts(
+    let facts = no_mistakes_core::codebase::postgres::prepare_rule_sql_facts(
         &root,
         &files,
         source_store_for_files(&files),

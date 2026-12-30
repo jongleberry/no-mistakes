@@ -1,6 +1,6 @@
 use super::*;
-use crate::codebase::postgres::SqlVerdictStatus;
-use crate::config::v2::schema::{RuleDef, RuleScope};
+use no_mistakes_core::codebase::postgres::SqlVerdictStatus;
+use no_mistakes_core::config::v2::schema::{RuleDef, RuleScope};
 
 // Output cases also recorded in cli_postgres_snapshot_undeclared_executors.
 // These tests stay: verdict ledgers, isolated counts beside annotation
@@ -15,7 +15,7 @@ fn inputs(policy: &str) -> (PathBuf, NoMistakesConfig, Vec<PathBuf>) {
     let mut config = NoMistakesConfig::default();
     config.rules.push(RuleDef {
         rule: RULE.into(), scope: Some(RuleScope::Repository),
-        options: crate::codebase::postgres::tests::fixture_rule_options(&format!(
+        options: crate::tests::fixture_rule_options(&format!(
             "importSpecifier: '@example/db'\nexecutorNames: [query, execute]\nexecutorTypeNames: [Executor]\nunanalyzableSql: {policy}"
         )), ..Default::default()
     });
@@ -31,7 +31,7 @@ fn missing_types_follow_policy_without_becoming_executed_sql() {
     ] {
         let (root, config, files) = inputs(policy);
         let sources = super::super::source_store_for_files(&files);
-        let mut facts = crate::codebase::postgres::prepare_rule_sql_facts(
+        let mut facts = no_mistakes_core::codebase::postgres::prepare_rule_sql_facts(
             &root,
             &files,
             sources,
@@ -62,15 +62,18 @@ fn declared_imported_types_keep_type_specific_diagnostics_through_constructor_al
     config.rules.push(RuleDef {
         rule: RULE.into(),
         scope: Some(RuleScope::Repository),
-        options: crate::codebase::postgres::tests::fixture_rule_options(
-            "importSpecifier: '@example/db'",
-        ),
+        options: crate::tests::fixture_rule_options("importSpecifier: '@example/db'"),
         ..Default::default()
     });
     let sources = super::super::source_store_for_files(&files);
-    let facts =
-        crate::codebase::postgres::prepare_rule_sql_facts(&root, &files, sources, &config, &[RULE])
-            .unwrap();
+    let facts = no_mistakes_core::codebase::postgres::prepare_rule_sql_facts(
+        &root,
+        &files,
+        sources,
+        &config,
+        &[RULE],
+    )
+    .unwrap();
     let findings = check(&root, &config, RULE, &files, &facts).unwrap();
     assert_eq!(findings.len(), 1, "{findings:#?}");
     assert!(findings[0]

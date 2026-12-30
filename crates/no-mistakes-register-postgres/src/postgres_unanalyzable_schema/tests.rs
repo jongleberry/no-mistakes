@@ -1,8 +1,8 @@
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use super::*;
-use crate::codebase::postgres::extract_migration_facts;
-use crate::codebase::rules::source_store_for_files;
-use crate::config::v2::load_v2_config;
+use no_mistakes_core::codebase::postgres::extract_migration_facts;
+use no_mistakes_core::codebase::rules::source_store_for_files;
+use no_mistakes_core::config::v2::load_v2_config;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::suppression::suppress_rule_findings_with_sources;
 
 mod body_policy;
@@ -15,11 +15,12 @@ mod unsupported_policy;
 // Output cases moved to cli_postgres_snapshot_unanalyzable_schema.
 
 fn fixture() -> PathBuf {
-    crate::test_support::rule_fixture_root("postgres-ddl-unanalyzable")
+    no_mistakes_core::test_support::rule_fixture_root("postgres-ddl-unanalyzable")
 }
 
 #[test]
 fn query_only_rules_do_not_request_schema_diagnostics() {
+    crate::tests::install_for_test();
     let root = fixture();
     let config = load_v2_config(&root, Some(&root.join("report.yml"))).unwrap();
     let output = diagnostics_for_rule(
@@ -38,14 +39,16 @@ fn prepared(root: &Path, config_name: &str) -> (NoMistakesConfig, Vec<PathBuf>, 
     let config = load_v2_config(root, Some(&root.join(config_name))).unwrap();
     let files = vec![root.join("migrations/001.sql")];
     let sources = source_store_for_files(&files);
-    let facts =
-        crate::codebase::postgres::prepare_rule_sql_facts(root, &files, sources, &config, RULE_IDS)
-            .unwrap();
+    let facts = no_mistakes_core::codebase::postgres::prepare_rule_sql_facts(
+        root, &files, sources, &config, RULE_IDS,
+    )
+    .unwrap();
     (config, files, facts)
 }
 
 #[test]
 fn static_execute_markers_match_direct_and_prepared_schema_facts() {
+    crate::tests::install_for_test();
     let root = fixture().join("dynamic");
     let sql = std::fs::read_to_string(root.join("migrations/001.sql")).unwrap();
     let direct = extract_migration_facts(&sql).unanalyzable_statements;
@@ -62,6 +65,7 @@ fn static_execute_markers_match_direct_and_prepared_schema_facts() {
 
 #[test]
 fn valid_static_execute_has_no_marker_but_unknown_execute_remains_opaque() {
+    crate::tests::install_for_test();
     for (name, count) in [("dynamic-valid", 0), ("dynamic-unknown", 1)] {
         let root = fixture().join(name);
         let sql = std::fs::read_to_string(root.join("migrations/001.sql")).unwrap();
@@ -84,6 +88,7 @@ fn valid_static_execute_has_no_marker_but_unknown_execute_remains_opaque() {
 
 #[test]
 fn line_suppressions_apply_to_marker_findings() {
+    crate::tests::install_for_test();
     let root = fixture().join("suppress");
     let (config, files, facts) = prepared(&root, "report.yml");
     let mut findings = diagnostics(&root, &config, &files, &facts)
@@ -98,10 +103,11 @@ fn line_suppressions_apply_to_marker_findings() {
 
 #[test]
 fn readable_schema_rules_keep_their_source_failure_tolerance() {
+    crate::tests::install_for_test();
     let root = fixture().join("unreadable");
     let config = load_v2_config(&root, Some(&root.join("report.yml"))).unwrap();
     let files = vec![root.join("migrations/bad.sql")];
-    let facts = crate::codebase::postgres::prepare_rule_sql_facts(
+    let facts = no_mistakes_core::codebase::postgres::prepare_rule_sql_facts(
         &root,
         &files,
         source_store_for_files(&files),

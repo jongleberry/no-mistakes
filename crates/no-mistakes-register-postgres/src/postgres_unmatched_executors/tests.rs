@@ -1,5 +1,5 @@
 use super::*;
-use crate::config::v2::schema::{RuleDef, RuleScope};
+use no_mistakes_core::config::v2::schema::{RuleDef, RuleScope};
 
 const RULE: &str = "postgres-lock-ordering";
 
@@ -8,7 +8,7 @@ fn config(yaml: &str) -> NoMistakesConfig {
     config.rules.push(RuleDef {
         rule: RULE.to_string(),
         scope: Some(RuleScope::Repository),
-        options: crate::codebase::postgres::tests::fixture_rule_options(yaml),
+        options: crate::tests::fixture_rule_options(yaml),
         ..Default::default()
     });
     config
@@ -43,7 +43,7 @@ fn production_factory_imports_do_not_match_the_test_scope() {
         root.join("tests/dynamic.test.ts"),
         root.join("src/transaction.ts"),
     ];
-    let sources = crate::codebase::rules::source_store_for_files(&files);
+    let sources = no_mistakes_core::codebase::rules::source_store_for_files(&files);
     let findings = check(&root, &config, rule_id, &files, &sources, None).unwrap();
     assert_eq!(findings.len(), 1, "{findings:?}");
     assert!(findings[0].message.contains("`openTransaction`"));
@@ -52,7 +52,7 @@ fn production_factory_imports_do_not_match_the_test_scope() {
 
 #[test]
 fn check_skips_unrequested_and_disabled_rules_and_reports_any_module_with_missing_facts() {
-    let empty_sources = crate::codebase::rules::source_store_for_files(&[]);
+    let empty_sources = no_mistakes_core::codebase::rules::source_store_for_files(&[]);
     assert!(check(
         Path::new("."),
         &config("{}"),
@@ -69,7 +69,7 @@ fn check_skips_unrequested_and_disabled_rules_and_reports_any_module_with_missin
             RuleDef {
                 rule: RULE.into(),
                 scope: Some(RuleScope::Repository),
-                options: crate::codebase::postgres::tests::fixture_rule_options(
+                options: crate::tests::fixture_rule_options(
                     "executorFactoryNames: [openTx]\nreportUnmatchedExecutorNames: false",
                 ),
                 ..Default::default()
@@ -77,7 +77,7 @@ fn check_skips_unrequested_and_disabled_rules_and_reports_any_module_with_missin
             RuleDef {
                 rule: RULE.into(),
                 scope: Some(RuleScope::Repository),
-                options: crate::codebase::postgres::tests::fixture_rule_options(
+                options: crate::tests::fixture_rule_options(
                     "importSpecifier: ''\nexecutorNames: [query]\nexecutorFactoryNames: [openTx]\nreportUnmatchedExecutorNames: true",
                 ),
                 ..Default::default()
@@ -86,7 +86,7 @@ fn check_skips_unrequested_and_disabled_rules_and_reports_any_module_with_missin
         ..Default::default()
     };
     let files = vec![PathBuf::from("src/query.ts")];
-    let sources = crate::codebase::rules::source_store_for_files(&[]);
+    let sources = no_mistakes_core::codebase::rules::source_store_for_files(&[]);
     let findings = check(
         Path::new("."),
         &cfg,

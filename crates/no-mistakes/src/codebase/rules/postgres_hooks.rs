@@ -1,10 +1,9 @@
-//! Core-backed implementations of `rule_set::PostgresRules` while PostgreSQL
-//! rules are being moved out of `no-mistakes-core`.
+//! Fallback `rule_set::PostgresRules` when `no-mistakes-core` runs without
+//! `no-mistakes-register-postgres` registered.
 
 use super::rule_set::{
-    PostgresCatalogIncompleteWarnings, PostgresFilesystemRequest, PostgresGraphRequest,
-    PostgresHeldClientHooks, PostgresLockInventoryHooks, PostgresRules,
-    PostgresSqlShapePolicyHooks,
+    PostgresCatalogIncompleteWarnings, PostgresHeldClientHooks, PostgresLockInventoryHooks,
+    PostgresRules, PostgresSqlShapePolicyHooks,
 };
 use super::validate_options::ValidationContext;
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
@@ -67,9 +66,9 @@ const MOVED_RULE_IDS: &[&str] = &[
 
 pub static CORE_RULES: PostgresRules = PostgresRules {
     validate: core_only_validate,
-    run_filesystem,
-    run_diagnostics,
-    run_graph,
+    run_filesystem: |_| None,
+    run_diagnostics: |_| None,
+    run_graph: |_, _, _| Ok(()),
     catalog_incomplete_warnings: PostgresCatalogIncompleteWarnings {
         finite_text_first_unknown_type: |_, _| None,
         table_shape_checks_column_types: |_| false,
@@ -100,7 +99,7 @@ pub static CORE_RULES: PostgresRules = PostgresRules {
     benchmark_bounds: |_, _| 0,
     unanalyzable_schema_diagnostics: |_, _, _, _| Ok(AnalysisDiagnostics::default()),
     unanalyzable_schema_diagnostics_for_rule: |_, _, _, _, _| Ok(AnalysisDiagnostics::default()),
-    undeclared_executors_check: super::postgres_undeclared_executors::check,
+    undeclared_executors_check: |_, _, _, _, _| Ok(Vec::new()),
     explain_write_rollback_required_files:
         super::postgres_explain_write_rollback::fallback_required_files,
     held_client: PostgresHeldClientHooks {
@@ -126,20 +125,6 @@ fn core_only_validate(
         .then(|| Ok(BTreeSet::new()))
 }
 
-pub fn run_filesystem(_request: PostgresFilesystemRequest<'_>) -> Option<Result<Vec<RuleFinding>>> {
-    None
-}
-
-pub fn run_diagnostics(
-    _request: PostgresFilesystemRequest<'_>,
-) -> Option<Result<AnalysisDiagnostics>> {
-    None
-}
-
-pub fn run_graph(
-    _request: PostgresGraphRequest<'_>,
-    _findings: &mut Vec<RuleFinding>,
-    _advisories: &mut Vec<RuleFinding>,
-) -> Result<()> {
-    Ok(())
-}
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "postgres_hooks_tests.rs"]
+mod tests;

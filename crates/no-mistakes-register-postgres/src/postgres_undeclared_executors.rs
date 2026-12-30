@@ -1,10 +1,10 @@
 //! Missing executor configuration is an abstention, never proof of execution.
 use super::RuleGlobFilter;
-use crate::codebase::check_facts::{CheckFactMap, SqlFactContext};
-use crate::codebase::postgres::{sql_identifier_syntax::Input, EmbeddedSqlOptions};
-use crate::codebase::ts_source::relative_slash_path;
-use crate::config::v2::{NoMistakesConfig, Unanalyzable};
 use anyhow::Result;
+use no_mistakes_core::codebase::check_facts::{CheckFactMap, SqlFactContext};
+use no_mistakes_core::codebase::postgres::{sql_identifier_syntax::Input, EmbeddedSqlOptions};
+use no_mistakes_core::codebase::ts_source::relative_slash_path;
+use no_mistakes_core::config::v2::{NoMistakesConfig, Unanalyzable};
 use no_mistakes_postgres_engine::embedded::undeclared::uncovered_receivers;
 use no_mistakes_postgres_rules::undeclared_executors::evaluate;
 use no_mistakes_rule_kernel::finding::RuleFinding;
@@ -24,7 +24,7 @@ pub(super) struct Options {
     exclude_executor_names: Vec<String>,
     executor_factory_names: Vec<String>,
     executor_type_names: Vec<String>,
-    trusted_sql_tags: Vec<crate::codebase::postgres::TrustedSqlTag>,
+    trusted_sql_tags: Vec<no_mistakes_core::codebase::postgres::TrustedSqlTag>,
     sql_literal_helpers: Vec<String>,
 }
 
@@ -73,7 +73,8 @@ pub fn check(
             .map_or(facts as &dyn SqlFactContext, |view| view);
         for path in super::selected_rule_files(root, config, rule, files)? {
             let rel = relative_slash_path(root, &path);
-            if !crate::codebase::dependencies::extract::is_indexable(&path) || !paths.includes(&rel)
+            if !no_mistakes_core::codebase::dependencies::extract::is_indexable(&path)
+                || !paths.includes(&rel)
             {
                 continue;
             }
@@ -83,7 +84,7 @@ pub fn check(
                 continue;
             };
             // Only canonical low SQL obligations replace these fallback rows.
-            let low = analysis.effort == crate::config::v2::Effort::Low
+            let low = analysis.effort == no_mistakes_core::config::v2::Effort::Low
                 && matches!(
                     rule_id,
                     "postgres-no-offset"
@@ -130,5 +131,5 @@ pub fn check(
     Ok(findings)
 }
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+#[cfg(test)]
 mod tests;

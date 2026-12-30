@@ -1,8 +1,8 @@
 //! Migration statements that leave a foreign key index or a constraint validation undecided.
-use crate::codebase::check_facts::CheckFactMap;
-use crate::codebase::rules::{postgres_constraint_validate, postgres_fk_index};
-use crate::config::v2::schema::RuleDef;
 use anyhow::Result;
+use no_mistakes_core::codebase::check_facts::CheckFactMap;
+use no_mistakes_core::codebase::rules::{postgres_constraint_validate, postgres_fk_index};
+use no_mistakes_core::config::v2::schema::RuleDef;
 use no_mistakes_postgres_rules::{constraint_validate, fk_index};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::BTreeMap;
@@ -14,8 +14,11 @@ pub(super) fn gaps(
     paths: &[PathBuf],
     facts: &CheckFactMap,
 ) -> Result<Vec<RuleFinding>> {
-    if ![postgres_fk_index::RULE_ID, postgres_constraint_validate::RULE_ID]
-        .contains(&rule.rule.as_str())
+    if ![
+        postgres_fk_index::RULE_ID,
+        postgres_constraint_validate::RULE_ID,
+    ]
+    .contains(&rule.rule.as_str())
     {
         return Ok(Vec::new());
     }

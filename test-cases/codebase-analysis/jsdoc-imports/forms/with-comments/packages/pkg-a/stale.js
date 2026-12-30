@@ -6,3 +6,6 @@ export const bad = 2;
 
 /** @type {import("../pkg-b/shared.js").Shared} */
 export const cross = 3;
+
+/** @type {import("./ledger.js").Missing */
+export const unclosed = 4;

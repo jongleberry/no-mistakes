@@ -1,0 +1,145 @@
+//! Parse individual JSDoc `import(...)` type fragments directly with `oxc`
+//! (no hand-written surrounding-type rewriter).
+use super::collector::{first_diag_offset, parse_jsdoc_ts, Collector};
+use super::{scan, JsdocSymbolImport};
+use oxc_ast::ast::{Statement, TSImportType, TSImportTypeQualifier, TSType};
+
+const TYPE_PREFIX: &str = "type T = ";
+const TYPE_PREFIX_LEN: usize = TYPE_PREFIX.len();
+
+impl Collector<'_> {
+    pub(super) fn parse_type_expr(&mut self, inner: &str) {
+        let mut had_gap = false;
+        for pos in scan::find_import_type_offsets(inner) {
+            if !self.try_leading_import_type(&inner[pos..]) {
+                had_gap = true;
+            }
+        }
+        if had_gap {
+            self.push_gap(inner);
+        }
+    }
+
+    fn try_leading_import_type(&mut self, tail: &str) -> bool {
+        if self.try_import_type_prefix(tail) {
+            return true;
+        }
+        let mut prefix = tail;
+        while let Some(nl) = prefix.rfind('\n') {
+            prefix = &prefix[..nl];
+            if self.try_import_type_prefix(prefix) {
+                return true;
+            }
+        }
+        false
+    }
+
+    fn try_import_type_prefix(&mut self, tail: &str) -> bool {
+        let fragment = format!("{TYPE_PREFIX}{tail}");
+        let arena = oxc_allocator::Allocator::default();
+        let parsed = parse_jsdoc_ts(&arena, &fragment);
+        if self.try_alias_from_parsed(&fragment, &parsed) {
+            return true;
+        }
+        let Some(offset) = first_diag_offset(&parsed) else {
+            return false;
+        };
+        self.try_cut_at_diagnostic(&fragment, offset)
+    }
+
+    fn try_alias_from_parsed(
+        &mut self,
+        fragment: &str,
+        parsed: &oxc_parser::ParserReturn<'_>,
+    ) -> bool {
+        let Some(Statement::TSTypeAliasDeclaration(alias)) = parsed.program.body.first() else {
+            return false;
+        };
+        let Some(imp) = leading_import_type(&alias.type_annotation) else {
+            return false;
+        };
+        if parsed.diagnostics.is_empty() {
+            self.record_import_type(imp);
+            return true;
+        }
+        let cut = imp
+            .type_arguments
+            .as_ref()
+            .map_or(imp.span.end, |a| a.span.start) as usize;
+        let cut = cut.min(fragment.len());
+        cut > TYPE_PREFIX_LEN
+            && fragment.is_char_boundary(cut)
+            && self.try_exact_import_type(&fragment[..cut])
+    }
+
+    fn try_cut_at_diagnostic(&mut self, fragment: &str, offset: usize) -> bool {
+        if !(offset > TYPE_PREFIX_LEN
+            && offset < fragment.len()
+            && fragment.is_char_boundary(offset))
+        {
+            return false;
+        }
+        if self.try_exact_import_type(&fragment[..offset]) {
+            return true;
+        }
+        if fragment[offset..].starts_with('<') {
+            if let Some(before_dot) = fragment[..offset].trim_end().strip_suffix('.') {
+                if self.try_exact_import_type(before_dot) {
+                    return true;
+                }
+            }
+        }
+        scan::first_unquoted_angle(&fragment[TYPE_PREFIX_LEN..offset])
+            .is_some_and(|rel| self.try_exact_import_type(&fragment[..TYPE_PREFIX_LEN + rel]))
+    }
+
+    fn try_exact_import_type(&mut self, fragment: &str) -> bool {
+        let arena = oxc_allocator::Allocator::default();
+        let parsed = parse_jsdoc_ts(&arena, fragment);
+        if !parsed.diagnostics.is_empty() {
+            return false;
+        }
+        let Some(Statement::TSTypeAliasDeclaration(alias)) = parsed.program.body.first() else {
+            return false;
+        };
+        let Some(imp) = leading_import_type(&alias.type_annotation) else {
+            return false;
+        };
+        self.record_import_type(imp);
+        true
+    }
+
+    fn record_import_type(&mut self, import: &TSImportType<'_>) {
+        let source = no_mistakes_ts_facts::ast::js_literal(&import.source).into_owned();
+        self.push_import(source.clone());
+        let mut qualifier = import.qualifier.as_ref();
+        while let Some(TSImportTypeQualifier::QualifiedName(name)) = qualifier {
+            qualifier = Some(&name.left);
+        }
+        let imported = match qualifier {
+            Some(TSImportTypeQualifier::Identifier(id)) => id.name.as_str(),
+            _ => "*",
+        };
+        self.out.symbol_imports.push(JsdocSymbolImport {
+            source,
+            imported: imported.to_owned(),
+        });
+    }
+}
+
+fn leading_import_type<'a>(mut ty: &'a TSType<'a>) -> Option<&'a TSImportType<'a>> {
+    loop {
+        match ty {
+            TSType::TSImportType(imp) => return Some(imp),
+            TSType::TSParenthesizedType(p) => ty = &p.type_annotation,
+            TSType::TSArrayType(a) => ty = &a.element_type,
+            TSType::TSIndexedAccessType(a) => ty = &a.object_type,
+            TSType::TSUnionType(u) => ty = u.types.first()?,
+            TSType::TSIntersectionType(i) => ty = i.types.first()?,
+            TSType::TSConditionalType(c) => ty = &c.check_type,
+            TSType::JSDocNullableType(n) => ty = &n.type_annotation,
+            TSType::JSDocNonNullableType(n) => ty = &n.type_annotation,
+            _ => return None,
+        }
+    }
+}

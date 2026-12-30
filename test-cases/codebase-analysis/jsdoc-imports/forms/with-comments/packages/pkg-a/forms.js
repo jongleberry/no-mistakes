@@ -36,5 +36,21 @@ export const wrapped = { h: 1 };
 /** @enum {import("./ledger.js").EnumTarget} */
 export const enumObj = {};
 
+/**
+ * @import { NextLineDesc } from "./ledger.js"
+ * Shared ledger types.
+ */
+/** @type {NextLineDesc} */
+export const nextLine = { j: 1 };
+
+/** @param {import("./ledger.js").PostfixQEq?=} v */
+export function postfixQEq(v) { return v; }
+
+/** @param {Array.<import("./ledger.js").DotQ?>} v */
+export function dotQ(v) { return v; }
+
+/** @type import("./ledger.js").UnbracedTarget */
+export const unbraced = { m: 1 };
+
 /** @param {import("./types.js").User} dto */
 export function save(dto) { return new User(dto); }

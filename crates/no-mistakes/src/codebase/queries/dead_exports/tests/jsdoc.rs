@@ -168,6 +168,7 @@ fn jsdoc_forms_and_workspace_exports() {
         json: false,
     })
     .unwrap();
+    assert!(!ledger.results.is_empty());
     for row in &ledger.results {
         if row.name == "Dormant" {
             assert!(!row.referenced, "Dormant must stay dead");
@@ -271,4 +272,167 @@ fn jsdoc_forms_and_workspace_exports() {
             .unwrap()
             .referenced
     );
+}
+
+#[test]
+fn jsdoc_matrix_valid_and_gaps() {
+    let base = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/codebase-analysis/jsdoc-imports/matrix"),
+    );
+    let valid_root = base.join("valid");
+    let valid = compute(&DeadExportsArgs {
+        file: PathBuf::from("targets.ts"),
+        names: Vec::new(),
+        root: Some(valid_root.clone()),
+        tsconfig: None,
+        format: None,
+        json: false,
+    })
+    .unwrap();
+    assert!(
+        !valid.diagnostics.is_partial(),
+        "{:?}",
+        serde_json::to_value(&valid.diagnostics)
+    );
+    let mut got: Vec<_> = valid
+        .results
+        .iter()
+        .map(|r| (r.name.as_str(), r.referenced))
+        .collect();
+    got.sort_by_key(|(name, _)| *name);
+    let mut expected = vec![
+        ("ArrayAngle", true),
+        ("Braced", true),
+        ("DefaultTarget", true),
+        ("Dormant", false),
+        ("DotQ", true),
+        ("FnArg", true),
+        ("FnRet", true),
+        ("InlineWith", true),
+        ("InnerAngle", true),
+        ("Named", true),
+        ("NamedAlias", true),
+        ("NestedInner", true),
+        ("NestedOuter", true),
+        ("NextLineDesc", true),
+        ("NextLineParenDesc", true),
+        ("OuterAngle", true),
+        ("PostfixBang", true),
+        ("PostfixEq", true),
+        ("PostfixQ", true),
+        ("PostfixQEq", true),
+        ("PrefixBang", true),
+        ("PrefixQ", true),
+        ("PrefixRest", true),
+        ("SameLineDesc", true),
+        ("StarArg", true),
+        ("StarProp", true),
+        ("TypeofTarget", true),
+        ("UnbracedEnum", true),
+        ("UnbracedThis", true),
+        ("UnbracedType", true),
+        ("UnbracedTypeof", true),
+        ("UnionLeft", true),
+        ("UnionRight", true),
+        ("WithClause", true),
+        ("WithClauseDesc", true),
+        ("Wrapped", true),
+    ];
+    expected.sort_by_key(|(name, _)| *name);
+    assert_eq!(got, expected);
+
+    let ns = compute(&DeadExportsArgs {
+        file: PathBuf::from("ns-target.ts"),
+        names: Vec::new(),
+        root: Some(valid_root.clone()),
+        tsconfig: None,
+        format: None,
+        json: false,
+    })
+    .unwrap();
+    assert!(!ns.diagnostics.is_partial());
+    assert_eq!(ns.results.len(), 1);
+    assert_eq!(ns.results[0].name, "NamespaceTarget");
+    assert!(ns.results[0].referenced);
+
+    let valid_deps: serde_json::Value = serde_json::from_str(
+        &crate::codebase::dependencies::run_json(
+            crate::codebase::dependencies::TraverseArgs {
+                files: vec!["valid.js".into()],
+                root: Some(valid_root),
+                relationships: vec![crate::codebase::dependencies::RelationshipArg::ImportType],
+                ..Default::default()
+            },
+            crate::codebase::Direction::Deps,
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    assert!(
+        valid_deps["diagnostics"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|d| d["kind"] != "jsdoc-import"),
+        "{valid_deps}"
+    );
+
+    let gaps = compute(&DeadExportsArgs {
+        file: PathBuf::from("targets.ts"),
+        names: Vec::new(),
+        root: Some(base.join("gaps")),
+        tsconfig: None,
+        format: None,
+        json: false,
+    })
+    .unwrap();
+    assert!(gaps.diagnostics.is_partial());
+    let value = serde_json::to_value(&gaps.diagnostics).unwrap();
+    let mut rows: Vec<_> = value["incompleteFiles"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|entry| {
+            (
+                entry["file"].as_str().unwrap().replace('\\', "/"),
+                entry["reason"].as_str().unwrap().to_string(),
+                entry["message"].as_str().unwrap().to_string(),
+            )
+        })
+        .collect();
+    rows.sort_by(|a, b| a.0.cmp(&b.0));
+    let expected_gaps = vec![
+        (
+            "broken_import.js".to_string(),
+            "jsdoc-import".to_string(),
+            "Unsupported JSDoc type import on line 1: { broken from \"./targets.js\"".to_string(),
+        ),
+        (
+            "custom_tag.js".to_string(),
+            "jsdoc-import".to_string(),
+            "Unsupported JSDoc type import on line 1: import(\"./targets.js\").Entry".to_string(),
+        ),
+        (
+            "dynamic.js".to_string(),
+            "jsdoc-import".to_string(),
+            "Unsupported JSDoc type import on line 1: import(path).Entry".to_string(),
+        ),
+        (
+            "side_effect_import.js".to_string(),
+            "jsdoc-import".to_string(),
+            "Unsupported JSDoc type import on line 1: \"./targets.js\"".to_string(),
+        ),
+        (
+            "unbraced_dynamic.js".to_string(),
+            "jsdoc-import".to_string(),
+            "Unsupported JSDoc type import on line 1: import(path).Entry".to_string(),
+        ),
+        (
+            "unclosed.js".to_string(),
+            "jsdoc-import".to_string(),
+            "Unsupported JSDoc type import on line 1: {import(\"./targets.js\").Entry".to_string(),
+        ),
+    ];
+    assert_eq!(rows, expected_gaps);
 }

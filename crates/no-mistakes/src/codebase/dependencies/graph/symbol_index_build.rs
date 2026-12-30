@@ -75,7 +75,7 @@ impl SymbolIndex {
                         if matched || found.workspace_path().and_then(|f| graph_files.visible_path(f)).is_some() {
                             continue;
                         }
-                        if specifier_is_local(spec) || resolver.matches_paths_alias(spec, path) || workspace.recognizes_specifier_from(spec, path) {
+                        if specifier_is_project(resolver, path, spec, &found, workspace) {
                             gaps.push(JsdocGap {
                                 file: path.clone(),
                                 specifier: Some(spec.clone()),

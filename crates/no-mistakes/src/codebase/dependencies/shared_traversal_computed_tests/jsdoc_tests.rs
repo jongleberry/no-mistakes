@@ -41,6 +41,10 @@ fn jsdoc_imports_dependents_and_gaps_diagnostics() {
 
     let forward = run(&gaps, "missing.js", Dir::Deps, &[Rel::ImportType]);
     assert_eq!(jsdoc_diags(&forward), ["missing.js"]);
+    let custom_fwd = run(&gaps, "custom_tag.js", Dir::Deps, &[Rel::ImportType]);
+    assert_eq!(jsdoc_diags(&custom_fwd), ["custom_tag.js"]);
+    let ws_gap = run(&gaps, "unsupported.jsx", Dir::Deps, &[Rel::Workspace]);
+    assert_eq!(jsdoc_diags(&ws_gap), ["unsupported.jsx"]);
     let rev = run(&gaps, "types.ts", Dir::Dependents, &[Rel::ImportType]);
     assert_eq!(
         jsdoc_diags(&rev),

@@ -1,4 +1,9 @@
-//! Token-aware scanning helpers for JSDoc type normalization.
+//! JSDoc comment-margin stripping and `import(` offset discovery.
+//!
+//! All JavaScript/TypeScript import and type syntax parsing is delegated to
+//! `oxc`. This module only strips leading JSDoc `*` continuation margins and
+//! locates unquoted `import(` starts (and `<` type-argument boundaries) inside
+//! tag payloads so `collector.rs` can feed each fragment directly to `oxc`.
 
 pub(super) fn has_margin_star(source: &str, byte_offset: usize) -> bool {
     let prefix = &source[..byte_offset.min(source.len())];
@@ -26,10 +31,10 @@ pub(super) fn strip_jsdoc_continuation_stars(raw: &str, strip_margin: bool) -> S
     out
 }
 
-/// True only when `text` contains an `import(...)` type expression outside
-/// quoted string or template literals (never `{ importName: string }`).
-pub(super) fn contains_import_type(text: &str) -> bool {
+/// Byte offsets of every word-bounded `import(` outside string/template literals.
+pub(super) fn find_import_type_offsets(text: &str) -> Vec<usize> {
     let bytes = text.as_bytes();
+    let mut out = Vec::new();
     let mut i = 0;
     while i < bytes.len() {
         if matches!(bytes[i], b'\'' | b'"' | b'`') {
@@ -45,116 +50,54 @@ pub(super) fn contains_import_type(text: &str) -> bool {
                 j += 1;
             }
             if bytes.get(j) == Some(&b'(') {
-                return true;
+                out.push(i);
+                i = j + 1;
+                continue;
             }
         }
         i += 1;
     }
-    false
-}
-
-pub(super) fn split_top_level_colon(s: &str) -> Option<(&str, &str)> {
-    let bytes = s.as_bytes();
-    let mut depth = 0usize;
-    let mut i = 0;
-    while i < bytes.len() {
-        if matches!(bytes[i], b'\'' | b'"' | b'`') {
-            i = skip_quoted(bytes, i);
-            continue;
-        }
-        match bytes[i] {
-            b'(' | b'<' | b'[' | b'{' => depth += 1,
-            b')' | b'>' | b']' | b'}' => depth = depth.saturating_sub(1),
-            b':' if depth == 0 => return Some((&s[..i], &s[i + 1..])),
-            _ => {}
-        }
-        i += 1;
-    }
-    None
-}
-
-pub(super) fn split_top_level_commas(s: &str) -> Vec<&str> {
-    let bytes = s.as_bytes();
-    let mut out = Vec::new();
-    let mut depth = 0usize;
-    let mut start = 0;
-    let mut i = 0;
-    while i < bytes.len() {
-        if matches!(bytes[i], b'\'' | b'"' | b'`') {
-            i = skip_quoted(bytes, i);
-            continue;
-        }
-        match bytes[i] {
-            b'(' | b'<' | b'[' | b'{' => depth += 1,
-            b')' | b'>' | b']' | b'}' => depth = depth.saturating_sub(1),
-            b',' if depth == 0 => {
-                out.push(&s[start..i]);
-                start = i + 1;
-            }
-            _ => {}
-        }
-        i += 1;
-    }
-    out.push(&s[start..]);
     out
 }
 
-pub(super) fn find_matching_paren(bytes: &[u8], open: usize) -> Option<usize> {
-    let mut depth = 0usize;
-    let mut i = open;
+/// True when an unbraced type tag begins with an `import(...)` type expression
+/// (optionally preceded by `?`, `!`, `...`, or `typeof`).
+pub(super) fn starts_with_unbraced_import_type(text: &str) -> bool {
+    let mut s = text.trim_start();
+    loop {
+        if let Some(rest) = s.strip_prefix("...") {
+            s = rest.trim_start();
+        } else if let Some(rest) = s.strip_prefix(['?', '!']) {
+            s = rest.trim_start();
+        } else if let Some(rest) = s
+            .strip_prefix("typeof")
+            .filter(|r| r.starts_with(char::is_whitespace))
+        {
+            s = rest.trim_start();
+        } else {
+            break;
+        }
+    }
+    let Some(rest) = s.strip_prefix("import") else {
+        return false;
+    };
+    rest.trim_start().starts_with('(')
+}
+
+pub(super) fn first_unquoted_angle(text: &str) -> Option<usize> {
+    let bytes = text.as_bytes();
+    let mut i = 0;
     while i < bytes.len() {
         if matches!(bytes[i], b'\'' | b'"' | b'`') {
             i = skip_quoted(bytes, i);
             continue;
         }
-        match bytes[i] {
-            b'(' => depth += 1,
-            b')' => {
-                depth -= 1;
-                if depth == 0 {
-                    return Some(i);
-                }
-            }
-            _ => {}
+        if bytes[i] == b'<' {
+            return Some(i);
         }
         i += 1;
     }
     None
-}
-
-pub(super) fn find_return_end(bytes: &[u8], start: usize) -> usize {
-    let mut depth = 0usize;
-    let mut i = start;
-    while i < bytes.len() {
-        if matches!(bytes[i], b'\'' | b'"' | b'`') {
-            i = skip_quoted(bytes, i);
-            continue;
-        }
-        match bytes[i] {
-            b'(' | b'<' | b'[' | b'{' => depth += 1,
-            b')' | b'>' | b']' | b'}' => {
-                if depth == 0 {
-                    return i;
-                }
-                depth -= 1;
-            }
-            b',' if depth == 0 => return i,
-            _ => {}
-        }
-        i += 1;
-    }
-    bytes.len()
-}
-
-pub(super) fn is_standalone_type_end(bytes: &[u8], mut i: usize) -> bool {
-    while i < bytes.len() && bytes[i].is_ascii_whitespace() {
-        i += 1;
-    }
-    i >= bytes.len()
-        || matches!(
-            bytes[i],
-            b')' | b',' | b'>' | b'}' | b'|' | b'&' | b']' | b';'
-        )
 }
 
 pub(super) fn skip_quoted(bytes: &[u8], start: usize) -> usize {

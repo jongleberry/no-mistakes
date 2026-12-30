@@ -36,4 +36,21 @@ export const wrapped = { h: 1 };
 export const enumObj = {};
 
 
+
+
+
+
+
+export const nextLine = { j: 1 };
+
+
+export function postfixQEq(v) { return v; }
+
+
+export function dotQ(v) { return v; }
+
+
+export const unbraced = { m: 1 };
+
+
 export function save(dto) { return new User(dto); }

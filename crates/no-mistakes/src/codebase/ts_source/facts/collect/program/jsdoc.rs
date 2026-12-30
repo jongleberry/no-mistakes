@@ -4,9 +4,7 @@ use crate::codebase::dependencies::extract::ExtractedImport;
 use oxc_ast::ast::Program;
 
 mod collector;
-mod normalize;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod normalize_tests;
+mod collector_type;
 mod scan;
 
 #[derive(Debug, Clone, Default)]
@@ -87,20 +85,34 @@ pub(super) fn collect(program: &Program<'_>, plan: super::TsFactPlan) -> JsdocFa
             if kind == "example" {
                 continue;
             }
-            let Some(ty) = tag.r#type() else { continue };
-            let stripped = scan::strip_jsdoc_continuation_stars(ty.raw(), margin);
-            let inner = stripped
-                .strip_prefix('{')
-                .and_then(|rest| rest.strip_suffix('}'))
-                .unwrap_or(&stripped)
-                .trim();
-            if !scan::contains_import_type(inner) {
+            if let Some(ty) = tag.r#type() {
+                let stripped = scan::strip_jsdoc_continuation_stars(ty.raw(), margin);
+                let inner = stripped
+                    .strip_prefix('{')
+                    .and_then(|rest| rest.strip_suffix('}'))
+                    .unwrap_or(&stripped)
+                    .trim();
+                if scan::find_import_type_offsets(inner).is_empty() {
+                    continue;
+                }
+                if JSDOC_TYPE_TAGS.contains(&kind) {
+                    collector.parse_type_expr(inner);
+                } else {
+                    collector.push_gap(inner);
+                }
                 continue;
             }
-            if JSDOC_TYPE_TAGS.contains(&kind) {
-                collector.parse_type_expr(inner);
-            } else {
-                collector.push_gap(inner);
+            let raw = tag.comment().span.source_text(source);
+            let stripped = scan::strip_jsdoc_continuation_stars(raw, margin);
+            let trimmed = stripped.trim();
+            if trimmed.starts_with('{') {
+                if !scan::find_import_type_offsets(trimmed).is_empty() {
+                    collector.push_gap(trimmed);
+                }
+            } else if JSDOC_TYPE_TAGS.contains(&kind)
+                && scan::starts_with_unbraced_import_type(trimmed)
+            {
+                collector.parse_type_expr(trimmed);
             }
         }
     }

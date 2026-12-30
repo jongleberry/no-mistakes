@@ -12,7 +12,8 @@ fn import_source_diagnostics(
         || wants(EdgeKind::Require)
         || wants(EdgeKind::WorkspaceImport)
         || wants(EdgeKind::RouteImport);
-    let jsdoc = wants(EdgeKind::TypeImport);
+    let wants_type_import = wants(EdgeKind::TypeImport);
+    let jsdoc = wants_type_import || wants(EdgeKind::WorkspaceTypeImport);
     // Use this traversal's fact demand, not the union prepared for a batch.
     // Workspace links, renders and other source edges need no ordinary imports.
     let scripts = !graph::GraphBuildPlan::from_allowed(allowed).ts_fact_plan().is_empty();
@@ -58,11 +59,11 @@ fn import_source_diagnostics(
             let kind = crate::codebase::ts_resolver::TsConfigDiagnosticKind::SourceParseError;
             gaps.push(source_gap_diagnostic(kind, file, None, format!("{detail}. Dependencies may be missing")));
         }
-        if jsdoc {
-            if !facts.jsdoc.imports.is_empty() && !lazy_walk && type_graph.is_none() {
+        if jsdoc && !lazy_walk {
+            if !facts.jsdoc.imports.is_empty() && type_graph.is_none() {
                 type_graph = Some(report_graph(args.include_symbols, shared, allowed)?);
             }
-            if let Some(gap) = file_jsdoc_gap(file, facts, direction, &expanded, type_graph.as_deref()) {
+            if let Some(gap) = file_jsdoc_gap(file, facts, direction, &expanded, type_graph.as_deref(), wants_type_import) {
                 let kind = crate::codebase::ts_resolver::TsConfigDiagnosticKind::JsdocImport;
                 gaps.push(source_gap_diagnostic(kind, file, Some(gap.0), gap.1));
             }
@@ -83,11 +84,9 @@ fn import_source_diagnostics(
 }
 
 fn file_jsdoc_gap(
-    file: &Path,
-    facts: &crate::codebase::ts_source::facts::TsFileFacts,
-    direction: Direction,
-    expanded: &[&NodeId],
-    type_graph: Option<&graph::DepGraph>,
+    file: &Path, facts: &crate::codebase::ts_source::facts::TsFileFacts,
+    direction: Direction, expanded: &[&NodeId],
+    type_graph: Option<&graph::DepGraph>, wants_type_import: bool,
 ) -> Option<(u32, String)> {
     let may_hit = |spec: Option<&str>| {
         !matches!(direction, Direction::Dependents)
@@ -96,7 +95,7 @@ fn file_jsdoc_gap(
     if let Some(gap) = facts.jsdoc.gaps.first().filter(|_| may_hit(None)) {
         return Some((gap.line, format!("Incomplete JSDoc type import: {}", gap.text)));
     }
-    facts.jsdoc.imports.iter().find_map(|import| {
+    facts.jsdoc.imports.iter().filter(|i| wants_type_import || !i.specifier.starts_with('.')).find_map(|import| {
         let target = type_graph.and_then(|g| g.import_target_for_kind(file, &import.specifier, import.kind));
         matches!(target, Some(graph::ImportTarget::Unresolved | graph::ImportTarget::Ambiguous))
             .then_some(()).filter(|_| may_hit(Some(&import.specifier)))

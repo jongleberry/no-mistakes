@@ -1,0 +1,36 @@
+export interface Braced { a: number; }
+export interface UnbracedType { a: number; }
+export interface UnbracedThis { a: number; }
+export interface UnbracedEnum { a: number; }
+export interface UnbracedTypeof { a: number; }
+export interface PostfixQ { a: number; }
+export interface PostfixQEq { a: number; }
+export interface DotQ { a: number; }
+export interface PrefixQ { a: number; }
+export interface PostfixBang { a: number; }
+export interface PrefixBang { a: number; }
+export interface PostfixEq { a: number; }
+export interface PrefixRest { a: number; }
+export interface StarProp { a: number; }
+export interface StarArg { a: number; }
+export interface ArrayAngle { a: number; }
+export interface OuterAngle<T> { a: T; }
+export interface InnerAngle { a: number; }
+export interface FnArg { a: number; }
+export interface FnRet { a: number; }
+export interface UnionLeft { a: number; }
+export interface UnionRight { a: number; }
+export interface TypeofTarget { a: number; }
+export interface NestedOuter<T> { a: T; }
+export interface NestedInner { a: number; }
+export interface SameLineDesc { a: number; }
+export interface NextLineDesc { a: number; }
+export interface NextLineParenDesc { a: number; }
+export interface Wrapped { a: number; }
+export interface Named { a: number; }
+export interface NamedAlias { a: number; }
+export interface WithClause { a: number; }
+export interface WithClauseDesc { a: number; }
+export interface InlineWith { a: number; }
+export default class DefaultTarget {}
+export type Dormant = string;

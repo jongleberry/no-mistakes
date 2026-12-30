@@ -1,3 +1,5 @@
+filesystem:
+  skipFiles: [excluded.ts]
 reportUnusedDisableDirectives: ignore
 rules:
   - rule: config-path-references

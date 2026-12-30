@@ -189,7 +189,7 @@ fn selected_read_errors_reach_checks_traversal_and_queues() {
         "blocked.ts",
         "Blocked.cs",
     ] {
-        std::fs::set_permissions(root.join(file), std::fs::Permissions::from_mode(0)).unwrap();
+        std::fs::set_permissions(root.join(file), std::fs::Permissions::from_mode(0o000)).unwrap();
     }
     if std::fs::File::open(root.join("blocked.md")).is_ok() {
         return; // Privileged users bypass mode bits.
@@ -238,4 +238,5 @@ fn selected_read_errors_reach_checks_traversal_and_queues() {
     assert_eq!(exit, Some(0));
     assert_eq!(queues, serde_json::json!([]));
     assert!(warnings.contains("warning: blocked.ts:1"), "{warnings}");
+    assert!(!warnings.contains("excluded.ts"), "{warnings}");
 }

@@ -135,6 +135,9 @@ fn analyze_project_inner<T>(
         .iter()
         .filter_map(|(path, file)| {
             if let Some(error) = &file.operational_error {
+                if crate::codebase::ts_source::SourceStore::listed_reason(error) {
+                    return None;
+                }
                 let mut diagnostic = super::warnings::warning(root, path, error);
                 diagnostic.message = format!("queue analysis skipped this file: {error}");
                 return Some(diagnostic);

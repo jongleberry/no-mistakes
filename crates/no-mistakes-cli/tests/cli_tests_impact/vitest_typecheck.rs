@@ -201,3 +201,56 @@ fn vitest_global_setup_selects_type_tests() {
         assert_eq!(selected[0]["test_file"], "label.test-d.ts");
     }
 }
+
+#[test]
+fn vitest_setup_overlap_respects_runtime_collection() {
+    // Each row gives setupFiles (default, explicit) and globalSetup (both).
+    let cases = [
+        ("runtime.spec.ts", true, true, true),
+        ("only.test-d.ts", false, false, true),
+        ("excluded.test.ts", false, false, true),
+        ("label.test.ts", true, true, true),
+        ("__tests__/nested.test-d.ts", false, true, true),
+    ];
+    for (fixture, explicit) in [
+        ("overlap", false),
+        ("overlap-named", false),
+        ("overlap-explicit", true),
+        ("overlap-explicit-named", true),
+    ] {
+        for changed in ["setup.ts", "global.ts"] {
+            let report = typecheck_report(
+                fixture,
+                &[
+                    "plan",
+                    "vitest",
+                    "--changed-file",
+                    changed,
+                    "--full-suite-threshold=off",
+                ],
+            );
+            let mut selected = report["selected_tests"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|test| test["test_file"].as_str().unwrap())
+                .collect::<Vec<_>>();
+            let mut expected = cases
+                .iter()
+                .filter_map(|&(path, default, custom, global)| {
+                    let runs = if changed == "global.ts" {
+                        global
+                    } else if explicit {
+                        custom
+                    } else {
+                        default
+                    };
+                    runs.then_some(path)
+                })
+                .collect::<Vec<_>>();
+            selected.sort_unstable();
+            expected.sort_unstable();
+            assert_eq!(selected, expected, "{fixture} {changed}: {report}");
+        }
+    }
+}

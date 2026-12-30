@@ -79,7 +79,12 @@ impl Suites {
         self
     }
 
-    pub fn patterns(self, root: &Path, project: &Path) -> Vec<SuitePatterns> {
+    pub fn patterns(
+        self,
+        root: &Path,
+        project: &Path,
+        defaults: Option<&[String]>,
+    ) -> Vec<SuitePatterns> {
         [
             (self.typecheck, "typecheck", "{test,spec}-d"),
             (self.benchmark, "benchmark", "{bench,benchmark}"),
@@ -104,8 +109,12 @@ impl Suites {
             let exclude = suite
                 .exclude
                 .unwrap_or_else(|| vec!["**/node_modules/**".into(), "**/.git/**".into()]);
+            let runs_by_default = name == "typecheck" && runs && unresolved.is_none();
             Some(SuitePatterns {
-                runs_by_default: name == "typecheck" && runs && unresolved.is_none(),
+                runtime_include: defaults.filter(|_| runs_by_default).map(|patterns| {
+                    prefix_globs(root, project, &super::merge::runtime_defaults(patterns))
+                }),
+                runs_by_default,
                 unresolved: unresolved.map(|path| {
                     (
                         crate::codebase::ts_source::relative_slash_path(root, &path),

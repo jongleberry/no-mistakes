@@ -1,3 +1,5 @@
+mod vitest;
+
 use anyhow::Result;
 use globset::{GlobSet, GlobSetBuilder};
 use no_mistakes_rule_kernel::paths::{runner_glob, without_dot_slash};
@@ -24,6 +26,7 @@ pub struct ProjectTestFilter {
     include: Patterns,
     /// A type suite has its own exclusions, independent of the runtime tests.
     typecheck: Option<Box<Self>>,
+    runtime_include: Option<VitestGlobSet>,
     /// Tests that an unread config can also own.
     possible: Option<Patterns>,
     exclude: Option<Patterns>,
@@ -35,6 +38,7 @@ impl ProjectTestFilter {
         Ok(Self {
             include: Patterns::Standard(compile_globset(include)?),
             typecheck: None,
+            runtime_include: None,
             possible: None,
             confirmed_include: None,
             exclude: compile_optional_globset(exclude)?.map(Patterns::Standard),
@@ -60,6 +64,7 @@ impl ProjectTestFilter {
             include: compile(include)?,
             exclude: Some(compile(exclude)?),
             typecheck: None,
+            runtime_include: None,
             possible: None,
             confirmed_include: None,
         })
@@ -80,6 +85,7 @@ impl ProjectTestFilter {
             confirmed_include: (!possible.is_empty()).then(|| include.clone()),
             include,
             typecheck: None,
+            runtime_include: None,
             possible: optional(possible)?,
             exclude: optional(exclude)?,
         })
@@ -87,25 +93,6 @@ impl ProjectTestFilter {
 
     pub fn is_match(&self, rel_path: &str) -> bool {
         self.includes(rel_path) && !self.excludes(rel_path)
-    }
-
-    /// A type test can also match the broad runtime glob under __tests__.
-    /// It participates in global setup but does not load per-file setup.
-    pub(crate) fn uses_setup(
-        &self,
-        path: &str,
-        field: super::integration::VitestSetupField,
-    ) -> bool {
-        field != super::integration::VitestSetupField::SetupFiles
-            || !self
-                .typecheck
-                .as_ref()
-                .is_some_and(|suite| suite.is_match(path))
-    }
-
-    pub(crate) fn with_typecheck(mut self, filter: Self) -> Self {
-        self.typecheck = Some(Box::new(filter));
-        self
     }
 
     pub fn includes(&self, rel_path: &str) -> bool {

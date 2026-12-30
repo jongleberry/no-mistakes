@@ -77,11 +77,8 @@ fn with_default_suite(
     else {
         return Ok(filter);
     };
-    Ok(filter.with_typecheck(ProjectTestFilter::vitest(
-        &suite.include,
-        &suite.exclude,
-        &[],
-    )?))
+    let types = ProjectTestFilter::vitest(&suite.include, &suite.exclude, &[])?;
+    filter.with_typecheck(types, suite.runtime_include.as_deref())
 }
 
 pub(crate) fn playwright_fallback_target(

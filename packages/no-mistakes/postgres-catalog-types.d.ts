@@ -162,6 +162,16 @@ export interface PostgresCatalogRowSecurity {
   /** Policy roles and predicates keyed by policy name, quoted where required. Absent in older catalogs. */
   policyDetails?: Record<string, PostgresCatalogPolicyDetails>;
 }
+export interface PostgresCatalogPhysicalPartition {
+  key: string;
+  /** Generated for every partitioned table. True for a sole DEFAULT child, even if partitioned.
+   * False for all other shapes. */
+  defaultOnly?: boolean;
+  /** True for a sole DEFAULT leaf. False for other shapes, including a partitioned DEFAULT.
+   * Retained children and omittedPartitionLeaves together cannot exceed one when true.
+   * Older catalogs may omit this field. */
+  defaultLeafOnly?: boolean;
+}
 export interface PostgresCompleteCatalogTable extends Omit<
   PostgresCatalogTable,
   "columns" | "uniqueConstraints"
@@ -177,16 +187,7 @@ export interface PostgresCompleteCatalogTable extends Omit<
   /** Number of ordinary partition leaves omitted from this table’s catalog inventory. */
   omittedPartitionLeaves?: number;
   /** `pg_get_partkeydef` text such as `RANGE (created_at)`; `null` unless partitioned. */
-  physicalPartition: {
-    key: string;
-    /** Generated for every partitioned table. True for a sole DEFAULT child, even if partitioned.
-     * False for all other shapes. */
-    defaultOnly?: boolean;
-    /** True for a sole DEFAULT leaf. False for other shapes, including a partitioned DEFAULT.
-     * Retained children and omittedPartitionLeaves together cannot exceed one when true.
-     * Older catalogs may omit this field. */
-    defaultLeafOnly?: boolean;
-  } | null;
+  physicalPartition: PostgresCatalogPhysicalPartition | null;
   /** Excludes PostgreSQL bookkeeping rows for individual referenced partitions. */
   foreignKeys: Record<string, PostgresCatalogForeignKey>;
   /** `definition` is `pg_get_constraintdef` text; NOT NULL constraints are not checks. */
@@ -213,7 +214,7 @@ export type PostgresCompleteCatalogInputTable = Omit<
   /** Generated catalogs write `null` without a table comment. Input omission is read as null. */
   comment?: string | null;
   /** Generated catalogs write `null` unless partitioned. Input omission is read as null. */
-  physicalPartition?: PostgresCompleteCatalogTable["physicalPartition"];
+  physicalPartition?: PostgresCatalogPhysicalPartition | null;
 };
 /** A saved or hand-written complete catalog accepted by programmatic catalog inputs. */
 export type PostgresCompleteCatalogInput = Omit<PostgresCompleteCatalog, "tables"> & {

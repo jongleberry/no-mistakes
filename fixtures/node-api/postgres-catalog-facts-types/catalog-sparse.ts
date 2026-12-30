@@ -1,5 +1,6 @@
 import {
   postgresIdempotentInsert,
+  type PostgresCatalogPhysicalPartition,
   type PostgresCompleteCatalog,
   type PostgresCompleteCatalogInput,
 } from "no-mistakes";
@@ -57,11 +58,7 @@ export function strictGeneratedCatalogFacts(catalog: PostgresCompleteCatalog): {
   tableComment: string | null;
   columnComment: string | null;
   identity: "a" | "d" | null;
-  physicalPartition: {
-    key: string;
-    defaultOnly?: boolean;
-    defaultLeafOnly?: boolean;
-  } | null;
+  physicalPartition: PostgresCatalogPhysicalPartition | null;
 } {
   const table = catalog.tables.ledger_entries;
   return {

@@ -409,6 +409,7 @@
   "PostgresCatalogIndexKey",
   "PostgresCatalogMarkdownOptions",
   "PostgresCatalogOptions",
+  "PostgresCatalogPhysicalPartition",
   "PostgresCatalogPolicyCommand",
   "PostgresCatalogPolicyDetails",
   "PostgresCatalogRowSecurity",

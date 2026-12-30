@@ -56,13 +56,10 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         (rules::rule_set::actions().gh_api_argument_safety.validate)(rule, context)
     }),
     (rules::lint_rule_enforcement::RULE_ID, |rule, _| {
-        rule.strict_rule_options::<rules::lint_rule_enforcement::Options>()?
-            .validate()
+        rules::lint_rule_enforcement::validate_rule(rule)
     }),
     (rules::forbidden_lint_suppressions::RULE_ID, |rule, _| {
-        rule.strict_rule_options::<rules::forbidden_lint_suppressions::options::Options>()?
-            .validate()
-            .map(drop)
+        rules::forbidden_lint_suppressions::validate_rule(rule)
     }),
     (rules::integration_test_no_mocks::RULE_ID, |rule, _| {
         rules::integration_test_no_mocks::compile_options(&rule.strict_rule_options()?).map(drop)

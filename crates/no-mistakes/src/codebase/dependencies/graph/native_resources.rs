@@ -53,8 +53,8 @@ fn runtime_edges<'a>(
     edges: &mut Vec<Edge>,
 ) {
     let mut readers: FxHashMap<Cow<'_, Path>, Vec<&Path>> = FxHashMap::default();
-    // Keep the lexical dependency and follow only links whose target is
-    // also present in this request. Resolve each referenced link once.
+    // Keep edges to traversed directory links even when the target file
+    // is absent. Only visible files receive destination edges.
     let directories = sources
         .plan_links
         .get()

@@ -182,3 +182,17 @@ pub(in super::super) fn record_helper_call(parsed: &mut Parsed, call: &syn::Expr
         _ => {}
     }
 }
+
+pub(super) fn record_rerun(parsed: &mut Parsed, mac: &syn::Macro) {
+    let Ok(literal) = mac.parse_body::<syn::LitStr>() else {
+        return;
+    };
+    let value = literal.value();
+    if let Some(path) = value
+        .strip_prefix("cargo:rerun-if-changed=")
+        .or_else(|| value.strip_prefix("cargo::rerun-if-changed="))
+        .filter(|path| !path.contains(['{', '}']))
+    {
+        parsed.rerun_paths.push(path.to_owned());
+    }
+}

@@ -31,6 +31,7 @@ pub(crate) struct PythonLayout<'a> {
 /// Plugin options are parsed. Other mentions, even in comments, keep the cautious answer.
 #[derive(Default)]
 struct Configs<'a> {
+    testpaths: Vec<(PathBuf, Vec<PathBuf>)>,
     renamed: Vec<&'a Path>,
     doctests: Vec<&'a Path>,
     use_fixtures: bool,
@@ -116,6 +117,14 @@ impl<'a> PythonLayout<'a> {
         &self.configs().plugins
     }
 
+    pub(crate) fn add_testpath_links(&self, path: &Path, links: &mut Vec<PathBuf>) {
+        for (dir, crossed) in &self.configs().testpaths {
+            if path.starts_with(dir) {
+                links.extend_from_slice(crossed);
+            }
+        }
+    }
+
     fn configs(&self) -> &Configs<'a> {
         self.configs.get_or_init(|| {
             let mut configs = Configs::default();
@@ -142,8 +151,31 @@ impl<'a> PythonLayout<'a> {
                     configs.doctests.extend(path.parent());
                 }
                 configs.use_fixtures |= text.contains("usefixtures");
+                let links = self
+                    .sources
+                    .plan_links
+                    .get()
+                    .filter(|_| text.contains("testpaths"));
+                if links.is_none() && !text.contains("addopts") {
+                    continue;
+                }
+                let options = options::parse(path, &text).unwrap_or_default();
+                if let Some(links) = links {
+                    for name in options.testpaths {
+                        let dir = crate::codebase::ts_resolver::normalize_path(
+                            &path.parent().unwrap_or(self.root).join(name),
+                        );
+                        let mut crossed = Vec::new();
+                        if let Some(target) = links
+                            .project_walk(&dir, false, |link| crossed.push(link.to_owned()))
+                            .pop()
+                        {
+                            configs.testpaths.push((target, crossed));
+                        }
+                    }
+                }
                 if text.contains("addopts") {
-                    match options::plugins(path, &text) {
+                    match options.plugins {
                         Some(names) => configs.plugins.extend(names),
                         None => self
                             .sources

@@ -18,11 +18,11 @@ pub fn configured_source_files(
     if projects.is_empty() {
         return HashMap::new();
     }
+    let items = crate::codebase::dotnet::linked_items::candidates(all_files, sources);
     let inventory_set = super::project::build_inventory_set(root, all_files);
     let mut parsed = BTreeMap::new();
     for project in projects {
-        if let (Some(project), _) = parse_project(root, all_files, &inventory_set, project, sources)
-        {
+        if let (Some(project), _) = parse_project(root, &items, &inventory_set, project, sources) {
             parsed.insert(project.project_path.clone(), project);
         }
     }

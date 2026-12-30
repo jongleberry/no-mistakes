@@ -97,6 +97,7 @@ pub(in crate::codebase::dotnet) fn parse_project(
             }
         }
     }
+    super::linked_items::project(&mut facts, inventory_set, sources);
     finalize_project_facts(
         &mut facts,
         &root,

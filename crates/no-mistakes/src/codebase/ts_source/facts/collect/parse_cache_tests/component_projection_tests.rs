@@ -25,7 +25,7 @@ return Astro.redirect("/next");
     assert!(astro.allow_return);
     assert!(astro.gap.is_none());
     assert!(!astro.text.contains("WebPage"));
-    assert!(astro.text.contains("export const ok = true;"));
+    assert!(!astro.text.contains("export const ok = true;"));
 
     let tsx = components::script(
         Path::new("Tag.vue"),

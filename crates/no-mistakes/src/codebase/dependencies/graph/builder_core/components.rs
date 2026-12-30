@@ -138,19 +138,30 @@ pub(super) fn resolve_scripts(
     diagnostics: &mut GraphFactDiagnostics,
     path: &std::path::Path,
     file_facts: &crate::codebase::ts_source::facts::TsFileFacts,
+    root: &std::path::Path,
     inventory: &GraphFiles,
     resolver: &dyn ImportResolution,
 ) {
     for spec in &file_facts.component_scripts {
-        if let Some(target) = resolver.resolve(spec, path).filter(|p| {
-            inventory.contains_visible(p) && crate::codebase::dependencies::extract::is_indexable(p)
+        // A web-root URL is a browser resource unless it names a visible source.
+        let web_root = spec.strip_prefix('/');
+        let target = match web_root {
+            Some(relative) => Some(crate::codebase::ts_resolver::normalize_path(
+                &root.join(relative),
+            )),
+            None => resolver.resolve(spec, path),
+        };
+        if let Some(target) = target.filter(|p| {
+            p.starts_with(root)
+                && inventory.contains_visible(p)
+                && crate::codebase::dependencies::extract::is_indexable(p)
         }) {
             diagnostics
                 .component_scripts
                 .entry(path.to_owned())
                 .or_default()
                 .push(target);
-        } else {
+        } else if web_root.is_none() {
             diagnostics
                 .component_resource_gaps
                 .entry(path.to_owned())

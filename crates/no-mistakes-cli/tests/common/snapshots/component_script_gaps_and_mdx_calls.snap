@@ -2,6 +2,54 @@
 source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
 ---
 {
+  "browser": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/Missing.astro",
+          "line": 1,
+          "message": "cannot check calls in component script: cannot resolve external component script ./absent.ts",
+          "rule": "forbidden-calls",
+          "sourceLine": "<script src=\"./absent.ts\"></script>",
+          "target": "unknown component script"
+        },
+        {
+          "file": "src/Missing.astro",
+          "line": 1,
+          "message": "cannot check dependencies in component script: cannot resolve external component script ./absent.ts",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "<script src=\"./absent.ts\"></script>",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/entry.ts",
+          "import": "import",
+          "line": 1,
+          "message": "src/entry.ts reaches forbidden module 'example-api' via import, from the import on line 8. Reproduce: no-mistakes dependencies 'src/entry.ts' --target-module 'example-api' --relationship all --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import './Inline.astro'",
+          "target": "example-api"
+        },
+        {
+          "file": "src/local.ts",
+          "import": "execute",
+          "line": 2,
+          "message": "forbidden call (restricted-mode): module export `example-api#execute`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "execute('restricted')",
+          "target": "module export `example-api#execute`"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "calls": {
     "exitCode": 1,
     "report": {

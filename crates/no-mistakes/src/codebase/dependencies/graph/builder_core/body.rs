@@ -122,7 +122,7 @@
         }
         let parsed_imports = parsed_imports_for_plan(plan, files, facts)?;
         crate::invocation::check_timeout()?;
-        let mut fact_diagnostics = graph_fact_diagnostics(fact_plan, files, facts, graph_files, &resolver);
+        let mut fact_diagnostics = graph_fact_diagnostics(fact_plan, files, facts, root, graph_files, &resolver);
         for (path, gap) in component_gaps {
             fact_diagnostics.component_resource_gaps.entry(path).or_insert(gap);
         }

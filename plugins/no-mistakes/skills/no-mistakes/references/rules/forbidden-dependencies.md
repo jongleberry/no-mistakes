@@ -9,10 +9,14 @@ Only a reached file whose script could supply a selected relationship can
 make that part of the check inconclusive. A package-only check does not need
 the script.
 
-An external script `src` that resolves to a visible JavaScript or TypeScript
-file in the repository leads to that file. An unresolved source, unsupported
-script language or syntax error goes through `unanalyzable` with the component
-file named.
+The rule follows local script sources. Missing relative sources, unsupported
+script languages and syntax errors go through `unanalyzable` with the component
+file named. A root-relative URL counts only when it names a visible JavaScript
+or TypeScript source in the project.
+
+Browser scripts add no dependencies or diagnostics. These include URLs with
+a scheme or leading `//`, scripts in `svelte:head`, and Astro scripts with
+a computed `src` or any attribute besides `src`.
 
 ## Why and when
 

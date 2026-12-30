@@ -19,6 +19,7 @@ fn graph_fact_diagnostics(
     fact_plan: TsFactPlan,
     files: &[PathBuf],
     facts: Option<&dyn TsFactLookup>,
+    root: &std::path::Path,
     inventory: &GraphFiles,
     resolver: &dyn crate::codebase::ts_resolver::ImportResolution,
 ) -> GraphFactDiagnostics {
@@ -45,6 +46,7 @@ fn graph_fact_diagnostics(
             &mut diagnostics,
             path,
             file_facts,
+            root,
             inventory,
             resolver,
         );

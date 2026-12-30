@@ -102,14 +102,33 @@ fn component_arguments_match_typescript_under_both_unknown_policies() {
 fn component_script_gaps_and_mdx_calls_follow_selected_policy() {
     let root =
         crate::check_json_snapshot::rules_path("forbidden-calls", "component-gaps", "fixture");
-    let cases = ["check", "calls", "direct", "dependencies", "package"]
-        .map(|name| (name, root.clone(), root.join(format!("{name}.yml"))));
+    let cases = [
+        "check",
+        "calls",
+        "direct",
+        "dependencies",
+        "package",
+        "browser",
+    ]
+    .map(|name| (name, root.clone(), root.join(format!("{name}.yml"))));
     let results = crate::check_json_snapshot::assert_saved_fixture_report(
         "component_script_gaps_and_mdx_calls",
         &cases,
         &[],
         &[],
     );
+    let browser = &results["browser"]["report"];
+    let gaps = browser["advisories"].as_array().unwrap();
+    assert_eq!(gaps.len(), 2);
+    assert!(gaps.iter().all(|gap| gap["file"] == "src/Missing.astro"));
+    let known = browser["rules"].as_array().unwrap();
+    assert_eq!(known.len(), 2);
+    assert!(known
+        .iter()
+        .any(|finding| finding["file"] == "src/local.ts"));
+    assert!(known
+        .iter()
+        .any(|finding| finding["target"] == "example-api"));
     let findings = &results["check"]["report"]["rules"];
     assert_eq!(findings[0]["file"], "Page.mdx");
     assert_eq!(findings[0]["line"], 6);

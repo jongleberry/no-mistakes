@@ -15,4 +15,8 @@ test matcher can have a narrower effect. Strict mode fails only when the
 change triggers that project's fallback. A change confined to a different
 Playwright project can still produce a targeted plan.
 
+A dynamic Playwright `storageState` path can hide a dependency even when
+all projects are known. Plans warn about that path separately. This warning
+alone leaves both planning and `impacted-checks` usable in error mode.
+
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/test-plan.md)

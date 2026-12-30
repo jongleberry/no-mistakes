@@ -27,6 +27,10 @@ unfollowed router pass), the report keeps the unmounted path and emits a
 warning diagnostic. Routers and handlers with no visible mount keep their
 unmounted paths without a warning.
 
+Express handlers keep their paths when chained after `use`, `enable`,
+`disable` or another route registration on the same app. A one-argument
+`app.get('env')` reads a setting and ends that chain.
+
 Express paths and mount prefixes can come from imported string constants.
 A named re-export keeps the original router's mount, as does a factory that
 returns a local router directly. For example, mounting a factory at `/api`

@@ -1,5 +1,5 @@
+use crate::plan::generate_plan_with_prepared;
 use anyhow::{Context, Result};
-use no_mistakes_core::tests::plan::generate_plan_with_prepared;
 use no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest;
 use no_mistakes_core::tests::{ImpactEdgeDetail, TestPlan};
 use no_mistakes_core::tests::{PlanArgs, WhyArgs, WhyFormat};

@@ -20,7 +20,7 @@ fn dynamic_setup_require_resolve_loaders_keep_owner_fallback_for_edits_and_delet
             ..vitest_setup_args(root.clone(), Vec::new())
         },
     ] {
-        let plan = no_mistakes_core::tests::plan::generate_plan(&args).unwrap();
+        let plan = no_mistakes_test_plan::plan::generate_plan(&args).unwrap();
         assert_eq!(
             plan.selected_tests
                 .iter()
@@ -41,7 +41,7 @@ fn dynamic_setup_require_resolve_loaders_keep_owner_fallback_for_edits_and_delet
 -export const nonliteral = true\n"
             .to_string(),
     );
-    let plan = no_mistakes_core::tests::plan::generate_plan(&nonliteral).unwrap();
+    let plan = no_mistakes_test_plan::plan::generate_plan(&nonliteral).unwrap();
     assert!(plan.selected_tests.is_empty(), "{plan:#?}");
     assert!(!plan.fallback_triggered, "{plan:#?}");
 }

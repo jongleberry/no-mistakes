@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><IsTestProject>true</IsTestProject><TargetFramework>net8.0</TargetFramework></PropertyGroup>
+  <ItemGroup><Content Include="../alias/*.txt" CopyToOutputDirectory="Always" /></ItemGroup>
+</Project>

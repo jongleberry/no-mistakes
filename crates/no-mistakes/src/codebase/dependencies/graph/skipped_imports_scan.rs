@@ -89,7 +89,7 @@ fn file_has_candidate_specifier(
             .iter()
             .any(|mapper| mapper.matches_specifier(specifier))
     };
-    for extracted in module_references(facts) {
+    for extracted in module_references(facts).chain(&facts.jsdoc.imports) {
         for_each_import_operation(extracted, |imp| {
             if !found && !imp.computed && candidate(&imp.specifier) {
                 found = true;
@@ -151,7 +151,7 @@ fn skipped_targets(
                 .map(Path::to_path_buf),
         );
     };
-    for extracted in module_references(facts) {
+    for extracted in module_references(facts).chain(&facts.jsdoc.imports) {
         for_each_import_operation(extracted, |imp| {
             if !imp.computed {
                 check(&imp.specifier, imp.kind);

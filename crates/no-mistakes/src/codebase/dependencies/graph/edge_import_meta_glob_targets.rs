@@ -39,7 +39,13 @@ fn collect_file_glob_outputs(
             EdgeKind::ConditionalDynamicImport
         };
         let (targets, linked_failed) =
-            glob_matched_targets(inputs.graph_files, &rules, glob.exhaustive, path);
+            glob_matched_targets(inputs.graph_files, &rules, glob.exhaustive, path, |link| {
+                edges.push((
+                    NodeId::file_in(&inputs.interner, path),
+                    NodeId::file_in(&inputs.interner, link),
+                    kind,
+                ));
+            });
         if linked_failed
             && !glob.asset_query
             && !unresolved_globs.iter().any(|g| g.line == glob.line)
@@ -68,25 +74,12 @@ fn collect_file_glob_outputs(
     }
 }
 
-fn failed_linked_glob(
-    glob: &no_mistakes_ts_facts::extract::ImportMetaGlob,
-    import_name: Option<&str>,
-) -> no_mistakes_ts_facts::extract::ComputedGlob {
-    no_mistakes_ts_facts::extract::ComputedGlob {
-        line: glob.line,
-        specifier: String::new(),
-        patterns: glob.patterns.clone(),
-        rooted: false,
-        import_name: import_name.map(str::to_owned),
-        asset_query: glob.asset_query,
-    }
-}
-
 fn glob_matched_targets(
     files: &GraphFiles,
     rules: &[GlobRule],
     exhaustive: bool,
     importer: &Path,
+    followed: impl FnMut(&Path),
 ) -> (Vec<PathBuf>, bool) {
     let mut matched: Vec<PathBuf> = glob_candidates(files, rules)
         .filter(|target| *target != importer && glob_includes(rules, target, exhaustive))
@@ -97,7 +90,7 @@ fn glob_matched_targets(
         .as_deref()
         .filter(|inputs| !inputs.directory_links.is_empty())
         .is_some_and(|links| {
-            linked_glob_targets(files, links, rules, exhaustive, importer, &mut matched)
+            linked_glob_targets(files, links, rules, exhaustive, importer, &mut matched, followed)
         });
     (matched, linked_failed)
 }
@@ -109,6 +102,7 @@ fn linked_glob_targets(
     exhaustive: bool,
     importer: &Path,
     matched: &mut Vec<PathBuf>,
+    mut followed: impl FnMut(&Path),
 ) -> bool {
     let expressions: Vec<String> = rules
         .iter()
@@ -123,10 +117,12 @@ fn linked_glob_targets(
             format!("(?-u)^{}/{body}$", regex::escape(&base))
         })
         .collect();
-    let Ok(patterns) = LinkedPatterns::new(links, &links.root, true, &expressions) else {
+    let Ok(patterns) = LinkedPatterns::with_positive(links, &links.root, true, &expressions, |i| !rules[i].negative) else {
         return true;
     };
+    let mut seen = std::collections::BTreeSet::new();
     for (target_dir, prefix) in patterns.prefixes() {
+        let mut positive_match = false;
         for candidate in paths_with_prefix(files.all(), target_dir) {
             if !files.contains_visible(candidate) {
                 continue;
@@ -135,14 +131,23 @@ fn linked_glob_targets(
                 continue;
             };
             let alias = prefix.join(rest);
+            positive_match |= rules.iter().any(|rule| !rule.negative && rule.matches(&alias, exhaustive));
             if glob_includes(rules, &alias, exhaustive) {
-                for node in links.project_targets(&alias) {
-                    if node != importer && files.contains_visible(&node) {
-                        matched.push(node);
-                    }
-                }
+                let (nodes, dirs) = links.matched_projection(&alias, |node| {
+                    node != importer && files.contains_visible(node)
+                });
+                matched.extend(nodes);
+                seen.extend(dirs);
             }
         }
+        // An empty scan still reads the link. Honor explicit exclusions when
+        // all positive matches were filtered out.
+        if !positive_match {
+            links.project_walk(prefix, false, |link| { seen.insert(link.to_owned()); });
+        }
+    }
+    for dir in seen {
+        followed(&dir);
     }
     matched.sort();
     matched.dedup();

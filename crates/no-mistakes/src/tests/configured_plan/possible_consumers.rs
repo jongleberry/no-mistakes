@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 /// Only inferred consumers need a plan reason. Literal paths belong to the graph.
-pub(in crate::tests) fn setup_consumers<'a>(
+pub fn setup_consumers<'a>(
     index: &super::ProjectConsumers<'a>,
     file: &'a PathBuf,
     root: &Path,
@@ -58,7 +58,7 @@ pub(in crate::tests) fn setup_consumers<'a>(
 
 /// The configured planner knows project names even when a prerequisite
 /// cannot contribute a canonical edge. Keep the evidence in the plan.
-pub(in crate::tests) fn storage_consumers<'a>(
+pub fn storage_consumers<'a>(
     graph: &'a DepGraph,
     index: &super::ProjectConsumers<'a>,
     file: &Path,

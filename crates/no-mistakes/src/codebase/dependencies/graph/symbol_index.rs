@@ -2,8 +2,17 @@
 /// pointer-sized; convert to `PathBuf` / `String` at output boundaries.
 pub type ImporterRecord = (Arc<Path>, Arc<str>, bool);
 
+/// Unreadable or unresolved JSDoc type import recorded during index build.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) struct JsdocGap {
+    pub(crate) file: PathBuf,
+    pub(crate) specifier: Option<String>,
+    pub(crate) message: String,
+}
+
 /// Index mapping (source_file, exported_symbol) → list of files importing that symbol.
 pub struct SymbolIndex {
+    pub(crate) jsdoc_gaps: Vec<JsdocGap>,
     sources: FxHashMap<Arc<Path>, SourceIndex>,
 }
 
@@ -167,7 +176,7 @@ impl SymbolIndex {
             );
         }
 
-        Self { sources }
+        Self { sources, jsdoc_gaps: Vec::new() }
     }
 
     pub fn importers_of(&self, source: &Path, symbol: &str) -> Option<&Vec<ImporterRecord>> {

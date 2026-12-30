@@ -19,6 +19,10 @@ EXCLUDED_DIRECTORIES = {
 
 # The CLI analyzes other projects' tests. Its runtime modules include these names.
 CORE_RUNTIME_FILES = {
+    # These modules compute fixture dependencies for Rust test plans.
+    "src/codebase/dependencies/graph/rust_test_facts/test_modules/fixtures/demand.rs",
+    "src/codebase/dependencies/graph/rust_test_facts/test_modules/fixtures/index.rs",
+    "src/codebase/dependencies/graph/rust_test_facts/test_modules/fixtures/reachability.rs",
     "src/codebase/rules/markdown_eval_tests.rs",
     "src/codebase/rules/require_storybook_stories/colocated_tests.rs",  # Required by older tags on release resume.
     "src/codebase/testing_analysis/discovered_tests.rs",

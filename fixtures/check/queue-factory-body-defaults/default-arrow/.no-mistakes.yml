@@ -1,0 +1,5 @@
+queues:
+  requiredJobOptions: [attempts]
+  factories:
+    queue:
+      - { callee: createQueue, name: 0 }

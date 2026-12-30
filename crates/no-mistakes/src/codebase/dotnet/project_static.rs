@@ -68,6 +68,7 @@ pub(super) fn parse_with_sources(
         assembly_name: assembly_name.clone(),
         root_namespace: xml_tag(source, "RootNamespace").unwrap_or(assembly_name),
         is_test: usings::is_test_project(source, &metadata.package_references),
+        item_links: metadata.item_links,
         copied_files: metadata.copied_files,
         copy_patterns: metadata.copy_patterns,
         compile_files,
@@ -108,7 +109,11 @@ fn static_compile_files(
     metadata: &mut compile_items::Metadata,
 ) -> BTreeSet<PathBuf> {
     let mut files = if default_compile_items_enabled(source) {
-        default_compile_files(inventory.files, project_dir)
+        let mut defaults = default_compile_files(inventory.files, project_dir);
+        if inventory.files.len() > inventory.set.len() {
+            defaults.retain(|path| inventory.set.contains(path.as_path()));
+        }
+        defaults
     } else {
         BTreeSet::new()
     };
@@ -153,6 +158,7 @@ impl super::DotnetFactMap {
         sources: &crate::codebase::ts_source::SourceStore,
         is_test: impl Fn(&Path) -> bool,
     ) {
+        let items = super::linked_items::candidates(files, Some(sources));
         let inventory = files.iter().map(PathBuf::as_path).collect();
         for path in files
             .iter()
@@ -172,12 +178,12 @@ impl super::DotnetFactMap {
                     continue;
                 }
             };
-            let mut project = parse_with_sources(path, &source, files, &inventory, Some(sources));
+            let mut project = parse_with_sources(path, &source, &items, &inventory, Some(sources));
+            super::linked_items::project(&mut project, &inventory, Some(sources));
             project.match_changed_copies(changed);
-            if changed
-                .iter()
-                .any(|file| project.copied_files.contains(file))
-                && project.compile_files.iter().any(|file| is_test(file))
+            if changed.iter().any(|file| {
+                project.copied_files.contains(file) || project.item_links.contains(file)
+            }) && project.compile_files.iter().any(|file| is_test(file))
             {
                 self.discovered_copy_owners.push(project);
             }

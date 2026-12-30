@@ -20,6 +20,7 @@ mod dependency_diff;
 mod dependency_fingerprint;
 mod index;
 pub(crate) use demand::InvocationDemand;
+mod linked_items;
 mod msbuild_paths;
 mod project;
 mod project_index;
@@ -82,6 +83,7 @@ pub(crate) fn collect_dotnet_facts_with_options<'a>(
     }
 
     let normalized_root = normalize_path(root);
+    let items = crate::codebase::dotnet::linked_items::candidates(all_files, sources);
     let inventory_set = project::build_inventory_set(root, all_files);
     let project_facts: Vec<(PathBuf, Option<DotnetProjectFacts>, Vec<String>)> = projects
         .par_iter()
@@ -90,8 +92,7 @@ pub(crate) fn collect_dotnet_facts_with_options<'a>(
                 &normalized_root,
                 Path::new(&project.project),
             ));
-            let (parsed, warnings) =
-                parse_project(root, all_files, &inventory_set, project, sources);
+            let (parsed, warnings) = parse_project(root, &items, &inventory_set, project, sources);
             (path, parsed, warnings)
         })
         .collect();

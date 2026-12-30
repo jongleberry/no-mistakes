@@ -18,6 +18,7 @@ fn collect_import_edges(
     resolver: &dyn ImportResolution,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
     graph_files: &GraphFiles,
+    include_jsdoc: bool,
     interner: &PathInterner,
 ) -> ImportPass {
     let template_index = TemplatePathIndex::new(graph_files);
@@ -25,8 +26,12 @@ fn collect_import_edges(
         .par_iter()
         .map(|(path, facts, reachable)| {
             import_file_pass(
-                path, facts, reachable,
-                resolver, workspace, &template_index, interner,
+                (path, facts, reachable),
+                include_jsdoc,
+                resolver,
+                workspace,
+                &template_index,
+                interner,
             )
         })
         .collect::<Vec<_>>();
@@ -58,14 +63,7 @@ fn collect_import_edges(
         }
         record_file_template_prefixes(&mut pass.targets, importer, template_prefixes);
     }
-    project_injected_paths(
-        &mut pass,
-        parsed_imports,
-        resolver,
-        workspace,
-        graph_files,
-        interner,
-    );
+    project_injected_paths(&mut pass, parsed_imports, resolver, workspace, graph_files, interner);
     pass
 }
 include!("edge_import_template_index.rs");
@@ -140,6 +138,7 @@ fn collect_workspace_edges(
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
     graph_files: &GraphFiles,
     retain_runtime: bool,
+    include_jsdoc: bool,
     interner: &PathInterner,
 ) -> Vec<Edge> {
     if !workspace.has_resolvable_packages() {
@@ -149,7 +148,7 @@ fn collect_workspace_edges(
         .par_iter()
         .flat_map_iter(|(path, facts, reachable)| {
             let mut edges = Vec::new();
-            for extracted in module_references(facts) {
+            for extracted in graph_module_references(facts, include_jsdoc) {
                 for_each_import_operation(extracted, |imp| {
                     if matches!(
                         graph_edge_kind_for_extracted_import(imp, facts, reachable),

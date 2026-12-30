@@ -334,3 +334,19 @@ fn vitest_warns_for_unread_http_relay_in_third_language() {
     assert_eq!(selected_files(&clean), ["web/gateway.test.ts"], "{clean}");
     assert!(unreadable_warnings(&clean).is_empty(), "{clean}");
 }
+
+#[test]
+fn go_route_warns_about_unread_python_client_with_unselected_tests() {
+    let source = fixture("plan-unread-backend");
+    let root = crate::saved_fixture::materialize_path(&source);
+    let other = source.parent().unwrap().join("other");
+    for file in ["go/money/money_test.go", "go/routes/http_test.go"] {
+        crate::saved_fixture::copy_file(&other, root.path(), Path::new(file));
+    }
+    let report = plan("go", root.path(), &["--changed-file", "go/routes/clean.go"]);
+    assert_eq!(selected_files(&report), ["go/routes/http_test.go"]);
+    assert_eq!(
+        unreadable_warnings(&report),
+        ["go/routes/latin1.go", "python/workers/latin1_worker.py"]
+    );
+}

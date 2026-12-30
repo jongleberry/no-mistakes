@@ -20,7 +20,7 @@ impl Warning {
     }
 
     /// Whether formats without a place for warnings print this one to stderr.
-    pub(crate) fn belongs_on_stderr(&self) -> bool {
+    pub fn belongs_on_stderr(&self) -> bool {
         matches!(
             self.r#type.as_str(),
             "dotnet-msbuild-fallback"

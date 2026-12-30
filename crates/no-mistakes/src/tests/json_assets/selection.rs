@@ -8,9 +8,9 @@ use std::collections::{BTreeMap, HashSet, VecDeque};
 use std::path::Path;
 
 #[derive(Default)]
-pub(in crate::tests) struct JsonAssetSelection {
+pub struct JsonAssetSelection {
     narrowed: BTreeMap<String, KeyUsers>,
-    pub(in crate::tests) warnings: Vec<Warning>,
+    pub warnings: Vec<Warning>,
 }
 
 impl JsonAssetChanges {
@@ -47,7 +47,7 @@ impl JsonAssetChanges {
 impl JsonAssetSelection {
     /// Filter the ordinary plan after group selection so key evidence cannot
     /// add tests through a synthetic edge or refill a configured group limit.
-    pub(in crate::tests) fn narrow_plan(&self, root: &Path, graph: &DepGraph, plan: &mut TestPlan) {
+    pub fn narrow_plan(&self, root: &Path, graph: &DepGraph, plan: &mut TestPlan) {
         if self.narrowed.is_empty() || plan.selected_tests.is_empty() {
             return;
         }

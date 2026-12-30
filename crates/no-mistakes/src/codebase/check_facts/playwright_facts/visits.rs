@@ -27,8 +27,11 @@ impl Visits {
     ) -> Option<Box<Self>> {
         let plan = plan?;
         let (semantic, candidates) = prepared;
-        let bindings =
-            super::suites::bindings(program, semantic.map(|s| s.semantic.scoping()), path);
+        let bindings = if plan.skip_suite_bindings {
+            Default::default()
+        } else {
+            super::suites::bindings(program, semantic.map(|s| s.semantic.scoping()), path)
+        };
         let Some(built) = semantic.map(|s| &s.semantic) else {
             return (!bindings.is_empty()).then(|| {
                 Box::new(Self {
@@ -114,6 +117,9 @@ impl Visits {
                     no_mistakes_playwright::test_calls::dedup_occurrences_by_identity(values);
                 }
             }
+        }
+        if plan.skip_suite_bindings {
+            return;
         }
         let writes = super::suites::imported_writes(files, resolver);
         let empty = super::suites::Writes::default();

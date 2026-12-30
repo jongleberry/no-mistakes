@@ -48,7 +48,7 @@ pub struct ChangedFiles {
     /// or — when none was given — by streaming `git diff <base>...<head>`
     /// for `--base`/`--head`/`--from-git-diff` (see `git_diff::stream_git_diff`).
     /// Empty only when neither input was supplied.
-    pub(crate) diff_files: Vec<DiffFile>,
+    pub diff_files: Vec<DiffFile>,
     /// One warning per manual file that is neither on disk nor known to Git.
     pub unknown_files: Vec<super::Warning>,
 }

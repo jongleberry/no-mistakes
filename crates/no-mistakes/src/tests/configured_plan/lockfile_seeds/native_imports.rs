@@ -6,7 +6,7 @@ use no_mistakes::codebase::lockfile::validate::ComposerAutoloadKind;
 use std::collections::{BTreeSet, HashMap};
 
 #[derive(Default)]
-pub(in crate::tests) struct NativeImports {
+pub struct NativeImports {
     // Multiple distributions can share a namespace, and a package can move
     // namespaces across revisions. Join both sides in one pass over modules.
     prefixes: HashMap<String, Vec<usize>>,
@@ -111,10 +111,7 @@ impl NativeImports {
         }
     }
 
-    pub(in crate::tests) fn nodes(
-        &self,
-        change: &LockfileChangedPackage,
-    ) -> Option<&BTreeSet<NodeId>> {
+    pub fn nodes(&self, change: &LockfileChangedPackage) -> Option<&BTreeSet<NodeId>> {
         let index = self
             .packages
             .get(&change.lockfile_rel)?

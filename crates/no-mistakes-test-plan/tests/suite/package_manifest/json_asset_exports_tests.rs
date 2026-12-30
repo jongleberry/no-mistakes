@@ -38,7 +38,7 @@ fn json_asset_namespace_walks_only_competing_unmasked_origins() {
         args.diff = Some(root.join("phrases.diff"));
         args.root = root;
         no_mistakes_core::tests::json_assets::uses::binding::exports::reset_walk_counters();
-        let plan = no_mistakes_core::tests::plan::detailed_plan(&args).unwrap();
+        let plan = no_mistakes_test_plan::plan::detailed_plan(&args).unwrap();
         if barrel == "wide-star" {
             assert_eq!(
                 no_mistakes_core::tests::json_assets::uses::binding::exports::star_edge_count(),

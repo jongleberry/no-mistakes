@@ -28,7 +28,7 @@ pub(in crate::tests) fn seed_services(
 
 /// A retained class edge proves reachability, but cannot rule out missing
 /// tests. Propagate gaps only through YAML importers, including import cycles.
-pub(super) fn incomplete_services(
+pub fn incomplete_services(
     graph: &DepGraph,
     prepared: &crate::tests::prepared_plan::PreparedTestPlanRequest,
 ) -> HashSet<String> {

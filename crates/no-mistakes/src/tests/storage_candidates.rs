@@ -18,7 +18,7 @@ pub fn select(
     select_storage(root, graph, filter, file, selected);
 }
 
-pub(super) fn select_storage(
+pub fn select_storage(
     root: &Path,
     graph: &DepGraph,
     filter: &TestFileFilter,

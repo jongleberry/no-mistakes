@@ -400,10 +400,14 @@ fn duplication_imports_split_token_stream() {
         .unwrap()
         .is_empty());
     let body = result["body"]["report"]["rules"].as_array().unwrap();
-    assert_eq!(body.len(), 1);
-    assert_eq!(body[0]["line"], 5);
-    assert!(body[0]["message"]
-        .as_str()
-        .unwrap()
-        .contains("body/b.go:5–14"));
+    assert_eq!(body.len(), 3);
+    assert!(body
+        .iter()
+        .any(|r| r["file"] == "body/a.go" && r["line"] == 5));
+    assert!(body
+        .iter()
+        .any(|r| r["file"] == "body/FileScopedA.cs" && r["line"] == 3));
+    assert!(body
+        .iter()
+        .any(|r| r["file"] == "body/BlockA.cs" && r["line"] == 2));
 }

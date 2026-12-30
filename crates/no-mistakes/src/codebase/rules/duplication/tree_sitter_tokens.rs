@@ -26,10 +26,11 @@ pub(crate) fn collect_tree_sitter_tokens(
     loop {
         let node = cursor.node();
         let parent = ancestors.last().copied();
+        let grandparent = ancestors.len().checked_sub(2).map(|i| ancestors[i]);
         if descending {
             let kind = node.kind();
             if (language == DuplicationLanguage::Rust && rust_tokens::is_declaration(node, kind))
-                || is_header_boundary(language, node, kind, parent)
+                || is_header_boundary(language, node, kind, parent, grandparent)
             {
                 let range = node.byte_range();
                 tokens.push(encoder.boundary(range.start as u32, range.end as u32));

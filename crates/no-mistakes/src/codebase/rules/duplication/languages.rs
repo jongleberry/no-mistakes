@@ -108,6 +108,7 @@ pub(super) fn is_header_boundary(
     node: tree_sitter::Node<'_>,
     kind: &str,
     parent: Option<&str>,
+    grandparent: Option<&str>,
 ) -> bool {
     matches!(
         kind,
@@ -127,6 +128,12 @@ pub(super) fn is_header_boundary(
         || (language == DuplicationLanguage::Php
             && parent == Some("namespace_definition")
             && kind != "compound_statement")
+        || (language == DuplicationLanguage::CSharp
+            && (kind == "file_scoped_namespace_declaration"
+                || (parent == Some("namespace_declaration") && kind != "declaration_list")
+                || (parent == Some("declaration_list")
+                    && grandparent == Some("namespace_declaration")
+                    && matches!(kind, "{" | "}"))))
 }
 
 pub(super) fn is_non_substantive_context(language: DuplicationLanguage, text: &str) -> bool {

@@ -12,6 +12,22 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "body/BlockA.cs",
+          "line": 2,
+          "message": "duplicated code also appears at body/BlockB.cs:2–10 (47 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "class BlockA {",
+          "target": "body/BlockB.cs#20d5bc5eae307387:93d1756f2cd6ff9f"
+        },
+        {
+          "file": "body/FileScopedA.cs",
+          "line": 3,
+          "message": "duplicated code also appears at body/FileScopedB.cs:3–11 (37 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "class FileScopedA {",
+          "target": "body/FileScopedB.cs#fb2ec4c09197967e:b2a86faa937d7ec1"
+        },
+        {
           "file": "body/a.go",
           "line": 5,
           "message": "duplicated code also appears at body/b.go:5–14 (45 matching tokens, 100.0% similarity); extract a shared helper",

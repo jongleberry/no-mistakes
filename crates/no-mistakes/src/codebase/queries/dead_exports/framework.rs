@@ -4,8 +4,10 @@ use crate::codebase::config::VITE_CONFIG_NAMES;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_symbols::Export;
 use crate::config::v2::schema::{NoMistakesConfig, ProjectType};
-use crate::integration_tests::project_config::resolve_config_path;
-use crate::integration_tests::runner_config::prepare_vitest_configs_with_catalog;
+use crate::integration_tests::project_config::{resolve_config_path, vitest_root_config};
+use crate::integration_tests::runner_config::{
+    prepare_vitest_configs_with_catalog, RunnerConfigSpec,
+};
 use crate::integration_tests::types::Framework;
 use std::path::Path;
 use std::sync::Arc;
@@ -32,6 +34,10 @@ pub(super) fn vitest_config(
     config: &NoMistakesConfig,
     tsconfig_catalog: &Arc<crate::codebase::ts_resolver::TsConfigCatalog>,
 ) -> bool {
+    let vitest = &config.tests.vitest;
+    if vitest.configs.is_none() && vitest.projects.is_empty() {
+        return false;
+    }
     let visible = target.visible_paths.paths_for(&target.root);
     let mut prepared = prepare_vitest_configs_with_catalog(
         &target.root,
@@ -44,8 +50,22 @@ pub(super) fn vitest_config(
         .specs
         .retain(|spec| spec.framework == Framework::Vitest);
     // Discovery lists candidates in runner order. Explicit configs can select several.
-    if config.tests.vitest.configs.is_none() {
+    if vitest.configs.is_none() {
         prepared.specs.truncate(1);
+        if let Some(raw) = vitest_root_config(&target.root, target.visible_files()) {
+            let path = resolve_config_path(&target.root, &raw);
+            if path == target.abs_file {
+                return true;
+            }
+            // A workspace owns project discovery even when a root config supplies options.
+            if prepared.specs.is_empty() {
+                prepared.specs.push(RunnerConfigSpec {
+                    framework: Framework::Vitest,
+                    raw,
+                    path,
+                });
+            }
+        }
     }
     if prepared
         .specs

@@ -119,21 +119,35 @@ fn has_output(body: Node<'_>, source: &str) -> bool {
     let mut cursor = body.walk();
     let mut output = false;
     let mut previous = None;
-    for child in body.named_children(&mut cursor) {
-        if child.kind() != "comment" {
-            previous = None;
-            output = false;
+    // Traverse leaves in source order, including comments nested in blocks.
+    // Statements end a group but only a later comment can replace its result.
+    loop {
+        if cursor.goto_first_child() {
             continue;
         }
-        if previous != Some(child.start_position().row) {
-            let comment = source[child.byte_range()]
-                .trim_start_matches('/')
-                .trim_start_matches('*')
-                .trim_start()
-                .to_ascii_lowercase();
-            output = comment.starts_with("output:") || comment.starts_with("unordered output:");
+        let child = cursor.node();
+        if child.kind() == "comment" {
+            if previous != Some(child.start_position().row) {
+                output = output_marker(&source[child.byte_range()]);
+            }
+            previous = Some(child.end_position().row + 1);
+        } else {
+            previous = None;
         }
-        previous = Some(child.end_position().row + 1);
+        while !cursor.goto_next_sibling() {
+            if !cursor.goto_parent() {
+                return output;
+            }
+        }
     }
-    output
+}
+
+fn output_marker(comment: &str) -> bool {
+    let text = comment
+        .strip_prefix("//")
+        .or_else(|| comment.strip_prefix("/*"))
+        .unwrap_or(comment)
+        .trim_start()
+        .to_ascii_lowercase();
+    text.starts_with("output:") || text.starts_with("unordered output:")
 }

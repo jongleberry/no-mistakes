@@ -36,3 +36,27 @@ func ExampleTestOpal() {
 	fmt.Println("jade")
 	// Unordered output: jade
 }
+
+func Example_before() {
+	// Output: jade
+	fmt.Println("jade")
+}
+
+func Example_nested() {
+	if true {
+		// Output: jade
+		fmt.Println("jade")
+	}
+}
+
+func Example_superseded() {
+	// Output: jade
+	fmt.Println("jade")
+	// Notes only.
+}
+
+func Example_group() {
+	// Notes only.
+	// Output: jade
+	fmt.Println("jade")
+}

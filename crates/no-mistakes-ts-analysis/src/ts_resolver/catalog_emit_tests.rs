@@ -166,6 +166,19 @@ fn rootdir_equal_to_outdir_links_ts_sources_and_skips_js_siblings() {
 }
 
 #[test]
+fn forced_catalog_maps_sources_outside_the_config_directory() {
+    let dir = fixture_root("forced-tsconfig-subdir");
+    let tsconfig_path = dir.join("config/tsconfig.json");
+    let source = dir.join("src/pure.ts");
+    let forced_cfg = load_tsconfig(&tsconfig_path).unwrap();
+    let forced = TsConfigCatalog::forced(&dir, forced_cfg, Some(tsconfig_path));
+    assert_eq!(
+        first_emitted(&forced, source),
+        Some(dir.join("dist/pure.js"))
+    );
+}
+
+#[test]
 fn forced_catalog_reports_mistyped_outdir_instead_of_dropping_links_silently() {
     let dir = fixture_root("catalog-layouts/mistyped-outdir");
     let tsconfig_path = dir.join("tsconfig.json");

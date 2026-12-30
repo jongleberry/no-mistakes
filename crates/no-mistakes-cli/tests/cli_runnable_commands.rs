@@ -119,12 +119,29 @@ fn unambiguous_commands_are_unchanged() {
 }
 
 #[test]
-fn dart_pub_uses_the_callers_path() {
+fn dart_nested_package_runs_dart_test_from_the_package() {
     let file = "app/test/User_test.dart";
-    check(
-        "dart",
-        &[file],
-        &["dart", "pub", "--directory", "app", "run", "test", file],
+    let root = fixture("runnable-commands").join("dart");
+    let output = run(&[
+        "impacted-checks",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+        file,
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    let report: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    assert_eq!(
+        report["checks"],
+        json!([{
+            "name": "dart",
+            "kind": "test",
+            "cwd": "app",
+            "command": ["dart", "test", "test/User_test.dart"],
+            "files": [file]
+        }]),
+        "{report}"
     );
 }
 

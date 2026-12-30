@@ -48,13 +48,8 @@ fn prepare_playwright_views(
                     playwright_unique_policy(&parsed),
                     traversal.visible_paths(),
                 );
-                let mut fact_plan = fact_plan?;
-                fact_plan.configure_module_resolution_with_catalog(
-                    traversal.tsconfig_catalog_arc(),
-                    std::sync::Arc::new(traversal.workspace().clone()),
-                    traversal.visible_paths(),
-                    root,
-                );
+                // Configure resolution once after merging all views into the shared fact plan.
+                let fact_plan = fact_plan?;
                 PreparedPlaywrightView {
                     settings,
                     fact_plan,

@@ -90,7 +90,7 @@ pub(crate) fn query_complexity_requested(config: &NoMistakesConfig) -> bool {
             .any(|rule| {
                 rule.options
                     .get("planEvidence")
-                    .is_some_and(serde_yaml::Value::is_mapping)
+                    .is_some_and(|value| value.is_mapping())
             })
 }
 
@@ -118,7 +118,7 @@ pub(crate) fn view_uses_requested(config: &NoMistakesConfig) -> bool {
                 || rule
                     .options
                     .get("schemaCatalogPath")
-                    .and_then(serde_yaml::Value::as_str)
+                    .and_then(|value| value.as_str())
                     .is_some_and(|path| !path.trim().is_empty())
         })
 }
@@ -130,7 +130,7 @@ pub(crate) fn grouping_requested(config: &NoMistakesConfig) -> bool {
         .any(|rule| {
             rule.options
                 .get("schemaCatalogPath")
-                .and_then(serde_yaml::Value::as_str)
+                .and_then(|value| value.as_str())
                 .is_some_and(|path| !path.trim().is_empty())
         })
 }
@@ -146,10 +146,7 @@ pub(crate) fn catalog_usage_requested(config: &NoMistakesConfig) -> bool {
             ["reportUnreferencedObjects", "reportWriteOnlyColumns"]
                 .into_iter()
                 .any(|option| {
-                    rule.options
-                        .get(option)
-                        .and_then(serde_yaml::Value::as_bool)
-                        == Some(true)
+                    rule.options.get(option).and_then(|value| value.as_bool()) == Some(true)
                 })
         })
 }

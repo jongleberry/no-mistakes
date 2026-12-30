@@ -62,9 +62,11 @@ pub(crate) fn extension_usage(
             let mut count = 0;
             let mut matches = Vec::new();
             for &(owner, d) in candidates {
+                let Some(unconditional_import) = index.visible(facts, file, d, call) else {
+                    continue;
+                };
                 if !d.shape.fits(call.arguments.len())
                     || (call.type_arity != 0 && call.type_arity != d.type_arity)
-                    || !index.visible(facts, file, d.namespace.as_deref(), call)
                     || !allowed.iter().any(|p| {
                         facts
                             .projects
@@ -84,6 +86,7 @@ pub(crate) fn extension_usage(
                 count += 1;
                 if owner.path == target {
                     let exact = identity
+                        && unconditional_import
                         && access == Some(true)
                         && !d.conditional
                         && !call.conditional
@@ -130,9 +133,25 @@ fn compatible(
             exact = false;
             continue;
         };
-        exact &= identity(Some(ty), &param.ty)? && param.mode == arg.mode;
+        exact &= argument_compatible(ty, &param.ty, param.mode, arg.mode)?;
     }
     Some(exact)
+}
+
+fn argument_compatible(
+    actual: &str,
+    expected: &str,
+    param_mode: Option<&str>,
+    arg_mode: Option<&str>,
+) -> Option<bool> {
+    if actual == "char"
+        && expected == "int"
+        && arg_mode.is_none()
+        && matches!(param_mode, None | Some("in"))
+    {
+        return Some(false);
+    }
+    Some(identity(Some(actual), expected)? && param_mode == arg_mode)
 }
 
 fn identity(actual: Option<&str>, expected: &str) -> Option<bool> {

@@ -45,12 +45,25 @@ pub(super) fn run_check(
         &visible_paths,
     );
     let prepared_tsconfig = prepared_tsconfig?;
-    let prepared_playwright = crate::playwright::rules::prepare_from_snapshot(
+    let prepared_tsconfig_catalog = Arc::new(super::prepared_tsconfig_catalog(
+        root,
+        tsconfig_path,
+        &prepared_tsconfig,
+        &visible_paths,
+        &sources,
+        Some(&config),
+    ));
+    let workspace =
+        crate::codebase::package_analysis::load_indexed_from_source_store(root, &sources)
+            .unwrap_or_default();
+    let prepared_playwright = crate::playwright::rules::prepare_from_snapshot_with_catalog(
         root,
         config_path,
         &config,
         Arc::clone(&snapshot),
         Arc::new(prepared_tsconfig.clone()),
+        Arc::clone(&prepared_tsconfig_catalog),
+        Arc::new(workspace),
     );
     let prepared_playwright = prepared_playwright?;
     let graph_plan = try_canonical_graph_plan(&config)?;
@@ -133,14 +146,6 @@ pub(super) fn run_check(
         &inferred_roots,
         &mut fact_plan,
     );
-    let prepared_tsconfig_catalog = Arc::new(super::prepared_tsconfig_catalog(
-        root,
-        tsconfig_path,
-        &prepared_tsconfig,
-        &visible_paths,
-        &sources,
-        Some(&config),
-    ));
     fact_plan.query_annotation_catalog = Some(Arc::clone(&prepared_tsconfig_catalog));
     if rule_enabled(&config, TEST_NO_UNMOCKED_DYNAMIC_IMPORTS) {
         fact_plan.integration_runner_configs = Some(Arc::new(

@@ -21,9 +21,9 @@ fn every_executor_rule_warns_from_one_scoped_fact_pass() {
             let mut rule = original.clone();
             rule.rule = (*id).to_string();
             if *id == "postgres-no-test-state-mutation" {
-                let options = rule.options.as_mapping_mut().unwrap();
-                let include = options.remove(serde_yaml::Value::from("include")).unwrap();
-                options.insert("testGlobs".into(), include);
+                let options = &mut rule.options;
+                let include = options.remove("include").unwrap();
+                options["testGlobs"] = include;
             }
             rule
         })

@@ -46,10 +46,7 @@ fn mixed_max_application_initializes_low_cache_without_parsing_literals_again() 
     let mut cfg = config("");
     cfg.effort = Some(no_mistakes_core::config::v2::Effort::Low);
     let mut max = cfg.rules[0].clone();
-    max.options
-        .as_mapping_mut()
-        .unwrap()
-        .insert("effort".into(), "max".into());
+    max.options["effort"] = "max".into();
     cfg.rules.push(max);
     let (cfg, files, sources, facts) = prepare("embedded.ts", cfg);
     assert!(facts

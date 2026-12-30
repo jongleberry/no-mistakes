@@ -30,7 +30,7 @@ impl TsConfigCatalog {
         for index in self.emit_owner_candidates(source) {
             let config = &self.configs[index];
             let Some(layout) = config.emit_layout.as_ref() else { continue; };
-            if !config.owns_source(source) { continue; }
+            if !self.forced && !config.owns_source(source) { continue; }
             let Some(out_ext) = emitted_output_extension(source, layout.jsx_preserve) else { continue; };
             let Ok(relative) = source
                 .strip_prefix(&layout.root_dir)

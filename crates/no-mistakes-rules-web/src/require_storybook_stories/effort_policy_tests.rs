@@ -136,11 +136,7 @@ fn effort_demand_skips_dynamic_facts_only_for_low_only_storybook() {
             cfg.effort = Some(Effort::Max);
         }
         if mode == "mixed" {
-            cfg.rules[0]
-                .options
-                .as_mapping_mut()
-                .unwrap()
-                .insert("effort".into(), "max".into());
+            cfg.rules[0].options["effort"] = "max".into();
         }
         no_mistakes_core::codebase::rules::analysis_policy::prepare_rule_analysis(
             &root, &mut cfg, &files, &sources,

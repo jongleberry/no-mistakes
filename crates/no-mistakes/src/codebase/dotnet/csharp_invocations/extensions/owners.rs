@@ -127,6 +127,67 @@ impl<'a> Index<'a> {
     }
 }
 
+impl Index<'_> {
+    pub(super) fn visible_in(
+        &self,
+        facts: &DotnetFactMap,
+        file: &DotnetFileFacts,
+        ns: Option<&str>,
+        owner_fq: Option<&str>,
+        call: &CSharpInvocation,
+    ) -> Option<bool> {
+        let call_ns = call.namespace.as_deref();
+        if namespace_visible(ns, false, call_ns) {
+            return Some(true);
+        }
+        let proj = file.project.as_ref();
+        let proj_facts = proj.and_then(|p| facts.projects.get(p));
+        let globals = proj.and_then(|p| self.globals.get(p));
+        let global_statics = proj.and_then(|p| self.global_statics.get(p));
+        let ns_match = |cond: bool| {
+            ns.is_some_and(|ns| {
+                (!cond && proj_facts.is_some_and(|p| p.usings.contains(ns)))
+                    || globals.is_some_and(|s| s.contains(&(ns, cond)))
+                    || file.invocations.namespace_usings.iter().any(|u| {
+                        u.conditional == cond
+                            && u.namespace == ns
+                            && namespace_visible(
+                                u.enclosing_namespace.as_deref(),
+                                u.is_global,
+                                call_ns,
+                            )
+                    })
+            })
+        };
+        let static_match = |cond: bool| {
+            owner_fq.is_some_and(|fq| {
+                (!cond && proj_facts.is_some_and(|p| p.usings.contains(fq)))
+                    || global_statics.is_some_and(|s| s.contains(&(fq, cond)))
+                    || file.invocations.static_usings.iter().any(|u| {
+                        u.conditional == cond
+                            && super::static_target_matches(
+                                &u.target,
+                                u.enclosing_namespace.as_deref(),
+                                fq,
+                            )
+                            && namespace_visible(
+                                u.enclosing_namespace.as_deref(),
+                                u.is_global,
+                                call_ns,
+                            )
+                    })
+            })
+        };
+        if ns_match(false) || static_match(false) {
+            Some(true)
+        } else if ns_match(true) || static_match(true) {
+            Some(false)
+        } else {
+            None
+        }
+    }
+}
+
 fn qualified(ns: Option<&str>, ty: &str) -> String {
     ns.map_or_else(|| ty.to_owned(), |ns| format!("{ns}.{ty}"))
 }

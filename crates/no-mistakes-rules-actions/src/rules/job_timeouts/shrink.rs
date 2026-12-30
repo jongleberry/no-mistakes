@@ -96,11 +96,14 @@ pub(super) fn findings(host: &impl ActionsRuleHost) -> Result<Vec<RuleFinding>> 
     Ok(findings)
 }
 
-fn base_map(options: Option<&serde_yaml::Value>) -> Result<BTreeMap<String, Option<u64>>> {
+fn base_map(
+    options: Option<&no_mistakes_rule_kernel::config::rules::RuleOptions>,
+) -> Result<BTreeMap<String, Option<u64>>> {
     let Some(options) = options.filter(|value| !value.is_null()) else {
         return Ok(BTreeMap::new());
     };
-    let parsed: Options = serde_yaml::from_value(options.clone())
+    let parsed: Options = options
+        .decode()
         .with_context(|| format!("{RULE_ID}: cannot read allow entries from the base config"))?;
     Ok(compile_options(parsed, None).allow)
 }

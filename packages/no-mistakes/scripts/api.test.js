@@ -1060,8 +1060,10 @@ test("table shape options export catalog comment evidence", () => {
   assert.match(catalog, /export type PostgresCompleteCatalogInput =/);
   assert.match(
     catalog,
-    /physicalPartition: \{\s+key: string;[^}]*defaultOnly\?: boolean;[^}]*defaultLeafOnly\?: boolean;/,
+    /export interface PostgresCatalogPhysicalPartition \{\s+key: string;[^}]*defaultOnly\?: boolean;[^}]*defaultLeafOnly\?: boolean;\s+\}/,
   );
+  assert.match(catalog, /physicalPartition: PostgresCatalogPhysicalPartition \| null;/);
+  assert.match(catalog, /physicalPartition\?: PostgresCatalogPhysicalPartition \| null;/);
   assert.match(types, /reportDuplicateColumnSets\?: boolean;/);
   assert.match(types, /commentReasonTokens\?: string\[\];/);
   assert.match(types, /reportUnreferencedObjects\?: boolean;/);

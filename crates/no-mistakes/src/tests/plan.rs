@@ -16,8 +16,7 @@ pub mod changes;
 mod plan_vitest_setup;
 pub(super) mod symfony;
 mod unaccounted;
-pub use changed_inventory::generate_plan_with_prepared;
-pub(crate) use changed_inventory::merge_selected_by_test_file;
+pub use changed_inventory::{generate_plan_with_prepared, merge_selected_by_test_file};
 mod deleted_imports;
 mod dependency_seeds;
 pub(super) use deleted_imports::{

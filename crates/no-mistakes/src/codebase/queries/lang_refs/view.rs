@@ -1,5 +1,6 @@
+use super::kind::Frontend;
+use super::lines;
 use super::load::{rel, Corpus};
-use super::{kind::Frontend, lines};
 use crate::codebase::dependencies::graph::rust_test_facts::BuildTargetGap;
 use crate::codebase::dependencies::graph::{EdgeKind, ReferenceFacts, UndecidedSources};
 use crate::codebase::lang_frontends::{CollectedLangFacts, LangFactMap, PythonMethodResolver};
@@ -19,14 +20,13 @@ pub(super) struct View {
     pub generated_sources: Vec<crate::config::v2::schema::GeneratedSourceConfig>,
     frontend: Frontend,
     pub(super) facts: Facts,
+    pub(super) jvm_symbols: OnceCell<crate::codebase::lang_frontends::CorrespondenceFacts>,
     linked_sources: OnceCell<HashMap<PathBuf, BTreeSet<PathBuf>>>,
     undecided: OnceCell<UndecidedSources>,
     pub(super) python: RefCell<PythonMethodResolver>,
 }
 
 pub(super) type LangFactProjection = fn(&CollectedLangFacts) -> &LangFactMap;
-
-type DeclarationInfo = (u32, &'static str);
 
 pub(super) enum Facts {
     Lang(
@@ -55,8 +55,10 @@ impl View {
         let Facts::Lang(f, p, _) = &self.facts else {
             return Vec::new();
         };
-        let gaps = &p(f).build_target_gaps;
-        gaps.iter().map(|(k, v)| (k.clone(), *v)).collect()
+        p(f).build_target_gaps
+            .iter()
+            .map(|(k, v)| (k.clone(), *v))
+            .collect()
     }
 
     pub(super) fn reference_files(&self, name: &str) -> BTreeSet<PathBuf> {
@@ -92,17 +94,6 @@ impl View {
             Facts::Swift(facts) => ReferenceFacts::Swift(facts.as_ref()),
             Facts::Dotnet(facts) => ReferenceFacts::Dotnet(facts.as_ref()),
         }
-    }
-
-    pub(super) fn declaration_info_in(&self, path: &Path, name: &str) -> Option<DeclarationInfo> {
-        super::view_meta::declarations(&self.facts, path)?
-            .filter(|(n, _, _)| *n == name)
-            .map(|(_, line, kind)| (line, kind))
-            .min()
-    }
-
-    pub(crate) fn is_test_file(&self, path: &Path, runnable_only: bool) -> bool {
-        super::view_meta::is_test_file(&self.facts, &self.root, path, runnable_only)
     }
 
     pub(super) fn import_line(&self, specifier: &str) -> Option<u32> {
@@ -188,6 +179,7 @@ impl View {
             generated_sources: corpus.config.generated_sources.clone(),
             frontend,
             facts,
+            jvm_symbols: OnceCell::new(),
             linked_sources: OnceCell::new(),
             undecided: OnceCell::new(),
             python: RefCell::default(),

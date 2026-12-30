@@ -93,6 +93,8 @@ fn copied_data_selects_only_the_copying_project_and_warns_once_per_input() {
     let root =
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/test-plan/dotnet-copied-data");
     for changed in [
+        "suite/data/runtime/changed.json",
+        "suite/data/static.json",
         "suite/data/tea.json",
         "coffee.json",
         "suite/data/glob/nested/oolong.json",
@@ -175,11 +177,20 @@ fn deleted_copied_data_selects_only_the_matching_project() {
     copied.sort_unstable();
     assert_eq!(
         copied,
-        ["retired/nested/last.json", "suite/data/glob/deleted.json"]
+        [
+            "retired/nested/last.json",
+            "retired/restored.json",
+            "suite/data/glob/deleted.json",
+            "suite/data/runtime/deleted.json"
+        ]
     );
     assert_eq!(
         report["unaccounted_changed_files"],
-        json!(["retired/excluded/skip.json"])
+        json!([
+            "retired/deleted.json",
+            "retired/excluded/skip.json",
+            "retired/updated.json"
+        ])
     );
 }
 
@@ -225,6 +236,12 @@ fn auto_data_respects_output_items_and_project_boundaries() {
         ("shared/coffee.json", true),
         ("shared/excluded/mint.json", false),
         ("Menu.Tests/unused.json", false),
+        ("Menu.Tests/copies/skip.json", false),
+        ("Menu.Tests/copies/back.json", true),
+        ("Menu.Tests/copies/other.json", true),
+        ("Menu.Tests/copies/conditional.json", true),
+        ("Menu.Tests/copies/keep.json", true),
+        ("Menu.Tests/data/nested/removed1.json", false),
     ] {
         let report = auto_data_plan(changed, &["--full-suite-threshold=off"]);
         let selected: Vec<_> = report["selected_tests"]

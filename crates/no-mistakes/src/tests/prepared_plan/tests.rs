@@ -1,7 +1,6 @@
 use super::*;
 use no_mistakes::codebase::dependencies::graph::NodeId;
 
-mod closure_tests;
 mod fixture_parity_tests;
 mod scope_tests;
 

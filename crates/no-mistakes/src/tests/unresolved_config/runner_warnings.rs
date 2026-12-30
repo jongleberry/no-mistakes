@@ -1,6 +1,6 @@
 use super::{TestPlan, Warning};
 
-pub(in crate::tests) fn apply_project_warnings(
+pub fn apply_project_warnings(
     root: &std::path::Path,
     configs: &[no_mistakes::codebase::playwright_hooks::UnresolvedPlaywrightProject],
     plan: &mut TestPlan,
@@ -16,7 +16,7 @@ pub(in crate::tests) fn apply_project_warnings(
     );
 }
 
-pub(in crate::tests) fn apply_vitest_project_warnings(
+pub fn apply_vitest_project_warnings(
     root: &std::path::Path,
     gaps: &no_mistakes::integration_tests::runner_config::VitestPlanGaps,
     plan: &mut TestPlan,

@@ -56,7 +56,7 @@ pub(crate) fn runner_candidate_filter(
     with_default_suite(project, runner_primary_filter(runner, project)?)
 }
 
-fn runner_primary_filter(
+pub(crate) fn runner_primary_filter(
     runner: TestRunner,
     project: &ConfigProject,
 ) -> anyhow::Result<ProjectTestFilter> {
@@ -78,11 +78,12 @@ fn with_default_suite(
     else {
         return Ok(filter);
     };
-    Ok(filter.with_typecheck(ProjectTestFilter::vitest(
-        &suite.include,
-        &suite.exclude,
-        &[],
-    )?))
+    let types = ProjectTestFilter::vitest(&suite.include, &suite.exclude, &[])?;
+    filter.with_typecheck(
+        types,
+        suite.runtime_include.as_deref(),
+        !project.any_folder.include.is_empty(),
+    )
 }
 
 pub(crate) fn playwright_fallback_target(

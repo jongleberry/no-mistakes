@@ -143,11 +143,26 @@ fn tsconfig_alias_and_component_gap_plan_warnings() {
         crate::codebase::dependencies::graph::GraphBuildPlan::all(),
     )
     .expect("build DepGraph for component-gaps");
-    let warnings = crate::tests::impact::script_graph_warnings(&gaps_root, &gaps_graph);
-    let mut warned: Vec<_> = warnings.iter().map(|w| w.file.as_str()).collect();
+    let mut warned: Vec<String> = gaps_graph
+        .script_parse_errors()
+        .into_iter()
+        .map(|(path, _)| path)
+        .chain(
+            gaps_graph
+                .component_resource_gaps()
+                .into_iter()
+                .map(|(path, _)| path),
+        )
+        .map(|path| {
+            no_mistakes_invocation::RepoPath::slash_os_display(
+                path.strip_prefix(&gaps_root).unwrap_or(path),
+            )
+        })
+        .collect();
     warned.sort_unstable();
     assert!(
-        warned.contains(&"Sketch.vue") && warned.contains(&"entry.ts"),
+        warned.iter().any(|file| file == "Sketch.vue")
+            && warned.iter().any(|file| file == "entry.ts"),
         "{warned:?}"
     );
 }

@@ -69,13 +69,18 @@ fn an_import_that_a_package_or_the_runtime_provides_is_not_missing() {
 }
 
 #[test]
-fn an_import_that_the_checkout_cannot_judge_is_not_missing() {
+fn only_the_subpath_excluded_by_exports_is_missing() {
     let (code, rows) = check("src/unjudged.ts");
     assert_eq!(rows.len(), 5);
     for (specifier, status, _) in rows {
-        assert_eq!(status, "external", "{specifier}");
+        let expected = if specifier == "paint-kit/lib/mixer.js" {
+            "unresolved"
+        } else {
+            "external"
+        };
+        assert_eq!(status, expected, "{specifier}");
     }
-    assert_eq!(code, Some(0));
+    assert_eq!(code, Some(1));
 }
 
 #[test]

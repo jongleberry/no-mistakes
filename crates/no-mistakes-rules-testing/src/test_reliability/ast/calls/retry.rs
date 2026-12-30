@@ -160,6 +160,9 @@ impl Collector<'_, '_> {
         call: &CallExpression<'_>,
     ) -> Option<(TestCall, super::Origin, Option<super::PendingPlaywright>)> {
         use oxc_ast::AstKind;
+        // A registration needs a callback. A zero-argument options factory
+        // inside a registration cannot itself register a test.
+        call.arguments.first()?;
         let Expression::Identifier(id) = unwrap_ts_wrappers(&call.callee) else {
             return None;
         };

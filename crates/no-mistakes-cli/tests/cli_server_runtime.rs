@@ -122,6 +122,7 @@ fn express_chains_keep_routes_only_on_known_receivers() {
             "all api/users/chains.ts -> /all",
             "get api/users/chains.ts -> /after-all",
             "post api/users/chains.ts -> /router",
+            "get api/users/prefix.ts -> /",
             "get api/users/routes.ts -> /users",
             "get api/users/routes.ts -> /count",
             "post api/users/routes.ts -> /users",

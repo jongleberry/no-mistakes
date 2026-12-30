@@ -145,6 +145,10 @@ export interface TestPlanWarning {
    * tests that depend on the page are selected, because it could link to a
    * changed file.
    * For `test-plan-group-truncated`, file identifies the capped group (e.g. `vitest.groups[0]`).
+   * `unconfigured-test-runner` means a named framework plan stayed empty while
+   * the requested runner is not configured and another runner is. Its `file`
+   * names the missing `tests.<runner>` setting and its message names the
+   * requested and configured runners.
    * `go-module-not-in-go-work` names a Go module whose test command fails,
    * because the root `go.work` (its `file`) does not list the module.
    * `go-work-unreadable` gives the error for a root `go.work` that is invalid.

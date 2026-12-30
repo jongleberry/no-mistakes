@@ -135,6 +135,15 @@ collects edge and resource warnings for every selected path, including
 paths from later changed files. Markdown and explain output keep the warnings
 and the incomplete dependency coverage notice.
 
+An empty named-framework plan includes an `unconfigured-test-runner` warning
+when the requested runner is not configured and another runner is configured.
+The warning's `file` names the missing `tests.<runner>` setting, and its
+message names the requested runner and the configured runners. A plan stays
+quiet when the requested runner is configured, when no runner is configured,
+or when the plan still selects tests. JSON output carries the warning in
+`warnings`; paths and commands output print it to stderr because those formats
+have no warning field.
+
 A few selected tests can still produce a large report when many changes
 reach each one. After the file threshold, the planner checks the requested
 format, including the final newline. The report size limit defaults to

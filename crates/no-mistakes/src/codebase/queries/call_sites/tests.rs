@@ -406,3 +406,23 @@ fn factory_calls_through_namespaces_follow_barrels_and_exclude_shadows() {
     let replaced = compute(&args(root, "styles.ts", "replaced")).unwrap();
     assert!(replaced.call_sites.is_empty());
 }
+
+#[test]
+fn recursive_returns_do_not_block_an_unrelated_query() {
+    let root = fixture_root("recursive-returns");
+    let report = compute(&args(root, "query.ts", "query")).unwrap();
+    assert!(report.call_sites.is_empty());
+    assert!(!report.diagnostics.is_partial());
+}
+
+#[test]
+fn mutual_recursive_returns_preserve_only_the_direct_call() {
+    let root = fixture_root("mutual-returns");
+    let report = compute(&args(root, "query.ts", "query")).unwrap();
+    // The known return comes first in left and last among the branches in right.
+    // Neither factory agrees on query across all its returns.
+    assert_eq!(report.call_sites.len(), 1);
+    assert_eq!(report.call_sites[0].file, "other.ts");
+    assert_eq!(report.call_sites[0].line, 29);
+    assert!(!report.diagnostics.is_partial());
+}

@@ -7,6 +7,35 @@ use regex::Regex;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct JvmFile {
+    pub(super) namespace: Option<String>,
+    pub(super) symbols: OnceLock<Option<JvmSymbols>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) enum JvmSymbols {
+    Java(std::sync::Arc<super::facts::SubjectSymbols>),
+    Kotlin(std::sync::Arc<super::facts::KotlinSymbols>),
+}
+
+// The graph compares Java module prefixes. Kotlin instead uses the parsed
+// package header, including for files without a primary type. Only rule out
+// simple complete headers here. Leave escaped or unusual syntax to the parser.
+fn kotlin_namespace_hint(text: &str, syntax: &Syntax) -> Option<String> {
+    if syntax.extension != "kt" {
+        return None;
+    }
+    let captures = syntax.package_pattern.captures(text.trim_start())?;
+    let header = captures.get(0)?;
+    let name = captures.get(1)?;
+    let rest = text.trim_start()[name.end()..].trim_start_matches([' ', '\t']);
+    (header.start() == 0
+        && !name.as_str().ends_with('.')
+        && (rest.is_empty() || rest.starts_with([';', '\r', '\n'])))
+    .then(|| name.as_str().to_owned())
+}
+
 pub(super) struct Syntax {
     pub(super) language: SourceLanguage,
     pub(super) extension: &'static str,
@@ -55,6 +84,10 @@ fn file_facts(
     LangFileFacts {
         path: path.to_path_buf(),
         package,
+        jvm: Some(Box::new(JvmFile {
+            namespace: kotlin_namespace_hint(&text, syntax),
+            ..Default::default()
+        })),
         module,
         imports: (syntax.imports)(&symbols),
         declarations,

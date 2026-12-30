@@ -70,6 +70,8 @@ pub enum RuntimeAliases {
 pub struct SuitePatterns {
     /// Whether plain Vitest runs this suite without a mode flag.
     pub runs_by_default: bool,
+    /// Runtime includes when discovery also accepts files by directory alone.
+    pub runtime_include: Option<Vec<String>>,
     /// The config and suite whose collection patterns were only partly readable.
     pub unresolved: Option<(String, &'static str)>,
     pub include: Vec<String>,

@@ -131,7 +131,7 @@ fn select_with_budget(
                 deleted_resolved_triggered |= deleted_resolved;
             }
             resolved_config_triggered |= resolved_config;
-            let owner_tests = owner_tests(root, project, discovered, runner_name);
+            let owner_tests = owner_tests(root, project, discovered, runner_name, setup.field);
             let owner_known = owner_is_known(project);
             let fallback_tests = if owner_known {
                 &owner_tests

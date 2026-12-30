@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "entries": [
+    { "file": "generated_ok.cs", "symbol": "GeneratedOk::Pick", "max": 2, "reason": "Legacy generated file" }
+  ]
+}

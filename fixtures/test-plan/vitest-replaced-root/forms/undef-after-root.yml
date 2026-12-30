@@ -1,0 +1,1 @@
+tests: {vitest: {configs: undef-after-root.config.ts}}

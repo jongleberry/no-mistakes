@@ -147,6 +147,7 @@ pub(super) fn generate_framework_plan(
             root,
             prepared.source_store(),
             facts,
+            args.warning_files(),
         ));
     }
     if let Some(facts) = prepared

@@ -33,13 +33,7 @@ pub(super) fn apply_object_assign(
 ) -> Result<()> {
     for argument in &call.arguments {
         let Some(expr) = argument.as_expression() else {
-            mark_unresolved(
-                source,
-                argument.span().start,
-                expr_placeholder(call),
-                scope,
-                options,
-            );
+            mark_unresolved(source, argument.span().start, &call.callee, scope, options);
             continue;
         };
         let resolved = unwrap_ts_wrappers(shared::expression_value(expr, bindings));
@@ -47,14 +41,8 @@ pub(super) fn apply_object_assign(
             apply_object_assign(nested, bindings, source, scope, seen_spreads, options)?;
         } else if let Expression::ObjectExpression(object) = resolved {
             apply_object_properties(object, bindings, source, scope, seen_spreads, options)?;
-        } else if scope.apply_import(expr, options)? {
-            continue;
-        } else {
-            let line = line_number(source, expr.span().start) as u32;
-            record_unresolved_jest_config(scope.path, line);
-            options.test_match_has_dynamic = true;
-            options.partly_read = true;
-            setup::add(options, setup::unread(None, source, expr, scope.path, line));
+        } else if !scope.apply_import(expr, options)? {
+            mark_unresolved(source, expr.span().start, expr, scope, options);
         }
     }
     Ok(())
@@ -84,10 +72,6 @@ pub(super) fn parse_exported_assign(
         &mut options,
     )?;
     Ok(Some(options))
-}
-
-fn expr_placeholder<'a>(call: &'a CallExpression<'a>) -> &'a Expression<'a> {
-    &call.callee
 }
 
 fn mark_unresolved(

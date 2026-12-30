@@ -135,3 +135,36 @@ fn object_assign_dynamic_argument_marks_config_partly_read_and_unread() {
         .iter()
         .any(|setup| setup.dynamic_expression.as_deref() == Some("getBase()")));
 }
+
+#[test]
+fn object_assign_covers_nested_spread_and_inline_project_forms() {
+    let spread_project = parse_one(
+        "jest.config.cjs",
+        r#"const base = Object.assign({}, { setupFiles: ["<rootDir>/a.js"] });
+module.exports = { ...Object.assign({}, base, ...extra) };"#,
+        &["a.js", "a.test.js"],
+    );
+    assert!(spread_project
+        .vitest_setup
+        .iter()
+        .any(|setup| setup.specifier.as_deref() == Some("./a.js")));
+    assert!(spread_project
+        .vitest_setup
+        .iter()
+        .any(|setup| setup.dynamic_expression.is_some()));
+
+    let inline_project = parse_one(
+        "jest.config.cjs",
+        r#"module.exports = {
+  projects: [
+    Object.assign({}, { displayName: "unit", setupFiles: ["<rootDir>/u.js"] }),
+  ],
+};"#,
+        &["u.js", "u.test.js"],
+    );
+    assert_eq!(inline_project.policy_name.as_deref(), Some("unit"));
+    assert!(inline_project
+        .vitest_setup
+        .iter()
+        .any(|setup| setup.specifier.as_deref() == Some("./u.js")));
+}

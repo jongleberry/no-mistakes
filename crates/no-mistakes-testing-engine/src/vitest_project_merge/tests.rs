@@ -153,3 +153,25 @@ fn a_read_pattern_below_a_guessed_root_is_not_proven() {
     assert!(unread.proven_include().is_empty());
     assert_eq!(unread.possible_include(), ["src/**", "**/*.test.ts"]);
 }
+
+#[test]
+fn run_config_with_imported_preserves_listing_and_appends_bases() {
+    let mut proj = project("unit", &[], &[], Some("jest.main.cjs"), None, None);
+
+    proj.run_config = RunConfig::with_imported(None, vec!["base-a.cjs".into()]);
+    proj.run_config = RunConfig::with_imported(proj.run_config, vec!["base-b.cjs".into()]);
+    assert_eq!(proj.additional_config(), None);
+    assert_eq!(proj.additional_configs(), vec!["base-a.cjs", "base-b.cjs"]);
+
+    proj.run_config = RunConfig::with_imported(
+        Some(RunConfig::AlsoReads("jest.list.cjs".into())),
+        vec!["base-a.cjs".into()],
+    );
+    proj.run_config = RunConfig::with_imported(proj.run_config, vec!["base-b.cjs".into()]);
+    assert_eq!(proj.command_config(), Some("jest.main.cjs"));
+    assert_eq!(proj.additional_config(), Some("jest.list.cjs"));
+    assert_eq!(
+        proj.additional_configs(),
+        vec!["jest.list.cjs", "base-a.cjs", "base-b.cjs"]
+    );
+}

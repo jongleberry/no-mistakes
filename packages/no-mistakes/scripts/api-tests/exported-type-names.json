@@ -137,6 +137,7 @@
   "DeclaredPayloadCompatibilityOptions",
   "DeclaredPayloadContract",
   "DeclaredPayloadSchema",
+  "DeclaredProject",
   "DeclaredRule",
   "DependabotCooldownPolicyOptions",
   "DependencyBoundOptions",

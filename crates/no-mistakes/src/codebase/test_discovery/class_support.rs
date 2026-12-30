@@ -9,6 +9,8 @@ use std::path::{Path, PathBuf};
 use tree_sitter::Node;
 
 mod php;
+#[cfg(test)]
+mod tests;
 
 pub(super) fn split(request: DiscoveryRequest<'_>, discovered: &mut DiscoveredTests) {
     let Some(sources) = request.sources else {
@@ -39,6 +41,10 @@ fn is_support(path: &Path, sources: &SourceStore, runner: TestRunner, custom: &[
     let Ok(source) = read_frontend_source(path, sources) else {
         return false;
     };
+    let custom_php = custom.iter().any(|dir| path.starts_with(dir));
+    if !needs_support_tree(&source, custom_php) {
+        return false;
+    }
     let Some(tree) = sources.queue_tree(path, &source) else {
         return false;
     };
@@ -47,13 +53,17 @@ fn is_support(path: &Path, sources: &SourceStore, runner: TestRunner, custom: &[
         return false;
     }
     if runner == TestRunner::Php {
-        return php::only_support(
-            root,
-            &source,
-            custom.iter().any(|dir| path.starts_with(dir)),
-        );
+        return php::only_support(root, &source, custom_php);
     }
     jvm_support(root, &source, runner == TestRunner::Kotlin)
+}
+
+// Only abstract classes can be support files in custom PHPUnit suites.
+// PHP keywords ignore ASCII case. Leave positive matches to the parser.
+fn needs_support_tree(source: &str, custom_php: bool) -> bool {
+    let keyword = b"abstract";
+    let mut candidates = source.as_bytes().windows(keyword.len());
+    !custom_php || candidates.any(|word| word.eq_ignore_ascii_case(keyword))
 }
 
 fn children(node: Node<'_>) -> impl Iterator<Item = Node<'_>> {

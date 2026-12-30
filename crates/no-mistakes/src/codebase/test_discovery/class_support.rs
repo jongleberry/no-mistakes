@@ -10,6 +10,8 @@ use tree_sitter::Node;
 
 mod php;
 mod suite;
+#[cfg(test)]
+mod tests;
 use suite::{abstract_role, Role};
 
 pub(super) fn split(request: DiscoveryRequest<'_>, discovered: &mut DiscoveredTests) {
@@ -45,6 +47,10 @@ fn role(path: &Path, sources: &SourceStore, runner: TestRunner, custom: &[PathBu
     let Ok(source) = read_frontend_source(path, sources) else {
         return Role::Test;
     };
+    let custom_php = custom.iter().any(|dir| path.starts_with(dir));
+    if !needs_support_tree(&source, custom_php) {
+        return Role::Test;
+    }
     let Some(tree) = sources.queue_tree(path, &source) else {
         return Role::Test;
     };
@@ -53,17 +59,21 @@ fn role(path: &Path, sources: &SourceStore, runner: TestRunner, custom: &[PathBu
         return Role::Test;
     }
     if runner == TestRunner::Php {
-        return if php::only_support(
-            root,
-            &source,
-            custom.iter().any(|dir| path.starts_with(dir)),
-        ) {
+        return if php::only_support(root, &source, custom_php) {
             Role::Support
         } else {
             Role::Test
         };
     }
     jvm_role(root, &source, runner == TestRunner::Kotlin)
+}
+
+// Only abstract classes can be support files in custom PHPUnit suites.
+// PHP keywords ignore ASCII case. Leave positive matches to the parser.
+fn needs_support_tree(source: &str, custom_php: bool) -> bool {
+    let keyword = b"abstract";
+    let mut candidates = source.as_bytes().windows(keyword.len());
+    !custom_php || candidates.any(|word| word.eq_ignore_ascii_case(keyword))
 }
 
 fn children(node: Node<'_>) -> impl Iterator<Item = Node<'_>> {

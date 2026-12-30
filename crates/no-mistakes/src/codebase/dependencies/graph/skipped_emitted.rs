@@ -64,7 +64,8 @@ impl GraphFiles {
     /// declares both `rootDir` and `outDir`. Outputs under configured
     /// `skipDirectories` are dropped. Only outputs with no real file in the
     /// visible inventory are marked virtual.
-    pub(crate) fn set_emitted_outputs(
+    #[doc(hidden)]
+    pub fn set_emitted_outputs(
         &mut self,
         catalog: &crate::codebase::ts_resolver::TsConfigCatalog,
     ) {

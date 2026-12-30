@@ -1,7 +1,8 @@
 impl PreparedTestProjects {
     /// Keep project ownership compact; the graph scans its existing file
     /// universe only when a traversal first requests test adjacency.
-    pub(crate) fn vitest_setup_projects(
+    #[doc(hidden)]
+    pub fn vitest_setup_projects(
         &self,
     ) -> Vec<crate::codebase::dependencies::graph::VitestSetupProject> {
         let dependency_configs = self.prepared_projects(TestRunner::Playwright).unwrap_or_default()

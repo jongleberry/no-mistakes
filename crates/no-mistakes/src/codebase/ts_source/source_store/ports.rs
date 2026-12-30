@@ -9,7 +9,8 @@ type PortLines = (Vec<usize>, bool);
 pub(super) type Slots = DashMap<PathBuf, Arc<OnceLock<PortLines>>>;
 
 impl SourceStore {
-    pub(crate) fn native_port_lines(&self, path: &Path, source: &str) -> PortLines {
+    #[doc(hidden)]
+    pub fn native_port_lines(&self, path: &Path, source: &str) -> PortLines {
         let slot = once_lock_slot(self.ports.get_or_init(DashMap::new), path.to_path_buf());
         slot.get_or_init(|| collect(path, source)).clone()
     }

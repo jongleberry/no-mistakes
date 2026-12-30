@@ -55,7 +55,7 @@ no-mistakes tests plan --entrypoint "src/a.mts" --entrypoint "src/b.mts#handler"
 ## `tests impact` Command
 
 `tests impact` traces positional entrypoints. A `#export` suffix exits unless
-`--symbols` is passed. The plan leaves `changed_files` and `groups` empty.
+`--symbols` is passed. The plan leaves `changed_files` empty and omits `groups`.
 
 ```bash
 no-mistakes tests impact "src/utils.mts#formatDate" "src/service.mts" --symbols

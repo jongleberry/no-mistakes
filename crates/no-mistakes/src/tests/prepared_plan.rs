@@ -141,7 +141,7 @@ pub struct PreparedTestPlanRequest {
     pub(crate) tsconfig: TsConfig,
     pub tsconfig_catalog: Arc<no_mistakes::codebase::ts_resolver::TsConfigCatalog>,
     pub collected: ChangedFiles,
-    pub(crate) changed_files: Vec<PathBuf>,
+    pub changed_files: Vec<PathBuf>,
     linked_targets: linked_targets::LinkedTargets,
     json_assets: JsonAssetChanges,
     pub package_manifest_analysis: PackageManifestAnalysis,
@@ -187,7 +187,7 @@ pub fn javascript_dependency_framework(framework: Option<TestFramework>) -> bool
 }
 
 impl PreparedTestPlanRequest {
-    pub(crate) fn prepared_graph_config(&self) -> &PreparedGraphConfig {
+    pub fn prepared_graph_config(&self) -> &PreparedGraphConfig {
         &self.prepared_graph_config
     }
 }

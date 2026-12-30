@@ -74,7 +74,7 @@ fn each_go_file_is_parsed_once_for_the_graph_and_the_rule() {
 }
 
 #[test]
-fn php_java_and_kotlin_reuse_discovery_trees_and_parse_each_file_once() {
+fn php_java_and_kotlin_reuse_discovery_facts_and_parse_each_file_once() {
     let root = fixture("../../test-cases/codebase-analysis/lang-frontend-single-parse/fixture");
     let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::new(&root);
     let visible = snapshot.paths_for(&root);
@@ -88,29 +88,77 @@ fn php_java_and_kotlin_reuse_discovery_trees_and_parse_each_file_once() {
         kotlin_packages: config.tests.kotlin.packages.clone(),
         ..Default::default()
     };
+    let tsconfig = crate::codebase::ts_resolver::resolve_tsconfig_from_visible_and_sources(
+        None, &root, &visible, &sources,
+    )
+    .expect("resolve tsconfig");
+    let catalog = std::sync::Arc::new(crate::codebase::ts_resolver::TsConfigCatalog::forced(
+        &root,
+        tsconfig.clone(),
+        None,
+    ));
+    let discovery_files = crate::codebase::ts_source::discover_files_from_visible(
+        &root,
+        &config.filesystem.skip_directories,
+        &visible,
+    );
+    let plan = crate::codebase::test_discovery::FrameworkPreparationPlan::for_runners([
+        crate::codebase::test_discovery::TestRunner::Php,
+        crate::codebase::test_discovery::TestRunner::Java,
+        crate::codebase::test_discovery::TestRunner::Kotlin,
+    ]);
+    let prepared =
+        crate::codebase::test_discovery::prepare_test_projects_from_visible_with_sources_and_plan(
+            &root,
+            &config,
+            &visible,
+            catalog,
+            crate::codebase::test_discovery::PreparedTestProjectRequest {
+                discovery_files: &discovery_files,
+                graph: (
+                    &[],
+                    crate::codebase::ts_source::facts::TsFactPlan::default(),
+                    crate::codebase::ts_source::facts::TsFactContext::default(),
+                ),
+                sources: std::sync::Arc::clone(&sources),
+                collect_graph_facts: false,
+                playwright: None,
+                preparation_plan: &plan,
+            },
+        );
 
     crate::ast::begin_parse_count(&root);
-    let php_discovered = crate::codebase::test_discovery::discover_tests_with_snapshot(
+    let php_discovered = crate::codebase::test_discovery::discover_tests_from_prepared_projects(
         &root,
         &config,
         crate::codebase::test_discovery::TestRunner::Php,
-        &snapshot,
+        &prepared,
+        &visible,
+        &tsconfig,
+        Some(&sources),
     )
     .expect("discover php");
-    let _java_discovered = crate::codebase::test_discovery::discover_tests_with_snapshot(
+    let _java_discovered = crate::codebase::test_discovery::discover_tests_from_prepared_projects(
         &root,
         &config,
         crate::codebase::test_discovery::TestRunner::Java,
-        &snapshot,
+        &prepared,
+        &visible,
+        &tsconfig,
+        Some(&sources),
     )
     .expect("discover java");
-    let _kotlin_discovered = crate::codebase::test_discovery::discover_tests_with_snapshot(
-        &root,
-        &config,
-        crate::codebase::test_discovery::TestRunner::Kotlin,
-        &snapshot,
-    )
-    .expect("discover kotlin");
+    let _kotlin_discovered =
+        crate::codebase::test_discovery::discover_tests_from_prepared_projects(
+            &root,
+            &config,
+            crate::codebase::test_discovery::TestRunner::Kotlin,
+            &prepared,
+            &visible,
+            &tsconfig,
+            Some(&sources),
+        )
+        .expect("discover kotlin");
 
     let expected_parsed: Vec<_> = visible
         .iter()
@@ -129,6 +177,14 @@ fn php_java_and_kotlin_reuse_discovery_trees_and_parse_each_file_once() {
             "discovery must not retain syntax tree for {path:?}"
         );
     }
+    let php_base = root.join("php/tests/LedgerBase.php");
+    let php_test = root.join("php/tests/LedgerTest.php");
+    let java_test = root.join("java/src/test/java/demo/LedgerTest.java");
+    let kotlin_test = root.join("kotlin/src/test/kotlin/demo/LedgerTest.kt");
+    assert!(sources.has_php_discovery_facts(&php_base));
+    assert!(sources.has_php_discovery_facts(&php_test));
+    assert!(sources.has_jvm_discovery_symbols(&java_test));
+    assert!(sources.has_jvm_discovery_symbols(&kotlin_test));
     let reads_after_discovery = sources.physical_read_count();
 
     let facts = collect_all_lang_facts(&root, &visible, &lang_config, &sources);
@@ -145,10 +201,6 @@ fn php_java_and_kotlin_reuse_discovery_trees_and_parse_each_file_once() {
         "facts collection should only read the 3 production files, composer.json, and 2 JVM base files"
     );
 
-    let php_base = root.join("php/tests/LedgerBase.php");
-    let php_test = root.join("php/tests/LedgerTest.php");
-    let java_test = root.join("java/src/test/java/demo/LedgerTest.java");
-    let kotlin_test = root.join("kotlin/src/test/kotlin/demo/LedgerTest.kt");
     assert!(!sources.has_php_discovery_facts(&php_base));
     assert!(!sources.has_php_discovery_facts(&php_test));
     assert!(!sources.has_jvm_discovery_symbols(&java_test));
@@ -199,4 +251,74 @@ fn php_java_and_kotlin_reuse_discovery_trees_and_parse_each_file_once() {
         kotlin_symbols.calls.contains("Ledger"),
         "{kotlin_symbols:?}"
     );
+}
+
+#[test]
+fn discovery_without_lang_facts_skips_fact_extraction_and_drops_trees() {
+    // Copy the fixture so concurrent parse-count assertions on the shared path stay isolated.
+    let temp = crate::test_support::materialize_saved_fixture(&fixture(
+        "../../test-cases/codebase-analysis/lang-frontend-single-parse/fixture",
+    ));
+    let root = temp
+        .path()
+        .canonicalize()
+        .unwrap_or_else(|_| temp.path().to_path_buf());
+    let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::new(&root);
+    let visible = snapshot.paths_for(&root);
+    let sources = snapshot.source_store_for(&root);
+    let config =
+        crate::config::v2::load_v2_config_from_source_store(&root, None, &visible, &sources)
+            .expect("load fixture config");
+
+    let php_discovered = crate::codebase::test_discovery::discover_tests_with_snapshot(
+        &root,
+        &config,
+        crate::codebase::test_discovery::TestRunner::Php,
+        &snapshot,
+    )
+    .expect("discover php");
+    let _java_discovered = crate::codebase::test_discovery::discover_tests_with_snapshot(
+        &root,
+        &config,
+        crate::codebase::test_discovery::TestRunner::Java,
+        &snapshot,
+    )
+    .expect("discover java");
+    let _kotlin_discovered = crate::codebase::test_discovery::discover_tests_with_snapshot(
+        &root,
+        &config,
+        crate::codebase::test_discovery::TestRunner::Kotlin,
+        &snapshot,
+    )
+    .expect("discover kotlin");
+
+    let php_base = root.join("php/tests/LedgerBase.php");
+    let php_test = root.join("php/tests/LedgerTest.php");
+    assert!(php_discovered.support.contains(&php_base));
+    assert!(php_discovered.tests.contains(&php_test));
+
+    let checked: Vec<_> = visible
+        .iter()
+        .filter(|path| {
+            matches!(
+                path.extension().and_then(|ext| ext.to_str()),
+                Some("php" | "java" | "kt")
+            )
+        })
+        .collect();
+    assert_eq!(checked.len(), 9, "{checked:?}");
+    for path in checked {
+        assert!(
+            sources.existing_queue_tree(path).is_none(),
+            "discovery must not retain syntax tree for {path:?}"
+        );
+        assert!(
+            !sources.has_php_discovery_facts(path),
+            "discovery-only call must not extract PHP facts for {path:?}"
+        );
+        assert!(
+            !sources.has_jvm_discovery_symbols(path),
+            "discovery-only call must not extract JVM symbols for {path:?}"
+        );
+    }
 }

@@ -1,4 +1,4 @@
-use super::{closure::PreparedGraph, PreparedTestPlanRequest};
+use super::{closure::PreparedGraph, GraphBuildPlan, PreparedTestPlanRequest};
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::{
     collect_check_facts_with_precollected_graph_facts_and_sources, CheckFactPlan,
@@ -42,6 +42,7 @@ pub(super) fn build_repository_graph(
         .visible_paths
         .with_request_paths(&request.root, graph_files.all());
     let playwright = request.planning_playwright_facts(&graph_visible_paths)?;
+    let (graph_plan, playwright) = request.graph_playwright_demand(playwright, &graph_files);
     let facts: Box<dyn TsFactLookup> = crate::perf_trace::trace("tests_plan.facts", || {
         if let Some(playwright) = playwright {
             Box::new(
@@ -88,6 +89,7 @@ pub(super) fn build_repository_graph(
     );
     let graph = build_dep_graph(
         request,
+        graph_plan,
         &graph_files,
         &graph_visible_paths,
         facts.as_ref(),
@@ -115,6 +117,7 @@ pub(super) fn build_final_graph_files(
 
 pub(super) fn build_dep_graph(
     request: &PreparedTestPlanRequest,
+    mut plan: GraphBuildPlan,
     graph_files: &GraphFiles,
     graph_visible_paths: &VisiblePathSnapshot,
     facts: &dyn TsFactLookup,
@@ -127,7 +130,6 @@ pub(super) fn build_dep_graph(
         let fixture_seeds = super::rust_fixture_seeds::rust_fixture_seeds(request);
         let mut graph = {
             let no_dotnet = DotnetFactMap::default();
-            let mut plan = request.graph_plan;
             let mut dotnet_facts = request.prepared_test_projects.dotnet_facts();
             if swift_seeds.is_some() {
                 plan.dotnet = false;

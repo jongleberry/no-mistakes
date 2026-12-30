@@ -50,6 +50,72 @@ fn text<'a>(node: Node<'_>, source: &'a str) -> &'a str {
     &source[node.byte_range()]
 }
 
+fn record_method(facts: &mut Types, node: Node<'_>, source: &str) {
+    if let Some((owner, generic)) = receiver(node, source) {
+        if generic {
+            facts.generic_owners.insert(owner.clone());
+        }
+        if let Some(sig) = method(node, source) {
+            facts.methods.push((owner, sig));
+            return;
+        }
+    }
+    if let Some(name) = node.child_by_field_name("name") {
+        facts.opaque_methods.push(text(name, source).into());
+    }
+}
+
+fn record_type_spec(facts: &mut Types, spec: Node<'_>, source: &str) -> Option<()> {
+    let name = text(spec.child_by_field_name("name")?, source);
+    let ty = spec.child_by_field_name("type")?;
+    let generic = spec.child_by_field_name("type_parameters").is_some();
+    let alias = spec.kind() == "type_alias";
+    if alias || primitive(name) {
+        let target = (alias && !generic && ty.kind() == "type_identifier")
+            .then(|| text(ty, source).to_owned());
+        facts.bindings.push((name.into(), target));
+    }
+    if ty.kind() == "struct_type" && !alias {
+        record_embeds(name, ty, source, &mut facts.embeds);
+    }
+    if generic || alias {
+        if ty.kind() == "interface_type" {
+            facts
+                .opaque_requirements
+                .extend(interface_method_names(ty, source));
+        }
+        return Some(());
+    }
+    match ty.kind() {
+        "interface_type" => {
+            let methods = children(ty)
+                .into_iter()
+                .map(|n| method(n, source))
+                .collect::<Option<Vec<_>>>();
+            let detail = format!(
+                "could not analyze requirements of Go interface {name} at line {}",
+                spec.start_position().row + 1
+            );
+            match methods {
+                Some(set) if !set.is_empty() => facts.interfaces.push((detail, set)),
+                Some(_) => {}
+                None => {
+                    facts.unsupported_interfaces.push(detail);
+                    facts
+                        .opaque_requirements
+                        .extend(interface_method_names(ty, source));
+                }
+            }
+        }
+        "struct_type" | "type_identifier" | "slice_type" | "array_type" | "map_type"
+        | "channel_type" | "function_type" => {
+            facts.concrete.push(name.into());
+        }
+        _ => {}
+    }
+    Some(())
+}
+
 pub(crate) fn extract(tree: &Tree, source: &str) -> Option<Types> {
     let root = tree.root_node();
     if root.has_error() {
@@ -62,71 +128,10 @@ pub(crate) fn extract(tree: &Tree, source: &str) -> Option<Types> {
     for node in children(root) {
         match node.kind() {
             "package_clause" => facts.package = text(node.named_child(0)?, source).into(),
-            "method_declaration" => {
-                if let Some((owner, generic)) = receiver(node, source) {
-                    if generic {
-                        facts.generic_owners.insert(owner.clone());
-                    }
-                    if let Some(sig) = method(node, source) {
-                        facts.methods.push((owner, sig));
-                    } else if let Some(name) = node.child_by_field_name("name") {
-                        facts.opaque_methods.push(text(name, source).into());
-                    }
-                } else if let Some(name) = node.child_by_field_name("name") {
-                    facts.opaque_methods.push(text(name, source).into());
-                }
-            }
+            "method_declaration" => record_method(&mut facts, node, source),
             "type_declaration" => {
                 for spec in children(node) {
-                    let name = text(spec.child_by_field_name("name")?, source);
-                    let ty = spec.child_by_field_name("type")?;
-                    let generic = spec.child_by_field_name("type_parameters").is_some();
-                    let alias = spec.kind() == "type_alias";
-                    if alias || primitive(name) {
-                        let target = (alias && !generic && ty.kind() == "type_identifier")
-                            .then(|| text(ty, source).to_owned());
-                        facts.bindings.push((name.into(), target));
-                    }
-                    if ty.kind() == "struct_type" && !alias {
-                        record_embeds(name, ty, source, &mut facts.embeds);
-                    }
-                    if generic || alias {
-                        if ty.kind() == "interface_type" {
-                            facts
-                                .opaque_requirements
-                                .extend(interface_method_names(ty, source));
-                        }
-                        continue;
-                    }
-                    match ty.kind() {
-                        "interface_type" => {
-                            let methods = children(ty)
-                                .into_iter()
-                                .map(|n| method(n, source))
-                                .collect::<Option<Vec<_>>>();
-                            let detail = format!(
-                                "could not analyze requirements of Go interface {name} at line {}",
-                                spec.start_position().row + 1
-                            );
-                            match methods {
-                                Some(set) if !set.is_empty() => {
-                                    facts.interfaces.push((detail, set));
-                                }
-                                Some(_) => {}
-                                None => {
-                                    facts.unsupported_interfaces.push(detail);
-                                    facts
-                                        .opaque_requirements
-                                        .extend(interface_method_names(ty, source));
-                                }
-                            }
-                        }
-                        "struct_type" | "type_identifier" | "slice_type" | "array_type"
-                        | "map_type" | "channel_type" | "function_type" => {
-                            facts.concrete.push(name.into());
-                        }
-                        _ => {}
-                    }
+                    record_type_spec(&mut facts, spec, source)?;
                 }
             }
             _ => {}

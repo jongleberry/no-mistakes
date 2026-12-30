@@ -27,6 +27,7 @@ macro_rules! reasons {
 reasons! {
     OperationalError => "operational-error",
     ParseError => "parse-error",
+    ComponentResourceGap => "component-resource-gap",
     MissingFacts => "missing-facts",
     MissingSymbols => "missing-symbols",
     ComputedCreatedRequire => "computed-created-require",

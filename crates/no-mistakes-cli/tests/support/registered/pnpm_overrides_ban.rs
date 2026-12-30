@@ -1,11 +1,11 @@
-use crate::registration::quality::package_config::pnpm_overrides_ban::{
-    diagnostics_with_files_and_sources, included, unavailable_includes, RULE_ID,
-};
 use crate::{codebase, config};
 use codebase::rules::source_store_for_files;
 use config::v2::{
     schema::{RuleDef, RuleScope},
     NoMistakesConfig,
+};
+use no_mistakes_register_quality::package_config::pnpm_overrides_ban::{
+    diagnostics_with_files_and_sources, included, unavailable_includes, RULE_ID,
 };
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};

@@ -11,8 +11,7 @@ mod policy;
 mod scan;
 pub use no_mistakes_postgres_rules::lock_written_rows_only::RULE_ID;
 pub(crate) use no_mistakes_postgres_rules::lock_written_rows_only::{
-    is_opt_in_check, ANNOTATION_CLAIMS_LOCK, CHECKS, REDUNDANT_PRELOCK, SHARE_LOCK_THEN_WRITE,
-    TRIGGER_LOCK,
+    ANNOTATION_CLAIMS_LOCK, CHECKS, REDUNDANT_PRELOCK, SHARE_LOCK_THEN_WRITE, TRIGGER_LOCK,
 };
 pub(crate) use policy::{requires_schema_catalog, uses_migration_evidence};
 use policy::{Allow, Mode, WriteSet};

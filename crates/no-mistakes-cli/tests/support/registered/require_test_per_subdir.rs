@@ -1,12 +1,12 @@
-use crate::registration::quality::path_layout::require_test_per_subdir::{
-    check_with_files, scan, Options,
-};
 use crate::{codebase, config};
 use codebase::rules::require_test_per_subdir::{check, RULE_ID};
 use codebase::rules::{source_store_for_files, suppress_rule_findings_with_sources};
 use config::v2::{
     schema::{RuleDef, RuleScope},
     NoMistakesConfig,
+};
+use no_mistakes_register_quality::path_layout::require_test_per_subdir::{
+    check_with_files, scan, Options,
 };
 use std::path::{Path, PathBuf};
 

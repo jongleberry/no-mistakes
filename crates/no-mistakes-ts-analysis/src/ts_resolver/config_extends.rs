@@ -101,8 +101,9 @@ fn load_base(
         ),
         None => eprintln!(
             "warning: {} extends npm package '{raw}', which was not found in node_modules; \
-             path aliases from that package cannot be resolved",
-            path.display()
+             path aliases from that package cannot be resolved{}",
+            path.display(),
+            pnp_archive_hint(dir)
         ),
     }
     unloaded.push(UnloadedBase {

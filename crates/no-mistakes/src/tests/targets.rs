@@ -7,7 +7,6 @@ use no_mistakes::codebase::test_discovery::{discover_tests_with_snapshot, TestEx
 use serde::Serialize;
 use std::process::ExitCode;
 
-#[path = "targets/paths.rs"]
 mod paths;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;
@@ -38,13 +37,11 @@ pub struct TargetWarning {
 
 pub fn run(args: TargetsArgs) -> Result<ExitCode> {
     let report = generate_targets(&args)?;
-    let format = if args.json {
-        TargetsFormat::Json
-    } else {
-        args.format.unwrap_or(TargetsFormat::Json)
-    };
-    let has_blocking_warning = report.warnings.iter().any(|warning| !warning.advisory());
-    if matches!(format, TargetsFormat::Commands) && has_blocking_warning {
+    let format = args
+        .format
+        .filter(|_| !args.json)
+        .unwrap_or(TargetsFormat::Json);
+    if matches!(format, TargetsFormat::Commands) && report.warnings.iter().any(|w| !w.advisory()) {
         let warnings = report
             .warnings
             .iter()
@@ -58,10 +55,8 @@ pub fn run(args: TargetsArgs) -> Result<ExitCode> {
     let output = render_targets(&report, format)?;
     crate::invocation::commit_timeout()?;
     if matches!(format, TargetsFormat::Commands | TargetsFormat::Paths) {
-        for warning in &report.warnings {
-            if warning.advisory() {
-                eprintln!("warning: {}: {}", warning.file, warning.message);
-            }
+        for warning in report.warnings.iter().filter(|w| w.advisory()) {
+            eprintln!("warning: {}: {}", warning.file, warning.message);
         }
     }
     print!("{output}");
@@ -114,10 +109,8 @@ pub fn generate_targets(args: &TargetsArgs) -> Result<TestsTargetsReport> {
                     file: rel.clone(),
                 });
             }
-            if args.framework == TestFramework::Vitest {
-                if let Some(warning) = discovered.command_warnings.remove(&abs) {
-                    warnings.push(convert_warning(warning));
-                }
+            if let Some(warning) = discovered.command_warnings.remove(&abs) {
+                warnings.push(convert_warning(warning));
             }
             tests.push(TestTargetRow {
                 test_file: rel,
@@ -174,6 +167,7 @@ pub fn generate_targets(args: &TargetsArgs) -> Result<TestsTargetsReport> {
     tests.sort_by(|a, b| a.test_file.cmp(&b.test_file));
     warnings
         .sort_by(|a, b| (&a.file, &a.r#type, &a.message).cmp(&(&b.file, &b.r#type, &b.message)));
+    warnings.dedup();
     Ok(TestsTargetsReport {
         framework: runner.as_str().to_string(),
         tests,
@@ -182,7 +176,7 @@ pub fn generate_targets(args: &TargetsArgs) -> Result<TestsTargetsReport> {
 }
 
 mod commands;
-pub(super) mod directory;
+pub(crate) mod directory;
 pub(crate) use commands::command_list_size_exceeds;
 pub(super) use commands::fits_cargo_command;
 use commands::render_targets;
@@ -194,7 +188,12 @@ impl TargetWarning {
     fn advisory(&self) -> bool {
         matches!(
             self.r#type.as_str(),
-            "dotnet-msbuild-fallback" | "kotlin-task-unresolved" | "vitest-substring-filter"
+            "dotnet-msbuild-fallback"
+                | "go-module-not-in-go-work"
+                | "go-work-unreadable"
+                | "kotlin-task-unresolved"
+                | "playwright-suffix-filter"
+                | "vitest-substring-filter"
         )
     }
 }

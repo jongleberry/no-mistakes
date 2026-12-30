@@ -15,6 +15,7 @@ fn emit_php_edges(
         edges,
         interner,
     );
+    emit_php_value_reference_edges(&facts.php, facts.php_subjects(), edges, interner);
     emit_lang_edges(
         &facts.php,
         EdgeKind::PhpUse,
@@ -23,6 +24,72 @@ fn emit_php_edges(
         interner,
         correspondence,
     );
+}
+
+fn emit_php_value_reference_edges(
+    facts: &LangFactMap,
+    symbols: &crate::codebase::lang_frontends::CorrespondenceFacts,
+    edges: &mut Vec<Edge>,
+    interner: &PathInterner,
+) {
+    let mut func_decls: std::collections::BTreeMap<&str, Vec<&PathBuf>> = Default::default();
+    let mut const_decls: std::collections::BTreeMap<&str, Vec<&PathBuf>> = Default::default();
+    for (file, subject) in files_with_subjects(facts, symbols) {
+        for name in &subject.php_function_declarations {
+            func_decls.entry(name.as_str()).or_default().push(&file.path);
+        }
+        for name in &subject.php_const_declarations {
+            const_decls.entry(name.as_str()).or_default().push(&file.path);
+        }
+    }
+    for (file, subject) in files_with_subjects(facts, symbols) {
+        emit_php_exact_values(facts, file, &subject.php_function_references, &func_decls, edges, interner);
+        emit_php_exact_values(facts, file, &subject.php_const_references, &const_decls, edges, interner);
+        emit_php_fallback_values(facts, file, &subject.php_function_fallbacks, &func_decls, edges, interner);
+        emit_php_fallback_values(facts, file, &subject.php_const_fallbacks, &const_decls, edges, interner);
+    }
+}
+
+fn emit_php_exact_values(
+    facts: &LangFactMap,
+    file: &crate::codebase::lang_frontends::LangFileFacts,
+    refs: &BTreeSet<String>,
+    decls: &std::collections::BTreeMap<&str, Vec<&PathBuf>>,
+    edges: &mut Vec<Edge>,
+    interner: &PathInterner,
+) {
+    for name in refs {
+        let Some(targets) = decls.get(name.as_str()) else { continue };
+        let local = |path: &&PathBuf| same_lang_package(file, &facts.files[*path]);
+        let has_local = targets.iter().any(local);
+        let scoped = targets.iter().copied().filter(|path| !has_local || local(path));
+        push_file_edges(edges, &file.path, scoped, EdgeKind::PhpReference, interner);
+    }
+}
+
+fn emit_php_fallback_values(
+    facts: &LangFactMap,
+    file: &crate::codebase::lang_frontends::LangFileFacts,
+    fallbacks: &std::collections::BTreeMap<String, String>,
+    decls: &std::collections::BTreeMap<&str, Vec<&PathBuf>>,
+    edges: &mut Vec<Edge>,
+    interner: &PathInterner,
+) {
+    for (ns_name, global_name) in fallbacks {
+        let local = |path: &&PathBuf| same_lang_package(file, &facts.files[*path]);
+        let ns_targets = decls.get(ns_name.as_str()).map(Vec::as_slice).unwrap_or(&[]);
+        let global_targets = decls.get(global_name.as_str()).map(Vec::as_slice).unwrap_or(&[]);
+        let chosen: Vec<&PathBuf> = if ns_targets.iter().any(local) {
+            ns_targets.iter().copied().filter(local).collect()
+        } else if global_targets.iter().any(local) {
+            global_targets.iter().copied().filter(local).collect()
+        } else if !ns_targets.is_empty() {
+            ns_targets.to_vec()
+        } else {
+            global_targets.to_vec()
+        };
+        push_file_edges(edges, &file.path, chosen, EdgeKind::PhpReference, interner);
+    }
 }
 
 fn php_name_files(

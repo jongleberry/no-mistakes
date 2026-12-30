@@ -34,7 +34,7 @@ pub struct SwiftParam {
     pub variadic: bool,
 }
 
-pub fn decl_params(node: Node<'_>, src: &str) -> Vec<SwiftParam> {
+pub(super) fn decl_params(node: Node<'_>, src: &str) -> Vec<SwiftParam> {
     let mut out: Vec<SwiftParam> = Vec::new();
     let mut cursor = node.walk();
     if !cursor.goto_first_child() {
@@ -76,7 +76,7 @@ fn param(node: Node<'_>, src: &str) -> SwiftParam {
 }
 
 /// Labeled arguments of a call, whether a trailing closure follows, and each literal's kind.
-pub fn call_args(call: Node<'_>, src: &str) -> (Vec<SwiftArg>, bool) {
+pub(super) fn call_args(call: Node<'_>, src: &str) -> (Vec<SwiftArg>, bool) {
     let mut args = Vec::new();
     let mut trailing = false;
     let mut cursor = call.walk();

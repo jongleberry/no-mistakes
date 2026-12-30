@@ -20,11 +20,7 @@ pub(crate) fn apply_directory(
         let Some(config) = target.config.as_mut() else {
             continue;
         };
-        let key = RepoPath::relative_os_display(
-            root,
-            &RepoPath::resolve_native_path(root, Path::new(config)),
-        );
-        let Some(cwd) = directories.get(&key) else {
+        let Some((key, cwd)) = configured_directory(root, config, directories) else {
             continue;
         };
         target.cwd = Some(cwd.clone());
@@ -37,7 +33,19 @@ pub(crate) fn apply_directory(
     }
 }
 
-fn relative(cwd: &str, path: &str) -> String {
+pub(crate) fn configured_directory<'a>(
+    root: &Path,
+    config: &str,
+    directories: &'a BTreeMap<String, String>,
+) -> Option<(String, &'a String)> {
+    let key = RepoPath::relative_os_display(
+        root,
+        &RepoPath::resolve_native_path(root, Path::new(config)),
+    );
+    directories.get(&key).map(|cwd| (key, cwd))
+}
+
+pub(crate) fn relative(cwd: &str, path: &str) -> String {
     let mut base = cwd.split('/').filter(|part| *part != ".");
     let mut file = path.split('/').peekable();
     for part in base.by_ref() {

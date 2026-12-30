@@ -1,9 +1,10 @@
+use super::import_prefixes::ImportPrefixes;
 use super::parse::ParsedRustFile;
 use super::parse_bindings::RustNs;
 use super::resolve_exports::{module_exports, ModuleExports};
 use super::resolve_index::{DeclKey, ModIndex, ModKey};
-use super::resolve_paths::{extend_mod, resolve_item_path_all, ScopedMap};
-use super::resolve_reexports::{imported_modules, ImportPrefixes};
+use super::resolve_paths::{extend_mod, resolve_item_path_all};
+use super::resolve_reexports::imported_modules;
 use no_mistakes_core::codebase::dependencies::graph::rust_test_facts::OrdinaryWorkspace;
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
@@ -25,6 +26,7 @@ pub(super) enum IdentResolution {
     ImportedDecl(DeclKey),
 }
 
+type ScopedMap<V> = HashMap<(Vec<String>, Vec<usize>, String), V>;
 pub(super) type NsScopedMap =
     HashMap<(Vec<String>, Vec<usize>, String, RustNs), Vec<ScopedBinding>>;
 pub(super) type ModuleGlobLevel = Vec<(bool, bool, ModKey)>;

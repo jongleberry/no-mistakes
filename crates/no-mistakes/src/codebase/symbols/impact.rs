@@ -11,6 +11,7 @@ use std::io::Write;
 
 include!("impact_types.rs");
 include!("impact_collect.rs");
+include!("impact_split_uses.rs");
 include!("impact_collect_targets.rs");
 include!("impact_collect_callers.rs");
 include!("impact_collect_module_reads.rs");

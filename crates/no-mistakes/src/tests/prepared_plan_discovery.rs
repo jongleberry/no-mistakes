@@ -62,8 +62,13 @@ impl PreparedTestPlanRequest {
                     &no_mistakes::codebase::ts_source::relative_slash_path(&self.root, path),
                 )
         });
+        let copies = self
+            .dotnet_facts()
+            .filter(|_| framework == Some(TestFramework::Dotnet))
+            .map(|facts| facts.missing_copies(&self.collected.files, &self.changed_files));
         self.changed_files
             .iter()
+            .chain(copies.iter().flatten())
             .chain(links)
             .chain(removed)
             .filter(|path| {

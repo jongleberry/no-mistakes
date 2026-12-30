@@ -4,6 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Mutex;
 
 include!("catalog_types.rs");
+include!("catalog_emit.rs");
 include!("catalog_api.rs");
 include!("catalog_diagnostics.rs");
 include!("catalog_covering.rs");

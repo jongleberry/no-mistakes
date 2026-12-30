@@ -1,5 +1,5 @@
 use crate::config;
-use crate::registration::quality::package_config::config_path_references::presets::no_mistakes;
+use no_mistakes_register_quality::package_config::config_path_references::presets::no_mistakes;
 use no_mistakes_rule_kernel::validate_options::ConfigPath;
 
 #[test]

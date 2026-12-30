@@ -11,7 +11,7 @@ impl SymbolIndex {
     ) -> Self {
         let graph_files = glob_inputs.graph_files;
         let source_buckets = graph_files
-            .indexable()
+            .import_sources(Some(facts))
             .par_iter()
             .fold(
                 || (SourceBuckets::default(), SymbolIndexInterner::default()),

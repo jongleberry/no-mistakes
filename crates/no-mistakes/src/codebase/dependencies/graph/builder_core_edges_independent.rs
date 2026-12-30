@@ -8,6 +8,7 @@ struct CoreIndependentEdges {
     assets: Vec<Edge>,
     symbols: (Vec<Edge>, SelectorImportSites),
     tests: Vec<Edge>,
+    emitted_outputs: Vec<Edge>,
 }
 
 /// Import, route-import, workspace, package, asset, symbol, and test
@@ -148,6 +149,9 @@ fn collect_independent_core_edges(
     for (path, specifiers) in tests.manual_mocks {
         import_targets.entry(path).or_default().manual_mocks = specifiers;
     }
+    let emitted_outputs = traced_parallel_edges(observer, "graph.emitted_outputs", || {
+        collect_emitted_output_edges(edge_inputs)
+    });
     CoreIndependentEdges {
         imports: imports.edges,
         edge_roles,
@@ -158,6 +162,7 @@ fn collect_independent_core_edges(
         assets: assets.0,
         symbols,
         tests: tests.edges,
+        emitted_outputs,
     }
 }
 
@@ -179,4 +184,5 @@ fn merge_independent_core_edges(forward: &mut EdgeMap, edges: CoreIndependentEdg
     merge_edges(forward, edges.assets);
     merge_edges(forward, edges.symbols.0);
     merge_edges(forward, edges.tests);
+    merge_edges(forward, edges.emitted_outputs);
 }

@@ -12,10 +12,11 @@ impl GraphFiles {
             if !discovery.has_skipped_candidates()
                 || !self.iter_visible().any(|path| {
                     !discovery.contains_visible(path)
-                        && crate::codebase::ts_source::build_output_source(
-                            discovery.skipped_root(),
-                            path,
-                        )
+                        && (discovery.is_emitted_output(path)
+                            || crate::codebase::ts_source::build_output_source(
+                                discovery.skipped_root(),
+                                path,
+                            ))
                 })
             {
                 return;
@@ -39,6 +40,7 @@ impl GraphFiles {
         ordinary.canonical_visible.bump_universe();
         self.skipped.root = discovery.skipped.root.clone();
         self.skipped.candidate_dir_mask = discovery.candidate_dir_mask();
+        self.skipped.emitted = discovery.skipped.emitted.clone();
         let tiers = std::sync::Arc::new(SkippedTiers {
             ordinary,
             candidates: GraphFiles::from_visible_candidates(admitted),
@@ -70,6 +72,7 @@ impl GraphFiles {
                 candidate_dir_mask: self.skipped.candidate_dir_mask,
                 withheld_build_output_mask: self.skipped.withheld_build_output_mask,
                 fixtures_outside_build_output: self.skipped.fixtures_outside_build_output,
+                emitted: self.skipped.emitted.clone(),
                 ..SkippedFiles::default()
             },
         }
@@ -93,7 +96,7 @@ impl GraphFiles {
     }
 
     /// A new universe that also holds `files` as visible source.
-    fn with_files(&self, files: &[PathBuf]) -> GraphFiles {
+    fn with_admitted_files(&self, files: &[PathBuf], skip_indexable: impl Fn(&Path) -> bool) -> GraphFiles {
         let mut entries: Vec<(PathBuf, u8)> = self
             .all
             .iter()
@@ -112,7 +115,12 @@ impl GraphFiles {
         });
         let (all, visible): (Vec<_>, Vec<_>) = entries.into_iter().unzip();
         let mut indexable = self.indexable.as_ref().clone();
-        indexable.extend(files.iter().filter(|path| is_indexable(path)).cloned());
+        indexable.extend(
+            files
+                .iter()
+                .filter(|path| is_indexable(path) && !skip_indexable(path))
+                .cloned(),
+        );
         crate::codebase::ts_source::sort_os_str_paths(&mut indexable);
         indexable.dedup();
         let mut universe = self.unadmitted_copy();

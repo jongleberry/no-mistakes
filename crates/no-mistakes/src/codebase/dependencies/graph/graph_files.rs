@@ -118,6 +118,40 @@ impl GraphFiles {
             .share_universe(other.canonical_visible.universe());
     }
 
+    pub(crate) fn import_sources(
+        &self,
+        facts: Option<&dyn TsFactLookup>,
+    ) -> std::borrow::Cow<'_, [PathBuf]> {
+        let mut paths = std::borrow::Cow::Borrowed(self.indexable());
+        if let Some(facts) = facts {
+            for path in self.all() {
+                if crate::codebase::ts_source::facts::collect::components::is_component(path)
+                    && facts.get_ts_facts(path).is_some()
+                {
+                    paths.to_mut().push(path.clone());
+                }
+            }
+        }
+        paths
+    }
+
+    pub(crate) fn angular_resource_targets<'a>(
+        &'a self,
+        component: &'a Path,
+        resources: &'a [String],
+    ) -> impl Iterator<Item = (&'a str, Option<&'a Path>)> {
+        let parent = component.parent();
+        resources.iter().filter_map(move |relative| {
+            let parent = parent?;
+            let target = crate::codebase::ts_resolver::normalize_path(&parent.join(relative));
+            Some((relative.as_str(), self.visible_path(&target)))
+        })
+    }
+
+    pub(crate) fn missing_angular_resource_message(relative: &str) -> String {
+        format!("Angular resource target is missing or not visible: {relative}")
+    }
+
     pub fn indexable(&self) -> &[PathBuf] {
         &self.indexable
     }
@@ -156,6 +190,7 @@ impl GraphFiles {
         subset.skipped.source = self.skipped.source.clone();
         subset.skipped.candidate_dir_mask = self.skipped.candidate_dir_mask;
         subset.skipped.withheld_build_output_mask = self.skipped.withheld_build_output_mask;
+        subset.skipped.emitted = self.skipped.emitted.clone();
         subset
     }
 }

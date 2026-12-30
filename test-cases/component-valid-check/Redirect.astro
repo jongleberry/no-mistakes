@@ -1,0 +1,17 @@
+---
+const allowed = false;
+if (!allowed) {
+  return Astro.redirect("/home");
+}
+---
+<html>
+  <head>
+    <script type="application/ld+json">
+      {"@context":"https://schema.org","@type":"WebPage","name":"Demo"}
+    </script>
+    <script type="module">
+      export const mounted = true;
+    </script>
+  </head>
+  <body><p>ok</p></body>
+</html>

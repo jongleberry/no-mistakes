@@ -71,6 +71,7 @@ impl GraphBuildPlan {
                 || self.resources
                 || self.route_imports
                 || self.workspace
+                || self.emitted_outputs
                 || self.assets
                 || self.symbol_import_selectors
                 || self.barrel_reexport_selectors

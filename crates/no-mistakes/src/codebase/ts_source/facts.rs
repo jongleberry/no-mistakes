@@ -35,7 +35,7 @@ pub(crate) use no_mistakes_ts_analysis::call_sites;
 pub use sql_relations::SqlRelationTargets;
 pub(crate) use string_literals::collect as collect_string_literals;
 pub use string_literals::StringLiteralFact;
-mod collect;
+pub(crate) mod collect;
 pub mod cross_module;
 pub(crate) mod domain;
 mod map;
@@ -76,15 +76,15 @@ pub struct TsFileFacts {
     /// Parser diagnostic for this source file. Facts may contain the parser's
     /// recovered AST, but consumers that require sound syntax can reject it.
     pub parse_error: Option<String>,
-    /// Whether [`Self::parse_error`] came from a parser panic rather than a
-    /// recoverable diagnostic. Such partial facts must not answer sound
-    /// symbol queries.
+    /// A parser panic prevents sound symbol queries even with recovered facts.
     pub fatal_parse_error: bool,
     pub source: Option<std::sync::Arc<str>>,
     pub string_literals: Option<Arc<Vec<StringLiteralFact>>>,
     pub erased_imports: no_mistakes_ts_facts::erased_imports::Candidates,
     pub static_calls: Option<Arc<Vec<static_calls::StaticCallFact>>>,
     pub(crate) sql_relations: Option<Arc<Vec<sql_relations::SqlRelationFact>>>,
+    pub(crate) angular_resources: Vec<String>,
+    pub(crate) component_resource_gap: Option<String>,
     pub imports: Vec<ExtractedImport>,
     /// Sorted indices into imports evaluated on instance construction.
     pub instance_field_imports: Vec<usize>,

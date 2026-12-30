@@ -43,6 +43,7 @@ fn edge_kind_str_all_variants() {
         EdgeKind::WorkspaceTypeImport.as_str(),
         "workspace-type-import"
     );
+    assert_eq!(EdgeKind::EmittedOutput.as_str(), "emitted-output");
     assert_eq!(EdgeKind::PackageDependency.as_str(), "package");
     assert_eq!(EdgeKind::CiInvocation.as_str(), "ci");
     assert_eq!(EdgeKind::HttpCall.as_str(), "http");
@@ -88,6 +89,7 @@ fn serialized_edge_kinds_are_documented() {
         EdgeKind::MarkdownLink,
         EdgeKind::WorkspaceImport,
         EdgeKind::WorkspaceTypeImport,
+        EdgeKind::EmittedOutput,
         EdgeKind::PackageDependency,
         EdgeKind::CiInvocation,
         EdgeKind::HttpCall,
@@ -167,6 +169,7 @@ fn serialized_edge_kinds_are_documented() {
             | EdgeKind::MarkdownLink
             | EdgeKind::WorkspaceImport
             | EdgeKind::WorkspaceTypeImport
+            | EdgeKind::EmittedOutput
             | EdgeKind::PackageDependency
             | EdgeKind::CiInvocation
             | EdgeKind::HttpCall

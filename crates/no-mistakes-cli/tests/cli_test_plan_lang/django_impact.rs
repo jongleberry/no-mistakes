@@ -189,3 +189,34 @@ fn installed_app_additions_stay_unknown_after_an_unreadable_append() {
         ["uncertain/test_direct.py"]
     );
 }
+
+#[test]
+fn django_gap_reexport_and_direct_caller_share_a_matched_owner() {
+    let root = fixture("django-command-gaps");
+    assert_traced(
+        &root,
+        DEFAULT,
+        "shop/management/commands/tally.py",
+        &["test_direct.py", "test_relay.py"],
+    );
+}
+
+#[test]
+fn django_gap_dynamic_apps_warn_but_only_relevant_changes_fall_back() {
+    let root = fixture("django-unread-apps");
+    let command = plan(&root, DEFAULT, "shop/management/commands/tally.py", &[]);
+    let unrelated = plan(&root, DEFAULT, "unrelated.py", &[]);
+    for result in [&command, &unrelated] {
+        assert!(
+            result["warnings"].as_array().unwrap().iter().any(|w| {
+                w["file"] == "settings.py"
+                    && w["message"].as_str().unwrap().contains("INSTALLED_APPS")
+            }),
+            "{result}"
+        );
+    }
+    assert_eq!(command["fallback_triggered"], true, "{command}");
+    assert!(selected(&command).contains(&"test_direct.py"));
+    assert_eq!(unrelated["fallback_triggered"], false, "{unrelated}");
+    assert_eq!(selected(&unrelated), ["test_other.py"]);
+}

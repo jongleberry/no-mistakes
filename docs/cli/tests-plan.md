@@ -208,13 +208,19 @@ checking unaccounted changes.
 A Django test can depend on a management command without importing its
 implementation. Python plans and `dependents` follow an imported
 `call_command("tally")` to `management/commands/tally.py` when a literal
-`INSTALLED_APPS` list or tuple identifies one owner. Aliases and calls
+`INSTALLED_APPS` list or tuple identifies one owner. Aliases, local re-exports and calls
 through the management module count, as does `call_command(command_name="tally")`.
 The planner follows literal additions through `+=`, `append`, `extend` and
 `insert`. An unreadable addition keeps the list uncertain even if later
 additions are literal, so computed callers remain in scope.
 For an entry such as `shop.apps.ShopConfig`, the class's literal `name`
-identifies the app directory. An unmatched entry leaves ownership uncertain.
+identifies the app directory. An unmatched entry keeps computed callers in
+scope, but a literal command with one matched owner still gets an edge.
+
+When the planner cannot read `INSTALLED_APPS`, the warning names the settings
+file. A change to a possible owner of a called command, the unreadable
+settings, or their dependencies can require the suite. An unrelated traced
+change still selects just its affected tests.
 
 A computed name or unpacked argument can reach other commands in the same
 package. Changing a possible command or changing or deleting a module it

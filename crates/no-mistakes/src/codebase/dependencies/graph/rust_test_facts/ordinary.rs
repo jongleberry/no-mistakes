@@ -138,6 +138,7 @@ impl ExternalPaths {
             .iter()
             .filter_map(|&index| {
                 let spec = &parsed.fixture_refs[index];
+                let spec = spec.strip_prefix("computed:").unwrap_or(spec);
                 let owner = if spec.starts_with("manifest:") {
                     package?
                 } else {

@@ -55,3 +55,46 @@ fn literal_embeds_are_resources_and_computed_readers_stay_in_cargo() {
         .collect();
     assert_eq!(checks, expected);
 }
+
+#[test]
+fn literal_embeds_distinguish_globs_from_named_shadows_and_sibling_paths() {
+    let root = cargo_workspace_fixture()
+        .parent()
+        .unwrap()
+        .with_file_name("rust-embed-scopes");
+    for kind in ["str", "bytes"] {
+        for folder in ["src", "-data"] {
+            let path = format!("./{folder}/{kind}.sql");
+            let output = run(&[
+                "dependents",
+                &path,
+                "--root",
+                root.to_str().unwrap(),
+                "--format",
+                "json",
+                "--relationship",
+                "resource",
+            ]);
+            assert!(output.status.success(), "{output:?}");
+            let report: Value = serde_json::from_str(&stdout(&output)).unwrap();
+            let readers: Vec<_> = report["files"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|file| file["path"].as_str().unwrap())
+                .collect();
+            if folder == "src" {
+                assert_eq!(
+                    readers,
+                    [
+                        format!("tests/glob_{kind}.rs"),
+                        format!("tests/manifest_{kind}.rs"),
+                    ],
+                    "{path}"
+                );
+            } else {
+                assert!(readers.is_empty(), "{path}: {readers:?}");
+            }
+        }
+    }
+}

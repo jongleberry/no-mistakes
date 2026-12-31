@@ -70,6 +70,7 @@ pub(super) struct Parsed {
     directories: Vec<unexpanded::Directory>,
     block: Option<usize>,
     glob: imports::Glob,
+    embed_scope: imports::EmbedScope,
     pub(super) blocks: Vec<Block>,
     test_module_depth: usize,
     gated_depth: usize,

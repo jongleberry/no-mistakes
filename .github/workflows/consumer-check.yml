@@ -294,7 +294,7 @@ jobs:
           if jq -se '
             def lock_shrink:
               "[1-9][0-9]* removed site[(]s[)]" as $sites |
-              "[1-9][0-9]* fewer unanalyzed input[(]s[)]" as $inputs |
+              "[1-9][0-9]* (fewer|excess) unanalyzed input[(]s[)]" as $inputs |
               test("stale PostgreSQL lock baseline contains (\($sites)( and \($inputs))?|\($inputs))[.] Run ");
             def shrink:
               .target == "stale-baseline" and (

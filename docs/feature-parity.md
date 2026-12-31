@@ -1,4 +1,4 @@
-<!-- cspell:ignore psycopg pgxpool Npgsql npgsql asyncpg executemany postgresnio xcstrings stringsdict resx xcodeproj xcworkspace xctestplan noqa nolint monkeypatch -->
+<!-- cspell:ignore psycopg pgxpool Npgsql npgsql asyncpg executemany postgresnio xcstrings stringsdict resx xcodeproj xcworkspace xctestplan noqa nolint monkeypatch segmentio twmb -->
 
 # Feature Parity
 
@@ -802,6 +802,10 @@ graphs. Use `dependents --relationship <lang>` for those.
 Python, Go, Rust, Rails, PHP, Java, Kotlin, Elixir, and Dart, `symbols`,
 `call-sites`, and `dead-exports` answer from the same language reference facts
 that build the canonical graph across CLI, N-API, and batched `analyzeProject()`.
+Rust also contributes `resource` edges for files embedded with literal
+`include_str!` and `include_bytes!` paths, including slash-prefixed literal suffixes joined
+to `env!("CARGO_MANIFEST_DIR")` by `concat!`.
+
 Rust, Swift, and .NET emit accurate declaration kinds for `--kind` filtering and
 support `--mode signature-impact`. `exports-of` and `importers` stay TypeScript.
 Aside from the shipped `no-mistakes swift importers|test-targets` CLI, no
@@ -1282,9 +1286,39 @@ consumer.subscribe(["mail.welcome"])
 
 ```go
 _ = &Writer{Topic: "mail.welcome"}
+_ = kafka.WriterConfig{Topic: "mail.welcome"}
+_ = kafka.Message{Topic: "mail.welcome"}
+_ = &kgo.Record{Topic: "mail.welcome"}
+_ = []kafka.Message{{Topic: "mail.welcome"}}
+_ = []*kgo.Record{{Topic: "mail.welcome"}}
+_ = kgo.DefaultProduceTopic("mail.welcome")
+_ = []kafka.ReaderConfig{{Topic: "mail.welcome"}}
 _ = ProducerMessage{Topic: "mail.welcome"}
+_ = kafka.ReaderConfig{Topic: "mail.welcome"}
+_ = kafka.ReaderConfig{GroupTopics: []string{"mail.welcome"}}
+_ = kgo.ConsumeTopics("mail.welcome")
+consumer.Subscribe("mail.welcome", nil)
 consumer.SubscribeTopics([]string{`mail.welcome`}, nil)
 ```
+
+In Go files, `WriterConfig`, `ReaderConfig`, `GroupTopics`, `kafka.Message`,
+`kgo.Record`, `kgo.DefaultProduceTopic`, `kgo.ConsumeTopics`, and `Subscribe` require a matching client
+import (`github.com/segmentio/kafka-go`, `github.com/twmb/franz-go/pkg/kgo`,
+or `github.com/confluentinc/confluent-kafka-go/kafka` including versioned paths
+such as `/v2/kafka`). The qualifier must match the imported package or its
+alias. When a literal omits its type, the enclosing slice, array, or map
+supplies the element type, including pointer elements. For example,
+`[]other.Message{{Topic: "mail.welcome"}}` contributes no Kafka edge.
+A literal `kgo.DefaultProduceTopic` adds a producer edge even when the
+client's records omit their topic.
+
+Only kafka-go's `ReaderConfig` contributes `GroupTopics`. A
+`Subscribe` worker requires a Confluent `Consumer` type or a binding from
+`NewConsumer`. A typed NATS connection in the same file contributes no
+Kafka worker. When a file imports Confluent and a literal subscription's
+receiver cannot be resolved, the queue report warns at the call site.
+`ProducerMessage`, `Writer`, and `SubscribeTopics` remain recognized without
+requiring an import.
 
 ```rust
 FutureRecord::to("mail.welcome")

@@ -1,5 +1,14 @@
 # `no-mistakes dependents`
 
+In configured Rust packages, a SQL file embedded by
+`include_str!("../queries/read.sql")` has a direct dependency from the Rust
+source that names it. The same applies to `include_bytes!`. A glob such as
+`use super::*;` keeps that link. A local macro or an explicit import that
+shadows the built-in removes it. For `concat!` with `CARGO_MANIFEST_DIR`,
+a suffix like `/queries/read.sql` starts inside the package. A suffix like
+`-data/read.sql` extends the directory name, so the graph omits that link.
+Cargo test plans can also select tests whose computed paths leave the reader uncertain.
+
 A `playwright-navigation-limit` diagnostic names a spec whose navigation
 analysis reached 4,096 distinct functions. It may depend on additional
 routes. The report includes only the route edges the analysis found.

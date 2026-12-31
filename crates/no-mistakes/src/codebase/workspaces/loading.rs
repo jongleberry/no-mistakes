@@ -122,6 +122,9 @@ fn load_from_files_with_sources(
                 dir.clone(),
                 super::workspace_resolution::TypeScriptPackageManifest {
                     main: package.main.clone(),
+                    main_missing: package.main.as_ref().is_some_and(|main| {
+                        !visible.contains(&normalize_path(&dir.join(main)))
+                    }),
                     types: package.typings.clone().or_else(|| package.types.clone()),
                 },
             );

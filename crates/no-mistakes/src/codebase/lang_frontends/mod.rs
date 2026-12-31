@@ -24,6 +24,8 @@ mod kafka_csharp;
 mod kafka_csharp_calls;
 mod kafka_csharp_scopes;
 mod kafka_csharp_types;
+mod kafka_go_consume;
+mod kafka_go_imports;
 mod kafka_go_record;
 mod kafka_literals;
 mod kafka_match;

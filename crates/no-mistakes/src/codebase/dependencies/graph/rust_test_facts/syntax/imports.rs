@@ -1,5 +1,7 @@
+mod embed_scope;
 use super::names::visibility;
 use super::{GlobUse, ScopedPath};
+pub(super) use embed_scope::EmbedScope;
 use syn::ext::IdentExt;
 
 pub(in super::super) struct Binding {
@@ -131,30 +133,43 @@ pub(super) enum Glob {
     Unknown,
 }
 
-pub(super) fn globs<'a>(items: impl Iterator<Item = &'a syn::Item>) -> Glob {
+pub(super) fn globs<'a>(
+    items: impl Iterator<Item = &'a syn::Item>,
+    scope: &mut EmbedScope,
+) -> Glob {
     items
         .filter_map(|item| match item {
-            syn::Item::Use(usage) => Some(classify(&usage.tree, None)),
+            syn::Item::Use(usage) => Some(classify(&usage.tree, None, scope)),
             _ => None,
         })
         .max()
         .unwrap_or_default()
 }
 
-fn classify(tree: &syn::UseTree, root: Option<&syn::Ident>) -> Glob {
+fn classify(tree: &syn::UseTree, root: Option<&syn::Ident>, scope: &mut EmbedScope) -> Glob {
     match tree {
         syn::UseTree::Glob(_) => match root.map(|ident| ident.unraw().to_string()).as_deref() {
             Some("std" | "core" | "alloc") => Glob::Standard,
             _ => Glob::Unknown,
         },
-        syn::UseTree::Path(path) => classify(&path.tree, root.or(Some(&path.ident))),
+        syn::UseTree::Path(path) => classify(&path.tree, root.or(Some(&path.ident)), scope),
         syn::UseTree::Group(group) => group
             .items
             .iter()
-            .map(|item| classify(item, root))
+            .map(|item| classify(item, root, scope))
             .max()
             .unwrap_or_default(),
-        _ => Glob::None,
+        syn::UseTree::Name(name) => {
+            scope.import(&name.ident, root);
+            Glob::None
+        }
+        syn::UseTree::Rename(rename) => {
+            scope.import(
+                &rename.rename,
+                root.filter(|_| rename.ident == rename.rename),
+            );
+            Glob::None
+        }
     }
 }
 
@@ -175,8 +190,10 @@ pub(super) fn visit_block(parsed: &mut super::Parsed, block: &syn::Block) {
         syn::Stmt::Item(item) => Some(item),
         _ => None,
     });
-    parsed.glob = enclosing_glob.max(globs(items));
+    let outer = parsed.embed_scope;
+    parsed.glob = enclosing_glob.max(globs(items, &mut parsed.embed_scope));
     parsed.with_locals(|p| syn::visit::visit_block(p, block));
     parsed.glob = enclosing_glob;
+    parsed.embed_scope = outer;
     parsed.block = parent;
 }

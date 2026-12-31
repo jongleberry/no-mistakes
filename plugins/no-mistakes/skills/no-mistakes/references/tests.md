@@ -342,7 +342,10 @@ patterns exclude earlier matches and later positive patterns can re-include.
 For an `unaccounted-change` warning about a Prisma schema, SQL migration,
 SQL object definition or package test script, add the relevant paths to the owning project's trigger.
 If a setup step applies `db/views/*.sql`, include that path in the trigger.
-Check the SQL first if the warning says it could not be parsed or read.
+Pass `--base HEAD` with a working-tree edit or supply a unified diff to
+detect removed definitions even when the file still exists. With `--diff`,
+`--diff-stdin` or `--diff-command` and no `--head`, the planner uses the
+checkout and the patch. Check both sides for parse errors.
 For example, use `paths: ["db/**/*.prisma", "db/migrations/**/*.sql", "package.json"]`
 only if that project uses all three inputs. Supply `--base HEAD` for a working
 tree edit to compare `scripts.test`. The trigger matches the manifest path,

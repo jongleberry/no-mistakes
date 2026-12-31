@@ -354,10 +354,14 @@ the runner's trigger setting. It leaves selection and fallback unchanged.
 
 Outside migrations, a separately applied SQL file can change the database
 before tests start. The same warning covers definitions of views, materialized
-views, functions, triggers, types and tables. A query or seed file alone stays
-quiet. If the parser cannot classify the SQL or a deleted file has no available
-source, the plan warns because it cannot rule out a definition. Paths and
-commands output send these SQL warnings to stderr.
+views, functions, triggers, types and tables. Either side of a change can
+supply a definition. Replacing the last view with a query still warns when
+the base revision or diff shows the removed view.
+
+A query or seed change alone stays quiet, including with a unified diff and
+no explicit head. The planner uses the checkout and the diff to inspect both
+sides. It warns if the SQL cannot be parsed or no contents are available.
+Paths and commands output send these SQL warnings to stderr.
 
 Detailed Go, Python and Java plans warn about unaccounted non-source changes
 when fallback for unaccounted changes is off. Detailed PHP plans give the same

@@ -1020,7 +1020,7 @@ are configured domain extractors on top of it.
 | Module graph     | `import` / `require`      | `import`, `from … import`, relative `.` / `..` imports                    |
 | Package identity | `package.json` workspaces | configured package roots; `pyproject.toml` / `setup.cfg` names            |
 | Symbols          | exports and importers     | module-level `def` / `class` and qualified references                     |
-| Tests            | `tests plan vitest`       | `tests plan python` over pytest / unittest files                          |
+| Tests            | `tests plan vitest`       | `tests plan python` over pytest / unittest / Django files                          |
 | HTTP routes      | Express / Hono / Koa      | Django URLconf → view, plus configured Flask / FastAPI decorator paths |
 | HTTP clients     | `fetch` `http` edge       | `requests` / `httpx`, sessions, Django and Flask test clients with literal, formatted or concatenated paths         |
 | Queues           | BullMQ / glide-mq         | Celery `@shared_task` / `@app.task`, `.delay(` / `.apply_async(`          |
@@ -1032,6 +1032,8 @@ selects the launching test even when another test imports the changed file direc
 
 Python plans follow literal module names in dynamic imports and mock targets.
 A change to a patched module can select tests that never import it directly.
+Python plans and direct targets support an explicit runner. Django targets run from the owning package with a dotted test label and settings module. Both CLI and Node warn when a test imports `django.test` without an explicit runner or evidence of Django setup for pytest. That evidence includes settings passed in pytest options, plugin declarations and Django initialization in conftest files.
+
 Python plans follow pytest-mock and `monkeypatch` through helper parameters,
 fixture returns and yields inside control flow, and attributes stored by
 fixtures that run automatically before teardown. Class fixtures and inherited fixtures

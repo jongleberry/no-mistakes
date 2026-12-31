@@ -15,17 +15,18 @@ mod ownership;
 pub(crate) use super::testing_analysis::project_patterns;
 mod projects;
 pub use projects::runner_projects_from_visible_with_catalog;
+mod python_commands;
 pub(crate) mod python_layout;
 mod python_support;
+pub use python_commands::configure_python_tests;
 mod reserved;
+mod runtime_include;
 mod swift_projects;
 mod targets;
-pub(crate) mod traversal;
-mod types;
-
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;
-
+pub(crate) mod traversal;
+mod types;
 use crate::config::v2::schema::NoMistakesConfig;
 use anyhow::Result;
 use std::path::{Path, PathBuf};
@@ -103,7 +104,6 @@ include!("test_discovery/prepared_vitest_reparse.rs");
 include!("test_discovery/prepared_vitest_setup.rs");
 use crate::integration_tests::types::ConfigProject;
 use std::collections::{BTreeMap, BTreeSet};
-
 #[derive(Clone, Copy)]
 struct DiscoveryRequest<'a> {
     root: &'a Path,
@@ -114,8 +114,8 @@ struct DiscoveryRequest<'a> {
     swift_facts: Option<&'a crate::codebase::swift::SwiftFactMap>,
     sources: Option<&'a crate::codebase::ts_source::SourceStore>,
     linked_tests: Option<&'a linked_discovery::LinkedTestMap>,
+    retain_lang_facts: bool,
 }
-
 include!("test_discovery/dart_suites.rs");
 
 // A second config can enable type checking independently of the inferred

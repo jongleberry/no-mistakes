@@ -6,7 +6,7 @@ impl<'a> DiscoveryRequest<'a> {
         visible_paths: &'a [PathBuf],
         tsconfig: &'a crate::codebase::ts_resolver::TsConfig,
     ) -> Self {
-        Self { root, config, runner, visible_paths, tsconfig, swift_facts: None, sources: None, linked_tests: None }
+        Self { root, config, runner, visible_paths, tsconfig, swift_facts: None, sources: None, linked_tests: None, retain_lang_facts: false }
     }
 
     fn with_sources(mut self, sources: Option<&'a crate::codebase::ts_source::SourceStore>) -> Self {
@@ -21,6 +21,11 @@ impl<'a> DiscoveryRequest<'a> {
 
     fn with_linked_tests(mut self, linked_tests: Option<&'a linked_discovery::LinkedTestMap>) -> Self {
         self.linked_tests = linked_tests;
+        self
+    }
+
+    fn with_lang_facts(mut self, retain: bool) -> Self {
+        self.retain_lang_facts = retain;
         self
     }
 }

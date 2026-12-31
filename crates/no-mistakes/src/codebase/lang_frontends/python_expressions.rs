@@ -79,6 +79,10 @@ impl<'a> Reader<'a> {
             Expr::Call(call) if self.direct_call(call) => return,
             Expr::Call(call) => {
                 if !self.annotation {
+                    if matches!(&*call.func, Expr::Attribute(attr) if attr.attr.as_str() == "run_tests")
+                    {
+                        self.file.django.runs_tests = true;
+                    }
                     self.track_loop_call(call);
                     self.string_target(call);
                     self.fastapi_call(call);

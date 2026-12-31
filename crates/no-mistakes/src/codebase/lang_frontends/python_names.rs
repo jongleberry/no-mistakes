@@ -12,6 +12,7 @@ mod exports;
 
 #[derive(Default)]
 pub(super) struct Names {
+    pub(super) django: super::django::Django,
     pub(super) package_data: Vec<PathBuf>,
     pub(super) launches: Vec<super::reads::Launch>,
     pub(super) targets: BTreeSet<StringTarget>,

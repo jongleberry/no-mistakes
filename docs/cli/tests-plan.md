@@ -205,6 +205,17 @@ planner stopped collecting. A missing list on such a plan leaves that question
 open. Use both `--full-suite-threshold off` and `--report-size-limit off` when
 checking unaccounted changes.
 
+A Django test can depend on a management command without importing its
+implementation. Python plans and `dependents` follow an imported
+`call_command("tally")` to `management/commands/tally.py` when a literal
+`INSTALLED_APPS` list or tuple identifies one owner. Aliases and calls
+through the management module count. Unknown or duplicate owners leave
+the existing fallback in place.
+
+A changed launcher that configures Django settings and runs the test suite
+can affect every test in its package. The plan names the launcher in its
+fallback reason even when discovery also selects the launcher as a test.
+
 In a Python plan, assigning a request URL to a variable preserves the
 HTTP reason for selecting a test. For example, `url = "/health"` followed
 by `requests.get(url)` can select the test when the health route changes.

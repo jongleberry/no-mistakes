@@ -215,13 +215,16 @@ fn ordered_qualification_permanent_renames_and_multi_file_prefixes() {
     file1.path = std::path::PathBuf::from("001.sql");
     let mut file2 = extract_migration_facts(predicate_sql!("second-temp.sql"));
     file2.path = std::path::PathBuf::from("002.sql");
-    let (_, multi_prefixes) = super::replay_schema(
+    let (completed, multi_prefixes) = super::replay_schema(
         &[&file1, &file2],
         &mut Default::default(),
         Default::default(),
     );
     let p2 = &multi_prefixes[file2.path.as_path()];
-    assert!(p2.contains_key("public.perm"));
+    assert!(std::sync::Arc::ptr_eq(
+        &p2["public.perm"].columns,
+        &completed["public.perm"].columns,
+    ));
     assert!(!p2.contains_key("pg_temp.t1"));
 
     let recreated_perm_sql = predicate_sql!("recreate-permanent.sql");

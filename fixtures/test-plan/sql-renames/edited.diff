@@ -1,0 +1,9 @@
+diff --git a/sql/old.sql b/sql/new.sql
+similarity index 65%
+rename from sql/old.sql
+rename to sql/new.sql
+--- a/sql/old.sql
++++ b/sql/new.sql
+@@ -2 +2 @@
+-    3 AS quantity,
++    1 AS quantity,

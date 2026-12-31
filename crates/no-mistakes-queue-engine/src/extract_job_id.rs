@@ -9,9 +9,6 @@ mod message;
 #[path = "extract_job_id_reader.rs"]
 mod reader;
 use reader::{Evidence, JobLabel, Reader};
-
-const KIND: &str = "invalid-job-id";
-
 #[path = "extract_job_id_scope.rs"]
 mod scope;
 use scope::imported;
@@ -19,6 +16,8 @@ pub(super) use scope::referenced_symbol;
 pub(super) use scope::{
     is_imported_callee, note_const, note_flow_binding, note_queue_binding, queue_identifier,
 };
+
+const KIND: &str = "invalid-job-id";
 
 /// What shows that a receiver is a queue: its symbol, or its class field.
 #[derive(Clone, Copy)]

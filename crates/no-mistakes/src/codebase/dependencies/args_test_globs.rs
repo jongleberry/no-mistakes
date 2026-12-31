@@ -73,7 +73,8 @@ fn globs_to_strings(globs: &[&str]) -> Vec<String> {
 }
 
 /// Normalize once per discovery, using the same package paths as Dart facts.
-pub(crate) fn dart_package_roots(root: &std::path::Path, entries: &[String]) -> Vec<String> {
+#[doc(hidden)]
+pub fn dart_package_roots(root: &std::path::Path, entries: &[String]) -> Vec<String> {
     let root = crate::codebase::ts_resolver::normalize_path(root);
     crate::codebase::lang_frontends::configured_roots(&root, entries)
         .into_iter()
@@ -108,7 +109,8 @@ fn in_owning_package_lib(
 
 /// Look up ancestors in the session inventory, including nested packages
 /// even when a containing directory was configured as a package.
-pub(crate) fn dart_library_without_main(
+#[doc(hidden)]
+pub fn dart_library_without_main(
     root: &std::path::Path,
     rel: &str,
     roots: &[String],

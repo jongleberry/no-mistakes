@@ -1,3 +1,4 @@
+use super::edge_swift_collect_imports_tests::collect_swift_import_edges;
 use super::edge_swift_seeded_tests::{build_reverse_bfs_parents, p};
 use super::*;
 use std::collections::{BTreeMap, BTreeSet};

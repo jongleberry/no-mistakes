@@ -28,7 +28,9 @@ use resolve_plans::{apply_all_test_plans, PlanApplyCtx};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-pub(crate) use resolve::{is_xcode_manifest_path, normalize_test_plan_name};
+#[doc(hidden)]
+pub use resolve::is_xcode_manifest_path;
+pub(crate) use resolve::normalize_test_plan_name;
 #[cfg(any(test, feature = "test-support"))]
 #[doc(hidden)]
 pub use test_plan::parse_test_plan;

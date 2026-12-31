@@ -1,5 +1,6 @@
 // no-mistakes-disable-file test-correspondence: production module for the tests subcommand under src/tests/
-pub(in crate::tests) fn dependency_selection_edge_admissible(
+#[doc(hidden)]
+pub fn dependency_selection_edge_admissible(
     kind: EdgeKind,
     at_start: bool,
 ) -> bool {

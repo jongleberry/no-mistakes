@@ -1,6 +1,6 @@
 use super::PreparedTestPlanRequest;
 use crate::tests::config_invalidation::apply_unified_hunks;
-use crate::tests::diff_parser::DiffFile;
+use crate::tests::diff_parser::{DiffFile, DiffFileStatus};
 use no_mistakes_postgres_sql::parse_postgres_sql;
 use sqlparser::ast::Statement;
 use std::path::Path;
@@ -24,12 +24,35 @@ impl PreparedTestPlanRequest {
                 .collected
                 .diff_files
                 .iter()
-                .filter(|diff| diff.path == path)
+                .filter(|diff| diff.path == path || diff.old_path.as_ref() == Some(&path))
             {
                 if evidence == SqlEvidence::Definition {
                     break;
                 }
-                evidence = evidence.max(patch_evidence(patch, current.as_deref()));
+                // Rename and copy headers are the only patches with an old path.
+                // Recover a missing endpoint from the complete opposite side.
+                let patch_input = match (&patch.old_path, current.as_deref()) {
+                    // Copy hunks describe the destination. An edited source has its own patch.
+                    (Some(old), Some(_))
+                        if old == &path && patch.status == DiffFileStatus::Copied =>
+                    {
+                        continue;
+                    }
+                    (Some(old), None) => {
+                        let reverse = old == &path;
+                        let opposite = if reverse { &patch.path } else { old };
+                        self.revisions
+                            .read_head_or_checkout(opposite)
+                            .into_source()
+                            .and_then(|source| {
+                                apply_unified_hunks(&source.replace("\r\n", "\n"), patch, reverse)
+                                    .ok()
+                            })
+                            .map_or(SqlEvidence::Unavailable, |source| classify(&source))
+                    }
+                    (_, source) => patch_evidence(patch, source),
+                };
+                evidence = evidence.max(patch_input);
             }
             match evidence {
                 SqlEvidence::Unavailable => Some("SQL file with unavailable contents"),

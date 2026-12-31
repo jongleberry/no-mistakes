@@ -1,8 +1,8 @@
+use super::vitest_setup_groups::VitestSetupFallback;
 use no_mistakes_core::codebase::dependencies::graph::DepGraph;
 use no_mistakes_core::codebase::test_filter::TestFileFilter;
 use no_mistakes_core::config::v2::schema::TestPlanGroup;
 use no_mistakes_core::tests::configured_plan::lockfile_seeds::LockfileSeedResult;
-use no_mistakes_core::tests::configured_plan::vitest_setup_groups::VitestSetupFallback;
 use no_mistakes_core::tests::configured_plan_candidates::CoverageHints;
 use no_mistakes_core::tests::{
     SelectedTest, TestFramework, TestPlanGroupResult, Warning, WarningKey,

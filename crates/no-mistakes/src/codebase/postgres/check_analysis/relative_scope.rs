@@ -9,6 +9,8 @@ use std::path::Path;
 mod caller_alias;
 mod declared_modules;
 mod export_trust;
+mod finish;
+use finish::finish_projection;
 mod head_helpers;
 mod imported_literals;
 mod imported_sql;
@@ -187,13 +189,6 @@ fn resolve_scoped_workspace(
             WorkspaceLoadKind::Import,
         )
     })
-}
-
-fn finish_projection(files: &mut FileIdMap<CheckFileFacts>) -> u32 {
-    package_roots::release_receiver_types(files);
-    let count = unproven::count_unproven_member_queries(files.values());
-    unproven::note_unproven_member_queries(count);
-    count
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

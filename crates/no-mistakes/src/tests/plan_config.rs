@@ -153,3 +153,17 @@ pub fn default_groups(framework: TestFramework) -> Vec<TestPlanGroup> {
     });
     groups
 }
+
+pub fn is_jest_module(
+    project: &crate::integration_tests::types::ConfigProject,
+    changed: &std::path::Path,
+) -> bool {
+    use no_mistakes_testing_engine::vitest_project_merge::ModuleExtensions;
+    let extensions = project.jest.as_ref().map(|jest| &jest.module_extensions);
+    matches!(extensions, Some(ModuleExtensions::Unknown))
+        || oxc_span::SourceType::from_path(changed).is_ok()
+        || changed.extension().and_then(|ext| ext.to_str()).is_some_and(|ext| {
+            matches!(ext, "json" | "node")
+                || matches!(extensions, Some(ModuleExtensions::Known(list)) if list.iter().any(|candidate| candidate == ext))
+        })
+}

@@ -469,3 +469,26 @@ fn export_trust_preserves_unaffected_shared_profiles() {
     assert!(profiles[1].1.pending_relative.export_trust.is_none());
     assert!(Arc::ptr_eq(&profiles[0].1, &profiles[2].1));
 }
+
+#[test]
+fn finishing_projection_releases_helper_inputs_without_copying_shared_calls() {
+    let (path, mut files) = shared_profiles();
+    let profiles = &files.get(&path).unwrap().postgres().embedded_sql;
+    let shared = Arc::as_ptr(&profiles[0].1);
+    let calls = profiles[1].1.calls.clone();
+    assert!(
+        !profiles[0].1.function_return_fragments.is_empty()
+            || !profiles[0].1.exported_constants.is_empty()
+            || !profiles[0].1.exported_programs.is_empty()
+    );
+    super::finish_projection(&mut files);
+    let profiles = &files.get(&path).unwrap().postgres().embedded_sql;
+    assert_eq!(shared, Arc::as_ptr(&profiles[0].1));
+    assert!(Arc::ptr_eq(&profiles[0].1, &profiles[2].1));
+    assert_eq!(calls, profiles[1].1.calls);
+    for (_, record) in profiles {
+        assert!(record.function_return_fragments.is_empty());
+        assert!(record.exported_constants.is_empty());
+        assert!(record.exported_programs.is_empty());
+    }
+}

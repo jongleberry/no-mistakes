@@ -18,6 +18,7 @@ mod disable_comments;
 mod discovery_preserve;
 mod gitignore;
 mod ignore_walk;
+mod skipped_components;
 mod source_and_discovery;
 mod visible_snapshot_scopes;
 

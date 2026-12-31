@@ -1,0 +1,34 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "rust": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "tests/reads.rs",
+          "line": 1,
+          "message": "tests/reads.rs: a macro may declare the referenced library module. Declare it outside the macro to verify the test subject",
+          "rule": "test-correspondence",
+          "sourceLine": "#[test] fn reads_value() { assert_eq!(counter_kit::count::value(), 3); }",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-correspondence"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

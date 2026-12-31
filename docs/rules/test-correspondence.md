@@ -13,6 +13,11 @@ The location check reports tests without a matching source and can also report
 sources without tests. The subject check reports tests that reference a
 different module or only reference sources in another crate or package.
 
+A Rust integration test can use a module declared inside a library macro
+invocation, such as `expose! { pub mod count; }`. A reference to
+`counter_kit::count::value()` leaves the subject uncertain because the macro
+can change the declaration. A plain `pub mod count;` establishes ownership.
+
 A TypeScript test can exercise its source through a package entry point.
 For example, `button.test.ts` can call `draw` from an index that re-exports
 `renderButton` from `button.ts` as `draw`. Named and star re-exports can

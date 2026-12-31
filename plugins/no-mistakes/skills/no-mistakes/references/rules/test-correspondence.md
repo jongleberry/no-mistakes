@@ -68,6 +68,10 @@ A module loaded through `#[path]` can live outside the package directory when
 the declaring crate owns that module unambiguously.
 The Rust profile checks files with a unique owning Cargo package. Files without
 an owner or with ambiguous ownership are skipped.
+When an integration test names a module declared in a library macro invocation,
+an unresolved subject is `unanalyzable`. Move the module declaration outside
+the macro to make ownership explicit. The check does not expand macros.
+
 Rust subject resolution understands direct module paths, named imports and
 re-exports, root extern crate aliases, and common assertion macros. Imports in a
 block apply within that block. Cargo target editions determine how Rust resolves

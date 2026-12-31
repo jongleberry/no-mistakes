@@ -123,6 +123,18 @@ impl Application<'_> {
         {
             return;
         }
+        if self.layout.options.language == Language::Rust
+            && test.integration
+            && local.is_empty()
+            && self.graph.rust_test_facts.macro_module_users.contains(file)
+        {
+            findings.push(self.unanalyzable(
+                file,
+                FindingKind::SubjectParseFailure,
+                "a macro may declare the referenced library module. Declare it outside the macro to verify the test subject",
+            ));
+            return;
+        }
         // The first target is a key in saved baselines, so it must not change
         // when more names resolve. The other links already prove the finding.
         foreign.retain(|target| !self.graph.rust_test_facts.only_by_name(file, target));

@@ -19,6 +19,9 @@ pub(super) fn collect<'a: 'b, 'b>(
     interner: &PathInterner,
     facts: &mut RustTestFacts,
 ) -> Vec<Edge> {
+    if !resolver.plan_mode {
+        record_macro_module_users(files, resolver, facts);
+    }
     let mut edges = Vec::new();
     for (file, _, parsed) in files {
         let Some(parsed) = parsed else { continue };
@@ -92,6 +95,44 @@ where
         })
         .flatten_iter()
         .collect()
+}
+
+/// A declaration in invocation tokens may disappear or move during expansion.
+/// Keep that uncertainty separate from real module edges and macro definitions.
+fn record_macro_module_users(
+    files: &[ParsedFile<'_>],
+    resolver: &Resolver<'_, '_>,
+    facts: &mut RustTestFacts,
+) {
+    let mut modules = crate::fx::fx_set();
+    for &(file, owner, ref parsed) in files {
+        let Some(parsed) = parsed else { continue };
+        let Some(package) = resolver.packages.get(owner) else {
+            continue;
+        };
+        if package.library.as_ref() != Some(file) {
+            continue;
+        }
+        for written in &parsed.unexpanded.written {
+            if written.within.is_none() && !written.quoted && !written.spot.in_block {
+                if let Some(name) = &written.child {
+                    modules.insert((owner, package.library_name.as_str(), name.as_str()));
+                }
+            }
+        }
+    }
+    if modules.is_empty() {
+        return;
+    }
+    for (file, owner, parsed) in files {
+        let Some(parsed) = parsed else { continue };
+        if paths(parsed).any(|path| {
+            matches!(path.segments.as_slice(),
+            [lib, module, ..] if modules.contains(&(*owner, lib.as_str(), module.as_str())))
+        }) {
+            facts.macro_module_users.insert((*file).clone());
+        }
+    }
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

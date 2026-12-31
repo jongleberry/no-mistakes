@@ -39,8 +39,8 @@ impl Evaluator<'_> {
         arguments: &Arguments,
         destination: Option<usize>,
     ) {
-        // Like the literal collector, take the first URL-bearing argument.
-        // Some helpers take a label between the page and the destination.
+        // A configured index selects the argument. Otherwise, like the literal
+        // collector, take the first URL-bearing one, since a label can precede it.
         let page = arguments.given.first().is_some_and(uses_project_page);
         // A single remaining argument can be relative. With several, a
         // label must not become a route just because the path is unknown.

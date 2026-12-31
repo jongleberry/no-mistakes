@@ -305,3 +305,45 @@ fn cargo_without_web_dependencies_keeps_ordinary_ownership() {
         "{report}"
     );
 }
+
+#[test]
+fn mount_calls_ignore_go_comments_before_group_literals() {
+    let (paths, warnings) = routes("mount-calls");
+    assert_eq!(paths, ["/v1/shop/bins", "/v1/shop/bins", "/v2/shop/bins"]);
+    assert!(!warnings.contains("Go router"), "{warnings}");
+}
+
+#[test]
+fn mount_calls_require_unique_go_helpers_across_build_variants() {
+    let (paths, warnings) = routes("go-ambiguous");
+    assert_eq!(
+        paths,
+        ["/app/linux", "/app/windows", "/sub/linux", "/sub/windows"]
+    );
+    for name in ["Attach", "sub.Attach"] {
+        assert!(warnings.contains(&format!("call `{name}`")), "{warnings}");
+    }
+}
+
+#[test]
+fn mount_calls_follow_fastapi_reexports_to_the_original_handler() {
+    let (edges, warnings) = query("fastapi-reexport", &["server", "edges"]);
+    assert_eq!(
+        edges,
+        serde_json::json!([
+            {"from":"api.py","to":"/v1/shop/bins","kind":"server-route"},
+            {"from":"client.py","to":"/v1/shop/bins","kind":"client-call"}
+        ])
+    );
+    assert!(!warnings.contains("FastAPI"), "{warnings}");
+}
+
+#[test]
+fn mount_calls_do_not_guess_a_fastapi_router_from_a_reexport_cycle() {
+    let (paths, warnings) = routes("fastapi-reexport-cycle");
+    assert_eq!(paths, ["/bins"]);
+    assert!(
+        warnings.contains("Cannot resolve FastAPI include_router target"),
+        "{warnings}"
+    );
+}

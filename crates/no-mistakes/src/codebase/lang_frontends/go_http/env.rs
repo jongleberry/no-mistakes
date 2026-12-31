@@ -175,7 +175,10 @@ pub(super) fn eval_receiver(
                     let parent = eval_receiver(recv, source, env);
                     let Some(seg) = expr
                         .child_by_field_name("arguments")
-                        .and_then(|args| args.named_child(0))
+                        .and_then(|args| {
+                            args.named_children(&mut args.walk())
+                                .find(|n| n.kind() != "comment")
+                        })
                         .and_then(|first| string_literal(first, source))
                     else {
                         return RouterState::Tainted;

@@ -83,16 +83,16 @@ pub(crate) fn link_cross_file(
         return;
     }
     bind_imports(&mut summaries, facts);
-    let mut by_dir_pkg = HashMap::new();
+    let mut by_dir_pkg = HelperIndex::new();
     for (path, sum) in &summaries {
         let (Some(dir), Some(pkg)) = (path.parent(), sum.package_name.as_deref()) else {
             continue;
         };
         for h in &sum.helpers {
-            by_dir_pkg.insert(
-                (dir.to_path_buf(), pkg.to_owned(), h.name.clone()),
-                (path.clone(), h.name.clone()),
-            );
+            by_dir_pkg
+                .entry((dir.to_path_buf(), pkg.to_owned(), h.name.clone()))
+                .and_modify(|target| *target = None)
+                .or_insert_with(|| Some((path.clone(), h.name.clone())));
         }
     }
     let mut incoming = Incoming::new();

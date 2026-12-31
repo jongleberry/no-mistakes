@@ -185,3 +185,30 @@ fn storage_state_factory_checks_diff_paths_including_deletions() {
         assert_eq!(plan["warnings"][0]["type"], "playwright-storage-state-unresolved");
     }
 }
+
+#[test]
+fn storage_state_entrypoint_only_widens_whole_state_files() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/playwright-fallthrough");
+    for (entrypoint, fallback) in [
+        ("a.json", true),
+        ("app/b/page.tsx", false),
+        ("a.json#unused", false),
+    ] {
+        let mut args = vec![
+            "tests", "plan", "playwright", "--full-suite-threshold=off",
+            "--root", root.to_str().unwrap(), "--config", "factory.yml",
+            "--entrypoint", entrypoint, "--json",
+        ];
+        if entrypoint.contains('#') {
+            args.push("--symbols");
+        }
+        let output = run(&args);
+        assert!(output.status.success(), "{output:?}");
+        let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+        assert_eq!(plan["fallback_triggered"], fallback, "{plan}");
+        assert!(plan["warnings"].as_array().unwrap().iter().any(|warning| {
+            warning["type"] == "playwright-storage-state-unresolved"
+        }), "{plan}");
+    }
+}

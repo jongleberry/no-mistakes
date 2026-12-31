@@ -14,7 +14,7 @@ mod imported_literals;
 mod imported_sql;
 mod named;
 mod package_roots;
-use package_roots::project_packages;
+mod release;
 use setup::{tsconfig_for, workspace_for};
 mod typed;
 mod unproven;
@@ -115,7 +115,7 @@ pub(crate) fn project_relative_executor_scopes(
             resolve_scoped_workspace(scoped, &workspace, &visible, specifier, from)
         });
     }
-    project_packages(files, &workspace, &resolver);
+    package_roots::project_packages(files, &workspace, &resolver);
     if let Some(resolver) = scoped {
         let resolve = |specifier: &str, from: &Path| {
             resolve_scoped_workspace(&resolver, &workspace, &visible, specifier, from)
@@ -190,7 +190,7 @@ fn resolve_scoped_workspace(
 }
 
 fn finish_projection(files: &mut FileIdMap<CheckFileFacts>) -> u32 {
-    package_roots::release_receiver_types(files);
+    release::release_projection_facts(files);
     let count = unproven::count_unproven_member_queries(files.values());
     unproven::note_unproven_member_queries(count);
     count

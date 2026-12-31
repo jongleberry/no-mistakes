@@ -50,7 +50,7 @@ fn share_profiles(
 ) -> Vec<(EmbeddedSqlOptions, Arc<EmbeddedSqlFileFacts>)> {
     let mut shared: Vec<(_, Arc<_>)> = Vec::with_capacity(profiles.len());
     for (options, mut facts) in profiles {
-        facts.postgres_rule_ids = Vec::new();
+        facts.release_collect_state();
         let record = shared
             .iter()
             .find(|(_, prior)| **prior == facts)

@@ -1,0 +1,15 @@
+version: 2
+tests:
+  jest:
+    configs:
+      - arrow/jest.config.js
+      - branches/jest.config.js
+      - esm/jest.config.js
+      - conditional/jest.config.js
+      - opaque/jest.config.js
+      - dynamic/jest.config.js
+      - indirect/jest.config.js
+      - multiple/jest.config.js
+      - unread/jest.config.js
+      - mixed/jest.config.js
+      - forwarded/jest.config.js

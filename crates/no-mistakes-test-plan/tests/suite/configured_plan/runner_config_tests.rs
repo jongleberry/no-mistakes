@@ -393,3 +393,52 @@ fn jest_babel_factory_and_spread_inputs() {
         ],
     );
 }
+
+#[test]
+fn jest_babel_return_branches_and_wrappers() {
+    let branch: &[&str] = &["branches/pkg/file.test.js"];
+    assert_babel_inputs(
+        "jest-babel-functions",
+        &[
+            ("arrow/plugin.js", &["arrow/file.test.js"]),
+            ("branches/plugin.js", branch),
+            ("branches/base.json", branch),
+            ("branches/pkg/.babelrc", branch),
+            ("esm/preset.js", &["esm/file.test.js"]),
+            ("conditional/plugin.js", &["conditional/file.test.js"]),
+            ("conditional/preset.js", &["conditional/file.test.js"]),
+            ("opaque/plugin.js", &["opaque/file.test.js"]),
+            ("mixed/plugin.js", &["mixed/file.test.js"]),
+            ("mixed/unused.js", &[]),
+            ("forwarded.json", &["forwarded/file.test.js"]),
+            ("dynamic/babel.config.js", &["dynamic/file.test.js"]),
+            ("indirect/babel.config.js", &["indirect/file.test.js"]),
+            ("first.json", &["multiple/file.test.js"]),
+            ("second.json", &["multiple/file.test.js"]),
+        ],
+    );
+}
+
+#[test]
+fn jest_babel_return_branches_warn_on_unknown_options_and_array_spreads() {
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/jest-babel-functions");
+    let fixture = no_mistakes_core::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    let mut args = vitest_setup_args(root.clone(), vec![root.join("opaque/plugin.js")]);
+    args.framework = Some(TestFramework::Jest);
+    let plan = no_mistakes_test_plan::plan::detailed_plan(&args).unwrap();
+    for path in [
+        "opaque/babel.config.js",
+        "unread/babel.config.js",
+        "mixed/babel.config.js",
+    ] {
+        assert!(
+            plan.warnings
+                .iter()
+                .any(|warning| warning.file == path && warning.message.contains("Babel")),
+            "{:?}",
+            plan.warnings
+        );
+    }
+}

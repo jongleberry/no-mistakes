@@ -1,6 +1,7 @@
 //! babel-jest passes Jest's rootDir as root and the invocation directory as cwd.
 mod files;
 pub(crate) mod lookup;
+mod returns;
 mod transformer;
 pub(super) mod transforms;
 pub(super) use transforms::Transforms;
@@ -26,13 +27,14 @@ pub(super) fn record(
         return;
     };
 
+    transforms.unknown |= transforms.unknown_preset;
     if let Some(name) = &transforms.preset {
         if let Some((path, preset)) = preset(ctx, root, name) {
             project.run_config = RunConfig::with_imported(
                 project.run_config.take(),
                 vec![relative_slash_path(ctx.root, &path)],
             );
-            transforms.unknown |= preset.unknown;
+            transforms.unknown |= preset.unknown || preset.unknown_preset;
             if transforms.ignore.is_none() {
                 transforms.ignore = preset.ignore;
             }

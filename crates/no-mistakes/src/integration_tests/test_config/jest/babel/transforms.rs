@@ -8,6 +8,7 @@ use std::{collections::BTreeMap, path::Path};
 #[derive(Clone, Default)]
 pub(in super::super) struct Transforms {
     pub(in super::super) unknown: bool,
+    pub(super) unknown_preset: bool,
     pub(super) preset: Option<String>,
     pub(in super::super) entries: Option<Vec<(String, Value)>>,
     pub(in super::super) ignore: Option<Vec<String>>,
@@ -17,7 +18,8 @@ type Bindings<'a> = BTreeMap<String, &'a Expression<'a>>;
 
 impl Transforms {
     pub(in super::super) fn overlay(&mut self, other: Self) {
-        if other.preset.is_some() {
+        if other.preset.is_some() || other.unknown_preset {
+            self.unknown_preset = other.unknown_preset;
             self.preset = other.preset;
         }
         if other.entries.is_some() {
@@ -62,7 +64,7 @@ impl Transforms {
         match key {
             "preset" => {
                 self.preset = read(value).as_str().map(str::to_owned);
-                self.unknown |= self.preset.is_none();
+                self.unknown_preset = self.preset.is_none();
             }
             "transformIgnorePatterns" => {
                 self.ignore = serde_json::from_value(read(value)).ok();
@@ -120,6 +122,8 @@ fn nested<'a>(
                         imported,
                     ) {
                         items.extend(values);
+                    } else {
+                        super::files::unread(path);
                     }
                 } else if let Some(expr) = element.as_expression() {
                     items.push(nested(expr, bindings, source, path, depth + 1, imported));
@@ -147,10 +151,11 @@ pub(super) fn object_literal<'a>(
         match property {
             ObjectPropertyKind::ObjectProperty(p) => {
                 if let Some(key) = shared::property_key_name(&p.key) {
-                    result.insert(
-                        key,
-                        nested(&p.value, bindings, source, path, depth + 1, imported),
-                    );
+                    let value = nested(&p.value, bindings, source, path, depth + 1, imported);
+                    super::files::check_option(path, &key, &value);
+                    result.insert(key, value);
+                } else {
+                    super::files::unread(path);
                 }
             }
             ObjectPropertyKind::SpreadProperty(p) => {
@@ -159,6 +164,7 @@ pub(super) fn object_literal<'a>(
                 }) {
                     result.extend(fields);
                 } else {
+                    super::files::unread(path);
                     // Keep earlier paths alongside defaults. Wider search includes
                     // root-only and restricted relative lookups as well.
                     for key in ["configFile", "root", "cwd"] {

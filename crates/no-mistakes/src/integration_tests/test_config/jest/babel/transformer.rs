@@ -31,41 +31,86 @@ impl Transformer {
         let name = super::super::mapper::expand_root_dir_in_value(name?, root);
         let from = no_mistakes_invocation::RepoPath::resolve_os_path(root, "jest.config.js");
         let module = files::local(ctx, &from, &name)?;
-        let wrapper = read_request_source(&module)
-            .ok()
-            .and_then(|source| {
-                with_program(&module, &source, |program, source| {
-                    let mut reader = Wrapper {
-                        bindings: shared::top_level_object_bindings(program),
-                        factories: super::super::ast::collect_imports(program)
-                            .into_iter()
-                            .filter(|(_, binding)| {
-                                binding.source == "babel-jest"
-                                    && binding.imported == "createTransformer"
-                            })
-                            .map(|(name, _)| name)
-                            .collect(),
-                        source,
-                        path: &module,
-                        loads: false,
-                        options: None,
-                    };
-                    reader.visit_program(program);
-                    (reader.loads, reader.options)
-                })
-                .ok()
-            })
-            .unwrap_or_default();
-        let babel = if wrapper.0 {
-            lookups(ctx, root, wrapper.1.as_ref().unwrap_or(&value[1]), configs)
-        } else {
-            Vec::new()
-        };
+        let mut babel = Vec::new();
+        let mut next = Some(module.clone());
+        let mut seen = std::collections::BTreeSet::new();
+        while let Some(path) = next.take() {
+            if seen.len() >= 32 || !seen.insert(path.clone()) {
+                files::unread(&path);
+                break;
+            }
+            let Some((loads, options, forwarded)) = wrapper(ctx, &path) else {
+                files::unread(&path);
+                babel.extend(lookups(ctx, root, &value[1], configs));
+                break;
+            };
+            next = forwarded;
+            if loads && options.is_empty() {
+                babel.extend(lookups(ctx, root, &value[1], configs));
+            }
+            if loads || next.is_some() {
+                for option in options {
+                    babel.extend(lookups(ctx, root, &option, configs));
+                }
+            }
+        }
         Some(Self {
             babel,
             module: Some(module),
         })
     }
+}
+
+// Use the Jest import resolver for both direct re-exports and calls to a local factory.
+fn wrapper(
+    ctx: &MaterializeContext<'_>,
+    path: &Path,
+) -> Option<(bool, Vec<Value>, Option<PathBuf>)> {
+    use super::super::ast;
+    let source = read_request_source(path).ok()?;
+    with_program(path, &source, |program, source| {
+        let bindings = shared::top_level_object_bindings(program);
+        let scope = ast::Scope::new(program, path, ctx.resolver, &Default::default());
+        let forwarded = ast::exported_expression(program)
+            .and_then(|expr| {
+                let expr = shared::expression_value(expr, &bindings);
+                scope
+                    .resolve_local_import_with_bindings(expr, &bindings)
+                    .or_else(|| {
+                        let Expression::CallExpression(call) = expr else {
+                            return None;
+                        };
+                        scope.resolve_local_import_with_bindings(&call.callee, &bindings)
+                    })
+                    .map(|(module, _)| module)
+            })
+            .or_else(|| {
+                let import =
+                    crate::integration_tests::test_config::shared_project_arrays::sourced_reexport(
+                        program, "default",
+                    )?;
+                scope.resolve_specifier(&import.source)
+            })
+            .filter(|module| module.starts_with(ctx.root));
+        let mut reader = Wrapper {
+            bindings,
+            factories: scope
+                .imports
+                .into_iter()
+                .filter(|(_, binding)| {
+                    binding.source == "babel-jest" && binding.imported == "createTransformer"
+                })
+                .map(|(name, _)| name)
+                .collect(),
+            source,
+            path,
+            loads: false,
+            options: Vec::new(),
+        };
+        reader.visit_program(program);
+        (reader.loads, reader.options, forwarded)
+    })
+    .ok()
 }
 
 struct Wrapper<'a> {
@@ -74,7 +119,7 @@ struct Wrapper<'a> {
     path: &'a Path,
     factories: std::collections::BTreeSet<String>,
     loads: bool,
-    options: Option<Value>,
+    options: Vec<Value>,
 }
 
 impl<'a> Visit<'a> for Wrapper<'a> {
@@ -106,7 +151,7 @@ impl<'a> Visit<'a> for Wrapper<'a> {
             _ => false,
         };
         if factory {
-            self.options = Some(first.map_or(Value::Null, |value| {
+            self.options.push(first.map_or(Value::Null, |value| {
                 super::transforms::literal(value, &self.bindings, self.source, self.path)
             }));
         }

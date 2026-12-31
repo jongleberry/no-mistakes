@@ -121,7 +121,11 @@ boundaries determine which configuration changes reach each test.
 
 Local Babel presets, plugins and extended configs can also break a suite.
 Plans follow their paths through chained configs, environment settings and
-overrides. A local transformer that loads `babel-jest` depends on both the
+overrides. For function configs, the plan includes each readable return
+branch without running the function. It warns when it cannot read Babel
+options or a spread, since those may supply more inputs. Local transformer
+re-exports and multiple factory calls can each contribute Babel inputs.
+A local transformer that loads `babel-jest` depends on both the
 transformer module and its Babel inputs. When a transform entry or spread
 cannot be resolved, the plan keeps possible Babel users. Deleted configs and
 removed manifest settings can still reach the tests that used them. Each

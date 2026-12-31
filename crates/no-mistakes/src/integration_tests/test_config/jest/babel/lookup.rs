@@ -87,15 +87,16 @@ impl Babel {
         let defaults = config
             .as_deref()
             .and_then(|p| configs.options(ctx, p))
-            .unwrap_or(&Value::Null);
-        let rc = options["babelrc"]
-            .as_bool()
-            .or_else(|| defaults["babelrc"].as_bool())
-            .unwrap_or(true);
+            .unwrap_or_default();
+        // Only disable relative lookup if every possible return disables it.
+        let rc = options["babelrc"].as_bool().unwrap_or_else(|| {
+            defaults.is_empty() || defaults.iter().any(|v| v["babelrc"] != false)
+        });
+        let roots = super::returns::relative_roots(defaults, config.is_some());
         let (base, roots) = if options["babelrcRoots"].is_null() {
             (
                 config.as_deref().and_then(Path::parent).unwrap_or(&root),
-                &defaults["babelrcRoots"],
+                roots,
             )
         } else {
             (cwd.as_path(), &options["babelrcRoots"])

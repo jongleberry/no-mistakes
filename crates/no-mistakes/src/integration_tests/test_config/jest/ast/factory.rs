@@ -76,7 +76,9 @@ pub(super) fn config<'a>(
 }
 
 /// The value of the last default export or `module.exports` assignment.
-pub(super) fn exported_expression<'a>(program: &'a Program<'a>) -> Option<&'a Expression<'a>> {
+pub(in super::super) fn exported_expression<'a>(
+    program: &'a Program<'a>,
+) -> Option<&'a Expression<'a>> {
     program
         .body
         .iter()

@@ -18,6 +18,7 @@ mod setup;
 mod transform;
 use crate::integration_tests::runner_config::record_unresolved_jest_config;
 mod factory;
+pub(super) use factory::exported_expression;
 mod mapper;
 mod patterns;
 mod projects;
@@ -26,7 +27,6 @@ mod spreads;
 mod written;
 use display::extract_display_name;
 use projects::extract_projects;
-pub(super) use spreads::collect_imports;
 pub(super) use spreads::Scope;
 
 mod program;

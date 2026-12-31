@@ -1,5 +1,4 @@
 mod imports;
-pub(in super::super) use imports::collect_imports;
 
 use super::super::super::shared_project_arrays as project_imports;
 use super::{apply_object_properties, assign, assignments, json_merge, shared, JestRawOptions};
@@ -15,7 +14,7 @@ pub(in super::super) struct Scope<'a> {
     pub(super) program: &'a Program<'a>,
     resolver: &'a dyn ImportResolution,
     pub(super) at_root: bool,
-    pub(super) imports: BTreeMap<String, project_imports::ImportBinding>,
+    pub(in super::super) imports: BTreeMap<String, project_imports::ImportBinding>,
     ancestors: BTreeSet<PathBuf>,
     local_callees: BTreeSet<u32>,
 }
@@ -89,7 +88,7 @@ impl<'a> Scope<'a> {
         )
     }
 
-    pub(super) fn resolve_specifier(&self, source: &str) -> Option<PathBuf> {
+    pub(in super::super) fn resolve_specifier(&self, source: &str) -> Option<PathBuf> {
         let resolved = self.resolver.resolve(source, self.path)?;
         (!imports::is_node_modules_path(&resolved) && !self.ancestors.contains(&resolved))
             .then_some(resolved)

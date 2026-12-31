@@ -85,7 +85,7 @@ pub(super) fn unplanned_changed_file_reason(
         // tests_plan.facts and tests_plan.graph_build stay top-level serial spans.
         let _ = prepared.graph();
         return no_mistakes_core::perf_trace::trace("tests_plan.fallback", || {
-            no_mistakes_core::tests::configured_plan::lockfile_seeds::first_untraceable_lockfile_dependency(
+            crate::configured_plan::lockfile_seeds::first_untraceable_lockfile_dependency(
                 prepared, discovered, framework,
             )
         });
@@ -97,7 +97,7 @@ fn dependency_fallback_reason(
     prepared: &PreparedTestPlanRequest,
     framework: Option<TestFramework>,
 ) -> Option<String> {
-    let js = no_mistakes_core::tests::prepared_plan::javascript_dependency_framework(framework);
+    let js = crate::prepared_plan::javascript_dependency_framework(framework);
     let swift = matches!(framework, None | Some(TestFramework::Swift));
     let dotnet = matches!(framework, None | Some(TestFramework::Dotnet));
     if let Some(warning) = prepared.lockfile_analysis.warnings.iter().find(|w| {

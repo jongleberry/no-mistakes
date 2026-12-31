@@ -8,7 +8,7 @@ struct FinalizeInputs<'a> {
     deleted_files: &'a [PathBuf],
     discovered_tests: &'a DiscoveredTests,
     graph: &'a no_mistakes_core::codebase::dependencies::graph::DepGraph,
-    prepared: &'a no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest,
+    prepared: &'a crate::prepared_plan::PreparedTestPlanRequest,
     cargo_view: Option<&'a cargo_plan_targets::CargoPlanView>,
     native_dependency_candidates: Vec<SelectedTest>,
     native_semantic_seeds: native_semantic_seeds::NativeSemanticSeedResult,

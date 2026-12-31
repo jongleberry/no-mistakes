@@ -1,8 +1,8 @@
+use crate::{configured_plan, plan, prepared_plan};
 use no_mistakes_core::codebase::dependencies::graph::{DepGraph, NodeId};
 use no_mistakes_core::codebase::test_filter::TestFileFilter;
 use no_mistakes_core::tests::{
-    configured_plan, entrypoint_diagnostics, plan, prepared_plan, Confidence, ImpactReason,
-    PlanArgs, SelectedTest, Warning,
+    entrypoint_diagnostics, Confidence, ImpactReason, PlanArgs, SelectedTest, Warning,
 };
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};

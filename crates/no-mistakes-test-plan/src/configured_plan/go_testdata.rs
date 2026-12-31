@@ -5,7 +5,7 @@ fn go_testdata(
     prepared: &PreparedTestPlanRequest,
     tests: &HashSet<std::path::PathBuf>,
 ) -> Vec<SelectedTest> {
-    use no_mistakes_core::tests::configured_plan_candidates::selected_from_paths;
+    use crate::configured_plan_candidates::selected_from_paths;
     let mut inputs = std::collections::BTreeMap::new();
     let links = prepared.source_store().plan_links.get();
     for file in prepared

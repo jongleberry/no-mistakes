@@ -1,6 +1,7 @@
 /// A runner may own JavaScript and TypeScript tests inside a build folder.
 /// Other built-in exclusions, including fixtures, still take precedence.
-pub(crate) fn build_output_source(root: &Path, path: &Path) -> bool {
+#[doc(hidden)]
+pub fn build_output_source(root: &Path, path: &Path) -> bool {
     if !path
         .extension()
         .and_then(|ext| ext.to_str())
@@ -25,7 +26,8 @@ pub(crate) fn build_output_source(root: &Path, path: &Path) -> bool {
     output
 }
 
-pub(crate) fn build_output_candidates<'a>(
+#[doc(hidden)]
+pub fn build_output_candidates<'a>(
     root: &'a Path,
     visible: &'a [PathBuf],
     skip: &[String],

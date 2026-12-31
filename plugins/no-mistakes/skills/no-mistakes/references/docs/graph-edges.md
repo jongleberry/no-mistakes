@@ -1428,6 +1428,14 @@ it does not mean the referenced object is frozen or its members cannot change.
 one package. A reference edge that trusted the name alone would report a
 dependency between packages that never see each other.
 
+Swift files can each have a private type named `LocalStub`. When a file
+unconditionally declares that top-level type as `private` or `fileprivate`,
+`extension LocalStub` stays local even if the extension comes first.
+A private type alias can still extend a visible type. Swift test plans
+therefore keep potential consumers of extensions through aliases, qualified
+names, and types whose visibility depends on conditional compilation
+(`swift-declaration-scoping`).
+
 A literal Ruby `load` creates a `ruby-require` edge when the exact filename
 resolves from the configured app root. Paths beginning with `./` or `../`
 start there. For bare names, RSpec searches `spec`, then `lib`, then the app

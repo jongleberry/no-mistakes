@@ -9,7 +9,8 @@ use no_mistakes_ts_facts::extract::ImportKind;
 use std::collections::BTreeMap;
 
 impl PreparedTestProjects {
-    pub(crate) fn include_runtime_tests(
+    #[doc(hidden)]
+    pub fn include_runtime_tests(
         &mut self,
         sources: &SourceStore,
         context: &TsFactContext,

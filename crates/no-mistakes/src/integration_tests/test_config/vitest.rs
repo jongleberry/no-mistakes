@@ -16,7 +16,8 @@ mod modules;
 mod options;
 mod patterns;
 mod project_arrays;
-pub(crate) mod setup_resolution;
+#[doc(hidden)]
+pub mod setup_resolution;
 mod suites;
 #[cfg(test)]
 pub(in crate::integration_tests) mod tests;

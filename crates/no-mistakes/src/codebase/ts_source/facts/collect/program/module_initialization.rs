@@ -66,7 +66,8 @@ fn inert_initializer(expression: &Expression<'_>) -> bool {
 
 impl super::TsFileFacts {
     /// The previous revision is a distinct input to the request's parser.
-    pub(crate) fn inert_revision(&self, path: &std::path::Path, source: &str) -> bool {
+    #[doc(hidden)]
+    pub fn inert_revision(&self, path: &std::path::Path, source: &str) -> bool {
         use crate::codebase::dependencies::extract::{
             extract_import_facts_from_program_with_source_and_demands, ExtractedImport, ImportKind,
         };

@@ -36,7 +36,8 @@ use resolution::Resolver;
 #[doc(hidden)]
 pub use target_roots::{cargo_target_roots, CargoTargetRoots};
 pub use test_modules::RustTestModuleTarget;
-pub(crate) use test_modules::{materialize_rust_fixture_edges, RustFixtureSeeds};
+#[doc(hidden)]
+pub use test_modules::{materialize_rust_fixture_edges, RustFixtureSeeds};
 
 #[derive(Default)]
 pub struct RustTestFacts {

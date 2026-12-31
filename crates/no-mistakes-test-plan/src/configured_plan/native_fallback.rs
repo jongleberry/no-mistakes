@@ -1,11 +1,11 @@
 use super::relative_path;
+use crate::configured_plan_candidates::{
+    group_candidates, merge_selected, selected_from_paths, CandidateContext,
+};
 use no_mistakes_core::codebase::dependencies::graph::DepGraph;
 use no_mistakes_core::codebase::lang_frontends::GoModuleBoundaries;
 use no_mistakes_core::codebase::test_discovery::DiscoveredTests;
 use no_mistakes_core::config::v2::schema::{NoMistakesConfig, TestPlanGroupType};
-use no_mistakes_core::tests::configured_plan_candidates::{
-    group_candidates, merge_selected, selected_from_paths, CandidateContext,
-};
 use no_mistakes_core::tests::plan_config::framework_name;
 use no_mistakes_core::tests::{SelectedTest, TestFramework, Warning};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
@@ -28,7 +28,7 @@ pub struct NativeFallbackScope<'a> {
     pub graph: Option<&'a DepGraph>,
     pub sources: &'a no_mistakes_core::codebase::ts_source::SourceStore,
     pub go_module_boundaries: Option<&'a GoModuleBoundaries>,
-    pub revisions: Option<&'a no_mistakes_core::tests::prepared_plan::revisions::RevisionSources>,
+    pub revisions: Option<&'a crate::prepared_plan::revisions::RevisionSources>,
     pub diff_files: &'a [no_mistakes_core::tests::diff_parser::DiffFile],
     pub links: Option<&'a no_mistakes_core::codebase::dependencies::graph::LinkedInputs>,
 }

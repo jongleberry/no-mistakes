@@ -171,7 +171,7 @@ fn warn_on_deleted_compiler_configuration() {
 
 #[test]
 fn compiler_config_helpers_classify_names_and_sources() {
-    use no_mistakes_core::tests::prepared_plan::{is_compiler_config_name, is_compiler_config_source};
+    use no_mistakes_test_plan::prepared_plan::{is_compiler_config_name, is_compiler_config_source};
 
     assert!(!is_compiler_config_name(Path::new("/")));
     assert!(is_compiler_config_name(Path::new("tsconfig.json")));

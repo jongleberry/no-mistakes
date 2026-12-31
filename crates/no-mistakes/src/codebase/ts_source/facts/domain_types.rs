@@ -26,8 +26,10 @@ pub struct TsFactContext {
     pub(crate) http_client_helpers: Arc<Vec<crate::fetch::helpers::HttpClientHelper>>,
     pub effect_functions: HashMap<String, Option<String>>,
     /// Only diff inputs need semantic import-use comparison for Vitest.
-    pub(crate) vitest_diff_files: Arc<crate::fx::PathSet>,
-    pub(crate) plan_links: Option<Arc<crate::codebase::dependencies::graph::LinkedInputs>>,
+    #[doc(hidden)]
+    pub vitest_diff_files: Arc<crate::fx::PathSet>,
+    #[doc(hidden)]
+    pub plan_links: Option<Arc<crate::codebase::dependencies::graph::LinkedInputs>>,
     pub visible_files: Option<Arc<crate::fx::PathSet>>,
     // Per-file contexts override the root and queue settings but use the same compiled suites.
     pub(crate) server_route_filter: Option<Arc<ServerRouteFactFilter>>,

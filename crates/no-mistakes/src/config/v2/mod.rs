@@ -2,6 +2,8 @@ pub(crate) use super::core_loaders::load_v2_config_from_selected_source_store;
 #[doc(hidden)]
 pub use super::core_loaders::load_v2_config_with_path;
 pub use super::core_loaders::{declared_config, load_v2_config, load_v2_config_from_source_store};
+#[doc(hidden)]
+pub use no_mistakes_config::v2::effective_v2_config_path_from_visible;
 pub use no_mistakes_config::v2::{
     declared_config_from_visible, default_unanalyzable, find_config_root, frontend_apps,
     frontend_apps_lenient, frontend_apps_or_default, load_selection, load_v2_config_from_visible,
@@ -12,8 +14,7 @@ pub use no_mistakes_config::v2::{
     Unanalyzable,
 };
 pub(crate) use no_mistakes_config::v2::{
-    effective_v2_config_path_from_visible, go_work_file, validate_low_alias, GoWorkFile,
-    DEFAULT_POSTGRES_BASELINE_FILE,
+    go_work_file, validate_low_alias, GoWorkFile, DEFAULT_POSTGRES_BASELINE_FILE,
 };
 mod postgres_project_scope;
 #[doc(hidden)]

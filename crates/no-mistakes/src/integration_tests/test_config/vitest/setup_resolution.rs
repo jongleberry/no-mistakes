@@ -13,10 +13,10 @@ thread_local! {
 
 // Like the runner config source scope, this demand is local to synchronous
 // preparation. Unscoped callers and other threads collect the full evidence.
-pub(crate) struct SetupPathDemand(bool, PhantomData<std::rc::Rc<()>>);
+pub struct SetupPathDemand(bool, PhantomData<std::rc::Rc<()>>);
 
 impl SetupPathDemand {
-    pub(crate) fn enter(deletions: bool) -> Self {
+    pub fn enter(deletions: bool) -> Self {
         Self(NEED_DELETED_SETUP_PATHS.replace(deletions), PhantomData)
     }
 }

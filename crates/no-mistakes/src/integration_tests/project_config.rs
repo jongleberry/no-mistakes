@@ -17,7 +17,8 @@ mod vite_test_block;
 mod workspace_playwright;
 #[doc(hidden)]
 pub use discovery::{config_values_from_visible, resolve_config_path, workspace_vitest_configs};
-pub(crate) use discovery::{discovered_config_paths, mapped_directory, vitest_root_config};
+#[doc(hidden)]
+pub use discovery::{discovered_config_paths, mapped_directory, vitest_root_config};
 #[doc(hidden)]
 pub use globs::build_globset;
 pub(in crate::integration_tests) use globs::expand_explicit_config_values;
@@ -25,8 +26,10 @@ pub(crate) use globs::{is_glob as is_config_glob, prefix_globs};
 pub(super) use json::{load_jest_json_projects, load_vitest_json_projects};
 pub(in crate::integration_tests) use parse::load_config_projects_from_program;
 pub(crate) use policy_setups::dependencies as policy_setup_dependencies;
-pub(crate) use vite_test_block::vite_config_has_test_block;
-pub(crate) use workspace_playwright::workspace_playwright_configs;
+#[doc(hidden)]
+pub use vite_test_block::vite_config_has_test_block;
+#[doc(hidden)]
+pub use workspace_playwright::workspace_playwright_configs;
 
 pub use load::{
     load_projects, load_projects_from_visible_with_catalog, load_projects_with_directories,

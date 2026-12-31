@@ -112,7 +112,7 @@ pub(super) fn libraries(
                         return true;
                     }
                     read_or_record(&path, SourceLanguage::Rust, sources)
-                        .map_or(true, |text| markdown::runnable(&text))
+                        .is_none_or(|text| markdown::runnable(&text))
                 });
                 result.inputs.entry(path).or_default().insert(dir.clone());
             }

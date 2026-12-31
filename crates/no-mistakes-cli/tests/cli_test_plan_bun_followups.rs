@@ -297,3 +297,10 @@ fn bun_path_ignore_patterns_prune_browser_specs() {
         serde_json::json!(["specs/size.test.ts"])
     );
 }
+
+#[test]
+fn bun_path_ignore_patterns_accepts_a_single_string() {
+    let root = fixture("runtime-bun-ignore-single");
+    let report = plan(Some("bun"), &root, "specs/size.ts");
+    assert_eq!(selected_files(&report), ["specs/size.test.ts"]);
+}

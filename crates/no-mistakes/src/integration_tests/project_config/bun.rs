@@ -19,7 +19,7 @@ struct Test {
     include: Option<StringOrList>,
     exclude: Option<StringOrList>,
     #[serde(rename = "pathIgnorePatterns")]
-    path_ignore_patterns: Vec<String>,
+    path_ignore_patterns: Option<StringOrList>,
 }
 
 pub(super) fn projects(input: ConfigProjectInput<'_>) -> anyhow::Result<Vec<ConfigProject>> {
@@ -75,7 +75,11 @@ pub(super) fn projects(input: ConfigProjectInput<'_>) -> anyhow::Result<Vec<Conf
     );
     // Bun matches from the command's working directory even with test.root.
     // A matched directory also prunes its entire subtree.
-    for pattern in test.path_ignore_patterns {
+    for pattern in test
+        .path_ignore_patterns
+        .map(|patterns| patterns.values())
+        .unwrap_or_default()
+    {
         // The shared runner matcher lets * cross separators and strips ./.
         // Keep tests eligible when that could exclude more than Bun does.
         if pattern.starts_with("./")

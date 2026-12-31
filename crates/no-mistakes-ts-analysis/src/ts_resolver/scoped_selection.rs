@@ -34,6 +34,15 @@ impl<'a> ScopedImportResolver<'a> {
             .module_at(self.importer_selection(importing_file))
     }
 
+    fn emit_options_for_catalog<'s>(
+        &'s self,
+        catalog: &TsConfigCatalog,
+        importing_file: &ScopedPath,
+    ) -> Option<Option<&'s EmitOptions>> {
+        std::ptr::eq(self.catalog, catalog)
+            .then(|| self.catalog.emit_at(self.importer_selection(importing_file)))
+    }
+
     #[doc(hidden)]
     pub fn cached_importer_selection(&self, importing_file: &ScopedPath) -> Option<Option<usize>> {
         if let Some(selection) = self.importer_selections.selections.get(importing_file) {

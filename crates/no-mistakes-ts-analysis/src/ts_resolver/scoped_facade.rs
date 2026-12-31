@@ -63,9 +63,10 @@ pub trait ImportResolverFacade: Sync {
 
     /// TypeScript `compilerOptions.module` selected for this importer, when
     /// the resolver facade has automatic project configuration.
-    fn compiler_module(&self, _importing_file: &Path) -> Option<&str> {
-        None
-    }
+    fn compiler_module(&self, _importing_file: &Path) -> Option<&str> { None }
+
+    #[doc(hidden)]
+    fn emit_options_for_catalog(&self, _catalog: &super::TsConfigCatalog, _importing_file: &Path) -> Option<Option<&super::EmitOptions>> { None }
 
     /// Return conservative local resolution targets, including paths that no
     /// longer exist. This keeps deleted-file planning aligned with the
@@ -118,18 +119,11 @@ pub trait ImportResolverFacade: Sync {
 
     /// Exact and narrower wildcard tsconfig `paths` entries whose alias prefix starts with
     /// `prefix`, grouped per alias entry with `is_dir` preserving trailing slashes.
-    fn mapped_prefix_paths(
-        &self,
-        _prefix: &str,
-        _importing_file: &Path,
-    ) -> Vec<MappedPrefixEntry> {
+    fn mapped_prefix_paths(&self, _prefix: &str, _importing_file: &Path) -> Vec<MappedPrefixEntry> {
         Vec::new()
     }
 }
 
-// Existing graph and runner-config call sites use this shorter name. New
-// generic consumers use `ImportResolverFacade` to avoid colliding with their
-// local `ImportResolution` context structs.
 pub use ImportResolverFacade as ImportResolution;
 
 impl ImportResolverFacade for ImportResolver<'_> {

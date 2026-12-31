@@ -169,9 +169,12 @@ impl ImportResolution for GraphImportResolver<'_> {
         self.ordinary.compiler_module(importing_file)
     }
 
+    fn emit_options_for_catalog(&self, catalog: &TsConfigCatalog, importing_file: &Path) -> Option<Option<&crate::codebase::ts_resolver::EmitOptions>> {
+        self.ordinary.emit_options_for_catalog(catalog, importing_file)
+    }
+
     fn resolution_candidates(&self, specifier: &str, importing_file: &Path) -> BTreeSet<PathBuf> {
-        self.ordinary
-            .resolution_candidates(specifier, importing_file)
+        self.ordinary.resolution_candidates(specifier, importing_file)
     }
 
     fn visible_files(&self) -> Option<&dyn VisiblePathLookup> {
@@ -183,8 +186,7 @@ impl ImportResolution for GraphImportResolver<'_> {
     }
 
     fn matches_only_catchall_paths_alias(&self, specifier: &str, importing_file: &Path) -> bool {
-        self.ordinary
-            .matches_only_catchall_paths_alias(specifier, importing_file)
+        self.ordinary.matches_only_catchall_paths_alias(specifier, importing_file)
     }
 
     fn mapped_paths(&self, specifier: &str, importing_file: &Path) -> Vec<PathBuf> {

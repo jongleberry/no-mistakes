@@ -70,7 +70,8 @@ pub struct DotnetProjectFacts {
     pub skipped_imports: BTreeSet<String>,
     pub(crate) item_links: BTreeSet<PathBuf>,
     pub copied_files: BTreeSet<PathBuf>,
-    /// Non-source files MSBuild passes into compilation or generation for this project.
+    /// Files MSBuild may pass into compilation or generation. An unresolved include
+    /// widens this to every project file outside `bin` and `obj`.
     pub build_inputs: BTreeSet<PathBuf>,
     pub(crate) copy_patterns: Vec<CopyPattern>,
     pub compile_files: BTreeSet<PathBuf>,

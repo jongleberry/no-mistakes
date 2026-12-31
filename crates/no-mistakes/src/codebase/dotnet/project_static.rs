@@ -70,7 +70,7 @@ pub(super) fn parse_with_sources(
         is_test: usings::is_test_project(source, &metadata.package_references),
         item_links: metadata.item_links,
         copied_files: metadata.copied_files,
-        build_inputs: metadata.build_inputs,
+        build_inputs: metadata.build_inputs.files(),
         copy_patterns: metadata.copy_patterns,
         compile_files,
         speculative_files: metadata.speculative,
@@ -151,7 +151,7 @@ fn strip_conditional_property_groups(source: &str) -> Cow<'_, str> {
 
 impl super::DotnetFactMap {
     /// Path-based discovery has no configured projects. Keep its test universe
-    /// intact and supply only the project facts needed to trace changed copies.
+    /// intact and supply only the project facts needed to trace changed inputs.
     pub(crate) fn discover_copy_owners(
         &mut self,
         files: &[PathBuf],
@@ -183,7 +183,9 @@ impl super::DotnetFactMap {
             super::linked_items::project(&mut project, &inventory, Some(sources));
             project.match_changed_copies(changed);
             if changed.iter().any(|file| {
-                project.copied_files.contains(file) || project.item_links.contains(file)
+                project.build_inputs.contains(file)
+                    || project.copied_files.contains(file)
+                    || project.item_links.contains(file)
             }) && project.compile_files.iter().any(|file| is_test(file))
             {
                 self.discovered_copy_owners.push(project);

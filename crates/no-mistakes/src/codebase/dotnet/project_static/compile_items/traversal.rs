@@ -160,6 +160,9 @@ impl Items<'_> {
     }
 
     pub(super) fn setting(&mut self, item: Node<'_, '_>, base: &Path, uncertain: bool) {
+        self.metadata
+            .build_inputs
+            .note_switch(item.tag_name().name());
         super::properties::record(&mut self.properties, item, uncertain);
         let name = item.tag_name().name();
         let text = item.text().unwrap_or("");

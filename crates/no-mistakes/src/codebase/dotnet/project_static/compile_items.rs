@@ -24,7 +24,7 @@ pub(super) struct Metadata {
     resources: resource_defaults::Resources,
     pub(super) item_links: BTreeSet<PathBuf>,
     pub(super) copied_files: BTreeSet<PathBuf>,
-    pub(super) build_inputs: BTreeSet<PathBuf>,
+    pub(super) build_inputs: build_inputs::BuildInputs,
     pub(super) copy_patterns: Vec<super::super::types::CopyPattern>,
     pub(super) speculative: BTreeSet<PathBuf>,
     pub(super) widened: BTreeSet<PathBuf>,

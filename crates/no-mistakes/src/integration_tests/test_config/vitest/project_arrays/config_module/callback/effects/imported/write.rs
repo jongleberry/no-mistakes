@@ -22,15 +22,22 @@ impl Write {
         object: &ObjectExpression<'_>,
         ctx: &Ctx<'_, '_>,
         options: &mut Options,
+        replaced: &mut bool,
     ) -> bool {
         let test = shared::property_expression_deep(object, "test", &ctx.bindings)
             .and_then(|value| objects::expression_object(value, &ctx.bindings))
             .unwrap_or(object);
         if let Change::Replace(values) = &self.change {
             if test.span.start == self.target {
+                *replaced = true;
                 options.include = Some(values.clone());
                 return true;
             }
+            return false;
+        }
+        // Literal identities describe the original object. After replacement
+        // they cannot distinguish a stale alias from a fresh property lookup.
+        if *replaced {
             return false;
         }
         let list = shared::property_expression_deep(test, "include", &ctx.bindings)

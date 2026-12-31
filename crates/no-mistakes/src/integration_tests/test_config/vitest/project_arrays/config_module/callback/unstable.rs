@@ -29,8 +29,9 @@ impl Unstable {
         projects: bool,
     ) -> Cow<'_, Self> {
         let mut local = Cow::Borrowed(self);
+        let mut replaced = false;
         for (write, names) in &self.writes {
-            if !write.apply(object, ctx, options) || projects {
+            if !write.apply(object, ctx, options, &mut replaced) || projects {
                 local.to_mut().mark_changed(names);
             }
         }

@@ -9,6 +9,7 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 mod function;
+mod reads;
 mod write;
 use write::Change;
 pub(in super::super) use write::Write;
@@ -119,6 +120,15 @@ fn inspect_export(
             }
             function::Resolved::Function(params, body) => (params, body),
         };
+        // Defaults and binding patterns can run code before the body.
+        if params.rest.is_some()
+            || params.items.iter().any(|item| {
+                item.initializer.is_some()
+                    || !matches!(item.pattern, BindingPattern::BindingIdentifier(_))
+            })
+        {
+            return None;
+        }
         let BindingPattern::BindingIdentifier(param) = &params.items.get(index)?.pattern else {
             return None;
         };
@@ -130,7 +140,7 @@ fn inspect_export(
                 .and_then(|obj| shared::property_expression_deep(obj, field, &ctx.bindings))
                 .is_some_and(Expression::is_literal)
         };
-        if function::reads_only(
+        if reads::reads_only(
             body,
             param.name.as_str(),
             array(value, ctx).is_some(),

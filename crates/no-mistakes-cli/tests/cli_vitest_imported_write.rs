@@ -8,6 +8,46 @@ fn imported_vitest_writes_select_tests_or_report_fallback() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/test-plan/vitest-imported-write");
     for (form, expected, fallback) in [
+        ("computed-push", vec!["added.test.ts", "base.test.ts"], true),
+        (
+            "computed-method",
+            vec!["added.test.ts", "base.test.ts"],
+            true,
+        ),
+        (
+            "delete-element",
+            vec!["added.test.ts", "base.test.ts"],
+            true,
+        ),
+        ("assign-list", vec!["added.test.ts", "base.test.ts"], true),
+        ("reflect-set", vec!["added.test.ts", "base.test.ts"], true),
+        (
+            "reflect-delete",
+            vec!["added.test.ts", "base.test.ts"],
+            true,
+        ),
+        ("destructure", vec!["added.test.ts", "base.test.ts"], true),
+        ("forward-list", vec!["added.test.ts", "base.test.ts"], true),
+        ("store-list", vec!["added.test.ts", "base.test.ts"], true),
+        ("capture-list", vec!["added.test.ts", "base.test.ts"], true),
+        ("kept-list", vec!["added.test.ts", "base.test.ts"], true),
+        ("return-list", vec!["added.test.ts", "base.test.ts"], true),
+        ("copy-list", vec!["base.test.ts"], false),
+        ("read-element", vec!["base.test.ts"], false),
+        ("read-length", vec!["base.test.ts"], false),
+        ("read-method", vec!["base.test.ts"], false),
+        (
+            "reassign-named",
+            vec!["added.test.ts", "base.test.ts"],
+            true,
+        ),
+        (
+            "reassign-default",
+            vec!["added.test.ts", "base.test.ts"],
+            true,
+        ),
+        ("old-array", vec!["added.test.ts", "base.test.ts"], true),
+        ("default-write", vec!["added.test.ts", "base.test.ts"], true),
         ("push", vec!["added.test.ts", "base.test.ts"], false),
         ("member", vec!["added.test.ts", "base.test.ts"], false),
         ("overwrite", vec!["added.test.ts"], false),

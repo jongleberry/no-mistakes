@@ -20,7 +20,7 @@ pub use manifest_files::{
 };
 use target_membership::{collect_swift_source_files, index_parsed_swift_files, target_index};
 pub use types::{SwiftFactMap, SwiftFileFacts, SwiftPackageFacts};
-pub(crate) use types::{SwiftTargetFacts, SwiftTestMethod};
+pub(crate) use types::{SwiftResource, SwiftResourcePath, SwiftTargetFacts, SwiftTestMethod};
 #[doc(hidden)]
 pub use xcode::is_xcode_manifest_path;
 

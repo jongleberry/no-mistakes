@@ -1,5 +1,6 @@
 use super::pbxproj::package_reference_identity;
 use super::pbxproj_groups::{dict_entry, str_array_field, str_field};
+use super::pbxproj_resources::collect_resources;
 use super::pbxproj_sync::collect_sync_memberships;
 use super::types::SwiftXcodeDiagnostic;
 use crate::codebase::swift::SwiftTargetFacts;
@@ -57,7 +58,7 @@ pub(super) fn build_target(
         import_packages: BTreeSet::new(),
         guessed_root: false,
         roots: sync.roots,
-        resources: Vec::new(),
+        resources: collect_resources(ctx, target_obj),
         sources: None,
         exclude: Vec::new(),
         root_excludes: sync.root_excludes,

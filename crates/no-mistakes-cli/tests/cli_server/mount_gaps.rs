@@ -318,7 +318,7 @@ fn mount_calls_require_unique_go_helpers_across_build_variants() {
     let (paths, warnings) = routes("go-ambiguous");
     assert_eq!(
         paths,
-        ["/app/linux", "/app/windows", "/sub/linux", "/sub/windows"]
+        ["/app/darwin", "/app/linux", "/sub/darwin", "/sub/linux"]
     );
     for name in ["Attach", "sub.Attach"] {
         assert!(warnings.contains(&format!("call `{name}`")), "{warnings}");
@@ -346,4 +346,19 @@ fn mount_calls_do_not_guess_a_fastapi_router_from_a_reexport_cycle() {
         warnings.contains("Cannot resolve FastAPI include_router target"),
         "{warnings}"
     );
+}
+
+#[test]
+fn mount_calls_exclude_methods_named_like_package_functions() {
+    let (paths, warnings) = routes("go-method-name");
+    assert_eq!(
+        paths,
+        [
+            "/app/method",
+            "/sub/method",
+            "/v1/app/function",
+            "/v2/sub/function"
+        ]
+    );
+    assert!(!warnings.contains("Go route registration"), "{warnings}");
 }

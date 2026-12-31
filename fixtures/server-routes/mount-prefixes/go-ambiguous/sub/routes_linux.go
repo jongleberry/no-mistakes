@@ -1,3 +1,5 @@
+//go:build linux
+
 package sub
 
 import "github.com/gin-gonic/gin"

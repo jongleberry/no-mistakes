@@ -93,7 +93,7 @@ impl<'a> QueueVisitor<'a> {
                 .iter()
                 .find(|import| {
                     import.local == id.name.as_str()
-                        && matches!(import.imported.as_str(), "Queue" | "TestQueue")
+                        && crate::extract_helpers::is_queue_class(&import.source, &import.imported)
                 })
                 .and_then(|import| QueueLibrary::source(&import.source));
             if let Some(library) = library {

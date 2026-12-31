@@ -32,7 +32,8 @@ impl Names<'_> {
             Expression::NewExpression(new_expr) => match &new_expr.callee {
                 callee
                     if self.requires.resolve(callee).is_some_and(|(source, name)| {
-                        crate::extract_helpers::is_queue_package(&source) && name == "Queue"
+                        crate::extract_helpers::is_queue_package(&source)
+                            && crate::extract_helpers::is_queue_class(&source, &name)
                     }) =>
                 {
                     Kind::Queue

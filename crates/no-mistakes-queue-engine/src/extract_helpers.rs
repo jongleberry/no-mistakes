@@ -24,6 +24,10 @@ pub(super) fn is_queue_package(source: &str) -> bool {
     matches!(source, "bullmq" | "glide-mq")
 }
 
+pub(crate) fn is_queue_class(source: &str, name: &str) -> bool {
+    matches!(name, "Queue" | "TestQueue") || (source == "glide-mq" && name == "Producer")
+}
+
 pub(super) fn literal_or_import(
     expr: &Expression<'_>,
     consts: &HashMap<String, String>,

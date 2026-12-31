@@ -407,3 +407,32 @@ fn queue_local_default_selects_only_the_exported_processor() {
     assert_eq!(findings[2]["kind"], "unmatched-worker");
     assert_eq!(findings[2]["job"], "rinse");
 }
+
+#[test]
+fn glide_job_sources_link_only_to_their_own_worker() {
+    let root = fixture("glide-job-sources");
+    let output = run(&[
+        "queues",
+        "edges",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success());
+    let edges = json(&output);
+    let edges = edges.as_array().unwrap();
+    assert_eq!(edges.len(), 12);
+    for job in ["label", "poster", "proof", "summary", "book", "page"] {
+        let node = format!("send.ts#{job}");
+        let worker = if job == "page" {
+            "layout.ts"
+        } else {
+            "print.ts"
+        };
+        assert!(
+            edges.contains(&serde_json::json!({"from":"send.ts","to":node,"kind":"queue-enqueue"}))
+        );
+        assert!(edges.contains(&serde_json::json!({"from":node,"to":worker,"kind":"queue-worker"})));
+    }
+}

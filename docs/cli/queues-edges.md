@@ -1,5 +1,11 @@
 # `no-mistakes queues edges`
 
+A glide-mq `Producer` publishes to the same worker as a `Queue` of the
+same name. The graph follows `add`, literal `addBulk` items, `Queue.addAndWait`,
+and named inline templates in `upsertJobScheduler`. Each literal child in a
+`FlowProducer.add` tree goes to its own `queueName`, even when its parent runs
+on another queue.
+
 Queue edges connect enqueue sites and workers through job identities. They
 explain relationships that source imports alone cannot show. A worker connects
 to every statically known producer job on its resolved queue only when its

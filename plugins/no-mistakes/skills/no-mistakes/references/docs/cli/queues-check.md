@@ -315,14 +315,16 @@ and `queues edges` match producers and workers across the project:
 BullMQ and glide-mq keep jobs with a priority and jobs with no priority in
 separate structures. BullMQ processes priority 0 before any priority greater
 than 0, so prioritized jobs can wait behind priority 0. Mixing the two forms
-makes that order apply across producers.
+makes that order apply across producers. In glide-mq 0.20.0 the order is
+reversed. Waiting jobs with positive priority run before priority 0.
 
 The check reports each producer of the smaller form and names the producers of
 the other form. When the two forms have the same count, it reports both forms.
 Each finding's `message` names the other producers.
 
-It reads `queue.add`'s third argument, an `addBulk` item's `opts`, a flow
-job's `opts`, and the `options` argument of a configured enqueue factory. A
+It reads the third argument of `add` and `addAndWait`, the `opts` of literal
+bulk items, flow nodes and scheduler templates, and the `options` argument of
+a configured enqueue factory. A
 missing priority, a literal `0`, and a same-file `const` whose value is `0`
 are priority 0. This classification also applies when the queue supplies
 a positive `defaultJobOptions.priority`, so the check can report a mix that
@@ -350,7 +352,7 @@ definition file in the shared queue scope. Definitions in configured test
 files count only when `queues.includeTests` includes them. Multiple in-scope
 definition files for that name make the check abstain and emit a not-judged
 warning at each affected enqueue, including direct `Queue` calls and flow
-enqueues. Flow `children` are outside this check. An unresolved queue is not
+enqueues. An unresolved queue is not
 grouped with a resolved one. Give every producer on the queue priority 0, or give every producer a
 priority greater than 0.
 

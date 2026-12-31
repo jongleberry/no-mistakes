@@ -17,7 +17,7 @@ pub(super) fn record_enqueue(
     facts: &mut FileData,
     call: &CallExpression<'_>,
 ) {
-    if method == "add" {
+    if matches!(method, "add" | "addAndWait") {
         let (job, job_import) = call
             .arguments
             .first()
@@ -38,6 +38,12 @@ pub(super) fn record_enqueue(
             self_dedup: false,
             priority,
         });
+        return;
+    }
+    if method == "upsertJobScheduler" {
+        if let Some(Argument::ObjectExpression(template)) = call.arguments.get(2) {
+            record_bulk_item(binding, path, source, consts, facts, call, template);
+        }
         return;
     }
     record_bulk(binding, path, source, consts, facts, call);
@@ -82,42 +88,51 @@ pub(super) fn record_flow(
     facts: &mut FileData,
     call: &CallExpression<'_>,
 ) {
-    let Some(Argument::ObjectExpression(object)) = call.arguments.first() else {
+    let Some(Argument::ObjectExpression(root)) = call.arguments.first() else {
         return;
     };
-    let mut queue = None;
-    let mut job = None;
-    let mut job_import = None;
-    let mut raw_job = None;
-    for property in &object.properties {
-        if let ObjectPropertyKind::ObjectProperty(property) = property {
-            match no_mistakes_ts_facts::ast::property_key_name(&property.key).as_deref() {
-                Some("queueName") => queue = literal_expr(&property.value, consts),
-                Some("name") => {
-                    raw_job = Some(span(source, property.value.span()));
-                    (job, job_import) =
-                        literal_or_import(&property.value, consts, &facts.string_imports);
-                }
-                _ => {}
-            }
+    let mut pending = vec![root.as_ref()];
+    while let Some(object) = pending.pop() {
+        if let Some(oxc_ast::ast::Expression::ArrayExpression(children)) =
+            effective_member(object, "children")
+        {
+            pending.extend(
+                children
+                    .elements
+                    .iter()
+                    .rev()
+                    .filter_map(|element| match element {
+                        oxc_ast::ast::ArrayExpressionElement::ObjectExpression(child) => {
+                            Some(child.as_ref())
+                        }
+                        _ => None,
+                    }),
+            );
         }
+        let Some(queue) =
+            effective_member(object, "queueName").and_then(|expr| literal_expr(expr, consts))
+        else {
+            continue;
+        };
+        let name = effective_member(object, "name");
+        let raw_job = name.map(|expr| span(source, expr.span()));
+        let (job, job_import) = name
+            .map(|expr| literal_or_import(expr, consts, &facts.string_imports))
+            .unwrap_or_default();
+        let priority = crate::extract_priority::from_job_object(object, &facts.const_numbers);
+        facts.producers.push(ProducerSite {
+            file: path.to_path_buf(),
+            line: line_number(source, call.span.start),
+            binding: ProducerBinding::Flow(queue),
+            raw_job,
+            job,
+            job_import,
+            worker_index: None,
+            ordering_key: None,
+            self_dedup: false,
+            priority,
+        });
     }
-    let Some(queue) = queue else {
-        return;
-    };
-    let priority = crate::extract_priority::from_job_object(object, &facts.const_numbers);
-    facts.producers.push(ProducerSite {
-        file: path.to_path_buf(),
-        line: line_number(source, call.span.start),
-        binding: ProducerBinding::Flow(queue),
-        raw_job,
-        job,
-        job_import,
-        worker_index: None,
-        ordering_key: None,
-        self_dedup: false,
-        priority,
-    });
 }
 
 fn record_bulk_item(
@@ -130,7 +145,7 @@ fn record_bulk_item(
     object: &oxc_ast::ast::ObjectExpression<'_>,
 ) {
     let priority = crate::extract_priority::from_job_object(object, &facts.const_numbers);
-    let Some(name) = effective_bulk_name(object) else {
+    let Some(name) = effective_member(object, "name") else {
         return;
     };
     let (job, job_import) = literal_or_import(name, consts, &facts.string_imports);
@@ -148,15 +163,16 @@ fn record_bulk_item(
     });
 }
 
-fn effective_bulk_name<'a, 'b>(
+fn effective_member<'a, 'b>(
     object: &'b oxc_ast::ast::ObjectExpression<'a>,
+    key: &str,
 ) -> Option<&'b oxc_ast::ast::Expression<'a>> {
     for property in object.properties.iter().rev() {
         let ObjectPropertyKind::ObjectProperty(property) = property else {
             return None;
         };
         match no_mistakes_ts_facts::ast::property_key_name(&property.key).as_deref() {
-            Some("name") => return Some(&property.value),
+            Some(name) if name == key => return Some(&property.value),
             Some(_) => {}
             None => return None,
         }

@@ -1,5 +1,11 @@
 # `no-mistakes queues edges`
 
+A glide-mq `Producer` publishes to the same worker as a `Queue` of the
+same name. The graph follows `add`, literal `addBulk` items, `Queue.addAndWait`,
+and named inline templates in `upsertJobScheduler`. Each literal child in a
+`FlowProducer.add` tree goes to its own `queueName`, even when its parent runs
+on another queue.
+
 Print queue dependency edges, including configured language
 `queue-enqueue` / `queue-worker` rows.
 

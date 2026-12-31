@@ -179,7 +179,7 @@ impl Names<'_> {
                 let local = specifier.local.name.to_string();
                 if queue_package {
                     match imported.as_str() {
-                        "Queue" | "TestQueue" => {
+                        name if crate::extract_helpers::is_queue_class(&source, name) => {
                             self.queues.insert(local.clone());
                         }
                         "FlowProducer" => {

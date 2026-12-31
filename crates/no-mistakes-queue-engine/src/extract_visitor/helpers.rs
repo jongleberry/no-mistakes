@@ -52,7 +52,9 @@ impl<'a> QueueVisitor<'a> {
                     let local = spec.local.name.as_str().to_string();
                     if queue_pkg {
                         if let Some(target) = match imported.as_str() {
-                            "Queue" | "TestQueue" => Some(&mut self.queue_classes),
+                            name if crate::extract_helpers::is_queue_class(&source, name) => {
+                                Some(&mut self.queue_classes)
+                            }
                             "Worker" | "TestWorker" => Some(&mut self.worker_classes),
                             "FlowProducer" => Some(&mut self.flow_classes),
                             _ => None,
@@ -88,8 +90,9 @@ impl<'a> QueueVisitor<'a> {
     }
 
     pub fn is_queue_constructor(&self, expr: &Expression<'_>) -> bool {
-        self.required_constructor(expr, "Queue")
-            || matches!(expr, Expression::Identifier(id) if self.queue_classes.contains(id.name.as_str()))
+        self.requires.resolve(expr).is_some_and(|(source, name)| {
+            is_queue_package(&source) && crate::extract_helpers::is_queue_class(&source, &name)
+        }) || matches!(expr, Expression::Identifier(id) if self.queue_classes.contains(id.name.as_str()))
     }
 
     pub fn is_worker_constructor(&self, expr: &Expression<'_>) -> bool {

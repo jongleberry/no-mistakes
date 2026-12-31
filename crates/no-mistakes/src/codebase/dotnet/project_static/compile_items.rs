@@ -9,6 +9,7 @@ mod membership;
 mod prefix;
 mod properties;
 mod recovery;
+mod resource_defaults;
 mod scope;
 mod traversal;
 use crate::codebase::dotnet::DirectoryBuildPath;
@@ -19,6 +20,7 @@ use std::path::{Path, PathBuf};
 
 #[derive(Default)]
 pub(super) struct Metadata {
+    resources: resource_defaults::Resources,
     pub(super) item_links: BTreeSet<PathBuf>,
     pub(super) copied_files: BTreeSet<PathBuf>,
     pub(super) copy_patterns: Vec<super::super::types::CopyPattern>,
@@ -123,9 +125,7 @@ pub(super) fn apply<'a>(
     let Some(project) = project else {
         return;
     };
-    items
-        .metadata
-        .read_items(&project, directory, inventory.files, sources);
+    items.metadata.resources.sdk = super::usings::is_sdk_project(&super::strip_xml_comments(xml));
     let root = project.root_element();
     let implicit = attribute(root, "Sdk").is_some()
         || !root.children().any(|node| {
@@ -141,6 +141,7 @@ pub(super) fn apply<'a>(
             items.sdk_targets(incomplete, phase);
         }
     }
+    items.read_items(&project);
     items.files.append(&mut items.defaults);
     items.finalize_dependencies();
 }

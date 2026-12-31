@@ -8,6 +8,7 @@ pub(crate) type ConfigWithEmit = (
     Arc<TsConfig>,
     crate::codebase::ts_resolver::EmitOptions,
     Arc<[String]>,
+    Arc<[std::path::PathBuf]>,
 );
 
 impl AnalysisDataset {
@@ -32,6 +33,7 @@ impl AnalysisDataset {
                 ..Default::default()
             }),
             Default::default(),
+            Arc::from([]),
             Arc::from([]),
         )
     }
@@ -75,6 +77,7 @@ impl AnalysisDataset {
                         Arc::new(loaded.config),
                         loaded.emit,
                         Arc::from(loaded.custom_conditions),
+                        Arc::from(loaded.root_dirs),
                     ))
                 })
                 .map_err(|error| Arc::<str>::from(format!("{error:#}")))

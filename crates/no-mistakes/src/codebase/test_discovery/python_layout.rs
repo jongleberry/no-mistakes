@@ -9,16 +9,6 @@ use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
-const PYTEST_CONFIGS: [&str; 7] = [
-    "pytest.toml",
-    ".pytest.toml",
-    "pytest.ini",
-    ".pytest.ini",
-    "pyproject.toml",
-    "tox.ini",
-    "setup.cfg",
-];
-
 /// Each fact is read on first use, once for all files of a request.
 pub(crate) struct PythonLayout<'a> {
     root: &'a Path,
@@ -38,6 +28,7 @@ struct Configs<'a> {
     doctests: Vec<&'a Path>,
     use_fixtures: bool,
     plugins: FxHashSet<String>,
+    django: Vec<&'a Path>,
 }
 
 impl<'a> PythonLayout<'a> {
@@ -134,13 +125,20 @@ impl<'a> PythonLayout<'a> {
         }
     }
 
+    pub(super) fn has_django_setup(&self, path: &Path) -> bool {
+        self.configs()
+            .django
+            .iter()
+            .any(|dir| path.starts_with(dir))
+    }
+
     fn configs(&self) -> &Configs<'a> {
         self.configs.get_or_init(|| {
             let mut configs = Configs::default();
             let sources = self.sources;
             for path in self.paths {
                 let name = path.file_name().and_then(OsStr::to_str);
-                if !name.is_some_and(|name| PYTEST_CONFIGS.contains(&name)) {
+                if !name.is_some_and(|name| options::PYTEST_CONFIGS.contains(&name)) {
                     continue;
                 }
                 let text = match sources.read_source_path(path) {
@@ -151,6 +149,7 @@ impl<'a> PythonLayout<'a> {
                         configs.renamed.extend(path.parent());
                         configs.doctests.extend(path.parent());
                         configs.use_fixtures = true;
+                        configs.django.extend(path.parent());
                         continue;
                     }
                 };
@@ -163,10 +162,14 @@ impl<'a> PythonLayout<'a> {
                 configs.use_fixtures |= text.contains("usefixtures");
                 let plan_links = sources.plan_links.get();
                 let links = plan_links.filter(|_| text.contains("testpaths"));
-                if links.is_none() && !text.contains("addopts") {
+                let django = text.contains("DJANGO_SETTINGS_MODULE");
+                if links.is_none() && !text.contains("addopts") && !django {
                     continue;
                 }
                 let options = options::parse(path, &text).unwrap_or_default();
+                if options.django {
+                    configs.django.extend(path.parent());
+                }
                 if let Some(links) = links {
                     let base = path.parent().unwrap_or(self.root);
                     configs.patterns.push((base, links, options.testpaths));

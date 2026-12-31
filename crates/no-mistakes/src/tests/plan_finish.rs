@@ -129,13 +129,8 @@ fn grouped_execution_targets(
             } else {
                 None
             };
-            let file = target
-                .cwd
-                .as_ref()
-                .and_then(|_| target.runner_args.last())
-                .unwrap_or(&test.test_file);
-            let (runner_args, mut selector) = split_runner_file_arg(target, file);
-            let execution_file = execution_file::path(&target.runner, selector.as_mut(), file);
+            let (runner_args, execution_file) =
+                execution_file::group_parts(target, &test.test_file);
             let key = (
                 target.cwd.clone(),
                 target.runner.clone(),
@@ -158,9 +153,9 @@ fn grouped_execution_targets(
             if !group
                 .test_files
                 .iter()
-                .any(|existing| existing == execution_file)
+                .any(|existing| existing == &execution_file)
             {
-                group.test_files.push(execution_file.to_owned());
+                group.test_files.push(execution_file);
             }
         }
     }

@@ -6,11 +6,22 @@ use crate::codebase::ts_source::SourceStore;
 use std::path::Path;
 use tree_sitter::{Parser, Tree};
 
+pub(super) fn should_retain_lang_facts(request: super::DiscoveryRequest<'_>) -> bool {
+    request.retain_lang_facts
+        && match request.runner {
+            TestRunner::Php => !request.config.tests.php.apps.is_empty(),
+            TestRunner::Java => !request.config.tests.java.packages.is_empty(),
+            TestRunner::Kotlin => !request.config.tests.kotlin.packages.is_empty(),
+            _ => false,
+        }
+}
+
 pub(super) fn parse_and_cache_facts(
     path: &Path,
     source: &str,
     sources: &SourceStore,
     runner: TestRunner,
+    retain_lang_facts: bool,
 ) -> Option<Tree> {
     let ext = path.extension()?.to_str()?;
     let language = match (runner, ext) {
@@ -31,24 +42,36 @@ pub(super) fn parse_and_cache_facts(
             parser.parse(source, None)
         })
     }?;
-    match (runner, ext) {
-        (TestRunner::Php, "php") => {
-            sources
-                .store_php_tree_facts(path, extract_php_tree_facts(path, tree.root_node(), source));
+    if retain_lang_facts {
+        match (runner, ext) {
+            (TestRunner::Php, "php") => {
+                sources.store_php_tree_facts(
+                    path,
+                    extract_php_tree_facts(path, tree.root_node(), source),
+                );
+            }
+            (TestRunner::Java, "java") => {
+                sources.store_jvm_discovery_symbols(
+                    path,
+                    extract_jvm_symbols(tree.root_node(), source, false),
+                );
+            }
+            (TestRunner::Kotlin, "kt") => {
+                sources.store_jvm_discovery_symbols(
+                    path,
+                    extract_jvm_symbols(tree.root_node(), source, true),
+                );
+            }
+            _ => {}
         }
-        (TestRunner::Java, "java") => {
-            sources.store_jvm_discovery_symbols(
-                path,
-                extract_jvm_symbols(tree.root_node(), source, false),
-            );
-        }
-        (TestRunner::Kotlin, "kt") => {
-            sources.store_jvm_discovery_symbols(
-                path,
-                extract_jvm_symbols(tree.root_node(), source, true),
-            );
-        }
-        _ => {}
     }
     Some(tree)
+}
+
+// Only abstract classes can be support files in custom PHPUnit suites.
+// PHP keywords ignore ASCII case. Leave positive matches to the parser.
+pub(super) fn needs_support_tree(source: &str, custom_php: bool) -> bool {
+    let keyword = b"abstract";
+    let mut candidates = source.as_bytes().windows(keyword.len());
+    !custom_php || candidates.any(|word| word.eq_ignore_ascii_case(keyword))
 }

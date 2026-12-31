@@ -25,7 +25,7 @@ fn constructed_receivers(
     if open.is_empty() && file.abstract_classes.is_empty() {
         return fx_map();
     }
-    for call in file.function_calls() {
+    for call in file.raw_function_calls() {
         if call.invocation != InvocationKind::Construct {
             continue;
         }

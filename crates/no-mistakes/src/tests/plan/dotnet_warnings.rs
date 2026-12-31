@@ -116,7 +116,7 @@ pub fn copied_inputs(
         let file = relative_slash_path(root, path);
         warnings.push(Warning {
             r#type: "unaccounted-change".into(),
-            message: format!("MSBuild copies `{file}` to output. Individual test readers are unknown. Run the affected project’s suite."),
+            message: format!("MSBuild copies or embeds `{file}` in the build output. Individual test readers are unknown. Run the affected project’s suite."),
             file,
             line: None,
         });

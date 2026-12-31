@@ -1,0 +1,4 @@
+tests:
+  swift:
+    packages:
+      - packages/kit

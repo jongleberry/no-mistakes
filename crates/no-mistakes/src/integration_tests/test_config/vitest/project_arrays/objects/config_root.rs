@@ -156,3 +156,16 @@ fn is_import_meta_url(value: &Expression<'_>) -> bool {
     matches!(unwrap_ts_wrappers(value), Expression::StaticMemberExpression(member)
         if member.property.name == "url" && is_import_meta(&member.object))
 }
+
+// Keep the dynamic setup diagnostic, but use config-relative paths to
+// rule out unrelated changes even when the project root is unknown.
+pub(super) fn setup_candidates(
+    value: &Expression<'_>,
+    ctx: &Ctx<'_, '_>,
+) -> std::collections::BTreeSet<String> {
+    static_path(value, ctx, ctx.bindings.len())
+        .as_deref()
+        .map(crate::integration_tests::test_config::jest::mapper::slash_path)
+        .into_iter()
+        .collect()
+}

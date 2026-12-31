@@ -80,6 +80,10 @@ mod cli_test_plan_playwright_uncertain_ids;
 mod cli_test_plan_scope_workflow_devdeps;
 #[path = "cli_test_plan_selector_grouping.rs"]
 mod cli_test_plan_selector_grouping;
+#[path = "cli_test_plan_swift_cross_package_visibility.rs"]
+mod cli_test_plan_swift_cross_package_visibility;
+#[path = "cli_test_plan_swift_declaration_scoping.rs"]
+mod cli_test_plan_swift_declaration_scoping;
 #[path = "cli_test_plan_swift_graph_bounce.rs"]
 mod cli_test_plan_swift_graph_bounce;
 #[path = "cli_test_plan_swift_graph_scope.rs"]
@@ -100,6 +104,8 @@ mod cli_test_plan_targeted_triggers;
 mod cli_test_plan_unresolved_config;
 #[path = "cli_test_plan_vitest_config_forms.rs"]
 mod cli_test_plan_vitest_config_forms;
+#[path = "cli_vitest_imported_write.rs"]
+mod cli_vitest_imported_write;
 #[path = "cli_test_plan_vitest_string_roots.rs"]
 mod cli_test_plan_vitest_string_roots;
 #[path = "cli_test_plan_vitest_factory.rs"]

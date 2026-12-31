@@ -23,7 +23,7 @@ pub(crate) struct CompiledOptions {
     pub(super) message: String,
 }
 
-super::swift_masked_diagnostics!(RULE_ID, compile_options, scan::detect);
+super::swift_masked_diagnostics!(RULE_ID, compile_options, "class", scan::detect);
 
 pub(crate) fn compile_options(opts: Options) -> Result<CompiledOptions> {
     Ok(CompiledOptions {

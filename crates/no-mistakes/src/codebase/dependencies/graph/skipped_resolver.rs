@@ -1,7 +1,8 @@
 /// Two-step resolver for graph construction over skipped files (see [`SkippedTiers`]).
 /// After [`SkippedPreFilter`] passes, build the skipped tier lazily if
 /// `ordinary` missed the compiler target or a value load lacks a runtime entry.
-pub(crate) struct GraphImportResolver<'a> {
+#[doc(hidden)]
+pub struct GraphImportResolver<'a> {
     ordinary: ProjectImportResolver<'a>,
     skipped: Option<SkippedResolver<'a>>,
 }
@@ -28,7 +29,8 @@ impl<'a> GraphImportResolver<'a> {
     }
 
     /// Enables two-step resolution even before skipped candidates are probed.
-    pub(crate) fn new_lazy(
+    #[doc(hidden)]
+    pub fn new_lazy(
         tsconfig: &'a TsConfig,
         catalog: Option<&'a TsConfigCatalog>,
         graph_files: &'a GraphFiles,
@@ -59,8 +61,7 @@ impl<'a> GraphImportResolver<'a> {
         let enable_skipped = graph_files.active_tiers().is_some()
             || (allow_unprobed_candidates && graph_files.has_skipped_candidates());
         let ordinary_visible: &'a dyn VisiblePathLookup = overlay.unwrap_or(graph_files.ordinary());
-        let ordinary =
-            graph_files.import_resolver(tsconfig, catalog, ordinary_visible, cache, session);
+        let ordinary = graph_files.import_resolver(tsconfig, catalog, overlay, cache, session);
         let skipped = enable_skipped.then(|| {
             SkippedResolver::new(tsconfig, catalog, graph_files, ordinary_visible, session)
         });

@@ -8,18 +8,21 @@ use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-pub(super) mod diff;
+#[doc(hidden)]
+pub mod diff;
 mod join;
 mod keys;
 mod selection;
 pub mod uses;
 use keys::ChangedKey;
-pub(super) use selection::JsonAssetSelection;
+pub use selection::JsonAssetSelection;
 
 #[derive(Default)]
-pub(super) struct JsonAssetChanges {
+#[doc(hidden)]
+pub struct JsonAssetChanges {
     assets: Vec<AssetChange>,
-    pub(super) uses: Option<Arc<JsonKeyUseIndex>>,
+    #[doc(hidden)]
+    pub uses: Option<Arc<JsonKeyUseIndex>>,
     warnings: Vec<Warning>,
 }
 
@@ -32,7 +35,8 @@ struct AssetChange {
 }
 
 impl JsonAssetChanges {
-    pub(super) fn prepare(
+    #[doc(hidden)]
+    pub fn prepare(
         args: &PlanArgs,
         root: &Path,
         policies: &BTreeMap<String, TestPlanJsonAsset>,

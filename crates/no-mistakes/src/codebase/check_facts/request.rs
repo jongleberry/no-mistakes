@@ -3,7 +3,8 @@ use crate::codebase::analysis_session::AnalysisSession;
 use std::path::Path;
 
 #[derive(Clone, Copy)]
-pub(crate) struct FactRequest<'a> {
+#[doc(hidden)]
+pub struct FactRequest<'a> {
     pub(crate) session: &'a AnalysisSession,
     pub(crate) discovery: &'a FamilyPathScope,
 }

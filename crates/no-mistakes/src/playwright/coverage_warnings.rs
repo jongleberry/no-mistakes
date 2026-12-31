@@ -13,7 +13,7 @@ use anyhow::Result;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
-pub(crate) fn for_plan(
+pub fn for_plan(
     root: &Path,
     config: &NoMistakesConfig,
     graph: &DepGraph,
@@ -85,7 +85,7 @@ pub(crate) fn for_plan(
             .iter()
             .map(|warning| Warning {
                 r#type: "playwright-browser-setting-unreadable".into(),
-                message: warning.message(root),
+                message: warning.plan_message(),
                 file: relative_path(root, &warning.config_file),
                 line: Some(warning.config_line),
             }),

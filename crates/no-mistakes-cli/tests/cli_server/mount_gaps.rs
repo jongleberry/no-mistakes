@@ -1,6 +1,9 @@
 use super::run;
 use serde_json::Value;
 
+#[path = "go_routers.rs"]
+mod go_routers;
+
 fn query(fixture: &str, args: &[&str]) -> (Value, String) {
     let root = format!(
         "{}/../../fixtures/server-routes/mount-prefixes/{fixture}",

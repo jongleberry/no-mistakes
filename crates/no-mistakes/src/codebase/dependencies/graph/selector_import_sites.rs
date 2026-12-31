@@ -8,6 +8,9 @@ pub struct SelectorImportSite {
 
 #[derive(Default)]
 struct SelectorImportSites {
+    // Erased plain imports and namespace type members may have only a
+    // runtime file import. Keep their actual selector resolution.
+    type_targets: FxHashMap<PathBuf, FxHashMap<String, PathBuf>>,
     unknown_sites: FxHashMap<(PathBuf, NodeId), Vec<SelectorImportSite>>,
     unknown_symbol_targets: FxHashSet<(FileNode, FileNode)>,
     side_effect_imports: FxHashSet<(FileNode, FileNode)>,
@@ -23,6 +26,7 @@ struct SelectorImportSites {
 
 impl SelectorImportSites {
     fn extend(&mut self, other: Self) {
+        self.type_targets.extend(other.type_targets);
         self.module_read_edges.extend(other.module_read_edges);
         self.glob_loads.extend(other.glob_loads);
         self.unknown_sites.extend(other.unknown_sites);
@@ -47,6 +51,15 @@ impl SelectorImportSites {
 }
 
 impl DepGraph {
+    pub fn type_selector_target(&self, importer: &Path, source: &str) -> Option<&Path> {
+        self.selector_import_sites
+            .type_targets
+            .get(importer)
+            .and_then(|targets| targets.get(source))
+            .map(PathBuf::as_path)
+            .or_else(|| self.resolved_import_file_for_kind(importer, source, ImportKind::Type))
+    }
+
     pub fn unknown_selector_sites(
         &self,
         importer: &Path,

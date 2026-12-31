@@ -1,4 +1,5 @@
 "use strict";
+const { patternToRegExp } = require("./async-patterns");
 const { BUN } = require("./test-modules");
 
 const { propertyName, memberPropertyName, logicalCall, literalString } = require("./logical-call");
@@ -35,46 +36,20 @@ function repoRelativeFilename(filename) {
   return normalized.startsWith(`${cwd}/`) ? normalized.slice(cwd.length + 1) : normalized;
 }
 
-function globToRegExp(pattern) {
-  let source = "^";
-  for (let index = 0; index < pattern.length; index += 1) {
-    const ch = pattern[index];
-    const next = pattern[index + 1];
-    if (ch === "*" && next === "*") {
-      if (pattern[index + 2] === "/") {
-        source += "(?:.*/)?";
-        index += 2;
-      } else {
-        source += ".*";
-        index += 1;
-      }
-    } else if (ch === "*") {
-      source += "[^/]*";
-    } else if (ch === "?") {
-      source += "[^/]";
-    } else {
-      source += ch.replace(/[\\^$+?.()|[\]{}]/g, "\\$&");
-    }
-  }
-  source += "$";
-  return new RegExp(source);
-}
+// Only compiled configuration survives a file. Never retain filenames or matches.
+const optionPatterns = new WeakMap();
 
-function safeRegExp(source) {
-  try {
-    return new RegExp(source);
-  } catch {
-    return null;
+function stringMatches(value, patterns, options) {
+  if (!patterns.length) return false;
+  let compiled = optionPatterns.get(options);
+  if (!compiled && options) {
+    compiled = new Map();
+    optionPatterns.set(options, compiled);
   }
-}
-
-function stringMatches(value, patterns) {
   return patterns.some((pattern) => {
-    if (pattern.startsWith("/") && pattern.endsWith("/") && pattern.length > 2) {
-      const regex = safeRegExp(pattern.slice(1, -1));
-      return regex ? regex.test(value) : false;
-    }
-    return globToRegExp(pattern).test(value);
+    if (!compiled) return patternToRegExp(pattern)?.test(value);
+    if (!compiled.has(pattern)) compiled.set(pattern, patternToRegExp(pattern));
+    return compiled.get(pattern)?.test(value);
   });
 }
 
@@ -82,18 +57,28 @@ function shouldCheckFile(filename, options) {
   const checked = options?.checkedPathPatterns ?? [];
   if (checked.length === 0) return false;
   const file = repoRelativeFilename(filename);
-  return stringMatches(file, checked) && !stringMatches(file, options.allowedPathPatterns ?? []);
+  return (
+    stringMatches(file, checked, options) &&
+    !stringMatches(file, options.allowedPathPatterns ?? [], options)
+  );
 }
 
 function pathAllowed(filename, options) {
   const file = repoRelativeFilename(filename);
   const include = options.includePathPatterns ?? [];
   const exclude = options.excludePathPatterns ?? [];
-  return (include.length === 0 || stringMatches(file, include)) && !stringMatches(file, exclude);
+  return (
+    (include.length === 0 || stringMatches(file, include, options)) &&
+    !stringMatches(file, exclude, options)
+  );
 }
 
 function isInternalSpecifier(specifier, options) {
-  return stringMatches(specifier, options.internalSpecifiers ?? DEFAULT_INTERNAL_SPECIFIERS);
+  return stringMatches(
+    specifier,
+    options.internalSpecifiers ?? DEFAULT_INTERNAL_SPECIFIERS,
+    options,
+  );
 }
 
 function moduleMockSpecifierArgument(node) {

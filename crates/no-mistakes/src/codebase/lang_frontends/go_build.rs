@@ -82,7 +82,7 @@ pub(crate) fn collect(
 }
 
 /// Whether `path` compiles under `build` (`None` when unreadable or malformed).
-pub(crate) fn file_matches_build(p: &Path, build: &GoBuild, src: &SourceStore) -> Option<bool> {
+pub fn file_matches_build(p: &Path, build: &GoBuild, src: &SourceStore) -> Option<bool> {
     if !filename_matches(p, build) {
         return Some(false);
     }
@@ -108,7 +108,7 @@ fn platform(build: &GoBuild, tag: &str) -> bool {
         )
 }
 
-pub(crate) fn filename_matches(path: &Path, build: &GoBuild) -> bool {
+pub fn filename_matches(path: &Path, build: &GoBuild) -> bool {
     let name = RepoPath::slash_os_display(Path::new(path.file_name().unwrap_or_default()));
     if name.starts_with(['.', '_']) {
         return false;
@@ -179,7 +179,7 @@ peg::parser! {
  }
 }
 
-pub(crate) fn matches_header(text: &str, build: &GoBuild) -> Option<bool> {
+pub fn matches_header(text: &str, build: &GoBuild) -> Option<bool> {
     let mut modern = None;
     let mut legacy = true;
     // Only a blank line in the leading comment prefix commits pending constraints.

@@ -4,7 +4,8 @@ pub fn discover_cargo_tests_with_sources(root: &Path, config: &NoMistakesConfig,
     Ok(cargo_targets::CargoTargets::prepare(root, config, visible_paths, sources).discover(root, &files))
 }
 
-pub(crate) fn discover_dotnet_tests_with_sources(
+#[doc(hidden)]
+pub fn discover_dotnet_tests_with_sources(
     root: &Path,
     config: &NoMistakesConfig,
     visible_paths: &[PathBuf],

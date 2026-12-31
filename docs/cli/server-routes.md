@@ -1,3 +1,5 @@
+<!-- cspell:ignore Subrouter -->
+
 # `no-mistakes server routes`
 
 The inventory lists routes the analyzer can identify from server registrations.
@@ -86,6 +88,9 @@ Express handlers keep their paths after `use`, `enable`, `disable`, two-argument
 `set`, `engine`, `param` or a route registration such as `all`. Both
 `app.set('view engine', 'pug').get('/users', handler)` and
 `app.use(express.json()).route('/users').get(handler)` register `GET /users`.
+Literal middleware names such as `app['use'](middleware)` also keep the receiver.
+Saving `const users = app.use(middleware).route('/users')` before
+`users.get(handler)` preserves the same route.
 The chain must start on a known Express app or router. One-argument `get`
 and `set` read settings, and `listen` returns a server. Each ends the chain.
 
@@ -275,9 +280,10 @@ exported or its two middleware registrations share a chain.
 
 A handler registered at `""` can answer at the group path itself. For
 example, a Fiber group at `/stock/bins` with `Get("", list)` answers at
-`/stock/bins`. An Actix scope with `.route("", web::post().to(add))`
-likewise keeps its enclosing path. A Go group passed in from another
-file can have an unknown parent prefix.
+`/stock/bins`, including when `*fiber.Group` is passed into a helper.
+An Actix scope with `.route("", web::post().to(add))` likewise keeps its
+enclosing path. A Go group passed in from another file can have an
+unknown parent prefix.
 
 ### Go router registrations
 
@@ -287,6 +293,16 @@ Gin, Chi, Echo, Fiber and `net/http`. For example, an inline function passed
 to `http.HandleFunc` supplies a route and a registration line. A matching
 client request can link to the registration file even though the handler
 has no separate named declaration.
+
+Fiber and Chi `Route` and Chi `Group` follow inline closures and named
+callbacks, preserving enclosing prefixes across files and nested calls.
+Fiber and Chi `Mount` follow returned sub-routers (functions, saved
+variables, and struct methods) and warn when a prefix, callback, or target
+cannot be resolved while keeping raw routes visible. Chi also reads
+`Method` and `MethodFunc` registrations with literal or `http.Method*`
+verbs. Gorilla `mux` reads `PathPrefix`, `Subrouter`, and chained
+`Methods` calls, and `net/http` follows `http.StripPrefix` around local or
+in-module `ServeMux` instances without warning on `http.FileServer`.
 
 ### Django URL configurations
 

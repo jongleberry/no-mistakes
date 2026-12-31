@@ -361,6 +361,7 @@ fn custom_patterns_replace_defaults() {
 
 #[test]
 fn invalid_custom_regex_and_include_glob_error() {
+    super::validate_options(&Options::default()).unwrap();
     let invalid_regex = Options {
         include: Vec::new(),
         patterns: vec![PatternOption {
@@ -368,10 +369,12 @@ fn invalid_custom_regex_and_include_glob_error() {
             regex: "[".to_string(),
         }],
     };
+    let validation = super::validate_options(&invalid_regex).unwrap_err();
     let error = compile_options(&invalid_regex)
         .err()
         .expect("invalid regex")
         .to_string();
+    assert_eq!(validation.to_string(), error);
     assert!(error.contains(RULE_ID), "{error}");
     assert!(error.contains("invalid pattern"), "{error}");
 
@@ -379,10 +382,12 @@ fn invalid_custom_regex_and_include_glob_error() {
         include: vec!["[".to_string()],
         patterns: Vec::new(),
     };
+    let validation = super::validate_options(&invalid_glob).unwrap_err();
     let error = compile_options(&invalid_glob)
         .err()
         .expect("invalid include glob")
         .to_string();
+    assert_eq!(validation.to_string(), error);
     assert!(error.contains("invalid glob"), "{error}");
 }
 

@@ -1,3 +1,4 @@
+#import "@fixture/gql/private.graphql"
 #import `./fragment.graphql`
 #import './missing.graphql'
 #import dynamicDocument

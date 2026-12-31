@@ -42,7 +42,11 @@ fn resolves_template_literals_and_const_bindings_and_skips_unprefixed() {
                     "https://example.test/v1/orders",
                 ]
             );
-            let skipped: Vec<_> = visitor.skipped_helpers.iter().map(|s| s.reason).collect();
+            let skipped: Vec<_> = visitor
+                .skipped_helpers
+                .into_iter()
+                .map(|s| s.reason)
+                .collect();
             assert_eq!(
                 skipped,
                 vec![

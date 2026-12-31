@@ -1,9 +1,7 @@
-use crate::extract_helpers::{literal_expr, literal_or_import};
+use crate::extract_helpers::literal_or_import;
 use crate::extract_model::{FileData, ProducerBinding, ProducerSite};
 use crate::source::line_number;
-use oxc_ast::ast::{
-    Argument, ArrayExpressionElement, CallExpression, Expression, ObjectPropertyKind,
-};
+use oxc_ast::ast::{Argument, ArrayExpressionElement, CallExpression, ObjectPropertyKind};
 use oxc_span::GetSpan;
 use std::{collections::HashMap, path::Path};
 
@@ -80,53 +78,9 @@ fn record_bulk(
     }
 }
 
-pub(super) fn record_flow<'a>(
-    visitor: &mut crate::extract_visitor::QueueVisitor<'a>,
-    call: &CallExpression<'a>,
-) {
-    let (path, source, consts) = (visitor.path, visitor.source, &visitor.const_strings);
-    let facts = &mut visitor.facts;
-    let Some(Argument::ObjectExpression(root)) = call.arguments.first() else {
-        return;
-    };
-    let mut seen = no_mistakes_ts_facts::fx::FxHashSet::default();
-    let mut pending = vec![root.as_ref()];
-    while let Some(object) = pending.pop() {
-        if !seen.insert(object.span.start) {
-            continue;
-        }
-        let members =
-            crate::job_options::read_flow_members::<true>(object, &visitor.object_bindings);
-        if let Some(Expression::ArrayExpression(children)) = members.children() {
-            for element in children.elements.iter().rev() {
-                if let ArrayExpressionElement::ObjectExpression(child) = element {
-                    pending.push(child.as_ref());
-                }
-            }
-        }
-        let Some(queue) = members.queue_expr().and_then(|e| literal_expr(e, consts)) else {
-            continue;
-        };
-        let name = members.job_expr();
-        let raw_job = name.map(|expr| span(source, expr.span()));
-        let (job, job_import) = name
-            .map(|expr| literal_or_import(expr, consts, &facts.string_imports))
-            .unwrap_or_default();
-        let priority = crate::extract_priority::from_job_object(object, &facts.const_numbers);
-        facts.producers.push(ProducerSite {
-            file: path.to_path_buf(),
-            line: line_number(source, call.span.start),
-            binding: ProducerBinding::Flow(queue),
-            raw_job,
-            job,
-            job_import,
-            worker_index: None,
-            ordering_key: None,
-            self_dedup: false,
-            priority,
-        });
-    }
-}
+#[path = "extract_record_flow.rs"]
+mod flow;
+pub(super) use flow::record_flow;
 
 fn job_object_site(
     binding: &ProducerBinding,

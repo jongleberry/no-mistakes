@@ -148,6 +148,9 @@ impl<'ast, const KEEP_LITERALS: bool> Reader<'_, 'ast, KEEP_LITERALS> {
         let members = self.expression(value);
         if self.traversal.complete(declaration, cycle_count) {
             self.memo.insert(declaration, members);
+        } else if KEEP_LITERALS {
+            // A cyclic declaration cannot supply a static spread override.
+            return FlowMembers::UNKNOWN;
         }
         members
     }

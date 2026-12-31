@@ -2,6 +2,13 @@
 
 ## When to use
 
+When a tsconfig sets `moduleSuffixes`, run the plan for the actual changed
+file. Jest and Vitest plans keep both the compiler choice and the result
+without suffixes. For example, with `[".ios", ".native", ""]`, a change to
+`index.ts` can select the same test as a change to `index.native.ts`.
+Use `resolve-check` to verify the compiler choice. The plan does not infer
+extra platforms from Jest preset names.
+
 For declared Vitest/Playwright deadlines, use
 `no-mistakes check --root . --include-runner-config-deadlines --json`.
 The optional `runnerConfigDeadlines` report uses explicit runner config lists

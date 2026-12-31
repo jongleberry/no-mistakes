@@ -46,7 +46,7 @@ impl ScopedImportResolver<'_> {
                         .flatten()
                 });
                 return ImportClassification {
-                    possible_target: None,
+                    possible_targets: Vec::new(),
                     resolver_target,
                     workspace_recognized,
                     workspace_target,

@@ -28,6 +28,7 @@ include!("ts_resolver/resolver_cache_impl.rs");
 include!("ts_resolver/resolver_extensions.rs");
 include!("ts_resolver/resolver_directory_main.rs");
 include!("ts_resolver/resolver_paths.rs");
+include!("ts_resolver/module_suffixes.rs");
 include!("ts_resolver/resolver_candidates.rs");
 include!("ts_resolver/path.rs");
 include!("ts_resolver/catalog.rs");
@@ -68,6 +69,9 @@ mod apply_own_errors_tests;
 #[path = "ts_resolver/import_classification_support.rs"]
 pub mod import_classification_test_support;
 
+#[cfg(test)]
+#[path = "ts_resolver/cache_key_tests.rs"]
+mod cache_key_tests;
 #[cfg(test)]
 #[path = "ts_resolver/unit_tests.rs"]
 mod unit_tests;

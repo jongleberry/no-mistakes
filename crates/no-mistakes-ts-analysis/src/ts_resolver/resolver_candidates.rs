@@ -88,10 +88,10 @@ impl ImportResolver<'_> {
 
     fn path_resolution_candidates(&self, base: &Path) -> std::collections::BTreeSet<PathBuf> {
         let mut candidates = std::collections::BTreeSet::new();
-        self.try_path(base, &mut |candidate, _| {
+        self.with_module_suffixes(&mut |candidate, _| {
             candidates.insert(candidate.to_path_buf());
             false
-        });
+        }, |probe| self.try_path(base, &mut |p, k| probe(p, k)));
         candidates
     }
 }
@@ -114,7 +114,21 @@ impl ScopedImportResolver<'_> {
         let conditions = self.conditions_for(importer);
         let possible_conditions = self.possible_conditions_for(importer);
         let visit_with = |resolver: &ImportResolver<'_>| {
+            // A surviving platform file can hide a deleted Jest or Vitest load.
+            // Probe both orders per import because the iterator is single-use.
+            let plain = resolver.module_suffixes.as_ref().map(|_| {
+                self.resolver_for(importer).with_module_suffix_list(None)
+            });
             for (specifier, current, import_kind) in imports {
+                if let Some(runner) = &plain {
+                    runner.resolve_matching(specifier, importer, &mut |candidate, kind| {
+                        if kind.matches(runner, candidate) {
+                            return true;
+                        }
+                        visit(candidate);
+                        false
+                    });
+                }
                 let resolved =
                     resolver.resolve_matching(specifier, importer, &mut |candidate, kind| {
                         if current.is_some_and(|target| {

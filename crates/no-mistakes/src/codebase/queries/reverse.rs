@@ -80,8 +80,9 @@ pub(crate) fn symbols_from_prepared(
 ) -> Result<FileSymbols> {
     // The canonical parser-cache predicate covers all source-type
     // distinctions, including `.mts`, `.cts`, and declaration files.
-    // Reuse prepared facts only where their native parse mode is exactly
-    // the historical `extract_symbols_at_path` mode.
+    // Reuse facts when the native mode matches `extract_symbols_at_path`.
+    // Configured Vue facts already contain the projected script's symbols
+    // and generated imports, which parsing the raw template would lose.
     if target.sources.auto_vue(&target.abs_file)
         || crate::ast::legacy_symbols_share_standard_parse(&target.abs_file)
     {

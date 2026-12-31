@@ -245,3 +245,80 @@ fn graph_queries_identify_incomplete_auto_imports() {
         }
     }
 }
+
+#[test]
+fn inferred_auto_import_scope_respects_both_repository_globs_and_js_substitution() {
+    let report = query_in(
+        "auto-import-scope",
+        &["dependents", "apps/web/src/thing.ts"],
+    );
+    assert_eq!(
+        report["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|entry| &entry["path"])
+            .collect::<Vec<_>>(),
+        ["apps/web/src/consumer.ts"],
+        "{report}"
+    );
+    assert!(
+        !report.to_string().contains("auto-import-declaration"),
+        "{report}"
+    );
+}
+
+#[test]
+fn inferred_auto_import_scope_honors_local_component_aliases() {
+    let report = query_in(
+        "auto-import-scope",
+        &["dependents", "apps/web/src/MyBadge.vue"],
+    );
+    assert_eq!(
+        report["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|entry| &entry["path"])
+            .collect::<Vec<_>>(),
+        ["apps/web/src/Automatic.vue"],
+        "{report}"
+    );
+    let local = query_in(
+        "auto-import-scope",
+        &["dependents", "apps/web/src/Local.vue"],
+    );
+    assert_eq!(
+        local["files"][0]["path"], "apps/web/src/Registered.vue",
+        "{local}"
+    );
+}
+
+#[test]
+fn inferred_auto_import_scope_rejects_declarations_beyond_the_repository() {
+    let fixture = gitignore_fixture::materialize("auto-import-scope");
+    let out = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .current_dir(fixture.path())
+        .args([
+            "tests",
+            "plan",
+            "vitest",
+            "--changed-file",
+            "apps/web/src/thing.ts",
+            "--root",
+            ".",
+            "--config",
+            "outside.yml",
+            "--format",
+            "json",
+        ])
+        .output()
+        .unwrap();
+    let message = String::from_utf8(out.stderr).unwrap();
+    assert_eq!(out.status.code(), Some(2), "{message}");
+    assert!(
+        message.contains("projects.web.autoImportDeclarations[0]")
+            && message.contains("outside --root"),
+        "{message}"
+    );
+}

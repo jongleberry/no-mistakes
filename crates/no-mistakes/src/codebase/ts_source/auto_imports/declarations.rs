@@ -45,13 +45,11 @@ impl<'a> Visit<'a> for Declarations {
         walk::walk_export_from_declaration(self, node);
     }
     fn visit_export_all_declaration(&mut self, node: &ExportAllDeclaration<'a>) {
-        self.references
-            .push(node.source.value.as_str().unwrap_or_default().to_owned());
+        self.module_reference(node.source.value.as_str());
     }
     fn visit_import_declaration(&mut self, node: &ImportDeclaration<'a>) {
         if node.specifiers.is_none() {
-            self.references
-                .push(node.source.value.as_str().unwrap_or_default().to_owned());
+            self.module_reference(node.source.value.as_str());
         }
     }
     fn visit_variable_declarator(&mut self, node: &VariableDeclarator<'a>) {
@@ -74,6 +72,14 @@ impl<'a> Visit<'a> for Declarations {
     }
 }
 impl Declarations {
+    fn module_reference(&mut self, spec: Option<&str>) {
+        if let Some(spec) = spec
+            .filter(|s| s.starts_with("./") || s.starts_with("../") || Path::new(s).is_absolute())
+        {
+            self.references.push(spec.to_owned());
+        }
+    }
+
     fn annotation(&mut self, name: &str, annotation: Option<&TSTypeAnnotation<'_>>) {
         if let Some((source, export)) = annotation.and_then(|a| binding(&a.type_annotation, None)) {
             self.entries
@@ -135,9 +141,10 @@ pub(super) fn read(
 }
 
 pub(super) fn reference(dir: &Path, spec: &str) -> Option<PathBuf> {
-    if spec.ends_with(".d.ts") {
-        return Some(normalize_path(&dir.join(spec)));
-    }
+    use crate::codebase::ts_resolver::{is_declaration_path, ImportResolver};
     let next = normalize_path(&dir.join(spec));
-    (spec.starts_with('.') && next.extension().is_none()).then(|| next.with_extension("d.ts"))
+    if next.extension().is_none() {
+        return Some(next.with_extension("d.ts"));
+    }
+    ImportResolver::resolve_explicit_file(&next, is_declaration_path)
 }

@@ -47,6 +47,8 @@ impl Catalog {
                 uses.insert(name.to_string(), start);
             }
         }
+        let registered =
+            (!tags.is_empty()).then(|| super::registrations::local_components(semantic));
         for (tag, start) in tags {
             let name = tag
                 .split('-')
@@ -58,7 +60,11 @@ impl Catalog {
                         .unwrap_or_default()
                 })
                 .collect::<String>();
-            if scope.get_root_binding(name.as_str().into()).is_none() {
+            if scope.get_root_binding(name.as_str().into()).is_none()
+                && !registered
+                    .as_ref()
+                    .is_some_and(|keys| keys.contains(tag) || keys.contains(&name))
+            {
                 uses.entry(name).or_insert(*start);
             }
         }

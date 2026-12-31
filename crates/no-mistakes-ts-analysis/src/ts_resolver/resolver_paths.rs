@@ -34,6 +34,13 @@ fn resolve_specifier_forms(
 }
 
 impl ImportResolver<'_> {
+    /// Apply the normal extension substitution order to a local file, using
+    /// the caller's inventory or declaration-only projection for membership.
+    pub fn resolve_explicit_file(base: &Path, mut accepts: impl FnMut(&Path) -> bool) -> Option<PathBuf> {
+        Self::try_explicit_extension_file(base, explicit_extension(base)?, &mut |path, _| accepts(path))
+    }
+
+
     fn resolve_uncached(&self, specifier: &str, importing_file: &Path) -> Option<PathBuf> {
         self.resolve_matching(specifier, importing_file, &mut |path, kind| {
             kind.matches(self, path)

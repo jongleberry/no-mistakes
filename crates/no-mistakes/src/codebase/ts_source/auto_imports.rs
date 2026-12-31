@@ -1,17 +1,20 @@
 //! Request-owned lookup for explicitly configured generated declarations.
 mod declarations;
+mod registrations;
 mod usage;
 mod warnings;
 use super::SourceStore;
-use crate::codebase::ts_resolver::normalize_path;
+use crate::codebase::rules::{path_filter::GlobMatcher, target_roots::target_project_root};
+use crate::codebase::ts_resolver::{normalize_path, ImportResolver};
+use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::NoMistakesConfig;
-use globset::{Glob, GlobSet, GlobSetBuilder};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use warnings::Warnings;
 
 #[derive(Debug, Default)]
 pub(crate) struct Catalog {
+    repository: PathBuf,
     projects: Vec<Project>,
     warnings: Vec<crate::tests::Warning>,
     declarations: BTreeSet<PathBuf>,
@@ -19,16 +22,9 @@ pub(crate) struct Catalog {
 #[derive(Debug)]
 struct Project {
     root: PathBuf,
-    include: GlobSet,
-    exclude: GlobSet,
+    include: GlobMatcher,
+    exclude: GlobMatcher,
     names: HashMap<String, (PathBuf, String)>,
-}
-fn globs(patterns: &[String]) -> anyhow::Result<GlobSet> {
-    let mut builder = GlobSetBuilder::new();
-    for pattern in patterns {
-        builder.add(Glob::new(pattern)?);
-    }
-    Ok(builder.build()?)
 }
 impl SourceStore {
     pub(crate) fn configure_auto_imports(
@@ -36,38 +32,33 @@ impl SourceStore {
         root: &Path,
         config: &NoMistakesConfig,
     ) -> anyhow::Result<()> {
-        if !config
+        let configured = config
             .projects
-            .values()
-            .any(|p| !p.auto_import_declarations.is_empty())
-        {
+            .iter()
+            .filter(|(_, p)| !p.auto_import_declarations.is_empty());
+        if configured.clone().next().is_none() {
             return Ok(());
         }
-        let mut catalog = Catalog::default();
+        let mut inferred =
+            self.inferred_roots_for_projects(root, configured.clone().map(|(_, p)| p));
+        let mut catalog = Catalog {
+            repository: root.to_owned(),
+            ..Catalog::default()
+        };
         let mut parsed = BTreeMap::new();
         let mut warnings = Warnings::default();
-        for project in config
-            .projects
-            .values()
-            .filter(|p| !p.auto_import_declarations.is_empty())
-        {
-            let base = normalize_path(&no_mistakes_invocation::RepoPath::resolve_os_path(
-                root,
-                project.root.as_deref().unwrap_or("."),
-            ));
+        for (name, project) in configured {
+            let Some(base) = target_project_root(root, project, &mut inferred) else {
+                continue;
+            };
+            let base = normalize_path(&base);
             let mut scope = Project {
                 root: base.clone(),
-                include: globs(&project.include)?,
-                exclude: globs(&project.exclude)?,
+                include: GlobMatcher::new(&project.include, &format!("project `{name}` include"))?,
+                exclude: GlobMatcher::new(&project.exclude, &format!("project `{name}` exclude"))?,
                 names: HashMap::new(),
             };
-            let mut pending: Vec<_> = project
-                .auto_import_declarations
-                .iter()
-                .map(|p| {
-                    normalize_path(&no_mistakes_invocation::RepoPath::resolve_os_path(&base, p))
-                })
-                .collect();
+            let mut pending = project.declaration_paths(root, name, &base)?;
             let mut seen = BTreeSet::new();
             while let Some(path) = pending.pop() {
                 if !seen.insert(path.clone()) {
@@ -101,6 +92,9 @@ impl SourceStore {
 
     fn auto_import_target(&self, path: &Path) -> Option<PathBuf> {
         let visible = |p: &Path| self.inventory().id_for_normalized_path(p).is_some();
+        if let Some(target) = ImportResolver::resolve_explicit_file(path, visible) {
+            return Some(target);
+        }
         if visible(path) {
             return Some(path.to_owned());
         }
@@ -126,9 +120,13 @@ impl SourceStore {
 impl Catalog {
     fn project(&self, path: &Path) -> Option<&Project> {
         self.projects.iter().find(|p| {
-            path.strip_prefix(&p.root).is_ok_and(|rel| {
-                (p.include.is_empty() || p.include.is_match(rel)) && !p.exclude.is_match(rel)
-            })
+            if !path.starts_with(&p.root) {
+                return false;
+            }
+            let repo = relative_slash_path(&self.repository, path);
+            let local = relative_slash_path(&p.root, path);
+            let matches = |glob: &GlobMatcher| glob.is_match(&repo) || glob.is_match(&local);
+            (p.include.is_empty() || matches(&p.include)) && !matches(&p.exclude)
         })
     }
     pub(crate) fn declaration(&self, path: &Path) -> bool {

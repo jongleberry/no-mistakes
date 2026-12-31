@@ -32,14 +32,19 @@ pub(super) fn validate(
         }
     }
     for (name, project) in &config.projects {
-        for (index, file) in project.auto_import_declarations.iter().enumerate() {
-            let base = RepoPath::resolve_os_path(root, project.root.as_deref().unwrap_or("."));
-            let path = RepoPath::resolve_os_path(&base, file);
-            crate::require_in_root(
-                root,
-                &path,
-                &format!("projects.{name}.autoImportDeclarations[{index}] ({file})"),
-            )?;
+        if !project.auto_import_declarations.is_empty() {
+            // Framework roots need the request inventory. Validate those at
+            // catalog construction, after the planner has inferred the base.
+            use crate::v2::schema::ProjectType;
+            if project.root.is_some()
+                || !matches!(
+                    project.type_,
+                    Some(ProjectType::Nextjs | ProjectType::Remix | ProjectType::Vitejs)
+                )
+            {
+                let base = RepoPath::resolve_os_path(root, project.root.as_deref().unwrap_or("."));
+                project.declaration_paths(root, name, &base)?;
+            }
         }
         let Some(folder) = project.root.as_deref().map(str::trim) else {
             continue;
@@ -70,4 +75,28 @@ pub(super) fn validate(
         ));
     }
     Ok(())
+}
+
+impl crate::v2::schema::Project {
+    /// Validate configured declarations relative to the effective project root.
+    pub fn declaration_paths(
+        &self,
+        root: &Path,
+        name: &str,
+        base: &Path,
+    ) -> Result<Vec<std::path::PathBuf>> {
+        self.auto_import_declarations
+            .iter()
+            .enumerate()
+            .map(|(index, file)| {
+                let path = RepoPath::resolve_os_path(base, file);
+                crate::require_in_root(
+                    root,
+                    &path,
+                    &format!("projects.{name}.autoImportDeclarations[{index}] ({file})"),
+                )?;
+                Ok(no_mistakes_rule_kernel::paths::normalize_path(&path))
+            })
+            .collect()
+    }
 }

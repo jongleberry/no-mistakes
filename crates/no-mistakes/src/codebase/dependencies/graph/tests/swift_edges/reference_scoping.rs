@@ -2,6 +2,41 @@ use super::*;
 use std::path::Path;
 
 #[test]
+fn swift_imports_build_filtered_targets_once_for_matching_roots_and_module() {
+    let sources = [p("Client/App/A.swift"), p("Client/App/B.swift")];
+    let core = p("Client/Core/Core.swift");
+    let mut facts = crate::codebase::swift::SwiftFactMap::default();
+    facts.packages.push(app_package());
+    facts.packages.push(crate::codebase::swift::SwiftPackageFacts {
+        package_root: p("Client/Core"),
+        ..Default::default()
+    });
+    for source in &sources {
+        let mut file = swift_file(source, Some("App"), Vec::new());
+        file.imports.push("Core".into());
+        facts.files.insert(source.clone(), file);
+    }
+    facts.files_by_target.insert(
+        "Core".into(),
+        BTreeSet::from([core.clone(), p("Other/Core/Core.swift")]),
+    );
+
+    let mut edges = Vec::new();
+    let mut builds = 0;
+    collect_swift_imports_with_observer(
+        &facts,
+        &mut edges,
+        &crate::codebase::analysis_session::PathInterner::new(),
+        || builds += 1,
+    );
+    assert_eq!(edges.len(), sources.len());
+    for source in sources {
+        assert!(edges.contains(&(NodeId::file(source), NodeId::file(core.clone()), EdgeKind::SwiftImport)));
+    }
+    assert_eq!(builds, 1);
+}
+
+#[test]
 fn swift_references_do_not_select_duplicate_symbols_from_unrelated_packages() {
     let source = p("Client/App/Sources/App/App.swift");
     let declared = p("Client/Core/Sources/Core/Client.swift");

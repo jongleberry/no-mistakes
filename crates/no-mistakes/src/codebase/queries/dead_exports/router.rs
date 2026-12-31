@@ -76,6 +76,24 @@ fn module(target: &Target, base: &Path, stem: &str) -> Option<PathBuf> {
         .find(|path| target.visible_files().contains(path))
 }
 
+fn unknown_consumer(
+    file: &Path,
+    base: &Path,
+    config: Option<&Path>,
+    remix: bool,
+) -> Option<Consumer> {
+    if config == Some(file) || !file.starts_with(base) {
+        return None;
+    }
+    let module = match file.file_stem().and_then(|s| s.to_str()) {
+        Some("entry.client") => return None,
+        Some("root") => Module::PossibleRoot,
+        Some("entry.server") => Module::PossibleServer,
+        _ => Module::Possible,
+    };
+    Some(Consumer { module, remix })
+}
+
 pub(super) fn select(target: &Target, analysis: &ReverseAnalysis) -> Option<Consumer> {
     let file = &target.abs_file;
     let framework::App {
@@ -94,17 +112,7 @@ pub(super) fn select(target: &Target, analysis: &ReverseAnalysis) -> Option<Cons
     let app = match dir {
         Directory::Default => normalize_path(&base.join("app")),
         Directory::Known(dir) => normalize_path(&base.join(dir)),
-        Directory::Unknown => {
-            if config.as_ref() == Some(file) || !file.starts_with(&base) {
-                return None;
-            }
-            return match file.file_stem().and_then(|s| s.to_str()) {
-                Some("entry.client") => None,
-                Some("root") => consumer(Module::PossibleRoot),
-                Some("entry.server") => consumer(Module::PossibleServer),
-                _ => consumer(Module::Possible),
-            };
-        }
+        Directory::Unknown => return unknown_consumer(file, &base, config.as_deref(), remix),
     };
     let use_routes_file = !remix || settings.is_some_and(|c| c.route_config);
     let routes = use_routes_file

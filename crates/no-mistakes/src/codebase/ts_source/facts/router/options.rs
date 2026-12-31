@@ -121,3 +121,7 @@ fn string_array(expr: &Expression<'_>) -> Option<Vec<String>> {
         .map(|e| string(e.as_expression()?))
         .collect()
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+#[path = "options_tests.rs"]
+mod tests;

@@ -1,13 +1,31 @@
-use super::{ConfigProject, Path};
+use super::{ConfigProject, Path, VitestSetupDependency};
+use crate::integration_tests::types::VitestSetupField;
 use crate::tests::TestFramework;
 use no_mistakes_testing_engine::vitest_project_merge::ModuleExtensions;
 
-pub(super) fn candidate(framework: TestFramework, project: &ConfigProject, changed: &Path) -> bool {
-    // Vitest loaders can import any asset. Jest can narrow only with known extensions.
-    if framework != TestFramework::Jest {
-        return true;
+pub(super) fn candidate(
+    framework: TestFramework,
+    project: &ConfigProject,
+    setup: &VitestSetupDependency,
+    scope: &Path,
+    changed: &Path,
+) -> bool {
+    if changed.starts_with(scope) {
+        // In scope, Vitest loaders can also load assets such as stylesheets.
+        return framework != TestFramework::Jest || is_module(project, changed);
     }
-    is_module(project, changed)
+
+    // An unread list mutation has no individual expression to trace. It can
+    // append a relative module outside the owner, even when the initial list
+    // was empty. Keep ordinary expressions on their existing helper paths.
+    framework == TestFramework::Vitest
+        && matches!(
+            setup.field,
+            VitestSetupField::SetupFiles | VitestSetupField::GlobalSetup
+        )
+        && setup.dynamic_expression.is_none()
+        && oxc_span::SourceType::from_path(changed)
+            .is_ok_and(|source| !source.is_typescript_definition())
 }
 
 pub(in crate::tests) fn is_module(project: &ConfigProject, changed: &Path) -> bool {

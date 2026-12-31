@@ -107,3 +107,27 @@ fn vitest_setup_warnings_leave_fallback_to_the_owner_selection() {
     assert_eq!(setup["fallback_triggered"], true, "{setup}");
     assert_eq!(setup["selected_tests"][0]["test_file"], "case.test.js");
 }
+
+fn external_setup(field: &str) {
+    let plan = |file| super::report("vitest", "external-setup", file, Some(field));
+    let changed = plan("shared/setup.ts");
+    assert_eq!(changed["fallback_triggered"], true, "{changed}");
+    let tests = changed["selected_tests"].as_array().unwrap();
+    assert_eq!(tests.len(), 1, "{changed}");
+    assert_eq!(tests[0]["test_file"], "owner/owner.test.ts");
+    for file in ["shared/README.md", "shared/types.d.ts", "shared/data.yml"] {
+        let unrelated = plan(file);
+        assert_eq!(unrelated["fallback_triggered"], false, "{unrelated}");
+        assert_eq!(unrelated["selected_tests"], serde_json::json!([]));
+    }
+}
+
+#[test]
+fn external_setup_files_select_only_the_owner() {
+    external_setup("setupFiles");
+}
+
+#[test]
+fn external_global_setup_selects_only_the_owner() {
+    external_setup("globalSetup");
+}

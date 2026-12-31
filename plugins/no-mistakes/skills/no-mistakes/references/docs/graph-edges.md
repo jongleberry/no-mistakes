@@ -765,7 +765,9 @@ both `readFileSync(join(base, "palette.txt"))` and
 above the module. A local one-parameter reader can supply the last path segment
 from a literal call such as `load("palette.txt")`. If another call supplies a
 runtime value, the known file keeps its edge and the unknown read keeps its
-diagnostic.
+diagnostic. The same applies when a reader is passed as a callback, stored,
+returned or exported by reference. For example, `items.map(load)` can read
+other files even when `load("palette.txt")` is the only direct call.
 
 Paths, patterns, or cwd values that remain unknown produce no edge. Test
 planning reports a source-location warning (`dynamic-resource-path`,

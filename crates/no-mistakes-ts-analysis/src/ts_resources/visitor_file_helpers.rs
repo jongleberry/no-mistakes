@@ -12,6 +12,7 @@ pub(super) struct FileHelper {
     pub(super) reads: Vec<ResourceCall>,
     arguments: Vec<String>,
     unknown: bool,
+    direct_callee: Option<u32>,
 }
 
 impl ResourceVisitor<'_> {
@@ -94,12 +95,25 @@ impl ResourceVisitor<'_> {
             return;
         };
         let helper = self.file_helpers.entry(index).or_default();
+        // The AST walk visits this callee before any arguments. Exempt only
+        // this identifier, including when the same helper is also an argument.
+        helper.direct_callee = Some(id.span.start);
         match call.arguments.as_slice() {
             [arg] => match static_string(arg).filter(|value| valid_segment(value)) {
                 Some(value) => helper.arguments.push(value),
                 None => helper.unknown = true,
             },
             _ => helper.unknown = true,
+        }
+    }
+
+    pub(super) fn record_reader_reference(&mut self, name: &str, offset: u32) {
+        if self.file_helpers.is_empty() {
+            return;
+        }
+        if let Some(Binding::FileHelper(index)) = self.binding(name) {
+            let helper = self.file_helpers.entry(index).or_default();
+            helper.unknown |= helper.direct_callee != Some(offset);
         }
     }
 

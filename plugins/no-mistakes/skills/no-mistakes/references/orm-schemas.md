@@ -9,6 +9,11 @@ database for facts it can prove. Exclude rollback scripts. For migrations
 written in code, let the project's own migrator build a scratch database.
 no-mistakes does not parse ORM models or migration code for schema facts.
 
+When a schema rule skips for lack of evidence, the warning “Django migrations
+were found but were not used as schema evidence” means the checker recognized
+Django migration classes and recommends `no-mistakes postgres catalog`.
+A separate warning names any migration file it could not read or parse during detection.
+
 ## Create and verify a local target
 
 Install `psql` and the PostgreSQL client utilities. Use a dedicated local
@@ -21,7 +26,7 @@ to your dedicated server. Pick a fresh name and stop if creation fails.
 
 ```sh
 export PGHOST=127.0.0.1 PGPORT=5432 PGUSER=local_migrator
-export PGDATABASE=orm_example_tmp
+export PGDATABASE=scratch_orm_example
 createdb "$PGDATABASE"
 ```
 

@@ -16,7 +16,8 @@ fn run_vitest_plan(sub: &str, changed: &str, extra: &[&str]) -> Output {
         "--jobs",
         "1",
         "tests",
-        "plan", "vitest",
+        "plan",
+        "vitest",
         "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
@@ -283,4 +284,30 @@ fn vitest_precision_fixtures_match_snapshot_and_strict_mode() {
         "vitest_precision_fixtures_selected_tests",
         serde_json::to_string_pretty(&reports).unwrap()
     );
+}
+
+#[test]
+fn vitest_discovery_directory_limits_globs_without_moving_setup_files() {
+    for changed in ["count.ts", "prepare.ts"] {
+        let output = run_vitest_plan("discovery-dir", changed, &[]);
+        assert!(output.status.success(), "{output:?}");
+        let plan: TestPlan = serde_json::from_str(&stdout(&output)).unwrap();
+        assert_eq!(
+            plan.selected_tests.len(),
+            1,
+            "{changed}: {}",
+            stdout(&output)
+        );
+        assert_eq!(plan.selected_tests[0].test_file, "unit/count.test.ts");
+    }
+}
+
+#[test]
+fn vitest_discovery_directory_falls_back_when_dynamic() {
+    let output = run_vitest_plan("dynamic-dir", "count.ts", &[]);
+    assert!(output.status.success(), "{output:?}");
+    let plan: TestPlan = serde_json::from_str(&stdout(&output)).unwrap();
+    assert!(plan.fallback_triggered);
+    assert_eq!(plan.warnings[0].r#type, "test-config-fallback");
+    assert_eq!(plan.selected_tests[0].test_file, "unit/count.test.ts");
 }

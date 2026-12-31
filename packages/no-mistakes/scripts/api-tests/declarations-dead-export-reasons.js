@@ -4,6 +4,8 @@ test("dead export reasons are named and optional", () => {
   const source = readFileSync(join(packageRoot, "query-types.d.ts"), "utf8");
   assert.match(source, /export type DeadExportReason =/);
   for (const reason of [
+    "vscode-extension",
+    "wxt-background",
     "next-page",
     "next-config",
     "next-route",
@@ -23,4 +25,5 @@ test("dead export reasons are named and optional", () => {
     assert.match(source, new RegExp(`\\| "${reason}"`));
   }
   assert.match(source, /reason\?: DeadExportReason;/);
+  assert.match(source, /additionalReasons\?: DeadExportReason\[\];/);
 });

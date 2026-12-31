@@ -120,7 +120,8 @@ uncertain callers with a `computed-import` diagnostic. An
 path is unknown. Its `candidates` list names the affected handler files.
 
 `deadExports()` and its `analyzeProject()` report expose the same optional
-`reason` as [dead-exports](cli/dead-exports.md). A retained or uncertain
+`reason` and `additionalReasons` as [dead-exports](cli/dead-exports.md).
+A retained or uncertain
 result can have zero importers without setting `anyDead`.
 
 `importers()`, `exportsOf()`, `deadExports()` and `callSites()` resolve callers

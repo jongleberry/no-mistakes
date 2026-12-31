@@ -1,4 +1,4 @@
-<!-- cspell:ignore PGHOST PGPORT PGUSER PGDATABASE voucha createdb libpq psycopg noinput sqlalchemy knexfile Ecto dropdb -->
+<!-- cspell:ignore PGHOST PGPORT PGUSER PGDATABASE createdb libpq psycopg noinput sqlalchemy knexfile Ecto dropdb -->
 
 # PostgreSQL schemas from ORM migrations
 
@@ -21,7 +21,7 @@ to your dedicated server. Pick a fresh name and stop if creation fails.
 
 ```sh
 export PGHOST=127.0.0.1 PGPORT=5432 PGUSER=local_migrator
-export PGDATABASE=voucha_tmp_orm_example
+export PGDATABASE=orm_example_tmp
 createdb "$PGDATABASE"
 ```
 

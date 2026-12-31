@@ -614,12 +614,17 @@ unfiltered crate or workspace runs whenever static soundness breaks (macros,
 build scripts, manifests, unparseable files, or unmatched fixtures).
 
 A library change can break examples in its documentation or in a dependent
-library. Cargo plans select a separate doctest target for each affected library
-with Rust examples, including examples from Markdown loaded by a literal
+library. Cargo plans select a doctest target for each affected library with
+Rust examples, including examples from Markdown loaded by a literal
 `#[doc = include_str!(...)]`. Each target names the library root and runs with
-`cargo test --doc`, even when Nextest runs the other tests. Libraries with
+`cargo test --doc`, even when Nextest runs the other tests. It is an additional
+target on the root's file-keyed `selected_tests` entry, while
+`execution_targets` still has a separate doctest command. Libraries with
 `doctest = false` have no such target. A computed doc path produces a warning
-because the planner cannot tell which edits affect that documentation.
+because the planner cannot tell which edits affect that documentation. Doctest
+selection is added after file limits and grouping, so `--limit-files` does not
+bound the number of affected libraries whose documentation is selected, and a
+doctest addition is not reported separately in `groups` or truncation.
 
 A source file's own inline tests say nothing about the tests of its users, and
 in a package with integration tests neither do its other unit tests. Integration

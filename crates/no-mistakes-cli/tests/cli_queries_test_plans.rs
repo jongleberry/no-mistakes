@@ -52,6 +52,8 @@ mod cli_test_plan_kotlin;
 mod cli_test_plan_cargo_targets;
 #[path = "cargo_doctests.rs"]
 mod cargo_doctests;
+#[path = "cargo_doctests_regressions.rs"]
+mod cargo_doctests_regressions;
 #[path = "cli_test_plan_cargo.rs"]
 mod cli_test_plan_cargo;
 #[path = "cli_test_plan_project_discovery.rs"]

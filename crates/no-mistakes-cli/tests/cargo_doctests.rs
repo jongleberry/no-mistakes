@@ -37,7 +37,7 @@ fn plan_in(fixture: &str, change: &str, nextest: bool) -> Value {
 }
 
 #[test]
-fn included_markdown_selects_separate_library_and_doctest_entries() {
+fn included_markdown_merges_library_and_doctest_entries() {
     for nextest in [false, true] {
         let result = plan("quill/README.md", nextest);
         let picks: Vec<_> = result["selected_tests"]
@@ -46,10 +46,20 @@ fn included_markdown_selects_separate_library_and_doctest_entries() {
             .iter()
             .filter(|test| test["test_file"] == "quill/src/lib.rs")
             .collect();
-        assert_eq!(picks.len(), 2, "{result}");
-        assert!(picks
+        assert_eq!(picks.len(), 1, "{result}");
+        let mut flags: Vec<_> = picks[0]["targets"]
+            .as_array()
+            .unwrap()
             .iter()
-            .any(|test| test["reasons"][0]["via"] == json!(["cargo doctest"])));
+            .map(|target| target["runner_args"][4].as_str().unwrap())
+            .collect();
+        flags.sort();
+        assert_eq!(flags, ["--doc", "--lib"]);
+        assert!(picks[0]["reasons"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|reason| reason["via"] == json!(["cargo doctest"])));
         let commands = result["execution_targets"].as_array().unwrap();
         let ordinary = if nextest {
             json!(["cargo", "nextest", "run"])

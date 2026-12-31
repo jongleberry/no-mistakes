@@ -1,0 +1,3 @@
+//! ```ignore-windows
+//! assert!(true);
+//! ```

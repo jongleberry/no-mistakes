@@ -4,7 +4,7 @@ use no_mistakes_core::codebase::dependencies::graph::{DepGraph, NodeId};
 use no_mistakes_core::codebase::test_discovery::DiscoveredTests;
 use no_mistakes_core::tests::configured_plan::finalize::attach_command_warnings;
 use no_mistakes_core::tests::configured_plan::{
-    discover_framework_tests_from_prepared, environment,
+    append_unaccounted, discover_framework_tests_from_prepared, environment,
 };
 use no_mistakes_core::tests::configured_plan_candidates::selected_from_paths;
 use no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest;
@@ -12,11 +12,13 @@ use no_mistakes_core::tests::{PlanArgs, TestPlan, TestPlanGroupResult};
 use std::collections::{BTreeMap, HashSet};
 use std::path::Path;
 
+mod accounted;
+
 pub(super) fn apply(
     args: &PlanArgs,
     prepared: &PreparedTestPlanRequest,
     plan: &mut TestPlan,
-    cargo: Option<no_mistakes_core::tests::configured_plan::CargoPlanView>,
+    cargo: Option<&no_mistakes_core::tests::configured_plan::CargoPlanView>,
 ) -> Result<()> {
     let enabled = match args.framework {
         Some(framework) if !args.direct_test_owner => {
@@ -26,7 +28,7 @@ pub(super) fn apply(
         _ => false,
     };
     let mut accounted = HashSet::new();
-    if let Some(view) = cargo.as_ref().filter(|_| enabled) {
+    if let Some(view) = cargo.filter(|_| enabled) {
         let graph = prepared.graph()?;
         let facts = graph.rust_test_facts();
         if !view.disabled_changes.is_empty()
@@ -50,7 +52,7 @@ pub(super) fn apply(
             }));
         }
     }
-    account_selections(args, prepared, plan, &mut accounted)?;
+    accounted::account_selections(args, prepared, plan, &mut accounted)?;
     plan.unaccounted_changed_files = plan
         .changed_files
         .iter()
@@ -75,15 +77,14 @@ pub(super) fn apply(
     }
 
     // Preserve the evidence that prompted fallback, including earlier scoped picks.
-    let mut ordinary = std::mem::take(&mut plan.selected_tests);
-    let mut docs = Vec::new();
-    let discovered = match cargo {
-        Some(view) => {
-            // Keep doctests out of the file-keyed map shared with their library.
-            docs = ordinary.extract_if(.., |t| t.is_cargo_doctest()).collect();
-            view.unfiltered_discovered
+    let ordinary = std::mem::take(&mut plan.selected_tests);
+    let discovered_owned;
+    let (discovered, cargo_view) = match cargo {
+        Some(view) => (&view.unfiltered_discovered, Some(view)),
+        None => {
+            discovered_owned = discover_framework_tests_from_prepared(args, framework, prepared)?;
+            (&discovered_owned, None)
         }
-        None => discover_framework_tests_from_prepared(args, framework, prepared)?,
     };
     let mut selected = ordinary
         .into_iter()
@@ -103,8 +104,13 @@ pub(super) fn apply(
         }
     }
     plan.selected_tests = selected.into_values().collect();
-    if !docs.is_empty() {
-        plan.selected_tests.extend(docs);
+    if let Some(view) = cargo_view {
+        append_unaccounted(
+            &prepared.root,
+            prepared.graph()?.rust_test_facts(),
+            view,
+            plan,
+        );
         plan.selected_tests
             .sort_by(|a, b| a.test_file.cmp(&b.test_file));
     }
@@ -172,29 +178,4 @@ fn is_excluded_entry(facts: &RustTestFacts, file: &Path, runnable: &RunnableTarg
                     })
                 })
         })
-}
-
-fn account_selections<'a>(
-    args: &PlanArgs,
-    prepared: &'a PreparedTestPlanRequest,
-    plan: &'a TestPlan,
-    accounted: &mut HashSet<&'a String>,
-) -> Result<()> {
-    for test in &plan.selected_tests {
-        accounted.insert(&test.test_file);
-        accounted.extend(test.reasons.iter().map(|reason| &reason.changed_file));
-    }
-    super::warnings::account_lockfile_gaps(plan, accounted);
-    if args.framework == Some(no_mistakes_core::tests::TestFramework::Php)
-        && prepared.graph_is_initialized()
-    {
-        let incomplete = super::symfony::incomplete_services(prepared.graph()?, prepared);
-        accounted.retain(|file| !incomplete.contains(*file));
-    }
-    for (alias, target) in &prepared.collected.manual_aliases {
-        if accounted.contains(target) {
-            accounted.insert(alias);
-        }
-    }
-    Ok(())
 }

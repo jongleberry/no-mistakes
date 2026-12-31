@@ -780,9 +780,9 @@ file, see [Rust names](graph-edges.md#rust-names). Cargo test plans also emit
 integration files emit `rust-package` from the crate root (not an n² clique).
 The existing `rust-*` filesystem rules, `--test cargo` globs, and `ci` Cargo
 binary edges remain. `tests plan cargo` now emits `cargo test -p` targets.
-Both CLI and Node Cargo plans select library doctests separately, including
-examples from Markdown included in Rust documentation and examples in dependent
-libraries. Nextest plans use Cargo test for those targets.
+Both CLI and Node Cargo plans select library doctests, including examples from
+Markdown included in Rust documentation and examples in dependent libraries.
+Nextest plans use Cargo test for those targets.
 There is no `no-mistakes rust` CLI by design. Use `dependents --relationship rust`
 and `tests plan cargo`.
 

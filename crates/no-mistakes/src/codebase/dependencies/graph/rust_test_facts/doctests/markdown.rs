@@ -1,6 +1,9 @@
+use macro_docs::tokens_have_doc;
 use pulldown_cmark::{CodeBlockKind, Event, Parser, Tag};
 use syn::visit::{self, Visit};
 use syn::{Attribute, Expr, Lit, LitStr, Meta, Token};
+
+mod macro_docs;
 
 #[derive(Default)]
 pub(crate) struct Documentation {
@@ -28,8 +31,12 @@ impl<'ast> Visit<'ast> for Documentation {
         }
     }
 
-    // Function bodies and initializers do not export documented items.
-    fn visit_block(&mut self, _: &'ast syn::Block) {}
+    fn visit_macro(&mut self, mac: &'ast syn::Macro) {
+        if tokens_have_doc(&mac.tokens) {
+            self.runnable = true;
+        }
+        visit::visit_macro(self, mac);
+    }
 
     fn visit_ident(&mut self, _: &'ast syn::Ident) {
         self.finish();
@@ -121,27 +128,44 @@ fn doctest_cfg(expr: &Expr) -> Option<bool> {
     }
 }
 
+fn rustdoc_word(word: &str) -> bool {
+    matches!(
+        word,
+        "rust"
+            | "no_run"
+            | "compile_fail"
+            | "should_panic"
+            | "test_harness"
+            | "edition2015"
+            | "edition2018"
+            | "edition2021"
+            | "edition2024"
+            | "standalone_crate"
+    ) || (word.len() == 5 && word.starts_with('E') && word[1..].bytes().all(|c| c.is_ascii_digit()))
+        || word
+            .strip_prefix("ignore-")
+            .is_some_and(|target| !target.is_empty())
+}
+
+fn fence_runnable(info: &str) -> bool {
+    let words: Vec<_> = info
+        .split(|c: char| c == ',' || c.is_whitespace())
+        .filter(|word| !word.is_empty())
+        .collect();
+    if words.is_empty() {
+        return true;
+    }
+    if words.contains(&"ignore") {
+        return false;
+    }
+    let explicit_rust = words.contains(&"rust");
+    words.iter().all(|word| rustdoc_word(word) || explicit_rust)
+}
+
 pub(super) fn runnable(text: &str) -> bool {
     Parser::new(text).any(|event| match event {
         Event::Start(Tag::CodeBlock(CodeBlockKind::Indented)) => true,
-        Event::Start(Tag::CodeBlock(CodeBlockKind::Fenced(info))) => info
-            .split(|c: char| c == ',' || c.is_whitespace())
-            .all(|word| {
-                matches!(
-                    word,
-                    "" | "rust"
-                        | "no_run"
-                        | "compile_fail"
-                        | "should_panic"
-                        | "edition2015"
-                        | "edition2018"
-                        | "edition2021"
-                        | "edition2024"
-                        | "standalone_crate"
-                ) || (word.len() == 5
-                    && word.starts_with('E')
-                    && word[1..].bytes().all(|c| c.is_ascii_digit()))
-            }),
+        Event::Start(Tag::CodeBlock(CodeBlockKind::Fenced(info))) => fence_runnable(&info),
         _ => false,
     })
 }

@@ -1,0 +1,3 @@
+//! ```rust,custom
+//! assert!(true);
+//! ```

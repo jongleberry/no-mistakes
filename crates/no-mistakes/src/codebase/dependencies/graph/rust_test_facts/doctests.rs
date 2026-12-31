@@ -108,9 +108,11 @@ pub(super) fn libraries(
             for include in &doc.includes {
                 let path = normalize_path(&file.with_file_name(include));
                 runnable |= *markdown.entry(path.clone()).or_insert_with(|| {
-                    sources.inventory().id_for_normalized_path(&path).is_some()
-                        && read_or_record(&path, SourceLanguage::Rust, sources)
-                            .is_some_and(|text| markdown::runnable(&text))
+                    if sources.inventory().id_for_normalized_path(&path).is_none() {
+                        return true;
+                    }
+                    read_or_record(&path, SourceLanguage::Rust, sources)
+                        .map_or(true, |text| markdown::runnable(&text))
                 });
                 result.inputs.entry(path).or_default().insert(dir.clone());
             }

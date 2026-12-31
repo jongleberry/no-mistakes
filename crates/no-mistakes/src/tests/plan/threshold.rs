@@ -100,7 +100,7 @@ impl PlanOutput {
                         &prepared.root,
                         std::path::Path::new(&test.test_file),
                     );
-                    !test.is_cargo_doctest() && files.binary_search(&path).is_err()
+                    !test.is_cargo_doctest_only() && files.binary_search(&path).is_err()
                 })
                 .count()
     }

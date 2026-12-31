@@ -1,0 +1,8 @@
+tests:
+  rust:
+    runner: nextest
+    packages:
+      - quill
+      - reader
+      - compile
+      - panic

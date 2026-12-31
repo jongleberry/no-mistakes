@@ -68,6 +68,8 @@ mod storage_state;
 mod targeted_triggers;
 pub mod vitest_setup_fallback;
 mod vitest_setup_groups;
+#[doc(hidden)]
+pub use cargo_docs::append_unaccounted;
 use cargo_plan::{cargo_fallback_selection, cargo_upgrade_fallback_targets, CargoFallbackInputs};
 pub use cargo_plan_targets::CargoPlanView;
 pub use dep_triggers::dependency_triggers;

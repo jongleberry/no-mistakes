@@ -316,3 +316,110 @@ fn conditional_unreadable_children_warn_once() {
         "{lines:?}"
     );
 }
+
+#[test]
+fn glide_options_name_parity() {
+    let report = analyze_project(&fixture("glide-options"), None, &[]).unwrap();
+    assert_eq!(
+        report
+            .producers
+            .iter()
+            .filter(|p| p.file.ends_with("names-use.ts") && p.job.as_deref() == Some("quartz"))
+            .count(),
+        9
+    );
+    assert!(report
+        .edges
+        .iter()
+        .any(|e| e.from.ends_with("#quartz") && e.to.ends_with("names-use.ts")));
+}
+
+#[test]
+fn glide_options_templates() {
+    let report = analyze_project(&fixture("glide-options"), None, &[]).unwrap();
+    assert_eq!(
+        report
+            .producers
+            .iter()
+            .filter(|p| p.file.ends_with("templates.ts") && p.job.as_deref() == Some("quartz"))
+            .count(),
+        2
+    );
+}
+
+#[test]
+fn glide_options_unresolved() {
+    let report = analyze_project(&fixture("glide-options"), None, &[]).unwrap();
+    assert_eq!(
+        report
+            .diagnostics
+            .iter()
+            .filter(|d| d.file.ends_with("templates.ts")
+                && d.message.contains("unresolved queue producer"))
+            .count(),
+        2
+    );
+}
+
+#[test]
+fn glide_options_ordering() {
+    let report = analyze_project(&fixture("glide-options"), None, &[]).unwrap();
+    assert!(report
+        .check
+        .iter()
+        .any(|f| f.kind == "single-flight-ordering"));
+}
+
+#[test]
+fn glide_options_dedup() {
+    let report = analyze_project(&fixture("glide-options"), None, &[]).unwrap();
+    assert!(report.check.iter().any(|f| f.kind == "self-dedup-enqueue"));
+}
+
+fn template_mix(queue: &str) -> Vec<String> {
+    let report = analyze_project(&fixture("glide-templates"), None, &[]).unwrap();
+    let mut messages: Vec<_> = report
+        .check
+        .iter()
+        .filter(|f| f.kind == "mixed-priority" && f.queue_name.as_deref() == Some(queue))
+        .map(|f| f.message.clone())
+        .collect();
+    messages.sort();
+    messages
+}
+
+#[test]
+fn scheduler_local_template_priority_joins_the_mix() {
+    let messages = template_mix("local");
+    assert_eq!(messages.len(), 2, "{messages:?}");
+    assert!(messages
+        .iter()
+        .any(|m| m.contains("localRanked, priority 3")));
+}
+
+#[test]
+fn scheduler_conditional_template_priority_joins_the_mix() {
+    let messages = template_mix("branch");
+    assert_eq!(messages.len(), 1, "{messages:?}");
+    assert!(messages.iter().any(|m| m.contains("sets priority 2")));
+}
+
+#[test]
+fn scheduler_opaque_template_keeps_the_queue_unproven() {
+    assert!(template_mix("open").is_empty());
+}
+
+#[test]
+fn scheduler_spread_arguments_report_unresolved_producers() {
+    let report = analyze_project(&fixture("glide-templates"), None, &[]).unwrap();
+    let mut lines: Vec<_> = report
+        .diagnostics
+        .iter()
+        .filter(|d| {
+            d.file.ends_with("spread.ts") && d.message.contains("unresolved queue producer")
+        })
+        .map(|d| d.line)
+        .collect();
+    lines.sort_unstable();
+    assert_eq!(lines, [5, 6, 7]);
+}

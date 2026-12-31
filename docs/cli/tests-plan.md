@@ -582,10 +582,11 @@ named by a literal `.copy`, `.process` or `.embedInCode` path, including a
 file inside a declared directory, selects tests through the owning target.
 A target's `exclude` entries remove files and subdirectories from a
 `.process` directory. SwiftPM copies a `.copy` directory whole, so exclusions
-inside it do not remove individual files. These rules also apply to tracked
-deletions named individually or in a changed-file list. If one target alternative
-excludes a directory and another excludes a file inside it, both leave that file
-out of the bundle.
+inside it do not remove individual files. An Xcode target likewise bundles
+the files in its Resources build phase, including the contents of an asset
+catalog. These rules also apply to tracked deletions named individually or in
+a changed-file list. If one target alternative excludes a directory and another
+excludes a file inside it, both leave that file out of the bundle.
 
 A `Package.swift` is a program, and many packages build their targets with a
 small helper function. The plan reads such calls, so these modules select their
@@ -664,7 +665,15 @@ the URL at the call site even if the helper delegates to an npm package.
 For example, `navigateTo(page, path)` selects the spec when `path` is a
 constant, a loop value or a template that points to a changed page. If the
 URL cannot be read and the spec could be missing from the plan, the plan
-reports `playwright-navigation-unresolved` at the call.
+reports `playwright-navigation-unresolved` at the call. Repeated gaps for
+the same configured helper share one warning. Its file and line identify
+the first call and its message lists every affected location.
+
+An explicit destination index lets the planner distinguish a URL from
+an opaque page or label. For example, with `visit[1]`, the call
+`visit(makePage(), "/settings")` links the spec to settings without a
+warning. With `visit[0]`, a runtime first argument still warrants a warning
+even when a later argument looks like a URL.
 
 Playwright planning exits with code 2 when a project depends on a `testDir`
 accessor or a dynamic value that discovery cannot resolve. Even a run-all

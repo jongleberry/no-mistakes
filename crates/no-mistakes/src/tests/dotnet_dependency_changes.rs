@@ -9,7 +9,8 @@ use std::collections::{BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum DotnetArtifactKind {
+#[doc(hidden)]
+pub enum DotnetArtifactKind {
     Project,
     CentralPackages,
     Lockfile,
@@ -17,9 +18,12 @@ pub(crate) enum DotnetArtifactKind {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DotnetDependencyArtifact {
     pub path: PathBuf,
-    pub(crate) kind: DotnetArtifactKind,
-    pub(crate) changed_dependencies: BTreeSet<String>,
-    pub(crate) owning_project: Option<PathBuf>,
+    #[doc(hidden)]
+    pub kind: DotnetArtifactKind,
+    #[doc(hidden)]
+    pub changed_dependencies: BTreeSet<String>,
+    #[doc(hidden)]
+    pub owning_project: Option<PathBuf>,
 }
 #[derive(Clone, Default)]
 pub struct DotnetDependencyAnalysis {
@@ -29,12 +33,14 @@ pub struct DotnetDependencyAnalysis {
     handled: HashSet<PathBuf>,
 }
 impl DotnetDependencyAnalysis {
-    pub(crate) fn handles(&self, path: &Path) -> bool {
+    #[doc(hidden)]
+    pub fn handles(&self, path: &Path) -> bool {
         self.handled.contains(path)
     }
 }
 
-pub(crate) fn analyze_dotnet_dependency_changes(
+#[doc(hidden)]
+pub fn analyze_dotnet_dependency_changes(
     root: &Path,
     changed: &[PathBuf],
     revisions: &RevisionSources,

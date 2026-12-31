@@ -339,7 +339,7 @@ fn jest_babel_inputs_stay_inside_project_roots_and_skip_preset_matcher_gaps() {
     let mut args = vitest_setup_args(root.clone(), vec![root.join("custom-babel.js")]);
     args.framework = Some(TestFramework::Jest);
     let prepared =
-        no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest::prepare(&args).unwrap();
+        no_mistakes_test_plan::prepared_plan::PreparedTestPlanRequest::prepare(&args).unwrap();
     let projects = prepared.setup_projects(TestFramework::Jest).unwrap();
     let project = projects
         .iter()

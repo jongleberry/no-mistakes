@@ -20,7 +20,8 @@ mod playwright_direct_edges;
 mod playwright_navigations;
 #[path = "edge_playwright_route_layouts.rs"]
 mod playwright_route_layouts;
-pub(crate) use playwright_route_layouts::collect_layout_chain_files_from_file_set;
+#[doc(hidden)]
+pub use playwright_route_layouts::collect_layout_chain_files_from_file_set;
 use playwright_route_layouts::{collect_intercepted_pages, route_and_layout_edges, with_layouts};
 
 /// Build Playwright route-test edges for every resolved frontend app.

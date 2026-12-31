@@ -6,11 +6,10 @@ use oxc_ast_visit::Visit;
 
 use crate::playwright_urls::callee::{
     callee_has_not, callee_is_member_named, callee_is_page_url_to_match,
-    callee_is_playwright_wait_for_url, callee_matches_navigation_helper, is_candidate_url,
+    callee_is_playwright_wait_for_url, is_candidate_url, navigation_helper,
 };
 use crate::playwright_urls::literals::{
-    argument_candidate_literals, argument_literals, direct_url_pattern_literals,
-    extract_href_from_selector,
+    argument_literals, direct_url_pattern_literals, extract_href_from_selector,
 };
 
 impl<'a> UrlVisitor<'a, '_> {
@@ -22,14 +21,23 @@ impl<'a> UrlVisitor<'a, '_> {
         }
         let callee = ast::expression_path(&call.callee);
 
-        if callee_is_member_named(&call.callee, "goto") {
+        let helper = callee
+            .as_ref()
+            .filter(|_| !self.navigation_helpers.is_empty())
+            .and_then(|path| navigation_helper(&path.join("."), self.navigation_helpers));
+        let goto = callee_is_member_named(&call.callee, "goto");
+        if let Some(h) =
+            helper.filter(|h| h.destination.is_some() && (!goto || self.page_owner(call).is_none()))
+        {
+            self.helper_urls(call, h);
+        } else if goto {
             self.collect_goto_urls(call);
         } else if callee_is_member_named(&call.callee, "click") {
             self.collect_click_url(call);
         } else if self.is_url_assertion_call(call, &callee) {
             self.collect_direct_url_patterns(call);
-        } else if callee_matches_navigation_helper(&callee, self.navigation_helpers) {
-            self.collect_navigation_helper_urls(call);
+        } else if let Some(h) = helper {
+            self.helper_urls(call, h);
         }
     }
 
@@ -99,24 +107,6 @@ impl<'a> UrlVisitor<'a, '_> {
             templates,
         ) {
             self.insert(url, call.span.start);
-        }
-    }
-
-    fn collect_navigation_helper_urls(&mut self, call: &CallExpression<'a>) {
-        for argument in &call.arguments {
-            let urls = argument_candidate_literals(
-                argument,
-                self.source,
-                self.static_zero_arg_paths,
-                &Default::default(),
-            );
-            if urls.is_empty() {
-                continue;
-            }
-            for url in urls {
-                self.insert(url, call.span.start);
-            }
-            break;
         }
     }
 

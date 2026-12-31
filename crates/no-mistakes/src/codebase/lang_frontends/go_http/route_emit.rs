@@ -83,37 +83,55 @@ pub(super) fn push_state_route(
     sink: &mut WalkSink,
     out: &mut Vec<NativeRouteFact>,
 ) {
-    if let Some(suffix) = state.tainted_suffix() {
-        let route = NativeRouteFact {
-            method,
-            path: join_if(suffix, raw),
-            handler,
+    let mut emitted = false;
+    for branch in state.branches() {
+        if let Some(suffix) = branch.tainted_suffix() {
+            let route = NativeRouteFact {
+                method: method.clone(),
+                path: join_if(suffix, raw),
+                handler: handler.clone(),
+                line,
+                implicit_head: false,
+            };
+            sink.local_gaps.push(GoLocalGap {
+                line,
+                message: format!(
+                    "Cannot resolve Go router prefix on line {line}. Keeping the unmounted route."
+                ),
+                routes: vec![route.clone()],
+            });
+            out.push(route);
+            sink.owners.push((owner.clone(), None));
+            emitted = true;
+            continue;
+        }
+        let Some(base) = branch.prefix() else {
+            continue;
+        };
+        out.push(NativeRouteFact {
+            method: method.clone(),
+            path: join_if(base, raw),
+            handler: handler.clone(),
             line,
             implicit_head: false,
-        };
-        sink.local_gaps.push(GoLocalGap {
-            line,
-            message: format!(
-                "Cannot resolve Go router prefix on line {line}. Keeping the unmounted route."
-            ),
-            routes: vec![route.clone()],
         });
-        out.push(route);
-        sink.owners.push((owner, None));
-        return;
+        sink.owners.push((owner.clone(), branch.slot()));
+        emitted = true;
+        if matches!(branch, RouterState::UnknownParameter) {
+            sink.gaps.push(line);
+        }
     }
-    let Some(base) = state.prefix() else {
-        return;
-    };
-    out.push(NativeRouteFact {
-        method,
-        path: join_if(base, raw),
-        handler,
-        line,
-        implicit_head: false,
-    });
-    sink.owners.push((owner, state.slot()));
-    if matches!(state, RouterState::UnknownParameter) {
-        sink.gaps.push(line);
+    if emitted && raw.starts_with('/') {
+        super::mounted::save_mounted_local(
+            owner.as_deref(),
+            NativeRouteFact {
+                method,
+                path: raw.to_owned(),
+                handler,
+                line,
+                implicit_head: false,
+            },
+            sink,
+        );
     }
 }

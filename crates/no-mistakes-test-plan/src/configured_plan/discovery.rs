@@ -11,7 +11,7 @@ use std::path::PathBuf;
 pub fn discover_framework_tests_from_prepared(
     args: &PlanArgs,
     framework: TestFramework,
-    prepared: &no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest,
+    prepared: &crate::prepared_plan::PreparedTestPlanRequest,
 ) -> Result<DiscoveredTests> {
     let discovered = prepared.discover_tests(framework)?;
     scope_framework_tests(args, framework, prepared, discovered)
@@ -21,7 +21,7 @@ pub fn discover_framework_tests_from_prepared(
 pub fn discover_framework_tests_for_runner_presence(
     args: &PlanArgs,
     framework: TestFramework,
-    prepared: &no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest,
+    prepared: &crate::prepared_plan::PreparedTestPlanRequest,
 ) -> Result<DiscoveredTests> {
     let discovered = prepared.discover_tests_including_unprepared(framework)?;
     scope_framework_tests(args, framework, prepared, discovered)
@@ -30,7 +30,7 @@ pub fn discover_framework_tests_for_runner_presence(
 fn scope_framework_tests(
     args: &PlanArgs,
     framework: TestFramework,
-    prepared: &no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest,
+    prepared: &crate::prepared_plan::PreparedTestPlanRequest,
     mut discovered: DiscoveredTests,
 ) -> Result<DiscoveredTests> {
     let env = configured_environment(args, framework, &prepared.config)?;

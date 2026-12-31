@@ -46,7 +46,7 @@ rules:
 | `backendPattern` | `""` | Glob of files that register backend routes. Empty or invalid installs no backend extractor. |
 | `backendRegisterObject` | `""` | Binding that receives literal `.get`, `.post`, and the other verb calls. |
 | `frontendRoot` | `""` | Directory whose page files are route definitions. Also disables the prefix filter. |
-| `scanPatterns` | `[]` | Reference-file globs. Empty uses `**/*.tsx`, `**/*.ts`, and `**/*.mts`. Invalid entries are dropped. |
+| `scanPatterns` | `[]` | Reference-file globs. Empty scans `.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`, `.mjs`, and `.cjs` files. Set `["**/*.tsx", "**/*.ts", "**/*.mts"]` to retain the previous scope. Invalid entries are dropped. |
 | `backendPrefixes` | `[]` | Path prefixes that count as backend references when `frontendRoot` is empty. |
 | `backendExactPaths` | `[]` | Exact referenced paths that count as backend references when `frontendRoot` is empty. |
 

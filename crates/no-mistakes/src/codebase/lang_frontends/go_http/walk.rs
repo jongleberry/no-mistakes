@@ -43,21 +43,29 @@ pub(super) fn extract_with_summary(
             let mut env = seed_params(child, source);
             super::fields::seed(child, source, &fields, &mut env);
             sink.var_types = super::fields::seed_var_types(child, source);
+            let named_result = returns_router
+                .then(|| super::returns::first_named_result(child, source))
+                .flatten();
             sink.returned_vars = if returns_router {
-                super::mount_call::returned_identifiers(body, source)
+                super::mount_call::returned_identifiers(body, source, named_result.as_deref())
             } else {
                 HashSet::new()
             };
             sink.tracked_returns.clear();
             let prev_owners = std::mem::take(&mut sink.owners);
-            sink.mounted_locals.clear();
+            super::mounted_scope::clear_mount_state(&mut sink);
             sink.caller = export_key
                 .as_ref()
                 .map(|(r, n)| (r.clone(), (*n).to_owned()));
             visit_node(body, source, &helpers, &mut env, 0, &mut sink, &mut routes);
             sink.caller = None;
             let unknown_return = returns_router
-                && super::mount_call::has_unknown_return(body, source, &sink.tracked_returns);
+                && super::mount_call::has_unknown_return(
+                    body,
+                    source,
+                    &sink.tracked_returns,
+                    named_result.as_deref(),
+                );
             let owners = std::mem::replace(&mut sink.owners, prev_owners);
             groups.push((export_key, routes, owners, unknown_return));
         } else {
@@ -100,86 +108,4 @@ pub(super) fn extract_with_summary(
 }
 
 include!("walk_helpers.rs");
-
-pub(super) fn visit_node(
-    node: Node<'_>,
-    source: &str,
-    helpers: &HashMap<String, GoHelper<'_>>,
-    env: &mut HashMap<String, RouterState>,
-    depth: usize,
-    sink: &mut WalkSink,
-    out: &mut Vec<NativeRouteFact>,
-) {
-    let mut locals = HashSet::new();
-    visit_node_scoped(node, source, helpers, env, &mut locals, depth, sink, out);
-}
-
-#[expect(
-    clippy::too_many_arguments,
-    reason = "Tracks block-local Go declarations separately from outer assignments"
-)]
-fn visit_node_scoped(
-    node: Node<'_>,
-    source: &str,
-    helpers: &HashMap<String, GoHelper<'_>>,
-    env: &mut HashMap<String, RouterState>,
-    locals: &mut HashSet<String>,
-    depth: usize,
-    sink: &mut WalkSink,
-    out: &mut Vec<NativeRouteFact>,
-) {
-    match node.kind() {
-        "short_var_declaration" | "assignment_statement" => {
-            if let (Some(left), Some(right)) = (
-                node.child_by_field_name("left"),
-                node.child_by_field_name("right"),
-            ) {
-                for (name, binding) in assignment_bindings(left, right, source, env, sink) {
-                    if node.kind() == "short_var_declaration" {
-                        locals.insert(name.clone());
-                    }
-                    env.insert(name, binding);
-                }
-            }
-        }
-        "var_spec" => {
-            visit_var_spec(node, source, env, locals, sink);
-        }
-        "block"
-        | "if_statement"
-        | "for_statement"
-        | "expression_switch_statement"
-        | "type_switch_statement"
-        | "expression_case"
-        | "type_case"
-        | "default_case" => {
-            let mut block_env = env.clone();
-            let mut block_locals = HashSet::new();
-            let mut cursor = node.walk();
-            for child in node.named_children(&mut cursor) {
-                visit_node_scoped(
-                    child,
-                    source,
-                    helpers,
-                    &mut block_env,
-                    &mut block_locals,
-                    depth,
-                    sink,
-                    out,
-                );
-            }
-            for (k, v) in block_env {
-                if !block_locals.contains(&k) && env.get(&k) != Some(&v) {
-                    env.insert(k, v);
-                }
-            }
-        }
-        "call_expression" => handle_call(node, source, helpers, env, depth, sink, out),
-        _ => {
-            let mut cursor = node.walk();
-            for child in node.named_children(&mut cursor) {
-                visit_node_scoped(child, source, helpers, env, locals, depth, sink, out);
-            }
-        }
-    }
-}
+include!("walk_scope.rs");

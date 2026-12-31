@@ -44,8 +44,14 @@ impl SwiftPackageFacts {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum SwiftResourcePath {
+    Declared(String),
+    Resolved(PathBuf),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct SwiftResource {
-    pub path: String,
+    pub path: SwiftResourcePath,
     pub copies_whole: bool,
 }
 
@@ -106,7 +112,8 @@ pub struct SwiftFileFacts {
     pub references: Vec<String>,
     pub helper_calls: Vec<String>,
     pub endpoint_paths: Vec<String>,
-    pub(crate) routes: Vec<NativeRouteFact>,
+    #[doc(hidden)]
+    pub routes: Vec<NativeRouteFact>,
     pub http_call_facts: Vec<NativeHttpCallFact>,
     pub(crate) invocations: super::source::invocations::SwiftFileInvocations,
     pub exports: super::exports::SwiftExportFacts,

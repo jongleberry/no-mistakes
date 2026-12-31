@@ -1,6 +1,7 @@
 // Both the project import closure and the final graph use the same projection.
 // Only paths supplied to an exported loader need cross-file binding resolution.
-pub(crate) fn injected_dependencies<'a>(
+#[doc(hidden)]
+pub fn injected_dependencies<'a>(
     inputs: impl Iterator<Item = (&'a Path, &'a TsFileFacts)> + Clone,
     module: impl Fn(&Path, &str, ImportKind) -> Option<PathBuf>,
     resolve: impl Fn(&Path, &str) -> Option<PathBuf>,

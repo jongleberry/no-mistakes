@@ -35,14 +35,12 @@ pub(super) fn record_enqueue(
             worker_index: None,
             ordering_key: None,
             possible: false,
+            job_possible: false,
             self_dedup: false,
+            glide_only: method == "addAndWait",
             priority,
         };
-        if method == "addAndWait" {
-            facts.glide_candidates.push(site);
-        } else {
-            facts.producers.push(site);
-        }
+        facts.producers.push(site);
         return;
     }
     record_bulk(binding, path, source, consts, facts, call);
@@ -67,8 +65,15 @@ fn record_bulk(
     for element in &array.elements {
         if let ArrayExpressionElement::ObjectExpression(object) = element {
             if let Some(name) = effective_member(object, "name") {
-                let site =
-                    job_object_site(binding, path, source, consts, facts, call, (object, name));
+                let site = job_object_site(
+                    binding,
+                    path,
+                    source,
+                    consts,
+                    facts,
+                    call,
+                    (Some(object), Some(name)),
+                );
                 facts.producers.push(site);
             } else {
                 opaque = true;
@@ -85,6 +90,9 @@ fn record_bulk(
 #[path = "extract_record_flow.rs"]
 mod flow;
 pub(super) use flow::record_flow;
+#[path = "extract_record_scheduler.rs"]
+mod scheduler;
+pub(crate) use scheduler::record_scheduler;
 
 fn job_object_site(
     binding: &ProducerBinding,
@@ -93,21 +101,30 @@ fn job_object_site(
     consts: &HashMap<String, String>,
     facts: &FileData,
     call: &CallExpression<'_>,
-    (object, name): (&oxc_ast::ast::ObjectExpression<'_>, &Expression<'_>),
+    (object, name): (
+        Option<&oxc_ast::ast::ObjectExpression<'_>>,
+        Option<&Expression<'_>>,
+    ),
 ) -> ProducerSite {
-    let priority = crate::extract_priority::from_job_object(object, &facts.const_numbers);
-    let (job, job_import) = literal_or_import(name, consts, &facts.string_imports);
+    let priority = object.map_or(crate::extract_model::EnqueuePriority::Dynamic, |object| {
+        crate::extract_priority::from_job_object(object, &facts.const_numbers)
+    });
+    let (job, job_import) = name
+        .map(|name| literal_or_import(name, consts, &facts.string_imports))
+        .unwrap_or_default();
     ProducerSite {
         file: path.to_path_buf(),
         line: line_number(source, call.span.start),
         binding: binding.clone(),
-        raw_job: Some(span(source, name.span())),
+        raw_job: name.map(|name| span(source, name.span())),
         job,
         job_import,
         worker_index: None,
         ordering_key: None,
         possible: false,
+        job_possible: false,
         self_dedup: false,
+        glide_only: false,
         priority,
     }
 }
@@ -127,39 +144,6 @@ fn effective_member<'a, 'b>(
         }
     }
     None
-}
-
-pub(crate) fn record_scheduler<'a>(
-    visitor: &mut crate::extract_visitor::QueueVisitor<'a>,
-    call: &CallExpression<'a>,
-    binding: &ProducerBinding,
-) {
-    // A scheduler may be imported. Wait for library resolution before publishing it.
-    let Some(Expression::ObjectExpression(template)) = call
-        .arguments
-        .get(2)
-        .and_then(Argument::as_expression)
-        .map(Expression::get_inner_expression)
-    else {
-        return;
-    };
-    let members = crate::job_options::read_flow_members::<true>(template, &visitor.object_bindings);
-    for name in members.job_exprs() {
-        let mut site = job_object_site(
-            binding,
-            visitor.path,
-            visitor.source,
-            &visitor.const_strings,
-            &visitor.facts,
-            call,
-            (template, name),
-        );
-        site.possible = members.possible_job() || visitor.receiver_replaced(binding);
-        visitor
-            .workers
-            .own_glide(visitor.facts.glide_candidates.len());
-        visitor.facts.glide_candidates.push(site);
-    }
 }
 
 fn span(source: &str, span: oxc_span::Span) -> String {

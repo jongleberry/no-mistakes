@@ -1,0 +1,6 @@
+projects:
+  web:
+    root: web
+    autoImportDeclarations: ["../../outside.d.ts"]
+tests:
+  vitest: {}

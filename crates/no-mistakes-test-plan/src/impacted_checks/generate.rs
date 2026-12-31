@@ -53,6 +53,7 @@ fn generate_impacted_checks_with_timing_and_cache(
 
     let mut checks: Vec<CheckCommand> = Vec::new();
     let mut warnings: Vec<Warning> = prepared.unknown_files().to_vec();
+    warnings.extend_from_slice(prepared.source_store().auto_import_warnings());
     let mut fallback_triggered = false;
     let mut framework_files: Vec<(TestFramework, Vec<String>)> = Vec::new();
 

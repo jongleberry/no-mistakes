@@ -34,6 +34,10 @@ pub fn generate_plan_with_prepared(
         plan.changed_files = prepared.changed_file_inventory();
         plan.inventory = Some(prepared.plan_inventory());
         append_unique_warnings(&mut plan.warnings, prepared.inventory_warnings());
+        append_unique_warnings(
+            &mut plan.warnings,
+            prepared.source_store().auto_import_warnings(),
+        );
         append_unique_warnings(&mut plan.warnings, &prepared.skipped_warnings());
         append_unique_warnings(&mut plan.warnings, &prepared.collected.unknown_files);
         append_unique_warnings(&mut plan.warnings, &prepared.queue_glob_warnings());

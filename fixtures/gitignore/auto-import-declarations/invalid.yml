@@ -1,0 +1,6 @@
+projects:
+  web:
+    root: web
+    autoImportDeclarations: ["generated/invalid.d.ts"]
+tests:
+  vitest: {}

@@ -109,3 +109,35 @@ fn binding<'a>(ty: &'a TSType<'_>, index: Option<&'a str>) -> Option<(&'a str, &
         _ => None,
     }
 }
+
+use super::{normalize_path, SourceStore, Warnings};
+use std::path::{Path, PathBuf};
+pub(super) fn read(
+    store: &SourceStore,
+    root: &Path,
+    path: &Path,
+    warnings: &mut Warnings,
+) -> Declarations {
+    let parsed = no_mistakes_config::require_in_root(root, path, "autoImportDeclarations")
+        .and_then(|()| {
+            let text = store
+                .read_source_path(path)
+                .map_err(|error| anyhow::anyhow!("{error}"))?;
+            crate::ast::with_program(path, &text, parse)
+        });
+    parsed.unwrap_or_else(|error| {
+        warnings.insert(path,format!(
+            "Cannot read {} ({error}). Run nuxt prepare or your declaration generator. Results may be incomplete.",
+            path.display()
+        ));
+        Default::default()
+    })
+}
+
+pub(super) fn reference(dir: &Path, spec: &str) -> Option<PathBuf> {
+    if spec.ends_with(".d.ts") {
+        return Some(normalize_path(&dir.join(spec)));
+    }
+    let next = normalize_path(&dir.join(spec));
+    (spec.starts_with('.') && next.extension().is_none()).then(|| next.with_extension("d.ts"))
+}

@@ -1,16 +1,19 @@
 //! Request-owned lookup for explicitly configured generated declarations.
 mod declarations;
 mod usage;
+mod warnings;
 use super::SourceStore;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::config::v2::NoMistakesConfig;
 use globset::{Glob, GlobSet, GlobSetBuilder};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
+use warnings::Warnings;
 
 #[derive(Debug, Default)]
 pub(crate) struct Catalog {
     projects: Vec<Project>,
+    warnings: Vec<crate::tests::Warning>,
     declarations: BTreeSet<PathBuf>,
 }
 #[derive(Debug)]
@@ -42,7 +45,7 @@ impl SourceStore {
         }
         let mut catalog = Catalog::default();
         let mut parsed = BTreeMap::new();
-        let mut warnings = BTreeSet::new();
+        let mut warnings = Warnings::default();
         for project in config
             .projects
             .values()
@@ -61,7 +64,9 @@ impl SourceStore {
             let mut pending: Vec<_> = project
                 .auto_import_declarations
                 .iter()
-                .map(|p| normalize_path(&base.join(p)))
+                .map(|p| {
+                    normalize_path(&no_mistakes_invocation::RepoPath::resolve_os_path(&base, p))
+                })
                 .collect();
             let mut seen = BTreeSet::new();
             while let Some(path) = pending.pop() {
@@ -71,12 +76,12 @@ impl SourceStore {
                 catalog.declarations.insert(path.clone());
                 let data = parsed
                     .entry(path.clone())
-                    .or_insert_with(|| read(self, root, &path, &mut warnings));
+                    .or_insert_with(|| declarations::read(self, root, &path, &mut warnings));
                 let dir = path.parent().unwrap_or(&base);
                 pending.extend(
                     data.references
                         .iter()
-                        .filter_map(|spec| reference(dir, spec)),
+                        .filter_map(|spec| declarations::reference(dir, spec)),
                 );
                 scope.add_entries(self, root, &path, data, &mut warnings);
             }
@@ -85,9 +90,10 @@ impl SourceStore {
         catalog
             .projects
             .sort_by_key(|p| std::cmp::Reverse(p.root.components().count()));
+        catalog.warnings = warnings.finish(root);
         if self.auto_imports.set(catalog).is_ok() {
-            for message in warnings {
-                eprintln!("warning: {message}");
+            for warning in self.auto_import_warnings() {
+                eprintln!("warning: {}", warning.message);
             }
         }
         Ok(())
@@ -130,36 +136,6 @@ impl Catalog {
     }
 }
 
-fn read(
-    store: &SourceStore,
-    root: &Path,
-    path: &Path,
-    warnings: &mut BTreeSet<String>,
-) -> declarations::Declarations {
-    let parsed = no_mistakes_config::require_in_root(root, path, "autoImportDeclarations")
-        .and_then(|()| {
-            let text = store
-                .read_source_path(path)
-                .map_err(|error| anyhow::anyhow!("{error}"))?;
-            crate::ast::with_program(path, &text, declarations::parse)
-        });
-    parsed.unwrap_or_else(|error| {
-        warnings.insert(format!(
-            "Cannot read {} ({error}). Run nuxt prepare or your declaration generator. Results may be incomplete.",
-            path.display()
-        ));
-        Default::default()
-    })
-}
-
-fn reference(dir: &Path, spec: &str) -> Option<PathBuf> {
-    if spec.ends_with(".d.ts") {
-        return Some(normalize_path(&dir.join(spec)));
-    }
-    let next = normalize_path(&dir.join(spec));
-    (spec.starts_with('.') && next.extension().is_none()).then(|| next.with_extension("d.ts"))
-}
-
 impl Project {
     fn add_entries(
         &mut self,
@@ -167,7 +143,7 @@ impl Project {
         root: &Path,
         path: &Path,
         data: &declarations::Declarations,
-        warnings: &mut BTreeSet<String>,
+        warnings: &mut Warnings,
     ) {
         let dir = path.parent().unwrap_or(root);
         for (name, spec, export) in &data.entries {
@@ -184,7 +160,7 @@ impl Project {
             if let Some(file) = store.auto_import_target(&target) {
                 self.names.insert(name.clone(), (file, export.clone()));
             } else {
-                warnings.insert(format!(
+                warnings.insert(path,format!(
                     "{} refers to missing source {spec}. Regenerate declarations. Results may be incomplete.",
                     path.display()
                 ));

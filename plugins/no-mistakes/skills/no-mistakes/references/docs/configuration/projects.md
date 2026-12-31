@@ -273,3 +273,9 @@ before relying on negative results.
 Named re-exports and typed imports map unbound script names to source exports.
 Vue tags match PascalCase and kebab-case. A Lazy name needs its own entry.
 Local variables, parameters and explicit imports take precedence.
+
+Paths must stay inside the repository. An outside path is a configuration
+error (exit 2). Missing or invalid declarations and missing source targets
+produce `auto-import-declaration` warnings. Check `warnings` in test plans
+and impacted checks, including Node results. For `dependents`, `dependencies`
+and `dead-exports`, read stderr. Their reports have no `warnings` field.

@@ -32,6 +32,15 @@ pub(super) fn validate(
         }
     }
     for (name, project) in &config.projects {
+        for (index, file) in project.auto_import_declarations.iter().enumerate() {
+            let base = RepoPath::resolve_os_path(root, project.root.as_deref().unwrap_or("."));
+            let path = RepoPath::resolve_os_path(&base, file);
+            crate::require_in_root(
+                root,
+                &path,
+                &format!("projects.{name}.autoImportDeclarations[{index}] ({file})"),
+            )?;
+        }
         let Some(folder) = project.root.as_deref().map(str::trim) else {
             continue;
         };

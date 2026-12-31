@@ -4,6 +4,6 @@ projects:
     autoImportDeclarations:
       - generated/imports.d.ts
       - components.d.ts
-      - generated/missing.d.ts
+      - .nuxt/imports.d.ts
 tests:
   vitest: {}

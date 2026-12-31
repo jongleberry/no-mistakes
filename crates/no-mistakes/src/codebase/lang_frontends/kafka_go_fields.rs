@@ -48,7 +48,7 @@ impl<'a> GoPackages<'a> {
             for file in files {
                 let Ok(text) =
                     SourceStore::read_any_encoding(Some(sources), file).map_err(|error| {
-                        sources.record_unread_source(file, SourceLanguage::Queue, &error)
+                        sources.record_unread_source(file, SourceLanguage::Queue, &error);
                     })
                 else {
                     continue;

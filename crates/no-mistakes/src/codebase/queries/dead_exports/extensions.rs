@@ -33,9 +33,8 @@ pub(super) fn classify(
 ) -> Extension {
     let mut result = Extension::default();
     let file = &target.abs_file;
-    let background =
-        file.ends_with("entrypoints/background.ts") || file.ends_with("entrypoints/background.js");
-    if !background && !entries.iter().any(|(_, item)| item.is_some_and(lifecycle)) {
+    let mut background = background_source_root(file);
+    if background.is_none() && !entries.iter().any(|(_, item)| item.is_some_and(lifecycle)) {
         return result;
     }
     // An extension can compile a client subpackage with its own package.json.
@@ -49,12 +48,15 @@ pub(super) fn classify(
         if !target.visible_files().contains(&manifest) {
             continue;
         }
+        // WXT belongs to the nearest package, even when an enclosing
+        // VS Code extension also declares WXT.
+        let source_root = background.take();
         let Ok(package) = target.sources.parse_json_path(&manifest) else {
             continue;
         };
         // WXT permits overrides of both source and entrypoint directories.
         // A conventional location is a possible consumer, never an importer.
-        if background && file.parent().and_then(Path::parent) == Some(dir) {
+        if source_root.is_some_and(|root| root == dir || root == dir.join("src")) {
             result.wxt = ALL_DEPENDENCY_FIELDS
                 .iter()
                 .any(|field| package[*field]["wxt"].is_string());
@@ -81,4 +83,17 @@ pub(super) fn classify(
 
 fn matches_entry(entry: &Path, output: &Path) -> bool {
     entry == output || (entry.extension().is_none() && entry.with_extension("js") == output)
+}
+
+// WXT matches background.[jt]s and background/index.[jt]s relative to entrypointsDir.
+fn background_source_root(file: &Path) -> Option<&Path> {
+    let parent = file.parent()?;
+    let entries = match file.file_name()?.to_str()? {
+        "background.ts" | "background.js" => parent,
+        "index.ts" | "index.js" if parent.ends_with("background") => parent.parent()?,
+        _ => return None,
+    };
+    entries
+        .parent()
+        .filter(|_| entries.ends_with("entrypoints"))
 }

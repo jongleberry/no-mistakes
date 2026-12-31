@@ -33,10 +33,12 @@ possible use. Neither case sets `anyDead` or contributes a name to paths output.
   TypeScript output. The entry can omit the emitted `.js` suffix.
   For example, `client/src/start.ts` can supply `client/out/start.js` through
   `rootDir` and `outDir`. Bundler renames cannot be inferred from those fields.
-- A package declaring WXT may load the default export of
-  `entrypoints/background.ts` or `.js` (`wxt-background`). With no importer,
-  the result is uncertain because WXT can override its entrypoint directory.
-  Named helpers still need references.
+- In a package declaring WXT, the default export of `background.ts` or
+  `background/index.ts` under `entrypoints/` or `src/entrypoints/` can supply
+  the background worker (`wxt-background`). The same applies to `.js`.
+  WXT can override these directories, so a default with no visible importer
+  is uncertain and its importer count stays zero. Named helpers still need
+  references. Without a WXT dependency, these paths receive no special handling.
 - In a package that declares Next.js, an App Router page default
   (`next-page`), a package-level Next config default (`next-config`), or an
   HTTP method export of an App Router route file (`next-route`) has a

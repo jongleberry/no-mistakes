@@ -79,7 +79,7 @@ pub fn source_may_have_queue_facts(
 }
 
 pub(crate) fn commonjs_barrel_candidate(source: &str) -> bool {
-    source.contains("module") && source.contains("exports") && source.contains("require")
+    source.contains("exports") && no_mistakes_ts_facts::commonjs::may_need_scoping(source)
 }
 
 #[cfg(test)]

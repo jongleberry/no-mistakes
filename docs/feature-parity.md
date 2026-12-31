@@ -45,10 +45,12 @@ the same graph in CLI and Node requests. Bun tests also follow literal
 CLI and Node `dead-exports` treat configured runtime consumers the same way:
 Next.js route handlers, TanStack Router route exports and Start entrypoints,
 Vite and Vitest config defaults, Angular `server`, `:server` and
-`:webpack-server` `main` defaults and `ssr.entry` `reqHandler` exports, and Go
-test functions keep a zero-importer row out of the dead set with a typed
-reason. An Angular `fileReplacements` target counts the importers of the
-matching export in the file it replaces.
+`:webpack-server` `main` defaults and `ssr.entry` `reqHandler` exports, VS Code
+extension `activate` and `deactivate` hooks, and Go test functions keep a
+zero-importer row out of the dead set with a typed reason. A possible WXT
+background default also stays out of the dead set, marked uncertain. An Angular
+`fileReplacements` target counts the importers of the matching export in the
+file it replaces.
 
 | Framework | Consumers recognized by both CLI `dead-exports` and Node `deadExports()`                 | Reason                            |
 | --------- | ---------------------------------------------------------------------------------------- | --------------------------------- |
@@ -668,6 +670,7 @@ per-language surface when those stacks are configured.
 | Domain                  | Module graph                                   | Test plan                                                                | HTTP routes                                                                             | Queues                                                                            | Status                           |
 | ----------------------- | ---------------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | -------------------------------- |
 | TypeScript / JavaScript | yes                                            | Vitest, Playwright, Jest, Bun, Node                                      | Express, Hono, Koa, Fastify, NestJS, Bun, Next.js, Remix file routes                    | BullMQ, glide-mq; Kafka static topics                                             | shipped (tRPC procedures opt-in) |
+| SCSS / indented Sass | reachable `@use`, `@forward`, `@import` assets | Vitest and Jest through component stylesheets | — | — | shipped |
 | Swift                   | `swift-import`, `swift-ref`, `swift-package`   | `tests plan swift`, semantic `Package.swift` / `Package.resolved` impact, opt-in Xcode `.xcodeproj` / `.xcworkspace` / `.xctestplan` (`xcodebuild test`) | opt-in Vapor/Hummingbird routes (`projects.*.routes`); client `http` edges | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 + HTTP + test lint)  |
 | .NET / C#               | `dotnet-using`, `dotnet-ref`, `dotnet-project` | `tests plan dotnet`, semantic project / central NuGet / lock impact      | ASP.NET minimal APIs (`MapGroup`, helpers) + `[Route]`/`[HttpGet]` AST + `HttpClient` AST | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 + HTTP + test lint)  |
 | Python, Django, Celery  | `python-import`, `python-ref`, `resource`      | `tests plan python`                                                      | Django `path`, literal `re_path`, `include` and REST framework routers, Flask, FastAPI                                                          | Celery `.delay(` / `@shared_task`                                                 | shipped (v1 extractors + plan)   |
@@ -1225,6 +1228,35 @@ by the configured producer and consumer globs. It emits the existing
 `queue-enqueue` and `queue-worker` edges. For example, a Java producer calling
 `kafkaTemplate.send("mail.welcome", payload)` under an enqueue glob has a
 queue edge.
+In TypeScript and JavaScript, `.send({ topic: "..." })` (including quoted
+`"topic"` keys, `topic` after nested objects, and static template-literal
+topics such as `` send({ topic: `orders` }) ``) and `.subscribe(...)` (`topic`,
+`topics: [...]`, and array forms, including quoted keys and topics after nested
+objects) are extracted unconditionally when no later spread or computed key can override the
+topic. A spread after `topic`, `topics`, or `transport` keeps the value when
+the spread clearly cannot set that key (for example `...(headers && { headers })`)
+and abstains otherwise. Positional `.send("...", ...)` is extracted when the
+parsed receiver is bound to a Kafka client (such as `ClientKafka` or
+`ClientKafkaProxy` imported from `@nestjs/microservices`, including constructor
+parameter properties, `@Inject` and class fields, inherited fields from
+same-file base classes, `this.x =` assignments in constructors and instance
+methods such as `onModuleInit`, parameters, local bindings, and widening
+`as`/`<T>`/`satisfies` assertions that preserve an inner Kafka receiver). When
+a positional `.send("...")` receiver cannot be proven either way in the file
+(an untyped parameter, `any`, `unknown`, inline object type, local interface,
+`this.client = client` from such a parameter, a base class in another file, a
+member or method result with no known type or value, a local re-export, an imported instance or factory, or `ClientProxy` without a
+local `Transport.KAFKA` assignment), or a later spread or computed key may override `topic`,
+`topics`, or `transport`, the scanner records an abstention diagnostic
+(`KafkaGap`) only when a matching Kafka worker on that queue consumes the topic
+(or a matching Kafka producer exists for `.subscribe()`), withholding only that
+Kafka queue's `unmatched-worker` or `unmatched-producer` finding and following
+`queues.unanalyzable` in aggregate `check`. Dependency graphs, test plans, `queues edges`, and `queues related`
+keep possible edges for matching topics, including uncertain subscriptions. Positional `.send("...")` on proven non-Kafka receivers (HTTP reply
+chains like `reply.status(401).send(...)`, known non-Kafka imports like
+`express`/`fastify`/`ws`/`socket.io` and globals like `Response`/`WebSocket`,
+local classes with no Kafka base, object literals, `ClientTCP`, and
+`Transport.TCP` factories) produces no queue edges or diagnostics.
 Rust record constructors and Ruby and Dart named producers decode supported
 string escapes. Static subscription literals in those languages use the same
 decoding when matching topics. Raw Rust and Dart literals preserve their

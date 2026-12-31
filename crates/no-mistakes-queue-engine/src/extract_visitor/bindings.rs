@@ -11,6 +11,7 @@ use oxc_ast_visit::walk;
 
 impl<'a> QueueVisitor<'a> {
     pub(super) fn note_const_declaration(&mut self, decl: &oxc_ast::ast::VariableDeclaration<'a>) {
+        self.requires.register(decl);
         let previous = self.binding_is_const;
         self.binding_is_const = decl.kind == oxc_ast::ast::VariableDeclarationKind::Const;
         self.note_wait_aliases(decl);
@@ -77,7 +78,7 @@ impl<'a> QueueVisitor<'a> {
 }
 
 impl QueueVisitor<'_> {
-    fn is_builtin_non_queue_init(&self, expr: &Expression<'_>) -> bool {
+    pub(super) fn is_builtin_non_queue_init(&self, expr: &Expression<'_>) -> bool {
         match expr.get_inner_expression() {
             Expression::NewExpression(new_expr) => {
                 let Expression::Identifier(id) = new_expr.callee.get_inner_expression() else {

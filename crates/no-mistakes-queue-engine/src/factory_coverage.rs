@@ -2,6 +2,7 @@
 //! The unresolved worker remains evidence for unmatched-producer abstentions.
 use crate::extract::FileFacts;
 use crate::file_scope::file_in_scope;
+use crate::namespace_lookup::NamespaceLookup;
 use crate::{InternalProducer, InternalWorker, PathRemapper, QueueSide, TestScopeMatcher};
 use no_mistakes_ts_analysis::ts_resolver::ImportResolverFacade;
 use std::collections::{HashMap, HashSet};
@@ -13,9 +14,10 @@ pub(crate) struct ForwardingSites {
     pub(crate) workers: HashMap<usize, String>,
     // These modules can expose factories without a named binding.
     pub(crate) namespace_sources: Vec<String>,
+    pub(crate) ordinary_exports: HashSet<String>,
     pub(crate) namespace_exports: HashMap<String, String>,
     pub(crate) queue_namespaces: HashSet<String>,
-    pub(crate) namespace_calls: Vec<(usize, String, Option<String>)>,
+    pub(crate) namespace_calls: Vec<(usize, String, NamespaceLookup)>,
     pub(crate) namespace_aliases: Vec<(oxc_span::Span, String, String)>,
     pub(crate) uses: HashMap<String, Uses>,
 }

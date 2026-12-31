@@ -10,6 +10,7 @@ pub(crate) struct LangFileFacts {
     pub module: Option<String>,
     pub imports: Vec<String>,
     pub import_lines: BTreeMap<String, u32>,
+    pub uncertain_ruby_load: bool,
     pub resolved_imports: Vec<PathBuf>,
     /// Declarations reached by name, excluding files already in `resolved_imports`.
     pub named_imports: Vec<PathBuf>,

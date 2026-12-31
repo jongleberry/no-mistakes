@@ -65,6 +65,7 @@ pub(super) fn collect_functions<'a>(
     options: &crate::embedded::EmbeddedSqlOptions,
     head_calls_only: bool,
 ) -> super::super::resolve::LocalFunctions {
+    record_embedded_collection!("postgres.embedded.function_summaries");
     if head_calls_only {
         super::super::resolve::LocalFunctions::collect_heads_with_raw(
             program,

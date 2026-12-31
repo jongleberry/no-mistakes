@@ -99,7 +99,7 @@ pub(super) fn native_fallback_selection(
     }
     let mut triggers = go_programs::changes_without_outside_test(scope, changed_files);
     for file in changed_files.iter().chain(deleted_files) {
-        if (framework == TestFramework::Python && scope.sources.is_django_launcher(file))
+        if (framework == TestFramework::Python && scope.sources.requires_django_fallback(file))
             || (framework == TestFramework::Rails && rails::render_input(scope, file))
         {
             triggers.entry(file.clone()).or_default();

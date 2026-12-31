@@ -7,6 +7,7 @@ use std::path::PathBuf;
 pub(super) struct Django {
     pub(super) apps: Option<BTreeSet<String>>,
     pub(super) commands: BTreeSet<String>,
+    pub(super) unknown_command: bool,
     pub(super) configured: bool,
     pub(super) runner: bool,
     pub(super) runs_tests: bool,
@@ -27,20 +28,24 @@ pub(super) fn link(
     names: &BTreeMap<PathBuf, Names>,
     sources: &super::SourceStore,
 ) {
-    sources.record_django_launchers(
-        names
-            .iter()
-            .filter(|(_, names)| names.django.launcher())
-            .map(|(path, _)| path.clone())
-            .collect(),
-    );
-    if !names
-        .values()
-        .any(|scope| !scope.django.commands.is_empty())
-    {
+    // A literal edge cannot account for other callers with computed names.
+    // Keep uncertainty out of the import graph and local to command changes.
+    let mut fallback = BTreeSet::new();
+    let mut unknown_packages = BTreeSet::new();
+    for (path, scope) in names {
+        if scope.django.launcher() {
+            fallback.insert(path.clone());
+        }
+        if scope.django.unknown_command {
+            unknown_packages.extend(facts.files[path].package.as_ref());
+        }
+    }
+    if unknown_packages.is_empty() && names.values().all(|scope| scope.django.commands.is_empty()) {
+        sources.record_django_fallbacks(fallback);
         return;
     }
-    let owners = command_owners(facts, names);
+    let owners = command_owners(facts, names, &unknown_packages, &mut fallback);
+    sources.record_django_fallbacks(fallback);
     for (path, scope) in names {
         if scope.django.commands.is_empty() {
             continue;
@@ -67,6 +72,8 @@ pub(super) fn link(
 fn command_owners(
     facts: &LangFactMap,
     names: &BTreeMap<PathBuf, Names>,
+    unknown_packages: &BTreeSet<&String>,
+    fallback: &mut BTreeSet<PathBuf>,
 ) -> BTreeMap<String, Owners> {
     let mut settings = BTreeMap::new();
     for (path, scope) in names {
@@ -86,7 +93,14 @@ fn command_owners(
         let Some(package) = &file.package else {
             continue;
         };
-        let Some(Some(apps)) = settings.get(&file.package) else {
+        let unknown = unknown_packages.contains(package);
+        let Some(Some(apps)) = settings
+            .get(&file.package)
+            .filter(|apps| apps.is_some_and(|a| !a.is_empty()))
+        else {
+            if unknown {
+                fallback.insert(path.clone());
+            }
             continue;
         };
         let installed = facts
@@ -99,6 +113,9 @@ fn command_owners(
                     .is_ok_and(|rel| apps.contains(&rel.as_str().replace('/', ".")))
             });
         if installed {
+            if unknown {
+                fallback.insert(path.clone());
+            }
             owners
                 .entry(package.clone())
                 .or_default()

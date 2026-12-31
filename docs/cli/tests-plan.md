@@ -209,8 +209,10 @@ A Django test can depend on a management command without importing its
 implementation. Python plans and `dependents` follow an imported
 `call_command("tally")` to `management/commands/tally.py` when a literal
 `INSTALLED_APPS` list or tuple identifies one owner. Aliases and calls
-through the management module count. Unknown or duplicate owners leave
-the existing fallback in place.
+through the management module count, as does `call_command(command_name="tally")`.
+A computed name or unpacked argument can reach other commands in the same
+package. Changes to those commands keep the suite fallback even when a
+literal caller is known. Unknown or duplicate owners add no dependency edge.
 
 A changed launcher that configures Django settings and runs the test suite
 can affect every test in its package. The plan names the launcher in its

@@ -18,7 +18,7 @@ pub(super) struct PythonFile {
 pub(super) struct Diagnostics {
     errors: OnceLock<DashMap<PathBuf, String>>,
     import_gaps: OnceLock<Vec<(PathBuf, String)>>,
-    django_launchers: OnceLock<BTreeSet<PathBuf>>,
+    django_fallbacks: OnceLock<BTreeSet<PathBuf>>,
     unknown_fixture_users: OnceLock<BTreeSet<PathBuf>>,
     unknown_test_users: OnceLock<BTreeSet<PathBuf>>,
     in_report: OnceLock<()>,
@@ -26,7 +26,7 @@ pub(super) struct Diagnostics {
     route_gaps: OnceLock<Vec<(PathBuf, usize, String)>>,
 }
 
-include!("django_launchers.rs");
+include!("django_fallbacks.rs");
 
 impl SourceStore {
     pub(crate) fn record_python_error(&self, path: &Path, message: String) {

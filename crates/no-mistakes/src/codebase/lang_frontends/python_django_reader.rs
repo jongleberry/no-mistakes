@@ -18,8 +18,15 @@ impl Reader<'_> {
         let facts = &mut self.file.django;
         match api {
             "django.core.management.call_command" => {
-                if let Some(Expr::StringLiteral(name)) = call.arguments.args.first() {
+                let args = &call.arguments;
+                let command = args
+                    .args
+                    .first()
+                    .or_else(|| args.find_keyword("command_name").map(|kw| &kw.value));
+                if let Some(Expr::StringLiteral(name)) = command {
                     facts.commands.insert(name.value.to_str().to_owned());
+                } else {
+                    facts.unknown_command = true;
                 }
             }
             "django.conf.settings.configure" => {

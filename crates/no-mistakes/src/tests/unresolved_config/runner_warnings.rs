@@ -1,7 +1,8 @@
 use super::{TestPlan, Warning};
-pub fn apply_project_warnings(
+pub fn apply_project_warnings<'a>(
     root: &std::path::Path,
     configs: &[no_mistakes::codebase::playwright_hooks::UnresolvedPlaywrightProject],
+    mut changes: impl Iterator<Item = &'a std::path::PathBuf>,
     plan: &mut TestPlan,
 ) {
     use no_mistakes::codebase::playwright_hooks::UnresolvedPlaywrightCause::StorageState;
@@ -22,10 +23,12 @@ pub fn apply_project_warnings(
         .filter(|issue| issue.cause == StorageState)
         .peekable();
     if paths.peek().is_some() {
-        mark_fallback(
-            plan,
-            "Playwright storageState paths could not be resolved statically",
-        );
+        if changes.any(|path| could_hold_storage_state(path)) {
+            mark_fallback(
+                plan,
+                "Playwright storageState paths could not be resolved statically",
+            );
+        }
         plan.warnings.extend(paths.map(|issue| Warning {
             r#type: "playwright-storage-state-unresolved".into(),
             file: crate::tests::plan::relative_path(root, &issue.path),
@@ -33,6 +36,22 @@ pub fn apply_project_warnings(
             message: issue.plan_message(),
         }));
     }
+}
+
+// Use only the name so deleted paths and diff inputs get the same decision.
+fn could_hold_storage_state(path: &std::path::Path) -> bool {
+    let Some(extension) = path.extension() else {
+        return true;
+    };
+    extension.eq_ignore_ascii_case("json")
+        && !crate::tests::prepared_plan::is_compiler_config_name(path)
+        && !path
+            .file_name()
+            .and_then(|name| name.to_str())
+            .is_some_and(|name| {
+                name == "package.json"
+                    || crate::codebase::lockfile::LOCKFILE_BASENAMES.contains(&name)
+            })
 }
 
 pub fn apply_vitest_project_warnings(

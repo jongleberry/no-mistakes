@@ -97,6 +97,7 @@ pub fn generate_plan_with_prepared(
         append_unique_warnings(&mut plan.warnings, &python_warnings);
         let unread = super::unread_sources::for_plan(args, prepared, &plan);
         plan.warnings.extend(unread);
+        super::unconfigured_runner::apply(args, prepared, &mut plan);
         resolve_kotlin_tasks(prepared, &mut plan);
         prepared.output.compact(&mut plan, total);
         directory::apply_plan(prepared, &mut plan);

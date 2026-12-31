@@ -1,4 +1,4 @@
-fn discover_tests_from_visible_with_sources(
+pub(crate) fn discover_tests_from_visible_with_sources(
     root: &Path,
     config: &NoMistakesConfig,
     runner: TestRunner,

@@ -69,8 +69,7 @@ pub fn generate_configured_plan_with_prepared(
         vitest_setup_fallback, selection,
     ) = crate::perf_trace::trace("tests_plan.select", || -> Result<_> {
         let test_filter = prepared.test_filter().clone();
-        let coverage_hints =
-            build_coverage_hints_from_prepared(prepared, config, framework, diff_files, &all_tests, graph);
+        let coverage_hints = build_coverage_hints_from_prepared(prepared, config, framework, diff_files, &all_tests, graph);
         let json_assets = super::prepared_plan::javascript_dependency_framework(Some(framework))
             .then_some(json_assets);
         let mut warnings: Vec<Warning> = prepared.tsconfig_warnings(Some(framework));
@@ -132,6 +131,7 @@ pub fn generate_configured_plan_with_prepared(
             );
             continuations = confirmed;
             targeted_candidates.extend(projects);
+            targeted_candidates.extend(crate::playwright::navigation_warnings::limited_candidates(root, graph, discovered_tests));
             let files = changed_files.iter().chain(&removed);
             targeted_candidates.extend(files.clone().flat_map(|file|
                 super::setup_candidates::candidates(root, graph, file, Some(discovered_tests), None)));

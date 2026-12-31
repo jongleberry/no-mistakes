@@ -32,6 +32,9 @@ impl Evaluator<'_> {
         arguments: &Arguments,
     ) -> Values {
         let (file, id) = function;
+        if self.at_limit() {
+            return Values::default();
+        }
         self.reach(file, id);
         let this = match receiver {
             Receiver::None => None,

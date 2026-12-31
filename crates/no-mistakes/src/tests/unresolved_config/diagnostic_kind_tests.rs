@@ -1,4 +1,4 @@
-use super::runner_warnings::warning_type;
+use super::diagnostic_kind::warning_type;
 use no_mistakes::codebase::ts_resolver::TsConfigDiagnosticKind as Kind;
 
 fn assert_exhaustive(kind: Kind) -> &'static str {
@@ -8,6 +8,7 @@ fn assert_exhaustive(kind: Kind) -> &'static str {
         Kind::InvalidExtends => "tsconfig-invalid-extends",
         Kind::InvalidReference => "tsconfig-invalid-reference",
         Kind::UnresolvedPlaywrightProjects => "test-config-fallback",
+        Kind::PlaywrightNavigationLimit => "playwright-navigation-limit",
         Kind::DotnetMsbuildFallback => "dotnet-msbuild-fallback",
         Kind::SourceParseError => "source-parse-error",
         Kind::UnanalyzableGoSource => "unanalyzable-go-source",
@@ -40,6 +41,7 @@ fn warning_type_covers_every_diagnostic_kind() {
         Kind::InvalidExtends,
         Kind::InvalidReference,
         Kind::UnresolvedPlaywrightProjects,
+        Kind::PlaywrightNavigationLimit,
         Kind::DotnetMsbuildFallback,
         Kind::SourceParseError,
         Kind::UnanalyzableGoSource,

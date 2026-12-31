@@ -137,7 +137,7 @@ fn compute_with_config(
         })
         .collect::<Result<_>>()?;
 
-    if analysis.diagnostics.has_versioned_reader() {
+    if analysis.diagnostics.has_versioned_reader() || analysis.diagnostics.has_incomplete_script() {
         for row in &mut results {
             row.uncertain |= row.dead();
         }

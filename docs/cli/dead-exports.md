@@ -4,6 +4,12 @@ An export with no known consumers may be a removal candidate. The result
 describes references visible within the analyzed repository. External consumers
 can still exist.
 
+A Svelte or Vue component can be the only consumer of an export, even when
+nothing imports the component itself. Both Svelte script blocks and Vue's
+regular and setup scripts count. A renamed import counts for its original
+name. A namespace import can read every export. If a script cannot be
+analyzed, the report is partial and otherwise dead names remain uncertain.
+
 A TypeScript export can become a removal candidate when its only apparent
 caller used a root alias that does not apply in the caller's nested project.
 The command exits 1 when at least one export is dead. A valid nested mapping counts

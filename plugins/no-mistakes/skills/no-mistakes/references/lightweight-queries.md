@@ -101,6 +101,10 @@ listed as for `dead-exports` below.
 
 ## `dead-exports <file> [NAME...]`
 
+For a Vue or Svelte consumer, query the module its script imports. Use
+`exports-of` to see which component files import each name. Check
+`incompleteFiles` for script gaps before removing an unreferenced export.
+
 Check `anyDead` before acting on zero importers. A [retention reason](docs/cli/dead-exports.md)
 identifies a framework or dispatch contract. With `uncertain: true` the use is
 plausible and still excluded from the dead set.

@@ -119,7 +119,7 @@ pub(crate) fn expand_reverse_components(
     use crate::codebase::ts_source::facts::collect::components;
     let context = crate::codebase::ts_source::facts::TsFactContext::default();
     let expansion = components::expand_missing_with_resolver(components::ExpandMissingRequest {
-        seed_paths: prepared.graph_files.indexable(),
+        seed_paths: &components::reader_sources(&prepared.graph_files),
         lookup: facts,
         resolver: &resolver,
         workspace: &prepared.workspace,

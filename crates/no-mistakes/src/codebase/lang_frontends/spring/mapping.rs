@@ -8,13 +8,11 @@ fn interface(node: Node<'_>, source: &str) -> bool {
         return false;
     }
     let mut cursor = node.walk();
-    let found = node
-        .children(&mut cursor)
-        .any(|child| child.kind() == "interface" || &source[child.byte_range()] == "interface");
-    found
+    let mut children = node.children(&mut cursor);
+    children.any(|child| child.kind() == "interface" || &source[child.byte_range()] == "interface")
 }
 
-fn annotation_call<'a>(annotation: Node<'a>) -> Option<Node<'a>> {
+fn annotation_call(annotation: Node<'_>) -> Option<Node<'_>> {
     let first = children(annotation).next()?;
     Some(if first.kind() == "constructor_invocation" {
         first

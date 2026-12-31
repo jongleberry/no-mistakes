@@ -305,6 +305,6 @@ class Alternative {
         .iter()
         .map(|route| route.path.as_str())
         .collect::<Vec<_>>();
-    routes.sort();
+    routes.sort_unstable();
     assert_eq!(routes, ["/items", "/known/items"]);
 }

@@ -36,10 +36,10 @@ fn visit(node: Node<'_>, source: &str, file: &mut LangFileFacts) {
     };
     if let Some(mapping) = mapping(node, source, file) {
         prefix = mapping;
-        if prefix.paths.is_empty() || prefix.gap_line.is_some() {
-            if !prefix.paths.iter().any(|path| path.is_empty()) {
-                prefix.paths.push(String::new());
-            }
+        if (prefix.paths.is_empty() || prefix.gap_line.is_some())
+            && !prefix.paths.iter().any(|path| path.is_empty())
+        {
+            prefix.paths.push(String::new());
         }
     }
     for child in children(node) {

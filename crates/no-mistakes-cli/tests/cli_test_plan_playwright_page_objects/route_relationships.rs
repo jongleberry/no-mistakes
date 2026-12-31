@@ -148,13 +148,21 @@ fn storage_state_opaque_use_warns_and_preserves_written_paths() {
 
 #[test]
 fn storage_state_factory_only_widens_possible_state_changes() {
-    for source in ["app/b/page.tsx", "e2e/control.spec.ts"] {
+    for source in [
+        "app/b/page.tsx", "e2e/control.spec.ts", "README.md", "style.css", "query.sql",
+        "package.json", "tsconfig.build.json",
+    ] {
         let plan = plan_for("playwright-fallthrough", "factory.yml", source);
-        assert_eq!(plan["fallback_triggered"], false, "{plan}");
+        assert_eq!(plan["fallback_triggered"], false, "{source}: {plan}");
+        assert!(plan["warnings"].as_array().unwrap().iter().any(|warning| {
+            warning["type"] == "playwright-storage-state-unresolved"
+        }), "{plan}");
     }
-    let state = plan_for("playwright-fallthrough", "factory.yml", "a.json");
-    assert_eq!(state["fallback_triggered"], true, "{state}");
-    assert_eq!(state["warnings"][0]["type"], "playwright-storage-state-unresolved");
+    for path in ["a.json", "session"] {
+        let state = plan_for("playwright-fallthrough", "factory.yml", path);
+        assert_eq!(state["fallback_triggered"], true, "{state}");
+        assert_eq!(state["warnings"][0]["type"], "playwright-storage-state-unresolved");
+    }
 
     let inline = plan_for("playwright-fallthrough", "inline.yml", "a.json");
     assert_eq!(inline["warnings"], json!([]), "{inline}");

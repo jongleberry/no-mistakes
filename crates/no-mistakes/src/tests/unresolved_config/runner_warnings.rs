@@ -23,9 +23,7 @@ pub fn apply_project_warnings<'a>(
         .filter(|issue| issue.cause == StorageState)
         .peekable();
     if paths.peek().is_some() {
-        // Playwright parses state as JSON. Graph source files cannot be state,
-        // but a custom or extensionless path can, even after deletion.
-        if changes.any(|path| !crate::codebase::dependencies::extract::is_indexable(path)) {
+        if changes.any(|path| could_hold_storage_state(path)) {
             mark_fallback(
                 plan,
                 "Playwright storageState paths could not be resolved statically",
@@ -38,6 +36,22 @@ pub fn apply_project_warnings<'a>(
             message: issue.plan_message(),
         }));
     }
+}
+
+// Use only the name so deleted paths and diff inputs get the same decision.
+fn could_hold_storage_state(path: &std::path::Path) -> bool {
+    let Some(extension) = path.extension() else {
+        return true;
+    };
+    extension.eq_ignore_ascii_case("json")
+        && !crate::tests::prepared_plan::is_compiler_config_name(path)
+        && !path
+            .file_name()
+            .and_then(|name| name.to_str())
+            .is_some_and(|name| {
+                name == "package.json"
+                    || crate::codebase::lockfile::LOCKFILE_BASENAMES.contains(&name)
+            })
 }
 
 pub fn apply_vitest_project_warnings(

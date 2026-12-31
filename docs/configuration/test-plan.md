@@ -16,10 +16,11 @@ change triggers that project's fallback. A change confined to a different
 Playwright project can still produce a targeted plan.
 
 A dynamic Playwright `storageState` path can hide a dependency even when
-all projects are known. Plans warn about that path separately. A change confined
-to JavaScript or TypeScript sources keeps its targeted selection. Other paths,
-including deleted files and files without extensions, could hold JSON state and
-still trigger a full-suite recommendation. Inline state objects name no file.
-This warning alone leaves both planning and `impacted-checks` usable in error mode.
+all projects are known. Plans warn about that path but recommend the full suite
+for it only if a changed or deleted file has a `.json` extension or no extension.
+Package manifests (`package.json`), recognized lockfiles and TypeScript or
+JavaScript compiler configs have a known purpose and do not count as state.
+Inline state objects name no file. The warning stays advisory in error mode
+for both planning and `impacted-checks`.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/test-plan.md)

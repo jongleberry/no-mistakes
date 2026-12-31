@@ -54,7 +54,7 @@ impl ServerRouteVisitor<'_> {
         let registered = self.facts.bindings.get(name);
         let framework = registered.map_or(Framework::Heuristic, |b| b.framework);
         let prefixed = registered.is_some_and(|b| !b.prefixes.is_empty());
-        if self.const_strings.is_search_params(&binding) {
+        if self.const_strings.is_non_router(&binding) {
             return;
         }
         if framework == Framework::Express && self.express_routes(call, &binding, method) {

@@ -9,9 +9,7 @@ use crate::codebase::dependencies::graph::{
 };
 use crate::codebase::dotnet::DotnetFactMap;
 use crate::codebase::ts_resolver::ImportResolutionCache;
-use crate::codebase::ts_source::facts::{
-    collect_ts_facts_with_context_and_sources, TsFactContext, TsFactPlan,
-};
+use crate::codebase::ts_source::facts::{TsFactContext, TsFactPlan};
 use crate::codebase::ts_source::VisiblePathSnapshot;
 use crate::fx::PathSet;
 use std::path::PathBuf;
@@ -71,12 +69,13 @@ pub(super) fn build_repository_graph(
                 .filter(|path| !facts.contains_key(path))
                 .cloned()
                 .collect();
-            facts.extend(collect_ts_facts_with_context_and_sources(
+            super::closure_facts::extend_ts_facts(
+                request,
+                &mut facts,
                 &remaining,
                 fact_plan,
                 &fact_context,
-                &request.sources,
-            ));
+            );
             Box::new(facts) as Box<dyn TsFactLookup>
         }
     });

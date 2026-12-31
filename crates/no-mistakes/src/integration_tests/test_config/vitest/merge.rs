@@ -95,6 +95,11 @@ pub(super) fn merge_options(root: &Options, mut project: Options, modern: bool) 
         concurrent,
         deadlines,
         name: project.name.or_else(|| root.name.clone()),
+        discovery_dir: project.discovery_dir.or_else(|| match project.extends {
+            Some(Extends::True) => root.discovery_dir.clone(),
+            Some(Extends::Unknown { .. }) if root.discovery_dir.is_some() => Some(Err(())),
+            _ => None,
+        }),
         shadowed_root: project.shadowed_root,
         root: match project.root {
             None if !project.unread_root => root.root.clone(),

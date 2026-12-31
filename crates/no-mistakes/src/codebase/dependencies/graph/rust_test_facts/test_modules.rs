@@ -1,9 +1,9 @@
-use super::manifests::workspace_deps::WorkspaceDepGraph;
+use super::manifests::workspace_deps::{RustPackageMeta, WorkspaceDepGraph};
 use super::manifests::Package;
 use super::modules::Modules;
 use super::{Edge, PathInterner, RustTestFacts};
 use crate::fx::{fx_set, FxHashMap, PathSet};
-use std::collections::VecDeque;
+mod walk;
 use std::path::{Path, PathBuf};
 pub(super) mod compiled;
 mod fixtures;
@@ -15,9 +15,10 @@ mod libtest;
 mod missing_includes;
 mod targets;
 pub use targets::RustTestModuleTarget;
-use targets::{inferred_target_name, target_for_node, TargetWalkSeed};
+use targets::{inferred_target_name, TargetWalkSeed};
 
 struct TargetWalkOut<'a> {
+    disabled: &'a mut FxHashMap<PathBuf, String>,
     harness_containers: &'a mut PathSet,
     test_module_targets: &'a mut FxHashMap<PathBuf, Vec<RustTestModuleTarget>>,
 }
@@ -108,6 +109,7 @@ fn collect_test_module_targets(
         }
         facts.compiled.record(&meta.targets, &seeds, modules);
         let mut out = TargetWalkOut {
+            disabled: &mut facts.disabled_features,
             harness_containers: &mut facts.harness_containers,
             test_module_targets: &mut facts.test_module_targets,
         };
@@ -119,60 +121,9 @@ fn collect_test_module_targets(
                 flag,
                 name,
             };
-            walk_target(&mut out, seed, modules);
+            walk::walk_target(&mut out, seed, modules);
         }
     }
-}
-
-fn walk_target(out: &mut TargetWalkOut<'_>, seed: TargetWalkSeed<'_>, modules: &Modules<'_>) {
-    let mut filters = libtest::Filters::default();
-    let mut visited = fx_set();
-    let mut queue = VecDeque::from([(seed.entry, Vec::<String>::new(), false, vec![seed.entry])]);
-    while let Some((file, segs, in_test_mod, ancestors)) = queue.pop_front() {
-        if !visited.insert((file, segs.clone())) {
-            continue;
-        }
-        let parsed = modules.inventory.get(file).map(|(_, p)| *p);
-        filters.observe(&segs, parsed);
-        let child_links = modules.child_file_links(file);
-        let include_links = modules.includes_for_file(file);
-        let has_children = !child_links.is_empty() || !include_links.is_empty();
-        if let Some(target) = target_for_node(&seed, file, &segs, in_test_mod, parsed) {
-            if target.module_path.is_none()
-                && seed.flag == "--test"
-                && file == seed.entry
-                && has_children
-                && parsed.is_some_and(|p| !p.has_test_functions && p.inline.is_empty())
-            {
-                out.harness_containers.insert(file.to_path_buf());
-            }
-            filters.push(file, target, parsed, &segs);
-        }
-        for (inline_scope, mod_name, child, test_only) in child_links {
-            if ancestors.contains(child) {
-                continue;
-            }
-            let child_test = in_test_mod || *test_only;
-            let mut next_segs = segs.clone();
-            next_segs.extend(inline_scope.iter().cloned());
-            next_segs.push((*mod_name).to_string());
-            let mut next_ancestors = ancestors.clone();
-            next_ancestors.push(*child);
-            queue.push_back((*child, next_segs, child_test, next_ancestors));
-        }
-        for (scope, child, _) in include_links {
-            let child = *child;
-            if ancestors.contains(&child) {
-                continue;
-            }
-            let mut next_ancestors = ancestors.clone();
-            next_ancestors.push(child);
-            let mut next_segs = segs.clone();
-            next_segs.extend(scope.iter().cloned());
-            queue.push_back((child, next_segs, in_test_mod, next_ancestors));
-        }
-    }
-    filters.finish(out);
 }
 
 fn record_file_flags(facts: &mut RustTestFacts, modules: &Modules<'_>) {

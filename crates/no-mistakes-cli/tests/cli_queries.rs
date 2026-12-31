@@ -467,34 +467,5 @@ fn dead_exports_keeps_rust_enum_variants_and_trait_items_uncertain() {
     }
 }
 
-#[test]
-fn retained_exports_count_only_other_files() {
-    let base = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/retained-exports");
-    type Case<'a> = (&'a str, &'a str, &'a str, Option<&'a str>, usize, bool);
-    let cases: Vec<Case<'_>> = serde_json::from_str(include_str!(
-        "../../../fixtures/retained-exports/cases.json"
-    ))
-    .unwrap();
-    for (project, file, name, reason, count, uncertain) in cases {
-        let root = base.join(project);
-        let output = run(&[
-            "dead-exports",
-            file,
-            name,
-            "--root",
-            root.to_str().unwrap(),
-            "--json",
-        ]);
-        let dead = reason.is_none();
-        let status = output.status.code();
-        assert_eq!(status, Some(i32::from(dead)), "{file} {name}: {output:?}");
-        let report = json(&output);
-        let row = &report["results"][0];
-        assert_eq!(report["anyDead"], dead);
-        assert_eq!(row["reason"].as_str(), reason);
-        assert_eq!(row["uncertain"].as_bool().unwrap_or(false), uncertain);
-        assert_eq!(row["referenced"], count > 0);
-        assert_eq!(row["importerCount"], count);
-    }
-}
+include!("cli_queries/retained.rs");
 include!("cli_queries/generated_sources.rs");

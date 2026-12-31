@@ -90,6 +90,9 @@ impl EffectiveConfig {
                     .ok(),
             );
         }
+        if let Some(composite) = compiler.get("composite") {
+            self.composite = composite.as_bool();
+        }
         if let Some(no_emit) = compiler.get("noEmit") {
             self.no_emit = Some(no_emit.as_bool().unwrap_or(false));
         }

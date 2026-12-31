@@ -10,6 +10,9 @@ use std::path::{Path, PathBuf};
 
 #[path = "graph_checks.rs"]
 mod checks;
+#[path = "graph_possible.rs"]
+mod possible;
+pub use possible::PossibleSites;
 
 pub fn build_report<S: TestScopeMatcher>(
     root: &Path,
@@ -18,7 +21,15 @@ pub fn build_report<S: TestScopeMatcher>(
     facts: &HashMap<PathBuf, FileFacts>,
     test_scope: &S,
 ) -> ProjectReport {
-    build_report_and_relationships(root, producers, workers, facts, test_scope).0
+    build_report_and_relationships(
+        root,
+        producers,
+        workers,
+        facts,
+        test_scope,
+        &PossibleSites::default(),
+    )
+    .0
 }
 
 pub fn build_report_and_relationships<S: TestScopeMatcher>(
@@ -27,6 +38,7 @@ pub fn build_report_and_relationships<S: TestScopeMatcher>(
     mut workers: Vec<InternalWorker>,
     facts: &HashMap<PathBuf, FileFacts>,
     test_scope: &S,
+    possible: &PossibleSites,
 ) -> (ProjectReport, Vec<RelationshipEdge>) {
     let producer_index = checks::index_producers(&producers);
     let worker_index = checks::index_workers(&workers, producer_index.keys(), facts);
@@ -81,6 +93,13 @@ pub fn build_report_and_relationships<S: TestScopeMatcher>(
             );
         }
     }
+    possible.add_relationships(
+        root,
+        &producer_index,
+        &worker_index,
+        test_scope,
+        &mut relationships,
+    );
     notes.extend(abstentions(root, facts, &workers, test_scope, &unjudged));
     check.extend(checks::unmatched_workers(
         root,
@@ -127,6 +146,7 @@ pub fn build_report_and_relationships<S: TestScopeMatcher>(
     report.producers.sort();
     report.workers.sort();
     relationships.sort_unstable();
+    relationships.dedup();
     (report, relationships)
 }
 
@@ -162,39 +182,7 @@ fn add_matched_job(
     );
 }
 
-fn public_jobs(root: &Path, relationships: &[RelationshipEdge]) -> Vec<QueueJobNode> {
-    dedup_sorted(
-        relationships
-            .iter()
-            .flat_map(|edge| [&edge.from, &edge.to])
-            .filter_map(|node| match node {
-                RelationshipNode::File(_) => None,
-                RelationshipNode::Job(job) => Some(QueueJobNode {
-                    queue_file: relative_string(root, &job.queue_file),
-                    queue_name: job.queue_name.clone(),
-                    job: job.job.clone(),
-                }),
-            })
-            .collect(),
-    )
-}
-
-fn public_edges(root: &Path, relationships: &[RelationshipEdge]) -> Vec<Edge> {
-    dedup_sorted(
-        relationships
-            .iter()
-            .map(|edge| Edge {
-                from: public_node(root, &edge.from),
-                to: public_node(root, &edge.to),
-                kind: edge.kind,
-            })
-            .collect(),
-    )
-}
-
-pub fn public_node(root: &Path, node: &RelationshipNode) -> String {
-    match node {
-        RelationshipNode::File(file) => relative_string(root, file),
-        RelationshipNode::Job(job) => node_name(root, job),
-    }
-}
+#[path = "graph_projection.rs"]
+mod projection;
+pub use projection::public_node;
+use projection::{public_edges, public_jobs};

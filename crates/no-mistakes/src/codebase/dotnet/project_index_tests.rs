@@ -34,6 +34,8 @@ fn linked_compile_membership_preserves_owner_and_direct_members() {
     assert_eq!(index[&files[0]], owner);
     assert_eq!(index[&files[1]], reader);
     let facts = &projects[&reader];
+    assert_eq!(facts.build_inputs, [files[0].clone()].into_iter().collect());
+    assert!(facts.item_links.contains(&alias));
     assert!(facts.uncertain_removed_files.contains(&files[2]));
     assert!(facts.widened_compile_files.contains(&files[3]));
     assert!(facts.speculative_files.contains(&files[3]));

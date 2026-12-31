@@ -15,7 +15,7 @@ pub(super) use messenger::Gaps;
 
 pub(super) const DEFAULT_CLUSTER: &str = "default";
 
-/// The queue code of the files that are not TypeScript or JavaScript.
+/// The queue code from the language scanners, including TypeScript and JavaScript Kafka.
 #[derive(Default)]
 pub(super) struct LanguageSites {
     pub(super) gaps: Gaps,
@@ -30,6 +30,7 @@ pub(super) fn language_queue_sites(
     session: &crate::codebase::analysis_session::AnalysisSession,
     config: &NoMistakesConfig,
     cli_filter: Option<&GlobSet>,
+    ts_facts: Option<&dyn crate::codebase::dependencies::graph::TsFactLookup>,
 ) -> anyhow::Result<LanguageSites> {
     let lang = lang_config_from_v2(config);
     let globs = queue_globs_from_v2(config);
@@ -70,13 +71,7 @@ pub(super) fn language_queue_sites(
     }
     if !globs.enqueues.is_empty() || !globs.workers.is_empty() {
         kafka::extend_kafka(
-            root,
-            &all_files,
-            &sources,
-            &globs,
-            cli_filter,
-            &mut sites.producers,
-            &mut sites.workers,
+            root, &all_files, &sources, ts_facts, &globs, cli_filter, &mut sites,
         );
     }
     Ok(sites)

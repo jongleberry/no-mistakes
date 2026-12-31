@@ -105,7 +105,12 @@ changes to a listed file both reach the tests they affect. Changing just one
 child leaves tests owned only by its siblings out of the selection. A Jest
 configuration built with `Object.assign(...)` merges its arguments left to
 right, follows CommonJS `require(...)` base configs, and selects owning tests
-when those base configs or merged setup files change.
+when those base configs or merged setup files change. Imported local factory
+functions called with literal arguments are followed through `require`,
+`import`, named or default exports, and one re-export, including in
+`projects: [...]`. When the returned expression cannot be read, the owning tests
+stay selected for changes to the factory or files named in the call and the plan
+warns that the config is only partly read.
 
 Jest and Vitest warn and keep both readable settings and default matches
 when a statement before the return could change or expose a returned
@@ -200,6 +205,26 @@ planner stopped collecting. A missing list on such a plan leaves that question
 open. Use both `--full-suite-threshold off` and `--report-size-limit off` when
 checking unaccounted changes.
 
+A Django test can depend on a management command without importing its
+implementation. Python plans and `dependents` follow an imported
+`call_command("tally")` to `management/commands/tally.py` when a literal
+`INSTALLED_APPS` list or tuple identifies one owner. Aliases and calls
+through the management module count, as does `call_command(command_name="tally")`.
+The planner follows literal additions through `+=`, `append`, `extend` and
+`insert`. An unreadable addition keeps the list uncertain even if later
+additions are literal, so computed callers remain in scope.
+For an entry such as `shop.apps.ShopConfig`, the class's literal `name`
+identifies the app directory. An unmatched entry leaves ownership uncertain.
+
+A computed name or unpacked argument can reach other commands in the same
+package. Changing a possible command or changing or deleting a module it
+imports, directly or indirectly, keeps the suite fallback even when a literal
+caller is known. Unknown or duplicate owners add no dependency edge.
+
+A changed launcher that configures Django settings and runs the test suite
+can affect every test in its package. The plan names the launcher in its
+fallback reason even when discovery also selects the launcher as a test.
+
 In a Python plan, assigning a request URL to a variable preserves the
 HTTP reason for selecting a test. For example, `url = "/health"` followed
 by `requests.get(url)` can select the test when the health route changes.
@@ -233,6 +258,11 @@ recognizes a proxy with a compound suffix such as `proxy.page.js` when
 the project's `pageExtensions` includes `page.js` and the file sits at
 the project root or directly in its `src` directory. If the planner cannot
 determine the extensions, it triggers fallback and names the config to check.
+
+Vitest resolves a relative `test.dir` from the runner working directory. A
+project that searches `unit` can keep Playwright specs beside it without
+sending them to Vitest. Setup files and aliases still resolve from the
+project root. An unresolved discovery directory triggers a fallback.
 
 A Vitest plan keeps tests that reach a source module through a literal
 `vi.importActual`, `jest.requireActual` or Node `createRequire` load. A
@@ -668,6 +698,13 @@ for a non-ASCII module path. Nextest anchors a proven module path at the start
 of the test name and preserves the full nested path when conditional attributes
 only set lints. Both runners use a whole-target command when the merged module
 filters would push the rendered command over 8,000 UTF-16 code units.
+
+A workspace member can enable another member's integration tests or unit
+test modules. For example, a benchmark crate that requests `serde` from a
+library makes the library's serialization tests part of the workspace run.
+The plan passes the extra features to the selected package so running its
+command alone exercises those tests. A direct change confined to a disabled
+target or module gets a warning naming the missing feature.
 
 Default features can make a test or binary runnable indirectly. If the
 default feature enables `formats` and `formats` forwards `image/png`, Cargo

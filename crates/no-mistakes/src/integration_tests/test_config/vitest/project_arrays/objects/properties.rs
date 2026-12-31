@@ -34,6 +34,9 @@ pub(super) fn merge_property(
                 .map_or(RuntimeAliases::Unknown, RuntimeAliases::Vite);
         }
         Some("name") => options.name = static_project_name(resolved, ctx.source),
+        Some("dir") if ctx.test_scope == TestScope::Test => {
+            options.discovery_dir = Some(super::config_root::config_root(value, ctx));
+        }
         Some("root") => {
             let root = super::config_root::config_root(value, ctx);
             let unread = root.is_err();

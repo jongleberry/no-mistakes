@@ -19,6 +19,16 @@ impl<'a> QueueVisitor<'a> {
         worker_start: u32,
     ) -> (Option<ProcessorModule>, bool) {
         let expr = arg.as_expression().map(Expression::get_inner_expression);
+        if let Some((source, name)) = expr.and_then(|expr| self.requires.resolve(expr)) {
+            let export = if name == "*" { "default".into() } else { name };
+            return (
+                Some(ProcessorModule {
+                    source,
+                    export: Some(export),
+                }),
+                false,
+            );
+        }
         // Without semantic scope data, the pre-pass can still prove that
         // this identifier names one local callable owned by this worker.
         if self.scoping.is_none()

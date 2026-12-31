@@ -27,7 +27,7 @@ fn collect_and_merge_all_edges(
     resolution: EdgeResolutionContext<'_>,
     parsed_imports: &ParsedImports<'_>,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
-    maps: EdgeMaps<'_>,
+    (maps, diagnostics): (EdgeMaps<'_>, &mut GraphFactDiagnostics),
 ) -> Result<(ImportTargetMap, EdgeRoles, Vec<crate::codebase::dotnet::DotnetSolutionDiagnostic>)> {
     let EdgeMaps {
         supplemental_references,
@@ -53,6 +53,7 @@ fn collect_and_merge_all_edges(
     selector_import_sites.extend(std::mem::take(&mut core.symbols.1));
     let mut import_targets = std::mem::take(&mut core.import_targets);
     let edge_roles = std::mem::take(&mut core.edge_roles);
+    sass::expand(edge_inputs, resolution.sources, &mut core.assets, diagnostics);
     merge_independent_core_edges(forward, core);
     merge_barrel_reexport_selectors(
         edge_inputs, facts, resolution.resolver, workspace, &import_targets,

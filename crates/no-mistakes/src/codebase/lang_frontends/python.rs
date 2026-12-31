@@ -2,6 +2,8 @@ use super::declaration_lines::named_declarations;
 use super::facts::{configured_roots, files_under, owning_package, LangFactMap, LangFileFacts};
 use super::source_text::{collect_files_parallel, SourceLanguage};
 use super::strip::strip_comments_keep_strings;
+#[path = "python_django.rs"]
+mod django;
 #[path = "python_imports.rs"]
 mod imports;
 use names::Names;
@@ -102,7 +104,7 @@ pub(crate) fn collect_python_facts(
     let fixtures = fixtures.into_iter().collect();
     let super::pytest::Links {
         providers,
-        unknown_users,
+        mut unknown_users,
     } = super::pytest::link(&facts, &fixtures, sources, &layout);
     facts.pytest = providers;
     facts.template_users = super::pytest::templates::users(&fixtures, &roots);
@@ -128,6 +130,7 @@ pub(crate) fn collect_python_facts(
     linked_reads::project(sources, &layout, &mut facts, &bindings);
     reads::link_launches(root, all_files, &mut facts, &bindings, &packages, &mut gaps);
     http::mount(&mut facts, urls.into_iter().collect(), &packages);
+    django::link(&mut facts, &bindings, sources, &mut unknown_users);
     sources.record_unknown_fixture_users(unknown_users);
     names::link(&mut facts, &bindings, &modules, &active, &mut gaps);
     for file in facts.files.values_mut() {

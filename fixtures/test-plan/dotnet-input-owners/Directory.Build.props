@@ -1,0 +1,1 @@
+<Project><ItemGroup><AdditionalFiles Include="$(MSBuildThisFileDirectory)shared.json" /></ItemGroup></Project>

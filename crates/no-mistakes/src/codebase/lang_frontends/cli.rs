@@ -75,6 +75,26 @@ pub(crate) fn queue_globs_from_v2(config: &NoMistakesConfig) -> QueueGlobMatcher
     }
 }
 
+pub fn kafka_ts_glob_from_v2(config: &NoMistakesConfig) -> Option<globset::GlobSet> {
+    let mut builder = globset::GlobSetBuilder::new();
+    let mut any = false;
+    for project in config.projects.values() {
+        for glob in prefixed_globs(project.root.as_deref(), project.queues.enqueue_globs())
+            .into_iter()
+            .chain(prefixed_globs(
+                project.root.as_deref(),
+                project.queues.worker_globs(),
+            ))
+        {
+            if let Ok(compiled) = Glob::new(&glob) {
+                builder.add(compiled);
+                any = true;
+            }
+        }
+    }
+    any.then(|| builder.build().ok()).flatten()
+}
+
 pub(crate) fn matching_cluster(
     root: &Path,
     path: &Path,

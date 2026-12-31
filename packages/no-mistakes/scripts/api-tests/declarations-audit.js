@@ -93,6 +93,9 @@ test("reverse query declarations export bounded collection diagnostics", () => {
   }
   const deadExport = /^export interface DeadExportResult \{([^}]+)\}/m.exec(declarations);
   assert.ok(deadExport);
+  for (const suffix of ["route", "root", "server-entry", "unknown"]) {
+    assert.ok(declarations.includes(`| "react-router-${suffix}"`));
+  }
   assert.match(deadExport[1], /^  uncertain\?: boolean;$/m);
   assert.match(deadExport[1], /^  generated\?: boolean;$/m);
   const deadExports =

@@ -15,7 +15,7 @@ fn core_fallback_boundary_hooks_are_safe_noops() {
 
     (table.server_route_validate)(&rule).unwrap();
     let extracted = crate::ast::with_program(Path::new("a.ts"), "export const x = 1;", |p, s| {
-        (table.server_route_extract_program)(Path::new("a.ts"), s, p)
+        (table.server_route_extract_program)(Path::new("a.ts"), s, p, None)
     })
     .unwrap();
     assert_eq!(extracted, Default::default());

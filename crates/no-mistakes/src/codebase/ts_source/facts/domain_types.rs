@@ -32,6 +32,7 @@ pub struct TsFactContext {
     // Per-file contexts override the root and queue settings but use the same compiled suites.
     pub(crate) server_route_filter: Option<Arc<ServerRouteFactFilter>>,
     pub trpc_router_glob: Option<GlobSet>,
+    pub kafka_ts_glob: Option<GlobSet>,
     pub fixture_reads: Option<Arc<FixtureReadIndex>>,
     #[doc(hidden)]
     pub(crate) injected_require: bool,
@@ -152,6 +153,7 @@ impl TsFactContext {
             .take()
             .or(other.server_route_filter);
         self.trpc_router_glob = self.trpc_router_glob.take().or(other.trpc_router_glob);
+        self.kafka_ts_glob = self.kafka_ts_glob.take().or(other.kafka_ts_glob);
         self.fixture_reads = self.fixture_reads.take().or(other.fixture_reads);
         if !other.vitest_diff_files.is_empty() {
             Arc::make_mut(&mut self.vitest_diff_files)

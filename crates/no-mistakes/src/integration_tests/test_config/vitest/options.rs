@@ -19,6 +19,8 @@ pub(in crate::integration_tests::test_config) struct Options {
     pub(in crate::integration_tests::test_config) deadlines:
         crate::integration_tests::types::DeclaredDeadlines,
     pub(in crate::integration_tests::test_config) name: Option<String>,
+    // Vitest globs from test.dir but resolves setup modules and aliases from root.
+    pub(super) discovery_dir: Option<Result<Option<PathBuf>, ()>>,
     pub(super) shadowed_root: Option<(Option<PathBuf>, bool)>,
     pub(in crate::integration_tests::test_config) root: Option<PathBuf>,
     pub(in crate::integration_tests::test_config) include: Option<Vec<String>>,

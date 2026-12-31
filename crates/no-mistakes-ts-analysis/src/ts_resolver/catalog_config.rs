@@ -16,6 +16,7 @@ pub struct EffectiveConfig {
     default_allow_js: bool,
     pub out_dir: Option<PathBuf>,
     pub root_dir: Option<Option<PathBuf>>,
+    composite: Option<bool>,
     no_emit: Option<bool>,
     emit_declaration_only: Option<bool>,
     jsx_preserve: Option<bool>,
@@ -59,6 +60,7 @@ impl EffectiveConfig {
             default_allow_js,
             out_dir: None,
             root_dir: None,
+            composite: None,
             no_emit: None,
             emit_declaration_only: None,
             jsx_preserve: None,
@@ -109,6 +111,7 @@ impl EffectiveConfig {
         if base.allow_js.is_some() { self.allow_js = base.allow_js; }
         if base.out_dir.is_some() { self.out_dir = base.out_dir; }
         if base.root_dir.is_some() { self.root_dir = base.root_dir; }
+        if base.composite.is_some() { self.composite = base.composite; }
         if base.no_emit.is_some() { self.no_emit = base.no_emit; }
         if base.emit_declaration_only.is_some() { self.emit_declaration_only = base.emit_declaration_only; }
         if base.jsx_preserve.is_some() { self.jsx_preserve = base.jsx_preserve; }
@@ -137,12 +140,7 @@ impl EffectiveConfig {
     #[doc(hidden)]
     pub fn tsconfig(&self) -> TsConfig {
         let (paths, paths_dir) = self.paths.clone().unwrap_or((Vec::new(), self.dir.clone()));
-        TsConfig {
-            dir: self.dir.clone(),
-            paths,
-            paths_dir,
-            base_url: self.base_url.clone(),
-        }
+        TsConfig { dir: self.dir.clone(), paths, paths_dir, base_url: self.base_url.clone() }
     }
 
     fn possible_bundler(&self) -> Option<PossibleBundler> {

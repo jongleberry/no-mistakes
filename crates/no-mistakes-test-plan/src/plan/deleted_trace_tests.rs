@@ -1,9 +1,9 @@
 use super::next_project_root;
 use no_mistakes_core::codebase::dependencies::graph::EdgeKind;
+use no_mistakes_core::codebase::dependencies::graph::VitestSetupField;
 use no_mistakes_core::tests::plan::{deleted_transitive_via_details, impact_reason_label};
 use no_mistakes_core::tests::ImpactEdgeDetail;
 use std::path::Path;
-use no_mistakes_core::codebase::dependencies::graph::VitestSetupField;
 
 #[test]
 fn deleted_transitive_details_align_with_synthetic_and_vitest_edges() {

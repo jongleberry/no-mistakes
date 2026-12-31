@@ -13,6 +13,21 @@ The location check reports tests without a matching source and can also report
 sources without tests. The subject check reports tests that reference a
 different module or only reference sources in another crate or package.
 
+A Rust integration test can use a module declared inside a library macro
+invocation, such as `expose! { pub mod count; }`. A reference to
+`counter_kit::count::value()` leaves the subject uncertain because the macro
+can change the declaration. A plain `pub mod count;` establishes ownership.
+
+A Ruby spec can load its subject with `load "lib/basket.rb"`. RSpec searches
+`spec`, then `lib`, then the configured app root for the exact filename and
+uses the first match. Paths starting with `./` or `../` start at the app root,
+so `load "../../lib/sibling.rb"` in `spec/lib/sibling_spec.rb` can fail even
+when `lib/sibling.rb` exists. If the expected source exists but lookup fails,
+the subject remains uncertain. If the expected source is absent, the check
+reports the missing location once, even when the spec loads a gem file.
+The check models RSpec's defaults. Extra `-I` paths in `.rspec` can change
+which file Ruby finds after searching `spec` and `lib`.
+
 A TypeScript test can exercise its source through a package entry point.
 For example, `button.test.ts` can call `draw` from an index that re-exports
 `renderButton` from `button.ts` as `draw`. Named and star re-exports can

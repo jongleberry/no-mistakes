@@ -1,37 +1,43 @@
-use crate::codebase::ts_source::unwrap_ts_wrappers;
+use super::export::Callee;
 use oxc_ast::ast::{ArrowFunctionBody, BindingPattern, Expression, FunctionBody, Statement};
 
-pub(super) fn single_expr_function<'a>(
-    expr: &'a Expression<'a>,
-) -> Option<(Option<String>, &'a Expression<'a>)> {
-    match unwrap_ts_wrappers(expr) {
-        Expression::ArrowFunctionExpression(arrow) if arrow.params.items.len() <= 1 => {
-            let param = single_param(&arrow.params.items)?;
+pub(super) struct Param<'a> {
+    pub(super) name: &'a str,
+    pub(super) default: Option<&'a Expression<'a>>,
+}
+
+pub(super) fn extract_callable(callee: Callee<'_>) -> Option<(Vec<Param<'_>>, &Expression<'_>)> {
+    match callee {
+        Callee::Arrow(arrow) => {
+            let params = extract_params(&arrow.params.items)?;
             let body = match &arrow.body {
                 ArrowFunctionBody::FunctionBody(body) => single_return(body)?,
                 body => body.as_expression()?,
             };
-            Some((param, body))
+            Some((params, body))
         }
-        Expression::FunctionExpression(func) if func.params.items.len() <= 1 => {
-            let param = single_param(&func.params.items)?;
+        Callee::Function(func) => {
+            let params = extract_params(&func.params.items)?;
             let body = single_return(func.body.as_ref()?)?;
-            Some((param, body))
+            Some((params, body))
         }
-        _ => None,
     }
 }
 
-fn single_param(
-    items: &oxc_allocator::Vec<'_, oxc_ast::ast::FormalParameter<'_>>,
-) -> Option<Option<String>> {
-    let Some(first) = items.first() else {
-        return Some(None);
-    };
-    match &first.pattern {
-        BindingPattern::BindingIdentifier(id) => Some(Some(id.name.to_string())),
-        _ => None,
+fn extract_params<'a>(
+    items: &'a oxc_allocator::Vec<'a, oxc_ast::ast::FormalParameter<'a>>,
+) -> Option<Vec<Param<'a>>> {
+    let mut params = Vec::with_capacity(items.len());
+    for item in items {
+        let BindingPattern::BindingIdentifier(id) = &item.pattern else {
+            return None;
+        };
+        params.push(Param {
+            name: id.name.as_str(),
+            default: item.initializer.as_deref(),
+        });
     }
+    Some(params)
 }
 
 fn single_return<'a>(body: &'a FunctionBody<'a>) -> Option<&'a Expression<'a>> {

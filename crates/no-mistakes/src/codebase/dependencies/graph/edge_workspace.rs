@@ -29,7 +29,7 @@ fn collect_workspace_edges(
                     let found =
                         resolver.classify_import(spec, path, workspace, graph_files, imp.kind);
                     let entries =
-                        workspace_edge_targets(&found, resolver, imp, path, plan.runtime_workspace_entries, |l| {
+                        workspace_edge_targets(&found, resolver, workspace, imp, path, plan.runtime_workspace_entries, |l| {
                             !plan.runtime_workspace_entries && graph_files.visible_path(l).is_some()
                         });
                     let kind = if imp.kind == ImportKind::Type {

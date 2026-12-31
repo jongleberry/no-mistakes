@@ -1,6 +1,6 @@
 use super::*;
-use no_mistakes_core::tests::args::{TestsArgs, TestsCommand};
 use clap::Parser;
+use no_mistakes_core::tests::args::{TestsArgs, TestsCommand};
 
 #[derive(Parser)]
 struct Cli {

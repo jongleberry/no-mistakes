@@ -59,6 +59,11 @@ fn is_rust(file: &Path) -> bool {
     file.extension().is_some_and(|extension| extension == "rs")
 }
 
+fn is_stylesheet(file: &Path) -> bool {
+    let extension = file.extension().and_then(|extension| extension.to_str());
+    matches!(extension, Some("scss" | "sass" | "css"))
+}
+
 fn file_source_gap(
     file: &Path,
     facts: &crate::codebase::ts_source::facts::TsFileFacts,
@@ -103,4 +108,20 @@ fn source_parse_error_diagnostic(
         line: None,
         candidates: Vec::new(),
     }
+}
+
+fn sass_gaps(
+    graph: &graph::DepGraph,
+    direction: Direction,
+    expanded: &[&NodeId],
+) -> Vec<crate::codebase::ts_resolver::TsConfigDiagnostic> {
+    // Only a stylesheet can be the target of an unread Sass load.
+    let reverse = matches!(direction, Direction::Dependents);
+    if reverse && !expanded.iter().filter_map(|node| node.as_file()).any(is_stylesheet) {
+        return Vec::new();
+    }
+    graph.sass_gaps()
+        .filter(|(file, _)| reverse || expanded.iter().any(|node| node.as_file() == Some(*file)))
+        .map(|(file, detail)| source_parse_error_diagnostic(file, detail))
+        .collect()
 }

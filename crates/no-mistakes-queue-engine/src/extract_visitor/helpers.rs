@@ -88,11 +88,13 @@ impl<'a> QueueVisitor<'a> {
     }
 
     pub fn is_queue_constructor(&self, expr: &Expression<'_>) -> bool {
-        matches!(expr, Expression::Identifier(id) if self.queue_classes.contains(id.name.as_str()))
+        self.required_constructor(expr, "Queue")
+            || matches!(expr, Expression::Identifier(id) if self.queue_classes.contains(id.name.as_str()))
     }
 
     pub fn is_worker_constructor(&self, expr: &Expression<'_>) -> bool {
-        super::super::extract_worker_rate_limit::is_worker_constructor_callee(self, expr)
+        self.required_constructor(expr, "Worker")
+            || super::super::extract_worker_rate_limit::is_worker_constructor_callee(self, expr)
     }
 
     pub fn is_flow_constructor(&self, expr: &Expression<'_>) -> bool {

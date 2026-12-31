@@ -1,0 +1,32 @@
+---
+source: crates/no-mistakes-queue-engine/tests/queue_suite/job_options.rs
+expression: "serde_json::to_string_pretty(&serde_json::json!({\n    \"missing\": missing, \"diagnostics\": diagnostics,\n})).unwrap()"
+---
+{
+  "missing": [
+    [
+      "src/mail.js",
+      3,
+      "send",
+      "job options missing attempts"
+    ],
+    [
+      "src/mail.js",
+      6,
+      "send",
+      "job options missing attempts"
+    ]
+  ],
+  "diagnostics": [
+    [
+      "src/imported.ts",
+      2,
+      "dynamic or unresolved queue producer"
+    ],
+    [
+      "src/send.js",
+      2,
+      "dynamic or unresolved queue producer"
+    ]
+  ]
+}

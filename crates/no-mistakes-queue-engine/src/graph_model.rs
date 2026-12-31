@@ -55,6 +55,7 @@ impl Diagnostic {
             DiagnosticKind::PolicyAbstention
                 | DiagnosticKind::PolicyNote
                 | DiagnosticKind::MessengerGap
+                | DiagnosticKind::KafkaGap
         )
     }
 }
@@ -79,6 +80,7 @@ pub fn is_check_warning(diagnostic: &Diagnostic) -> bool {
         DiagnosticKind::UnreadSource
             | DiagnosticKind::WorkerRateLimitUnresolved
             | DiagnosticKind::MessengerGap
+            | DiagnosticKind::KafkaGap
             | DiagnosticKind::CheckAbstention
             | DiagnosticKind::PolicyAbstention
     )

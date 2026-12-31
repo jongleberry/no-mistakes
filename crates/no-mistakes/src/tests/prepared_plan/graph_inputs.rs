@@ -77,17 +77,17 @@ impl PreparedTestPlanInputs {
                     &mut discovery_files,
                 );
             }
-            use no_mistakes::codebase::config::config_from_loaded_v2;
+            use no_mistakes::codebase::{config::config_from_loaded_v2, dependencies::graph};
             let codebase_config = config_from_loaded_v2(root, args.config.as_deref(), config);
-            let preliminary_graph_config =
-                no_mistakes::codebase::dependencies::graph::prepare_graph_config_with_test_filter(
-                    root,
-                    graph_plan,
-                    &codebase_config,
-                    config,
-                    visible_paths,
-                    no_mistakes::codebase::test_filter::TestFileFilter::fallback_only(),
-                )?;
+            let preliminary_graph_config = graph::prepare_graph_config_with_test_filter(
+                root,
+                graph_plan,
+                &codebase_config,
+                config,
+                visible_paths,
+                no_mistakes::codebase::test_filter::TestFileFilter::fallback_only(),
+            )?
+            .with_all_queue_edges();
             let (runner_graph_plan, mut runner_graph_context) =
                 no_mistakes::codebase::dependencies::graph::ts_fact_plan_and_context_for_plan_with_prepared(
                     root,

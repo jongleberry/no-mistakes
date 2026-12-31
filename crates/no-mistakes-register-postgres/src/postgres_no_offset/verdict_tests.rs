@@ -28,7 +28,7 @@ fn prepared_verdicts_distinguish_exact_union_prefix_unknown_and_invalid_sql() {
         .postgres()
         .embedded_sql
         .iter()
-        .map(|(profile, _)| profile.clone())
+        .map(|(profile, _)| profile.as_ref().clone())
         .collect::<Vec<_>>();
     assert_eq!(prepared, requested);
     assert_eq!(facts.embedded_sql(&file, &profile).unwrap().calls.len(), 10);

@@ -1,6 +1,6 @@
 use pulldown_cmark::{CodeBlockKind, Event, Parser, Tag};
 use syn::visit::{self, Visit};
-use syn::{Attribute, Expr, Lit, LitStr, Meta};
+use syn::{Attribute, Expr, Lit, LitStr, Meta, Token};
 
 #[derive(Default)]
 pub(crate) struct Documentation {
@@ -36,12 +36,24 @@ impl<'ast> Visit<'ast> for Documentation {
     }
 
     fn visit_attribute(&mut self, attr: &'ast Attribute) {
-        let Meta::NameValue(meta) = &attr.meta else {
-            return;
+        self.record(&attr.meta);
+    }
+}
+
+impl Documentation {
+    fn record(&mut self, meta: &Meta) {
+        let meta = match meta {
+            Meta::List(list) if list.path.is_ident("cfg_attr") => {
+                if let Ok(attributes) = list.parse_args_with(conditional_docs) {
+                    for attr in attributes {
+                        self.record(&attr);
+                    }
+                }
+                return;
+            }
+            Meta::NameValue(meta) if meta.path.is_ident("doc") => meta,
+            _ => return,
         };
-        if !meta.path.is_ident("doc") {
-            return;
-        }
         match &meta.value {
             Expr::Lit(literal) => {
                 if let Lit::Str(text) = &literal.lit {
@@ -58,6 +70,54 @@ impl<'ast> Visit<'ast> for Documentation {
             }
             _ => self.computed = true,
         }
+    }
+}
+
+fn conditional_docs(
+    input: syn::parse::ParseStream<'_>,
+) -> syn::Result<syn::punctuated::Punctuated<Meta, Token![,]>> {
+    let condition = input.parse::<Expr>()?;
+    input.parse::<Token![,]>()?;
+    let attrs = input.parse_terminated(|item| item.parse::<Meta>(), Token![,])?;
+    Ok(if doctest_cfg(&condition) == Some(false) {
+        Default::default()
+    } else {
+        attrs
+    })
+}
+
+// rustdoc extracts examples with doc and doctest set, before the test harness
+// is compiled. Platform, feature and user cfgs remain unknown.
+fn doctest_cfg(expr: &Expr) -> Option<bool> {
+    match expr {
+        Expr::Path(p) if p.path.is_ident("doctest") || p.path.is_ident("doc") => Some(true),
+        Expr::Path(p) if p.path.is_ident("test") => Some(false),
+        Expr::Lit(syn::ExprLit {
+            lit: Lit::Bool(value),
+            ..
+        }) => Some(value.value),
+        Expr::Call(call) => {
+            let Expr::Path(op) = call.func.as_ref() else {
+                return None;
+            };
+            if op.path.is_ident("not") {
+                return doctest_cfg(call.args.first()?).map(|value| !value);
+            }
+            let all = op.path.is_ident("all");
+            if !all && !op.path.is_ident("any") {
+                return None;
+            }
+            let mut result = Some(all);
+            for arg in &call.args {
+                match doctest_cfg(arg) {
+                    Some(value) if value != all => return Some(value),
+                    None => result = None,
+                    _ => {}
+                }
+            }
+            result
+        }
+        _ => None,
     }
 }
 

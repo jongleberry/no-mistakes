@@ -4,8 +4,13 @@ use serde_json::{json, Value};
 use std::path::PathBuf;
 
 fn plan(change: &str, nextest: bool) -> Value {
-    let root =
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test-cases/test-plan/cargo-doctests");
+    plan_in("cargo-doctests", change, nextest)
+}
+
+fn plan_in(fixture: &str, change: &str, nextest: bool) -> Value {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/test-plan")
+        .join(fixture);
     let config = root.join("nextest.yml");
     let mut args = vec![
         "tests",
@@ -84,4 +89,38 @@ fn module_change_selects_only_its_library_and_warns_about_computed_docs() {
         .iter()
         .any(|w| w["file"] == "computed/src/lib.rs"
             && w["message"].as_str().unwrap().contains("computed doc path")));
+}
+
+#[test]
+fn conditional_docs_follow_doctest_build_conditions() {
+    for (package, change, expected) in [
+        ("conditional", "README.md", true),
+        ("gated", "README.md", true),
+        ("inline", "src/lib.rs", true),
+        ("possible", "src/lib.rs", true),
+        ("inactive", "README.md", false),
+        ("inactive", "src/lib.rs", false),
+    ] {
+        let path = format!("{package}/{change}");
+        let result = plan_in("cargo-conditional-docs", &path, false);
+        let docs: Vec<_> = result["execution_targets"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|target| target["runner_args"][4] == "--doc")
+            .collect();
+        assert_eq!(docs.len(), usize::from(expected), "{path}: {result}");
+        if expected {
+            assert_eq!(docs[0]["project"], package);
+            assert_eq!(
+                docs[0]["test_files"],
+                json!([format!("{package}/src/lib.rs")])
+            );
+        }
+        assert!(!result["warnings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|w| w["type"] == "cargo-doctest-path"));
+    }
 }

@@ -173,3 +173,39 @@ fn net_http_strip_prefix_mounts_sub_muxes_and_warns_on_dynamic() {
     assert!(warnings.contains("app.go:17"), "{warnings}");
     assert!(!warnings.contains("FileServer"), "{warnings}");
 }
+
+#[test]
+fn go_edge_cases_warn_on_tainted_and_unresolvable_mounts() {
+    let (rows, warnings) = routes("go-edge-cases");
+    for expected in [
+        ("*", "/dyn-method"),
+        ("*", "/tainted-methods"),
+        ("*", "/tainted-mux"),
+        ("CONNECT", "/m/connect"),
+        ("GET", "/late/after"),
+        ("GET", "/local-sub"),
+        ("GET", "/m/get"),
+        ("HEAD", "/m/head"),
+        ("OPTIONS", "/m/options"),
+        ("PATCH", "/m/patch"),
+        ("POST", "/m/post"),
+        ("PUT", "/m/put"),
+        ("TRACE", "/m/trace"),
+    ] {
+        assert!(
+            rows.contains(&(expected.0.to_owned(), expected.1.to_owned())),
+            "missing {expected:?} in {rows:?}"
+        );
+    }
+    for site in [
+        "app.go:20",
+        "app.go:33",
+        "app.go:34",
+        "app.go:35",
+        "app.go:41",
+        "app.go:44",
+        "app.go:45",
+    ] {
+        assert!(warnings.contains(site), "missing {site}: {warnings}");
+    }
+}

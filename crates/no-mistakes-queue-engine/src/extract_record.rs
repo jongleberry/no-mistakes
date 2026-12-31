@@ -89,6 +89,9 @@ fn record_bulk(
 #[path = "extract_record_flow.rs"]
 mod flow;
 pub(super) use flow::record_flow;
+#[path = "extract_record_scheduler.rs"]
+mod scheduler;
+pub(crate) use scheduler::record_scheduler;
 
 fn job_object_site(
     binding: &ProducerBinding,
@@ -139,52 +142,6 @@ fn effective_member<'a, 'b>(
         }
     }
     None
-}
-
-pub(crate) fn record_scheduler<'a>(
-    visitor: &mut crate::extract_visitor::QueueVisitor<'a>,
-    call: &CallExpression<'a>,
-    binding: &ProducerBinding,
-) {
-    let Some(template) = call
-        .arguments
-        .get(2)
-        .and_then(Argument::as_expression)
-        .map(Expression::get_inner_expression)
-    else {
-        return;
-    };
-    let object = match template {
-        Expression::ObjectExpression(object) => Some(&**object),
-        _ => None,
-    };
-    let members =
-        crate::job_options::FlowReader::<true>::new(&visitor.object_bindings).expression(template);
-    let first = visitor.facts.producers.len();
-    // Keep an opaque template visible to diagnostics and unmatched-worker checks.
-    let names = members.job_exprs();
-    for name in names
-        .iter()
-        .copied()
-        .map(Some)
-        .chain(names.is_empty().then_some(None))
-    {
-        let mut site = job_object_site(
-            binding,
-            visitor.path,
-            visitor.source,
-            &visitor.const_strings,
-            &visitor.facts,
-            call,
-            (object, name),
-        );
-        site.glide_only = true;
-        site.possible = members.possible_job() || visitor.receiver_replaced(binding);
-        visitor.facts.producers.push(site);
-    }
-    visitor
-        .workers
-        .own_producers(first..visitor.facts.producers.len());
 }
 
 fn span(source: &str, span: oxc_span::Span) -> String {

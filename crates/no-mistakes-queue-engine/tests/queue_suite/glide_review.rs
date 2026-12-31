@@ -375,3 +375,51 @@ fn glide_options_dedup() {
     let report = analyze_project(&fixture("glide-options"), None, &[]).unwrap();
     assert!(report.check.iter().any(|f| f.kind == "self-dedup-enqueue"));
 }
+
+fn template_mix(queue: &str) -> Vec<String> {
+    let report = analyze_project(&fixture("glide-templates"), None, &[]).unwrap();
+    let mut messages: Vec<_> = report
+        .check
+        .iter()
+        .filter(|f| f.kind == "mixed-priority" && f.queue_name.as_deref() == Some(queue))
+        .map(|f| f.message.clone())
+        .collect();
+    messages.sort();
+    messages
+}
+
+#[test]
+fn scheduler_local_template_priority_joins_the_mix() {
+    let messages = template_mix("local");
+    assert_eq!(messages.len(), 2, "{messages:?}");
+    assert!(messages
+        .iter()
+        .any(|m| m.contains("localRanked, priority 3")));
+}
+
+#[test]
+fn scheduler_conditional_template_priority_joins_the_mix() {
+    let messages = template_mix("branch");
+    assert_eq!(messages.len(), 1, "{messages:?}");
+    assert!(messages.iter().any(|m| m.contains("sets priority 2")));
+}
+
+#[test]
+fn scheduler_opaque_template_keeps_the_queue_unproven() {
+    assert!(template_mix("open").is_empty());
+}
+
+#[test]
+fn scheduler_spread_arguments_report_unresolved_producers() {
+    let report = analyze_project(&fixture("glide-templates"), None, &[]).unwrap();
+    let mut lines: Vec<_> = report
+        .diagnostics
+        .iter()
+        .filter(|d| {
+            d.file.ends_with("spread.ts") && d.message.contains("unresolved queue producer")
+        })
+        .map(|d| d.line)
+        .collect();
+    lines.sort_unstable();
+    assert_eq!(lines, [5, 6, 7]);
+}

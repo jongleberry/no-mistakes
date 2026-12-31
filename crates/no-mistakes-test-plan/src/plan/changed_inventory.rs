@@ -57,8 +57,11 @@ pub fn generate_plan_with_prepared(
         }
         prepared.attribute_links(&mut plan);
         let total = super::threshold::total(&prepared.output, prepared, &plan, cargo_view.as_ref());
-        if !prepared.output.exceeded(plan.selected_tests.len(), total) {
-            super::unaccounted::apply(args, prepared, &mut plan, cargo_view)?;
+        if !prepared
+            .output
+            .exceeded(super::threshold::selected_file_count(&plan), total)
+        {
+            super::unaccounted::apply(args, prepared, &mut plan, cargo_view.as_ref())?;
         }
         // A package pick explains a run but does not prove dependency coverage.
         // Keep it out of the accounting that decides whether to widen the plan.

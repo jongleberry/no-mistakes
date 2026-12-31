@@ -124,7 +124,7 @@ pub(super) fn product_item(item: &syn::Item) -> bool {
 }
 
 /// Whether only a test build compiles `item`.
-fn test_gated(item: &syn::Item) -> bool {
+pub(in super::super) fn test_gated(item: &syn::Item) -> bool {
     use syn::Item;
     let attributes: &[syn::Attribute] = match item {
         Item::Fn(i) => &i.attrs,

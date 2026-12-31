@@ -118,8 +118,11 @@ impl Evaluator<'_> {
             let url = self.list(file, inputs).first().copied();
             let given =
                 url.is_some_and(|url| !matches!(self.expression(file, url), Expr::Undefined));
-            let project_page = super::navigations::uses_project_page(&self.eval(file, receiver));
-            if let Some(destination) = helper.filter(|_| !project_page) {
+            let receiver = self.eval(file, receiver);
+            let project_page = super::navigations::uses_project_page(&receiver);
+            if let Some(destination) =
+                helper.filter(|_| !receiver.iter().any(super::playwright::is_page))
+            {
                 self.record_helper(site, inputs, &arguments, destination);
             } else {
                 self.record_navigation(site, open && given, project_page, &arguments);

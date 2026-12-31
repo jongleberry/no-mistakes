@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 
 #[derive(Default, Clone)]
 pub(in crate::integration_tests::test_config) struct JestRawOptions {
+    pub(super) transforms: super::babel::Transforms,
     pub(in crate::integration_tests::test_config) display_name: Option<String>,
     pub(in crate::integration_tests::test_config) root_dir: Option<String>,
     pub(in crate::integration_tests::test_config) roots: Option<Vec<String>>,

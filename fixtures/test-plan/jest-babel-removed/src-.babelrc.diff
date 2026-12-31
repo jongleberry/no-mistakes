@@ -1,0 +1,6 @@
+diff --git a/src/.babelrc b/src/.babelrc
+deleted file mode 100644
+--- a/src/.babelrc
++++ /dev/null
+@@ -1 +0,0 @@
+-{}

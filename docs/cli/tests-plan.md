@@ -112,6 +112,26 @@ functions called with literal arguments are followed through `require`,
 stay selected for changes to the factory or files named in the call and the plan
 warns that the config is only partly read.
 
+Jest's default transformer, `babel-jest`, can fail before a test imports any
+application code. The plan tracks the Babel root config, package-relative
+config and local modules they import for tests that use this transformer.
+A preset or an explicit transform can change which tests use Babel.
+The Jest project root, Babel's `rootMode` and `configFile`, and package
+boundaries determine which configuration changes reach each test.
+
+Local Babel presets, plugins and extended configs can also break a suite.
+Plans follow their paths through chained configs, environment settings and
+overrides. For function configs, the plan includes each readable return
+branch without running the function. It warns when it cannot read Babel
+options or a spread, since those may supply more inputs. Local transformer
+re-exports and multiple factory calls can each contribute Babel inputs.
+A local transformer that loads `babel-jest` depends on both the
+transformer module and its Babel inputs. When a transform entry or spread
+cannot be resolved, the plan keeps possible Babel users. Deleted configs and
+removed manifest settings can still reach the tests that used them. Each
+imported source or setup module uses its own matching transform and relative
+Babel config. Inline Jest projects use their own transform defaults.
+
 Jest and Vitest warn and keep both readable settings and default matches
 when a statement before the return could change or expose a returned
 setting. This includes access through an alias, a containing object or a

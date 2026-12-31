@@ -19,7 +19,7 @@ bound from `test`, a hook, `test.extend`, or an explicit `@playwright/test`
 type annotation. Relative `test` imports (including custom fixture names and
 re-exported aliases) are followed through the import graph and accepted only
 when they come from `@playwright/test`, directly or through `test.extend`.
-Unverified `test` imports and unrelated `{ request }` helpers are ignored.
+Unrelated helpers are ignored.
 
 For TanStack Start contracts, query reads in method shorthand and in
 `GET: { middleware, handler }` count toward the handler's contract. An unreadable
@@ -27,12 +27,18 @@ registration names the affected route file so plans can keep possible callers.
 Playwright plans follow relative fixture imports, including helpers imported
 by another helper. A changed server route selects specs whose own requests or
 imported helpers call that route. Importing a shared fixture alone does not
-select a spec. Root-relative paths and templates prefixed with Playwright's
+select a spec. Fixture verification follows namespace calls such as `fixtures.test(...)` and
+re-exports until it finds the binding or exhausts the graph. An unreadable
+fixture import warns at the request. A URL built from an explicit context
+warns when the project has no origin to compare. A `baseURL` template warns
+when the project URL is unreadable because its path prefix is unknown.
+
+Root-relative paths and templates prefixed with Playwright's
 `baseURL` fixture link directly (preserving any path prefix in a readable
 `baseURL`). Relative literals resolve through a readable Playwright `baseURL` or
 warn. Literal absolute and protocol-relative URLs (including templates) link
-when their origin equals a readable `baseURL`, warn when no readable origin
-matches and an applicable `baseURL` cannot be read, and stay silent for other
+when their origin equals a readable `baseURL`, warn when an applicable
+`baseURL` cannot be read, and stay silent for other
 sites when applicable `baseURL` values are readable or unset. `server edges`
 reports unreadable requests in diagnostics with file and line.
 Use a literal `baseURL` in `request.newContext` to override the project URL.

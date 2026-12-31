@@ -47,6 +47,7 @@ pub enum PlaywrightRequestTarget {
     BaseUrlPrefixed(String),
     Relative(String),
     AbsoluteUrl(String),
+    ContextUrl(String),
     Unreadable,
 }
 

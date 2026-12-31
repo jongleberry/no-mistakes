@@ -7,32 +7,46 @@ use dashmap::DashMap;
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 
-pub(super) fn is_playwright_test_import(
+#[derive(Clone, Copy)]
+pub(super) enum Fixture {
+    Verified,
+    Unresolved,
+    Other,
+}
+
+impl Fixture {
+    pub(super) fn resolve(self, target: &super::PlaywrightRequestTarget, base: &urls::BaseUrlInfo<'_>) -> urls::TargetResolution {
+        match self {
+            Self::Verified => urls::resolve_target(target, base),
+            Self::Unresolved => urls::TargetResolution::Warn,
+            Self::Other => urls::TargetResolution::Silent,
+        }
+    }
+}
+
+fn verify_fixture(
     importer: &Path,
     source: &str,
     export_name: &str,
     facts: &dyn TsFactLookup,
     resolver: &dyn ImportResolution,
-) -> bool {
+) -> Fixture {
     let mut visited: FxHashSet<(PathBuf, String)> = FxHashSet::default();
     let mut queue = VecDeque::from([(
         importer.to_path_buf(),
         source.to_string(),
         export_name.to_string(),
     )]);
-    let mut steps = 0usize;
+    let mut result = Fixture::Other;
     while let Some((from, spec, name)) = queue.pop_front() {
-        if steps >= 32 {
-            break;
-        }
-        steps += 1;
         if matches!(spec.as_str(), "@playwright/test" | "playwright/test") {
             if matches!(name.as_str(), "test" | "default") {
-                return true;
+                return Fixture::Verified;
             }
             continue;
         }
         let Some(target) = resolver.resolve(&spec, &from) else {
+            result = Fixture::Unresolved;
             continue;
         };
         if !visited.insert((target.clone(), name.clone())) {
@@ -42,6 +56,7 @@ pub(super) fn is_playwright_test_import(
             .get_ts_facts(&target)
             .filter(|f| f.parse_error.is_none())
         else {
+            result = Fixture::Unresolved;
             continue;
         };
         let mut matched = false;
@@ -53,7 +68,7 @@ pub(super) fn is_playwright_test_import(
         {
             matched = true;
             match &export.origin {
-                PlaywrightTestOrigin::Playwright => return true,
+                PlaywrightTestOrigin::Playwright => return Fixture::Verified,
                 PlaywrightTestOrigin::Imported { source, imported } => {
                     queue.push_back((target.clone(), source.clone(), imported.clone()));
                 }
@@ -69,17 +84,17 @@ pub(super) fn is_playwright_test_import(
             }
         }
     }
-    false
+    result
 }
 
-pub(super) fn is_playwright_test_import_cached(
+pub(super) fn verify_fixture_cached(
     importer: &Path,
     source: &str,
     export_name: &str,
     facts: &dyn TsFactLookup,
     resolver: &dyn ImportResolution,
-    cache: &DashMap<(PathBuf, String, String), bool>,
-) -> bool {
+    cache: &DashMap<(PathBuf, String, String), Fixture>,
+) -> Fixture {
     let key = (
         importer.to_path_buf(),
         source.to_string(),
@@ -88,7 +103,7 @@ pub(super) fn is_playwright_test_import_cached(
     if let Some(hit) = cache.get(&key) {
         return *hit;
     }
-    let result = is_playwright_test_import(importer, source, export_name, facts, resolver);
+    let result = verify_fixture(importer, source, export_name, facts, resolver);
     cache.insert(key, result);
     result
 }
@@ -130,21 +145,18 @@ pub(crate) fn resolved_playwright_route_refs(
     let mut warnings = Vec::new();
     let applicable = urls::applicable_projects(root, path, projects);
     let base = urls::base_urls_for(&applicable);
-    let mut cache: FxHashMap<(String, String), bool> = FxHashMap::default();
+    let mut cache: FxHashMap<(String, String), Fixture> = FxHashMap::default();
     let mut out = Vec::new();
     for call in &file_facts.playwright_routes.requests {
-        let verified = match &call.origin {
-            PlaywrightTestOrigin::Playwright => true,
+        let fixture = match &call.origin {
+            PlaywrightTestOrigin::Playwright => Fixture::Verified,
             PlaywrightTestOrigin::Imported { source, imported } => *cache
                 .entry((source.clone(), imported.clone()))
-                .or_insert_with(|| is_playwright_test_import(path, source, imported, facts, resolver)),
+                .or_insert_with(|| verify_fixture(path, source, imported, facts, resolver)),
         };
-        if !verified {
-            continue;
-        }
-        match urls::resolve_target(&call.target, &base) {
-            urls::TargetResolution::Refs(patterns) => {
-                if matches!(call.target, super::PlaywrightRequestTarget::Relative(_)) && base.any_missing {
+        match fixture.resolve(&call.target, &base) {
+            urls::TargetResolution::Refs { patterns, warn } => {
+                if warn {
                     warnings.push(call.line);
                 }
                 out.extend(patterns);

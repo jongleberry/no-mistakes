@@ -145,6 +145,7 @@ fn playwright_request_forms_warn_or_link_and_verify_imported_tests() {
             "e2e/admin-test.spec.ts",
             "e2e/base-url-fixture.spec.ts",
             "e2e/fetch-static.spec.ts",
+            "e2e/namespace.spec.ts",
             "e2e/verified-import.spec.ts",
         ],
         "{plan:?}"
@@ -154,9 +155,13 @@ fn playwright_request_forms_warn_or_link_and_verify_imported_tests() {
         vec![
             ("e2e/computed-method.spec.ts", Some(5)),
             ("e2e/computed-method.spec.ts", Some(6)),
+            ("e2e/context.spec.ts", Some(5)),
+            ("e2e/context.spec.ts", Some(6)),
+            ("e2e/context.spec.ts", Some(7)),
             ("e2e/fetch-dynamic.spec.ts", Some(4)),
             ("e2e/leading-interpolation.spec.ts", Some(4)),
             ("e2e/relative-no-base.spec.ts", Some(4)),
+            ("e2e/unresolved.spec.ts", Some(4)),
         ],
         "{:?}",
         plan.warnings
@@ -204,6 +209,7 @@ fn playwright_request_warns_on_relative_url_when_base_url_is_unreadable() {
     assert_eq!(
         unreachable_warnings(&plan),
         vec![
+            ("e2e/base-url-fixture.spec.ts", Some(4)),
             ("e2e/external-unreadable-base.spec.ts", Some(4)),
             ("e2e/localhost-unreadable-base.spec.ts", Some(4)),
             ("e2e/relative-unreadable-base.spec.ts", Some(4)),

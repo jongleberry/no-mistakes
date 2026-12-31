@@ -35,7 +35,7 @@ impl RequestClient {
             // Keep the origin for the shared project-origin check in plans and server edges.
             ContextBase::Explicit(base) => base
                 .join(raw)
-                .map_or(Unreadable, |url| AbsoluteUrl(url.into())),
+                .map_or(Unreadable, |url| PlaywrightRequestTarget::ContextUrl(url.into())),
         }
     }
 }

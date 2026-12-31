@@ -76,7 +76,7 @@ pub(super) fn project(
         return None;
     }
     let projects = load_playwright_projects(edge_inputs, sources);
-    let cache: DashMap<(PathBuf, String, String), bool> = DashMap::new();
+    let cache: DashMap<(PathBuf, String, String), imports::Fixture> = DashMap::new();
     let entries: Vec<_> = paths
         .par_iter()
         .filter_map(|path| {
@@ -100,20 +100,17 @@ pub(super) fn project(
                 })
                 .collect();
             for call in &file.playwright_routes.requests {
-                let verified = match &call.origin {
-                    PlaywrightTestOrigin::Playwright => true,
+                let fixture = match &call.origin {
+                    PlaywrightTestOrigin::Playwright => imports::Fixture::Verified,
                     PlaywrightTestOrigin::Imported { source, imported } => {
-                        imports::is_playwright_test_import_cached(
+                        imports::verify_fixture_cached(
                             path, source, imported, facts, resolver, &cache,
                         )
                     }
                 };
-                if !verified {
-                    continue;
-                }
-                match urls::resolve_target(&call.target, &base) {
-                    urls::TargetResolution::Refs(patterns) => {
-                        if matches!(call.target, PlaywrightRequestTarget::Relative(_)) && base.any_missing {
+                match fixture.resolve(&call.target, &base) {
+                    urls::TargetResolution::Refs { patterns, warn } => {
+                        if warn {
                             urls::push_warning_once(&mut output.project_http_calls, &mut warned, call.line);
                         }
                         for pattern in patterns {

@@ -44,6 +44,16 @@ fn collect_import_bindings<'a>(stmts: &[Statement<'a>]) -> RouterBindings<'a> {
                             },
                         );
                     }
+                    ImportDeclarationSpecifier::ImportNamespaceSpecifier(spec) => {
+                        insert_shared_map(
+                            &mut bindings.playwright_namespaces,
+                            spec.local.name.as_str(),
+                            PlaywrightTestOrigin::Imported {
+                                source: source.to_string(),
+                                imported: "test".into(),
+                            },
+                        );
+                    }
                     _ => {}
                 }
             }

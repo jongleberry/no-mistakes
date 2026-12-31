@@ -155,15 +155,19 @@ link only when derived from a callback passed to `test`, one of its hooks, or
 annotation (`APIRequestContext`, `Page`, `BrowserContext`, or `Playwright`).
 Relative `test` imports (including custom fixture names and re-exported aliases)
 are followed through the import graph and accepted only when they come from
-`@playwright/test`, directly or through `test.extend`. Unrelated destructured
-`{ request }` helpers, unverified `test` imports, and shadowed locals are
-ignored.
+`@playwright/test`, directly or through `test.extend`. Unrelated helpers and shadowed locals are ignored.
+Fixture verification follows namespace calls such as `fixtures.test(...)` and
+re-exports until it finds the binding or exhausts the graph. An unreadable
+fixture import warns at the request. A URL built from an explicit context
+warns when the project has no origin to compare. A `baseURL` template warns
+when the project URL is unreadable because its path prefix is unknown.
+
 Root-relative paths and templates prefixed with Playwright's `baseURL` fixture
 link directly (preserving any path prefix in a readable `baseURL`). Relative
 literals (such as `"api/items"`) resolve through a readable Playwright `baseURL`
 or warn when none is readable. Literal absolute and protocol-relative URLs
 (including templates) link when their origin equals a readable `baseURL`, warn
-when no readable origin matches and an applicable `baseURL` cannot be read, and
+when an applicable `baseURL` cannot be read, and
 stay silent for other sites when applicable `baseURL` values are readable or
 unset.
 

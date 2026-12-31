@@ -4,7 +4,7 @@ use crate::playwright::analysis::context::TestProjectDiscovery;
 use std::path::Path;
 
 pub(super) enum TargetResolution {
-    Refs(Vec<String>),
+    Refs { patterns: Vec<String>, warn: bool },
     Warn,
     Silent,
 }
@@ -76,31 +76,37 @@ pub(super) fn resolve_target(
             if crate::codebase::ts_routes::refs::should_skip(pattern) {
                 TargetResolution::Warn
             } else {
-                TargetResolution::Refs(vec![pattern.clone()])
+                TargetResolution::Refs { patterns: vec![pattern.clone()], warn: false }
             }
         }
         PlaywrightRequestTarget::BaseUrlPrefixed(tail) => {
-            let mut patterns: Vec<String> = base.urls.iter().map(|b| join_base_url_prefixed(b, tail)).collect();
-            if base.any_missing {
+            let mut patterns: Vec<String> = base.urls.iter()
+                .filter(|b| has_readable_origin(b))
+                .map(|b| join_base_url_prefixed(b, tail))
+                .collect();
+            if base.any_missing && !base.any_unreadable {
                 patterns.push(tail.clone());
             }
             dedup_preserve(&mut patterns);
-            TargetResolution::Refs(patterns)
+            TargetResolution::Refs { patterns, warn: base.any_unreadable }
         }
         PlaywrightRequestTarget::Relative(raw) => {
             let mut patterns: Vec<String> = base.urls.iter().filter_map(|b| resolve_relative_url(b, raw)).collect();
             dedup_preserve(&mut patterns);
-            if patterns.is_empty() { TargetResolution::Warn } else { TargetResolution::Refs(patterns) }
+            if patterns.is_empty() { TargetResolution::Warn } else { TargetResolution::Refs { patterns, warn: base.any_missing || base.any_unreadable } }
         }
-        PlaywrightRequestTarget::AbsoluteUrl(raw) => {
+        PlaywrightRequestTarget::ContextUrl(raw) | PlaywrightRequestTarget::AbsoluteUrl(raw) => {
+            // A context-relative request may be local even without a project origin.
+            let uncertain = base.any_unreadable
+                || (base.any_missing && matches!(target, PlaywrightRequestTarget::ContextUrl(_)));
             if !is_valid_absolute_url(raw) {
                 return TargetResolution::Warn;
             }
             let mut patterns: Vec<String> = base.urls.iter().filter_map(|b| resolve_same_origin_url(b, raw)).collect();
             dedup_preserve(&mut patterns);
             if !patterns.is_empty() {
-                TargetResolution::Refs(patterns)
-            } else if base.any_unreadable {
+                TargetResolution::Refs { patterns, warn: uncertain }
+            } else if uncertain {
                 TargetResolution::Warn
             } else {
                 TargetResolution::Silent

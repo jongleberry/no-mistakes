@@ -355,3 +355,102 @@ fn go_build_context_excludes_inactive_sources_and_tests_from_plans() {
     assert_eq!(selected(&pkg_json), Vec::<String>::new(), "{pkg_json}");
     assert_eq!(pkg_json["fallback_triggered"], false, "{pkg_json}");
 }
+
+#[test]
+fn go_build_context_keeps_fallback_when_base_file_was_included() {
+    let base_dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/go-build-plan/transition");
+    let overlays = base_dir.join("overlays");
+    let git_run = |cwd: &std::path::Path, args: &[&str]| {
+        let out = std::process::Command::new("git")
+            .args(args)
+            .current_dir(cwd)
+            .env("GIT_AUTHOR_NAME", "Test")
+            .env("GIT_AUTHOR_EMAIL", "test@example.com")
+            .env("GIT_COMMITTER_NAME", "Test")
+            .env("GIT_COMMITTER_EMAIL", "test@example.com")
+            .output()
+            .expect("git should run");
+        assert!(out.status.success(), "{args:?}: {out:?}");
+    };
+    let setup = || {
+        let dir = crate::saved_fixture::materialize_path(&base_dir.join("base"));
+        git_run(dir.path(), &["init"]);
+        git_run(dir.path(), &["add", "."]);
+        git_run(dir.path(), &["commit", "-m", "base"]);
+        dir
+    };
+    let run_plan = |root: &std::path::Path, base_ref: &str, changed: &str| -> serde_json::Value {
+        let out = run(&[
+            "tests",
+            "plan",
+            "go",
+            "--full-suite-threshold=off",
+            "--root",
+            root.to_str().unwrap(),
+            "--base",
+            base_ref,
+            "--changed-file",
+            changed,
+            "--format",
+            "json",
+        ]);
+        assert!(out.status.success(), "{out:?}");
+        serde_json::from_str(&stdout(&out)).unwrap()
+    };
+    let selected = |report: &serde_json::Value| -> Vec<String> {
+        report["selected_tests"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|t| t["test_file"].as_str().unwrap().to_owned())
+            .collect()
+    };
+
+    let src_excluded = setup();
+    std::fs::copy(
+        overlays.join("core_excluded.go"),
+        src_excluded.path().join("pkg/core/core.go"),
+    )
+    .unwrap();
+    let report = run_plan(src_excluded.path(), "HEAD", "pkg/core/core.go");
+    assert_eq!(report["fallback_triggered"], true, "{report}");
+    assert_eq!(
+        selected(&report),
+        vec!["pkg/core/core_test.go", "pkg/core/helper_test.go"],
+        "{report}"
+    );
+
+    let missing_ref = run_plan(src_excluded.path(), "nonexistent-ref", "pkg/core/core.go");
+    assert_eq!(missing_ref["fallback_triggered"], true, "{missing_ref}");
+
+    let helper_excluded = setup();
+    std::fs::copy(
+        overlays.join("helper_excluded_test.go"),
+        helper_excluded.path().join("pkg/core/helper_test.go"),
+    )
+    .unwrap();
+    let report = run_plan(helper_excluded.path(), "HEAD", "pkg/core/helper_test.go");
+    assert_eq!(report["fallback_triggered"], true, "{report}");
+    assert_eq!(selected(&report), vec!["pkg/core/core_test.go"], "{report}");
+
+    let wasm_edited = setup();
+    std::fs::copy(
+        overlays.join("wasm_edited.go"),
+        wasm_edited.path().join("pkg/wasm/main.go"),
+    )
+    .unwrap();
+    let report = run_plan(wasm_edited.path(), "HEAD", "pkg/wasm/main.go");
+    assert_eq!(report["fallback_triggered"], false, "{report}");
+    assert_eq!(selected(&report), Vec::<String>::new(), "{report}");
+
+    let wasm_added = setup();
+    std::fs::copy(
+        overlays.join("new_wasm.go"),
+        wasm_added.path().join("pkg/wasm/extra.go"),
+    )
+    .unwrap();
+    let report = run_plan(wasm_added.path(), "HEAD", "pkg/wasm/extra.go");
+    assert_eq!(report["fallback_triggered"], false, "{report}");
+    assert_eq!(selected(&report), Vec::<String>::new(), "{report}");
+}

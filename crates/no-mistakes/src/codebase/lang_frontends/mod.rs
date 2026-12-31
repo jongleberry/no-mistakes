@@ -102,7 +102,10 @@ pub(crate) use dart::{collect_dart_facts, extract_http_call_facts, may_supply_ma
 pub(crate) use elixir::collect_elixir_facts;
 pub use facts::configured_roots;
 pub(crate) use facts::{module_from_path, LangFactMap, LangFileFacts, RustMembers, SubjectSymbols};
-pub(crate) use go::build::{collect_go_facts, file_matches_build as go_file_matches_build};
+pub(crate) use go::build::{
+    collect_go_facts, file_matches_build as go_file_matches_build,
+    filename_matches as go_filename_matches_build, matches_header as go_header_matches_build,
+};
 pub(crate) use go_testing::test_function as go_test_function;
 pub(crate) use http_clients::{extract_dotnet_facts, normalize_route_pattern};
 pub use http_evidence::NativeRouteFact;

@@ -86,8 +86,11 @@ include the wrong files in queue analysis and Playwright test discovery.
 An explicit Go build context limits graph edges, Go test discovery, and Go
 fallback checks to the target OS, architecture and tags. This keeps imports and
 tests from incompatible files out of impact queries and plans regardless of the
-host. Workspace membership can extend the module list with the root workspace's
-local members. Unlisted sibling modules stay out of scope.
+host. When a comparison revision is given with `--base`, a file that only became
+excluded by that edit still triggers Go fallback; bare `--changed-file` runs
+evaluate only current constraints. Workspace membership can extend the module
+list with the root workspace's local members. Unlisted sibling modules stay out
+of scope.
 
 ## Swift
 

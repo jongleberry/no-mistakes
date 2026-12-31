@@ -108,7 +108,7 @@ fn platform(build: &GoBuild, tag: &str) -> bool {
         )
 }
 
-fn filename_matches(path: &Path, build: &GoBuild) -> bool {
+pub(crate) fn filename_matches(path: &Path, build: &GoBuild) -> bool {
     let name = RepoPath::slash_os_display(Path::new(path.file_name().unwrap_or_default()));
     if name.starts_with(['.', '_']) {
         return false;
@@ -179,7 +179,7 @@ peg::parser! {
  }
 }
 
-fn matches_header(text: &str, build: &GoBuild) -> Option<bool> {
+pub(crate) fn matches_header(text: &str, build: &GoBuild) -> Option<bool> {
     let mut modern = None;
     let mut legacy = true;
     // Only a blank line in the leading comment prefix commits pending constraints.

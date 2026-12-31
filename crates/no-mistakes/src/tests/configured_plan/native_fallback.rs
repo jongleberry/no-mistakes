@@ -31,6 +31,7 @@ pub(super) struct NativeFallbackScope<'a> {
     pub(super) unknown_users: Option<UnknownUsers<'a>>,
     pub(super) graph: Option<&'a DepGraph>,
     pub(super) sources: &'a no_mistakes::codebase::ts_source::SourceStore,
+    pub(super) revisions: Option<&'a crate::tests::prepared_plan::revisions::RevisionSources>,
     pub(super) links: Option<&'a no_mistakes::codebase::dependencies::graph::LinkedInputs>,
 }
 
@@ -177,6 +178,7 @@ mod scope;
 mod targets;
 mod unknown_users;
 use by_module::ModuleTests;
+#[cfg(test)]
 use scope::is_native_source_or_project_change;
 use scope::scoped_tests;
 pub(super) use scope::untraced_deleted_file_warning;

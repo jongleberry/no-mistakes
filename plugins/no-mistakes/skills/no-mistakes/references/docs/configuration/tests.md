@@ -912,9 +912,12 @@ Set `workspace` to add root `go.work` use entries to `modules`. Keep paths
 inside the repository. Omit `build` to retain imports across build variants.
 With `build`, provide both target names and list additional tags explicitly
 (including compiler, release or cgo tags when needed). This filters graph
-inputs, Go test discovery, and Go fallback checks; unreadable or malformed
-constraint files are kept conservatively. Run selected packages with the same
-Go environment and tags.
+inputs, Go test discovery, and Go fallback checks. Unreadable or malformed
+constraint files stay in test discovery and fallback checks, but are left out of
+graph edges and reported. When `--base` is given, a file whose build constraints
+excluded it only after the edit still triggers Go fallback; bare
+`--changed-file` runs without `--base` evaluate only the current file's
+constraints. Run selected packages with the same Go environment and tags.
 
 Run the Go commands of `tests plan`, `tests targets` and `impacted-checks` from
 the repository root. The nearest `go.mod` decides the module of a test, also when `modules`

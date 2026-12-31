@@ -1,8 +1,10 @@
 use super::super::native_fallback_lang as lang;
 use super::{
     dotnet, dotnet_fallback_tests, slash_path, swift_manifest_fallback_tests, NativeFallbackScope,
-    NoMistakesConfig, Path, PathBuf, TestFramework,
+    NoMistakesConfig, Path, PathBuf, TestFramework as F,
 };
+use crate::tests::prepared_plan::revisions::RevisionSources;
+use no_mistakes::codebase::ts_source::SourceStore;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 pub(super) fn scoped_tests(
@@ -10,74 +12,79 @@ pub(super) fn scoped_tests(
     trigger_file: &Path,
     owners: &mut super::super::dotnet_owners::Owners,
 ) -> Vec<PathBuf> {
-    let NativeFallbackScope {
-        framework,
-        root,
-        config,
-        all_tests,
-        discovered,
-        dotnet_facts,
-        ..
-    } = scope;
-    match framework {
-        TestFramework::Swift => {
-            swift_manifest_fallback_tests(root, trigger_file, all_tests, discovered)
-        }
-        TestFramework::Dotnet => {
+    match scope.framework {
+        F::Swift => swift_manifest_fallback_tests(
+            scope.root,
+            trigger_file,
+            scope.all_tests,
+            scope.discovered,
+        ),
+        F::Dotnet => {
             let fallback = dotnet_fallback_tests(
-                root,
-                config,
+                scope.root,
+                scope.config,
                 trigger_file,
-                all_tests,
-                discovered,
-                dotnet_facts,
+                scope.all_tests,
+                scope.discovered,
+                scope.dotnet_facts,
             );
             if !fallback.files.is_empty() {
                 owners.projects.extend(fallback.projects);
             }
             fallback.files
         }
-        TestFramework::Python
-        | TestFramework::Go
-        | TestFramework::Cargo
-        | TestFramework::Rails
-        | TestFramework::Php
-        | TestFramework::Java
-        | TestFramework::Kotlin
-        | TestFramework::Elixir
-        | TestFramework::Dart => lang::language_fallback_tests(
-            framework,
-            root,
-            config,
+        F::Playwright | F::Vitest | F::Jest | F::Bun | F::Node => Vec::new(),
+        _ => lang::language_fallback_tests(
+            scope.framework,
+            scope.root,
+            scope.config,
             trigger_file,
             scope.links,
-            all_tests,
-            discovered,
+            scope.all_tests,
+            scope.discovered,
         ),
-        TestFramework::Playwright
-        | TestFramework::Vitest
-        | TestFramework::Jest
-        | TestFramework::Bun
-        | TestFramework::Node => Vec::new(),
     }
 }
 
+pub(super) fn is_scoped_native_change(scope: NativeFallbackScope<'_>, rel: &str) -> bool {
+    is_native_change(
+        scope.framework,
+        scope.root,
+        scope.config,
+        rel,
+        scope.sources,
+        scope.revisions,
+    )
+}
+
+#[cfg(test)]
 pub(super) fn is_native_source_or_project_change(
-    framework: TestFramework,
+    framework: F,
     root: &Path,
     config: &NoMistakesConfig,
     rel: &str,
-    sources: &no_mistakes::codebase::ts_source::SourceStore,
+    sources: &SourceStore,
+) -> bool {
+    is_native_change(framework, root, config, rel, sources, None)
+}
+
+fn is_native_change(
+    framework: F,
+    root: &Path,
+    config: &NoMistakesConfig,
+    rel: &str,
+    sources: &SourceStore,
+    revisions: Option<&RevisionSources>,
 ) -> bool {
     let rel = slash_path(rel);
     match framework {
-        TestFramework::Dotnet => {
+        F::Dotnet => {
             rel.ends_with(".csproj")
                 || dotnet::is_configured_solution(root, config, &rel)
                 || is_dotnet_global_configuration(&rel)
                 || (rel.ends_with(".cs") && !dotnet::is_test_path(&rel))
         }
-        TestFramework::Swift => {
+        F::Swift => {
             rel.rsplit('/')
                 .next()
                 .is_some_and(no_mistakes::codebase::swift::is_swift_manifest_name)
@@ -87,22 +94,10 @@ pub(super) fn is_native_source_or_project_change(
                         .split('/')
                         .any(|part| part.eq_ignore_ascii_case("tests")))
         }
-        TestFramework::Python
-        | TestFramework::Go
-        | TestFramework::Cargo
-        | TestFramework::Rails
-        | TestFramework::Php
-        | TestFramework::Java
-        | TestFramework::Kotlin
-        | TestFramework::Elixir
-        | TestFramework::Dart => {
-            lang::is_language_native_change(framework, root, config, &rel, sources)
-        }
-        TestFramework::Playwright
-        | TestFramework::Vitest
-        | TestFramework::Jest
-        | TestFramework::Bun
-        | TestFramework::Node => false,
+        F::Playwright | F::Vitest | F::Jest | F::Bun | F::Node => false,
+        _ => lang::is_language_native_change_with_revisions(
+            framework, root, config, &rel, sources, revisions,
+        ),
     }
 }
 
@@ -119,16 +114,7 @@ pub(super) fn untraced_native_changes(
     selected_map: &BTreeMap<PathBuf, super::SelectedTest>,
     extra_traced_changed_files: &HashSet<String>,
 ) -> BTreeMap<PathBuf, BTreeSet<PathBuf>> {
-    let NativeFallbackScope {
-        framework,
-        root,
-        config,
-        discovered,
-        unknown_users,
-        sources,
-        ..
-    } = scope;
-    if !lang::is_native_framework(framework) {
+    if !lang::is_native_framework(scope.framework) {
         return BTreeMap::new();
     }
     let mut traced: HashSet<String> = selected_map
@@ -136,7 +122,7 @@ pub(super) fn untraced_native_changes(
         .flat_map(|test| {
             test.reasons.iter().filter_map(|r| {
                 let changed = slash_path(&r.changed_file);
-                let php_helper_self = framework == TestFramework::Php
+                let php_helper_self = scope.framework == F::Php
                     && r.via == ["self"]
                     && !changed.ends_with("Test.php");
                 (!php_helper_self).then_some(changed)
@@ -149,20 +135,27 @@ pub(super) fn untraced_native_changes(
     let [modified, deleted] = changed_and_deleted;
     let modified = modified.iter().map(|p| (p, false));
     for (changed, removed) in modified.chain(deleted.iter().map(|p| (p, true))) {
-        let rel = slash_path(&super::relative_path(root, changed));
+        let rel = slash_path(&super::relative_path(scope.root, changed));
         // A deleted test helper is no longer present in discovery's support set.
-        let removed_cs = removed && framework == TestFramework::Dotnet && rel.ends_with(".cs");
-        let links = scope.links;
+        let removed_cs = removed && scope.framework == F::Dotnet && rel.ends_with(".cs");
         if !removed_cs
-            && !discovered.support.contains(changed)
-            && !is_native_source_or_project_change(framework, root, config, &rel, sources)
+            && !scope.discovered.support.contains(changed)
+            && !is_scoped_native_change(scope, &rel)
             && !lang::is_linked_language_native_change(
-                framework, root, config, changed, links, sources,
+                scope.framework,
+                scope.root,
+                scope.config,
+                changed,
+                scope.links,
+                scope.sources,
+                scope.revisions,
             )
         {
             continue;
         }
-        let unknown = unknown_users.map_or_else(BTreeSet::new, |u| u.reached_by(changed));
+        let unknown = scope
+            .unknown_users
+            .map_or_else(BTreeSet::new, |u| u.reached_by(changed));
         if !unknown.is_empty() || !traced.contains(&rel) || supplemental_only(changed) {
             triggers.insert(changed.clone(), unknown);
         }
@@ -173,7 +166,7 @@ pub(super) fn untraced_native_changes(
 pub(in crate::tests) const UNTRACED_DELETED_FILE_WARNING: &str = "untraced-deleted-file";
 
 pub(in super::super) fn untraced_deleted_file_warning(
-    framework: TestFramework,
+    framework: F,
     root: &Path,
     path: &Path,
 ) -> crate::tests::Warning {
@@ -188,7 +181,7 @@ pub(in super::super) fn untraced_deleted_file_warning(
 }
 
 pub(super) fn untraced_deleted_warnings(
-    framework: TestFramework,
+    framework: F,
     root: &Path,
     untraced: &BTreeMap<PathBuf, BTreeSet<PathBuf>>,
     deleted_files: &[PathBuf],

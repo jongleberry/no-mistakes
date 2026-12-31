@@ -220,3 +220,12 @@ fn django_gap_dynamic_apps_warn_but_only_relevant_changes_fall_back() {
     assert_eq!(unrelated["fallback_triggered"], false, "{unrelated}");
     assert_eq!(selected(&unrelated), ["test_other.py"]);
 }
+
+#[test]
+fn django_gap_unread_apps_without_a_local_command_caller_stay_quiet() {
+    let root = fixture("django-no-command");
+    let result = plan(&root, DEFAULT, "plain/base.py", &[]);
+    assert_eq!(result["warnings"], serde_json::json!([]), "{result}");
+    assert_eq!(result["fallback_triggered"], false, "{result}");
+    assert_eq!(selected(&result), ["plain/test_base.py"]);
+}

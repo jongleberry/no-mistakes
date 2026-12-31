@@ -55,15 +55,6 @@ pub(super) fn link(
     let mut unread = BTreeSet::new();
     let mut literals = BTreeMap::<_, BTreeSet<_>>::new();
     let mut unknown_packages = BTreeSet::new();
-    for (path, scope) in names {
-        if scope.django.launcher() {
-            fallback.insert(path.clone());
-        }
-        if matches!(scope.django.apps, Some(AppList::Unknown)) {
-            unread.insert(path.clone());
-            unknown_users.insert(path.clone());
-        }
-    }
     for (path, scope) in &calls {
         if !scope.commands.is_empty() {
             if let Some(package) = &facts.files[path].package {
@@ -75,6 +66,19 @@ pub(super) fn link(
         }
         if scope.unknown_command {
             unknown_packages.extend(facts.files[path].package.as_ref());
+        }
+    }
+    for (path, scope) in names {
+        if scope.django.launcher() {
+            fallback.insert(path.clone());
+        }
+        if matches!(scope.django.apps, Some(AppList::Unknown))
+            && facts.files[path].package.as_ref().is_some_and(|package| {
+                literals.contains_key(package) || unknown_packages.contains(package)
+            })
+        {
+            unread.insert(path.clone());
+            unknown_users.insert(path.clone());
         }
     }
     sources.record_unread_apps(unread);

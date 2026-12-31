@@ -1,6 +1,7 @@
 use super::super::http_routes::{children, Mapping};
 use super::LangFileFacts;
 use tree_sitter::Node;
+mod defaults;
 mod loaders;
 mod strings;
 mod traits;
@@ -114,6 +115,7 @@ fn parse(
                     path_literal(val, source).map(|p| vec![(None, p)])
                 };
             }
+            (Some("defaults"), _) | (None, 4) => defaults::keys(val, source, route, file),
             (Some("methods"), _) | (None, 6) => {
                 route.methods = methods(val, source).unwrap_or_else(|| {
                     file.route_diagnostics.push((
@@ -126,31 +128,15 @@ fn parse(
             _ => {}
         }
     }
-    // A trailing default accepts both the complete and shortened URL.
-    // Materialize both before the reporter treats '?' as a query delimiter.
     let paths = paths.filter(|p| !p.is_empty())?;
     for (locale, path) in paths {
         let target = match locale {
             Some(key) => route.localized.entry(key).or_default(),
             None => &mut route.paths,
         };
-        expand(&path, target);
+        target.push(path);
     }
     Some(())
-}
-
-fn expand(path: &str, paths: &mut Vec<String>) {
-    let mut current = path;
-    loop {
-        paths.push(current.replace("?}", "}"));
-        let Some((base, segment)) = current.rsplit_once('/') else {
-            break;
-        };
-        if !segment.starts_with('{') || !segment.ends_with("?}") {
-            break;
-        }
-        current = base;
-    }
 }
 
 fn methods(val: Node<'_>, source: &str) -> Option<Vec<String>> {

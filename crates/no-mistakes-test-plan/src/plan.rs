@@ -178,7 +178,7 @@ fn generate_plan_with_prepared_inner(
         )
     })?;
     Ok(trace("tests_plan.assemble", || {
-        let ctx = (root, graph, &changed_files, &test_filter);
+        let ctx = (root.as_path(), graph, &changed_files[..], &test_filter);
         let (w, s, f) = (&mut warnings, &mut warnings_seen, args.warning_files());
         warnings::resource_warnings::finish_generic(ctx, &selected_map, w, s, f);
         let mut selected_tests: Vec<SelectedTest> = selected_map.into_values().collect();

@@ -33,6 +33,16 @@ possible use. Neither case sets `anyDead` or contributes a name to paths output.
   framework consumer. A root `app` directory takes precedence over `src/app`.
   In that case, unused page defaults and route methods under `src/app` can
   be reported dead. A named helper in the same file gets no exemption.
+- In a package declaring `@sveltejs/kit`, the router consumes `load`, `entries`
+  and `prerender` in `src/routes/**/+page.server.ts` and HTTP methods in
+  `+server.ts` (`sveltekit-route`). For example, removing `load` can leave a
+  page without its data. A helper module beside the page gets no exemption.
+- In a package declaring `astro`, HTTP methods in `src/pages` endpoints
+  (`astro-endpoint`) and `collections` in `src/content.config.ts`
+  (`astro-content`) have framework consumers. An unused endpoint helper
+  can still be dead. Astro skips underscore-prefixed route segments.
+  Both frameworks also recognize `.js` files. Custom source roots are outside
+  this check.
 - The default of the active Vite config of a configured `type: vitejs`
   project has reason `vite-config`. The default of a Vitest config selected
   by the configured test targets, directly or as a static project config, has

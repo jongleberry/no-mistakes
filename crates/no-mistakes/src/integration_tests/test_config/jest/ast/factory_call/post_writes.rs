@@ -6,6 +6,39 @@ use oxc_ast::ast::{Expression, ObjectPropertyKind, Program};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
+pub(super) fn eval_local<'a>(
+    body_expr: &'a Expression<'a>,
+    params: BTreeMap<&'a str, super::eval::ParamValue<'a>>,
+    site: &super::eval::EvalEnv<'a>,
+    callee_program: &'a Program<'a>,
+    callee_bindings: &BTreeMap<String, &'a Expression<'a>>,
+    callee_source: &'a str,
+    callee_scope: &Scope<'a>,
+    path: &Path,
+    candidate: &mut JestRawOptions,
+) -> Result<bool> {
+    let target_bindings = shadow_params(callee_bindings, &params);
+    let ctx = super::eval::FactoryCtx {
+        params,
+        site: super::eval::EvalEnv {
+            bindings: site.bindings,
+            source: site.source,
+            scope: site.scope,
+        },
+        target: super::eval::EvalEnv {
+            bindings: &target_bindings,
+            source: callee_source,
+            scope: callee_scope,
+        },
+    };
+    if !super::eval::apply_factory_body(body_expr, &ctx, &mut BTreeSet::new(), candidate)? {
+        return Ok(false);
+    }
+    let env = (callee_program, callee_bindings, callee_source, callee_scope);
+    apply_post_writes(body_expr, ctx.target.bindings, env, path, candidate)?;
+    Ok(true)
+}
+
 pub(super) fn shadow_params<'a>(
     callee_bindings: &BTreeMap<String, &'a Expression<'a>>,
     params: &BTreeMap<&'a str, super::eval::ParamValue<'a>>,

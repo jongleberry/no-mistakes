@@ -14,12 +14,12 @@ use super::{factory, setup, shared, JestRawOptions};
 use crate::codebase::ts_source::{line_number, unwrap_ts_wrappers};
 use crate::integration_tests::runner_config::record_unresolved_jest_config;
 use anyhow::Result;
-use eval::{apply_factory_body, EvalEnv, FactoryCtx};
+use eval::EvalEnv;
 use export::{lookup_export, top_level_functions, ExportLookup};
 use function::extract_callable;
 use oxc_ast::ast::{CallExpression, Expression, Program};
 use oxc_span::GetSpan;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::path::Path;
 
 /// Evaluates `module.exports = make(arg)` when `make` resolves to a local JS/TS file.
@@ -143,28 +143,17 @@ fn evaluate_imported(
                     return Ok(false);
                 };
                 let params = commit::bind_params(&params_def, call_args, site.bindings);
-                let target_bindings = post_writes::shadow_params(&callee_bindings, &params);
-                let site = EvalEnv {
-                    bindings: site.bindings,
-                    source: site.source,
-                    scope: site.scope,
-                };
-                let target = EvalEnv {
-                    bindings: &target_bindings,
-                    source: callee_source,
-                    scope: &callee_scope,
-                };
-                let ctx = FactoryCtx {
+                post_writes::eval_local(
+                    body_expr,
                     params,
                     site,
-                    target,
-                };
-                if !apply_factory_body(body_expr, &ctx, &mut BTreeSet::new(), candidate)? {
-                    return Ok(false);
-                }
-                let env = (callee_program, &callee_bindings, callee_source, &callee_scope);
-                post_writes::apply_post_writes(body_expr, ctx.target.bindings, env, path, candidate)?;
-                Ok(true)
+                    callee_program,
+                    &callee_bindings,
+                    callee_source,
+                    &callee_scope,
+                    path,
+                    candidate,
+                )
             }
             ExportLookup::Reexport(next_path, next_imported) if can_reexport => {
                 options.imported_configs.insert(next_path.clone());
